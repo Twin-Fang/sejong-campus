@@ -12,18 +12,22 @@ import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/notification_settings.dart';
 import '../providers/notification_settings_provider.dart';
+import '../widgets/keyword_editor.dart';
 import 'settings_page.dart';
 
 /// 알림을 전체와 종류별로 켜고 끈다.
 class NotificationSettingsPage extends ConsumerWidget {
   const NotificationSettingsPage({super.key});
 
-  Future<void> _change(BuildContext context, Future<void> change) async {
+  /// 저장했으면 true다.
+  Future<bool> _change(BuildContext context, Future<void> change) async {
     try {
       await change;
+      return true;
     } catch (error) {
       AppHaptics.error();
       if (context.mounted) showNotice(context, errorMessageOf(error));
+      return false;
     }
   }
 
@@ -61,12 +65,19 @@ class NotificationSettingsPage extends ConsumerWidget {
   Widget _list(BuildContext context, WidgetRef ref, NotificationSettings settings) {
     final notifier = ref.read(notificationSettingsProvider.notifier);
     List<Widget> rows(List<NotificationToggle> toggles, Future<void> Function(String code, bool enabled) change) => [
-      for (final toggle in toggles)
+      for (final toggle in toggles) ...[
         AppSwitchRow(
           label: toggle.label,
           value: toggle.enabled,
           onChanged: settings.enabled ? (enabled) => _change(context, change(toggle.code, enabled)) : null,
         ),
+        if (toggle.code == NotificationSettings.keywordCode)
+          KeywordEditor(
+            keywords: settings.keywords,
+            enabled: settings.enabled && toggle.enabled,
+            onChanged: (keywords) => _change(context, notifier.setKeywords(keywords)),
+          ),
+      ],
     ];
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpace.s32),

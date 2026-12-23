@@ -21,6 +21,8 @@ import '../features/me/presentation/pages/me_page.dart';
 import '../features/notice/domain/entities/notice_category.dart';
 import '../features/notice/presentation/pages/notice_detail_page.dart';
 import '../features/notice/presentation/pages/notice_list_page.dart';
+import '../features/notifications/presentation/pages/notification_detail_page.dart';
+import '../features/notifications/presentation/pages/notifications_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
 import '../features/search/presentation/pages/search_page.dart';
 import '../features/settings/presentation/pages/notification_settings_page.dart';
@@ -64,6 +66,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notices/:id',
         builder: (_, state) => NoticeDetailPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
+      GoRoute(
+        path: '/notifications/:id',
+        builder: (_, state) => NotificationDetailPage(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/classrooms',

@@ -29,6 +29,9 @@ class NotificationSettingsNotifier extends AsyncNotifier<NotificationSettings?> 
   Future<void> setInterest(String code, bool enabled) =>
       _change((settings) => settings.withInterest(code, enabled), () => _repository.setInterest(code, enabled));
 
+  Future<void> setKeywords(List<String> keywords) =>
+      _change((settings) => settings.withKeywords(keywords), () => _repository.setKeywords(keywords));
+
   /// 화면을 먼저 바꾸고, 서버에 반영하지 못하면 서버의 값을 다시 받고 AppException을 던진다.
   Future<void> _change(
     NotificationSettings Function(NotificationSettings settings) change,

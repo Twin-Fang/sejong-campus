@@ -28,7 +28,8 @@ class PushDevice {
   String? get token => _token;
 
   /// Firebase 시작 > 기기 등록. 실패해도 앱은 그대로 쓴다. 권한은 까닭을 알린 뒤 [askPermission]으로 묻는다.
-  Future<void> start() async {
+  /// 푸시를 누르면 [onOpen]에 서버가 함께 보낸 값을 준다.
+  Future<void> start({required void Function(Map<String, dynamic> data) onOpen}) async {
     try {
       await Firebase.initializeApp();
       final messaging = FirebaseMessaging.instance;
@@ -38,6 +39,10 @@ class PushDevice {
       }, onError: _logFailure);
       _session.addListener(_sync);
       _sync();
+      FirebaseMessaging.onMessageOpenedApp.listen((message) => onOpen(message.data));
+      // 꺼져 있던 앱을 푸시로 켰을 때
+      final opened = await messaging.getInitialMessage();
+      if (opened != null) onOpen(opened.data);
       // iOS는 따로 켜야 앱을 보고 있을 때도 알림이 뜬다
       await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
     } catch (error) {
