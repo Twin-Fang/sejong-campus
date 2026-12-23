@@ -47,6 +47,14 @@
 .groups b { display: block; font-size: var(--font-15); font-weight: 700; }
 .groups b span { margin-left: 6px; font-weight: 500; color: var(--seed-color-fg-brand); }
 .groups small { display: block; margin-top: 4px; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+/* 다음 학기에 열리는 과목. 시간이나 교수가 정해진 분반이 있으면 눌러서 펼친다 */
+.offer { margin: 0; padding: 10px 0 0; font-size: var(--font-15); }
+.offer summary { cursor: pointer; }
+.offer summary:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.offer strong { font-weight: 600; }
+.offer span { margin-left: 8px; font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.groups .offer ul { margin: 0; padding: 6px 0 0 16px; list-style: none; }
+.groups .offer li { padding: 3px 0; border: 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
 
 @media (max-width: 380px) {
   .table li { padding: 6px 3px; }
