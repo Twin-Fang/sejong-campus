@@ -78,7 +78,9 @@ export default function HomePage() {
     setPendingQuestion(text);
     router.push(me ? "/search" : "/login");
   }
-  const eligible = home?.recommended.filter((r) => r.verdict === "ELIGIBLE").length ?? 0, mine = me !== null && home !== null;
+  // 받지 못한 것과 정말 없는 것은 다르다. 받지 못했으면 "없어요"와 0건을 말하지 않는다
+  const failed = home === NO_HOME || campus === NO_MAP;
+  const eligible = home?.recommended.filter((r) => r.verdict === "ELIGIBLE").length ?? 0, mine = me !== null && home !== null && home !== NO_HOME;
   const open = openNow(home?.open ?? [], localDate(), me?.major);
   const sections = [
     { id: "top", label: "처음" }, { id: "today", label: "오늘의 캠퍼스" },
@@ -94,18 +96,18 @@ export default function HomePage() {
         <CampusMap buildings={campus?.buildings ?? null} live={live} fitW={1.12} fitH={0.66} landmarks onNight={setNight} onReady={(m) => { map.current = m; }} />
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
-          {me && home ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>, 지원할 수 있는 공지가 <b>{eligible}건</b> 있어요.</p> : null}
+          {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>, 지원할 수 있는 공지가 <b>{eligible}건</b> 있어요.</p> : null}
         </div>
         <Composer value={question} onChange={setQuestion} onAsk={ask} examples={EXAMPLES} inputRef={input}>
           <a className={s.cue} href="#today"><Icon name="down" />오늘의 캠퍼스</a>
         </Composer>
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
-      {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} onPoint={setPointed} /> : null}
+      {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : null}
       {campus && home && schedule?.length ? <Calendar rows={schedule} /> : null}
       {campus && open.length > 0 ? <OpenNotices rows={open} /> : null}
-      {me && home ? <FitNotices rows={home.recommended} /> : null}
-      {me && home ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}
+      {mine ? <FitNotices rows={home.recommended} /> : null}
+      {mine ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}
       {campus ? <BuildingNames buildings={campus.buildings} onShow={show} /> : null}
       <section className={`${s.sec} ${s.end}`} id="ask">
         <h2>더 궁금한 게 있나요?</h2>
