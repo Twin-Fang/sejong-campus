@@ -6,6 +6,9 @@ class MeRemoteDataSource {
   // 성적은 서버가 학교 포털에 다녀와서 받으므로 오래 걸린다
   static const _portalTimeout = Duration(seconds: 30);
 
+  // 졸업 계획은 처음에 AI가 만들어 몇 초 넘게 걸린다
+  static const _aiTimeout = Duration(seconds: 60);
+
   final Dio _dio;
 
   Future<Map<String, dynamic>> getActivity() => _get('/api/me/activity');
@@ -23,6 +26,16 @@ class MeRemoteDataSource {
   )).data!;
 
   Future<void> withdrawAcademicConsent() => _dio.delete<void>('/api/me/academic/consent');
+
+  Future<Map<String, dynamic>> getGraduationPlan() async => (await _dio.get<Map<String, dynamic>>(
+    '/api/me/academic/plan',
+    options: Options(receiveTimeout: _aiTimeout),
+  )).data!;
+
+  Future<Map<String, dynamic>> getNextCourses() => _get('/api/me/academic/next-courses');
+
+  Future<Map<String, dynamic>> getCredit(int page) async =>
+      (await _dio.get<Map<String, dynamic>>('/api/me/credit', queryParameters: {'page': page})).data!;
 
   Future<Map<String, dynamic>> getCompetency() => _get('/api/me/competency');
 

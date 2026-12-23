@@ -10,6 +10,7 @@ import '../../domain/entities/introduction.dart';
 import '../../domain/entities/me.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/entities/public_profile.dart';
+import '../../domain/entities/report_reason.dart';
 import '../../domain/entities/signup_draft.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_data_source.dart';
@@ -70,6 +71,10 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<PublicProfile> getPublicProfile(String memberId) =>
       _guard(() async => publicProfileFromJson(await _remote.getPublicProfile(memberId)));
+
+  @override
+  Future<void> reportProfile(String memberId, ReportReason reason) =>
+      _guard(() => _remote.reportProfile(memberId, reason.name.toUpperCase()));
 
   @override
   Future<void> logout() async {

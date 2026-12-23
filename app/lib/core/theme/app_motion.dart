@@ -31,14 +31,14 @@ abstract final class AppMotion {
   static const notice = Duration(milliseconds: 2500);
   static const noticeWithAction = Duration(milliseconds: 5000);
 
-  /// 앱을 켤 때 로고가 그려지는 시간. 첫 화면이 자료를 받는 시간과 겹친다.
-  static const splash = Duration(milliseconds: 1000);
+  /// 앱을 켤 때 시작 화면이 떠 있는 시간. 첫 화면이 자료를 받는 시간과 겹친다.
+  static const splash = Duration(milliseconds: 2500);
+
+  /// 그중 캐릭터가 튀어 와 모이는 시간. 남는 시간은 모인 모습을 보여 준다.
+  static const splashMotion = Duration(milliseconds: 1500);
 
   /// 나에게서 관심 분야가 하나씩 이어지는 시간.
   static const connect = Duration(milliseconds: 1200);
-
-  /// 크레딧 배터리의 물이 출렁이다 멎는 시간.
-  static const slosh = Duration(milliseconds: 1800);
 
   /// 차례로 나타날 때 하나씩 늦어지는 사이와, 올라오는 거리.
   static const stagger = Duration(milliseconds: 60);

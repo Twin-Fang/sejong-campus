@@ -4,6 +4,7 @@ import '../entities/introduction.dart';
 import '../entities/me.dart';
 import '../entities/profile.dart';
 import '../entities/public_profile.dart';
+import '../entities/report_reason.dart';
 import '../entities/signup_draft.dart';
 
 /// 로그인과 내 계정. 실패하면 AppException을 던진다.
@@ -33,6 +34,9 @@ abstract interface class AuthRepository {
 
   /// 비공개이거나 없는 학생이면 404다.
   Future<PublicProfile> getPublicProfile(String memberId);
+
+  /// 다른 학생의 공개 프로필을 신고한다.
+  Future<void> reportProfile(String memberId, ReportReason reason);
 
   /// 서버에 닿지 못해도 이 기기의 로그인은 지운다.
   Future<void> logout();

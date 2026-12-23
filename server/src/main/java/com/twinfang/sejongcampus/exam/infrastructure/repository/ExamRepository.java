@@ -29,7 +29,8 @@ public class ExamRepository {
   private static final String ON_SALE = "(e.stopped_at IS NULL AND e.hidden_at IS NULL AND e.seller_id IS NOT NULL)";
   private static final String SUMMARY = """
       e.id, e.kind, e.course_name, e.instructor, e.term_name, e.created_at, e.hidden_at IS NOT NULL AS hidden, %s AS on_sale,
-        (SELECT count(*) FROM exam_like l WHERE l.material_id = e.id) AS like_count,
+        (SELECT count(*) FROM exam_like l WHERE l.material_id = e.id AND NOT l.disliked) AS like_count,
+        (SELECT count(*) FROM exam_like l WHERE l.material_id = e.id AND l.disliked) AS dislike_count,
         (SELECT count(*) FROM exam_purchase p WHERE p.material_id = e.id AND p.refunded_at IS NULL) AS sales_count
       """.formatted(ON_SALE);
   private static final String MATCHES = """
@@ -38,8 +39,8 @@ public class ExamRepository {
 
   private final JdbcClient jdbcClient;
 
-  public record Material(UUID id, UUID sellerId, String courseName, String description, boolean onSale, Instant hiddenAt,
-      Instant removedAt, String handledBy, boolean hasPreview) {
+  public record Material(UUID id, UUID sellerId, String courseNumber, String courseName, String description, boolean onSale,
+      Instant hiddenAt, Instant removedAt, String handledBy, boolean hasPreview) {
   }
 
   public UUID create(UUID sellerId, String courseName, String termName, ExamCreateRequest request, byte[] preview) {
@@ -103,7 +104,7 @@ public class ExamRepository {
 
   private Optional<Material> findMaterial(UUID id, String lock) {
     return jdbcClient.sql("""
-            SELECT e.id, e.seller_id, e.course_name, e.description, e.hidden_at, e.removed_at, e.handled_by,
+            SELECT e.id, e.seller_id, e.course_number, e.course_name, e.description, e.hidden_at, e.removed_at, e.handled_by,
               e.preview IS NOT NULL AS has_preview,
             """ + ON_SALE + " AS on_sale FROM exam_material e WHERE e.id = :id" + lock)
         .param("id", id)
@@ -159,25 +160,33 @@ public class ExamRepository {
         .list();
   }
 
-  public boolean isLiked(UUID id, UUID memberId) {
-    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM exam_like WHERE material_id = :id AND member_id = :memberId)")
+  public boolean isRated(UUID id, UUID memberId, boolean disliked) {
+    return jdbcClient.sql("""
+            SELECT EXISTS (SELECT 1 FROM exam_like
+            WHERE material_id = :id AND member_id = :memberId AND disliked = :disliked)""")
         .param("id", id)
         .param("memberId", memberId)
+        .param("disliked", disliked)
         .query(Boolean.class)
         .single();
   }
 
-  public boolean like(UUID id, UUID memberId) {
-    return jdbcClient.sql("INSERT INTO exam_like (material_id, member_id) VALUES (:id, :memberId) ON CONFLICT DO NOTHING")
+  // 좋아요와 싫어요는 하나만 남는다
+  public void rate(UUID id, UUID memberId, boolean disliked) {
+    jdbcClient.sql("""
+            INSERT INTO exam_like (material_id, member_id, disliked) VALUES (:id, :memberId, :disliked)
+            ON CONFLICT (material_id, member_id) DO UPDATE SET disliked = excluded.disliked""")
         .param("id", id)
         .param("memberId", memberId)
-        .update() == 1;
+        .param("disliked", disliked)
+        .update();
   }
 
-  public void unlike(UUID id, UUID memberId) {
-    jdbcClient.sql("DELETE FROM exam_like WHERE material_id = :id AND member_id = :memberId")
+  public void unrate(UUID id, UUID memberId, boolean disliked) {
+    jdbcClient.sql("DELETE FROM exam_like WHERE material_id = :id AND member_id = :memberId AND disliked = :disliked")
         .param("id", id)
         .param("memberId", memberId)
+        .param("disliked", disliked)
         .update();
   }
 
@@ -244,6 +253,16 @@ public class ExamRepository {
     jdbcClient.sql("UPDATE exam_report SET handled_at = now() WHERE material_id = :id AND handled_at IS NULL").param("id", id).update();
     jdbcClient.sql("UPDATE exam_takedown_request SET handled_at = now() WHERE material_id = :id AND handled_at IS NULL")
         .param("id", id).update();
+  }
+
+  public boolean hasMaterial(UUID sellerId, String courseNumber) {
+    return jdbcClient.sql("""
+            SELECT EXISTS (SELECT 1 FROM exam_material
+            WHERE seller_id = :sellerId AND course_number = :courseNumber AND removed_at IS NULL)""")
+        .param("sellerId", sellerId)
+        .param("courseNumber", courseNumber)
+        .query(Boolean.class)
+        .single();
   }
 
   public int countRemoved(UUID sellerId) {

@@ -1,6 +1,7 @@
 import '../../../notice/domain/entities/notice_category.dart';
 import '../entities/academic.dart';
 import '../entities/competency.dart';
+import '../entities/credit.dart';
 import '../entities/eligible.dart';
 import '../entities/timetable.dart';
 
@@ -17,6 +18,14 @@ abstract interface class MeRepository {
 
   /// 서버가 받아 둔 성적과 시간표도 지운다.
   Future<void> withdrawAcademicConsent();
+
+  /// 졸업 요건을 받지 못한 학생이면 404다.
+  Future<GraduationPlan> getGraduationPlan();
+
+  Future<NextCourses> getNextCourses();
+
+  /// [page]는 0부터다.
+  Future<Credit> getCredit(int page);
 
   Future<Competency> getCompetency();
 

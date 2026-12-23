@@ -5,5 +5,5 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record ExamSummaryResponse(UUID id, ExamKind kind, String courseName, String instructor, String termName, int likeCount,
-    int salesCount, boolean onSale, boolean hidden, Instant createdAt) {
+    int dislikeCount, int salesCount, boolean onSale, boolean hidden, Instant createdAt) {
 }

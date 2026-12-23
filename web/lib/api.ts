@@ -8,6 +8,7 @@ import * as mockCredits from "./mock-credits";
 import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
+import * as mockShowcases from "./mock-showcases";
 import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
@@ -197,7 +198,7 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
-export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "ADMIN";
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_UPLOAD" | "EXAM_LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "CHARGE" | "CHARGE_REFUND" | "ADMIN";
 /** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
 export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
@@ -205,6 +206,9 @@ export type MemberCreditHistoryPage = { content: { member: CreditMember; history
 /** 관리자가 크레딧을 꺼 두었으면 null이다. */
 export const getCredit = (page = 0) =>
   MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`);
+/** 크레딧을 받는 방법마다의 금액. 0이면 지금은 주지 않는다. */
+export type CreditRewards = { daily: number; review: number; like: number; likeDailyLimit: number; examUpload: number; examLike: number; examSale: number };
+export const getCreditRewards = () => (MOCK ? mockCredits.getCreditRewards() : request<CreditRewards>("GET", "/api/me/credit/rewards"));
 export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
 export const grantCreditToAll = (amount: number, reason: string) =>
   MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
@@ -243,8 +247,8 @@ export const moderateReview = (id: string, action: "HIDE" | "RESTORE" | "DISMISS
 
 // 족보(#333). 산 학생과 올린 학생에게만 files가 온다.
 export type ExamKind = "ORIGINAL" | "RESTORED" | "SUMMARY";
-export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string };
-export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[] };
+export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; dislikeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string };
+export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; disliked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[] };
 export type ExamInput = { kind: ExamKind; courseNumber: string; instructor: string; description: string; fileIds: string[] };
 export type ExamView = "ON_SALE" | "PURCHASED" | "MINE";
 export type TakedownTarget = Pick<ExamSummary, "id" | "kind" | "courseName" | "instructor" | "termName">;
@@ -258,13 +262,70 @@ export const examFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/exam
 export const createExam = (body: ExamInput) => request<{ id: string }>("POST", "/api/exams", body);
 export const setExamOnSale = (id: string, onSale: boolean) => request("PUT", `/api/exams/${id}/sale`, { onSale });
 export const purchaseExam = (id: string) => request("POST", `/api/exams/${id}/purchase`);
-export const setExamLike = (id: string, liked: boolean) => request(liked ? "PUT" : "DELETE", `/api/exams/${id}/like`);
+export const setExamRating = (id: string, rating: "like" | "dislike", on: boolean) => request(on ? "PUT" : "DELETE", `/api/exams/${id}/${rating}`);
 export const reportExam = (id: string, reason: string) => request("POST", `/api/exams/${id}/reports`, { reason });
 export const findTakedownTargets = (query: string) => request<TakedownTarget[]>("GET", `/api/exam-takedowns/materials?query=${encodeURIComponent(query)}`);
 export const requestTakedown = (body: { materialId: string; name: string; email: string; reason: string }) => request("POST", "/api/exam-takedowns", body);
 export const getAdminExams = (removed: boolean, page: number) => request<Paged<AdminExam>>("GET", `/api/admin/exams?removed=${removed}&page=${page}`);
 export const adminExamFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/exams/${id}/files/${fileId}/content`;
 export const moderateExam = (id: string, action: "HIDE" | "RESTORE" | "REMOVE") => request("PUT", `/api/admin/exams/${id}/moderation`, { action });
+
+// 학생이 만든 앱·사이트 모음(#182)
+export type ShowcaseCategory = "COURSE" | "GRADUATION" | "FACILITY" | "LIFE" | "ETC";
+export type ShowcaseStatus = "PENDING" | "APPROVED" | "REJECTED" | "HIDDEN";
+export type Showcase = {
+  id: string; name: string; summary: string; description: string; category: ShowcaseCategory; maker: string;
+  webUrl: string | null; appUrl: string | null; color: string; image: UploadedImage | null;
+};
+/** ad는 지금 보여 줄 광고 하나다. 노출·클릭은 서비스 id가 아니라 ad.id로 센다 */
+export type ShowcaseList = { ad: { id: string; showcase: Showcase } | null; showcases: Showcase[] };
+export type ShowcaseInput = Omit<Showcase, "id" | "image"> & { imageFileId: string | null };
+export type MyShowcase = { showcase: Showcase; status: ShowcaseStatus; rejectReason: string | null; createdAt: string };
+export type ShowcaseAd = { id: string; startsOn: string; endsOn: string; impressionCount: number; clickCount: number; createdBy: string };
+export type AdPeriod = Pick<ShowcaseAd, "startsOn" | "endsOn">;
+export type AdminShowcase = MyShowcase & { version: number; handledAt: string | null; handledBy: string | null; ads: ShowcaseAd[] };
+export const getShowcases = () => (MOCK ? mockShowcases.getShowcases() : request<ShowcaseList>("GET", "/api/showcases"));
+export const getShowcase = (id: string) => (MOCK ? mockShowcases.getShowcase(id) : request<Showcase>("GET", `/api/showcases/${encodeURIComponent(id)}`));
+export const addAdImpression = (adId: string) => (MOCK ? mockShowcases.addAdImpression(adId) : request("POST", `/api/showcases/ads/${adId}/impressions`));
+export const addAdClick = (adId: string) => (MOCK ? mockShowcases.addAdClick(adId) : request("POST", `/api/showcases/ads/${adId}/clicks`));
+export const getMyShowcases = () => (MOCK ? mockShowcases.getMyShowcases() : request<MyShowcase[]>("GET", "/api/me/showcases"));
+export const createShowcase = (body: ShowcaseInput) => (MOCK ? mockShowcases.createShowcase(body) : request<MyShowcase>("POST", "/api/me/showcases", body));
+export const putShowcase = (id: string, body: ShowcaseInput) => (MOCK ? mockShowcases.putShowcase(id, body) : request<MyShowcase>("PUT", `/api/me/showcases/${encodeURIComponent(id)}`, body));
+export const deleteShowcase = (id: string) => (MOCK ? mockShowcases.deleteShowcase(id) : request("DELETE", `/api/me/showcases/${id}`));
+export function uploadShowcaseImage(file: File): Promise<UploadedImage> {
+  if (MOCK) return mockShowcases.uploadShowcaseImage(file);
+  const form = new FormData();
+  form.append("purpose", "SHOWCASE_IMAGE");
+  form.append("file", file);
+  return request<UploadedImage>("POST", "/api/files", form);
+}
+const ADMIN_SHOWCASES = "/api/admin/showcases";
+export const getAdminShowcases = (status: ShowcaseStatus, page: number): Promise<Paged<AdminShowcase>> =>
+  MOCK ? mockShowcases.getAdminShowcases(status, page) : request<Paged<AdminShowcase>>("GET", `${ADMIN_SHOWCASES}?status=${status}&page=${page}&size=20`);
+/** version은 목록에서 받은 값이다. 그사이 신청 내용이 바뀌었으면 409다 */
+export const putShowcaseStatus = (id: string, body: { status: ShowcaseStatus; rejectReason: string | null; version: number }) =>
+  MOCK ? mockShowcases.putShowcaseStatus(id, body) : request<AdminShowcase>("PUT", `${ADMIN_SHOWCASES}/${id}/status`, body);
+export const createShowcaseAd = (id: string, body: AdPeriod) => (MOCK ? mockShowcases.createShowcaseAd(id, body) : request<ShowcaseAd>("POST", `${ADMIN_SHOWCASES}/${id}/ads`, body));
+export const putShowcaseAd = (adId: string, body: AdPeriod) => (MOCK ? mockShowcases.putShowcaseAd(adId, body) : request<ShowcaseAd>("PUT", `${ADMIN_SHOWCASES}/ads/${adId}`, body));
+export const deleteShowcaseAd = (adId: string) => (MOCK ? mockShowcases.deleteShowcaseAd(adId) : request("DELETE", `${ADMIN_SHOWCASES}/ads/${adId}`));
+// 크레딧 충전(#334). test면 시험용 키라 실제로 돈이 나가지 않는다.
+export type CreditProduct = "SMALL" | "MEDIUM" | "LARGE";
+export type PaymentStatus = "READY" | "PAID" | "REFUNDING" | "REFUNDED";
+export type Charge = {
+  enabled: boolean; test: boolean;
+  products: { code: CreditProduct; label: string; price: number; credit: number; recommended: boolean }[];
+  /** refundableAmount는 지금 환불하면 돌려받는 돈이고, 환불할 수 없으면 0이다. */
+  payments: { id: string; label: string; amount: number; credit: number; status: PaymentStatus; paidAt: string; refundableAmount: number; refundAmount: number }[];
+};
+export type AdminPayment = { id: string; memberId: string | null; name: string | null; studentId: string | null; product: CreditProduct; amount: number; credit: number; status: PaymentStatus; paidAt: string; refundAmount: number; refundCredit: number; refundBy: string | null; refundedAt: string | null };
+export type ProductSales = { product: CreditProduct; count: number; amount: number; refundAmount: number };
+export const getCharge = () => request<Charge>("GET", "/api/payments");
+export const createOrder = (product: CreditProduct) => request<{ orderId: string; amount: number; orderName: string; clientKey: string; customerKey: string }>("POST", "/api/payments/orders", { product });
+export const confirmPayment = (body: { orderId: string; paymentKey: string; amount: number }) => request("POST", "/api/payments/confirm", body);
+export const refundPayment = (id: string) => request("POST", `/api/payments/${id}/refund`);
+export const getAdminPayments = (page: number) => request<Paged<AdminPayment>>("GET", `/api/admin/payments?page=${page}`);
+export const getProductSales = () => request<ProductSales[]>("GET", "/api/admin/payments/sales");
+export const refundPaymentByAdmin = (id: string) => request("POST", `/api/admin/payments/${id}/refund`);
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -545,6 +606,7 @@ export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCo
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
+export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));
 /** 빌릴 수 있는 강의실 하나. autoConfirmed면 신청하자마자 확정된다. remark는 학교가 적어 둔 안내다. */
 export type Classroom = { id: string; building: string; room: string; capacity: number; autoConfirmed: boolean; remark: string | null };
 /** date는 2026-12-28, start·end는 18:00꼴이다. */

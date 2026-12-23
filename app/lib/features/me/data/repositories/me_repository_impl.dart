@@ -5,6 +5,7 @@ import '../../../../core/network/dio_exception_mapper.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
+import '../../domain/entities/credit.dart';
 import '../../domain/entities/eligible.dart';
 import '../../domain/entities/timetable.dart';
 import '../../domain/repositories/me_repository.dart';
@@ -38,6 +39,16 @@ class MeRepositoryImpl implements MeRepository {
 
   @override
   Future<void> withdrawAcademicConsent() => _guard(_remote.withdrawAcademicConsent);
+
+  @override
+  Future<GraduationPlan> getGraduationPlan() =>
+      _guard(() async => graduationPlanFromJson(await _remote.getGraduationPlan()));
+
+  @override
+  Future<NextCourses> getNextCourses() => _guard(() async => nextCoursesFromJson(await _remote.getNextCourses()));
+
+  @override
+  Future<Credit> getCredit(int page) => _guard(() async => creditFromJson(await _remote.getCredit(page)));
 
   @override
   Future<Competency> getCompetency() => _guard(() async => competencyFromJson(await _remote.getCompetency()));
