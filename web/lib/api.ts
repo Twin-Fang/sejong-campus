@@ -168,6 +168,10 @@ export type SettingHistory = { id: string; value: string | null; changedAt: stri
 /** 교내 식당. building은 지도의 건물 이름이다. date와 meal은 날마다 바뀌는 식단에만 있다. */
 export type Cafeteria = { name: string; building: string; floor: string; semesterHours: string; vacationHours: string; menus: { date: string | null; meal: string | null; name: string; price: string }[] };
 
+/** 대학원의 모집 하나. state는 서버가 서울 시각으로 정한다. UNKNOWN은 접수 기간을 원문에서 읽지 못한 모집이고, 읽지 못한 날짜는 null이다. */
+export type Recruitment = { name: string; state: "OPEN" | "NOT_YET" | "CLOSED" | "UNKNOWN"; applyStart: string | null; applyEnd: string | null; applyEndTime: string | null; examDate: string | null; resultDate: string | null };
+/** 대학원 하나. AI가 홈페이지 원문에서 뽑은 값이고 introduction은 원문 문장 그대로다. 아직 읽지 못한 대학원은 introduction, 주소, checkedAt이 null이다. */
+export type GraduateSchool = { name: string; introduction: string | null; departments: string[]; introductionUrl: string | null; admissionUrl: string | null; recruitments: Recruitment[]; checkedAt: string | null };
 /** 교수와 연구실. 학과 페이지에 없는 값은 빈 문자열이고 homepageUrl만 null이다. id는 다시 수집해도 같다. */
 export type Professor = { id: string; name: string; position: string; departments: string[]; major: string; researchField: string; office: string; homepageUrl: string | null; sourceUrl: string };
 
@@ -364,6 +368,10 @@ export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampus
 export const getCafeterias = (): Promise<Cafeteria[]> => (MOCK ? mock.getCafeterias() : request<Cafeteria[]>("GET", "/api/campus/cafeterias"));
 export const getProfessors = (): Promise<Professor[]> => (MOCK ? mock.getProfessors() : request<Professor[]>("GET", "/api/campus/professors"));
 export const getProfessor = (id: string): Promise<Professor> => (MOCK ? mock.getProfessor(id) : request<Professor>("GET", `/api/campus/professors/${encodeURIComponent(id)}`));
+export const getGraduateSchools = (): Promise<GraduateSchool[]> => (MOCK ? mock.getGraduateSchools() : request<GraduateSchool[]>("GET", "/api/campus/graduate-schools"));
+/** 그 대학원 게시판의 최근 공지 10건 */
+export const getGraduateNotices = (name: string): Promise<DocumentCard[]> =>
+  MOCK ? mock.getGraduateNotices(name) : request<DocumentCard[]>("GET", `/api/campus/graduate-schools/notices?name=${encodeURIComponent(name)}`);
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
 /** 학교 밖 공모전 추천(5건까지). 다른 구역이 기다리지 않게 홈 자료와 따로 부른다. */
 export const getContests = () => (MOCK ? mock.getContests() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/contests"));

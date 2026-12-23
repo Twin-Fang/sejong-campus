@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { getAdminMe } from "./mock-admin";
 import { act } from "./mock-admin-members";
@@ -327,6 +327,32 @@ export function getProfessors(): Promise<Professor[]> {
 export function getProfessor(id: string): Promise<Professor> {
   const found = PROFESSORS.find((p) => p.id === id);
   return found ? wait(found) : fail(404, "RESOURCE_NOT_FOUND", "연구실을 찾지 못했어요.");
+}
+
+// 지어낸 모집이다. 접수 중, 예정, 끝남, 날짜가 빈 것, 모집이 없는 곳, 아직 읽지 못한 곳을 하나씩 담는다
+const recruitment = (state: Recruitment["state"], name: string, start: number | null, end: number | null, rest: Partial<Recruitment> = {}): Recruitment =>
+  ({ name, state, applyStart: start === null ? null : day(start), applyEnd: end === null ? null : day(end), applyEndTime: null, examDate: end === null ? null : day(end + 9), resultDate: end === null ? null : day(end + 21), ...rest });
+const graduateSchool = (name: string, introduction: string, departments: string[], recruitments: Recruitment[]): GraduateSchool =>
+  ({ name, introduction, departments, recruitments, introductionUrl: "https://example.com/introduction", admissionUrl: "https://example.com/admission", checkedAt: new Date().toISOString() });
+/** 검사용(cg_mock_case=graduate-fail, graduate-closed, graduate-notices-fail) */
+export function getGraduateSchools(): Promise<GraduateSchool[]> {
+  if (testCase() === "graduate-fail") return fail(503, "UNAVAILABLE", "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  const closed = recruitment("CLOSED", "예시학년도 전기 1차", -40, -33), closedOnly = testCase() === "graduate-closed";
+  const rounds = (...rows: Recruitment[]) => (closedOnly ? [closed] : rows);
+  return wait([
+    graduateSchool("일반대학원", "예시 소개예요. 학문의 이론과 응용 방법을 연구하는 대학원입니다.", Array.from({ length: 48 }, (_, i) => `예시${i + 1}학과`), rounds(closed, recruitment("OPEN", "예시학년도 전기 3차", -2, 5))),
+    graduateSchool("경영전문대학원", "예시 소개예요. 전문경영인을 양성합니다.", ["예시 MBA(프랜차이즈 경영)", "Example Culture and Media MBA"], rounds(recruitment("OPEN", "예시학년도 전기 3차", -2, 0, { applyEndTime: "23:59" }))),
+    graduateSchool("공공정책대학원", "예시 소개예요. 실천력 강한 융합 인재를 양성합니다.", ["예시복지학과", "예시부동산학과"], rounds(recruitment("OPEN", "예시학년도 전기 3차", -2, 5, { resultDate: null }))),
+    graduateSchool("교육대학원", "예시 소개예요. 교육 전문가를 양성합니다.", ["예시상담", "예시교육(온라인과정)"], rounds(recruitment("NOT_YET", "예시학년도 후기 1차", 20, 27))),
+    graduateSchool("관광대학원", "예시 소개예요. 호텔관광 분야의 경영인을 양성합니다.", ["예시관광경영학과"], rounds(recruitment("UNKNOWN", "예시학년도 후기 1차", null, null))),
+    graduateSchool("융합예술대학원", "예시 소개예요. 예술 인재를 양성합니다.", ["예시공연학과", "예시무용학과"], []),
+    { name: "산업대학원", introduction: null, departments: [], recruitments: [], introductionUrl: null, admissionUrl: null, checkedAt: null },
+  ]);
+}
+export function getGraduateNotices(name: string): Promise<DocumentCard[]> {
+  if (testCase() === "graduate-notices-fail") return fail(503, "UNAVAILABLE", "지금은 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  if (name === "산업대학원") return wait([]);
+  return wait([1, 2, 3].map((n) => ({ ...doc(n, `${name} 예시 공지 ${n}`, "ACADEMIC", name, null, n * 3), id: savedId(n) })));
 }
 
 export function getCampusMap(): Promise<CampusMapData> {
