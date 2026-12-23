@@ -1,6 +1,6 @@
 package com.twinfang.sejongcampus.member.infrastructure.storage;
 
-import com.twinfang.sejongcampus.common.infrastructure.config.UploadProperties;
+import com.twinfang.sejongcampus.file.infrastructure.properties.FileProperties;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -13,12 +13,12 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
-// 회원마다 {회원 ID}.webp 하나만 둔다
+// 회원마다 {회원 ID}.webp 하나만 둔다. 바꾸면 덮어써서 기록이나 옛 파일을 따로 관리하지 않는다
 @Component
 @RequiredArgsConstructor
 public class ProfilePhotoStorage {
 
-  private final UploadProperties uploadProperties;
+  private final FileProperties fileProperties;
 
   // 쓰는 도중의 파일이 보이지 않게 다 쓴 뒤에 바꿔 넣는다
   public void save(UUID memberId, byte[] photo) {
@@ -55,7 +55,7 @@ public class ProfilePhotoStorage {
   }
 
   private Path directory() {
-    return uploadProperties.directory().resolve("profile-photos");
+    return fileProperties.rootDir().resolve("private/profile");
   }
 
   private Path path(UUID memberId) {

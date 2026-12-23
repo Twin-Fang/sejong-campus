@@ -350,10 +350,6 @@ jobs:
               echo "ℹ️ FIREBASE_SERVICE_ACCOUNT_BASE64 secret is empty, starting without the Firebase key"
             fi
 
-            # 회원이 올린 파일. 설정 파일이 있는 상위 폴더는 연결하지 않고 이 폴더만 연결한다
-            UPLOAD_DIR="${{ env.VOLUME_HOST_PATH }}/uploads"
-            SUDO mkdir -p "$UPLOAD_DIR"
-
             # Container start lives in a function so a failed deploy can restore the previous image with the same options (#730)
             start_container() {
               # Bring the service back automatically after a server reboot or Docker restart (#727)
@@ -365,7 +361,7 @@ jobs:
                 -e "SPRING_PROFILES_ACTIVE=${{ env.SPRING_PROFILE }}" \
                 -v /etc/localtime:/etc/localtime:ro \
                 -v "$CONFIG_FILE:/app/config/application-prod.yml:ro" \
-                -v "$UPLOAD_DIR:/app/uploads" \
+                -v "/volume1/project/sejong-campus/backend:/app/uploads" \
                 $FIREBASE_MOUNT_OPTION \
                 $VOLUME_MOUNT_OPTION \
                 "$1"

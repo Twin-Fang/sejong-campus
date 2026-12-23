@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -41,7 +40,13 @@ public class GlobalExceptionHandler {
     } else {
       log.warn("요청 처리 실패: {} - {}", errorCode, e.getMessage());
     }
-    return toResponse(ErrorResponse.of(errorCode), errorCode);
+    return toResponse(ErrorResponse.of(errorCode, e.getMessage()), errorCode);
+  }
+
+  // 서버가 받는 한도를 넘어 컨트롤러까지 오지 못한 파일이다
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+    return toResponse(ErrorResponse.of(ErrorCode.FILE_TOO_LARGE), ErrorCode.FILE_TOO_LARGE);
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -72,21 +77,9 @@ public class GlobalExceptionHandler {
     return invalidRequest(message);
   }
 
-  @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
+  @ExceptionHandler({MissingServletRequestParameterException.class, MissingServletRequestPartException.class, MethodArgumentTypeMismatchException.class})
   public ResponseEntity<ErrorResponse> handleInvalidParameter(Exception e) {
     log.warn("요청 파라미터 오류: {}", e.getMessage());
-    return toResponse(ErrorResponse.of(ErrorCode.INVALID_REQUEST), ErrorCode.INVALID_REQUEST);
-  }
-
-  @ExceptionHandler(MaxUploadSizeExceededException.class)
-  public ResponseEntity<ErrorResponse> handleTooLargeUpload(MaxUploadSizeExceededException e) {
-    log.warn("올린 파일이 너무 큼: {}", e.getMessage());
-    return toResponse(ErrorResponse.of(ErrorCode.PHOTO_TOO_LARGE), ErrorCode.PHOTO_TOO_LARGE);
-  }
-
-  @ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class})
-  public ResponseEntity<ErrorResponse> handleInvalidUpload(Exception e) {
-    log.warn("파일 올리기 요청 오류: {}", e.getMessage());
     return toResponse(ErrorResponse.of(ErrorCode.INVALID_REQUEST), ErrorCode.INVALID_REQUEST);
   }
 

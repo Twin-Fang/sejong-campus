@@ -29,7 +29,6 @@ public enum ErrorCode {
   STUDENT_ID_MISMATCH(HttpStatus.BAD_REQUEST, "학번이 달라요. 탈퇴시킬 회원의 학번을 다시 확인해 주세요."),
   PUSH_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 알림을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   INVALID_PHOTO(HttpStatus.BAD_REQUEST, "사진을 열지 못했어요. PNG, JPG, WebP 사진을 골라 주세요."),
-  PHOTO_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "사진이 너무 커요. 더 작은 사진을 골라 주세요."),
   PHOTO_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 사진을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
   INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요."),
@@ -37,7 +36,16 @@ public enum ErrorCode {
   ADMIN_TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "너무 많이 시도했어요. 10분 뒤에 다시 시도해 주세요."),
   INVALID_SETTING_VALUE(HttpStatus.BAD_REQUEST, "설정 값을 다시 확인해 주세요."),
   SETTINGS_KEY_MISSING(HttpStatus.BAD_REQUEST, "서버에 암호화 키가 없어 비밀 값을 저장할 수 없어요."),
-  INSUFFICIENT_CREDIT(HttpStatus.CONFLICT, "남은 크레딧보다 많이 쓸 수 없어요.");
+  INSUFFICIENT_CREDIT(HttpStatus.CONFLICT, "남은 크레딧보다 많이 쓸 수 없어요."),
+  EMPTY_FILE(HttpStatus.BAD_REQUEST, "내용이 있는 파일을 올려 주세요."),
+  FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "파일이 너무 커요. 크기를 줄여서 다시 올려 주세요."),
+  UNSUPPORTED_FILE_TYPE(HttpStatus.BAD_REQUEST, "올릴 수 있는 형식인지 확인해 주세요."),
+  FILE_CONTENT_MISMATCH(HttpStatus.BAD_REQUEST, "파일 내용이 확장자와 달라요. 원래 형식으로 저장한 뒤 다시 올려 주세요."),
+  FILE_NAME_TOO_LONG(HttpStatus.BAD_REQUEST, "파일 이름을 255자 이하로 줄여 주세요."),
+  TOO_MANY_FILES(HttpStatus.BAD_REQUEST, "붙일 수 있는 파일 수를 넘었어요."),
+  TOO_MANY_UPLOADS(HttpStatus.TOO_MANY_REQUESTS, "하루에 올릴 수 있는 파일을 모두 올렸어요. 내일 다시 올려 주세요."),
+  FILE_NOT_USABLE(HttpStatus.BAD_REQUEST, "파일을 다시 올려 주세요."),
+  FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요.");
 
   private final HttpStatus httpStatus;
   private final String message;
