@@ -15,17 +15,33 @@ import '../../domain/entities/save_groups.dart';
 import '../providers/saves_provider.dart';
 import '../widgets/save_button.dart';
 
-class SavedPage extends ConsumerWidget {
+class SavedPage extends ConsumerStatefulWidget {
   const SavedPage({super.key});
 
-  Future<void> _refresh(WidgetRef ref) async {
+  @override
+  ConsumerState<SavedPage> createState() => _SavedPageState();
+}
+
+class _SavedPageState extends ConsumerState<SavedPage> {
+  @override
+  void initState() {
+    super.initState();
+    // 처음 열 때도 홈이 앞서 받아 둔 목록은 오래됐을 수 있어 다시 받는다. 지금 처음 받는 중이면 그대로 둔다
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refetch());
+  }
+
+  void _refetch() {
+    if (mounted && !ref.read(savesProvider).isLoading) ref.invalidate(savesProvider);
+  }
+
+  Future<void> _refresh() async {
     ref.invalidate(savesProvider);
     // 실패는 화면이 알린다
     await ref.read(savesProvider.future).then<void>((_) {}, onError: (_) {});
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     // 다시 받지 못했어도 보던 목록은 두고 알리기만 한다
     ref.listen(savesProvider, (_, next) {
       if (next.hasError && !next.isLoading && (next.value?.isNotEmpty ?? false)) {
@@ -51,7 +67,7 @@ class SavedPage extends ConsumerWidget {
         onAction: () => context.go('/'),
       );
       body = RefreshIndicator(
-        onRefresh: () => _refresh(ref),
+        onRefresh: _refresh,
         child: LayoutBuilder(
           builder: (_, box) => SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -61,11 +77,11 @@ class SavedPage extends ConsumerWidget {
       );
     } else {
       body = RefreshIndicator(
-        onRefresh: () => _refresh(ref),
+        onRefresh: _refresh,
         child: _SavedList(rows: rows),
       );
     }
-    return RefetchOnReturn(path: '/saved', onReturn: () => ref.invalidate(savesProvider), child: body);
+    return RefetchOnReturn(path: '/saved', onReturn: _refetch, child: body);
   }
 }
 
