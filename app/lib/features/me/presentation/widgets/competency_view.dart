@@ -4,15 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../domain/entities/competency.dart';
-import '../../me_providers.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
-import 'formats.dart';
 import 'me_view.dart';
 
 /// 두드림 역량 점수: 회원 사이의 순위와, 역량마다 회원 평균과의 차이. 점수는 로그인할 때 서버가 받아 둔다.
@@ -35,9 +34,11 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
     final container = ProviderScope.containerOf(context);
     String? error;
     try {
-      await ref.read(meRepositoryProvider).consentCompetency();
-      container.invalidate(competencyProvider);
-      await container.read(competencyProvider.future);
+      // 답에 본문이 없다. 점수는 다음 로그인 때 받는다
+      await writeValue(container, competencyProvider, (repository) async {
+        await repository.consentCompetency();
+        return const Competency(consented: true);
+      });
     } catch (caught) {
       error = errorMessageOf(caught);
     }
@@ -88,7 +89,7 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
     return [
       BigNumbers([
         if (ranking != null) (label: '회원 ${ranking.memberCount}명 가운데', value: '상위 ${ranking.topPercent}%'),
-        (label: '역량 총점', value: pointsText(total)),
+        (label: '역량 총점', value: commaText(total)),
       ]),
       const SizedBox(height: 8),
       MutedText(
@@ -96,7 +97,7 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
             ? '역량 점수를 받은 회원이 5명 모이면 내 순위와 평균도 보여 드려요.'
             : gapToNext == null
             ? '지금 1등이에요. 자리를 지켜 보세요.'
-            : '${pointsText(gapToNext)}점만 더 모으면 바로 위 경쟁자를 따라잡아요.',
+            : '${commaText(gapToNext)}점만 더 모으면 바로 위 경쟁자를 따라잡아요.',
       ),
       const SizedBox(height: 20),
       if (averages.length > 1) ...[
@@ -127,8 +128,8 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
         : '';
     if (picked == null) return strong.trim();
     if (gap(short) <= 0) return '$strong모든 역량이 평균 이상이에요.';
-    if (short == best && best.mine > 0) return '$strong평균까지는 ${pointsText(gap(short))}점 남았어요.';
-    return '$strong평균까지 가장 많이 남은 역량은 ${short.name}, ${pointsText(gap(short))}점이에요.';
+    if (short == best && best.mine > 0) return '$strong평균까지는 ${commaText(gap(short))}점 남았어요.';
+    return '$strong평균까지 가장 많이 남은 역량은 ${short.name}, ${commaText(gap(short))}점이에요.';
   }
 
   // 보기를 바꾸는 버튼이라 고른 것은 검정으로 채운다
@@ -172,9 +173,7 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
               children: [
                 Text(score.name, style: textTheme.bodyLarge),
                 Text(
-                  average == null
-                      ? '${pointsText(score.mine)}점'
-                      : '${pointsText(score.mine)} · 평균 ${pointsText(average)}',
+                  average == null ? '${commaText(score.mine)}점' : '${commaText(score.mine)} · 평균 ${commaText(average)}',
                   style: textTheme.bodyMedium,
                 ),
               ],

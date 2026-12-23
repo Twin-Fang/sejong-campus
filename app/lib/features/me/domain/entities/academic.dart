@@ -38,7 +38,8 @@ class AcademicResult {
 
 typedef Term = ({int year, String name});
 
-typedef CompletedCourse = ({String name, String category, num credits, String grade});
+/// 학점이 빈 과목은 [credits]가 null이다.
+typedef CompletedCourse = ({String name, String category, num? credits, String grade});
 
 typedef Semester = ({Term term, num? averageGrade, num credits, List<CompletedCourse> courses});
 
@@ -46,7 +47,7 @@ typedef Semester = ({Term term, num? averageGrade, num credits, List<CompletedCo
 typedef Slot = ({String day, String start, String end, String? room});
 
 /// 시간이 정해지지 않은 강의는 [slots]가 비어 있다.
-typedef CurrentCourse = ({String name, num credits, List<Slot> slots});
+typedef CurrentCourse = ({String name, num? credits, List<Slot> slots});
 
 typedef Graduation = ({
   List<CreditRequirement> credits,

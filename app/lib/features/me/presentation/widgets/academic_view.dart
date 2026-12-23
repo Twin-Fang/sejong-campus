@@ -7,9 +7,9 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../domain/entities/academic.dart';
-import '../../me_providers.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
@@ -30,9 +30,10 @@ class AcademicView extends ConsumerStatefulWidget {
 }
 
 class _AcademicViewState extends ConsumerState<AcademicView> {
-  // 포털 비밀번호는 이 칸에만 두고, 보낸 뒤에는 바로 비운다
+  // 포털 비밀번호는 이 칸에만 두고, 값을 꺼내는 즉시, 동의를 철회한 뒤, 다른 탭으로 갈 때 비운다
   final _password = TextEditingController();
-  bool _busy = false;
+  bool _receiving = false;
+  bool _withdrawing = false;
   bool _asking = false;
   String? _error;
 
@@ -42,6 +43,8 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     super.dispose();
   }
 
+  bool get _busy => _receiving || _withdrawing;
+
   Future<void> _receive() async {
     if (_busy) return;
     final password = _password.text;
@@ -49,28 +52,29 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       setState(() => _error = '포털 비밀번호를 입력해 주세요.');
       return;
     }
+    _password.clear();
     setState(() {
-      _busy = true;
+      _receiving = true;
       _error = null;
     });
     // 받는 사이에 화면을 닫아도 새 값을 받게 먼저 잡아 둔다
     final container = ProviderScope.containerOf(context);
     String? error;
     try {
-      await ref.read(meRepositoryProvider).receiveAcademic(password);
-      container.invalidate(academicProvider);
+      await writeValue(container, academicProvider, (repository) => repository.receiveAcademic(password));
       container.invalidate(eligibleProvider);
-      // 새 값이 올 때까지 "받는 중"으로 둔다
-      await container.read(academicProvider.future);
     } catch (caught) {
       error = errorMessageOf(caught);
     }
     if (!mounted) return;
     setState(() {
-      _password.clear();
-      _busy = false;
+      _receiving = false;
       _error = error;
-      if (error == null) _asking = false;
+      if (error == null) {
+        _asking = false;
+        // 받는 동안 다시 적은 것도 남기지 않는다
+        _password.clear();
+      }
     });
   }
 
@@ -82,20 +86,23 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       confirmLabel: '철회하기',
     );
     if (!confirmed || !mounted) return;
-    setState(() => _busy = true);
+    setState(() => _withdrawing = true);
     final container = ProviderScope.containerOf(context);
     String? error;
     try {
-      await ref.read(meRepositoryProvider).withdrawAcademicConsent();
-      // 지운 성적이 화면에 남지 않게 앞의 값을 버리고 다시 받는다
-      container.invalidate(academicProvider, asReload: true);
+      // 지운 뒤의 값은 알고 있다. 다시 받다 실패해 지운 성적이 남는 일이 없게 바로 넣는다
+      await writeValue(container, academicProvider, (repository) async {
+        await repository.withdrawAcademicConsent();
+        return const Academic(consented: false);
+      });
       container.invalidate(eligibleProvider);
     } catch (caught) {
       error = errorMessageOf(caught);
     }
     if (!mounted) return;
+    if (error == null) _password.clear();
     setState(() {
-      _busy = false;
+      _withdrawing = false;
       _asking = false;
     });
     if (error != null) showNotice(context, error);
@@ -120,7 +127,7 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       );
     }
     final result = academic.result;
-    return DetailLayout(
+    final layout = DetailLayout(
       title: widget.view.title,
       onBack: widget.onBack,
       footer: [
@@ -134,7 +141,7 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       ],
       children: [
         if (result == null) ...[
-          const MutedText('학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요. 나만 볼 수 있어요.'),
+          const MutedText('학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요.'),
           const SizedBox(height: 20),
           ..._passwordFields(),
         ] else ...[
@@ -156,10 +163,12 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
         ],
       ],
     );
+    // 탭 화면은 계속 살아 있어 적던 비밀번호가 남는다
+    return RefetchOnReturn(path: '/me', onReturn: () {}, onLeave: _password.clear, child: layout);
   }
 
   Widget _receiveButton(String label) =>
-      AppButton(label: _busy ? '받는 중이에요' : label, onPressed: _busy ? null : _receive);
+      AppButton(label: _receiving ? '받는 중이에요' : label, onPressed: _busy ? null : _receive);
 
   List<Widget> _passwordFields() {
     final error = _error;
@@ -194,7 +203,7 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
   List<Widget> _schedule(AcademicResult result) {
     final courses = result.currentCourses;
     final term = result.currentTerm;
-    final credits = courses.fold<num>(0, (sum, course) => sum + course.credits);
+    final credits = courses.fold<num>(0, (sum, course) => sum + (course.credits ?? 0));
     final unscheduled = [
       for (final course in courses)
         if (course.slots.isEmpty) course.name,

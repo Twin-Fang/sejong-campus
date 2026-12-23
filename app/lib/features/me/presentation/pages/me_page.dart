@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -22,7 +23,10 @@ import '../widgets/summary_rows.dart';
 
 /// 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 한 줄씩 두고 누르면 연다.
 class MePage extends ConsumerStatefulWidget {
-  const MePage({super.key});
+  const MePage({super.key, this.edit});
+
+  /// 주소의 ?edit= 값([ProfileField]의 이름). 다른 화면의 "평점 넣기" 같은 버튼으로 왔을 때 있다.
+  final String? edit;
 
   @override
   ConsumerState<MePage> createState() => _MePageState();
@@ -31,6 +35,29 @@ class MePage extends ConsumerStatefulWidget {
 class _MePageState extends ConsumerState<MePage> {
   MeView? _view;
   ProfileField? _editing;
+
+  @override
+  void initState() {
+    super.initState();
+    _openFromAddress();
+  }
+
+  @override
+  void didUpdateWidget(MePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.edit != oldWidget.edit) _openFromAddress();
+  }
+
+  void _openFromAddress() {
+    final edit = widget.edit;
+    if (edit == null) return;
+    _view = null;
+    _editing = ProfileField.values.asNameMap()[edit];
+    // 같은 칸을 다시 가리켜도 열리게 주소에서 지운다. 그리는 도중에는 주소를 바꿀 수 없다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.go('/me');
+    });
+  }
 
   void _close() => setState(() {
     _view = null;
@@ -108,6 +135,7 @@ class _MePageState extends ConsumerState<MePage> {
   }
 
   Widget _summary(Me me) {
+    final calendar = ref.watch(calendarProvider);
     return ListView(
       padding: const EdgeInsets.only(top: 16, bottom: 24),
       children: [
@@ -122,7 +150,8 @@ class _MePageState extends ConsumerState<MePage> {
         SummaryRows(
           academic: ref.watch(academicProvider),
           competency: ref.watch(competencyProvider),
-          calendar: ref.watch(calendarProvider).value,
+          // 학사일정을 못 읽어도 시간표로 가는 줄은 남긴다
+          calendar: calendar.hasError ? const [] : calendar.value,
           onOpen: (view) => setState(() => _view = view),
         ),
       ],

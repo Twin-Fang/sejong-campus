@@ -290,7 +290,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
         [
           _back,
           _title(need == ProfileField.gpa ? '평점을 알려 주세요' : '어학 점수를 알려 주세요'),
-          _muted('이 점수가 필요한 공지 ${hub.ids.length}건을 바로 확인해 드려요. 나만 볼 수 있어요.'),
+          _muted('이 점수가 필요한 공지 ${hub.ids.length}건을 바로 확인해 드려요.'),
           const SizedBox(height: 16),
           fields,
           _section('기다리는 공지'),

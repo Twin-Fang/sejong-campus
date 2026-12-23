@@ -10,9 +10,9 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/domain/entities/profile.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
+import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/eligible.dart';
 import 'detail_layout.dart';
-import 'formats.dart';
 
 const _gradePath = 'M3.5 9.5 12 5.5l8.5 4L12 13.5zM7 11.5v4c1.4 1.2 3 1.8 5 1.8s3.6-.6 5-1.8v-4';
 const _searchPath = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4';

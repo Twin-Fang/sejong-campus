@@ -95,7 +95,7 @@ class _Summary extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: AppLinkButton(
               label: '${_fieldWords[next]} 넣으면 ${unlocked > 0 ? '$unlocked건을 더' : '더 많은 공지를'} 확인해 드려요',
-              onPressed: () => context.go('/me'),
+              onPressed: () => context.go('/me?edit=${next.name}'),
             ),
           ),
       ],

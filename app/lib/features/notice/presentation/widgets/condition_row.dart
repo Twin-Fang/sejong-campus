@@ -42,7 +42,11 @@ class ConditionRow extends StatelessWidget {
                 Text(condition.text, style: textTheme.bodyLarge),
                 Text('“${condition.evidence}”', style: textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle)),
                 if (condition.basis case final basis?) Text(basis, style: textTheme.bodyMedium),
-                if (fill != null) AppLinkButton(label: fill, onPressed: () => context.go('/me')),
+                if (fill != null)
+                  AppLinkButton(
+                    label: fill,
+                    onPressed: () => context.go('/me?edit=${condition.field == 'GPA' ? 'gpa' : 'language'}'),
+                  ),
               ],
             ),
           ),

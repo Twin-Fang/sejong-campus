@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/data/calendar_asset_data_source.dart';
 import '../../../../core/network/dio_exception_mapper.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/academic.dart';
@@ -7,7 +8,6 @@ import '../../domain/entities/competency.dart';
 import '../../domain/entities/eligible.dart';
 import '../../domain/entities/timetable.dart';
 import '../../domain/repositories/me_repository.dart';
-import '../datasources/calendar_asset_data_source.dart';
 import '../datasources/me_remote_data_source.dart';
 import '../models/me_models.dart';
 
@@ -33,7 +33,8 @@ class MeRepositoryImpl implements MeRepository {
   Future<Academic> getAcademic() => _guard(() async => academicFromJson(await _remote.getAcademic()));
 
   @override
-  Future<void> receiveAcademic(String password) => _guard(() => _remote.receiveAcademic(password));
+  Future<Academic> receiveAcademic(String password) =>
+      _guard(() async => academicFromJson(await _remote.receiveAcademic(password)));
 
   @override
   Future<void> withdrawAcademicConsent() => _guard(_remote.withdrawAcademicConsent);

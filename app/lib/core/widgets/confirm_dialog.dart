@@ -22,7 +22,8 @@ Future<bool> showConfirmDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r6)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
-          child: Padding(
+          // 글자가 크면 글과 버튼이 화면보다 길어진다
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,

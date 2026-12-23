@@ -85,7 +85,7 @@ class _ProfileEditorState extends ConsumerState<ProfileEditor> {
             spacing: 10,
             children: [
               LineIcon(_infoPath, size: 20, color: colors.fgSubtle),
-              Expanded(child: Text('${field.why} 나만 볼 수 있어요.', style: textTheme.bodyMedium)),
+              Expanded(child: Text(field.why, style: textTheme.bodyMedium)),
             ],
           ),
           const SizedBox(height: 24),

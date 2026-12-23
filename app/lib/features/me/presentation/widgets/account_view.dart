@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/format.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
@@ -61,7 +62,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
       // 서버에 닿지 못해도 이 기기의 로그인은 지워진다. 지우지 못한 때만 알린다
       if (error.reason == 'SESSION_NOT_CLEARED') messenger.showSnackBar(SnackBar(content: Text(error.message)));
     }
-    router.go('/');
+    _goHome(router);
   }
 
   Future<void> _withdraw() async {
@@ -69,8 +70,8 @@ class _AccountViewState extends ConsumerState<AccountView> {
       context,
       title: '정말 탈퇴할까요?',
       message:
-          '저장한 공지와 관심 분야, 포털과 학사정보시스템, 두드림에서 받은 정보를 모두 지워요. '
-          '지운 정보는 되돌릴 수 없어요. 오늘 쓴 질문 횟수는 학번과 함께 남겨서 다시 가입해도 이어져요.',
+          '저장한 공지와 관심 분야, 프로필, 포털과 학사정보시스템, 두드림에서 받은 정보, 남은 크레딧을 모두 지워요. '
+          '지운 정보는 되돌릴 수 없어요. 가입 크레딧과 일일 보상을 받은 기록은 학번을 알아볼 수 없게 바꿔 남겨요.',
       confirmLabel: '탈퇴하기',
     );
     if (!confirmed || !mounted) return;
@@ -84,7 +85,14 @@ class _AccountViewState extends ConsumerState<AccountView> {
       if (mounted) setState(() => _busy = false);
       return;
     }
-    router.go('/');
+    _goHome(router);
+  }
+
+  // 답을 기다리는 사이에 다른 화면으로 갔으면 그대로 둔다. 로그인이 풀려 여기에서 밀려난 로그인 화면은 내 것이다
+  void _goHome(GoRouter router) {
+    final now = router.routerDelegate.currentConfiguration;
+    final top = now.lastOrNull?.matchedLocation;
+    if (top == '/me' || (top == '/login' && now.uri.queryParameters['from'] == '/me')) router.go('/');
   }
 
   // 로그인은 학기가 끝나는 날 0시(한국 시각)에 풀린다. 화면에는 그 전날을 적는다
@@ -112,7 +120,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
         const Divider(),
         _Item(label: '하고 싶은 일', child: _value(context, me.careerGoal.isEmpty ? '아직 적지 않았어요' : me.careerGoal)),
         const Divider(),
-        _Item(label: '오늘 남은 질문', child: _value(context, '${me.remainingToday}번')),
+        _Item(label: '남은 크레딧', child: _value(context, commaText(me.credit))),
         const Divider(),
         _Item(label: '로그인', child: _value(context, '$_lastDay까지 유지돼요')),
       ],
@@ -135,7 +143,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: [for (final category in picked) AppChip(label: category.label, selected: true, onTap: () {})],
+          children: [for (final category in picked) AppChip(label: category.label, selected: true, onTap: null)],
         ),
         if (_adding && rest.isNotEmpty) ...[
           const MutedText('넣고 싶은 분야를 눌러 보세요'),

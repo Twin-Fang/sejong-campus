@@ -16,11 +16,11 @@ class MeRemoteDataSource {
 
   Future<Map<String, dynamic>> getAcademic() => _get('/api/me/academic');
 
-  Future<void> receiveAcademic(String password) => _dio.post<void>(
+  Future<Map<String, dynamic>> receiveAcademic(String password) async => (await _dio.post<Map<String, dynamic>>(
     '/api/me/academic',
     data: {'password': password},
     options: Options(receiveTimeout: _portalTimeout),
-  );
+  )).data!;
 
   Future<void> withdrawAcademicConsent() => _dio.delete<void>('/api/me/academic/consent');
 

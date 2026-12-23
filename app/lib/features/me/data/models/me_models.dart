@@ -65,7 +65,7 @@ AcademicResult _result(Map<String, dynamic> json) {
           (course) => (
             name: course['name'] as String,
             category: course['category'] as String,
-            credits: course['credits'] as num,
+            credits: course['credits'] as num?,
             grade: course['grade'] as String,
           ),
         ),
@@ -76,7 +76,7 @@ AcademicResult _result(Map<String, dynamic> json) {
       json['currentCourses'],
       (row) => (
         name: row['name'] as String,
-        credits: row['credits'] as num,
+        credits: row['credits'] as num?,
         slots: _list(
           row['slots'],
           (slot) => (

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
 import '../../domain/entities/timetable.dart';
@@ -77,7 +79,7 @@ class SummaryRows extends StatelessWidget {
     void open() => onOpen(MeView.competency);
     if (result != null) {
       final ranking = result.ranking;
-      final value = ranking == null ? '${pointsText(result.total)}점' : '상위 ${ranking.topPercent}%';
+      final value = ranking == null ? '${commaText(result.total)}점' : '상위 ${ranking.topPercent}%';
       return _Line(label: '역량 점수', value: value, onTap: open);
     }
     return _Line(

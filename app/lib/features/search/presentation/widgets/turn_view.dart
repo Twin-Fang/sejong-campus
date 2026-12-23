@@ -120,7 +120,7 @@ class _TurnViewState extends State<TurnView> {
       case AnswerStatus.listOnly:
         return [
           Text(switch (answer.listReason) {
-            ListReason.dailyLimit => '오늘 질문 횟수를 모두 썼어요. 관련 공지 목록만 보여 드려요.',
+            ListReason.dailyLimit => '질문할 크레딧이 모자라요. 내일 들어오면 크레딧을 받을 수 있어요. 지금은 관련 공지를 보여 드려요.',
             ListReason.budget => '지금은 답을 만들 수 없어요. 관련 공지 목록만 보여 드려요.',
           }, style: message),
           const SizedBox(height: 8),

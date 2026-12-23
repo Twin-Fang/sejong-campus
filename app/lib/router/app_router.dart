@@ -45,7 +45,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           _tab(session, '/map', (state) => MapPage(building: state.uri.queryParameters['building'])),
           _tab(session, '/knowledge', (_) => const KnowledgePage()),
           _tab(session, '/saved', (_) => const SavedPage()),
-          _tab(session, '/me', (_) => const MePage()),
+          _tab(session, '/me', (state) => MePage(edit: state.uri.queryParameters['edit'])),
         ],
       ),
       GoRoute(path: '/notices', builder: (_, _) => const NoticeListPage()),
