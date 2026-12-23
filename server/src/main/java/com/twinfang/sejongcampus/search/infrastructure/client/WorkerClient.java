@@ -3,7 +3,9 @@ package com.twinfang.sejongcampus.search.infrastructure.client;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.common.infrastructure.config.WorkerApiProperties;
+import com.twinfang.sejongcampus.member.core.Interest;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -27,7 +29,11 @@ public class WorkerClient {
   public record Sentence(String text, List<Integer> sources) {
   }
 
-  private record EmbeddingRequest(String question) {
+  // 공지를 신청 마감일과 분야로 골라야 하는 질문이면 isList가 true다. 정하지 않은 값은 null이다
+  public record NoticeCondition(boolean isList, LocalDate deadlineFrom, LocalDate deadlineTo, Interest category) {
+  }
+
+  private record QuestionRequest(String question) {
   }
 
   private record EmbeddingResponse(float[] embedding) {
@@ -49,7 +55,11 @@ public class WorkerClient {
   }
 
   public float[] embed(String question) {
-    return post("/embeddings/question", new EmbeddingRequest(question), EmbeddingResponse.class).embedding();
+    return post("/embeddings/question", new QuestionRequest(question), EmbeddingResponse.class).embedding();
+  }
+
+  public NoticeCondition readCondition(String question) {
+    return post("/questions/condition", new QuestionRequest(question), NoticeCondition.class);
   }
 
   public Answer chat(String question, List<String> documents) {

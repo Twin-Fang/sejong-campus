@@ -42,7 +42,7 @@ def require_api_key(x_api_key: Annotated[str, Header()]) -> None:
         raise HTTPException(status_code=401, detail="인증이 필요합니다")
 
 
-class QuestionEmbeddingRequest(BaseModel):
+class QuestionRequest(BaseModel):
     question: str = Field(min_length=1)
 
 
@@ -66,8 +66,13 @@ def get_models() -> dict[str, list[str]]:
 
 
 @app.post("/embeddings/question", dependencies=[Depends(require_api_key)])
-def create_question_embedding(request: QuestionEmbeddingRequest) -> QuestionEmbeddingResponse:
+def create_question_embedding(request: QuestionRequest) -> QuestionEmbeddingResponse:
     return QuestionEmbeddingResponse(embedding=ai.embed_question(request.question))
+
+
+@app.post("/questions/condition", dependencies=[Depends(require_api_key)])
+def read_question_condition(request: QuestionRequest) -> ai.NoticeCondition:
+    return ai.read_condition(request.question)
 
 
 @app.post("/chat", dependencies=[Depends(require_api_key)])
