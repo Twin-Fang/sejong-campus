@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberRes
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
+import com.twinfang.sejongcampus.credit.core.ExamPayment;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditWallet;
@@ -23,10 +24,15 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import lombok.RequiredArgsConstructor;
@@ -142,6 +148,40 @@ public class CreditService {
     if (creditRewardRepository.record(memberId, type, key, amount)) {
       earn(wallet, type, amount, reason, null);
     }
+  }
+
+  // 두 지갑은 회원 번호 순서로 잠가야 서로 사고팔 때 기다리다 멈추지 않는다
+  @Transactional
+  public ExamPayment payForExam(UUID buyerId, UUID sellerId, String courseName) {
+    Map<UUID, CreditWallet> wallets = openAll(Stream.of(buyerId, sellerId));
+    int price = settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE);
+    int sellerAmount = Math.min(settingService.getInt(SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT), price);
+    CreditHistory payment = spend(wallets.get(buyerId), CreditHistoryType.EXAM_PURCHASE, price, courseName, null);
+    if (sellerAmount > 0) {
+      earn(wallets.get(sellerId), CreditHistoryType.EXAM_SALE, sellerAmount, courseName, null);
+    }
+    return new ExamPayment(buyerId, -payment.getPaidAmount(), -payment.getEarnedAmount(), sellerAmount);
+  }
+
+  // 구매자에게는 낸 그대로 돌려주고, 판매자에게서는 받은 크레딧이 남은 만큼만 회수한다. 산 크레딧은 건드리지 않는다
+  @Transactional
+  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName) {
+    Map<UUID, CreditWallet> wallets = openAll(
+        Stream.concat(payments.stream().map(ExamPayment::buyerId), Stream.ofNullable(sellerId)));
+    payments.forEach(payment -> change(wallets.get(payment.buyerId()), CreditHistoryType.EXAM_REFUND,
+        payment.paid(), payment.earned(), courseName, null));
+    if (sellerId != null) {
+      CreditWallet seller = wallets.get(sellerId);
+      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum(), seller.getEarned());
+      if (amount > 0) {
+        change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -amount, courseName, null);
+      }
+    }
+  }
+
+  private Map<UUID, CreditWallet> openAll(Stream<UUID> memberIds) {
+    return memberIds.distinct().sorted()
+        .collect(Collectors.toMap(Function.identity(), id -> open(findMember(id)), (first, same) -> first, LinkedHashMap::new));
   }
 
   // 이미 썼으면 남은 만큼만 회수한다

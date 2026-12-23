@@ -12,7 +12,8 @@ import org.springframework.util.unit.DataSize;
 public enum FilePurpose {
 
   SHOWCASE_IMAGE("showcase", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
-  COMMUNITY_ATTACHMENT("community", false, EnumSet.allOf(FileType.class), DataSize.ofMegabytes(10), 5);
+  COMMUNITY_ATTACHMENT("community", false, EnumSet.allOf(FileType.class), DataSize.ofMegabytes(10), 5),
+  EXAM_MATERIAL("exam", false, EnumSet.of(FileType.PDF, FileType.JPG, FileType.PNG), DataSize.ofMegabytes(10), 5);
 
   private final String folder;
   private final boolean isPublic;

@@ -47,6 +47,14 @@ public class SuspensionRepository {
         .single();
   }
 
+  public boolean isExamSuspended(UUID memberId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM suspension s JOIN member m ON m.student_id = s.student_id "
+            + "WHERE m.id = :memberId AND s.scope = 'EXAM' AND " + ACTIVE + ")")
+        .param("memberId", memberId)
+        .query(Boolean.class)
+        .single();
+  }
+
   public Optional<SuspensionResponse> findCommunitySuspension(UUID memberId) {
     return jdbcClient.sql(SELECT + "JOIN member m ON m.student_id = s.student_id "
             + "WHERE m.id = :memberId AND s.scope = 'COMMUNITY' AND " + ACTIVE)
