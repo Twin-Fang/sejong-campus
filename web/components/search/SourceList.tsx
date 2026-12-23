@@ -1,0 +1,24 @@
+import { SaveButton } from "@/components/SaveButton";
+import { recordView, type SearchSource } from "@/lib/api";
+import { interestLabel } from "@/lib/interests";
+import s from "@/app/(app)/search/search.module.css";
+
+export const sourceRowId = (turnId: number, n: number) => `turn-${turnId}-source-${n}`;
+
+/** 출처 목록. 번호는 응답에 나온 순서다. 제목은 글자로만 넣는다. */
+export function SourceList({ turnId, sources, saved, on }: { turnId: number; sources: SearchSource[]; saved: ReadonlySet<string>; on: number | null }) {
+  return (
+    <ol className={s.src}>
+      {sources.map((src, i) => (
+        <li key={src.sid} id={sourceRowId(turnId, i + 1)} data-on={on === i + 1 ? "" : undefined}>
+          <b>{i + 1}</b>
+          <a href={src.url} target="_blank" rel="noopener noreferrer" onClick={() => recordView(src.documentId)}>
+            {src.title}{src.status === "EXPIRED" ? <> <em>마감됐어요</em></> : null}
+            <small>{interestLabel(src.category)} · 원문 보기</small>
+          </a>
+          <SaveButton documentId={src.documentId} initial={saved.has(src.documentId)} />
+        </li>
+      ))}
+    </ol>
+  );
+}
