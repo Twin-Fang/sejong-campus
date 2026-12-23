@@ -6,6 +6,9 @@ const DAYS_AHEAD = 28;
 /** 학교가 강의실을 빌려 주는 07:00부터 23:00까지 30분 간격. */
 export const TIMES = Array.from({ length: 33 }, (_, i) => `${String(7 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
 
+/** 지도에 있는 건물 가운데 강의실을 빌려주는 곳. 학교 예약 목록에서 확인했다(2026-12-23). */
+export const CLASSROOM_BUILDINGS: readonly string[] = ["집현관", "군자관", "광개토관", "이당관", "영실관", "충무관", "율곡관", "대양AI센터", "세종관"];
+
 export type Day = { date: string; day: number; weekday: string };
 const toDay = (d: Date): Day => ({ date: localDate(d), day: d.getDate(), weekday: WEEKDAYS[d.getDay()] });
 
