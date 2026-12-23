@@ -16,6 +16,7 @@ import httpx
 from bs4 import BeautifulSoup, Tag
 from fastapi import FastAPI
 
+from app.analyzer import analyze_periodically
 from app.indexer import index_periodically
 from app.notice_rules import category_of, find_period
 from app.sources import BOARDS, Board
@@ -209,6 +210,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         return
     logging.basicConfig(level=logging.INFO)
     tasks = [asyncio.create_task(crawl_periodically()), asyncio.create_task(index_periodically())]
+    # Claude 비용이 들어 따로 켠다
+    if os.environ.get("ANALYSIS_ENABLED") == "true":
+        tasks.append(asyncio.create_task(analyze_periodically()))
     yield
     for task in tasks:
         task.cancel()
