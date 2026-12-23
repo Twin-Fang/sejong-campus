@@ -269,9 +269,9 @@ export async function getHome(): Promise<HomeData> {
   const me = readMe(), rows = await readOpen();
   const open = { rows: rows.slice(0, 6), total: rows.length, categories: INTERESTS.map(({ code }) => ({ category: code, count: rows.filter((r) => r.category === code).length })) };
   // 로그인 전에는 오늘 마감하는 공지 전체를 개인 값 없이 준다. 추천과 내 지식은 비어 있다
-  if (!me) return wait({ open, closingToday: closingToday(null, ctx), recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: unlocks() });
+  if (!me) return wait({ open, closingToday: closingToday(null, ctx), recommended: [], eligibleNow: 0, knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: unlocks() });
   const fresh = isFresh(me), mine = activity(me, ctx, fresh);
-  return wait({ open, closingToday: fresh ? [] : closingToday(me, ctx), recommended: recommended(me, ctx), knowledge: { groups: knowledge(me, ctx, fresh), saved: mine.saved, closingThisWeek: mine.closingThisWeek }, unlocks: unlocks() });
+  return wait({ open, closingToday: fresh ? [] : closingToday(me, ctx), recommended: recommended(me, ctx), eligibleNow: mine.eligibleNow, knowledge: { groups: knowledge(me, ctx, fresh), saved: mine.saved, closingThisWeek: mine.closingThisWeek }, unlocks: unlocks() });
 }
 export function getNotice(id: string): Promise<NoticeDetail> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return fail(400, "INVALID_ID", "공지를 찾지 못했어요.");

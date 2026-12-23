@@ -22,7 +22,7 @@ import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 import s from "./home.module.css";
 
 const EXAMPLES = ["교환학생 신청 언제까지야", "이번 주에 마감하는 장학금 알려줘"];
-const NO_HOME: HomeData = { open: { rows: [], total: 0, categories: [] }, closingToday: [], recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 } };
+const NO_HOME: HomeData = { open: { rows: [], total: 0, categories: [] }, closingToday: [], recommended: [], eligibleNow: 0, knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 } };
 const NO_MAP: CampusMapData = { boundary: [], buildings: campusBuildings(), events: { now: [], upcoming: [] } };
 
 // 공지나 분야 화면에 다녀오면(뒤로) 홈을 보던 자리로 돌아온다. 홈은 자료를 받은 뒤에야 길이가 생겨서 브라우저가 스스로 되돌리지 못한다
@@ -95,7 +95,7 @@ export default function HomePage() {
   }
   // 받지 못한 것과 정말 없는 것은 다르다. 받지 못했으면 "없어요"와 0건을 말하지 않는다
   const failed = home === NO_HOME || campus === NO_MAP;
-  const eligible = home?.recommended.filter((r) => r.verdict === "ELIGIBLE").length ?? 0, mine = me !== null && home !== null && home !== NO_HOME;
+  const eligible = home?.eligibleNow ?? 0, mine = me !== null && home !== null && home !== NO_HOME;
   const found = mine && student ? [outside.contest, outside.activity].reduce((n, rows) => n + (Array.isArray(rows) ? rows.length : 0), 0) : 0;
   const open = home?.open ?? NO_HOME.open;
   const sections = [
