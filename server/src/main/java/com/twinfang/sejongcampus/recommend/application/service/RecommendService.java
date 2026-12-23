@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.eligibility.core.Eligibility;
 import com.twinfang.sejongcampus.eligibility.core.Verdict;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
+import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.recommend.application.dto.response.RecommendationResponse;
 import com.twinfang.sejongcampus.recommend.application.service.CandidateService.Candidate;
 import java.time.LocalDate;
@@ -12,6 +13,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -39,12 +41,21 @@ public class RecommendService {
   private record Scored(Candidate candidate, int score, String why) {
   }
 
+  // 여러 게시판에 올라온 같은 공지는 이 값이 모두 같다
+  private record PostKey(String title, LocalDate postedAt, LocalDate applyEnd) {
+
+    private static PostKey from(NoticeSummaryResponse notice) {
+      return new PostKey(notice.title().strip(), notice.postedAt(), notice.applyEnd());
+    }
+  }
+
   public List<RecommendationResponse> getRecommendations(UUID memberId) {
     Member member = memberService.getMember(memberId);
     Set<UUID> saved = savedNoticeRepository.findAllWithNotice(memberId).stream()
         .map(row -> row.getNoticeId())
         .collect(Collectors.toSet());
     LocalDate today = LocalDate.now(SEOUL);
+    Set<PostKey> seen = new HashSet<>();
     // 정렬이 안정적이라 점수가 같으면 후보의 순서(마감이 가까운 순, 최신순)가 남는다
     return candidateService.findCandidates(member).stream()
         .filter(candidate -> !candidate.isOtherDepartment())
@@ -53,6 +64,7 @@ public class RecommendService {
             || member.getInterests().contains(candidate.notice().category()))
         .map(candidate -> score(member, candidate, today))
         .sorted(Comparator.comparingInt(Scored::score).reversed())
+        .filter(scored -> seen.add(PostKey.from(scored.candidate().notice())))
         .limit(LIMIT)
         .map(scored -> toResponse(scored, saved))
         .toList();
