@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.notice.application.service;
 
+import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
@@ -42,6 +43,10 @@ public class NoticeService {
         ? noticeRepository.findAll(pageable)
         : noticeRepository.findByCategory(category, pageable);
     return notices.map(NoticeSummaryResponse::from);
+  }
+
+  public List<NoticeStatsResponse> getStats() {
+    return noticeRepository.findStats();
   }
 
   public NoticeDetailResponse getNotice(UUID id) {
