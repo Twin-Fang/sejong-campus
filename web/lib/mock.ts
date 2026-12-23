@@ -258,3 +258,5 @@ export function search(question: string): Promise<SearchResponse> {
   const script = SCRIPTS[q] ?? (q.includes("만료") ? one("지난 학기 마감 안내", "EXPIRED") : q.includes("꺾쇠") ? one("<b>공지</b>") : one("마감 안내"));
   return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining });
 }
+
+export * from "./mock-admin";

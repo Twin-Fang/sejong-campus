@@ -78,7 +78,7 @@ DEPARTMENTS = {
 BOARDS = [
     Board("일반공지", f"{WWW}/kor/intro/notice1.do", "GENERAL"),
     Board("학사공지", f"{WWW}/kor/intro/notice3.do", "ACADEMIC"),
-    Board("국제교류", f"{WWW}/kor/intro/notice4.do", "EXCHANGE"),
+    Board("국제교류", f"{WWW}/kor/intro/notice4.do", "GENERAL"),
     Board("취업", f"{WWW}/kor/intro/notice6.do", "INTERNSHIP"),
     Board("장학", f"{WWW}/kor/intro/notice7.do", "SCHOLARSHIP"),
     Board("채용/모집", f"{WWW}/kor/intro/notice8.do", "GENERAL"),

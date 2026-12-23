@@ -9,12 +9,19 @@ CATEGORY_RULES = [
     ("STARTUP", r"창업|스타트업"),
     ("CONTEST", r"(?i)공모|경진|대회|해커톤|챌린지|challenge|콘테스트|인재페스티벌"),
     ("INTERNSHIP", r"인턴|현장실습|채용|취업|공채|일경험"),
-    ("EXCHANGE", r"교환학생|해외|파견|어학연수|방문학생|\bWEST\b|버디"),
+    ("EXCHANGE", r"(?i)교환학생|exchange student|해외\s*(?:\S+\s*)?(?:연수|전공연수|파견|탐방|봉사)|파견\s*학생|어학연수|단기\s*연수|방문학생|\bWEST\b|버디"),
     ("RESEARCH", r"연구원|연구생|학부연구|연구실"),
     ("CLUB", r"동아리|스터디|서포터즈|기자단|홍보대사"),
     ("ACADEMIC", r"전과|복수|부전공|재수강|졸업|휴학|복학|수강신청|계절학기|전공배정|전공 신청|등록$"),
     ("EDUCATION", r"(?i)교육|특강|TOPIK|토익|토플|자격|강좌|강의|수강생|아카데미|캠프|학습|부트캠프"),
 ]
+
+# 단어는 맞아도 학생이 신청할 수 없거나 내용이 다른 글
+NOT_APPLICABLE = {
+    "CONTEST": r"학술\s*대회|체육\s*대회|수상|시상|결과|명단|진출|당선",
+    "INTERNSHIP": r"^(?!.*인턴).*(?:교원|교수|강사|교사|입학사정관|행정실|세종대학교.*(?:직원|계약직|전문인력|매니저).*채용)",
+    "EXCHANGE": r"교원|강사|결과|명단|합격",
+}
 
 DAY = r"(?:['’‘]?(20\d\d|\d\d)\s*[.년/-]\s*)?(1[0-2]|0?[1-9])\s*[.월/-]\s*(3[01]|[12]\d|0?[1-9])(?!\d)\s*[.일]?"
 GAP = (
@@ -25,6 +32,8 @@ TILDE = "[~∼〜～–-]"
 KEYWORD = re.compile(
     r"(?:신청|접수|모집|지원|응모|제출|등록|참가)\s*(?:서\s*제출\s*)?(?:기간|기한|마감\s*일?|일정|일시|일자|방법|서류)?"
 )
+# 합격자가 먼저 지켜야 할 마감. 나중에 내는 졸업증명서의 제출기간과 헷갈리지 않게 이것만 본다
+DEPOSIT_KEYWORD = re.compile(r"납\s*부\s*기\s*[간한]")
 RANGE = re.compile(f"{DAY}{GAP}{TILDE}\\s*{DAY}")
 SAME_MONTH_RANGE = re.compile(f"{DAY}{GAP}{TILDE}\\s*(3[01]|[12]\\d|0?[1-9])\\s*(?:일|\\()")
 UNTIL = re.compile(f"(?:[~∼〜～]\\s*{DAY}|{DAY}{GAP}(?:까지|마감|한))")
@@ -38,7 +47,9 @@ MONTHS = "january february march april may june july august september october no
 
 
 def category_of(title: str, fallback: str) -> str:
-    return next((category for category, pattern in CATEGORY_RULES if re.search(pattern, title)), fallback)
+    category = next((category for category, pattern in CATEGORY_RULES if re.search(pattern, title)), fallback)
+    excluded = NOT_APPLICABLE.get(category)
+    return "GENERAL" if excluded and re.search(excluded, title) else category
 
 
 def make_date(year: int, month: int, day: int) -> date | None:
@@ -48,7 +59,14 @@ def make_date(year: int, month: int, day: int) -> date | None:
         return None
 
 
-def find_period(body: str, posted: date) -> tuple[date | None, date | None]:
+def read_period(title: str, body: str, posted: date) -> tuple[date | None, date | None]:
+    if "합격" in title and "예치금" in body:
+        return find_period(body, posted, DEPOSIT_KEYWORD)
+    start, end = find_period(body, posted)
+    return (start, end) if end else find_period(title, posted)
+
+
+def find_period(body: str, posted: date, keywords: re.Pattern = KEYWORD) -> tuple[date | None, date | None]:
     """신청 시작일과 마감일. 틀린 날짜를 보여 주는 것보다 모른다고 하는 편이 나아서, 읽지 못하면 (None, None)이다."""
 
     def near(year: str | None, month: str, day: str) -> date | None:
@@ -64,7 +82,7 @@ def find_period(body: str, posted: date) -> tuple[date | None, date | None]:
 
     body = " ".join(body.split())
     hits = []
-    for keyword in KEYWORD.finditer(body):
+    for keyword in keywords.finditer(body):
         part = OTHER_SCHEDULE.split(body[keyword.end() : keyword.end() + 90])[0]
         start = end = None
         if m := RANGE.search(part):

@@ -9,6 +9,8 @@
 .box span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--seed-color-bg-brand-solid); color: var(--seed-color-palette-static-white); display: grid; place-items: center; cursor: pointer; flex: none; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
 .send:active { transform: scale(.86); }
+.over { margin: 0; font-size: 14px; line-height: 20px; color: var(--seed-color-fg-critical); }
+.over:not(:empty) { margin: 10px 4px 0; }
 .try { display: flex; flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 14px 0 0; }
 .try button { display: flex; align-items: center; gap: 10px; border: 0; background: var(--seed-color-bg-layer-default); font: inherit; font-size: 16px; line-height: 22px; color: var(--seed-color-fg-neutral-muted); padding: 8px 16px 8px 12px; cursor: pointer; text-align: left; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
 .try button:hover { color: var(--seed-color-fg-neutral); }

@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { ApiError, login } from "@/lib/api";
-import { hasPendingQuestion } from "@/lib/ask";
+import { getReturnPath } from "@/lib/returnPath";
 import { setSignupDraft } from "@/lib/signupDraft";
 
 export default function LoginPage() {
@@ -31,7 +32,7 @@ export default function LoginPage() {
       if (result.status === "CONSENT_REQUIRED") {
         setSignupDraft({ ticket: result.ticket, items: result.items });
         router.push("/onboarding");
-      } else router.push(hasPendingQuestion() ? "/search" : "/"); // 홈에서 묻다가 로그인하러 왔으면 답 화면으로
+      } else router.push(getReturnPath());
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "지금은 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       // 한 번 틀리면 다음 제출부터 사람 확인이 필요하다
@@ -57,6 +58,7 @@ export default function LoginPage() {
         <p className={s.err} role="alert">{error}</p>
         <Button type="submit" variant="main" className={s.submit}>로그인하기</Button>
         <p className={`${s.sub} ${s.note}`}>비밀번호는 학생 확인에만 쓰고 저장하지 않아요.</p>
+        <p className={`${s.sub} ${s.note}`}><Link href="/admin/login" style={{ color: "inherit" }}>관리자 로그인</Link></p>
       </form>
     </AuthPanel>
   );
