@@ -8,6 +8,7 @@ import sys
 from app import dlp
 from app.analyzer import analyze_periodically
 from app.crawler import crawl_periodically
+from app.graduate import read_periodically
 from app.indexer import index_periodically
 from app.professors import refresh_periodically
 
@@ -20,7 +21,7 @@ async def run() -> None:
     jobs = [crawl_periodically(), index_periodically(), refresh_periodically(), dlp.keep_warm()]
     # Claude 비용이 들어 따로 켠다
     if os.environ.get("ANALYSIS_ENABLED") == "true":
-        jobs.append(analyze_periodically())
+        jobs += [analyze_periodically(), read_periodically()]
     await asyncio.gather(*jobs)
 
 
