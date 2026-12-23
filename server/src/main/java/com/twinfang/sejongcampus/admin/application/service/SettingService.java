@@ -65,6 +65,13 @@ public class SettingService {
     return Integer.parseInt(currentValue(definition));
   }
 
+  // 지금 지침과 비교할 새 지침. 비교하지 않는 설정이면 비어 있다
+  public Optional<String> findCandidatePrompt(String currentPrompt) {
+    return Optional.of(getText(SettingDefinition.CHAT_CANDIDATE_PROMPT))
+        .filter(prompt -> !prompt.isEmpty() && !prompt.equals(currentPrompt))
+        .filter(prompt -> getInt(SettingDefinition.CHAT_COMPARE_PERCENT) > 0);
+  }
+
   @Transactional
   public SettingResponse update(String key, String input, String changedBy) {
     SettingDefinition definition = find(key);
