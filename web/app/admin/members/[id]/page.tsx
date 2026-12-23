@@ -4,9 +4,10 @@ import { Badge, Button, Paper, Tabs } from "@mantine/core";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
-import { getAdminMember, getAdminQuestions, type AdminMemberNotice } from "@/lib/api";
+import { getAdminMember, getAdminQuestions, getMemberContents, type AdminMemberNotice } from "@/lib/api";
 import { useLoad } from "../../useLoad";
 import { MemberCredit } from "../../credits/MemberCredit";
+import { DISPLAYS } from "../../reports/ReportDetail";
 import { fullTime, SCOPE } from "../format";
 import s from "../members.module.css";
 import { PagedList } from "../PagedList";
@@ -32,6 +33,7 @@ export default function MemberPage() {
   const { id } = useParams<{ id: string }>();
   const { data: m, error, reload } = useLoad(useCallback(() => getAdminMember(id), [id]));
   const loadQuestions = useCallback((page: number) => getAdminQuestions(page, id), [id]);
+  const loadContents = useCallback((page: number) => getMemberContents(id, page), [id]);
   if (error) return <div role="alert"><p>{error}</p><Button component={Link} href="/admin/members" variant="default">회원 목록으로</Button></div>;
   if (!m) return <p role="status">불러오고 있어요</p>;
   const { scores, total, fetchedAt } = m.competency.result ?? {};
@@ -47,7 +49,7 @@ export default function MemberPage() {
       <Tabs defaultValue="info" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="info">기본 정보</Tabs.Tab><Tabs.Tab value="academic">성적과 시간표</Tabs.Tab><Tabs.Tab value="questions">AI 질문</Tabs.Tab><Tabs.Tab value="credit">크레딧</Tabs.Tab>
-          <Tabs.Tab value="notices">공지</Tabs.Tab><Tabs.Tab value="suspensions">제재</Tabs.Tab>
+          <Tabs.Tab value="community">커뮤니티</Tabs.Tab><Tabs.Tab value="notices">공지</Tabs.Tab><Tabs.Tab value="suspensions">제재</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="credit"><MemberCredit member={m} /></Tabs.Panel>
         <Tabs.Panel value="info">
@@ -69,6 +71,13 @@ export default function MemberPage() {
         <Tabs.Panel value="academic"><AcademicPanel academic={m.academic} /></Tabs.Panel>
         <Tabs.Panel value="questions" pt="md">
           <PagedList load={loadQuestions} unit="건" empty="학생이 AI에 질문하면 여기에 보여요">{(rows) => <QuestionList items={rows} />}</PagedList>
+        </Tabs.Panel>
+        <Tabs.Panel value="community" pt="md">
+          <PagedList load={loadContents} unit="건" empty="글이나 댓글을 쓰면 여기에 보여요">{(rows) => (
+            <ul className={s.list}>
+              {rows.map((x) => <li key={x.id}><strong>{x.title}</strong><p className={s.answer}>{x.content}</p><p className={s.meta}>{x.boardName} · {x.target === "POST" ? "글" : "댓글"} · {DISPLAYS[x.display]} · {fullTime(x.createdAt)}{x.hidden ? " · 숨겼어요" : ""}</p></li>)}
+            </ul>
+          )}</PagedList>
         </Tabs.Panel>
         <Tabs.Panel value="notices">
           <Panel title={`저장한 공지 ${m.saves.length}건`}><Notices items={m.saves} verb="저장했어요" empty="공지를 저장하면 여기에 보여요" /></Panel>
