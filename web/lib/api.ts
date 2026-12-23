@@ -175,11 +175,16 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
 export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "ADMIN";
+/** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
+export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
 export type MemberCreditHistoryPage = { content: { member: CreditMember; history: CreditHistory }[]; page: NoticeReviewPage["page"] };
 /** 관리자가 크레딧을 꺼 두었으면 null이다. */
 export const getCredit = (page = 0) =>
   MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`);
+export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
+export const grantCreditToAll = (amount: number, reason: string) =>
+  MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
 export const searchCreditHistories = (query: string, type: CreditHistoryType | null, page: number) =>
   MOCK ? mockCredits.searchCreditHistories(query, type) : request<MemberCreditHistoryPage>("GET", `/api/admin/credits/histories?query=${encodeURIComponent(query)}${type ? `&type=${type}` : ""}&page=${page}`);
 export const searchCreditMembers = (query: string) =>
