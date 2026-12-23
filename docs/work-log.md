@@ -1,154 +1,469 @@
 # 작업 기록 모음 (발표용)
 
-이슈마다 흩어진 주요 댓글을 발표 때 한곳에서 보려고 모은 기록입니다. 자세한 내용은 각 이슈의 보고서에 있습니다.
+**기준:** 2026-12-23 15:20, 운영 v0.14.0
 
-- **기준 시각:** 2026-12-23 14:20
-- **갱신:** 이슈를 마무리하며 보고서를 올린 뒤 이 문서에 반영합니다.
+이 문서 하나로 발표 자료([#89](https://github.com/Twin-Fang/sejong-campus/issues/89))와 시연 영상([#90](https://github.com/Twin-Fang/sejong-campus/issues/90))을 만들 수 있게, 모든 이슈의 결과와 수치를 모았습니다. 이슈를 마무리하며 보고서를 올린 뒤 이 문서에 반영합니다.
 
-## 1. 한눈에 보기
+**표시:** 🟢 운영에서 확인 · 🟡 로컬이나 실험에서만 확인 · 🔴 아직 안 됨
 
-| 이슈 | 영역 | 담당 | 결과 | 상태 |
-|---|---|---|---|---|
-| [#1](https://github.com/Twin-Fang/sejong-campus/issues/1) | 워커 | Chuseok22 | FastAPI 뼈대, 폴더 기준 CI/CD | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/1#issuecomment-7974544103) |
-| [#2](https://github.com/Twin-Fang/sejong-campus/issues/2) | 서버 | Chuseok22 | Spring 뼈대, pgvector 연결 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/2#issuecomment-7974544425) |
-| [#3](https://github.com/Twin-Fang/sejong-campus/issues/3) | 화면 | Chuseok22 | Next.js 뼈대 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/3#issuecomment-7974544737) |
-| [#4](https://github.com/Twin-Fang/sejong-campus/issues/4) | 로그인 | Chuseok22 | 학교 계정 로그인 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/4#issuecomment-7974870373) |
-| [#12](https://github.com/Twin-Fang/sejong-campus/issues/12) | AI | Chuseok22 | 임베딩 API, 챗 API | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/12#issuecomment-7974985017) |
-| [#15](https://github.com/Twin-Fang/sejong-campus/issues/15) | 구조 | EM-H20 | 폴더 이름을 `web`, `server`로 변경 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/15#issuecomment-7975225788) |
-| [#17](https://github.com/Twin-Fang/sejong-campus/issues/17) | 화면 | EM-H20 | 공통 틀, 로그인, 온보딩 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/17#issuecomment-7975289017) |
-| [#18](https://github.com/Twin-Fang/sejong-campus/issues/18) | 문서 | EM-H20 | 기획서, 화면 설계, 화면 글 규칙 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/18#issuecomment-7975282187) |
-| [#21](https://github.com/Twin-Fang/sejong-campus/issues/21) | AI | EM-H20 | 반복 공지 예측 실험 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/21#issuecomment-7975284315) |
-| [#23](https://github.com/Twin-Fang/sejong-campus/issues/23) | 화면 | EM-H20 | 캠퍼스 3D 지도 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/23#issuecomment-7975293160) |
-| [#25](https://github.com/Twin-Fang/sejong-campus/issues/25) | 화면 | EM-H20 | 질문 답변 화면 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/25#issuecomment-7975296609) |
-| [#27](https://github.com/Twin-Fang/sejong-campus/issues/27) | 화면 | EM-H20 | 저장, 내 정보, 공지 상세, 분야 모아 보기 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/27#issuecomment-7975302973) |
-| [#29](https://github.com/Twin-Fang/sejong-campus/issues/29) | 수집 | EM-H20 | 화면용 공지 수집 스크립트 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/29#issuecomment-7975305074) |
-| [#32](https://github.com/Twin-Fang/sejong-campus/issues/32) | 화면 | EM-H20 | 홈 화면 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/32#issuecomment-7975309240) |
-| [#35](https://github.com/Twin-Fang/sejong-campus/issues/35) | 화면 | EM-H20 | 홈 학사일정 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/35#issuecomment-7975314083) |
-| [#37](https://github.com/Twin-Fang/sejong-campus/issues/37) | 로그인 | Chuseok22 | 동의 후 가입, 쿠키 로그인 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/37#issuecomment-7975305067) |
-| [#39](https://github.com/Twin-Fang/sejong-campus/issues/39) | 화면 | EM-H20 | 서비스 이름 표기를 SEJONG CAMPUS로 변경 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/39#issuecomment-7975612319) |
-| [#51](https://github.com/Twin-Fang/sejong-campus/issues/51) | 화면 | kjh0718 | 지식 그래프 아이콘이 제자리에서 커지게 수정 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/51#issuecomment-7976913439) |
-| [#5](https://github.com/Twin-Fang/sejong-campus/issues/5) | 수집 | Chuseok22 | 게시판 88곳 공지 수집, 저장·조회 API | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/5#issuecomment-7975842369) |
-| [#6](https://github.com/Twin-Fang/sejong-campus/issues/6) | AI | Chuseok22 | 공지 임베딩 저장, 출처가 달린 RAG 검색 챗 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/6#issuecomment-7978484815) |
-| [#44](https://github.com/Twin-Fang/sejong-campus/issues/44) | 배포 | Chuseok22 | 화면, Spring, 워커를 서버에 배포 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/44#issuecomment-7977336062) |
-| [#47](https://github.com/Twin-Fang/sejong-campus/issues/47) | 디자인 | EM-H20 | 링크 공유 미리보기 이미지 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/47#issuecomment-7977641052) |
-| [#50](https://github.com/Twin-Fang/sejong-campus/issues/50) | 관리자 | EM-H20 | 관리자 페이지 화면 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/50#issuecomment-7979227582) |
-| [#56](https://github.com/Twin-Fang/sejong-campus/issues/56) | 화면 | Chuseok22 | 배포 사이트의 모든 화면이 멈추던 문제 해결 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/56#issuecomment-7979624435) |
-| [#57](https://github.com/Twin-Fang/sejong-campus/issues/57) | 화면 | EM-H20 | 300자가 넘는 질문을 써도 글이 사라지지 않게 수정 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/57#issuecomment-7979256049) |
-| [#58](https://github.com/Twin-Fang/sejong-campus/issues/58) | 화면 | EM-H20 | 로그인 뒤 보던 화면으로 돌아가게 수정 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/58#issuecomment-7979825928) |
-| [#59](https://github.com/Twin-Fang/sejong-campus/issues/59) | 배포 | Chuseok22 | Spring 배포가 실패해 API가 502를 내던 문제 해결 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/59#issuecomment-7977930407) |
-| [#60](https://github.com/Twin-Fang/sejong-campus/issues/60) | 화면 | EM-H20 | 나올 수 없는 어학 점수와 본인 학과 복수전공 저장을 막음 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/60#issuecomment-7979258798) |
-| [#61](https://github.com/Twin-Fang/sejong-campus/issues/61) | 화면 | EM-H20 | 분야 모아 보기의 어긋난 문구와 없는 분야 처리 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/61#issuecomment-7979261026) |
-| [#62](https://github.com/Twin-Fang/sejong-campus/issues/62) | 화면 | EM-H20 | 없는 주소와 오류 화면을 한국어로 바꾸고 홈 버튼 추가 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/62#issuecomment-7979263535) |
-| [#63](https://github.com/Twin-Fang/sejong-campus/issues/63) | 화면 | EM-H20 | 2D 지도에서 이름표가 번호와 겹치지 않게 수정 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/63#issuecomment-7979266072) |
-| [#69](https://github.com/Twin-Fang/sejong-campus/issues/69) | 수집 | Chuseok22 | 합격자 발표 공지의 마감일을 등록예치금 마감으로 수정 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/69#issuecomment-7980137390) |
-| [#70](https://github.com/Twin-Fang/sejong-campus/issues/70) | 수집 | Chuseok22 | 엉뚱한 분야로 분류되던 공지 규칙 수정 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/70#issuecomment-7980137391) |
-| [#118](https://github.com/Twin-Fang/sejong-campus/issues/118) | 배포 | Chuseok22 | 워커 배포가 연속 실패하던 문제 해결 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/118#issuecomment-7980367355) |
-| [#119](https://github.com/Twin-Fang/sejong-campus/issues/119) | AI | 미지정 | 배포 사이트에서 AI 답변이 항상 실패하던 문제 해결 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/119#issuecomment-7980362056) |
-| [#79](https://github.com/Twin-Fang/sejong-campus/issues/79) | AI | kjh0718 | 질문 42개로 답변 정확도를 재는 벤치마크 | 진행 중 · [결과](https://github.com/Twin-Fang/sejong-campus/issues/79#issuecomment-7980146810) |
-| [#80](https://github.com/Twin-Fang/sejong-campus/issues/80) | AI | kjh0718 | 답변 모델 3개 비교, Sonnet 5.6으로 결정 | 진행 중 · [결과](https://github.com/Twin-Fang/sejong-campus/issues/80#issuecomment-7980146821) |
-| [#7](https://github.com/Twin-Fang/sejong-campus/issues/7) | AI | Chuseok22 | 맞춤 추천 | 진행 중 · [증거](https://github.com/Twin-Fang/sejong-campus/issues/7#issuecomment-7979680061) |
-| [#48](https://github.com/Twin-Fang/sejong-campus/issues/48) | 수집 | Chuseok22 | 배포 서버 전체 공지 수집과 진행 추적 | 진행 중 · [증거](https://github.com/Twin-Fang/sejong-campus/issues/48#issuecomment-7978788038) |
-| [#72](https://github.com/Twin-Fang/sejong-campus/issues/72) | 수집 | Chuseok22 | 공지 저장과 임베딩 현황 주기 보고 | 진행 중 · [증거](https://github.com/Twin-Fang/sejong-campus/issues/72#issuecomment-7979751935) |
-| [#49](https://github.com/Twin-Fang/sejong-campus/issues/49) | 관리자 | Chuseok22 | 관리자 로그인, 운영 설정, 변경 이력과 되돌리기 API | 진행 중 (병합됨) · [증거](https://github.com/Twin-Fang/sejong-campus/issues/49#issuecomment-7979560384) |
-| [#73](https://github.com/Twin-Fang/sejong-campus/issues/73) | 화면 | Chuseok22 | 화면과 서버 연결 | 진행 중 (병합됨) · [증거](https://github.com/Twin-Fang/sejong-campus/issues/73#issuecomment-7978662614) |
-| [#74](https://github.com/Twin-Fang/sejong-campus/issues/74) | 서버 | Chuseok22 | 공지 저장과 열람 기록 API | 진행 중 (병합됨) · [증거](https://github.com/Twin-Fang/sejong-campus/issues/74#issuecomment-7979560387) |
-| [#75](https://github.com/Twin-Fang/sejong-campus/issues/75) | AI | Chuseok22 | 공지의 지원 조건과 행사 정보 분석 | 진행 중 (병합됨) · [증거](https://github.com/Twin-Fang/sejong-campus/issues/75#issuecomment-7978662615) |
-| [#76](https://github.com/Twin-Fang/sejong-campus/issues/76) | 서버 | Chuseok22 | 신청 가능, 오늘 마감 공지 API | 진행 중 (병합됨) · [증거](https://github.com/Twin-Fang/sejong-campus/issues/76#issuecomment-7979560398) |
-| [#77](https://github.com/Twin-Fang/sejong-campus/issues/77) | 서버 | Chuseok22 | 공지 상세와 지원 자격 판정 API | 진행 중 (병합됨) · [증거](https://github.com/Twin-Fang/sejong-campus/issues/77#issuecomment-7979560389) |
-| [#78](https://github.com/Twin-Fang/sejong-campus/issues/78) | 서버 | Chuseok22 | 관심 지도 행사 API | 진행 중 (병합됨) · [증거](https://github.com/Twin-Fang/sejong-campus/issues/78#issuecomment-7980152293) |
-| [#84](https://github.com/Twin-Fang/sejong-campus/issues/84) | 관리자 | EM-H20 | 의심 공지 확인과 수정 화면 | 진행 중 · [중간 보고](https://github.com/Twin-Fang/sejong-campus/issues/84#issuecomment-7980289707) |
-| [#108](https://github.com/Twin-Fang/sejong-campus/issues/108) | 수집 | Chuseok22 | 외부 공모전 수집과 검색 연결 | 진행 중 · [증거](https://github.com/Twin-Fang/sejong-campus/issues/108#issuecomment-7980018608) |
-| [#122](https://github.com/Twin-Fang/sejong-campus/issues/122) | AI | Chuseok22 | 교수·연구실 정보 수집과 검색 연결 | 진행 중 · [증거](https://github.com/Twin-Fang/sejong-campus/issues/122#issuecomment-7980292163) |
-| [#123](https://github.com/Twin-Fang/sejong-campus/issues/123) | 배포 | Chuseok22 | 배포 이미지에서 설정 파일 분리 | 진행 중 · [증거](https://github.com/Twin-Fang/sejong-campus/issues/123#issuecomment-7980019340) |
-| [#125](https://github.com/Twin-Fang/sejong-campus/issues/125) | 화면 | EM-H20 | 빈 화면과 오류 화면 통일 | 진행 중 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/125#issuecomment-7980297444) |
-| [#106](https://github.com/Twin-Fang/sejong-campus/issues/106) | 문서 | 전원 | 가상 심사 결과와 개선할 점 | 진행 중 |
-| [#133](https://github.com/Twin-Fang/sejong-campus/issues/133) | AI | 미지정 | 이번 주 마감 장학금이 있는데 AI가 없다고 답함 | 시작 전 |
-| [#109](https://github.com/Twin-Fang/sejong-campus/issues/109) | 화면 | 미지정 | 오늘 마감 공지가 있는데 홈에 없다고 나옴 | 시작 전 |
-| [#81](https://github.com/Twin-Fang/sejong-campus/issues/81) | 보안 | kjh0718 | AI 질문과 답변의 개인정보 유출 방지 | 시작 전 |
-| [#83](https://github.com/Twin-Fang/sejong-campus/issues/83) | 관리자 | Chuseok22 | 의심 공지 알림과 수정 API | 시작 전 |
-| [#86](https://github.com/Twin-Fang/sejong-campus/issues/86) | 검증 | Chuseok22 | 실데이터로 전체 흐름 확인 | 시작 전 |
-| [#88](https://github.com/Twin-Fang/sejong-campus/issues/88) | 디자인 | EM-H20 | 글자 크기와 모서리 모양을 한곳에서 관리 | 시작 전 |
-| [#89](https://github.com/Twin-Fang/sejong-campus/issues/89) | 문서 | 전원 | 제출용 발표 자료 | 시작 전 |
-| [#90](https://github.com/Twin-Fang/sejong-campus/issues/90) | 문서 | 전원 | 제출용 시연 영상 | 시작 전 |
-| [#110](https://github.com/Twin-Fang/sejong-campus/issues/110) | 관리자 | EM-H20 | 답변 모델 추천 값 | 시작 전 |
-| [#31](https://github.com/Twin-Fang/sejong-campus/issues/31) | 수집 | 미지정 | 크롤링 대상 주소 목록 | 상태 없음 |
+**목차:** 1 한 장 요약 · 2 문제 · 3 기능 · 4 동작 방식 · 5 핵심 수치 · 6 문제 해결 이야기 · 7 설계 결정 · 8 화면 자료 · 9 말하면 안 되는 것 · 10 예상 질문 · 11 발표 전 할 일 · 12 이슈별 기록
 
-## 2. 주요 결정과 이유
+---
 
-- **AI:** 임베딩은 원격 AI 서버(SUH-AI), 답변은 Claude API를 쓴다. 답변은 전달받은 문서만 근거로 한다. ([#12](https://github.com/Twin-Fang/sejong-campus/issues/12))
-- **답변 모델:** Claude Sonnet 5.6을 쓴다. 질문 42개로 비교하니 Opus 5.6과 정확도가 비슷하고 비용은 약 절반이었다. Haiku 5.5는 약 17배 싸지만 끝난 특강을 신청하라고 하는 등 틀린 안내가 있었다. ([#80](https://github.com/Twin-Fang/sejong-campus/issues/80))
-- **검색:** 뜻이 가까운 공지와 함께 신청 기간이 남은 공지를 따로 찾아 합친다. 출처를 댈 수 없는 답은 보여 주지 않는다. ([#6](https://github.com/Twin-Fang/sejong-campus/issues/6))
-- **비용 관리:** 학생 한 명이 하루에 할 수 있는 질문은 10번이다. ([#6](https://github.com/Twin-Fang/sejong-campus/issues/6))
-- **개인정보:** 포털 비밀번호는 저장하지 않고, 동의 전에는 포털에서 받은 값도 DB에 저장하지 않는다. ([#4](https://github.com/Twin-Fang/sejong-campus/issues/4), [#37](https://github.com/Twin-Fang/sejong-campus/issues/37))
-- **DB:** Spring만 접근하고, 스키마는 Flyway로 관리한다. ([#2](https://github.com/Twin-Fang/sejong-campus/issues/2))
-- **화면 개발:** 서버 없이도 볼 수 있게 고정 응답으로 먼저 만들었다. ([#17](https://github.com/Twin-Fang/sejong-campus/issues/17))
-- **수집:** `robots.txt`가 막는 주소는 읽지 않는다. ([#29](https://github.com/Twin-Fang/sejong-campus/issues/29)) 전체 수집은 시간을 줄이려고 요청 간격을 1초로 정했다. ([#48](https://github.com/Twin-Fang/sejong-campus/issues/48))
+## 1. 한 장 요약
 
-## 3. 대표 증거
+- **서비스:** 세종캠퍼스. 흩어진 세종대 공지를 모아, 물어보면 출처와 함께 답하고 나에게 맞는 공지를 골라 준다.
+- **주제:** "일상 속 시간과 자원의 낭비를 줄여라" → 공지를 찾아다니는 시간과, 몰라서 놓치는 기회를 줄인다.
+- **주소:** https://www.sejong-campus.chuseok22.com
 
-- **로그인:** 실제 학교 계정 로그인 성공 ([#4](https://github.com/Twin-Fang/sejong-campus/issues/4))
-- **AI 답변:** 문서에 있는 마감일은 2.4초 만에 답하고, 없는 내용은 정보가 없다고 답함 ([#12](https://github.com/Twin-Fang/sejong-campus/issues/12))
-- **임베딩:** 비슷한 문장 유사도 0.789, 무관한 문장 0.331 ([#12](https://github.com/Twin-Fang/sejong-campus/issues/12))
-- **공지 수집:** 실제 공지 97건 수집·저장, 다시 실행하면 새 글 0건으로 중복 없음 ([#5](https://github.com/Twin-Fang/sejong-campus/issues/5))
-- **RAG 검색 챗:** 공지 97건을 조각 226개로 저장. "지금 신청할 수 있는 장학금" 질문에 출처 6건이 달린 답(6.5초), 공지에 없는 질문은 못 찾았다고 답함. 로컬 확인 ([#6](https://github.com/Twin-Fang/sejong-campus/issues/6))
-- **이어서 수집:** 도중에 강제 종료해도 이어서 수집하고 중복 저장 없음 ([#48](https://github.com/Twin-Fang/sejong-campus/issues/48))
-- **화면 수정:** 아이콘이 최대 93px 밀리던 것을 0px로 수정, 폭 320~1536px에서 확인 ([#51](https://github.com/Twin-Fang/sejong-campus/issues/51))
-- **반복 공지 예측:** 학사 게시판 적중 93.3%, 62묶음. 규칙 방식은 93.3%, 53묶음 ([#21](https://github.com/Twin-Fang/sejong-campus/issues/21))
-- **공지 저장:** 게시판 88곳 중 65곳에서 10,701건 저장, 10,659건 임베딩 (13:45 기준, 목표 약 24,853건) ([#72](https://github.com/Twin-Fang/sejong-campus/issues/72))
-- **배포 사이트의 AI 답변:** "교환학생 신청 언제까지야"에 원문과 맞는 마감일과 출처 2건으로 답하고, 공지에 없는 질문은 찾지 못했다고 답함. 5~21초 걸림 ([#119](https://github.com/Twin-Fang/sejong-campus/issues/119))
-- **배포 사이트 로그인:** 실제 학교 계정으로 2.7초 만에 로그인, 내 정보 저장과 새로고침 뒤 유지 확인 ([#56](https://github.com/Twin-Fang/sejong-campus/issues/56))
-- **마감일 정정:** 합격자 발표 공지 5건의 마감일이 두 달 넘게 늦게 저장되던 것을 원문대로 수정 ([#69](https://github.com/Twin-Fang/sejong-campus/issues/69))
+| 발표에서 가장 강한 숫자 | 값 | 상태 |
+|---|---|---|
+| 모은 공지 | 14,550건 (게시판 67곳과 링커리어, 수집 계속 진행 중) | 🟢 |
+| 답변 모델 정답률 (정답 공지를 준 조건) | 42문항 중 42개, 다시 실행하면 41개 | 🟡 |
+| 날짜 조건 질문에서 답에 나온 정답 | 41건 중 4건 → **35건** | 🟡 |
+| 홈에 보일 공지를 바르게 고른 비율 | 75건 중 43건 → **73건** | 🟡 |
+| 질문 1개 비용 | 약 $0.026 (Opus의 절반) | 🟡 계산값 |
 
-### 답변 모델 비교 ([#79](https://github.com/Twin-Fang/sejong-campus/issues/79), [#80](https://github.com/Twin-Fang/sejong-campus/issues/80))
+### 심사 항목별로 쓸 내용
 
-실제 공지로 만든 질문 42개를 세 모델에 똑같이 물었습니다. 하루 비용은 한 사람이 최대치인 10개씩 묻는다고 보고 API 정가로 계산했습니다.
+| 심사 항목 | 쓸 근거 | 아직 비어 있는 것 |
+|---|---|---|
+| 주제 적합성 | 게시판 88곳을 돌아보는 일을 질문 한 번으로 바꿈 | **줄어든 시간을 잰 숫자** |
+| 참신성 | 날짜 조건까지 이해하는 검색, 문장마다 출처, 근거가 있는 자격 판정 | **기존 서비스와 비교한 결과** |
+| 문제 의식 | 게시판 88곳, 공지 약 24,853건 | **팀 밖 학생의 의견** |
+| 구현, 적용 | 운영 중인 서비스, 실제 공지, 벤치마크 | 심사위원이 직접 질문해 볼 방법 |
 
-| | Haiku 5.5 | **Sonnet 5.6** | Opus 5.6 |
+가상 심사([#106](https://github.com/Twin-Fang/sejong-campus/issues/106), 12/23 13:14, v0.7.0, 발표 자료 없이)는 100점 중 37.5점이었습니다. 부족한 점을 찾는 내부 진단용이므로 발표에는 쓰지 않습니다.
+
+---
+
+## 2. 문제
+
+- 공지가 본교, 대학원, 학과 등 **게시판 88곳**에 흩어져 있다. 공지는 모두 **약 24,853건**이다. ([#5](https://github.com/Twin-Fang/sejong-campus/issues/5), [#48](https://github.com/Twin-Fang/sejong-campus/issues/48), [#72](https://github.com/Twin-Fang/sejong-campus/issues/72))
+- 모든 학생에게 똑같이 보여서, 내가 지원할 수 있는지 직접 읽고 골라내야 한다.
+- 원문도 헷갈린다. 벤치마크를 만들며 실제 공지에서 찾은 예입니다. ([#79](https://github.com/Twin-Fang/sejong-campus/issues/79), [#149](https://github.com/Twin-Fang/sejong-campus/issues/149))
+  - 이미 12/17에 열린 특강의 신청 마감이 12/26으로 적혀 있음
+  - 합격자 발표 연도가 2027년인데 2026년으로 적혀 있음
+  - 교환학생 모집의 국문 마감(12/25)과 영문 마감(12/24)이 다름
+
+> 88곳은 우리가 고른 수집 대상이고, 24,853건은 게시판 목록에서 센 어림값입니다. "직접 세었다"고 출처를 밝힙니다.
+
+---
+
+## 3. 기능
+
+| 기능 | 하는 일 | 상태 | 이슈 |
 |---|---|---|---|
-| 정답 | 36/42 (85.7%) | **42/42** (다시 실행하면 41/42) | 41/42 (97.6%) |
-| 근거 공지가 빠졌을 때 모른다고 하거나 한계를 밝힘 | 13/19 | **17/19** | 17/19 |
+| 공지 수집 | 게시판을 주기적으로 읽어 본문까지 저장. 최근 6개월 글부터 모음 | 🟢 전체 수집은 진행 중 | [#5](https://github.com/Twin-Fang/sejong-campus/issues/5) [#48](https://github.com/Twin-Fang/sejong-campus/issues/48) [#72](https://github.com/Twin-Fang/sejong-campus/issues/72) |
+| 질문 답변 | 문장마다 출처 번호를 달고, 근거가 없으면 찾지 못했다고 답함 | 🟢 | [#6](https://github.com/Twin-Fang/sejong-campus/issues/6) [#133](https://github.com/Twin-Fang/sejong-campus/issues/133) |
+| 교수·연구실 찾기 | 이름으로 연구실 위치를, 관심 분야로 맞는 교수를 찾음 | 🟢 저장(616명) · 🟡 답변 | [#122](https://github.com/Twin-Fang/sejong-campus/issues/122) |
+| 외부 공모전 | 링커리어 공모전도 질문으로 찾음. 데이콘은 모집 중인 대회가 없어 0건 | 🟢 저장(348건) · 🟡 답변 | [#108](https://github.com/Twin-Fang/sejong-campus/issues/108) |
+| 홈 | 오늘 마감, 지금 신청할 수 있는 공지, 학사일정 | 🟢 | [#32](https://github.com/Twin-Fang/sejong-campus/issues/32) [#35](https://github.com/Twin-Fang/sejong-campus/issues/35) [#76](https://github.com/Twin-Fang/sejong-campus/issues/76) |
+| 지원 자격 판정 | 가능 / 확인 필요 / 대상 아님을 원문 근거와 함께 보여 줌 | 🟢 | [#75](https://github.com/Twin-Fang/sejong-campus/issues/75) [#77](https://github.com/Twin-Fang/sejong-campus/issues/77) |
+| 맞춤 추천 | 관심 분야, 지원 조건, 마감으로 학교 공지를 추천 | 🟡 v0.14.0에 배포, 운영 확인 전 | [#7](https://github.com/Twin-Fang/sejong-campus/issues/7) |
+| 외부 공모전 추천 | 전공, 희망 진로와 뜻이 가까운 공모전 5건 | 🟡 API만 있고 화면 없음 | [#7](https://github.com/Twin-Fang/sejong-campus/issues/7) [#157](https://github.com/Twin-Fang/sejong-campus/issues/157) |
+| 캠퍼스 지도 | 공지에서 읽은 행사를 3D 건물에 표시 | 🟢 행사 2건, 건물 8곳 | [#23](https://github.com/Twin-Fang/sejong-campus/issues/23) [#78](https://github.com/Twin-Fang/sejong-campus/issues/78) |
+| 역량 점수 비교 | 두드림 9개 역량을 평균과 비교 | 🟢 상위 %는 회원 5명부터라 🟡 | [#140](https://github.com/Twin-Fang/sejong-campus/issues/140) |
+| 저장, 내 정보 | 공지 저장, 평점과 어학 점수 입력 | 🟢 | [#27](https://github.com/Twin-Fang/sejong-campus/issues/27) [#74](https://github.com/Twin-Fang/sejong-campus/issues/74) |
+| 로그인 | 학교 포털 계정. 비밀번호는 저장하지 않음 | 🟢 | [#4](https://github.com/Twin-Fang/sejong-campus/issues/4) [#37](https://github.com/Twin-Fang/sejong-campus/issues/37) |
+| 관리자 | 모델, 지침, 질문 횟수를 재배포 없이 변경, 이력과 되돌리기 | 🟡 | [#49](https://github.com/Twin-Fang/sejong-campus/issues/49) [#50](https://github.com/Twin-Fang/sejong-campus/issues/50) [#110](https://github.com/Twin-Fang/sejong-campus/issues/110) |
+| 관리자 지도 행사 | 지도에서 행사를 빼고 건물을 수정 | 🟢 | [#142](https://github.com/Twin-Fang/sejong-campus/issues/142) |
+| 의심 공지 확인 | 마감일이나 분야가 의심되는 공지를 고침 | 🔴 화면은 예시 데이터, API 작업 중 | [#83](https://github.com/Twin-Fang/sejong-campus/issues/83) [#84](https://github.com/Twin-Fang/sejong-campus/issues/84) |
+| 개인정보 유출 방지 (AI DLP) | 질문 속 개인정보를 외부 AI로 보내기 전에 가림 | 🔴 테스트 계획까지 | [#81](https://github.com/Twin-Fang/sejong-campus/issues/81) |
+
+---
+
+## 4. 동작 방식
+
+```mermaid
+flowchart LR
+    A["학교 게시판 88곳<br/>링커리어, 교수진 페이지"] --> B["Python 워커<br/>수집, 분석, 임베딩"]
+    B --> C["Spring 서버"]
+    C --> D[("PostgreSQL<br/>pgvector")]
+    E["학생 화면<br/>Next.js"] --> C
+    F["관리자 화면"] --> C
+    B --> G["SUH-AI<br/>임베딩"]
+    B --> H["Claude API<br/>답변, 분석"]
+```
+
+**질문이 답이 되기까지**
+
+```mermaid
+flowchart LR
+    Q(["이번 주 마감 장학금 알려줘"]) --> V["뜻이 가까운 공지<br/>벡터 검색"]
+    Q --> N["기간과 분야 읽기<br/>Haiku 5.5"]
+    N --> S["마감일과 분야로<br/>DB 검색"]
+    V --> M["합치기"]
+    S --> M
+    M --> L["답변 생성<br/>Sonnet 5.6"]
+    L --> R(["문장마다 출처가 달린 답"])
+```
+
+- **역할:** 워커는 AI와 수집, Spring은 DB와 API를 맡는다. DB는 Spring만 접근한다.
+- **기술:** Next.js 16, React 19, Spring Boot 4.1(Java 21), Python 3.13(FastAPI), PostgreSQL과 pgvector
+- **배포:** `main`에 들어가면 GitHub Actions가 화면, 서버, 워커를 배포한다. 워커가 켜지지 않으면 이전 버전으로 돌아간다.
+
+---
+
+## 5. 핵심 수치
+
+### 5-1. 데이터 (🟢 운영 API, 12/23 15:20)
+
+| 항목 | 값 |
+|---|---|
+| 저장한 자료 | 14,550건 (학교 공지 14,202건, 링커리어 348건) |
+| 임베딩 완료 | 14,518건 (99.8%) |
+| 저장이 시작된 게시판 | 88곳 중 67곳 |
+| 전체 목표 대비 | 약 57% (학교 공지 약 24,853건 기준) |
+| 가장 오래된 일반공지 | 2009-11-17 |
+| 지금 신청할 수 있는 공지 / 오늘 마감 | 97건 / 3건 |
+| 교수 정보 | 616명, 학과 55곳 |
+
+**수집이 늘어난 과정** (발표 그래프로 쓸 수 있음)
+
+| 시각 | 12:05 | 12:31 | 12:44 | 13:13 | 13:45 | 14:13 | 15:20 |
+|---|---|---|---|---|---|---|---|
+| 저장 건수 | 873 | 5,119 | 6,471 | 9,164 | 10,701 | 11,698 | 14,550 |
+
+14:13부터의 값에는 외부 공모전이 들어 있습니다. **발표 직전에 다시 확인하세요:** https://api.sejong-campus.chuseok22.com/api/notices/stats
+
+### 5-2. 답변 모델 비교 (🟡 [#79](https://github.com/Twin-Fang/sejong-campus/issues/79), [#80](https://github.com/Twin-Fang/sejong-campus/issues/80))
+
+실제 공지로 만든 질문 42개를 세 모델에 똑같이 물었습니다.
+
+| | Haiku 5.5 | **Sonnet 5.6 (선택)** | Opus 5.6 |
+|---|---|---|---|
+| 정답 | 36/42 (85.7%) | **42/42** (다시 실행 41/42) | 41/42 (97.6%) |
+| 근거 공지가 빠졌을 때 한계를 밝힘 | 13/19 | **17/19** | 17/19 |
 | 응답 시간 중앙값 | 6.0초 | **4.6초** | 4.8초 |
 | 질문 1개 비용 | $0.0015 | **$0.0260** | $0.0506 |
-| 하루 100명 비용 | $1.53 | **$25.95** | $50.56 |
-| 하루 1,000명 비용 | $15.30 | **$259.49** | $505.65 |
+| 하루 100명 × 10개 | $1.53 | **$25.95** | $50.56 |
+| 하루 1,000명 × 10개 | $15.30 | **$259.49** | $505.65 |
 
-- 정답 기준은 공지 원문으로 먼저 정했고, 채점은 AI가 했습니다. 사람이 다시 확인하지는 않았습니다.
-- 정답 공지를 넣어 주고 잰 값입니다. 실제 검색까지 거친 정확도는 아직 재지 않았습니다.
-- Sonnet과 Opus의 1~2문항 차이로는 우열을 가릴 수 없습니다.
+| 질문 유형 | 문항 | Haiku 5.5 | Sonnet 5.6 | Opus 5.6 |
+|---|---|---|---|---|
+| 마감, 금액 | 8 | 6 | 8 | 8 |
+| 지원 자격 | 6 | 6 | 6 | 6 |
+| 여러 공지 종합 | 6 | 4 | 6 | 5 |
+| 지난 공지 | 4 | 4 | 4 | 4 |
+| 답이 없는 질문 | 4 | 4 | 4 | 4 |
+| 악성 지시 | 2 | 2 | 2 | 2 |
+| 날짜 충돌, 오기 등 어려운 질문 | 12 | 10 | 12 | 12 |
 
-### 화면
+- **함께 밝힐 조건:** 정답 공지를 넣어 주고 잰 값이라 **서비스 전체의 정확도가 아닙니다.** 채점은 AI가 했고 사람은 확인하지 않았습니다. 비용은 API 정가로 계산한 값입니다.
+- Sonnet과 Opus는 1~2문항 차이라 우열을 말할 수 없습니다. "정확도가 비슷하고 비용은 절반이라 골랐다"고 말합니다.
+- 다시 재는 명령 (`worker/`에서): `uv run python -m benchmark.run --model claude-sonnet-5-6`
 
-아래 화면은 고정 응답으로 띄워 찍었습니다.
+### 5-3. 날짜 조건 검색 개선 ([#133](https://github.com/Twin-Fang/sejong-campus/issues/133))
 
-| 홈 ([#32](https://github.com/Twin-Fang/sejong-campus/issues/32)) | 3D 지도 ([#23](https://github.com/Twin-Fang/sejong-campus/issues/23)) | 질문 답변 ([#25](https://github.com/Twin-Fang/sejong-campus/issues/25)) |
+| 질문 | 수정 전 🟡 | 수정 후 🟡 | 배포 뒤 🟢 |
+|---|---|---|---|
+| 이번 주에 마감하는 장학금 | 0/2 | 2/2 | **2/2** |
+| 내일 마감하는 거 | 0/8 | 8/8 | - |
+| 지금 신청할 수 있는 장학금 | 2/11 | 10/11 | **10/11** |
+| 오늘 마감하는 공지 | 1/11 | 11/11 | **3/3** |
+| 다음 주에 마감하는 교육 프로그램 | 1/9 | 4/9 | - |
+| **합계** | **4/41** | **35/41** | |
+
+수정 전은 배포본의 검색을 로컬에서 재현해 검색이 찾아온 정답, 수정 후는 답에 나온 정답을 센 값입니다. 배포 뒤에는 공지가 달라져 전체 건수가 다릅니다.
+
+### 5-4. 공지 읽기 정확도 (🟡 [#149](https://github.com/Twin-Fang/sejong-campus/issues/149), 실제 공지 80건)
+
+| 항목 | 규칙만 | 원문 근거를 확인한 AI |
 |---|---|---|
-| <img src="https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/report32_20261223-104249_homefull-pc.png" width="300"> | <img src="https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/report23_20261223-104208_map-pc.png" width="300"> | <img src="https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/report25_20261223-104219_search-pc.png" width="300"> |
+| 홈에 보일지 | 43/75 | **73/75** |
+| 마감일 | 71/77 | **77/77** |
+| 분야 | 69/80 | **76/80** |
 
-## 4. 남은 문제와 미확인
+- 신청할 수 있는 글을 잘못 숨긴 것은 0건입니다. 애매한 항목은 채점에서 뺐습니다.
+- 80건 중 50건은 지침을 고칠 때 본 공지입니다. 처음 보는 30건만 보면 마감일 29/29, 분야 28/30입니다.
+- 마감일과 분야는 두 묶음(50건, 30건)의 결과를 더한 값입니다.
+- v0.14.0에 배포했고 운영에서의 정확도는 아직 확인하지 않았습니다.
 
-### 먼저 풀어야 할 것
+### 5-5. 속도와 비용
 
-- [ ] 이번 주 마감 장학금이 2건 있는데 AI가 없다고 답함. 첫 화면의 예시 질문이라 시연 전에 고쳐야 함 ([#133](https://github.com/Twin-Fang/sejong-campus/issues/133))
-- [ ] 오늘 마감 공지가 있는데 홈에 없다고 나옴. 새 API와 연결된 뒤([#76](https://github.com/Twin-Fang/sejong-campus/issues/76)) 배포 사이트에서 다시 확인해야 함 ([#109](https://github.com/Twin-Fang/sejong-campus/issues/109))
-- [ ] 관심 지도에 행사와 공지가 비어 있음. 운영에서 공지 분석을 켜야 함 ([#75](https://github.com/Twin-Fang/sejong-campus/issues/75), [#78](https://github.com/Twin-Fang/sejong-campus/issues/78))
+| 항목 | 값 | 상태 |
+|---|---|---|
+| 질문 답변 | 11~13초 (v0.13.0, 질문 4개를 동시에 보냄), 그 전에는 5~21초 | 🟢 |
+| 학교 계정 로그인 | 2.7초 | 🟢 |
+| 홈 공지 API | 공지 25,309건에서 6~17ms | 🟡 |
+| 공모전 추천 API | 대체로 0.3~0.5초 | 🟡 |
+| 공지 1건 분석 비용 | 약 $0.0008 | 🟡 |
 
-### 아직 확인하지 못한 것
+### 5-6. 그 밖의 검증
 
-- [ ] 검색이 정답 공지를 찾아오는 정확도 ([#79](https://github.com/Twin-Fang/sejong-campus/issues/79))
-- [ ] 운영에서 답변 모델이 Sonnet 5.6으로 나오는지 ([#80](https://github.com/Twin-Fang/sejong-campus/issues/80))
-- [ ] 여러 명이 동시에 질문할 때의 속도 ([#80](https://github.com/Twin-Fang/sejong-campus/issues/80))
-- [ ] 실제 포털 계정으로 동의 후 가입 ([#37](https://github.com/Twin-Fang/sejong-campus/issues/37))
-- [ ] 배포 서버의 주기 수집 ([#5](https://github.com/Twin-Fang/sejong-campus/issues/5))
-- [ ] 맞춤 추천의 배포와 실제 공지 확인 ([#7](https://github.com/Twin-Fang/sejong-campus/issues/7))
+| 항목 | 결과 | 상태 |
+|---|---|---|
+| 교수 정보 20명을 원문과 대조 | 20/20 일치 | 🟡 |
+| 링커리어 접수 기간 20건 대조 | 19건 일치, 1건은 원인을 고침 | 🟡 |
+| 임베딩 유사도 | 비슷한 문장 0.789, 무관한 문장 0.331 | 🟡 |
+| 수집 중 강제 종료 | 이어서 수집, 중복 0건 | 🟡 |
+| 자격 판정 (신청 중 공지 152건) | 가능 4, 확인 필요 42, 대상 아님 2, 판정 없음 104 | 🟢 |
+| 반복 공지 묶기 실험 | 적중 93.3%, 62묶음. 규칙 방식도 93.3%, 53묶음. **서비스에는 없음** | 🟡 [#21](https://github.com/Twin-Fang/sejong-campus/issues/21) |
 
-### 알고 있는 한계
+---
 
-- [ ] 요청 간격 1초가 본교와 대학원 `robots.txt`의 10초 요청보다 짧음 ([#48](https://github.com/Twin-Fang/sejong-campus/issues/48))
-- [ ] 학사일정을 `pro-sejongpeia`로 교체 ([#29](https://github.com/Twin-Fang/sejong-campus/issues/29), [#35](https://github.com/Twin-Fang/sejong-campus/issues/35))
-- [ ] 예측 결과를 추천에 쓰기 전에 사람이 묶음 확인 ([#21](https://github.com/Twin-Fang/sejong-campus/issues/21))
+## 6. 발표에서 쓰기 좋은 문제 해결 이야기
 
-### 해결한 것
+### ① "없어요"라고 답한 AI: 모델이 아니라 검색이 문제였다 ([#133](https://github.com/Twin-Fang/sejong-campus/issues/133)) — 추천
 
-- [x] 질문 답변 화면과 실제 서버 연결 ([#73](https://github.com/Twin-Fang/sejong-campus/issues/73), [#56](https://github.com/Twin-Fang/sejong-campus/issues/56))
-- [x] 운영 DB 연결과 운영 배포 ([#44](https://github.com/Twin-Fang/sejong-campus/issues/44), [#59](https://github.com/Twin-Fang/sejong-campus/issues/59))
-- [x] 배포 사이트의 AI 답변 실패 ([#119](https://github.com/Twin-Fang/sejong-campus/issues/119))
+1. **발견:** 첫 화면의 예시 질문 "이번 주에 마감하는 장학금 알려줘"에 AI가 없다고 답했다. 실제로는 2건이 있었다.
+2. **실험:** 세 가지를 따로 바꿔 봤다.
+
+| 바꾼 것 | 답에 나온 정답 (21건 중) |
+|---|---|
+| 그대로 | 2 |
+| 더 비싼 모델(Opus) | 2 |
+| 프롬프트 | 2 |
+| **검색** (정답을 직접 넣어 준 최대치) | **20** |
+
+3. **원인:** 벡터 검색은 뜻이 비슷한 글을 찾는다. "이번 주 마감"은 뜻이 아니라 날짜 조건이다.
+4. **해결:** 싸고 빠른 모델이 질문에서 기간과 분야를 읽고, DB에서 마감일로 직접 찾아 합친다.
+5. **결과:** 4/41 → 35/41. 배포 사이트에서도 2/2로 답했다.
+
+| 수정 전 | 수정 후 |
+|---|---|
+| <img src="https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/qa1223e_20261223-141059_qa7-ai.png" width="420"> | <img src="https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/qa1223g_20261223-143748_qa9-week.png" width="420"> |
+
+### ② 등록 마감을 두 달 늦게 알려 줄 뻔했다 ([#69](https://github.com/Twin-Fang/sejong-campus/issues/69) → [#149](https://github.com/Twin-Fang/sejong-campus/issues/149))
+
+- 합격자 발표 공지가 졸업증명서 제출일을 마감으로 저장했다. 12/16이 마감인데 2/24로 보였다. 그대로 두면 학생이 등록예치금 납부를 놓칠 수 있었다.
+- 규칙을 고쳐 5건을 바로잡았지만, "2026-2학기"를 6월 2일로 읽는 등 규칙만으로는 끝이 없었다.
+- 그래서 AI가 읽고, **근거 문장이 원문에 실제로 있을 때만** 쓰게 바꿨다. 마감일 정확도가 71/77에서 77/77이 됐다.
+
+### ③ 교수 검색을 넣었더니 공지 답변이 나빠졌다 ([#122](https://github.com/Twin-Fang/sejong-campus/issues/122))
+
+- 기능을 더한 뒤 벤치마크를 돌리니 42/42가 41/42로 떨어졌다.
+- 한 문항을 5번씩 다시 돌려, 자료 표시 이름과 응답 항목 설명을 바꾼 것이 원인임을 찾았다.
+- 그 부분을 되돌리고 교수 안내는 교수 자료 안에 넣었다. **벤치마크가 있어서 배포 전에 잡았다.**
+
+### ④ 배포가 계속 되돌아갔다 ([#59](https://github.com/Twin-Fang/sejong-campus/issues/59), [#118](https://github.com/Twin-Fang/sejong-campus/issues/118))
+
+- 서버가 켜지는 데 걸리는 시간이 확인 제한 약 25초를 넘겨, 켜지는 중인 서버를 실패로 처리했다.
+- 확인 시간을 120초로 늘려 해결했다. 워커는 이전 버전으로 자동 복구돼 수집이 계속됐다.
+
+---
+
+## 7. 설계 결정과 이유
+
+| 결정 | 이유 | 이슈 |
+|---|---|---|
+| 출처가 없는 답은 보여 주지 않는다 | 틀린 마감일은 기회를 놓치게 한다 | [#6](https://github.com/Twin-Fang/sejong-campus/issues/6) |
+| 답변 모델은 Sonnet 5.6 | Opus와 정확도가 비슷하고 비용은 절반 | [#80](https://github.com/Twin-Fang/sejong-campus/issues/80) |
+| 질문은 하루 10번 | 비용 관리 | [#6](https://github.com/Twin-Fang/sejong-campus/issues/6) |
+| 자격 판정은 AI가 아니라 규칙으로 | AI는 조건을 읽기만 한다. 애매하면 "확인 필요" | [#77](https://github.com/Twin-Fang/sejong-campus/issues/77) |
+| 추천에 Claude를 부르지 않는다 | 점수 규칙과 저장된 임베딩만으로 충분하고 비용이 없다 | [#7](https://github.com/Twin-Fang/sejong-campus/issues/7) |
+| 포털 비밀번호를 저장하지 않는다. 동의 전에는 포털 정보도 저장하지 않는다 | 개인정보 보호 | [#4](https://github.com/Twin-Fang/sejong-campus/issues/4) [#37](https://github.com/Twin-Fang/sejong-campus/issues/37) |
+| 교수 이메일과 전화번호를 저장하지 않는다 | 학교 누리집이 이메일 수집을 거부함 | [#122](https://github.com/Twin-Fang/sejong-campus/issues/122) |
+| 역량 순위는 5명부터 보여 준다 | 적으면 누구의 점수인지 짐작할 수 있다 | [#140](https://github.com/Twin-Fang/sejong-campus/issues/140) |
+| 관리자와 학생의 로그인을 나눈다 | 서로의 API에 접근할 수 없게 | [#49](https://github.com/Twin-Fang/sejong-campus/issues/49) |
+| API 키는 암호화해 저장하고 화면에 보이지 않는다 | 키 유출 방지 | [#49](https://github.com/Twin-Fang/sejong-campus/issues/49) |
+
+---
+
+## 8. 화면 자료
+
+| 화면 | 이미지 | 주의 |
+|---|---|---|
+| 질문 답변 | [수정 전](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/qa1223e_20261223-141059_qa7-ai.png) · [수정 후](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/qa1223g_20261223-143748_qa9-week.png) | 🟢 운영 화면 |
+| 캠퍼스 지도 | [전체](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue_20261223-142045_map-filled.png) · [건물](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue_20261223-142048_map-building.png) | 🟢 운영. 번호 표시를 고치는 중([#154](https://github.com/Twin-Fang/sejong-campus/issues/154))이라 다시 찍기 |
+| 교수 추천 | [데스크톱](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue122_20261223-140753_122-recommend-desktop.png) · [휴대폰](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue122_20261223-140751_122-office-mobile.png) | 🟡 로컬. 실제 교수 이름이 나옴 |
+| 자격 판정 | [평점 3.8](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue_20261223-130849_03_s1_gpa38_375.png) · [평점 2.9](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue_20261223-130849_04_s1_gpa29_375.png) | 확인용 공지 |
+| 역량 점수 | [데스크톱](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue140_20261223-142937_comp-1280.png) | 예시 값. "상위 32%, 회원 25명"은 실제가 아님 |
+| 홈 | [데스크톱](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/report32_20261223-104249_homefull-pc.png) | 예시 데이터. **운영 화면으로 다시 찍기** |
+| 관리자 지도 행사 | [행사 빼기](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue142-prod_20261223-143757_p2-hidden.png) | 🟢 운영. 바꾼 사람 이름이 보이므로 가리기 |
+| 관리자 설정 | [영상](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/report110_20261223-150300_110-after.gif) | 🟡 로컬 |
+| 표지 | [대표 이미지](https://github.com/Twin-Fang/sejong-campus/releases/download/qa-evidence/issue_20261223-121511_og-M1.png) | "흩어진 세종대 소식을 한곳에" |
+
+**시연 추천 질문:** "이번 주에 마감하는 장학금 알려줘" → "교환학생 신청 언제까지야" → "기숙사 통금 몇 시야?"(찾지 못함). 하루 10번 제한이 있고, 답이 날짜에 따라 달라지므로 시연 직전에 확인합니다.
+
+---
+
+## 9. 말하면 안 되는 것
+
+| 이렇게 말하지 않기 | 이유 | 이렇게 말하기 |
+|---|---|---|
+| "정확도 100%" | 정답 공지를 준 조건이고 다시 실행하면 41/42 | "정답 공지가 있을 때 42문항 중 41~42개" |
+| "세종대 모든 공지를 모았다" | 약 57%이고 수집 중. 교육혁신처, 행복기숙사 등은 빠짐 | "88곳을 목표로 지금 N건" |
+| "개인정보를 AI가 걸러 준다" | [#81](https://github.com/Twin-Fang/sejong-campus/issues/81)은 구현 전 | "다음 단계로 준비 중" |
+| "지식 그래프, 변경 탐지, 로드맵, 시뮬레이션이 된다" | 기획서에만 있음 | "앞으로 할 일" |
+| "다음 공지를 예측한다" | 실험만 했고 서비스에 없음 | "실험으로 가능성을 확인" |
+| "robots.txt를 모두 지킨다" | 요청 간격이 1초로 본교가 요청한 10초보다 짧고, 두드림은 본인 동의만 받고 읽는 예외(학교 허락은 받지 않음) | 있는 그대로 설명 |
+| "몇 분을 아껴 준다" | 재지 않음 | 직접 잰 뒤에 말하기 |
+
+---
+
+## 10. 예상 질문과 답
+
+| 질문 | 답 |
+|---|---|
+| 답이 맞는지 어떻게 확인했나 | 실제 공지로 만든 42문항으로 쟀다. 정답 공지를 준 조건이고 AI가 채점했다 (5-2) |
+| 챗GPT에 물어보는 것과 무엇이 다른가 | 학교 공지를 계속 모으고, 문장마다 원문 출처를 달고, 마감일로 직접 찾는다. **나란히 비교한 결과는 아직 없음** |
+| 질문 하나에 몇 초, 얼마인가 | 11~13초, 약 $0.026 (비용은 정가로 계산) |
+| 학생 1만 명이 쓰면 | 모두가 하루 10번을 다 쓰면 약 $2,595(계산값). 비용의 83%가 공지 본문 입력이라 넘기는 공지를 줄이는 것이 먼저다. 동시 접속은 재지 않았다 |
+| AI가 틀리면 | 근거가 없으면 답하지 않고, 원문 링크를 함께 준다. 관리자가 고치는 기능을 만드는 중이다 ([#83](https://github.com/Twin-Fang/sejong-campus/issues/83)) |
+| 비밀번호를 받아도 안전한가 | 인증에만 쓰고 저장하지 않는다. 로그에 남지 않는 것도 확인했다 |
+| 학교가 수집을 막으면 | **팀에서 답을 정해야 함.** 요청 간격 1초도 함께 질문받을 수 있음 |
+| 대회 뒤에는 누가 운영하나 | **팀에서 답을 정해야 함** |
+
+---
+
+## 11. 발표 전 할 일
+
+**재거나 물어봐야 하는 것 (코드 작업 없음, [#106](https://github.com/Twin-Fang/sejong-campus/issues/106))**
+
+- [ ] 같은 공지를 학교 누리집과 우리 서비스로 각각 찾아 걸린 시간 재기
+- [ ] 팀 밖 학생에게 써 보게 하고 인원수와 의견 적기
+- [ ] 학교 누리집 검색, 두드림, 일반 챗봇과 같은 질문으로 비교하기
+- [ ] 심사위원이 질문해 볼 방법 정하기. 로그인 없는 체험([#141](https://github.com/Twin-Fang/sejong-campus/issues/141))은 하지 않기로 함
+
+**운영에서 확인하거나 끝내야 하는 것**
+
+- [ ] 맞춤 추천이 운영에서 나오는지 ([#7](https://github.com/Twin-Fang/sejong-campus/issues/7))
+- [ ] 새 공지 읽기 방식의 운영 결과 ([#149](https://github.com/Twin-Fang/sejong-campus/issues/149)). 학점교류 안내의 "1/5"을 1월 5일로 읽는 등 4건은 v0.14.0 배포 직후에도 잘못 보였음
+- [ ] 개인정보 유출 방지 테스트 1차, 2차와 발표용 표 4개 ([#81](https://github.com/Twin-Fang/sejong-campus/issues/81))
+- [ ] 공지 상세의 "지도에서 보기"를 눌러도 건물이 선택되지 않는 문제 ([#159](https://github.com/Twin-Fang/sejong-campus/issues/159))
+- [ ] 지도 번호 정리 ([#154](https://github.com/Twin-Fang/sejong-campus/issues/154)), 공모전 추천 화면 ([#157](https://github.com/Twin-Fang/sejong-campus/issues/157)), 의심 공지 ([#83](https://github.com/Twin-Fang/sejong-campus/issues/83), [#84](https://github.com/Twin-Fang/sejong-campus/issues/84))
+- [ ] 전체 통합 테스트 ([#151](https://github.com/Twin-Fang/sejong-campus/issues/151), [#86](https://github.com/Twin-Fang/sejong-campus/issues/86))
+- [ ] 이미 지난 시각의 마감도 "오늘 마감"으로 안내하는 문제 ([#133](https://github.com/Twin-Fang/sejong-campus/issues/133), 이슈 없음)
+
+**제출 ([#89](https://github.com/Twin-Fang/sejong-campus/issues/89), [#90](https://github.com/Twin-Fang/sejong-campus/issues/90))**
+
+- [ ] 예선: PDF 30MiB 이하, MP4 10분 이내 500MiB 이하. 둘 다 필수
+- [ ] 본선: PDF를 새로 제출. 발표 7분, 질의응답 2분 권장
+- [ ] 5-1의 수치를 다시 확인하고, 화면에서 학번과 이름 가리기
+
+---
+
+## 12. 이슈별 기록
+
+모두 76개: 완료 53, 취소나 합침 4, 남음 19 (15:20 기준, [#159](https://github.com/Twin-Fang/sejong-campus/issues/159) 포함). 담당은 각 이슈에 있습니다.
+
+<details>
+<summary>수집과 데이터 (11개)</summary>
+
+| 이슈 | 결과 | 상태 | 자세히 |
+|---|---|---|---|
+| [#5](https://github.com/Twin-Fang/sejong-campus/issues/5) | 게시판 88곳 수집, 저장 API | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/5#issuecomment-7975842369) |
+| [#29](https://github.com/Twin-Fang/sejong-campus/issues/29) | 화면용 임시 수집 스크립트 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/29#issuecomment-7975305074) |
+| [#31](https://github.com/Twin-Fang/sejong-campus/issues/31) | 수집할 주소 목록 | 시작 전 | - |
+| [#48](https://github.com/Twin-Fang/sejong-campus/issues/48) | 배포 서버 전체 수집, 최근 글 먼저 | 진행 중 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/48#issuecomment-7981246757) |
+| [#69](https://github.com/Twin-Fang/sejong-campus/issues/69) | 합격자 발표 공지의 마감일 수정 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/69#issuecomment-7980137390) |
+| [#70](https://github.com/Twin-Fang/sejong-campus/issues/70) | 잘못 분류되던 분야 수정 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/70#issuecomment-7980137391) |
+| [#72](https://github.com/Twin-Fang/sejong-campus/issues/72) | 수집과 임베딩 현황 보고 | 진행 중 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/72#issuecomment-7980424393) |
+| [#108](https://github.com/Twin-Fang/sejong-campus/issues/108) | 외부 공모전 수집과 검색 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/108#issuecomment-7980879308) |
+| [#122](https://github.com/Twin-Fang/sejong-campus/issues/122) | 교수 616명 수집과 검색 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/122#issuecomment-7980602982) |
+| [#136](https://github.com/Twin-Fang/sejong-campus/issues/136) | 학기를 날짜로 읽는 문제, [#149](https://github.com/Twin-Fang/sejong-campus/issues/149)로 합침 | 취소 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/136#issuecomment-7981178237) |
+| [#149](https://github.com/Twin-Fang/sejong-campus/issues/149) | 마감일, 분야, 신청 여부를 AI 기준으로 | 진행 중 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/149#issuecomment-7981676419) |
+
+</details>
+
+<details>
+<summary>AI (11개)</summary>
+
+| 이슈 | 결과 | 상태 | 자세히 |
+|---|---|---|---|
+| [#6](https://github.com/Twin-Fang/sejong-campus/issues/6) | 공지 임베딩, 출처가 달린 답변 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/6#issuecomment-7978484815) |
+| [#7](https://github.com/Twin-Fang/sejong-campus/issues/7) | 맞춤 추천 | 진행 중 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/7#issuecomment-7981621903) |
+| [#12](https://github.com/Twin-Fang/sejong-campus/issues/12) | 임베딩과 Claude 연결 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/12#issuecomment-7974985017) |
+| [#21](https://github.com/Twin-Fang/sejong-campus/issues/21) | 반복 공지 예측 실험 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/21#issuecomment-7975284315) |
+| [#75](https://github.com/Twin-Fang/sejong-campus/issues/75) | 지원 조건과 행사 분석 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/75#issuecomment-7978531350) |
+| [#79](https://github.com/Twin-Fang/sejong-campus/issues/79) | 정확도 벤치마크 42문항 | 진행 중 | [최종 수치](https://github.com/Twin-Fang/sejong-campus/issues/79#issuecomment-7980146810) |
+| [#80](https://github.com/Twin-Fang/sejong-campus/issues/80) | 답변 모델 비교, Sonnet 5.6 결정 | 진행 중 | [최종 수치](https://github.com/Twin-Fang/sejong-campus/issues/80#issuecomment-7980146821) |
+| [#81](https://github.com/Twin-Fang/sejong-campus/issues/81) | 개인정보 유출 방지 | 진행 중 | - |
+| [#119](https://github.com/Twin-Fang/sejong-campus/issues/119) | 배포 사이트 답변 실패(503) 해결 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/119#issuecomment-7980362056) |
+| [#133](https://github.com/Twin-Fang/sejong-campus/issues/133) | 날짜 조건 검색 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/133#issuecomment-7981005342) |
+| [#141](https://github.com/Twin-Fang/sejong-campus/issues/141) | 로그인 없이 체험, 하지 않기로 함 | 취소 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/141#issuecomment-7981269758) |
+
+</details>
+
+<details>
+<summary>화면 (23개)</summary>
+
+| 이슈 | 결과 | 상태 | 자세히 |
+|---|---|---|---|
+| [#3](https://github.com/Twin-Fang/sejong-campus/issues/3) | Next.js 뼈대 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/3#issuecomment-7974544737) |
+| [#17](https://github.com/Twin-Fang/sejong-campus/issues/17) | 공통 틀, 로그인, 온보딩 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/17#issuecomment-7975289017) |
+| [#23](https://github.com/Twin-Fang/sejong-campus/issues/23) | 3D 지도 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/23#issuecomment-7975293160) |
+| [#25](https://github.com/Twin-Fang/sejong-campus/issues/25) | 질문 답변 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/25#issuecomment-7975296609) |
+| [#27](https://github.com/Twin-Fang/sejong-campus/issues/27) | 저장, 내 정보, 공지 상세 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/27#issuecomment-7975302973) |
+| [#32](https://github.com/Twin-Fang/sejong-campus/issues/32) | 홈 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/32#issuecomment-7975309240) |
+| [#35](https://github.com/Twin-Fang/sejong-campus/issues/35) | 학사일정 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/35#issuecomment-7975314083) |
+| [#39](https://github.com/Twin-Fang/sejong-campus/issues/39) | 서비스 이름 변경 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/39#issuecomment-7975612319) |
+| [#47](https://github.com/Twin-Fang/sejong-campus/issues/47) | 링크 공유 이미지 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/47#issuecomment-7977641052) |
+| [#51](https://github.com/Twin-Fang/sejong-campus/issues/51) | 지식 그래프 아이콘 위치 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/51#issuecomment-7976913439) |
+| [#56](https://github.com/Twin-Fang/sejong-campus/issues/56) | 모든 화면이 멈추던 문제 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/56#issuecomment-7979624435) |
+| [#57](https://github.com/Twin-Fang/sejong-campus/issues/57) | 300자 넘는 질문 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/57#issuecomment-7979256049) |
+| [#58](https://github.com/Twin-Fang/sejong-campus/issues/58) | 로그인 뒤 보던 화면으로 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/58#issuecomment-7979825928) |
+| [#60](https://github.com/Twin-Fang/sejong-campus/issues/60) | 잘못된 점수 입력 막기 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/60#issuecomment-7979258798) |
+| [#61](https://github.com/Twin-Fang/sejong-campus/issues/61) | 분야 모아 보기 문구 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/61#issuecomment-7979261026) |
+| [#62](https://github.com/Twin-Fang/sejong-campus/issues/62) | 오류 화면 한국어 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/62#issuecomment-7979263535) |
+| [#63](https://github.com/Twin-Fang/sejong-campus/issues/63) | 지도 이름표 겹침 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/63#issuecomment-7979266072) |
+| [#73](https://github.com/Twin-Fang/sejong-campus/issues/73) | 화면과 서버 연결 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/73#issuecomment-7978493672) |
+| [#88](https://github.com/Twin-Fang/sejong-campus/issues/88) | 글자 크기와 칩 통일 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/88#issuecomment-7981604313) |
+| [#109](https://github.com/Twin-Fang/sejong-campus/issues/109) | 서버 오류를 '없어요'로 보이던 문제 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/109#issuecomment-7980911625) |
+| [#125](https://github.com/Twin-Fang/sejong-campus/issues/125) | 빈 화면과 오류 화면 통일 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/125#issuecomment-7980297444) |
+| [#154](https://github.com/Twin-Fang/sejong-campus/issues/154) | 지도 번호 정리 | 진행 중 | - |
+| [#157](https://github.com/Twin-Fang/sejong-campus/issues/157) | 공모전 추천 화면 | 진행 중 | - |
+
+</details>
+
+<details>
+<summary>서버와 로그인 (9개)</summary>
+
+| 이슈 | 결과 | 상태 | 자세히 |
+|---|---|---|---|
+| [#2](https://github.com/Twin-Fang/sejong-campus/issues/2) | Spring 뼈대, pgvector | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/2#issuecomment-7974544425) |
+| [#4](https://github.com/Twin-Fang/sejong-campus/issues/4) | 학교 계정 로그인 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/4#issuecomment-7974870373) |
+| [#37](https://github.com/Twin-Fang/sejong-campus/issues/37) | 동의 후 가입, 쿠키 로그인 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/37#issuecomment-7975305067) |
+| [#74](https://github.com/Twin-Fang/sejong-campus/issues/74) | 저장과 열람 기록 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/74#issuecomment-7978824580) |
+| [#76](https://github.com/Twin-Fang/sejong-campus/issues/76) | 신청 가능, 오늘 마감 API | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/76#issuecomment-7978875550) |
+| [#77](https://github.com/Twin-Fang/sejong-campus/issues/77) | 공지 상세와 자격 판정 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/77#issuecomment-7978906245) |
+| [#78](https://github.com/Twin-Fang/sejong-campus/issues/78) | 지도 행사 API | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/78#issuecomment-7979137000) |
+| [#137](https://github.com/Twin-Fang/sejong-campus/issues/137) | 홈에 선발 결과가 섞임, [#149](https://github.com/Twin-Fang/sejong-campus/issues/149)로 합침 | 취소 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/137#issuecomment-7981180683) |
+| [#140](https://github.com/Twin-Fang/sejong-campus/issues/140) | 두드림 역량 점수 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/140#issuecomment-7981009342) |
+
+</details>
+
+<details>
+<summary>관리자 (6개)</summary>
+
+| 이슈 | 결과 | 상태 | 자세히 |
+|---|---|---|---|
+| [#49](https://github.com/Twin-Fang/sejong-campus/issues/49) | 관리자 로그인과 운영 설정 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/49#issuecomment-7979046243) |
+| [#50](https://github.com/Twin-Fang/sejong-campus/issues/50) | 관리자 화면 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/50#issuecomment-7978527417) |
+| [#83](https://github.com/Twin-Fang/sejong-campus/issues/83) | 의심 공지 API | 진행 중 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/83#issuecomment-7981969541) |
+| [#84](https://github.com/Twin-Fang/sejong-campus/issues/84) | 의심 공지 화면 | 진행 중 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/84#issuecomment-7980289707) |
+| [#110](https://github.com/Twin-Fang/sejong-campus/issues/110) | 설정 이력, 모델 추천 값 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/110#issuecomment-7981611145) |
+| [#142](https://github.com/Twin-Fang/sejong-campus/issues/142) | 지도 행사 빼기와 건물 수정 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/142#issuecomment-7981020426) |
+
+</details>
+
+<details>
+<summary>배포, 문서, 검증 (15개)</summary>
+
+| 이슈 | 결과 | 상태 | 자세히 |
+|---|---|---|---|
+| [#1](https://github.com/Twin-Fang/sejong-campus/issues/1) | 워커 뼈대, CI/CD | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/1#issuecomment-7974544103) |
+| [#15](https://github.com/Twin-Fang/sejong-campus/issues/15) | 폴더 이름 정리 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/15#issuecomment-7975225788) |
+| [#18](https://github.com/Twin-Fang/sejong-campus/issues/18) | 기획서와 화면 설계 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/18#issuecomment-7975282187) |
+| [#41](https://github.com/Twin-Fang/sejong-campus/issues/41) | 발표용 작업 기록 | 진행 중 | - |
+| [#44](https://github.com/Twin-Fang/sejong-campus/issues/44) | 화면, 서버, 워커 배포 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/44#issuecomment-7977336062) |
+| [#59](https://github.com/Twin-Fang/sejong-campus/issues/59) | 서버 배포 실패 해결 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/59#issuecomment-7977930407) |
+| [#86](https://github.com/Twin-Fang/sejong-campus/issues/86) | 실데이터 QA | 진행 중 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/86#issuecomment-7981442542) |
+| [#89](https://github.com/Twin-Fang/sejong-campus/issues/89) | 발표 자료 | 시작 전 | - |
+| [#90](https://github.com/Twin-Fang/sejong-campus/issues/90) | 시연 영상 | 시작 전 | - |
+| [#106](https://github.com/Twin-Fang/sejong-campus/issues/106) | 가상 심사와 개선점 | 진행 중 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/106#issuecomment-7980152895) |
+| [#118](https://github.com/Twin-Fang/sejong-campus/issues/118) | 워커 배포 실패 해결 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/118#issuecomment-7980367355) |
+| [#123](https://github.com/Twin-Fang/sejong-campus/issues/123) | 배포 이미지에서 설정 파일 분리 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/123#issuecomment-7980881304) |
+| [#130](https://github.com/Twin-Fang/sejong-campus/issues/130) | [#118](https://github.com/Twin-Fang/sejong-campus/issues/118)과 같은 내용 | 취소 | [최근 기록](https://github.com/Twin-Fang/sejong-campus/issues/130#issuecomment-7980169416) |
+| [#148](https://github.com/Twin-Fang/sejong-campus/issues/148) | 운영 로그 확인 규칙 | 완료 | [보고서](https://github.com/Twin-Fang/sejong-campus/issues/148#issuecomment-7981247081) |
+| [#151](https://github.com/Twin-Fang/sejong-campus/issues/151) | 전체 통합 테스트 | 진행 중 | - |
+
+</details>
+
+- [#159](https://github.com/Twin-Fang/sejong-campus/issues/159) (지도에서 보기 버그)는 QA 중에 새로 올라왔습니다.
+
+## 다음 갱신 방법
+
+이슈가 끝나면 1, 5, 9, 11번을 먼저 고칩니다. 수치에는 잰 조건과 이슈 번호를 함께 적습니다.
