@@ -1,0 +1,43 @@
+"""공지 수집, 임베딩, 교수 정보 갱신, 공지 분석. 질문이 밀리지 않게 질문을 받는 프로세스와 따로 돈다."""
+
+import asyncio
+import logging
+import os
+import sys
+
+from app.analyzer import analyze_periodically
+from app.crawler import crawl_periodically
+from app.indexer import index_periodically
+from app.professors import refresh_periodically
+
+logger = logging.getLogger(__name__)
+RESTART_SECONDS = 10
+
+
+async def run() -> None:
+    # 자동 수집은 설정이나 CRAWL_ENABLED로 켠다. 로컬은 python -m app.crawler로 필요한 만큼만 넣는다
+    jobs = [crawl_periodically(), index_periodically(), refresh_periodically()]
+    # Claude 비용이 들어 따로 켠다
+    if os.environ.get("ANALYSIS_ENABLED") == "true":
+        jobs.append(analyze_periodically())
+    await asyncio.gather(*jobs)
+
+
+async def supervise() -> None:
+    """주기 작업을 별도 프로세스로 띄우고, 죽으면 다시 띄운다. 취소되면 함께 끝낸다."""
+    while True:
+        process = await asyncio.create_subprocess_exec(sys.executable, "-m", "app.jobs")
+        try:
+            code = await process.wait()
+        except asyncio.CancelledError:
+            process.terminate()
+            await process.wait()
+            raise
+        logger.error("주기 작업이 끝나 다시 시작합니다: 종료 코드 %s", code)
+        await asyncio.sleep(RESTART_SECONDS)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    os.nice(10)  # 질문 처리가 CPU를 먼저 쓴다
+    asyncio.run(run())

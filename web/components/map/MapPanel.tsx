@@ -9,6 +9,7 @@ import { Skeleton, THREE } from "@/components/Skeleton";
 import sk from "@/components/Skeleton.module.css";
 import { recordView, type BuildingDetail, type Cafeteria, type CampusEvent, type CampusMapData } from "@/lib/api";
 import { eventBuildings, eventStart, eventWhen, postedLabel } from "@/lib/campus";
+import { useClassNote } from "@/lib/classes";
 import { interestLabel } from "@/lib/interests";
 import { routeLabel, type Route } from "@/lib/map/route";
 import s from "@/app/(app)/map/map.module.css";
@@ -29,7 +30,6 @@ type Props = {
   onHint: (names: string[]) => void; onReload: () => void; onRetryDetail: () => void;
 };
 
-const notes = (e: CampusEvent) => [...(e.timeKnown ? [] : [postedLabel(e.postedAt)]), ...(e.mine ? [`내 관심: ${interestLabel(e.category)}`] : [])];
 const counts = (b: CampusMapData["buildings"][number]) =>
   [b.now ? `지금 진행 중 ${b.now}건` : "", b.upcoming ? `다가오는 행사 ${b.upcoming}건` : "", b.notices ? `공지 ${b.notices}건` : ""].filter(Boolean).join(" · ");
 
@@ -54,7 +54,11 @@ function Loading({ sub }: { sub?: boolean }) {
 
 /** 관심 지도의 패널. 넓은 화면에서는 왼쪽에 떠 있고 휴대폰에서는 바텀시트다. 서버가 준 글은 글자로만 넣는다. */
 export function MapPanel({ data, cafeterias, failed, building, detail, from, route, routeReady, onFrom, onOpen, onBack, onHint, onReload, onRetryDetail }: Props) {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null), classNote = useClassNote();
+  const notes = (e: CampusEvent) => {
+    const overlap = classNote(e);
+    return [...(e.timeKnown ? [] : [postedLabel(e.postedAt)]), ...(e.mine ? [`내 관심: ${interestLabel(e.category)}`] : []), ...(overlap ? [overlap] : [])];
+  };
   const cameFrom = useRef<string | null>(null); // 목록에서 눌렀던 줄. 돌아오면 초점을 그리로 돌려준다
   const before = useRef(building);
   const [allOpen, setAllOpen] = useState(false); // 건물로 갔다 와도 펼친 채로 둔다. 닫혀 있으면 초점을 돌려줄 수 없다

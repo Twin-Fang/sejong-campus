@@ -10,7 +10,12 @@ export type Interest = { code: string; label: string };
 export type Me = {
   id: string; name: string; major: string; grade: string; enrollmentStatus: string; role: "STUDENT" | "OPERATOR";
   interests: Interest[]; careerGoal: string; sessionExpiresAt: string; remainingToday: number;
+  introduction: Introduction | null;
 } & Profile;
+/** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
+export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
+/** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리다. */
+export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction };
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
 /** 우리 회원의 평균. values는 역량 이름마다의 평균이다. 비교할 회원이 모인 기준만 온다. */
@@ -38,6 +43,10 @@ export type Academic = {
     currentTerm: Term; currentCourses: CurrentCourse[]; graduation: Graduation | null; fetchedAt: string;
   } | null;
 };
+/** AI가 졸업까지 남은 요건을 보고 정리한 할 일. 할 일이 없으면 steps가 비어 있다. */
+export type GraduationPlan = { headline: string; steps: { title: string; reason: string }[] };
+/** 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. 학교가 다음 학기 강의를 아직 올리지 않았거나 받지 못했으면 term이 null이고, 정해지지 않은 시간과 교수는 null이다. */
+export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; schedule: string | null; instructor: string | null }[] }[] };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -316,14 +325,17 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
 }
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
+export const saveIntroduction = (introduction: Introduction) => (MOCK ? mock.saveIntroduction(introduction) : request<Me>("PUT", "/api/me/introduction", introduction));
+/** 공개하지 않았거나 없는 회원이면 404다. */
+export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
+export const getGraduationPlan = (): Promise<GraduationPlan> => (MOCK ? mock.getGraduationPlan() : request<GraduationPlan>("GET", "/api/me/academic/plan"));
+export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCourses() : request<NextCourses>("GET", "/api/me/academic/next-courses"));
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
-/** 동의를 철회한다. 서버가 받아 둔 성적과 시간표도 지운다. */
-export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));
 /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());

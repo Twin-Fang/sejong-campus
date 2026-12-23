@@ -5,6 +5,9 @@ import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../notice/domain/entities/notice.dart';
+import '../../../notice/domain/entities/notice_category.dart';
+import '../../../saves/presentation/widgets/save_button.dart';
 import '../../domain/entities/search_answer.dart';
 
 // 식당 출처는 웹 안의 주소(/cafeteria)라서 웹 주소를 앞에 붙인다
@@ -29,6 +32,21 @@ class SourceList extends StatelessWidget {
     if (await openWebLink(_webBase.resolve(source.url).toString())) return;
     if (context.mounted) showNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
   }
+
+  // 출처에는 공지의 일부만 온다. 나머지는 저장한 뒤 다시 받는 저장 목록이 채운다
+  Notice _notice(SearchSource source) => Notice(
+    id: source.documentId!,
+    title: source.title,
+    category: source.category ?? NoticeCategory.general,
+    source: '',
+    organization: '',
+    postedAt: DateTime.now(),
+    applyStart: null,
+    applyEnd: null,
+    applyEndTime: null,
+    status: source.expired ? NoticeStatus.expired : NoticeStatus.current,
+    url: source.url,
+  );
 
   String _detail(SearchSource source) {
     if (source.documentId != null) {
@@ -82,6 +100,7 @@ class SourceList extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (source.documentId != null) SaveButton(notice: _notice(source)),
                   ],
                 ),
               ),

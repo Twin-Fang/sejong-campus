@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.twinfang'
-version = '0.34.0'
+version = '0.39.0'
 
 java {
     toolchain {
@@ -26,6 +26,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
     implementation 'kr.suhsaechan:sejongpeia:1.2.110'
+    implementation 'com.google.firebase:firebase-admin:9.12.0'
     runtimeOnly 'com.github.ben-manes.caffeine:caffeine'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     runtimeOnly 'org.postgresql:postgresql'
@@ -41,8 +42,8 @@ tasks.named('jar') {
 
 tasks.named('bootJar') {
     archiveFileName = 'app.jar'
-    // 이미지가 공개라 비밀번호가 든 설정은 넣지 않는다. 배포할 때 /app/config에 연결한다
-    exclude 'application-*.yml'
+    // 이미지가 공개라 비밀번호가 든 설정과 Firebase 키는 넣지 않는다. 배포할 때 /app/config에 연결한다
+    exclude 'application-*.yml', 'firebase-service-account.json', '*firebase-adminsdk*.json'
 }
 
 tasks.named('test') {
