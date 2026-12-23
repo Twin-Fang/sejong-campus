@@ -1010,6 +1010,14 @@ jobs:
           bundle install
           echo "✅ Fastlane installed (Bundler)"
 
+      # Swift 패키지 타깃에도 팀 ID가 필요하다. 배포 스크립트가 넘기지 않아 xcconfig로 모든 타깃에 준다 (projectops#1922)
+      - name: Set development team for all Xcode targets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          echo "DEVELOPMENT_TEAM=$APPLE_TEAM_ID" > "$RUNNER_TEMP/team.xcconfig"
+          echo "XCODE_XCCONFIG_FILE=$RUNNER_TEMP/team.xcconfig" >> "$GITHUB_ENV"
+
       # Archive, IPA export and bundle number verification. The build number is decided here (build_number.py rule).
       # APP_ROOT is a path relative to the repo root, so the script runs at the repo root.
       - name: Build IPA
