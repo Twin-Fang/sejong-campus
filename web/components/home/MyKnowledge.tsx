@@ -12,7 +12,7 @@ const SAY = "점에 마우스를 올리거나 눌러 보세요.", NEW_ROWS = 3;
 // 지원 자격을 확인할 때 쓰는 값 세 가지. 넣은 만큼 막대가 찬다
 const FIELDS = [["gpa", "평점을"], ["language", "어학 점수를"], ["secondMajor", "복수전공·부전공을"]] as const;
 
-/** 내 지식(풀블리드 띠): 나 → 관심 분야 → 공지 그래프, 같은 내용의 숫자, 지난 방문 뒤 새로 붙은 공지, 지원 자격 정보를 얼마나 넣었는지. */
+/** 내 브레인(풀블리드 띠): 나 → 관심 분야 → 공지 그래프, 같은 내용의 숫자, 지난 방문 뒤 새로 붙은 공지, 지원 자격 정보를 얼마나 넣었는지. */
 export function MyKnowledge({ knowledge, unlocks, me }: { knowledge: HomeData["knowledge"]; unlocks: HomeData["unlocks"]; me: Me }) {
   const seen = useLastSeen("cg_home_seen");
   const [now] = useState(() => new Date());
@@ -23,7 +23,7 @@ export function MyKnowledge({ knowledge, unlocks, me }: { knowledge: HomeData["k
   const filled = FIELDS.filter(([key]) => me[key] !== null).length, next = FIELDS.find(([key]) => me[key] === null);
   return (
     <section className={`${s.sec} ${s.band}`} id="know">
-      <h2>내 지식<Link href="/knowledge">크게 보기</Link></h2>
+      <h2>내 브레인<Link href="/knowledge">크게 보기</Link></h2>
       <div className={s.know}>
         <div>
           <KnowledgeTree groups={knowledge.groups} fresh={new Set(fresh.map((n) => n.id))} when={(id) => when.get(id) ?? ""} hot={hot} onHot={setHot} />
@@ -32,11 +32,11 @@ export function MyKnowledge({ knowledge, unlocks, me }: { knowledge: HomeData["k
               <p className={s.say} aria-live="polite">{hot?.say ?? SAY}</p>
               <p className={s.key}><span data-k="SAVED">저장한 공지</span><span data-k="VIEWED">열어 본 공지</span><span data-k="new">지난 방문 뒤 새로 붙음</span></p>
             </>
-          ) : <p className={s.say}>저장하거나 열어 본 공지가 쌓이면 내 관심이 여기에 나와요.</p>}
+          ) : <p className={s.say}>공지를 저장하면 여기에 이어져요.</p>}
         </div>
         <div>
           <dl className={s.nums}>
-            <div><dt>새로 붙은 지식</dt><dd>{fresh.length}</dd></div>
+            <div><dt>새로 붙은 공지</dt><dd>{fresh.length}</dd></div>
             <div><dt>저장한 공지</dt><dd>{knowledge.saved}</dd></div>
             <div><dt>이번 주 마감</dt><dd>{knowledge.closingThisWeek}</dd></div>
           </dl>

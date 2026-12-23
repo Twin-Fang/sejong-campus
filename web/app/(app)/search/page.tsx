@@ -68,7 +68,7 @@ export default function SearchPage() {
   return (
     <div className={s.sr}>
       <div className={s.thread} ref={thread} aria-live="polite">
-        {historyLoaded && turns.length === 0 ? <p className={s.sub}>궁금한 걸 물어보면 질문과 답이 여기에 쌓여요.</p> : null}
+        {historyLoaded && turns.length === 0 ? <p className={s.sub}>물어본 질문과 답이 여기에 모여요.</p> : null}
         {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
       </div>
       <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { if (q === EXAMPLE) setExampleUsed(true); ask(q); }} busy={busy} examples={exampleUsed ? [] : [EXAMPLE]} inputRef={input}>

@@ -52,7 +52,7 @@ export function KnowledgePanel(props: Props) {
   const soon = leaves.filter((l) => l.applyEnd !== null && daysLeft(l.applyEnd, today) >= 0 && daysLeft(l.applyEnd, today) <= 7);
   return (
     <>
-      <h2>내 지식</h2>
+      <h2>내 브레인</h2>
       <p className={m.sub}>공지 {leaves.length}건이 붙었어요.{fresh > 0 ? ` ${fresh}건은 지난 방문 뒤 새로 붙었어요.` : ""}</p>
       <p className={s.say}>{headline(lens, hubs, leaves)}</p>
       <p className={s.key}><span data-k="SAVED">저장한 공지</span><span>열어 본 공지</span><span data-k="new">새로 붙음</span></p>

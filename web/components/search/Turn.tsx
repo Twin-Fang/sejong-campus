@@ -44,7 +44,7 @@ export function Turn({ turn, saved, onRetry }: { turn: TurnData; saved: Readonly
   function body() {
     if (turn.state === "loading") return <p className={s.wait} role="status"><i /><i /><i />찾고 있어요</p>;
     if (turn.state === "error") {
-      return <><p className={s.msg} role="alert">{turn.message}</p>{turn.canRetry ? <Button className={s.retry} onClick={onRetry}>다시 시도</Button> : null}</>;
+      return <><p className={s.msg} role="alert">{turn.message}</p>{turn.canRetry ? <Button className={s.retry} onClick={onRetry}>다시 시도하기</Button> : null}</>;
     }
     const r = turn.response;
     if (r.status === "NOT_FOUND") return <><p className={s.msg}>찾지 못했어요.</p><p className={s.sub}>찾아본 방법: {r.searched.join(", ")}</p></>;

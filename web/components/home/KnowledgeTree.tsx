@@ -11,7 +11,7 @@ export type Hot = { group: string; leaf?: string; say: string } | null;
 const ANGLES = [-140, -40, 40, 140], MAX_LEAVES = 3;
 const rad = (deg: number) => (deg * Math.PI) / 180, n = (v: number) => v.toFixed(1);
 
-/** 내 지식 그래프: 나 → 관심 분야 → 공지. 점은 공지 상세로, 분야는 분야 모아 보기로 간다. when은 점마다의 "2시간 전에 저장했어요". */
+/** 내 브레인 그래프: 나 → 관심 분야 → 공지. 점은 공지 상세로, 분야는 분야 모아 보기로 간다. when은 점마다의 "2시간 전에 저장했어요". */
 export function KnowledgeTree({ groups, fresh, when, hot, onHot }: { groups: KnowledgeGroup[]; fresh: Set<string>; when: (id: string) => string; hot: Hot; onHot: (hot: Hot) => void }) {
   const router = useRouter();
   // 좁은 화면에서는 그림을 줄이고 점의 이름을 뺀다(아래 목록과 안내 줄에 이름이 나온다)
@@ -25,7 +25,7 @@ export function KnowledgeTree({ groups, fresh, when, hot, onHot }: { groups: Kno
   const dim = (group: string) => (hot && hot.group !== group ? s.dim : "");
   const go = (href: string) => ({ tabIndex: 0, role: "link", onClick: () => router.push(href), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter") router.push(href); } });
   return (
-    <svg className={s.tree} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="내 지식 그래프" onPointerLeave={() => onHot(null)}>
+    <svg className={s.tree} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="내 브레인 그래프" onPointerLeave={() => onHot(null)}>
       {groups.slice(0, ANGLES.length).map((g, i) => {
         const a = ANGLES[i], x = cx + R1 * Math.cos(rad(a)), y = cy + R1 * Math.sin(rad(a)), leaves = g.notices.slice(0, MAX_LEAVES), ty = a < 0 ? y - 28 : y + 38;
         const say = `${g.label} · ${g.chosen ? "내가 고른 관심 분야예요" : "고르지 않았지만 자주 열어 봤어요"}`, icon = interestIcon(g.code);

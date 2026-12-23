@@ -108,7 +108,7 @@ export default function HomePage() {
     ...(campus && home && schedule?.length ? [{ id: "calendar", label: "학사일정" }] : []),
     ...(open.total > 0 ? [{ id: "open", label: "지금 신청" }] : []),
     ...(home?.upcoming.length ? [{ id: "upcoming", label: "곧 올라올 공지" }] : []),
-    ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, ...(student ? [{ id: "outside", label: "공모전·대외활동" }] : []), { id: "know", label: "내 지식" }] : []),
+    ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, ...(student ? [{ id: "outside", label: "공모전·대외활동" }] : []), { id: "know", label: "내 브레인" }] : []),
     { id: "buildings", label: "캠퍼스 건물" }, { id: "ask", label: "물어보기" },
   ];
   return (
