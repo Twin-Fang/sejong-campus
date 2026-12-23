@@ -50,6 +50,13 @@ class QuestionEmbeddingResponse(BaseModel):
     embedding: list[float]
 
 
+class PickRequest(BaseModel):
+    kind: str
+    major: str
+    careerGoal: str
+    documents: list[str] = Field(min_length=1)
+
+
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1)
     documents: list[str] = []
@@ -73,6 +80,11 @@ def create_question_embedding(request: QuestionRequest) -> QuestionEmbeddingResp
 @app.post("/questions/condition", dependencies=[Depends(require_api_key)])
 def read_question_condition(request: QuestionRequest) -> ai.NoticeCondition:
     return ai.read_condition(request.question)
+
+
+@app.post("/recommendations", dependencies=[Depends(require_api_key)])
+def pick_postings(request: PickRequest) -> ai.Picks:
+    return ai.pick_postings(request.kind, request.major, request.careerGoal, request.documents)
 
 
 @app.post("/chat", dependencies=[Depends(require_api_key)])
