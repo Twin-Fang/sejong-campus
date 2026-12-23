@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../classroom/domain/entities/classroom.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/campus_event.dart';
 import '../providers/campus_providers.dart';
@@ -92,6 +93,7 @@ class _Today extends ConsumerWidget {
         ] else ...[
           const SizedBox(height: 4),
           Text('건물을 누르거나 아래에서 골라 보세요.', style: textTheme.bodyMedium),
+          const _ClassroomLink(),
           if (data.events.isEmpty && data.noticeCounts.values.every((n) => n == 0))
             const _Empty('아직 건물에 이어진 행사나 공지가 없어요.'),
           ...group('지금 진행 중', now, eventWhen),
@@ -190,6 +192,7 @@ class _Building extends ConsumerWidget {
           ),
         ),
         Text(name, style: textTheme.titleLarge?.copyWith(fontSize: 22)),
+        if (classroomBuildings.contains(name)) _ClassroomLink(building: name),
         if (failed != null)
           _Failure(
             error: failed.error!,
@@ -224,6 +227,24 @@ class _Building extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// 강의실 예약으로 가는 줄. [building]이 있으면 그 건물을 고른 채로 연다.
+class _ClassroomLink extends StatelessWidget {
+  const _ClassroomLink({this.building});
+
+  final String? building;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: AppLinkButton(
+      label: '빈 강의실 예약하기',
+      onPressed: () => context.push(
+        Uri(path: '/classrooms', queryParameters: building == null ? null : {'building': building}).toString(),
+      ),
+    ),
+  );
 }
 
 class _Heading extends StatelessWidget {

@@ -7,4 +7,5 @@ String _withFrom(String path, String? from) =>
     Uri(path: path, queryParameters: from == null ? null : {'from': from}).toString();
 
 /// 로그인해야 열 수 있는 화면. 홈, 관심 지도, 공지 상세는 누구나 본다.
-bool requiresLogin(String path) => const {'/search', '/knowledge', '/saved', '/me'}.contains(path);
+bool requiresLogin(String path) =>
+    const {'/search', '/knowledge', '/saved', '/me'}.contains(path) || path.startsWith('/classrooms');
