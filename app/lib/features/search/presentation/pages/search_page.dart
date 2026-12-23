@@ -78,7 +78,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (!mounted || _settled || route == null || route.status == AnimationStatus.reverse) return;
     if (DropMotion.seconds(route.value) < DropMotion.settled) return;
     _settled = true;
-    AppHaptics.light();
     if (ref.read(sessionTokenProvider) != null) _focus.requestFocus();
   }
 

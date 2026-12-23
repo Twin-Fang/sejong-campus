@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -40,6 +41,7 @@ class DepartmentPicker extends StatelessWidget {
           InkWell(
             borderRadius: BorderRadius.circular(AppRadius.r2),
             onTap: () {
+              AppHaptics.select();
               controller.text = department.name;
               onChanged();
             },

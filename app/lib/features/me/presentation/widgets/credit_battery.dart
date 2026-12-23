@@ -7,7 +7,6 @@ import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
-import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
@@ -38,7 +37,6 @@ class CreditBattery extends ConsumerWidget {
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () {
-          AppHaptics.select();
           showAppBottomSheet<void>(
             context,
             builder: (_) => _CreditSheet(me: me, credit: credit),

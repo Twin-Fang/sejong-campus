@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -164,10 +163,7 @@ class _NoticeRow extends StatelessWidget {
         border: Border.symmetric(horizontal: BorderSide(color: colors.strokeWeak)),
       ),
       child: InkWell(
-        onTap: () {
-          AppHaptics.select();
-          context.push('/notices');
-        },
+        onTap: () => context.push('/notices'),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
           child: Row(
