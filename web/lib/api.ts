@@ -148,10 +148,16 @@ export type SearchResponse = {
   steps: { label: string; count: number }[]; searched: string[]; remainingToday: number; credit: number | null;
   /** 방금 받은 답변을 신고할 때 쓴다. 지난 질문은 PastQuestion의 id를 쓴다 */
   historyId?: string | null;
+  /** 비교할 새 지침으로 만든 두 번째 답변. 있으면 둘 중 하나를 고르게 한다(#513). 지난 질문에는 없다 */
+  alternative?: SearchResponse | null;
 };
 
 /** 지난 질문 하나. response의 remainingToday와 credit은 그때의 값이다. */
-export type PastQuestion = { id: string; question: string; response: SearchResponse; askedAt: string; reported: boolean };
+export type PastQuestion = { id: string; question: string; response: SearchResponse; askedAt: string; reported: boolean; rating: AnswerRating | null; feedbackReason: AnswerFeedbackReason | null };
+export type AnswerRating = "LIKE" | "DISLIKE";
+export type AnswerFeedbackReason = "WRONG" | "INCOMPLETE" | "OUTDATED" | "OTHER";
+/** CURRENT는 원래 답변, CANDIDATE는 alternative다 */
+export type AnswerVersion = "CURRENT" | "CANDIDATE";
 export type AnswerReportReason = "WRONG" | "OUTDATED" | "INAPPROPRIATE" | "PRIVACY" | "OTHER";
 
 /** 관리자 설정 하나(#49와 약속한 모양). value는 항상 문자열이고 SECRET은 항상 null이다.
@@ -579,6 +585,10 @@ export const search = (question: string) => (MOCK ? mock.search(question) : requ
 /** 지난 질문과 답 30개까지. 오래된 것부터 온다. */
 /** AI 답변 신고(#325). 여러 번 신고해도 한 건만 남는다. */
 export const reportAnswer = (historyId: string, reason: AnswerReportReason) => request("POST", `/api/search/history/${encodeURIComponent(historyId)}/report`, { reason });
+/** AI 답변 평가(#513). 다시 보내면 바뀐다. 이유는 싫어요일 때만 저장한다. */
+export const rateAnswer = (historyId: string, rating: AnswerRating, reason: AnswerFeedbackReason | null = null) => request("PUT", `/api/search/history/${encodeURIComponent(historyId)}/feedback`, { rating, reason });
+export const cancelAnswerRating = (historyId: string) => request("DELETE", `/api/search/history/${encodeURIComponent(historyId)}/feedback`);
+export const chooseAnswer = (historyId: string, chosen: AnswerVersion) => request("PUT", `/api/search/history/${encodeURIComponent(historyId)}/choice`, { chosen });
 export const getSearchHistory = () => (MOCK ? mock.getSearchHistory() : request<PastQuestion[]>("GET", "/api/search/history"));
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
 export const recordView = (documentId: string) => {
@@ -729,3 +739,9 @@ export type AnswerReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";
 export type AnswerReport = { question: AdminQuestion; reason: AnswerReportReason; status: AnswerReportStatus; reportedAt: string; handledAt: string | null; handledBy: string | null };
 export const getAnswerReports = (open: boolean, page: number, size = 20) => request<Paged<AnswerReport>>("GET", `/api/admin/answer-reports?open=${open}&page=${page}&size=${size}`);
 export const putAnswerReportStatus = (id: string, status: AnswerReportStatus) => request("PUT", `/api/admin/answer-reports/${encodeURIComponent(id)}/status`, { status });
+
+// AI 답변 평가 보기(#513). 선택 수는 지금 등록된 두 지침으로 만든 답만 센다
+export type AnswerFeedback = { question: AdminQuestion; rating: AnswerRating; reason: AnswerFeedbackReason | null; ratedAt: string };
+export type AnswerFeedbackSummary = { likes: number; dislikes: number; reasons: Partial<Record<AnswerFeedbackReason, number>>; comparing: boolean; currentChosen: number; candidateChosen: number };
+export const getAnswerFeedbacks = (rating: AnswerRating, page: number) => request<Paged<AnswerFeedback>>("GET", `/api/admin/answer-feedbacks?rating=${rating}&page=${page}`);
+export const getAnswerFeedbackSummary = () => request<AnswerFeedbackSummary>("GET", "/api/admin/answer-feedbacks/summary");

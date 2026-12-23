@@ -244,7 +244,7 @@ def plan_graduation(document: str) -> GraduationPlan:
     return response.parsed_output
 
 
-def chat(question: str, documents: list[str]) -> Answer:
+def chat(question: str, documents: list[str], system_prompt: str | None = None) -> Answer:
     if not documents:
         return NOT_FOUND
     notices = "\n\n".join(
@@ -261,7 +261,7 @@ def chat(question: str, documents: list[str]) -> Answer:
         output_format=Answer,
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
-        system=settings.get("chat.system-prompt") or CHAT_SYSTEM_PROMPT,
+        system=system_prompt or settings.get("chat.system-prompt") or CHAT_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": f"{notices}\n\n오늘: {today}\n질문: {question}"}],
     )
     if response.stop_reason == "refusal":

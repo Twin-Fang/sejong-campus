@@ -62,7 +62,7 @@ public class WorkerClient {
   private record EmbeddingResponse(float[] embedding) {
   }
 
-  private record ChatRequest(String question, List<String> documents) {
+  private record ChatRequest(String question, List<String> documents, String systemPrompt) {
   }
 
   public WorkerClient(WorkerApiProperties properties) {
@@ -90,8 +90,9 @@ public class WorkerClient {
     return post("/questions/condition", new QuestionRequest(question), NoticeCondition.class);
   }
 
-  public Answer chat(String question, List<String> documents) {
-    return post("/chat", new ChatRequest(question, documents), Answer.class);
+  // systemPrompt가 null이면 워커가 저장된 답변 지침을 쓴다
+  public Answer chat(String question, List<String> documents, String systemPrompt) {
+    return post("/chat", new ChatRequest(question, documents, systemPrompt), Answer.class);
   }
 
   public List<Pick> pickPostings(String kind, String major, String careerGoal, List<String> documents) {

@@ -24,12 +24,17 @@ public class QuestionHistory extends BaseEntity {
   private String question;
 
   @JdbcTypeCode(SqlTypes.JSON)
-  @Column(nullable = false, updatable = false)
+  @Column(nullable = false)
   private SearchResponse response;
 
   public QuestionHistory(UUID memberId, String question, SearchResponse response) {
     this.memberId = memberId;
     this.question = question;
+    this.response = response;
+  }
+
+  // 두 답변 중 학생이 고른 것으로 바꾼다
+  public void changeResponse(SearchResponse response) {
     this.response = response;
   }
 }
