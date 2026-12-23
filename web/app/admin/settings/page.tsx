@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
+import { Chip } from "@/components/Chip";
 import { Icon, type IconName } from "@/components/Icon";
-import { StepBar } from "@/components/StepBar";
 import { ApiError, getAdminMe, getSettings, type Setting } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import s from "../admin.module.css";
@@ -36,16 +36,12 @@ export default function SettingsPage() {
   if (!settings) return <p role="status">불러오고 있어요</p>;
 
   const empty = settings.filter((x) => !x.configured);
-  const next = empty[0];
   const last = settings.filter((x) => x.updatedAt).sort((a, b) => Date.parse(b.updatedAt!) - Date.parse(a.updatedAt!))[0];
   const groups = [...new Set(settings.map((x) => x.group))];
 
   function saved(changed: Setting, done = "저장했어요") {
-    const list = settings!.map((x) => (x.key === changed.key ? changed : x));
-    const first = !settings!.find((x) => x.key === changed.key)?.configured;
-    const left = list.filter((x) => !x.configured).length;
     setSettings((now) => now!.map((x) => (x.key === changed.key ? changed : x)));
-    toast(!first ? `${changed.label}: ${done}` : left ? `${changed.label}: 넣었어요. ${left}개 남았어요` : "마지막 값까지 모두 채웠어요");
+    toast(`${changed.label}: ${done}`);
   }
   const word = query.trim().toLowerCase();
   const found = word ? settings.filter((x) => `${x.group} ${x.label} ${x.description} ${x.key}`.toLowerCase().includes(word)) : [];
@@ -58,9 +54,16 @@ export default function SettingsPage() {
 
   return (
     <>
-      <h1 className={s.title}>{empty.length ? `${name} 님, 넣을 값이 ${empty.length}개 남았어요` : `${name} 님, 모두 채웠어요`}</h1>
-      <p className={s.count}>{settings.length}개 중 {settings.length - empty.length}개를 넣었어요</p>
-      <StepBar step={settings.length - empty.length} total={settings.length} />
+      {/* 비어 있는 값은 서버 환경 설정 값을 대신 써서, 넣으라고 재촉하지 않는다 */}
+      <h1 className={s.title}>{empty.length ? `${name} 님, ${empty.length}개는 서버 값을 쓰고 있어요` : `${name} 님, 모두 직접 넣었어요`}</h1>
+      {empty.length ? (
+        <>
+          <p className={s.count}>바꾸고 싶은 것만 직접 넣어 주세요</p>
+          <div className={s.chips}>
+            {empty.map((x) => <Chip key={x.key} onClick={() => jump(x.key)}>{x.label}</Chip>)}
+          </div>
+        </>
+      ) : null}
       <form role="search" className={s.search} onSubmit={(e) => { e.preventDefault(); if (found[0]) jump(found[0].key); }}>
         <input type="search" className={s.input} aria-label="설정 검색" placeholder="설정 이름을 검색해 보세요" value={query} onChange={(e) => setQuery(e.target.value)} />
         {word ? (
@@ -71,12 +74,6 @@ export default function SettingsPage() {
           </ul>
         ) : null}
       </form>
-      {next ? (
-        <div className={s.hero}>
-          <div><strong>{next.label}</strong><p>아직 비어 있어요. {next.description}</p></div>
-          <Button className={s.heroButton} onClick={() => jump(next.key)}>지금 넣기</Button>
-        </div>
-      ) : null}
       {groups.map((group) => (
         <section key={group} className={s.section}>
           <h2 className={s.group}><Icon name={GROUP_ICONS[group] ?? "list"} />{group}</h2>

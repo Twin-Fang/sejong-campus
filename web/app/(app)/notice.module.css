@@ -1,10 +1,10 @@
 /* 공지 상세와 분야 모아 보기. 시안 flow-home-notice-v8의 값이다. 굵은 선(8px)은 덩어리 사이, 얇은 선(1px)은 줄 사이. */
 .page { --thin: 1px solid var(--seed-color-stroke-neutral-weak); --thick: 8px solid var(--seed-color-bg-neutral-weak); max-width: 640px; margin: 0 auto; padding: 28px clamp(20px, 4vw, 48px) 64px; min-height: 60vh; animation: pageIn .32s cubic-bezier(.2, .7, .2, 1) backwards; } /* both로 두면 끝난 뒤에도 transform이 걸린 것으로 쳐서 아래에 붙는 "원문 보기"가 화면이 아니라 이 상자에 붙는다 */
 @keyframes pageIn { from { opacity: 0; transform: translateX(28px); } }
-.back { display: inline-flex; align-items: center; gap: 6px; margin-left: -4px; padding: 8px 4px; border: 0; background: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
+.back { display: inline-flex; align-items: center; gap: 6px; margin-left: -4px; padding: 8px 4px; border: 0; background: none; cursor: pointer; font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
 .back svg { width: 18px; height: 18px; transform: scaleX(-1); }
-.meta { display: flex; align-items: center; gap: 14px; margin: 20px 0 0; font-size: 15px; line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
-.meta b { display: block; font-size: 16px; font-weight: 700; color: var(--seed-color-fg-neutral); }
+.meta { display: flex; align-items: center; gap: 14px; margin: 20px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.meta b { display: block; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-neutral); }
 .meta :global(.gi) { color: var(--seed-color-fg-brand); }
 .head { display: grid; grid-template-columns: 1fr 44px; align-items: start; gap: 8px; margin: 18px -8px 0 0; }
 .head h1 { font-size: clamp(24px, 3.2vw, 30px); line-height: 1.32; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
@@ -14,40 +14,40 @@
 button.verdict { cursor: pointer; }
 .verdict svg { width: 28px; height: 28px; margin-top: 1px; }
 .verdict strong { display: block; font-size: 21px; line-height: 30px; font-weight: 800; }
-.verdict span span { display: block; font-size: 16px; line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.verdict span span { display: block; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
 .verdict[data-tone="off"] strong, .verdict[data-tone="off"] svg { color: var(--seed-color-fg-neutral-subtle); }
 
 .dl { margin: 28px 0 0; border-top: var(--thick); padding-top: 8px; }
 .dl div { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 18px 0; }
 .dl div + div { border-top: var(--thin); }
-.dl dt { font-size: 15px; line-height: 25px; color: var(--seed-color-fg-neutral-subtle); }
-.dl dd { margin: 0; font-size: 17px; line-height: 25px; font-weight: 600; }
-.dl small { display: block; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--seed-color-fg-brand); }
+.dl dt { font-size: var(--font-15); line-height: 25px; color: var(--seed-color-fg-neutral-subtle); }
+.dl dd { margin: 0; font-size: var(--font-17); line-height: 25px; font-weight: 600; }
+.dl small { display: block; font-size: var(--font-14); line-height: 20px; font-weight: 600; color: var(--seed-color-fg-brand); }
 .dl small[data-plain] { font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
-.dl a { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
+.dl a { display: inline-block; margin-top: 4px; font-size: var(--font-14); font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
 
 .sec { margin-top: 12px; padding-top: 28px; border-top: var(--thick); }
 .sec + .sec { border-top: var(--thin); margin-top: 28px; }
-.sec h2 { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
-.sec h3 { font-size: 15px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); margin: 22px 0 0; }
+.sec h2 { font-size: var(--font-18); font-weight: 700; margin: 0 0 6px; }
+.sec h3 { font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-muted); margin: 22px 0 0; }
 .sec h3 em { font-style: normal; font-weight: 600; color: var(--seed-color-fg-neutral-subtle); margin-left: 8px; }
 .conds { list-style: none; margin: 0; padding: 0; }
 .conds li { display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: start; padding: 14px 0; }
 .conds li + li { border-top: var(--thin); }
 .conds svg { width: 22px; height: 22px; margin-top: 2px; }
-.conds b { font-size: 17px; line-height: 25px; font-weight: 600; }
-.conds q { display: block; quotes: "“" "”"; font-size: 14px; line-height: 21px; color: var(--seed-color-fg-neutral-muted); margin-top: 2px; }
-.conds i { font-style: normal; font-size: 14px; line-height: 25px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); white-space: nowrap; }
-.conds u { display: block; text-decoration: none; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); margin-top: 4px; }
-.conds a { font-size: 14px; line-height: 25px; font-weight: 700; color: var(--seed-color-fg-brand); text-underline-offset: 3px; white-space: nowrap; }
+.conds b { font-size: var(--font-17); line-height: 25px; font-weight: 600; }
+.conds q { display: block; quotes: "“" "”"; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); margin-top: 2px; }
+.conds i { font-style: normal; font-size: var(--font-14); line-height: 25px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); white-space: nowrap; }
+.conds u { display: block; text-decoration: none; font-size: var(--font-14); line-height: 21px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); margin-top: 4px; }
+.conds a { font-size: var(--font-14); line-height: 25px; font-weight: 700; color: var(--seed-color-fg-brand); text-underline-offset: 3px; white-space: nowrap; }
 .conds li[data-r="MISMATCH"] b, .conds li[data-r="MISMATCH"] i { color: var(--seed-color-fg-brand); }
 .conds li[data-r="UNKNOWN"] svg { color: var(--seed-color-fg-neutral-subtle); }
 .conds li[data-r="none"] { grid-template-columns: 1fr; }
-.plain { font-size: 17px; line-height: 27px; font-weight: 600; margin: 8px 0 0; }
+.plain { font-size: var(--font-17); line-height: 27px; font-weight: 600; margin: 8px 0 0; }
 
 .act { margin-top: 28px; padding-top: 28px; border-top: var(--thick); }
 .act a { display: block; text-align: center; text-decoration: none; }
-.act p { font-size: 14px; line-height: 21px; color: var(--seed-color-fg-neutral-subtle); margin: 12px 0 0; text-align: center; }
+.act p { font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-subtle); margin: 12px 0 0; text-align: center; }
 .foot { display: none; }
 
 /* 넓은 화면(1024px 이상): 두 단. 왼쪽은 읽는 내용, 오른쪽은 결론과 할 일이고 내려도 따라온다 */
@@ -67,7 +67,7 @@ button.verdict { cursor: pointer; }
   .page[data-two] { padding-bottom: 132px; }
   .act { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px max(20px, calc(50% - 272px)); border-top: var(--thin); background: var(--seed-color-bg-layer-default); }
   .act p { display: none; }
-  .foot { display: block; font-size: 14px; line-height: 21px; color: var(--seed-color-fg-neutral-subtle); margin: 24px 0 0; }
+  .foot { display: block; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-subtle); margin: 24px 0 0; }
 }
 @media (max-width: 760px) {
   .page { padding: 12px 20px 48px; }
@@ -85,16 +85,16 @@ button.verdict { cursor: pointer; }
 .cathead :global(.gi) { width: 56px; height: 56px; stroke-width: 1.7; color: var(--seed-color-fg-neutral-subtle); }
 .cathead[data-on] :global(.gi) { color: var(--seed-color-fg-brand); }
 .cathead h1 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; margin: 16px 0 0; }
-.cathead p { margin: 12px 0 0; font-size: 17px; line-height: 26px; color: var(--seed-color-fg-neutral-muted); }
-.add { margin-top: 20px; font-size: 16px; font-weight: 700; padding: 12px 18px; border: 0; border-radius: 14px; cursor: pointer; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.cathead p { margin: 12px 0 0; font-size: var(--font-17); line-height: 26px; color: var(--seed-color-fg-neutral-muted); }
+.add { margin-top: 20px; font-size: var(--font-16); font-weight: 700; padding: 12px 18px; border: 0; border-radius: var(--seed-radius-r3_5); cursor: pointer; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
 .catlist { list-style: none; margin: 36px 0 0; padding: 0; border-top: 2px solid var(--seed-color-fg-neutral); }
-.catlist a { display: grid; grid-template-columns: 10px 1fr auto; gap: 16px; align-items: start; padding: 20px 0; border-bottom: var(--thin); color: inherit; text-decoration: none; transition: transform .2s cubic-bezier(.3, 1.4, .5, 1); }
+.catlist a { display: grid; grid-template-columns: 10px 1fr auto; gap: 16px; align-items: start; padding: 20px 0; border-bottom: var(--thin); color: inherit; text-decoration: none; transition: transform .2s var(--ease-bounce); }
 .catlist a:hover { transform: translateX(4px); }
 .catlist i { width: 10px; height: 10px; margin-top: 9px; border-radius: 50%; border: 2px solid var(--seed-color-fg-neutral-subtle); }
 .catlist i[data-k="SAVED"] { background: var(--seed-color-fg-brand); border-color: var(--seed-color-fg-brand); }
 .catlist span { font-size: 20px; line-height: 28px; font-weight: 700; }
-.catlist small { display: block; margin-top: 2px; font-size: 15px; line-height: 22px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
-.catlist em { font-style: normal; font-size: 15px; line-height: 28px; font-weight: 700; color: var(--seed-color-fg-brand); white-space: nowrap; }
+.catlist small { display: block; margin-top: 2px; font-size: var(--font-15); line-height: 22px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+.catlist em { font-style: normal; font-size: var(--font-15); line-height: 28px; font-weight: 700; color: var(--seed-color-fg-brand); white-space: nowrap; }
 .catlist em[data-plain] { color: var(--seed-color-fg-neutral-subtle); font-weight: 600; }
 @media (max-width: 760px) { .catlist a { grid-template-columns: 10px 1fr; } .catlist em { grid-column: 2; line-height: 20px; } }
 @media (prefers-reduced-motion: reduce) { .page { animation: none; } .catlist a { transition: none; } }

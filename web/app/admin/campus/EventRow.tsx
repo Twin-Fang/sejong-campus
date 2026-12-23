@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { ApiError, putAdminCampusEvent, type AdminCampusEvent, type CampusEventUpdate } from "@/lib/api";
 import { ROWS } from "@/lib/buildings";
@@ -52,7 +53,7 @@ export function EventRow({ event, onSaved, onUnauthorized }: { event: AdminCampu
         <>
           <div className={a.chips} role="group" aria-label="행사가 열리는 건물">
             {BUILDINGS.map((name) => (
-              <button key={name} type="button" className={a.chip} aria-pressed={draft.includes(name)} onClick={() => toggle(name)}>{name}</button>
+              <Chip key={name} selected={draft.includes(name)} onClick={() => toggle(name)}>{name}</Chip>
             ))}
           </div>
           <div className={s.acts}>
