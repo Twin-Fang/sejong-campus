@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useMaybeMe } from "@/lib/me";
 import { Logo } from "./Logo";
-import { PLACES, useCurrent } from "./Nav";
+import { PLACES } from "./Nav";
 import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
 import s from "./Nav.module.css";
 
 /** 머리줄: 로고, 메뉴 네 개(761px 이상), 로그인 전이면 "로그인", 해·달 버튼. 휴대폰에서는 메뉴가 빠지고 아래 탭이 대신한다. */
 export function Header() {
-  const current = useCurrent(), me = useMaybeMe();
+  const current = usePathname(), me = useMaybeMe();
   return (
     <header className={s.top}>
       <Link href="/" className={s.brand}><Logo /><Wordmark /></Link>

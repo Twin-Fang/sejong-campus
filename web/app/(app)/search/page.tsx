@@ -20,6 +20,7 @@ export default function SearchPage() {
   const [remaining, setRemaining] = useState(me.remainingToday);
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const [exampleUsed, setExampleUsed] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
@@ -51,6 +52,7 @@ export default function SearchPage() {
     getSearchHistory().then((rows) => {
       const past = rows.map((r, i): TurnData => ({ id: i - rows.length, question: r.question, askedAt: r.askedAt, state: "done", response: r.response }));
       setTurns((now) => [...past, ...now.filter((t) => t.id > 0)]);
+      setHistoryLoaded(true);
     }, () => toast("지난 질문을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
     // 홈에서 물은 질문이 있으면 꺼내서 바로 묻는다
     const pending = takePendingQuestion();
@@ -65,6 +67,7 @@ export default function SearchPage() {
   return (
     <div className={s.sr}>
       <div className={s.thread} ref={thread} aria-live="polite">
+        {historyLoaded && turns.length === 0 ? <p className={s.sub}>궁금한 걸 물어보면 질문과 답이 여기에 쌓여요.</p> : null}
         {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
       </div>
       <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { if (q === EXAMPLE) setExampleUsed(true); ask(q); }} busy={busy} examples={exampleUsed ? [] : [EXAMPLE]} inputRef={input}>
