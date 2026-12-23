@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "collect": "node lib/collect/run.mjs"
   },
   "dependencies": {
     "@seed-design/css": "^3.7.1",
