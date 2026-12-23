@@ -43,12 +43,13 @@
 
 version: "0.0.1"
 version_code: 1 # app build number
-project_types: ["react","spring"]   # 멀티타입 배열 — 첫 항목이 primary, 직접 편집 가능
+project_types: ["react","spring","python"]   # 멀티타입 배열 — 첫 항목이 primary, 직접 편집 가능
 project_paths:                # 타입별 프로젝트 폴더 (레포 루트 기준 상대경로)
   react: "frontend"   # frontend/package.json
   spring: "backend"   # backend/build.gradle
+  python: "worker"   # worker/pyproject.toml
 metadata:
-  last_updated: "2026-12-23 00:33:21"
+  last_updated: "2026-12-23 00:51:33"
   last_updated_by: "Chuseok22"
   default_branch: "main"
   development_branch: "develop"
@@ -91,3 +92,9 @@ deploy:                          # 마법사가 기억하는 배포 설정 (비�
     SSH_AUTH_METHOD: "password"
     VOLUME_CONTAINER_PATH: "/mnt/sejong-campus"
     DEPLOY_PORT: "8080"
+  python:
+    PROJECT_NAME: "sejong-campus-python"
+    SSH_AUTH_METHOD: "password"
+    DEPLOY_PORT: "8000"
+    VOLUME_HOST_PATH: "/volume1/projects/sejong-campus-python"
+    VOLUME_CONTAINER_PATH: "/mnt/sejong-campus-python"

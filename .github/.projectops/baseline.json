@@ -1,6 +1,6 @@
 {
   "templateVersion": "4.182.0",
-  "installedAt": "2026-12-23 00:33:21",
+  "installedAt": "2026-12-23 00:51:33",
   "files": {
     "PROJECT-COMMON-CLOSE-ISSUES-ON-RELEASE.yaml": {
       "installed": "sha256:4bcce87470ff06622766a539c766c015dd1c1134b7488c5393d42d305e131e22",
@@ -49,6 +49,26 @@
     "PROJECT-SPRING-SIMPLE-CICD.yaml": {
       "installed": "sha256:b252c5adbd1fa4ade4a2e0b54afb6a00df4f0950a543d6c41acb1e321acc230a",
       "rendered": "sha256:b252c5adbd1fa4ade4a2e0b54afb6a00df4f0950a543d6c41acb1e321acc230a"
+    },
+    "PROJECT-REACT-CI.yaml": {
+      "installed": "sha256:e9558496fdb4f8cc562ce8d788a24f0faf8ae324355814f20ee5120d98305562",
+      "rendered": "sha256:e9558496fdb4f8cc562ce8d788a24f0faf8ae324355814f20ee5120d98305562"
+    },
+    "PROJECT-PYTHON-CI.yaml": {
+      "installed": "sha256:0ccd0318c552954d9d897316494ac99ff7cc0f48a7d79d1c0a8fbed19d0eece2",
+      "rendered": "sha256:0ccd0318c552954d9d897316494ac99ff7cc0f48a7d79d1c0a8fbed19d0eece2"
+    },
+    "PROJECT-PYTHON-PR-PREVIEW.yaml": {
+      "installed": "sha256:5900eac535f10ca4a78e9caa51d7a02d4c1ab4ab379750b74b2f6a207c2a9d36",
+      "rendered": "sha256:5900eac535f10ca4a78e9caa51d7a02d4c1ab4ab379750b74b2f6a207c2a9d36"
+    },
+    "PROJECT-PYTHON-SIMPLE-CICD.yaml": {
+      "installed": "sha256:b93293456efe33cfbe9465169e81734b4cf5fff56a58057496351297dedab5a6",
+      "rendered": "sha256:b93293456efe33cfbe9465169e81734b4cf5fff56a58057496351297dedab5a6"
+    },
+    "PROJECT-COMMON-AI-PR-SUMMARY.yaml": {
+      "installed": "sha256:d191554ac6e4720e9b4bc0574dbefdece007294664dcb3d730d455794e348f50",
+      "rendered": "sha256:d191554ac6e4720e9b4bc0574dbefdece007294664dcb3d730d455794e348f50"
     }
   },
   "templates": {
