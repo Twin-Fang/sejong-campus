@@ -68,6 +68,8 @@ button.verdict { cursor: pointer; }
   .act { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px max(20px, calc(50% - 272px)); border-top: var(--thin); background: var(--seed-color-bg-layer-default); }
   .act p { display: none; }
   .foot { display: block; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-subtle); margin: 24px 0 0; }
+  /* 아래에 붙는 막대가 바닥줄을 가리지 않게 그만큼 비운다 */
+  :global(main):has(.act) ~ :global(footer) { padding-bottom: 118px; }
 }
 @media (max-width: 760px) {
   .page { padding: 12px 20px 48px; }
@@ -77,6 +79,7 @@ button.verdict { cursor: pointer; }
   /* 굵은 선을 화면 끝까지 */
   .dl, .body .sec:first-child { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
   .act { bottom: calc(73px + env(safe-area-inset-bottom)); padding: 12px 20px; }
+  :global(main):has(.act) ~ :global(footer) { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
 }
 
 /* 분야 모아 보기 */
