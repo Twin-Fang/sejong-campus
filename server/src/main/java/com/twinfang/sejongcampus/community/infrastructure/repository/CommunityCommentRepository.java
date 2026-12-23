@@ -32,6 +32,7 @@ public class CommunityCommentRepository {
     return jdbcClient.sql("SELECT c.*, " + CommunityVisibility.COMMENT + " AS visible, m.student_id, m.major, m.name AS member_name, a.number, "
             + IS_POST_AUTHOR + """
              AS post_author,
+              CASE WHEN c.author_display = 'FULL' AND m.introduction ->> 'published' = 'true' THEN m.id END AS author_profile_id,
               (SELECT count(*) FROM community_comment_like l WHERE l.comment_id = c.id) AS like_count,
               EXISTS (SELECT 1 FROM community_comment_like l WHERE l.comment_id = c.id AND l.member_id = :viewerId) AS liked
             FROM community_comment c
@@ -169,12 +170,12 @@ public class CommunityCommentRepository {
     Integer number = rs.getObject("number", Integer.class);
     if (!rs.getBoolean("visible")) {
       return new CommentResponse(id, null, false, null, true, false, false, 0,
-          rs.getTimestamp("created_at").toInstant(), List.of());
+          rs.getTimestamp("created_at").toInstant(), null, List.of());
     }
     String author = AuthorDisplay.valueOf(rs.getString("author_display"))
         .label(rs.getString("student_id"), rs.getString("major"), rs.getString("member_name"), number);
     return new CommentResponse(id, author, rs.getBoolean("post_author"), rs.getString("content"), false,
         viewerId.equals(rs.getObject("member_id", UUID.class)), rs.getBoolean("liked"), rs.getInt("like_count"),
-        rs.getTimestamp("created_at").toInstant(), List.of());
+        rs.getTimestamp("created_at").toInstant(), rs.getObject("author_profile_id", UUID.class), List.of());
   }
 }

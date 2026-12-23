@@ -79,7 +79,7 @@ export function IntroductionSection() {
           <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />
           <span>
             <b>다른 학생에게 공개하기</b>
-            <small>로그인한 학생이 사진, 이름, 입학 연도, 학과, 관심 분야와 위에 적은 내용을 볼 수 있어요. 전체 학번과 성적은 보이지 않아요.</small>
+            <small>로그인한 학생이 사진, 이름, 입학 연도, 학과, 관심 분야와 위에 적은 내용을 볼 수 있어요. 커뮤니티에서 이름을 공개하고 쓴 글과 댓글에서도 프로필로 올 수 있어요. 전체 학번과 성적은 보이지 않아요.</small>
           </span>
         </label>
         <Button type="submit" variant="main" disabled={busy}>저장하기</Button>

@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { createComment, getComments, putComment, type AuthorDisplay, type Comment } from "@/lib/api";
 import { ago, attempt, DISPLAYS, myLabel } from "@/lib/community";
 import { useMe } from "@/lib/me";
+import { AuthorName } from "./AuthorName";
 import { ContentMenu } from "./ContentMenu";
 import { LikeButton } from "./LikeButton";
 import { Sheet } from "./Sheet";
@@ -40,7 +41,7 @@ export function Comments({ postId, first }: { postId: string; first: Comment[] }
     <div className={s.comment} data-reply={isReply ? "" : undefined}>
       {isReply ? <Icon name="reply" size={18} /> : null}
       <div className={s.by}>
-        <b>{c.author}</b>{c.postAuthor ? <em>글쓴이</em> : null}<small>{ago(c.createdAt)}</small>
+        <b><AuthorName name={c.author} profileId={c.authorProfileId} /></b>{c.postAuthor ? <em>글쓴이</em> : null}<small>{ago(c.createdAt)}</small>
         <ContentMenu target={{ kind: "comments", id: c.id }} mine={c.mine} anonymous={!!c.author?.startsWith("익명")} onEdit={() => write({ edit: c })} onGone={reload} />
       </div>
       <p>{c.content}</p>
