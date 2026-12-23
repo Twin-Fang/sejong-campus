@@ -160,8 +160,11 @@ let academicReceived = false;
 export function receiveAcademic(password: string): Promise<Academic> {
   if (password === "wrong") return fail(401, "WRONG_CREDENTIALS", "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요.");
   academicReceived = true;
+  academicWithdrawn = false;
   return getAcademic();
 }
+let academicWithdrawn = false;
+export function withdrawAcademicConsent(): Promise<void> { academicWithdrawn = true; academicReceived = false; return wait(undefined); }
 export function getGraduationPlan(): Promise<GraduationPlan> {
   return wait({ headline: "전공선택과 영어 인증이 가장 많이 남아 있어요.", steps: [
     { title: "취창업과진로설계 듣기", reason: "공통교양 필수에서 이 과목 하나만 남았어요." },
@@ -178,6 +181,7 @@ export function getNextCourses(): Promise<NextCourses> {
   ] });
 }
 export function getAcademic(): Promise<Academic> {
+  if (academicWithdrawn) return wait({ consented: false, result: null });
   if (readMe()?.name === "테스트학생1" && !academicReceived) return wait({ consented: true, result: null });
   const course = (name: string, category: string, credits: number, grade: string, gradePoint: number | null) =>
     ({ courseNumber: "000000", name, category, area: "", credits, grade, gradePoint });
