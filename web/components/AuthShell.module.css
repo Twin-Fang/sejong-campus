@@ -34,7 +34,7 @@
 .submit { margin-top: 36px; }
 .note { margin-top: 16px; text-align: center; font-size: var(--font-14); }
 .terms { margin-top: 4px; text-align: center; font-size: var(--font-14); word-break: keep-all; }
-.terms a { color: var(--seed-color-fg-neutral); text-decoration: underline; text-underline-offset: 3px; }
+.sub a { color: var(--seed-color-fg-neutral); text-decoration: underline; text-underline-offset: 3px; }
 .steps + h1 { margin-top: 32px; }
 /* 동의: 쓰는 곳과 그 정보를 한 줄씩 짝지어 보여 준다 */
 .uses { list-style: none; margin: 20px 0 0; padding: 0; }

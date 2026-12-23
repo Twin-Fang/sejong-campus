@@ -15,7 +15,7 @@ export default function WithdrawPage() {
       <h2>탈퇴하는 방법</h2>
       <ol>
         <li>학교 포털 계정으로 로그인해요.</li>
-        <li><Link href="/me">내 정보</Link>의 맨 아래에서 탈퇴하기를 눌러요.</li>
+        <li><Link href="/me#account">내 정보의 계정</Link>에서 탈퇴하기를 눌러요.</li>
         <li>확인 창에서 탈퇴하기를 한 번 더 눌러요.</li>
       </ol>
 
