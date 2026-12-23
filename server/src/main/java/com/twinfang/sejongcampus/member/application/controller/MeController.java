@@ -1,12 +1,12 @@
 package com.twinfang.sejongcampus.member.application.controller;
 
 import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
+import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.member.application.dto.request.AddInterestRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
-import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ public class MeController {
 
   private final MemberService memberService;
   private final SessionCookie sessionCookie;
-  private final QuestionLimiter questionLimiter;
+  private final CreditService creditService;
 
   @GetMapping
   public MemberResponse getMe(@AuthenticationPrincipal Jwt jwt) {
@@ -53,7 +53,7 @@ public class MeController {
   }
 
   private MemberResponse toResponse(Member member, Jwt jwt) {
-    return MemberResponse.of(member, jwt.getExpiresAt(), questionLimiter.remaining(member.getId()));
+    return MemberResponse.of(member, jwt.getExpiresAt(), creditService.visit(member));
   }
 
   private UUID memberId(Jwt jwt) {

@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.credit.infrastructure.repository;
 
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditWallet;
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +26,12 @@ public interface CreditWalletRepository extends JpaRepository<CreditWallet, UUID
   @Modifying
   @Query(value = "INSERT INTO signup_credit_grant (student_hash) VALUES (:studentHash) ON CONFLICT DO NOTHING", nativeQuery = true)
   int recordSignupGrant(String studentHash);
+
+  // 그날 일일 보상을 처음 받는 학번이면 1이다. 동시에 불러도 한 번만 1이다
+  @Modifying
+  @Query(value = """
+      INSERT INTO daily_credit_grant (student_hash, granted_on) VALUES (:studentHash, :day)
+      ON CONFLICT (student_hash) DO UPDATE SET granted_on = EXCLUDED.granted_on
+      WHERE daily_credit_grant.granted_on < EXCLUDED.granted_on""", nativeQuery = true)
+  int recordDailyGrant(String studentHash, LocalDate day);
 }
