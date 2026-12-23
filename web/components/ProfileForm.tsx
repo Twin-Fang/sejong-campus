@@ -13,7 +13,7 @@ export const LineIcon = ({ d }: { d: string }) => <svg className={f.gi} viewBox=
  * 내가 적는 값 하나를 묻는 폼: 칩(있으면), 입력 칸, 까닭 줄. 버튼은 부르는 쪽이 children으로 그린다(저장하기는 type="submit").
  * ready는 값이 있고 칩도 골랐다는 뜻이다. 꺼져 있어도 저장하기를 누를 수 있고, 누르면 까닭을 알려 준다.
  */
-export function ProfileForm({ field, initial, onSave, children }: { field: ProfileField; initial: Entry | null; onSave: (patch: Partial<Profile>) => void; children: (ready: boolean) => ReactNode }) {
+export function ProfileForm({ field, initial, major, onSave, children }: { field: ProfileField; major?: string; initial: Entry | null; onSave: (patch: Partial<Profile>) => void; children: (ready: boolean) => ReactNode }) {
   const [value, setValue] = useState(initial?.value ?? "");
   const [kind, setKind] = useState(initial?.kind ?? "");
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ export function ProfileForm({ field, initial, onSave, children }: { field: Profi
   function submit(e: FormEvent) {
     e.preventDefault();
     const entry = { value: value.trim(), kind };
-    const why = checkEntry(field.key, entry);
+    const why = checkEntry(field.key, entry, major);
     if (why) { setError(why); return; }
     onSave(toProfile(field.key, entry));
   }
