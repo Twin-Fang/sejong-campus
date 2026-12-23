@@ -1,0 +1,7 @@
+.group h3 { margin: 0 0 10px; font-size: var(--font-14); line-height: 20px; font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
+.group ul { margin: 0; padding: 0; list-style: none; }
+/* 올렸을 때의 바탕만 옆으로 나가고 글자는 묶음 이름과 줄이 맞는다 */
+.group a { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0 -12px; padding: 0 12px; border-radius: var(--seed-radius-r2_5); font-size: var(--font-17); font-weight: 600; color: inherit; text-decoration: none; }
+.group a:hover { background: var(--seed-color-bg-neutral-weak); }
+.group a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+.group a[aria-current="page"] { font-weight: 700; color: var(--seed-color-fg-brand); }

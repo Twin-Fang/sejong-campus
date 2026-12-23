@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { FeatureLinks } from "./FeatureLinks";
 import { Logo } from "./Logo";
-import { PLACES } from "./Nav";
 import { Wordmark } from "./Wordmark";
 import s from "./Footer.module.css";
 
-/** 바닥줄: 로고, 한 줄 소개, 화면 링크, 지도 자료 출처. 화면을 가득 쓰는 질문 답변, 관심 지도, 내 지식, 커뮤니티에서는 그리지 않는다. */
+/** 바닥줄: 로고, 한 줄 소개, 전체 메뉴와 같은 링크, 지도 자료 출처. 화면을 가득 쓰는 질문 답변, 관심 지도, 내 지식, 커뮤니티에서는 그리지 않는다. */
 export function Footer() {
   const path = usePathname();
   if (path.startsWith("/search") || path.startsWith("/map") || path.startsWith("/knowledge") || path.startsWith("/community")) return null;
@@ -19,10 +19,9 @@ export function Footer() {
         <p>세종대 교내 정보를 물어보면 근거와 함께 찾아 드려요.</p>
       </div>
       <nav aria-label="바닥 메뉴">
-        {PLACES.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
-        <Link href="/takedown">저작권 삭제 요청</Link>
+        <FeatureLinks />
       </nav>
-      <p className={s.legal}><Link href="/privacy">개인정보처리방침</Link><Link href="/withdraw">탈퇴 안내</Link></p>
+      <p className={s.legal}><Link href="/privacy">개인정보처리방침</Link><Link href="/withdraw">탈퇴 안내</Link><Link href="/takedown">저작권 삭제 요청</Link></p>
       <small>지도 자료 © OpenStreetMap contributors</small>
     </footer>
   );
