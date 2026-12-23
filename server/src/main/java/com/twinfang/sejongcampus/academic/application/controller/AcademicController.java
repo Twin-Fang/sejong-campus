@@ -2,7 +2,10 @@ package com.twinfang.sejongcampus.academic.application.controller;
 
 import com.twinfang.sejongcampus.academic.application.dto.request.AcademicReceiveRequest;
 import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse;
+import com.twinfang.sejongcampus.academic.application.dto.response.GraduationPlanResponse;
+import com.twinfang.sejongcampus.academic.application.dto.response.NextCoursesResponse;
 import com.twinfang.sejongcampus.academic.application.service.AcademicService;
+import com.twinfang.sejongcampus.academic.application.service.GraduationPlanService;
 import com.twinfang.sejongcampus.auth.application.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -26,10 +29,21 @@ public class AcademicController {
 
   private final AcademicService academicService;
   private final AuthService authService;
+  private final GraduationPlanService graduationPlanService;
 
   @GetMapping
   public AcademicResponse getAcademic(@AuthenticationPrincipal Jwt jwt) {
     return academicService.getAcademic(UUID.fromString(jwt.getSubject()));
+  }
+
+  @GetMapping("/plan")
+  public GraduationPlanResponse getPlan(@AuthenticationPrincipal Jwt jwt) {
+    return graduationPlanService.getPlan(UUID.fromString(jwt.getSubject()));
+  }
+
+  @GetMapping("/next-courses")
+  public NextCoursesResponse getNextCourses(@AuthenticationPrincipal Jwt jwt) {
+    return academicService.getNextCourses(UUID.fromString(jwt.getSubject()));
   }
 
   // 동의한 것으로 보고 지금 받아서 돌려준다

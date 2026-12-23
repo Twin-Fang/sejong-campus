@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Recommended, type UpcomingNotice } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Recommended, type UpcomingNotice } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { openNow, type CollectedNotice } from "./open";
@@ -123,16 +123,31 @@ export function getCompetency(): Promise<Competency> {
   return wait({ consented: true, result: { total: 1000, scores: names.map((name, i) => ({ name, mine: mine[i] })), fetchedAt: new Date().toISOString(), ranking: { topPercent: 32, memberCount: 25, gapToNext: 40 }, averages } });
 }
 export function consentCompetency(): Promise<void> { competencyConsented = true; return wait(undefined); }
-let academicConsented = true;
-export function withdrawAcademicConsent(): Promise<void> { academicConsented = false; return wait(undefined); }
+// 방금 가입한 학생은 성적을 받기 전의 화면을 본다
+let academicReceived = false;
 /** 비밀번호가 wrong이면 틀린 경우를 본다 */
 export function receiveAcademic(password: string): Promise<Academic> {
   if (password === "wrong") return fail(401, "WRONG_CREDENTIALS", "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요.");
-  academicConsented = true;
+  academicReceived = true;
   return getAcademic();
 }
+export function getGraduationPlan(): Promise<GraduationPlan> {
+  return wait({ headline: "전공선택과 영어 인증이 가장 많이 남아 있어요.", steps: [
+    { title: "취창업과진로설계 듣기", reason: "공통교양 필수에서 이 과목 하나만 남았어요." },
+    { title: "영어 인증 통과하기", reason: "영어 졸업 인증이 아직 불합격이에요." },
+    { title: "전공선택 21학점 더 듣기", reason: "기준 42학점 가운데 21학점이 남았어요." },
+  ] });
+}
+export function getNextCourses(): Promise<NextCourses> {
+  const none = { schedule: null, instructor: null };
+  return wait({ term: { year: 2027, code: "10", name: "1학기" }, courses: [
+    { courseNumber: "3", sections: [{ section: "001", ...none }, { section: "002", ...none }, { section: "003", ...none }] },
+    { courseNumber: "4", sections: [{ section: "001", schedule: "월수16:30-18:00", instructor: "홍길동" }, { section: "002", schedule: "화목13:30-15:00", instructor: null }, { section: "003", ...none }] },
+    { courseNumber: "6", sections: [{ section: "001", ...none }] },
+  ] });
+}
 export function getAcademic(): Promise<Academic> {
-  if (!academicConsented) return wait({ consented: false, result: null });
+  if (readMe()?.name === "테스트학생1" && !academicReceived) return wait({ consented: true, result: null });
   const course = (name: string, category: string, credits: number, grade: string, gradePoint: number | null) =>
     ({ courseNumber: "000000", name, category, area: "", credits, grade, gradePoint });
   const now = (name: string, category: string, credits: number, days: string, start: string, end: string, room: string) =>

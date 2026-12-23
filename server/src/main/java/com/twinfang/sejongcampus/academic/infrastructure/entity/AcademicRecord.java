@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.academic.infrastructure.entity;
 
 import com.twinfang.sejongcampus.academic.core.AcademicData;
+import com.twinfang.sejongcampus.academic.core.GraduationPlan;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -29,9 +30,16 @@ public class AcademicRecord {
 
   private Instant fetchedAt;
 
+  @JdbcTypeCode(SqlTypes.JSON)
+  private GraduationPlan plan;
+
   public AcademicRecord(UUID memberId) {
     this.memberId = memberId;
     this.consentedAt = Instant.now();
+  }
+
+  public void updatePlan(GraduationPlan plan) {
+    this.plan = plan;
   }
 
   public void update(AcademicData data) {

@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.member.application.service;
 
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
@@ -21,6 +22,7 @@ public class MemberService {
 
   private final MemberRepository memberRepository;
   private final QuestionLimiter questionLimiter;
+  private final CommunityCommentRepository communityCommentRepository;
 
   // 동의한 회원이면 포털에서 받은 값을 새로 고치고 돌려준다
   @Transactional
@@ -67,8 +69,15 @@ public class MemberService {
   }
 
   @Transactional
+  public void consentCommunity(UUID memberId) {
+    getMember(memberId).consentCommunity();
+  }
+
+  @Transactional
   public void withdraw(UUID memberId) {
     questionLimiter.keepTodayUsage(memberId);
     memberRepository.deleteById(memberId);
+    memberRepository.flush();
+    communityCommentRepository.clearWithdrawn();
   }
 }

@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.search.infrastructure.client;
 
+import com.twinfang.sejongcampus.academic.core.GraduationPlan;
+import com.twinfang.sejongcampus.academic.core.GraduationPlan.Step;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.common.infrastructure.config.WorkerApiProperties;
@@ -41,6 +43,12 @@ public class WorkerClient {
   }
 
   private record PickResponse(List<Pick> picks) {
+  }
+
+  private record PlanRequest(String document) {
+  }
+
+  private record PlanResponse(String headline, List<Step> steps) {
   }
 
   private record QuestionRequest(String question) {
@@ -86,6 +94,11 @@ public class WorkerClient {
 
   public List<Pick> pickPostings(String kind, String major, String careerGoal, List<String> documents) {
     return post("/recommendations", new PickRequest(kind, major, careerGoal, documents), PickResponse.class).picks();
+  }
+
+  public GraduationPlan planGraduation(String document) {
+    PlanResponse response = post("/graduation-plans", new PlanRequest(document), PlanResponse.class);
+    return new GraduationPlan(document, response.headline(), response.steps());
   }
 
   private <T> T post(String path, Object body, Class<T> responseType) {

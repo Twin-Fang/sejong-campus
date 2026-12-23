@@ -14,7 +14,7 @@ import java.util.UUID;
 public record MemberResponse(
     UUID id, String name, String major, String grade, String enrollmentStatus, String role,
     List<InterestResponse> interests, String careerGoal, OffsetDateTime sessionExpiresAt, int remainingToday,
-    BigDecimal gpa, Language language, SecondMajor secondMajor) {
+    BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented) {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -26,6 +26,7 @@ public record MemberResponse(
         member.getEnrollmentStatus(), "STUDENT",
         member.getInterests().stream().map(interest -> new InterestResponse(interest, interest.getLabel())).toList(),
         member.getCareerGoal(), sessionExpiresAt.atZone(SEOUL).toOffsetDateTime(), remainingToday,
-        member.getGpa(), member.getLanguage(), member.getSecondMajor());
+        member.getGpa(), member.getLanguage(), member.getSecondMajor(),
+        member.getCommunityConsentedAt() != null);
   }
 }
