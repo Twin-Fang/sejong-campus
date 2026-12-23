@@ -28,6 +28,8 @@ function RoundCard({ school, round, today }: Round & { today: string }) {
       <p>{round.name}</p>
       <dl>
         <div><dt>원서접수</dt><dd>{periodLabel(applyStart, applyEnd, applyEndTime) || ASK}</dd></div>
+        {/* 일정표에는 시각이 없고 모집요강에만 오후 5시 마감이라고 적은 대학원이 있다 */}
+        {applyEnd && !applyEndTime ? <div><dt>마감 시각</dt><dd>{ASK}</dd></div> : null}
         <div><dt>전형일</dt><dd>{examDate ? md(examDate) : ASK}</dd></div>
         <div><dt>합격자 발표</dt><dd>{resultDate ? md(resultDate) : ASK}</dd></div>
       </dl>
@@ -41,7 +43,7 @@ function Departments({ names }: { names: string[] }) {
   if (names.length <= SHOWN_DEPARTMENTS) return <p className={s.departments}>{names.join(", ")}</p>;
   return (
     <details className={s.departments}>
-      <summary>학과 {names.length}개 보기</summary>
+      <summary>학과와 과정 {names.length}개 보기</summary>
       <p>{names.join(", ")}</p>
     </details>
   );
