@@ -1,5 +1,5 @@
 // 관리자 API의 고정 응답. 로그인했는지는 sessionStorage의 표시 하나로만 둔다. 설정 값은 새로 고치면 처음으로 돌아간다.
-import { ApiError, type Setting, type SettingHistory } from "./api";
+import { ApiError, type AdminDashboard, type Setting, type SettingHistory } from "./api";
 
 export const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 300));
 export const fail = (status: number, reason: string, message: string) => new Promise<never>((_, r) => setTimeout(() => r(new ApiError(status, reason, message)), 300));
@@ -18,11 +18,11 @@ let settings: Setting[] = [
   row("embed.url", "검색", "임베딩 서버 주소", "임베딩 요청을 보낼 주소예요.", "TEXT", "https://ai.example.com"),
   row("embed.apiKey", "검색", "임베딩 서버 API 키", "저장한 값은 다시 보여 주지 않아요.", "SECRET", null),
   row("dlp.enabled", "개인정보 보호", "AI DLP 켜기", "질문과 답변에 개인정보가 섞였는지 AI가 확인해요.", "BOOLEAN", "false"),
-  row("dlp.model", "개인정보 보호", "AI DLP 모델", "개인정보를 확인하는 모델이에요.", "SELECT", "gemma4:e4b", { options: ["gemma4:e4b", "gemma4:26b"] }),
+  row("dlp.model", "개인정보 보호", "AI DLP 모델", "개인정보를 확인하는 모델이에요.", "SELECT", "gemma4:e4b", { options: ["exaone-deep:2.4b", "gemma3:4b", "gemma4:e2b", "gemma4:e4b", "ministral-3:3b", "qwen3.5:2b", "qwen3:4b"] }),
   row("dlp.prompt", "개인정보 보호", "AI DLP 지침", "개인정보를 가려낼 때 붙는 안내예요.", "LONG_TEXT", "이름, 학번, 전화번호, 주소가 섞여 있는지 확인해 주세요."),
   row("limit.daily", "이용 제한", "학생 하루 질문 횟수", "학생 한 명이 하루에 물어볼 수 있는 횟수예요.", "NUMBER", "10", { min: 1, max: 100, ...changed }),
-  row("collect.enabled", "공지 수집", "자동 수집", "정해 둔 주기마다 새 공지를 가져와요.", "BOOLEAN", "true"),
-  row("collect.hours", "공지 수집", "수집 주기(시간)", "몇 시간마다 가져올지 정해요.", "NUMBER", "6", { min: 1, max: 24 }),
+  row("crawl.enabled", "공지 수집", "자동 수집", "정해 둔 주기마다 새 공지를 가져와요.", "BOOLEAN", "true"),
+  row("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "몇 시간마다 가져올지 정해요.", "NUMBER", "6", { min: 1, max: 24 }),
 ];
 
 const ADMIN = "cg_mock_admin";
@@ -40,6 +40,10 @@ export function adminLogout(): Promise<void> {
   sessionStorage.removeItem(ADMIN);
   return wait(undefined);
 }
+export const getAdminDashboard = () => wait<AdminDashboard>({
+  memberCount: 42, todayMemberCount: 3, noticeCount: 1280, todayNoticeCount: 12, lastCollectedAt: new Date().toISOString(), workerUp: true,
+  daily: Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() - (13 - i) * 86_400_000).toISOString().slice(0, 10), members: (i * 5) % 7, notices: (i * 11) % 17 })),
+});
 export const getSettings = () => wait(settings);
 
 // 되돌릴 때 쓰려고 등록 여부도 함께 둔다. 최신순이고, SECRET의 value는 여기에도 남기지 않는다

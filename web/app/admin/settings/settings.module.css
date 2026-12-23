@@ -1,0 +1,45 @@
+/* Mantine 부품에 바로 붙는 클래스는 두 번 적는다. 운영 빌드에서는 CSS 순서가 바뀌어 Mantine 기본값이 이길 수 있다 */
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.tabs.tabs { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; font-size: var(--font-16); font-weight: 700; }
+.find.find { width: 220px; }
+
+.table.table { background: var(--seed-color-bg-layer-default); }
+.table th { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.table td { vertical-align: top; }
+.table tr > :nth-child(1) { width: 32%; }
+.table tr > :nth-child(3) { width: 190px; }
+.name strong { font-size: var(--font-16); }
+.name p { margin: 2px 0 0; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.control { display: flex; align-items: flex-start; gap: 8px; }
+.control > :first-child { flex: 1; min-width: 0; max-width: 480px; }
+.control > .preview { max-width: none; }
+/* 저장 버튼은 값을 바꾼 줄에만 보인다. 자리는 남겨 입력 칸 폭이 흔들리지 않게 한다 */
+.saveHidden { visibility: hidden; }
+.preview { display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: var(--font-15); line-height: 22px; }
+.note, .state p { margin: 6px 0 0; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.state button { margin: 4px 0 0 -8px; }
+.unsaved, .bad { margin: 6px 0 0; font-size: var(--font-14); font-weight: 700; }
+.bad { color: var(--seed-color-fg-critical); }
+
+.modalTitle.modalTitle { font-size: var(--font-18); font-weight: 800; }
+.editor { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; }
+.editor textarea { font-size: var(--font-16); line-height: 26px; }
+.editor h3 { margin: 0; font-size: var(--font-16); }
+.editorFoot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.history { margin: 0; padding: 0; list-style: none; }
+.history li { padding: 10px 0; }
+.history li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+/* 긴 지침도 전체를 읽을 수 있게 줄바꿈을 그대로 둔다 */
+.value { margin: 4px 0 8px; font-size: var(--font-15); line-height: 23px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .top { flex-direction: column-reverse; align-items: stretch; gap: 12px; }
+  .find.find { width: auto; }
+  .table thead { display: none; }
+  .table tr, .table td { display: block; }
+  .table tr > :nth-child(n) { width: auto; padding-block: 0; }
+  .table tr { padding: 16px 0; }
+  .table td + td { margin-top: 10px; }
+  .editor { grid-template-columns: minmax(0, 1fr); }
+}

@@ -341,6 +341,13 @@ export const HISTORY_READY = true;
 export const getSettingHistory = (key: string) => (MOCK ? mock.getSettingHistory(key) : request<SettingHistory[]>("GET", `${setting(key)}/history`));
 export const rollbackSetting = (key: string, historyId: string) => (MOCK ? mock.rollbackSetting(key, historyId) : request<Setting>("POST", `${setting(key)}/rollback`, { historyId }));
 
+/** 대시보드(#191). daily는 오래된 날부터 14일이고, notices는 학교에 게시된 날짜로 센 수다. */
+export type AdminDashboard = {
+  memberCount: number; todayMemberCount: number; noticeCount: number; todayNoticeCount: number;
+  lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number }[];
+};
+export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
+
 // 의심 공지(#84). 서버가 근거와 함께 알려 주고, 판단과 수정은 관리자가 한다.
 export type ReviewStatus = "OPEN" | "FIXED" | "DISMISSED";
 export type ReviewNotice = { id: string; source: string; title: string; category: string; publishedAt: string; applyStart: string | null; applyEnd: string | null; url: string };

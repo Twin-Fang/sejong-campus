@@ -43,4 +43,14 @@ public class ModelClient {
       return List.of();
     }
   }
+
+  public boolean isUp() {
+    try {
+      restClient.get().uri("/health").retrieve().toBodilessEntity();
+      return true;
+    } catch (RestClientException e) {
+      log.warn("워커 상태를 확인하지 못했습니다: {}", e.getClass().getSimpleName());
+      return false;
+    }
+  }
 }
