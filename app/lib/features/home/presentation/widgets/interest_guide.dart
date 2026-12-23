@@ -43,7 +43,8 @@ class _InterestGuideState extends ConsumerState<InterestGuide> {
 
   @override
   Widget build(BuildContext context) {
-    final me = ref.watch(meProvider).value;
+    final student = ref.watch(meProvider);
+    final me = student.isReloading ? null : student.value;
     if (me == null || me.interests.isNotEmpty || _later) return const SizedBox.shrink();
     final textTheme = Theme.of(context).textTheme;
     return Padding(

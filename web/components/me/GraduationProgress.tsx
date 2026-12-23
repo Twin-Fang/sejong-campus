@@ -48,7 +48,7 @@ export function GraduationProgress({ graduation }: { graduation: Graduation | nu
     return (
       <>
         <h2 className={a.title}>졸업까지 남은 것</h2>
-        <p className={s.none}>졸업 요건은 아직 받지 못했어요. 아래의 새로 받기를 눌러 주세요.</p>
+        <p className={s.none}>졸업 요건은 아직 받지 못했어요. 다시 로그인하면 학교에서 받아 와요.</p>
       </>
     );
   }

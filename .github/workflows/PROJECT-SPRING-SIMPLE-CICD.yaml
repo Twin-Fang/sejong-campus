@@ -9,6 +9,7 @@
 # 🔑 Required GitHub Secrets
 # ===================================================================
 # APPLICATION_PROD_YML (optional): contents of application-prod.yml
+# FIREBASE_SERVICE_ACCOUNT_BASE64 (optional): base64 of the Firebase service account JSON
 # DOCKERHUB_USERNAME: DockerHub user name
 # DOCKERHUB_TOKEN: DockerHub access token
 # SERVER_HOST: deploy server address
@@ -255,13 +256,14 @@ jobs:
           SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
           SSH_AUTH_METHOD: ${{ env.SSH_AUTH_METHOD }}
           APPLICATION_PROD_YML: ${{ secrets.APPLICATION_PROD_YML }}
+          FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
         with: &deploy_with
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           password: ${{ secrets.SERVER_PASSWORD }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ env.SSH_PORT }}
-          envs: SSH_AUTH_METHOD,SERVER_PASSWORD,APPLICATION_PROD_YML
+          envs: SSH_AUTH_METHOD,SERVER_PASSWORD,APPLICATION_PROD_YML,FIREBASE_SERVICE_ACCOUNT_BASE64
           script: |
             set -e
 
@@ -334,6 +336,20 @@ jobs:
             SUDO chmod 600 "$CONFIG_FILE"
             rm -f "$CONFIG_TEMP"
 
+            # Firebase 키. Secret을 등록하기 전에도 배포는 되어야 하므로 없으면 연결하지 않는다
+            FIREBASE_MOUNT_OPTION=""
+            if [ -n "$FIREBASE_SERVICE_ACCOUNT_BASE64" ]; then
+              FIREBASE_FILE="${{ env.VOLUME_HOST_PATH }}/firebase-service-account.json"
+              FIREBASE_TEMP=$(umask 077 && mktemp)
+              printf '%s' "$FIREBASE_SERVICE_ACCOUNT_BASE64" | base64 -d > "$FIREBASE_TEMP"
+              SUDO cp "$FIREBASE_TEMP" "$FIREBASE_FILE"
+              SUDO chmod 600 "$FIREBASE_FILE"
+              rm -f "$FIREBASE_TEMP"
+              FIREBASE_MOUNT_OPTION="-v $FIREBASE_FILE:/app/config/firebase-service-account.json:ro"
+            else
+              echo "ℹ️ FIREBASE_SERVICE_ACCOUNT_BASE64 secret is empty, starting without the Firebase key"
+            fi
+
             # Container start lives in a function so a failed deploy can restore the previous image with the same options (#730)
             start_container() {
               # Bring the service back automatically after a server reboot or Docker restart (#727)
@@ -345,6 +361,7 @@ jobs:
                 -e "SPRING_PROFILES_ACTIVE=${{ env.SPRING_PROFILE }}" \
                 -v /etc/localtime:/etc/localtime:ro \
                 -v "$CONFIG_FILE:/app/config/application-prod.yml:ro" \
+                $FIREBASE_MOUNT_OPTION \
                 $VOLUME_MOUNT_OPTION \
                 "$1"
             }

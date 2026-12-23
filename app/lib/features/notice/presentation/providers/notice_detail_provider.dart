@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../saves/saves_providers.dart';
+import '../../../../core/network/dio_provider.dart';
 import '../../domain/entities/notice_detail.dart';
 import '../../notice_providers.dart';
 

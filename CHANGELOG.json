@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T12:27:08Z",
-    "currentVersion": "0.34.0",
+    "lastUpdated": "2026-12-23T12:59:21Z",
+    "currentVersion": "0.37.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,95 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 38
+    "totalReleases": 41
   },
   "releases": [
+    {
+      "version": "0.37.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 350,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 세종대 학생 커뮤니티 서버 기능 준비 (글, 댓글, 좋아요, 검색, 알림함)\n  * 익명, 반익명, 이름 공개 중에서 고르는 작성자 표시\n\n* **개선**\n  * 탈퇴하면 커뮤니티 글과 댓글 내용도 함께 삭제",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "세종대 학생 커뮤니티 서버 기능 준비 (글, 댓글, 좋아요, 검색, 알림함)",
+            "익명, 반익명, 이름 공개 중에서 고르는 작성자 표시"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "탈퇴하면 커뮤니티 글과 댓글 내용도 함께 삭제"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
+    {
+      "version": "0.36.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 346,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 졸업까지 먼저 할 일을 AI가 정리해서 안내\n\n* **개선**\n  * 내 정보에서 시간표, 성적과 졸업 요건, 역량 점수를 탭으로 바로 열기",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "졸업까지 먼저 할 일을 AI가 정리해서 안내"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "내 정보에서 시간표, 성적과 졸업 요건, 역량 점수를 탭으로 바로 열기"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
+    {
+      "version": "0.35.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 341,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 남은 필수과목이 다음 학기에 열리는지 분반, 시간, 교수와 함께 볼 수 있어요\n  * 앱에 로그인과 첫 설정, 질문 화면을 만들었어요 (앱 출시 전)\n\n* **문서**\n  * 발표용 작업 기록을 최신 수치로 고쳤어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "남은 필수과목이 다음 학기에 열리는지 분반, 시간, 교수와 함께 볼 수 있어요",
+            "앱에 로그인과 첫 설정, 질문 화면을 만들었어요 (앱 출시 전)"
+          ]
+        },
+        "문서": {
+          "title": "문서",
+          "items": [
+            "발표용 작업 기록을 최신 수치로 고쳤어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.34.0",
       "project_type": "react",

@@ -47,14 +47,15 @@ class _CalendarSectionState extends ConsumerState<CalendarSection> {
     final events = ref.watch(scheduleProvider).value ?? const <ScheduleRow>[];
     // 학사일정을 읽지 못했으면 저장한 마감만으로는 보이지 않는다
     if (events.isEmpty) return const SizedBox.shrink();
+    final saves = ref.watch(savesProvider);
     final rows = [
       ...events,
-      for (final Notice notice in ref.watch(savesProvider).value ?? const [])
+      for (final Notice notice in (saves.isReloading ? null : saves.value) ?? const [])
         if (notice.status == NoticeStatus.current && notice.applyEnd != null)
           ScheduleRow(title: notice.title, from: notice.applyEnd!, to: notice.applyEnd!, saved: notice),
     ];
     final months = _monthsOf(rows);
-    final now = DateTime.now();
+    final now = seoulNow();
     final today = DateTime(now.year, now.month, now.day);
     // 고르기 전이나 고른 달이 범위에서 빠지면 이번 달. 받은 범위 밖이면 가까운 끝 달
     final month = months.contains(_picked)
