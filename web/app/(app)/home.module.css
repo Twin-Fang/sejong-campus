@@ -153,20 +153,24 @@
 .ask i { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
 .ask svg { transform: rotate(-90deg); }
 
-/* 구역 표시(스크롤 스파이): 스크롤하는 동안만 보인다. 지금 구역은 크게, 지나온 구역은 진하게 */
-.spy { position: fixed; z-index: 6; right: clamp(16px, 2vw, 32px); top: 50%; translate: 12px -50%; display: grid; gap: 18px; justify-items: end; padding: 14px 0 14px 28px; opacity: 0; pointer-events: none; transition: opacity .35s, translate .35s; }
-.spy[data-show], .spy:hover, .spy:focus-within, .edge:hover + .spy { opacity: 1; translate: 0 -50%; pointer-events: auto; }
-.spy a { display: flex; align-items: center; gap: 12px; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); text-decoration: none; transition: color .2s, font-size .25s; }
-.spy a::after { content: ""; width: 20px; height: 4px; border-radius: var(--seed-radius-r0_5); background: var(--seed-color-fg-neutral-subtle); opacity: .45; transition: width .25s, background .25s, opacity .25s; }
+/* 구역 표시(스크롤 스파이): 스크롤하는 동안만 눈금으로 보인다. 본문 오른쪽 여백 안에 들어가 글과 저장 버튼을 가리지 않는다.
+   이름은 올리거나 키보드 초점이 왔을 때 바탕 있는 판에 왼쪽 정렬로 편다. 판은 왼쪽으로만 넓어져 눈금은 제자리다 */
+.spy { position: fixed; z-index: 6; right: 4px; top: 50%; translate: 12px -50%; display: grid; gap: 10px; justify-items: end; padding: 14px 10px; border-radius: var(--radius-28); opacity: 0; pointer-events: none; transition: opacity .35s, translate .35s; }
+.spy[data-show], .spy:hover, .spy:has(:focus-visible), .edge:hover + .spy { opacity: 1; translate: 0 -50%; pointer-events: auto; }
+.spy a { display: flex; align-items: center; justify-content: flex-end; height: 22px; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); text-decoration: none; transition: color .2s, font-size .25s; }
+/* 접혀 있을 때도 화면 낭독기는 이름을 읽어야 하므로 지우지 않고 폭만 없앤다 */
+.spy a span { width: 0; overflow: hidden; white-space: nowrap; }
+.spy a::after { content: ""; width: 12px; height: 4px; border-radius: var(--seed-radius-r0_5); background: var(--seed-color-fg-neutral-subtle); opacity: .45; transition: width .25s, background .25s, opacity .25s; }
 .spy a[data-done] { color: var(--seed-color-fg-neutral); }
 .spy a[data-done]::after { background: var(--seed-color-fg-neutral); opacity: 1; }
 .spy a[aria-current] { font-size: var(--font-17); font-weight: 800; color: var(--seed-color-fg-brand); }
-.spy a[aria-current]::after { width: 44px; background: var(--seed-color-fg-brand); opacity: 1; }
+.spy a[aria-current]::after { width: 24px; background: var(--seed-color-fg-brand); opacity: 1; }
 .spy a:hover { color: var(--seed-color-fg-neutral); }
-/* 크림슨 띠 위에서는 흰색으로 */
-.spy[data-inv] a { color: color-mix(in srgb, var(--seed-color-palette-static-white) 70%, transparent); }
-.spy[data-inv] a::after, .spy[data-inv] a[data-done]::after, .spy[data-inv] a[aria-current]::after { background: var(--seed-color-palette-static-white); }
-.spy[data-inv] a[aria-current], .spy[data-inv] a[data-done], .spy[data-inv] a:hover { color: var(--seed-color-palette-static-white); }
+.spy:is(:hover, :has(:focus-visible)) { justify-items: stretch; padding-left: 20px; background: var(--seed-color-bg-layer-floating); box-shadow: 0 8px 28px rgba(0, 0, 0, .18); }
+.spy:is(:hover, :has(:focus-visible)) a { justify-content: space-between; gap: 24px; }
+.spy:is(:hover, :has(:focus-visible)) a span { width: auto; }
+/* 크림슨 띠 위에서는 눈금을 흰색으로. 판을 펴면 바탕이 생기므로 원래 색을 쓴다 */
+.spy[data-inv]:not(:hover, :has(:focus-visible)) a::after { background: var(--seed-color-palette-static-white); }
 .edge { position: fixed; z-index: 5; right: 0; top: 30%; width: 28px; height: 40%; }
 @media (prefers-reduced-motion: reduce) { .spy, .spy a, .spy a::after, .row, .newrow, .fit li, .names button { transition: none; } }
 
