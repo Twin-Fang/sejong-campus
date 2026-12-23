@@ -34,7 +34,13 @@
 .submit { margin-top: 36px; }
 .note { margin-top: 16px; text-align: center; font-size: var(--font-14); }
 .steps + h1 { margin-top: 32px; }
-.items { margin: 28px 0 0; padding: 16px 18px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-17); line-height: 26px; font-weight: 600; }
+/* 동의: 쓰는 곳과 그 정보를 한 줄씩 짝지어 보여 준다 */
+.uses { list-style: none; margin: 20px 0 0; padding: 0; }
+.uses li { display: flex; gap: 16px; align-items: flex-start; padding: 16px 0; }
+.uses li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.uses svg { margin-top: 1px; stroke-width: 2.2; color: var(--seed-color-fg-neutral-muted); }
+.uses b { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 700; }
+.uses span { display: block; margin-top: 2px; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
 .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 20px; }
 .picks button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: var(--font-14); line-height: 18px; font-weight: 700; text-align: center; padding: 10px 4px 9px; border: 0; border-radius: var(--seed-radius-r4); cursor: pointer; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); transition: background .15s, color .15s; }
 .picks button > span:first-child { width: 38px; height: 38px; display: grid; place-items: center; }

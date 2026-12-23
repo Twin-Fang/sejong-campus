@@ -1,7 +1,25 @@
-// 포털 항목의 키를 동의 화면에 적을 한글 이름으로 바꾼다.
+import type { IconName } from "@/components/Icon";
+
+// 동의 화면에 적을 항목 이름. 키는 서버의 PortalProfile.CONSENT_ITEMS와 같다.
 const NAMES: Record<string, string> = {
   studentId: "학번", name: "이름", major: "학과", grade: "학년", enrollmentStatus: "재학 상태",
-  email: "이메일", phoneNumber: "전화번호", classicReading: "고전독서 인증 현황", departmentCode: "학과 코드", competency: "두드림 역량 점수", academic: "성적과 시간표, 졸업 요건", questionHistory: "질문과 답변 기록",
+  competency: "역량 점수", academic: "성적, 시간표, 졸업 요건", questionHistory: "질문과 답변",
 };
-/** 표에 없는 키는 빼지 않고 키 그대로 적는다(저장하는 것을 숨기지 않는다). */
-export const profileItemLabel = (key: string) => NAMES[key] ?? key;
+const USES: { icon: IconName; title: string; from: string; keys: string[] }[] = [
+  { icon: "bell", title: "나에게 맞는 소식을 골라요", from: "학교 포털의", keys: ["studentId", "name", "major", "grade", "enrollmentStatus"] },
+  { icon: "calendar", title: "내 성적과 졸업 요건을 나에게만 보여 줘요", from: "학사정보시스템의", keys: ["academic"] },
+  { icon: "bars", title: "내 역량 점수를 비교해요", from: "두드림의", keys: ["competency"] },
+  { icon: "chat", title: "지난 질문을 다시 보여 줘요", from: "앞으로 남길", keys: ["questionHistory"] },
+];
+
+/** 서버가 보낸 항목을 쓰는 곳끼리 묶는다. 표에 없는 키도 빼지 않고 키 그대로 적는다(저장하는 것을 숨기지 않는다). */
+export function consentUses(items: string[]): { icon: IconName; title: string; detail: string }[] {
+  const names = (keys: string[]) => keys.map((key) => NAMES[key] ?? key).join(", ");
+  const rest = items.filter((key) => !USES.some((use) => use.keys.includes(key)));
+  return [
+    ...USES.map((use) => ({ ...use, keys: use.keys.filter((key) => items.includes(key)) }))
+      .filter((use) => use.keys.length)
+      .map(({ icon, title, from, keys }) => ({ icon, title, detail: `${from} ${names(keys)}` })),
+    ...(rest.length ? [{ icon: "list" as const, title: "이 정보도 저장해요", detail: names(rest) }] : []),
+  ];
+}
