@@ -23,11 +23,12 @@ export default function TimetablePage() {
   const [term, setTerm] = useState<Term | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [asked, setAsked] = useState(""); // 졸업 요건의 필수과목에서 넘어오면 주소에 찾을 과목이 있다
   const [busy, setBusy] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   useEffect(() => {
-    getTimetables().then((found) => { setTerms(found.terms); setTerm(found.terms[0]); setAll(found.timetables); }, (err) => setError(messageOf(err, "잠시 뒤 다시 시도해 주세요.")));
+    getTimetables().then((found) => { setAsked(new URLSearchParams(location.search).get("q") ?? ""); setTerms(found.terms); setTerm(found.terms[0]); setAll(found.timetables); }, (err) => setError(messageOf(err, "잠시 뒤 다시 시도해 주세요.")));
   }, []);
 
   if (error) return <LoadFailed title="시간표를 불러오지 못했어요" desc={error} />;
@@ -105,7 +106,7 @@ export default function TimetablePage() {
           </p>
         ) : null}
       </section>
-      <LectureSearch key={`${term.year}-${term.code}`} term={term} chosen={lectures} busy={busy} onAdd={add} onDrop={drop} />
+      <LectureSearch key={`${term.year}-${term.code}`} term={term} asked={asked} chosen={lectures} busy={busy} onAdd={add} onDrop={drop} />
       {picked ? (
         <>
           <Dialog open={naming !== null} onClose={() => setNaming(null)} title="이름 바꾸기" actions={<>
