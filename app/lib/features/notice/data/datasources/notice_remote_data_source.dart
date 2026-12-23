@@ -1,7 +1,5 @@
 import 'package:dio/dio.dart';
 
-import '../models/notice_model.dart';
-
 class NoticeRemoteDataSource {
   const NoticeRemoteDataSource(this._dio);
 
@@ -10,12 +8,20 @@ class NoticeRemoteDataSource {
 
   final Dio _dio;
 
-  Future<List<NoticeModel>> getNotices({String? category}) async {
-    final response = await _dio.get<Map<String, dynamic>>(
+  Future<List<dynamic>> getNotices(String? category) async {
+    final page = await _dio.get<Map<String, dynamic>>(
       '/api/notices',
       queryParameters: {'size': _pageSize, 'category': ?category},
     );
-    final rows = response.data!['content'] as List<dynamic>;
-    return [for (final row in rows) NoticeModel.fromJson(row as Map<String, dynamic>)];
+    return page.data!['content'] as List<dynamic>;
   }
+
+  Future<Map<String, dynamic>> getNotice(String id) => _get('/api/notices/${Uri.encodeComponent(id)}');
+
+  Future<Map<String, dynamic>> getEligibility(String id) =>
+      _get('/api/me/notices/${Uri.encodeComponent(id)}/eligibility');
+
+  Future<void> putView(String id) => _dio.put<void>('/api/me/views/${Uri.encodeComponent(id)}');
+
+  Future<Map<String, dynamic>> _get(String path) async => (await _dio.get<Map<String, dynamic>>(path)).data!;
 }

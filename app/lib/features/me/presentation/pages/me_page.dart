@@ -1,27 +1,160 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../auth/auth_providers.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/domain/entities/me.dart';
+import '../../../auth/domain/entities/profile.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
+import '../providers/me_data_providers.dart';
+import '../widgets/academic_view.dart';
+import '../widgets/account_view.dart';
+import '../widgets/competency_view.dart';
+import '../widgets/detail_layout.dart';
+import '../widgets/eligible_now.dart';
+import '../widgets/me_view.dart';
+import '../widgets/profile_editor.dart';
+import '../widgets/summary_rows.dart';
 
-class MePage extends ConsumerWidget {
-  const MePage({super.key});
+/// 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 한 줄씩 두고 누르면 연다.
+class MePage extends ConsumerStatefulWidget {
+  const MePage({super.key, this.edit});
 
-  Future<void> _logout(BuildContext context, WidgetRef ref) async {
-    // 로그아웃하면 이 화면이 닫히므로 라우터를 먼저 잡아 둔다
-    final router = GoRouter.of(context);
-    try {
-      await ref.read(authRepositoryProvider).logout();
-    } on AppException {
-      // 서버에 닿지 못해도 이 기기의 로그인은 지워진다
-    }
-    router.go('/');
+  /// 주소의 ?edit= 값([ProfileField]의 이름). 다른 화면의 "평점 넣기" 같은 버튼으로 왔을 때 있다.
+  final String? edit;
+
+  @override
+  ConsumerState<MePage> createState() => _MePageState();
+}
+
+class _MePageState extends ConsumerState<MePage> {
+  MeView? _view;
+  ProfileField? _editing;
+
+  @override
+  void initState() {
+    super.initState();
+    _openFromAddress();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return MessageView(message: '내 정보 화면을 준비하고 있어요.', actionLabel: '로그아웃', onAction: () => _logout(context, ref));
+  void didUpdateWidget(MePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.edit != oldWidget.edit) _openFromAddress();
+  }
+
+  void _openFromAddress() {
+    final edit = widget.edit;
+    if (edit == null) return;
+    _view = null;
+    _editing = ProfileField.values.asNameMap()[edit];
+    // 같은 칸을 다시 가리켜도 열리게 주소에서 지운다. 그리는 도중에는 주소를 바꿀 수 없다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.go('/me');
+    });
+  }
+
+  void _close() => setState(() {
+    _view = null;
+    _editing = null;
+  });
+
+  // 탭은 계속 살아 있어 돌아올 때 다시 받는다. 받는 동안과 실패했을 때는 보던 값을 둔다
+  void _refresh() {
+    ref.invalidate(meProvider);
+    ref.invalidate(eligibleProvider);
+    ref.invalidate(academicProvider);
+    ref.invalidate(competencyProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    for (final ProviderListenable<AsyncValue<Object?>> provider in [
+      meProvider,
+      eligibleProvider,
+      academicProvider,
+      competencyProvider,
+    ]) {
+      ref.listen(provider, (_, next) {
+        // 보던 값이 있으면 화면은 그대로 두고 알리기만 한다
+        if (next.hasError && !next.isLoading && next.value != null) showNotice(context, errorMessageOf(next.error!));
+      });
+    }
+    final async = ref.watch(meProvider);
+    final me = currentOf(async);
+    final Widget body;
+    if (me != null) {
+      body = _body(me);
+    } else if (async.hasError && !async.isLoading) {
+      body = MessageView(
+        message: errorMessageOf(async.error!),
+        actionLabel: '다시 시도하기',
+        onAction: () => ref.invalidate(meProvider),
+      );
+    } else {
+      body = const Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(spacing: 16, children: [Skeleton(height: 56), Skeleton(height: 112), Skeleton(height: 56)]),
+      );
+    }
+    return RefetchOnReturn(
+      path: '/me',
+      onReturn: _refresh,
+      child: PopScope(
+        canPop: _view == null && _editing == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _close();
+        },
+        child: body,
+      ),
+    );
+  }
+
+  Widget _body(Me me) {
+    final editing = _editing;
+    if (editing != null) {
+      return ProfileEditor(
+        key: ValueKey(editing),
+        field: editing,
+        initial: me.profile[editing],
+        major: me.major,
+        onClose: _close,
+      );
+    }
+    return switch (_view) {
+      null => _summary(me),
+      MeView.time || MeView.grades => AcademicView(key: ValueKey(_view), view: _view!, onBack: _close),
+      MeView.competency => CompetencyView(onBack: _close),
+      MeView.account => AccountView(me: me, onBack: _close),
+    };
+  }
+
+  Widget _summary(Me me) {
+    final calendar = ref.watch(calendarProvider);
+    return ListView(
+      padding: const EdgeInsets.only(top: 16, bottom: 24),
+      children: [
+        EligibleNow(
+          me: me,
+          async: ref.watch(eligibleProvider),
+          onEdit: (field) => setState(() => _editing = field),
+          onRetry: () => ref.invalidate(eligibleProvider),
+        ),
+        const SizedBox(height: 16),
+        const SectionGap(),
+        SummaryRows(
+          academic: ref.watch(academicProvider),
+          competency: ref.watch(competencyProvider),
+          // 학사일정을 못 읽어도 시간표로 가는 줄은 남긴다
+          calendar: calendar.hasError ? const [] : calendar.value,
+          onOpen: (view) => setState(() => _view = view),
+        ),
+      ],
+    );
   }
 }

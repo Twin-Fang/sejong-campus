@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
@@ -84,7 +85,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget build(BuildContext context) {
     ref.listen(searchThreadProvider.select((thread) => thread.turns.length), (_, _) => _showLastTurn());
     final thread = ref.watch(searchThreadProvider);
-    final remaining = ref.watch(meProvider).value?.remainingToday;
+    final me = ref.watch(meProvider).value;
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final note = textTheme.bodyMedium?.copyWith(color: colors.fgSubtle);
@@ -122,7 +123,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   spacing: 12,
                   children: [
                     Text('질문마다 따로 답해요', style: note),
-                    if (remaining != null) Text('오늘 남은 질문 ${remaining < 0 ? 0 : remaining}번', style: note),
+                    if (me != null)
+                      Text(switch (me.credit) {
+                        final credit? => '남은 크레딧 ${commaText(credit)} · 질문 ${commaText(me.remainingToday)}번',
+                        null => '남은 질문 ${commaText(me.remainingToday)}번',
+                      }, style: note),
                   ],
                 ),
               ),

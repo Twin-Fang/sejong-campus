@@ -15,12 +15,15 @@ Future<bool> showConfirmDialog(
     context: context,
     builder: (context) {
       final textTheme = Theme.of(context).textTheme;
+      // 큰 글자에서는 버튼 이름이 끊기지 않게 위아래로 놓는다
+      final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
       return Dialog(
         backgroundColor: context.colors.bgFloating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r6)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
-          child: Padding(
+          // 글자가 크면 글과 버튼이 화면보다 길어진다
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -32,15 +35,17 @@ Future<bool> showConfirmDialog(
                   Text(message, textAlign: TextAlign.center, style: textTheme.bodyMedium),
                 ],
                 const SizedBox(height: 24),
-                Row(
+                Flex(
+                  direction: large ? Axis.vertical : Axis.horizontal,
+                  mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
+                  crossAxisAlignment: large ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
                   spacing: 8,
                   children: [
-                    Expanded(
-                      child: AppButton(label: '닫기', neutral: true, onPressed: () => Navigator.pop(context, false)),
-                    ),
-                    Expanded(
-                      child: AppButton(label: confirmLabel, onPressed: () => Navigator.pop(context, true)),
-                    ),
+                    for (final button in [
+                      AppButton(label: '닫기', neutral: true, onPressed: () => Navigator.pop(context, false)),
+                      AppButton(label: confirmLabel, onPressed: () => Navigator.pop(context, true)),
+                    ])
+                      large ? button : Expanded(child: button),
                   ],
                 ),
               ],

@@ -22,7 +22,7 @@ class NoticeTile extends StatelessWidget {
           spacing: 4,
           children: [
             Text(notice.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
-            Text(notice.publisher, style: textTheme.bodyMedium),
+            Text(notice.organization, style: textTheme.bodyMedium),
             if (applyEnd != null)
               Text(
                 '${applyEnd.month}월 ${applyEnd.day}일까지 신청할 수 있어요',
