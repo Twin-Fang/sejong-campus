@@ -1,16 +1,48 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T03:51:02Z",
-    "currentVersion": "0.6.0",
+    "lastUpdated": "2026-12-23T04:07:10Z",
+    "currentVersion": "0.7.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 6
+    "totalReleases": 7
   },
   "releases": [
+    {
+      "version": "0.7.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 97,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 화면이 실제 서버의 공지와 계정 정보를 사용해요\n  * 공지를 저장하고 열어 본 기록을 남길 수 있어요\n  * 지금 신청할 수 있는 공지와 오늘 마감 공지를 제공해요\n  * 최근 공지의 지원 조건과 행사 정보를 정리해요\n  * 관리자가 로그인해 운영 설정을 바꿀 수 있어요\n  * 게시판별 공지 수집과 검색 준비 현황을 볼 수 있어요\n\n* **버그 수정**\n  * 모든 화면이 열리지 않던 문제를 고쳤어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "화면이 실제 서버의 공지와 계정 정보를 사용해요",
+            "공지를 저장하고 열어 본 기록을 남길 수 있어요",
+            "지금 신청할 수 있는 공지와 오늘 마감 공지를 제공해요",
+            "최근 공지의 지원 조건과 행사 정보를 정리해요",
+            "관리자가 로그인해 운영 설정을 바꿀 수 있어요",
+            "게시판별 공지 수집과 검색 준비 현황을 볼 수 있어요"
+          ]
+        },
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "모든 화면이 열리지 않던 문제를 고쳤어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.6.0",
       "project_type": "react",
