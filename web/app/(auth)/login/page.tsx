@@ -7,7 +7,7 @@ import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { ApiError, login } from "@/lib/api";
-import { hasPendingQuestion } from "@/lib/ask";
+import { getReturnPath } from "@/lib/returnPath";
 import { setSignupDraft } from "@/lib/signupDraft";
 
 export default function LoginPage() {
@@ -32,7 +32,7 @@ export default function LoginPage() {
       if (result.status === "CONSENT_REQUIRED") {
         setSignupDraft({ ticket: result.ticket, items: result.items });
         router.push("/onboarding");
-      } else router.push(hasPendingQuestion() ? "/search" : "/"); // 홈에서 묻다가 로그인하러 왔으면 답 화면으로
+      } else router.push(getReturnPath());
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "지금은 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       // 한 번 틀리면 다음 제출부터 사람 확인이 필요하다

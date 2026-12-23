@@ -8,6 +8,7 @@ import { ActivitySection } from "@/components/me/ActivitySection";
 import { ProfileSection } from "@/components/me/ProfileSection";
 import { ApiError, getActivity, logout, withdraw, type Activity } from "@/lib/api";
 import { useMe } from "@/lib/me";
+import { setReturnPath } from "@/lib/returnPath";
 import { toast } from "@/lib/toast";
 import s from "../account.module.css";
 
@@ -33,6 +34,7 @@ export default function MePage() {
   async function leave(action: () => Promise<void>, failed: string) {
     try {
       await action();
+      setReturnPath("/"); // 스스로 나간 것이라 다시 로그인하면 홈부터 연다
       router.push("/login");
     } catch (err) {
       setLeaving(false);
