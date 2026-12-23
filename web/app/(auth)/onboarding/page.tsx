@@ -89,7 +89,6 @@ export default function OnboardingPage() {
       <AuthPanel screen="step">
         <div className={s.steps}><StepBar step={1} total={4} /></div>
         <h1>반가워요.<br />이 정보를 저장해도 될까요?</h1>
-        <p className={s.sub}>아래에 적은 데만 써요.</p>
         <ul className={s.uses}>
           {consentUses(items).map((use) => (
             <li key={use.title}><Icon name={use.icon} /><div><b>{use.title}</b><span>{use.detail}</span></div></li>

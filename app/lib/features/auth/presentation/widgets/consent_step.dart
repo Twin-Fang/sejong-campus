@@ -32,8 +32,6 @@ class ConsentStep extends StatelessWidget {
       ],
       children: [
         Text('반가워요.\n이 정보를 저장해도 될까요?', style: textTheme.headlineMedium),
-        const SizedBox(height: 12),
-        Text('아래에 적은 데만 써요.', style: textTheme.bodyMedium),
         const SizedBox(height: 16),
         for (final (index, use) in consentUses(items).indexed) ...[
           if (index > 0) const Divider(),

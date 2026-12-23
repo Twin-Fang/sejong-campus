@@ -1,0 +1,52 @@
+package com.twinfang.sejongcampus.admin.infrastructure.repository;
+
+import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@RequiredArgsConstructor
+public class AdminActionRepository {
+
+  private final JdbcClient jdbcClient;
+
+  public void insert(String admin, AdminActionType type, String studentId, String detail) {
+    jdbcClient.sql("""
+            INSERT INTO admin_action (admin_name, type, student_id, detail)
+            VALUES (:admin, :type, :studentId, :detail)""")
+        .param("admin", admin)
+        .param("type", type.name())
+        .param("studentId", studentId)
+        .param("detail", detail)
+        .update();
+  }
+
+  // 처리할 때마다 상세를 다시 읽으므로, 10분 안에 다시 본 것은 한 번으로 남긴다
+  public void insertView(String admin, String studentId) {
+    jdbcClient.sql("""
+            INSERT INTO admin_action (admin_name, type, student_id)
+            SELECT :admin, 'VIEW', :studentId
+            WHERE NOT EXISTS (SELECT 1 FROM admin_action WHERE admin_name = :admin AND type = 'VIEW'
+              AND student_id = :studentId AND created_at > now() - interval '10 minutes')""")
+        .param("admin", admin)
+        .param("studentId", studentId)
+        .update();
+  }
+
+  public Page<AdminActionResponse> findAll(Pageable pageable) {
+    List<AdminActionResponse> found = jdbcClient.sql("""
+            SELECT id, admin_name, type, student_id, detail, created_at FROM admin_action
+            ORDER BY id DESC LIMIT :size OFFSET :offset""")
+        .param("size", pageable.getPageSize())
+        .param("offset", pageable.getOffset())
+        .query(AdminActionResponse.class)
+        .list();
+    return new PageImpl<>(found, pageable, jdbcClient.sql("SELECT count(*) FROM admin_action").query(Long.class).single());
+  }
+}
