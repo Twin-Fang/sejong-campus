@@ -2,5 +2,5 @@ package com.twinfang.sejongcampus.admin.core;
 
 public enum AdminActionType {
   // RESET_QUESTIONS는 이제 남기지 않지만, 남아 있는 기록을 읽으려면 있어야 한다
-  VIEW, SUSPEND, LIFT, WITHDRAW, RESET_QUESTIONS
+  VIEW, SUSPEND, LIFT, WITHDRAW, RESET_QUESTIONS, LOGIN_UNLOCK
 }
