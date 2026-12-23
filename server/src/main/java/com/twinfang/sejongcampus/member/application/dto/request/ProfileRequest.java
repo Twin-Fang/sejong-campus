@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.member.application.dto.request;
 
+import com.twinfang.sejongcampus.member.core.Departments;
 import com.twinfang.sejongcampus.member.core.Language;
 import com.twinfang.sejongcampus.member.core.SecondMajor;
 import jakarta.validation.Valid;
@@ -34,5 +35,15 @@ public class ProfileRequest {
     BigDecimal score = language.get().score();
     Integer maxScore = MAX_SCORES.get(language.get().test());
     return maxScore != null && score.compareTo(BigDecimal.valueOf(maxScore)) <= 0 && score.stripTrailingZeros().scale() <= 0;
+  }
+
+  // 빈 값은 SecondMajor가 따로 알린다
+  @AssertTrue(message = "목록에서 학과를 골라 주세요.")
+  public boolean isSecondMajorDepartmentListed() {
+    if (secondMajor == null || secondMajor.isEmpty()) {
+      return true;
+    }
+    String department = secondMajor.get().department();
+    return department == null || department.isBlank() || Departments.contains(department);
   }
 }

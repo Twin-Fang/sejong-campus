@@ -21,6 +21,11 @@ public enum SettingDefinition {
           + "마감이나 '이번 주' 같은 말은 오늘 날짜를 기준으로 따지고, 마감이 지난 공지는 지났다고 알린다. "
           + "조건에 맞는 공지가 여러 건이면 마감이 빠른 순서로 빠짐없이 알리고, 너무 많으면 빠른 것부터 알리고 더 있다고 말한다. "
           + "맞는 공지가 없으면 없다고 단정하지 말고 찾지 못했다고 말한다."),
+  CHAT_CANDIDATE_PROMPT("chat.candidate-prompt", "AI 답변", "비교할 새 지침",
+      "적으면 일부 질문에 지금 지침과 새 지침의 답을 함께 보여 주고 학생이 고르게 해요. 비우면 비교하지 않아요",
+      SettingType.LONG_TEXT, ""),
+  CHAT_COMPARE_PERCENT("chat.compare-percent", "AI 답변", "두 답변을 보여 줄 비율(%)",
+      "새 지침이 있을 때만 써요. 비교하는 질문은 AI 비용이 두 배예요", 10, 0, 100),
   CHAT_API_KEY("chat.api-key", "AI 답변", "Claude API 키", "등록하지 않으면 서버 환경 설정의 키를 써요",
       SettingType.SECRET, null),
   CHAT_DAILY_ANSWERS("chat.daily-answers", "AI 답변", "하루 전체 답변 수", "모든 학생의 답변을 더한 수. 넘으면 자정까지 공지 목록만 보여 주고 크레딧은 쓰지 않아요",

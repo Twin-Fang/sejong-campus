@@ -7,7 +7,6 @@ import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
-import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
@@ -21,7 +20,10 @@ const _textScaleMost = 1.3; // 머리줄의 높이는 그대로라 글자가 더
 
 /// 머리줄의 남은 크레딧. 로그인하기 전에는 보이지 않고, 누르면 몇 번 더 물을 수 있는지 알려 준다.
 class CreditBattery extends ConsumerWidget {
-  const CreditBattery({super.key});
+  const CreditBattery({super.key, this.prefix = ''});
+
+  /// 크레딧 앞에 붙는 말. 자리가 넉넉한 화면에서만 쓴다.
+  final String prefix;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,7 +37,6 @@ class CreditBattery extends ConsumerWidget {
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () {
-          AppHaptics.select();
           showAppBottomSheet<void>(
             context,
             builder: (_) => _CreditSheet(me: me, credit: credit),
@@ -52,7 +53,7 @@ class CreditBattery extends ConsumerWidget {
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: _textScaleMost,
                   child: Text(
-                    commaText(credit),
+                    '$prefix${commaText(credit)}',
                     style: Theme.of(context).textTheme.bodyMedium
                         ?.copyWith(color: context.colors.fgNeutral, fontWeight: AppFont.bold),
                   ),
