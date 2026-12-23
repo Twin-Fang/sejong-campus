@@ -1,10 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_svg.dart';
@@ -12,6 +9,7 @@ import '../../../../core/widgets/appear.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
+import '../../../notice/presentation/widgets/interest_rays.dart';
 
 /// 첫 소개와 로그인 전 화면에서 보여 주는 예시. 진짜 자료가 아니다.
 class NoticePreview extends StatelessWidget {
@@ -102,104 +100,19 @@ class AskPreview extends StatelessWidget {
   }
 }
 
-/// 나를 가운데 두고 관심 분야가 둘러선 그림.
 class KnowledgePreview extends StatelessWidget {
   const KnowledgePreview({super.key});
 
-  static const _hubs = [
-    NoticeCategory.scholarship,
-    NoticeCategory.research,
-    NoticeCategory.startup,
-    NoticeCategory.academic,
-    NoticeCategory.club,
-  ];
-  static const _height = 240.0;
-  static const _hubWidth = 88.0;
-  static const _hubHeight = 56.0;
-
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    return SizedBox(
-      height: _height,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final centre = Offset(box.maxWidth / 2, _height / 2);
-          final spots = [
-            for (var i = 0; i < _hubs.length; i++)
-              centre +
-                  Offset.fromDirection(
-                    -math.pi / 2 + i * 2 * math.pi / _hubs.length,
-                    1,
-                  ).scale(math.min(box.maxWidth / 2 - _hubWidth / 2, 128), (_height - _hubHeight) / 2),
-          ];
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: Appear(child: CustomPaint(painter: _SpokePainter(centre, spots, colors.strokeWeak))),
-              ),
-              Positioned(
-                left: centre.dx - AppSpace.s28,
-                top: centre.dy - AppSpace.s28,
-                child: CircleAvatar(
-                  radius: AppSpace.s28,
-                  backgroundColor: colors.fgNeutral,
-                  child: Text('나', style: textTheme.titleLarge?.copyWith(color: colors.bgDefault)),
-                ),
-              ),
-              for (final (index, hub) in _hubs.indexed)
-                Positioned(
-                  left: spots[index].dx - _hubWidth / 2,
-                  top: spots[index].dy - _hubHeight / 2,
-                  width: _hubWidth,
-                  height: _hubHeight,
-                  child: Appear(
-                    order: index + 2,
-                    child: ColoredBox(
-                      color: colors.bgDefault,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          LineIcon(hub.iconPath, color: colors.fgBrand),
-                          Text(
-                            hub.label,
-                            maxLines: 1,
-                            textScaler: TextScaler.noScaling,
-                            style: textTheme.labelSmall?.copyWith(color: colors.fgNeutral, fontWeight: AppFont.bold),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _SpokePainter extends CustomPainter {
-  const _SpokePainter(this.centre, this.spots, this.color);
-
-  final Offset centre;
-  final List<Offset> spots;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final line = Paint()
-      ..color = color
-      ..strokeWidth = 2;
-    for (final spot in spots) {
-      canvas.drawLine(centre, spot, line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SpokePainter old) => old.color != color || old.centre != centre;
+  Widget build(BuildContext context) => const InterestRays(
+    categories: [
+      NoticeCategory.scholarship,
+      NoticeCategory.research,
+      NoticeCategory.startup,
+      NoticeCategory.academic,
+      NoticeCategory.club,
+    ],
+  );
 }
 
 class _Rows extends StatelessWidget {

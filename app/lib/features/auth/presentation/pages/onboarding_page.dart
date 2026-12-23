@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../router/locations.dart';
 import '../../../notice/domain/entities/notice_category.dart';
+import '../../../notice/presentation/widgets/interest_rays.dart';
 import '../../auth_providers.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/entities/signup_draft.dart';
@@ -26,7 +27,7 @@ import '../widgets/step_bar.dart';
 /// 로그인 화면이 넘기는 값: 가입 표와, 마친 뒤 이어서 할 일.
 typedef OnboardingExtra = ({SignupDraft draft, VoidCallback? onLoggedIn});
 
-const _doneTop = 96.0; // 마지막 화면의 글이 시작하는 높이
+const _doneTop = 40.0; // 마지막 화면의 글이 시작하는 높이
 
 enum _Step { consent, pick, more, goal, done }
 
@@ -237,6 +238,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         Text('준비됐어요', textAlign: TextAlign.center, style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s12),
         Text('${_picked.first.label} 소식부터 챙겨 드릴게요.', textAlign: TextAlign.center, style: textTheme.bodyMedium),
+        const SizedBox(height: AppSpace.s40),
+        InterestRays(categories: _picked),
       ],
     );
   }

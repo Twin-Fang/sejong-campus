@@ -75,10 +75,14 @@ class _MainShellState extends State<MainShell> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => widget.shell.goBranch(0, initialLocation: true),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpace.s10,
-              children: [AppSvg('assets/logo.svg', height: 28), AppSvg('assets/wordmark.svg', height: 18)],
+            // 좁은 화면에서는 로고가 줄어든다
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpace.s10,
+                children: [AppSvg('assets/logo.svg', height: 28), AppSvg('assets/wordmark.svg', height: 18)],
+              ),
             ),
           ),
         ),

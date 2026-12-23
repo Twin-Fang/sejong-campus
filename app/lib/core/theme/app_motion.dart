@@ -27,6 +27,9 @@ abstract final class AppMotion {
   /// 앱을 켤 때 로고가 그려지는 시간. 첫 화면이 자료를 받는 시간과 겹친다.
   static const splash = Duration(milliseconds: 1000);
 
+  /// 나에게서 관심 분야가 하나씩 이어지는 시간.
+  static const connect = Duration(milliseconds: 1200);
+
   /// 차례로 나타날 때 하나씩 늦어지는 사이와, 올라오는 거리.
   static const stagger = Duration(milliseconds: 60);
   static const rise = 12.0;

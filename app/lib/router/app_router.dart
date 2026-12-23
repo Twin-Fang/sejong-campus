@@ -15,6 +15,7 @@ import '../features/intro/presentation/pages/intro_page.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
 import '../features/knowledge/presentation/pages/knowledge_page.dart';
 import '../features/me/presentation/pages/me_page.dart';
+import '../features/notice/domain/entities/notice_category.dart';
 import '../features/notice/presentation/pages/notice_detail_page.dart';
 import '../features/notice/presentation/pages/notice_list_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
@@ -53,7 +54,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/saved', builder: (_, _) => const SavedPage()),
-      GoRoute(path: '/notices', builder: (_, _) => const NoticeListPage()),
+      GoRoute(
+        path: '/notices',
+        builder: (_, state) => NoticeListPage(category: state.extra as NoticeCategory?),
+      ),
       GoRoute(
         path: '/notices/:id',
         builder: (_, state) => NoticeDetailPage(id: state.pathParameters['id']!),

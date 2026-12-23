@@ -15,14 +15,17 @@ import '../providers/notice_list_provider.dart';
 import '../widgets/notice_tile.dart';
 
 class NoticeListPage extends ConsumerStatefulWidget {
-  const NoticeListPage({super.key});
+  const NoticeListPage({super.key, this.category});
+
+  /// 처음에 골라 둘 분야. 없으면 전체다.
+  final NoticeCategory? category;
 
   @override
   ConsumerState<NoticeListPage> createState() => _NoticeListPageState();
 }
 
 class _NoticeListPageState extends ConsumerState<NoticeListPage> {
-  NoticeCategory? _category;
+  late NoticeCategory? _category = widget.category;
 
   Future<void> _refresh() async {
     try {
