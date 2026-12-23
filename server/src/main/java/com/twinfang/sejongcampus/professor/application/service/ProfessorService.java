@@ -1,7 +1,10 @@
 package com.twinfang.sejongcampus.professor.application.service;
 
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.professor.application.dto.request.ProfessorRequest;
 import com.twinfang.sejongcampus.professor.application.dto.response.ProfessorCollectedAtResponse;
+import com.twinfang.sejongcampus.professor.application.dto.response.ProfessorResponse;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +16,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProfessorService {
 
   private final ProfessorRepository professorRepository;
+
+  public List<ProfessorResponse> getProfessors() {
+    return professorRepository.findAll().stream().map(ProfessorResponse::from).toList();
+  }
+
+  public ProfessorResponse getProfessor(String id) {
+    return professorRepository.findByKey(id)
+        .map(ProfessorResponse::from)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
 
   public ProfessorCollectedAtResponse getCollectedAt() {
     return new ProfessorCollectedAtResponse(professorRepository.findCollectedAt());

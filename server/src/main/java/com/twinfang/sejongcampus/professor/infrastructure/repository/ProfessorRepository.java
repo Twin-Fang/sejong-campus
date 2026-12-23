@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -18,6 +19,31 @@ public class ProfessorRepository {
 
   public record MatchedProfessor(String name, String position, String department, String major, String researchField,
       String office, String degree, String homepageUrl, String sourceUrl) {
+  }
+
+  // 다시 수집하면 professor.id가 바뀌어, 상세 주소에는 출처와 이름으로 만든 값을 쓴다
+  // 같은 학과 페이지에 이름이 같은 교수가 둘이면 상세는 한 명만 나온다
+  private static final String SELECT_WITH_KEY = """
+      SELECT * FROM (
+        SELECT md5(source_url || ' ' || name) AS id, name, position, department, major, research_field, office,
+          homepage_url, source_url
+        FROM professor
+      ) p
+      """;
+
+  public record KeyedProfessor(String id, String name, String position, String department, String major,
+      String researchField, String office, String homepageUrl, String sourceUrl) {
+  }
+
+  public List<KeyedProfessor> findAll() {
+    return jdbcClient.sql(SELECT_WITH_KEY + "ORDER BY name, department").query(KeyedProfessor.class).list();
+  }
+
+  public Optional<KeyedProfessor> findByKey(String id) {
+    return jdbcClient.sql(SELECT_WITH_KEY + "WHERE id = :id ORDER BY office LIMIT 1")
+        .param("id", id)
+        .query(KeyedProfessor.class)
+        .optional();
   }
 
   public Instant findCollectedAt() {

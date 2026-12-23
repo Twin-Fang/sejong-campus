@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/dio_exception_mapper.dart';
 import '../../../../core/network/session_store.dart';
+import '../../../../core/push/push_device.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/me.dart';
 import '../../domain/entities/profile.dart';
@@ -12,10 +13,11 @@ import '../datasources/auth_remote_data_source.dart';
 import '../models/me_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  const AuthRepositoryImpl(this._remote, this._session);
+  const AuthRepositoryImpl(this._remote, this._session, this._pushDevice);
 
   final AuthRemoteDataSource _remote;
   final SessionStore _session;
+  final PushDevice _pushDevice;
 
   @override
   Future<SignupDraft?> login(String studentId, String password) => _guard(() async {
@@ -58,7 +60,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> logout() async {
     try {
-      await _guard(_remote.logout);
+      await _guard(() => _remote.logout(_pushDevice.token));
     } finally {
       // 로그인은 기기의 쿠키가 전부라 지우면 로그아웃이다
       if (!await _session.save(null)) {

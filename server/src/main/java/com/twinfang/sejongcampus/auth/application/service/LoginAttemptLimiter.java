@@ -30,4 +30,9 @@ public class LoginAttemptLimiter {
     loginFailureRepository.deleteBefore(today);
     loginFailureRepository.increase(address, studentId, today);
   }
+
+  // 어느 주소에서 틀렸는지와 상관없이 오늘 기록을 지우고, 지운 기록이 있었는지 돌려준다
+  public boolean reset(String studentId) {
+    return loginFailureRepository.delete(studentId, LocalDate.now(SEOUL)) > 0;
+  }
 }
