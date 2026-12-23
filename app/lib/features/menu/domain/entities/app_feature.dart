@@ -33,7 +33,7 @@ const menuGroups = {
   '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.classroom, AppFeature.community, AppFeature.market],
   '수업': [AppFeature.timetable, AppFeature.registration, AppFeature.reviews, AppFeature.exams],
   '대학원': [AppFeature.graduate, AppFeature.labs],
-  '마이': [AppFeature.search, AppFeature.knowledge, AppFeature.bookmark, AppFeature.person],
+  '나': [AppFeature.search, AppFeature.knowledge, AppFeature.bookmark, AppFeature.person],
 };
 
 const homeShortcuts = [
