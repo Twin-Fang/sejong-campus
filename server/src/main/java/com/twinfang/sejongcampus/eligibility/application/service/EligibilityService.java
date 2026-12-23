@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.eligibility.application.service;
 
+import com.twinfang.sejongcampus.academic.application.service.AcademicService;
 import com.twinfang.sejongcampus.activity.infrastructure.entity.SavedNoticeId;
 import com.twinfang.sejongcampus.activity.infrastructure.repository.SavedNoticeRepository;
 import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class EligibilityService {
 
   private final MemberService memberService;
+  private final AcademicService academicService;
   private final NoticeRepository noticeRepository;
   private final NoticeAnalysisRepository noticeAnalysisRepository;
   private final SavedNoticeRepository savedNoticeRepository;
@@ -37,7 +39,7 @@ public class EligibilityService {
     boolean saved = savedNoticeRepository.existsById(new SavedNoticeId(memberId, noticeId));
     Optional<NoticeAnalysis> analysis = noticeAnalysisRepository.findByNoticeId(noticeId);
     Eligibility eligibility = analysis
-        .map(found -> EligibilityJudge.judge(member, found.getResult()))
+        .map(found -> EligibilityJudge.judge(member, academicService.getStanding(memberId), found.getResult()))
         .orElseGet(() -> new Eligibility(null, List.of()));
     return new EligibilityResponse(saved, analysis.isPresent(), eligibility.verdict(), eligibility.programs());
   }
