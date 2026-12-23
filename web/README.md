@@ -54,6 +54,7 @@ Next.js 16.5.3(App Router), React 19.3.1, TypeScript 5, Three.js 0.187, `@seed-d
 | `/` | 홈 | 없어도 열린다 |
 | `/map` | 관심 지도 | 없어도 열린다 |
 | `/search` | 질문 답변 | 필요 |
+| `/knowledge` | 내 지식 | 필요 |
 | `/saved` | 저장 | 필요 |
 | `/me` | 내 정보 | 필요 |
 | `/login` | 로그인 | |
@@ -70,7 +71,7 @@ app/
   (app)/                      머리줄·바닥줄·아래 탭이 붙는 화면
     layout.tsx                Header, Footer, TabBar, MeGate
     page.tsx                  홈
-    map/ search/ saved/ me/   화면 하나에 폴더 하나
+    map/ search/ knowledge/ saved/ me/   화면 하나에 폴더 하나
   (auth)/                     로그인, 온보딩, 관리자 로그인 (AuthShell)
   admin/                      관리자 화면. 옆 메뉴가 붙고 학생 화면의 틀은 쓰지 않는다
   dev/components/             컴포넌트 모아 보기
@@ -80,6 +81,7 @@ components/
   Header, Footer, Nav(TabBar), AuthShell    화면 틀
   Composer                    질문창
   KnowledgeGraph              지식 그래프
+  knowledge/                  GraphCanvas(내 지식 그래프), KnowledgePanel
   home/                       TodayCampus, MyKnowledge, BuildingNames
   map/                        CampusMap(3D 지도), MapPanel(건물 패널)
   search/                     Turn(묻고 답하기 한 번), SourceList(출처)
@@ -99,6 +101,6 @@ public/map/                   지도 배경과 길 (© OpenStreetMap contributor
 public/theme.js               첫 그림 전에 밝게·어둡게를 정한다
 ```
 
-- 바닥줄은 홈·저장·내 정보에만 있다. 화면을 가득 쓰는 질문 답변과 관심 지도에는 없다.
+- 바닥줄은 홈·저장·내 정보에만 있다. 화면을 가득 쓰는 질문 답변, 관심 지도, 내 지식에는 없다.
 - 아래 탭은 760px 이하에서, 위쪽 메뉴는 761px 이상에서 나온다.
 - 화면 글은 모두 해요체다. 규칙은 `.claude/skills/ux-writing/SKILL.md`에 있다.
