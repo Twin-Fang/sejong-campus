@@ -152,7 +152,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(tooltip: '닫기', onPressed: _close, icon: const LineIcon(_closePath)),
-                      const CreditBattery(prefix: '질문 '),
+                      const CreditBattery(prefix: '크레딧 '),
                     ],
                   ),
                 ),
