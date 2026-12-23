@@ -21,6 +21,7 @@ export function Footer() {
       <nav aria-label="바닥 메뉴">
         {PLACES.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
       </nav>
+      <p className={s.legal}><Link href="/privacy">개인정보처리방침</Link><Link href="/withdraw">탈퇴 안내</Link></p>
       <small>지도 자료 © OpenStreetMap contributors</small>
     </footer>
   );
