@@ -99,9 +99,10 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> {
     return DetailLayout(
       title: MeView.profile.title,
       onBack: widget.onBack,
+      // 하단 탭의 검색 단추가 화면 아래 가운데로 솟아 있어, 미리 보기는 주 버튼 위에 둔다
       footer: [
-        AppButton(label: '저장하기', onPressed: _busy ? null : _save),
         if (previewable) AppLinkButton(label: '내 공개 프로필 미리 보기', onPressed: () => context.push('/members/${me.id}')),
+        AppButton(label: '저장하기', onPressed: _busy ? null : _save),
       ],
       children: [
         if (me.profileHidden) ...[
