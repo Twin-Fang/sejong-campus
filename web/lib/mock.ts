@@ -1,0 +1,271 @@
+// 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
+// 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
+import buildingsFile from "@/mocks/campus-buildings.json";
+import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
+import { INTERESTS, interestLabel } from "./interests";
+import { unproject } from "./map/project";
+import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
+import { GATE, SHAPES } from "./mock-shapes";
+
+const KEY = "cg_mock_me";
+const TICKET = "mock-ticket";
+const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 150));
+const fail = (status: number, reason: string, message: string) => new Promise<never>((_, r) => setTimeout(() => r(new ApiError(status, reason, message)), 150));
+
+let fails = 0; // 화면을 새로 고치면 0으로 돌아간다
+let remaining = 9; // 오늘 남은 질문
+let outage = true; // "장애"가 든 질문은 처음 한 번만 503이다
+
+// 2026-12-23에 로그인하면 2027-03-01 0시에 끝난다(학기 끝). 화면은 하루 앞 날짜를 적는다.
+function semesterEnd(now = new Date()): string {
+  const y = now.getFullYear(), m = now.getMonth() + 1;
+  const end = m < 3 ? `${y}-03-01` : m < 9 ? `${y}-09-01` : `${y + 1}-03-01`;
+  return `${end}T00:00:00+09:00`;
+}
+function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
+  return {
+    id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: 9,
+    ...NO_PROFILE, ...profile,
+  };
+}
+const NO_PROFILE: Profile = { gpa: null, language: null, secondMajor: null };
+/** 로그인 전에는 개인 값(내 관심, 저장 여부)을 채우지 않는다 */
+const signedIn = () => sessionStorage.getItem(KEY) !== null;
+const store = (me: Me | null) => (me ? sessionStorage.setItem(KEY, JSON.stringify(me)) : sessionStorage.removeItem(KEY));
+
+export function login(studentId: string, _password: string, captchaToken?: string): Promise<LoginResult> {
+  const sid = studentId.trim();
+  if (!/^\d{6,10}$/.test(sid)) return fail(401, "INVALID_STUDENT_ID", "학번 8자리를 확인해 주세요.");
+  if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
+  if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");
+  if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["name", "major", "grade", "enrollmentStatus", "email", "phoneNumber", "classicReading"] });
+  if (sid === "20000002") { store(student("테스트학생2", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { gpa: 3.8, language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
+  if (sid === "20000003") return fail(423, "ACCOUNT_LOCKED", "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요.");
+  if (sid === "20000004") return fail(503, "PORTAL_UNAVAILABLE", "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  fails++;
+  return fails >= 3
+    ? fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.")
+    : fail(401, "WRONG_CREDENTIALS", "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요.");
+}
+
+export function signup(ticket: string, agreed: boolean, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Promise<void> {
+  if (ticket !== TICKET) return fail(410, "TICKET_EXPIRED", "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요.");
+  if (!agreed) return wait(undefined);
+  const known = new Set<string>(INTERESTS.map((i) => i.code));
+  if (!interests.length || interests.some((c) => !known.has(c)) || careerGoal.length > 100) return fail(400, "INVALID_SIGNUP", "고른 내용을 다시 확인해 주세요.");
+  if (!validProfile(profile)) return fail(400, "INVALID_PROFILE", "적은 값을 다시 확인해 주세요.");
+  store(student("테스트학생1", "재학", interests, careerGoal.trim(), profile));
+  return wait(undefined);
+}
+
+// 평점은 0~4.5, 어학 점수는 0 이상의 숫자, 학과는 이름이 있어야 한다. 화면이 막아도 여기서 한 번 더 본다
+const validProfile = (p: Partial<Profile>) =>
+  (p.gpa == null || (Number.isFinite(p.gpa) && p.gpa >= 0 && p.gpa <= 4.5)) && (p.language == null || (p.language.test.trim() !== "" && Number.isFinite(p.language.score) && p.language.score >= 0)) && (p.secondMajor == null || p.secondMajor.department.trim() !== "");
+// 예전에 저장된 표시에는 직접 적는 값이 없어서 빈 값으로 채운다
+const readMe = (): Me | null => { const raw = sessionStorage.getItem(KEY); return raw ? { ...NO_PROFILE, ...(JSON.parse(raw) as Me) } : null; };
+export function getMe(): Promise<Me | null> {
+  const me = readMe();
+  return wait(me ? { ...me, remainingToday: remaining } : null);
+}
+export function saveProfile(patch: Partial<Profile>): Promise<Me> {
+  const me = readMe();
+  if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+  if (!validProfile(patch)) return fail(400, "INVALID_PROFILE", "적은 값을 다시 확인해 주세요.");
+  const next = { ...me, ...patch };
+  store(next);
+  return wait({ ...next, remainingToday: remaining });
+}
+export function addInterest(code: string): Promise<Me> {
+  const me = readMe();
+  if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+  if (!INTERESTS.some((i) => i.code === code)) return fail(400, "INVALID_INTEREST", "고른 내용을 다시 확인해 주세요.");
+  const next = me.interests.some((i) => i.code === code) ? me : { ...me, interests: [...me.interests, { code, label: interestLabel(code) }] };
+  store(next);
+  return wait({ ...next, remainingToday: remaining });
+}
+export function logout(): Promise<void> { store(null); return wait(undefined); }
+export function withdraw(): Promise<void> { store(null); return wait(undefined); }
+
+// 날짜는 읽을 때 오늘을 기준으로 만들어서 낡지 않는다
+function day(offset: number): string {
+  const d = new Date(); d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const savedId = (n: number) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;
+export function getSaves(): Promise<SaveCard[]> {
+  // 방금 가입한 학생은 저장한 것이 없다(빈 화면을 보는 길)
+  if (sessionStorage.getItem(KEY)?.includes("테스트학생1")) return wait([]);
+  const card = (n: number, title: string, category: string, organization: string, status: SaveCard["status"], end: number | null): SaveCard => ({
+    id: savedId(n), title, url: `https://example.com/notice/${n}`, category, organization,
+    status, postedAt: day(-10 - n), applyEnd: end === null ? null : day(end), savedAt: new Date(Date.now() - n * 3600_000).toISOString(),
+  });
+  return wait([
+    card(1, "2027-1학기 국가장학금 2차 신청 안내", "SCHOLARSHIP", "학생지원처", "CURRENT", 0),
+    card(2, "동계 현장실습 참여 학생 모집", "INTERNSHIP", "취업지원처", "CURRENT", 0),
+    card(3, "교내 근로장학생 모집", "SCHOLARSHIP", "학생지원처", "CURRENT", 16),
+    card(4, "교환학생 지원 서류 작성 요령", "EXCHANGE", "국제교류센터", "CURRENT", 6),
+    card(5, "학생식당 방학 중 운영 시간", "GENERAL", "총무처", "CURRENT", null),
+    card(6, "SW 해커톤 참가 팀 모집", "CONTEST", "SW중심대학사업단", "EXPIRED", -3),
+    card(7, "겨울 계절학기 수강 정정 안내", "ACADEMIC", "교무처", "GONE", null),
+    card(8, "창업 동아리 지원 사업 설명회", "STARTUP", "창업지원단", "UNCONFIRMED", null),
+    card(9, "<b>공지</b> 꺾쇠가 든 제목은 글자 그대로 보여요", "GENERAL", "총무처", "CURRENT", null),
+  ]);
+}
+// 고정 응답 위에서는 저장을 메모리에만 둔다. 새로 고치면 처음으로 돌아간다. 홈과 공지 상세가 같은 값을 본다.
+const saveChanges = new Map<string, boolean>();
+export function putSave(documentId: string): Promise<void> { saveChanges.set(documentId, true); return wait(undefined); }
+export function deleteSave(documentId: string): Promise<void> { saveChanges.set(documentId, false); return wait(undefined); }
+
+// 건물 바닥은 시안의 자료(미터)를 서버가 줄 모양(경도·위도)으로 되돌려 싣는다. © OpenStreetMap contributors
+const uuid = (group: number, n: number) => `00000000-0000-4000-8000-0000${String(group).padStart(4, "0")}${String(n).padStart(4, "0")}`;
+const doc = (n: number, title: string, category: string, organization: string, applyEnd: string | null, postedDaysAgo = 5): DocumentCard => ({
+  id: uuid(2, n), title, url: `https://example.com/notice/${n}`, category, organization, status: "CURRENT", postedAt: day(-postedDaysAgo), applyEnd,
+});
+// 사람이 조사해 등록한 값(docs/reference/sejong-building-shapes.md). OpenStreetMap 자료 위에 덮어쓴다
+// OpenStreetMap의 "주차타워"는 애지헌 옆 시계탑인 대양타워다(위치와 12×13m 윤곽, 사진으로 맞춤). 주차 건물은 "주차빌딩"이 따로 있다
+const RENAMED: Record<string, string> = { 주차타워: "대양타워" };
+// 층수: 대양AI센터 12(위키백과 층별 설명), 박물관 5(민족문화대백과), 군자관 6(학교 영문 시설 안내). 대양타워 9는 사진으로 어림한 탑 몸통 높이다(미확인)
+const SURVEYED_FLOORS: Record<string, number> = { 대양AI센터: 12, 박물관: 5, 군자관: 6, 대양타워: 9 };
+const ROWS = [...(buildingsFile.buildings as { key?: string; name: string; floors: number; footprint: [number, number][] }[])
+  .map((b) => ({ ...b, name: RENAMED[b.name] ?? b.name })).map((b) => ({ ...b, floors: SURVEYED_FLOORS[b.name] ?? b.floors })), GATE];
+const ref = (name: string) => ({ id: uuid(1, ROWS.findIndex((b) => b.name === name)), name });
+function campusEvents(): { now: CampusEvent[]; upcoming: CampusEvent[] } {
+  // "지금"이 언제든 진행 중으로 보이게, 끝나는 시각을 두 시간 뒤 정각으로 잡는다
+  const end = new Date(Date.now() + 2 * 3600_000);
+  const in_ = signedIn();
+  const later = (n: number, title: string, category: string, at: string, days: number, time: string, mine = false): CampusEvent =>
+    ({ ...doc(n, title, category, "학생지원처", null), building: ref(at), alsoAt: [], start: `${day(days)}T${time}`, end: `${day(days)}T${time}`, timeKnown: true, mine: mine && in_ });
+  return {
+    now: [
+      { ...doc(1, "AI 융합 세미나", "EDUCATION", "SW중심대학사업단", null), building: ref("대양AI센터"), alsoAt: [], start: `${day(0)}T10:00`, end: `${localIso(end).slice(0, 13)}:00`, timeKnown: true, mine: in_ },
+      { ...doc(2, "동아리 연합 전시", "CLUB", "학생지원처", null, 8), building: ref("학생회관"), alsoAt: [ref("광개토관")], start: day(0), end: day(0), timeKnown: false, mine: false },
+    ],
+    upcoming: [
+      later(3, "교환학생 설명회", "EXCHANGE", "집현관", 1, "15:00", true), later(4, "취업 특강: 데이터 직무", "INTERNSHIP", "대양AI센터", 2, "14:00"),
+      later(5, "논문 검색 교육", "RESEARCH", "동천관 학술정보원", 2, "13:00"), later(6, "겨울 음악회", "GENERAL", "광개토관", 3, "19:00"),
+    ],
+  };
+}
+const ALL_NOTICES: [n: number, title: string, category: string, at: string][] = [
+  [21, "대양AI센터 야간 출입 안내", "GENERAL", "대양AI센터"], [5, "학생식당 방학 중 운영 시간", "GENERAL", "학생회관"],
+  [23, "방학 중 열람실 운영 시간", "GENERAL", "동천관 학술정보원"], [24, "컨벤션홀 대관 신청 안내", "GENERAL", "광개토관"],
+];
+const isAt = (e: CampusEvent, name: string) => e.building.name === name || e.alsoAt.some((b) => b.name === name);
+// 검사에서만 쓰는 스위치: sessionStorage의 cg_mock_case가 map-fail, empty, gone이면 그 경우를 흉내 낸다
+// 학교 캠퍼스 맵의 건물 번호. 그 지도에 없는 건물(외국인교직원 기숙사, 사임관)은 번호가 없다. 새날관 29는 학생회관(28)과 무방관(30) 사이라는 목록 순서로 넣었다
+const NUMBERS: Record<string, number> = { 집현관: 1, 대양홀: 2, 모짜르트홀: 3, 김원관: 4, 군자관: 5, 광개토관: 6, 이당관: 7, 진관홀: 8, 용덕관: 9, 홍진구조실험센터: 10, "별관 평생교육원": 12, 영실관: 14, 충무관: 15, 율곡관: 16, 다산관: 17, 주차빌딩: 18, "동천관 학술정보원": 19, 우정당: 20, 박물관: 21, 대양타워: 23, 애지헌: 24, 대양AI센터: 25, 세종관: 27, 학생회관: 28, 새날관: 29, 무방관: 30 };
+const testCase = () => sessionStorage.getItem("cg_mock_case");
+// 검사용(cg_mock_case=relief): 땅 높이와 부분 덩어리를 그리는 틀을 보는 가짜 값이다. 실제 건물의 치수가 아니다
+const box = ([x, y]: [number, number], r: number) => ([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]] as [number, number][]).map(unproject);
+const middle = (pts: [number, number][]): [number, number] => [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length];
+const RELIEF: Record<string, (footprint: [number, number][]) => { base: number; parts: BuildingPart[] }> = {
+  광개토관: () => ({ base: 12, parts: [] }),
+  세종관: (f) => ({ base: 0, parts: [{ polygon: f.map(unproject), from: 0, to: 13.5 }, { polygon: box(middle(f), 4), from: 13.5, to: 30, roof: "hip", roofHeight: 5 }] }),
+  애지헌: (f) => ({ base: 0, parts: [{ polygon: f.map(unproject), from: 0, to: 9, roof: "gable", roofHeight: 6 }] }),
+};
+export function getCampusMap(): Promise<CampusMapData> {
+  if (testCase() === "map-fail") return fail(503, "UNAVAILABLE", "지금은 건물 정보를 불러오지 못했어요.");
+  const events = testCase() === "empty" ? { now: [], upcoming: [] } : campusEvents();
+  const NOTICES = testCase() === "empty" ? [] : ALL_NOTICES;
+  const count = (list: CampusEvent[], name: string) => list.filter((e) => isAt(e, name)).length;
+  return wait({
+    boundary: [],
+    buildings: ROWS.map((b, i) => ({
+      id: uuid(1, i), name: b.name || null, floors: b.floors > 0 ? b.floors : null, polygon: b.footprint.map(unproject),
+      now: count(events.now, b.name), upcoming: count(events.upcoming, b.name), notices: NOTICES.filter((x) => x[3] === b.name).length, mine: false, no: NUMBERS[b.name] ?? null,
+      ...(testCase() === "relief" && RELIEF[b.name] ? RELIEF[b.name](b.footprint) : { base: 0, parts: SHAPES[b.key ?? b.name]?.(b.footprint) ?? [] }),
+    })),
+    events,
+  });
+}
+export function getBuilding(id: string): Promise<BuildingDetail> {
+  const i = ROWS.findIndex((_, k) => uuid(1, k) === id);
+  if (i < 0 || testCase() === "gone") return fail(404, "BUILDING_NOT_FOUND", "이 건물을 찾지 못했어요. 지도를 다시 불러와 주세요.");
+  const { name, floors } = ROWS[i], events = campusEvents(), NOTICES = ALL_NOTICES;
+  return wait({
+    id, name: name || null, floors: floors > 0 ? floors : null,
+    now: events.now.filter((e) => isAt(e, name)), upcoming: events.upcoming.filter((e) => isAt(e, name)),
+    // 학생식당 공지는 저장한 공지 5번과 같은 문서다
+    notices: NOTICES.filter((x) => x[3] === name).map(([n, title, category]) => ({ ...doc(n, title, category, "총무처", null), id: n === 5 ? savedId(5) : uuid(2, n), saved: n === 5 && signedIn() })),
+  });
+}
+function localIso(d: Date): string {
+  return `${day(Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000))}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+const ctx: Ctx = { day, isSaved: (id, fallback) => saveChanges.get(id) ?? fallback, ref };
+const isFresh = (me: Me) => me.name === "테스트학생1"; // 방금 가입한 학생: 저장하거나 열어 본 것이 없다
+// 지금 신청할 수 있는 글은 고정 응답이 아니라 수집기(npm run collect)가 만든 실제 자료다. 아직 돌리지 않았으면 비어 있다
+async function readOpen(): Promise<OpenNotice[]> {
+  try {
+    const r = await fetch("/open.json", { cache: "no-cache" });
+    return r.ok ? (await r.json()).rows : [];
+  } catch (e) {
+    console.error("지금 신청할 수 있는 글을 읽지 못함", e);
+    return [];
+  }
+}
+export async function getHome(): Promise<HomeData> {
+  const me = readMe(), open = await readOpen();
+  // 로그인 전에는 오늘 마감하는 공지 전체를 개인 값 없이 준다. 추천과 내 지식은 비어 있다
+  if (!me) return wait({ open, closingToday: closingToday(null, ctx), recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: unlocks() });
+  const fresh = isFresh(me), mine = activity(me, ctx, fresh);
+  return wait({ open, closingToday: fresh ? [] : closingToday(me, ctx), recommended: recommended(me, ctx), knowledge: { groups: knowledge(me, ctx, fresh), saved: mine.saved, closingThisWeek: mine.closingThisWeek }, unlocks: unlocks() });
+}
+export function getNotice(id: string): Promise<NoticeDetail> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return fail(400, "INVALID_ID", "공지를 찾지 못했어요.");
+  const found = noticeDetail(id, readMe(), ctx);
+  return found ? wait(found) : fail(404, "DOCUMENT_NOT_FOUND", "공지를 찾지 못했어요.");
+}
+export function getActivity(): Promise<Activity> {
+  const me = readMe();
+  return me ? wait(activity(me, ctx, isFresh(me))) : fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+}
+
+export function postView(documentId: string): Promise<void> { void documentId; return wait(undefined); }
+
+// 질문에 든 낱말로 대본을 고른다(계획 3의 로컬 가짜 모델과 같은 낱말): 못찾음, 만료, 꺾쇠. 여기에 장애(첫 번만 503), 횟수, 예산을 더했다.
+const src = (n: number, documentId: string, title: string, category: string, status: SearchSource["status"] = "CURRENT"): SearchSource =>
+  ({ sid: `S${n}`, documentId, title, url: `https://example.com/notice/${documentId.slice(-4)}`, status, category });
+const SCRIPTS: Record<string, Pick<SearchResponse, "sentences" | "nextAction" | "sources" | "steps">> = {
+  "교환학생 신청 언제까지야": {
+    steps: [{ label: "뜻으로 찾기", count: 3 }, { label: "글자로 찾기", count: 2 }, { label: "학사일정 조회", count: 1 }],
+    sentences: [
+      { text: "2027학년도 1학기 교환학생 신청은 12월 24일 목요일 17시까지예요.", sources: ["S1"] },
+      { text: "신청은 국제교류센터 누리집에서 온라인으로 하고, 어학 성적표와 수학계획서를 함께 올려야 해요.", sources: ["S1", "S2"] },
+      { text: "지난 학기 선발에서는 토플 80점 이상을 요구했어요. 지난 공지의 기준이라 이번 학기에는 다를 수 있어요.", sources: ["S3"] },
+    ],
+    nextAction: "어학 성적표의 유효기간을 확인하고, 12월 24일 17시 전에 온라인 신청서를 내세요.",
+    sources: [src(1, uuid(3, 1), "2027-1학기 교환학생 선발 안내", "EXCHANGE"), src(2, savedId(4), "교환학생 지원 서류 작성 요령", "EXCHANGE"), src(3, uuid(3, 3), "2026-2학기 교환학생 선발 안내", "EXCHANGE", "EXPIRED")],
+  },
+  "이번 주에 마감하는 장학금 알려줘": {
+    steps: [{ label: "뜻으로 찾기", count: 4 }, { label: "학사일정 조회", count: 1 }],
+    sentences: [
+      { text: "이번 주에 마감하는 장학금은 두 가지예요.", sources: ["S1", "S2"] },
+      { text: "국가장학금 2차 신청은 오늘 18시에 마감해요.", sources: ["S1"] },
+      { text: "대양 성적우수 장학금은 12월 25일 금요일까지 학과 사무실에 서류를 내요.", sources: ["S2"] },
+    ],
+    nextAction: "국가장학금은 한국장학재단 누리집에서 오늘 18시 전에 신청을 끝내세요.",
+    sources: [src(1, savedId(1), "2027-1학기 국가장학금 2차 신청 안내", "SCHOLARSHIP"), src(2, uuid(3, 5), "대양 성적우수 장학금 선발 공고", "SCHOLARSHIP")],
+  },
+};
+const one = (title: string, status: SearchSource["status"] = "CURRENT"): (typeof SCRIPTS)[string] => ({
+  steps: [{ label: "글자로 찾기", count: 1 }],
+  sentences: [{ text: "신청은 12월 24일 17시까지 받아요.", sources: ["S1"] }],
+  nextAction: "", sources: [src(1, uuid(3, 9), title, "GENERAL", status)],
+});
+export function search(question: string): Promise<SearchResponse> {
+  const q = question.trim(), slow = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 700));
+  if (q.length < 1 || q.length > 300) return fail(400, "INVALID_QUESTION", "질문을 1자 이상 300자 이하로 적어 주세요.");
+  if (q.includes("장애") && outage) { outage = false; return fail(503, "AI_UNAVAILABLE", "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+  const none = { sentences: [], nextAction: "", sources: [], steps: [], searched: [] };
+  const list = SCRIPTS["이번 주에 마감하는 장학금 알려줘"].sources;
+  // 하루 횟수를 넘겼거나 예산이 떨어지면 답 없이 공지 목록만 준다. 횟수는 쓰지 않는다
+  if (q.includes("횟수") || remaining <= 0) return slow({ ...none, status: "LIST_ONLY", listReason: "DAILY_LIMIT", sources: q.includes("없음") ? [] : list, remainingToday: 0 });
+  if (q.includes("예산")) return slow({ ...none, status: "LIST_ONLY", listReason: "BUDGET", sources: list, remainingToday: remaining });
+  remaining -= 1;
+  if (q.includes("못찾음")) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining });
+  const script = SCRIPTS[q] ?? (q.includes("만료") ? one("지난 학기 마감 안내", "EXPIRED") : q.includes("꺾쇠") ? one("<b>공지</b>") : one("마감 안내"));
+  return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining });
+}

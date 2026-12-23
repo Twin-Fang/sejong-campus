@@ -1,0 +1,12 @@
+.foot { display: grid; grid-template-columns: 1fr auto; gap: 20px 32px; align-items: start; padding: 36px clamp(20px, 4vw, 48px) 40px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.brand { display: flex; align-items: center; gap: 10px; }
+.foot p { margin: 12px 0 0; font-size: 15px; line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.foot nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.foot nav a { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-decoration: none; }
+.foot nav a:hover { color: var(--seed-color-fg-neutral); }
+.foot small { grid-column: 1 / -1; font-size: 13px; line-height: 19px; color: var(--seed-color-fg-neutral-subtle); }
+@media (max-width: 760px) {
+  /* 아래 탭이 가리지 않게 그만큼 비운다 */
+  .foot { grid-template-columns: 1fr; padding: 28px 20px calc(100px + env(safe-area-inset-bottom)); }
+  .foot[data-dock] { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+}

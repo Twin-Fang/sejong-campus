@@ -1,0 +1,54 @@
+/* 내가 적는 값(평점, 어학 점수, 복수전공·부전공)의 줄과 입력 칸. 온보딩과 내 정보가 같이 쓴다. 시안 onboarding-more-v6, me-v3의 값이다. */
+/* 아이콘은 칸 없이 선만 그린다 */
+.gi { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
+
+/* 줄: 아이콘 하나, 이름, 어디에 쓰는지나 넣은 값, 누르면 할 일. 넣은 줄(data-on)의 아이콘은 크림슨 */
+.rows { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.rows > li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.row { width: 100%; display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 16px; padding: 16px 0; border: 0; border-radius: 4px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.row:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.row .gi { color: var(--seed-color-fg-neutral-subtle); transition: color .2s; }
+li[data-on] > .row .gi { color: var(--seed-color-fg-brand); }
+.row b { display: block; font-size: 17px; line-height: 25px; font-weight: 700; }
+.row small { display: block; font-size: 14px; line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+/* 긴 학과 이름은 줄을 바꿔서 왼쪽 글을 밀어내지 않는다 */
+.row em { max-width: 9.5em; font-style: normal; font-size: 15px; line-height: 21px; font-weight: 600; text-align: right; color: var(--seed-color-fg-neutral-subtle); }
+.row em[data-hot] { color: var(--seed-color-fg-brand); font-weight: 700; }
+
+/* 입력 칸: 값이 있으면 크림슨 테두리 */
+.input { display: block; width: 100%; margin-top: 24px; font: inherit; font-size: 23px; font-weight: 700; padding: 14px 16px; border: 0; border-radius: 14px; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); outline: 0; transition: box-shadow .2s; }
+.input::placeholder { font-weight: 500; color: var(--seed-color-fg-neutral-subtle); }
+.input:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.input[data-has] { box-shadow: inset 0 0 0 2px var(--seed-color-fg-brand); }
+/* 초점은 크림슨 테두리 밖에 한 겹 더 그려서 값이 있어도 보인다 */
+.input[data-has]:focus-visible { box-shadow: inset 0 0 0 2px var(--seed-color-fg-brand), 0 0 0 2px var(--seed-color-fg-neutral); }
+.hint { font-size: 14px; line-height: 20px; color: var(--seed-color-fg-neutral-subtle); margin: 10px 0 0; }
+.err { margin: 12px 0 0; font-size: 16px; line-height: 23px; font-weight: 600; color: var(--seed-color-fg-brand); }
+.err:empty { display: none; }
+
+/* 칩: 고르면 크림슨으로 채우고 글자를 흰색으로 둔다. 지도 패널, 관심 분야의 칩과 같은 규칙 */
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.kinds button { font-size: 16px; font-weight: 700; padding: 10px 16px; border: 0; border-radius: 12px; cursor: pointer; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); transition: background .15s, color .15s; }
+.kinds button[aria-pressed="true"] { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.kinds button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.kinds + .input, .kinds + .combo .input { margin-top: 12px; }
+
+/* 학과 고르기: 적으면 아래에 맞는 학과가 뜬다. 스크롤바는 보이지 않는다 */
+.combo { position: relative; }
+.drop { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 6px); padding: 6px; border-radius: 14px; background: var(--seed-color-bg-layer-default); box-shadow: inset 0 0 0 1.5px var(--seed-color-stroke-neutral-weak); max-height: 268px; overflow-y: auto; scrollbar-width: none; }
+.drop::-webkit-scrollbar { display: none; }
+.drop[hidden] { display: none; }
+.drop ul { list-style: none; margin: 0; padding: 0; }
+.drop li { padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.drop li[aria-selected="true"] { background: var(--seed-color-bg-neutral-weak); }
+.drop b { display: block; font-size: 16px; line-height: 23px; font-weight: 700; }
+.drop small { display: block; font-size: 13px; line-height: 18px; color: var(--seed-color-fg-neutral-muted); }
+.drop p { margin: 0; padding: 10px 12px; font-size: 15px; line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+
+/* 저장하기: 값을 넣기 전에는 회색이고, 넣으면 크림슨으로 켜진다 */
+.save { transition: background .2s, color .2s, transform .18s cubic-bezier(.3, 1.6, .5, 1); }
+.save[data-off] { background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral-subtle); }
+
+@media (prefers-reduced-motion: reduce) {
+  .input, .save, .kinds button, .row .gi { transition: none; }
+}
