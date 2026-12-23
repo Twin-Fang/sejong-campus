@@ -29,6 +29,7 @@ public class SecurityConfig {
       PATHS.matcher(HttpMethod.GET, "/actuator/health"),
       PATHS.matcher(HttpMethod.GET, "/api/notices/**"),
       PATHS.matcher(HttpMethod.GET, "/api/campus/**"),
+      PATHS.matcher(HttpMethod.GET, "/api/app/status"),
       PATHS.matcher("/api/internal/**"));
 
   private final AuthErrorResponseWriter authErrorResponseWriter;
