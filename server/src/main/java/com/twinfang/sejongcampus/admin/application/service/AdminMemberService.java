@@ -110,6 +110,7 @@ public class AdminMemberService {
         switch (request.scope()) {
           case COMMUNITY -> "커뮤니티";
           case SERVICE -> "서비스 전체";
+          case EXAM -> "족보 판매";
         }, request.days() == null ? "영구" : request.days() + "일", reason));
   }
 

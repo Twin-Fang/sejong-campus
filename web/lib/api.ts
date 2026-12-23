@@ -187,7 +187,7 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
-export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "ADMIN";
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "ADMIN";
 /** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
 export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
@@ -230,6 +230,31 @@ export const setCourseReviewLike = (id: string, liked: boolean) => request(liked
 export const reportCourseReview = (id: string, reason: string) => request("POST", `/api/course-reviews/${id}/reports`, { reason });
 export const getReportedReviews = (hidden: boolean, page: number) => request<Paged<ReportedReview>>("GET", `/api/admin/course-reviews?hidden=${hidden}&page=${page}`);
 export const moderateReview = (id: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/course-reviews/${id}/moderation`, { action });
+
+// 족보(#333). 산 학생과 올린 학생에게만 files가 온다.
+export type ExamKind = "ORIGINAL" | "RESTORED" | "SUMMARY";
+export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string };
+export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[] };
+export type ExamInput = { kind: ExamKind; courseNumber: string; instructor: string; description: string; fileIds: string[] };
+export type ExamView = "ON_SALE" | "PURCHASED" | "MINE";
+export type TakedownTarget = Pick<ExamSummary, "id" | "kind" | "courseName" | "instructor" | "termName">;
+/** 판매자가 탈퇴했으면 sellerId와 seller가 null이다. */
+export type AdminExam = { exam: ExamSummary; description: string; sellerId: string | null; seller: string | null; removedAt: string | null; handledBy: string | null; takedowns: { name: string; email: string; reason: string; createdAt: string }[]; reports: string[]; files: Attachment[] };
+export const getExams = (view: ExamView, query: string, kind: ExamKind | null, page: number) =>
+  request<Paged<ExamSummary>>("GET", `/api/exams?view=${view}&query=${encodeURIComponent(query)}${kind ? `&kind=${kind}` : ""}&page=${page}`);
+export const getExam = (id: string) => request<ExamDetail>("GET", `/api/exams/${encodeURIComponent(id)}`);
+export const examPreviewUrl = (id: string) => `${BASE_URL}/api/exams/${id}/preview`;
+export const examFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/exams/${id}/files/${fileId}/content`;
+export const createExam = (body: ExamInput) => request<{ id: string }>("POST", "/api/exams", body);
+export const setExamOnSale = (id: string, onSale: boolean) => request("PUT", `/api/exams/${id}/sale`, { onSale });
+export const purchaseExam = (id: string) => request("POST", `/api/exams/${id}/purchase`);
+export const setExamLike = (id: string, liked: boolean) => request(liked ? "PUT" : "DELETE", `/api/exams/${id}/like`);
+export const reportExam = (id: string, reason: string) => request("POST", `/api/exams/${id}/reports`, { reason });
+export const findTakedownTargets = (query: string) => request<TakedownTarget[]>("GET", `/api/exam-takedowns/materials?query=${encodeURIComponent(query)}`);
+export const requestTakedown = (body: { materialId: string; name: string; email: string; reason: string }) => request("POST", "/api/exam-takedowns", body);
+export const getAdminExams = (removed: boolean, page: number) => request<Paged<AdminExam>>("GET", `/api/admin/exams?removed=${removed}&page=${page}`);
+export const adminExamFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/exams/${id}/files/${fileId}/content`;
+export const moderateExam = (id: string, action: "HIDE" | "RESTORE" | "REMOVE") => request("PUT", `/api/admin/exams/${id}/moderation`, { action });
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -340,9 +365,10 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export function uploadAttachment(file: File) {
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL";
+export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
-  body.set("purpose", "COMMUNITY_ATTACHMENT");
+  body.set("purpose", purpose);
   body.set("file", file);
   return request<Attachment>("POST", "/api/files", body);
 }
@@ -514,7 +540,7 @@ export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getReco
 /** terms는 시간표를 짤 수 있는 학기이고 다음 학기부터 온다. */
 export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => (MOCK ? mock.getTimetables() : request("GET", "/api/me/timetables"));
 /** 찾는 말이 없으면 내 학과의 강의다. lectures는 앞의 50개까지만 온다. */
-export const searchLectures = (term: Term, query: string): Promise<{ total: number; lectures: Lecture[] }> =>
+export const searchLectures = (term: Term, query: string): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> =>
   MOCK ? mock.searchLectures(query) : request("GET", `/api/me/timetables/lectures?${new URLSearchParams({ year: String(term.year), termCode: term.code, query })}`);
 type TimetableInput = { year: number; termCode: string; name: string; lectureKeys: string[] };
 export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
@@ -608,7 +634,7 @@ export const sendServiceMessage = (body: Pick<ServiceMessage, "title" | "body">)
 
 // 회원 관리(#348). 회원을 찾아 저장된 데이터를 모두 보고 정지, 탈퇴를 처리한다.
 export type Paged<T> = { content: T[]; page: { size: number; number: number; totalElements: number; totalPages: number } };
-export type SuspensionScope = "COMMUNITY" | "SERVICE";
+export type SuspensionScope = "COMMUNITY" | "SERVICE" | "EXAM";
 /** endsAt이 null이면 영구 정지다. active는 풀지 않았고 기간도 끝나지 않은 정지다. */
 export type Suspension = { id: number; studentId: string; scope: SuspensionScope; reason: string; suspendedBy: string; createdAt: string; endsAt: string | null; liftedAt: string | null; liftedBy: string | null; active: boolean };
 export type AdminMemberSummary = { id: string; studentId: string; name: string; major: string | null; grade: string | null; enrollmentStatus: string | null; joinedAt: string; lastQuestionAt: string | null; serviceSuspended: boolean; communitySuspended: boolean };
@@ -619,7 +645,7 @@ export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" 
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
-export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK"; studentId: string; detail: string; createdAt: string };
+export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE"; studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
 export const getAdminMembers = (query: string, page: number) =>

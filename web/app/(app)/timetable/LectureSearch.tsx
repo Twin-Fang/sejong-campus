@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
-import { ApiError, searchLectures, type Lecture, type Term } from "@/lib/api";
+import { ApiError, searchLectures, type Lecture, type ReviewedCourse, type Term } from "@/lib/api";
+import { coursePath } from "@/lib/courseReview";
 import { conflictOf } from "@/lib/timetable";
 import s from "./timetable.module.css";
 
@@ -22,7 +24,7 @@ export function LectureSearch({ term, asked, chosen, busy, onAdd, onDrop }: { te
   const top = useRef<HTMLElement>(null);
   // 휴대폰에서는 강의 찾기가 시간표 아래에 있어, 찾을 과목을 들고 왔으면 거기로 옮긴다
   useEffect(() => { if (asked) top.current?.scrollIntoView(); }, [asked]);
-  const [found, setFound] = useState<{ query: string; total: number; lectures: Lecture[] } | null>(null);
+  const [found, setFound] = useState<{ query: string; total: number; lectures: Lecture[]; reviews: ReviewedCourse[] } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let alive = true;
@@ -46,12 +48,14 @@ export function LectureSearch({ term, asked, chosen, busy, onAdd, onDrop }: { te
       <ul className={s.list}>
         {found?.lectures.map((it) => {
           const has = chosen.some((row) => row.key === it.key), conflict = has ? null : conflictOf(it, chosen);
+          const review = found.reviews.find((row) => row.courseNumber === it.courseNumber && row.instructor === it.instructor);
           return (
             <li key={it.key}>
               <span>
                 <b>{it.name}</b>
                 <small>{timeText(it.slots)}{it.room ? ` · ${it.room}` : ""}</small>
                 <small>{it.category} · {it.credits}학점 · {it.section}분반 · {it.instructor || "교수 미정"} · {it.department}</small>
+                {review ? <Link className={s.review} href={coursePath(it.courseNumber, it.instructor)}>★ {review.averageRating.toFixed(1)} · 강의평 {review.reviewCount}개</Link> : null}
                 {conflict ? <em>{conflict}</em> : null}
               </span>
               {has ? <Button disabled={busy} onClick={() => onDrop(it)} aria-label={`${it.name} ${it.section}분반 빼기`}>빼기</Button>
