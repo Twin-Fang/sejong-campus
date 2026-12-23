@@ -17,6 +17,7 @@
 .list b { display: block; font-size: var(--font-16); line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
 .list small { display: block; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
 .list em { display: block; margin-top: 2px; font-size: var(--font-14); line-height: 21px; font-style: normal; font-weight: 600; color: var(--seed-color-fg-brand); }
+.review { display: inline-block; padding: 4px 0; font-size: var(--font-14); line-height: 21px; font-weight: 600; color: inherit; text-underline-offset: 3px; }
 .acts { display: flex; gap: 12px; margin: 8px 0 0; }
 @media (max-width: 1023px) {
   .page { display: block; max-width: 640px; padding: 4px 20px 40px; }
