@@ -70,6 +70,7 @@ permissions:
 env:
   # Project identifier
   PROJECT_NAME: "sejong-campus-python"
+  PROJECT_PATH: "worker"
 
   # 🌐 Port settings
   DEPLOY_PORT: "8000"
@@ -100,7 +101,7 @@ env:
 
   # ⏱️ Health check settings
   HEALTHCHECK_WAIT_SECONDS: "10"  # container initialization wait (seconds)
-  HEALTHCHECK_PATH: "/docs"  # HTTP endpoint path (empty = log pattern only)
+  HEALTHCHECK_PATH: "/health"  # HTTP endpoint path (empty = log pattern only)
   HEALTHCHECK_MAX_RETRIES: "5"  # HTTP retry count
   HEALTHCHECK_RETRY_INTERVAL: "3"  # retry interval (seconds)
   HEALTHCHECK_LOG_PATTERN: "Uvicorn running on"  # fallback log search pattern
@@ -112,6 +113,9 @@ jobs:
   build:
     name: Build Python FastAPI application
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.PROJECT_PATH }}
 
     steps:
       # 1. Check out the source
@@ -195,8 +199,8 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
-          context: .
-          file: ./Dockerfile
+          context: ${{ env.PROJECT_PATH }}
+          file: ${{ env.PROJECT_PATH }}/Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.PROJECT_NAME }}:${{ github.ref_name }}
           # Use the GitHub Actions cache (saves local disk space)

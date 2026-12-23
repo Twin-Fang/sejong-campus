@@ -17,9 +17,11 @@ on:
   push:
     branches:
       - develop  # verify the build on a push to develop
+    paths: ['worker/**']
   pull_request:
     branches:
       - develop  # verify the build on PRs to develop
+    paths: ['worker/**']
   workflow_dispatch:  # allow manual runs
 
 permissions:
@@ -33,6 +35,7 @@ permissions:
 env:
   # Project identifier (used for container name, image name, domain)
   PROJECT_NAME: "sejong-campus-python"
+  PROJECT_PATH: "worker"
 
   # 🐍 Python settings
   PYTHON_VERSION: "3.13"
@@ -45,6 +48,9 @@ jobs:
     # Job names may be required status check names in branch protection, so they are not translated (#769)
     name: Python FastAPI 빌드 검증
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.PROJECT_PATH }}
 
     steps:
       # 1. Check out the source
@@ -82,8 +88,8 @@ jobs:
       - name: Verify Docker image build
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
-          context: .
-          file: ./Dockerfile
+          context: ${{ env.PROJECT_PATH }}
+          file: ${{ env.PROJECT_PATH }}/Dockerfile
           push: false  # no push (build verification only)
           tags: ${{ env.PROJECT_NAME }}:build-check
           # Use the GitHub Actions cache

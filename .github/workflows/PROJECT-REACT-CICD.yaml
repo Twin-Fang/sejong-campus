@@ -40,15 +40,19 @@ permissions:
 
 env:
   PROJECT_NAME: "sejong-campus"
+  PROJECT_PATH: "frontend"
   DEPLOY_PORT: "3000"
   DOCKER_IMAGE_PREFIX: "front-container"
-  NODE_VERSION: "20.15.0"
-  ENV_FILE_NAME: ".env"
+  NODE_VERSION: "22"
+  ENV_FILE_NAME: ".env.production"
 
 jobs:
   build:
     name: Build React/Next.js application
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.PROJECT_PATH }}
 
     steps:
       # 1. Check out the source
@@ -115,6 +119,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: ${{ steps.pm.outputs.cache }}
+          cache-dependency-path: ${{ env.PROJECT_PATH }}/package-lock.json
 
       # 3. Create the env file
       - name: Create environment file (${{ env.ENV_FILE_NAME }})
@@ -166,7 +171,7 @@ jobs:
       - name: Cache Next.js build
         uses: actions/cache@v4
         with:
-          path: .next/cache
+          path: ${{ env.PROJECT_PATH }}/.next/cache
           key: ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}-
@@ -192,7 +197,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/.buildx-cache
-          key: ${{ runner.os }}-buildx-${{ hashFiles('Dockerfile') }}-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-buildx-${{ hashFiles(format('{0}/Dockerfile', env.PROJECT_PATH)) }}-${{ hashFiles(format('{0}/package-lock.json', env.PROJECT_PATH)) }}
           restore-keys: |
             ${{ runner.os }}-buildx-
 
@@ -200,8 +205,8 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
-          context: .
-          file: ./Dockerfile
+          context: ${{ env.PROJECT_PATH }}
+          file: ${{ env.PROJECT_PATH }}/Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.PROJECT_NAME }}-${{ env.DOCKER_IMAGE_PREFIX }}:${{ github.ref_name }}
           cache-from: type=local,src=/tmp/.buildx-cache

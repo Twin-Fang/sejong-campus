@@ -29,12 +29,17 @@ name: PROJECT-REACT-CI
 on:
   push:
     branches: ["develop"]
+    paths: ['frontend/**']
+  pull_request:
+    branches: ["develop"]
+    paths: ['frontend/**']
   workflow_dispatch:
 
 env:
   PROJECT_NAME: "sejong-campus"
-  NODE_VERSION: "20.15.0"
-  ENV_FILE: ".env"
+  PROJECT_PATH: "frontend"
+  NODE_VERSION: "22"
+  ENV_FILE: ".env.production"
 
 permissions:
   contents: read
@@ -45,6 +50,9 @@ jobs:
   build:
     name: Build React/Next.js application
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.PROJECT_PATH }}
 
     steps:
       # 1. Check out the source
@@ -91,6 +99,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: ${{ steps.pm.outputs.cache }}
+          cache-dependency-path: ${{ env.PROJECT_PATH }}/package-lock.json
 
       # 4. Cache npm dependencies
       - name: Cache npm dependencies
@@ -137,7 +146,7 @@ jobs:
       - name: Cache Next.js build
         uses: actions/cache@v4
         with:
-          path: .next/cache
+          path: ${{ env.PROJECT_PATH }}/.next/cache
           key: ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}-
@@ -197,7 +206,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build_log.txt
+          path: ${{ env.PROJECT_PATH }}/build_log.txt
           retention-days: 7  # keep for 7 days
 
       # 11. Build result summary
