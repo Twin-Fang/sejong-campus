@@ -7,6 +7,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  cache:
+    cache-names: campus-events, campus-buildings, campus-building-notices, open-notices, closing-today-notices
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=10m
   jackson:
     time-zone: Asia/Seoul
 

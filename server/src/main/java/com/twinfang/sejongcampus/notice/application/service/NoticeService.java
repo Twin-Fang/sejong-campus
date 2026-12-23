@@ -26,6 +26,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -71,6 +73,8 @@ public class NoticeService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = {"campus-events", "campus-buildings", "campus-building-notices", "open-notices", "closing-today-notices"},
+      allEntries = true)
   public void correct(UUID id, NoticeCorrectionRequest request, String adminName) {
     noticeRepository.findById(id)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND))
@@ -89,6 +93,7 @@ public class NoticeService {
     return noticeRepository.findStats();
   }
 
+  @Cacheable(cacheNames = "open-notices", sync = true)
   public List<OpenNoticeResponse> getOpenNotices() {
     LocalDate today = LocalDate.now(SEOUL);
     List<Notice> notices = noticeRepository.findOpen(today, today.minusDays(UNDATED_VISIBLE_DAYS), ExternalSources.NAMES);
@@ -96,6 +101,7 @@ public class NoticeService {
     return withDepartments(notices.stream().filter(notice -> !isEventOver(notice, analyses.get(notice.getId()), today)).toList());
   }
 
+  @Cacheable(cacheNames = "closing-today-notices", sync = true)
   public List<OpenNoticeResponse> getClosingTodayNotices() {
     return withDepartments(noticeRepository.findClosingOn(LocalDate.now(SEOUL), ExternalSources.NAMES));
   }
