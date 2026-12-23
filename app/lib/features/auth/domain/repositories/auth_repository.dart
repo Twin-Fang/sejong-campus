@@ -1,0 +1,30 @@
+import '../../../notice/domain/entities/notice_category.dart';
+import '../entities/me.dart';
+import '../entities/profile.dart';
+import '../entities/signup_draft.dart';
+
+/// 로그인과 내 계정. 실패하면 AppException을 던진다.
+abstract interface class AuthRepository {
+  /// 로그인했으면 null, 처음 온 학생이면 동의를 받아야 하는 [SignupDraft]를 준다.
+  Future<SignupDraft?> login(String studentId, String password);
+
+  /// [agreed]가 false면 서버가 받아 둔 값을 버린다. true면 가입하고 로그인한다.
+  Future<void> signup(
+    String ticket, {
+    required bool agreed,
+    List<NoticeCategory> interests = const [],
+    String careerGoal = '',
+    Map<ProfileField, ProfileEntry> profile = const {},
+  });
+
+  /// 로그인하지 않았으면 null.
+  Future<Me?> getMe();
+
+  /// 직접 적는 값 하나를 고친다. [entry]가 null이면 지운다. 고친 뒤의 내 정보를 돌려준다.
+  Future<Me> saveProfile(ProfileField field, ProfileEntry? entry);
+
+  /// 서버에 닿지 못해도 이 기기의 로그인은 지운다.
+  Future<void> logout();
+
+  Future<void> withdraw();
+}

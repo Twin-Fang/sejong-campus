@@ -1,0 +1,64 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/line_icon.dart';
+import '../consent_uses.dart';
+import 'auth_layout.dart';
+
+/// 첫 설정의 첫 단계: 무엇을 어디에 쓰는지 보여 주고 동의를 받는다.
+class ConsentStep extends StatelessWidget {
+  const ConsentStep({
+    super.key,
+    required this.header,
+    required this.items,
+    required this.onAgree,
+    required this.onDecline,
+  });
+
+  final Widget header;
+  final List<String> items;
+  final VoidCallback onAgree;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return AuthLayout(
+      header: header,
+      footer: [
+        AppButton(label: '동의하고 계속하기', onPressed: onAgree),
+        AppLinkButton(label: '동의하지 않고 나가기', onPressed: onDecline),
+      ],
+      children: [
+        Text('반가워요.\n이 정보를 저장해도 될까요?', style: textTheme.headlineMedium),
+        const SizedBox(height: 12),
+        Text('아래에 적은 데만 써요.', style: textTheme.bodyMedium),
+        const SizedBox(height: 16),
+        for (final (index, use) in consentUses(items).indexed) ...[
+          if (index > 0) const Divider(),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
+              children: [
+                LineIcon(use.iconPath, color: context.colors.fgMuted),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(use.title, style: textTheme.bodyLarge),
+                      Text(use.detail, style: textTheme.bodyMedium),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

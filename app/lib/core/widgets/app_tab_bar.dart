@@ -49,6 +49,9 @@ class _TabItem extends StatelessWidget {
       selected: selected,
       child: InkWell(
         onTap: onTap,
+        // 탭은 누르는 즉시 바뀌고 물결 효과도 남기지 않는다
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Column(

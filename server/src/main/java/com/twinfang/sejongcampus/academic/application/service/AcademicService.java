@@ -7,12 +7,16 @@ import com.twinfang.sejongcampus.academic.application.dto.response.AcademicRespo
 import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.RequiredGroup;
 import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.Result;
 import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.Semester;
+import com.twinfang.sejongcampus.academic.application.dto.response.NextCoursesResponse;
+import com.twinfang.sejongcampus.academic.application.dto.response.NextCoursesResponse.OfferedCourse;
 import com.twinfang.sejongcampus.academic.core.AcademicData;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CompletedCourse;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CurrentCourse;
 import com.twinfang.sejongcampus.academic.core.AcademicStanding;
 import com.twinfang.sejongcampus.academic.core.GraduationPlan;
+import com.twinfang.sejongcampus.academic.core.OfferedSection;
 import com.twinfang.sejongcampus.academic.core.Term;
+import com.twinfang.sejongcampus.academic.infrastructure.client.OfferedCourseReader;
 import com.twinfang.sejongcampus.academic.infrastructure.entity.AcademicRecord;
 import com.twinfang.sejongcampus.academic.infrastructure.repository.AcademicRecordRepository;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
@@ -22,6 +26,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -41,6 +46,7 @@ public class AcademicService {
 
   private final MemberService memberService;
   private final AcademicRecordRepository academicRecordRepository;
+  private final OfferedCourseReader offeredCourseReader;
 
   @Transactional
   public void consent(UUID memberId) {
@@ -87,6 +93,26 @@ public class AcademicService {
     return new AcademicResponse(true, new Result(
         data.summary(), toSemesters(data.completedCourses()), data.currentTerm(), data.currentCourses(),
         toGraduation(data), found.getFetchedAt()));
+  }
+
+  // 학교에 물어보는 동안 DB 연결을 잡지 않도록 트랜잭션으로 묶지 않는다
+  public NextCoursesResponse getNextCourses(UUID memberId) {
+    AcademicData data = academicRecordRepository.findById(memberId).map(AcademicRecord::getData).orElse(null);
+    GraduationResult graduation = data == null ? null : toGraduation(data);
+    if (graduation == null) {
+      return new NextCoursesResponse(null, List.of());
+    }
+    Term next = Term.at(LocalDate.now(SEOUL)).nextRegular();
+    Map<String, List<OfferedSection>> offered = offeredCourseReader.getSections(next);
+    if (offered.isEmpty()) {
+      return new NextCoursesResponse(null, List.of());
+    }
+    return new NextCoursesResponse(next, graduation.requiredGroups().stream()
+        .flatMap(group -> group.courses().stream())
+        .filter(course -> course.state() == CourseState.NOT_TAKEN)
+        .map(RequiredCourse::courseNumber).distinct()
+        .filter(offered::containsKey)
+        .map(number -> new OfferedCourse(number, offered.get(number))).toList());
   }
 
   // 동의하지 않았거나 아직 받지 못한 회원은 모든 값이 비어 있다
