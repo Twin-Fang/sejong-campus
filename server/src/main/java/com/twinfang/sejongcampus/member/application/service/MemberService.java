@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberService {
 
   private final MemberRepository memberRepository;
+  private final NotificationSettingRepository notificationSettingRepository;
   private final QuestionLimiter questionLimiter;
   private final CommunityCommentRepository communityCommentRepository;
 
@@ -80,7 +82,10 @@ public class MemberService {
   @Transactional
   public Member addInterest(UUID memberId, Interest interest) {
     Member member = getMember(memberId);
-    member.addInterest(interest);
+    if (!member.getInterests().contains(interest)) {
+      member.addInterest(interest);
+      notificationSettingRepository.addInterest(memberId, interest.name());
+    }
     return member;
   }
 
