@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
 import { MapPanel, type DetailState } from "@/components/map/MapPanel";
-import { ApiError, getBuilding, getCampusMap, type CampusMapData } from "@/lib/api";
+import { ApiError, campusBuildings, getBuilding, getCampusMap, type CampusMapData } from "@/lib/api";
 import { ROWS } from "@/lib/buildings";
 import { eventBuildings, liveMap } from "@/lib/campus";
 import { campusMarks, loadBackground, loadPaths, type Mark } from "@/lib/map/data";
@@ -13,7 +13,7 @@ import { buildNet, findRoute, type RoadNet } from "@/lib/map/route";
 import s from "./map.module.css";
 
 type View = { kind: "list" } | { kind: "closed" } | { kind: "building"; name: string };
-const EMPTY: CampusMapData = { boundary: [], buildings: [], events: { now: [], upcoming: [] } };
+const EMPTY: CampusMapData = { boundary: [], buildings: campusBuildings(), events: { now: [], upcoming: [] } };
 const DETAIL_FAILED = "이 건물의 행사와 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const isNarrow = () => matchMedia("(max-width: 760px)").matches;
 // 휴대폰에서는 시트를 내린 채로, 넓은 화면에서는 목록을 연 채로 쉰다

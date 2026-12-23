@@ -143,7 +143,7 @@ export function MapPanel({ data, failed, building, detail, from, route, routeRea
     <div className={s.body} ref={root}>
       <h2 tabIndex={-1}>오늘의 캠퍼스</h2>
       {failed ? <>
-        <p className={s.none} role="alert">건물 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
+        <p className={s.none} role="alert">행사와 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
         <Button className={s.retry} onClick={onReload}>다시 시도</Button>
       </> : data === null ? <Loading sub /> : <>
         <p className={s.sub}>건물을 누르거나 아래에서 골라 보세요.</p>
