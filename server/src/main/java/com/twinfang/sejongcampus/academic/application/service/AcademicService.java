@@ -1,10 +1,15 @@
 package com.twinfang.sejongcampus.academic.application.service;
 
 import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse;
+import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.CourseState;
+import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.GraduationResult;
+import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.RequiredCourse;
+import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.RequiredGroup;
 import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.Result;
 import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse.Semester;
 import com.twinfang.sejongcampus.academic.core.AcademicData;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CompletedCourse;
+import com.twinfang.sejongcampus.academic.core.AcademicData.CurrentCourse;
 import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.academic.infrastructure.entity.AcademicRecord;
 import com.twinfang.sejongcampus.academic.infrastructure.repository.AcademicRecordRepository;
@@ -25,9 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AcademicService {
 
-  // 평점 평균에는 F를 넣고 P와 NP를 뺀다. 취득 학점에는 F와 NP를 뺀다
+  // 평점 평균에는 F를 넣고 P와 NP를 뺀다
   private static final Set<String> UNGRADED = Set.of("P", "NP");
-  private static final Set<String> NOT_EARNED = Set.of("F", "FA", "NP");
 
   private final MemberService memberService;
   private final AcademicRecordRepository academicRecordRepository;
@@ -64,7 +68,25 @@ public class AcademicService {
     }
     AcademicData data = found.getData();
     return new AcademicResponse(true, new Result(
-        data.summary(), toSemesters(data.completedCourses()), data.currentTerm(), data.currentCourses(), found.getFetchedAt()));
+        data.summary(), toSemesters(data.completedCourses()), data.currentTerm(), data.currentCourses(),
+        toGraduation(data), found.getFetchedAt()));
+  }
+
+  private GraduationResult toGraduation(AcademicData data) {
+    if (data.graduation() == null) {
+      return null;
+    }
+    Set<String> done = data.completedCourses().stream().filter(CompletedCourse::isEarned)
+        .map(CompletedCourse::courseNumber).collect(Collectors.toSet());
+    Set<String> taking = data.currentCourses().stream().map(CurrentCourse::courseNumber).collect(Collectors.toSet());
+    return new GraduationResult(data.graduation().credits(), data.graduation().certifications(),
+        data.graduation().requiredGroups().stream()
+            .map(group -> new RequiredGroup(group.category(), group.requiredCount(), group.courses().stream()
+                .map(course -> new RequiredCourse(course.courseNumber(), course.name(),
+                    done.contains(course.courseNumber()) ? CourseState.DONE
+                        : taking.contains(course.courseNumber()) ? CourseState.TAKING : CourseState.NOT_TAKEN))
+                .toList()))
+            .toList());
   }
 
   private List<Semester> toSemesters(List<CompletedCourse> courses) {
@@ -73,7 +95,7 @@ public class AcademicService {
             CompletedCourse::term, () -> new TreeMap<Term, List<CompletedCourse>>(Comparator.reverseOrder()), Collectors.toList()))
         .entrySet().stream()
         .map(entry -> new Semester(entry.getKey(), averageGrade(entry.getValue()),
-            sumCredits(entry.getValue().stream().filter(course -> !NOT_EARNED.contains(course.grade())).toList()), entry.getValue()))
+            sumCredits(entry.getValue().stream().filter(CompletedCourse::isEarned).toList()), entry.getValue()))
         .toList();
   }
 

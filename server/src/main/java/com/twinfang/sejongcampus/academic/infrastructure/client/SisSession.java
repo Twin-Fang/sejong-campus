@@ -66,26 +66,46 @@ class SisSession implements AutoCloseable {
         .path("dl_UserMenuListLeft");
   }
 
-  // module은 "sug", screen은 "SugRecordQ"처럼 화면 주소에 쓰이는 이름이다
-  JsonNode search(String module, String screen, Map<String, String> conditions) {
-    Map<String, String> screenParams = new LinkedHashMap<>();
-    screenParams.put("_runPgmKey", findMenuKey("/sch/modules/%s/%s.xml".formatted(module, screen)));
-    screenParams.put("_runSysKey", SYSTEM);
-    screenParams.putAll(runParams(runValues.loginDate()));
-    Map<String, String> openParams = new LinkedHashMap<>(screenParams);
+  // 화면을 연 뒤의 요청에 붙이는 값
+  record Screen(String module, String name, Map<String, String> params) {
+  }
+
+  // module은 "sug", name은 "SugRecordQ"처럼 화면 주소에 쓰이는 이름이다
+  Screen open(String module, String name) {
+    Map<String, String> params = new LinkedHashMap<>();
+    params.put("_runPgmKey", findMenuKey("/sch/modules/%s/%s.xml".formatted(module, name)));
+    params.put("_runSysKey", SYSTEM);
+    params.putAll(runParams(runValues.loginDate()));
+    Map<String, String> openParams = new LinkedHashMap<>(params);
     openParams.put("pbForceLog", "false");
     String opened = post("/main/sys/UserRole/initUserRole.do", openParams, openParams);
-    screenParams.put("_runPgLoginDt", parser.parseScreenLoginDate(opened));
+    params.put("_runPgLoginDt", parser.parseScreenLoginDate(opened));
+    return new Screen(module, name, params);
+  }
 
+  // conditions에 본인의 조직과 학번을 더해 조회한다. extra는 화면마다 함께 보내는 나머지 묶음이다
+  JsonNode search(Screen screen, String action, Map<String, String> conditions, Map<String, Object> extra) {
     Map<String, String> search = new LinkedHashMap<>(conditions);
     search.put("ORGN_CLSF_CD", schoolFields.organizationClassificationCode());
     search.put("STUDENT_NO", runValues.userNumber());
-    JsonNode rows = jsonMapper.readTree(
-        post("/sch/sch/%s/%s/doList.do".formatted(module, screen), screenParams, Map.of("dm_search", search)));
+    Map<String, Object> body = new LinkedHashMap<>(extra);
+    body.put("dm_search", search);
+    return jsonMapper.readTree(
+        post("/sch/sch/%s/%s/%s.do".formatted(screen.module(), screen.name(), action), screen.params(), body));
+  }
+
+  JsonNode search(String module, String name, Map<String, String> conditions) {
+    JsonNode rows = search(open(module, name), "doList", conditions, Map.of());
     if (!rows.path("dl_main").isArray()) {
       throw new IllegalStateException("학사정보시스템 응답에 목록이 없습니다");
     }
     return rows;
+  }
+
+  JsonNode getStudent(Screen screen) {
+    return jsonMapper.readTree(post("/sch/sch/sys/SchStudentBaseInfo/doStudent.do", screen.params(), Map.of("dm_reqKey", Map.of(
+        "keyOrgnClsfCd", schoolFields.organizationClassificationCode(), "keyStudentNo", runValues.userNumber(),
+        "keyStudentImagPath", "", "keyYear", "", "keySmtCd", "")))).path("dl_main").path(0);
   }
 
   // 메뉴 키는 학부생과 대학원생이 달라 화면 파일의 주소로 찾는다

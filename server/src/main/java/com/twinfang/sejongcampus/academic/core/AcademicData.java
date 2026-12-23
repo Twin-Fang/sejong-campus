@@ -1,10 +1,15 @@
 package com.twinfang.sejongcampus.academic.core;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 
-// 학사정보시스템에서 받은 본인의 성적과 이번 학기 수강 내역
-public record AcademicData(Summary summary, List<CompletedCourse> completedCourses, Term currentTerm, List<CurrentCourse> currentCourses) {
+// 학사정보시스템에서 받은 본인의 성적과 이번 학기 수강 내역. 졸업 요건을 받지 못했으면 graduation이 null이다
+public record AcademicData(
+    Summary summary, List<CompletedCourse> completedCourses, Term currentTerm, List<CurrentCourse> currentCourses, Graduation graduation) {
+
+  private static final Set<String> NOT_EARNED = Set.of("F", "FA", "NP");
 
   // 학점은 F와 NP를 뺀 취득 학점이다. 평점 평균은 과목이 없으면 null이다
   public record Summary(
@@ -13,6 +18,12 @@ public record AcademicData(Summary summary, List<CompletedCourse> completedCours
 
   public record CompletedCourse(
       Term term, String courseNumber, String name, String category, String area, BigDecimal credits, String grade, BigDecimal gradePoint) {
+
+    // F와 NP는 학점을 얻지 못한다
+    @JsonIgnore
+    public boolean isEarned() {
+      return !NOT_EARNED.contains(grade);
+    }
   }
 
   // 시간이 정해지지 않은 강의는 slots가 비어 있다

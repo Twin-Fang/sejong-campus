@@ -88,7 +88,7 @@ export default function OnboardingPage() {
       <AuthPanel screen="step">
         <div className={s.steps}><StepBar step={1} total={4} /></div>
         <h1>반가워요.<br />이 정보를 저장해도 될까요?</h1>
-        <p className={s.sub}>학교 포털과 학사정보시스템, 두드림에서 받은 정보와 앞으로 남길 질문 기록이에요. 소식을 맞춰 보여 주고, 내 성적과 시간표를 나에게만 보여 주고, 역량 점수를 비교하고, 지난 질문을 다시 보여 주는 데만 써요.</p>
+        <p className={s.sub}>학교 포털과 학사정보시스템, 두드림에서 받은 정보와 앞으로 남길 질문 기록이에요. 소식을 맞춰 보여 주고, 내 성적과 시간표, 졸업 요건을 나에게만 보여 주고, 역량 점수를 비교하고, 지난 질문을 다시 보여 주는 데만 써요.</p>
         <p className={s.items}>{items.map(profileItemLabel).join(" · ")}</p>
         <div className={s.foot}>
           <Button variant="main" onClick={() => setStep("pick")}>동의하고 계속하기</Button>

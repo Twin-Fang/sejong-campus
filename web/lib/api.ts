@@ -23,13 +23,19 @@ export type Competency = {
 export type Term = { year: number; code: string; name: string };
 export type CompletedCourse = { courseNumber: string; name: string; category: string; area: string; credits: number; grade: string; gradePoint: number | null };
 export type CurrentCourse = { courseNumber: string; section: string; name: string; category: string; credits: number; slots: { day: string; start: string; end: string; professor: string | null; room: string | null }[] };
-/** 학사정보시스템에서 받은 본인의 성적과 시간표. 동의했지만 아직 받지 못했으면 result가 null이다. semesters는 최근 학기부터 온다. */
+/** 학교의 졸업요건자가진단 결과. 학점에는 지금 듣는 과목도 들어 있다. 묶음마다 courses 가운데 requiredCount개를 들어야 한다. */
+export type Graduation = {
+  credits: { name: string; required: number; earned: number; lacking: number }[];
+  certifications: { name: string; status: string }[];
+  requiredGroups: { category: string; requiredCount: number; courses: { courseNumber: string; name: string; state: "DONE" | "TAKING" | "NOT_TAKEN" }[] }[];
+};
+/** 학사정보시스템에서 받은 본인의 성적과 시간표. 졸업 요건을 받지 못했으면 graduation이 null이다. 동의했지만 아직 받지 못했으면 result가 null이다. semesters는 최근 학기부터 온다. */
 export type Academic = {
   consented: boolean;
   result: {
     summary: { averageGrade: number | null; majorAverageGrade: number | null; earnedCredits: number | null; majorCredits: number | null; generalCredits: number | null };
     semesters: { term: Term; averageGrade: number | null; credits: number; courses: CompletedCourse[] }[];
-    currentTerm: Term; currentCourses: CurrentCourse[]; fetchedAt: string;
+    currentTerm: Term; currentCourses: CurrentCourse[]; graduation: Graduation | null; fetchedAt: string;
   } | null;
 };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
