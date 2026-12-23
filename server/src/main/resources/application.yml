@@ -13,6 +13,10 @@ spring:
       spec: maximumSize=500,expireAfterWrite=10m
   jackson:
     time-zone: Asia/Seoul
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
 
 logging:
   level:
@@ -22,6 +26,10 @@ logging:
 app:
   worker:
     base-url: http://localhost:8000
+  # 파일을 S3로 옮기면 public-base-url만 바꾼다. DB에는 그 뒤에 붙는 경로만 있다
+  file:
+    root-dir: /app/uploads
+    public-base-url: https://api.sejong-campus.chuseok22.com/api/files
   web:
     allowed-origins: https://www.sejong-campus.chuseok22.com
   firebase:
@@ -38,3 +46,6 @@ app:
     allowed-origins: http://localhost:3000
   firebase:
     credentials: classpath:firebase-service-account.json
+  file:
+    root-dir: uploads
+    public-base-url: http://localhost:8080/api/files
