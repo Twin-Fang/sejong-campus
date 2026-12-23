@@ -68,6 +68,9 @@ public class Member extends BaseEntity {
   // 비어 있으면 역량 점수를 받는 데 동의하지 않은 회원이다
   private Instant competencyConsentedAt;
 
+  // 비어 있으면 아직 커뮤니티 이용에 동의하지 않은 회원이다
+  private Instant communityConsentedAt;
+
   public Member(String studentId) {
     this.studentId = studentId;
   }
@@ -88,6 +91,12 @@ public class Member extends BaseEntity {
   public void consentCompetency() {
     if (competencyConsentedAt == null) {
       competencyConsentedAt = Instant.now();
+    }
+  }
+
+  public void consentCommunity() {
+    if (communityConsentedAt == null) {
+      communityConsentedAt = Instant.now();
     }
   }
 

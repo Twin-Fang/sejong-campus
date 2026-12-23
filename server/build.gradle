@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.twinfang'
-version = '0.36.0'
+version = '0.38.0'
 
 java {
     toolchain {
@@ -41,8 +41,8 @@ tasks.named('jar') {
 
 tasks.named('bootJar') {
     archiveFileName = 'app.jar'
-    // 이미지가 공개라 비밀번호가 든 설정은 넣지 않는다. 배포할 때 /app/config에 연결한다
-    exclude 'application-*.yml'
+    // 이미지가 공개라 비밀번호가 든 설정과 Firebase 키는 넣지 않는다. 배포할 때 /app/config에 연결한다
+    exclude 'application-*.yml', 'firebase-service-account.json', '*firebase-adminsdk*.json'
 }
 
 tasks.named('test') {

@@ -55,7 +55,35 @@ public enum SettingDefinition {
   DAILY_QUESTION_LIMIT("limit.daily-questions", "이용 제한", "학생 하루 질문 횟수", "학생 한 명이 하루에 할 수 있는 질문 수", 10, 0, 1000),
   CRAWL_ENABLED("crawl.enabled", "공지 수집", "자동 수집 켜기", "공지 수집과 임베딩을 주기적으로 실행해요",
       SettingType.BOOLEAN, "true"),
-  CRAWL_INTERVAL_HOURS("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "수집이 끝난 뒤 다음 수집까지의 시간", 1, 1, 168);
+  CRAWL_INTERVAL_HOURS("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "수집이 끝난 뒤 다음 수집까지의 시간", 1, 1, 168),
+  APP_IOS_MIN_VERSION("app.ios.min-version", "앱", "iOS 최소 버전", "이보다 낮은 앱은 업데이트해야 쓸 수 있어요. 예: 1.2.0",
+      SettingType.TEXT, "0.0.0", List.of(), null, null, Constants.MIN_VERSION_WARNING),
+  APP_IOS_STORE_URL("app.ios.store-url", "앱", "App Store 주소", "업데이트할 때 여는 주소. https://로 시작해요",
+      SettingType.TEXT, ""),
+  APP_IOS_UPDATE_MESSAGE("app.ios.update-message", "앱", "iOS 업데이트 안내", "업데이트 화면에 보이는 글",
+      SettingType.TEXT, Constants.UPDATE_MESSAGE),
+  APP_ANDROID_MIN_VERSION("app.android.min-version", "앱", "Android 최소 버전",
+      "이보다 낮은 앱은 업데이트해야 쓸 수 있어요. 예: 1.2.0", SettingType.TEXT, "0.0.0", List.of(), null, null,
+      Constants.MIN_VERSION_WARNING),
+  APP_ANDROID_STORE_URL("app.android.store-url", "앱", "Google Play 주소", "업데이트할 때 여는 주소. https://로 시작해요",
+      SettingType.TEXT, "https://play.google.com/store/apps/details?id=com.twinfang.sejongcampus"),
+  APP_ANDROID_UPDATE_MESSAGE("app.android.update-message", "앱", "Android 업데이트 안내", "업데이트 화면에 보이는 글",
+      SettingType.TEXT, Constants.UPDATE_MESSAGE),
+  APP_MAINTENANCE_ENABLED("app.maintenance.enabled", "앱", "앱 점검", "켜면 앱에 점검 화면이 보여요. 웹은 그대로 쓸 수 있어요",
+      SettingType.BOOLEAN, "false", List.of(), null, null,
+      "켜면 모든 학생의 앱에 점검 화면이 보이고, 끄면 다시 쓸 수 있어요."),
+  APP_MAINTENANCE_MESSAGE("app.maintenance.message", "앱", "점검 안내", "점검 화면에 보이는 글", SettingType.TEXT,
+      "더 나은 서비스를 위해 점검하고 있어요. 잠시 뒤 다시 열어 주세요."),
+  APP_MAINTENANCE_ENDS_AT("app.maintenance.ends-at", "앱", "점검이 끝나는 예정 시각",
+      "한국 시간으로 적어요. 예: 2026-12-24 06:00. 정하지 않았으면 비워 두세요", SettingType.TEXT, "");
+
+  // 열거 상수를 만들 때는 이 열거형의 static 필드를 쓸 수 없어 따로 둔다
+  private static final class Constants {
+
+    private static final String MIN_VERSION_WARNING =
+        "새 버전이 스토어에 공개된 뒤에 올려 주세요. 먼저 올리면 학생이 업데이트할 수 없어 앱을 쓰지 못해요.";
+    private static final String UPDATE_MESSAGE = "새 버전이 나왔어요. 업데이트하면 계속 쓸 수 있어요.";
+  }
 
   private final String key;
   private final String group;

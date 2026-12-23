@@ -14,6 +14,10 @@ import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,6 +31,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SettingService {
 
+  // STRICT라야 2월 30일 같은 날짜를 막는다
+  public static final DateTimeFormatter DATE_TIME =
+      DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm").withResolverStyle(ResolverStyle.STRICT);
+
   private final SettingRepository settingRepository;
   private final SettingHistoryRepository settingHistoryRepository;
   private final SettingCipher settingCipher;
@@ -38,6 +46,11 @@ public class SettingService {
     return Arrays.stream(SettingDefinition.values())
         .map(definition -> toResponse(definition, settingRepository.findById(definition.getKey()).orElse(null)))
         .toList();
+  }
+
+  // Spring 안에서 쓰는 글 설정
+  public String getText(SettingDefinition definition) {
+    return currentValue(definition);
   }
 
   // Spring 안에서 쓰는 숫자 설정
@@ -137,6 +150,10 @@ public class SettingService {
   }
 
   private String validate(SettingDefinition definition, String value) {
+    // 처음 값이 빈 설정은 다시 비울 수 있다
+    if (value.isEmpty() && "".equals(definition.getDefaultValue())) {
+      return value;
+    }
     boolean valid = !value.isEmpty() && switch (definition.getType()) {
       case NUMBER -> value.matches("\\d{1,9}")
           && Integer.parseInt(value) >= definition.getMin() && Integer.parseInt(value) <= definition.getMax();
@@ -145,10 +162,29 @@ public class SettingService {
       case LONG_TEXT -> value.length() <= 10_000;
       case TEXT, SECRET -> value.length() <= 500;
     };
-    // 임베딩 키를 함께 보내므로 주소 형식을 확인한다
-    if (!valid || definition == SettingDefinition.EMBEDDING_BASE_URL && !value.matches("https?://\\S+")) {
+    if (!valid || !matchesFormat(definition, value)) {
       throw new CustomException(ErrorCode.INVALID_SETTING_VALUE);
     }
     return value;
+  }
+
+  private boolean isDateTime(String value) {
+    try {
+      LocalDateTime.parse(value, DATE_TIME);
+      return true;
+    } catch (DateTimeParseException e) {
+      return false;
+    }
+  }
+
+  private boolean matchesFormat(SettingDefinition definition, String value) {
+    return switch (definition) {
+      // 임베딩 키를 함께 보내므로 주소 형식을 확인한다
+      case EMBEDDING_BASE_URL -> value.matches("https?://\\S+");
+      case APP_IOS_STORE_URL, APP_ANDROID_STORE_URL -> value.matches("https://\\S+");
+      case APP_IOS_MIN_VERSION, APP_ANDROID_MIN_VERSION -> value.matches("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
+      case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
+      default -> true;
+    };
   }
 }
