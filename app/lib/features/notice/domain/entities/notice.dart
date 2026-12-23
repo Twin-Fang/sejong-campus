@@ -33,4 +33,7 @@ class Notice {
   final String? applyEndTime;
   final NoticeStatus status;
   final String url;
+
+  /// 목록의 줄에 적는 곳. 부서가 없으면 출처다.
+  String get publisher => organization;
 }

@@ -1,7 +1,12 @@
+import '../entities/notice.dart';
+import '../entities/notice_category.dart';
 import '../entities/notice_detail.dart';
 
-/// 공지 상세를 가져오는 약속. 어디서 어떻게 가져오는지는 data 계층이 정한다.
+/// 공지를 가져오는 약속. 어디서 어떻게 가져오는지는 data 계층이 정한다.
 abstract interface class NoticeRepository {
+  /// 최신순. [category]가 null이면 모든 분류를 가져온다. 실패하면 AppException을 던진다.
+  Future<List<Notice>> getNotices({NoticeCategory? category});
+
   /// [loggedIn]이면 내 판정을 함께 받는다. 실패하면 AppException을 던진다.
   Future<NoticeDetail> getNotice(String id, {required bool loggedIn});
 

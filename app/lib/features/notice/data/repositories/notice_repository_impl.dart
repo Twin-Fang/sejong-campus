@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../domain/entities/notice.dart';
+import '../../domain/entities/notice_category.dart';
 import '../../domain/entities/notice_detail.dart';
 import '../../domain/repositories/notice_repository.dart';
 import '../datasources/notice_remote_data_source.dart';
@@ -10,6 +12,14 @@ class NoticeRepositoryImpl implements NoticeRepository {
   const NoticeRepositoryImpl(this._remote);
 
   final NoticeRemoteDataSource _remote;
+
+  @override
+  Future<List<Notice>> getNotices({NoticeCategory? category}) => guardRequest(
+    () async => [
+      for (final row in await _remote.getNotices(category?.name.toUpperCase()))
+        noticeFromJson(row as Map<String, dynamic>),
+    ],
+  );
 
   @override
   Future<NoticeDetail> getNotice(String id, {required bool loggedIn}) => guardRequest(() async {
