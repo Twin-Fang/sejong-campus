@@ -21,6 +21,7 @@ import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistor
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +65,8 @@ public class SearchService {
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst(), today)));
     int remaining = questionLimiter.remaining(memberId);
     if (remaining == 0) {
-      return SearchResponse.dailyLimit(sources);
+      // AI가 고르지 않는 목록이라 마감된 공지를 뒤로 보낸다
+      return SearchResponse.dailyLimit(sources.stream().sorted(Comparator.comparing(Source::status)).toList());
     }
 
     Answer answer = workerClient.chat(question,
