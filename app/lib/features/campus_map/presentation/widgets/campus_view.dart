@@ -143,6 +143,11 @@ class _CampusViewState extends State<CampusView> with SingleTickerProviderStateM
     _animateTo((turn: _turn, elevation: _restElevation, zoom: _zoom, offset: _offset));
   }
 
+  void _zoomButton(double by) {
+    AppHaptics.light();
+    _zoomAt(_size.center(Offset.zero), by);
+  }
+
   void _reset() {
     AppHaptics.light();
     // 여러 바퀴 돌렸어도 가까운 쪽으로 돌아온다
@@ -297,16 +302,8 @@ class _CampusViewState extends State<CampusView> with SingleTickerProviderStateM
                   ),
                   _ControlGroup(
                     children: [
-                      _Control(
-                        tooltip: '확대',
-                        onTap: () => _zoomAt(_size.center(Offset.zero), _buttonZoom),
-                        child: const Text('+'),
-                      ),
-                      _Control(
-                        tooltip: '축소',
-                        onTap: () => _zoomAt(_size.center(Offset.zero), 1 / _buttonZoom),
-                        child: const Text('−'),
-                      ),
+                      _Control(tooltip: '확대', onTap: () => _zoomButton(_buttonZoom), child: const Text('+')),
+                      _Control(tooltip: '축소', onTap: () => _zoomButton(1 / _buttonZoom), child: const Text('−')),
                     ],
                   ),
                   _ControlGroup(

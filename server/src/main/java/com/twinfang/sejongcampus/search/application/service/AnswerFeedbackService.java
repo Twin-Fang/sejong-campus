@@ -68,7 +68,7 @@ public class AnswerFeedbackService {
     return new AnswerFeedbackSummaryResponse(sum(counts, AnswerRating.LIKE), sum(counts, AnswerRating.DISLIKE),
         counts.stream().filter(count -> count.reason() != null)
             .collect(Collectors.toMap(FeedbackCount::reason, FeedbackCount::count)),
-        !candidate.isEmpty(),
+        settingService.findCandidatePrompt(current).isPresent(),
         answerComparisonRepository.countByCurrentPromptAndCandidatePromptAndChosen(current, candidate, AnswerVersion.CURRENT),
         answerComparisonRepository.countByCurrentPromptAndCandidatePromptAndChosen(current, candidate, AnswerVersion.CANDIDATE));
   }

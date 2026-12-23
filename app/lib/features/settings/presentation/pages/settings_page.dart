@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/links/site_pages.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/settings/app_settings.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_segment.dart';
@@ -99,7 +99,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.only(bottom: AppSpace.s32),
           children: [
-            const SettingsHeading('화면'),
+            const SettingsHeading('화면', divided: false),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
               child: AppSegment(
@@ -125,8 +125,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
             const SettingsHeading('앱 정보'),
             AppRow(label: '버전', value: version),
-            AppRow(label: '개인정보처리방침', onTap: () => _openSite(privacyUrl)),
-            AppRow(label: '이용약관', onTap: () => _openSite(termsUrl)),
+            AppRow(label: '개인정보처리방침', onTap: () => openSitePage(context, privacyUrl)),
+            AppRow(label: '이용약관', onTap: () => openSitePage(context, termsUrl)),
             AppRow(
               label: '오픈소스 라이선스',
               onTap: () => showLicensePage(context: context, applicationName: '세종캠퍼스', applicationVersion: version),
@@ -137,10 +137,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  Future<void> _openSite(String url) async {
-    if (!await openWebLink(url) && mounted) showNotice(context, '페이지를 열지 못했어요');
-  }
-
   // 로그인은 학기가 끝나는 날 0시(한국 시각)에 풀린다. 화면에는 그 전날을 적는다
   String _lastDay(DateTime expiresAt) {
     final day = expiresAt.toUtc().add(const Duration(hours: 9)).subtract(const Duration(days: 1));
@@ -148,13 +144,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 }
 
+/// 설정 묶음의 이름. 홈의 구역처럼 굵은 선으로 앞 묶음과 나눈다. 화면의 첫 묶음이면 [divided]를 끈다.
 class SettingsHeading extends StatelessWidget {
-  const SettingsHeading(this.text, {super.key});
+  const SettingsHeading(this.text, {super.key, this.divided = true});
 
   final String text;
+  final bool divided;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => Container(
+    margin: EdgeInsets.only(top: divided ? AppSpace.s16 : 0),
+    decoration: divided
+        ? BoxDecoration(
+            border: Border(top: BorderSide(color: context.colors.bgBasement, width: 8)),
+          )
+        : null,
     padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s4),
     child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
   );

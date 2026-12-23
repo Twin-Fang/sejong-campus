@@ -1,87 +1,134 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import 'home_section.dart';
 
-/// 오늘의 캠퍼스: 지금 진행 중인 행사와 오늘 마감하는 공지. 내용이 없는 묶음은 제목째 그리지 않는다.
-class TodaySection extends ConsumerWidget {
-  const TodaySection({super.key});
+/// 오늘 마감하는 공지. 같은 시각에 닫히는 것은 시각을 한 번만 적고 묶는다. 첫 화면에 크게 보인 한 건은 뺀다.
+class ClosingSection extends ConsumerWidget {
+  const ClosingSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final events = ref.watch(eventsNowProvider);
     final closing = ref.watch(closingTodayProvider);
     final saves = ref.watch(savesProvider);
     final saved = {for (final n in (saves.isReloading ? null : saves.value) ?? const []) n.id};
     final me = ref.watch(meProvider);
     final interests = (me.isReloading ? null : me.value?.interests) ?? const [];
-    final loading = (events.isLoading && !events.hasValue) || (closing.isLoading && !closing.hasValue);
-    // 받지 못한 것과 정말 없는 것은 다르다. 받지 못했으면 "없어요"라고 하지 않는다
-    final failed = events.hasError || closing.hasError;
-    final eventRows = events.value ?? const <CampusEvent>[];
-    final closingRows = closing.value ?? const <ClosingNotice>[];
+    final urgent = ref.watch(urgentProvider).value?.notice.id;
+    final all = closing.value ?? const <ClosingNotice>[];
+    final groups = SplayTreeMap<String, List<Notice>>();
+    for (final ClosingNotice(:notice) in all) {
+      if (notice.id != urgent) (groups[notice.applyEndTime ?? _noTime] ??= []).add(notice);
+    }
     final textTheme = Theme.of(context).textTheme;
 
     return HomeSection(
-      title: '오늘의 캠퍼스',
-      linkLabel: '지도에서 보기',
-      onLink: () => context.go('/map'),
-      child: loading
+      title: '오늘 마감',
+      linkLabel: '공지 모두 보기',
+      onLink: () => context.push('/notices'),
+      child: closing.isLoading && !closing.hasValue
           ? const Column(spacing: AppSpace.s12, children: [Skeleton(height: 40), Skeleton(height: 40)])
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (failed) ...[
-                  const SectionNote('오늘의 소식을 다 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: AppLinkButton(
-                      label: '다시 시도하기',
-                      onPressed: () {
-                        ref.invalidate(eventsNowProvider);
-                        ref.invalidate(closingTodayProvider);
-                      },
+                // 받지 못한 것과 정말 없는 것은 다르다. 받지 못했으면 "없어요"라고 하지 않는다
+                if (closing.hasError)
+                  _Failed('오늘 마감하는 공지를 불러오지 못했어요.', () => ref.invalidate(closingTodayProvider))
+                else if (groups.isEmpty)
+                  SectionNote(all.isEmpty ? '오늘 마감하는 공지는 없어요. 다른 공지를 둘러보세요.' : '오늘 마감은 위에 있는 한 건이에요.'),
+                for (final MapEntry(key: time, value: notices) in groups.entries) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s8),
+                    child: Wrap(
+                      spacing: AppSpace.s8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          time == _noTime ? '오늘까지' : '$time까지',
+                          style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand),
+                        ),
+                        if (time != _noTime) Text(closesIn(time), style: textTheme.bodyMedium),
+                      ],
                     ),
                   ),
-                ] else if (eventRows.isEmpty && closingRows.isEmpty)
-                  const SectionNote('오늘은 열리는 행사와 마감이 없어요. 지도에서 다가오는 행사를 볼 수 있어요.'),
-                if (eventRows.isNotEmpty) ...[
-                  Text('지금 진행 중', style: textTheme.bodyLarge),
-                  for (final event in eventRows) _EventRow(event: event),
-                  const SizedBox(height: AppSpace.s16),
-                ],
-                if (closingRows.isNotEmpty) ...[
-                  Text('오늘 마감', style: textTheme.bodyLarge),
-                  for (final ClosingNotice(:notice) in closingRows)
-                    _TimeRow(
-                      noticeId: notice.id,
-                      big: notice.applyEndTime == null ? '오늘까지' : '오늘',
-                      small: notice.applyEndTime == null ? '' : '${notice.applyEndTime}까지',
-                      title: notice.title,
-                      detail: [
-                        saved.contains(notice.id)
-                            ? '저장한 공지'
-                            : (interests.contains(notice.category)
-                                  ? '내 관심: ${notice.category.label}'
-                                  : notice.category.label),
-                        if (saved.contains(notice.id)) _closesIn(notice.applyEndTime),
-                      ].where((s) => s.isNotEmpty).join(' · '),
+                  for (final notice in notices)
+                    HomeRow(
+                      notice: notice,
+                      onTap: () => context.push('/notices/${notice.id}'),
+                      children: [
+                        Text(keepWords(notice.title), style: textTheme.bodyLarge),
+                        Text(
+                          saved.contains(notice.id)
+                              ? '저장한 공지'
+                              : (interests.contains(notice.category)
+                                    ? '내 관심: ${notice.category.label}'
+                                    : notice.category.label),
+                          style: textTheme.bodyMedium,
+                        ),
+                      ],
                     ),
                 ],
               ],
             ),
     );
   }
+}
+
+/// 시각을 모르는 마감. 어느 시각보다 뒤에 온다.
+const _noTime = '99';
+
+/// 지금 진행 중인 행사. 없으면 구역을 그리지 않는다.
+class EventsSection extends ConsumerWidget {
+  const EventsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final events = ref.watch(eventsNowProvider);
+    final rows = events.value ?? const <CampusEvent>[];
+    if (rows.isEmpty && !events.hasError) return const SizedBox.shrink();
+    return HomeSection(
+      title: '지금 진행 중',
+      linkLabel: '지도에서 보기',
+      onLink: () => context.go('/map'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (events.hasError) _Failed('진행 중인 행사를 불러오지 못했어요.', () => ref.invalidate(eventsNowProvider)),
+          for (final event in rows) _EventRow(event: event),
+        ],
+      ),
+    );
+  }
+}
+
+class _Failed extends StatelessWidget {
+  const _Failed(this.message, this.onRetry);
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SectionNote('$message 잠시 뒤 다시 시도해 주세요.'),
+      AppLinkButton(label: '다시 시도하기', onPressed: onRetry),
+    ],
+  );
 }
 
 class _EventRow extends StatelessWidget {
@@ -171,14 +218,4 @@ class _TimeRow extends StatelessWidget {
   final days = daysLeft(day);
   final prefix = days <= 0 ? '' : (days == 1 ? '내일 ' : '${monthDay(day)} ');
   return (start.substring(11, 16), '$prefix${end.substring(11, 16)}까지');
-}
-
-/// 마감까지 몇 시간 남았는지. 지났거나 시각을 모르면 빈 글이다(없는 긴박감을 만들지 않는다).
-String _closesIn(String? applyEndTime) {
-  if (applyEndTime == null) return '';
-  final [hour, minute] = applyEndTime.split(':').map(int.parse).toList();
-  final now = seoulNow();
-  final left = (DateTime(now.year, now.month, now.day, hour, minute).difference(now).inSeconds / 3600).floor();
-  if (left < 0) return '';
-  return left == 0 ? '한 시간 안에 닫혀요' : '$left시간 뒤에 닫혀요';
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -39,6 +40,7 @@ class _PickStepState extends State<PickStep> {
   late bool _showAll = widget.picked.any((category) => category.index >= _first);
 
   void _toggle(NoticeCategory category) {
+    AppHaptics.select();
     final picked = widget.picked;
     widget.onChanged(picked.contains(category) ? ([...picked]..remove(category)) : [...picked, category]);
   }

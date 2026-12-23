@@ -3,16 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_space.dart';
 import '../../../../core/network/dio_provider.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import '../widgets/calendar_section.dart';
 import '../widgets/fit_section.dart';
+import '../widgets/hero_section.dart';
 import '../widgets/home_section.dart';
 import '../widgets/knowledge_section.dart';
 import '../widgets/open_section.dart';
@@ -20,7 +20,7 @@ import '../widgets/outside_section.dart';
 import '../widgets/today_section.dart';
 import '../widgets/upcoming_section.dart';
 
-/// 홈. 구역마다 따로 불러오고 따로 실패한다. 순서는 웹(web/app/(app)/page.tsx)과 같다.
+/// 홈. 구역마다 따로 불러오고 따로 실패한다. 첫 구역은 앱에만 있고, 그 아래 순서는 웹(web/app/(app)/page.tsx)을 따른다.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -29,7 +29,10 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  final _closing = GlobalKey();
   final _outside = GlobalKey();
+
+  void _show(GlobalKey section) => Scrollable.ensureVisible(section.currentContext!);
 
   /// 보던 값은 둔 채 다시 받는다.
   void _refetch() {
@@ -71,8 +74,10 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Hero(loggedIn: loggedIn, outside: _outside),
-            const TodaySection(),
+            HeroSection(onClosing: () => _show(_closing), onOutside: () => _show(_outside)),
+            const ShortcutSection(),
+            ClosingSection(key: _closing),
+            const EventsSection(),
             const CalendarSection(),
             const OpenSection(),
             const UpcomingSection(),
@@ -96,46 +101,5 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
     );
     return RefetchOnReturn(path: '/', onReturn: _refetch, child: page);
-  }
-}
-
-class _Hero extends ConsumerWidget {
-  const _Hero({required this.loggedIn, required this.outside});
-
-  final bool loggedIn;
-  final GlobalKey outside;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final textTheme = Theme.of(context).textTheme;
-    final student = loggedIn ? ref.watch(meProvider) : null;
-    final me = student == null || student.isReloading ? null : student.value;
-    final closing = me == null ? null : ref.watch(closingTodayProvider).value;
-    final eligible = me == null ? 0 : (ref.watch(activityProvider).value?.eligibleNow ?? 0);
-    final found = me == null
-        ? 0
-        : PickKind.values.fold(0, (n, kind) => n + (ref.watch(picksProvider(kind)).value?.length ?? 0));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpace.s12,
-        children: [
-          Text('지금 캠퍼스에서\n무슨 일이 있나요?', style: textTheme.headlineMedium),
-          if (me != null && closing != null)
-            Text(
-              '${me.name} 님, 오늘 마감이 ${closing.length}건'
-              '${eligible > 0 ? ', 지원할 수 있는 공지가 $eligible건' : ''} 있어요.',
-              style: textTheme.bodyLarge,
-            ),
-          // 학교 밖 구역은 한참 아래라 첫 화면에서 바로 가게 한다
-          if (found > 0)
-            AppLinkButton(
-              label: '학교 밖 공모전·대외활동 $found건 보기',
-              onPressed: () => Scrollable.ensureVisible(outside.currentContext!),
-            ),
-        ],
-      ),
-    );
   }
 }
