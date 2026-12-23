@@ -97,7 +97,7 @@ enum PickKind {
   final String failed;
 }
 
-/// 내 지식의 요약.
+/// 내 브레인의 요약.
 class Activity {
   const Activity({
     required this.eligibleNow,

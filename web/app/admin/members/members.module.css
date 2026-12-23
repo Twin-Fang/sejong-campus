@@ -28,6 +28,7 @@
 .list a { font-weight: 700; color: inherit; text-underline-offset: 3px; }
 .list p { margin: 4px 0 0; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .answer { white-space: pre-line; color: var(--seed-color-fg-neutral-muted); }
 .form { display: grid; gap: 16px; text-align: left; }
 .confirm { display: flex; justify-content: flex-end; gap: 8px; }

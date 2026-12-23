@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { getNextCourses, type Graduation, type NextCourses } from "@/lib/api";
@@ -22,12 +23,17 @@ function Remaining({ group, next }: { group: Group; next: NextCourses | null }) 
     <>
       {offered.map(({ courseNumber, name, sections }) => {
         const title = <><strong>{name}</strong><span>{sections.length}개 분반이 열려요</span></>;
-        return sections.some((it) => it.schedule || it.instructor) ? (
-          <details key={courseNumber} className={a.offer}>
-            <summary>{title}</summary>
-            <ul>{sections.map((it) => <li key={it.section}>{it.section}분반 · {it.schedule?.replaceAll(",", ", ") ?? "시간 미정"} · {it.instructor ?? "교수 미정"}</li>)}</ul>
-          </details>
-        ) : <p key={courseNumber} className={a.offer}>{title}<small>시간과 교수는 아직 정해지지 않았어요.</small></p>;
+        return (
+          <div key={courseNumber} className={a.offer}>
+            {sections.some((it) => it.schedule || it.instructor) ? (
+              <details>
+                <summary>{title}</summary>
+                <ul>{sections.map((it) => <li key={`${it.section}-${it.department}`}>{it.section}분반 · {it.department} · {it.schedule?.replaceAll(",", ", ") ?? "시간 미정"} · {it.instructor ?? "교수 미정"}</li>)}</ul>
+              </details>
+            ) : <p>{title}<small>시간과 교수는 아직 정해지지 않았어요.</small></p>}
+            <Link href={`/timetable?${new URLSearchParams({ q: name })}`} aria-label={`${name} 시간표에 넣기`}>시간표에 넣기</Link>
+          </div>
+        );
       })}
       {others.length ? <small>아직 강의 목록에 없어요: {names(others)}</small> : null}
     </>

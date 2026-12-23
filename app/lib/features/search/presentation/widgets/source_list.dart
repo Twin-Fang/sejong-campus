@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -71,7 +72,7 @@ class SourceList extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.r3),
               onTap: () => _open(context, source),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s10),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

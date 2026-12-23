@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_haptics.dart';
+import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 
 /// 알약 모양 칩. 고르면 크림슨으로 채운다.
@@ -23,13 +25,18 @@ class AppChip extends StatelessWidget {
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
+          onTap: onTap == null
+              ? null
+              : () {
+                  AppHaptics.select();
+                  onTap!();
+                },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s10),
             child: Text(
               label,
               style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: selected ? Colors.white : colors.fgNeutral),
+                  ?.copyWith(color: selected ? AppColors.onSolid : colors.fgNeutral),
             ),
           ),
         ),

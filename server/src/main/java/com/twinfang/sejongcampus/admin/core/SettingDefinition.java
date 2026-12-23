@@ -23,6 +23,8 @@ public enum SettingDefinition {
           + "맞는 공지가 없으면 없다고 단정하지 말고 찾지 못했다고 말한다."),
   CHAT_API_KEY("chat.api-key", "AI 답변", "Claude API 키", "등록하지 않으면 서버 환경 설정의 키를 써요",
       SettingType.SECRET, null),
+  CHAT_DAILY_ANSWERS("chat.daily-answers", "AI 답변", "하루 전체 답변 수", "모든 학생의 답변을 더한 수. 넘으면 자정까지 공지 목록만 보여 주고 크레딧은 쓰지 않아요",
+      2_000, 0, 1_000_000),
   SEARCH_CHUNK_LIMIT("search.chunk-limit", "검색", "질문마다 찾을 공지 조각 수", "많을수록 답변 비용이 늘어요", 8, 1, 30),
   EMBEDDING_MODEL("embedding.model", "검색", "임베딩 모델", "768차원 모델만 쓸 수 있어요", SettingType.TEXT,
       "embeddinggemma:latest", List.of(), null, null,
@@ -58,6 +60,9 @@ public enum SettingDefinition {
   CREDIT_SIGNUP_AMOUNT("credit.signup-amount", "크레딧", "가입 크레딧", "학생마다 한 번만 줘요. 이미 받은 학생에게는 바뀐 값이 적용되지 않아요", 100, 0, 100_000),
   CREDIT_DAILY_AMOUNT("credit.daily-amount", "크레딧", "일일 보상", "하루에 한 번, 처음 접속한 학생에게 줘요. 0이면 주지 않아요", 10, 0, 100_000),
   CREDIT_QUESTION_PRICE("credit.question-price", "크레딧", "AI 질문 가격", "질문 한 번에 쓰는 크레딧. 답을 만들지 못하면 돌려줘요", 1, 1, 100_000),
+  CREDIT_REVIEW_AMOUNT("credit.review-amount", "크레딧", "강의평 작성 보상", "과목마다 한 번만 줘요. 0이면 주지 않아요", 20, 0, 100_000),
+  CREDIT_LIKE_AMOUNT("credit.like-amount", "크레딧", "좋아요 보상", "내 글이 좋아요를 받으면 줘요. 0이면 주지 않아요", 5, 0, 100_000),
+  CREDIT_LIKE_DAILY_LIMIT("credit.like-daily-limit", "크레딧", "하루 좋아요 보상 한도", "학생 한 명이 하루에 좋아요로 받을 수 있는 크레딧", 50, 0, 100_000),
   APP_IOS_MIN_VERSION("app.ios.min-version", "앱", "iOS 최소 버전", "이보다 낮은 앱은 업데이트해야 쓸 수 있어요. 예: 1.2.0",
       SettingType.TEXT, "0.0.0", List.of(), null, null, Constants.MIN_VERSION_WARNING),
   APP_IOS_STORE_URL("app.ios.store-url", "앱", "App Store 주소", "업데이트할 때 여는 주소. https://로 시작해요",
@@ -77,7 +82,12 @@ public enum SettingDefinition {
   APP_MAINTENANCE_MESSAGE("app.maintenance.message", "앱", "점검 안내", "점검 화면에 보이는 글", SettingType.TEXT,
       "더 나은 서비스를 위해 점검하고 있어요. 잠시 뒤 다시 열어 주세요."),
   APP_MAINTENANCE_ENDS_AT("app.maintenance.ends-at", "앱", "점검이 끝나는 예정 시각",
-      "한국 시간으로 적어요. 예: 2026-12-24 06:00. 정하지 않았으면 비워 두세요", SettingType.TEXT, "");
+      "한국 시간으로 적어요. 예: 2026-12-24 06:00. 정하지 않았으면 비워 두세요", SettingType.TEXT, ""),
+  APP_REVIEW_STUDENT_ID("app.review.student-id", "앱", "심사용 계정 학번",
+      "스토어 심사자가 학교 포털 없이 로그인해요. 실제 학번과 겹치지 않게 0000으로 시작하는 8자리만 쓸 수 있어요. 비우면 꺼져요",
+      SettingType.TEXT, ""),
+  APP_REVIEW_PASSWORD("app.review.password", "앱", "심사용 계정 비밀번호", "12자 이상으로 정해 주세요. 심사가 끝나면 학번을 비워 주세요",
+      SettingType.SECRET, null);
 
   // 열거 상수를 만들 때는 이 열거형의 static 필드를 쓸 수 없어 따로 둔다
   private static final class Constants {

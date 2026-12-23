@@ -26,7 +26,11 @@ public class CommunityPostRepository {
   private static final String SELECT_POST = """
       SELECT p.*, b.name AS board_name, m.student_id, m.major, m.name AS member_name,
         (SELECT count(*) FROM community_post_like l WHERE l.post_id = p.id) AS like_count,
-        (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND c.deleted_at IS NULL) AS comment_count
+        (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + """
+        ) AS comment_count,
+        (SELECT count(*) FROM stored_file f WHERE f.purpose = 'COMMUNITY_ATTACHMENT' AND f.target_id = p.id AND f.deleted_at IS NULL) AS file_count,
+        (SELECT f.id FROM stored_file f WHERE f.purpose = 'COMMUNITY_ATTACHMENT' AND f.target_id = p.id AND f.deleted_at IS NULL
+          AND f.file_type IN ('JPG', 'PNG', 'GIF', 'WEBP') ORDER BY f.sort_order LIMIT 1) AS image_id
       FROM community_post p
       JOIN community_board b ON b.id = p.board_id
       JOIN member m ON m.id = p.member_id
@@ -36,29 +40,30 @@ public class CommunityPostRepository {
   private final JdbcClient jdbcClient;
 
   public List<BoardResponse> findBoards() {
-    return jdbcClient.sql("SELECT id, name, description FROM community_board ORDER BY sort_order")
+    return jdbcClient.sql("SELECT id, name, description FROM community_board WHERE NOT hidden ORDER BY sort_order")
         .query(BoardResponse.class)
         .list();
   }
 
   public boolean existsBoard(UUID boardId) {
-    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_board WHERE id = :boardId)")
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_board WHERE id = :boardId AND NOT hidden)")
         .param("boardId", boardId)
         .query(Boolean.class)
         .single();
   }
 
   // boardId, query, authorId는 비어 있으면 거르지 않는다
-  public Page<PostSummaryResponse> findPosts(UUID boardId, String query, UUID authorId, Pageable pageable) {
+  public Page<PostSummaryResponse> findPosts(UUID boardId, String query, UUID authorId, UUID viewerId, Pageable pageable) {
     String where = """
         WHERE (CAST(:boardId AS uuid) IS NULL OR p.board_id = :boardId)
           AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId)
           AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || p.content), lower(:query)) > 0)
-        """;
-    List<PostSummaryResponse> posts = jdbcClient.sql(SELECT_POST + where + "ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
+          AND """ + CommunityVisibility.POST;
+    List<PostSummaryResponse> posts = jdbcClient.sql(SELECT_POST + where + " ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
         .param("boardId", boardId)
         .param("authorId", authorId)
         .param("query", query)
+        .param("viewerId", viewerId)
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query((rs, row) -> toSummary(rs))
@@ -67,36 +72,41 @@ public class CommunityPostRepository {
         .param("boardId", boardId)
         .param("authorId", authorId)
         .param("query", query)
+        .param("viewerId", viewerId)
         .query(Long.class)
         .single();
     return new PageImpl<>(posts, pageable, total);
   }
 
   // 최근 7일 글 중 좋아요를 하나라도 받은 글
-  public List<PostSummaryResponse> findPopular(int limit) {
+  public List<PostSummaryResponse> findPopular(UUID viewerId, int limit) {
     return jdbcClient.sql("SELECT * FROM (" + SELECT_POST + """
-            WHERE p.created_at >= now() - INTERVAL '7 days') popular
+            WHERE p.created_at >= now() - INTERVAL '7 days' AND """ + CommunityVisibility.POST + """
+            ) popular
             WHERE like_count > 0
             ORDER BY like_count DESC, comment_count DESC, created_at DESC LIMIT :limit""")
+        .param("viewerId", viewerId)
         .param("limit", limit)
         .query((rs, row) -> toSummary(rs))
         .list();
   }
 
   public Optional<PostDetailResponse> findPost(UUID postId, UUID viewerId) {
-    return jdbcClient.sql(SELECT_POST + "WHERE p.id = :postId")
+    return jdbcClient.sql(SELECT_POST + "WHERE p.id = :postId AND " + CommunityVisibility.POST)
         .param("postId", postId)
+        .param("viewerId", viewerId)
         .query((rs, row) -> new PostDetailResponse(
             rs.getObject("id", UUID.class), rs.getObject("board_id", UUID.class), rs.getString("board_name"),
             rs.getString("title"), rs.getString("content"), author(rs), display(rs),
             viewerId.equals(rs.getObject("member_id", UUID.class)), isLiked(postId, viewerId),
-            rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant()))
+            rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(), List.of()))
         .optional();
   }
 
-  public boolean exists(UUID postId) {
-    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_post WHERE id = :postId)")
+  public boolean isVisible(UUID postId, UUID viewerId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_post p WHERE p.id = :postId AND " + CommunityVisibility.POST + ")")
         .param("postId", postId)
+        .param("viewerId", viewerId)
         .query(Boolean.class)
         .single();
   }
@@ -161,7 +171,8 @@ public class CommunityPostRepository {
     String preview = content.codePointCount(0, content.length()) <= PREVIEW_LENGTH
         ? content : content.substring(0, content.offsetByCodePoints(0, PREVIEW_LENGTH));
     return new PostSummaryResponse(rs.getObject("id", UUID.class), rs.getString("board_name"), rs.getString("title"),
-        preview, author(rs), rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant());
+        preview, author(rs), rs.getInt("like_count"), rs.getInt("comment_count"), rs.getInt("file_count"),
+        rs.getObject("image_id", UUID.class), rs.getTimestamp("created_at").toInstant());
   }
 
   private String author(ResultSet rs) throws SQLException {

@@ -11,3 +11,13 @@
 .publish small { display: block; margin-top: 4px; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
 .acts a { text-decoration: none; }
+
+/* 프로필 사진과 자르기 */
+.photo { display: flex; align-items: center; gap: 20px; margin: 32px 0 0; }
+.photoActs { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.photo small { display: block; margin-top: 6px; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.crop { display: block; width: min(264px, 100%); margin: 16px auto 0; border-radius: 50%; touch-action: none; cursor: grab; }
+.crop:active { cursor: grabbing; }
+.crop:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 3px; }
+.zoom { display: block; margin-top: 16px; font-size: var(--font-14); font-weight: 600; }
+.zoom input { display: block; width: 100%; height: 32px; margin: 0; accent-color: var(--seed-color-fg-brand); }
