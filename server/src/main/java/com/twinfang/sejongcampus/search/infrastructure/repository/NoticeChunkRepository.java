@@ -1,10 +1,12 @@
 package com.twinfang.sejongcampus.search.infrastructure.repository;
 
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.notice.core.ExternalSources;
 import com.twinfang.sejongcampus.search.application.dto.request.NoticeChunkRequest;
 import com.twinfang.sejongcampus.search.application.dto.response.UnembeddedNoticeResponse;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -20,7 +22,7 @@ public class NoticeChunkRepository {
   private final JdbcClient jdbcClient;
 
   public record MatchedChunk(UUID noticeId, String title, String url, Interest category, String department,
-      LocalDate publishedAt, LocalDate applyStart, LocalDate applyEnd, String content) {
+      LocalDate publishedAt, LocalDate applyStart, LocalDate applyEnd, String applyEndTime, String content) {
   }
 
   // 임베딩한 뒤에 내용이 바뀐 공지도 다시 대상이 된다
@@ -54,19 +56,22 @@ public class NoticeChunkRepository {
 
   // "이번 주 마감"은 뜻이 아니라 날짜라 임베딩으로 찾을 수 없어 신청 마감일로 고른다. 여러 건을 넘기므로 본문은 앞부분만 준다.
   // 끝나는 날을 정하지 않은 질문은 지금 신청할 수 있는 공지를 찾는 것이라 아직 시작하지 않은 공지를 뺀다
+  // 오늘부터 찾으면 시각이 지난 공지를 빼고, 지난 날부터 찾으면 이미 끝난 공지도 찾는 것이라 넣는다
   // 학교 밖 글이 많아 학교 공지를 먼저 채운다
-  public List<MatchedChunk> findByDeadline(LocalDate from, LocalDate to, Interest category, LocalDate today, int limit) {
+  public List<MatchedChunk> findByDeadline(LocalDate from, LocalDate to, Interest category, LocalDateTime now, int limit) {
+    LocalDate today = now.toLocalDate();
     return jdbcClient.sql("""
-            SELECT id AS notice_id, title, url, category, department, published_at, apply_start, apply_end,
+            SELECT id AS notice_id, title, url, category, department, published_at, apply_start, apply_end, apply_end_time,
               left(content, 300) AS content
             FROM notice
-            WHERE apply_end >= :from
+            WHERE (apply_end, COALESCE(apply_end_time, '24:00')) >= (:from, :fromMinute)
               AND (CAST(:to AS date) IS NULL OR apply_end <= CAST(:to AS date))
               AND (apply_start IS NULL OR apply_start <= COALESCE(CAST(:to AS date), :today))
               AND (CAST(:category AS varchar) IS NULL OR category = CAST(:category AS varchar))
             ORDER BY source IN (:externalSources), apply_end, published_at DESC LIMIT :limit""")
         .param("externalSources", ExternalSources.NAMES)
         .param("from", from)
+        .param("fromMinute", from.equals(today) ? ApplyPeriod.minuteOf(now) : "00:00")
         .param("to", to)
         .param("category", category == null ? null : category.name())
         .param("today", today)
@@ -76,26 +81,28 @@ public class NoticeChunkRepository {
   }
 
   // 한쪽이 결과를 다 차지하지 않게 학교 공지 전체, 신청할 수 있는 학교 공지, 신청할 수 있는 학교 밖 글에서 같은 수만큼 따로 찾는다
-  public List<MatchedChunk> findNearest(float[] question, LocalDate today, int limit) {
+  public List<MatchedChunk> findNearest(float[] question, LocalDateTime now, int limit) {
     return jdbcClient.sql("""
             WITH scored AS (
-              SELECT c.id, c.notice_id, c.content, c.embedding <=> CAST(:question AS vector) AS distance, n.apply_end,
+              SELECT c.id, c.notice_id, c.content, c.embedding <=> CAST(:question AS vector) AS distance, n.apply_end, n.apply_end_time,
                 n.source IN (:externalSources) AS is_external
               FROM notice_chunk c JOIN notice n ON n.id = c.notice_id
             ), nearest AS (
               (SELECT * FROM scored WHERE NOT is_external ORDER BY distance LIMIT :limit)
               UNION
-              (SELECT * FROM scored WHERE NOT is_external AND apply_end >= :today ORDER BY distance LIMIT :limit)
+              (SELECT * FROM scored WHERE NOT is_external AND (apply_end, COALESCE(apply_end_time, '24:00')) >= (:today, :minute)
+                ORDER BY distance LIMIT :limit)
               UNION
               (SELECT * FROM scored WHERE is_external AND (apply_end IS NULL OR apply_end >= :today) ORDER BY distance LIMIT :limit)
             )
-            SELECT n.id AS notice_id, n.title, n.url, n.category, n.department, n.published_at, n.apply_start, n.apply_end,
+            SELECT n.id AS notice_id, n.title, n.url, n.category, n.department, n.published_at, n.apply_start, n.apply_end, n.apply_end_time,
               nearest.content
             FROM nearest JOIN notice n ON n.id = nearest.notice_id
             ORDER BY nearest.distance""")
         .param("question", Arrays.toString(question))
         .param("externalSources", ExternalSources.NAMES)
-        .param("today", today)
+        .param("today", now.toLocalDate())
+        .param("minute", ApplyPeriod.minuteOf(now))
         .param("limit", limit)
         .query(MatchedChunk.class)
         .list();

@@ -13,6 +13,7 @@ import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailRes
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.StoredNoticeResponse;
+import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.notice.core.ExternalSources;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeCategoryCounter;
@@ -20,7 +21,7 @@ import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeReposito
 import com.twinfang.sejongcampus.notice.infrastructure.repository.OpenNoticeSpecification;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
@@ -86,7 +87,7 @@ public class NoticeService {
   public void correct(UUID id, NoticeCorrectionRequest request, String adminName) {
     noticeRepository.findById(id)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND))
-        .correct(request, adminName);
+        .correct(request, findAnalysis(id), adminName);
   }
 
   public Page<NoticeSummaryResponse> getNotices(Interest category, int page, int size) {
@@ -119,14 +120,18 @@ public class NoticeService {
 
   @Cacheable(cacheNames = "closing-today-notices", sync = true)
   public List<OpenNoticeResponse> getClosingTodayNotices() {
-    return withDepartments(noticeRepository.findClosingOn(LocalDate.now(SEOUL), ExternalSources.NAMES));
+    LocalDateTime now = LocalDateTime.now(SEOUL);
+    return withDepartments(noticeRepository.findClosingOn(now.toLocalDate(), ApplyPeriod.minuteOf(now), ExternalSources.NAMES));
   }
 
   public NoticeDetailResponse getNotice(UUID id) {
     Notice notice = noticeRepository.findById(id)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-    return NoticeDetailResponse.of(notice,
-        noticeAnalysisRepository.findByNoticeId(id).map(NoticeAnalysis::getResult).orElse(null));
+    return NoticeDetailResponse.of(notice, findAnalysis(id));
+  }
+
+  private AnalysisResult findAnalysis(UUID noticeId) {
+    return noticeAnalysisRepository.findByNoticeId(noticeId).map(NoticeAnalysis::getResult).orElse(null);
   }
 
   private Map<UUID, AnalysisResult> findAnalyses(Collection<UUID> noticeIds) {
@@ -136,10 +141,10 @@ public class NoticeService {
 
   // 외부 공모전은 학교 공지가 묻히지 않게 뺀다
   private Specification<Notice> openNotices(Interest category, String department) {
-    LocalDate today = LocalDate.now(SEOUL);
+    LocalDateTime now = LocalDateTime.now(SEOUL);
     Set<String> excludedSources = Stream.concat(ExternalSources.NAMES.stream(), DepartmentBoards.sourcesHiddenFrom(department).stream())
         .collect(Collectors.toSet());
-    return OpenNoticeSpecification.of(today, today.minusDays(UNDATED_VISIBLE_DAYS), excludedSources, category);
+    return OpenNoticeSpecification.of(now, now.toLocalDate().minusDays(UNDATED_VISIBLE_DAYS), excludedSources, category);
   }
 
   private List<OpenNoticeResponse> withDepartments(List<Notice> notices) {
@@ -154,7 +159,7 @@ public class NoticeService {
     // 제목이나 본문이 바뀌었으면 예전 분석을 쓰지 않는다. 다시 분석하면 그 값으로 정해진다
     boolean isSameText = request.title().equals(notice.getTitle()) && request.content().equals(notice.getContent());
     notice.update(request);
-    notice.resolve(isSameText ? noticeAnalysisRepository.findByNoticeId(notice.getId()).map(NoticeAnalysis::getResult).orElse(null) : null);
+    notice.resolve(isSameText ? findAnalysis(notice.getId()) : null);
     noticeRepository.save(notice);
   }
 }

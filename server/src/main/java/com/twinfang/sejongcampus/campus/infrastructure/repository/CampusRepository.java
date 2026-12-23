@@ -18,7 +18,7 @@ public interface CampusRepository extends Repository<NoticeAnalysis, UUID> {
   @Query("""
       select new com.twinfang.sejongcampus.campus.infrastructure.repository.CampusRepository$AnalyzedNotice(
         new com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse(
-          n.id, n.title, n.category, n.source, n.department, n.publishedAt, n.applyStart, n.applyEnd, n.url), a, o)
+          n.id, n.title, n.category, n.source, n.department, n.publishedAt, n.applyStart, n.applyEnd, n.applyEndTime, n.url), a, o)
       from NoticeAnalysis a join Notice n on n.id = a.noticeId
         left join CampusEventOverride o on o.noticeId = a.noticeId
       order by n.publishedAt desc, n.id""")
