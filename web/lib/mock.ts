@@ -39,7 +39,7 @@ export function login(studentId: string, _password: string, captchaToken?: strin
   if (!/^\d{6,10}$/.test(sid)) return fail(401, "INVALID_STUDENT_ID", "학번 8자리를 확인해 주세요.");
   if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
   if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");
-  if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["name", "major", "grade", "enrollmentStatus", "email", "phoneNumber", "classicReading"] });
+  if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["name", "major", "grade", "enrollmentStatus", "email", "phoneNumber", "classicReading", "competency", "academic", "questionHistory"] });
   if (sid === "20000002") { store(student("테스트학생2", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { gpa: 3.8, language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
   if (sid === "20000003") return fail(423, "ACCOUNT_LOCKED", "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요.");
   if (sid === "20000004") return fail(503, "PORTAL_UNAVAILABLE", "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
@@ -124,10 +124,15 @@ export function getCompetency(): Promise<Competency> {
 }
 export function consentCompetency(): Promise<void> { competencyConsented = true; return wait(undefined); }
 let academicConsented = true;
-export function setAcademicConsent(consented: boolean): Promise<void> { academicConsented = consented; return wait(undefined); }
+export function withdrawAcademicConsent(): Promise<void> { academicConsented = false; return wait(undefined); }
+/** 비밀번호가 wrong이면 틀린 경우를 본다 */
+export function receiveAcademic(password: string): Promise<Academic> {
+  if (password === "wrong") return fail(401, "WRONG_CREDENTIALS", "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요.");
+  academicConsented = true;
+  return getAcademic();
+}
 export function getAcademic(): Promise<Academic> {
   if (!academicConsented) return wait({ consented: false, result: null });
-  if (readMe()?.name === "테스트학생1") return wait({ consented: true, result: null });
   const course = (name: string, category: string, credits: number, grade: string, gradePoint: number | null) =>
     ({ courseNumber: "000000", name, category, area: "", credits, grade, gradePoint });
   const now = (name: string, category: string, credits: number, days: string, start: string, end: string, room: string) =>

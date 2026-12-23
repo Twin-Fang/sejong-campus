@@ -298,9 +298,10 @@ export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : re
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
-export const consentAcademic = (): Promise<void> => (MOCK ? mock.setAcademicConsent(true) : request("PUT", "/api/me/academic/consent"));
+/** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
+export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
 /** 동의를 철회한다. 서버가 받아 둔 성적과 시간표도 지운다. */
-export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.setAcademicConsent(false) : request("DELETE", "/api/me/academic/consent"));
+export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));

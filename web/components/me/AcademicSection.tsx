@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { ApiError, consentAcademic, getAcademic, withdrawAcademicConsent, type Academic, type CurrentCourse } from "@/lib/api";
+import { TextField } from "@/components/TextField";
+import { ApiError, getAcademic, receiveAcademic, withdrawAcademicConsent, type Academic, type CurrentCourse } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import a from "./academic.module.css";
 
@@ -15,56 +16,90 @@ const grade = (value: number | null) => value?.toFixed(2) ?? "–";
 const hours = (time: string) => { const [h, m] = time.split(":").map(Number); return h + m / 60; };
 const receivedOn = (at: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" }).format(new Date(at));
 
-/** 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 둔다. 본인만 볼 수 있다. */
+/** 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다. 본인만 볼 수 있다. */
 export function AcademicSection() {
   const [found, setFound] = useState<Academic | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [asking, setAsking] = useState(false);
   useEffect(() => {
     let alive = true;
     getAcademic().then((value) => { if (alive) setFound(value); }, () => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, []);
 
-  async function change(action: () => Promise<void>, consented: boolean, message: string) {
+  async function withdraw() {
     if (busy) return;
     setBusy(true);
     try {
-      await action();
-      setFound({ consented, result: null });
+      await withdrawAcademicConsent();
+      setFound({ consented: false, result: null });
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : message);
+      toast(err instanceof ApiError ? err.message : "지금은 동의를 철회하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
       setRemoving(false);
     }
   }
+  const received = (value: Academic) => { setFound(value); setAsking(false); };
   return (
     <section className={s.sec}>
       <h2>내 성적과 시간표</h2>
       {found?.result ? <Record result={found.result} />
-        : found?.consented ? <p className={s.none}>로그아웃한 뒤 다시 로그인하면 학사정보시스템에서 성적과 시간표를 받아 와요.</p>
         : found ? (
           <>
-            <p className={s.none}>학사정보시스템의 내 성적과 이번 학기 시간표를 여기에서 바로 볼 수 있어요. 나만 볼 수 있고, 비밀번호는 저장하지 않아요.</p>
-            <p className={a.act}><Button variant="main" onClick={() => change(consentAcademic, true, "지금은 동의를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.")}>동의하고 성적 받기</Button></p>
+            <p className={s.none}>학사정보시스템의 내 성적과 이번 학기 시간표를 여기에서 바로 볼 수 있어요. 나만 볼 수 있어요.</p>
+            <ReceiveForm label={found.consented ? "성적 받기" : "동의하고 성적 받기"} onReceived={received} />
           </>
         )
         : failed ? <p className={s.none}>지금은 성적과 시간표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p> : null}
+      {found?.result && asking ? <ReceiveForm label="새로 받기" onReceived={received} /> : null}
       {found?.consented ? (
         <p className={a.foot}>
-          {found.result ? <span>{receivedOn(found.result.fetchedAt)}에 받았어요. 다시 로그인하면 새로 받아요.</span> : null}
-          <Button variant="link" onClick={() => setRemoving(true)}>동의 철회하기</Button>
+          {found.result ? <span>{receivedOn(found.result.fetchedAt)}에 받았어요.</span> : null}
+          <span>
+            {found.result && !asking ? <Button variant="link" onClick={() => setAsking(true)}>새로 받기</Button> : null}
+            <Button variant="link" onClick={() => setRemoving(true)}>동의 철회하기</Button>
+          </span>
         </p>
       ) : null}
       <Dialog open={removing} onClose={() => setRemoving(false)} title="동의를 철회할까요?" actions={<>
         <Button onClick={() => setRemoving(false)}>닫기</Button>
-        <Button variant="danger" onClick={() => change(withdrawAcademicConsent, false, "지금은 동의를 철회하지 못했어요. 잠시 뒤 다시 시도해 주세요.")}>철회하기</Button>
+        <Button variant="danger" onClick={withdraw}>철회하기</Button>
       </>}>
         받아 둔 성적과 시간표를 모두 지우고, 앞으로 로그인할 때도 받지 않아요.
       </Dialog>
     </section>
+  );
+}
+
+/** 비밀번호를 저장하지 않아서 받을 때마다 확인한다 */
+function ReceiveForm({ label, onReceived }: { label: string; onReceived: (value: Academic) => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!password) return setError("포털 비밀번호를 입력해 주세요.");
+    setBusy(true);
+    setError("");
+    try {
+      onReceived(await receiveAcademic(password));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "지금은 성적을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      setPassword("");
+      setBusy(false);
+    }
+  }
+  return (
+    <form className={a.receive} noValidate onSubmit={submit}>
+      <TextField label="포털 비밀번호" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <p className={a.error} role="alert">{error}</p>
+      <Button type="submit" variant="main" disabled={busy}>{busy ? "받는 중이에요" : label}</Button>
+      <p className={a.note}>비밀번호는 성적을 받는 데만 쓰고 저장하지 않아요.</p>
+    </form>
   );
 }
 
