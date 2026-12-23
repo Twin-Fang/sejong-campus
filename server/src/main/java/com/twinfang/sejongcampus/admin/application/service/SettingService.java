@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,6 +47,12 @@ public class SettingService {
     return Arrays.stream(SettingDefinition.values())
         .map(definition -> toResponse(definition, settingRepository.findById(definition.getKey()).orElse(null)))
         .toList();
+  }
+
+  // Spring 안에서 쓰는 비밀 설정. 등록하지 않았거나 읽지 못하면 비어 있다
+  public Optional<String> getSecret(SettingDefinition definition) {
+    return settingRepository.findById(definition.getKey())
+        .flatMap(stored -> settingCipher.decrypt(definition.getKey(), stored.getValue()));
   }
 
   // Spring 안에서 쓰는 글 설정
@@ -88,6 +95,8 @@ public class SettingService {
   public Map<String, String> getStoredValues() {
     Map<String, String> values = new LinkedHashMap<>();
     settingRepository.findAll().forEach(setting -> SettingDefinition.findByKey(setting.getKey())
+        // 워커가 쓰지 않는 결제 키는 넘기지 않는다
+        .filter(definition -> definition != SettingDefinition.CHARGE_SECRET_KEY)
         .ifPresent(definition -> {
           if (definition.getType() == SettingType.SECRET) {
             settingCipher.decrypt(setting.getKey(), setting.getValue())
@@ -184,6 +193,8 @@ public class SettingService {
       case APP_IOS_STORE_URL, APP_ANDROID_STORE_URL -> value.matches("https://\\S+");
       case APP_IOS_MIN_VERSION, APP_ANDROID_MIN_VERSION -> value.matches("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
+      case CHARGE_CLIENT_KEY -> value.matches("(test|live)_ck_\\w+");
+      case CHARGE_SECRET_KEY -> value.matches("(test|live)_sk_\\w+");
       default -> true;
     };
   }

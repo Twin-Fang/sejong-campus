@@ -6,7 +6,7 @@ let histories: CreditHistory[] = [
   { id: "c2", label: "일일 보상", amount: 10, balance: 110, reason: null, handledBy: null, createdAt: "2026-12-23T09:01:00Z" },
   { id: "c1", label: "가입 크레딧", amount: 100, balance: 100, reason: null, handledBy: null, createdAt: "2026-12-23T09:00:00Z" },
 ];
-const LABELS: Record<CreditHistoryType, string> = { SIGNUP: "가입 크레딧", DAILY: "일일 보상", QUESTION: "AI 질문", QUESTION_REFUND: "AI 질문 돌려받음", REVIEW: "강의평 작성", REVIEW_DELETED: "강의평 삭제", LIKE: "좋아요 받음", EXAM_PURCHASE: "족보 구매", EXAM_SALE: "족보 판매", EXAM_REFUND: "족보 환불", EXAM_TAKE_BACK: "족보 판매 회수", ADMIN: "운영자 조정" };
+const LABELS: Record<CreditHistoryType, string> = { SIGNUP: "가입 크레딧", DAILY: "일일 보상", QUESTION: "AI 질문", QUESTION_REFUND: "AI 질문 돌려받음", REVIEW: "강의평 작성", REVIEW_DELETED: "강의평 삭제", LIKE: "좋아요 받음", EXAM_PURCHASE: "족보 구매", EXAM_SALE: "족보 판매", EXAM_REFUND: "족보 환불", EXAM_TAKE_BACK: "족보 판매 회수", CHARGE: "크레딧 충전", CHARGE_REFUND: "충전 환불", ADMIN: "운영자 조정" };
 const member: CreditMember = { id: "m1", studentId: "20990001", name: "테스트학생2", major: "컴퓨터공학과" };
 const found = (query: string) => member.studentId.startsWith(query) || member.name.startsWith(query);
 const credit = (): Credit => {

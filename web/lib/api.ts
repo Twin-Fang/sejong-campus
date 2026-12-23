@@ -174,7 +174,7 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
-export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "ADMIN";
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "CHARGE" | "CHARGE_REFUND" | "ADMIN";
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
 export type MemberCreditHistoryPage = { content: { member: CreditMember; history: CreditHistory }[]; page: NoticeReviewPage["page"] };
 /** 관리자가 크레딧을 꺼 두었으면 null이다. */
@@ -237,6 +237,25 @@ export const requestTakedown = (body: { materialId: string; name: string; email:
 export const getAdminExams = (removed: boolean, page: number) => request<Paged<AdminExam>>("GET", `/api/admin/exams?removed=${removed}&page=${page}`);
 export const adminExamFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/exams/${id}/files/${fileId}/content`;
 export const moderateExam = (id: string, action: "HIDE" | "RESTORE" | "REMOVE") => request("PUT", `/api/admin/exams/${id}/moderation`, { action });
+
+// 크레딧 충전(#334). test면 시험용 키라 실제로 돈이 나가지 않는다.
+export type CreditProduct = "SMALL" | "MEDIUM" | "LARGE";
+export type PaymentStatus = "READY" | "PAID" | "REFUNDING" | "REFUNDED";
+export type Charge = {
+  enabled: boolean; test: boolean;
+  products: { code: CreditProduct; label: string; price: number; credit: number; recommended: boolean }[];
+  /** refundableAmount는 지금 환불하면 돌려받는 돈이고, 환불할 수 없으면 0이다. */
+  payments: { id: string; label: string; amount: number; credit: number; status: PaymentStatus; paidAt: string; refundableAmount: number; refundAmount: number }[];
+};
+export type AdminPayment = { id: string; memberId: string | null; name: string | null; studentId: string | null; product: CreditProduct; amount: number; credit: number; status: PaymentStatus; paidAt: string; refundAmount: number; refundCredit: number; refundBy: string | null; refundedAt: string | null };
+export type ProductSales = { product: CreditProduct; count: number; amount: number; refundAmount: number };
+export const getCharge = () => request<Charge>("GET", "/api/payments");
+export const createOrder = (product: CreditProduct) => request<{ orderId: string; amount: number; orderName: string; clientKey: string; customerKey: string }>("POST", "/api/payments/orders", { product });
+export const confirmPayment = (body: { orderId: string; paymentKey: string; amount: number }) => request("POST", "/api/payments/confirm", body);
+export const refundPayment = (id: string) => request("POST", `/api/payments/${id}/refund`);
+export const getAdminPayments = (page: number) => request<Paged<AdminPayment>>("GET", `/api/admin/payments?page=${page}`);
+export const getProductSales = () => request<ProductSales[]>("GET", "/api/admin/payments/sales");
+export const refundPaymentByAdmin = (id: string) => request("POST", `/api/admin/payments/${id}/refund`);
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
