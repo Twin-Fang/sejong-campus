@@ -1,8 +1,10 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Recommended, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
+import { getAdminMe } from "./mock-admin";
+import { act } from "./mock-admin-members";
 import { unproject } from "./map/project";
 import { openNow, type CollectedNotice } from "./open";
 import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
@@ -12,7 +14,7 @@ const TICKET = "mock-ticket";
 const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 150));
 const fail = (status: number, reason: string, message: string) => new Promise<never>((_, r) => setTimeout(() => r(new ApiError(status, reason, message)), 150));
 
-let fails = 0; // 화면을 새로 고치면 0으로 돌아간다
+const failures = new Map<string, number>(); // 학번마다 틀린 횟수. 화면을 새로 고치면 비워진다
 let remaining = 109; // 남은 크레딧. 질문마다 1씩 쓴다
 let outage = true; // "장애"가 든 질문은 처음 한 번만 503이다
 
@@ -37,16 +39,26 @@ const store = (me: Me | null) => (me ? sessionStorage.setItem(KEY, JSON.stringif
 export function login(studentId: string, _password: string, captchaToken?: string): Promise<LoginResult> {
   const sid = studentId.trim();
   if (!/^\d{6,10}$/.test(sid)) return fail(401, "INVALID_STUDENT_ID", "학번 8자리를 확인해 주세요.");
+  const fails = failures.get(sid) ?? 0;
   if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
   if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");
   if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["studentId", "name", "major", "grade", "enrollmentStatus", "competency", "academic", "questionHistory"] });
   if (sid === "20000002") { store(student("테스트학생2", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { gpa: 3.8, language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
   if (sid === "20000003") return fail(423, "ACCOUNT_LOCKED", "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요.");
   if (sid === "20000004") return fail(503, "PORTAL_UNAVAILABLE", "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-  fails++;
-  return fails >= 3
+  failures.set(sid, fails + 1);
+  return fails + 1 >= 3
     ? fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.")
     : fail(401, "WRONG_CREDENTIALS", "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요.");
+}
+
+/** cg_mock_case가 unlock-fail이면 실패를 흉내 낸다 */
+export async function unlockLogin(studentId: string): Promise<{ unlocked: boolean }> {
+  if (testCase() === "unlock-fail") return fail(500, "INTERNAL_SERVER_ERROR", "서버에 문제가 발생했습니다");
+  await getAdminMe();
+  const unlocked = failures.delete(studentId);
+  if (unlocked) await act("LOGIN_UNLOCK", `${studentId.slice(0, 2)}****${studentId.slice(6)}`);
+  return { unlocked };
 }
 
 export function signup(ticket: string, agreed: boolean, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Promise<void> {
@@ -281,6 +293,26 @@ export function getCafeterias(): Promise<Cafeteria[]> {
     { name: "계절밥상", building: "군자관", floor: "6층", semesterHours: "평일 10:30~18:30, 주말·공휴일 휴무", vacationHours: "평일 10:30~18:30, 주말·공휴일 휴무", menus: [menu("얼갈이된장국 · 김치제육볶음 · 온두부", "7000", "2099-01-02")] },
     { name: "나루또", building: "학생회관", floor: "B1층", semesterHours: "평일 10:30~19:00 (15:00~16:30 쉼), 주말·공휴일 휴무", vacationHours: "평일 11:00~18:30 (15:30~16:30 쉼), 주말·공휴일 휴무", menus: [menu("우삼겹 된장찌개", "5000"), menu("치킨까스", "4500")] },
   ]);
+}
+
+// 지어낸 교수다. 값이 빠진 경우, 긴 연구분야, http가 아닌 홈페이지, "더 보기"가 나올 만큼의 수를 담는다
+const professor = (id: string, name: string, departments: string[], researchField: string, rest: Partial<Professor> = {}): Professor =>
+  ({ id, name, position: "교수", departments, major: "", researchField, office: "대양AI센터 000호", homepageUrl: "https://example.com/lab", sourceUrl: "https://example.com/professor", ...rest });
+const PROFESSORS: Professor[] = [
+  professor("p1", "홍길동", ["컴퓨터공학과", "인공지능데이터사이언스학과"], "인공지능, 컴퓨터 비전", { major: "인공지능" }),
+  professor("p2", "김예시", ["건축공학과"], "", { position: "조교수", office: "", homepageUrl: null }),
+  professor("p3", "이보기", ["우주항공시스템공학부 지능형드론융합전공"], Array.from({ length: 12 }, (_, i) => `자율비행 제어와 경로 계획 ${i + 1}`).join(", ") + ", Reinforcement-Learning-Based-Multi-Agent-Navigation", { position: "부교수" }),
+  professor("p4", "박견본", ["호텔관광외식경영학부 호텔관광경영학전공"], "관광 데이터 분석", { homepageUrl: "javascript:alert(1)" }),
+  ...Array.from({ length: 22 }, (_, i) => professor(`s${i + 1}`, `가상${i + 1}`, ["국어국문학과"], "한국 현대문학")),
+];
+/** 검사용(cg_mock_case=labs-fail, labs-empty) */
+export function getProfessors(): Promise<Professor[]> {
+  if (testCase() === "labs-fail") return fail(503, "UNAVAILABLE", "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  return wait(testCase() === "labs-empty" ? [] : PROFESSORS);
+}
+export function getProfessor(id: string): Promise<Professor> {
+  const found = PROFESSORS.find((p) => p.id === id);
+  return found ? wait(found) : fail(404, "RESOURCE_NOT_FOUND", "연구실을 찾지 못했어요.");
 }
 
 export function getCampusMap(): Promise<CampusMapData> {

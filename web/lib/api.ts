@@ -155,6 +155,9 @@ export type SettingHistory = { id: string; value: string | null; changedAt: stri
 /** 교내 식당. building은 지도의 건물 이름이다. date와 meal은 날마다 바뀌는 식단에만 있다. */
 export type Cafeteria = { name: string; building: string; floor: string; semesterHours: string; vacationHours: string; menus: { date: string | null; meal: string | null; name: string; price: string }[] };
 
+/** 교수와 연구실. 학과 페이지에 없는 값은 빈 문자열이고 homepageUrl만 null이다. id는 다시 수집해도 같다. */
+export type Professor = { id: string; name: string; position: string; departments: string[]; major: string; researchField: string; office: string; homepageUrl: string | null; sourceUrl: string };
+
 export class ApiError extends Error {
   constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
 }
@@ -254,6 +257,8 @@ async function loadCampusMap(): Promise<CampusMapData> {
 }
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : loadCampusMap());
 export const getCafeterias = (): Promise<Cafeteria[]> => (MOCK ? mock.getCafeterias() : request<Cafeteria[]>("GET", "/api/campus/cafeterias"));
+export const getProfessors = (): Promise<Professor[]> => (MOCK ? mock.getProfessors() : request<Professor[]>("GET", "/api/campus/professors"));
+export const getProfessor = (id: string): Promise<Professor> => (MOCK ? mock.getProfessor(id) : request<Professor>("GET", `/api/campus/professors/${encodeURIComponent(id)}`));
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
 /** 학교 밖 공모전 추천(5건까지). 다른 구역이 기다리지 않게 홈 자료와 따로 부른다. */
 export const getContests = () => (MOCK ? mock.getContests() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/contests"));
@@ -466,7 +471,7 @@ export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" 
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
-export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS"; studentId: string; detail: string; createdAt: string };
+export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK"; studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
 export const getAdminMembers = (query: string, page: number) =>
@@ -481,3 +486,5 @@ export const getAdminActions = (page: number) => (MOCK ? mockMembers.getAdminAct
 export const suspendMember = (id: string, body: SuspendInput) => (MOCK ? mockMembers.suspendMember(id, body) : request("POST", `${member(id)}/suspensions`, body));
 export const liftSuspension = (id: number) => (MOCK ? mockMembers.liftSuspension(id) : request("POST", `/api/admin/suspensions/${id}/lift`));
 export const withdrawMember = (id: string, studentId: string) => (MOCK ? mockMembers.withdrawMember(id, studentId) : request("POST", `${member(id)}/withdraw`, { studentId }));
+/** 그 학번의 오늘 로그인 실패 기록을 지운다. unlocked가 false면 지울 기록이 없었다. */
+export const unlockLogin = (studentId: string) => (MOCK ? mock.unlockLogin(studentId) : request<{ unlocked: boolean }>("POST", "/api/admin/login-unlock", { studentId }));

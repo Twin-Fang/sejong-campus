@@ -20,7 +20,7 @@ const questions: AdminQuestion[] = members.slice(0, 25).map((m, i) => ({
   response: { status: "NOT_FOUND", sentences: [], nextAction: "", sources: [], steps: [], searched: [], remainingToday: 7, credit: 7 },
 }));
 
-async function act(type: AdminAction["type"], studentId: string, detail = "") {
+export async function act(type: AdminAction["type"], studentId: string, detail = "") {
   const { username } = await getAdminMe();
   actions = [{ id: actions.length + 1, adminName: username, type, studentId, detail, createdAt: ago(0) }, ...actions];
   return username;
