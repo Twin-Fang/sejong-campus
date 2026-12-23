@@ -5,7 +5,7 @@
 .cm-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .cm-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; margin: 0; }
 .cm-pin i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid var(--seed-color-fg-brand); border-radius: 50%; animation: cm-ring 2s ease-out infinite; }
-.cm-pin b { position: absolute; left: 0; bottom: 16px; transform: translateX(-50%); white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--seed-color-fg-neutral); text-shadow: 0 0 2px var(--seed-color-bg-layer-default), 0 0 2px var(--seed-color-bg-layer-default), 0 0 4px var(--seed-color-bg-layer-default), 0 0 4px var(--seed-color-bg-layer-default); }
+.cm-pin b { position: absolute; left: 0; bottom: 16px; transform: translateX(-50%); white-space: nowrap; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-neutral); text-shadow: 0 0 2px var(--seed-color-bg-layer-default), 0 0 2px var(--seed-color-bg-layer-default), 0 0 4px var(--seed-color-bg-layer-default), 0 0 4px var(--seed-color-bg-layer-default); }
 .cm-pin b span { font-weight: 500; color: var(--seed-color-fg-brand); }
 .cm-pin.is-off b { visibility: hidden; }
 @keyframes cm-ring { from { transform: scale(.5); opacity: .9; } to { transform: scale(2.8); opacity: 0; } }
@@ -16,19 +16,19 @@
 
 /* 고른 건물과 길잡이 표시(역, 문). 관심 지도에서만 나온다. */
 .cm-pin.is-sel i { border-color: var(--seed-color-fg-neutral); animation: none; }
-.cm-pin.is-sel b { font-size: 16px; font-weight: 800; }
-.cm-mark b { bottom: 8px; padding: 3px 10px; border-radius: 999px; font-size: 13px; line-height: 19px; font-weight: 700; text-shadow: none; background: var(--seed-color-bg-layer-default); color: var(--seed-color-fg-neutral); border: 1.5px solid var(--seed-color-fg-neutral); }
+.cm-pin.is-sel b { font-size: var(--font-16); font-weight: 800; }
+.cm-mark b { bottom: 8px; padding: 3px 10px; border-radius: var(--seed-radius-full); font-size: var(--font-13); line-height: 19px; font-weight: 700; text-shadow: none; background: var(--seed-color-bg-layer-default); color: var(--seed-color-fg-neutral); border: 1.5px solid var(--seed-color-fg-neutral); }
 .cm-mark-gate::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--seed-color-fg-neutral); }
 /* 역: 흰 알약에 7호선 번호, 땅 위에는 점. 낮·밤 모두 보이게 한다 */
-.cm-mark-station b { bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; font-size: 14px; border-width: 2px; }
-.cm-mark-station b::before { content: "7"; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; line-height: 1; background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); }
+.cm-mark-station b { bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; font-size: var(--font-14); border-width: 2px; }
+.cm-mark-station b::before { content: "7"; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: var(--font-12); line-height: 1; background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); }
 .cm-mark-station::before { content: ""; position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: var(--seed-color-bg-layer-default); border: 3px solid var(--seed-color-fg-neutral); }
 .cm-mark-station::after { content: ""; position: absolute; left: -1px; top: -10px; width: 2px; height: 6px; background: var(--seed-color-fg-neutral); }
 [data-night] .cm-mark b { color: var(--seed-color-fg-neutral); text-shadow: none; }
 [data-night] .cm-mark-station::before { border-color: var(--seed-color-palette-static-white); background: var(--seed-color-palette-static-black); }
 [data-night] .cm-mark-station::after { background: var(--seed-color-palette-static-white); }
-@media (max-width: 760px) { .cm-mark-station b { font-size: 13px; transform: translateX(-88%); } }
+@media (max-width: 760px) { .cm-mark-station b { font-size: var(--font-13); transform: translateX(-88%); } }
 
 /* 건물 번호: 학교 캠퍼스 맵처럼 건물 위에 붙는 동그란 번호 */
-.cm-pin.cm-num b { bottom: auto; top: 0; transform: translate(-50%, -50%); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; line-height: 1; font-weight: 700; text-shadow: none; background: var(--seed-color-bg-brand-solid); color: var(--seed-color-palette-static-white); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1.5px var(--seed-color-palette-static-white); }
+.cm-pin.cm-num b { bottom: auto; top: 0; transform: translate(-50%, -50%); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--font-12); line-height: 1; font-weight: 700; text-shadow: none; background: var(--seed-color-bg-brand-solid); color: var(--seed-color-palette-static-white); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1.5px var(--seed-color-palette-static-white); }
 .cm-num .gi { width: 14px; height: 14px; stroke-width: 2.4; }

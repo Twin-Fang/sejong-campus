@@ -25,6 +25,20 @@ Next.js 16.5.3(App Router), React 19.3.1, TypeScript 5, Three.js 0.187, `@seed-d
 
 이 Next.js는 예전 판과 다른 곳이 많다. 코드를 쓰기 전에 `AGENTS.md`를 읽는다.
 
+## 값 고르기
+
+`app/globals.css`의 변수를 쓴다. 값을 바꾸면 쓰는 화면이 모두 바뀐다.
+
+| 고를 값 | 쓰는 것 |
+|---|---|
+| 글자 크기 12~18px | `var(--font-12)` ~ `var(--font-18)`. 그 밖의 크기와 `clamp()`는 숫자로 쓴다 |
+| 모서리 | SEED의 `var(--seed-radius-*)`: `r0_5`(2) `r1`(4) `r1_5`(6) `r2`(8) `r2_5`(10) `r3`(12) `r3_5`(14) `r4`(16) `r5`(20) `r6`(24) `full`(알약) |
+| SEED에 없는 모서리 | `var(--radius-3)`, `var(--radius-5)`, `var(--radius-22)`, `var(--radius-28)`. 원은 `50%` |
+| 튀는 움직임 | `var(--ease-bounce)`, 더 크게 튀려면 `var(--ease-bounce-strong)` |
+
+- 되풀이되지 않는 값은 변수로 만들지 않고 숫자로 쓴다.
+- 여러 값 중에서 고르는 칩은 `components/Chip.tsx`를 쓴다. 늘어놓는 간격만 감싸는 쪽에서 정한다.
+
 ## 고정 응답
 
 - `NEXT_PUBLIC_MOCK=1`이면 `lib/api.ts`의 함수가 서버 대신 `lib/mock.ts`의 고정 응답을 돌려준다. 화면은 `lib/api.ts`만 부른다.
@@ -62,7 +76,7 @@ app/
   dev/components/             컴포넌트 모아 보기
 components/
   Button, TextField, Dialog, StepBar, Icon, Logo, Wordmark,
-  ThemeToggle, Toaster, SaveButton      공통 컴포넌트
+  ThemeToggle, Toaster, SaveButton, Chip      공통 컴포넌트
   Header, Footer, Nav(TabBar), AuthShell    화면 틀
   Composer                    질문창
   KnowledgeGraph              지식 그래프

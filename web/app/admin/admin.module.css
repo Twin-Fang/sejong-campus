@@ -3,71 +3,68 @@
 /* 긴 설정 화면에서도 로그아웃이 보이게 옆 메뉴는 붙어 있는다 */
 .side { position: sticky; top: 0; align-self: start; height: 100svh; display: flex; flex-direction: column; gap: 20px; padding: 20px 14px; border-right: 1px solid var(--seed-color-stroke-neutral-weak); }
 .brand { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 4px 10px; color: inherit; text-decoration: none; }
-.brand small { grid-column: 1 / -1; font-size: 16px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.brand small { grid-column: 1 / -1; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
 .nav { display: flex; flex-direction: column; gap: 4px; }
-.nav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 17px; font-weight: 700; color: inherit; text-decoration: none; }
+.nav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: var(--seed-radius-r2_5); font-size: var(--font-17); font-weight: 700; color: inherit; text-decoration: none; }
 .nav a[aria-current] { background: var(--seed-color-bg-neutral-weak); }
 .navCount { font-weight: 800; color: var(--seed-color-fg-brand); }
-.logout { min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 17px; font-weight: 700; text-align: left; cursor: pointer; color: var(--seed-color-fg-neutral-muted); }
+.logout { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--seed-radius-r2_5); background: none; font: inherit; font-size: var(--font-17); font-weight: 700; text-align: left; cursor: pointer; color: var(--seed-color-fg-neutral-muted); }
 .logout:hover, .logout:focus-visible { background: var(--seed-color-bg-neutral-weak); }
 /* 해·달 버튼은 학생 화면처럼 늘 오른쪽 위에 둔다 */
 .mode { position: absolute; top: 18px; right: 32px; }
 .main { width: 100%; max-width: 1080px; padding: 24px 32px 80px; }
 
 .title { font-size: 30px; font-weight: 800; margin: 0; padding-right: 48px; }
-.count { font-size: 17px; font-weight: 700; margin: 12px 0 8px; color: var(--seed-color-fg-neutral-muted); }
+.count { font-size: var(--font-17); font-weight: 700; margin: 12px 0 8px; color: var(--seed-color-fg-neutral-muted); }
 
 /* 긴 화면 어디서든 찾을 수 있게 위에 붙여 둔다 */
 .search { position: sticky; top: 0; z-index: 2; margin-top: 16px; padding: 8px 0; background: var(--seed-color-bg-layer-default); }
-.results { position: absolute; top: 100%; left: 0; right: 0; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: 14px; background: var(--seed-color-bg-layer-default); }
-.results button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 17px; color: inherit; text-align: left; cursor: pointer; }
+.results { position: absolute; top: 100%; left: 0; right: 0; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-layer-default); }
+.results button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--seed-radius-r2_5); background: none; font: inherit; font-size: var(--font-17); color: inherit; text-align: left; cursor: pointer; }
 .results button:hover, .results button:focus-visible { background: var(--seed-color-bg-neutral-weak); }
-.results span, .none { font-size: 16px; color: var(--seed-color-fg-neutral-muted); }
+.results span, .none { font-size: var(--font-16); color: var(--seed-color-fg-neutral-muted); }
 .none { padding: 10px 12px; }
 .search:not(:focus-within) .results { display: none; }
 /* 검색이나 설정 이름 버튼으로 옮겨 온 자리를 알아보게 한다 */
 .row:focus-within .label { color: var(--seed-color-fg-brand); }
 
-.group { display: flex; align-items: center; gap: 8px; margin: 0; padding: 28px 0 8px; font-size: 17px; font-weight: 800; color: var(--seed-color-fg-neutral-subtle); }
+.group { display: flex; align-items: center; gap: 8px; margin: 0; padding: 28px 0 8px; font-size: var(--font-17); font-weight: 800; color: var(--seed-color-fg-neutral-subtle); }
 .section + .section { margin-top: 20px; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
 /* 넓으면 두 칸씩 놓는다. subgrid라서 설명이 두 줄이어도 옆 칸의 입력 칸과 높이가 맞는다 */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); column-gap: 32px; }
 .row { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 10px; align-content: start; padding: 14px 0 18px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); scroll-margin: 24px; }
 .wide { grid-column: 1 / -1; }
-.label { font-size: 17px; font-weight: 700; margin: 0; }
-.desc { font-size: 16px; line-height: 23px; margin: 2px 0 0; color: var(--seed-color-fg-neutral-muted); }
-.meta { font-size: 15px; line-height: 22px; margin: 6px 0 0; color: var(--seed-color-fg-neutral-subtle); }
-.msg, .bad { font-size: 16px; font-weight: 700; margin: 8px 0 0; }
+.label { font-size: var(--font-17); font-weight: 700; margin: 0; }
+.desc { font-size: var(--font-16); line-height: 23px; margin: 2px 0 0; color: var(--seed-color-fg-neutral-muted); }
+.meta { font-size: var(--font-15); line-height: 22px; margin: 6px 0 0; color: var(--seed-color-fg-neutral-subtle); }
+.msg, .bad { font-size: var(--font-16); font-weight: 700; margin: 8px 0 0; }
 .bad { color: var(--seed-color-fg-critical); }
 
 .control { display: flex; gap: 8px; align-items: flex-start; }
 .control > :first-child { flex: 1; min-width: 0; }
-.input { width: 100%; font: inherit; font-size: 18px; font-weight: 600; min-height: 46px; padding: 11px 14px; border: 0; border-radius: 12px; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); outline: 0; }
+.input { width: 100%; font: inherit; font-size: var(--font-18); font-weight: 600; min-height: 46px; padding: 11px 14px; border: 0; border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); outline: 0; }
 .input:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
 textarea.input { min-height: 140px; line-height: 27px; resize: vertical; scrollbar-width: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; font-size: 17px; font-weight: 700; cursor: pointer; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); }
-.chip[aria-pressed="true"] { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
 .suggest { margin-top: 8px; }
-.suggest .chip { padding: 0 11px; font-size: 15px; }
 .onoff { display: flex; align-items: center; gap: 10px; min-height: 46px; font-weight: 700; }
-.switch { width: 52px; height: 32px; flex: none; border: 0; border-radius: 16px; padding: 3px; cursor: pointer; background: var(--seed-color-stroke-neutral-muted); }
+.switch { width: 52px; height: 32px; flex: none; border: 0; border-radius: var(--seed-radius-r4); padding: 3px; cursor: pointer; background: var(--seed-color-stroke-neutral-muted); }
 .switch span { display: block; width: 26px; height: 26px; border-radius: 50%; background: var(--seed-color-palette-static-white); transition: transform .18s; }
 .switch[aria-checked="true"] { background: var(--seed-color-fg-neutral); }
 .switch[aria-checked="true"] span { transform: translateX(20px); background: var(--seed-color-bg-layer-default); }
 /* 저장 버튼은 값을 바꾼 줄에만 보인다. 자리는 남겨 입력 칸 폭이 흔들리지 않게 한다 */
-.control .save { font-size: 17px; background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); }
+.control .save { font-size: var(--font-17); background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); }
 .saveHidden { visibility: hidden; }
 
-.textButton { min-height: 32px; margin-top: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: var(--seed-color-fg-neutral-muted); }
+.textButton { min-height: 32px; margin-top: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-15); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: var(--seed-color-fg-neutral-muted); }
 .history { margin: 8px 0 0; padding: 0; list-style: none; }
 .history li { padding: 10px 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
 /* 긴 지침도 전체를 읽을 수 있게 줄바꿈을 그대로 둔다 */
-.value { margin: 4px 0 8px; font-size: 16px; line-height: 23px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.value { margin: 4px 0 8px; font-size: var(--font-16); line-height: 23px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 40px; padding-top: 24px; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
-.finish button { font-size: 17px; }
-.finish p { margin: 0; font-size: 17px; color: var(--seed-color-fg-neutral-muted); }
+.finish button { font-size: var(--font-17); }
+.finish p { margin: 0; font-size: var(--font-17); color: var(--seed-color-fg-neutral-muted); }
 
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); align-content: start; }

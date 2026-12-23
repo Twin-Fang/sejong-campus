@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { SaveButton } from "@/components/SaveButton";
 import { recordView, type BuildingDetail, type CampusEvent, type CampusMapData } from "@/lib/api";
@@ -91,7 +92,7 @@ export function MapPanel({ data, failed, building, detail, from, route, routeRea
         <div className={s.go}>
           <h3>가는 길</h3>
           <div className={s.from}>
-            {STARTS.map((k) => <button key={k} type="button" aria-pressed={from === k} onClick={() => onFrom(from === k ? "" : k)}>{k}에서</button>)}
+            {STARTS.map((k) => <Chip key={k} selected={from === k} onClick={() => onFrom(from === k ? "" : k)}>{k}에서</Chip>)}
           </div>
           {from && routeReady ? <p className={s.say}>{route ? routeLabel(route) : "길 자료가 이 건물까지 닿지 않아요."}</p> : null}
         </div>

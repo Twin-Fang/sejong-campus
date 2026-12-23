@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { HISTORY_READY, ApiError, putSetting, type Setting } from "@/lib/api";
@@ -64,7 +65,7 @@ export function SettingRow({ setting, onSaved, onUnauthorized }: { setting: Sett
   // SELECT는 이 칩으로만 고르고, TEXT는 잘못 적지 않게 눌러서 채운다
   const chips = (
     <div className={s.chips} role="group" aria-labelledby={labelId}>
-      {options.map((o) => <button key={o} type="button" className={s.chip} aria-pressed={o === draft} onClick={() => edit(o)}>{o}</button>)}
+      {options.map((o) => <Chip key={o} selected={o === draft} onClick={() => edit(o)}>{o}</Chip>)}
     </div>
   );
   return (
