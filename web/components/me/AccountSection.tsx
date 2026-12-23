@@ -1,0 +1,56 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import s from "@/app/(app)/account.module.css";
+import { Button } from "@/components/Button";
+import { Dialog } from "@/components/Dialog";
+import { ApiError, logout, withdraw } from "@/lib/api";
+import { useMe } from "@/lib/me";
+import { setReturnPath } from "@/lib/returnPath";
+import { toast } from "@/lib/toast";
+
+// 로그인은 학기가 끝나는 날 0시에 풀린다. 화면에는 그 전날을 적는다
+function lastDay(expiresAt: string): string {
+  const d = new Date(new Date(expiresAt).getTime() - 86_400_000);
+  return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric" }).format(d);
+}
+
+/** 계정: 관심 분야, 로그인 기간, 로그아웃과 탈퇴 */
+export function AccountSection() {
+  const me = useMe();
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+
+  async function leave(action: () => Promise<void>, failed: string) {
+    try {
+      await action();
+      setReturnPath("/"); // 스스로 나간 것이라 다시 로그인하면 홈부터 연다
+      router.push("/login");
+    } catch (err) {
+      setLeaving(false);
+      toast(err instanceof ApiError ? err.message : failed);
+    }
+  }
+  return (
+    <>
+      <dl className={s.dl}>
+        <div><dt>학적</dt><dd>{me.major} · {me.grade}학년 · {me.enrollmentStatus}</dd></div>
+        <div><dt>관심 분야</dt><dd>{me.interests.map((i) => i.label).join(" · ")}</dd></div>
+        <div><dt>하고 싶은 일</dt><dd>{me.careerGoal || "아직 적지 않았어요"}</dd></div>
+        <div><dt>오늘 남은 질문</dt><dd>{me.remainingToday}번</dd></div>
+        <div><dt>로그인</dt><dd>{lastDay(me.sessionExpiresAt)}까지 유지돼요</dd></div>
+      </dl>
+      <p className={s.acts}>
+        <Button onClick={() => leave(logout, "지금은 로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요.")}>로그아웃</Button>
+        <Button variant="link" onClick={() => setLeaving(true)}>탈퇴하기</Button>
+      </p>
+      <Dialog open={leaving} onClose={() => setLeaving(false)} title="정말 탈퇴할까요?" actions={<>
+        <Button onClick={() => setLeaving(false)}>닫기</Button>
+        <Button variant="danger" onClick={() => leave(withdraw, "지금은 탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요.")}>탈퇴하기</Button>
+      </>}>
+        저장한 공지와 관심 분야, 포털과 학사정보시스템, 두드림에서 받은 정보를 모두 지워요. 지운 정보는 되돌릴 수 없어요.
+      </Dialog>
+    </>
+  );
+}

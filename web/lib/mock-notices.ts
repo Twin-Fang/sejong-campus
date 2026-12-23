@@ -147,6 +147,7 @@ export function activity(me: Me, ctx: Ctx, fresh: boolean): Activity {
   return {
     eligibleNow: recommended(me, ctx).filter((r) => r.verdict === "ELIGIBLE").length,
     saved: all.filter((n) => n.kind === "SAVED").length,
+    unlocks: unlocks(),
     closingThisWeek: all.filter((n) => n.kind === "SAVED" && n.applyEnd !== null && n.applyEnd >= ctx.day(0) && n.applyEnd <= ctx.day(6)).length,
     byCategory: groups.map((g) => ({ ...g, saved: g.notices.filter((n) => n.kind === "SAVED").length, viewed: g.notices.filter((n) => n.kind === "VIEWED").length })),
   };

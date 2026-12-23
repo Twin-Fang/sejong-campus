@@ -11,7 +11,7 @@ export function GraduationProgress({ graduation }: { graduation: Graduation | nu
   if (!graduation) {
     return (
       <>
-        <h3 className={a.title}>졸업까지 남은 것</h3>
+        <h2 className={a.title}>졸업까지 남은 것</h2>
         <p className={s.none}>졸업 요건은 아직 받지 못했어요. 아래의 새로 받기를 눌러 주세요.</p>
       </>
     );
@@ -20,7 +20,7 @@ export function GraduationProgress({ graduation }: { graduation: Graduation | nu
   const unmet = requiredGroups.filter((group) => count(group, "DONE") < group.requiredCount);
   return (
     <>
-      <h3 className={a.title}>졸업까지 남은 것</h3>
+      <h2 className={a.title}>졸업까지 남은 것</h2>
       <p className={a.caution}>학교의 졸업요건자가진단 결과예요. 참고용이라 실제 졸업 심사와 다를 수 있어요. 학점에는 지금 듣는 과목도 들어 있어요.</p>
       <ul className={a.credits}>
         {credits.map((it) => (
@@ -34,13 +34,13 @@ export function GraduationProgress({ graduation }: { graduation: Graduation | nu
       </ul>
       {certifications.length ? (
         <>
-          <h4 className={a.subtitle}>졸업 인증</h4>
+          <h3 className={a.subtitle}>졸업 인증</h3>
           <ul className={a.rows}>{certifications.map((it) => <li key={it.name}><span>{it.name}</span><b data-done={it.status === "합격" || undefined}>{it.status}</b></li>)}</ul>
         </>
       ) : null}
       {requiredGroups.length ? (
         <>
-          <h4 className={a.subtitle}>필수 과목</h4>
+          <h3 className={a.subtitle}>필수 과목</h3>
           <p className={s.none}>{unmet.length ? `${requiredGroups.length}개 묶음 가운데 ${unmet.length}개가 남았어요.` : "필수 과목을 모두 들었어요."} 다른 과목으로 대신 인정받은 것은 빠져 있을 수 있어요.</p>
           <ul className={a.groups}>
             {unmet.map((group) => {

@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Recommended } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { openNow, type CollectedNotice } from "./open";
@@ -302,6 +302,10 @@ export function getActivity(): Promise<Activity> {
   return me ? wait(activity(me, ctx, isFresh(me))) : fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
 }
 
+export function getRecommended(): Promise<Recommended[]> {
+  const me = readMe();
+  return me ? wait(recommended(me, ctx)) : fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+}
 export function postView(documentId: string): Promise<void> { void documentId; return wait(undefined); }
 
 // 질문에 든 낱말로 대본을 고른다(계획 3의 로컬 가짜 모델과 같은 낱말): 못찾음, 만료, 꺾쇠. 여기에 장애(첫 번만 503), 횟수, 예산을 더했다.
