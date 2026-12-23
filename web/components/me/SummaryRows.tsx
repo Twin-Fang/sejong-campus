@@ -34,7 +34,7 @@ export function SummaryRows({ academic, competency, schedule, credit }: { academ
       {scores
         ? <Row to="competency" name="역량 점수" answer={scores.ranking ? `회원 가운데 상위 ${scores.ranking.topPercent}%예요` : `${Math.round(scores.total).toLocaleString("ko-KR")}점을 모았어요`} art={<CompetencyRadar result={scores} />} />
         : <Row to="competency" name="역량 점수" get={competency.value?.consented === false} answer={competency.value ? (competency.value.consented ? "아직 받지 못했어요" : "동의하고 받기") : competency.failed ? FAILED : waiting} />}
-      {credit ? <Row to="credit" name="크레딧" answer={`${credit.balance.toLocaleString("ko-KR")}크레딧이 있어요`} /> : null}
+      {credit ? <Row to="credit" name="크레딧" answer={`${credit.balance.toLocaleString("ko-KR")}크레딧이 있어요`} art={<Icon name="coin" size={28} />} /> : null}
       <Row to="account" name="계정" answer="관심 분야, 로그아웃" />
     </aside>
   );

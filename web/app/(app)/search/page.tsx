@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Composer, composerNote } from "@/components/Composer";
+import { Icon } from "@/components/Icon";
 import { Turn, type TurnData } from "@/components/search/Turn";
 import { ApiError, getSaves, getSearchHistory, search } from "@/lib/api";
 import { takePendingQuestion } from "@/lib/ask";
@@ -30,7 +31,7 @@ export default function SearchPage() {
     try {
       const response = await search(text); // 앞 질문과 답은 싣지 않는다
       // 함수형으로 바꿔야 run이 me에 기대지 않는다. 기대면 ask가 바뀌어 지난 질문을 다시 불러온다
-      setMe((now) => now && { ...now, remainingToday: response.remainingToday });
+      setMe((now) => now && { ...now, remainingToday: response.remainingToday, credit: response.credit ?? now.credit });
       put({ id, question: text, state: "done", response });
     } catch (err) {
       // 400은 서버 문구를 그대로, 그 밖(503, 연결 실패)은 다시 시도할 수 있다
@@ -71,7 +72,7 @@ export default function SearchPage() {
         {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
       </div>
       <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { if (q === EXAMPLE) setExampleUsed(true); ask(q); }} busy={busy} examples={exampleUsed ? [] : [EXAMPLE]} inputRef={input}>
-        <p className={composerNote}><span>질문마다 따로 답해요</span><span>오늘 남은 질문 <b>{Math.max(0, me.remainingToday)}</b>번</span></p>
+        <p className={composerNote}><span>질문마다 따로 답해요</span><span className={s.credit}><Icon name="coin" size={16} />남은 크레딧 <b>{me.credit.toLocaleString("ko-KR")}</b> · 질문 {me.remainingToday.toLocaleString("ko-KR")}번</span></p>
       </Composer>
     </div>
   );

@@ -61,12 +61,6 @@ public class AdminMemberController {
     adminMemberService.suspend(id, request, adminName(jwt));
   }
 
-  @PostMapping("/members/{id}/question-reset")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void resetQuestions(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-    adminMemberService.resetQuestions(id, adminName(jwt));
-  }
-
   @PostMapping("/members/{id}/withdraw")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void withdraw(@PathVariable UUID id, @Valid @RequestBody WithdrawMemberRequest request,

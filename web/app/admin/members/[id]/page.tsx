@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
 import { getAdminMember, getAdminQuestions, type AdminMemberNotice } from "@/lib/api";
 import { useLoad } from "../../useLoad";
+import { MemberCredit } from "../../credits/MemberCredit";
 import { fullTime, SCOPE } from "../format";
 import s from "../members.module.css";
 import { PagedList } from "../PagedList";
@@ -45,12 +46,13 @@ export default function MemberPage() {
       </div>
       <Tabs defaultValue="info" keepMounted={false}>
         <Tabs.List>
-          <Tabs.Tab value="info">기본 정보</Tabs.Tab><Tabs.Tab value="academic">성적과 시간표</Tabs.Tab><Tabs.Tab value="questions">AI 질문</Tabs.Tab>
+          <Tabs.Tab value="info">기본 정보</Tabs.Tab><Tabs.Tab value="academic">성적과 시간표</Tabs.Tab><Tabs.Tab value="questions">AI 질문</Tabs.Tab><Tabs.Tab value="credit">크레딧</Tabs.Tab>
           <Tabs.Tab value="notices">공지</Tabs.Tab><Tabs.Tab value="suspensions">제재</Tabs.Tab>
         </Tabs.List>
+        <Tabs.Panel value="credit"><MemberCredit member={m} /></Tabs.Panel>
         <Tabs.Panel value="info">
           <Panel title="학교 정보">
-            <Facts items={[["학번", m.studentId], ["이름", m.name], ["학과", m.major], ["학년", m.grade], ["학적", m.enrollmentStatus], ["가입", fullTime(m.joinedAt)], ["오늘 남은 질문", `${m.remainingToday}번`]]} />
+            <Facts items={[["학번", m.studentId], ["이름", m.name], ["학과", m.major], ["학년", m.grade], ["학적", m.enrollmentStatus], ["가입", fullTime(m.joinedAt)]]} />
           </Panel>
           <Panel title="학생이 적은 정보">
             <Facts items={[
