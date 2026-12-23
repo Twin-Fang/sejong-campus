@@ -57,4 +57,11 @@ final academicProvider = _ofStudent((repository) => repository.getAcademic());
 
 final competencyProvider = _ofStudent((repository) => repository.getCompetency());
 
+final graduationPlanProvider = _ofStudent((repository) => repository.getGraduationPlan());
+
+final nextCoursesProvider = _ofStudent((repository) => repository.getNextCourses());
+
+/// 남은 크레딧과 내역의 첫 쪽.
+final creditProvider = _ofStudent((repository) => repository.getCredit(0));
+
 final calendarProvider = FutureProvider.autoDispose((ref) => ref.watch(meRepositoryProvider).getCalendar());
