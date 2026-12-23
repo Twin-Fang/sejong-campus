@@ -16,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 // 학사정보시스템의 기이수성적조회, 수강내역조회, 졸업요건자가진단 화면을 읽는다. 쓰지 않는 개인정보는 옮기지 않는다
 @Slf4j
@@ -28,26 +27,26 @@ public class SisClient {
   private static final Pattern SLOT = Pattern.compile(
       "([월화수목금토일]+)(\\d{1,2}:\\d{2})-(\\d{1,2}:\\d{2})(?:\\(([^/]*)/([^)]*)\\))?");
 
-  private final JsonMapper jsonMapper;
   private final GraduationReader graduationReader;
+  private final SisSessionStore sisSessionStore;
 
   public AcademicData getAcademicData(String studentId, String password, Term currentTerm) {
-    try (SisSession session = new SisSession(jsonMapper, studentId, password)) {
-      JsonNode grades = session.search("sug", "SugRecordQ", Map.of(
-          "YEAR", "", "SMT_CD", "", "RECORD_YN", "Y", "STUDENT_NM", "", "YEAR_SMT", ""));
-      String year = String.valueOf(currentTerm.year());
-      JsonNode courses = session.search("sue", "SueReqLesnQ", Map.of(
-          "YEAR_SMT", year + currentTerm.code(), "YEAR", year, "SMT_CD", currentTerm.code(), "SMT_CD_NM", currentTerm.name(),
-          "REQ_LOG_CD", "", "CDT", "", "CNT", ""));
-      return new AcademicData(
-          toSummary(grades.path("dl_summary").path(0)),
-          grades.path("dl_main").valueStream().map(this::toCompletedCourse).toList(),
-          currentTerm,
-          courses.path("dl_main").valueStream()
-              .filter(row -> !"Y".equals(text(row, "CANCEL_YN")))
-              .map(this::toCurrentCourse).toList(),
-          getGraduation(session));
-    }
+    // 강의실 예약이 이어서 쓰도록 접속을 닫지 않고 남긴다
+    SisSession session = sisSessionStore.connect(studentId, password);
+    JsonNode grades = session.search("sug", "SugRecordQ", Map.of(
+        "YEAR", "", "SMT_CD", "", "RECORD_YN", "Y", "STUDENT_NM", "", "YEAR_SMT", ""));
+    String year = String.valueOf(currentTerm.year());
+    JsonNode courses = session.search("sue", "SueReqLesnQ", Map.of(
+        "YEAR_SMT", year + currentTerm.code(), "YEAR", year, "SMT_CD", currentTerm.code(), "SMT_CD_NM", currentTerm.name(),
+        "REQ_LOG_CD", "", "CDT", "", "CNT", ""));
+    return new AcademicData(
+        toSummary(grades.path("dl_summary").path(0)),
+        grades.path("dl_main").valueStream().map(this::toCompletedCourse).toList(),
+        currentTerm,
+        courses.path("dl_main").valueStream()
+            .filter(row -> !"Y".equals(text(row, "CANCEL_YN")))
+            .map(this::toCurrentCourse).toList(),
+        getGraduation(session));
   }
 
   // 졸업생처럼 이 화면이 없는 학생도 있다. 졸업 요건을 못 받아도 성적은 쓴다

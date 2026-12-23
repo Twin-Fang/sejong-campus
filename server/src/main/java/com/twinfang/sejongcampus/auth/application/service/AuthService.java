@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.auth.application.service;
 import com.twinfang.sejongcampus.academic.application.service.AcademicCollector;
 import com.twinfang.sejongcampus.academic.application.service.AcademicService;
 import com.twinfang.sejongcampus.academic.core.AcademicData;
+import com.twinfang.sejongcampus.academic.infrastructure.client.SisSessionStore;
 import com.twinfang.sejongcampus.auth.application.dto.request.SignupRequest;
 import com.twinfang.sejongcampus.auth.application.service.SignupTicketStore.Pending;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyCollector;
@@ -36,6 +37,7 @@ public class AuthService {
   private final CompetencyService competencyService;
   private final AcademicCollector academicCollector;
   private final AcademicService academicService;
+  private final SisSessionStore sisSessionStore;
 
   public PortalProfile authenticate(String studentId, String password, String address) {
     loginAttemptLimiter.check(address, studentId);
@@ -75,6 +77,7 @@ public class AuthService {
     Pending pending = signupTicketStore.take(request.ticket())
         .orElseThrow(() -> new CustomException(ErrorCode.TICKET_EXPIRED));
     if (!request.agreed()) {
+      sisSessionStore.remove(pending.profile().studentId());
       return Optional.empty();
     }
     String careerGoal = request.careerGoal() == null ? "" : request.careerGoal().strip();
@@ -100,6 +103,18 @@ public class AuthService {
     }
     academicService.consent(memberId);
     academicService.save(memberId, data);
+  }
+
+  // 끊긴 학사정보시스템 접속을 다시 만든다. 비밀번호는 이 호출에만 쓰고 저장하지 않는다
+  public void connectSchool(UUID memberId, String password, String address) {
+    String studentId = memberService.getMember(memberId).getStudentId();
+    authenticate(studentId, password, address);
+    try {
+      sisSessionStore.connect(studentId, password);
+    } catch (RuntimeException e) {
+      log.warn("학사정보시스템에 접속하지 못했습니다: {}", e.getClass().getSimpleName());
+      throw new CustomException(ErrorCode.PORTAL_UNAVAILABLE);
+    }
   }
 
   private <T> void saveWhenCollected(Member member, CompletableFuture<Optional<T>> collected, BiConsumer<UUID, T> save) {
