@@ -116,7 +116,7 @@ public class CampusService {
 
   // 마감이 지나지 않았거나 최근에 올라온 공지
   private static boolean isCurrent(NoticeSummaryResponse notice, LocalDate today) {
-    boolean open = notice.applyEnd() != null && !notice.applyEnd().isBefore(today);
+    boolean open = notice.applyEnd() != null && notice.status() == NoticeSummaryResponse.Status.CURRENT;
     return open || !notice.postedAt().isBefore(today.minusDays(RECENT_DAYS));
   }
 

@@ -6,8 +6,9 @@ const md = (date: string) => { const [, m, d] = date.slice(0, 10).split("-").map
 /** today와 date는 YYYY-MM-DD. */
 export const daysLeft = (date: string, today: string) => Math.round((Date.parse(date.slice(0, 10)) - Date.parse(today)) / DAY);
 
-/** 마감까지 남은 날: "5일 남았어요", "오늘까지예요", "마감이 따로 없어요". */
-export function leftLabel(applyEnd: string | null, today: string): string {
+/** 마감까지 남은 날: "5일 남았어요", "오늘까지예요", "마감이 따로 없어요". 오늘 마감이어도 시각이 지났으면 서버가 status를 EXPIRED로 준다. */
+export function leftLabel(applyEnd: string | null, today: string, status?: NoticeDetail["status"]): string {
+  if (status === "EXPIRED") return "마감됐어요";
   if (applyEnd === null) return "마감이 따로 없어요";
   const left = daysLeft(applyEnd, today);
   return left < 0 ? "마감됐어요" : left === 0 ? "오늘까지예요" : `${left}일 남았어요`;

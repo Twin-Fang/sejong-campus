@@ -14,6 +14,7 @@ import jakarta.persistence.Entity;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -50,6 +51,9 @@ public class Notice extends BaseEntity {
   private LocalDate applyStart;
 
   private LocalDate applyEnd;
+
+  // 마감 시각(HH:mm). 모르면 null이다
+  private String applyEndTime;
 
   // 신청받는 글인지. 분석하지 않았거나 알 수 없으면 null이다
   private Boolean accepting;
@@ -101,6 +105,7 @@ public class Notice extends BaseEntity {
   // 분야, 신청 기간, 신청받는 글인지를 정하는 유일한 곳. 관리자가 고친 값은 그대로 둔다
   public void resolve(AnalysisResult analysis) {
     if (correctedAt != null) {
+      this.applyEndTime = resolveEndTime(analysis);
       return;
     }
     this.accepting = analysis == null ? null : analysis.accepting();
@@ -108,18 +113,28 @@ public class Notice extends BaseEntity {
     ApplyPeriod period = resolvePeriod(analysis);
     this.applyStart = period.start();
     this.applyEnd = period.end();
+    this.applyEndTime = resolveEndTime(analysis);
   }
 
-  public void correct(NoticeCorrectionRequest request, String adminName) {
+  public void correct(NoticeCorrectionRequest request, AnalysisResult analysis, String adminName) {
     this.category = request.category();
     this.applyStart = request.applyStart();
     this.applyEnd = request.applyEnd();
+    this.applyEndTime = resolveEndTime(analysis);
     // 마감일을 정한 공지가 '신청받지 않는 글'로 남으면 홈의 신청 가능 목록에서 빠진다
     if (applyEnd != null) {
       this.accepting = true;
     }
     this.correctedAt = Instant.now();
     this.correctedBy = adminName;
+  }
+
+  // 분석이 읽은 마감일이 저장된 마감일과 다르면 그 시각을 믿을 수 없다. HH:mm이 아니면 견줄 수 없고,
+  // 00:00은 그날 밤 자정을 적은 것일 수 있어 모른다고 본다
+  private String resolveEndTime(AnalysisResult analysis) {
+    AnalysisResult.ApplyDate end = analysis == null ? null : analysis.applyEnd();
+    return end != null && end.time() != null && end.time().matches("(?!00:00)\\d{2}:\\d{2}")
+        && end.date().equals(Objects.toString(applyEnd, null)) ? end.time() : null;
   }
 
   // 원문 근거가 확인된 AI 값을 먼저 쓰고, 없으면 규칙 값을 쓴다

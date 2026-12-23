@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.notice.infrastructure.repository;
 
 import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -10,6 +11,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Set;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -20,15 +22,22 @@ public final class OpenNoticeSpecification {
   }
 
   // category가 null이면 모든 분야다
-  public static Specification<Notice> of(LocalDate today, LocalDate undatedSince, Set<String> excludedSources, Interest category) {
-    Specification<Notice> open = isOpen(today, undatedSince, excludedSources);
+  public static Specification<Notice> of(LocalDateTime now, LocalDate undatedSince, Set<String> excludedSources, Interest category) {
+    Specification<Notice> open = isOpen(now, undatedSince, excludedSources);
     return category == null ? open : open.and((notice, query, builder) -> builder.equal(notice.get("category"), category));
   }
 
-  private static Specification<Notice> isOpen(LocalDate today, LocalDate undatedSince, Set<String> excludedSources) {
+  private static Specification<Notice> isOpen(LocalDateTime now, LocalDate undatedSince, Set<String> excludedSources) {
+    LocalDate today = now.toLocalDate();
     return (notice, query, builder) -> {
       Expression<LocalDate> applyStart = notice.get("applyStart");
       Expression<LocalDate> applyEnd = notice.get("applyEnd");
+      // 마감 시각을 모르면 그날이 끝날 때까지 받는다
+      Predicate beforeDeadline = builder.or(
+          builder.greaterThan(applyEnd, today),
+          builder.and(builder.equal(applyEnd, today), builder.or(
+              notice.get("applyEndTime").isNull(),
+              builder.greaterThanOrEqualTo(notice.get("applyEndTime"), ApplyPeriod.minuteOf(now)))));
       // 마감일을 모르는 공지는 최근에 올라왔고 행사가 끝나지 않은 것만 넣는다
       Predicate undatedButCurrent = builder.and(
           applyEnd.isNull(),
@@ -36,7 +45,7 @@ public final class OpenNoticeSpecification {
           builder.not(isEventOver(notice, query, builder, today)));
       return builder.and(
           builder.or(applyStart.isNull(), builder.lessThanOrEqualTo(applyStart, today)),
-          builder.or(builder.greaterThanOrEqualTo(applyEnd, today), undatedButCurrent),
+          builder.or(beforeDeadline, undatedButCurrent),
           builder.or(notice.get("accepting").isNull(), builder.isTrue(notice.get("accepting"))),
           builder.not(notice.get("source").in(excludedSources)));
     };

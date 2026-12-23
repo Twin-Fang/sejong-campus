@@ -36,9 +36,10 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID>, JpaSpecif
   @Query("""
       select n from Notice n
       where n.applyEnd = :today and (n.applyStart is null or n.applyStart <= :today)
+        and (n.applyEndTime is null or n.applyEndTime >= :minute)
         and n.source not in :excludedSources
       order by n.publishedAt desc, n.id""")
-  List<Notice> findClosingOn(LocalDate today, Set<String> excludedSources);
+  List<Notice> findClosingOn(LocalDate today, String minute, Set<String> excludedSources);
 
   @Query("select n.articleNo from Notice n where n.source = :source")
   List<String> findArticleNosBySource(String source);
