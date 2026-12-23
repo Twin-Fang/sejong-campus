@@ -37,5 +37,8 @@ class AuthRemoteDataSource {
   Future<Map<String, dynamic>> getPublicProfile(String memberId) async =>
       (await _dio.get<Map<String, dynamic>>('/api/members/${Uri.encodeComponent(memberId)}/profile')).data!;
 
+  Future<void> reportProfile(String memberId, String reason) =>
+      _dio.put<void>('/api/members/${Uri.encodeComponent(memberId)}/report', data: {'reason': reason});
+
   Future<void> deleteMe() => _dio.delete<void>('/api/me');
 }

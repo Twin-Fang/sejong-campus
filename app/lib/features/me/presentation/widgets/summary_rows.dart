@@ -10,6 +10,7 @@ import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
+import '../../domain/entities/credit.dart';
 import '../../domain/entities/timetable.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
@@ -26,16 +27,20 @@ class SummaryRows extends StatelessWidget {
     required this.academic,
     required this.competency,
     required this.calendar,
+    required this.credit,
     required this.onOpen,
     required this.onSaves,
+    required this.onCredit,
   });
 
   final AsyncValue<List<Notice>> saves;
   final AsyncValue<Academic?> academic;
   final AsyncValue<Competency?> competency;
   final List<CalendarRow>? calendar;
+  final AsyncValue<Credit?> credit;
   final ValueChanged<MeView> onOpen;
   final VoidCallback onSaves;
+  final VoidCallback onCredit;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +70,11 @@ class SummaryRows extends StatelessWidget {
         const Divider(),
         _competencyRow(),
         const Divider(),
+        // 크레딧을 받지 못했으면 줄을 빼 둔다
+        if (currentOf(credit) case final credit?) ...[
+          _Line(label: '크레딧', value: '${commaText(credit.balance)}크레딧이 있어요', onTap: onCredit),
+          const Divider(),
+        ],
         _Line(label: MeView.account.title, value: '하고 싶은 일, 크레딧', onTap: () => onOpen(MeView.account)),
       ],
     );

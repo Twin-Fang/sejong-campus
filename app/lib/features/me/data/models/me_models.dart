@@ -2,6 +2,7 @@ import '../../../auth/domain/entities/profile.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
+import '../../domain/entities/credit.dart';
 import '../../domain/entities/eligible.dart';
 
 List<T> _list<T>(Object? rows, T Function(Map<String, dynamic> row) map) => [
@@ -115,6 +116,7 @@ Graduation _graduation(Map<String, dynamic> json) => (
       courses: _list(
         row['courses'],
         (course) => (
+          courseNumber: course['courseNumber'] as String,
           name: course['name'] as String,
           state: switch (course['state']) {
             'DONE' => CourseState.done,
@@ -126,6 +128,51 @@ Graduation _graduation(Map<String, dynamic> json) => (
     ),
   ),
 );
+
+/// 서버의 GraduationPlanResponse.
+GraduationPlan graduationPlanFromJson(Map<String, dynamic> json) => (
+  headline: json['headline'] as String,
+  steps: _list(json['steps'], (row) => (title: row['title'] as String, reason: row['reason'] as String)),
+);
+
+/// 서버의 NextCoursesResponse.
+NextCourses nextCoursesFromJson(Map<String, dynamic> json) => (
+  term: json['term'] == null ? null : _term(json['term']),
+  courses: {
+    for (final course in (json['courses'] as List<dynamic>).cast<Map<String, dynamic>>())
+      course['courseNumber'] as String: _list(
+        course['sections'],
+        (section) => (
+          section: section['section'] as String,
+          department: section['department'] as String,
+          schedule: section['schedule'] as String?,
+          instructor: section['instructor'] as String?,
+        ),
+      ),
+  },
+);
+
+/// 서버의 CreditResponse.
+Credit creditFromJson(Map<String, dynamic> json) {
+  final histories = json['histories'] as Map<String, dynamic>;
+  return (
+    balance: json['balance'] as int,
+    paid: json['paid'] as int,
+    earned: json['earned'] as int,
+    entries: _list(
+      histories['content'],
+      (row) => (
+        id: row['id'] as String,
+        label: row['label'] as String,
+        amount: row['amount'] as int,
+        balance: row['balance'] as int,
+        reason: row['reason'] as String?,
+        createdAt: DateTime.parse(row['createdAt'] as String),
+      ),
+    ),
+    totalPages: (histories['page'] as Map<String, dynamic>)['totalPages'] as int,
+  );
+}
 
 /// 서버의 CompetencyResponse.
 Competency competencyFromJson(Map<String, dynamic> json) {

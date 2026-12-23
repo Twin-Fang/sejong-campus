@@ -14,6 +14,7 @@ import '../../domain/entities/academic.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
+import 'graduation_plan_card.dart';
 import 'graduation_progress.dart';
 import 'me_view.dart';
 import 'timetable_grid.dart';
@@ -64,6 +65,9 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     try {
       await writeValue(container, academicProvider, (repository) => repository.receiveAcademic(password));
       container.invalidate(eligibleProvider);
+      // 새로 받은 요건으로 할 일과 다음 학기 과목을 다시 받는다
+      container.invalidate(graduationPlanProvider);
+      container.invalidate(nextCoursesProvider);
     } catch (caught) {
       error = errorMessageOf(caught);
     }
@@ -237,6 +241,7 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
         '전공 평점은 ${gradeText(result.majorAverageGrade)}점이에요.',
       ),
       const SizedBox(height: AppSpace.s28),
+      if (result.graduation != null) ...[const GraduationPlanCard(), const SizedBox(height: AppSpace.s28)],
       GraduationProgress(graduation: result.graduation),
       const SizedBox(height: AppSpace.s28),
       Text('학기별 성적', style: textTheme.titleLarge),

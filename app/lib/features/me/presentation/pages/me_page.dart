@@ -74,6 +74,7 @@ class _MePageState extends ConsumerState<MePage> {
     ref.invalidate(eligibleProvider);
     ref.invalidate(academicProvider);
     ref.invalidate(competencyProvider);
+    ref.invalidate(creditProvider);
     ref.invalidate(savesProvider);
   }
 
@@ -162,8 +163,10 @@ class _MePageState extends ConsumerState<MePage> {
           competency: ref.watch(competencyProvider),
           // 학사일정을 못 읽어도 시간표로 가는 줄은 남긴다
           calendar: calendar.hasError ? const [] : calendar.value,
+          credit: ref.watch(creditProvider),
           onOpen: (view) => setState(() => _view = view),
           onSaves: () => context.push('/saved'),
+          onCredit: () => context.push('/credit'),
         ),
       ],
     );
