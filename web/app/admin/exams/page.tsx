@@ -1,0 +1,83 @@
+"use client";
+
+import { Button, Modal, SegmentedControl, Table } from "@mantine/core";
+import Link from "next/link";
+import { useCallback, useState } from "react";
+import { adminExamFileUrl, getAdminExams, moderateExam, type AdminExam } from "@/lib/api";
+import { kindLabel } from "@/lib/exam";
+import { toast } from "@/lib/toast";
+import { fullTime } from "../members/format";
+import s from "../members/members.module.css";
+import { PagedList } from "../members/PagedList";
+import { useFail } from "../useLoad";
+
+type Action = "HIDE" | "RESTORE" | "REMOVE";
+const DONE: Record<Action, string> = { HIDE: "자료를 숨겼어요", RESTORE: "자료를 다시 보이게 했어요", REMOVE: "삭제를 확정하고 환불했어요" };
+
+/** 족보의 신고와 저작권 삭제 요청. 삭제를 확정하면 환불하므로 되돌릴 수 없다. */
+export default function ExamReportsPage() {
+  const fail = useFail();
+  const [removed, setRemoved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState<{ id: string; name: string; reload: () => void } | null>(null);
+  const load = useCallback((page: number) => getAdminExams(removed, page), [removed]);
+
+  async function act(id: string, action: Action, reload: () => void) {
+    setBusy(true);
+    try {
+      await moderateExam(id, action);
+      toast(DONE[action]);
+      setAsking(null);
+      reload();
+    } catch (err) {
+      const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (message) toast(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const actions = ({ exam }: AdminExam, reload: () => void) => (
+    <>
+      {exam.hidden ? null : <Button size="compact-md" mr={8} variant="default" disabled={busy} onClick={() => void act(exam.id, "HIDE", reload)}>숨기기</Button>}
+      <Button size="compact-md" mr={8} variant="default" disabled={busy} onClick={() => void act(exam.id, "RESTORE", reload)}>문제없음</Button>
+      <Button size="compact-md" disabled={busy} onClick={() => setAsking({ id: exam.id, name: exam.courseName, reload })}>삭제 확정</Button>
+    </>
+  );
+  return (
+    <>
+      <SegmentedControl aria-label="처리 상태" value={removed ? "removed" : "open"} onChange={(next) => setRemoved(next === "removed")} data={[{ value: "open", label: "확인할 자료" }, { value: "removed", label: "삭제한 자료" }]} />
+      <PagedList key={String(removed)} load={load} unit="건" empty={removed ? "삭제를 확정한 자료가 여기에 모여요" : "확인할 자료를 모두 봤어요"}>
+        {(rows, reload) => (
+          <div className={s.scroll}>
+            <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
+              <Table.Thead><Table.Tr><Table.Th>자료</Table.Th><Table.Th>판매자</Table.Th><Table.Th>신고와 삭제 요청</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
+              <Table.Tbody>
+                {rows.map((x) => (
+                  <Table.Tr key={x.exam.id}>
+                    <Table.Td className={s.text}>
+                      <strong>{x.exam.courseName}</strong> · {kindLabel(x.exam.kind)}<br />{x.exam.instructor} · {x.exam.termName} · {x.exam.salesCount}명이 샀어요<br />{x.description}
+                      {x.files.map((f) => <div key={f.id}><a href={adminExamFileUrl(x.exam.id, f.id)} target="_blank" rel="noopener">{f.originalName}</a></div>)}
+                    </Table.Td>
+                    <Table.Td>{x.sellerId ? <Link href={`/admin/members/${x.sellerId}`}>{x.seller}</Link> : "탈퇴한 학생"}</Table.Td>
+                    <Table.Td className={s.text}>
+                      {x.takedowns.map((t, i) => <div key={i}><strong>저작권 삭제 요청</strong> {fullTime(t.createdAt)}<br />{t.name} · {t.email}<br />{t.reason}</div>)}
+                      {x.reports.map((reason, i) => <div key={i}>{reason}</div>)}
+                    </Table.Td>
+                    <Table.Td>{x.removedAt ? <>{fullTime(x.removedAt)}<br />{x.handledBy} 님이 확정했어요</> : <>{x.exam.hidden ? <p>숨겨 뒀어요</p> : null}{actions(x, reload)}</>}</Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </div>
+        )}
+      </PagedList>
+      <Modal opened={!!asking} onClose={() => setAsking(null)} title={`${asking?.name ?? ""} 자료 삭제를 확정할까요?`} centered closeButtonProps={{ "aria-label": "닫기" }}>
+        <p>환불 기간 안에 산 학생에게 크레딧을 돌려주고, 판매자가 번 크레딧을 회수해요. 확정하면 되돌릴 수 없어요.</p>
+        <div className={s.confirm}>
+          <Button variant="default" onClick={() => setAsking(null)}>닫기</Button>
+          <Button loading={busy} onClick={() => { if (asking) void act(asking.id, "REMOVE", asking.reload); }}>삭제 확정하기</Button>
+        </div>
+      </Modal>
+    </>
+  );
+}

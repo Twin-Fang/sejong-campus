@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable, type ReviewedCourse } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { getAdminMe } from "./mock-admin";
 import { act } from "./mock-admin-members";
@@ -220,9 +220,9 @@ const LECTURES = [
 ];
 let timetables: Timetable[] = [];
 export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => wait({ terms: [{ year: 2027, code: "10", name: "1학기" }, { year: 2026, code: "20", name: "2학기" }], timetables });
-export function searchLectures(query: string): Promise<{ total: number; lectures: Lecture[] }> {
+export function searchLectures(query: string): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> {
   const found = LECTURES.filter((it) => (query ? `${it.name}${it.instructor}${it.department}`.includes(query.trim()) : it.department === "소프트웨어학과"));
-  return wait({ total: found.length, lectures: found });
+  return wait({ total: found.length, lectures: found, reviews: [] });
 }
 export function saveTimetable(id: string | null, { lectureKeys, ...rest }: { year: number; termCode: string; name: string; lectureKeys: string[] }): Promise<Timetable> {
   const saved = { ...rest, id: id ?? `t${Date.now()}`, lectures: LECTURES.filter((it) => lectureKeys.includes(it.key)), missingCount: 0 };

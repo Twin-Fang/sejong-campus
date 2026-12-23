@@ -2,13 +2,13 @@
 
 import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { ApiError, uploadAttachment, uploadedUrl, type Attachment } from "@/lib/api";
+import { ApiError, uploadAttachment, uploadedUrl, type Attachment, type FilePurpose } from "@/lib/api";
 import { ACCEPT, isImage, MAX_FILES, prepare, sizeLabel } from "@/lib/attachments";
 import { toast } from "@/lib/toast";
 import s from "./community.module.css";
 
 /** 사진과 파일 고르기. 고르면 바로 올리고, 글을 올릴 때 id로 붙인다. 붙이지 않은 파일은 서버가 하루 뒤에 지운다. */
-export function AttachmentField({ files, onChange, onBusy }: { files: Attachment[]; onChange: (files: Attachment[]) => void; onBusy: (busy: boolean) => void }) {
+export function AttachmentField({ purpose, accept = ACCEPT, files, onChange, onBusy }: { purpose?: FilePurpose; accept?: string; files: Attachment[]; onChange: (files: Attachment[]) => void; onBusy: (busy: boolean) => void }) {
   const input = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false);
   const mark = (on: boolean) => { setBusy(on); onBusy(on); };
   async function add(e: React.ChangeEvent<HTMLInputElement>) {
@@ -19,7 +19,7 @@ export function AttachmentField({ files, onChange, onBusy }: { files: Attachment
     let done = files;
     try {
       for (const file of picked) {
-        done = [...done, await uploadAttachment(await prepare(file))];
+        done = [...done, await uploadAttachment(await prepare(file), purpose)];
         onChange(done);
       }
     } catch (err) {
@@ -33,7 +33,7 @@ export function AttachmentField({ files, onChange, onBusy }: { files: Attachment
         <button type="button" disabled={busy || files.length >= MAX_FILES} onClick={() => input.current?.click()}><Icon name="clip" size={22} />{busy ? "올리고 있어요" : "사진, 파일 넣기"}</button>
         <small>{files.length}/{MAX_FILES}개 · 하나에 10MB까지</small>
       </div>
-      <input ref={input} type="file" hidden multiple accept={ACCEPT} onChange={add} />
+      <input ref={input} type="file" hidden multiple accept={accept} onChange={add} />
       {files.length ? (
         <ul>
           {files.map((f) => (

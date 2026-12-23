@@ -1,0 +1,12 @@
+.views { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.kinds { margin: 12px 0 0; }
+.preview { position: relative; margin: 20px 0 0; overflow: hidden; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); }
+/* 서버가 이미 읽을 수 없게 줄여 보낸 그림이라 흐림은 보기 좋게 하는 용도다 */
+.preview img { display: block; width: 100%; max-height: 360px; object-fit: cover; object-position: top; filter: blur(6px); }
+.preview span { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--font-16); font-weight: 700; }
+.files { margin: 20px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.files li { border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.files a { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: var(--font-16); font-weight: 600; color: inherit; overflow-wrap: anywhere; }
+.files small { margin-left: auto; flex: none; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+.buy { margin: 24px 0 0; }
+.notice { margin: 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
