@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/back_scaffold.dart';
@@ -63,21 +65,24 @@ class ReservationsPage extends StatelessWidget {
           );
         }
         return ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: const EdgeInsets.only(bottom: AppSpace.s32),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Text('내 예약', style: textTheme.headlineMedium),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s16),
+              child: Text(keepWords('내 예약'), style: textTheme.headlineMedium),
             ),
             if (coming.isEmpty)
-              const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 20), child: MutedText('강의실을 예약하면 여기에서 볼 수 있어요.')),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),
+                child: MutedText('강의실을 예약하면 여기에서 볼 수 있어요.'),
+              ),
             for (final reservation in coming) ...[
               const SectionGap(),
               Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(AppSpace.s20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
+                  spacing: AppSpace.s8,
                   children: [
                     Text(
                       reservation.confirmed ? '확정됐어요' : '학교가 확인하고 있어요',
@@ -97,13 +102,13 @@ class ReservationsPage extends StatelessWidget {
                 title: Text('지난 예약 ${past.length}건', style: textTheme.bodyLarge),
                 shape: const Border(),
                 collapsedShape: const Border(),
-                tilePadding: const EdgeInsets.symmetric(horizontal: 20),
-                childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                tilePadding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+                childrenPadding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12),
                 expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final r in past)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

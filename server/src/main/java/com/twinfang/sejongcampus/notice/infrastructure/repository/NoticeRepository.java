@@ -26,6 +26,8 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID>, JpaSpecif
 
   Page<Notice> findByCategory(Interest category, Pageable pageable);
 
+  List<Notice> findTop10BySourceAndSourceGoneAtIsNullOrderByPublishedAtDescCreatedAtDesc(String source);
+
   // 임베딩 완료 기준은 NoticeChunkRepository.findUnembedded와 같다
   @NativeQuery("""
       SELECT n.source, count(*) AS count,
@@ -60,6 +62,12 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID>, JpaSpecif
   @Modifying
   @Query("update Notice n set n.sourceGoneAt = null where n.id in :ids and n.sourceGoneAt is not null")
   void clearSourceGone(List<UUID> ids);
+
+  // 뒤늦게 수집된 옛날 글은 뺀다
+  @Query("""
+      select n from Notice n where n.createdAt >= :from and n.createdAt < :to
+        and n.publishedAt >= :publishedSince and n.sourceGoneAt is null""")
+  List<Notice> findArrived(Instant from, Instant to, LocalDate publishedSince);
 
   long countByCreatedAtGreaterThanEqual(Instant since);
 

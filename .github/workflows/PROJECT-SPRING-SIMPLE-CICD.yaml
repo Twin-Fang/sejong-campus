@@ -361,6 +361,7 @@ jobs:
                 -e "SPRING_PROFILES_ACTIVE=${{ env.SPRING_PROFILE }}" \
                 -v /etc/localtime:/etc/localtime:ro \
                 -v "$CONFIG_FILE:/app/config/application-prod.yml:ro" \
+                -v "/volume1/project/sejong-campus/backend:/app/uploads" \
                 $FIREBASE_MOUNT_OPTION \
                 $VOLUME_MOUNT_OPTION \
                 "$1"

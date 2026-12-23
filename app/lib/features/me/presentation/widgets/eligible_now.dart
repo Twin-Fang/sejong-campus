@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -41,34 +43,37 @@ class EligibleNow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 6,
+            spacing: AppSpace.s6,
             children: [
               Text([me.name, ?me.major].join(' · '), style: textTheme.bodyMedium),
               Semantics(liveRegion: true, child: _headline(context, found, failed)),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.s20),
         _slots(context, blank),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (blank != null) MutedText(more > 0 ? '${_tips[blank]} 넣으면 $more건을 더 확인해 드려요.' : blank.why),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
               if (found != null)
                 _Notices(found)
               else if (failed) ...[
                 Text(errorMessageOf(async.error!), style: textTheme.bodyMedium?.copyWith(color: colors.fgBrand)),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.s12),
                 AppButton(label: '다시 시도하기', neutral: true, onPressed: onRetry),
               ] else
                 for (var i = 0; i < 3; i++)
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Skeleton(height: 40)),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpace.s12),
+                    child: Skeleton(height: 40),
+                  ),
             ],
           ),
         ),
@@ -83,7 +88,7 @@ class EligibleNow extends StatelessWidget {
           ? Text('지원할 수 있는 공지를\n불러오지 못했어요', style: style)
           : const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
+              spacing: AppSpace.s8,
               children: [Skeleton(width: 130, height: 26), Skeleton(width: 180, height: 26)],
             );
     }
@@ -168,17 +173,17 @@ class _Slot extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 112),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s12),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 4,
+                spacing: AppSpace.s4,
                 children: [
                   LineIcon(iconPath, size: 28, color: color),
                   Text(label, textAlign: TextAlign.center, style: textTheme.bodyMedium),
                   Text(
                     value,
                     textAlign: TextAlign.center,
-                    style: valueStyle?.copyWith(color: color, fontWeight: FontWeight.w800),
+                    style: valueStyle?.copyWith(color: color, fontWeight: AppFont.extraBold),
                   ),
                 ],
               ),
@@ -267,7 +272,7 @@ class _NoticeRow extends StatelessWidget {
         _dueText(notice.applyEnd),
         textAlign: TextAlign.end,
         style: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(fontWeight: FontWeight.w700, color: notice.applyEnd == null ? colors.fgSubtle : colors.fgBrand),
+            ?.copyWith(fontWeight: AppFont.bold, color: notice.applyEnd == null ? colors.fgSubtle : colors.fgBrand),
       ),
       onTap: () => context.push('/notices/${Uri.encodeComponent(notice.id)}'),
     );
@@ -295,9 +300,9 @@ class _Row extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
         child: Row(
-          spacing: 14,
+          spacing: AppSpace.s14,
           children: [
             LineIcon(iconPath, size: 26),
             Expanded(

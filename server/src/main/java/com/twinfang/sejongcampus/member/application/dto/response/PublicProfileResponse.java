@@ -7,10 +7,11 @@ import java.util.List;
 
 // 다른 학생에게 보이는 값만 담는다. 전체 학번, 성적, 하고 싶은 일은 넣지 않는다
 public record PublicProfileResponse(
-    String name, String admissionYear, String major, List<String> interests, Introduction introduction) {
+    String name, String admissionYear, String major, List<String> interests, Introduction introduction,
+    String photoUrl) {
 
-  public static PublicProfileResponse from(Member member) {
+  public static PublicProfileResponse of(Member member, String photoUrl) {
     return new PublicProfileResponse(member.getName(), member.getStudentId().substring(0, 2), member.getMajor(),
-        member.getInterests().stream().map(Interest::getLabel).toList(), member.getIntroduction());
+        member.getInterests().stream().map(Interest::getLabel).toList(), member.getIntroduction(), photoUrl);
   }
 }

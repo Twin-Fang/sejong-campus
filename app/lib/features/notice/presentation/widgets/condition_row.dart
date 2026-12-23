@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -19,10 +20,10 @@ class ConditionRow extends StatelessWidget {
     final result = condition.result;
     final fill = fillLabel(condition);
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.only(top: AppSpace.s16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+        spacing: AppSpace.s10,
         children: [
           if (result != null)
             LineIcon(
@@ -37,7 +38,7 @@ class ConditionRow extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
+              spacing: AppSpace.s2,
               children: [
                 Text(condition.text, style: textTheme.bodyLarge),
                 Text('“${condition.evidence}”', style: textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle)),

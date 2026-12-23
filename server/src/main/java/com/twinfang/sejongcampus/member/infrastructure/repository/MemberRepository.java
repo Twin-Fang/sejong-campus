@@ -20,6 +20,8 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
 
   long countByConsentedAtIsNotNull();
 
+  List<Member> findByConsentedAtIsNotNullOrderById();
+
   @Query("select m.consentedAt from Member m where m.consentedAt >= :since")
   List<Instant> findConsentedAtSince(Instant since);
 }

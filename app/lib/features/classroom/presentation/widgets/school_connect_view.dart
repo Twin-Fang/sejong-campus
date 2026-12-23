@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -57,13 +59,13 @@ class _SchoolConnectViewState extends ConsumerState<SchoolConnectView> {
     return AuthLayout(
       footer: [
         AppButton(label: _busy ? '연결하고 있어요' : '연결하고 계속하기', onPressed: _busy ? null : _submit),
-        Text('비밀번호는 학생 확인에만 쓰고 저장하지 않아요.', textAlign: TextAlign.center, style: textTheme.bodyMedium),
+        Text(keepWords('비밀번호는 학생 확인에만 쓰고 저장하지 않아요.'), textAlign: TextAlign.center, style: textTheme.bodyMedium),
       ],
       children: [
-        Text('학교 계정을 한 번 더 확인할게요', style: textTheme.headlineMedium),
-        const SizedBox(height: 8),
-        Text('로그인한 지 시간이 지나 학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 예약할 수 있어요.', style: textTheme.bodyMedium),
-        const SizedBox(height: 32),
+        Text(keepWords('학교 계정을 한 번 더 확인할게요'), style: textTheme.headlineMedium),
+        const SizedBox(height: AppSpace.s8),
+        Text(keepWords('로그인한 지 시간이 지나 학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 예약할 수 있어요.'), style: textTheme.bodyMedium),
+        const SizedBox(height: AppSpace.s32),
         AppTextField(
           label: '포털 비밀번호',
           controller: _password,
@@ -73,10 +75,10 @@ class _SchoolConnectViewState extends ConsumerState<SchoolConnectView> {
           onSubmitted: (_) => _submit(),
         ),
         if (error != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           Semantics(
             liveRegion: true,
-            child: Text(error, style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
+            child: Text(keepWords(error), style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
           ),
         ],
       ],

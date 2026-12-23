@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -32,23 +34,23 @@ class ConsentStep extends StatelessWidget {
       ],
       children: [
         Text('반가워요.\n이 정보를 저장해도 될까요?', style: textTheme.headlineMedium),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.s16),
         for (final (index, use) in consentUses(items).indexed) ...[
           if (index > 0) const Divider(),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 16,
+              spacing: AppSpace.s16,
               children: [
                 LineIcon(use.iconPath, color: context.colors.fgMuted),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
+                    spacing: AppSpace.s2,
                     children: [
                       Text(use.title, style: textTheme.bodyLarge),
-                      Text(use.detail, style: textTheme.bodyMedium),
+                      Text(keepWords(use.detail), style: textTheme.bodyMedium),
                     ],
                   ),
                 ),

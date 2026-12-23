@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -147,18 +149,18 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
         if (message != null)
           Semantics(
             liveRegion: true,
-            child: Text(message, style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
+            child: Text(keepWords(message), style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
           ),
         _action(),
       ],
       children: [
-        Text('어떤 일로 써요?', style: textTheme.headlineMedium),
-        const SizedBox(height: 8),
+        Text(keepWords('어떤 일로 써요?'), style: textTheme.headlineMedium),
+        const SizedBox(height: AppSpace.s8),
         Text(
           '${roomLabel(widget.room.building, widget.room.room)} · ${slotLabel(slot)} · ${slot.people}명',
           style: textTheme.bodyMedium,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.s24),
         AppTextField(
           label: '사용 목적',
           hint: '예: 캡스톤 팀 회의',
@@ -166,14 +168,14 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
           maxLength: 100,
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.s20),
         ...switch (_editing) {
           null => const [],
           true => [
             AppTextField(label: '소속 단체', hint: '예: 컴퓨터공학과 학생회', controller: _organization, maxLength: 50),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             AppTextField(label: '지도교수', controller: _professor, maxLength: 50),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             AppTextField(
               label: '전화번호',
               hint: '010-0000-0000',
@@ -183,8 +185,8 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
             ),
           ],
           false => [
-            Text('지난번에 쓴 내용을 넣었어요', style: textTheme.titleLarge),
-            const SizedBox(height: 4),
+            Text(keepWords('지난번에 쓴 내용을 넣었어요'), style: textTheme.titleLarge),
+            const SizedBox(height: AppSpace.s4),
             InfoRows([('소속 단체', _organization.text), ('지도교수', _professor.text), ('전화번호', _phone.text)]),
             Align(
               alignment: Alignment.centerLeft,
@@ -192,9 +194,9 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
             ),
           ],
         },
-        const SizedBox(height: 28),
-        Text('쓰기 전에 알아 두세요', style: textTheme.titleLarge),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s28),
+        Text(keepWords('쓰기 전에 알아 두세요'), style: textTheme.titleLarge),
+        const SizedBox(height: AppSpace.s8),
         for (final note in const [
           '학교 수업이나 중요한 행사와 겹치면 예약이 취소될 수 있어요.',
           '방학에는 냉난방을 쓰기 어려울 수 있어요.',
@@ -202,13 +204,13 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
           '신청한 뒤에는 앱에서 취소할 수 없어요. 취소하려면 수업과에 알려 주세요.',
         ])
           Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text('· $note', style: textTheme.bodyMedium),
+            padding: const EdgeInsets.only(bottom: AppSpace.s4),
+            child: Text(keepWords('· $note'), style: textTheme.bodyMedium),
           ),
         CheckboxListTile(
           value: _read,
           onChanged: (value) => setState(() => _read = value ?? false),
-          title: Text('유의사항을 읽었어요', style: textTheme.bodyLarge),
+          title: Text(keepWords('유의사항을 읽었어요'), style: textTheme.bodyLarge),
           controlAffinity: ListTileControlAffinity.leading,
           contentPadding: EdgeInsets.zero,
         ),

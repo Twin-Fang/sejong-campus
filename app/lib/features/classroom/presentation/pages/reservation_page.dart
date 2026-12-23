@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -49,12 +52,12 @@ class _Done extends StatelessWidget {
       footer: [AppButton(label: '내 예약 보기', onPressed: () => context.pushReplacement('/classrooms/reservations'))],
       children: [
         Text(confirmed ? '예약이 확정됐어요' : '예약을 신청했어요', style: textTheme.headlineMedium),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         MutedText(confirmed ? '이제 한 가지만 더 하면 돼요.' : '학교가 확인하면 확정돼요. 그동안 할 일이 있어요.'),
-        const SizedBox(height: 28),
+        const SizedBox(height: AppSpace.s28),
         VisitGuide(number: reservation.number),
-        const SizedBox(height: 28),
-        Text('예약 내용', style: textTheme.titleLarge),
+        const SizedBox(height: AppSpace.s28),
+        Text(keepWords('예약 내용'), style: textTheme.titleLarge),
         InfoRows.reservation(reservation),
       ],
     );
@@ -73,19 +76,19 @@ class _Permit extends StatelessWidget {
     final Reservation(:slot, :form) = reservation;
     const optional = '비워 둬도 돼요';
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s32),
       children: [
-        Text('이대로 옮겨 적으면 돼요', style: textTheme.headlineMedium),
-        const SizedBox(height: 8),
+        Text(keepWords('이대로 옮겨 적으면 돼요'), style: textTheme.headlineMedium),
+        const SizedBox(height: AppSpace.s8),
         const MutedText('수업과에 있는 사용허가서와 칸 순서가 같아요.'),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.s20),
         DecoratedBox(
           decoration: BoxDecoration(border: Border.all(color: context.colors.fgSubtle, width: .5)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
                 child: Text(
                   '사용허가서',
                   textAlign: TextAlign.center,
@@ -105,7 +108,7 @@ class _Permit extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.s16),
         const MutedText('학생회관 2층 수업과 · 강의실을 쓰기 전까지'),
       ],
     );
@@ -142,7 +145,7 @@ class _PermitRow extends StatelessWidget {
     Widget cell(String text, TextStyle? style) => Container(
       constraints: const BoxConstraints(minHeight: 44),
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s8),
       decoration: BoxDecoration(border: Border.fromBorderSide(side)),
       child: _number.hasMatch(text)
           // 번호는 줄이 바뀌면 잘못 옮겨 적기 쉬워 한 줄에 맞춘다
@@ -154,7 +157,7 @@ class _PermitRow extends StatelessWidget {
     );
     final valueStyle = textTheme.bodyMedium?.copyWith(
       color: optional ? colors.fgSubtle : colors.fgBrand,
-      fontWeight: optional ? FontWeight.w400 : FontWeight.w700,
+      fontWeight: optional ? AppFont.regular : AppFont.bold,
     );
     return IntrinsicHeight(
       child: Row(
@@ -163,7 +166,7 @@ class _PermitRow extends StatelessWidget {
           for (final (label, value) in cells) ...[
             SizedBox(
               width: MediaQuery.textScalerOf(context).scale(66),
-              child: cell(label, textTheme.bodyMedium?.copyWith(fontSize: 12)),
+              child: cell(label, textTheme.bodyMedium?.copyWith(fontSize: AppFont.s12)),
             ),
             Expanded(child: cell(value, valueStyle)),
           ],

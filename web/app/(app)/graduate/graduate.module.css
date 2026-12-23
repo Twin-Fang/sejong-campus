@@ -1,0 +1,24 @@
+/* 대학원 안내. 바탕은 account.module.css다 */
+.page { max-width: 960px; }
+.page a:focus-visible, .page summary:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; border-radius: var(--seed-radius-r1); }
+.labs { margin: 16px 0 28px; font-size: var(--font-16); font-weight: 600; }
+.labs a { color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
+.page h3 { margin: 0; font-size: var(--font-18); line-height: 26px; font-weight: 700; }
+.cards, .schools, .notices { list-style: none; margin: 0; padding: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 32px; }
+.cards li, .schools li { padding: 20px 0; border-bottom: var(--thin); overflow-wrap: anywhere; }
+.cards strong { display: block; margin-bottom: 4px; font-size: 22px; line-height: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--seed-color-fg-brand); }
+.cards p, .schools p { margin: 4px 0 0; font-size: var(--font-16); line-height: 24px; }
+.cards dl { margin: 12px 0; }
+.cards dl div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; font-size: var(--font-15); line-height: 24px; }
+.cards dt { color: var(--seed-color-fg-neutral-muted); }
+.cards dd { margin: 0; font-weight: 600; }
+.cards a, .schools a { display: inline-block; margin-right: 16px; padding: 10px 0; font-size: var(--font-15); line-height: 24px; font-weight: 600; color: var(--seed-color-fg-brand); text-underline-offset: 3px; }
+.cards small { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.departments { color: var(--seed-color-fg-neutral-muted); }
+.departments summary { padding: 10px 0; font-size: var(--font-15); line-height: 24px; font-weight: 600; cursor: pointer; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
+.notices li { border-bottom: var(--thin); }
+.notices a { display: block; padding: 14px 0; font-size: var(--font-17); line-height: 25px; font-weight: 600; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.notices a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.notices small { display: block; font-size: var(--font-14); line-height: 20px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }

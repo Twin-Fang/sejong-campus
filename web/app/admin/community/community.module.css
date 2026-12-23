@@ -1,0 +1,34 @@
+/* Mantine 부품에 바로 붙는 클래스는 두 번 적는다. 운영 빌드에서는 CSS 순서가 바뀌어 Mantine 기본값이 이길 수 있다 */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.lead { margin: 0; font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); }
+.table.table { background: var(--seed-color-bg-layer-default); font-size: var(--font-16); }
+.table th { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.boards tr > :nth-child(1) { width: 120px; }
+.boards tr > :nth-child(3) { width: 100px; }
+.boards tr > :nth-child(4) { width: 150px; }
+.boards tr > :nth-child(5) { width: 180px; }
+.name { font-size: var(--font-17); }
+.meta { margin: 2px 0 0; font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); }
+.acts { display: flex; gap: 8px; }
+.up svg { transform: rotate(180deg); }
+.form { display: grid; gap: 16px; }
+.bad { margin: 0; font-size: var(--font-15); color: var(--seed-color-fg-critical); }
+
+/* 신고 상세 */
+.content { margin: 14px 0 0; font-size: var(--font-17); line-height: 27px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.info { margin: 18px 0 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.info > div { padding: 12px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.info dt { font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.info dd { margin: 4px 0 0; font-size: var(--font-17); line-height: 25px; font-weight: 700; overflow-wrap: anywhere; }
+.info small { display: block; font-size: var(--font-15); font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+.info ul { margin: 0; padding: 0; list-style: none; }
+.info li + li { margin-top: 8px; }
+.days { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+
+@media (max-width: 760px) {
+  .table thead { display: none; }
+  .table tr, .table td { display: block; }
+  .table tr > :nth-child(n) { width: auto; padding-block: 0; }
+  .table tr { padding: 16px 0; }
+  .table td + td { margin-top: 8px; }
+}

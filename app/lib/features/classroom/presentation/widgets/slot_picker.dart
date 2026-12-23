@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../domain/entities/classroom.dart';
@@ -47,13 +49,13 @@ class SlotPicker extends StatelessWidget {
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
+      spacing: AppSpace.s16,
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
           child: Row(
-            spacing: 6,
+            spacing: AppSpace.s6,
             children: [
               for (final day in days)
                 _DayTile(
@@ -65,12 +67,12 @@ class SlotPicker extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
           child: large
-              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: fields)
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s12, children: fields)
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
+                  spacing: AppSpace.s8,
                   children: [
                     Expanded(flex: 5, child: fields[0]),
                     Expanded(flex: 5, child: fields[1]),
@@ -94,7 +96,7 @@ class _DayTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final color = selected ? Colors.white : colors.fgNeutral;
+    final color = selected ? AppColors.onSolid : colors.fgNeutral;
     return Semantics(
       button: true,
       selected: selected,
@@ -110,7 +112,7 @@ class _DayTile extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 52, minHeight: 64),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s6, vertical: AppSpace.s8),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -157,7 +159,7 @@ class SelectField extends StatelessWidget {
           menuMaxHeight: 360,
           dropdownColor: context.colors.bgFloating,
           borderRadius: BorderRadius.circular(AppRadius.r3),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s4),
           style: textTheme.bodyLarge,
           items: [for (final MapEntry(:key, :value) in items.entries) DropdownMenuItem(value: key, child: Text(value))],
           onChanged: (value) {
@@ -199,7 +201,7 @@ class _PeopleFieldState extends State<_PeopleField> {
         style: Theme.of(context).textTheme.bodyLarge,
         decoration: const InputDecoration(
           border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(horizontal: 12),
+          contentPadding: EdgeInsets.symmetric(horizontal: AppSpace.s12),
         ),
         onChanged: (text) => widget.onChanged(int.tryParse(text) ?? 0),
       ),
@@ -218,9 +220,9 @@ class _Labeled extends StatelessWidget {
     return MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
+        spacing: AppSpace.s6,
         children: [
-          Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
           Material(
             color: context.colors.bgNeutralWeak,
             borderRadius: BorderRadius.circular(AppRadius.r3),

@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,12 @@ public class SettingService {
   // Spring 안에서 쓰는 글 설정
   public String getText(SettingDefinition definition) {
     return currentValue(definition);
+  }
+
+  // Spring 안에서 쓰는 비밀 값. 등록하지 않았거나 읽지 못하면 비어 있다
+  public Optional<String> getSecret(SettingDefinition definition) {
+    return settingRepository.findById(definition.getKey())
+        .flatMap(setting -> settingCipher.decrypt(setting.getKey(), setting.getValue()));
   }
 
   // Spring 안에서 쓰는 숫자 설정
@@ -84,10 +91,11 @@ public class SettingService {
     return save(definition, target.getValue(), changedBy);
   }
 
-  // 워커에 넘길 값. 저장한 것만 담고 SECRET은 복호화한다
+  // 워커에 넘길 값. 저장한 것만 담고 SECRET은 복호화한다. 앱 설정은 워커가 쓰지 않고 심사용 비밀번호가 있어 뺀다
   public Map<String, String> getStoredValues() {
     Map<String, String> values = new LinkedHashMap<>();
     settingRepository.findAll().forEach(setting -> SettingDefinition.findByKey(setting.getKey())
+        .filter(definition -> !definition.getKey().startsWith("app."))
         .ifPresent(definition -> {
           if (definition.getType() == SettingType.SECRET) {
             settingCipher.decrypt(setting.getKey(), setting.getValue())
@@ -184,6 +192,8 @@ public class SettingService {
       case APP_IOS_STORE_URL, APP_ANDROID_STORE_URL -> value.matches("https://\\S+");
       case APP_IOS_MIN_VERSION, APP_ANDROID_MIN_VERSION -> value.matches("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
+      case APP_REVIEW_STUDENT_ID -> value.matches("0000\\d{4}");
+      case APP_REVIEW_PASSWORD -> value.length() >= 12;
       default -> true;
     };
   }

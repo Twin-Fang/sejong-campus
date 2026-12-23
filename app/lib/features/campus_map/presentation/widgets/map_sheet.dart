@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/network/dio_provider.dart';
+import '../../../../router/locations.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../classroom/domain/entities/classroom.dart';
 import '../../../notice/domain/entities/notice_category.dart';
@@ -30,7 +35,7 @@ class MapSheet extends ConsumerWidget {
         builder: (context, building, _) => SingleChildScrollView(
           // 건물을 바꾸면 맨 위부터 보인다
           key: ValueKey(building),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,20 +90,20 @@ class _Today extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('오늘의 캠퍼스', style: textTheme.titleLarge?.copyWith(fontSize: 22)),
+        Text('오늘의 캠퍼스', style: textTheme.titleLarge?.copyWith(fontSize: AppFont.s22)),
         // 다시 받지 못해도 앞서 받은 것은 그대로 보여 준다
         if (failed) _Failure(error: campus.error!, onRetry: () => ref.invalidate(campusProvider)),
         if (data == null) ...[
           if (!failed) const _Loading(),
         ] else ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.s4),
           Text('건물을 누르거나 아래에서 골라 보세요.', style: textTheme.bodyMedium),
           const _ClassroomLink(),
           if (data.events.isEmpty && data.noticeCounts.values.every((n) => n == 0))
             const _Empty('아직 건물에 이어진 행사나 공지가 없어요.'),
           ...group('지금 진행 중', now, eventWhen),
           ...group('다가오는 행사', upcoming, eventStart),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           const Divider(),
           // 지도를 누르지 않고도 모든 건물에 닿는 길
           ExpansionTile(
@@ -113,7 +118,7 @@ class _Today extends ConsumerWidget {
                 InkWell(
                   onTap: () => onOpen(building.name),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -166,10 +171,14 @@ class _Building extends ConsumerWidget {
                 InkWell(
                   onTap: () => onOpen(other),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
                     child: Text(
                       '$other에서도 열림',
-                      style: TextStyle(fontWeight: FontWeight.w600, decoration: TextDecoration.underline, color: muted),
+                      style: TextStyle(
+                        fontWeight: AppFont.semibold,
+                        decoration: TextDecoration.underline,
+                        color: muted,
+                      ),
                     ),
                   ),
                 ),
@@ -191,7 +200,7 @@ class _Building extends ConsumerWidget {
             label: const Text('오늘의 캠퍼스'),
           ),
         ),
-        Text(name, style: textTheme.titleLarge?.copyWith(fontSize: 22)),
+        Text(name, style: textTheme.titleLarge?.copyWith(fontSize: AppFont.s22)),
         if (classroomBuildings.contains(name)) _ClassroomLink(building: name),
         if (failed != null)
           _Failure(
@@ -211,11 +220,11 @@ class _Building extends ConsumerWidget {
             InkWell(
               onTap: () => context.push('/notices/${notice.id}'),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(notice.title, style: textTheme.bodyLarge),
+                    Text(keepWords(notice.title), style: textTheme.bodyLarge),
                     Text(notice.category.label, style: textTheme.bodyMedium),
                   ],
                 ),
@@ -229,22 +238,30 @@ class _Building extends ConsumerWidget {
   }
 }
 
-/// 강의실 예약으로 가는 줄. [building]이 있으면 그 건물을 고른 채로 연다.
-class _ClassroomLink extends StatelessWidget {
+/// 강의실 예약으로 가는 줄. [building]이 있으면 그 건물을 고른 채로 연다. 로그인 전에 누르면 로그인부터 한다.
+class _ClassroomLink extends ConsumerWidget {
   const _ClassroomLink({this.building});
 
   final String? building;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
-    child: AppLinkButton(
-      label: '빈 강의실 예약하기',
-      onPressed: () => context.push(
-        Uri(path: '/classrooms', queryParameters: building == null ? null : {'building': building}).toString(),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final location = Uri(
+      path: '/classrooms',
+      queryParameters: building == null ? null : {'building': building},
+    ).toString();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: AppLinkButton(
+        label: '빈 강의실 예약하기',
+        onPressed: () {
+          final router = GoRouter.of(context);
+          void open() => router.push(location);
+          ref.read(sessionStoreProvider).isLoggedIn ? open() : router.push(loginLocation(), extra: open);
+        },
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Heading extends StatelessWidget {
@@ -254,11 +271,11 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 2),
+    padding: const EdgeInsets.only(top: AppSpace.s20, bottom: AppSpace.s2),
     child: Text(
       text,
       style: Theme.of(context).textTheme.bodyMedium
-          ?.copyWith(fontWeight: FontWeight.w600, color: context.colors.fgSubtle),
+          ?.copyWith(fontWeight: AppFont.semibold, color: context.colors.fgSubtle),
     ),
   );
 }
@@ -277,16 +294,16 @@ class _EventRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
+          spacing: AppSpace.s12,
           children: [
             SizedBox(
               width: MediaQuery.textScalerOf(context).scale(76),
               child: Text(
                 when,
-                style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: context.colors.fgBrand),
+                style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.bold, color: context.colors.fgBrand),
               ),
             ),
             Expanded(
@@ -315,7 +332,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14),
+    padding: const EdgeInsets.only(top: AppSpace.s14),
     child: Text(message, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted)),
   );
 }
@@ -329,7 +346,7 @@ class _Failure extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 16,
+    spacing: AppSpace.s16,
     children: [
       _Empty(errorMessageOf(error)),
       AppButton(label: '다시 시도하기', onPressed: onRetry),
@@ -344,10 +361,10 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: '불러오고 있어요',
     child: const Padding(
-      padding: EdgeInsets.only(top: 20),
+      padding: EdgeInsets.only(top: AppSpace.s20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
+        spacing: AppSpace.s12,
         children: [Skeleton(width: 96), Skeleton(height: 40), Skeleton(height: 40), Skeleton(height: 40)],
       ),
     ),

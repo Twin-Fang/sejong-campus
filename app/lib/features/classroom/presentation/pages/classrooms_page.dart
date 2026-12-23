@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
@@ -59,16 +61,16 @@ class _ClassroomsPageState extends ConsumerState<ClassroomsPage> {
     return BackScaffold(
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.only(bottom: AppSpace.s32),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Text('언제 쓸 강의실을 찾아요?', style: textTheme.headlineMedium),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, 0),
+            child: Text(keepWords('언제 쓸 강의실을 찾아요?'), style: textTheme.headlineMedium),
           ),
           Align(
             alignment: Alignment.centerLeft,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s8),
               child: AppLinkButton(label: '내 예약 보기', onPressed: () => context.push('/classrooms/reservations')),
             ),
           ),
@@ -80,13 +82,13 @@ class _ClassroomsPageState extends ConsumerState<ClassroomsPage> {
               _showAll = false;
             }),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.s24),
           const SectionGap(),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(AppSpace.s20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 20,
+              spacing: AppSpace.s20,
               children: [
                 SelectField(
                   label: '건물',
@@ -112,10 +114,10 @@ class _ClassroomsPageState extends ConsumerState<ClassroomsPage> {
     if (rows.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 4,
+        spacing: AppSpace.s4,
         children: [
-          Text('날짜나 시간, 인원을 바꿔 보세요', style: textTheme.titleLarge),
-          Text('이 조건에 빌릴 수 있는 강의실이 없어요.', style: textTheme.bodyMedium),
+          Text(keepWords('날짜나 시간, 인원을 바꿔 보세요'), style: textTheme.titleLarge),
+          Text(keepWords('이 조건에 빌릴 수 있는 강의실이 없어요.'), style: textTheme.bodyMedium),
         ],
       );
     }
@@ -129,7 +131,7 @@ class _ClassroomsPageState extends ConsumerState<ClassroomsPage> {
           const Divider(),
         ],
         if (hidden > 0) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           AppButton(label: '$hidden곳 더 보기', neutral: true, onPressed: () => setState(() => _showAll = true)),
         ],
       ],
@@ -152,17 +154,17 @@ class _RoomRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 2,
+            spacing: AppSpace.s2,
             children: [
               Text(roomLabel(room.building, room.room), style: textTheme.titleLarge),
               Text(
                 '${room.capacity}명까지 · ${room.autoConfirmed ? '신청하면 바로 확정돼요' : '학교가 확인한 뒤 확정돼요'}',
                 style: textTheme.bodyMedium,
               ),
-              if (remark != null) Text(remark, style: textTheme.bodyMedium),
+              if (remark != null) Text(keepWords(remark), style: textTheme.bodyMedium),
             ],
           ),
         ),

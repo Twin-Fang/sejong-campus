@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../domain/entities/classroom.dart';
@@ -27,10 +30,10 @@ class InfoRows extends StatelessWidget {
         for (final (label, value) in rows)
           MergeSemantics(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
+                spacing: AppSpace.s12,
                 children: [
                   SizedBox(
                     width: MediaQuery.textScalerOf(context).scale(72),
@@ -57,9 +60,9 @@ class VisitGuide extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
+      spacing: AppSpace.s16,
       children: [
-        Text('강의실을 쓰기 전까지 수업과에 들러 주세요', style: textTheme.titleLarge),
+        Text(keepWords('강의실을 쓰기 전까지 수업과에 들러 주세요'), style: textTheme.titleLarge),
         const _Step(1, '학생회관 2층 수업과로 가요'),
         const _Step(2, '사용허가서를 작성해요', detail: '적을 내용을 미리 채워 뒀어요. 보고 옮겨 적으면 돼요.'),
         AppButton(
@@ -85,19 +88,19 @@ class _Step extends StatelessWidget {
     final detail = this.detail;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
+      spacing: AppSpace.s12,
       children: [
         CircleAvatar(
           radius: MediaQuery.textScalerOf(context).scale(14),
           backgroundColor: context.colors.fgBrand,
-          child: Text('$order', style: textTheme.bodyLarge?.copyWith(color: Colors.white)),
+          child: Text('$order', style: textTheme.bodyLarge?.copyWith(color: AppColors.onSolid)),
         ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(text, style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-              if (detail != null) Text(detail, style: textTheme.bodyMedium),
+              Text(keepWords(text), style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold)),
+              if (detail != null) Text(keepWords(detail), style: textTheme.bodyMedium),
             ],
           ),
         ),
