@@ -112,6 +112,19 @@ async def wait_for_spring(spring: httpx.AsyncClient) -> None:
         await asyncio.sleep(SPRING_WAIT_SECONDS)
 
 
+async def save_notice(spring: httpx.AsyncClient, notice: dict) -> None:
+    """Spring이 배포로 꺼져 저장하지 못했으면 켜진 뒤 한 번 더 저장한다."""
+    try:
+        response = await spring.put("/api/internal/notices", json=[notice])
+    except httpx.TransportError:
+        response = None
+    if response is None or response.is_server_error:
+        logger.warning("저장하지 못해 Spring을 확인한 뒤 다시 저장: %s", notice["url"])
+        await wait_for_spring(spring)
+        response = await spring.put("/api/internal/notices", json=[notice])
+    response.raise_for_status()
+
+
 async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board: Board, oldest: date) -> None:
     """최신 글부터 oldest에 올라온 글까지 모은다. 저장된 글은 건너뛰므로 중간에 끊겨도 다시 돌리면 이어진다."""
     response = await spring.get("/api/internal/notices/article-numbers", params={"source": board.source})
@@ -143,8 +156,8 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
                 failed_count += 1
                 logger.exception("공지 수집 실패: %s", url)
                 continue
-            # 저장하지 못하면 이 게시판을 멈춘다. Spring이 꺼진 동안 학교 사이트에 헛되이 요청하지 않기 위해서다
-            (await spring.put("/api/internal/notices", json=[notice])).raise_for_status()
+            # 다시 저장해도 안 되면 이 게시판을 멈춘다. 저장하지 못할 글을 학교 사이트에 헛되이 요청하지 않기 위해서다
+            await save_notice(spring, notice)
             saved_count += 1
     logger.info(
         "%s(%s부터): 전체 %d건, 저장 %d건, 로그인 필요 %d건, 실패 %d건",
@@ -178,7 +191,7 @@ async def crawl(sources: list[str] | None = None) -> None:
         async def crawl_contest_site(source: str) -> None:
             await wait_for_spring(spring)
             try:
-                await contests.crawl(site, spring, source)
+                await contests.crawl(site, spring, source, save_notice)
             except Exception:
                 logger.exception("공모전 수집 실패: %s", source)
 

@@ -4,7 +4,7 @@ import itertools
 import json
 import logging
 import re
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -123,7 +123,12 @@ SITES: dict[str, tuple[Callable[[httpx.AsyncClient], AsyncIterator[tuple[str, st
 }
 
 
-async def crawl(site: httpx.AsyncClient, spring: httpx.AsyncClient, source: str) -> None:
+async def crawl(
+    site: httpx.AsyncClient,
+    spring: httpx.AsyncClient,
+    source: str,
+    save_notice: Callable[[httpx.AsyncClient, dict], Awaitable[None]],
+) -> None:
     """저장된 글은 건너뛰므로 중간에 끊겨도 다시 돌리면 이어진다."""
     list_contests, parse = SITES[source]
     response = await spring.get("/api/internal/notices/article-numbers", params={"source": source})
@@ -143,6 +148,6 @@ async def crawl(site: httpx.AsyncClient, spring: httpx.AsyncClient, source: str)
             logger.exception("외부 글 수집 실패: %s", url)
             continue
         notice = {"source": source, "articleNo": article_no, "url": url, "attachments": [], **contest}
-        (await spring.put("/api/internal/notices", json=[notice])).raise_for_status()
+        await save_notice(spring, notice)
         saved_count += 1
     logger.info("%s: 저장 %d건, 건너뜀 %d건, 실패 %d건", source, saved_count, skipped_count, failed_count)
