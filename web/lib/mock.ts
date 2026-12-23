@@ -165,9 +165,9 @@ export function getGraduationPlan(): Promise<GraduationPlan> {
 export function getNextCourses(): Promise<NextCourses> {
   const none = { schedule: null, instructor: null };
   return wait({ term: { year: 2027, code: "10", name: "1학기" }, courses: [
-    { courseNumber: "3", sections: [{ section: "001", ...none }, { section: "002", ...none }, { section: "003", ...none }] },
-    { courseNumber: "4", sections: [{ section: "001", schedule: "월수16:30-18:00", instructor: "홍길동" }, { section: "002", schedule: "화목13:30-15:00", instructor: null }, { section: "003", ...none }] },
-    { courseNumber: "6", sections: [{ section: "001", ...none }] },
+    { courseNumber: "3", sections: [{ section: "001", department: "소프트웨어학과", ...none }, { section: "002", department: "소프트웨어학과", ...none }, { section: "003", department: "소프트웨어학과", ...none }] },
+    { courseNumber: "4", sections: [{ section: "001", department: "소프트웨어학과", schedule: "월수16:30-18:00", instructor: "홍길동" }, { section: "001", department: "컴퓨터공학과", schedule: "화목13:30-15:00", instructor: null }, { section: "003", department: "소프트웨어학과", ...none }] },
+    { courseNumber: "6", sections: [{ section: "001", department: "소프트웨어학과", ...none }] },
   ] });
 }
 export function getAcademic(): Promise<Academic> {
