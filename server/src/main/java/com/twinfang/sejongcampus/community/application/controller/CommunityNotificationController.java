@@ -1,0 +1,56 @@
+package com.twinfang.sejongcampus.community.application.controller;
+
+import com.twinfang.sejongcampus.community.application.dto.response.NotificationResponse;
+import com.twinfang.sejongcampus.community.application.dto.response.UnreadCountResponse;
+import com.twinfang.sejongcampus.community.application.service.CommunityNotificationService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/community/notifications")
+@RequiredArgsConstructor
+public class CommunityNotificationController {
+
+  private final CommunityNotificationService notificationService;
+
+  @GetMapping
+  public PagedModel<NotificationResponse> getNotifications(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(notificationService.getNotifications(memberId(jwt), page, size));
+  }
+
+  @GetMapping("/unread-count")
+  public UnreadCountResponse countUnread(@AuthenticationPrincipal Jwt jwt) {
+    return new UnreadCountResponse(notificationService.countUnread(memberId(jwt)));
+  }
+
+  @PutMapping("/{id}/read")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void read(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    notificationService.read(memberId(jwt), id);
+  }
+
+  @PutMapping("/read")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void readAll(@AuthenticationPrincipal Jwt jwt) {
+    notificationService.readAll(memberId(jwt));
+  }
+
+  private UUID memberId(Jwt jwt) {
+    return UUID.fromString(jwt.getSubject());
+  }
+}
