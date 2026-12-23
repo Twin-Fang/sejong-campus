@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+import re
 import sys
 from datetime import date
 from typing import Literal
@@ -17,6 +18,9 @@ DEFAULT_MODEL = "claude-haiku-5-5"
 ANALYSIS_INTERVAL_SECONDS = 60 * 60
 TIMEOUT_SECONDS = 30
 CLAUDE_TIMEOUT_SECONDS = 120
+# 주소를 뺀 본문이 이보다 짧으면 내용이 이미지에 있는 공지로 본다
+MIN_BODY_LENGTH = 30
+URL = re.compile(r"https?://\S+")
 # 조건 type마다 비교에 쓰는 값의 이름
 VALUE_FIELDS = {
     "GRADE": "grades", "ENROLLMENT": "statuses", "DEPARTMENT": "departments",
@@ -47,9 +51,10 @@ programs: 학생이 신청하거나 지원하는 공지(조교·직원 모집 �
 - OTHER: 위로 나타낼 수 없는 조건(국적, 소득, 이수 학점, 선발 이력, 학위 소지·졸업 여부로 정한 '학사 학위 소지자' 등). 예외("단, ~는 제외")가 붙어 위 값으로 바로 비교하면 틀리는 조건도 OTHER다.
 text는 조건을 말하는 원문 구절이다.
 
+accepting: 학생이 이 글을 보고 신청, 지원, 접수, 신청 서류 제출을 할 수 있으면 true. 모집, 채용, 선발 공고, 참가 신청 안내가 여기에 든다. 기간이 끝났는지는 따지지 않는다. 선발 결과·합격자·수상자 발표, 이미 뽑힌 사람에게 하는 안내, 시험·근무 시간·공사·시스템 안내, 홍보 글, 투표나 강의평가 안내는 false다. 본문이 비었으면 제목으로 정한다.
 submissions: 신청할 때 내는 서류 이름을 원문 표기대로.
 applyStart, applyEnd: 신청(접수) 기간. time은 원문에 시각이 있을 때만 HH:MM. 행사 기간, 발표일, 파견 기간은 신청 기간이 아니다. 따로 떨어진 접수일이 여러 번이면 시작일과 마감일로 잇지 말고 applyStart는 null, applyEnd는 마지막 접수일로 한다.
-category: 공지의 분야와 그 판단 근거. 선발 결과 발표나 안내도 다루는 내용의 분야로 고른다(장학생 선발 결과는 SCHOLARSHIP). ACADEMIC 학사, SCHOLARSHIP 장학금, CONTEST 공모전·해커톤, EXTRACURRICULAR 비교과 프로그램, EXCHANGE 해외연수·교환학생, INTERNSHIP 현장실습·인턴십, RESEARCH 교내 연구, CLUB 동아리·스터디, STARTUP 창업 지원, EDUCATION 교육·자격증, GENERAL 일반(조교·직원 모집 포함).
+category: 공지의 분야와 그 판단 근거. 선발 결과 발표나 안내도 다루는 내용의 분야로 고른다(장학생 선발 결과는 SCHOLARSHIP). ACADEMIC 학사, SCHOLARSHIP 장학금, CONTEST 공모전·해커톤, EXTRACURRICULAR 비교과 프로그램, EXCHANGE 해외연수·교환학생, INTERNSHIP 현장실습·인턴십과 기업 채용, RESEARCH 교내 연구, CLUB 동아리·스터디, STARTUP 창업 지원, EDUCATION 교육·자격증, GENERAL 일반(학교의 교원·조교·직원 모집 포함).
 event: 정해진 날에 학생이 참여하는 행사(설명회, 강연, 특강, 캠프, 대회, 시험 등). 신청 기간이나 서류 제출은 행사가 아니다.
 place: 행사가 열리는 장소. 서류 제출처, 문의처, 담당 부서 위치, 늘 열려 있는 시설은 장소가 아니다. text는 원문 표기, buildings는 그 장소가 있는 세종대학교 건물을 이 목록에서만 고른다(약칭은 풀어 쓴다. 학교 밖이거나 알 수 없으면 빈 목록): {", ".join(BUILDINGS)}"""
 
@@ -106,6 +111,7 @@ class Place(BaseModel):
 
 
 class Analysis(BaseModel):
+    accepting: bool
     programs: list[Program]
     submissions: list[str]
     applyStart: ApplyDate | None
@@ -113,9 +119,6 @@ class Analysis(BaseModel):
     category: Category | None
     event: Event | None
     place: Place | None
-
-
-EMPTY = Analysis(programs=[], submissions=[], applyStart=None, applyEnd=None, category=None, event=None, place=None)
 
 
 def compact(text: str) -> str:
@@ -152,6 +155,9 @@ def verify(analysis: Analysis, title: str, content: str) -> dict:
         if conditions:
             programs.append({"program": program.program, "conditions": conditions})
     result["programs"] = programs
+    # 이미지로만 된 공지는 신청받는 글인지 알 수 없다. 신청할 수 있는 글을 숨기지 않게 모른다고 둔다
+    if not analysis.accepting and len(compact(URL.sub("", content))) < MIN_BODY_LENGTH:
+        result["accepting"] = None
     result["submissions"] = [name for name in analysis.submissions if found(name, body)]
     for name in ("applyStart", "applyEnd", "category"):
         if keep(getattr(analysis, name), whole) is None:
@@ -202,11 +208,9 @@ async def analyze(limit: int | None = None) -> None:
         response.raise_for_status()
         for notice in response.json()[:limit]:
             try:
-                analysis = EMPTY
-                # 이미지로만 된 공지는 근거를 확인할 본문이 없어 Claude를 부르지 않는다
-                if notice["content"].strip():
-                    analysis, usage = await asyncio.to_thread(extract, notice, model)
-                    logger.info("공지 분석 %s: 입력 %d, 출력 %d 토큰", notice["id"], usage.input_tokens, usage.output_tokens)
+                # 이미지로만 된 공지도 제목으로 신청받는 글인지와 분야를 알 수 있다
+                analysis, usage = await asyncio.to_thread(extract, notice, model)
+                logger.info("공지 분석 %s: 입력 %d, 출력 %d 토큰", notice["id"], usage.input_tokens, usage.output_tokens)
                 body = {
                     "contentHash": notice["contentHash"],
                     "model": model,

@@ -36,6 +36,7 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID> {
       select n from Notice n
       where (n.applyStart is null or n.applyStart <= :today)
         and (n.applyEnd >= :today or (n.applyEnd is null and n.publishedAt >= :since))
+        and (n.accepting is null or n.accepting = true)
         and n.source not in :excludedSources
       order by n.applyEnd asc nulls last, n.publishedAt desc, n.id""")
   List<Notice> findOpen(LocalDate today, LocalDate since, Set<String> excludedSources);
