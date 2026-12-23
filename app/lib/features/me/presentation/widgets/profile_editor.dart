@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -79,16 +80,16 @@ class _ProfileEditorState extends ConsumerState<ProfileEditor> {
         ],
         children: [
           Text(field.ask, style: textTheme.headlineMedium),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
+            spacing: AppSpace.s10,
             children: [
               LineIcon(_infoPath, size: 20, color: colors.fgSubtle),
               Expanded(child: Text(field.why, style: textTheme.bodyMedium)),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.s24),
           fields,
         ],
       ),

@@ -9,7 +9,8 @@ import { HistoryTable, number } from "./HistoryTable";
 
 const TYPES: { value: CreditHistoryType; label: string }[] = [
   { value: "SIGNUP", label: "가입 크레딧" }, { value: "DAILY", label: "일일 보상" }, { value: "QUESTION", label: "AI 질문" },
-  { value: "QUESTION_REFUND", label: "AI 질문 돌려받음" }, { value: "ADMIN", label: "운영자 조정" },
+  { value: "QUESTION_REFUND", label: "AI 질문 돌려받음" }, { value: "REVIEW", label: "강의평 작성" }, { value: "REVIEW_DELETED", label: "강의평 삭제" },
+  { value: "LIKE", label: "좋아요 받음" }, { value: "ADMIN", label: "운영자 조정" },
 ];
 
 /** 모든 회원의 크레딧 내역. query는 학번이나 이름의 앞부분이고, 비어 있으면 모두 보인다. */

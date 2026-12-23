@@ -7,16 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../network/dio_provider.dart';
 import '../network/session_store.dart';
 
-/// 기기 설정에서 알림을 막아 두었는지. Firebase를 시작하지 못했으면 알 수 없어 false다.
-final pushBlockedProvider = FutureProvider.autoDispose<bool>((ref) async {
-  if (Firebase.apps.isEmpty) return false;
-  final settings = await FirebaseMessaging.instance.getNotificationSettings();
-  return settings.authorizationStatus == AuthorizationStatus.denied;
-});
-
 final pushDeviceProvider = Provider<PushDevice>(
   (ref) => PushDevice(ref.watch(dioProvider), ref.watch(sessionStoreProvider)),
 );
+
+/// 휴대폰이 이 앱의 알림을 허용했는지.
+final pushAllowedProvider = FutureProvider.autoDispose<bool>((ref) => ref.watch(pushDeviceProvider).isAllowed());
 
 /// 이 기기를 로그인한 학생의 알림 받을 기기로 서버에 등록한다. 토큰은 로그에 남기지 않는다.
 class PushDevice {
@@ -31,7 +27,7 @@ class PushDevice {
   /// 로그아웃할 때 서버에서 지울 토큰. 아직 받지 못했으면 null이다.
   String? get token => _token;
 
-  /// Firebase 시작 > 기기 등록 > 알림 권한 요청. 실패해도 앱은 그대로 쓴다.
+  /// Firebase 시작 > 기기 등록. 실패해도 앱은 그대로 쓴다. 권한은 까닭을 알린 뒤 [askPermission]으로 묻는다.
   /// 푸시를 누르면 [onOpen]에 서버가 함께 보낸 값을 준다.
   Future<void> start({required void Function(Map<String, dynamic> data) onOpen}) async {
     try {
@@ -47,11 +43,25 @@ class PushDevice {
       // 꺼져 있던 앱을 푸시로 켰을 때
       final opened = await messaging.getInitialMessage();
       if (opened != null) onOpen(opened.data);
-      await messaging.requestPermission();
       // iOS는 따로 켜야 앱을 보고 있을 때도 알림이 뜬다
       await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
     } catch (error) {
       _logFailure(error);
+    }
+  }
+
+  /// 알림 권한을 묻고 허용했는지 돌려준다. 이미 답한 기기에서는 묻는 창 없이 앞의 답이 온다.
+  Future<bool> askPermission() => _allowed(() => FirebaseMessaging.instance.requestPermission());
+
+  Future<bool> isAllowed() => _allowed(() => FirebaseMessaging.instance.getNotificationSettings());
+
+  Future<bool> _allowed(Future<NotificationSettings> Function() read) async {
+    try {
+      final status = (await read()).authorizationStatus;
+      return status == AuthorizationStatus.authorized || status == AuthorizationStatus.provisional;
+    } catch (error) {
+      _logFailure(error);
+      return false;
     }
   }
 

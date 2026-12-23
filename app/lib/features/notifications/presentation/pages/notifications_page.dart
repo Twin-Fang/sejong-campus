@@ -72,7 +72,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           if (items.any((item) => !item.read)) AppLinkButton(label: '모두 읽음', onPressed: _readAll),
-          AppLinkButton(label: '알림 설정', onPressed: () => context.push('/notifications/settings')),
+          AppLinkButton(label: '알림 설정', onPressed: () => context.push('/settings/notifications')),
         ],
       ),
     );

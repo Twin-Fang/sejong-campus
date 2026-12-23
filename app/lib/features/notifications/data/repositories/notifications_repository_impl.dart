@@ -1,6 +1,5 @@
 import '../../../notice/data/repositories/guard_request.dart';
 import '../../domain/entities/notification_item.dart';
-import '../../domain/entities/notification_settings.dart';
 import '../../domain/repositories/notifications_repository.dart';
 import '../datasources/notifications_remote_data_source.dart';
 import '../models/notification_models.dart';
@@ -30,13 +29,4 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
 
   @override
   Future<void> readAll() => guardRequest(_remote.putReadAll);
-
-  @override
-  Future<NotificationSettings> getSettings() =>
-      guardRequest(() async => notificationSettingsFromJson(await _remote.getSettings()));
-
-  @override
-  Future<NotificationSettings> updateSettings(NotificationSettingsChange change) => guardRequest(
-    () async => notificationSettingsFromJson(await _remote.patchSettings(notificationSettingsChangeToJson(change))),
-  );
 }

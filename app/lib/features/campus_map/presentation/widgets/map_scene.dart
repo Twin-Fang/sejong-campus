@@ -5,8 +5,11 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/campus_geometry.dart';
 
 // 처음 시점: 정문에서 캠퍼스 가운데를 바라보는 방향에서 시계 방향으로 12도 더 돌렸다(웹 scene.js와 같다)
-final double _turn = -math.atan2(111, 105) - 12 * math.pi / 180;
-const _elevation = 32 * math.pi / 180;
+final double defaultTurn = -math.atan2(111, 105) - 12 * math.pi / 180;
+
+/// 내려다보는 각도. 3D는 비스듬히, 2D는 바로 위에서 본다.
+const tiltedElevation = 32 * math.pi / 180;
+const flatElevation = math.pi / 2;
 const _contextHeight = 9.0;
 
 /// 면 하나. [shade]는 빛을 덜 받는 정도이고, [outline]이면 모서리를 긋는다.
@@ -18,12 +21,16 @@ typedef MapSolid = ({CampusBuilding? building, List<MapFace> faces, double depth
 /// 번호와 이름이 붙는 자리. [covered]는 앞 건물에 가렸는지다.
 typedef MapAnchor = ({CampusBuilding building, Offset at, double depth, bool covered});
 
-/// 지도 자료를 화면 크기에 맞춰 비스듬히(3D) 또는 위에서(2D) 본 그림.
+/// 지도 자료를 화면 크기에 맞춰 [turn]만큼 돌리고 [elevation]에서 내려다본 그림.
+/// [moving]이면 움직이는 도중이라, 오래 걸리는 가림 계산을 건너뛴다.
 class MapScene {
-  MapScene(CampusGeometry geometry, Size size, {required bool flat})
-    : _sinEl = flat ? 1 : math.sin(_elevation),
-      _cosEl = flat ? 0 : math.cos(_elevation) {
-    final box = [for (final p in geometry.boundary) _rotate(p), for (final m in geometry.marks) _rotate(m.at)];
+  MapScene(CampusGeometry geometry, Size size, {required this.turn, required double elevation, bool moving = false})
+    : _sinEl = math.sin(elevation),
+      _cosEl = elevation == flatElevation ? 0 : math.cos(elevation) {
+    // 돌려도 크기와 가운데가 그대로이게, 화면에 맞추는 것은 늘 처음 방향으로 잰다
+    final c = math.cos(defaultTurn), s = math.sin(defaultTurn);
+    Offset atFirst(MapPoint p) => Offset(p.$1 * c + p.$2 * s, -p.$1 * s + p.$2 * c);
+    final box = [for (final p in geometry.boundary) atFirst(p), for (final m in geometry.marks) atFirst(m.at)];
     final xs = box.map((p) => p.dx), ys = box.map((p) => p.dy * _sinEl);
     final left = xs.reduce(math.min), right = xs.reduce(math.max);
     final top = ys.reduce(math.min), bottom = ys.reduce(math.max);
@@ -50,11 +57,14 @@ class MapScene {
 
     anchors = [
       for (final building in geometry.buildings)
-        if (building.name.isNotEmpty || building.number != null) _anchor(building),
+        if (building.name.isNotEmpty || building.number != null) _anchor(building, moving),
     ];
     marks = [for (final mark in geometry.marks) (mark: mark, at: project(mark.at))];
   }
 
+  final double turn;
+  late final double _cos = math.cos(turn);
+  late final double _sin = math.sin(turn);
   final double _sinEl;
   final double _cosEl;
   late final double scale;
@@ -68,7 +78,7 @@ class MapScene {
     canvas
       ..translate(origin.dx, origin.dy)
       ..scale(scale, scale * _sinEl)
-      ..rotate(-_turn);
+      ..rotate(-turn);
   }
 
   Offset project(MapPoint point, [double height = 0]) {
@@ -99,20 +109,25 @@ class MapScene {
     return null;
   }
 
-  MapAnchor _anchor(CampusBuilding building) {
+  MapAnchor _anchor(CampusBuilding building, bool moving) {
     final footprint = building.blocks.first.footprint;
     final at = project(_centre(footprint), _height(building)), depth = _depth(footprint);
-    final covered = solids.any(
-      (solid) => solid.building != building && solid.depth > depth && solid.faces.any((f) => f.path.contains(at)),
-    );
+    final covered =
+        !moving &&
+        solids.any(
+          (solid) => solid.building != building && solid.depth > depth && solid.faces.any((f) => f.path.contains(at)),
+        );
     return (building: building, at: at, depth: depth, covered: covered);
   }
 
-  Offset _rotate(MapPoint point) {
-    final (x, z) = point;
-    final c = math.cos(_turn), s = math.sin(_turn);
-    return Offset(x * c + z * s, -x * s + z * c);
+  /// 그림의 [position] 자리에 있는 땅. [project]를 거꾸로 한다.
+  MapPoint groundAt(Offset position) {
+    final p = (position - origin) / scale;
+    final (x, z) = (p.dx, p.dy / _sinEl);
+    return (x * _cos - z * _sin, x * _sin + z * _cos);
   }
+
+  Offset _rotate(MapPoint point) => Offset(point.$1 * _cos + point.$2 * _sin, -point.$1 * _sin + point.$2 * _cos);
 
   MapPoint _centre(List<MapPoint> points) => (
     points.fold(0.0, (sum, p) => sum + p.$1) / points.length,

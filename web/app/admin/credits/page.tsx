@@ -9,6 +9,7 @@ import { useFail } from "../useLoad";
 import { AllHistories } from "./AllHistories";
 import s from "./credits.module.css";
 import { MemberCredit } from "./MemberCredit";
+import { Summary } from "./Summary";
 
 export default function CreditsPage() {
   const fail = useFail();
@@ -17,6 +18,7 @@ export default function CreditsPage() {
   const [members, setMembers] = useState<CreditMember[] | null>(null);
   const [picked, setPicked] = useState<CreditMember | null>(null);
   const [busy, setBusy] = useState(false);
+  const [grants, setGrants] = useState(0); // 모두에게 지급하면 내역을 다시 읽는다
 
   async function find(e: FormEvent) {
     e.preventDefault();
@@ -35,7 +37,8 @@ export default function CreditsPage() {
   }
   return (
     <>
-      <p className={s.lead}>학생의 크레딧을 확인하고 지급하거나 회수해요. 가입 크레딧, 일일 보상, 질문 가격은 <Link href="/admin/settings">설정</Link>에서 바꿔요.</p>
+      <p className={s.lead}>학생의 크레딧을 확인하고 지급하거나 회수해요. 가입 크레딧, 일일 보상, 질문 가격, 하루 AI 답변 수는 <Link href="/admin/settings">설정</Link>에서 바꿔요.</p>
+      <Summary onGranted={() => setGrants((n) => n + 1)} />
       <form className={s.find} onSubmit={(e) => void find(e)}>
         <TextInput label="학번이나 이름" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         <Button type="submit" loading={busy}>찾기</Button>
@@ -53,9 +56,9 @@ export default function CreditsPage() {
       {picked ? (
         <>
           <Button className={s.back} variant="subtle" onClick={() => setPicked(null)}>내역 목록으로 돌아가기</Button>
-          <MemberCredit key={picked.id} member={picked} />
+          <MemberCredit key={`${picked.id}-${grants}`} member={picked} />
         </>
-      ) : <AllHistories key={asked} query={asked} onPick={setPicked} />}
+      ) : <AllHistories key={`${asked}-${grants}`} query={asked} onPick={setPicked} />}
     </>
   );
 }

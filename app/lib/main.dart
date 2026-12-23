@@ -3,24 +3,27 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'features/intro/presentation/widgets/splash_overlay.dart';
+import 'core/settings/app_settings.dart';
 import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
 import 'core/theme/app_theme.dart';
+import 'features/app_status/presentation/widgets/app_gate.dart';
 import 'features/notifications/presentation/open_notification.dart';
 import 'router/app_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 첫 화면부터 로그인 여부를 알 수 있게 저장된 값을 먼저 읽는다
-  final session = await SessionStore.load();
+  final (session, settings) = await (SessionStore.load(), AppSettings.load()).wait;
   final container = ProviderContainer(
     // 화면마다 다시 시도 버튼이 있어서 Riverpod의 자동 재시도는 끈다
     retry: (_, _) => null,
-    overrides: [sessionStoreProvider.overrideWithValue(session)],
+    overrides: [sessionStoreProvider.overrideWithValue(session), appSettingsProvider.overrideWithValue(settings)],
   );
   runApp(UncontrolledProviderScope(container: container, child: const SejongCampusApp()));
-  // 권한 창이 첫 화면을 막지 않게 화면을 띄운 뒤에 시작한다
+  // 첫 화면이 늦어지지 않게 화면을 띄운 뒤에 시작한다
   unawaited(
     container
         .read(pushDeviceProvider)
@@ -33,12 +36,22 @@ class SejongCampusApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp.router(
-      title: '세종캠퍼스',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      routerConfig: ref.watch(appRouterProvider),
+    final settings = ref.watch(appSettingsProvider);
+    final router = ref.watch(appRouterProvider);
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (_, _) => MaterialApp.router(
+        title: '세종캠퍼스',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: settings.themeMode,
+        routerConfig: router,
+        builder: (context, child) => AnnotatedRegion(
+          value: systemBarStyle(context),
+          child: SplashOverlay(child: AppGate(child: child!)),
+        ),
+      ),
     );
   }
 }

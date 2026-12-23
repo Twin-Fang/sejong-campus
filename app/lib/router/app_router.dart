@@ -4,61 +4,67 @@ import 'package:go_router/go_router.dart';
 
 import '../core/network/dio_provider.dart';
 import '../core/network/session_store.dart';
-import '../features/auth/domain/entities/signup_draft.dart';
+import '../core/settings/app_settings.dart';
+import '../core/theme/app_motion.dart';
+import '../core/theme/drop_motion.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
+import '../features/intro/presentation/pages/intro_page.dart';
+import '../features/intro/presentation/widgets/guest_view.dart';
 import '../features/knowledge/presentation/pages/knowledge_page.dart';
 import '../features/me/presentation/pages/me_page.dart';
+import '../features/notice/domain/entities/notice_category.dart';
 import '../features/notice/presentation/pages/notice_detail_page.dart';
 import '../features/notice/presentation/pages/notice_list_page.dart';
 import '../features/notifications/presentation/pages/notification_detail_page.dart';
-import '../features/notifications/presentation/pages/notification_settings_page.dart';
 import '../features/notifications/presentation/pages/notifications_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
 import '../features/search/presentation/pages/search_page.dart';
-import 'locations.dart';
+import '../features/settings/presentation/pages/notification_settings_page.dart';
+import '../features/settings/presentation/pages/settings_page.dart';
 import 'main_shell.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(sessionStoreProvider);
-  // 로그인이 풀릴 때만 다시 따진다. 로그인할 때도 따지면 떠 있던 로그인 화면이 새로 만들어져 다음 화면으로 가지 못한다
-  final loggedOut = ValueNotifier(0);
-  void onSessionChange() {
-    if (!session.isLoggedIn) loggedOut.value++;
-  }
-
-  session.addListener(onSessionChange);
   final router = GoRouter(
-    initialLocation: '/',
-    refreshListenable: loggedOut,
-    redirect: (_, state) =>
-        !session.isLoggedIn && requiresLogin(state.uri.path) ? loginLocation(state.uri.toString()) : null,
+    initialLocation: ref.watch(appSettingsProvider).introSeen ? '/' : '/intro',
     routes: [
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, shell) => NoTransitionPage(
           key: state.pageKey,
           child: MainShell(shell: shell),
         ),
-        // 첫 갈래는 홈이고, 그 뒤는 하단 탭(places)과 같은 순서다
+        // 하단 탭(places)과 같은 순서다
         branches: [
           _tab(session, '/', (_) => const HomePage()),
-          _tab(session, '/search', (state) => SearchPage(question: state.uri.queryParameters['q'])),
           _tab(session, '/map', (state) => MapPage(building: state.uri.queryParameters['building'])),
-          _tab(session, '/knowledge', (_) => const KnowledgePage()),
-          _tab(session, '/saved', (_) => const SavedPage()),
-          _tab(session, '/me', (state) => MePage(edit: state.uri.queryParameters['edit'])),
+          _tab(session, '/knowledge', (_) => const KnowledgePage(), guest: GuestTab.knowledge),
+          _tab(session, '/me', (state) => MePage(edit: state.uri.queryParameters['edit']), guest: GuestTab.me),
         ],
       ),
-      GoRoute(path: '/notices', builder: (_, _) => const NoticeListPage()),
+      // 하단 탭의 돋보기에서 물결이 퍼지며 열린다. 움직임은 화면(SearchReveal)이 그린다
+      GoRoute(
+        path: '/search',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          transitionDuration: AppMotion.of(context, DropMotion.open),
+          reverseTransitionDuration: AppMotion.of(context, DropMotion.close),
+          transitionsBuilder: (_, _, _, child) => child,
+          child: SearchPage(origin: state.extra as Offset?),
+        ),
+      ),
+      GoRoute(path: '/saved', builder: (_, _) => const SavedPage()),
+      GoRoute(
+        path: '/notices',
+        builder: (_, state) => NoticeListPage(category: state.extra as NoticeCategory?),
+      ),
       GoRoute(
         path: '/notices/:id',
         builder: (_, state) => NoticeDetailPage(id: state.pathParameters['id']!),
       ),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
-      // 아래의 :id보다 먼저 견줘야 한다
-      GoRoute(path: '/notifications/settings', builder: (_, _) => const NotificationSettingsPage()),
       GoRoute(
         path: '/notifications/:id',
         builder: (_, state) => NotificationDetailPage(id: state.pathParameters['id']!),
@@ -67,26 +73,40 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/login',
         pageBuilder: (_, state) => NoTransitionPage(
           key: state.pageKey,
-          child: LoginPage(from: state.uri.queryParameters['from']),
+          child: LoginPage(from: state.uri.queryParameters['from'], onLoggedIn: state.extra as VoidCallback?),
         ),
       ),
       GoRoute(
         path: '/onboarding',
-        builder: (_, state) =>
-            OnboardingPage(draft: state.extra as SignupDraft?, from: state.uri.queryParameters['from']),
+        builder: (_, state) {
+          final extra = state.extra as OnboardingExtra?;
+          return OnboardingPage(
+            draft: extra?.draft,
+            from: state.uri.queryParameters['from'],
+            onLoggedIn: extra?.onLoggedIn,
+          );
+        },
+      ),
+      GoRoute(path: '/intro', builder: (_, _) => const IntroPage()),
+      GoRoute(
+        path: '/settings',
+        builder: (_, _) => const SettingsPage(),
+        routes: [GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsPage())],
       ),
     ],
   );
-  ref.onDispose(() {
-    session.removeListener(onSessionChange);
-    router.dispose();
-    loggedOut.dispose();
-  });
+  ref.onDispose(router.dispose);
   return router;
 });
 
 // 탭의 첫 화면은 움직임 없이 바뀐다. 로그인이 바뀌면 화면을 새로 만들어 앞 학생이 보던 상태를 남기지 않는다
-StatefulShellBranch _tab(SessionStore session, String path, Widget Function(GoRouterState state) page) {
+// [guest]가 있으면 로그인해야 쓰는 탭이고, 로그인 전에는 그 예시를 보인다
+StatefulShellBranch _tab(
+  SessionStore session,
+  String path,
+  Widget Function(GoRouterState state) page, {
+  GuestTab? guest,
+}) {
   return StatefulShellBranch(
     routes: [
       GoRoute(
@@ -95,7 +115,10 @@ StatefulShellBranch _tab(SessionStore session, String path, Widget Function(GoRo
           key: state.pageKey,
           child: ListenableBuilder(
             listenable: session,
-            builder: (_, _) => KeyedSubtree(key: ValueKey(session.token), child: page(state)),
+            builder: (_, _) => KeyedSubtree(
+              key: ValueKey(session.token),
+              child: guest != null && !session.isLoggedIn ? GuestView(guest) : page(state),
+            ),
           ),
         ),
       ),

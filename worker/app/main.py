@@ -6,10 +6,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from app import ai, dlp, jobs
+from app import ai, dlp, images, jobs
 
 
 @asynccontextmanager
@@ -91,6 +92,15 @@ def pick_postings(request: PickRequest) -> ai.Picks:
 @app.post("/graduation-plans", dependencies=[Depends(require_api_key)])
 def plan_graduation(request: PlanRequest) -> ai.GraduationPlan:
     return ai.plan_graduation(request.document)
+
+
+@app.post("/images/profile", dependencies=[Depends(require_api_key)])
+async def convert_profile_photo(request: Request) -> Response:
+    try:
+        photo = await run_in_threadpool(images.to_profile_photo, await request.body())
+    except images.InvalidImageError as error:
+        raise HTTPException(status_code=422, detail="사진으로 열 수 없는 파일입니다") from error
+    return Response(photo, media_type="image/webp")
 
 
 @app.post("/chat", dependencies=[Depends(require_api_key)])

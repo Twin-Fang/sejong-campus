@@ -19,11 +19,6 @@ class NotificationsRemoteDataSource {
 
   Future<void> putReadAll() => _dio.put<void>('$_root/read');
 
-  Future<Map<String, dynamic>> getSettings() => _get('/settings');
-
-  Future<Map<String, dynamic>> patchSettings(Map<String, dynamic> body) async =>
-      (await _dio.patch<Map<String, dynamic>>('$_root/settings', data: body)).data!;
-
   Future<Map<String, dynamic>> _get(String path, [Map<String, dynamic>? query]) async =>
       (await _dio.get<Map<String, dynamic>>('$_root$path', queryParameters: query)).data!;
 }

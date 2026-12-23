@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
@@ -48,16 +49,16 @@ class _InterestGuideState extends ConsumerState<InterestGuide> {
     if (me == null || me.interests.isNotEmpty || _later) return const SizedBox.shrink();
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: AppSpace.s24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: AppSpace.s8,
         children: [
           Text('어떤 소식이 궁금해요?', style: textTheme.titleLarge),
           Text('고르면 나에게 맞는 공지, 공모전, 대외활동이 늘어나요.', style: textTheme.bodyMedium),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: AppSpace.s8,
+            runSpacing: AppSpace.s8,
             children: [
               for (final category in _all ? NoticeCategory.values : NoticeCategory.values.take(6))
                 AppChip(

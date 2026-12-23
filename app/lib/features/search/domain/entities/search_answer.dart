@@ -15,6 +15,7 @@ class SearchAnswer {
     required this.sources,
     required this.steps,
     required this.searched,
+    this.historyId,
   });
 
   final AnswerStatus status;
@@ -26,6 +27,9 @@ class SearchAnswer {
 
   /// 찾지 못했을 때 찾아본 방법.
   final List<String> searched;
+
+  /// 방금 받은 답의 기록 번호. 신고할 때 쓴다. 기록하지 않은 답이면 null이다.
+  final String? historyId;
 }
 
 class AnswerSentence {

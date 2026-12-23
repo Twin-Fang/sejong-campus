@@ -27,9 +27,9 @@ public class CommunityCommentRepository {
   public record CommentRow(UUID parentId, CommentResponse comment) {
   }
 
-  // 지운 댓글은 남은 답글이 있을 때만 가져온다
+  // 지웠거나 숨긴 댓글은 남은 답글이 있을 때만 가져온다
   public List<CommentRow> findComments(UUID postId, UUID viewerId) {
-    return jdbcClient.sql("SELECT c.*, m.student_id, m.major, m.name AS member_name, a.number, "
+    return jdbcClient.sql("SELECT c.*, " + CommunityVisibility.COMMENT + " AS visible, m.student_id, m.major, m.name AS member_name, a.number, "
             + IS_POST_AUTHOR + """
              AS post_author,
               (SELECT count(*) FROM community_comment_like l WHERE l.comment_id = c.id) AS like_count,
@@ -39,8 +39,9 @@ public class CommunityCommentRepository {
             LEFT JOIN member m ON m.id = c.member_id
             LEFT JOIN community_anonymous a ON a.post_id = c.post_id AND a.member_id = c.member_id
             WHERE c.post_id = :postId
-              AND (c.deleted_at IS NULL
-                OR EXISTS (SELECT 1 FROM community_comment r WHERE r.parent_id = c.id AND r.deleted_at IS NULL))
+              AND (""" + CommunityVisibility.COMMENT + """
+                OR EXISTS (SELECT 1 FROM community_comment r WHERE r.parent_id = c.id AND """ + CommunityVisibility.REPLY + """
+              ))
             ORDER BY c.created_at, c.id""")
         .param("viewerId", viewerId)
         .param("postId", postId)
@@ -49,36 +50,39 @@ public class CommunityCommentRepository {
   }
 
   public Page<MyCommentResponse> findMine(UUID memberId, Pageable pageable) {
-    List<MyCommentResponse> comments = jdbcClient.sql("""
-            SELECT c.id, c.post_id, p.title AS post_title, c.content, c.created_at
-            FROM community_comment c JOIN community_post p ON p.id = c.post_id
-            WHERE c.member_id = :memberId AND c.deleted_at IS NULL
-            ORDER BY c.created_at DESC, c.id LIMIT :limit OFFSET :offset""")
-        .param("memberId", memberId)
+    String from = """
+         FROM community_comment c JOIN community_post p ON p.id = c.post_id
+        WHERE c.member_id = :viewerId AND """ + CommunityVisibility.COMMENT + " AND " + CommunityVisibility.POST;
+    List<MyCommentResponse> comments = jdbcClient.sql("SELECT c.id, c.post_id, p.title AS post_title, c.content, c.created_at " + from
+            + " ORDER BY c.created_at DESC, c.id LIMIT :limit OFFSET :offset")
+        .param("viewerId", memberId)
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query((rs, row) -> new MyCommentResponse(rs.getObject("id", UUID.class), rs.getObject("post_id", UUID.class),
             rs.getString("post_title"), rs.getString("content"), rs.getTimestamp("created_at").toInstant()))
         .list();
-    long total = jdbcClient.sql("SELECT count(*) FROM community_comment WHERE member_id = :memberId AND deleted_at IS NULL")
-        .param("memberId", memberId)
+    long total = jdbcClient.sql("SELECT count(*) " + from)
+        .param("viewerId", memberId)
         .query(Long.class)
         .single();
     return new PageImpl<>(comments, pageable, total);
   }
 
-  public boolean exists(UUID commentId) {
-    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_comment WHERE id = :commentId AND deleted_at IS NULL)")
+  public boolean isVisible(UUID commentId, UUID viewerId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_comment c JOIN community_post p ON p.id = c.post_id "
+            + "WHERE c.id = :commentId AND " + CommunityVisibility.COMMENT + " AND " + CommunityVisibility.POST + ")")
         .param("commentId", commentId)
+        .param("viewerId", viewerId)
         .query(Boolean.class)
         .single();
   }
 
   // 답글은 한 단계만 있으므로 답글에는 답글을 달 수 없다
-  public boolean canReply(UUID postId, UUID commentId) {
+  public boolean canReply(UUID postId, UUID commentId, UUID viewerId) {
     return jdbcClient.sql("""
-            SELECT EXISTS (SELECT 1 FROM community_comment
-              WHERE id = :commentId AND post_id = :postId AND parent_id IS NULL AND deleted_at IS NULL)""")
+            SELECT EXISTS (SELECT 1 FROM community_comment c
+              WHERE c.id = :commentId AND c.post_id = :postId AND c.parent_id IS NULL AND """ + CommunityVisibility.COMMENT + ")")
+        .param("viewerId", viewerId)
         .param("commentId", commentId)
         .param("postId", postId)
         .query(Boolean.class)
@@ -163,7 +167,7 @@ public class CommunityCommentRepository {
   private CommentResponse toResponse(ResultSet rs, UUID viewerId) throws SQLException {
     UUID id = rs.getObject("id", UUID.class);
     Integer number = rs.getObject("number", Integer.class);
-    if (rs.getTimestamp("deleted_at") != null) {
+    if (!rs.getBoolean("visible")) {
       return new CommentResponse(id, null, false, null, true, false, false, 0,
           rs.getTimestamp("created_at").toInstant(), List.of());
     }
