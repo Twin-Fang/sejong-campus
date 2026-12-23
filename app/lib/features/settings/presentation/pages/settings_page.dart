@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/links/open_link.dart';
+import '../../../../core/links/site_pages.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_space.dart';
@@ -17,9 +18,6 @@ import '../../../auth/auth_providers.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../settings_providers.dart';
-
-// 앱 소개와 방침 사이트 (gh-pages 브랜치)
-const _siteUrl = 'https://twin-fang.github.io/sejong-campus/';
 
 /// 앱을 쓰는 방법: 화면, 진동, 알림, 계정, 앱 정보. 로그인하지 않아도 열린다.
 class SettingsPage extends ConsumerStatefulWidget {
@@ -126,8 +124,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
             const SettingsHeading('앱 정보'),
             AppRow(label: '버전', value: version),
-            AppRow(label: '개인정보처리방침', onTap: () => _openSite('privacy/')),
-            AppRow(label: '이용약관', onTap: () => _openSite('terms/')),
+            AppRow(label: '개인정보처리방침', onTap: () => _openSite(privacyUrl)),
+            AppRow(label: '이용약관', onTap: () => _openSite(termsUrl)),
             AppRow(
               label: '오픈소스 라이선스',
               onTap: () => showLicensePage(context: context, applicationName: '세종캠퍼스', applicationVersion: version),
@@ -138,8 +136,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  Future<void> _openSite(String path) async {
-    if (!await openWebLink('$_siteUrl$path') && mounted) showNotice(context, '페이지를 열지 못했어요');
+  Future<void> _openSite(String url) async {
+    if (!await openWebLink(url) && mounted) showNotice(context, '페이지를 열지 못했어요');
   }
 
   // 로그인은 학기가 끝나는 날 0시(한국 시각)에 풀린다. 화면에는 그 전날을 적는다
