@@ -94,7 +94,10 @@ export type NoticeDetail = DocumentCard & {
   /** 프로그램마다 한 묶음. 공지에 바로 붙은 조건뿐이면 program이 null인 묶음 하나다 */
   eligibility: { program: string | null; verdict: Verdict | null; conditions: NoticeCondition[] }[];
   submissions: string[];
+  /** 같은 장학이 지난번에 올라온 글. 최근 것부터 3건까지이고 장학 게시판만 온다 */
+  pastPosts: PastPost[];
 };
+export type PastPost = { id: string; title: string; publishedAt: string };
 /** 내 지식의 공지 하나. short는 그래프에 적는 짧은 이름, at은 저장하거나 열어 본 시각이다. */
 export type KnowledgeNotice = { id: string; title: string; short: string; kind: "SAVED" | "VIEWED"; at: string; applyEnd: string | null; status: DocumentCard["status"] };
 /** 내 지식의 분야 하나. chosen이 거짓이면 고르지 않았지만 자주 열어 본 분야다. */
