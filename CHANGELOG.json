@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T22:20:43Z",
-    "currentVersion": "0.46.1",
+    "lastUpdated": "2026-12-23T22:27:13Z",
+    "currentVersion": "0.46.2",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,31 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 52
+    "totalReleases": 53
   },
   "releases": [
+    {
+      "version": "0.46.2",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 568,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **개선**\n  * 앱 전체 메뉴의 \"나\" 묶음 이름을 \"마이\"로 바꿨어요",
+      "parsed_changes": {
+        "개선": {
+          "title": "개선",
+          "items": [
+            "앱 전체 메뉴의 \"나\" 묶음 이름을 \"마이\"로 바꿨어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.46.1",
       "project_type": "react",
