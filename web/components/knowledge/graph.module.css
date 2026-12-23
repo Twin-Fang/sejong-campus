@@ -1,0 +1,46 @@
+/* 내 지식 그래프. 시안 knowledge-v3의 값이다. 그래프 영역은 패널과 버튼 자리를 비워 둔다 */
+.stage { position: absolute; left: 372px; top: 68px; width: calc(100% - 444px); height: calc(100% - 84px); touch-action: none; cursor: grab; user-select: none; }
+.stage:active { cursor: grabbing; }
+.world { transition: transform .3s; }
+.world[data-drag] { transition: none; }
+
+.edge { fill: none; stroke: var(--seed-color-stroke-neutral-weak); stroke-width: 1.5; transition: opacity .2s, stroke .2s; }
+.edge.dash { stroke-dasharray: 3 5; }
+.edge.on { stroke: var(--seed-color-fg-brand); stroke-width: 2; }
+.dim { opacity: .18; }
+
+.node { cursor: pointer; outline: 0; transition: opacity .25s; }
+/* 글자 뒤로 선이 지나가도 읽히게 바탕색 테두리를 두른다 */
+.node text { text-anchor: middle; font-size: var(--font-13); font-weight: 600; fill: var(--seed-color-fg-neutral-muted); paint-order: stroke; stroke: var(--seed-color-bg-layer-basement); stroke-width: 5px; stroke-linejoin: round; }
+.hit { fill: transparent; }
+
+.hub .bg { fill: var(--seed-color-bg-layer-default); stroke: var(--seed-color-stroke-neutral-weak); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transition: transform .2s var(--ease-bounce-strong); }
+.hub:hover .bg, .hub.sel .bg { transform: scale(1.12); }
+.hub:focus-visible .bg, .hub.sel .bg { stroke: var(--seed-color-fg-neutral); }
+.hub.dashed .bg { stroke: var(--seed-color-fg-brand); stroke-dasharray: 4 4; }
+.hub text { font-size: var(--font-14); font-weight: 700; fill: var(--seed-color-fg-neutral); }
+.hub text.sub { font-size: var(--font-12); font-weight: 600; fill: var(--seed-color-fg-neutral-muted); }
+.glyph { fill: none; stroke: var(--seed-color-fg-neutral-subtle); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lit .glyph { stroke: var(--seed-color-fg-brand); }
+
+.dot { fill: var(--seed-color-bg-layer-default); stroke: var(--seed-color-fg-neutral-subtle); stroke-width: 2; transform-box: fill-box; transform-origin: center; transition: transform .2s var(--ease-bounce-strong); }
+.leaf[data-kind="SAVED"] .dot { fill: var(--seed-color-fg-brand); stroke: var(--seed-color-fg-brand); }
+.leaf[data-closed] .dot { fill: var(--seed-color-stroke-neutral-weak); stroke: var(--seed-color-stroke-neutral-weak); }
+.leaf:hover .dot, .leaf:focus-visible .dot, .leaf.sel .dot { transform: scale(1.6); }
+.leaf:hover text, .leaf:focus-visible text, .leaf.sel text { fill: var(--seed-color-fg-neutral); }
+.ring { fill: none; stroke: var(--seed-color-fg-brand); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: ring 2.2s ease-out infinite; }
+@keyframes ring { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+
+.stage[data-shape="col"] .leaf text { text-anchor: start; }
+.stage[data-tiny] .leaf:not(.sel) text, .stage[data-tiny][data-short] .hub text.sub { display: none; }
+
+.me { cursor: default; }
+.me circle { fill: var(--seed-color-fg-neutral); }
+.node.me text { stroke: none; fill: var(--seed-color-bg-layer-default); font-size: var(--font-16); font-weight: 800; }
+
+@media (max-width: 760px) {
+  .stage { left: 4px; top: 56px; width: calc(100% - 8px); height: calc(100% - 128px); }
+  /* 시트가 올라오면 위쪽에 남는 만큼만 쓴다 */
+  [data-view="open"] > .stage { height: calc(38% - 56px); }
+}
+@media (prefers-reduced-motion: reduce) { .ring { animation: none; opacity: .4; } .world, .dot, .hub .bg { transition: none; } }
