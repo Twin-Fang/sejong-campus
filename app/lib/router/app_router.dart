@@ -12,6 +12,7 @@ import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
+import '../features/auth/presentation/pages/public_profile_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
 import '../features/classroom/presentation/pages/classrooms_page.dart';
 import '../features/classroom/presentation/pages/reservation_page.dart';
@@ -114,6 +115,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             onLoggedIn: extra?.onLoggedIn,
           );
         },
+      ),
+      GoRoute(
+        path: '/members/:id',
+        builder: (_, state) => PublicProfilePage(memberId: state.pathParameters['id']!),
       ),
       GoRoute(path: '/intro', builder: (_, _) => const IntroPage()),
       GoRoute(
