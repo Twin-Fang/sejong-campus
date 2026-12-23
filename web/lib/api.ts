@@ -87,6 +87,8 @@ export type HomeData = {
   closingToday: (DocumentCard & { saved: boolean; mine: boolean; applyEndTime: string | null })[];
   /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지. 로그인 전에는 비어 있다 */
   recommended: Recommended[];
+  /** 지원할 수 있는 공지 전체의 수. recommended는 5건까지라 거기서 세면 내 정보의 수와 다르다 */
+  eligibleNow: number;
   knowledge: { groups: KnowledgeGroup[]; saved: number; closingThisWeek: number };
   /** 그 값을 넣으면 판정이 더 나오는 공지의 수 */
   unlocks: { gpa: number; language: number; secondMajor: number };
@@ -264,6 +266,7 @@ async function readHome(): Promise<HomeData> {
     open,
     closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category), applyEndTime: null })),
     recommended,
+    eligibleNow: activity?.eligibleNow ?? 0,
     knowledge: { groups: activity?.byCategory ?? [], saved: activity?.saved ?? 0, closingThisWeek: activity?.closingThisWeek ?? 0 },
     unlocks: activity?.unlocks ?? { gpa: 0, language: 0, secondMajor: 0 },
   };
