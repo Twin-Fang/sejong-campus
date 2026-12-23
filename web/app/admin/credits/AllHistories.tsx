@@ -1,0 +1,42 @@
+"use client";
+
+import { Pagination, Select } from "@mantine/core";
+import { useEffect, useState } from "react";
+import { searchCreditHistories, type CreditHistoryType, type CreditMember, type MemberCreditHistoryPage } from "@/lib/api";
+import { useFail } from "../useLoad";
+import s from "./credits.module.css";
+import { HistoryTable, number } from "./HistoryTable";
+
+const TYPES: { value: CreditHistoryType; label: string }[] = [
+  { value: "SIGNUP", label: "가입 크레딧" }, { value: "DAILY", label: "일일 보상" }, { value: "QUESTION", label: "AI 질문" },
+  { value: "QUESTION_REFUND", label: "AI 질문 돌려받음" }, { value: "ADMIN", label: "운영자 조정" },
+];
+
+/** 모든 회원의 크레딧 내역. query는 학번이나 이름의 앞부분이고, 비어 있으면 모두 보인다. */
+export function AllHistories({ query, onPick }: { query: string; onPick: (member: CreditMember) => void }) {
+  const fail = useFail();
+  const [type, setType] = useState<CreditHistoryType | null>(null);
+  const [page, setPage] = useState(0);
+  const [found, setFound] = useState<MemberCreditHistoryPage | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let stale = false;
+    searchCreditHistories(query, type, page).then((next) => { if (!stale) { setFound(next); setError(""); } }, (err) => { if (!stale) setError(fail(err)); });
+    return () => { stale = true; };
+  }, [query, type, page, fail]);
+
+  return (
+    <section className={s.member} aria-labelledby="credit-histories">
+      <div className={s.head}>
+        <h2 id="credit-histories">{query ? `"${query}"의 내역` : "전체 내역"}{found ? <small>{number(found.page.totalElements)}건</small> : null}</h2>
+        <Select aria-label="내역 종류" placeholder="모든 종류" data={TYPES} value={type} onChange={(next) => { setType(next as CreditHistoryType | null); setPage(0); }} clearable />
+      </div>
+      {error ? <p role="alert">{error}</p>
+        : !found ? <p role="status">불러오고 있어요</p>
+        : found.content.length ? <HistoryTable rows={found.content} onPick={onPick} />
+        : <p>조건에 맞는 내역을 찾지 못했어요.</p>}
+      {found && found.page.totalPages > 1 ? <Pagination total={found.page.totalPages} value={page + 1} onChange={(next) => setPage(next - 1)} /> : null}
+    </section>
+  );
+}

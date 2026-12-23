@@ -1,3 +1,8 @@
+# Firebase 설정 파일과 환경 값 (CI는 Secret에서 만든다)
+google-services.json
+GoogleService-Info.plist
+.env
+
 # Miscellaneous
 *.class
 *.log
