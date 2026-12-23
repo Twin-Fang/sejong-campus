@@ -9,8 +9,9 @@ import httpx
 from bs4 import BeautifulSoup, Tag
 
 from app import ai
-from app.crawler import TIMEOUT_SECONDS, USER_AGENT, fetch, wait_for_spring
+from app.crawler import TIMEOUT_SECONDS, USER_AGENT, wait_for_spring
 from app.indexer import is_collecting
+from app.site import fetch
 from app.sources import DEPARTMENTS, DEPT
 
 logger = logging.getLogger(__name__)

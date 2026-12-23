@@ -102,8 +102,8 @@ env:
   # ⏱️ Health check settings
   HEALTHCHECK_WAIT_SECONDS: "10"  # container initialization wait (seconds)
   HEALTHCHECK_PATH: "/health"  # HTTP endpoint path (empty = log pattern only)
-  HEALTHCHECK_MAX_RETRIES: "5"  # HTTP retry count
-  HEALTHCHECK_RETRY_INTERVAL: "3"  # retry interval (seconds)
+  HEALTHCHECK_MAX_RETRIES: "22"  # HTTP retry count (NAS에서 기동이 느려 모두 120초를 기다린다)
+  HEALTHCHECK_RETRY_INTERVAL: "5"  # retry interval (seconds)
   HEALTHCHECK_LOG_PATTERN: "Uvicorn running on"  # fallback log search pattern
 
 jobs:
@@ -176,14 +176,6 @@ jobs:
           echo "📊 Disk usage after cleanup:"
           df -h
 
-      # 3. Create the .env file
-      - name: Create .env file
-        env:
-          ENV_CONTENT: ${{ secrets.WORKER_ENV_FILE }}
-        run: |
-          printf '%s\n' "$ENV_CONTENT" > .env
-          echo "✅ .env file created"
-
       # 4. Set up the Docker build environment
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
@@ -231,6 +223,7 @@ jobs:
         env:
           SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
           SSH_AUTH_METHOD: ${{ env.SSH_AUTH_METHOD }}
+          WORKER_ENV_FILE: ${{ secrets.WORKER_ENV_FILE }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
@@ -239,7 +232,7 @@ jobs:
           port: ${{ env.SSH_PORT }}
           command_timeout: ${{ env.SSH_COMMAND_TIMEOUT }}
           timeout: ${{ env.SSH_CONNECTION_TIMEOUT }}
-          envs: SSH_AUTH_METHOD,SERVER_PASSWORD
+          envs: SSH_AUTH_METHOD,SERVER_PASSWORD,WORKER_ENV_FILE
           script: |
             set -e
 
@@ -297,6 +290,21 @@ jobs:
             echo "⬇️ Pulling Docker image: ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}"
             SUDO docker pull ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}
 
+            # ============================================================
+            # 설정 파일. 이미지는 공개라 시크릿을 넣지 않고, 서버에 둔 파일을 컨테이너에 연결한다
+            # ============================================================
+            if [ -z "$WORKER_ENV_FILE" ]; then
+              echo "❌ WORKER_ENV_FILE secret is empty"
+              exit 1
+            fi
+            CONFIG_FILE="${{ env.VOLUME_HOST_PATH }}/.env"
+            CONFIG_TEMP=$(umask 077 && mktemp)
+            printf '%s\n' "$WORKER_ENV_FILE" > "$CONFIG_TEMP"
+            SUDO mkdir -p "${{ env.VOLUME_HOST_PATH }}"
+            SUDO cp "$CONFIG_TEMP" "$CONFIG_FILE"
+            SUDO chmod 600 "$CONFIG_FILE"
+            rm -f "$CONFIG_TEMP"
+
             # Container start lives in a function so a failed deploy can restore the previous image with the same options (#730)
             start_container() {
               # Bring the service back automatically after a server reboot or Docker restart (#727)
@@ -305,6 +313,7 @@ jobs:
                 --name $CONTAINER_NAME \
                 --restart unless-stopped \
                 -e TZ=Asia/Seoul \
+                -v "$CONFIG_FILE:/app/.env:ro" \
                 $VOLUME_OPTS \
                 "$1"
             }
@@ -359,7 +368,6 @@ jobs:
             # - Port mapping: ${PORT}:${{ env.CONTAINER_INTERNAL_PORT }} (external:internal)
             # - Time zone: Asia/Seoul
             # - Volume mounts: local time sync and project data
-            # ⚠️ The .env file is already in the Docker image
 
             # Build volume mount options
             VOLUME_OPTS="-v /etc/localtime:/etc/localtime:ro"

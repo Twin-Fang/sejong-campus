@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailRes
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.StoredNoticeResponse;
+import com.twinfang.sejongcampus.notice.core.ExternalSources;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -76,11 +77,11 @@ public class NoticeService {
 
   public List<OpenNoticeResponse> getOpenNotices() {
     LocalDate today = LocalDate.now(SEOUL);
-    return withDepartments(noticeRepository.findOpen(today, today.minusDays(UNDATED_VISIBLE_DAYS)));
+    return withDepartments(noticeRepository.findOpen(today, today.minusDays(UNDATED_VISIBLE_DAYS), ExternalSources.NAMES));
   }
 
   public List<OpenNoticeResponse> getClosingTodayNotices() {
-    return withDepartments(noticeRepository.findClosingOn(LocalDate.now(SEOUL)));
+    return withDepartments(noticeRepository.findClosingOn(LocalDate.now(SEOUL), ExternalSources.NAMES));
   }
 
   public NoticeDetailResponse getNotice(UUID id) {
