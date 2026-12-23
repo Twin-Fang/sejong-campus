@@ -58,7 +58,7 @@ public class RecommendService {
     Set<PostKey> seen = new HashSet<>();
     // 정렬이 안정적이라 점수가 같으면 후보의 순서(마감이 가까운 순, 최신순)가 남는다
     return candidateService.findCandidates(member).stream()
-        .filter(candidate -> !candidate.isOtherDepartment())
+        .filter(candidate -> !candidate.isOtherDepartment() && !candidate.isGraduateOnly())
         // 추천할 근거가 있는 것만 남긴다. 조건이 맞는지 모르고 관심 분야도 아닌 공지는 추천하지 않는다
         .filter(candidate -> candidate.eligibility().verdict() == Verdict.ELIGIBLE
             || member.getInterests().contains(candidate.notice().category()))
