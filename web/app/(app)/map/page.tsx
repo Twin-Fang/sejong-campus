@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
 import { MapPanel, type DetailState } from "@/components/map/MapPanel";
+import { Segment } from "@/components/Segment";
 import { ApiError, campusBuildings, getBuilding, getCafeterias, getCampusMap, type Cafeteria, type CampusMapData } from "@/lib/api";
 import { ROWS } from "@/lib/buildings";
 import { eventBuildings, liveMap } from "@/lib/campus";
@@ -14,6 +15,7 @@ import s from "./map.module.css";
 
 type View = { kind: "list" } | { kind: "closed" } | { kind: "building"; name: string };
 const EMPTY: CampusMapData = { boundary: [], buildings: campusBuildings(), events: { now: [], upcoming: [] } };
+const ANGLES = [{ value: "2d", label: "2D" }, { value: "3d", label: "3D" }] as const;
 const DETAIL_FAILED = "이 건물의 행사와 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const isNarrow = () => matchMedia("(max-width: 760px)").matches;
 // 휴대폰에서는 시트를 내린 채로, 넓은 화면에서는 목록을 연 채로 쉰다
@@ -105,11 +107,8 @@ export default function MapPage() {
       {noMap ? <p className={s.fail} role="alert">이 기기에서는 지도를 그리지 못했어요. 목록에서 건물을 골라 보세요.</p> : null}
       <p className={s.osm}>© OpenStreetMap contributors</p>
       <div className={s.ctl}>
-        <div role="group" aria-label="보는 각도">
-          <button type="button" aria-pressed={flat} onClick={() => setAngle(true)}>2D</button>
-          <button type="button" aria-pressed={!flat} onClick={() => setAngle(false)}>3D</button>
-        </div>
-        <div role="group" aria-label="확대">
+        <Segment label="보는 각도" options={ANGLES} value={flat ? "2d" : "3d"} onChange={(next) => setAngle(next === "2d")} />
+        <div className={s.zoom} role="group" aria-label="확대">
           <button type="button" aria-label="확대" onClick={() => map?.zoom(1.5)}>+</button>
           <button type="button" aria-label="축소" onClick={() => map?.zoom(1 / 1.5)}>−</button>
         </div>

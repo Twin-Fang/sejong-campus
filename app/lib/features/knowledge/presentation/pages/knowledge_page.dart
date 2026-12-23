@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_motion.dart';
 import '../../../../core/widgets/app_segment.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
@@ -180,16 +179,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
             child: board.waiting
                 ? const MessageView(message: '찾고 있어요')
                 : ClipRect(
-                    child: AnimatedSwitcher(
-                      duration: AppMotion.of(context, AppMotion.normal),
-                      child: KnowledgeGraph(
-                        key: ValueKey((_shape, _lens)),
-                        shape: _shape,
-                        board: board,
-                        selected: _selected,
-                        onPick: _pickOnGraph,
-                      ),
-                    ),
+                    child: KnowledgeGraph(shape: _shape, board: board, selected: _selected, onPick: _pickOnGraph),
                   ),
           ),
         ),

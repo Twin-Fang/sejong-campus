@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
 import '../../domain/entities/knowledge.dart';
@@ -18,7 +19,8 @@ const _sideGap = 16.0; // 그림이 화면 양 끝에 붙지 않게 비우는 �
 const _panRoom = 160.0; // 그림 밖으로 끌 수 있는 거리
 
 /// 내 브레인 그래프. 끌어 옮기고 두 손가락으로 키운다.
-class KnowledgeGraph extends StatelessWidget {
+/// 모양이나 보는 기준이 바뀌면 점이 있던 자리에서 새 자리로 움직이고, 새로 생긴 점은 나에게서 나온다.
+class KnowledgeGraph extends StatefulWidget {
   const KnowledgeGraph({
     super.key,
     required this.shape,
@@ -35,7 +37,57 @@ class KnowledgeGraph extends StatelessWidget {
   final ValueChanged<String?> onPick;
 
   @override
+  State<KnowledgeGraph> createState() => _KnowledgeGraphState();
+}
+
+class _KnowledgeGraphState extends State<KnowledgeGraph> with SingleTickerProviderStateMixin {
+  late final _time = AnimationController(vsync: this, duration: AppMotion.move);
+  late final _ease = CurvedAnimation(parent: _time, curve: AppMotion.standard);
+  final _view = TransformationController();
+
+  /// 떠난 자리와 지금 그린 자리(그림판 기준), 갈래의 휜 정도(그물은 0).
+  Map<String, Offset> _from = const {};
+  Map<String, Offset> _at = const {};
+  double _bendFrom = 0;
+  double _bend = 0;
+  bool _started = false;
+
+  static String _layoutOf(KnowledgeGraph graph) =>
+      '${graph.shape.name}:${graph.board.hubs.map((hub) => '${hub.id}(${hub.ids.join(',')})').join()}';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _bend = _bendFrom = widget.shape == Shape.col ? 1 : 0;
+    _go();
+  }
+
+  @override
+  void didUpdateWidget(KnowledgeGraph oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_layoutOf(widget) == _layoutOf(oldWidget)) return;
+    // 끌어 옮긴 자리를 되돌리되, 점은 화면에 보이던 자리에서 떠난다
+    _from = {for (final MapEntry(:key, :value) in _at.entries) key: MatrixUtils.transformPoint(_view.value, value)};
+    _bendFrom = _bend;
+    _view.value = Matrix4.identity();
+    _go();
+  }
+
+  void _go() => MediaQuery.disableAnimationsOf(context) ? _time.value = 1 : _time.forward(from: 0);
+
+  @override
+  void dispose() {
+    _ease.dispose();
+    _time.dispose();
+    _view.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final KnowledgeGraph(:shape, :board, :selected, :onPick) = widget;
     final colors = context.colors;
     final scaler = MediaQuery.textScalerOf(context);
     final base = DefaultTextStyle.of(context).style;
@@ -97,67 +149,81 @@ class KnowledgeGraph extends StatelessWidget {
           right = max(right, spot.x + box[id]!.r + _sideGap);
           bottom = max(bottom, spot.y + box[id]!.b);
         }
-        final at = {for (final entry in spots.entries) entry.key: Offset(entry.value.x - left, entry.value.y - top)};
+        final to = {for (final entry in spots.entries) entry.key: Offset(entry.value.x - left, entry.value.y - top)};
         final size = Size(right - left, bottom - top);
 
         final near = <String>{};
         if (selected != null) {
           for (final hub in board.hubs) {
             if (hub.id != selected && !hub.ids.contains(selected)) continue;
-            near.addAll([meId, hub.id, selected!, if (hub.id == selected) ...hub.ids]);
+            near.addAll([meId, hub.id, selected, if (hub.id == selected) ...hub.ids]);
           }
         }
 
-        final painter = _GraphPainter(
-          shape: shape,
-          hubs: hubs,
-          leaves: nodes,
-          me: label('나', 16, AppFont.extraBold, colors.bgDefault, halo: false),
-          at: at,
-          near: near,
-          selected: selected,
-          colors: colors,
-          onPick: onPick,
-        );
+        final me = label('나', 16, AppFont.extraBold, colors.bgDefault, halo: false);
+        final start = _from[meId] ?? to[meId]!;
+        _GraphPainter paintAt(double t) {
+          _at = {for (final MapEntry(:key, :value) in to.entries) key: Offset.lerp(_from[key] ?? start, value, t)!};
+          _bend = _bendFrom + ((shape == Shape.col ? 1 : 0) - _bendFrom) * t;
+          return _GraphPainter(
+            bend: _bend,
+            // 갈래의 이름은 자리를 찾아가면서 진해진다
+            nameOpacity: shape == Shape.col ? t : 1,
+            hubs: hubs,
+            leaves: nodes,
+            me: me,
+            at: _at,
+            near: near,
+            selected: selected,
+            colors: colors,
+            onPick: onPick,
+          );
+        }
 
         return InteractiveViewer(
-          // 보는 기준이나 모양이 바뀌면 끌어 옮긴 자리를 되돌린다
-          key: ValueKey('${shape.name}:${board.hubs.map((h) => h.id).join()}'),
+          transformationController: _view,
           constrained: false,
           minScale: 0.6,
           maxScale: 2.2,
           boundaryMargin: const EdgeInsets.all(_panRoom),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            // 점마다 따로 알리므로 그림판 전체의 누르기는 읽지 않게 한다
-            excludeFromSemantics: true,
-            onTapUp: (details) => onPick(painter.nodeAt(details.localPosition)),
-            child: SizedBox.fromSize(
-              size: size,
-              // 끌어 옮기는 동안에는 다시 그리지 않고 그려 둔 것을 옮긴다
-              child: RepaintBoundary(
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: CustomPaint(painter: painter)),
-                    for (final node in hubs)
-                      Positioned(
-                        left: at[node.hub.id]!.dx - 13,
-                        top: at[node.hub.id]!.dy - 13,
-                        child: IgnorePointer(
-                          child: Opacity(
-                            opacity: painter.opacity(node.hub.id),
-                            child: LineIcon(
-                              node.hub.category?.iconPath ?? node.hub.iconPath!,
-                              size: 26,
-                              color: node.hub.on ? colors.fgBrand : colors.fgSubtle,
+          child: AnimatedBuilder(
+            animation: _ease,
+            builder: (_, _) {
+              final painter = paintAt(_ease.value);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                // 점마다 따로 알리므로 그림판 전체의 누르기는 읽지 않게 한다
+                excludeFromSemantics: true,
+                onTapUp: (details) => onPick(painter.nodeAt(details.localPosition)),
+                child: SizedBox.fromSize(
+                  size: size,
+                  // 끌어 옮기는 동안에는 다시 그리지 않고 그려 둔 것을 옮긴다
+                  child: RepaintBoundary(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(child: CustomPaint(painter: painter)),
+                        for (final node in hubs)
+                          Positioned(
+                            left: _at[node.hub.id]!.dx - 13,
+                            top: _at[node.hub.id]!.dy - 13,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: painter.opacity(node.hub.id),
+                                child: LineIcon(
+                                  node.hub.category?.iconPath ?? node.hub.iconPath!,
+                                  size: 26,
+                                  color: node.hub.on ? colors.fgBrand : colors.fgSubtle,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         );
       },
@@ -264,7 +330,8 @@ class _LeafNode {
 
 class _GraphPainter extends CustomPainter {
   _GraphPainter({
-    required this.shape,
+    required this.bend,
+    required this.nameOpacity,
     required this.hubs,
     required this.leaves,
     required this.me,
@@ -275,7 +342,11 @@ class _GraphPainter extends CustomPainter {
     required this.onPick,
   });
 
-  final Shape shape;
+  /// 선이 휜 정도. 그물은 0(곧은 선), 갈래는 1이다.
+  final double bend;
+
+  /// 공지 이름의 진하기.
+  final double nameOpacity;
   final List<_HubNode> hubs;
   final List<_LeafNode> leaves;
   final _Label me;
@@ -347,13 +418,10 @@ class _GraphPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = lit ? 2 : 1.5
       ..color = near.isEmpty || lit ? color : color.withValues(alpha: color.a * 0.18);
-    final mid = (a.dx + b.dx) / 2;
-    final path = Path()..moveTo(a.dx, a.dy);
-    if (shape == Shape.col) {
-      path.cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
-    } else {
-      path.lineTo(b.dx, b.dy);
-    }
+    final mid = (a + b) / 2, lean = (b.dy - a.dy) / 2 * bend;
+    final path = Path()
+      ..moveTo(a.dx, a.dy)
+      ..cubicTo(mid.dx, mid.dy - lean, mid.dx, mid.dy + lean, b.dx, b.dy);
     canvas.drawPath(dash ? _dashed(path, 3, 5) : path, paint);
   }
 
@@ -409,7 +477,10 @@ class _GraphPainter extends CustomPainter {
         ..strokeWidth = 2
         ..color = line,
     );
-    if (node.named) node.name.paint(canvas, center + node.nameRect.topLeft);
+    if (!node.named || nameOpacity == 0) return;
+    if (nameOpacity < 1) canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, nameOpacity));
+    node.name.paint(canvas, center + node.nameRect.topLeft);
+    if (nameOpacity < 1) canvas.restore();
   }
 
   @override
