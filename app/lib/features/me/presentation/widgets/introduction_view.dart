@@ -17,14 +17,12 @@ import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../auth/presentation/widgets/avatar_sheet.dart';
 import 'detail_layout.dart';
-import 'me_view.dart';
 
 /// 프로필 꾸미기: 캐릭터, 한 줄 소개, 자기소개, 링크, 공개 여부.
 class IntroductionView extends ConsumerStatefulWidget {
-  const IntroductionView({super.key, required this.me, required this.onBack});
+  const IntroductionView({super.key, required this.me});
 
   final Me me;
-  final VoidCallback onBack;
 
   @override
   ConsumerState<IntroductionView> createState() => _IntroductionViewState();
@@ -90,8 +88,6 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> {
     final me = widget.me;
     final previewable = (me.introduction?.published ?? false) && !me.profileHidden;
     return DetailLayout(
-      title: MeView.profile.title,
-      onBack: widget.onBack,
       // 하단 탭의 검색 단추가 화면 아래 가운데로 솟아 있어, 미리 보기는 주 버튼 위에 둔다
       footer: [
         if (previewable) AppLinkButton(label: '내 공개 프로필 미리 보기', onPressed: () => context.push('/members/${me.id}')),

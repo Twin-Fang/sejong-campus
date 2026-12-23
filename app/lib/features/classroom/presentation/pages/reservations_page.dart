@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -40,7 +39,7 @@ class ReservationsScaffold extends ConsumerWidget {
     } else {
       body = const Center(child: CircularProgressIndicator());
     }
-    return BackScaffold(body: body);
+    return BackScaffold(title: '내 예약', body: body);
   }
 }
 
@@ -67,10 +66,6 @@ class ReservationsPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.only(bottom: AppSpace.s32),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s16),
-              child: Text(keepWords('내 예약'), style: textTheme.headlineMedium),
-            ),
             if (coming.isEmpty)
               const Padding(
                 padding: EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),
