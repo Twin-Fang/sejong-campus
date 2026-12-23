@@ -39,7 +39,7 @@ function Compare({ review }: { review: NoticeReview }) {
   return (
     <dl className={s.compare}>
       <div><dt>{next ? "저장된" : "지금"} {what}</dt><dd>{value(notice, false)}</dd></div>
-      {next ? <div><dt>다시 읽은 {what}</dt><dd>{value(next, true)}</dd></div> : null}
+      {next ? <div><dt>다르게 읽은 {what}</dt><dd>{value(next, true)}</dd></div> : null}
     </dl>
   );
 }
@@ -93,7 +93,7 @@ export function ReviewDetail({ review, fixed, actions }: { review: NoticeReview;
         <>
           <div className={s.meta}><span>{notice.source} · {day(notice.publishedAt)} 게시</span><SourceLink notice={notice} /></div>
           <Compare review={review} />
-          {review.evidence && open ? <p className={s.evidence}><span>원문에서 읽은 문장</span>{review.evidence}</p> : null}
+          {review.evidence && open ? <p className={s.evidence}><span>AI가 근거로 본 문장</span>{review.evidence}</p> : null}
         </>
       )}
       {!open && review.handledAt ? (
@@ -108,7 +108,7 @@ export function ReviewDetail({ review, fixed, actions }: { review: NoticeReview;
           ) : (
             <>
               <Button onClick={() => setEditing(notice.id)} disabled={actions.busy}>직접 고치기</Button>
-              <Button variant="main" className={s.primary} disabled={actions.busy} onClick={applySuggestion}>다시 읽은 값으로 고치기</Button>
+              <Button variant="main" className={s.primary} disabled={actions.busy} onClick={applySuggestion}>다르게 읽은 값으로 고치기</Button>
             </>
           )}
         </div>
