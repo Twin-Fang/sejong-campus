@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/network/dio_provider.dart';
@@ -16,7 +17,6 @@ import '../widgets/home_section.dart';
 import '../widgets/knowledge_section.dart';
 import '../widgets/open_section.dart';
 import '../widgets/outside_section.dart';
-import '../widgets/question_bar.dart';
 import '../widgets/today_section.dart';
 
 /// 홈. 구역마다 따로 불러오고 따로 실패한다. 순서는 웹(web/app/(app)/page.tsx)과 같다.
@@ -61,41 +61,36 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
-    final page = Column(
-      children: [
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _pull,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              // 구역이 화면에서 벗어나도 고른 달과 분야가 남게 한 번에 그린다
-              child: Column(
+    final page = RefreshIndicator(
+      onRefresh: _pull,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // 구역이 화면에서 벗어나도 고른 달과 분야가 남게 한 번에 그린다
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Hero(loggedIn: loggedIn, outside: _outside),
+            const TodaySection(),
+            const CalendarSection(),
+            const OpenSection(),
+            if (loggedIn) ...[
+              const FitSection(),
+              Column(
+                key: _outside,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Hero(loggedIn: loggedIn, outside: _outside),
-                  const TodaySection(),
-                  const CalendarSection(),
-                  const OpenSection(),
-                  if (loggedIn) ...[
-                    const FitSection(),
-                    Column(
-                      key: _outside,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [for (final kind in PickKind.values) OutsideSection(kind: kind)],
-                    ),
-                    const KnowledgeSection(),
-                  ],
-                  const HomeSection(
-                    title: '더 궁금한 게 있나요?',
-                    child: SectionNote('공지를 하나씩 찾아보지 않아도 돼요. 물어보면 근거가 된 공지와 함께 알려 드려요.'),
-                  ),
-                ],
+                children: [for (final kind in PickKind.values) OutsideSection(kind: kind)],
               ),
+              const KnowledgeSection(),
+            ],
+            HomeSection(
+              title: '더 궁금한 게 있나요?',
+              linkLabel: '물어보기',
+              onLink: () => context.push('/search'),
+              child: const SectionNote('공지를 하나씩 찾아보지 않아도 돼요. 물어보면 근거가 된 공지와 함께 알려 드려요.'),
             ),
-          ),
+          ],
         ),
-        const QuestionBar(),
-      ],
+      ),
     );
     return RefetchOnReturn(path: '/', onReturn: _refetch, child: page);
   }

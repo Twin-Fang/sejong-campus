@@ -17,7 +17,7 @@ const _sideGap = 16.0; // 그림이 화면 양 끝에 붙지 않게 비우는 �
 
 const _panRoom = 160.0; // 그림 밖으로 끌 수 있는 거리
 
-/// 내 지식 그래프. 끌어 옮기고 두 손가락으로 키운다.
+/// 내 브레인 그래프. 끌어 옮기고 두 손가락으로 키운다.
 class KnowledgeGraph extends StatelessWidget {
   const KnowledgeGraph({
     super.key,

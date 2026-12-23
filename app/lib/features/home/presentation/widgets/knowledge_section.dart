@@ -17,14 +17,14 @@ import 'home_section.dart';
 
 const _fieldWords = {ProfileField.gpa: '평점을', ProfileField.language: '어학 점수를', ProfileField.secondMajor: '복수전공·부전공을'};
 
-/// 내 지식의 요약: 숫자, 분야, 지원 자격 정보를 얼마나 넣었는지. 그래프는 내 지식 화면에 있다.
+/// 내 브레인의 요약: 숫자, 분야, 지원 자격 정보를 얼마나 넣었는지. 그래프는 내 브레인 화면에 있다.
 class KnowledgeSection extends ConsumerWidget {
   const KnowledgeSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return HomeSection(
-      title: '내 지식',
+      title: '내 브레인',
       linkLabel: '크게 보기',
       onLink: () => context.go('/knowledge'),
       child: Loadable(

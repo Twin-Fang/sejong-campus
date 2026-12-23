@@ -116,7 +116,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       if (hub != null)
         ..._hubView(board, hub)
       else if (board.waiting) ...[
-        _title('내 지식'),
+        _title('내 브레인'),
         _muted('찾고 있어요'),
       ] else
         ..._summary(board),
@@ -259,7 +259,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       ],
     );
     return [
-      _title('내 지식'),
+      _title('내 브레인'),
       _muted('공지 ${notices.length}건이 붙었어요.${fresh > 0 ? ' $fresh건은 지난 방문 뒤 새로 붙었어요.' : ''}'),
       Padding(
         padding: const EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s12),

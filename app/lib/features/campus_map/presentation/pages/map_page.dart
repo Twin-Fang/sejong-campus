@@ -161,7 +161,7 @@ class _MapPageState extends ConsumerState<MapPage> {
           right: 0,
           bottom: 0,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.s12, 0, AppSpace.s12, AppSpace.s12),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s12, 0, AppSpace.s12, AppSpace.s20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

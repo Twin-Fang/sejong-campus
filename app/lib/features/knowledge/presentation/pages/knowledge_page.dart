@@ -134,7 +134,17 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s4, AppSpace.s16, AppSpace.s8),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('내 브레인', style: Theme.of(context).textTheme.headlineMedium),
+              Text('저장하고 열어 본 공지가 여기서 이어져요.', style: Theme.of(context).textTheme.bodyMedium),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s8),
           child: AppSegment(
             options: [for (final lens in Lens.values) (lens, lens.label)],
             selected: _lens,
@@ -164,7 +174,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s8),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s20),
           child: Row(
             spacing: AppSpace.s12,
             children: [
