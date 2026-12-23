@@ -1,0 +1,71 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+import 'app_svg.dart';
+
+typedef AppTab = ({String label, String icon});
+
+/// 하단 탭. 홈처럼 탭에 없는 화면이면 [currentIndex]가 null이고 아무 탭도 켜지지 않는다.
+class AppTabBar extends StatelessWidget {
+  const AppTabBar({super.key, required this.tabs, required this.currentIndex, required this.onTap});
+
+  final List<AppTab> tabs;
+  final int? currentIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.bgDefault,
+      shape: Border(top: BorderSide(color: colors.strokeWeak)),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            for (final (index, tab) in tabs.indexed)
+              Expanded(
+                child: _TabItem(tab: tab, selected: index == currentIndex, onTap: () => onTap(index)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TabItem extends StatelessWidget {
+  const _TabItem({required this.tab, required this.selected, required this.onTap});
+
+  final AppTab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? context.colors.fgBrand : context.colors.fgSubtle;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              AppSvg(tab.icon, height: 24, color: color),
+              Text(
+                tab.label,
+                maxLines: 1,
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w400),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
