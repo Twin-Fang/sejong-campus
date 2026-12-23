@@ -1,12 +1,14 @@
 package com.twinfang.sejongcampus.auth.application.controller;
 
 import com.twinfang.sejongcampus.auth.application.dto.request.LoginRequest;
+import com.twinfang.sejongcampus.auth.application.dto.request.LogoutRequest;
 import com.twinfang.sejongcampus.auth.application.dto.request.SignupRequest;
 import com.twinfang.sejongcampus.auth.application.dto.response.LoginResponse;
 import com.twinfang.sejongcampus.auth.application.service.AuthService;
 import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
+import com.twinfang.sejongcampus.notification.application.service.PushService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class AuthController {
 
   private final AuthService authService;
   private final SessionCookie sessionCookie;
+  private final PushService pushService;
 
   @PostMapping("/login")
   public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
@@ -43,7 +46,10 @@ public class AuthController {
   }
 
   @PostMapping("/logout")
-  public ResponseEntity<Void> logout() {
+  public ResponseEntity<Void> logout(@Valid @RequestBody(required = false) LogoutRequest request) {
+    if (request != null) {
+      pushService.removeDevice(request.deviceToken());
+    }
     return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, sessionCookie.expire()).build();
   }
 
