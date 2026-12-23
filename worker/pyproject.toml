@@ -3,6 +3,8 @@ name = "sejong-campus-worker"
 version = "0.2.0"
 requires-python = ">=3.11"
 dependencies = [
+    "anthropic>=2.25.0",
     "fastapi",
+    "httpx>=0.29.0",
     "uvicorn[standard]",
 ]
