@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/widgets/appear.dart';
+import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
@@ -68,7 +69,7 @@ class _SavedPageState extends ConsumerState<SavedPage> {
       final empty = MessageView(
         message: '마음에 드는 공지를 저장해 보세요\n답이나 지도에서 책갈피를 누르면 여기에 모여요.',
         actionLabel: '질문하러 가기',
-        onAction: () => context.go('/'),
+        onAction: () => context.push('/search'),
       );
       body = RefreshIndicator(
         onRefresh: _refresh,
@@ -85,7 +86,10 @@ class _SavedPageState extends ConsumerState<SavedPage> {
         child: Appear(child: _SavedList(rows: rows)),
       );
     }
-    return RefetchOnReturn(path: '/saved', onReturn: _refetch, child: body);
+    return BackScaffold(
+      title: '저장한 공지',
+      body: RefetchOnReturn(path: '/saved', onReturn: _refetch, child: body),
+    );
   }
 }
 
@@ -105,10 +109,6 @@ class _SavedList extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: AppSpace.s32),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s8),
-          child: Text('저장한 공지', style: textTheme.headlineMedium),
-        ),
         if (soon.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s4),

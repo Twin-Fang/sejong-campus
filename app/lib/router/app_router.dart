@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../core/network/dio_provider.dart';
 import '../core/network/session_store.dart';
 import '../core/settings/app_settings.dart';
+import '../core/theme/app_motion.dart';
+import '../core/theme/drop_motion.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
@@ -31,21 +33,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: MainShell(shell: shell),
         ),
-        // 첫 갈래는 홈이고, 그 뒤는 하단 탭(places)과 같은 순서다
+        // 하단 탭(places)과 같은 순서다
         branches: [
           _tab(session, '/', (_) => const HomePage()),
-          _tab(
-            session,
-            '/search',
-            (state) => SearchPage(question: state.uri.queryParameters['q']),
-            guest: GuestTab.search,
-          ),
           _tab(session, '/map', (state) => MapPage(building: state.uri.queryParameters['building'])),
           _tab(session, '/knowledge', (_) => const KnowledgePage(), guest: GuestTab.knowledge),
-          _tab(session, '/saved', (_) => const SavedPage(), guest: GuestTab.saved),
           _tab(session, '/me', (state) => MePage(edit: state.uri.queryParameters['edit']), guest: GuestTab.me),
         ],
       ),
+      // 하단 탭의 돋보기에서 물결이 퍼지며 열린다. 움직임은 화면(SearchReveal)이 그린다
+      GoRoute(
+        path: '/search',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          transitionDuration: AppMotion.of(context, DropMotion.open),
+          reverseTransitionDuration: AppMotion.of(context, DropMotion.close),
+          transitionsBuilder: (_, _, _, child) => child,
+          child: SearchPage(origin: state.extra as Offset?),
+        ),
+      ),
+      GoRoute(path: '/saved', builder: (_, _) => const SavedPage()),
       GoRoute(path: '/notices', builder: (_, _) => const NoticeListPage()),
       GoRoute(
         path: '/notices/:id',

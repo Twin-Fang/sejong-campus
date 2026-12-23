@@ -30,7 +30,7 @@ class SaveButton extends ConsumerWidget {
       );
     }
     AppHaptics.light();
-    // 저장 탭에서는 푸는 즉시 이 버튼이 사라지므로, 알림은 남아 있는 화면에 띄운다
+    // 저장한 공지 화면에서는 푸는 즉시 이 버튼이 사라지므로, 알림은 남아 있는 화면에 띄운다
     final stable = Navigator.of(context).context;
     await _save(ProviderScope.containerOf(context), stable, saved: !saved);
   }

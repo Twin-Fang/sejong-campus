@@ -54,7 +54,7 @@ class TodaySection extends ConsumerWidget {
                     ),
                   ),
                 ] else if (eventRows.isEmpty && closingRows.isEmpty)
-                  const SectionNote('오늘은 열리는 행사와 마감이 없어요. 관심 지도에서 다가오는 행사를 볼 수 있어요.'),
+                  const SectionNote('오늘은 열리는 행사와 마감이 없어요. 지도에서 다가오는 행사를 볼 수 있어요.'),
                 if (eventRows.isNotEmpty) ...[
                   Text('지금 진행 중', style: textTheme.bodyLarge),
                   for (final event in eventRows) _EventRow(event: event),

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// 내 지식을 마지막으로 본 시각. 한 기기를 여럿이 써도 섞이지 않게 학생마다 둔다.
+/// 내 브레인을 마지막으로 본 시각. 한 기기를 여럿이 써도 섞이지 않게 학생마다 둔다.
 class KnowledgeVisitDataSource {
   const KnowledgeVisitDataSource();
 

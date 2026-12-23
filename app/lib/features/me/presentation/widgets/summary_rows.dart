@@ -6,6 +6,7 @@ import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
@@ -17,29 +18,40 @@ import 'me_view.dart';
 const _nextPath = 'M9 6l6 6-6 6';
 const _failed = '불러오지 못했어요';
 
-/// 다음 수업, 성적, 역량, 프로필을 한 줄씩. 누르면 자세히 본다.
+/// 저장한 공지, 다음 수업, 성적, 역량, 프로필을 한 줄씩. 누르면 자세히 본다.
 class SummaryRows extends StatelessWidget {
   const SummaryRows({
     super.key,
+    required this.saves,
     required this.academic,
     required this.competency,
     required this.calendar,
     required this.onOpen,
+    required this.onSaves,
   });
 
+  final AsyncValue<List<Notice>> saves;
   final AsyncValue<Academic?> academic;
   final AsyncValue<Competency?> competency;
   final List<CalendarRow>? calendar;
   final ValueChanged<MeView> onOpen;
+  final VoidCallback onSaves;
 
   @override
   Widget build(BuildContext context) {
     final record = currentOf(academic);
     final result = record?.result;
     final calendar = this.calendar;
+    final saved = saves.value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _Line(
+          label: '저장한 공지',
+          value: saved == null ? (_isFailed(saves) ? _failed : null) : '${saved.length}건',
+          onTap: onSaves,
+        ),
+        const Divider(),
         if (result != null && calendar != null) ...[_classRow(result, calendar), const Divider()],
         if (result != null)
           _Line(label: '성적과 졸업 요건', value: '평균 ${gradeText(result.averageGrade)}', onTap: () => onOpen(MeView.grades))
