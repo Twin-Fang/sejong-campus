@@ -1,0 +1,63 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { BackLink } from "@/components/BackLink";
+import { Button } from "@/components/Button";
+import { Chip } from "@/components/Chip";
+import { createPost, getBoards, putPost, type AuthorDisplay, type Board, type Post } from "@/lib/api";
+import { attempt, DISPLAYS, myLabel } from "@/lib/community";
+import { useMe } from "@/lib/me";
+import { AttachmentField } from "./AttachmentField";
+import s from "./community.module.css";
+
+/** 글쓰기와 고치기. post를 주면 고친다. 이름 표시는 올린 뒤에 바꿀 수 없어서 새 글에서만 고른다. */
+export function PostForm({ post, boardId }: { post?: Post; boardId?: string | null }) {
+  const me = useMe(), router = useRouter();
+  const [boards, setBoards] = useState<Board[]>([]);
+  const [board, setBoard] = useState(post?.boardId ?? boardId ?? null);
+  const [title, setTitle] = useState(post?.title ?? ""), [content, setContent] = useState(post?.content ?? "");
+  const [display, setDisplay] = useState<AuthorDisplay>("PARTIAL");
+  const [files, setFiles] = useState(post?.files ?? []), [uploading, setUploading] = useState(false);
+  const [sending, setSending] = useState(false);
+  useEffect(() => { void attempt(() => getBoards().then(setBoards)); }, []);
+  const ready = board !== null && title.trim() !== "" && content.trim() !== "" && !sending && !uploading;
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ready || board === null) return;
+    setSending(true);
+    const body = { boardId: board, title, content, fileIds: files.map((f) => f.id) };
+    let id = post?.id;
+    const ok = await attempt(async () => {
+      if (id) await putPost(id, body);
+      else ({ id } = await createPost({ ...body, authorDisplay: display }));
+    });
+    if (ok) router.replace(`/community/${id}`);
+    else setSending(false);
+  }
+  const hint = boards.find((b) => b.id === board)?.description;
+  return (
+    <form className={s.form} onSubmit={send}>
+      <BackLink className={`${s.back} hit`} />
+      <h1>{post ? "글 고치기" : "글쓰기"}</h1>
+      <div className={s.chips} role="group" aria-label="게시판 고르기">
+        {boards.map((b) => <Chip key={b.id} selected={b.id === board} onClick={() => setBoard(b.id)}>{b.name}</Chip>)}
+      </div>
+      <input className={s.title} aria-label="제목" placeholder="제목을 적어 보세요" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <textarea className={s.body} aria-label="내용" placeholder={hint ?? "게시판을 고르고 내용을 적어 보세요"} maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} />
+      <AttachmentField files={files} onChange={setFiles} onBusy={setUploading} />
+      {post ? null : (
+        <section className={s.display}>
+          <h2>이름을 어떻게 보여 줄까요?</h2>
+          <div className={s.seg} role="group" aria-label="이름 표시 고르기">
+            {DISPLAYS.map((d) => <button key={d.value} type="button" aria-pressed={d.value === display} onClick={() => setDisplay(d.value)}>{d.label}</button>)}
+          </div>
+          <b>{myLabel(me, display)}</b>
+          <p>올린 뒤에는 이름 표시를 바꿀 수 없어요. 관리자는 익명으로 쓴 글도 누가 썼는지 볼 수 있어요.</p>
+        </section>
+      )}
+      <div className={s.dock}><Button type="submit" variant="main" disabled={!ready}>{sending ? "올리고 있어요" : post ? "고친 글 올리기" : "올리기"}</Button></div>
+    </form>
+  );
+}

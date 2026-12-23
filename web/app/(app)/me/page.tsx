@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import s from "@/components/me/me.module.css";
 import { AcademicSection } from "@/components/me/AcademicSection";
 import { AccountSection } from "@/components/me/AccountSection";
 import { CompetencySection } from "@/components/me/CompetencySection";
+import { CommunitySection } from "@/components/me/CommunitySection";
 import { CreditSection } from "@/components/me/CreditSection";
 import { EligibleNow, type Eligible } from "@/components/me/EligibleNow";
 import { IntroductionSection } from "@/components/me/IntroductionSection";
@@ -20,6 +22,7 @@ const VIEWS = {
   competency: { title: "역량 점수", about: "두드림에서 모은 점수가 다른 회원들 가운데 어디쯤인지 보여 드려요." },
   credit: { title: "크레딧", about: "남은 크레딧과 받고 쓴 내역을 볼 수 있어요." },
   profile: { title: "프로필", about: "나를 소개하고 다른 학생에게 알려 보세요. 넣고 싶은 것만 넣어도 돼요." },
+  community: { title: "커뮤니티 활동", about: "내가 쓴 글과 댓글을 다시 보고, 차단한 학생을 풀 수 있어요." },
   account: { title: "계정", about: "관심 분야와 로그인 상태를 확인하고 로그아웃할 수 있어요." },
 } as const;
 type View = keyof typeof VIEWS;
@@ -28,7 +31,7 @@ const WAITING = { value: null, failed: false };
 const onHash = (changed: () => void) => { addEventListener("hashchange", changed); return () => removeEventListener("hashchange", changed); };
 const useHash = () => useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
 
-/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 위의 탭이나 한 줄 요약을 누르면 연다(#time, #grades, #competency, #profile, #account). */
+/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 위의 탭이나 한 줄 요약을 누르면 연다(#time, #grades, #competency, #profile, #community, #account). */
 export default function MePage() {
   const me = useMe(), hash = useHash();
   const [eligible, setEligible] = useState<Loaded<Eligible>>(WAITING);
@@ -67,6 +70,7 @@ export default function MePage() {
     <nav className={s.tabs} aria-label="내 정보 메뉴">
       {/* next/link는 #만 바뀌면 hashchange를 내지 않아 a를 쓴다 */}
       <a ref={view ? undefined : tab} href="#" aria-current={view ? undefined : "page"}>지원할 공지</a>
+      <Link href="/saved">저장한 공지</Link>
       {views.map((key) => <a key={key} ref={view === key ? tab : undefined} href={`#${key}`} aria-current={view === key ? "page" : undefined}>{VIEWS[key].title}</a>)}
     </nav>
   );
@@ -85,6 +89,7 @@ export default function MePage() {
       <h1 ref={title} tabIndex={-1}>{VIEWS[view].title}</h1>
       <p className={s.about}>{VIEWS[view].about}</p>
       {view === "account" ? <AccountSection />
+        : view === "community" ? <CommunitySection />
         : view === "credit" ? <CreditSection first={credit!} />
         : view === "profile" ? <IntroductionSection />
         : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: false })} />

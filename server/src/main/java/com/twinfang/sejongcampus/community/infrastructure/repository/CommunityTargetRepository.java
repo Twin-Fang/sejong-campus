@@ -1,0 +1,51 @@
+package com.twinfang.sejongcampus.community.infrastructure.repository;
+
+import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import com.twinfang.sejongcampus.community.core.CommunityTarget;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+// 글과 댓글을 같은 방법으로 신고, 차단, 숨김 처리할 때 쓴다
+@Repository
+@RequiredArgsConstructor
+public class CommunityTargetRepository {
+
+  private final JdbcClient jdbcClient;
+
+  public record Author(UUID memberId, AuthorDisplay display) {
+  }
+
+  public Optional<Author> findVisibleAuthor(CommunityTarget target, UUID id, UUID viewerId) {
+    String sql = switch (target) {
+      case POST -> "SELECT p.member_id, p.author_display FROM community_post p WHERE p.id = :id AND " + CommunityVisibility.POST;
+      case COMMENT -> "SELECT c.member_id, c.author_display FROM community_comment c JOIN community_post p ON p.id = c.post_id"
+          + " WHERE c.id = :id AND " + CommunityVisibility.COMMENT + " AND " + CommunityVisibility.POST;
+    };
+    return jdbcClient.sql(sql)
+        .param("id", id)
+        .param("viewerId", viewerId)
+        .query((rs, row) -> new Author(rs.getObject("member_id", UUID.class), AuthorDisplay.valueOf(rs.getString("author_display"))))
+        .optional();
+  }
+
+  // 지운 댓글은 찾지 않는다
+  public Optional<String> findStudentId(CommunityTarget target, UUID id) {
+    String sql = switch (target) {
+      case POST -> "SELECT m.student_id FROM community_post p JOIN member m ON m.id = p.member_id WHERE p.id = :id";
+      case COMMENT -> "SELECT m.student_id FROM community_comment c JOIN member m ON m.id = c.member_id"
+          + " WHERE c.id = :id AND c.deleted_at IS NULL";
+    };
+    return jdbcClient.sql(sql).param("id", id).query(String.class).optional();
+  }
+
+  public void setHidden(CommunityTarget target, UUID id, boolean hidden) {
+    String table = target == CommunityTarget.POST ? "community_post" : "community_comment";
+    jdbcClient.sql("UPDATE " + table + " SET hidden = :hidden WHERE id = :id")
+        .param("hidden", hidden)
+        .param("id", id)
+        .update();
+  }
+}

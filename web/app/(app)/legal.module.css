@@ -1,0 +1,9 @@
+.doc { max-width: 760px; margin: 0 auto; padding: 32px clamp(20px, 4vw, 48px) 64px; font-size: var(--font-16); line-height: 26px; overflow-wrap: anywhere; }
+.doc h1 { margin: 0 0 8px; font-size: 28px; line-height: 38px; font-weight: 800; }
+.doc h2 { margin: 40px 0 10px; font-size: var(--font-18); line-height: 27px; font-weight: 800; }
+.doc p { margin: 0 0 12px; }
+.doc ul, .doc ol { margin: 0 0 12px; padding-left: 20px; }
+.doc li { margin-bottom: 8px; }
+.doc a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+.date { color: var(--seed-color-fg-neutral-muted); }
+@media (max-width: 760px) { .doc { padding-top: 20px; } .doc h1 { font-size: 24px; line-height: 33px; } }

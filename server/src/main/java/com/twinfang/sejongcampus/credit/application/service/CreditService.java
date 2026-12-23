@@ -5,19 +5,25 @@ import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequest;
+import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantRequest;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditSummaryResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditWallet;
+import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryRepository.Total;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryRepository;
+import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditRewardRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditWalletRepository;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.EnumSet;
@@ -43,9 +49,11 @@ public class CreditService {
 
   private final CreditWalletRepository creditWalletRepository;
   private final CreditHistoryRepository creditHistoryRepository;
+  private final CreditRewardRepository creditRewardRepository;
   private final MemberRepository memberRepository;
   private final SettingService settingService;
   private final SecretKey jwtSecretKey;
+  private final QuestionHistoryRepository questionHistoryRepository;
 
   // 지갑은 처음 볼 때 만든다. 그래서 이미 가입한 회원도 가입 크레딧을 한 번 받는다
   @Transactional
@@ -114,6 +122,22 @@ public class CreditService {
     return toResponse(open(findMember(memberId)), page, true);
   }
 
+  @Transactional(readOnly = true)
+  public CreditSummaryResponse getSummary() {
+    Instant today = LocalDate.now(SEOUL).atStartOfDay(SEOUL).toInstant();
+    Total total = creditHistoryRepository.sumSince(today);
+    return new CreditSummaryResponse(creditWalletRepository.sumBalance(), total.getGiven(), total.getUsed(),
+        questionHistoryRepository.countByCreatedAtGreaterThanEqual(today),
+        settingService.getInt(SettingDefinition.CHAT_DAILY_ANSWERS), memberRepository.countByConsentedAtIsNotNull());
+  }
+
+  // 지갑을 여러 개 잠그므로, 다른 작업과 서로 기다리지 않게 회원 번호 순서로 잠근다
+  @Transactional
+  public void grantToAll(CreditGrantRequest request, String handledBy) {
+    memberRepository.findByConsentedAtIsNotNullOrderById().forEach(member ->
+        earn(open(member), CreditHistoryType.ADMIN, request.amount(), request.reason().strip(), handledBy));
+  }
+
   @Transactional
   public CreditResponse adjust(UUID memberId, CreditAdjustRequest request, String handledBy) {
     if (request.amount() == 0) {
@@ -126,6 +150,36 @@ public class CreditService {
       spend(wallet, CreditHistoryType.ADMIN, -request.amount(), request.reason().strip(), handledBy);
     }
     return toResponse(wallet, 0, true);
+  }
+
+  // 같은 key로는 한 번만 준다. 받을 수 없으면 조용히 넘어간다
+  @Transactional
+  public void reward(UUID memberId, CreditHistoryType type, String key, String reason) {
+    int amount = settingService.getInt(
+        type == CreditHistoryType.LIKE ? SettingDefinition.CREDIT_LIKE_AMOUNT : SettingDefinition.CREDIT_REVIEW_AMOUNT);
+    CreditWallet wallet = open(findMember(memberId));
+    if (amount == 0 || type == CreditHistoryType.LIKE && isOverLikeLimit(memberId, amount)) {
+      return;
+    }
+    if (creditRewardRepository.record(memberId, type, key, amount)) {
+      earn(wallet, type, amount, reason, null);
+    }
+  }
+
+  // 이미 썼으면 남은 만큼만 회수한다
+  @Transactional
+  public void takeBack(UUID memberId, CreditHistoryType type, String key, String reason) {
+    CreditWallet wallet = open(findMember(memberId));
+    int amount = Math.min(creditRewardRepository.cancel(memberId, key), wallet.balance());
+    if (amount > 0) {
+      spend(wallet, type, amount, reason, null);
+    }
+  }
+
+  private boolean isOverLikeLimit(UUID memberId, int amount) {
+    int given = creditRewardRepository.sumSince(memberId, CreditHistoryType.LIKE,
+        LocalDate.now(SEOUL).atStartOfDay(SEOUL).toOffsetDateTime());
+    return given + amount > settingService.getInt(SettingDefinition.CREDIT_LIKE_DAILY_LIMIT);
   }
 
   private void earn(CreditWallet wallet, CreditHistoryType type, int amount, String reason, String handledBy) {
