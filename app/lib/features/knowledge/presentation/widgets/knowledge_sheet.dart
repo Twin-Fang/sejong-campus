@@ -209,7 +209,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(notice.short, style: textTheme.bodyLarge),
+                      Text(notice.title, style: textTheme.bodyLarge),
                       Text(board.saved(notice) ? '저장한 공지' : '열어 본 공지', style: textTheme.bodyMedium),
                     ],
                   ),
