@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
@@ -57,6 +58,7 @@ export default function LoginPage() {
         <p className={s.err} role="alert">{error}</p>
         <Button type="submit" variant="main" className={s.submit}>로그인하기</Button>
         <p className={`${s.sub} ${s.note}`}>비밀번호는 학생 확인에만 쓰고 저장하지 않아요.</p>
+        <p className={`${s.sub} ${s.note}`}><Link href="/admin/login" style={{ color: "inherit" }}>관리자 로그인</Link></p>
       </form>
     </AuthPanel>
   );

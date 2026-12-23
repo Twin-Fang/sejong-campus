@@ -70,6 +70,18 @@ export type SearchResponse = {
   steps: { label: string; count: number }[]; searched: string[]; remainingToday: number;
 };
 
+/** 관리자 설정 하나(#49와 약속한 모양). value는 항상 문자열이고 SECRET은 항상 null이다.
+ * options는 SELECT의 선택지이고, TEXT면 누르면 채워지는 추천 값이다. */
+export type Setting = {
+  key: string; group: string; label: string; description: string;
+  type: "TEXT" | "LONG_TEXT" | "NUMBER" | "BOOLEAN" | "SELECT" | "SECRET";
+  value: string | null; configured: boolean; options: string[]; min: number | null; max: number | null;
+  warning: string | null; updatedAt: string | null; updatedBy: string | null;
+};
+
+/** 설정 변경 이력 하나. SECRET의 value와 처음 기본값의 changedAt, changedBy는 null이다. */
+export type SettingHistory = { id: string; value: string | null; changedAt: string | null; changedBy: string | null };
+
 /** 서버가 준 오류. message는 화면에 그대로 보이는 해요체 문구다. */
 export class ApiError extends Error {
   constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
@@ -132,3 +144,15 @@ export const search = (question: string) => (MOCK ? mock.search(question) : requ
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
 export const recordView = (documentId: string) => { void (MOCK ? mock.postView(documentId) : notReady()).catch(() => {}); };
 export const getBuilding = (id: string): Promise<BuildingDetail> => (MOCK ? mock.getBuilding(id) : notReady());
+
+// 관리자. 로그인 쿠키는 HttpOnly라 로그인 여부는 getAdminMe로 확인한다
+const setting = (key: string) => `/api/admin/settings/${encodeURIComponent(key)}`;
+export const getAdminMe = () => (MOCK ? mock.getAdminMe() : request<{ username: string }>("GET", "/api/admin/me"));
+export const adminLogin = (username: string, password: string) => (MOCK ? mock.adminLogin(username, password) : request("POST", "/api/admin/auth/login", { username, password }));
+export const adminLogout = () => (MOCK ? mock.adminLogout() : request("POST", "/api/admin/auth/logout"));
+export const getSettings = () => (MOCK ? mock.getSettings() : request<Setting[]>("GET", "/api/admin/settings"));
+export const putSetting = (key: string, value: string) => (MOCK ? mock.putSetting(key, value) : request<Setting>("PUT", setting(key), { value }));
+/** 서버에 변경 이력 API가 아직 없어 화면에서 숨긴다. 생기면 true로 바꾼다 */
+export const HISTORY_READY = MOCK;
+export const getSettingHistory = (key: string) => (MOCK ? mock.getSettingHistory(key) : request<SettingHistory[]>("GET", `${setting(key)}/history`));
+export const rollbackSetting = (key: string, historyId: string) => (MOCK ? mock.rollbackSetting(key, historyId) : request<Setting>("POST", `${setting(key)}/rollback`, { historyId }));
