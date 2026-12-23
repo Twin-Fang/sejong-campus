@@ -1,8 +1,8 @@
 // 관리자 API의 고정 응답. 로그인했는지는 sessionStorage의 표시 하나로만 둔다. 설정 값은 새로 고치면 처음으로 돌아간다.
 import { ApiError, type Setting, type SettingHistory } from "./api";
 
-const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 300));
-const fail = (status: number, reason: string, message: string) => new Promise<never>((_, r) => setTimeout(() => r(new ApiError(status, reason, message)), 300));
+export const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 300));
+export const fail = (status: number, reason: string, message: string) => new Promise<never>((_, r) => setTimeout(() => r(new ApiError(status, reason, message)), 300));
 
 const row = (key: string, group: string, label: string, description: string, type: Setting["type"], value: string | null, extra: Partial<Setting> = {}): Setting =>
   ({ key, group, label, description, type, value, configured: value !== null, options: [], min: null, max: null, warning: null, updatedAt: null, updatedBy: null, ...extra });

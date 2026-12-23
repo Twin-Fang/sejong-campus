@@ -1,0 +1,68 @@
+/* 의심 공지: 왼쪽 목록 + 오른쪽 상세. 시안 review-v1.html의 B안이다. */
+.tabs { margin: 16px 0 12px; }
+.empty { padding: 72px 0; text-align: center; font-size: 17px; font-weight: 700; }
+
+.split { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.list { margin: 0 0 12px; padding: 0; list-style: none; }
+.list li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.row { display: block; width: 100%; padding: 14px 10px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.row[aria-current] { background: var(--seed-color-bg-neutral-weak); }
+.row strong { display: block; margin-top: 4px; font-size: 17px; line-height: 25px; }
+.summary { display: block; margin-top: 2px; font-size: 16px; color: var(--seed-color-fg-neutral-muted); }
+.detail { padding-top: 16px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); min-width: 0; }
+.back { display: none; }
+
+.type { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
+.type :global(.gi) { width: 20px; height: 20px; }
+.heading { margin: 6px 0 0; font-size: 20px; line-height: 28px; font-weight: 800; }
+.muted { margin: 4px 0 0; font-size: 16px; line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 16px; color: var(--seed-color-fg-neutral-muted); }
+.link { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; color: var(--seed-color-fg-neutral); text-underline-offset: 3px; }
+
+.compare { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 16px 0 0; border-block: 1px solid var(--seed-color-stroke-neutral-weak); }
+.compare > div { padding: 14px 0; min-width: 0; }
+.compare > div + div { padding-left: 16px; border-left: 1px solid var(--seed-color-stroke-neutral-weak); }
+.compare dt { font-size: 15px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.compare dd { margin: 6px 0 0; font-size: 18px; line-height: 27px; font-weight: 700; }
+.compare dd :global(.gi) { display: inline-block; width: 24px; height: 24px; margin-right: 6px; vertical-align: -6px; }
+/* 형광펜은 질문 답변 화면과 같은 값이다 */
+.compare mark { padding: 2px 3px; margin: 0 -3px; border-radius: 6px; color: inherit; background: color-mix(in srgb, var(--seed-color-palette-yellow-300) 62%, transparent); }
+:global([data-seed-color-mode="dark-only"]) .compare mark { background: color-mix(in srgb, var(--seed-color-palette-yellow-600) 55%, transparent); }
+.evidence { margin: 14px 0 0; font-size: 17px; line-height: 27px; overflow-wrap: anywhere; }
+.evidence span { display: block; font-size: 15px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+
+.boards { margin: 14px 0 0; padding: 0; list-style: none; }
+.boards > li { padding: 12px 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.board { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.board strong { display: block; font-size: 17px; }
+.board p { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
+.board small { display: block; font-size: 15px; color: var(--seed-color-fg-neutral-muted); }
+
+.done { margin: 16px 0 0; font-size: 16px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.acts button { min-height: 46px; }
+.acts .primary { width: auto; padding: 11px 18px; font-size: 16px; border-radius: 12px; }
+
+.form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.formLabel { display: block; margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+.dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+.dates input { margin-top: 6px; }
+
+/* 옆 메뉴(208px)를 빼면 좁은 창에서는 두 칸이 눌려서, 태블릿 폭부터 목록과 상세를 번갈아 보인다 */
+@media (max-width: 960px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .picked .side { display: none; }
+  .split:not(.picked) .detail { display: none; }
+  .split:not(.picked) .row[aria-current] { background: none; }
+  .detail { padding-top: 0; border-top: 0; }
+  .back { display: inline-block; }
+}
+@media (max-width: 760px) {
+  .compare { grid-auto-flow: row; }
+  .compare > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+  .detail { padding-bottom: 40px; }
+  /* 휴대폰의 행동 버튼은 화면 아래에 붙인다 */
+  .acts { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; flex-wrap: nowrap; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--seed-color-stroke-neutral-weak); background: var(--seed-color-bg-layer-default); }
+  .acts button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; }
+  .acts .primary { padding-left: 8px; padding-right: 8px; font-size: 15px; }
+}
