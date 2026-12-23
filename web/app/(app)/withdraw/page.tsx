@@ -15,7 +15,7 @@ export default function WithdrawPage() {
       <h2>탈퇴하는 방법</h2>
       <ol>
         <li>학교 포털 계정으로 로그인해요.</li>
-        <li><Link href="/me">내 정보</Link>의 맨 아래에서 탈퇴하기를 눌러요.</li>
+        <li><Link href="/me#account">내 정보의 계정</Link>에서 탈퇴하기를 눌러요.</li>
         <li>확인 창에서 탈퇴하기를 한 번 더 눌러요.</li>
       </ol>
 
@@ -23,7 +23,7 @@ export default function WithdrawPage() {
       <ul>
         <li>학번, 이름, 학과, 학년, 재학 상태</li>
         <li>성적, 시간표, 졸업 요건, 역량 점수</li>
-        <li>관심 분야, 하고 싶은 일, 평점, 어학 점수, 프로필 사진과 소개</li>
+        <li>관심 분야, 하고 싶은 일, 평점, 어학 점수, 프로필 캐릭터와 소개</li>
         <li>질문과 답변, 저장하거나 본 공지, 남은 크레딧과 내역</li>
         <li>커뮤니티 글과 좋아요, 댓글 내용, 강의평</li>
         <li>알림용 기기 토큰, 알림 설정, 받은 알림</li>

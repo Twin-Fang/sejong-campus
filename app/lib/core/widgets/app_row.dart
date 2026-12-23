@@ -8,6 +8,7 @@ import 'line_icon.dart';
 import 'opens_web_icon.dart';
 
 const _nextPath = 'M9 6l6 6-6 6';
+const _rowPadding = EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8);
 
 /// 이름과 값이 있는 한 줄. [onTap]이 있으면 누를 수 있고 오른쪽에 화살표가 붙는다. [opensWeb]이면 웹에서 열린다고 알린다.
 class AppRow extends StatelessWidget {
@@ -40,12 +41,22 @@ class AppRow extends StatelessWidget {
 
 /// 켜고 끄는 한 줄. 켜면 검정이다. [onChanged]가 null이면 바꿀 수 없다.
 class AppSwitchRow extends StatelessWidget {
-  const AppSwitchRow({super.key, required this.label, required this.value, required this.onChanged, this.description});
+  const AppSwitchRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.description,
+    this.padding = _rowPadding,
+  });
 
   final String label;
   final String? description;
   final bool value;
   final ValueChanged<bool>? onChanged;
+
+  /// 이미 옆 여백이 있는 화면에서는 [EdgeInsets.zero]를 준다.
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +71,7 @@ class AppSwitchRow extends StatelessWidget {
       child: _RowFrame(
         label: label,
         description: description,
+        padding: padding,
         onTap: onChanged == null ? null : () => change(!value),
         children: [
           Switch(
@@ -78,13 +90,21 @@ class AppSwitchRow extends StatelessWidget {
 }
 
 class _RowFrame extends StatelessWidget {
-  const _RowFrame({required this.label, required this.onTap, required this.children, this.icon, this.description});
+  const _RowFrame({
+    required this.label,
+    required this.onTap,
+    required this.children,
+    this.icon,
+    this.description,
+    this.padding = _rowPadding,
+  });
 
   final String label;
   final String? icon;
   final String? description;
   final VoidCallback? onTap;
   final List<Widget> children;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +114,7 @@ class _RowFrame extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
+          padding: padding,
           child: Row(
             spacing: AppSpace.s8,
             children: [

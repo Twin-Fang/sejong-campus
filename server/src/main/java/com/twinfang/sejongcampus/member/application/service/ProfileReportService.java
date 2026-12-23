@@ -10,14 +10,12 @@ import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository.ReportedMember;
-import com.twinfang.sejongcampus.member.infrastructure.storage.ProfilePhotoStorage;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -31,7 +29,6 @@ public class ProfileReportService {
   private final MemberService memberService;
   private final MemberRepository memberRepository;
   private final ProfileReportRepository profileReportRepository;
-  private final ProfilePhotoStorage profilePhotoStorage;
 
   public void report(UUID reportedMemberId, UUID memberId, ReportRequest request) {
     if (reportedMemberId.equals(memberId)) {
@@ -64,14 +61,6 @@ public class ProfileReportService {
     profileReportRepository.handle(reportedMemberId, adminName);
   }
 
-  // 관리자도 신고된 프로필의 사진만 볼 수 있다
-  @Transactional(readOnly = true)
-  public Resource getPhoto(UUID reportedMemberId) {
-    requireReported(reportedMemberId);
-    return profilePhotoStorage.find(reportedMemberId)
-        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-  }
-
   private void requireReported(UUID memberId) {
     if (!profileReportRepository.exists(memberId)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
@@ -79,9 +68,7 @@ public class ProfileReportService {
   }
 
   private ReportedProfileResponse toResponse(ReportedMember reported, Member member, List<Report> reports) {
-    String photoUrl = profilePhotoStorage.find(member.getId()).isPresent()
-        ? "/api/admin/profile-reports/" + member.getId() + "/photo" : null;
     return new ReportedProfileResponse(member.getId(), member.getStudentId(), member.getName(), member.getMajor(),
-        member.getIntroduction(), photoUrl, member.isProfileHidden(), reports, reported.handledAt(), reported.handledBy());
+        member.getIntroduction(), member.getAvatar(), member.isProfileHidden(), reports, reported.handledAt(), reported.handledBy());
   }
 }

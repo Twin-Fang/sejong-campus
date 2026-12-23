@@ -16,6 +16,8 @@ class AppTextField extends StatelessWidget {
     this.textInputAction,
     this.autofillHints,
     this.maxLength,
+    this.minLines,
+    this.maxLines = 1,
     this.obscureText = false,
     this.autofocus = false,
     this.scrollPadding = const EdgeInsets.all(AppSpace.s20),
@@ -30,6 +32,8 @@ class AppTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
   final int? maxLength;
+  final int? minLines;
+  final int? maxLines;
   final bool obscureText;
   final bool autofocus;
   final EdgeInsets scrollPadding;
@@ -47,6 +51,8 @@ class AppTextField extends StatelessWidget {
       textInputAction: textInputAction,
       autofillHints: autofillHints,
       maxLength: maxLength,
+      minLines: minLines,
+      maxLines: maxLines,
       obscureText: obscureText,
       autofocus: autofocus,
       scrollPadding: scrollPadding,

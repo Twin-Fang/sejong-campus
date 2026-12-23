@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/network/dio_provider.dart';
 import '../core/theme/app_haptics.dart';
+import '../core/theme/app_size.dart';
 import '../core/theme/app_space.dart';
 import '../core/theme/drop_motion.dart';
 import '../core/widgets/app_svg.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/line_icon.dart';
 import '../core/widgets/search_button.dart';
+import '../features/auth/domain/entities/avatar.dart';
+import '../features/auth/presentation/providers/me_provider.dart';
+import '../features/auth/presentation/widgets/avatar_image.dart';
+import '../features/auth/presentation/widgets/avatar_sheet.dart';
 import '../features/me/presentation/widgets/credit_battery.dart';
 import '../features/notifications/presentation/widgets/notification_button.dart';
 
@@ -66,27 +73,36 @@ class _MainShellState extends State<MainShell> {
     context.push('/search', extra: origin);
   }
 
-  Widget _logo() => Semantics(
-    button: true,
-    label: '세종캠퍼스 홈',
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => widget.shell.goBranch(0, initialLocation: true),
-      // 좁은 화면에서는 로고가 줄어들고, 글자를 알아보기 어려울 만큼 좁으면 그림만 남는다
-      child: LayoutBuilder(
-        builder: (_, box) => FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpace.s10,
-            children: [
-              const AppSvg('assets/logo.svg', height: 28),
-              if (box.maxWidth >= _wordmarkLeast) const AppSvg('assets/wordmark.svg', height: 18),
-            ],
+  // 로고 자리에는 내 캐릭터가 온다. 누르면 고를 수 있다
+  Widget _logo() => Consumer(
+    builder: (context, ref, _) {
+      final loggedIn = ref.watch(sessionTokenProvider) != null;
+      final me = ref.watch(meProvider);
+      // 로그인이 바뀌어 다시 읽는 중이면 앞 학생의 캐릭터를 보이지 않는다
+      final avatar = (me.isReloading ? null : me.value?.avatar) ?? Avatar.gate;
+      return Semantics(
+        button: true,
+        label: '세종캠퍼스, 캐릭터 바꾸기',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => openAvatarSheet(context, loggedIn: loggedIn),
+          // 좁은 화면에서는 로고가 줄어들고, 글자를 알아보기 어려울 만큼 좁으면 그림만 남는다
+          child: LayoutBuilder(
+            builder: (_, box) => FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpace.s10,
+                children: [
+                  AvatarImage(avatar, size: AppSize.avatarHeader),
+                  if (box.maxWidth >= _wordmarkLeast) const AppSvg('assets/wordmark.svg', height: 18),
+                ],
+              ),
+            ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 
   @override
