@@ -4,6 +4,7 @@ import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
 import * as mockMembers from "./mock-admin-members";
+import * as mockCredits from "./mock-credits";
 import * as mockReviews from "./mock-admin-reviews";
 import { forMajor } from "./open";
 
@@ -48,6 +49,13 @@ export type Academic = {
 export type GraduationPlan = { headline: string; steps: { title: string; reason: string }[] };
 /** 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. 학교가 다음 학기 강의를 아직 올리지 않았거나 받지 못했으면 term이 null이고, 정해지지 않은 시간과 교수는 null이다. */
 export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; schedule: string | null; instructor: string | null }[] }[] };
+/** 개설 강의 하나. 학과가 다르면 학수번호와 분반이 같아도 다른 강의라 key로 구분한다. 정해지지 않은 교수와 강의실은 빈 글자다. */
+export type Lecture = {
+  key: string; courseNumber: string; section: string; name: string; category: string; credits: number;
+  department: string; gradeLevel: string; instructor: string; room: string; slots: { day: string; start: string; end: string }[];
+};
+/** missingCount는 저장한 뒤 개설 강의에서 사라진 강의의 수다. */
+export type Timetable = { id: string; year: number; termCode: string; name: string; lectures: Lecture[]; missingCount: number };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -153,6 +161,23 @@ const MOCK = process.env.NEXT_PUBLIC_MOCK === "1";
 // 값이 없는 운영 빌드도 배포 서버를 부른다
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || (process.env.NODE_ENV === "production" ? "https://api.sejong-campus.chuseok22.com" : "http://localhost:8080");
 const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+
+// 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
+export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
+export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
+export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
+/** 관리자가 크레딧을 꺼 두었으면 null이다. */
+export const getCredit = (page = 0): Promise<Credit | null> =>
+  MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`).catch((err) => {
+    if (err instanceof ApiError && err.reason === "CREDIT_DISABLED") return null;
+    throw err;
+  });
+export const searchCreditMembers = (query: string) =>
+  MOCK ? mockCredits.searchCreditMembers(query) : request<CreditMember[]>("GET", `/api/admin/credits/members?query=${encodeURIComponent(query)}`);
+export const getMemberCredit = (memberId: string, page = 0) =>
+  MOCK ? mockCredits.getMemberCredit() : request<Credit>("GET", `/api/admin/credits/members/${memberId}?page=${page}`);
+export const adjustCredit = (memberId: string, amount: number, reason: string) =>
+  MOCK ? mockCredits.adjustCredit(amount, reason) : request<Credit>("POST", `/api/admin/credits/members/${memberId}/adjustments`, { amount, reason });
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -339,6 +364,15 @@ export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() :
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
 /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
+/** terms는 시간표를 짤 수 있는 학기이고 다음 학기부터 온다. */
+export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => (MOCK ? mock.getTimetables() : request("GET", "/api/me/timetables"));
+/** 찾는 말이 없으면 내 학과의 강의다. lectures는 앞의 50개까지만 온다. */
+export const searchLectures = (term: Term, query: string): Promise<{ total: number; lectures: Lecture[] }> =>
+  MOCK ? mock.searchLectures(query) : request("GET", `/api/me/timetables/lectures?${new URLSearchParams({ year: String(term.year), termCode: term.code, query })}`);
+type TimetableInput = { year: number; termCode: string; name: string; lectureKeys: string[] };
+export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
+export const updateTimetable = (id: string, input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(id, input) : request("PUT", `/api/me/timetables/${id}`, input));
+export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
