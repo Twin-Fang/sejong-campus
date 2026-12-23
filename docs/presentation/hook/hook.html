@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><title>hook</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1920px;height:1080px;overflow:hidden;background:#fff;color:#1a1c20;font-family:"Pretendard","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+.layer{position:absolute;inset:0;display:none}
+.c{position:absolute;left:0;width:1920px;text-align:center}
+.a{color:#c3002f}
+#map img{width:1920px;height:1080px;display:block}
+.name{position:absolute;font-size:46px;font-weight:700;color:#9aa0ab}
+#line{position:absolute;top:300px;font-size:170px;font-weight:800;white-space:pre;line-height:1.3}
+#cur{display:inline-block;width:10px;height:170px;margin-left:8px;vertical-align:-30px;background:#c3002f}
+#short{top:560px;font-size:280px;font-weight:800;letter-spacing:-.03em}
+</style>
+<div class="layer" id="q">
+  <div id="names"></div>
+  <p class="c a" id="q1" style="top:340px;font-size:56px;font-weight:800">새내기분들,</p>
+  <p class="c" id="q2" style="top:450px;font-size:100px;font-weight:800;line-height:1.35">건물 이름만 보고<br>찾아가기 어려우셨죠?</p>
+</div>
+<div class="layer" id="map" style="background:#fff;overflow:hidden"><img src="hook-map.png"></div>
+<div class="layer" id="type"><p id="line"></p><p class="c a" id="short"></p></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const ease = (v) => 1 - Math.pow(1 - clamp(v), 3);
+// 실제 지도에 있는 건물 이름
+const NAMES = [["광개토관",250,150],["집현관",1430,130],["군자관",150,790],["이당관",1540,780],["세종관",820,110],["충무관",860,880],["학술정보원",170,450],["대양AI센터",1450,450]];
+$("names").innerHTML = NAMES.map(([n,x,y]) => `<p class="name" style="left:${x}px;top:${y}px">${n}?</p>`).join("");
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+// 한글 조합 순서대로 화면에 보이는 문자열
+function keys(word) {
+  const out = []; let done = "";
+  for (const ch of word) {
+    const i = ch.charCodeAt(0) - 0xac00;
+    if (i >= 0 && i < 11172) {
+      const steps = [CHO[Math.floor(i / 588)], String.fromCharCode(0xac00 + i - (i % 28))];
+      if (i % 28) steps.push(ch);
+      steps.forEach((s) => out.push(done + s));
+    } else out.push(done + ch);
+    done += ch;
+  }
+  return out;
+}
+const K1 = keys("새내기 캠퍼스"), K2 = keys("세종대");
+const cur = (t, typing) => `<span id="cur" style="opacity:${typing || Math.floor(t * 2.2) % 2 === 0 ? 1 : 0}"></span>`;
+const fade = (el, t, from, d = 0.4) => { const p = ease((t - from) / d); el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * 30}px)`; };
+function pop(el, t, from) { const p = ease((t - from) / 0.25); el.style.opacity = clamp((t - from) / 0.08); el.style.transform = `scale(${1.35 - 0.35 * p})`; }
+
+const MAP = 3.4, TYPE = 6.6, T1 = TYPE + 0.5, STEP1 = 0.09, E1 = T1 + K1.length * STEP1;
+const SHORT1 = E1 + 0.35, SEL = SHORT1 + 1.6, DEL = SEL + 0.7, T2 = DEL + 0.35, STEP2 = 0.14, E2 = T2 + K2.length * STEP2, SHORT2 = E2 + 0.45;
+window.DURATION = SHORT2 + 2.2;
+
+window.render = (t) => {
+  for (const id of ["q", "map", "type"]) $(id).style.display = "none";
+  if (t < MAP) {
+    $("q").style.display = "block";
+    fade($("q1"), t, 0.1); fade($("q2"), t, 0.5);
+    document.querySelectorAll(".name").forEach((el, i) => pop(el, t, 1.3 + i * 0.17));
+  } else if (t < TYPE) {
+    $("map").style.display = "block";
+    const punch = 1.22 - 0.22 * ease((t - MAP) / 0.35);
+    $("map").firstElementChild.style.transform = `scale(${punch + 0.015 * (t - MAP)})`;
+  } else {
+    $("type").style.display = "block";
+    let html;
+    if (t < T1) html = cur(t);
+    else if (t < E1) html = K1[Math.min(K1.length - 1, Math.floor((t - T1) / STEP1))] + cur(t, true);
+    else if (t < SEL) html = "새내기 캠퍼스" + cur(t);
+    else if (t < DEL) html = `<span style="background:linear-gradient(#f6c9d2,#f6c9d2) no-repeat left/${ease((t - SEL) / 0.35) * 100}% 100%">새내기</span> 캠퍼스`;
+    else if (t < T2) html = cur(t) + " 캠퍼스";
+    else if (t < E2) html = `<span class="a">${K2[Math.min(K2.length - 1, Math.floor((t - T2) / STEP2))]}</span>${cur(t, true)} 캠퍼스`;
+    else html = `<span class="a">세종대</span> 캠퍼스`;
+    $("line").innerHTML = html;
+    const s = $("short");
+    if (t < SEL + 0.25) { s.textContent = "새캠."; pop(s, t, SHORT1); if (t >= SEL) s.style.opacity = 1 - (t - SEL) / 0.25; }
+    else { s.textContent = "세캠."; pop(s, t, SHORT2); }
+  }
+};
+document.fonts.ready.then(() => {
+  // 완성된 문장 폭으로 왼쪽 위치를 고정해 타자 중에 글이 흔들리지 않게 한다
+  $("type").style.display = "block"; $("line").textContent = "새내기 캠퍼스";
+  $("line").style.left = (1920 - $("line").offsetWidth) / 2 + "px";
+  window.render(0); window.ready = true;
+});
+</script>

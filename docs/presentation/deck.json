@@ -1,0 +1,104 @@
+{
+  "title": "세종캠퍼스 예선 발표 자료",
+  "language": "ko",
+  "time_limit_seconds": null,
+  "rubric": "",
+  "slides": [
+    {
+      "id": "01-cover",
+      "kind": "cover"
+    },
+    {
+      "id": "h1-question",
+      "kind": "cover"
+    },
+    {
+      "id": "h2-map",
+      "kind": "cover"
+    },
+    {
+      "id": "h3-saecam",
+      "kind": "cover"
+    },
+    {
+      "id": "h4-secam",
+      "kind": "cover"
+    },
+    {
+      "id": "02-scattered",
+      "kind": "cover"
+    },
+    {
+      "id": "03-conflict",
+      "kind": "cover"
+    },
+    {
+      "id": "04-before-after",
+      "kind": "cover"
+    },
+    {
+      "id": "05-features",
+      "kind": "cover"
+    },
+    {
+      "id": "06-answer",
+      "kind": "cover"
+    },
+    {
+      "id": "07-fit",
+      "kind": "cover"
+    },
+    {
+      "id": "08-map",
+      "kind": "cover"
+    },
+    {
+      "id": "09-architecture",
+      "kind": "cover"
+    },
+    {
+      "id": "10-pipeline",
+      "kind": "cover"
+    },
+    {
+      "id": "11-exp-search",
+      "kind": "cover"
+    },
+    {
+      "id": "12-exp-screen",
+      "kind": "cover"
+    },
+    {
+      "id": "13-exp-model",
+      "kind": "cover"
+    },
+    {
+      "id": "14-exp-read",
+      "kind": "cover"
+    },
+    {
+      "id": "15-exp-recur",
+      "kind": "cover"
+    },
+    {
+      "id": "16-running",
+      "kind": "cover"
+    },
+    {
+      "id": "17-limits",
+      "kind": "cover"
+    },
+    {
+      "id": "18-scale",
+      "kind": "cover"
+    },
+    {
+      "id": "19-business",
+      "kind": "cover"
+    },
+    {
+      "id": "20-closing",
+      "kind": "cover"
+    }
+  ]
+}

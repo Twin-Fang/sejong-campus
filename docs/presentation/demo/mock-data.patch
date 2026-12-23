@@ -1,0 +1,1456 @@
+diff --git a/web/lib/mock-notices.ts b/web/lib/mock-notices.ts
+index d7d3e1a..3bfe127 100644
+--- a/web/lib/mock-notices.ts
++++ b/web/lib/mock-notices.ts
+@@ -60,9 +60,11 @@ const RECOMMENDED = [id(1), id(2), id(3), id(4), id(5)];
+ /** 내 지식: [공지, 저장인지, 몇 시간 전] */
+ const KNOWLEDGE: [code: string, notices: [id: string, saved: boolean, hoursAgo: number][]][] = [
+   ["SCHOLARSHIP", [[savedId(1), true, 2], [id(1), false, 5], [savedId(3), true, 30]]],
+-  ["CONTEST", [[id(11), false, 5], [id(9), true, 50]]],
++  ["CONTEST", [[id(11), false, 5], [id(9), true, 50], [id(2), true, 8]]],
+   ["EDUCATION", [[id(10), false, 26], [id(3), false, 50]]],
+-  ["INTERNSHIP", [[id(7), false, 72]]],
++  ["INTERNSHIP", [[id(7), false, 72], [id(5), true, 3]]],
++  ["EXCHANGE", [[id(4), true, 1]]],
++  ["GENERAL", [[id(12), false, 20]]],
+ ];
+ const SAVED_AT_START = new Set(KNOWLEDGE.flatMap(([, list]) => list.filter((x) => x[1]).map((x) => x[0])));
+ 
+diff --git a/web/lib/mock.ts b/web/lib/mock.ts
+index 302dacd..e083cd2 100644
+--- a/web/lib/mock.ts
++++ b/web/lib/mock.ts
+@@ -40,7 +40,7 @@ export function login(studentId: string, _password: string, captchaToken?: strin
+   if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
+   if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");
+   if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["name", "major", "grade", "enrollmentStatus", "email", "phoneNumber", "classicReading", "competency", "academic", "questionHistory"] });
+-  if (sid === "20000002") { store(student("테스트학생2", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { gpa: 3.8, language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
++  if (sid === "20000002") { store(student("김세종", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { gpa: 3.8, language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
+   if (sid === "20000003") return fail(423, "ACCOUNT_LOCKED", "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요.");
+   if (sid === "20000004") return fail(503, "PORTAL_UNAVAILABLE", "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+   fails++;
+@@ -55,7 +55,7 @@ export function signup(ticket: string, agreed: boolean, interests: string[], car
+   const known = new Set<string>(INTERESTS.map((i) => i.code));
+   if (!interests.length || interests.some((c) => !known.has(c)) || careerGoal.length > 100) return fail(400, "INVALID_SIGNUP", "고른 내용을 다시 확인해 주세요.");
+   if (!validProfile(profile)) return fail(400, "INVALID_PROFILE", "적은 값을 다시 확인해 주세요.");
+-  store(student("테스트학생1", "재학", interests, careerGoal.trim(), profile));
++  store(student("김세종", "재학", interests, careerGoal.trim(), { gpa: 3.8, language: { test: "토익", score: 850 }, ...profile }));
+   return wait(undefined);
+ }
+ 
+@@ -173,7 +173,6 @@ export function getSaves(): Promise<SaveCard[]> {
+     card(6, "SW 해커톤 참가 팀 모집", "CONTEST", "SW중심대학사업단", "EXPIRED", -3),
+     card(7, "겨울 계절학기 수강 정정 안내", "ACADEMIC", "교무처", "GONE", null),
+     card(8, "창업 동아리 지원 사업 설명회", "STARTUP", "창업지원단", "UNCONFIRMED", null),
+-    card(9, "<b>공지</b> 꺾쇠가 든 제목은 글자 그대로 보여요", "GENERAL", "총무처", "CURRENT", null),
+   ]);
+ }
+ // 고정 응답 위에서는 저장을 메모리에만 둔다. 새로 고치면 처음으로 돌아간다. 홈과 공지 상세가 같은 값을 본다.
+@@ -289,32 +288,185 @@ export function postView(documentId: string): Promise<void> { void documentId; r
+ const src = (n: number, documentId: string, title: string, category: string, status: SearchSource["status"] = "CURRENT"): SearchSource =>
+   ({ sid: `S${n}`, documentId, title, url: `https://example.com/notice/${documentId.slice(-4)}`, status, category, description: null });
+ const SCRIPTS: Record<string, Pick<SearchResponse, "sentences" | "nextAction" | "sources" | "steps">> = {
+-  "교환학생 신청 언제까지야": {
+-    steps: [{ label: "뜻으로 찾기", count: 3 }, { label: "글자로 찾기", count: 2 }, { label: "학사일정 조회", count: 1 }],
+-    sentences: [
+-      { text: "2027학년도 1학기 교환학생 신청은 12월 24일 목요일 17시까지예요.", sources: ["S1"] },
+-      { text: "신청은 국제교류센터 누리집에서 온라인으로 하고, 어학 성적표와 수학계획서를 함께 올려야 해요.", sources: ["S1", "S2"] },
+-      { text: "지난 학기 선발에서는 토플 80점 이상을 요구했어요. 지난 공지의 기준이라 이번 학기에는 다를 수 있어요.", sources: ["S3"] },
++  "교환학생 정보 관련해서 정리해줘": {
++    "steps": [
++      {
++        "label": "찾은 자료",
++        "count": 18
++      },
++      {
++        "label": "답에 쓴 자료",
++        "count": 5
++      }
+     ],
+-    nextAction: "어학 성적표의 유효기간을 확인하고, 12월 24일 17시 전에 온라인 신청서를 내세요.",
+-    sources: [src(1, uuid(3, 1), "2027-1학기 교환학생 선발 안내", "EXCHANGE"), src(2, savedId(4), "교환학생 지원 서류 작성 요령", "EXCHANGE"), src(3, uuid(3, 3), "2026-2학기 교환학생 선발 안내", "EXCHANGE", "EXPIRED")],
++    "sentences": [
++      {
++        "text": "지금 지원할 수 있는 건 2027 가을학기 교환학생 2차 모집으로, 온라인 접수가 국문 안내에는 2026. 12. 25. (금) 오후 6시까지인데 영문 안내에는 December 24, 2026 (Thu) 6:00 PM까지로 서로 달라요.",
++        "sources": [
++          "S5"
++        ]
++      },
++      {
++        "text": "포탈로그인 > 일반행정정보 > 학생서비스 > 국제교류 > 파견학생 관리에서 1~5지망을 골라 지원하고, 수학계획서·참가 동의서·개인정보 동의서는 필수, 어학성적표와 장학금 서류는 해당자만 내요.",
++        "sources": [
++          "S5"
++        ]
++      },
++      {
++        "text": "온라인 면접(ZOOM)은 2027. 01. 04.~01. 06., 합격자 발표는 2027. 01. 08.이에요.",
++        "sources": [
++          "S5"
++        ]
++      },
++      {
++        "text": "참고로 지난 모집 공고(현재 마감)에서는 교환학생은 본교 등록금을 전액 내고 상대교 등록금은 면제되며, 다시 지원할 수도 있지만 조건에 따라 후순위가 된다고 안내했으니 이번에도 같은지는 확인이 필요해요.",
++        "sources": [
++          "S3",
++          "S4",
++          "S1"
++        ]
++      },
++      {
++        "text": "학점처리는 2020년 '교환학생 학점처리 안내' 공지의 첨부파일을 참고하되, 최신 기준은 대외협력과에 확인해 주세요.",
++        "sources": [
++          "S2"
++        ]
++      }
++    ],
++    "nextAction": "접수 마감일 안내가 엇갈리니 안전하게 내일(12월 24일) 오후 6시 전에 포털에서 지원을 마쳐 주세요.",
++    "sources": [
++      {
++        "sid": "S1",
++        "documentId": "00000000-0000-4000-8000-000000030001",
++        "title": "지난 학기 교환학생 모집 공고",
++        "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898059",
++        "status": "EXPIRED",
++        "category": "EXCHANGE",
++        "description": null
++      },
++      {
++        "sid": "S2",
++        "documentId": "00000000-0000-4000-8000-000000030002",
++        "title": "교환학생 학점처리 안내",
++        "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898059",
++        "status": "CURRENT",
++        "category": "EXCHANGE",
++        "description": null
++      },
++      {
++        "sid": "S3",
++        "documentId": "00000000-0000-4000-8000-000000030003",
++        "title": "지난 학기 교환학생 2차 모집 공고",
++        "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898059",
++        "status": "EXPIRED",
++        "category": "EXCHANGE",
++        "description": null
++      },
++      {
++        "sid": "S4",
++        "documentId": "00000000-0000-4000-8000-000000030004",
++        "title": "지난 학기 교환학생 1차 모집 공고",
++        "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898059",
++        "status": "EXPIRED",
++        "category": "EXCHANGE",
++        "description": null
++      },
++      {
++        "sid": "S5",
++        "documentId": "00000000-0000-4000-8000-000000030005",
++        "title": "2027 가을학기 아웃바운드 교환학생 모집 공고(2차)",
++        "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898059",
++        "status": "CURRENT",
++        "category": "EXCHANGE",
++        "description": null
++      }
++    ]
+   },
+   "이번 주에 마감하는 장학금 알려줘": {
+-    steps: [{ label: "뜻으로 찾기", count: 4 }, { label: "학사일정 조회", count: 1 }],
+-    sentences: [
+-      { text: "이번 주에 마감하는 장학금은 두 가지예요.", sources: ["S1", "S2"] },
+-      { text: "국가장학금 2차 신청은 오늘 18시에 마감해요.", sources: ["S1"] },
+-      { text: "대양 성적우수 장학금은 12월 25일 금요일까지 학과 사무실에 서류를 내요.", sources: ["S2"] },
++    "steps": [
++      {
++        "label": "찾은 자료",
++        "count": 16
++      },
++      {
++        "label": "답에 쓴 자료",
++        "count": 2
++      }
++    ],
++    "sentences": [
++      {
++        "text": "이번 주에 마감하는 장학금은 2건 찾았고, 먼저 2027 중국정부초청 장학생 어학연수과정은 2026.12.24.(목) 15:00까지라 내일 마감이에요.",
++        "sources": [
++          "S1"
++        ]
++      },
++      {
++        "text": "대상은 4년제 대학교 재학생(휴학생 포함)이며, 지원자 DB 양식을 이메일(niiedcj@korea.kr)로 우선 제출해야 해요.",
++        "sources": [
++          "S1"
++        ]
++      },
++      {
++        "text": "다음으로 (재)오뚜기함태호재단 신규 장학생 학과 추천은 2026-12-25까지이고, 식품생명공학전공의 2027학년도 1학기 3학년 1학기 진학 예정자 1명을 선발해요.",
++        "sources": [
++          "S2"
++        ]
++      }
+     ],
+-    nextAction: "국가장학금은 한국장학재단 누리집에서 오늘 18시 전에 신청을 끝내세요.",
+-    sources: [src(1, savedId(1), "2027-1학기 국가장학금 2차 신청 안내", "SCHOLARSHIP"), src(2, uuid(3, 5), "대양 성적우수 장학금 선발 공고", "SCHOLARSHIP")],
++    "nextAction": "해당되는 장학금의 공지에서 제출서류와 제출 방법을 바로 확인해 마감 전에 지원하세요.",
++    "sources": [
++      {
++        "sid": "S1",
++        "documentId": "00000000-0000-4000-8000-000000030001",
++        "title": "2027 중국정부초청 장학생 어학연수과정 대상자 선발 안내",
++        "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896968",
++        "status": "CURRENT",
++        "category": "SCHOLARSHIP",
++        "description": null
++      },
++      {
++        "sid": "S2",
++        "documentId": "00000000-0000-4000-8000-000000030002",
++        "title": "[장학] 2027학년도 (재)오뚜기함태호재단 신규 장학생 학과 추천 선발 안내",
++        "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898059",
++        "status": "CURRENT",
++        "category": "SCHOLARSHIP",
++        "description": null
++      }
++    ]
+   },
+   "클라우드 연구하는 교수님 알려줘": {
+-    steps: [{ label: "찾은 자료", count: 5 }, { label: "답에 쓴 자료", count: 1 }],
+-    sentences: [{ text: "홍길동 교수님이 클라우드 컴퓨팅과 분산 파일시스템을 연구해요. 연구실은 대양AI센터 센0101호예요.", sources: ["S1"] }],
+-    nextAction: "교수진 페이지에서 연락처를 확인하고 면담을 요청해 보세요.",
+-    sources: [{ sid: "S1", documentId: null, category: null, title: "홍길동 교수", url: "https://example.com/professor", status: "CURRENT", description: "컴퓨터공학과 · 대양AI센터 센0101" }],
+-  },
++    "steps": [
++      {
++        "label": "찾은 자료",
++        "count": 5
++      },
++      {
++        "label": "답에 쓴 자료",
++        "count": 1
++      }
++    ],
++    "sentences": [
++      {
++        "text": "홍길동 교수님이 클라우드 컴퓨팅과 분산 파일시스템을 연구해요. 연구실은 대양AI센터 센0101호예요.",
++        "sources": [
++          "S1"
++        ]
++      }
++    ],
++    "nextAction": "교수진 페이지에서 연락처를 확인하고 면담을 요청해 보세요.",
++    "sources": [
++      {
++        "sid": "S1",
++        "documentId": null,
++        "category": null,
++        "title": "홍길동 교수",
++        "url": "https://example.com/professor",
++        "status": "CURRENT",
++        "description": "컴퓨터공학과 · 대양AI센터 센0101"
++      }
++    ]
++  }
+ };
+ const one = (title: string, status: SearchSource["status"] = "CURRENT"): (typeof SCRIPTS)[string] => ({
+   steps: [{ label: "글자로 찾기", count: 1 }],
+@@ -324,7 +476,7 @@ const one = (title: string, status: SearchSource["status"] = "CURRENT"): (typeof
+ // 고정 응답은 지난 질문을 남기지 않는다
+ export const getSearchHistory = (): Promise<PastQuestion[]> => wait([]);
+ export function search(question: string): Promise<SearchResponse> {
+-  const q = question.trim(), slow = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 700));
++  const q = question.trim(), slow = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 2600));
+   if (q.length < 1 || q.length > 300) return fail(400, "INVALID_QUESTION", "질문을 1자 이상 300자 이하로 적어 주세요.");
+   if (q.includes("장애") && outage) { outage = false; return fail(503, "AI_UNAVAILABLE", "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+   const none = { sentences: [], nextAction: "", sources: [], steps: [], searched: [] };
+@@ -333,7 +485,7 @@ export function search(question: string): Promise<SearchResponse> {
+   if (q.includes("횟수") || remaining <= 0) return slow({ ...none, status: "LIST_ONLY", listReason: "DAILY_LIMIT", sources: q.includes("없음") ? [] : list, remainingToday: 0 });
+   if (q.includes("예산")) return slow({ ...none, status: "LIST_ONLY", listReason: "BUDGET", sources: list, remainingToday: remaining });
+   remaining -= 1;
+-  if (q.includes("못찾음")) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining });
++  if ((q.includes("못찾음") || q.includes("통금"))) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining });
+   const script = SCRIPTS[q] ?? (q.includes("만료") ? one("지난 학기 마감 안내", "EXPIRED") : q.includes("꺾쇠") ? one("<b>공지</b>") : one("마감 안내"));
+   return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining });
+ }
+diff --git a/web/next.config.ts b/web/next.config.ts
+index 40cd775..10fe3f1 100644
+--- a/web/next.config.ts
++++ b/web/next.config.ts
+@@ -6,6 +6,7 @@ if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_MOCK === "1
+ }
+ 
+ const nextConfig: NextConfig = {
++  devIndicators: false,
+   output: "standalone",
+ };
+ export default nextConfig;
+diff --git a/web/public/open.json b/web/public/open.json
+index c626804..e378546 100644
+--- a/web/public/open.json
++++ b/web/public/open.json
+@@ -1,1164 +1 @@
+-{
+- "collectedAt": "2026-12-22T06:13:18.261Z",
+- "rows": [
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897995",
+-   "source": "일반공지",
+-   "departments": null,
+-   "title": "겨울방학 동안 나를 알아가는 시간! 2026 심리검사 패키지 신청 안내",
+-   "category": "GENERAL",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897995"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897753",
+-   "source": "일반공지",
+-   "departments": null,
+-   "title": "2027-1학기 새날관 행복기숙사 재학생 입사 모집 안내",
+-   "category": "GENERAL",
+-   "mileage": null,
+-   "applyStart": "2026-12-09",
+-   "applyEnd": "2027-01-18",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897753"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=898051",
+-   "source": "학사공지",
+-   "departments": null,
+-   "title": "2026-2학기 학기재수강 신청 안내",
+-   "category": "ACADEMIC",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=898051"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=894840",
+-   "source": "학사공지",
+-   "departments": null,
+-   "title": "(신청기간연장)2026-2학기 세종인재 자기설계전공 신청 안내",
+-   "category": "ACADEMIC",
+-   "mileage": null,
+-   "applyStart": "2026-11-09",
+-   "applyEnd": "2026-12-31",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=894840"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897888",
+-   "source": "학사공지",
+-   "departments": null,
+-   "title": "2026-2학기 영어졸업인증 신청 및 포기 안내",
+-   "category": "ACADEMIC",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897888"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897549",
+-   "source": "학사공지",
+-   "departments": null,
+-   "title": "2027-1학기 학석사 연계과정 예비생 모집 공고",
+-   "category": "ACADEMIC",
+-   "mileage": null,
+-   "applyStart": "2026-12-07",
+-   "applyEnd": "2026-12-24",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897549"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898169",
+-   "source": "국제교류",
+-   "departments": null,
+-   "title": "2026년 겨울방학 TOPIK 시험 대비반 수강생 모집",
+-   "category": "EDUCATION",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": "2026-12-28",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898169"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898059",
+-   "source": "국제교류",
+-   "departments": null,
+-   "title": "2027 가을학기 아웃바운드 교환학생 모집 공고 (2차)",
+-   "category": "EXCHANGE",
+-   "mileage": null,
+-   "applyStart": "2026-12-14",
+-   "applyEnd": "2026-12-24",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898059"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897953",
+-   "source": "국제교류",
+-   "departments": null,
+-   "title": "겨울방학 비자연장&변경 단체접수 안내",
+-   "category": "EXCHANGE",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897953"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898182",
+-   "source": "국제교류",
+-   "departments": null,
+-   "title": "2027-2028 브루나이 정부초청(BDGS) 장학생 선발 안내",
+-   "category": "SCHOLARSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": "2027-02-15",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898182"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897403",
+-   "source": "국제교류",
+-   "departments": null,
+-   "title": "2027년 청년역량개발지원사업 일본 어학연수 학비지원 장학생 선발 안내",
+-   "category": "SCHOLARSHIP",
+-   "mileage": null,
+-   "applyStart": "2026-12-01",
+-   "applyEnd": "2027-02-26",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897403"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897072",
+-   "source": "국제교류",
+-   "departments": null,
+-   "title": "2027-2028 중국 정부초청 장학생 선발 안내",
+-   "category": "SCHOLARSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": "2027-02-05",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897072"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896968",
+-   "source": "국제교류",
+-   "departments": null,
+-   "title": "2027 중국정부초청 장학생 어학연수과정 대상자 선발 안내",
+-   "category": "SCHOLARSHIP",
+-   "mileage": null,
+-   "applyStart": "2026-11-25",
+-   "applyEnd": "2026-12-24",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896968"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=897688",
+-   "source": "장학",
+-   "departments": null,
+-   "title": "2027-1 국가장학금(Ⅰ,Ⅱ) 및 에델바이스Ⅱ 신청안내",
+-   "category": "SCHOLARSHIP",
+-   "mileage": null,
+-   "applyStart": "2026-11-24",
+-   "applyEnd": "2027-01-07",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=897688"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=896882",
+-   "source": "장학",
+-   "departments": null,
+-   "title": "2027-1학기 국가근로 장학생 신청 안내",
+-   "category": "SCHOLARSHIP",
+-   "mileage": null,
+-   "applyStart": "2026-11-24",
+-   "applyEnd": "2027-01-07",
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=896882"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=897339",
+-   "source": "채용/모집",
+-   "departments": null,
+-   "title": "산학협력단 교내근무/재학생·휴학생 사무보조(파트타임) 모집",
+-   "category": "GENERAL",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=897339"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do#전공배정 신청",
+-   "source": "학사일정",
+-   "departments": null,
+-   "title": "전공배정 신청",
+-   "applyStart": "2026-12-01",
+-   "applyEnd": "2026-12-25",
+-   "category": "ACADEMIC",
+-   "mileage": null,
+-   "url": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do#1학기 복학, 휴학 신청",
+-   "source": "학사일정",
+-   "departments": null,
+-   "title": "1학기 복학, 휴학 신청",
+-   "applyStart": "2027-01-26",
+-   "applyEnd": "2027-02-01",
+-   "category": "ACADEMIC",
+-   "mileage": null,
+-   "url": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do#1학기 수강신청",
+-   "source": "학사일정",
+-   "departments": null,
+-   "title": "1학기 수강신청",
+-   "applyStart": "2027-02-15",
+-   "applyEnd": "2027-02-18",
+-   "category": "ACADEMIC",
+-   "mileage": null,
+-   "url": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do"
+-  },
+-  {
+-   "id": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do#1학기 등록",
+-   "source": "학사일정",
+-   "departments": null,
+-   "title": "1학기 등록",
+-   "applyStart": "2027-02-22",
+-   "applyEnd": "2027-02-25",
+-   "category": "ACADEMIC",
+-   "mileage": null,
+-   "url": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do"
+-  },
+-  {
+-   "id": "https://do.sejong.ac.kr/ko/program/all/view/4292",
+-   "source": "두드림",
+-   "departments": null,
+-   "title": "2026 학술정보원 독서릴레이",
+-   "category": "EXTRACURRICULAR",
+-   "mileage": 50,
+-   "applyStart": "2026-09-07",
+-   "applyEnd": "2026-12-24",
+-   "url": "https://do.sejong.ac.kr/ko/program/all/view/4292"
+-  },
+-  {
+-   "id": "https://do.sejong.ac.kr/ko/program/all/view/4296",
+-   "source": "두드림",
+-   "departments": null,
+-   "title": "2026-2 학술정보원 이용 교육 & Library Instruction for International Students",
+-   "category": "EDUCATION",
+-   "mileage": 50,
+-   "applyStart": "2026-11-02",
+-   "applyEnd": "2026-12-28",
+-   "url": "https://do.sejong.ac.kr/ko/program/all/view/4296"
+-  },
+-  {
+-   "id": "https://do.sejong.ac.kr/ko/program/all/view/4418",
+-   "source": "두드림",
+-   "departments": null,
+-   "title": "제 28회 2026-2 기초학력증진프로그램 with 풀리캠퍼스",
+-   "category": "EDUCATION",
+-   "mileage": 100,
+-   "applyStart": "2026-11-09",
+-   "applyEnd": "2027-01-13",
+-   "url": "https://do.sejong.ac.kr/ko/program/all/view/4418"
+-  },
+-  {
+-   "id": "https://do.sejong.ac.kr/ko/program/all/view/4334",
+-   "source": "두드림",
+-   "departments": null,
+-   "title": "2026-2 온라인 학습법 특강",
+-   "category": "EDUCATION",
+-   "mileage": 50,
+-   "applyStart": "2026-09-14",
+-   "applyEnd": "2027-01-31",
+-   "url": "https://do.sejong.ac.kr/ko/program/all/view/4334"
+-  },
+-  {
+-   "id": "https://do.sejong.ac.kr/ko/program/all/view/4443",
+-   "source": "두드림",
+-   "departments": null,
+-   "title": "2026-2 국어국문학과 공모전",
+-   "category": "CONTEST",
+-   "mileage": null,
+-   "applyStart": "2026-11-24",
+-   "applyEnd": "2026-12-26",
+-   "url": "https://do.sejong.ac.kr/ko/program/all/view/4443"
+-  },
+-  {
+-   "id": "https://do.sejong.ac.kr/ko/program/all/view/4460",
+-   "source": "두드림",
+-   "departments": null,
+-   "title": "2026학년도 글쓰기센터 융합글쓰기교육 동계캠프",
+-   "category": "EDUCATION",
+-   "mileage": 200,
+-   "applyStart": "2026-11-27",
+-   "applyEnd": "2026-12-30",
+-   "url": "https://do.sejong.ac.kr/ko/program/all/view/4460"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/admdpt/board/notice.do?mode=view&articleNo=28874",
+-   "source": "행정학과",
+-   "departments": [
+-    "행정학과"
+-   ],
+-   "title": "26-2 학습법특강 8차",
+-   "category": "EDUCATION",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": "2026-12-26",
+-   "url": "https://dept.sejong.ac.kr/admdpt/board/notice.do?mode=view&articleNo=28874"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=29026",
+-   "source": "컴퓨터공학과",
+-   "departments": [
+-    "컴퓨터공학과"
+-   ],
+-   "title": "웹·AI 서비스 개발자 채용",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": "2027-01-05",
+-   "url": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=29026"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=29006",
+-   "source": "컴퓨터공학과",
+-   "departments": [
+-    "컴퓨터공학과"
+-   ],
+-   "title": "제4기 AI인재양성 일본취업스쿨 모집 안내",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=29006"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=28997",
+-   "source": "컴퓨터공학과",
+-   "departments": [
+-    "컴퓨터공학과"
+-   ],
+-   "title": "미국 현대기아차 협력사 GR기업 인턴채용",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=28997"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=28996",
+-   "source": "컴퓨터공학과",
+-   "departments": [
+-    "컴퓨터공학과"
+-   ],
+-   "title": "IT 부문(개발, IT 지원, IT 운영, 정보보안) 채용",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=28996"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/entdpt/board/notice.do?mode=view&articleNo=29021",
+-   "source": "경제학과",
+-   "departments": [
+-    "경제학과"
+-   ],
+-   "title": "2026학년도 12월 3주차 추천채용공고 안내",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://dept.sejong.ac.kr/entdpt/board/notice.do?mode=view&articleNo=29021"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/fooddpt/board/notice.do?mode=view&articleNo=29001",
+-   "source": "생명시스템학부 식품생명공학전공",
+-   "departments": [
+-    "생명시스템학부 식품생명공학전공"
+-   ],
+-   "title": "2027학년도 (재)오뚜기함태호재단 신규 장학생 학과 추천 선발 안내",
+-   "category": "SCHOLARSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": "2026-12-25",
+-   "url": "https://dept.sejong.ac.kr/fooddpt/board/notice.do?mode=view&articleNo=29001"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28963",
+-   "source": "호텔관광외식경영학부 호텔관광경영학전공",
+-   "departments": [
+-    "호텔관광외식경영학부 호텔관광경영학전공"
+-   ],
+-   "title": "2027년도 미국 호텔 조리 인턴 채용 안내(HOSKO)",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28963"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28910",
+-   "source": "호텔관광외식경영학부 호텔관광경영학전공",
+-   "departments": [
+-    "호텔관광외식경영학부 호텔관광경영학전공"
+-   ],
+-   "title": "2026학년도 융합글쓰기교육 동계캠프 참여자 모집 안내",
+-   "category": "EDUCATION",
+-   "mileage": null,
+-   "applyStart": "2026-11-27",
+-   "applyEnd": "2026-12-30",
+-   "url": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28910"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28899",
+-   "source": "호텔관광외식경영학부 호텔관광경영학전공",
+-   "departments": [
+-    "호텔관광외식경영학부 호텔관광경영학전공"
+-   ],
+-   "title": "미국 플로리다 미슐랭 노블럭셔리 리조트 제15기 조리 인턴 채용 안내(HOSKO)",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28899"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28894",
+-   "source": "호텔관광외식경영학부 호텔관광경영학전공",
+-   "departments": [
+-    "호텔관광외식경영학부 호텔관광경영학전공"
+-   ],
+-   "title": "페어몬트 앰배서더 서울 채용 공고",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28894"
+-  },
+-  {
+-   "id": "https://dept.sejong.ac.kr/law/board/notice.do?mode=view&articleNo=28988",
+-   "source": "법학과",
+-   "departments": [
+-    "법학과"
+-   ],
+-   "title": "송무 스탭(신입) 채용",
+-   "category": "INTERNSHIP",
+-   "mileage": null,
+-   "applyStart": null,
+-   "applyEnd": null,
+-   "url": "https://dept.sejong.ac.kr/law/board/notice.do?mode=view&articleNo=28988"
+-  }
+- ],
+- "sources": {
+-  "두드림": {
+-   "at": "2026-12-22T06:08:56.353Z",
+-   "rows": [
+-    {
+-     "id": "https://do.sejong.ac.kr/ko/program/all/view/4292",
+-     "source": "두드림",
+-     "departments": null,
+-     "title": "2026 학술정보원 독서릴레이",
+-     "category": "EXTRACURRICULAR",
+-     "mileage": 50,
+-     "applyStart": "2026-09-07",
+-     "applyEnd": "2026-12-24",
+-     "url": "https://do.sejong.ac.kr/ko/program/all/view/4292"
+-    },
+-    {
+-     "id": "https://do.sejong.ac.kr/ko/program/all/view/4296",
+-     "source": "두드림",
+-     "departments": null,
+-     "title": "2026-2 학술정보원 이용 교육 & Library Instruction for International Students",
+-     "category": "EDUCATION",
+-     "mileage": 50,
+-     "applyStart": "2026-11-02",
+-     "applyEnd": "2026-12-28",
+-     "url": "https://do.sejong.ac.kr/ko/program/all/view/4296"
+-    },
+-    {
+-     "id": "https://do.sejong.ac.kr/ko/program/all/view/4418",
+-     "source": "두드림",
+-     "departments": null,
+-     "title": "제 28회 2026-2 기초학력증진프로그램 with 풀리캠퍼스",
+-     "category": "EDUCATION",
+-     "mileage": 100,
+-     "applyStart": "2026-11-09",
+-     "applyEnd": "2027-01-13",
+-     "url": "https://do.sejong.ac.kr/ko/program/all/view/4418"
+-    },
+-    {
+-     "id": "https://do.sejong.ac.kr/ko/program/all/view/4334",
+-     "source": "두드림",
+-     "departments": null,
+-     "title": "2026-2 온라인 학습법 특강",
+-     "category": "EDUCATION",
+-     "mileage": 50,
+-     "applyStart": "2026-09-14",
+-     "applyEnd": "2027-01-31",
+-     "url": "https://do.sejong.ac.kr/ko/program/all/view/4334"
+-    },
+-    {
+-     "id": "https://do.sejong.ac.kr/ko/program/all/view/4443",
+-     "source": "두드림",
+-     "departments": null,
+-     "title": "2026-2 국어국문학과 공모전",
+-     "category": "CONTEST",
+-     "mileage": null,
+-     "applyStart": "2026-11-24",
+-     "applyEnd": "2026-12-26",
+-     "url": "https://do.sejong.ac.kr/ko/program/all/view/4443"
+-    },
+-    {
+-     "id": "https://do.sejong.ac.kr/ko/program/all/view/4460",
+-     "source": "두드림",
+-     "departments": null,
+-     "title": "2026학년도 글쓰기센터 융합글쓰기교육 동계캠프",
+-     "category": "EDUCATION",
+-     "mileage": 200,
+-     "applyStart": "2026-11-27",
+-     "applyEnd": "2026-12-30",
+-     "url": "https://do.sejong.ac.kr/ko/program/all/view/4460"
+-    }
+-   ]
+-  },
+-  "대양휴머니티칼리지": {
+-   "at": "2026-12-22T06:09:02.469Z",
+-   "rows": []
+-  },
+-  "SW중심대학": {
+-   "at": "2026-12-22T06:09:03.473Z",
+-   "rows": []
+-  },
+-  "행정학과": {
+-   "at": "2026-12-22T06:09:03.474Z",
+-   "rows": [
+-    {
+-     "id": "https://dept.sejong.ac.kr/admdpt/board/notice.do?mode=view&articleNo=28874",
+-     "source": "행정학과",
+-     "departments": [
+-      "행정학과"
+-     ],
+-     "title": "26-2 학습법특강 8차",
+-     "category": "EDUCATION",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": "2026-12-26",
+-     "url": "https://dept.sejong.ac.kr/admdpt/board/notice.do?mode=view&articleNo=28874"
+-    }
+-   ]
+-  },
+-  "우주항공시스템공학부 우주항공공학전공": {
+-   "at": "2026-12-22T06:09:06.684Z",
+-   "rows": []
+-  },
+-  "우주항공시스템공학부 항공시스템공학전공": {
+-   "at": "2026-12-22T06:09:09.800Z",
+-   "rows": []
+-  },
+-  "인공지능데이터사이언스학과": {
+-   "at": "2026-12-22T06:09:12.918Z",
+-   "rows": []
+-  },
+-  "일반공지": {
+-   "at": "2026-12-22T06:09:13.311Z",
+-   "rows": [
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897995",
+-     "source": "일반공지",
+-     "departments": null,
+-     "title": "겨울방학 동안 나를 알아가는 시간! 2026 심리검사 패키지 신청 안내",
+-     "category": "GENERAL",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897995"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897753",
+-     "source": "일반공지",
+-     "departments": null,
+-     "title": "2027-1학기 새날관 행복기숙사 재학생 입사 모집 안내",
+-     "category": "GENERAL",
+-     "mileage": null,
+-     "applyStart": "2026-12-09",
+-     "applyEnd": "2027-01-18",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897753"
+-    }
+-   ]
+-  },
+-  "지능정보융합학과": {
+-   "at": "2026-12-22T06:09:16.061Z",
+-   "rows": []
+-  },
+-  "AI융합전자공학과": {
+-   "at": "2026-12-22T06:09:19.196Z",
+-   "rows": []
+-  },
+-  "창의소프트학부 만화애니메이션텍전공": {
+-   "at": "2026-12-22T06:09:22.326Z",
+-   "rows": []
+-  },
+-  "수학통계학과": {
+-   "at": "2026-12-22T06:09:25.490Z",
+-   "rows": []
+-  },
+-  "건축공학과": {
+-   "at": "2026-12-22T06:09:28.696Z",
+-   "rows": []
+-  },
+-  "건축학과": {
+-   "at": "2026-12-22T06:09:31.813Z",
+-   "rows": []
+-  },
+-  "생명시스템학부 바이오산업자원공학전공": {
+-   "at": "2026-12-22T06:09:38.073Z",
+-   "rows": []
+-  },
+-  "건설환경공학과": {
+-   "at": "2026-12-22T06:09:41.216Z",
+-   "rows": []
+-  },
+-  "사이버국방학과": {
+-   "at": "2026-12-22T06:09:44.375Z",
+-   "rows": []
+-  },
+-  "학사공지": {
+-   "at": "2026-12-22T06:09:54.030Z",
+-   "rows": [
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=898051",
+-     "source": "학사공지",
+-     "departments": null,
+-     "title": "2026-2학기 학기재수강 신청 안내",
+-     "category": "ACADEMIC",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=898051"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=894840",
+-     "source": "학사공지",
+-     "departments": null,
+-     "title": "(신청기간연장)2026-2학기 세종인재 자기설계전공 신청 안내",
+-     "category": "ACADEMIC",
+-     "mileage": null,
+-     "applyStart": "2026-11-09",
+-     "applyEnd": "2026-12-31",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=894840"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897888",
+-     "source": "학사공지",
+-     "departments": null,
+-     "title": "2026-2학기 영어졸업인증 신청 및 포기 안내",
+-     "category": "ACADEMIC",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897888"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897549",
+-     "source": "학사공지",
+-     "departments": null,
+-     "title": "2027-1학기 학석사 연계과정 예비생 모집 공고",
+-     "category": "ACADEMIC",
+-     "mileage": null,
+-     "applyStart": "2026-12-07",
+-     "applyEnd": "2026-12-24",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897549"
+-    }
+-   ]
+-  },
+-  "컴퓨터공학과": {
+-   "at": "2026-12-22T06:10:00.098Z",
+-   "rows": [
+-    {
+-     "id": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=29026",
+-     "source": "컴퓨터공학과",
+-     "departments": [
+-      "컴퓨터공학과"
+-     ],
+-     "title": "웹·AI 서비스 개발자 채용",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": "2027-01-05",
+-     "url": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=29026"
+-    },
+-    {
+-     "id": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=29006",
+-     "source": "컴퓨터공학과",
+-     "departments": [
+-      "컴퓨터공학과"
+-     ],
+-     "title": "제4기 AI인재양성 일본취업스쿨 모집 안내",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=29006"
+-    },
+-    {
+-     "id": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=28997",
+-     "source": "컴퓨터공학과",
+-     "departments": [
+-      "컴퓨터공학과"
+-     ],
+-     "title": "미국 현대기아차 협력사 GR기업 인턴채용",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=28997"
+-    },
+-    {
+-     "id": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=28996",
+-     "source": "컴퓨터공학과",
+-     "departments": [
+-      "컴퓨터공학과"
+-     ],
+-     "title": "IT 부문(개발, IT 지원, IT 운영, 정보보안) 채용",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://dept.sejong.ac.kr/cedpt/board/notice.do?mode=view&articleNo=28996"
+-    }
+-   ]
+-  },
+-  "화학과": {
+-   "at": "2026-12-22T06:10:03.260Z",
+-   "rows": []
+-  },
+-  "국제학부 중국통상학전공": {
+-   "at": "2026-12-22T06:10:06.405Z",
+-   "rows": []
+-  },
+-  "호텔관광외식경영학부 외식경영학전공": {
+-   "at": "2026-12-22T06:10:15.812Z",
+-   "rows": []
+-  },
+-  "국방AI로봇융합공학과": {
+-   "at": "2026-12-22T06:10:18.950Z",
+-   "rows": []
+-  },
+-  "무용과": {
+-   "at": "2026-12-22T06:10:22.176Z",
+-   "rows": []
+-  },
+-  "국방AI융합시스템공학과": {
+-   "at": "2026-12-22T06:10:25.326Z",
+-   "rows": []
+-  },
+-  "환경융합공학과": {
+-   "at": "2026-12-22T06:10:28.480Z",
+-   "rows": []
+-  },
+-  "교육학과": {
+-   "at": "2026-12-22T06:10:31.596Z",
+-   "rows": []
+-  },
+-  "에너지자원공학과": {
+-   "at": "2026-12-22T06:10:34.725Z",
+-   "rows": []
+-  },
+-  "국제학부 영어데이터융합전공": {
+-   "at": "2026-12-22T06:10:37.846Z",
+-   "rows": []
+-  },
+-  "경제학과": {
+-   "at": "2026-12-22T06:10:53.568Z",
+-   "rows": [
+-    {
+-     "id": "https://dept.sejong.ac.kr/entdpt/board/notice.do?mode=view&articleNo=29021",
+-     "source": "경제학과",
+-     "departments": [
+-      "경제학과"
+-     ],
+-     "title": "2026학년도 12월 3주차 추천채용공고 안내",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://dept.sejong.ac.kr/entdpt/board/notice.do?mode=view&articleNo=29021"
+-    }
+-   ]
+-  },
+-  "패션디자인학과": {
+-   "at": "2026-12-22T06:10:56.683Z",
+-   "rows": []
+-  },
+-  "호텔외식관광프랜차이즈경영학과": {
+-   "at": "2026-12-22T06:10:59.819Z",
+-   "rows": []
+-  },
+-  "생명시스템학부 식품생명공학전공": {
+-   "at": "2026-12-22T06:11:02.959Z",
+-   "rows": [
+-    {
+-     "id": "https://dept.sejong.ac.kr/fooddpt/board/notice.do?mode=view&articleNo=29001",
+-     "source": "생명시스템학부 식품생명공학전공",
+-     "departments": [
+-      "생명시스템학부 식품생명공학전공"
+-     ],
+-     "title": "2027학년도 (재)오뚜기함태호재단 신규 장학생 학과 추천 선발 안내",
+-     "category": "SCHOLARSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": "2026-12-25",
+-     "url": "https://dept.sejong.ac.kr/fooddpt/board/notice.do?mode=view&articleNo=29001"
+-    }
+-   ]
+-  },
+-  "국제교류": {
+-   "at": "2026-12-22T06:11:05.398Z",
+-   "rows": [
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898169",
+-     "source": "국제교류",
+-     "departments": null,
+-     "title": "2026년 겨울방학 TOPIK 시험 대비반 수강생 모집",
+-     "category": "EDUCATION",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": "2026-12-28",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898169"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898059",
+-     "source": "국제교류",
+-     "departments": null,
+-     "title": "2027 가을학기 아웃바운드 교환학생 모집 공고 (2차)",
+-     "category": "EXCHANGE",
+-     "mileage": null,
+-     "applyStart": "2026-12-14",
+-     "applyEnd": "2026-12-24",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898059"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897953",
+-     "source": "국제교류",
+-     "departments": null,
+-     "title": "겨울방학 비자연장&변경 단체접수 안내",
+-     "category": "EXCHANGE",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897953"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898182",
+-     "source": "국제교류",
+-     "departments": null,
+-     "title": "2027-2028 브루나이 정부초청(BDGS) 장학생 선발 안내",
+-     "category": "SCHOLARSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": "2027-02-15",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898182"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897403",
+-     "source": "국제교류",
+-     "departments": null,
+-     "title": "2027년 청년역량개발지원사업 일본 어학연수 학비지원 장학생 선발 안내",
+-     "category": "SCHOLARSHIP",
+-     "mileage": null,
+-     "applyStart": "2026-12-01",
+-     "applyEnd": "2027-02-26",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897403"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897072",
+-     "source": "국제교류",
+-     "departments": null,
+-     "title": "2027-2028 중국 정부초청 장학생 선발 안내",
+-     "category": "SCHOLARSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": "2027-02-05",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897072"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896968",
+-     "source": "국제교류",
+-     "departments": null,
+-     "title": "2027 중국정부초청 장학생 어학연수과정 대상자 선발 안내",
+-     "category": "SCHOLARSHIP",
+-     "mileage": null,
+-     "applyStart": "2026-11-25",
+-     "applyEnd": "2026-12-24",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896968"
+-    }
+-   ]
+-  },
+-  "조리서비스경영학과": {
+-   "at": "2026-12-22T06:11:06.067Z",
+-   "rows": []
+-  },
+-  "역사학과": {
+-   "at": "2026-12-22T06:11:09.186Z",
+-   "rows": []
+-  },
+-  "취업": {
+-   "at": "2026-12-22T06:11:15.581Z",
+-   "rows": []
+-  },
+-  "호텔관광외식경영학부 호텔관광경영학전공": {
+-   "at": "2026-12-22T06:11:24.866Z",
+-   "rows": [
+-    {
+-     "id": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28963",
+-     "source": "호텔관광외식경영학부 호텔관광경영학전공",
+-     "departments": [
+-      "호텔관광외식경영학부 호텔관광경영학전공"
+-     ],
+-     "title": "2027년도 미국 호텔 조리 인턴 채용 안내(HOSKO)",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28963"
+-    },
+-    {
+-     "id": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28910",
+-     "source": "호텔관광외식경영학부 호텔관광경영학전공",
+-     "departments": [
+-      "호텔관광외식경영학부 호텔관광경영학전공"
+-     ],
+-     "title": "2026학년도 융합글쓰기교육 동계캠프 참여자 모집 안내",
+-     "category": "EDUCATION",
+-     "mileage": null,
+-     "applyStart": "2026-11-27",
+-     "applyEnd": "2026-12-30",
+-     "url": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28910"
+-    },
+-    {
+-     "id": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28899",
+-     "source": "호텔관광외식경영학부 호텔관광경영학전공",
+-     "departments": [
+-      "호텔관광외식경영학부 호텔관광경영학전공"
+-     ],
+-     "title": "미국 플로리다 미슐랭 노블럭셔리 리조트 제15기 조리 인턴 채용 안내(HOSKO)",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28899"
+-    },
+-    {
+-     "id": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28894",
+-     "source": "호텔관광외식경영학부 호텔관광경영학전공",
+-     "departments": [
+-      "호텔관광외식경영학부 호텔관광경영학전공"
+-     ],
+-     "title": "페어몬트 앰배서더 서울 채용 공고",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://dept.sejong.ac.kr/hoteldpt/board/notice.do?mode=view&articleNo=28894"
+-    }
+-   ]
+-  },
+-  "장학": {
+-   "at": "2026-12-22T06:11:25.726Z",
+-   "rows": [
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=897688",
+-     "source": "장학",
+-     "departments": null,
+-     "title": "2027-1 국가장학금(Ⅰ,Ⅱ) 및 에델바이스Ⅱ 신청안내",
+-     "category": "SCHOLARSHIP",
+-     "mileage": null,
+-     "applyStart": "2026-11-24",
+-     "applyEnd": "2027-01-07",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=897688"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=896882",
+-     "source": "장학",
+-     "departments": null,
+-     "title": "2027-1학기 국가근로 장학생 신청 안내",
+-     "category": "SCHOLARSHIP",
+-     "mileage": null,
+-     "applyStart": "2026-11-24",
+-     "applyEnd": "2027-01-07",
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=896882"
+-    }
+-   ]
+-  },
+-  "호텔외식비즈니스학과": {
+-   "at": "2026-12-22T06:11:28.047Z",
+-   "rows": []
+-  },
+-  "글로벌인재학부 국제협력전공": {
+-   "at": "2026-12-22T06:11:31.163Z",
+-   "rows": []
+-  },
+-  "생명시스템학부 바이오융합공학전공": {
+-   "at": "2026-12-22T06:11:37.491Z",
+-   "rows": []
+-  },
+-  "창의소프트학부 디자인이노베이션전공": {
+-   "at": "2026-12-22T06:11:40.609Z",
+-   "rows": []
+-  },
+-  "우주항공시스템공학부 지능형드론융합전공": {
+-   "at": "2026-12-22T06:11:43.773Z",
+-   "rows": []
+-  },
+-  "채용/모집": {
+-   "at": "2026-12-22T06:11:46.062Z",
+-   "rows": [
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=897339",
+-     "source": "채용/모집",
+-     "departments": null,
+-     "title": "산학협력단 교내근무/재학생·휴학생 사무보조(파트타임) 모집",
+-     "category": "GENERAL",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=897339"
+-    }
+-   ]
+-  },
+-  "글로벌인재학부 국제통상전공": {
+-   "at": "2026-12-22T06:11:46.910Z",
+-   "rows": []
+-  },
+-  "지능IoT학과": {
+-   "at": "2026-12-22T06:11:50.064Z",
+-   "rows": []
+-  },
+-  "학사일정": {
+-   "at": "2026-12-22T06:11:56.261Z",
+-   "rows": [
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do#전공배정 신청",
+-     "source": "학사일정",
+-     "departments": null,
+-     "title": "전공배정 신청",
+-     "applyStart": "2026-12-01",
+-     "applyEnd": "2026-12-25",
+-     "category": "ACADEMIC",
+-     "mileage": null,
+-     "url": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do#1학기 복학, 휴학 신청",
+-     "source": "학사일정",
+-     "departments": null,
+-     "title": "1학기 복학, 휴학 신청",
+-     "applyStart": "2027-01-26",
+-     "applyEnd": "2027-02-01",
+-     "category": "ACADEMIC",
+-     "mileage": null,
+-     "url": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do#1학기 수강신청",
+-     "source": "학사일정",
+-     "departments": null,
+-     "title": "1학기 수강신청",
+-     "applyStart": "2027-02-15",
+-     "applyEnd": "2027-02-18",
+-     "category": "ACADEMIC",
+-     "mileage": null,
+-     "url": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do"
+-    },
+-    {
+-     "id": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do#1학기 등록",
+-     "source": "학사일정",
+-     "departments": null,
+-     "title": "1학기 등록",
+-     "applyStart": "2027-02-22",
+-     "applyEnd": "2027-02-25",
+-     "category": "ACADEMIC",
+-     "mileage": null,
+-     "url": "https://www.sejong.ac.kr/kor/academics/academic-calendar.do"
+-    }
+-   ]
+-  },
+-  "정보보호학과": {
+-   "at": "2026-12-22T06:11:56.386Z",
+-   "rows": []
+-  },
+-  "국제학부 국제일본학전공": {
+-   "at": "2026-12-22T06:12:12.065Z",
+-   "rows": []
+-  },
+-  "국어국문학과": {
+-   "at": "2026-12-22T06:12:15.211Z",
+-   "rows": []
+-  },
+-  "국제인문사회학부 한국언어문화교육전공": {
+-   "at": "2026-12-22T06:12:18.379Z",
+-   "rows": []
+-  },
+-  "법학과": {
+-   "at": "2026-12-22T06:12:27.866Z",
+-   "rows": [
+-    {
+-     "id": "https://dept.sejong.ac.kr/law/board/notice.do?mode=view&articleNo=28988",
+-     "source": "법학과",
+-     "departments": [
+-      "법학과"
+-     ],
+-     "title": "송무 스탭(신입) 채용",
+-     "category": "INTERNSHIP",
+-     "mileage": null,
+-     "applyStart": null,
+-     "applyEnd": null,
+-     "url": "https://dept.sejong.ac.kr/law/board/notice.do?mode=view&articleNo=28988"
+-    }
+-   ]
+-  },
+-  "미디어커뮤니케이션학과": {
+-   "at": "2026-12-22T06:12:30.991Z",
+-   "rows": []
+-  },
+-  "기계공학과": {
+-   "at": "2026-12-22T06:12:34.113Z",
+-   "rows": []
+-  },
+-  "경영학부": {
+-   "at": "2026-12-22T06:12:46.726Z",
+-   "rows": []
+-  },
+-  "음악과": {
+-   "at": "2026-12-22T06:12:49.920Z",
+-   "rows": []
+-  },
+-  "나노신소재공학과": {
+-   "at": "2026-12-22T06:12:53.101Z",
+-   "rows": []
+-  },
+-  "물리천문학과": {
+-   "at": "2026-12-22T06:12:56.264Z",
+-   "rows": []
+-  },
+-  "회화과": {
+-   "at": "2026-12-22T06:12:59.392Z",
+-   "rows": []
+-  },
+-  "양자지능정보학과": {
+-   "at": "2026-12-22T06:13:02.529Z",
+-   "rows": []
+-  },
+-  "양자원자력공학과": {
+-   "at": "2026-12-22T06:13:05.703Z",
+-   "rows": []
+-  },
+-  "스마트생명산업융합학과": {
+-   "at": "2026-12-22T06:13:11.946Z",
+-   "rows": []
+-  },
+-  "콘텐츠소프트웨어학과": {
+-   "at": "2026-12-22T06:13:15.124Z",
+-   "rows": []
+-  },
+-  "AI로봇학과": {
+-   "at": "2026-12-22T06:13:18.256Z",
+-   "rows": []
+-  }
+- }
+-}
+\ No newline at end of file
++{"collectedAt": "2026-12-23T08:00:00.000Z", "rows": [{"id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898316", "title": "2027-1학기 세종대학교 강사 공개채용 모집공고", "category": "GENERAL", "source": "일반공지", "organization": "교무과", "postedAt": "2026-12-18", "applyStart": "2026-12-18", "applyEnd": "2026-12-24", "applyEndTime": "15:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898316", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898315", "title": "2027-1학기 세종대학교 비전임교원(초빙/겸임)  공개채용 모집공고", "category": "GENERAL", "source": "일반공지", "organization": "교무과", "postedAt": "2026-12-18", "applyStart": "2026-12-18", "applyEnd": "2026-12-24", "applyEndTime": "15:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898315", "departments": null, "mileage": null}, {"id": "https://graduate.sejong.ac.kr/graduate/information/notice.do?mode=view&articleNo=897547", "title": "2027-1학기 학석사 연계과정 예비생 모집 공고", "category": "ACADEMIC", "source": "일반대학원", "organization": "일반대학원", "postedAt": "2026-12-04", "applyStart": "2026-12-07", "applyEnd": "2026-12-24", "applyEndTime": "17:00", "status": "CURRENT", "url": "https://graduate.sejong.ac.kr/graduate/information/notice.do?mode=view&articleNo=897547", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897549", "title": "2027-1학기 학석사 연계과정 예비생 모집 공고", "category": "ACADEMIC", "source": "학사공지", "organization": "일반대학원", "postedAt": "2026-12-04", "applyStart": "2026-12-07", "applyEnd": "2026-12-24", "applyEndTime": "17:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=897549", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896968", "title": "2027 중국정부초청 장학생 어학연수과정 대상자 선발 안내", "category": "SCHOLARSHIP", "source": "국제교류", "organization": "대외협력과", "postedAt": "2026-11-24", "applyStart": "2026-11-25", "applyEnd": "2026-12-24", "applyEndTime": "15:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896968", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898059", "title": "2027 가을학기 아웃바운드 교환학생 모집 공고 (2차) / Notice for 2nd Round of  Outbound Exchange Student Program for Fall 2027", "category": "EXCHANGE", "source": "국제교류", "organization": "대외협력과", "postedAt": "2026-12-14", "applyStart": "2026-12-14", "applyEnd": "2026-12-25", "applyEndTime": "18:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898059", "departments": null, "mileage": null}, {"id": "https://dept.sejong.ac.kr/gaclg/board/notice.do?mode=view&articleNo=28982", "title": "[학사] 2026학년도 전공배정 신청 안내(12. 1.~12. 25.) (경상호텔관광계열)", "category": "ACADEMIC", "source": "경영경제대학", "organization": "경**", "postedAt": "2026-12-11", "applyStart": "2026-12-01", "applyEnd": "2026-12-25", "applyEndTime": null, "status": "CURRENT", "url": "https://dept.sejong.ac.kr/gaclg/board/notice.do?mode=view&articleNo=28982", "departments": null, "mileage": null}, {"id": "https://dept.sejong.ac.kr/hotelclg/intro/department-notice.do?mode=view&articleNo=28803", "title": "2026학년도 전공배정 시행 안내", "category": "ACADEMIC", "source": "호텔관광대학", "organization": "호텔관광대학", "postedAt": "2026-11-18", "applyStart": "2026-12-01", "applyEnd": "2026-12-25", "applyEndTime": null, "status": "CURRENT", "url": "https://dept.sejong.ac.kr/hotelclg/intro/department-notice.do?mode=view&articleNo=28803", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898169", "title": "[SECKC] 2026년 겨울방학 TOPIK 시험 대비반 수강생 모집", "category": "EDUCATION", "source": "국제교류", "organization": "DGC 세종한국어문화교육센터", "postedAt": "2026-12-16", "applyStart": null, "applyEnd": "2026-12-28", "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898169", "departments": null, "mileage": null}, {"id": "https://gsi.sejong.ac.kr/gsi/people/notice.do?mode=view&articleNo=897551", "title": "2027학년도 전기 3차 신입생 및 편입생 모집", "category": "ACADEMIC", "source": "산업대학원", "organization": "산업대학원", "postedAt": "2026-12-04", "applyStart": "2026-12-21", "applyEnd": "2026-12-28", "applyEndTime": "17:00", "status": "CURRENT", "url": "https://gsi.sejong.ac.kr/gsi/people/notice.do?mode=view&articleNo=897551", "departments": null, "mileage": null}, {"id": "https://classic.sejong.ac.kr/classic/board/notice.do?mode=view&articleNo=52654", "title": "2027-1학기 세종창의학기제 신청 공고", "category": "ACADEMIC", "source": "대양휴머니티칼리지", "organization": "대양휴머니티칼리지", "postedAt": "2026-11-27", "applyStart": "2026-12-22", "applyEnd": "2026-12-28", "applyEndTime": "23:59", "status": "CURRENT", "url": "https://classic.sejong.ac.kr/classic/board/notice.do?mode=view&articleNo=52654", "departments": null, "mileage": null}, {"id": "https://mba.sejong.ac.kr/mba/information/BGIS01_01.do?mode=view&articleNo=894785", "title": "[2027학년도 전기] 세종대학교 AF MBA(AI 금융 경영) 신입생 모집", "category": "ACADEMIC", "source": "경영전문대학원", "organization": "경영전문대학원", "postedAt": "2026-10-15", "applyStart": "2026-12-21", "applyEnd": "2026-12-28", "applyEndTime": "17:00", "status": "CURRENT", "url": "https://mba.sejong.ac.kr/mba/information/BGIS01_01.do?mode=view&articleNo=894785", "departments": null, "mileage": null}, {"id": "https://cec.sejong.ac.kr/cec/dgr/notice.do?mode=view&articleNo=57182", "title": "[총장명의 학위신청 안내] 2027년 2월 대학총장명의 학사학위 취득예정자의 학위신청동의서 작성 및 제출 안내", "category": "ACADEMIC", "source": "미래교육원", "organization": "미래교육원", "postedAt": "2026-12-15", "applyStart": "2026-12-15", "applyEnd": "2026-12-30", "applyEndTime": null, "status": "CURRENT", "url": "https://cec.sejong.ac.kr/cec/dgr/notice.do?mode=view&articleNo=57182", "departments": null, "mileage": null}, {"id": "https://classic.sejong.ac.kr/classic/board/notice.do?mode=view&articleNo=52665", "title": "[글쓰기센터] 2026학년도 융합글쓰기교육 동계캠프 공고", "category": "EXTRACURRICULAR", "source": "대양휴머니티칼리지", "organization": "글쓰기센터", "postedAt": "2026-11-30", "applyStart": "2026-11-27", "applyEnd": "2026-12-30", "applyEndTime": "15:00", "status": "CURRENT", "url": "https://classic.sejong.ac.kr/classic/board/notice.do?mode=view&articleNo=52665", "departments": null, "mileage": null}, {"id": "https://cec.sejong.ac.kr/cec/dgr/notice.do?mode=view&articleNo=57189", "title": "미래교육원 행정조교 모집 공고(~12/31)", "category": "GENERAL", "source": "미래교육원", "organization": "미래교육원", "postedAt": "2026-12-23", "applyStart": null, "applyEnd": "2026-12-31", "applyEndTime": "23:59", "status": "CURRENT", "url": "https://cec.sejong.ac.kr/cec/dgr/notice.do?mode=view&articleNo=57189", "departments": null, "mileage": null}, {"id": "https://gsi.sejong.ac.kr/gsi/people/notice.do?mode=view&articleNo=898492", "title": "2026-2학기 논문면제 신청 추가안내", "category": "ACADEMIC", "source": "산업대학원", "organization": "산업대학원", "postedAt": "2026-12-23", "applyStart": "2026-12-23", "applyEnd": "2026-12-31", "applyEndTime": null, "status": "CURRENT", "url": "https://gsi.sejong.ac.kr/gsi/people/notice.do?mode=view&articleNo=898492", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=898503", "title": "[미래교육원교학과] 행정조교 모집(~12/31)", "category": "GENERAL", "source": "채용/모집", "organization": "미래교육원교학과", "postedAt": "2026-12-23", "applyStart": null, "applyEnd": "2026-12-31", "applyEndTime": "23:59", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=898503", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=894840", "title": "(신청기간연장)2026-2학기 세종인재 자기설계전공 신청 안내 (Application for the Sejong Talented Self-Designing Major)", "category": "ACADEMIC", "source": "학사공지", "organization": "학사지원과", "postedAt": "2026-10-16", "applyStart": "2026-11-09", "applyEnd": "2026-12-31", "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=894840", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice6.do?mode=view&articleNo=891676", "title": "[학생창업] 2026-2학기 창업지원 장학금 참여 모집", "category": "SCHOLARSHIP", "source": "취업", "organization": "학생창업지원센터", "postedAt": "2026-08-13", "applyStart": "2026-08-18", "applyEnd": "2026-12-31", "applyEndTime": "17:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice6.do?mode=view&articleNo=891676", "departments": null, "mileage": null}, {"id": "https://edu.sejong.ac.kr/edu/information/EGIS01_01.do?mode=view&articleNo=890363", "title": "[스탭스(주) 인재화연구소] 2026년 평생교육사 현장실습생 모집", "category": "INTERNSHIP", "source": "교육대학원", "organization": "교육대학원", "postedAt": "2026-07-08", "applyStart": "2026-07-01", "applyEnd": "2026-12-31", "applyEndTime": null, "status": "CURRENT", "url": "https://edu.sejong.ac.kr/edu/information/EGIS01_01.do?mode=view&articleNo=890363", "departments": null, "mileage": null}, {"id": "https://dept.sejong.ac.kr/hotelclg/intro/department-notice.do?mode=view&articleNo=28964", "title": "2027 인스파이어 미래 장학금 지원사업 대학생 멘토단 모집", "category": "SCHOLARSHIP", "source": "호텔관광대학", "organization": "호텔관광대학", "postedAt": "2026-12-09", "applyStart": "2026-12-09", "applyEnd": "2027-01-04", "applyEndTime": null, "status": "CURRENT", "url": "https://dept.sejong.ac.kr/hotelclg/intro/department-notice.do?mode=view&articleNo=28964", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=897688", "title": "2027-1 국가장학금(Ⅰ,Ⅱ) 및 에델바이스Ⅱ 신청안내", "category": "SCHOLARSHIP", "source": "장학", "organization": "학생지원과", "postedAt": "2026-12-07", "applyStart": "2026-11-24", "applyEnd": "2027-01-07", "applyEndTime": "18:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=897688", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=896882", "title": "2027-1학기 국가근로 장학생 신청 안내", "category": "SCHOLARSHIP", "source": "장학", "organization": "학생지원처", "postedAt": "2026-11-23", "applyStart": "2026-11-24", "applyEnd": "2027-01-07", "applyEndTime": "18:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice7.do?mode=view&articleNo=896882", "departments": null, "mileage": null}, {"id": "https://edu.sejong.ac.kr/edu/information/EGIS01_01.do?mode=view&articleNo=897658", "title": "2026학년도 2학기 우수원생 포상 신청 안내", "category": "ACADEMIC", "source": "교육대학원", "organization": "교육대학원", "postedAt": "2026-12-07", "applyStart": null, "applyEnd": "2027-01-08", "applyEndTime": "16:00", "status": "CURRENT", "url": "https://edu.sejong.ac.kr/edu/information/EGIS01_01.do?mode=view&articleNo=897658", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898450", "title": "2027-2028 헝가리 정부초청 장학생 선발 안내", "category": "SCHOLARSHIP", "source": "국제교류", "organization": "대외협력과", "postedAt": "2026-12-22", "applyStart": null, "applyEnd": "2027-01-15", "applyEndTime": "14:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898450", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896091", "title": "2027-2028 이스라엘 정부초청 장학생 선발 안내", "category": "SCHOLARSHIP", "source": "국제교류", "organization": "대외협력과", "postedAt": "2026-11-11", "applyStart": null, "applyEnd": "2027-01-15", "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=896091", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897753", "title": "2027-1학기 새날관 행복기숙사 재학생 입사 모집 안내", "category": "GENERAL", "source": "일반공지", "organization": "기숙사", "postedAt": "2026-12-08", "applyStart": "2026-12-09", "applyEnd": "2027-01-18", "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897753", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=897904", "title": "[세종대학교 화학과] 일반화학 실험 조교 모집", "category": "GENERAL", "source": "채용/모집", "organization": "자연과학대학", "postedAt": "2026-12-10", "applyStart": "2026-12-10", "applyEnd": "2027-01-25", "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=897904", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=894701", "title": "[신청/수강] 26-2 온라인학습법 특강 (~27/01/31)", "category": "EXTRACURRICULAR", "source": "일반공지", "organization": "교수학습개발센터", "postedAt": "2026-10-14", "applyStart": "2026-09-14", "applyEnd": "2027-01-31", "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=894701", "departments": null, "mileage": null}, {"id": "https://mba.sejong.ac.kr/mba/information/BGIS01_01.do?mode=view&articleNo=897186", "title": "2027-1학기 휴학·복학·전공변경 신청 안내 | Semester Leave/Return and Change of Major Application for Spring 2027", "category": "ACADEMIC", "source": "경영전문대학원", "organization": "경영전문대학원", "postedAt": "2026-11-27", "applyStart": null, "applyEnd": "2027-02-01", "applyEndTime": null, "status": "CURRENT", "url": "https://mba.sejong.ac.kr/mba/information/BGIS01_01.do?mode=view&articleNo=897186", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897072", "title": "2027-2028 중국 정부초청 장학생 선발 안내", "category": "SCHOLARSHIP", "source": "국제교류", "organization": "대외협력과", "postedAt": "2026-11-25", "applyStart": null, "applyEnd": "2027-02-05", "applyEndTime": "24:00", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897072", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898182", "title": "2027-2028 브루나이 정부초청(BDGS) 장학생 선발 안내", "category": "SCHOLARSHIP", "source": "국제교류", "organization": "대외협력과", "postedAt": "2026-12-16", "applyStart": null, "applyEnd": "2027-02-15", "applyEndTime": "23:59", "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=898182", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897953", "title": "겨울방학 비자연장&변경 단체접수 안내 / Winter Group Application for Visa Extension&Change / 寒假 签证延期 & 变更团体申请通知", "category": "GENERAL", "source": "국제교류", "organization": "SOS", "postedAt": "2026-12-11", "applyStart": null, "applyEnd": "2027-02-22", "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897953", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897403", "title": "2027년 청년역량개발지원사업 일본 어학연수 학비지원 장학생 선발 안내", "category": "SCHOLARSHIP", "source": "국제교류", "organization": "대외협력과", "postedAt": "2026-12-02", "applyStart": "2026-12-01", "applyEnd": "2027-02-26", "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897403", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898310", "title": "웹툰으로 알아보는 상담소 이용 가이드 ⑪탄 - 겨울방학 심리검사 패키지", "category": "GENERAL", "source": "일반공지", "organization": "학생생활상담소", "postedAt": "2026-12-18", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=898310", "departments": null, "mileage": null}, {"id": "https://dept.sejong.ac.kr/scc/board/notice.do?mode=view&articleNo=29022", "title": "웹툰으로 알아보는 상담소 이용 가이드 ⑪탄 - 겨울방학 심리검사 패키지", "category": "GENERAL", "source": "학생생활상담소", "organization": "학**", "postedAt": "2026-12-18", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://dept.sejong.ac.kr/scc/board/notice.do?mode=view&articleNo=29022", "departments": null, "mileage": null}, {"id": "https://rnd.sejong.ac.kr/rnd/community/announcement.do?mode=view&articleNo=54955", "title": "연구행정통합시스템(rERP) 해외 접속 제한 안내", "category": "GENERAL", "source": "산학협력단", "organization": "산학협력단", "postedAt": "2026-12-16", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://rnd.sejong.ac.kr/rnd/community/announcement.do?mode=view&articleNo=54955", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=898108", "title": "[대양휴머니티칼리지] 행정조교 모집", "category": "GENERAL", "source": "채용/모집", "organization": "대양휴머니티칼리지 행정실", "postedAt": "2026-12-15", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=898108", "departments": null, "mileage": null}, {"id": "https://arts.sejong.ac.kr/arts/information/AGIS01_01.do?mode=view&articleNo=898036", "title": "[음악학과] 2026-2학기 <연주세미나> 연주회", "category": "GENERAL", "source": "융합예술대학원", "organization": "융합예술대학원", "postedAt": "2026-12-14", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://arts.sejong.ac.kr/arts/information/AGIS01_01.do?mode=view&articleNo=898036", "departments": null, "mileage": null}, {"id": "https://arts.sejong.ac.kr/arts/information/AGIS01_01.do?mode=view&articleNo=898035", "title": "[음악학과] 2026-2학기 특강 : 피아노 마스터클래스 <유재경 교수>", "category": "EDUCATION", "source": "융합예술대학원", "organization": "융합예술대학원", "postedAt": "2026-12-14", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://arts.sejong.ac.kr/arts/information/AGIS01_01.do?mode=view&articleNo=898035", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897995", "title": "[학생생활상담소] 겨울방학 동안 나를 알아가는 시간! 2026 심리검사 패키지 신청 안내", "category": "EXTRACURRICULAR", "source": "일반공지", "organization": "학생생활상담소", "postedAt": "2026-12-14", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice1.do?mode=view&articleNo=897995", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=898051", "title": "2026-2학기 학기재수강 신청 안내", "category": "ACADEMIC", "source": "학사공지", "organization": "학사지원과", "postedAt": "2026-12-14", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=898051", "departments": null, "mileage": null}, {"id": "https://dept.sejong.ac.kr/scc/board/notice.do?mode=view&articleNo=29000", "title": "[학생생활상담소] 겨울방학 동안 나를 알아가는 시간! 2026 심리검사 패키지 신청 안내", "category": "EXTRACURRICULAR", "source": "학생생활상담소", "organization": "학**", "postedAt": "2026-12-14", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://dept.sejong.ac.kr/scc/board/notice.do?mode=view&articleNo=29000", "departments": null, "mileage": null}, {"id": "https://dept.sejong.ac.kr/hotelclg/intro/department-notice.do?mode=view&articleNo=28967", "title": "풀만 앰배서더 서울 이스트폴 식음료부 및 조리부 채용 안내", "category": "INTERNSHIP", "source": "호텔관광대학", "organization": "호텔관광대학", "postedAt": "2026-12-10", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://dept.sejong.ac.kr/hotelclg/intro/department-notice.do?mode=view&articleNo=28967", "departments": null, "mileage": null}, {"id": "https://arts.sejong.ac.kr/arts/information/AGIS01_01.do?mode=view&articleNo=897516", "title": "[음악학과] 2026-2학기 <연주디플로마> 연주회", "category": "GENERAL", "source": "융합예술대학원", "organization": "융합예술대학원", "postedAt": "2026-12-03", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://arts.sejong.ac.kr/arts/information/AGIS01_01.do?mode=view&articleNo=897516", "departments": null, "mileage": null}, {"id": "https://arts.sejong.ac.kr/arts/information/AGIS01_01.do?mode=view&articleNo=897515", "title": "[음악학과] 2026-2학기 <연주법과해석> 연주회", "category": "GENERAL", "source": "융합예술대학원", "organization": "융합예술대학원", "postedAt": "2026-12-03", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://arts.sejong.ac.kr/arts/information/AGIS01_01.do?mode=view&articleNo=897515", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=897339", "title": "[산학협력단] 교내근무/재학생·휴학생 사무보조(파트타임) 모집", "category": "GENERAL", "source": "채용/모집", "organization": "산학협력단", "postedAt": "2026-12-01", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice8.do?mode=view&articleNo=897339", "departments": null, "mileage": null}, {"id": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897129", "title": "글로벌버디 봉사활동 온라인 신청 안내 / Global Buddy Volunteer Activity Application Guide / 全球伙伴志愿活动在线申请指南", "category": "EXTRACURRICULAR", "source": "국제교류", "organization": "SOS", "postedAt": "2026-11-26", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://www.sejong.ac.kr/kor/intro/notice4.do?mode=view&articleNo=897129", "departments": null, "mileage": null}, {"id": "https://dept.sejong.ac.kr/libarts/intro/college-events.do?mode=view&articleNo=28853", "title": "[톡톡 인문카툰] 인문이와 함께 2학기 돌아보기 (1)", "category": "GENERAL", "source": "인문과학대학", "organization": "인문과학대학", "postedAt": "2026-11-24", "applyStart": null, "applyEnd": null, "applyEndTime": null, "status": "CURRENT", "url": "https://dept.sejong.ac.kr/libarts/intro/college-events.do?mode=view&articleNo=28853", "departments": null, "mileage": null}]}
+\ No newline at end of file

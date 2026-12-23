@@ -1,0 +1,11 @@
+exports/
+slides/
+.presentation/
+memory.md
+hook/frames/
+demo/frames/
+demo/comp/
+demo/frames.json
+demo/p*.mp4
+demo/*.txt
+~$*
