@@ -76,6 +76,6 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>책 장터에 올릴 사진을 고를 때 사진 보관함을 써요.</string>
+	<string>올릴 사진을 고를 때 사진 보관함을 써요.</string>
 </dict>
 </plist>
