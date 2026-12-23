@@ -32,3 +32,6 @@
 /* 건물 번호: 학교 캠퍼스 맵처럼 건물 위에 붙는 동그란 번호 */
 .cm-pin.cm-num b { bottom: auto; top: 0; transform: translate(-50%, -50%); width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--font-12); line-height: 1; font-weight: 700; text-shadow: none; background: var(--seed-color-bg-brand-solid); color: var(--seed-color-palette-static-white); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1.5px var(--seed-color-palette-static-white); }
 .cm-num .gi { width: 14px; height: 14px; stroke-width: 2.4; }
+/* 관심 지도에서 번호를 숨긴 건물은 점으로 남긴다 */
+.cm-pin.cm-num.is-dot b { width: 7px; height: 7px; font-size: 0; box-shadow: 0 0 0 1px var(--seed-color-palette-static-white); }
+.cm-num.is-dot .gi { display: none; }
