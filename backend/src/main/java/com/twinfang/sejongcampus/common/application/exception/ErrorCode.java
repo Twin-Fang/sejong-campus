@@ -17,7 +17,9 @@ public enum ErrorCode {
   INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에 문제가 발생했습니다"),
   UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다"),
   INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다"),
-  FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다");
+  FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다"),
+  SCHOOL_ACCOUNT_UNAVAILABLE(HttpStatus.FORBIDDEN, "학교 계정이 잠겼거나 사용할 수 없습니다. 세종포털에서 확인해 주세요"),
+  SCHOOL_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "학교 인증 서버에서 정보를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요");
 
   private final HttpStatus httpStatus;
   private final String message;
