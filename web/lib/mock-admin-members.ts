@@ -9,7 +9,7 @@ const paged = <T,>(rows: T[], number: number): Paged<T> =>
 
 let members: AdminMember[] = Array.from({ length: 45 }, (_, i) => ({
   id: `m${i}`, studentId: String(99000001 + i), name: `테스트학생${i + 1}`, major: ["컴퓨터공학과", "경영학부", "물리학과"][i % 3], grade: String((i % 4) + 1), enrollmentStatus: i % 5 ? "재학" : "휴학",
-  joinedAt: ago(i * 400), interests: ["장학금", "취업"], careerGoal: "백엔드 개발자", gpa: 3.8, language: { test: "토익", score: 850 }, secondMajor: null, remainingToday: 7,
+  joinedAt: ago(i * 400), interests: ["장학금", "취업"], careerGoal: "백엔드 개발자", gpa: 3.8, language: { test: "토익", score: 850 }, secondMajor: null,
   academic: { consented: true, result: null }, competency: { consented: true, result: null },
   saves: [{ id: "n1", title: "2027학년도 교내 장학금 신청 안내", url: "https://www.sejong.ac.kr", at: ago(90) }], views: [], suspensions: [],
 }));
@@ -17,10 +17,10 @@ let suspensions: Suspension[] = [];
 let actions: AdminAction[] = [];
 const questions: AdminQuestion[] = members.slice(0, 25).map((m, i) => ({
   id: `q${i}`, memberId: m.id, studentId: m.studentId, name: m.name, question: "이번 주에 마감하는 장학금 알려 줘", askedAt: ago(i * 30),
-  response: { status: "NOT_FOUND", sentences: [], nextAction: "", sources: [], steps: [], searched: [], remainingToday: 7 },
+  response: { status: "NOT_FOUND", sentences: [], nextAction: "", sources: [], steps: [], searched: [], remainingToday: 7, credit: 7 },
 }));
 
-async function act(type: AdminAction["type"], studentId: string, detail = "") {
+export async function act(type: AdminAction["type"], studentId: string, detail = "") {
   const { username } = await getAdminMe();
   actions = [{ id: actions.length + 1, adminName: username, type, studentId, detail, createdAt: ago(0) }, ...actions];
   return username;
@@ -61,12 +61,6 @@ export async function liftSuspension(id: number): Promise<void> {
   if (!found) return NOT_FOUND();
   const liftedBy = await act("LIFT", found.studentId, found.reason);
   suspensions = suspensions.map((x) => (x === found ? { ...x, active: false, liftedAt: ago(0), liftedBy } : x));
-}
-export async function resetMemberQuestions(id: string): Promise<void> {
-  const found = find(id);
-  if (!found) return NOT_FOUND();
-  await act("RESET_QUESTIONS", found.studentId);
-  members = members.map((m) => (m === found ? { ...m, remainingToday: 10 } : m));
 }
 export async function withdrawMember(id: string, studentId: string): Promise<void> {
   const found = find(id);

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 시작 화면 배경: 앱 테마의 bgDefault와 같은 값 -->
+    <color name="splash_background">#FFFFFF</color>
+    <!-- 알림 아이콘 색: 브랜드 색 -->
+    <color name="notification_accent">@color/ic_launcher_background</color>
+</resources>

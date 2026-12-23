@@ -35,6 +35,13 @@ public class LoginFailureRepository {
         .update();
   }
 
+  public int delete(String studentId, LocalDate day) {
+    return jdbcClient.sql("DELETE FROM login_failure WHERE failed_on = :day AND student_id = :studentId")
+        .param("day", day)
+        .param("studentId", studentId)
+        .update();
+  }
+
   public void deleteBefore(LocalDate day) {
     jdbcClient.sql("DELETE FROM login_failure WHERE failed_on < :day").param("day", day).update();
   }

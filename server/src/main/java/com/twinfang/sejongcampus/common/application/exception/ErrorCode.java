@@ -34,7 +34,6 @@ public enum ErrorCode {
   ADMIN_TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "너무 많이 시도했어요. 10분 뒤에 다시 시도해 주세요."),
   INVALID_SETTING_VALUE(HttpStatus.BAD_REQUEST, "설정 값을 다시 확인해 주세요."),
   SETTINGS_KEY_MISSING(HttpStatus.BAD_REQUEST, "서버에 암호화 키가 없어 비밀 값을 저장할 수 없어요."),
-  CREDIT_DISABLED(HttpStatus.NOT_FOUND, "지금은 크레딧을 쓸 수 없어요."),
   INSUFFICIENT_CREDIT(HttpStatus.CONFLICT, "남은 크레딧보다 많이 쓸 수 없어요."),
   EMPTY_FILE(HttpStatus.BAD_REQUEST, "내용이 있는 파일을 올려 주세요."),
   FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "파일이 너무 커요. 크기를 줄여서 다시 올려 주세요."),
