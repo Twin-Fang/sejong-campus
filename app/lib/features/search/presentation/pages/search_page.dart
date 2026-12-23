@@ -245,6 +245,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             turn: turn,
             onRetry: () => ref.read(searchThreadProvider.notifier).retry(turn),
             onReport: (reason) => ref.read(searchThreadProvider.notifier).report(turn, reason),
+            onRate: (feedback) => ref.read(searchThreadProvider.notifier).rate(turn, feedback),
+            onChoose: (version) => ref.read(searchThreadProvider.notifier).choose(turn, version),
           ),
         ),
     ],
