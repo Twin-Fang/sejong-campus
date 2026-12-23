@@ -15,7 +15,7 @@ export function Header() {
   const current = usePathname(), me = useMaybeMe();
   return (
     <header className={s.top}>
-      <Link href="/" className={s.brand}><Logo /><Wordmark /></Link>
+      <Link href="/" className={s.brand}><Logo code={me?.avatar} /><Wordmark /></Link>
       <nav aria-label="주요 화면">
         {PLACES.map((p) => (
           <Link key={p.href} href={p.href} aria-current={isPlace(current, p.href) ? "page" : undefined}>{p.label}</Link>
