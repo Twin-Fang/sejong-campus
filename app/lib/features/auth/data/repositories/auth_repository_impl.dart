@@ -1,0 +1,81 @@
+import 'package:dio/dio.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/dio_exception_mapper.dart';
+import '../../../../core/network/session_store.dart';
+import '../../../notice/domain/entities/notice_category.dart';
+import '../../domain/entities/me.dart';
+import '../../domain/entities/profile.dart';
+import '../../domain/entities/signup_draft.dart';
+import '../../domain/repositories/auth_repository.dart';
+import '../datasources/auth_remote_data_source.dart';
+import '../models/me_model.dart';
+
+class AuthRepositoryImpl implements AuthRepository {
+  const AuthRepositoryImpl(this._remote, this._session);
+
+  final AuthRemoteDataSource _remote;
+  final SessionStore _session;
+
+  @override
+  Future<SignupDraft?> login(String studentId, String password) => _guard(() async {
+    final json = await _remote.login(studentId, password);
+    if (json['status'] != 'CONSENT_REQUIRED') return null;
+    return SignupDraft(ticket: json['ticket'] as String, items: (json['items'] as List<dynamic>).cast<String>());
+  });
+
+  @override
+  Future<void> signup(
+    String ticket, {
+    required bool agreed,
+    List<NoticeCategory> interests = const [],
+    String careerGoal = '',
+    Map<ProfileField, ProfileEntry> profile = const {},
+  }) => _guard(
+    () => _remote.signup({
+      'ticket': ticket,
+      'agreed': agreed,
+      'interests': [for (final interest in interests) interest.name.toUpperCase()],
+      'careerGoal': careerGoal,
+      'profile': profileToJson(profile),
+    }),
+  );
+
+  @override
+  Future<Me?> getMe() async {
+    try {
+      return await _guard(() async => meFromJson(await _remote.getMe()));
+    } on AppException catch (error) {
+      if (error.statusCode == 401) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Me> saveProfile(ProfileField field, ProfileEntry? entry) =>
+      _guard(() async => meFromJson(await _remote.patchProfile(profileToJson({field: entry}))));
+
+  @override
+  Future<void> logout() async {
+    try {
+      await _guard(_remote.logout);
+    } finally {
+      // 로그인은 기기의 쿠키가 전부라 지우면 로그아웃이다
+      await _session.save(null);
+    }
+  }
+
+  @override
+  Future<void> withdraw() => _guard(() async {
+    await _remote.deleteMe();
+    await _session.save(null);
+  });
+
+  Future<T> _guard<T>(Future<T> Function() request) async {
+    try {
+      return await request();
+    } on DioException catch (error, stackTrace) {
+      Error.throwWithStackTrace(toAppException(error), stackTrace);
+    }
+  }
+}

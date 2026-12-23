@@ -19,6 +19,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     // 크기는 웹의 --font-12 ~ --font-18 단계를 쓴다
     textTheme: TextTheme(
+      headlineMedium: TextStyle(fontSize: 26, height: 1.3, fontWeight: FontWeight.w800, color: colors.fgNeutral),
       titleLarge: TextStyle(fontSize: 18, height: 1.4, fontWeight: FontWeight.w700, color: colors.fgNeutral),
       bodyLarge: TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w600, color: colors.fgNeutral),
       bodyMedium: TextStyle(fontSize: 14, height: 1.5, color: colors.fgMuted),
@@ -30,11 +31,13 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
     ),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: colors.bgFloating, surfaceTintColor: Colors.transparent),
     dividerTheme: DividerThemeData(color: colors.strokeWeak, thickness: 1, space: 1),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: colors.fgNeutral,
       contentTextStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.bgDefault),
+      actionTextColor: colors.bgDefault,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
     ),
   );

@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+
+/// 로그인과 첫 설정의 틀. 내용은 위에서 스크롤하고 버튼은 화면 아래에 둔다.
+class AuthLayout extends StatelessWidget {
+  const AuthLayout({super.key, required this.children, required this.footer, this.header});
+
+  final Widget? header;
+  final List<Widget> children;
+  final List<Widget> footer;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (header != null) Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 0), child: header),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: footer),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 첫 설정의 "이전"과 주 버튼 한 줄.
+class PrevNextRow extends StatelessWidget {
+  const PrevNextRow({super.key, required this.prev, required this.next});
+
+  final Widget prev;
+  final Widget next;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: 8,
+      children: [
+        SizedBox(width: 96, child: prev),
+        Expanded(child: next),
+      ],
+    );
+  }
+}
