@@ -16,7 +16,7 @@ export function setOpenCount(n: number) {
 const subscribe = (l: () => void) => { listeners.add(l); return () => void listeners.delete(l); };
 export const useOpenCount = () => useSyncExternalStore(subscribe, () => openCount, () => null);
 
-const MENU = [{ href: "/admin/notices", label: "의심 공지" }, { href: "/admin/settings", label: "설정" }];
+const MENU = [{ href: "/admin/notices", label: "의심 공지" }, { href: "/admin/campus", label: "지도 행사" }, { href: "/admin/settings", label: "설정" }];
 
 export function AdminNav() {
   const path = usePathname();

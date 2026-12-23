@@ -2,18 +2,26 @@ package com.twinfang.sejongcampus.campus.application.service;
 
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult.Event;
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult.Place;
+import com.twinfang.sejongcampus.campus.application.dto.request.CampusEventUpdateRequest;
+import com.twinfang.sejongcampus.campus.application.dto.response.AdminCampusEventResponse;
 import com.twinfang.sejongcampus.campus.application.dto.response.CampusBuildingResponse;
 import com.twinfang.sejongcampus.campus.application.dto.response.CampusEventResponse;
+import com.twinfang.sejongcampus.campus.infrastructure.entity.CampusEventOverride;
+import com.twinfang.sejongcampus.campus.infrastructure.repository.CampusEventOverrideRepository;
 import com.twinfang.sejongcampus.campus.infrastructure.repository.CampusRepository;
 import com.twinfang.sejongcampus.campus.infrastructure.repository.CampusRepository.AnalyzedNotice;
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -30,14 +38,33 @@ public class CampusService {
   private static final int RECENT_DAYS = 30;
 
   private final CampusRepository campusRepository;
+  private final CampusEventOverrideRepository overrideRepository;
 
   public List<CampusEventResponse> getEvents() {
-    LocalDateTime now = LocalDateTime.now(SEOUL);
-    return campusRepository.findAnalyzedNotices().stream()
-        .filter(row -> isUpcomingOrOngoing(row.analysis().getResult().event(), now) && !buildings(row).isEmpty())
+    return findCurrentEvents().stream()
+        .filter(row -> !isHidden(row) && !buildings(row).isEmpty())
         .map(CampusService::toEvent)
         .sorted(Comparator.comparing(CampusEventResponse::start))
         .toList();
+  }
+
+  // 뺀 행사와 건물이 없는 행사도 다시 넣거나 건물을 정할 수 있게 함께 준다
+  public List<AdminCampusEventResponse> getAdminEvents() {
+    return findCurrentEvents().stream()
+        .map(CampusService::toAdminEvent)
+        .sorted(Comparator.comparing(AdminCampusEventResponse::start))
+        .toList();
+  }
+
+  @Transactional
+  public AdminCampusEventResponse updateEvent(UUID noticeId, CampusEventUpdateRequest request, String adminName) {
+    AnalyzedNotice row = findCurrentEvents().stream()
+        .filter(event -> event.notice().getId().equals(noticeId))
+        .findFirst()
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    CampusEventOverride saved = overrideRepository.save(new CampusEventOverride(
+        noticeId, request.hidden(), request.buildings().stream().distinct().toList(), Instant.now(), adminName));
+    return toAdminEvent(new AnalyzedNotice(row.notice(), row.analysis(), saved));
   }
 
   // 공지가 없는 건물은 목록에 없다
@@ -54,6 +81,13 @@ public class CampusService {
     return findCurrentNotices().stream()
         .filter(row -> buildings(row).contains(name))
         .map(row -> NoticeSummaryResponse.from(row.notice()))
+        .toList();
+  }
+
+  private List<AnalyzedNotice> findCurrentEvents() {
+    LocalDateTime now = LocalDateTime.now(SEOUL);
+    return campusRepository.findAnalyzedNotices().stream()
+        .filter(row -> isUpcomingOrOngoing(row.analysis().getResult().event(), now))
         .toList();
   }
 
@@ -81,7 +115,15 @@ public class CampusService {
     return open || !notice.getPublishedAt().isBefore(today.minusDays(RECENT_DAYS));
   }
 
+  private static boolean isHidden(AnalyzedNotice row) {
+    return row.override() != null && row.override().isHidden();
+  }
+
+  // 관리자가 정한 건물이 분석 결과보다 먼저다
   private static List<String> buildings(AnalyzedNotice row) {
+    if (row.override() != null) {
+      return row.override().getBuildings();
+    }
     Place place = row.analysis().getResult().place();
     return place == null || place.buildings() == null ? List.of() : place.buildings();
   }
@@ -89,5 +131,13 @@ public class CampusService {
   private static CampusEventResponse toEvent(AnalyzedNotice row) {
     Event event = row.analysis().getResult().event();
     return new CampusEventResponse(NoticeSummaryResponse.from(row.notice()), buildings(row), event.start(), event.end(), event.timeKnown());
+  }
+
+  private static AdminCampusEventResponse toAdminEvent(AnalyzedNotice row) {
+    Event event = row.analysis().getResult().event();
+    CampusEventOverride override = row.override();
+    return new AdminCampusEventResponse(NoticeSummaryResponse.from(row.notice()), buildings(row), event.start(), event.end(),
+        event.timeKnown(), isHidden(row), override == null ? null : override.getUpdatedAt(),
+        override == null ? null : override.getUpdatedBy());
   }
 }
