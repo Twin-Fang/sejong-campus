@@ -545,6 +545,7 @@ export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCo
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
+export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));
 /** 빌릴 수 있는 강의실 하나. autoConfirmed면 신청하자마자 확정된다. remark는 학교가 적어 둔 안내다. */
 export type Classroom = { id: string; building: string; room: string; capacity: number; autoConfirmed: boolean; remark: string | null };
 /** date는 2026-12-28, start·end는 18:00꼴이다. */
