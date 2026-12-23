@@ -1,7 +1,9 @@
 name: sejongcampus
 description: "세종캠퍼스 iOS, Android 앱"
 publish_to: 'none'
-version: 0.40.0+45
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 0.41.0+46
 
 environment:
   sdk: ^3.13.7
