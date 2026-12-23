@@ -200,6 +200,8 @@ export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampus
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
 /** 학교 밖 공모전 추천(5건까지). 다른 구역이 기다리지 않게 홈 자료와 따로 부른다. */
 export const getContests = () => (MOCK ? mock.getContests() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/contests"));
+/** 대외활동 추천. 모양은 공모전과 같다. */
+export const getActivities = () => (MOCK ? mock.getActivities() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/activities"));
 /** 서버의 공지 요약과, 학과 게시판 글이면 그 학과들. */
 type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null }; departments: string[] | null };
 type ServerRecommendation = { notice: DocumentCard; saved: boolean; verdict: Recommended["verdict"]; why: string; conditions: ServerCondition[] };
