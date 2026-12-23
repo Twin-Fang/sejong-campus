@@ -186,15 +186,18 @@ async function campusEvents(): Promise<CampusMapData["events"]> {
   return { now: events.filter((e) => e.start <= now), upcoming: events.filter((e) => e.start > now) };
 }
 const isAt = (e: CampusEvent, name: string) => e.building.name === name || e.alsoAt.some((b) => b.name === name);
-async function loadCampusMap(): Promise<CampusMapData> {
-  const [events, counts] = await Promise.all([campusEvents(), request<{ name: string; noticeCount: number }[]>("GET", "/api/campus/buildings")]);
-  const all = [...events.now, ...events.upcoming], notices = new Map(counts.map((c) => [c.name, c.noticeCount]));
-  const buildings = ROWS.map((row, i) => ({
+// 건물은 고정 자료라 서버가 실패해도 행사와 공지 수 없이 그린다
+export function campusBuildings(events: CampusMapData["events"] = { now: [], upcoming: [] }, notices = new Map<string, number>()): CampusBuilding[] {
+  const all = [...events.now, ...events.upcoming];
+  return ROWS.map((row, i) => ({
     id: row.name || `building-${i}`, ...shapeRow(row),
     now: events.now.filter((e) => isAt(e, row.name)).length, upcoming: events.upcoming.filter((e) => isAt(e, row.name)).length,
     notices: notices.get(row.name) ?? 0, mine: all.some((e) => e.mine && isAt(e, row.name)),
   }));
-  return { boundary: [], buildings, events };
+}
+async function loadCampusMap(): Promise<CampusMapData> {
+  const [events, counts] = await Promise.all([campusEvents(), request<{ name: string; noticeCount: number }[]>("GET", "/api/campus/buildings")]);
+  return { boundary: [], buildings: campusBuildings(events, new Map(counts.map((c) => [c.name, c.noticeCount]))), events };
 }
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : loadCampusMap());
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
