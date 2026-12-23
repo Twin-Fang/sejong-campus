@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 
 public interface MemberRepository extends JpaRepository<Member, UUID> {
 
@@ -13,6 +12,5 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
 
   Optional<Member> findByStudentIdAndConsentedAtIsNotNull(String studentId);
 
-  @Query("select m.competencyTotal from Member m where m.competencyTotal is not null")
-  List<Integer> findCompetencyTotals();
+  List<Member> findByCompetencyTotalIsNotNull();
 }

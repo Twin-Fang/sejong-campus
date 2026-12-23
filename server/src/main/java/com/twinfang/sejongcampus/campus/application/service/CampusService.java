@@ -13,7 +13,6 @@ import com.twinfang.sejongcampus.campus.infrastructure.repository.CampusReposito
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
-import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,6 +24,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,7 @@ public class CampusService {
   private final CampusRepository campusRepository;
   private final CampusEventOverrideRepository overrideRepository;
 
+  @Cacheable(cacheNames = "campus-events", sync = true)
   public List<CampusEventResponse> getEvents() {
     return findCurrentEvents().stream()
         .filter(row -> !isHidden(row) && !buildings(row).isEmpty())
@@ -57,9 +59,10 @@ public class CampusService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = {"campus-events", "campus-buildings", "campus-building-notices"}, allEntries = true)
   public AdminCampusEventResponse updateEvent(UUID noticeId, CampusEventUpdateRequest request, String adminName) {
     AnalyzedNotice row = findCurrentEvents().stream()
-        .filter(event -> event.notice().getId().equals(noticeId))
+        .filter(event -> event.notice().id().equals(noticeId))
         .findFirst()
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     CampusEventOverride saved = overrideRepository.save(new CampusEventOverride(
@@ -68,6 +71,7 @@ public class CampusService {
   }
 
   // 공지가 없는 건물은 목록에 없다
+  @Cacheable(cacheNames = "campus-buildings", sync = true)
   public List<CampusBuildingResponse> getBuildings() {
     return findCurrentNotices().stream()
         .flatMap(row -> buildings(row).stream().distinct())
@@ -77,10 +81,11 @@ public class CampusService {
         .toList();
   }
 
+  @Cacheable(cacheNames = "campus-building-notices", sync = true)
   public List<NoticeSummaryResponse> getBuildingNotices(String name) {
     return findCurrentNotices().stream()
         .filter(row -> buildings(row).contains(name))
-        .map(row -> NoticeSummaryResponse.from(row.notice()))
+        .map(AnalyzedNotice::notice)
         .toList();
   }
 
@@ -110,9 +115,9 @@ public class CampusService {
   }
 
   // 마감이 지나지 않았거나 최근에 올라온 공지
-  private static boolean isCurrent(Notice notice, LocalDate today) {
-    boolean open = notice.getApplyEnd() != null && !notice.getApplyEnd().isBefore(today);
-    return open || !notice.getPublishedAt().isBefore(today.minusDays(RECENT_DAYS));
+  private static boolean isCurrent(NoticeSummaryResponse notice, LocalDate today) {
+    boolean open = notice.applyEnd() != null && !notice.applyEnd().isBefore(today);
+    return open || !notice.postedAt().isBefore(today.minusDays(RECENT_DAYS));
   }
 
   private static boolean isHidden(AnalyzedNotice row) {
@@ -130,13 +135,13 @@ public class CampusService {
 
   private static CampusEventResponse toEvent(AnalyzedNotice row) {
     Event event = row.analysis().getResult().event();
-    return new CampusEventResponse(NoticeSummaryResponse.from(row.notice()), buildings(row), event.start(), event.end(), event.timeKnown());
+    return new CampusEventResponse(row.notice(), buildings(row), event.start(), event.end(), event.timeKnown());
   }
 
   private static AdminCampusEventResponse toAdminEvent(AnalyzedNotice row) {
     Event event = row.analysis().getResult().event();
     CampusEventOverride override = row.override();
-    return new AdminCampusEventResponse(NoticeSummaryResponse.from(row.notice()), buildings(row), event.start(), event.end(),
+    return new AdminCampusEventResponse(row.notice(), buildings(row), event.start(), event.end(),
         event.timeKnown(), isHidden(row), override == null ? null : override.getUpdatedAt(),
         override == null ? null : override.getUpdatedBy());
   }

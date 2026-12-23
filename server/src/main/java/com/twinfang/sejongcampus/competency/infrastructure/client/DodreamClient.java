@@ -67,14 +67,11 @@ public class DodreamClient {
   private Competency parse(String html) {
     List<String> names = Stream.of(find(CATEGORIES, html).split(",")).map(name -> name.replace("\"", "").strip()).toList();
     List<Double> mine = series(html, "나의역량");
-    List<Double> major = series(html, "학과평균");
-    List<Double> grade = series(html, "동일학년 전체평균");
-    List<Double> gradeMajor = series(html, "동일학년 학과평균");
-    if (Stream.of(mine, major, grade, gradeMajor).anyMatch(values -> values.size() != names.size())) {
+    if (mine.size() != names.size()) {
       throw new IllegalStateException("두드림 역량 항목의 수가 맞지 않습니다");
     }
     return new Competency(IntStream.range(0, names.size())
-        .mapToObj(i -> new Score(names.get(i), mine.get(i).intValue(), major.get(i), grade.get(i), gradeMajor.get(i)))
+        .mapToObj(i -> new Score(names.get(i), mine.get(i).intValue()))
         .toList());
   }
 

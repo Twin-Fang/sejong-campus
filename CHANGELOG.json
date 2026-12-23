@@ -1,16 +1,107 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T06:09:37Z",
-    "currentVersion": "0.14.0",
+    "lastUpdated": "2026-12-23T06:51:36Z",
+    "currentVersion": "0.17.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 14
+    "totalReleases": 17
   },
   "releases": [
+    {
+      "version": "0.17.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 186,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 공개 공지와 캠퍼스 조회를 10분 동안 캐시하고 행사·건물 조회에서 본문을 읽지 않도록 변경",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "공개 공지와 캠퍼스 조회를 10분 동안 캐시하고 행사·건물 조회에서 본문을 읽지 않도록 변경"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
+    {
+      "version": "0.16.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 185,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 역량 점수를 전체 회원 평균과도 비교할 수 있어요\n\n* **개선**\n  * 역량 평균을 우리 회원의 실제 점수로 계산해요\n  * 비교할 회원이 5명 이상 모인 평균만 보여 줘요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "역량 점수를 전체 회원 평균과도 비교할 수 있어요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "역량 평균을 우리 회원의 실제 점수로 계산해요",
+            "비교할 회원이 5명 이상 모인 평균만 보여 줘요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
+    {
+      "version": "0.15.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 171,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 신청 기간이나 분야가 의심되는 공지를 관리자에게 알림\n  * 관리자가 고친 신청 기간과 분야를 계속 유지\n  * 홈에서 학교 밖 공모전 추천\n  * 관심 분야가 없는 학생에게 고르기 안내 표시\n\n* **버그 수정**\n  * 학생 로그인 화면에서 관리자 로그인 링크 제거\n\n* **개선**\n  * 관심 지도에서 행사 있는 건물만 번호 표시\n\n* **문서**\n  * 발표용 작업 기록 갱신",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "신청 기간이나 분야가 의심되는 공지를 관리자에게 알림",
+            "관리자가 고친 신청 기간과 분야를 계속 유지",
+            "홈에서 학교 밖 공모전 추천",
+            "관심 분야가 없는 학생에게 고르기 안내 표시"
+          ]
+        },
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "학생 로그인 화면에서 관리자 로그인 링크 제거"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "관심 지도에서 행사 있는 건물만 번호 표시"
+          ]
+        },
+        "문서": {
+          "title": "문서",
+          "items": [
+            "발표용 작업 기록 갱신"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.14.0",
       "project_type": "react",
