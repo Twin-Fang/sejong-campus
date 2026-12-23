@@ -20,6 +20,18 @@ export type Competency = {
   consented: boolean;
   result: { total: number; scores: { name: string; mine: number }[]; fetchedAt: string; ranking: { topPercent: number; memberCount: number; gapToNext: number | null } | null; averages: CompetencyAverage[] } | null;
 };
+export type Term = { year: number; code: string; name: string };
+export type CompletedCourse = { courseNumber: string; name: string; category: string; area: string; credits: number; grade: string; gradePoint: number | null };
+export type CurrentCourse = { courseNumber: string; section: string; name: string; category: string; credits: number; slots: { day: string; start: string; end: string; professor: string | null; room: string | null }[] };
+/** 학사정보시스템에서 받은 본인의 성적과 시간표. 동의했지만 아직 받지 못했으면 result가 null이다. semesters는 최근 학기부터 온다. */
+export type Academic = {
+  consented: boolean;
+  result: {
+    summary: { averageGrade: number | null; majorAverageGrade: number | null; earnedCredits: number | null; majorCredits: number | null; generalCredits: number | null };
+    semesters: { term: Term; averageGrade: number | null; credits: number; courses: CompletedCourse[] }[];
+    currentTerm: Term; currentCourses: CurrentCourse[]; fetchedAt: string;
+  } | null;
+};
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -91,6 +103,9 @@ export type SearchResponse = {
   sentences: { text: string; sources: string[] }[]; nextAction: string; sources: SearchSource[];
   steps: { label: string; count: number }[]; searched: string[]; remainingToday: number;
 };
+
+/** 지난 질문 하나. response의 remainingToday는 그때의 값이다. */
+export type PastQuestion = { id: string; question: string; response: SearchResponse; askedAt: string };
 
 /** 관리자 설정 하나(#49와 약속한 모양). value는 항상 문자열이고 SECRET은 항상 null이다.
  * options는 SELECT의 선택지이고, TEXT면 누르면 채워지는 추천 값이다. */
@@ -280,9 +295,15 @@ export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
+export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
+export const consentAcademic = (): Promise<void> => (MOCK ? mock.setAcademicConsent(true) : request("PUT", "/api/me/academic/consent"));
+/** 동의를 철회한다. 서버가 받아 둔 성적과 시간표도 지운다. */
+export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.setAcademicConsent(false) : request("DELETE", "/api/me/academic/consent"));
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
+/** 지난 질문과 답 30개까지. 오래된 것부터 온다. */
+export const getSearchHistory = () => (MOCK ? mock.getSearchHistory() : request<PastQuestion[]>("GET", "/api/search/history"));
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
 export const recordView = (documentId: string) => {
   // 학사일정처럼 서버 공지가 아닌 링크는 id가 UUID가 아니다
@@ -319,6 +340,13 @@ export const putSetting = (key: string, value: string) => (MOCK ? mock.putSettin
 export const HISTORY_READY = true;
 export const getSettingHistory = (key: string) => (MOCK ? mock.getSettingHistory(key) : request<SettingHistory[]>("GET", `${setting(key)}/history`));
 export const rollbackSetting = (key: string, historyId: string) => (MOCK ? mock.rollbackSetting(key, historyId) : request<Setting>("POST", `${setting(key)}/rollback`, { historyId }));
+
+/** 대시보드(#191). daily는 오래된 날부터 14일이고, notices는 학교에 게시된 날짜로 센 수다. */
+export type AdminDashboard = {
+  memberCount: number; todayMemberCount: number; noticeCount: number; todayNoticeCount: number;
+  lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number }[];
+};
+export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
 // 의심 공지(#84). 서버가 근거와 함께 알려 주고, 판단과 수정은 관리자가 한다.
 export type ReviewStatus = "OPEN" | "FIXED" | "DISMISSED";

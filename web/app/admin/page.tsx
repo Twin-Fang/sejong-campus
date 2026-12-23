@@ -1,5 +1,118 @@
-import { redirect } from "next/navigation";
+"use client";
 
-export default function AdminPage() {
-  redirect("/admin/settings");
+import { Badge, Button, Paper, Switch } from "@mantine/core";
+import { BarChart } from "@mantine/charts";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { getAdminCampusEvents, getAdminDashboard, getSettings, putSetting, type Setting } from "@/lib/api";
+import { toast } from "@/lib/toast";
+import { useOpenCount } from "./AdminNav";
+import s from "./dashboard.module.css";
+import { formatTime } from "./settings/formatTime";
+import { settingValue } from "./settings/settingValue";
+import { useFail, useLoad } from "./useLoad";
+
+const RECENT = 4;
+const CHART_HEIGHT = 320; // 1440x900에서 스크롤 없이 화면을 채운다
+const number = (n: number | undefined) => (n === undefined ? "–" : n.toLocaleString("ko-KR"));
+
+function Stat({ label, value, note, href }: { label: string; value: string; note: string; href?: string }) {
+  const body = <><span>{label}</span><strong>{value}</strong><small>{note}</small></>;
+  return href ? <Paper withBorder component={Link} href={href} className={s.stat}>{body}</Paper> : <Paper withBorder className={s.stat}>{body}</Paper>;
+}
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return <Paper withBorder component="section" className={s.panel}><h2>{title}</h2>{children}</Paper>;
+}
+function Todo({ label, count, href }: { label: string; count: number | null | undefined; href: string }) {
+  return (
+    <li>
+      <Link href={href}>{label}<Badge color={count ? "crimson" : "gray"} variant={count ? "filled" : "light"}>{count ?? "–"}</Badge></Link>
+    </li>
+  );
+}
+
+export default function DashboardPage() {
+  const board = useLoad(getAdminDashboard);
+  const events = useLoad(getAdminCampusEvents);
+  const settings = useLoad(getSettings);
+  const reviews = useOpenCount();
+  const fail = useFail();
+  const [saving, setSaving] = useState<string | null>(null);
+
+  const data = board.data;
+  const visible = events.data?.filter((e) => !e.hidden);
+  const setting = (key: string) => settings.data?.find((x) => x.key === key);
+  const recent = settings.data?.filter((x) => x.updatedAt).sort((a, b) => Date.parse(b.updatedAt!) - Date.parse(a.updatedAt!)).slice(0, RECENT);
+  const daily = data?.daily.map((d) => ({ ...d, day: d.date.slice(5).replace("-", "/") })) ?? [];
+  const errors = [...new Set([board.error, events.error, settings.error].filter(Boolean))];
+
+  async function toggle(target: Setting) {
+    setSaving(target.key);
+    try {
+      const next = await putSetting(target.key, target.value === "true" ? "false" : "true");
+      settings.setData((now) => now!.map((x) => (x.key === next.key ? next : x)));
+      toast(`${next.label}: ${settingValue(next)}`);
+    } catch (err) {
+      const message = fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (message) toast(message);
+    } finally {
+      setSaving(null);
+    }
+  }
+  const power = (key: string, label: string) => {
+    const target = setting(key);
+    return (
+      <div>
+        <dt>{label}</dt>
+        <dd>{target ? <Switch checked={target.value === "true"} disabled={saving === key} label={settingValue(target)} aria-label={label} onChange={() => void toggle(target)} /> : "–"}</dd>
+      </div>
+    );
+  };
+
+  return (
+    <div className={s.board}>
+      <h1 className={s.hidden}>대시보드</h1>
+      {errors.map((message) => (
+        <div key={message} role="alert" className={s.error}>
+          {message}
+          <Button size="compact-md" variant="default" onClick={() => { void board.reload(); void events.reload(); void settings.reload(); }}>다시 시도하기</Button>
+        </div>
+      ))}
+      <Stat label="회원" value={number(data?.memberCount)} note={`오늘 가입 ${number(data?.todayMemberCount)}명`} />
+      <Stat label="모은 공지" value={number(data?.noticeCount)} note={`오늘 새로 모은 공지 ${number(data?.todayNoticeCount)}건`} />
+      <Stat label="다가오는 행사" value={number(visible?.length)} note={`지도에서 뺀 행사 ${number(events.data ? events.data.length - visible!.length : undefined)}건`} href="/admin/campus" />
+
+      <Panel title="처리 필요">
+        <ul className={s.todo}>
+          <Todo label="확인할 의심 공지" count={reviews} href="/admin/notices" />
+          <Todo label="건물이 없는 지도 행사" count={visible?.filter((e) => !e.buildings.length).length} href="/admin/campus" />
+        </ul>
+      </Panel>
+      <Panel title="상태">
+        <dl className={s.status}>
+          <div><dt>워커</dt><dd>{data ? <Badge variant="light" color={data.workerUp ? "teal" : "crimson"}>{data.workerUp ? "연결됨" : "연결 안 됨"}</Badge> : "–"}</dd></div>
+          <div><dt>마지막 새 공지</dt><dd>{data?.lastCollectedAt ? formatTime(data.lastCollectedAt) : "–"}</dd></div>
+          {power("crawl.enabled", "자동 수집")}
+          {power("dlp.enabled", "AI DLP")}
+          <div><dt>답변 모델</dt><dd><Link href="/admin/settings">{setting("chat.model")?.value ?? "–"}</Link></dd></div>
+        </dl>
+      </Panel>
+      <Panel title="최근 바꾼 설정">
+        {recent?.length ? (
+          <ul className={s.recent}>
+            {recent.map((x) => <li key={x.key}><strong>{x.label}</strong><span>{formatTime(x.updatedAt!)} · {x.updatedBy} 님</span></li>)}
+          </ul>
+        ) : <p className={s.empty}>{settings.data ? "설정을 바꾸면 여기에 보여요" : "–"}</p>}
+      </Panel>
+
+      <section className={s.charts}>
+        <Panel title="최근 14일 게시된 공지">
+          <BarChart h={CHART_HEIGHT} data={daily} dataKey="day" series={[{ name: "notices", label: "공지", color: "crimson.6" }]} valueFormatter={number} yAxisProps={{ allowDecimals: false, width: 36 }} maxBarWidth={28} />
+        </Panel>
+        <Panel title="최근 14일 가입">
+          <BarChart h={CHART_HEIGHT} data={daily} dataKey="day" series={[{ name: "members", label: "가입", color: "crimson.6" }]} valueFormatter={number} yAxisProps={{ allowDecimals: false, width: 36 }} maxBarWidth={28} />
+        </Panel>
+      </section>
+    </div>
+  );
 }

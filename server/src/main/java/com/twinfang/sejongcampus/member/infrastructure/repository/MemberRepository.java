@@ -1,10 +1,12 @@
 package com.twinfang.sejongcampus.member.infrastructure.repository;
 
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface MemberRepository extends JpaRepository<Member, UUID> {
 
@@ -13,4 +15,9 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
   Optional<Member> findByStudentIdAndConsentedAtIsNotNull(String studentId);
 
   List<Member> findByCompetencyTotalIsNotNull();
+
+  long countByConsentedAtIsNotNull();
+
+  @Query("select m.consentedAt from Member m where m.consentedAt >= :since")
+  List<Instant> findConsentedAtSince(Instant since);
 }

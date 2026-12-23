@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.auth.application.service;
 
+import com.twinfang.sejongcampus.academic.application.service.AcademicCollector;
+import com.twinfang.sejongcampus.academic.application.service.AcademicService;
 import com.twinfang.sejongcampus.auth.application.dto.request.SignupRequest;
 import com.twinfang.sejongcampus.auth.application.service.SignupTicketStore.Pending;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyCollector;
@@ -30,6 +32,8 @@ public class AuthService {
   private final SignupTicketStore signupTicketStore;
   private final CompetencyCollector competencyCollector;
   private final CompetencyService competencyService;
+  private final AcademicCollector academicCollector;
+  private final AcademicService academicService;
 
   public PortalProfile authenticate(String studentId, String password, String address) {
     loginAttemptLimiter.check(address, studentId);
@@ -45,11 +49,13 @@ public class AuthService {
     }
   }
 
-  // 역량 점수에 동의한 회원이면 로그인할 때마다 점수를 새로 받는다. 로그인은 기다리지 않는다
+  // 역량 점수나 성적에 동의한 회원이면 로그인할 때마다 새로 받는다. 로그인은 기다리지 않는다
   public Optional<Member> findMember(PortalProfile profile, String password) {
     Optional<Member> member = memberService.refreshConsented(profile);
     member.filter(found -> found.getCompetencyConsentedAt() != null)
         .ifPresent(found -> saveWhenCollected(found, competencyCollector.collect(profile.studentId(), password)));
+    member.filter(found -> academicService.isConsented(found.getId()))
+        .ifPresent(found -> academicCollector.collect(found.getId(), profile.studentId(), password));
     return member;
   }
 

@@ -2,11 +2,10 @@ package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
+import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,20 +17,11 @@ public class QuestionLimiter {
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
   private final SettingService settingService;
-  private final Map<UUID, Integer> counts = new ConcurrentHashMap<>();
-  private LocalDate countedDate = LocalDate.now(SEOUL);
+  private final QuestionHistoryRepository questionHistoryRepository;
 
-  public synchronized int remaining(UUID memberId) {
-    LocalDate today = LocalDate.now(SEOUL);
-    if (!today.equals(countedDate)) {
-      counts.clear();
-      countedDate = today;
-    }
-    return Math.max(0, settingService.getInt(SettingDefinition.DAILY_QUESTION_LIMIT) - counts.getOrDefault(memberId, 0));
-  }
-
-  public synchronized int use(UUID memberId) {
-    counts.merge(memberId, 1, Integer::sum);
-    return remaining(memberId);
+  public int remaining(UUID memberId) {
+    int used = questionHistoryRepository.countByMemberIdAndCreatedAtGreaterThanEqual(
+        memberId, LocalDate.now(SEOUL).atStartOfDay(SEOUL).toInstant());
+    return Math.max(0, settingService.getInt(SettingDefinition.DAILY_QUESTION_LIMIT) - used);
   }
 }

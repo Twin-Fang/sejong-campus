@@ -7,11 +7,14 @@ import { splitWhen } from "@/lib/highlight";
 import { SourceList, sourceRowId } from "./SourceList";
 import s from "@/app/(app)/search/search.module.css";
 
-export type TurnData = { id: number; question: string } & (
+/** askedAt은 서버에서 불러온 지난 질문에만 있다. */
+export type TurnData = { id: number; question: string; askedAt?: string } & (
   | { state: "loading" }
   | { state: "done"; response: SearchResponse }
   | { state: "error"; message: string; canRetry: boolean }
 );
+
+const ASKED = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
 
 const LIST_ONLY_SAY = {
   DAILY_LIMIT: "오늘 질문 횟수를 모두 썼어요. 관련 공지 목록만 보여 드려요.",
@@ -80,6 +83,7 @@ export function Turn({ turn, saved, onRetry }: { turn: TurnData; saved: Readonly
   }
   return (
     <article className={s.turn} data-turn="">
+      {turn.askedAt ? <time className={s.asked} dateTime={turn.askedAt}>{ASKED.format(new Date(turn.askedAt))}</time> : null}
       <p className={s.me}>{turn.question}</p>
       <div>{body()}</div>
     </article>
