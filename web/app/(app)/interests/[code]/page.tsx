@@ -5,7 +5,7 @@ import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { addInterest, ApiError, getHome, type KnowledgeGroup } from "@/lib/api";
-import { interestLabel } from "@/lib/interests";
+import { interestIcon, interestLabel } from "@/lib/interests";
 import { useMe, useSetMe } from "@/lib/me";
 import { agoLabel, leftLabel } from "@/lib/notice";
 import { localDate } from "@/lib/saves";
@@ -17,16 +17,19 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
   const { code } = use(params);
   const me = useMe(), setMe = useSetMe();
   const [group, setGroup] = useState<KnowledgeGroup | null>(null);
-  const [error, setError] = useState("");
+  // 분류에 없는 코드는 모아 볼 것이 없으므로 부르지 않고 안내만 한다
+  const known = interestIcon(code) !== undefined;
+  const [error, setError] = useState(known ? "" : "분야를 찾지 못했어요.");
   const [now] = useState(() => new Date());
   const chosen = me.interests.some((i) => i.code === code);
   useEffect(() => {
+    if (!known) return;
     // 새 API 없이 홈의 내 지식 응답에서 이 분야를 고른다
     getHome().then(
       (home) => setGroup(home.knowledge.groups.find((g) => g.code === code) ?? { code, label: interestLabel(code), chosen: false, notices: [] }),
       (err) => setError(err instanceof ApiError ? err.message : "공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."),
     );
-  }, [code]);
+  }, [code, known]);
 
   async function add() {
     try { setMe(await addInterest(code)); toast("관심 분야에 넣었어요"); }
@@ -43,7 +46,7 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
             <CategoryIcon code={code} />
             <h1>{group.label}</h1>
             <p>
-              {chosen ? "내가 고른 관심 분야예요." : "고르지 않았지만 자주 열어 본 분야예요."}{" "}
+              {chosen ? "내가 고른 관심 분야예요. " : group.notices.length > 0 ? "고르지 않았지만 자주 열어 본 분야예요. " : ""}
               {group.notices.length > 0 ? `저장하거나 열어 본 공지 ${group.notices.length}건을 모았어요.` : "아직 저장하거나 열어 본 공지가 없어요."}
             </p>
             {chosen ? null : <button type="button" className={s.add} onClick={add}>관심 분야에 넣기</button>}
