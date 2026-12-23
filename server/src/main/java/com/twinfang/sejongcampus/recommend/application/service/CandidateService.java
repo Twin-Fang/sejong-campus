@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -35,6 +36,17 @@ class CandidateService {
           .filter(program -> program.verdict() == Verdict.CHECK)
           .allMatch(program -> program.conditions().stream().anyMatch(condition -> condition.type() == ConditionType.DEPARTMENT
               && condition.result() == ConditionResult.UNKNOWN && condition.basis() != null));
+    }
+
+    // 지원할 가능성이 남은 프로그램이 모두 학사과정을 받지 않는 공지. 회원에게 과정 값이 없어 누구에게도 추천하지 않는다
+    boolean isGraduateOnly() {
+      List<AnalysisResult.Program> programs = analysis.programs();
+      List<Eligibility.Program> judged = eligibility.programs();
+      // 판정은 조건이 없는 프로그램을 뺀다. 수가 다르면 제한 없는 프로그램이 있는 것이고, 같으면 순서도 같다
+      return !programs.isEmpty() && programs.size() == judged.size() && IntStream.range(0, programs.size())
+          .filter(i -> judged.get(i).verdict() != Verdict.NOT_ELIGIBLE)
+          .allMatch(i -> programs.get(i).conditions().stream().anyMatch(condition -> condition.type() == ConditionType.DEGREE
+              && condition.degrees() != null && !condition.degrees().isEmpty() && !condition.degrees().contains("학사")));
     }
   }
 
