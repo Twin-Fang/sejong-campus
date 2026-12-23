@@ -15,6 +15,10 @@ BUSY_STATUS_CODES = {429, 503}
 BUSY_WAIT_SECONDS = 60
 
 
+class LoginRequiredError(Exception):
+    """학교가 로그인한 사람에게만 보여 주는 글이다."""
+
+
 def extract_text(content: Tag) -> str:
     # 인라인 태그에서 문장이 끊기지 않게 블록 태그 끝에서만 줄을 바꾼다
     for block in content.select("br, p, div, li, tr, h1, h2, h3, h4, h5, h6"):
@@ -32,5 +36,8 @@ async def fetch(site: httpx.AsyncClient, url: str) -> str:
         logger.warning("%d 응답이라 %d초 쉼: %s", response.status_code, BUSY_WAIT_SECONDS, url)
         await asyncio.sleep(BUSY_WAIT_SECONDS)
         response = await site.get(url)
+    # 학교 사이트는 로그인이 필요한 글을 auty=LOGIN이 붙은 로그인 주소로 보낸다
+    if response.is_redirect and "auty=LOGIN" in response.headers["location"]:
+        raise LoginRequiredError(url)
     response.raise_for_status()
     return response.text

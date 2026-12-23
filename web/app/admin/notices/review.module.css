@@ -9,7 +9,8 @@
 .row[aria-current] { background: var(--seed-color-bg-neutral-weak); }
 .row strong { display: block; margin-top: 4px; font-size: var(--font-17); line-height: 25px; }
 .summary { display: block; margin-top: 2px; font-size: var(--font-16); color: var(--seed-color-fg-neutral-muted); }
-.detail { padding-top: 16px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); min-width: 0; }
+/* 목록을 내려도 고른 공지가 보이게 창에 붙인다. 창보다 길면 상세 안에서 내린다 */
+.detail { position: sticky; top: 0; max-height: 100svh; overflow-y: auto; padding-top: 16px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); min-width: 0; }
 .back { display: none; }
 
 .type { display: flex; align-items: center; gap: 6px; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
@@ -54,7 +55,7 @@
   .picked .side { display: none; }
   .split:not(.picked) .detail { display: none; }
   .split:not(.picked) .row[aria-current] { background: none; }
-  .detail { padding-top: 0; border-top: 0; }
+  .detail { position: static; max-height: none; overflow-y: visible; padding-top: 0; border-top: 0; }
   .back { display: inline-block; }
 }
 @media (max-width: 760px) {

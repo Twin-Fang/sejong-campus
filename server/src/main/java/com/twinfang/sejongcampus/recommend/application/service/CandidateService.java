@@ -10,7 +10,6 @@ import com.twinfang.sejongcampus.eligibility.core.EligibilityJudge;
 import com.twinfang.sejongcampus.eligibility.core.Verdict;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
-import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.service.NoticeService;
 import java.util.List;
 import java.util.Map;
@@ -41,17 +40,15 @@ class CandidateService {
 
   // 마감이 가까운 순서다. 다른 학과 전용일 수 있는 공지도 들어 있다(복수전공을 넣으면 풀리는 수를 세야 한다)
   List<Candidate> findCandidates(Member member) {
-    List<OpenNoticeResponse> open = noticeService.getOpenNotices().stream()
-        .filter(row -> row.departments() == null || row.departments().contains(member.getMajor()))
-        .toList();
-    Map<UUID, NoticeAnalysis> analyses = analysisRepository.findByNoticeIdIn(open.stream().map(row -> row.notice().id()).toList())
+    List<NoticeSummaryResponse> open = noticeService.getAllOpenNotices(member.getMajor());
+    Map<UUID, NoticeAnalysis> analyses = analysisRepository.findByNoticeIdIn(open.stream().map(NoticeSummaryResponse::id).toList())
         .stream()
         .collect(Collectors.toMap(NoticeAnalysis::getNoticeId, Function.identity()));
     return open.stream()
-        .filter(row -> analyses.containsKey(row.notice().id()))
-        .map(row -> {
-          AnalysisResult analysis = analyses.get(row.notice().id()).getResult();
-          return new Candidate(row.notice(), analysis, EligibilityJudge.judge(member, analysis));
+        .filter(notice -> analyses.containsKey(notice.id()))
+        .map(notice -> {
+          AnalysisResult analysis = analyses.get(notice.id()).getResult();
+          return new Candidate(notice, analysis, EligibilityJudge.judge(member, analysis));
         })
         .filter(candidate -> candidate.eligibility().verdict() != Verdict.NOT_ELIGIBLE)
         .toList();
