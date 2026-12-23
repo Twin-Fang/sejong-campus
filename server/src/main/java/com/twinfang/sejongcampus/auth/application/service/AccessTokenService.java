@@ -1,6 +1,5 @@
 package com.twinfang.sejongcampus.auth.application.service;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,16 +14,14 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AccessTokenService {
 
-  private static final Duration ACCESS_TOKEN_TTL = Duration.ofDays(7);
-
   private final JwtEncoder jwtEncoder;
 
-  public String issue(UUID memberId) {
+  public String issue(UUID memberId, Instant expiresAt) {
     Instant issuedAt = Instant.now();
     JwtClaimsSet claims = JwtClaimsSet.builder()
         .subject(memberId.toString())
         .issuedAt(issuedAt)
-        .expiresAt(issuedAt.plus(ACCESS_TOKEN_TTL))
+        .expiresAt(expiresAt)
         .build();
     // 인코더의 기본 알고리즘이 RS256이라 HS256을 헤더에 명시한다
     JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();

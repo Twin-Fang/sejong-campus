@@ -2,9 +2,13 @@ package com.twinfang.sejongcampus.member.application.service;
 
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
+import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,10 +20,25 @@ public class MemberService {
 
   private final MemberRepository memberRepository;
 
+  // 동의한 회원이면 포털에서 받은 값을 새로 고치고 돌려준다
   @Transactional
-  public Member saveProfile(String studentId, String name, String department, String grade) {
-    Member member = memberRepository.findByStudentId(studentId).orElseGet(() -> new Member(studentId));
-    member.updateProfile(name, department, grade);
+  public Optional<Member> refreshConsented(PortalProfile profile) {
+    return memberRepository.findByStudentIdAndConsentedAtIsNotNull(profile.studentId())
+        .map(member -> {
+          member.updatePortalProfile(profile);
+          return member;
+        });
+  }
+
+  @Transactional
+  public Member signup(PortalProfile portalProfile, List<Interest> interests, String careerGoal, ProfileRequest profile) {
+    Member member = memberRepository.findByStudentId(portalProfile.studentId())
+        .orElseGet(() -> new Member(portalProfile.studentId()));
+    member.updatePortalProfile(portalProfile);
+    member.consent(interests, careerGoal);
+    if (profile != null) {
+      member.updateProfile(profile);
+    }
     return memberRepository.save(member);
   }
 
@@ -31,9 +50,21 @@ public class MemberService {
   }
 
   @Transactional
-  public Member updateInterests(UUID memberId, List<String> interests) {
+  public Member updateProfile(UUID memberId, ProfileRequest profile) {
     Member member = getMember(memberId);
-    member.updateInterests(interests);
+    member.updateProfile(profile);
     return member;
+  }
+
+  @Transactional
+  public Member addInterest(UUID memberId, Interest interest) {
+    Member member = getMember(memberId);
+    member.addInterest(interest);
+    return member;
+  }
+
+  @Transactional
+  public void withdraw(UUID memberId) {
+    memberRepository.deleteById(memberId);
   }
 }

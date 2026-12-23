@@ -1,5 +1,8 @@
 package com.twinfang.sejongcampus.auth.application.service;
 
+import com.twinfang.sejongcampus.auth.application.dto.request.SignupRequest;
+import com.twinfang.sejongcampus.member.core.PortalProfile;
+import java.util.Optional;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
@@ -18,13 +21,44 @@ public class AuthService {
 
   private final SuhSejongAuthEngine sejongAuthEngine;
   private final MemberService memberService;
-  private final AccessTokenService accessTokenService;
+  private final LoginAttemptLimiter loginAttemptLimiter;
+  private final SignupTicketStore signupTicketStore;
 
-  public String login(String studentId, String password) {
-    SejongAuthResult result = authenticate(studentId, password);
-    Member member = memberService.saveProfile(
-        result.getStudentId(), result.getName(), result.getMajor(), result.getGrade());
-    return accessTokenService.issue(member.getId());
+  public PortalProfile authenticate(String studentId, String password, String address) {
+    loginAttemptLimiter.check(address, studentId);
+    try {
+      SejongAuthResult result = authenticate(studentId, password);
+      return new PortalProfile(
+          result.getStudentId(), result.getName(), result.getMajor(), result.getGrade(), result.getStatus());
+    } catch (CustomException e) {
+      if (e.getErrorCode() == ErrorCode.WRONG_CREDENTIALS) {
+        loginAttemptLimiter.recordFailure(address, studentId);
+      }
+      throw e;
+    }
+  }
+
+  public Optional<Member> findMember(PortalProfile profile) {
+    return memberService.refreshConsented(profile);
+  }
+
+  public String issueSignupTicket(PortalProfile profile) {
+    return signupTicketStore.put(profile);
+  }
+
+  // 동의하지 않으면 포털에서 받은 값을 버리고 비워서 돌려준다
+  public Optional<Member> signup(SignupRequest request) {
+    if (request.agreed() && (request.interests() == null || request.interests().isEmpty())) {
+      throw new CustomException(ErrorCode.INVALID_SIGNUP);
+    }
+    PortalProfile profile = signupTicketStore.take(request.ticket())
+        .orElseThrow(() -> new CustomException(ErrorCode.TICKET_EXPIRED));
+    if (!request.agreed()) {
+      return Optional.empty();
+    }
+    String careerGoal = request.careerGoal() == null ? "" : request.careerGoal().strip();
+    return Optional.of(memberService.signup(
+        profile, request.interests().stream().distinct().toList(), careerGoal, request.profile()));
   }
 
   private SejongAuthResult authenticate(String studentId, String password) {
@@ -33,9 +67,9 @@ public class AuthService {
     } catch (SejongAuthException e) {
       log.warn("학교 인증 실패: {}", e.getErrorCode());
       throw new CustomException(switch (e.getErrorCode()) {
-        case INVALID_CREDENTIALS, AUTHENTICATION_FAILED, INVALID_INPUT -> ErrorCode.INVALID_CREDENTIALS;
-        case ACCOUNT_LOCKED, ACCOUNT_UNAVAILABLE -> ErrorCode.SCHOOL_ACCOUNT_UNAVAILABLE;
-        default -> ErrorCode.SCHOOL_AUTH_FAILED;
+        case INVALID_CREDENTIALS, AUTHENTICATION_FAILED, INVALID_INPUT -> ErrorCode.WRONG_CREDENTIALS;
+        case ACCOUNT_LOCKED, ACCOUNT_UNAVAILABLE -> ErrorCode.ACCOUNT_LOCKED;
+        default -> ErrorCode.PORTAL_UNAVAILABLE;
       });
     }
   }

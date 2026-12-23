@@ -1,22 +1,52 @@
 package com.twinfang.sejongcampus.auth.application.controller;
 
 import com.twinfang.sejongcampus.auth.application.dto.request.LoginRequest;
-import com.twinfang.sejongcampus.auth.application.dto.response.TokenResponse;
+import com.twinfang.sejongcampus.auth.application.dto.request.SignupRequest;
+import com.twinfang.sejongcampus.auth.application.dto.response.LoginResponse;
 import com.twinfang.sejongcampus.auth.application.service.AuthService;
+import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
+import com.twinfang.sejongcampus.member.core.PortalProfile;
+import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
   private final AuthService authService;
+  private final SessionCookie sessionCookie;
 
-  @PostMapping("/api/auth/login")
-  public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-    return new TokenResponse(authService.login(request.studentId(), request.password()));
+  @PostMapping("/login")
+  public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+    PortalProfile profile =
+        authService.authenticate(request.studentId(), request.password(), httpRequest.getRemoteAddr());
+    return authService.findMember(profile)
+        .map(member -> withSession(member).body(LoginResponse.loggedIn()))
+        .orElseGet(() -> ResponseEntity.ok(LoginResponse.consentRequired(authService.issueSignupTicket(profile))));
+  }
+
+  @PostMapping("/signup")
+  public ResponseEntity<LoginResponse> signup(@Valid @RequestBody SignupRequest request) {
+    return authService.signup(request)
+        .map(member -> withSession(member).body(LoginResponse.loggedIn()))
+        .orElseGet(() -> ResponseEntity.noContent().build());
+  }
+
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout() {
+    return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, sessionCookie.expire()).build();
+  }
+
+  private ResponseEntity.BodyBuilder withSession(Member member) {
+    return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, sessionCookie.issue(member.getId()));
   }
 }

@@ -15,11 +15,14 @@ public enum ErrorCode {
   UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 형식입니다"),
   NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "지원하지 않는 응답 형식입니다"),
   INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에 문제가 발생했습니다"),
-  UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다"),
-  INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다"),
+  UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인한 뒤에 다시 시도해 주세요."),
   FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다"),
-  SCHOOL_ACCOUNT_UNAVAILABLE(HttpStatus.FORBIDDEN, "학교 계정이 잠겼거나 사용할 수 없습니다. 세종포털에서 확인해 주세요"),
-  SCHOOL_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "학교 인증 서버에서 정보를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요");
+  WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요."),
+  TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요."),
+  ACCOUNT_LOCKED(HttpStatus.LOCKED, "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요."),
+  PORTAL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+  TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
+  INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요.");
 
   private final HttpStatus httpStatus;
   private final String message;
