@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.notice.infrastructure.repository;
 
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.application.dto.response.NoticePost;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import java.time.Instant;
@@ -45,6 +46,11 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID>, JpaSpecif
 
   @Query("select n.articleNo from Notice n where n.source = :source")
   List<String> findArticleNosBySource(String source);
+
+  @Query("""
+      select new com.twinfang.sejongcampus.notice.application.dto.response.NoticePost(n.id, n.title, n.publishedAt, n.url)
+      from Notice n where n.source = :source order by n.publishedAt, n.id""")
+  List<NoticePost> findPostsBySource(String source);
 
   // 엔티티로 고치면 updated_at이 바뀌어 임베딩을 다시 만들므로 이 열만 고친다
   @Modifying

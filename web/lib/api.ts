@@ -38,6 +38,8 @@ export type Academic = {
     currentTerm: Term; currentCourses: CurrentCourse[]; graduation: Graduation | null; fetchedAt: string;
   } | null;
 };
+/** 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. 학교가 다음 학기 강의를 아직 올리지 않았거나 받지 못했으면 term이 null이고, 정해지지 않은 시간과 교수는 null이다. */
+export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; schedule: string | null; instructor: string | null }[] }[] };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -84,12 +86,16 @@ export type Recommended = DocumentCard & { saved: boolean; verdict: "ELIGIBLE" |
 export type OpenNotice = { id: string; title: string; category: string; source: string; mileage: number | null; applyStart: string | null; applyEnd: string | null; url: string };
 /** total은 고른 분야의 전체 수, rows는 받은 만큼이다. */
 export type OpenPage = { rows: OpenNotice[]; total: number };
+/** 해마다 비슷한 때에 올라온 공지. id와 url은 가장 최근 글, postedDates는 지난 게시일(최신순 3개)이다. */
+export type UpcomingNotice = { id: string; name: string; source: string; url: string; postedDates: string[] };
 export type CategoryCount = { category: string; count: number };
 /** 학교 밖 공모전 하나. source는 "링커리어"나 "데이콘", organization은 주최 기관이다. 지원 자격은 판정하지 않는다. */
 export type ContestRecommendation = { notice: DocumentCard & { source: string }; saved: boolean; why: string };
 export type HomeData = {
   /** 지금 신청할 수 있는 글의 첫 쪽과 분야별 수. 로그인하면 내 학과 게시판 글도 들어 있다 */
   open: OpenPage & { categories: CategoryCount[] };
+  /** 곧 올라올 공지. 60일 안의 것만 온다 */
+  upcoming: UpcomingNotice[];
   closingToday: (DocumentCard & { saved: boolean; mine: boolean; applyEndTime: string | null })[];
   /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지. 로그인 전에는 비어 있다 */
   recommended: Recommended[];
@@ -261,9 +267,11 @@ async function readOpen(major?: string): Promise<HomeData["open"]> {
 async function readHome(): Promise<HomeData> {
   // 로그인 정보를 못 읽어도 공개 공지는 보인다
   const meRequest = getMe().catch(() => null);
-  const [open, closing, me] = await Promise.all([
+  const [open, closing, upcoming, me] = await Promise.all([
     meRequest.then((m) => readOpen(m?.major)),
     request<BoardNotice[]>("GET", "/api/notices/closing-today"),
+    // 받지 못해도 지금 신청할 수 있는 공지는 보인다
+    request<UpcomingNotice[]>("GET", "/api/notices/upcoming").catch(() => []),
     meRequest,
   ]);
   // 내 값 요청이 실패해도 공개 공지는 보인다
@@ -273,6 +281,7 @@ async function readHome(): Promise<HomeData> {
   const saved = new Set(saves.map((r) => r.id));
   return {
     open,
+    upcoming,
     closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category) })),
     recommended,
     eligibleNow: activity?.eligibleNow ?? 0,
@@ -312,6 +321,7 @@ export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
+export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCourses() : request<NextCourses>("GET", "/api/me/academic/next-courses"));
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
