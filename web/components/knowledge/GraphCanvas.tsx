@@ -130,7 +130,8 @@ export function GraphCanvas({ hubs, leaves, closed, shape, zoom, selected, sheet
 
   return (
     <svg ref={svg} className={s.stage} role="group" aria-label="내 지식 그래프" data-shape={shape} data-tiny={tiny ? "" : undefined} data-short={size.h < 460 ? "" : undefined} onPointerDown={drag}>
-      <g ref={world} className={s.world}>
+      {/* 크기를 재기 전에는 점이 왼쪽 위에 몰려 있어 감춘다 */}
+      <g ref={world} className={s.world} visibility={size.w ? undefined : "hidden"}>
         {hubs.map((h) => edge("me", h.id, h.dash))}
         {hubs.flatMap((h) => h.ids.map((id) => edge(h.id, id)))}
         {hubs.map((h) => (
