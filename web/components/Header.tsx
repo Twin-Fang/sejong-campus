@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMaybeMe } from "@/lib/me";
 import { Logo } from "./Logo";
-import { PLACES } from "./Nav";
+import { isPlace, PLACES } from "./Nav";
 import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
 import s from "./Nav.module.css";
@@ -17,7 +17,7 @@ export function Header() {
       <Link href="/" className={s.brand}><Logo /><Wordmark /></Link>
       <nav aria-label="주요 화면">
         {PLACES.map((p) => (
-          <Link key={p.href} href={p.href} aria-current={current === p.href ? "page" : undefined}>{p.label}</Link>
+          <Link key={p.href} href={p.href} aria-current={isPlace(current, p.href) ? "page" : undefined}>{p.label}</Link>
         ))}
       </nav>
       {me ? null : <Link href="/login" className={s.login}>로그인</Link>}

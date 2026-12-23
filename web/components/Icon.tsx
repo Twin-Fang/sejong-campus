@@ -25,6 +25,11 @@ const ICONS = {
   list: <path d="M5 7h14M5 12h14M5 17h14" />,
   // 크레딧
   coin: <g data-a="hop"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></g>,
+  // 커뮤니티
+  heart: <g data-a="pop"><path d="M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2C19.5 15 12 19.5 12 19.5Z" /></g>,
+  pen: <path d="M5 19l1-4L16.5 4.5l3 3L9 18Z" />,
+  more: <path d="M6 12v.1M12 12v.1M18 12v.1" />,
+  reply: <path d="M6 5v7a3 3 0 0 0 3 3h9M14 11l4 4-4 4" />,
   // 판정과 조건의 결과: 맞아요, 달라요, 확인 필요, 끝났어요
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   no: <path d="M7 7l10 10M17 7L7 17" />,
