@@ -126,11 +126,7 @@ class _MapPageState extends ConsumerState<MapPage> {
     final data = geometry.value;
     if (data == null) {
       return geometry.hasError
-          ? MessageView(
-              message: errorMessageOf(geometry.error!),
-              actionLabel: '다시 시도하기',
-              onAction: () => ref.invalidate(campusGeometryProvider),
-            )
+          ? MessageView.error(geometry.error!, onRetry: () => ref.invalidate(campusGeometryProvider))
           : const SizedBox.expand();
     }
 

@@ -13,6 +13,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
@@ -51,14 +52,16 @@ class NoticeDetailPage extends ConsumerWidget {
           final gone = error is AppException && (error.statusCode == 404 || error.statusCode == 400);
           return gone
               ? MessageView(
-                  message: '공지를 찾지 못했어요\n주소가 바뀌었을 수 있어요. 홈에서 궁금한 것을 물어보세요.',
+                  scene: SolidScene.gone,
+                  title: '공지를 찾지 못했어요',
+                  message: '주소가 바뀌었을 수 있어요. 홈에서 궁금한 것을 물어보세요.',
                   actionLabel: '홈으로 가기',
                   onAction: () => context.go('/'),
                 )
-              : MessageView(
-                  message: '공지를 불러오지 못했어요\n${errorMessageOf(error)}',
-                  actionLabel: '다시 시도하기',
-                  onAction: () => ref.invalidate(noticeDetailProvider(id)),
+              : MessageView.error(
+                  error,
+                  title: '공지를 불러오지 못했어요',
+                  onRetry: () => ref.invalidate(noticeDetailProvider(id)),
                 );
         },
         data: (detail) => _Body(detail: detail, loggedIn: ref.watch(sessionTokenProvider) != null),

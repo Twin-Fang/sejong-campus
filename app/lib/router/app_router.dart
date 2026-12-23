@@ -7,6 +7,9 @@ import '../core/network/session_store.dart';
 import '../core/settings/app_settings.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/drop_motion.dart';
+import '../core/widgets/back_scaffold.dart';
+import '../core/widgets/message_view.dart';
+import '../core/widgets/solid_scenes.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
@@ -28,6 +31,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(sessionStoreProvider);
   final router = GoRouter(
     initialLocation: ref.watch(appSettingsProvider).introSeen ? '/' : '/intro',
+    errorBuilder: (context, _) => BackScaffold(
+      body: MessageView(
+        scene: SolidScene.lost,
+        title: '화면을 찾지 못했어요',
+        message: '주소를 다시 확인하거나 홈에서 시작해 보세요.',
+        actionLabel: '홈으로 가기',
+        onAction: () => context.go('/'),
+      ),
+    ),
     routes: [
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, shell) => NoTransitionPage(

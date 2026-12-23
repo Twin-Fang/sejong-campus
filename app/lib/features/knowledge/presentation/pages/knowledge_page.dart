@@ -111,11 +111,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
         if (_shown case final shown?) return _content(shown);
         // 다시 시도하는 동안에도 눌린 것을 알 수 있게 한다
         if (state.isLoading) return searching;
-        return MessageView(
-          message: errorMessageOf(error),
-          actionLabel: '다시 시도하기',
-          onAction: () => ref.invalidate(knowledgeProvider),
-        );
+        return MessageView.error(error, onRetry: () => ref.invalidate(knowledgeProvider));
       },
       loading: () => searching,
     );
