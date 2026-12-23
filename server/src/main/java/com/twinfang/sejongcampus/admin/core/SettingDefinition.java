@@ -55,7 +55,10 @@ public enum SettingDefinition {
   DAILY_QUESTION_LIMIT("limit.daily-questions", "이용 제한", "학생 하루 질문 횟수", "학생 한 명이 하루에 할 수 있는 질문 수", 10, 0, 1000),
   CRAWL_ENABLED("crawl.enabled", "공지 수집", "자동 수집 켜기", "공지 수집과 임베딩을 주기적으로 실행해요",
       SettingType.BOOLEAN, "true"),
-  CRAWL_INTERVAL_HOURS("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "수집이 끝난 뒤 다음 수집까지의 시간", 1, 1, 168);
+  CRAWL_INTERVAL_HOURS("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "수집이 끝난 뒤 다음 수집까지의 시간", 1, 1, 168),
+  CREDIT_ENABLED("credit.enabled", "크레딧", "크레딧 기능 켜기", "켜면 학생의 내 정보에 크레딧이 보이고 가입 크레딧을 줘요",
+      SettingType.BOOLEAN, "false"),
+  CREDIT_SIGNUP_AMOUNT("credit.signup-amount", "크레딧", "가입 크레딧", "학생마다 한 번만 줘요. 이미 받은 학생에게는 바뀐 값이 적용되지 않아요", 100, 0, 100_000);
 
   private final String key;
   private final String group;

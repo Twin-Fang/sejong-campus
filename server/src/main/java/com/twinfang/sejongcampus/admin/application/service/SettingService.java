@@ -45,6 +45,10 @@ public class SettingService {
     return Integer.parseInt(currentValue(definition));
   }
 
+  public boolean isOn(SettingDefinition definition) {
+    return Boolean.parseBoolean(currentValue(definition));
+  }
+
   @Transactional
   public SettingResponse update(String key, String input, String changedBy) {
     SettingDefinition definition = find(key);

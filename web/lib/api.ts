@@ -3,6 +3,7 @@
 import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
+import * as mockCredits from "./mock-credits";
 import * as mockReviews from "./mock-admin-reviews";
 import { forMajor } from "./open";
 
@@ -147,6 +148,23 @@ const MOCK = process.env.NEXT_PUBLIC_MOCK === "1";
 // 값이 없는 운영 빌드도 배포 서버를 부른다
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || (process.env.NODE_ENV === "production" ? "https://api.sejong-campus.chuseok22.com" : "http://localhost:8080");
 const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+
+// 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
+export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
+export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
+export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
+/** 관리자가 크레딧을 꺼 두었으면 null이다. */
+export const getCredit = (page = 0): Promise<Credit | null> =>
+  MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`).catch((err) => {
+    if (err instanceof ApiError && err.reason === "CREDIT_DISABLED") return null;
+    throw err;
+  });
+export const searchCreditMembers = (query: string) =>
+  MOCK ? mockCredits.searchCreditMembers(query) : request<CreditMember[]>("GET", `/api/admin/credits/members?query=${encodeURIComponent(query)}`);
+export const getMemberCredit = (memberId: string, page = 0) =>
+  MOCK ? mockCredits.getMemberCredit() : request<Credit>("GET", `/api/admin/credits/members/${memberId}?page=${page}`);
+export const adjustCredit = (memberId: string, amount: number, reason: string) =>
+  MOCK ? mockCredits.adjustCredit(amount, reason) : request<Credit>("POST", `/api/admin/credits/members/${memberId}/adjustments`, { amount, reason });
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;

@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import kr.suhsaechan.sejongpeia.auth.model.SejongAuthResult;
@@ -36,6 +37,7 @@ public class AuthService {
   private final CompetencyService competencyService;
   private final AcademicCollector academicCollector;
   private final AcademicService academicService;
+  private final CreditService creditService;
 
   public PortalProfile authenticate(String studentId, String password, String address) {
     loginAttemptLimiter.check(address, studentId);
@@ -81,6 +83,7 @@ public class AuthService {
     Member member = memberService.signup(
         pending.profile(), request.interests().stream().distinct().toList(), careerGoal, request.profile());
     academicService.consent(member.getId());
+    creditService.openWallet(member.getId());
     saveWhenCollected(member, pending.competency(), competencyService::save);
     saveWhenCollected(member, pending.academic(), academicService::save);
     return Optional.of(member);
