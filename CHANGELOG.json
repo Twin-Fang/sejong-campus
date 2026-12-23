@@ -1,16 +1,45 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T10:41:52Z",
-    "currentVersion": "0.32.2",
+    "lastUpdated": "2026-12-23T12:22:00Z",
+    "currentVersion": "0.33.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
-      "python"
+      "python",
+      "flutter"
     ],
-    "totalReleases": 36
+    "totalReleases": 37
   },
   "releases": [
+    {
+      "version": "0.33.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 317,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **개선**\n  * 질문의 답이 더 빨리 나와요\n\n* **기타**\n  * 휴대폰 앱 개발을 시작했어요",
+      "parsed_changes": {
+        "개선": {
+          "title": "개선",
+          "items": [
+            "질문의 답이 더 빨리 나와요"
+          ]
+        },
+        "기타": {
+          "title": "기타",
+          "items": [
+            "휴대폰 앱 개발을 시작했어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.32.2",
       "project_type": "react",
