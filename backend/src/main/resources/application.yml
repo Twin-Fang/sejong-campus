@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: sejong-campus
+  profiles:
+    default: prod
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    time-zone: Asia/Seoul
