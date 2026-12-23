@@ -1,0 +1,65 @@
+{
+  "templateVersion": "4.182.0",
+  "installedAt": "2026-12-23 00:33:21",
+  "files": {
+    "PROJECT-COMMON-CLOSE-ISSUES-ON-RELEASE.yaml": {
+      "installed": "sha256:4bcce87470ff06622766a539c766c015dd1c1134b7488c5393d42d305e131e22",
+      "rendered": "sha256:4bcce87470ff06622766a539c766c015dd1c1134b7488c5393d42d305e131e22"
+    },
+    "PROJECT-COMMON-QA-ISSUE-CREATION-BOT.yaml": {
+      "installed": "sha256:600ec6bc777c50d2b7c8d725ee9fc4557b79abbca0fb9374312aab2ea8d99afd",
+      "rendered": "sha256:600ec6bc777c50d2b7c8d725ee9fc4557b79abbca0fb9374312aab2ea8d99afd"
+    },
+    "PROJECT-COMMON-README-VERSION-UPDATE.yaml": {
+      "installed": "sha256:e4cea21120cf397c1b6cb0a21d97ffd5475b8758447b97d31170df3cc3f77291",
+      "rendered": "sha256:e4cea21120cf397c1b6cb0a21d97ffd5475b8758447b97d31170df3cc3f77291"
+    },
+    "PROJECT-COMMON-RELEASE-CHANGELOG.yaml": {
+      "installed": "sha256:ad38c63d7061686c3fc0ecc64e32eb1687f3505b76835926280b5405a2dcc872",
+      "rendered": "sha256:ad38c63d7061686c3fc0ecc64e32eb1687f3505b76835926280b5405a2dcc872"
+    },
+    "PROJECT-COMMON-SUH-ISSUE-HELPER.yaml": {
+      "installed": "sha256:a865b364b384f4b1bb4c4448072fcebd08352fe5d0e2cb0fd56b30aef010c95f",
+      "rendered": "sha256:a865b364b384f4b1bb4c4448072fcebd08352fe5d0e2cb0fd56b30aef010c95f"
+    },
+    "PROJECT-COMMON-SYNC-ISSUE-LABELS.yaml": {
+      "installed": "sha256:814d8b1b225a59990d4f3fdf0294dd6dbbf7bd64d2dcf9dab7bb16cd49f15e5c",
+      "rendered": "sha256:814d8b1b225a59990d4f3fdf0294dd6dbbf7bd64d2dcf9dab7bb16cd49f15e5c"
+    },
+    "PROJECT-COMMON-VERSION-CONTROL.yaml": {
+      "installed": "sha256:cbcea87f2aecc61782b9f29fd2006322831ae7acb261a8629c29e50671399b07",
+      "rendered": "sha256:cbcea87f2aecc61782b9f29fd2006322831ae7acb261a8629c29e50671399b07"
+    },
+    "PROJECT-REACT-CICD.yaml": {
+      "installed": "sha256:82ed37e726badbc49dd3bddb11d8bf0c950b4ed50e77edc1677634490163658a",
+      "rendered": "sha256:82ed37e726badbc49dd3bddb11d8bf0c950b4ed50e77edc1677634490163658a"
+    },
+    "PROJECT-SPRING-NONSTOP-NGINX-CICD.yaml": {
+      "installed": "sha256:c968fbfaa63e6365f27766fe75fcd0905b907b957733c0e04f253b54f380ce24",
+      "rendered": "sha256:c968fbfaa63e6365f27766fe75fcd0905b907b957733c0e04f253b54f380ce24"
+    },
+    "PROJECT-SPRING-NONSTOP-TRAEFIK-CICD.yaml": {
+      "installed": "sha256:8a8ef03ec80485525473b7e171c82bb6d4a042554fdd0809d35cad94b1ce5489",
+      "rendered": "sha256:8a8ef03ec80485525473b7e171c82bb6d4a042554fdd0809d35cad94b1ce5489"
+    },
+    "PROJECT-SPRING-PR-PREVIEW.yaml": {
+      "installed": "sha256:25d528d08dd8618f6cd600d1d90d6e56acabf1ff4051be6fa9159748dd35600d",
+      "rendered": "sha256:25d528d08dd8618f6cd600d1d90d6e56acabf1ff4051be6fa9159748dd35600d"
+    },
+    "PROJECT-SPRING-SIMPLE-CICD.yaml": {
+      "installed": "sha256:b252c5adbd1fa4ade4a2e0b54afb6a00df4f0950a543d6c41acb1e321acc230a",
+      "rendered": "sha256:b252c5adbd1fa4ade4a2e0b54afb6a00df4f0950a543d6c41acb1e321acc230a"
+    }
+  },
+  "templates": {
+    ".github/ISSUE_TEMPLATE/bug_report.md": "0cbb388714abcaee",
+    ".github/ISSUE_TEMPLATE/config.yml": "1f103c6a9dd07cd1",
+    ".github/ISSUE_TEMPLATE/design_request.md": "bd69b52c47657059",
+    ".github/ISSUE_TEMPLATE/feature_request.md": "d53926720463595b",
+    ".github/ISSUE_TEMPLATE/qa_request.md": "a92d25c316f68529",
+    ".github/DISCUSSION_TEMPLATE/announcements.yaml": "62fd546b7d650383",
+    ".github/DISCUSSION_TEMPLATE/documents.yaml": "17371ad27a5ae04a",
+    ".github/PULL_REQUEST_TEMPLATE.md": "7d6be9f998989e68",
+    ".github/config/issue-labels.yml": "d8591784c991c4f0"
+  }
+}
