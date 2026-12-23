@@ -8,7 +8,6 @@
 .meta :global(.gi) { color: var(--seed-color-fg-brand); }
 .head { display: grid; grid-template-columns: 1fr 44px; align-items: start; gap: 8px; margin: 18px -8px 0 0; }
 .head h1 { font-size: clamp(24px, 3.2vw, 30px); line-height: 1.32; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
-.notice { margin: 36px 0 0; font-size: 16px; line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
 
 /* 판정 한 줄: 상자 없이 굵은 글자와 아이콘 하나 */
 .verdict { display: flex; gap: 12px; align-items: flex-start; margin: 28px 0 0; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }

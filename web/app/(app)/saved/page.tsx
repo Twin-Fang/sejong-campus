@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Icon } from "@/components/Icon";
 import { SaveButton } from "@/components/SaveButton";
+import { LoadFailed } from "@/components/state/AppStates";
+import { StateScreen } from "@/components/state/StateScreen";
 import ui from "@/components/ui.module.css";
 import { ApiError, getSaves, type SaveCard, recordView } from "@/lib/api";
 import { interestIcon, interestLabel } from "@/lib/interests";
@@ -30,22 +31,23 @@ export default function SavedPage() {
   const [error, setError] = useState("");
   const [today] = useState(() => localDate());
   useEffect(() => {
-    getSaves().then(setRows, (err) => setError(err instanceof ApiError ? err.message : "저장한 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+    getSaves().then(setRows, (err) => setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요."));
   }, []);
 
+  if (error) return <LoadFailed title="저장한 공지를 불러오지 못했어요" desc={error} />;
+  if (rows?.length === 0) {
+    return (
+      <StateScreen
+        tabs art="saved" title="마음에 드는 공지를 저장해 보세요" desc="답이나 지도에서 책갈피를 누르면 여기에 모여요."
+        main={<Link href="/" className={`${ui.btn} ${ui.main}`}>질문하러 가기</Link>}
+      />
+    );
+  }
   const groups = rows ? groupSaves(rows, today) : null;
   return (
     <div className={s.page}>
-      <h1>저장한 공지</h1>
-      {error ? <p className={s.notice} role="alert">{error}</p> : null}
-      {rows?.length === 0 ? (
-        <div className={s.empty}>
-          <span className={s.ic}><Icon name="bookmark" /></span>
-          <h2>마음에 드는 공지를 저장해 보세요</h2>
-          <p className={s.sub}>답이나 지도에서 책갈피를 누르면 여기에 모여요.</p>
-          <Link href="/" className={`${ui.btn} ${ui.main}`}>질문하러 가기</Link>
-        </div>
-      ) : null}
+      {/* 받기 전에는 비었는지 몰라 제목을 두지 않는다 */}
+      {rows ? <h1>저장한 공지</h1> : null}
       {groups && groups.soon.length > 0 ? (
         <section className={s.soon}>
           <h2>곧 마감해요</h2>

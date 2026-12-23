@@ -2,6 +2,7 @@
 // NEXT_PUBLIC_MOCK=1이면 서버 대신 lib/mock.ts의 고정 응답을 쓴다(개발용).
 import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
+import * as mockReviews from "./mock-admin-reviews";
 import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
@@ -255,3 +256,24 @@ export const putSetting = (key: string, value: string) => (MOCK ? mock.putSettin
 export const HISTORY_READY = true;
 export const getSettingHistory = (key: string) => (MOCK ? mock.getSettingHistory(key) : request<SettingHistory[]>("GET", `${setting(key)}/history`));
 export const rollbackSetting = (key: string, historyId: string) => (MOCK ? mock.rollbackSetting(key, historyId) : request<Setting>("POST", `${setting(key)}/rollback`, { historyId }));
+
+// 의심 공지(#84). 서버가 근거와 함께 알려 주고, 판단과 수정은 관리자가 한다.
+export type ReviewStatus = "OPEN" | "FIXED" | "DISMISSED";
+export type ReviewNotice = { id: string; source: string; title: string; category: string; publishedAt: string; applyStart: string | null; applyEnd: string | null; url: string };
+export type NoticeCorrection = Pick<ReviewNotice, "category" | "applyStart" | "applyEnd">;
+export type NoticeReview = {
+  id: string; type: "DATE" | "CATEGORY" | "SCHEDULE_CONFLICT"; status: ReviewStatus;
+  /** DATE·CATEGORY는 1건, SCHEDULE_CONFLICT는 2건 이상 */
+  notices: ReviewNotice[];
+  /** SCHEDULE_CONFLICT는 null */
+  suggestion: NoticeCorrection | null;
+  evidence: string | null; createdAt: string; handledAt: string | null; handledBy: string | null;
+};
+export type NoticeReviewPage = { content: NoticeReview[]; page: { size: number; number: number; totalElements: number; totalPages: number } };
+
+export const getNoticeReviews = (status: ReviewStatus, size: number) =>
+  MOCK ? mockReviews.getNoticeReviews(status, size) : request<NoticeReviewPage>("GET", `/api/admin/notice-reviews?status=${status}&page=0&size=${size}`);
+export const putNoticeCorrection = (noticeId: string, body: NoticeCorrection) =>
+  MOCK ? mockReviews.putNoticeCorrection(noticeId, body) : request("PUT", `/api/admin/notices/${encodeURIComponent(noticeId)}/correction`, body);
+export const putNoticeReviewStatus = (id: string, status: Exclude<ReviewStatus, "OPEN">) =>
+  MOCK ? mockReviews.putNoticeReviewStatus(id, status) : request<NoticeReview>("PUT", `/api/admin/notice-reviews/${encodeURIComponent(id)}/status`, { status });
