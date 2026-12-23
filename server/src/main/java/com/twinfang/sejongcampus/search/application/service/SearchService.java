@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
@@ -11,6 +12,7 @@ import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Step;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.Answer;
+import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.NoticeCondition;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository.MatchedChunk;
 import java.time.LocalDate;
@@ -18,7 +20,9 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -34,6 +38,7 @@ public class SearchService {
   // 교수를 묻는 질문이면 공지가 아무리 많아도 가까운 교수를 이만큼은 넣는다
   private static final Pattern PROFESSOR_QUESTION = Pattern.compile("교수|연구실");
   private static final int PROFESSOR_LIMIT = 5;
+  private static final int DEADLINE_NOTICE_LIMIT = 30;
 
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
@@ -43,11 +48,13 @@ public class SearchService {
 
   public SearchResponse search(UUID memberId, String question) {
     LocalDate today = LocalDate.now(SEOUL);
+    CompletableFuture<List<MatchedChunk>> deadlineNotices =
+        CompletableFuture.supplyAsync(() -> findByDeadline(question, today));
     float[] embedding = workerClient.embed(question);
     int chunkLimit = settingService.getInt(SettingDefinition.SEARCH_CHUNK_LIMIT);
     List<MatchedProfessor> professors = professorRepository.findMatched(question, embedding,
         PROFESSOR_QUESTION.matcher(question).find() ? PROFESSOR_LIMIT : 0, chunkLimit);
-    List<List<MatchedChunk>> notices = findNotices(embedding, today, chunkLimit);
+    List<List<MatchedChunk>> notices = findNotices(embedding, today, chunkLimit, deadlineNotices.join());
     List<Source> sources = new ArrayList<>();
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst(), today)));
@@ -75,11 +82,29 @@ public class SearchService {
     return SearchResponse.answered(sentences, answer.nextAction(), cited, steps, remaining);
   }
 
-  // 공지 하나에서 여러 조각이 걸리면 한 공지로 묶는다
-  private List<List<MatchedChunk>> findNotices(float[] embedding, LocalDate today, int chunkLimit) {
-    return new ArrayList<>(noticeChunkRepository.findNearest(embedding, today, chunkLimit).stream()
-        .collect(Collectors.groupingBy(MatchedChunk::noticeId, LinkedHashMap::new, Collectors.toList()))
-        .values());
+  // 공지 하나에서 여러 조각이 걸리면 한 공지로 묶는다. 마감일로 찾은 공지는 뜻으로 찾지 못한 것만 더한다
+  private List<List<MatchedChunk>> findNotices(float[] embedding, LocalDate today, int chunkLimit,
+      List<MatchedChunk> deadlineNotices) {
+    Map<UUID, List<MatchedChunk>> notices = noticeChunkRepository.findNearest(embedding, today, chunkLimit).stream()
+        .collect(Collectors.groupingBy(MatchedChunk::noticeId, LinkedHashMap::new, Collectors.toList()));
+    deadlineNotices.forEach(notice -> notices.putIfAbsent(notice.noticeId(), List.of(notice)));
+    return new ArrayList<>(notices.values());
+  }
+
+  // 조건을 읽지 못해도 뜻으로 찾은 공지로 답할 수 있어 질문 전체를 실패시키지 않는다
+  private List<MatchedChunk> findByDeadline(String question, LocalDate today) {
+    NoticeCondition condition;
+    try {
+      condition = workerClient.readCondition(question);
+    } catch (CustomException e) {
+      return List.of();
+    }
+    if (!condition.isList()) {
+      return List.of();
+    }
+    LocalDate from = condition.deadlineFrom() == null ? today : condition.deadlineFrom();
+    return noticeChunkRepository.findByDeadline(from, condition.deadlineTo(), condition.category(), today,
+        DEADLINE_NOTICE_LIMIT);
   }
 
   private Source toSource(int number, MatchedChunk notice, LocalDate today) {

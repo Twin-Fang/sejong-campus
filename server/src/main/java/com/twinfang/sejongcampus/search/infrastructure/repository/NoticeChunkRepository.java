@@ -51,6 +51,27 @@ public class NoticeChunkRepository {
     jdbcClient.sql("DELETE FROM notice_chunk").update();
   }
 
+  // "이번 주 마감"은 뜻이 아니라 날짜라 임베딩으로 찾을 수 없어 신청 마감일로 고른다. 여러 건을 넘기므로 본문은 앞부분만 준다.
+  // 끝나는 날을 정하지 않은 질문은 지금 신청할 수 있는 공지를 찾는 것이라 아직 시작하지 않은 공지를 뺀다
+  public List<MatchedChunk> findByDeadline(LocalDate from, LocalDate to, Interest category, LocalDate today, int limit) {
+    return jdbcClient.sql("""
+            SELECT id AS notice_id, title, url, category, department, published_at, apply_start, apply_end,
+              left(content, 300) AS content
+            FROM notice
+            WHERE apply_end >= :from
+              AND (CAST(:to AS date) IS NULL OR apply_end <= CAST(:to AS date))
+              AND (apply_start IS NULL OR apply_start <= COALESCE(CAST(:to AS date), :today))
+              AND (CAST(:category AS varchar) IS NULL OR category = CAST(:category AS varchar))
+            ORDER BY apply_end, published_at DESC LIMIT :limit""")
+        .param("from", from)
+        .param("to", to)
+        .param("category", category == null ? null : category.name())
+        .param("today", today)
+        .param("limit", limit)
+        .query(MatchedChunk.class)
+        .list();
+  }
+
   // 지난 공지가 결과를 다 차지하지 않게, 아직 신청할 수 있는 공지에서도 같은 수만큼 따로 찾는다
   public List<MatchedChunk> findNearest(float[] question, LocalDate today, int limit) {
     return jdbcClient.sql("""
