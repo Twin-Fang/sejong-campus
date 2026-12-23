@@ -60,6 +60,13 @@
 .sec h2 a { font-size: var(--font-17); font-weight: 600; letter-spacing: 0; color: var(--seed-color-fg-brand); text-decoration: none; white-space: nowrap; }
 .none { margin: 0; font-size: var(--font-17); line-height: 26px; color: var(--seed-color-fg-neutral-muted); }
 
+/* 바로가기: 넓은 화면은 한 줄에 모두, 휴대폰은 세 칸씩 6개를 먼저 보인다 */
+.quick { padding: 28px clamp(20px, 5vw, 72px) 0; background: var(--seed-color-bg-layer-default); }
+.quick ul { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.quick a { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 4px; font-size: var(--font-16); line-height: 22px; font-weight: 600; text-align: center; color: inherit; text-decoration: none; }
+.quick a:hover { color: var(--seed-color-fg-brand); }
+.quick button { display: none; }
+
 /* 커뮤니티로 가는 줄. 넓은 화면은 위쪽 메뉴에 있어 휴대폰에서만 보인다 */
 .talk { display: none; }
 
@@ -205,6 +212,11 @@
   .osm { bottom: 150px; }
   .sec { padding: 56px 20px; }
   .cols { grid-template-columns: 1fr; }
+  .quick { padding: 20px 20px 0; }
+  .quick ul { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 8px; }
+  .quick a { gap: 10px; font-size: var(--font-15); }
+  .quick ul:not([data-all]) li:nth-child(n + 7) { display: none; }
+  .quick button { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 48px; margin-top: 4px; padding: 0; border: 0; background: none; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
   .talk { display: flex; align-items: center; gap: 14px; padding: 20px; border-block: 1px solid var(--seed-color-stroke-neutral-weak); background: var(--seed-color-bg-layer-default); color: var(--seed-color-fg-neutral-muted); font-size: var(--font-15); text-decoration: none; }
   .talk b { display: block; font-size: var(--font-17); color: var(--seed-color-fg-neutral); }
   .fit { grid-template-columns: 1fr; grid-auto-rows: auto; } .fit li[data-big] { grid-column: auto; }
@@ -217,5 +229,3 @@
   .hero h1 { font-size: 26px; }
   .sec { padding: 48px 16px; }
 }
-.eat { margin: 20px 0 0; font-size: var(--font-16); font-weight: 600; }
-.eat a { color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }

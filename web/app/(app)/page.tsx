@@ -12,6 +12,7 @@ import { BuildingsSkeleton, CalendarSkeleton, TodaySkeleton } from "@/components
 import { MyKnowledge } from "@/components/home/MyKnowledge";
 import { OpenNotices, type OpenView } from "@/components/home/OpenNotices";
 import { ScrollSpy } from "@/components/home/ScrollSpy";
+import { Shortcuts } from "@/components/home/Shortcuts";
 import { UpcomingNotices } from "@/components/home/UpcomingNotices";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
@@ -130,6 +131,7 @@ export default function HomePage() {
         </Composer>
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
+      <Shortcuts />
       {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       <Link className={s.talk} href="/community"><Icon name="chat" /><span><b>커뮤니티</b>다른 학생과 이야기해 보세요</span></Link>
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
