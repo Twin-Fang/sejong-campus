@@ -28,10 +28,11 @@ public class CommunityCommentService {
   private final CommunityPostRepository postRepository;
   private final CommunityCommentRepository commentRepository;
   private final CommunityNotificationRepository notificationRepository;
+  private final CommunityRestrictionService restrictionService;
 
   @Transactional(readOnly = true)
   public List<CommentResponse> getComments(UUID postId, UUID memberId) {
-    requirePost(postId);
+    requirePost(postId, memberId);
     List<CommentRow> rows = commentRepository.findComments(postId, memberId);
     Map<UUID, List<CommentResponse>> replies = rows.stream()
         .filter(row -> row.parentId() != null)
@@ -48,8 +49,9 @@ public class CommunityCommentService {
   }
 
   public UUID create(UUID postId, UUID memberId, CommentCreateRequest request) {
-    requirePost(postId);
-    if (request.parentId() != null && !commentRepository.canReply(postId, request.parentId())) {
+    restrictionService.requireWritable(memberId);
+    requirePost(postId, memberId);
+    if (request.parentId() != null && !commentRepository.canReply(postId, request.parentId(), memberId)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
     UUID commentId = commentRepository.create(postId, memberId, request);
@@ -58,17 +60,18 @@ public class CommunityCommentService {
   }
 
   public void update(UUID commentId, UUID memberId, CommentUpdateRequest request) {
-    requireComment(commentId);
+    restrictionService.requireWritable(memberId);
+    requireComment(commentId, memberId);
     requireMine(commentRepository.update(commentId, memberId, request.content()));
   }
 
   public void delete(UUID commentId, UUID memberId) {
-    requireComment(commentId);
+    requireComment(commentId, memberId);
     requireMine(commentRepository.delete(commentId, memberId));
   }
 
   public void like(UUID commentId, UUID memberId) {
-    requireComment(commentId);
+    requireComment(commentId, memberId);
     commentRepository.like(commentId, memberId);
   }
 
@@ -76,14 +79,14 @@ public class CommunityCommentService {
     commentRepository.unlike(commentId, memberId);
   }
 
-  private void requirePost(UUID postId) {
-    if (!postRepository.exists(postId)) {
+  private void requirePost(UUID postId, UUID memberId) {
+    if (!postRepository.isVisible(postId, memberId)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
   }
 
-  private void requireComment(UUID commentId) {
-    if (!commentRepository.exists(commentId)) {
+  private void requireComment(UUID commentId, UUID memberId) {
+    if (!commentRepository.isVisible(commentId, memberId)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
   }

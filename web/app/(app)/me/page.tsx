@@ -7,10 +7,11 @@ import { AcademicSection } from "@/components/me/AcademicSection";
 import { AccountSection } from "@/components/me/AccountSection";
 import { CompetencySection } from "@/components/me/CompetencySection";
 import { CommunitySection } from "@/components/me/CommunitySection";
+import { CreditSection } from "@/components/me/CreditSection";
 import { EligibleNow, type Eligible } from "@/components/me/EligibleNow";
 import { IntroductionSection } from "@/components/me/IntroductionSection";
 import { SummaryRows, type Loaded } from "@/components/me/SummaryRows";
-import { getAcademic, getActivity, getCompetency, getRecommended, type Academic, type Competency } from "@/lib/api";
+import { getAcademic, getActivity, getCompetency, getCredit, getRecommended, type Academic, type Competency, type Credit } from "@/lib/api";
 import { useMe } from "@/lib/me";
 import { PROFILE_FIELDS } from "@/lib/profileFields";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
@@ -19,6 +20,7 @@ const VIEWS = {
   time: { title: "시간표", about: "이번 학기에 듣는 수업을 요일과 시간별로 보여 드려요." },
   grades: { title: "성적과 졸업 요건", about: "졸업까지 무엇이 남았고 무엇부터 하면 되는지 알려 드려요." },
   competency: { title: "역량 점수", about: "두드림에서 모은 점수가 다른 회원들 가운데 어디쯤인지 보여 드려요." },
+  credit: { title: "크레딧", about: "남은 크레딧과 받고 쓴 내역을 볼 수 있어요." },
   profile: { title: "프로필", about: "나를 소개하고 다른 학생에게 알려 보세요. 넣고 싶은 것만 넣어도 돼요." },
   community: { title: "커뮤니티 활동", about: "내가 쓴 글과 댓글을 다시 보고, 차단한 학생을 풀 수 있어요." },
   account: { title: "계정", about: "관심 분야와 로그인 상태를 확인하고 로그아웃할 수 있어요." },
@@ -32,11 +34,14 @@ const useHash = () => useSyncExternalStore(onHash, () => location.hash.slice(1),
 /** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 위의 탭이나 한 줄 요약을 누르면 연다(#time, #grades, #competency, #profile, #community, #account). */
 export default function MePage() {
   const me = useMe(), hash = useHash();
-  const view = hash in VIEWS ? (hash as View) : null;
   const [eligible, setEligible] = useState<Loaded<Eligible>>(WAITING);
   const [academic, setAcademic] = useState<Loaded<Academic>>(WAITING);
   const [competency, setCompetency] = useState<Loaded<Competency>>(WAITING);
   const [schedule, setSchedule] = useState<ScheduleRow[] | null>(null);
+  // 크레딧을 꺼 두었거나 받지 못했으면 null이고 메뉴에서도 뺀다
+  const [credit, setCredit] = useState<Credit | null>(null);
+  const views = (Object.keys(VIEWS) as View[]).filter((key) => key !== "credit" || credit);
+  const view = views.find((key) => key === hash) ?? null;
   const [academicChanges, setAcademicChanges] = useState(0);
   // 조건을 고치거나 학교 성적을 새로 받으면(철회해도) 지원할 수 있는 공지가 달라져서 다시 받는다. 받는 동안에는 앞의 값을 그대로 보인다
   useEffect(() => {
@@ -50,6 +55,7 @@ export default function MePage() {
     let alive = true;
     getAcademic().then((value) => { if (alive) setAcademic({ value, failed: false }); }, () => { if (alive) setAcademic({ value: null, failed: true }); });
     getCompetency().then((value) => { if (alive) setCompetency({ value, failed: false }); }, () => { if (alive) setCompetency({ value: null, failed: true }); });
+    getCredit().then((value) => { if (alive) setCredit(value); }, () => {});
     getSchedule(Promise.resolve([])).then((rows) => { if (alive) setSchedule(rows); });
     return () => { alive = false; };
   }, []);
@@ -65,7 +71,7 @@ export default function MePage() {
       {/* next/link는 #만 바뀌면 hashchange를 내지 않아 a를 쓴다 */}
       <a ref={view ? undefined : tab} href="#" aria-current={view ? undefined : "page"}>지원할 공지</a>
       <Link href="/saved">저장한 공지</Link>
-      {(Object.keys(VIEWS) as View[]).map((key) => <a key={key} ref={view === key ? tab : undefined} href={`#${key}`} aria-current={view === key ? "page" : undefined}>{VIEWS[key].title}</a>)}
+      {views.map((key) => <a key={key} ref={view === key ? tab : undefined} href={`#${key}`} aria-current={view === key ? "page" : undefined}>{VIEWS[key].title}</a>)}
     </nav>
   );
   if (!view) {
@@ -73,7 +79,7 @@ export default function MePage() {
       <div className={s.page}>
         {tabs}
         <EligibleNow found={eligible.value} failed={eligible.failed} asked={PROFILE_FIELDS.find((it) => it.key === hash)?.key ?? null} />
-        <SummaryRows academic={academic} competency={competency} schedule={schedule} />
+        <SummaryRows academic={academic} competency={competency} schedule={schedule} credit={credit} />
       </div>
     );
   }
@@ -84,6 +90,7 @@ export default function MePage() {
       <p className={s.about}>{VIEWS[view].about}</p>
       {view === "account" ? <AccountSection />
         : view === "community" ? <CommunitySection />
+        : view === "credit" ? <CreditSection first={credit!} />
         : view === "profile" ? <IntroductionSection />
         : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: false })} />
         : <AcademicSection part={view} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: false }); setAcademicChanges((n) => n + 1); }} />}

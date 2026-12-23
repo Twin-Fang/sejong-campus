@@ -135,7 +135,7 @@ function NeedForm({ need, count, back, onProfile, children }: { need: Need; coun
     <>
       {back}
       <h2>{need === "gpa" ? "평점을 알려 주세요" : "어학 점수를 알려 주세요"}</h2>
-      <p className={m.sub}>이 점수가 필요한 공지 {count}건을 바로 확인해 드려요. 나만 볼 수 있어요.</p>
+      <p className={m.sub}>이 점수가 필요한 공지 {count}건을 바로 확인해 드려요.</p>
       <form noValidate onSubmit={submit}>
         {field.kinds.length > 0 ? <div className={s.chips} role="group" aria-label="시험">{field.kinds.map((k) => <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>{k}</Chip>)}</div> : null}
         <TextField className={s.input} label={field.name} inputMode={field.inputMode === "text" ? "text" : field.inputMode} placeholder={field.placeholder} value={value} onChange={(e) => setValue(e.target.value)} />

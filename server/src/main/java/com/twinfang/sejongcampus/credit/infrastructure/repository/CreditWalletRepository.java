@@ -1,0 +1,28 @@
+package com.twinfang.sejongcampus.credit.infrastructure.repository;
+
+import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditWallet;
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+public interface CreditWalletRepository extends JpaRepository<CreditWallet, UUID> {
+
+  // 동시에 바꿔도 잔액이 틀어지지 않게 트랜잭션이 끝날 때까지 지갑 행을 잠근다
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select w from CreditWallet w where w.memberId = :memberId")
+  Optional<CreditWallet> findForUpdate(UUID memberId);
+
+  // 새로 만들었으면 1이다
+  @Modifying
+  @Query(value = "INSERT INTO credit_wallet (member_id) VALUES (:memberId) ON CONFLICT DO NOTHING", nativeQuery = true)
+  int createIfAbsent(UUID memberId);
+
+  // 가입 크레딧을 처음 받는 학번이면 1이다
+  @Modifying
+  @Query(value = "INSERT INTO signup_credit_grant (student_hash) VALUES (:studentHash) ON CONFLICT DO NOTHING", nativeQuery = true)
+  int recordSignupGrant(String studentHash);
+}
