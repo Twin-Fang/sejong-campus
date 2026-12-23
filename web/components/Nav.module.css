@@ -10,8 +10,9 @@
 .top nav { display: flex; align-items: center; gap: 28px; }
 .top nav a { font-size: var(--font-16); font-weight: 600; color: inherit; text-decoration: none; }
 .top nav a[aria-current="page"] { color: var(--seed-color-fg-brand); font-weight: 700; }
-.top > button { margin-left: -8px; }
-.login { font-size: var(--font-16); font-weight: 700; padding: 8px 16px; border-radius: var(--seed-radius-full); background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); text-decoration: none; }
+.top > button { flex: none; margin-left: -8px; }
+/* 폭이 모자라면 글자가 접히는 대신 로고가 줄어든다 */
+.login { flex: none; white-space: nowrap; font-size: var(--font-16); font-weight: 700; padding: 8px 16px; border-radius: var(--seed-radius-full); background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); text-decoration: none; }
 .tabs { display: none; }
 /* 화면이 옆에서 들어올 때 폭이 늘면 모바일에서 화면 전환이 취소된다 */
 .page { min-height: 60vh; overflow-x: clip; }
@@ -19,7 +20,7 @@
 
 @media (min-width: 761px) and (max-width: 1023px) { .top { padding: 0 24px; gap: 20px; } .top nav { gap: 20px; } }
 @media (max-width: 760px) {
-  .top { height: 68px; padding: 0 20px; }
+  .top { height: 68px; padding: 0 20px; gap: 12px; }
   .top nav { display: none; }
   .top > button { margin-left: 0; }
   .tabs { display: flex; justify-content: space-around; position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; background: var(--seed-color-bg-layer-default); border-top: 1px solid var(--seed-color-stroke-neutral-weak); padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); }
