@@ -41,7 +41,10 @@ class SejongCampusApp extends ConsumerWidget {
         darkTheme: buildTheme(Brightness.dark),
         themeMode: settings.themeMode,
         routerConfig: router,
-        builder: (_, child) => SplashOverlay(child: child!),
+        builder: (context, child) => AnnotatedRegion(
+          value: systemBarStyle(context),
+          child: SplashOverlay(child: child!),
+        ),
       ),
     );
   }

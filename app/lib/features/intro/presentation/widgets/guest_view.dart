@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../router/locations.dart';
@@ -34,9 +35,9 @@ class GuestView extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpace.s20),
             children: [
-              Text(tab.title, style: textTheme.headlineMedium),
+              Text(keepWords(tab.title), style: textTheme.headlineMedium),
               const SizedBox(height: AppSpace.s8),
-              Text(tab.message, style: textTheme.bodyMedium),
+              Text(keepWords(tab.message), style: textTheme.bodyMedium),
               const SizedBox(height: AppSpace.s32),
               Semantics(label: '예시 화면', container: true, child: tab.preview),
               const SizedBox(height: AppSpace.s12),

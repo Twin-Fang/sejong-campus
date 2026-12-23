@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -83,7 +84,7 @@ class AskPreview extends StatelessWidget {
             ),
           ),
         ),
-        Appear(order: 5, child: Text('국가장학금 2차 신청이 금요일 오후 6시에 마감돼요.', style: textTheme.bodyLarge)),
+        Appear(order: 5, child: Text(keepWords('국가장학금 2차 신청이 금요일 오후 6시에 마감돼요.'), style: textTheme.bodyLarge)),
         Appear(
           order: 9,
           child: _Card(

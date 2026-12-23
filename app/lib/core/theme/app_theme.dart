@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_font.dart';
 import 'app_colors.dart';
@@ -49,5 +50,18 @@ ThemeData buildTheme(Brightness brightness) {
       actionTextColor: colors.bgDefault,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
     ),
+  );
+}
+
+/// 휴대폰의 위아래 시스템 막대를 화면 바탕색에 맞춘다. 없으면 Android의 아래 막대가 밝은 화면에서도 까맣다.
+SystemUiOverlayStyle systemBarStyle(BuildContext context) {
+  final brightness = Theme.of(context).brightness;
+  final icons = brightness == Brightness.light ? Brightness.dark : Brightness.light;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: brightness,
+    statusBarIconBrightness: icons,
+    systemNavigationBarColor: AppColors.of(brightness).bgDefault,
+    systemNavigationBarIconBrightness: icons,
   );
 }
