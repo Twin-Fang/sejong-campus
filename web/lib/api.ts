@@ -406,3 +406,30 @@ export type CampusEventUpdate = Pick<AdminCampusEvent, "hidden" | "buildings">;
 export const getAdminCampusEvents = () => (MOCK ? mockCampus.getAdminCampusEvents() : request<AdminCampusEvent[]>("GET", "/api/admin/campus/events"));
 export const putAdminCampusEvent = (noticeId: string, body: CampusEventUpdate) =>
   MOCK ? mockCampus.putAdminCampusEvent(noticeId, body) : request<AdminCampusEvent>("PUT", `/api/admin/campus/events/${encodeURIComponent(noticeId)}`, body);
+
+/** 관리자가 보는 커뮤니티 게시판. 글이 있으면 지울 수 없다. */
+export type AdminBoard = { id: string; name: string; description: string; hidden: boolean; postCount: number };
+const BOARDS = "/api/admin/community/boards";
+export const getAdminBoards = () => request<AdminBoard[]>("GET", BOARDS);
+export const createBoard = (body: Pick<AdminBoard, "name" | "description">) => request<{ id: string }>("POST", BOARDS, body);
+export const putBoard = (id: string, body: Pick<AdminBoard, "name" | "description">) => request("PUT", `${BOARDS}/${id}`, body);
+export const putBoardOrder = (boardIds: string[]) => request("PUT", `${BOARDS}/order`, { boardIds });
+export const putBoardHidden = (id: string, hidden: boolean) => request("PUT", `${BOARDS}/${id}/hidden`, { hidden });
+export const deleteBoard = (id: string) => request("DELETE", `${BOARDS}/${id}`);
+
+/** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. 신고한 학생은 알 수 없다. */
+export type ReportedContent = {
+  target: "POST" | "COMMENT"; id: string; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
+  author: { studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; restrictedUntil: string | null; pastRestrictions: number };
+  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
+  handledAt: string | null; handledBy: string | null;
+};
+/** 지금 이용 제한 중인 학생. 탈퇴한 학생이면 name이 null이다. */
+export type Restriction = { id: string; studentId: string; name: string | null; restrictedUntil: string; createdBy: string; createdAt: string };
+const reportPath = ({ target, id }: Pick<ReportedContent, "target" | "id">) => `/api/admin/community/reports/${target}/${id}`;
+export const getCommunityReports = (open: boolean, size: number) =>
+  request<{ content: ReportedContent[]; page: { totalElements: number } }>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
+export const handleReport = (content: ReportedContent, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
+export const restrictAuthor = (content: ReportedContent, days: number) => request("POST", `${reportPath(content)}/restriction`, { days });
+export const getRestrictions = () => request<Restriction[]>("GET", "/api/admin/community/restrictions");
+export const liftRestriction = (id: string) => request("DELETE", `/api/admin/community/restrictions/${id}`);

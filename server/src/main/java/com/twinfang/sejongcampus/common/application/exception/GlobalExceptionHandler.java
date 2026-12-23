@@ -38,7 +38,7 @@ public class GlobalExceptionHandler {
     } else {
       log.warn("요청 처리 실패: {} - {}", errorCode, e.getMessage());
     }
-    return toResponse(ErrorResponse.of(errorCode), errorCode);
+    return toResponse(ErrorResponse.of(errorCode, e.getMessage()), errorCode);
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
