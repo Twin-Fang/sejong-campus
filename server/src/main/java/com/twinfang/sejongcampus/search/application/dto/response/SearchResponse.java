@@ -6,10 +6,15 @@ import java.util.List;
 import java.util.UUID;
 
 // 응답 모양은 web/lib/api.ts의 SearchResponse와 같다. remainingToday는 남은 크레딧으로 할 수 있는 질문 수다.
-// 크레딧이 생기기 전에 저장한 질문 기록에는 credit이 없다
+// 크레딧이 생기기 전에 저장한 질문 기록에는 credit이 없다.
+// historyId는 방금 받은 답변을 신고할 때 쓴다. 저장한 기록과 답변 없이 목록만 준 응답에는 없다
 public record SearchResponse(Status status, ListReason listReason, List<Sentence> sentences, String nextAction,
     List<Source> sources, List<Step> steps, List<String> searched, int remainingToday,
-    Integer credit) {
+    Integer credit, UUID historyId) {
+
+  public SearchResponse withHistoryId(UUID historyId) {
+    return new SearchResponse(status, listReason, sentences, nextAction, sources, steps, searched, remainingToday, credit, historyId);
+  }
 
   public enum Status { ANSWERED, NOT_FOUND, LIST_ONLY }
 
@@ -32,16 +37,16 @@ public record SearchResponse(Status status, ListReason listReason, List<Sentence
   public static SearchResponse answered(List<Sentence> sentences, String nextAction, List<Source> sources, List<Step> steps,
       CreditStatus credit) {
     return new SearchResponse(Status.ANSWERED, null, sentences, nextAction, sources, steps, List.of(), credit.questions(),
-        credit.balance());
+        credit.balance(), null);
   }
 
   public static SearchResponse notFound(CreditStatus credit) {
     return new SearchResponse(Status.NOT_FOUND, null, List.of(), "", List.of(), List.of(), List.of("뜻으로 찾기"),
-        credit.questions(), credit.balance());
+        credit.questions(), credit.balance(), null);
   }
 
   public static SearchResponse insufficientCredit(List<Source> sources, CreditStatus credit) {
     return new SearchResponse(Status.LIST_ONLY, ListReason.DAILY_LIMIT, List.of(), "", sources, List.of(), List.of(),
-        credit.questions(), credit.balance());
+        credit.questions(), credit.balance(), null);
   }
 }
