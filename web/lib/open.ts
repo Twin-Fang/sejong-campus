@@ -3,9 +3,12 @@ import type { OpenNotice } from "./api";
 import { INTERESTS } from "./interests";
 import { daysLeft, leftLabel } from "./notice";
 
-/** 신청이 열려 있는 글만, 마감이 가까운 순서로. 마감일을 모르는 글은 맨 뒤에 둔다. 학과 글은 그 학과 학생에게만 보인다. today는 YYYY-MM-DD. */
+/** 학과 글은 그 학과 학생에게만 보인다. 학과 글이 아니면 departments가 null이다. */
+export const forMajor = (departments: string[] | null, major?: string) => departments === null || (!!major && departments.includes(major));
+
+/** 신청이 열려 있는 글만, 마감이 가까운 순서로. 마감일을 모르는 글은 맨 뒤에 둔다. today는 YYYY-MM-DD. */
 export const openNow = (rows: OpenNotice[], today: string, major?: string) =>
-  rows.filter((r) => (r.applyEnd === null || r.applyEnd >= today) && (r.applyStart === null || r.applyStart <= today) && (r.departments === null || (!!major && r.departments.includes(major)))).sort((a, b) => (a.applyEnd ?? "9999").localeCompare(b.applyEnd ?? "9999"));
+  rows.filter((r) => (r.applyEnd === null || r.applyEnd >= today) && (r.applyStart === null || r.applyStart <= today) && forMajor(r.departments, major)).sort((a, b) => (a.applyEnd ?? "9999").localeCompare(b.applyEnd ?? "9999"));
 
 /** 글이 있는 분야와 그 수. 순서는 INTERESTS와 같다. */
 export const openCategories = (rows: OpenNotice[]) =>
