@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingHistoryR
 import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import java.time.Instant;
 import java.util.Arrays;
@@ -31,6 +32,7 @@ public class SettingService {
   private final SettingCipher settingCipher;
   private final ModelClient modelClient;
   private final NoticeChunkRepository noticeChunkRepository;
+  private final ProfessorRepository professorRepository;
 
   public List<SettingResponse> getSettings() {
     return Arrays.stream(SettingDefinition.values())
@@ -99,6 +101,7 @@ public class SettingService {
     // 모델이 다르면 벡터를 비교할 수 없어 지우고 워커가 다시 만들게 한다
     if (definition == SettingDefinition.EMBEDDING_MODEL && !stored.equals(currentValue(definition))) {
       noticeChunkRepository.deleteAll();
+      professorRepository.deleteAll();
     }
     Instant now = Instant.now();
     settingHistoryRepository.save(new SettingHistory(key, stored, now, changedBy));

@@ -24,7 +24,7 @@ public enum SettingDefinition {
   SEARCH_CHUNK_LIMIT("search.chunk-limit", "검색", "질문마다 찾을 공지 조각 수", "많을수록 답변 비용이 늘어요", 8, 1, 30),
   EMBEDDING_MODEL("embedding.model", "검색", "임베딩 모델", "768차원 모델만 쓸 수 있어요", SettingType.TEXT,
       "embeddinggemma:latest", List.of(), null, null,
-      "바꾸면 모든 공지를 다시 임베딩해요. 끝날 때까지 검색 결과가 비거나 적고, 자동 수집이 켜져 있어야 진행돼요."),
+      "바꾸면 모든 공지와 교수 정보를 다시 임베딩해요. 끝날 때까지 검색 결과가 비거나 적고, 자동 수집이 켜져 있어야 진행돼요."),
   EMBEDDING_BASE_URL("embedding.base-url", "검색", "임베딩 서버 주소", "등록하지 않으면 서버 환경 설정의 주소를 써요",
       SettingType.TEXT, null),
   EMBEDDING_API_KEY("embedding.api-key", "검색", "임베딩 서버 API 키", "등록하지 않으면 서버 환경 설정의 키를 써요",

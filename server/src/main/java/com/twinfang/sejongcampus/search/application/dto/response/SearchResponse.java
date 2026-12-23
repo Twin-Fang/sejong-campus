@@ -17,7 +17,9 @@ public record SearchResponse(Status status, ListReason listReason, List<Sentence
   public record Sentence(String text, List<String> sources) {
   }
 
-  public record Source(String sid, UUID documentId, String title, String url, SourceStatus status, Interest category) {
+  // 교수면 documentId와 category가 null이고 description에 학과와 연구실 위치를 넣는다. 공지면 description이 null이다
+  public record Source(String sid, UUID documentId, String title, String url, SourceStatus status, Interest category,
+      String description) {
   }
 
   public record Step(String label, int count) {

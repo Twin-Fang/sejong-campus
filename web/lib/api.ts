@@ -68,7 +68,11 @@ export type HomeData = {
 };
 export type Activity = { eligibleNow: number; saved: number; closingThisWeek: number; byCategory: (KnowledgeGroup & { saved: number; viewed: number })[] };
 
-export type SearchSource = { sid: string; documentId: string; title: string; url: string; status: SaveCard["status"]; category: string };
+/** 교수면 documentId와 category가 null이고 description에 학과와 연구실 위치가 온다. 공지면 description이 null이다. */
+export type SearchSource = { sid: string; title: string; url: string; status: SaveCard["status"] } & (
+  | { documentId: string; category: string; description: null }
+  | { documentId: null; category: null; description: string }
+);
 export type SearchResponse = {
   status: "ANSWERED" | "NOT_FOUND" | "LIST_ONLY"; listReason?: "DAILY_LIMIT" | "BUDGET";
   sentences: { text: string; sources: string[] }[]; nextAction: string; sources: SearchSource[];

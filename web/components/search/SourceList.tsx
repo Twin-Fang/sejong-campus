@@ -12,11 +12,11 @@ export function SourceList({ turnId, sources, saved, on }: { turnId: number; sou
       {sources.map((src, i) => (
         <li key={src.sid} id={sourceRowId(turnId, i + 1)} data-on={on === i + 1 ? "" : undefined}>
           <b>{i + 1}</b>
-          <a href={src.url} target="_blank" rel="noopener noreferrer" onClick={() => recordView(src.documentId)}>
+          <a href={src.url} target="_blank" rel="noopener noreferrer" onClick={() => { if (src.documentId !== null) recordView(src.documentId); }}>
             {src.title}{src.status === "EXPIRED" ? <> <em>마감됐어요</em></> : null}
-            <small>{interestLabel(src.category)} · 원문 보기</small>
+            <small>{src.documentId === null ? `${src.description} · 교수진 페이지 보기` : `${interestLabel(src.category)} · 원문 보기`}</small>
           </a>
-          <SaveButton documentId={src.documentId} initial={saved.has(src.documentId)} />
+          {src.documentId === null ? null : <SaveButton documentId={src.documentId} initial={saved.has(src.documentId)} />}
         </li>
       ))}
     </ol>
