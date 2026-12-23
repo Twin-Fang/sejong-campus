@@ -7,6 +7,7 @@ import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
 import 'core/theme/app_theme.dart';
+import 'features/app_status/presentation/widgets/app_gate.dart';
 import 'router/app_router.dart';
 
 Future<void> main() async {
@@ -34,6 +35,7 @@ class SejongCampusApp extends ConsumerWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       routerConfig: ref.watch(appRouterProvider),
+      builder: (_, child) => AppGate(child: child!),
     );
   }
 }
