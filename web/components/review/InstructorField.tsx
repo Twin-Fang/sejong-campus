@@ -11,10 +11,14 @@ const MANY = 6;
 /** 교수 고르기. 그 학기에 열린 분반에서 고르고, 학교에서 받지 못했으면 직접 적는다. */
 export function InstructorField({ courseNumber, value, onChange }: { courseNumber: string; value: string; onChange: (value: string) => void }) {
   const [found, setFound] = useState<string[] | null>(null);
-  const pickOnly = useEffectEvent((names: string[]) => { if (names.length === 1) onChange(names[0]); });
+  // 고치는 중이면 전에 고른 교수를 바꾸지 않고, 목록에 없어도 고른 채로 보여 준다
+  const show = useEffectEvent((names: string[]) => {
+    setFound(value && names.length && !names.includes(value) ? [value, ...names] : names);
+    if (!value && names.length === 1) onChange(names[0]);
+  });
   useEffect(() => {
     let alive = true;
-    getInstructors(courseNumber).catch(() => []).then((names) => { if (alive) { setFound(names); pickOnly(names); } });
+    getInstructors(courseNumber).catch((): string[] => []).then((names) => { if (alive) show(names); });
     return () => { alive = false; };
   }, [courseNumber]);
   if (!found) return <p role="status">교수님을 불러오고 있어요</p>;
