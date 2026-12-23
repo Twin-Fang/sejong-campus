@@ -1,16 +1,37 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T07:18:13Z",
-    "currentVersion": "0.21.0",
+    "lastUpdated": "2026-12-23T07:23:34Z",
+    "currentVersion": "0.22.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 21
+    "totalReleases": 22
   },
   "releases": [
+    {
+      "version": "0.22.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 213,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 내 정보에서 학사정보시스템의 성적과 이번 학기 시간표 확인",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "내 정보에서 학사정보시스템의 성적과 이번 학기 시간표 확인"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.21.0",
       "project_type": "react",
