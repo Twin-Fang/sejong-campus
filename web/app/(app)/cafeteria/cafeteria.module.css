@@ -1,0 +1,16 @@
+/* 교내 식당. 바탕은 ../account.module.css의 덩어리와 선이다 */
+.name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.name a { font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
+.where { margin: 4px 0 0; font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); }
+.hours { margin: 12px 0 0; }
+.hours div { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 2px 0; }
+.hours dt { font-size: var(--font-14); line-height: 22px; color: var(--seed-color-fg-neutral-subtle); }
+.hours dd { margin: 0; font-size: var(--font-15); line-height: 22px; }
+.days, .menus { list-style: none; margin: 12px 0 0; padding: 0; }
+.days li { padding: 12px 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.days b { display: block; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-brand); }
+.days span { display: block; font-size: var(--font-16); line-height: 24px; }
+.days small { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.all summary { margin-top: 12px; padding: 6px 0; font-size: var(--font-16); font-weight: 600; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
+.menus li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); font-size: var(--font-16); line-height: 24px; }
+.menus b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }

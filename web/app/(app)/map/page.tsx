@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
 import { MapPanel, type DetailState } from "@/components/map/MapPanel";
-import { ApiError, campusBuildings, getBuilding, getCampusMap, type CampusMapData } from "@/lib/api";
+import { ApiError, campusBuildings, getBuilding, getCafeterias, getCampusMap, type Cafeteria, type CampusMapData } from "@/lib/api";
 import { ROWS } from "@/lib/buildings";
 import { eventBuildings, liveMap } from "@/lib/campus";
 import { campusMarks, loadBackground, loadPaths, type Mark } from "@/lib/map/data";
@@ -26,6 +26,7 @@ export default function MapPage() {
   const asked = useSearchParams().get("building");
   const [view, setView] = useState<View>(() => (asked && ROWS.some((b) => b.name === asked) ? { kind: "building", name: asked } : rest()));
   const [detail, setDetail] = useState<DetailState>(null);
+  const [cafeterias, setCafeterias] = useState<Cafeteria[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [from, setFrom] = useState(""); // 고른 출발지는 다른 건물로 옮겨도 남는다
   const [geo, setGeo] = useState<{ net: RoadNet; marks: Mark[] } | null>(null);
@@ -40,6 +41,8 @@ export default function MapPage() {
   const load = useCallback(() => getCampusMap().then((d) => { setData(d); setFailed(false); }, () => { setData(EMPTY); setFailed(true); }), []);
   useEffect(() => {
     void load();
+    // 못 받으면 식당 표시 없이 지도를 쓴다
+    getCafeterias().then(setCafeterias, () => {});
     // 길 그물과 길잡이 표시. 못 받으면 가는 길만 쓰지 못한다
     Promise.all([loadBackground(), loadPaths()]).then(([bg, paths]) => setGeo({ net: buildNet(paths), marks: campusMarks(bg) }), () => {});
     const mq = matchMedia("(max-width: 760px)"), onChange = () => setView(rest());
@@ -65,6 +68,7 @@ export default function MapPage() {
   }, [name, buildingId, attempt, load]);
 
   const live = useMemo(() => liveMap(data?.events.now ?? []), [data]);
+  const food = useMemo(() => [...new Set(cafeterias.map((c) => c.building))], [cafeterias]);
   const footprints = useMemo(() => new Map((data?.buildings ?? []).filter((b) => b.name).map((b) => [b.name!, b.polygon.map(project)])), [data]);
   // 지금 같은 행사가 열리는 다른 건물도 함께 짚는다
   const selected = useMemo(() => (name === null ? [] : [...new Set([name, ...(data?.events.now ?? []).map(eventBuildings).filter((names) => names.includes(name)).flat()])]), [name, data]);
@@ -89,7 +93,7 @@ export default function MapPage() {
 
   return (
     <main className={s.mp} data-view={view.kind} data-night={night ? "" : undefined}>
-      <CampusMap buildings={data?.buildings ?? null} live={live} mode="explore" gizmo={gizmo} label="세종대 캠퍼스 3D 지도. 건물별 행사와 공지는 옆 목록에서도 볼 수 있어요."
+      <CampusMap buildings={data?.buildings ?? null} live={live} food={food} mode="explore" gizmo={gizmo} label="세종대 캠퍼스 3D 지도. 건물별 행사와 공지는 옆 목록에서도 볼 수 있어요."
         onNight={setNight} onPick={pick} onReady={setMap} onError={() => setNoMap(true)} />
       {noMap ? <p className={s.fail} role="alert">이 기기에서는 지도를 그리지 못했어요. 목록에서 건물을 골라 보세요.</p> : null}
       <p className={s.osm}>© OpenStreetMap contributors</p>
@@ -112,7 +116,7 @@ export default function MapPage() {
       </button>
       <button type="button" className={s.open} onClick={() => setView({ kind: "list" })}>오늘의 캠퍼스 보기</button>
       <aside className={s.panel} ref={panel} aria-live="polite">
-        <MapPanel data={data} failed={failed} building={name} detail={detail && detail.name === name ? detail : null} from={from} route={route} routeReady={geo !== null}
+        <MapPanel data={data} cafeterias={cafeterias} failed={failed} building={name} detail={detail && detail.name === name ? detail : null} from={from} route={route} routeReady={geo !== null}
           onFrom={setFrom} onOpen={open} onBack={() => setView({ kind: "list" })} onHint={(names) => map?.hint(names)}
           onReload={() => void load()} onRetryDetail={() => { setDetail(null); setAttempt((n) => n + 1); }} />
       </aside>

@@ -38,6 +38,8 @@ button.row:hover { transform: translateX(4px); }
 .also { display: block; font: inherit; font-size: var(--font-14); line-height: 20px; font-weight: 600; padding: 2px 0; border: 0; background: none; color: var(--seed-color-fg-neutral-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .note { grid-template-columns: 1fr 44px; align-items: center; padding: 4px 0; }
 .note a { padding: 6px 0; }
+.eat { grid-template-columns: 1fr; padding: 8px 0; }
+.more { float: right; font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
 .none { font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); margin: 14px 0 0; }
 .retry { margin-top: 12px; }
 .go { margin: 10px 0 2px; }
