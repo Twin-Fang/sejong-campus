@@ -20,6 +20,18 @@ export type Competency = {
   consented: boolean;
   result: { total: number; scores: { name: string; mine: number }[]; fetchedAt: string; ranking: { topPercent: number; memberCount: number; gapToNext: number | null } | null; averages: CompetencyAverage[] } | null;
 };
+export type Term = { year: number; code: string; name: string };
+export type CompletedCourse = { courseNumber: string; name: string; category: string; area: string; credits: number; grade: string; gradePoint: number | null };
+export type CurrentCourse = { courseNumber: string; section: string; name: string; category: string; credits: number; slots: { day: string; start: string; end: string; professor: string | null; room: string | null }[] };
+/** 학사정보시스템에서 받은 본인의 성적과 시간표. 동의했지만 아직 받지 못했으면 result가 null이다. semesters는 최근 학기부터 온다. */
+export type Academic = {
+  consented: boolean;
+  result: {
+    summary: { averageGrade: number | null; majorAverageGrade: number | null; earnedCredits: number | null; majorCredits: number | null; generalCredits: number | null };
+    semesters: { term: Term; averageGrade: number | null; credits: number; courses: CompletedCourse[] }[];
+    currentTerm: Term; currentCourses: CurrentCourse[]; fetchedAt: string;
+  } | null;
+};
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -283,6 +295,10 @@ export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
+export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
+export const consentAcademic = (): Promise<void> => (MOCK ? mock.setAcademicConsent(true) : request("PUT", "/api/me/academic/consent"));
+/** 동의를 철회한다. 서버가 받아 둔 성적과 시간표도 지운다. */
+export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.setAcademicConsent(false) : request("DELETE", "/api/me/academic/consent"));
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
