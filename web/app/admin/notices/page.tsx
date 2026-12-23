@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { ApiError, getNoticeReviews, putNoticeCorrection, putNoticeReviewStatus, type NoticeReview, type NoticeReviewPage, type ReviewStatus } from "@/lib/api";
 import { interestLabel } from "@/lib/interests";
@@ -98,10 +99,10 @@ export default function NoticeReviewsPage() {
       <h1 className={a.title}>{openCount === null ? "의심 공지" : openCount ? `확인할 공지가 ${openCount}건 있어요` : "모두 확인했어요"}</h1>
       <div className={`${a.chips} ${s.tabs}`}>
         {TABS.map(([status, label]) => (
-          <button key={status} type="button" className={a.chip} aria-pressed={tab === status}
+          <Chip key={status} selected={tab === status}
             onClick={() => { setTab(status); setSize(PAGE); setSelected(null); }}>
             {label}{status === "OPEN" && openCount ? ` ${openCount}` : ""}
-          </button>
+          </Chip>
         ))}
       </div>
       {error ? (

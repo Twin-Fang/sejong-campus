@@ -8,5 +8,5 @@
 .out { opacity: 0 !important; transition: opacity .6s; }
 .link { stroke: var(--seed-color-fg-neutral-subtle); stroke-width: 1.2; opacity: .4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .22s ease-out, opacity .6s; }
 .on { stroke-dashoffset: 0; }
-.text { fill: var(--seed-color-fg-neutral); stroke: var(--seed-color-bg-layer-default); stroke-width: 4; paint-order: stroke; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .35s; }
+.text { fill: var(--seed-color-fg-neutral); stroke: var(--seed-color-bg-layer-default); stroke-width: 4; paint-order: stroke; font-size: var(--font-13); font-weight: 700; opacity: 0; transition: opacity .35s; }
 .shown { opacity: 1; }

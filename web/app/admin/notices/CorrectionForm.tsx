@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import type { NoticeCorrection, ReviewNotice } from "@/lib/api";
 import { INTERESTS, type InterestCode } from "@/lib/interests";
@@ -32,7 +33,7 @@ export function CorrectionForm({ notice, busy, onSave, onClose }: { notice: Revi
       <p className={s.formLabel}>분야</p>
       <div className={a.chips}>
         {shown.map((i) => (
-          <button key={i.code} type="button" className={a.chip} aria-pressed={value.category === i.code} onClick={() => setValue({ ...value, category: i.code })}>{i.label}</button>
+          <Chip key={i.code} selected={value.category === i.code} onClick={() => setValue({ ...value, category: i.code })}>{i.label}</Chip>
         ))}
       </div>
       {more ? null : <button type="button" className={a.textButton} onClick={() => setMore(true)}>분야 더 보기</button>}

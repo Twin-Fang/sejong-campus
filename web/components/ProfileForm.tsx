@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Chip } from "@/components/Chip";
 import type { Profile } from "@/lib/api";
 import { checkEntry, toProfile, type Entry, type ProfileField } from "@/lib/profileFields";
 import { DepartmentPicker } from "./DepartmentPicker";
@@ -31,7 +32,7 @@ export function ProfileForm({ field, initial, major, onSave, children }: { field
     <form onSubmit={submit} noValidate>
       {field.kinds.length > 0 ? (
         <div className={f.kinds} role="group" aria-label={field.combo ? "종류" : "시험"}>
-          {field.kinds.map((k) => <button key={k} type="button" aria-pressed={k === kind} onClick={() => { setKind(k); setError(""); }}>{k}</button>)}
+          {field.kinds.map((k) => <Chip key={k} selected={k === kind} onClick={() => { setKind(k); setError(""); }}>{k}</Chip>)}
         </div>
       ) : null}
       {field.combo
