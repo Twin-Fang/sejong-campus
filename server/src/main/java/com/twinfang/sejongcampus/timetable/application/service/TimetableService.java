@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.timetable.application.service;
 import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.timetable.application.dto.request.TimetableRequest;
 import com.twinfang.sejongcampus.timetable.application.dto.response.LectureSearchResponse;
@@ -38,6 +39,7 @@ public class TimetableService {
   private final LectureReader lectureReader;
   private final TimetableRepository timetableRepository;
   private final MemberService memberService;
+  private final CourseReviewRepository reviewRepository;
 
   // 찾는 말이 없으면 내 학과의 강의를 보여 준다. 띄어 쓴 말은 모두 들어 있어야 한다
   public LectureSearchResponse search(UUID memberId, int year, String termCode, String query) {
@@ -54,7 +56,9 @@ public class TimetableService {
             .thenComparing(lecture -> !lecture.department().equals(major))
             .thenComparing(Lecture::name).thenComparing(Lecture::department).thenComparing(Lecture::section))
         .toList();
-    return new LectureSearchResponse(found.size(), found.stream().limit(SEARCH_LIMIT).toList());
+    List<Lecture> shown = found.stream().limit(SEARCH_LIMIT).toList();
+    return new LectureSearchResponse(found.size(), shown,
+        reviewRepository.findSummaries(shown.stream().map(Lecture::courseNumber).distinct().toList()));
   }
 
   public TimetablesResponse getTimetables(UUID memberId) {
