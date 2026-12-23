@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import com.twinfang.sejongcampus.member.infrastructure.storage.ProfilePhotoStorage;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
 import java.util.List;
@@ -25,6 +26,7 @@ public class MemberService {
   private final MemberRepository memberRepository;
   private final NotificationSettingRepository notificationSettingRepository;
   private final QuestionLimiter questionLimiter;
+  private final ProfilePhotoStorage profilePhotoStorage;
   private final CommunityCommentRepository communityCommentRepository;
 
   // 동의한 회원이면 포털에서 받은 값을 새로 고치고 돌려준다
@@ -100,5 +102,6 @@ public class MemberService {
     memberRepository.deleteById(memberId);
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
+    profilePhotoStorage.delete(memberId);
   }
 }

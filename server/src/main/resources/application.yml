@@ -21,6 +21,8 @@ app:
     allowed-origins: https://www.sejong-campus.chuseok22.com
   firebase:
     credentials: file:/app/config/firebase-service-account.json
+  upload:
+    directory: /app/uploads
 
 ---
 spring:
@@ -33,3 +35,5 @@ app:
     allowed-origins: http://localhost:3000
   firebase:
     credentials: classpath:firebase-service-account.json
+  upload:
+    directory: build/uploads

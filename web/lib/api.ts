@@ -13,11 +13,13 @@ export type Me = {
   id: string; name: string; major: string; grade: string; enrollmentStatus: string; role: "STUDENT" | "OPERATOR";
   interests: Interest[]; careerGoal: string; sessionExpiresAt: string; remainingToday: number;
   introduction: Introduction | null;
+  /** 프로필 사진의 주소. 없으면 null이고, 화면에는 photoSrc로 바꿔서 쓴다 */
+  photoUrl: string | null;
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
 /** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리다. */
-export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction };
+export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; photoUrl: string | null };
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
 /** 우리 회원의 평균. values는 역량 이름마다의 평균이다. 비교할 회원이 모인 기준만 온다. */
@@ -181,11 +183,13 @@ export const adjustCredit = (memberId: string, amount: number, reason: string) =
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
+  // 파일을 올릴 때의 Content-Type은 브라우저가 정한다
+  const json = body !== undefined && !(body instanceof FormData);
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method, credentials: "include",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: json ? { "Content-Type": "application/json" } : undefined,
+      body: json ? JSON.stringify(body) : (body as FormData | undefined),
     });
   } catch {
     throw new ApiError(503, "NO_SERVER", OFFLINE);
@@ -352,6 +356,15 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const saveIntroduction = (introduction: Introduction) => (MOCK ? mock.saveIntroduction(introduction) : request<Me>("PUT", "/api/me/introduction", introduction));
+/** 자른 사진을 올린다. 서버가 WebP로 바꿔서 저장한다. */
+export const savePhoto = (photo: Blob): Promise<Me> => {
+  if (MOCK) return mock.savePhoto(photo);
+  const form = new FormData();
+  form.append("photo", photo, "photo.jpg");
+  return request<Me>("PUT", "/api/me/photo", form);
+};
+export const deletePhoto = () => (MOCK ? mock.deletePhoto() : request<Me>("DELETE", "/api/me/photo"));
+export const photoSrc = (url: string) => (MOCK ? url : BASE_URL + url);
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));

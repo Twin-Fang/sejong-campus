@@ -25,7 +25,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: 9, introduction: null,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: 9, introduction: null, photoUrl: null,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -83,10 +83,24 @@ export function saveIntroduction(introduction: Introduction): Promise<Me> {
   store(next);
   return wait({ ...next, remainingToday: remaining });
 }
+function storePhoto(photoUrl: string | null): Promise<Me> {
+  const me = readMe();
+  if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+  const next = { ...me, photoUrl };
+  store(next);
+  return wait({ ...next, remainingToday: remaining });
+}
+export const savePhoto = (photo: Blob): Promise<Me> => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result as string);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(photo);
+}).then(storePhoto);
+export const deletePhoto = (): Promise<Me> => storePhoto(null);
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
   if (me?.id !== memberId || !me.introduction?.published) return fail(404, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다");
-  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction });
+  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, photoUrl: me.photoUrl });
 }
 export function addInterest(code: string): Promise<Me> {
   const me = readMe();
