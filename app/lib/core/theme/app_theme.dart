@@ -6,7 +6,10 @@ import 'app_colors.dart';
 import 'app_radius.dart';
 import 'app_space.dart';
 
-ThemeData buildTheme(Brightness brightness) {
+final lightTheme = _buildTheme(Brightness.light);
+final darkTheme = _buildTheme(Brightness.dark);
+
+ThemeData _buildTheme(Brightness brightness) {
   final colors = AppColors.of(brightness);
   return ThemeData(
     brightness: brightness,
