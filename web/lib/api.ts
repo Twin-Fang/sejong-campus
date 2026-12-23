@@ -13,12 +13,12 @@ export type Me = {
 } & Profile;
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
-/** 두드림 역량 점수 하나. 평균은 두드림이 계산한 값이다. */
-export type CompetencyScore = { name: string; mine: number; majorAverage: number; gradeAverage: number; gradeMajorAverage: number };
+/** 우리 회원의 평균. values는 역량 이름마다의 평균이다. 비교할 회원이 모인 기준만 온다. */
+export type CompetencyAverage = { base: "ALL" | "MAJOR" | "GRADE"; memberCount: number; values: Record<string, number> };
 /** 동의했지만 아직 점수를 받지 못했으면 result가, 비교할 회원이 적으면 ranking이 null이다. gapToNext는 1등이면 null이다. */
 export type Competency = {
   consented: boolean;
-  result: { total: number; scores: CompetencyScore[]; fetchedAt: string; ranking: { topPercent: number; memberCount: number; gapToNext: number | null } | null } | null;
+  result: { total: number; scores: { name: string; mine: number }[]; fetchedAt: string; ranking: { topPercent: number; memberCount: number; gapToNext: number | null } | null; averages: CompetencyAverage[] } | null;
 };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
