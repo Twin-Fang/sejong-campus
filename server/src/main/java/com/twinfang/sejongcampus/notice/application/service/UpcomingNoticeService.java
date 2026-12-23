@@ -13,13 +13,12 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// 해마다 비슷한 때에 올라온 공지를 찾아 곧 올라올 것을 알린다. 규칙과 맞힌 비율은 docs/experiments/recurring-notice.md에 있다
+// 해마다 비슷한 때에 올라온 공지를 찾아 곧 올라올 것을 알린다. 규칙과 맞힌 비율은 #407에 있다
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -42,22 +41,12 @@ public class UpcomingNoticeService {
         .filter(post -> RecurringTitle.isCall(post.title()) && !RecurringTitle.key(post.title()).isEmpty())
         .collect(Collectors.groupingBy(post -> RecurringTitle.key(post.title())))
         .values().stream()
-        .flatMap(this::splitByHalf)
         .map(this::latestYears)
         .filter(posts -> isRegular(posts) && isSoon(posts.getFirst(), today))
         .sorted(Comparator.comparing(posts -> posts.getFirst().publishedAt()))
         .limit(LIMIT)
         .map(this::toResponse)
         .toList();
-  }
-
-  // 한 해에 두 번 이상 올라오는 공지는 상반기와 하반기를 다른 공지로 본다
-  private Stream<List<NoticePost>> splitByHalf(List<NoticePost> posts) {
-    long years = posts.stream().map(post -> post.publishedAt().getYear()).distinct().count();
-    if (years == posts.size()) {
-      return Stream.of(posts);
-    }
-    return posts.stream().collect(Collectors.partitioningBy(post -> post.publishedAt().getMonthValue() <= 6)).values().stream();
   }
 
   // 해마다 처음 올라온 글만 남겨 최근 것부터 준다
