@@ -20,6 +20,8 @@ public enum CreditHistoryType {
   EXAM_SALE("족보 판매"),
   EXAM_REFUND("족보 환불"),
   EXAM_TAKE_BACK("족보 크레딧 회수"),
+  CHARGE("크레딧 충전"),
+  CHARGE_REFUND("충전 환불"),
   ADMIN("운영자 조정");
 
   private final String label;
