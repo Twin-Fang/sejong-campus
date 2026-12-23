@@ -3,7 +3,7 @@ enum MeView {
   time('시간표'),
   grades('성적과 졸업 요건'),
   competency('역량 점수'),
-  account('프로필');
+  account('학적과 관심 분야');
 
   const MeView(this.title);
 

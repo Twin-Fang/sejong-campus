@@ -1,0 +1,13 @@
+/* 고른 칸은 검정 물방울이다. 가는 쪽 끝이 먼저 닿고 떠나는 쪽 끝이 뒤따라와 늘어났다 모인다. 시간은 앱의 AppMotion.flow와 같다 */
+.root { --flow: .46s; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 999px; background: var(--seed-color-bg-layer-default); border: 1px solid var(--seed-color-stroke-neutral-weak); }
+.root button { position: relative; min-width: 40px; height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--font-15); font-weight: 700; white-space: nowrap; color: var(--seed-color-fg-neutral-muted); cursor: pointer; transition: color var(--flow); }
+.root button[aria-pressed="true"] { color: var(--seed-color-bg-layer-default); }
+.track { position: absolute; inset: 3px; pointer-events: none; }
+.drop { position: absolute; top: 0; bottom: 0; left: calc(var(--i) / var(--n) * 100%); right: calc((var(--n) - var(--i) - 1) / var(--n) * 100%); }
+.drop[data-dir="next"] { transition: right calc(var(--flow) * .62) cubic-bezier(.2, .7, .2, 1), left calc(var(--flow) * .82) cubic-bezier(.65, 0, .35, 1) calc(var(--flow) * .18); }
+.drop[data-dir="prev"] { transition: left calc(var(--flow) * .62) cubic-bezier(.2, .7, .2, 1), right calc(var(--flow) * .82) cubic-bezier(.65, 0, .35, 1) calc(var(--flow) * .18); }
+.drop span { position: absolute; inset: 0; border-radius: 999px; background: var(--seed-color-fg-neutral); }
+.drop[data-dir] span { animation: thin var(--flow) ease-in-out; }
+@keyframes thin { 45% { transform: scaleY(.72); } }
+@media (prefers-reduced-motion: reduce) { .root button, .drop[data-dir] { transition: none; } .drop[data-dir] span { animation: none; } }
+@media (max-width: 760px) { .root button { padding: 0 9px; font-size: var(--font-14); } }

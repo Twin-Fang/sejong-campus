@@ -9,3 +9,10 @@ export function revealFrom(el: Element, update: () => void | Promise<void>): voi
   if (document.startViewTransition) document.startViewTransition(update);
   else void update();
 }
+
+// 옮겨 갈 화면이 그려질 때까지 기다렸다가 원을 펼친다. 2초가 지나면 그냥 펼친다. 답 화면은 제목이 없어 입력칸을 본다
+export const drawn = (path: string) => new Promise<void>((done) => {
+  const until = performance.now() + 2000;
+  const check = () => ((location.pathname === path && document.querySelector("main h1, main textarea")) || performance.now() > until ? done() : void setTimeout(check, 50));
+  check();
+});

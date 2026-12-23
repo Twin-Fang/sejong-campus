@@ -59,7 +59,7 @@ public enum SettingDefinition {
   CRAWL_INTERVAL_HOURS("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "수집이 끝난 뒤 다음 수집까지의 시간", 1, 1, 168),
   CREDIT_SIGNUP_AMOUNT("credit.signup-amount", "크레딧", "가입 크레딧", "학생마다 한 번만 줘요. 이미 받은 학생에게는 바뀐 값이 적용되지 않아요", 100, 0, 100_000),
   CREDIT_DAILY_AMOUNT("credit.daily-amount", "크레딧", "일일 보상", "하루에 한 번, 처음 접속한 학생에게 줘요. 0이면 주지 않아요", 10, 0, 100_000),
-  CREDIT_QUESTION_PRICE("credit.question-price", "크레딧", "AI 질문 가격", "질문 한 번에 쓰는 크레딧. 답을 만들지 못하면 돌려줘요", 1, 1, 100_000),
+  CREDIT_QUESTION_PRICE("credit.question-price", "크레딧", "AI 질문 가격", "질문 한 번에 쓰는 크레딧. 답을 만들지 못하면 돌려줘요", 10, 1, 100_000),
   CREDIT_REVIEW_AMOUNT("credit.review-amount", "크레딧", "강의평 작성 보상", "과목마다 한 번만 줘요. 0이면 주지 않아요", 20, 0, 100_000),
   CREDIT_LIKE_AMOUNT("credit.like-amount", "크레딧", "좋아요 보상", "내 글이 좋아요를 받으면 줘요. 0이면 주지 않아요", 5, 0, 100_000),
   CREDIT_LIKE_DAILY_LIMIT("credit.like-daily-limit", "크레딧", "하루 좋아요 보상 한도", "학생 한 명이 하루에 좋아요로 받을 수 있는 크레딧", 50, 0, 100_000),

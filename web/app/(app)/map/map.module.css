@@ -6,11 +6,8 @@
 .fail { position: absolute; z-index: 1; left: 372px; right: 16px; top: 45%; margin: 0; text-align: center; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
 
 .ctl { position: absolute; z-index: 3; right: 16px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.ctl div { display: flex; padding: 3px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-layer-default); border: 1px solid var(--seed-color-stroke-neutral-weak); }
-.ctl div + div { flex-direction: column; }
-.ctl button { font: inherit; font-size: var(--font-15); font-weight: 700; min-width: 40px; height: 36px; padding: 0 10px; border: 0; border-radius: 11px; background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
-.ctl button[aria-pressed="true"] { background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); }
-.ctl div + div button { font-size: 21px; font-weight: 500; line-height: 1; }
+.ctl .zoom { display: flex; flex-direction: column; padding: 3px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-layer-default); border: 1px solid var(--seed-color-stroke-neutral-weak); }
+.ctl .zoom button { font: inherit; font-size: 21px; font-weight: 500; line-height: 1; min-width: 40px; height: 36px; padding: 0 10px; border: 0; border-radius: 11px; background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
 
 .gizmo { position: absolute; z-index: 3; right: 16px; bottom: 36px; width: 84px; height: 84px; padding: 0; border-radius: 50%; border: 1px solid var(--seed-color-stroke-neutral-weak); background: var(--seed-color-bg-layer-default); cursor: grab; touch-action: none; }
 .gizmo:active { cursor: grabbing; }

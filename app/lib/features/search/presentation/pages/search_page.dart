@@ -223,7 +223,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       children: [
         Text(errorMessageOf(error), style: Theme.of(context).textTheme.bodyMedium),
         AppButton(
-          label: '다시 시도',
+          label: '다시 시도하기',
           neutral: true,
           onPressed: () => ref.read(searchThreadProvider.notifier).retryHistory(),
         ),

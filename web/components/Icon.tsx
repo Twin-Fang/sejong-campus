@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 // 둥글고 굵은 선 아이콘. data-a는 올리거나 눌렀을 때의 움직임이다(globals.css).
 const ICONS = {
+  home: <g data-a="hop"><path d="M4.5 11 12 4.5l7.5 6.5V19a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1ZM10 20v-5.5h4V20" /></g>,
   search: <g data-a="wiggle"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 20 20" /></g>,
   map: <g data-a="wiggle"><path d="M4 6.5 9 4.5l6 2 5-2v13l-5 2-6-2-5 2Z" /><path d="M9 4.5v13M15 6.5v13" /></g>,
   knowledge: <g data-a="pop"><path d="M12 12 6 6M12 12l7-5M12 12l-6 7M12 12l6 6" /><circle cx="12" cy="12" r="2.6" /></g>,

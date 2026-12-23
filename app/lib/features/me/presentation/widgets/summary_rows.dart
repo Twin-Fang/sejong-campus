@@ -18,7 +18,7 @@ import 'me_view.dart';
 const _nextPath = 'M9 6l6 6-6 6';
 const _failed = '불러오지 못했어요';
 
-/// 저장한 공지, 다음 수업, 성적, 역량, 프로필을 한 줄씩. 누르면 자세히 본다.
+/// 저장한 공지, 다음 수업, 성적, 역량, 관심 분야를 한 줄씩. 누르면 자세히 본다.
 class SummaryRows extends StatelessWidget {
   const SummaryRows({
     super.key,
@@ -54,7 +54,7 @@ class SummaryRows extends StatelessWidget {
         const Divider(),
         if (result != null && calendar != null) ...[_classRow(result, calendar), const Divider()],
         if (result != null)
-          _Line(label: '성적과 졸업 요건', value: '평균 ${gradeText(result.averageGrade)}', onTap: () => onOpen(MeView.grades))
+          _Line(label: '성적과 졸업 요건', value: _gradesAnswer(result), onTap: () => onOpen(MeView.grades))
         else
           _Line(
             label: '성적과 시간표',
@@ -65,9 +65,15 @@ class SummaryRows extends StatelessWidget {
         const Divider(),
         _competencyRow(),
         const Divider(),
-        _Line(label: '프로필', value: '학적, 관심 분야', onTap: () => onOpen(MeView.account)),
+        _Line(label: MeView.account.title, value: '하고 싶은 일, 크레딧', onTap: () => onOpen(MeView.account)),
       ],
     );
+  }
+
+  String _gradesAnswer(AcademicResult result) {
+    final total = result.graduation?.credits.where((credit) => credit.name == '총학점').firstOrNull;
+    if (total != null) return total.lacking > 0 ? '졸업까지 ${creditText(total.lacking)}학점 남았어요' : '졸업 학점을 다 채웠어요';
+    return result.averageGrade == null ? '아직 나온 성적이 없어요' : '평균 평점은 ${gradeText(result.averageGrade)}점이에요';
   }
 
   bool _isFailed(AsyncValue<Object?> async) => async.hasError && !async.isLoading;
@@ -78,7 +84,7 @@ class SummaryRows extends StatelessWidget {
     final next = vacation ? null : nextClass(result.currentCourses, now);
     void open() => onOpen(MeView.time);
     if (next == null) {
-      return _Line(label: vacation ? '방학이에요' : '시간표', value: '${result.currentTerm.name} 시간표', onTap: open);
+      return _Line(label: vacation ? '방학이에요' : '시간표', value: '${result.currentTerm.name} 수업을 볼 수 있어요', onTap: open);
     }
     final lesson = next.lesson;
     final day = next.today ? '' : '${lesson.day}요일 ';
@@ -92,7 +98,7 @@ class SummaryRows extends StatelessWidget {
     void open() => onOpen(MeView.competency);
     if (result != null) {
       final ranking = result.ranking;
-      final value = ranking == null ? '${commaText(result.total)}점' : '상위 ${ranking.topPercent}%';
+      final value = ranking == null ? '${commaText(result.total)}점을 모았어요' : '회원 가운데 상위 ${ranking.topPercent}%예요';
       return _Line(label: '역량 점수', value: value, onTap: open);
     }
     return _Line(

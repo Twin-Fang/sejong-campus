@@ -11,6 +11,10 @@ abstract final class AppMotion {
   /// 자리나 크기가 바뀔 때.
   static const normal = Duration(milliseconds: 300);
 
+  /// 고른 칸이 물처럼 흘러 옮겨 갈 때와, 그래프의 점이 새 자리로 갈 때.
+  static const flow = Duration(milliseconds: 460);
+  static const move = Duration(milliseconds: 700);
+
   /// 지도처럼 화면 전체가 움직일 때.
   static const slow = Duration(milliseconds: 500);
 
@@ -30,9 +34,15 @@ abstract final class AppMotion {
   /// 나에게서 관심 분야가 하나씩 이어지는 시간.
   static const connect = Duration(milliseconds: 1200);
 
+  /// 크레딧 배터리의 물이 출렁이다 멎는 시간.
+  static const slosh = Duration(milliseconds: 1800);
+
   /// 차례로 나타날 때 하나씩 늦어지는 사이와, 올라오는 거리.
   static const stagger = Duration(milliseconds: 60);
   static const rise = 12.0;
+
+  /// 되풀이하는 그림이 한 장면에 나아가는 가장 긴 시간.
+  static const frameMost = Duration(milliseconds: 50);
 
   /// 두 번 누른 것으로 보는 사이.
   static const doubleTap = Duration(milliseconds: 300);

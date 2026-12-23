@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_space.dart';
 
+/// 첫 설정 단계의 제목 위에 놓는 움직이는 그림의 높이.
+const stepArtHeight = 112.0;
+
 /// 로그인과 첫 설정의 틀. 내용은 위에서 스크롤하고 버튼은 화면 아래에 둔다.
 class AuthLayout extends StatelessWidget {
   const AuthLayout({super.key, required this.children, required this.footer, this.header});

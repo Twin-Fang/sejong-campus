@@ -11,6 +11,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../notice/domain/entities/notice.dart';
@@ -57,17 +58,15 @@ class _SavedPageState extends ConsumerState<SavedPage> {
     final rows = saves.value;
     final Widget body;
     if (saves.hasError && (rows == null || rows.isEmpty)) {
-      body = MessageView(
-        message: '저장한 공지를 불러오지 못했어요\n${errorMessageOf(saves.error!)}',
-        actionLabel: '다시 시도하기',
-        onAction: () => ref.invalidate(savesProvider),
-      );
+      body = MessageView.error(saves.error!, title: '저장한 공지를 불러오지 못했어요', onRetry: () => ref.invalidate(savesProvider));
     } else if (rows == null || saves.isReloading) {
       body = const SkeletonList();
     } else if (rows.isEmpty) {
       // 빈 화면도 당겨서 다시 받을 수 있게 화면 높이만큼 스크롤되게 한다
       final empty = MessageView(
-        message: '마음에 드는 공지를 저장해 보세요\n답이나 지도에서 책갈피를 누르면 여기에 모여요.',
+        scene: SolidScene.saved,
+        title: '마음에 드는 공지를 저장해 보세요',
+        message: '답이나 지도에서 책갈피를 누르면 여기에 모여요.',
         actionLabel: '질문하러 가기',
         onAction: () => context.push('/search'),
       );

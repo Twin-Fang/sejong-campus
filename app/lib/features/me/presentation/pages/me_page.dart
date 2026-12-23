@@ -94,11 +94,7 @@ class _MePageState extends ConsumerState<MePage> {
     if (me != null) {
       body = _body(me);
     } else if (async.hasError && !async.isLoading) {
-      body = MessageView(
-        message: errorMessageOf(async.error!),
-        actionLabel: '다시 시도하기',
-        onAction: () => ref.invalidate(meProvider),
-      );
+      body = MessageView.error(async.error!, onRetry: () => ref.invalidate(meProvider));
     } else {
       body = const Padding(
         padding: EdgeInsets.all(AppSpace.s20),

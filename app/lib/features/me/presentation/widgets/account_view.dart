@@ -15,7 +15,7 @@ import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
 import 'me_view.dart';
 
-/// 프로필: 학적, 관심 분야, 하고 싶은 일, 크레딧. 로그아웃과 탈퇴는 설정에 있다.
+/// 학적, 관심 분야, 하고 싶은 일, 크레딧. 로그아웃과 탈퇴는 설정에 있다.
 class AccountView extends ConsumerStatefulWidget {
   const AccountView({super.key, required this.me, required this.onBack});
 

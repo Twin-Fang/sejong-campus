@@ -47,11 +47,7 @@ class NotificationSettingsPage extends ConsumerWidget {
       body: settings != null
           ? _list(context, ref, settings)
           : async.hasError && !async.isLoading
-          ? MessageView(
-              message: errorMessageOf(async.error!),
-              actionLabel: '다시 시도하기',
-              onAction: () => ref.invalidate(notificationSettingsProvider),
-            )
+          ? MessageView.error(async.error!, onRetry: () => ref.invalidate(notificationSettingsProvider))
           : const Padding(
               padding: EdgeInsets.all(AppSpace.s20),
               child: Column(
