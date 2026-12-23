@@ -27,7 +27,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, photoUrl: null,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -95,10 +95,24 @@ export function saveIntroduction(introduction: Introduction): Promise<Me> {
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
+function storePhoto(photoUrl: string | null): Promise<Me> {
+  const me = readMe();
+  if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+  const next = { ...me, photoUrl };
+  store(next);
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
+}
+export const savePhoto = (photo: Blob): Promise<Me> => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result as string);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(photo);
+}).then(storePhoto);
+export const deletePhoto = (): Promise<Me> => storePhoto(null);
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
   if (me?.id !== memberId || !me.introduction?.published) return fail(404, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다");
-  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction });
+  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, photoUrl: me.photoUrl });
 }
 export function addInterest(code: string): Promise<Me> {
   const me = readMe();
@@ -165,9 +179,9 @@ export function getGraduationPlan(): Promise<GraduationPlan> {
 export function getNextCourses(): Promise<NextCourses> {
   const none = { schedule: null, instructor: null };
   return wait({ term: { year: 2027, code: "10", name: "1학기" }, courses: [
-    { courseNumber: "3", sections: [{ section: "001", ...none }, { section: "002", ...none }, { section: "003", ...none }] },
-    { courseNumber: "4", sections: [{ section: "001", schedule: "월수16:30-18:00", instructor: "홍길동" }, { section: "002", schedule: "화목13:30-15:00", instructor: null }, { section: "003", ...none }] },
-    { courseNumber: "6", sections: [{ section: "001", ...none }] },
+    { courseNumber: "3", sections: [{ section: "001", department: "소프트웨어학과", ...none }, { section: "002", department: "소프트웨어학과", ...none }, { section: "003", department: "소프트웨어학과", ...none }] },
+    { courseNumber: "4", sections: [{ section: "001", department: "소프트웨어학과", schedule: "월수16:30-18:00", instructor: "홍길동" }, { section: "001", department: "컴퓨터공학과", schedule: "화목13:30-15:00", instructor: null }, { section: "003", department: "소프트웨어학과", ...none }] },
+    { courseNumber: "6", sections: [{ section: "001", department: "소프트웨어학과", ...none }] },
   ] });
 }
 export function getAcademic(): Promise<Academic> {

@@ -39,6 +39,9 @@
 .msg + .src { margin-top: 16px; }
 .sub { font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); margin: 0; }
 .retry { margin-top: 12px; }
+.report { min-height: 44px; margin: 8px 0 0; padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-15); line-height: 44px; color: var(--seed-color-fg-neutral-muted); }
+button.report { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 @media (max-width: 760px) {
   /* 질문창이 화면 아래에 붙으므로 그만큼 아래를 비운다 */
   .sr { padding: 16px 20px 160px; }

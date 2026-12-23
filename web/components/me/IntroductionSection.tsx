@@ -10,6 +10,7 @@ import { EMPTY_INTRODUCTION, LINK_FIELDS, toLink, type LinkKey } from "@/lib/int
 import { useMe, useSetMe } from "@/lib/me";
 import { toast } from "@/lib/toast";
 import s from "./introduction.module.css";
+import { PhotoSection } from "./PhotoSection";
 
 const HEADLINE_MAX = 60, ABOUT_MAX = 500;
 const linkInputs = (from: Introduction): Record<LinkKey, string> => ({ github: from.github ?? "", instagram: from.instagram ?? "", linkedin: from.linkedin ?? "", website: from.website ?? "" });
@@ -51,6 +52,7 @@ export function IntroductionSection() {
   }
   return (
     <>
+      <PhotoSection />
       <form className={s.form} onSubmit={submit} noValidate>
         <div>
           <TextField label="한 줄 소개" placeholder="어떤 사람인지 한 줄로 알려 주세요" maxLength={HEADLINE_MAX} value={headline} onChange={(e) => setHeadline(e.target.value)} />
@@ -77,7 +79,7 @@ export function IntroductionSection() {
           <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />
           <span>
             <b>다른 학생에게 공개하기</b>
-            <small>로그인한 학생이 이름, 입학 연도, 학과, 관심 분야와 위에 적은 내용을 볼 수 있어요. 전체 학번과 성적은 보이지 않아요.</small>
+            <small>로그인한 학생이 사진, 이름, 입학 연도, 학과, 관심 분야와 위에 적은 내용을 볼 수 있어요. 전체 학번과 성적은 보이지 않아요.</small>
           </span>
         </label>
         <Button type="submit" variant="main" disabled={busy}>저장하기</Button>

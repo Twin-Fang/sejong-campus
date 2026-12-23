@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 ANALYSIS_INTERVAL_SECONDS = 60 * 60
+# 배포하면 워커가 Spring보다 먼저 떠서 첫 요청이 실패한다. 한 시간을 기다리지 않고 다시 한다
+RETRY_SECONDS = 60
 TIMEOUT_SECONDS = 30
 CLAUDE_TIMEOUT_SECONDS = 120
 # 주소를 뺀 본문이 이보다 짧으면 내용이 이미지에 있는 공지로 본다
@@ -229,6 +231,8 @@ async def analyze_periodically() -> None:
             await analyze()
         except Exception:
             logger.exception("공지 분석 실패")
+            await asyncio.sleep(RETRY_SECONDS)
+            continue
         await asyncio.sleep(ANALYSIS_INTERVAL_SECONDS)
 
 

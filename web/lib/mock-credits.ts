@@ -1,5 +1,5 @@
 // 크레딧 API의 고정 응답. 새로 고치면 처음으로 돌아간다.
-import type { Credit, CreditHistory, CreditHistoryType, CreditMember, MemberCreditHistoryPage } from "./api";
+import type { Credit, CreditHistory, CreditHistoryType, CreditMember, CreditSummary, MemberCreditHistoryPage } from "./api";
 import { fail, getAdminMe, wait } from "./mock-admin";
 
 let histories: CreditHistory[] = [
@@ -27,6 +27,13 @@ export async function searchCreditHistories(query: string, type: CreditHistoryTy
 export async function getMemberCredit(): Promise<Credit> {
   await getAdminMe();
   return wait(credit());
+}
+export async function getCreditSummary(): Promise<CreditSummary> {
+  await getAdminMe();
+  return wait({ balance: histories[0].balance, todayGiven: histories[0].balance, todayUsed: 0, todayAnswers: 12, dailyAnswers: 2000, memberCount: 1 });
+}
+export async function grantCreditToAll(amount: number, reason: string): Promise<void> {
+  await adjustCredit(amount, reason);
 }
 export async function adjustCredit(amount: number, reason: string): Promise<Credit> {
   const { username } = await getAdminMe();

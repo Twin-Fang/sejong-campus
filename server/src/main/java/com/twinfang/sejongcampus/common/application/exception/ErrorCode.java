@@ -44,6 +44,8 @@ public enum ErrorCode {
   MEMBER_SUSPENDED(HttpStatus.FORBIDDEN, "이용이 정지된 계정이에요. 정지가 끝나면 다시 로그인할 수 있어요."),
   STUDENT_ID_MISMATCH(HttpStatus.BAD_REQUEST, "학번이 달라요. 탈퇴시킬 회원의 학번을 다시 확인해 주세요."),
   PUSH_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 알림을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+  INVALID_PHOTO(HttpStatus.BAD_REQUEST, "사진을 열지 못했어요. PNG, JPG, WebP 사진을 골라 주세요."),
+  PHOTO_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 사진을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
   INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요."),
   ADMIN_WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "아이디나 비밀번호가 달라요."),
@@ -59,7 +61,9 @@ public enum ErrorCode {
   TOO_MANY_FILES(HttpStatus.BAD_REQUEST, "붙일 수 있는 파일 수를 넘었어요."),
   TOO_MANY_UPLOADS(HttpStatus.TOO_MANY_REQUESTS, "하루에 올릴 수 있는 파일을 모두 올렸어요. 내일 다시 올려 주세요."),
   FILE_NOT_USABLE(HttpStatus.BAD_REQUEST, "파일을 다시 올려 주세요."),
-  FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요.");
+  FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요."),
+  TOO_MANY_SHOWCASES(HttpStatus.BAD_REQUEST, "서비스는 10개까지 알릴 수 있어요. 쓰지 않는 서비스를 지운 뒤 다시 시도해 주세요."),
+  SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
 
   private final HttpStatus httpStatus;
   private final String message;

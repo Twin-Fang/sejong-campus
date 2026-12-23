@@ -21,7 +21,7 @@ export function GraduationPlanCard() {
         <>
           <p>{plan.headline}</p>
           {plan.steps.length ? <ol>{plan.steps.map((it) => <li key={it.title}><b>{it.title}</b><span>{it.reason}</span></li>)}</ol> : null}
-          <small>AI가 졸업까지 남은 요건을 보고 정리했어요. 신청하기 전에 학과 사무실에 확인해 주세요.</small>
+          <small>남은 학점, 졸업 인증, 필수과목 이름만 AI에 보내 정리했어요. 신청하기 전에 학과 사무실에 확인해 주세요.</small>
         </>
       ) : failed ? <p>지금은 할 일을 정리하지 못했어요. 남은 요건은 아래에서 볼 수 있어요.</p> : (
         <>

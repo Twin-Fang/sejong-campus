@@ -106,7 +106,7 @@ function detail(row: Row, me: Me | null, ctx: Ctx): NoticeDetail {
     verdict: verdicts.length ? verdicts.reduce((a, b) => (RANK.indexOf(b) > RANK.indexOf(a) ? b : a)) : null,
     event: row.event ? { start: ctx.day(row.event.start) + (row.event.time ? `T${row.event.time[0]}` : ""), end: ctx.day(row.event.end) + (row.event.time ? `T${row.event.time[1]}` : ""), timeKnown: !!row.event.time } : null,
     place: row.place ? { text: row.place.text, buildings: row.place.buildings.map(ctx.ref) } : null,
-    eligibility, submissions: row.submissions,
+    eligibility, submissions: row.submissions, pastPosts: [],
   };
 }
 const card = (n: NoticeDetail) => ({ id: n.id, title: n.title, url: n.url, category: n.category, organization: n.organization, status: n.status, postedAt: n.postedAt, applyEnd: n.applyEnd });

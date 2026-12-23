@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { ApiError, searchLectures, type Lecture, type ReviewedCourse, type Term } from "@/lib/api";
@@ -19,8 +19,11 @@ function timeText(slots: Lecture["slots"]): string {
 }
 
 /** 개설 강의 찾기. 찾는 말이 없으면 내 학과의 강의를 보여 준다. 함께 들을 수 없는 강의는 넣는 대신 이유를 적는다. */
-export function LectureSearch({ term, chosen, busy, onAdd, onDrop }: { term: Term; chosen: Lecture[]; busy: boolean; onAdd: (lecture: Lecture) => void; onDrop: (lecture: Lecture) => void }) {
-  const [query, setQuery] = useState("");
+export function LectureSearch({ term, asked, chosen, busy, onAdd, onDrop }: { term: Term; asked: string; chosen: Lecture[]; busy: boolean; onAdd: (lecture: Lecture) => void; onDrop: (lecture: Lecture) => void }) {
+  const [query, setQuery] = useState(asked);
+  const top = useRef<HTMLElement>(null);
+  // 휴대폰에서는 강의 찾기가 시간표 아래에 있어, 찾을 과목을 들고 왔으면 거기로 옮긴다
+  useEffect(() => { if (asked) top.current?.scrollIntoView(); }, [asked]);
   const [found, setFound] = useState<{ query: string; total: number; lectures: Lecture[]; reviews: ReviewedCourse[] } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -35,7 +38,7 @@ export function LectureSearch({ term, chosen, busy, onAdd, onDrop }: { term: Ter
   // 다음 학기는 시간이 나중에 올라와서 대부분 비어 있을 수 있다
   const mostlyUnscheduled = !!found?.lectures.length && found.lectures.filter((it) => !it.slots.length).length > found.lectures.length / 2;
   return (
-    <section className={s.search} aria-label="개설 강의">
+    <section ref={top} className={s.search} aria-label="개설 강의">
       <TextField label="강의 찾기" type="search" placeholder="과목, 교수, 학과 이름" value={query} onChange={(e) => setQuery(e.target.value)} />
       <p className={s.count} role="status">
         {error || (!found ? "강의를 불러오고 있어요." : found.total === 0 ? "맞는 강의를 찾지 못했어요. 다른 말로 찾아보세요."

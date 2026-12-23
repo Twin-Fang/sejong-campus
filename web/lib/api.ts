@@ -5,6 +5,7 @@ import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
 import * as mockMembers from "./mock-admin-members";
 import * as mockCredits from "./mock-credits";
+import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
 import { forMajor } from "./open";
@@ -19,11 +20,13 @@ export type Me = {
   /** 입학 연도 두 자리. 커뮤니티에서 20학번처럼 보인다 */
   admissionYear: string;
   communityConsented: boolean;
+  /** 프로필 사진의 주소. 없으면 null이고, 화면에는 photoSrc로 바꿔서 쓴다 */
+  photoUrl: string | null;
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
 /** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리다. */
-export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction };
+export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; photoUrl: string | null };
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
 /** 우리 회원의 평균. values는 역량 이름마다의 평균이다. 비교할 회원이 모인 기준만 온다. */
@@ -54,7 +57,7 @@ export type Academic = {
 /** AI가 졸업까지 남은 요건을 보고 정리한 할 일. 할 일이 없으면 steps가 비어 있다. */
 export type GraduationPlan = { headline: string; steps: { title: string; reason: string }[] };
 /** 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. 학교가 다음 학기 강의를 아직 올리지 않았거나 받지 못했으면 term이 null이고, 정해지지 않은 시간과 교수는 null이다. */
-export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; schedule: string | null; instructor: string | null }[] }[] };
+export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; department: string; schedule: string | null; instructor: string | null }[] }[] };
 /** 개설 강의 하나. 학과가 다르면 학수번호와 분반이 같아도 다른 강의라 key로 구분한다. 정해지지 않은 교수와 강의실은 빈 글자다. */
 export type Lecture = {
   key: string; courseNumber: string; section: string; name: string; category: string; credits: number;
@@ -98,7 +101,10 @@ export type NoticeDetail = DocumentCard & {
   /** 프로그램마다 한 묶음. 공지에 바로 붙은 조건뿐이면 program이 null인 묶음 하나다 */
   eligibility: { program: string | null; verdict: Verdict | null; conditions: NoticeCondition[] }[];
   submissions: string[];
+  /** 같은 공지가 지난번에 올라온 글. 최근 것부터 3건까지이고 학교 게시판 글만 온다 */
+  pastPosts: PastPost[];
 };
+export type PastPost = { id: string; title: string; publishedAt: string };
 /** 내 지식의 공지 하나. short는 그래프에 적는 짧은 이름, at은 저장하거나 열어 본 시각이다. */
 export type KnowledgeNotice = { id: string; title: string; short: string; kind: "SAVED" | "VIEWED"; at: string; applyEnd: string | null; status: DocumentCard["status"] };
 /** 내 지식의 분야 하나. chosen이 거짓이면 고르지 않았지만 자주 열어 본 분야다. */
@@ -138,10 +144,13 @@ export type SearchResponse = {
   status: "ANSWERED" | "NOT_FOUND" | "LIST_ONLY"; listReason?: "DAILY_LIMIT" | "BUDGET";
   sentences: { text: string; sources: string[] }[]; nextAction: string; sources: SearchSource[];
   steps: { label: string; count: number }[]; searched: string[]; remainingToday: number; credit: number | null;
+  /** 방금 받은 답변을 신고할 때 쓴다. 지난 질문은 PastQuestion의 id를 쓴다 */
+  historyId?: string | null;
 };
 
 /** 지난 질문 하나. response의 remainingToday와 credit은 그때의 값이다. */
-export type PastQuestion = { id: string; question: string; response: SearchResponse; askedAt: string };
+export type PastQuestion = { id: string; question: string; response: SearchResponse; askedAt: string; reported: boolean };
+export type AnswerReportReason = "WRONG" | "OUTDATED" | "INAPPROPRIATE" | "PRIVACY" | "OTHER";
 
 /** 관리자 설정 하나(#49와 약속한 모양). value는 항상 문자열이고 SECRET은 항상 null이다.
  * options는 SELECT의 선택지이고, TEXT면 누르면 채워지는 추천 값이다. */
@@ -175,11 +184,16 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
 export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "ADMIN";
+/** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
+export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
 export type MemberCreditHistoryPage = { content: { member: CreditMember; history: CreditHistory }[]; page: NoticeReviewPage["page"] };
 /** 관리자가 크레딧을 꺼 두었으면 null이다. */
 export const getCredit = (page = 0) =>
   MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`);
+export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
+export const grantCreditToAll = (amount: number, reason: string) =>
+  MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
 export const searchCreditHistories = (query: string, type: CreditHistoryType | null, page: number) =>
   MOCK ? mockCredits.searchCreditHistories(query, type) : request<MemberCreditHistoryPage>("GET", `/api/admin/credits/histories?query=${encodeURIComponent(query)}${type ? `&type=${type}` : ""}&page=${page}`);
 export const searchCreditMembers = (query: string) =>
@@ -240,12 +254,13 @@ export const moderateExam = (id: string, action: "HIDE" | "RESTORE" | "REMOVE") 
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
+  // 파일을 올릴 때의 Content-Type은 브라우저가 정한다
+  const json = body !== undefined && !(body instanceof FormData);
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method, credentials: "include",
-      // 파일은 브라우저가 형식과 경계를 정한다
-      headers: body === undefined || body instanceof FormData ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
+      headers: json ? { "Content-Type": "application/json" } : undefined,
+      body: json ? JSON.stringify(body) : (body as FormData | undefined),
     });
   } catch {
     throw new ApiError(503, "NO_SERVER", OFFLINE);
@@ -476,6 +491,15 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const saveIntroduction = (introduction: Introduction) => (MOCK ? mock.saveIntroduction(introduction) : request<Me>("PUT", "/api/me/introduction", introduction));
+/** 자른 사진을 올린다. 서버가 WebP로 바꿔서 저장한다. */
+export const savePhoto = (photo: Blob): Promise<Me> => {
+  if (MOCK) return mock.savePhoto(photo);
+  const form = new FormData();
+  form.append("photo", photo, "photo.jpg");
+  return request<Me>("PUT", "/api/me/photo", form);
+};
+export const deletePhoto = () => (MOCK ? mock.deletePhoto() : request<Me>("DELETE", "/api/me/photo"));
+export const photoSrc = (url: string) => (MOCK ? url : BASE_URL + url);
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
@@ -518,6 +542,8 @@ export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() :
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
 /** 지난 질문과 답 30개까지. 오래된 것부터 온다. */
+/** AI 답변 신고(#325). 여러 번 신고해도 한 건만 남는다. */
+export const reportAnswer = (historyId: string, reason: AnswerReportReason) => request("POST", `/api/search/history/${encodeURIComponent(historyId)}/report`, { reason });
 export const getSearchHistory = () => (MOCK ? mock.getSearchHistory() : request<PastQuestion[]>("GET", "/api/search/history"));
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
 export const recordView = (documentId: string) => {
@@ -556,10 +582,10 @@ export const HISTORY_READY = true;
 export const getSettingHistory = (key: string) => (MOCK ? mock.getSettingHistory(key) : request<SettingHistory[]>("GET", `${setting(key)}/history`));
 export const rollbackSetting = (key: string, historyId: string) => (MOCK ? mock.rollbackSetting(key, historyId) : request<Setting>("POST", `${setting(key)}/rollback`, { historyId }));
 
-/** 대시보드(#191). daily는 오래된 날부터 14일이고, notices는 학교에 게시된 날짜로 센 수다. */
+/** 대시보드(#191). daily는 오래된 날부터 14일이고, notices는 학교에 게시된 날짜로 센 수다. visitors는 그날 접속한 학생, questions는 AI가 답한 질문이다. */
 export type AdminDashboard = {
-  memberCount: number; todayMemberCount: number; noticeCount: number; todayNoticeCount: number;
-  lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number }[];
+  memberCount: number; todayMemberCount: number; noticeCount: number; todayNoticeCount: number; suspendedCount: number;
+  lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -590,6 +616,13 @@ export type CampusEventUpdate = Pick<AdminCampusEvent, "hidden" | "buildings">;
 export const getAdminCampusEvents = () => (MOCK ? mockCampus.getAdminCampusEvents() : request<AdminCampusEvent[]>("GET", "/api/admin/campus/events"));
 export const putAdminCampusEvent = (noticeId: string, body: CampusEventUpdate) =>
   MOCK ? mockCampus.putAdminCampusEvent(noticeId, body) : request<AdminCampusEvent>("PUT", `/api/admin/campus/events/${encodeURIComponent(noticeId)}`, body);
+
+// 서비스 공지(#324). recipients는 받을(받은) 학생 수, delivered는 푸시를 받은 기기 수다.
+export type ServiceMessage = { id: string; title: string; body: string; sentBy: string; recipients: number; delivered: number; createdAt: string };
+export type ServiceMessages = { recipients: number; messages: ServiceMessage[] };
+export const getServiceMessages = () => (MOCK ? mockMessages.getServiceMessages() : request<ServiceMessages>("GET", "/api/admin/service-messages"));
+export const sendServiceMessage = (body: Pick<ServiceMessage, "title" | "body">) =>
+  MOCK ? mockMessages.sendServiceMessage(body) : request<ServiceMessage>("POST", "/api/admin/service-messages", body);
 
 // 회원 관리(#348). 회원을 찾아 저장된 데이터를 모두 보고 정지, 탈퇴를 처리한다.
 export type Paged<T> = { content: T[]; page: { size: number; number: number; totalElements: number; totalPages: number } };
@@ -648,3 +681,9 @@ export const handleReport = (content: ReportedContent, action: "HIDE" | "RESTORE
 export type AdminMemberContent = Pick<ReportedContent, "target" | "id" | "boardName" | "title" | "content" | "hidden" | "createdAt"> & { display: ReportedContent["author"]["display"] };
 export const getMemberContents = (memberId: string, page: number) =>
   request<Paged<AdminMemberContent>>("GET", `/api/admin/community/members/${encodeURIComponent(memberId)}/contents?page=${page}`);
+
+// AI 답변 신고 처리(#325)
+export type AnswerReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";
+export type AnswerReport = { question: AdminQuestion; reason: AnswerReportReason; status: AnswerReportStatus; reportedAt: string; handledAt: string | null; handledBy: string | null };
+export const getAnswerReports = (open: boolean, page: number, size = 20) => request<Paged<AnswerReport>>("GET", `/api/admin/answer-reports?open=${open}&page=${page}&size=${size}`);
+export const putAnswerReportStatus = (id: string, status: AnswerReportStatus) => request("PUT", `/api/admin/answer-reports/${encodeURIComponent(id)}/status`, { status });

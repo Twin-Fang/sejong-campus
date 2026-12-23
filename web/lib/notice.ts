@@ -2,6 +2,8 @@
 import type { NoticeDetail, Verdict } from "./api";
 
 const DAY = 86_400_000;
+/** 지난 공지의 게시일: 2025년 3월 25일 */
+export const pastDateLabel = (date: string) => `${date.slice(0, 4)}년 ${md(date)}`;
 const md = (date: string) => { const [, m, d] = date.slice(0, 10).split("-").map(Number); return `${m}월 ${d}일`; };
 /** today와 date는 YYYY-MM-DD. */
 export const daysLeft = (date: string, today: string) => Math.round((Date.parse(date.slice(0, 10)) - Date.parse(today)) / DAY);

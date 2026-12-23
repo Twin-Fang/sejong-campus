@@ -26,9 +26,18 @@ public class PushDeviceRepository {
         .update();
   }
 
-  public List<String> findTokens(UUID memberId) {
-    return jdbcClient.sql("SELECT token FROM push_device WHERE member_id = :memberId")
-        .param("memberId", memberId)
+  // 기기를 등록했고 전체 알림을 끄지 않은 학생
+  public List<UUID> findReachableMembers() {
+    return jdbcClient.sql("""
+            SELECT DISTINCT d.member_id FROM push_device d LEFT JOIN notification_setting s ON s.member_id = d.member_id
+            WHERE coalesce(s.enabled, TRUE)""")
+        .query(UUID.class)
+        .list();
+  }
+
+  public List<String> findTokens(Collection<UUID> memberIds) {
+    return jdbcClient.sql("SELECT token FROM push_device WHERE member_id IN (:memberIds)")
+        .param("memberIds", memberIds)
         .query(String.class)
         .list();
   }
