@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.notice.application.service;
 
+import com.twinfang.sejongcampus.analysis.core.AnalysisResult;
 import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
 import com.twinfang.sejongcampus.analysis.infrastructure.repository.NoticeAnalysisRepository;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
@@ -17,6 +18,7 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -59,8 +61,12 @@ public class NoticeService {
   public void reclassifyAll(List<NoticeReclassifyRequest> requests) {
     Map<UUID, Notice> notices = noticeRepository.findAllById(requests.stream().map(NoticeReclassifyRequest::id).toList()).stream()
         .collect(Collectors.toMap(Notice::getId, Function.identity()));
-    requests.stream().filter(request -> notices.containsKey(request.id()))
-        .forEach(request -> notices.get(request.id()).reclassify(request));
+    Map<UUID, AnalysisResult> analyses = findAnalyses(notices.keySet());
+    requests.stream().filter(request -> notices.containsKey(request.id())).forEach(request -> {
+      Notice notice = notices.get(request.id());
+      notice.reclassify(request);
+      notice.resolve(analyses.get(notice.getId()));
+    });
   }
 
   public Page<NoticeSummaryResponse> getNotices(Interest category, int page, int size) {
@@ -77,7 +83,9 @@ public class NoticeService {
 
   public List<OpenNoticeResponse> getOpenNotices() {
     LocalDate today = LocalDate.now(SEOUL);
-    return withDepartments(noticeRepository.findOpen(today, today.minusDays(UNDATED_VISIBLE_DAYS), ExternalSources.NAMES));
+    List<Notice> notices = noticeRepository.findOpen(today, today.minusDays(UNDATED_VISIBLE_DAYS), ExternalSources.NAMES);
+    Map<UUID, AnalysisResult> analyses = findAnalyses(notices.stream().map(Notice::getId).toList());
+    return withDepartments(notices.stream().filter(notice -> !isEventOver(notice, analyses.get(notice.getId()), today)).toList());
   }
 
   public List<OpenNoticeResponse> getClosingTodayNotices() {
@@ -91,6 +99,20 @@ public class NoticeService {
         noticeAnalysisRepository.findByNoticeId(id).map(NoticeAnalysis::getResult).orElse(null));
   }
 
+  private Map<UUID, AnalysisResult> findAnalyses(Collection<UUID> noticeIds) {
+    return noticeAnalysisRepository.findByNoticeIdIn(noticeIds).stream()
+        .collect(Collectors.toMap(NoticeAnalysis::getNoticeId, NoticeAnalysis::getResult));
+  }
+
+  // 마감일이 없는 행사 공지는 행사가 끝나면 신청할 수 없다
+  private boolean isEventOver(Notice notice, AnalysisResult analysis, LocalDate today) {
+    if (notice.getApplyEnd() != null || analysis == null || analysis.event() == null) {
+      return false;
+    }
+    String end = analysis.event().end() == null ? analysis.event().start() : analysis.event().end();
+    return LocalDate.parse(end.substring(0, 10)).isBefore(today);
+  }
+
   private List<OpenNoticeResponse> withDepartments(List<Notice> notices) {
     return notices.stream()
         .map(notice -> new OpenNoticeResponse(NoticeSummaryResponse.from(notice), DepartmentBoards.departmentsOf(notice.getSource())))
@@ -100,7 +122,10 @@ public class NoticeService {
   private void upsert(NoticeUpsertRequest request) {
     Notice notice = noticeRepository.findBySourceAndArticleNo(request.source(), request.articleNo())
         .orElseGet(() -> new Notice(request.source(), request.articleNo()));
+    // 제목이나 본문이 바뀌었으면 예전 분석을 쓰지 않는다. 다시 분석하면 그 값으로 정해진다
+    boolean isSameText = request.title().equals(notice.getTitle()) && request.content().equals(notice.getContent());
     notice.update(request);
+    notice.resolve(isSameText ? noticeAnalysisRepository.findByNoticeId(notice.getId()).map(NoticeAnalysis::getResult).orElse(null) : null);
     noticeRepository.save(notice);
   }
 }

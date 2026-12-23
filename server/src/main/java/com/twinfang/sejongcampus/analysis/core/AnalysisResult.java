@@ -7,6 +7,8 @@ import java.util.List;
 
 // 원문에서 읽은 값이다. 모양은 worker/app/analyzer.py와 같고, 원문에 없는 값은 null이나 빈 목록이다
 public record AnalysisResult(
+    // 신청받는 글인지. 본문이 없어 판단할 수 없으면 null
+    Boolean accepting,
     @NotNull List<Program> programs,
     @NotNull List<String> submissions,
     ApplyDate applyStart,

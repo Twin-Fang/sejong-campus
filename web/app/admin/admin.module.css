@@ -16,11 +16,6 @@
 
 .title { font-size: 30px; font-weight: 800; margin: 0; padding-right: 48px; }
 .count { font-size: var(--font-17); font-weight: 700; margin: 12px 0 8px; color: var(--seed-color-fg-neutral-muted); }
-.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 20px; padding: 24px 28px; border-radius: var(--radius-28); background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
-.hero > div { flex: 1 1 260px; }
-.hero strong { display: block; font-size: 24px; font-weight: 800; }
-.hero p { margin: 6px 0 0; font-size: var(--font-17); line-height: 25px; }
-.hero .heroButton { font-size: var(--font-17); background: var(--seed-color-palette-static-white); color: var(--seed-color-palette-static-black); }
 
 /* 긴 화면 어디서든 찾을 수 있게 위에 붙여 둔다 */
 .search { position: sticky; top: 0; z-index: 2; margin-top: 16px; padding: 8px 0; background: var(--seed-color-bg-layer-default); }
@@ -30,7 +25,7 @@
 .results span, .none { font-size: var(--font-16); color: var(--seed-color-fg-neutral-muted); }
 .none { padding: 10px 12px; }
 .search:not(:focus-within) .results { display: none; }
-/* 검색이나 '지금 넣기'로 옮겨 온 자리를 알아보게 한다 */
+/* 검색이나 설정 이름 버튼으로 옮겨 온 자리를 알아보게 한다 */
 .row:focus-within .label { color: var(--seed-color-fg-brand); }
 
 .group { display: flex; align-items: center; gap: 8px; margin: 0; padding: 28px 0 8px; font-size: var(--font-17); font-weight: 800; color: var(--seed-color-fg-neutral-subtle); }

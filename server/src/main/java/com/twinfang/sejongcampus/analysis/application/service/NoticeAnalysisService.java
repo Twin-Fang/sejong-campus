@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.analysis.infrastructure.repository.NoticeAnalys
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.notice.core.ExternalSources;
+import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -34,11 +35,11 @@ public class NoticeAnalysisService {
 
   @Transactional
   public void save(UUID noticeId, AnalysisSaveRequest request) {
-    if (!noticeRepository.existsById(noticeId)) {
-      throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
-    }
+    Notice notice = noticeRepository.findById(noticeId)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     NoticeAnalysis analysis = noticeAnalysisRepository.findByNoticeId(noticeId).orElseGet(() -> new NoticeAnalysis(noticeId));
     analysis.update(request.contentHash(), request.model(), request.result());
     noticeAnalysisRepository.save(analysis);
+    notice.resolve(request.result());
   }
 }
