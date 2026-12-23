@@ -42,18 +42,6 @@ class MainShell extends ConsumerWidget {
             ),
           ),
         ),
-        actions: [
-          ListenableBuilder(
-            listenable: session,
-            builder: (context, _) => session.isLoggedIn
-                ? const SizedBox.shrink()
-                : TextButton(
-                    onPressed: () => context.push(loginLocation()),
-                    child: Text('로그인', style: Theme.of(context).textTheme.labelLarge),
-                  ),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
       body: shell,
       bottomNavigationBar: AppTabBar(
