@@ -42,6 +42,10 @@ public class WithdrawnQuestionUsageRepository {
         .update();
   }
 
+  public void delete(String studentId) {
+    jdbcClient.sql("DELETE FROM withdrawn_question_usage WHERE student_id = :studentId").param("studentId", studentId).update();
+  }
+
   public void deleteBefore(LocalDate day) {
     jdbcClient.sql("DELETE FROM withdrawn_question_usage WHERE used_on < :day").param("day", day).update();
   }

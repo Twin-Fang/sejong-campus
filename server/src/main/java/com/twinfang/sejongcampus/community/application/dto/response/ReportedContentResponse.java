@@ -11,9 +11,9 @@ import java.util.UUID;
 public record ReportedContentResponse(CommunityTarget target, UUID id, String boardName, String title, String content,
     boolean hidden, Instant createdAt, Author author, List<Report> reports, Instant handledAt, String handledBy) {
 
-  // restrictedUntil이 비어 있으면 지금은 이용 제한이 없다. pastRestrictions는 끝났거나 푼 이용 제한의 수다
-  public record Author(String studentId, String name, String major, AuthorDisplay display, Instant restrictedUntil,
-      int pastRestrictions) {
+  // suspended인데 suspendedUntil이 비어 있으면 영구 정지다. pastSuspensions는 끝났거나 푼 정지의 수다
+  public record Author(UUID memberId, String studentId, String name, String major, AuthorDisplay display, boolean suspended,
+      Instant suspendedUntil, int pastSuspensions) {
   }
 
   public ReportedContentResponse withReports(List<Report> reports) {

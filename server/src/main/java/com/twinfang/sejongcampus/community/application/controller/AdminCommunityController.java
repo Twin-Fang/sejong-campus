@@ -5,11 +5,10 @@ import com.twinfang.sejongcampus.community.application.dto.request.BoardHiddenRe
 import com.twinfang.sejongcampus.community.application.dto.request.BoardOrderRequest;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardRequest;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportHandleRequest;
-import com.twinfang.sejongcampus.community.application.dto.request.RestrictionRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.AdminBoardResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
+import com.twinfang.sejongcampus.community.application.dto.response.MemberContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse;
-import com.twinfang.sejongcampus.community.application.dto.response.RestrictionResponse;
 import com.twinfang.sejongcampus.community.application.service.AdminCommunityService;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import jakarta.validation.Valid;
@@ -92,22 +91,11 @@ public class AdminCommunityController {
     adminCommunityService.handleReport(target, id, request.action(), adminName(jwt));
   }
 
-  @PostMapping("/reports/{target}/{id}/restriction")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void restrictAuthor(@PathVariable CommunityTarget target, @PathVariable UUID id,
-      @Valid @RequestBody RestrictionRequest request, @AuthenticationPrincipal Jwt jwt) {
-    adminCommunityService.restrictAuthor(target, id, request.days(), adminName(jwt));
-  }
-
-  @GetMapping("/restrictions")
-  public List<RestrictionResponse> getRestrictions() {
-    return adminCommunityService.getRestrictions();
-  }
-
-  @DeleteMapping("/restrictions/{id}")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void liftRestriction(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-    adminCommunityService.liftRestriction(id, adminName(jwt));
+  @GetMapping("/members/{memberId}/contents")
+  public PagedModel<MemberContentResponse> getMemberContents(@PathVariable UUID memberId,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(adminCommunityService.getMemberContents(memberId, page, size));
   }
 
   private String adminName(Jwt jwt) {

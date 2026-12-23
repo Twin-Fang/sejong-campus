@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.community.infrastructure.repository;
 
+import com.twinfang.sejongcampus.community.application.dto.response.MemberContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Author;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Report;
@@ -36,6 +37,8 @@ public class CommunityReportRepository {
       JOIN community_post p ON p.id = coalesce(t.post_id, c.post_id)
       JOIN community_board b ON b.id = p.board_id
       JOIN member m ON m.id = CASE WHEN c.id IS NULL THEN p.member_id ELSE c.member_id END
+      LEFT JOIN suspension suspended ON suspended.student_id = m.student_id AND suspended.scope = 'COMMUNITY'
+        AND suspended.lifted_at IS NULL AND (suspended.ends_at IS NULL OR suspended.ends_at > now())
       WHERE t.open = :open AND c.deleted_at IS NULL
       """;
 
@@ -57,10 +60,11 @@ public class CommunityReportRepository {
             SELECT t.comment_id, p.id AS post_id, b.name AS board_name, p.title, coalesce(c.content, p.content) AS content,
               coalesce(c.hidden, p.hidden) AS hidden, coalesce(c.created_at, p.created_at) AS created_at,
               coalesce(c.author_display, p.author_display) AS author_display, m.student_id, m.name AS member_name, m.major,
-              (SELECT max(s.restricted_until) FROM community_restriction s WHERE s.student_id = m.student_id AND %1$s) AS restricted_until,
-              (SELECT count(*) FROM community_restriction s WHERE s.student_id = m.student_id AND NOT %1$s) AS past_restrictions,
+              m.id AS author_id, suspended.id IS NOT NULL AS suspended, suspended.ends_at,
+              (SELECT count(*) FROM suspension s WHERE s.student_id = m.student_id
+                AND (s.lifted_at IS NOT NULL OR s.ends_at <= now())) AS past_suspensions,
               t.handled_at, t.handled_by
-            """.formatted(CommunityRestrictionRepository.ACTIVE) + FROM_REPORTED + """
+            """ + FROM_REPORTED + """
             ORDER BY CASE WHEN t.open THEN t.reported_at ELSE t.handled_at END DESC, coalesce(t.comment_id, t.post_id)
             LIMIT :limit OFFSET :offset""")
         .param("open", open)
@@ -71,6 +75,29 @@ public class CommunityReportRepository {
     long total = jdbcClient.sql("SELECT count(*) " + FROM_REPORTED).param("open", open).query(Long.class).single();
     Map<UUID, List<Report>> reports = findReports(contents.stream().map(ReportedContentResponse::id).toList());
     return new PageImpl<>(contents.stream().map(content -> content.withReports(reports.get(content.id()))).toList(), pageable, total);
+  }
+
+  // 한 회원이 쓴 글과 댓글을 최근 것부터 섞어서 준다. 지운 댓글은 내용이 없어 뺀다
+  public Page<MemberContentResponse> findByMember(UUID memberId, Pageable pageable) {
+    String contents = """
+        FROM (
+          SELECT 'POST' AS target, p.id, p.id AS post_id, p.content, p.hidden, p.created_at, p.author_display AS display
+          FROM community_post p WHERE p.member_id = :memberId
+          UNION ALL
+          SELECT 'COMMENT', c.id, c.post_id, c.content, c.hidden, c.created_at, c.author_display
+          FROM community_comment c WHERE c.member_id = :memberId AND c.deleted_at IS NULL
+        ) t JOIN community_post p ON p.id = t.post_id JOIN community_board b ON b.id = p.board_id
+        """;
+    List<MemberContentResponse> found = jdbcClient.sql("""
+            SELECT t.target, t.id, b.name AS board_name, p.title, t.content, t.hidden, t.created_at, t.display
+            """ + contents + "ORDER BY t.created_at DESC, t.id LIMIT :limit OFFSET :offset")
+        .param("memberId", memberId)
+        .param("limit", pageable.getPageSize())
+        .param("offset", pageable.getOffset())
+        .query(MemberContentResponse.class)
+        .list();
+    long total = jdbcClient.sql("SELECT count(*) " + contents).param("memberId", memberId).query(Long.class).single();
+    return new PageImpl<>(found, pageable, total);
   }
 
   public void handle(CommunityTarget target, UUID id, String adminName) {
@@ -97,9 +124,9 @@ public class CommunityReportRepository {
 
   private ReportedContentResponse toResponse(ResultSet rs) throws SQLException {
     UUID commentId = rs.getObject("comment_id", UUID.class);
-    Author author = new Author(rs.getString("student_id"), rs.getString("member_name"), rs.getString("major"),
-        AuthorDisplay.valueOf(rs.getString("author_display")), toInstant(rs.getTimestamp("restricted_until")),
-        rs.getInt("past_restrictions"));
+    Author author = new Author(rs.getObject("author_id", UUID.class), rs.getString("student_id"), rs.getString("member_name"), rs.getString("major"),
+        AuthorDisplay.valueOf(rs.getString("author_display")), rs.getBoolean("suspended"),
+        toInstant(rs.getTimestamp("ends_at")), rs.getInt("past_suspensions"));
     return new ReportedContentResponse(commentId == null ? CommunityTarget.POST : CommunityTarget.COMMENT,
         commentId == null ? rs.getObject("post_id", UUID.class) : commentId, rs.getString("board_name"), rs.getString("title"),
         rs.getString("content"), rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), author, List.of(),

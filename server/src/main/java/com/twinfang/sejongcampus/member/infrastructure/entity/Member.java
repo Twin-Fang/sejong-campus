@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.Language;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.core.SecondMajor;
@@ -68,8 +69,15 @@ public class Member extends BaseEntity {
   // 비어 있으면 역량 점수를 받는 데 동의하지 않은 회원이다
   private Instant competencyConsentedAt;
 
+  // 비어 있으면 아직 프로필을 꾸미지 않은 회원이다
+  @JdbcTypeCode(SqlTypes.JSON)
+  private Introduction introduction;
+
   // 비어 있으면 아직 커뮤니티 이용에 동의하지 않은 회원이다
   private Instant communityConsentedAt;
+
+  // 관리자가 오늘 질문 횟수를 초기화한 시각
+  private Instant questionResetAt;
 
   public Member(String studentId) {
     this.studentId = studentId;
@@ -106,10 +114,18 @@ public class Member extends BaseEntity {
     this.competencyFetchedAt = Instant.now();
   }
 
+  public void resetQuestions() {
+    questionResetAt = Instant.now();
+  }
+
   public void addInterest(Interest interest) {
     if (!interests.contains(interest)) {
       interests = Stream.concat(interests.stream(), Stream.of(interest)).toList();
     }
+  }
+
+  public void updateIntroduction(Introduction introduction) {
+    this.introduction = introduction;
   }
 
   public void updateProfile(ProfileRequest profile) {

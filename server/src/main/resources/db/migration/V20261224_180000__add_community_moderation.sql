@@ -28,15 +28,3 @@ CREATE TABLE community_block (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (member_id, blocked_member_id, anonymous)
 );
-
--- 탈퇴하고 다시 가입해도 이어지도록 회원이 아니라 학번에 건다. 푼 제한도 이전 기록으로 남긴다
-CREATE TABLE community_restriction (
-    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    student_id       VARCHAR(255) NOT NULL,
-    restricted_until TIMESTAMPTZ  NOT NULL,
-    created_by       VARCHAR(255) NOT NULL,
-    created_at       TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    lifted_at        TIMESTAMPTZ,
-    lifted_by        VARCHAR(255)
-);
-CREATE INDEX idx_community_restriction_student ON community_restriction (student_id);

@@ -4,13 +4,12 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.AdminBoardResponse;
+import com.twinfang.sejongcampus.community.application.dto.response.MemberContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse;
-import com.twinfang.sejongcampus.community.application.dto.response.RestrictionResponse;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.core.ReportAction;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityBoardRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
-import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityRestrictionRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTargetRepository;
 import java.util.HashSet;
 import java.util.List;
@@ -31,7 +30,6 @@ public class AdminCommunityService {
   private final CommunityBoardRepository boardRepository;
   private final CommunityTargetRepository targetRepository;
   private final CommunityReportRepository reportRepository;
-  private final CommunityRestrictionRepository restrictionRepository;
 
   @Transactional(readOnly = true)
   public List<AdminBoardResponse> getBoards() {
@@ -84,7 +82,9 @@ public class AdminCommunityService {
   }
 
   public void handleReport(CommunityTarget target, UUID id, ReportAction action, String adminName) {
-    findAuthorStudentId(target, id);
+    if (targetRepository.findStudentId(target, id).isEmpty()) {
+      throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+    }
     switch (action) {
       case HIDE -> targetRepository.setHidden(target, id, true);
       case RESTORE -> targetRepository.setHidden(target, id, false);
@@ -94,27 +94,9 @@ public class AdminCommunityService {
     reportRepository.handle(target, id, adminName);
   }
 
-  // 이미 이용 제한 중이면 앞의 것을 풀고 새 기한으로 다시 건다
-  public void restrictAuthor(CommunityTarget target, UUID id, int days, String adminName) {
-    String studentId = findAuthorStudentId(target, id);
-    restrictionRepository.lift(studentId, adminName);
-    restrictionRepository.create(studentId, days, adminName);
-  }
-
   @Transactional(readOnly = true)
-  public List<RestrictionResponse> getRestrictions() {
-    return restrictionRepository.findActive();
-  }
-
-  public void liftRestriction(UUID restrictionId, String adminName) {
-    String studentId = restrictionRepository.findStudentId(restrictionId)
-        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-    restrictionRepository.lift(studentId, adminName);
-  }
-
-  private String findAuthorStudentId(CommunityTarget target, UUID id) {
-    return targetRepository.findStudentId(target, id)
-        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  public Page<MemberContentResponse> getMemberContents(UUID memberId, int page, int size) {
+    return reportRepository.findByMember(memberId, PageRequest.of(page, size));
   }
 
   private void requireFound(boolean changed) {

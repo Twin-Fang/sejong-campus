@@ -2,8 +2,10 @@ package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
+import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.WithdrawnQuestionUsageRepository;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -20,11 +22,12 @@ public class QuestionLimiter {
   private final SettingService settingService;
   private final QuestionHistoryRepository questionHistoryRepository;
   private final WithdrawnQuestionUsageRepository withdrawnQuestionUsageRepository;
+  private final MemberRepository memberRepository;
 
   public int remaining(UUID memberId) {
     LocalDate today = LocalDate.now(SEOUL);
     int used = questionHistoryRepository.countByMemberIdAndCreatedAtGreaterThanEqual(
-        memberId, today.atStartOfDay(SEOUL).toInstant())
+        memberId, countedFrom(memberId, today))
         + withdrawnQuestionUsageRepository.count(memberId, today);
     return Math.max(0, settingService.getInt(SettingDefinition.DAILY_QUESTION_LIMIT) - used);
   }
@@ -33,6 +36,12 @@ public class QuestionLimiter {
   public void keepTodayUsage(UUID memberId) {
     LocalDate today = LocalDate.now(SEOUL);
     withdrawnQuestionUsageRepository.deleteBefore(today);
-    withdrawnQuestionUsageRepository.add(memberId, today, today.atStartOfDay(SEOUL).toOffsetDateTime());
+    withdrawnQuestionUsageRepository.add(memberId, today, countedFrom(memberId, today).atZone(SEOUL).toOffsetDateTime());
+  }
+
+  // 관리자가 오늘 초기화했으면 그 뒤의 질문만 센다
+  private Instant countedFrom(UUID memberId, LocalDate today) {
+    Instant startOfDay = today.atStartOfDay(SEOUL).toInstant();
+    return memberRepository.findQuestionResetAt(memberId).filter(startOfDay::isBefore).orElse(startOfDay);
   }
 }

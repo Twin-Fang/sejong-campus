@@ -49,7 +49,7 @@ class MoreStep extends StatelessWidget {
         Text('더 알려 주면\n바로 확인해 드려요', style: textTheme.headlineMedium),
         const SizedBox(height: 12),
         Text(
-          '공지마다 내가 지원할 수 있는지 알려 드려요. 넣고 싶은 것만 넣어도 돼요. 나만 볼 수 있고, 내 정보에서 언제든 고치거나 지울 수 있어요.',
+          '공지마다 내가 지원할 수 있는지 알려 드려요. 넣고 싶은 것만 넣어도 돼요. 내 정보에서 언제든 고치거나 지울 수 있어요.',
           style: textTheme.bodyMedium,
         ),
         const SizedBox(height: 24),

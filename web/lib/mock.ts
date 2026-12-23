@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Recommended, type UpcomingNotice } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Recommended, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { openNow, type CollectedNotice } from "./open";
@@ -25,7 +25,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: 9,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: 9, introduction: null,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -75,6 +75,18 @@ export function saveProfile(patch: Partial<Profile>): Promise<Me> {
   const next = { ...me, ...patch };
   store(next);
   return wait({ ...next, remainingToday: remaining });
+}
+export function saveIntroduction(introduction: Introduction): Promise<Me> {
+  const me = readMe();
+  if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+  const next = { ...me, introduction };
+  store(next);
+  return wait({ ...next, remainingToday: remaining });
+}
+export function getPublicProfile(memberId: string): Promise<PublicProfile> {
+  const me = readMe();
+  if (me?.id !== memberId || !me.introduction?.published) return fail(404, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다");
+  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction });
 }
 export function addInterest(code: string): Promise<Me> {
   const me = readMe();
@@ -173,6 +185,25 @@ export function getAcademic(): Promise<Academic> {
     fetchedAt: new Date().toISOString(),
   } });
 }
+const lecture = (n: number, name: string, category: string, department: string, instructor: string, room: string, days: string, start: string, end: string): Lecture =>
+  ({ key: `00000${n}-001-1`, courseNumber: `00000${n}`, section: "001", name, category, credits: 3, department, gradeLevel: "3", instructor, room, slots: [...days].map((day) => ({ day, start, end })) });
+const LECTURES = [
+  lecture(1, "운영체제", "전필", "소프트웨어학과", "홍길동", "센B201", "월수", "09:00", "10:30"), lecture(2, "컴퓨터구조", "전필", "소프트웨어학과", "김하늘", "센B106", "월수", "10:00", "11:30"),
+  lecture(3, "데이터베이스", "전선", "소프트웨어학과", "이바다", "광106", "화목", "13:30", "15:00"), lecture(4, "캡스톤디자인", "전필", "소프트웨어학과", "", "", "", "", ""),
+  lecture(5, "세계사", "균필", "대양휴머니티칼리지", "박나무", "집408", "금", "10:00", "12:00"),
+];
+let timetables: Timetable[] = [];
+export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => wait({ terms: [{ year: 2027, code: "10", name: "1학기" }, { year: 2026, code: "20", name: "2학기" }], timetables });
+export function searchLectures(query: string): Promise<{ total: number; lectures: Lecture[] }> {
+  const found = LECTURES.filter((it) => (query ? `${it.name}${it.instructor}${it.department}`.includes(query.trim()) : it.department === "소프트웨어학과"));
+  return wait({ total: found.length, lectures: found });
+}
+export function saveTimetable(id: string | null, { lectureKeys, ...rest }: { year: number; termCode: string; name: string; lectureKeys: string[] }): Promise<Timetable> {
+  const saved = { ...rest, id: id ?? `t${Date.now()}`, lectures: LECTURES.filter((it) => lectureKeys.includes(it.key)), missingCount: 0 };
+  timetables = id ? timetables.map((it) => (it.id === id ? saved : it)) : [...timetables, saved];
+  return wait(saved);
+}
+export function deleteTimetable(id: string): Promise<void> { timetables = timetables.filter((it) => it.id !== id); return wait(undefined); }
 export function logout(): Promise<void> { store(null); return wait(undefined); }
 export function withdraw(): Promise<void> { store(null); return wait(undefined); }
 

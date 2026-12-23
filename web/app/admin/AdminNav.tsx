@@ -9,7 +9,7 @@ import { getCommunityReports, getNoticeReviews } from "@/lib/api";
 import s from "./admin.module.css";
 
 const NOTICES = "/admin/notices";
-export const REPORTS = "/admin/community/reports";
+export const REPORTS = "/admin/reports";
 
 // 미처리 건수는 메뉴와 그 메뉴의 화면이 같이 쓴다
 const openCounts = new Map<string, number>();
@@ -23,10 +23,14 @@ export const useOpenCount = (href = NOTICES) => useSyncExternalStore(subscribe, 
 
 export const MENU: { group: string; items: { href: string; label: string; icon: IconName }[] }[] = [
   { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }] },
+  { group: "회원", items: [{ href: "/admin/members", label: "회원", icon: "person" }, { href: "/admin/activity", label: "활동", icon: "chat" }, { href: "/admin/actions", label: "관리 기록", icon: "list" }] },
   { group: "콘텐츠", items: [{ href: NOTICES, label: "의심 공지", icon: "alert" }, { href: "/admin/campus", label: "지도 행사", icon: "map" }] },
   { group: "커뮤니티", items: [{ href: "/admin/community", label: "게시판", icon: "list" }, { href: REPORTS, label: "신고", icon: "flag" }] },
-  { group: "운영", items: [{ href: "/admin/settings", label: "설정", icon: "sliders" }] },
+  { group: "운영", items: [{ href: "/admin/credits", label: "크레딧", icon: "person" }, { href: "/admin/settings", label: "설정", icon: "sliders" }] },
 ];
+
+// 회원 상세처럼 메뉴 아래에 딸린 화면도 그 메뉴로 본다
+export const isCurrent = (href: string, path: string) => path === href || (href !== "/admin" && path.startsWith(`${href}/`));
 
 function CountBadge({ href }: { href: string }) {
   const count = useOpenCount(href);
@@ -46,8 +50,8 @@ export function AdminNav({ onMove }: { onMove: () => void }) {
         <div key={group} className={s.navGroup}>
           <p>{group}</p>
           {items.map((m) => (
-            <NavLink key={m.href} component={Link} href={m.href} label={m.label} active={path === m.href} onClick={onMove}
-              aria-current={path === m.href ? "page" : undefined} leftSection={<Icon name={m.icon} size={20} />}
+            <NavLink key={m.href} component={Link} href={m.href} label={m.label} active={isCurrent(m.href, path)} onClick={onMove}
+              aria-current={isCurrent(m.href, path) ? "page" : undefined} leftSection={<Icon name={m.icon} size={20} />}
               rightSection={<CountBadge href={m.href} />} />
           ))}
         </div>
