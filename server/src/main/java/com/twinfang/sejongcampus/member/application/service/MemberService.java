@@ -6,13 +6,13 @@ import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCo
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
+import com.twinfang.sejongcampus.member.core.Avatar;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
-import com.twinfang.sejongcampus.member.infrastructure.storage.ProfilePhotoStorage;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +27,6 @@ public class MemberService {
 
   private final MemberRepository memberRepository;
   private final NotificationSettingRepository notificationSettingRepository;
-  private final ProfilePhotoStorage profilePhotoStorage;
   private final ProfileReportRepository profileReportRepository;
   private final CommunityCommentRepository communityCommentRepository;
   private final StoredFileRepository storedFileRepository;
@@ -70,6 +69,13 @@ public class MemberService {
   }
 
   @Transactional
+  public Member updateAvatar(UUID memberId, Avatar avatar) {
+    Member member = getMember(memberId);
+    member.changeAvatar(avatar);
+    return member;
+  }
+
+  @Transactional
   public Member updateIntroduction(UUID memberId, Introduction introduction) {
     Member member = getMember(memberId);
     member.updateIntroduction(introduction);
@@ -107,6 +113,5 @@ public class MemberService {
     communityCommentRepository.clearWithdrawn();
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
     storedFileRepository.deleteWithdrawn(FilePurpose.MARKET_IMAGE);
-    profilePhotoStorage.delete(memberId);
   }
 }
