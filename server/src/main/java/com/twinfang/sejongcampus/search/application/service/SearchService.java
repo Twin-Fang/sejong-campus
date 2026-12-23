@@ -112,8 +112,9 @@ public class SearchService {
           .flatMap(Function.identity()).toList();
       String currentPrompt = settingService.getText(SettingDefinition.CHAT_SYSTEM_PROMPT);
       Optional<String> candidatePrompt = pickCandidatePrompt(currentPrompt);
+      // 오래 걸리는 호출이 공용 풀을 채우면 다른 학생의 마감일 검색까지 늦어져 가상 스레드에서 부른다
       CompletableFuture<Optional<Answer>> candidate = CompletableFuture.supplyAsync(
-          () -> candidatePrompt.flatMap(prompt -> chatWithCandidate(question, documents, prompt)))
+          () -> candidatePrompt.flatMap(prompt -> chatWithCandidate(question, documents, prompt)), Thread::startVirtualThread)
           .completeOnTimeout(Optional.empty(), CANDIDATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
       Answer answer = workerClient.chat(question, documents, null);
       CreditStatus credit = creditService.getStatus(memberId);
