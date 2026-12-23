@@ -1,6 +1,6 @@
 {
-  "templateVersion": "4.182.0",
-  "installedAt": "2026-12-23 00:51:33",
+  "templateVersion": "4.182.2",
+  "installedAt": "2026-12-23 10:38:27",
   "files": {
     "PROJECT-COMMON-CLOSE-ISSUES-ON-RELEASE.yaml": {
       "installed": "sha256:4bcce87470ff06622766a539c766c015dd1c1134b7488c5393d42d305e131e22",
@@ -35,16 +35,16 @@
       "rendered": "sha256:82ed37e726badbc49dd3bddb11d8bf0c950b4ed50e77edc1677634490163658a"
     },
     "PROJECT-SPRING-NONSTOP-NGINX-CICD.yaml": {
-      "installed": "sha256:c968fbfaa63e6365f27766fe75fcd0905b907b957733c0e04f253b54f380ce24",
-      "rendered": "sha256:c968fbfaa63e6365f27766fe75fcd0905b907b957733c0e04f253b54f380ce24"
+      "installed": "sha256:c25af752c46ae24d1ca29eee4056e8636c3192caa201845d7b324a0fc6f29be7",
+      "rendered": "sha256:c25af752c46ae24d1ca29eee4056e8636c3192caa201845d7b324a0fc6f29be7"
     },
     "PROJECT-SPRING-NONSTOP-TRAEFIK-CICD.yaml": {
-      "installed": "sha256:8a8ef03ec80485525473b7e171c82bb6d4a042554fdd0809d35cad94b1ce5489",
-      "rendered": "sha256:8a8ef03ec80485525473b7e171c82bb6d4a042554fdd0809d35cad94b1ce5489"
+      "installed": "sha256:ca8b3d9f9846d580ab116053592c2bed8a0dc3a8f8662dd3724035581c93ce8b",
+      "rendered": "sha256:ca8b3d9f9846d580ab116053592c2bed8a0dc3a8f8662dd3724035581c93ce8b"
     },
     "PROJECT-SPRING-PR-PREVIEW.yaml": {
-      "installed": "sha256:25d528d08dd8618f6cd600d1d90d6e56acabf1ff4051be6fa9159748dd35600d",
-      "rendered": "sha256:25d528d08dd8618f6cd600d1d90d6e56acabf1ff4051be6fa9159748dd35600d"
+      "installed": "sha256:84c6b5dd972f46729b451465fc9f13d88fd4ebe8e69ffee3707c3512b4d493d7",
+      "rendered": "sha256:84c6b5dd972f46729b451465fc9f13d88fd4ebe8e69ffee3707c3512b4d493d7"
     },
     "PROJECT-SPRING-SIMPLE-CICD.yaml": {
       "installed": "sha256:b252c5adbd1fa4ade4a2e0b54afb6a00df4f0950a543d6c41acb1e321acc230a",
@@ -69,6 +69,50 @@
     "PROJECT-COMMON-AI-PR-SUMMARY.yaml": {
       "installed": "sha256:d191554ac6e4720e9b4bc0574dbefdece007294664dcb3d730d455794e348f50",
       "rendered": "sha256:d191554ac6e4720e9b4bc0574dbefdece007294664dcb3d730d455794e348f50"
+    },
+    "PROJECT-COMMON-TEMPLATE-UTIL-VERSION-SYNC.yml": {
+      "installed": "sha256:ccda6feb07439bb5ed892c255ec1e6b000296404b7023f46eecd1c600857581c",
+      "rendered": "sha256:ccda6feb07439bb5ed892c255ec1e6b000296404b7023f46eecd1c600857581c"
+    },
+    "PROJECT-FLUTTER-ANDROID-FIREBASE-CICD.yaml": {
+      "installed": "sha256:4252190cc69228a6f3a444c0a1dad54898d8da99c28d592fd0f7b24510efc387",
+      "rendered": "sha256:4252190cc69228a6f3a444c0a1dad54898d8da99c28d592fd0f7b24510efc387"
+    },
+    "PROJECT-FLUTTER-ANDROID-PLAYSTORE-CICD.yaml": {
+      "installed": "sha256:57b4e0abf1b3098324fc38fd572a543e088afb95655fb450f7084ab080d6eb33",
+      "rendered": "sha256:57b4e0abf1b3098324fc38fd572a543e088afb95655fb450f7084ab080d6eb33"
+    },
+    "PROJECT-FLUTTER-ANDROID-SELFHOSTED-CICD.yaml": {
+      "installed": "sha256:4e569f435b9dfc90dc4013076a30a659690b86df784ce1c9ee854ac52e404c89",
+      "rendered": "sha256:4e569f435b9dfc90dc4013076a30a659690b86df784ce1c9ee854ac52e404c89"
+    },
+    "PROJECT-FLUTTER-ANDROID-TEST-APK.yaml": {
+      "installed": "sha256:b900d3a5acc341f4c1987373e935286dffcfa42aac1c4bd2c5e6042974b45366",
+      "rendered": "sha256:b900d3a5acc341f4c1987373e935286dffcfa42aac1c4bd2c5e6042974b45366"
+    },
+    "PROJECT-FLUTTER-CI.yaml": {
+      "installed": "sha256:36b65a5a0ffd25b54545c364f696ddaf463b404c6e56aa952a0726b42af508a7",
+      "rendered": "sha256:36b65a5a0ffd25b54545c364f696ddaf463b404c6e56aa952a0726b42af508a7"
+    },
+    "PROJECT-FLUTTER-IOS-ASC-STATUS.yaml": {
+      "installed": "sha256:69879a5094dba70bbd1a6b9f099bac6cb32a707b8dd7876855bdb865f0897752",
+      "rendered": "sha256:69879a5094dba70bbd1a6b9f099bac6cb32a707b8dd7876855bdb865f0897752"
+    },
+    "PROJECT-FLUTTER-IOS-STORE-QUEUE.yaml": {
+      "installed": "sha256:c560575631580ba2204c5055e9d1a3525ceea1c05b096feab4dfd7d60ffb6621",
+      "rendered": "sha256:c560575631580ba2204c5055e9d1a3525ceea1c05b096feab4dfd7d60ffb6621"
+    },
+    "PROJECT-FLUTTER-IOS-TEST-TESTFLIGHT.yaml": {
+      "installed": "sha256:22e7efed620cf56bb0f88b7bafa84f3fc933ea0f986a762471beb4031508be1f",
+      "rendered": "sha256:22e7efed620cf56bb0f88b7bafa84f3fc933ea0f986a762471beb4031508be1f"
+    },
+    "PROJECT-FLUTTER-IOS-TESTFLIGHT.yaml": {
+      "installed": "sha256:12766408dfe302940506c96b84074cb2455f4089434003d56e9f5e431b9b56b8",
+      "rendered": "sha256:12766408dfe302940506c96b84074cb2455f4089434003d56e9f5e431b9b56b8"
+    },
+    "PROJECT-FLUTTER-PROJECTOPS-APP-BUILD-TRIGGER.yaml": {
+      "installed": "sha256:7c0796ed6ff2c99164dafe4aad07c9d220da0734e2cca4eeac97d74ea1e5f3f7",
+      "rendered": "sha256:7c0796ed6ff2c99164dafe4aad07c9d220da0734e2cca4eeac97d74ea1e5f3f7"
     }
   },
   "templates": {
