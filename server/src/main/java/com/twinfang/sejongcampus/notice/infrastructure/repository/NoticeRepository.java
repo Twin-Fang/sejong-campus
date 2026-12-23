@@ -12,10 +12,11 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 
-public interface NoticeRepository extends JpaRepository<Notice, UUID> {
+public interface NoticeRepository extends JpaRepository<Notice, UUID>, JpaSpecificationExecutor<Notice> {
 
   Optional<Notice> findBySourceAndArticleNo(String source, String articleNo);
 
@@ -31,16 +32,6 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID> {
         min(n.published_at) AS oldest_published_at, max(n.published_at) AS latest_published_at, max(n.updated_at) AS last_saved_at
       FROM notice n GROUP BY n.source ORDER BY count DESC""")
   List<NoticeStatsResponse> findStats();
-
-  // 신청이 시작됐고 마감 전인 공지. 외부 공모전은 학교 공지가 묻히지 않게 뺀다. 마감일을 모르는 것은 since 이후에 올라온 것만 맨 뒤에 둔다
-  @Query("""
-      select n from Notice n
-      where (n.applyStart is null or n.applyStart <= :today)
-        and (n.applyEnd >= :today or (n.applyEnd is null and n.publishedAt >= :since))
-        and (n.accepting is null or n.accepting = true)
-        and n.source not in :excludedSources
-      order by n.applyEnd asc nulls last, n.publishedAt desc, n.id""")
-  List<Notice> findOpen(LocalDate today, LocalDate since, Set<String> excludedSources);
 
   @Query("""
       select n from Notice n

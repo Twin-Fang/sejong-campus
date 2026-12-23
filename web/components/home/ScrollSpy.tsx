@@ -5,7 +5,7 @@ import s from "@/app/(app)/home.module.css";
 
 const HIDE_MS = 1200;
 
-/** 구역 표시(스크롤 스파이): 오른쪽 가장자리에서 지금 어느 구역인지와 남은 구역을 보인다. 스크롤하는 동안만 보이고, 멈추면 사라진다. 누르면 그 구역으로 간다. */
+/** 구역 표시(스크롤 스파이): 오른쪽 가장자리 눈금으로 지금 어느 구역인지와 남은 구역을 보인다. 스크롤하는 동안만 보이고, 멈추면 사라진다. 눈금에 올리면 이름이 나오고, 누르면 그 구역으로 간다. */
 export function ScrollSpy({ sections, inverse }: { sections: { id: string; label: string }[]; /** 이 구역 위에서는 흰색으로 바꾼다(크림슨 띠) */ inverse: string }) {
   const [at, setAt] = useState(0);
   const [show, setShow] = useState(false);
@@ -27,7 +27,7 @@ export function ScrollSpy({ sections, inverse }: { sections: { id: string; label
       <i className={s.edge} aria-hidden="true" />
       <nav className={s.spy} aria-label="홈 구역" data-show={show ? "" : undefined} data-inv={sections[at]?.id === inverse ? "" : undefined}>
         {sections.map((x, i) => (
-          <a key={x.id} href={`#${x.id}`} aria-current={i === at ? "true" : undefined} data-done={i < at ? "" : undefined} onClick={(e) => { e.preventDefault(); go(x.id); }}>{x.label}</a>
+          <a key={x.id} href={`#${x.id}`} aria-current={i === at ? "true" : undefined} data-done={i < at ? "" : undefined} onClick={(e) => { e.preventDefault(); go(x.id); }}><span>{x.label}</span></a>
         ))}
       </nav>
     </>

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { SaveButton } from "@/components/SaveButton";
+import { Skeleton, THREE } from "@/components/Skeleton";
+import sk from "@/components/Skeleton.module.css";
 import { recordView, type BuildingDetail, type CampusEvent, type CampusMapData } from "@/lib/api";
 import { eventBuildings, eventStart, eventWhen, postedLabel } from "@/lib/campus";
 import { interestLabel } from "@/lib/interests";
@@ -28,6 +30,25 @@ type Props = {
 const notes = (e: CampusEvent) => [...(e.timeKnown ? [] : [postedLabel(e.postedAt)]), ...(e.mine ? [`내 관심: ${interestLabel(e.category)}`] : [])];
 const counts = (b: CampusMapData["buildings"][number]) =>
   [b.now ? `지금 진행 중 ${b.now}건` : "", b.upcoming ? `다가오는 행사 ${b.upcoming}건` : "", b.notices ? `공지 ${b.notices}건` : ""].filter(Boolean).join(" · ");
+
+// 받기 전의 모습. 화면에는 덩어리를, 화면 낭독기에는 상태를 알린다
+function Loading({ sub }: { sub?: boolean }) {
+  return (
+    <>
+      <p className={sk.status} role="status">불러오고 있어요</p>
+      <div inert>
+        {sub ? <p className={s.sub}><Skeleton w="80%" /></p> : null}
+        <h3><Skeleton w="6em" /></h3>
+        {THREE.map((i) => (
+          <div key={i} className={s.row}>
+            <b><Skeleton w="3em" /></b>
+            <span><Skeleton w="85%" /><small><Skeleton w="55%" /></small></span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
 
 /** 관심 지도의 패널. 넓은 화면에서는 왼쪽에 떠 있고 휴대폰에서는 바텀시트다. 서버가 준 글은 글자로만 넣는다. */
 export function MapPanel({ data, failed, building, detail, from, route, routeReady, onFrom, onOpen, onBack, onHint, onReload, onRetryDetail }: Props) {
@@ -96,7 +117,7 @@ export function MapPanel({ data, failed, building, detail, from, route, routeRea
           </div>
           {from && routeReady ? <p className={s.say}>{route ? routeLabel(route) : "길 자료가 이 건물까지 닿지 않아요."}</p> : null}
         </div>
-        {detail === null ? <p className={s.none} role="status">불러오고 있어요</p> : null}
+        {detail === null ? <Loading /> : null}
         {detail && "error" in detail ? <><p className={s.none} role="alert">{detail.error}</p><Button className={s.retry} onClick={onRetryDetail}>다시 시도</Button></> : null}
         {d ? <>
           {hereGroup("지금 진행 중", d.now, eventWhen)}
@@ -124,7 +145,7 @@ export function MapPanel({ data, failed, building, detail, from, route, routeRea
       {failed ? <>
         <p className={s.none} role="alert">건물 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
         <Button className={s.retry} onClick={onReload}>다시 시도</Button>
-      </> : data === null ? <p className={s.none} role="status">불러오고 있어요</p> : <>
+      </> : data === null ? <Loading sub /> : <>
         <p className={s.sub}>건물을 누르거나 아래에서 골라 보세요.</p>
         {linked ? null : <p className={s.none}>아직 건물에 이어진 행사나 공지가 없어요.</p>}
         {listGroup("지금 진행 중", data.events.now, eventWhen)}
