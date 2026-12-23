@@ -76,6 +76,16 @@
 .row:first-of-type > span { font-size: clamp(24px, 2.8vw, 34px); line-height: 1.25; font-weight: 800; letter-spacing: -0.02em; }
 .row:first-of-type > span small { margin-top: 8px; font-size: var(--font-16); line-height: 23px; letter-spacing: 0; }
 
+/* 묶음이 하나뿐이면 폭 전체를 쓴다: 머리기사는 왼쪽, 나머지 줄은 오른쪽. 마지막 1fr 줄이 머리기사의 남는 높이를 받아 오른쪽 줄 사이가 벌어지지 않는다 */
+@media (min-width: 761px) {
+  .cols > div:only-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: repeat(13, auto) 1fr; column-gap: clamp(40px, 7vw, 112px); }
+  .cols > div:only-child > h3 { grid-column: 1 / -1; }
+  .cols > div:only-child > .row { grid-column: 2; }
+  .cols > div:only-child > .row:first-of-type { grid-column: 1; grid-row: 2 / -1; align-self: start; border-bottom: 0; }
+  .cols > div:only-child > .row:nth-of-type(2) { padding-top: 14px; }
+  .cols > div:only-child > .row:only-of-type { grid-column: 1 / -1; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+}
+
 /* 나에게 맞는 공지(벤토): 가장 맞는 공지 하나가 큰 칸, 나머지가 작은 칸. "뜻 없는 상자는 두지 않는다"의 예외로 정한 구역이다 */
 .pick { display: flex; flex-wrap: wrap; gap: 4px 26px; margin: -12px 0 24px; }
 .pick button { border: 0; background: none; padding: 6px 0; font-size: var(--font-17); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); border-bottom: 2px solid transparent; cursor: pointer; }
