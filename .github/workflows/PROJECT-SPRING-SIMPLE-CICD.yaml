@@ -124,6 +124,11 @@ env:
   HEALTHCHECK_RETRY_INTERVAL: "5"  # retry interval (seconds)
   HEALTHCHECK_LOG_PATTERN: "Tomcat started on port"  # fallback log search pattern
 
+# 도는 배포는 끝까지 두고(도중에 끊으면 서버가 내려갈 수 있다), 기다리는 배포는 마지막 하나만 남긴다
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
 jobs:
   # ===================================================================
   # Build job
