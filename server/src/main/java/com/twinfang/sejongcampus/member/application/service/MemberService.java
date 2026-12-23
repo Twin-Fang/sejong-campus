@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
@@ -59,6 +60,21 @@ public class MemberService {
     Member member = getMember(memberId);
     member.updateProfile(profile);
     return member;
+  }
+
+  @Transactional
+  public Member updateIntroduction(UUID memberId, Introduction introduction) {
+    Member member = getMember(memberId);
+    member.updateIntroduction(introduction);
+    return member;
+  }
+
+  // 비공개인 회원과 없는 회원을 구분해 알리지 않는다
+  @Transactional(readOnly = true)
+  public Member getPublishedMember(UUID memberId) {
+    return memberRepository.findById(memberId)
+        .filter(member -> member.getIntroduction() != null && member.getIntroduction().published())
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
   @Transactional

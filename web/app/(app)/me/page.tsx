@@ -6,6 +6,7 @@ import { AcademicSection } from "@/components/me/AcademicSection";
 import { AccountSection } from "@/components/me/AccountSection";
 import { CompetencySection } from "@/components/me/CompetencySection";
 import { EligibleNow, type Eligible } from "@/components/me/EligibleNow";
+import { IntroductionSection } from "@/components/me/IntroductionSection";
 import { SummaryRows, type Loaded } from "@/components/me/SummaryRows";
 import { getAcademic, getActivity, getCompetency, getRecommended, type Academic, type Competency } from "@/lib/api";
 import { useMe } from "@/lib/me";
@@ -16,6 +17,7 @@ const VIEWS = {
   time: { title: "시간표", about: "이번 학기에 듣는 수업을 요일과 시간별로 보여 드려요." },
   grades: { title: "성적과 졸업 요건", about: "졸업까지 무엇이 남았고 무엇부터 하면 되는지 알려 드려요." },
   competency: { title: "역량 점수", about: "두드림에서 모은 점수가 다른 회원들 가운데 어디쯤인지 보여 드려요." },
+  profile: { title: "프로필", about: "나를 소개하고 다른 학생에게 알려 보세요. 넣고 싶은 것만 넣어도 돼요." },
   account: { title: "계정", about: "관심 분야와 로그인 상태를 확인하고 로그아웃할 수 있어요." },
 } as const;
 type View = keyof typeof VIEWS;
@@ -24,7 +26,7 @@ const WAITING = { value: null, failed: false };
 const onHash = (changed: () => void) => { addEventListener("hashchange", changed); return () => removeEventListener("hashchange", changed); };
 const useHash = () => useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
 
-/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 위의 탭이나 한 줄 요약을 누르면 연다(#time, #grades, #competency, #account). */
+/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 위의 탭이나 한 줄 요약을 누르면 연다(#time, #grades, #competency, #profile, #account). */
 export default function MePage() {
   const me = useMe(), hash = useHash();
   const view = hash in VIEWS ? (hash as View) : null;
@@ -77,6 +79,7 @@ export default function MePage() {
       <h1 ref={title} tabIndex={-1}>{VIEWS[view].title}</h1>
       <p className={s.about}>{VIEWS[view].about}</p>
       {view === "account" ? <AccountSection />
+        : view === "profile" ? <IntroductionSection />
         : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: false })} />
         : <AcademicSection part={view} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: false }); setAcademicChanges((n) => n + 1); }} />}
     </div>
