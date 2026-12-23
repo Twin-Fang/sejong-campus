@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
@@ -27,6 +28,7 @@ export function SummaryRows({ academic, competency, schedule }: { academic: Load
     <aside className={s.side}>
       <h2>내 학교생활</h2>
       {record && schedule ? <ClassRow record={record} schedule={schedule} now={now} /> : <Row to="time" name="시간표" get={!!academic.value && !record} answer={record ? waiting : receive} />}
+      <Link className={s.line} href="/timetable"><span><strong>시간표 짜기</strong><small>개설 강의를 찾아 다음 학기를 준비해요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Row to="grades" name="성적과 졸업 요건" get={!!academic.value && !record} answer={record ? graduationAnswer(record) : receive}
         art={record ? <GradeTrend values={record.semesters.flatMap((it) => it.averageGrade ?? []).reverse()} /> : null} />
       {scores

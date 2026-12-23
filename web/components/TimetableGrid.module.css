@@ -1,0 +1,20 @@
+/* 시간표: 한 시간의 높이가 같고, 강의는 시작 시각과 길이로 자리를 잡는다 */
+.table { --hour: 56px; display: flex; margin: 16px 0 0; }
+.table section { flex: 1; min-width: 0; }
+.table h3 { height: 32px; margin: 0; font-size: var(--font-14); font-weight: 600; line-height: 24px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
+.table ol, .hours { position: relative; height: calc(var(--hour) * var(--hours)); }
+.table ol { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--seed-color-stroke-neutral-weak); background: repeating-linear-gradient(to bottom, var(--seed-color-stroke-neutral-weak) 0 1px, transparent 1px var(--hour)); }
+.table li { position: absolute; left: 2px; right: 2px; padding: 6px; overflow: hidden; border-radius: var(--seed-radius-r1); background: var(--seed-color-bg-brand-weak); }
+.table li b, .table li small { display: block; font-size: var(--font-13); line-height: 17px; word-break: break-all; }
+.table li b { font-weight: 700; }
+.table li small { color: var(--seed-color-fg-neutral-muted); }
+.hours { width: 24px; flex: none; margin-top: 32px; }
+.hours span { position: absolute; font-size: var(--font-13); line-height: 1; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
+/* 자리로 보이는 시각을 화면 낭독기에는 글로 읽어 준다 */
+.time { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 380px) {
+  .table li { padding: 6px 3px; }
+  .table li small { font-size: var(--font-12); letter-spacing: -0.02em; }
+}
+.unscheduled { margin: 16px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
