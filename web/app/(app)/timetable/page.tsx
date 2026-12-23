@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
@@ -98,6 +99,7 @@ export default function TimetablePage() {
         ) : null}
         {picked ? (
           <p className={s.acts}>
+            {lectures.length ? <Link href={`/registration#${picked.id}`}>이 시간표로 수강신청 연습하기</Link> : null}
             <Button variant="link" onClick={() => setNaming(picked.name)}>이름 바꾸기</Button>
             <Button variant="link" onClick={() => setRemoving(true)}>시간표 지우기</Button>
           </p>
