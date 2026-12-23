@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { ApiError, getNoticeReviews, putNoticeCorrection, putNoticeReviewStatus, type NoticeReview, type NoticeReviewPage, type ReviewStatus } from "@/lib/api";
@@ -66,6 +66,10 @@ export default function NoticeReviewsPage() {
   const picked = items?.find((r) => r.id === selected);
   const shown = picked ?? items?.[0]; // 넓은 화면은 고르기 전에도 첫 건을 보인다. 휴대폰은 CSS로 목록만 보인다
 
+  // 좁은 화면은 상세를 여는 동안 목록을 숨겨 스크롤을 잃는다. 열면 맨 위, 닫히면(목록으로·처리 완료) 보던 자리로 돌린다
+  const listTop = useRef(0), opened = !!picked;
+  useLayoutEffect(() => { if (matchMedia("(max-width: 960px)").matches) window.scrollTo(0, opened ? 0 : listTop.current); }, [opened]);
+
   async function run(work: () => Promise<unknown>, done: string) {
     setBusy(true);
     try {
@@ -117,7 +121,7 @@ export default function NoticeReviewsPage() {
             <ul className={s.list}>
               {items.map((r) => (
                 <li key={r.id}>
-                  <button type="button" className={s.row} aria-current={r.id === shown.id ? "true" : undefined} onClick={() => setSelected(r.id)}>
+                  <button type="button" className={s.row} aria-current={r.id === shown.id ? "true" : undefined} onClick={() => { listTop.current = window.scrollY; setSelected(r.id); }}>
                     <TypeLine type={r.type} />
                     <strong>{r.notices[0].title}</strong>
                     <span className={s.summary}>{summary(r)}</span>
