@@ -1,9 +1,13 @@
 package com.twinfang.sejongcampus.admin.application.service;
 
+import com.twinfang.sejongcampus.admin.application.dto.response.SettingHistoryResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.SettingResponse;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.admin.core.SettingType;
+import com.twinfang.sejongcampus.admin.infrastructure.client.ModelClient;
 import com.twinfang.sejongcampus.admin.infrastructure.entity.Setting;
+import com.twinfang.sejongcampus.admin.infrastructure.entity.SettingHistory;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingHistoryRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -13,6 +17,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,13 +27,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class SettingService {
 
   private final SettingRepository settingRepository;
+  private final SettingHistoryRepository settingHistoryRepository;
   private final SettingCipher settingCipher;
+  private final ModelClient modelClient;
   private final NoticeChunkRepository noticeChunkRepository;
 
   public List<SettingResponse> getSettings() {
     return Arrays.stream(SettingDefinition.values())
-        .map(definition -> SettingResponse.of(definition,
-            settingRepository.findById(definition.getKey()).orElse(null)))
+        .map(definition -> toResponse(definition, settingRepository.findById(definition.getKey()).orElse(null)))
         .toList();
   }
 
@@ -38,16 +44,29 @@ public class SettingService {
   }
 
   @Transactional
-  public SettingResponse update(String key, String input, String username) {
-    SettingDefinition definition = SettingDefinition.findByKey(key)
-        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  public SettingResponse update(String key, String input, String changedBy) {
+    SettingDefinition definition = find(key);
     String value = validate(definition, input.strip());
-    // 모델이 다르면 벡터를 비교할 수 없어 지우고 워커가 다시 만들게 한다
-    if (definition == SettingDefinition.EMBEDDING_MODEL && !value.equals(currentValue(definition))) {
-      noticeChunkRepository.deleteAll();
-    }
     String stored = definition.getType() == SettingType.SECRET ? settingCipher.encrypt(key, value) : value;
-    return SettingResponse.of(definition, settingRepository.save(new Setting(key, stored, Instant.now(), username)));
+    return save(definition, stored, changedBy);
+  }
+
+  public List<SettingHistoryResponse> getHistory(String key) {
+    boolean secret = find(key).getType() == SettingType.SECRET;
+    return settingHistoryRepository.findBySettingKeyOrderByIdDesc(key).stream()
+        .map(history -> SettingHistoryResponse.of(history, secret))
+        .toList();
+  }
+
+  // 이력을 지우지 않고 고른 값을 새 값으로 다시 저장한다. SECRET은 암호문 그대로 옮긴다
+  @Transactional
+  public SettingResponse rollback(String key, String historyId, String changedBy) {
+    SettingDefinition definition = find(key);
+    SettingHistory target = settingHistoryRepository.findBySettingKeyOrderByIdDesc(key).stream()
+        .filter(history -> String.valueOf(history.getId()).equals(historyId))
+        .findFirst()
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    return save(definition, target.getValue(), changedBy);
   }
 
   // 워커에 넘길 값. 저장한 것만 담고 SECRET은 복호화한다
@@ -65,6 +84,50 @@ public class SettingService {
     return values;
   }
 
+  // stored가 null이면 등록하지 않은 처음 상태로 돌린다
+  private SettingResponse save(SettingDefinition definition, String stored, String changedBy) {
+    String key = definition.getKey();
+    Setting current = settingRepository.findById(key).orElse(null);
+    // 처음 바꿀 때는 그전 값도 남겨 처음 상태로 돌아갈 수 있게 한다
+    if (!settingHistoryRepository.existsBySettingKey(key)) {
+      settingHistoryRepository.save(new SettingHistory(key, definition.getDefaultValue(), null, null));
+      if (current != null) {
+        settingHistoryRepository.save(
+            new SettingHistory(key, current.getValue(), current.getUpdatedAt(), current.getUpdatedBy()));
+      }
+    }
+    // 모델이 다르면 벡터를 비교할 수 없어 지우고 워커가 다시 만들게 한다
+    if (definition == SettingDefinition.EMBEDDING_MODEL && !stored.equals(currentValue(definition))) {
+      noticeChunkRepository.deleteAll();
+    }
+    Instant now = Instant.now();
+    settingHistoryRepository.save(new SettingHistory(key, stored, now, changedBy));
+    if (stored == null) {
+      settingRepository.deleteById(key);
+      return toResponse(definition, null);
+    }
+    return toResponse(definition, settingRepository.save(new Setting(key, stored, now, changedBy)));
+  }
+
+  private SettingResponse toResponse(SettingDefinition definition, Setting stored) {
+    return SettingResponse.of(definition, stored, options(definition));
+  }
+
+  // DLP 모델의 선택지는 AI 서버의 목록이다. 목록을 읽지 못해도 지금 값은 들어 있어야 한다
+  private List<String> options(SettingDefinition definition) {
+    if (definition != SettingDefinition.DLP_MODEL) {
+      return definition.getOptions();
+    }
+    List<String> models = modelClient.getModels();
+    String current = currentValue(definition);
+    return models.contains(current) ? models : Stream.concat(Stream.of(current), models.stream()).toList();
+  }
+
+  private SettingDefinition find(String key) {
+    return SettingDefinition.findByKey(key)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
+
   private String currentValue(SettingDefinition definition) {
     return settingRepository.findById(definition.getKey()).map(Setting::getValue)
         .orElse(definition.getDefaultValue());
@@ -75,7 +138,7 @@ public class SettingService {
       case NUMBER -> value.matches("\\d{1,9}")
           && Integer.parseInt(value) >= definition.getMin() && Integer.parseInt(value) <= definition.getMax();
       case BOOLEAN -> value.equals("true") || value.equals("false");
-      case SELECT -> definition.getOptions().contains(value);
+      case SELECT -> options(definition).contains(value);
       case LONG_TEXT -> value.length() <= 10_000;
       case TEXT, SECRET -> value.length() <= 500;
     };

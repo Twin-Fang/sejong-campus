@@ -248,7 +248,6 @@ export const adminLogin = (username: string, password: string) => (MOCK ? mock.a
 export const adminLogout = () => (MOCK ? mock.adminLogout() : request("POST", "/api/admin/auth/logout"));
 export const getSettings = () => (MOCK ? mock.getSettings() : request<Setting[]>("GET", "/api/admin/settings"));
 export const putSetting = (key: string, value: string) => (MOCK ? mock.putSetting(key, value) : request<Setting>("PUT", setting(key), { value }));
-/** 서버에 변경 이력 API가 아직 없어 화면에서 숨긴다. 생기면 true로 바꾼다 */
-export const HISTORY_READY = MOCK;
+export const HISTORY_READY = true;
 export const getSettingHistory = (key: string) => (MOCK ? mock.getSettingHistory(key) : request<SettingHistory[]>("GET", `${setting(key)}/history`));
 export const rollbackSetting = (key: string, historyId: string) => (MOCK ? mock.rollbackSetting(key, historyId) : request<Setting>("POST", `${setting(key)}/rollback`, { historyId }));
