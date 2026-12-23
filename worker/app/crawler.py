@@ -1,0 +1,186 @@
+"""세종대 공지 게시판을 수집해 Spring에 넘긴다. 한 번만 실행: python -m app.crawler [게시판 이름 ...]"""
+
+import asyncio
+import logging
+import os
+import re
+import sys
+from collections import defaultdict
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import date
+from urllib.parse import parse_qs, urljoin, urlsplit
+
+import httpx
+from bs4 import BeautifulSoup, Tag
+from fastapi import FastAPI
+
+from app.notice_rules import category_of, find_period
+from app.sources import BOARDS, Board
+
+logger = logging.getLogger(__name__)
+
+USER_AGENT = "notice-collector/0.1"
+# robots.txt의 Crawl-delay. 정하지 않은 사이트는 3초 쉰다
+CRAWL_DELAY_SECONDS = {
+    f"{host}.sejong.ac.kr": 10 for host in ("www", "graduate", "mba", "pub", "edu", "tourgrad", "arts", "gsi")
+}
+DEFAULT_CRAWL_DELAY_SECONDS = 3
+CRAWL_INTERVAL_SECONDS = 6 * 60 * 60
+TIMEOUT_SECONDS = 30
+CONTENT_SELECTOR = ".b-content-box, .view_cont, .board-detail-content, .board-article-body"
+POSTED_DATE = re.compile(r"(20\d\d)[.-](\d\d)[.-](\d\d)")
+
+
+def read_title(link: Tag) -> str:
+    title = link.select_one(".b-title, .txt")
+    if title:
+        return title.get_text(" ", strip=True)
+    if link.get("title"):
+        return link["title"].removesuffix("자세히 보기").strip()
+    for badge in link.select(".sr-only, [class*=badge]"):
+        badge.decompose()
+    return link.get_text(" ", strip=True)
+
+
+def parse_list(html: str) -> dict[str, dict]:
+    """사이트마다 꾸밈은 달라도 articleNo 링크와 날짜 칸이 있는 표인 점은 같다.
+
+    고정글은 일반 목록에도 다시 나오므로 articleNo를 키로 모아 중복을 없앤다.
+    """
+    articles = {}
+    for row in BeautifulSoup(html, "html.parser").select("tr"):
+        link = row.select_one("a[href*='articleNo=']")
+        # 제목에 적힌 날짜와 헷갈리지 않게 날짜만 있는 칸을 찾는다
+        posted = next(filter(None, (POSTED_DATE.fullmatch(text) for text in row.stripped_strings)), None)
+        if link is None or posted is None:
+            continue
+        article_no = parse_qs(urlsplit(link["href"]).query)["articleNo"][0]
+        writer = row.select_one(".b-writer, .writer")
+        articles[article_no] = {
+            "articleNo": article_no,
+            "title": read_title(link),
+            "department": writer.get_text(strip=True) if writer else "",
+            "publishedAt": "-".join(posted.groups()),
+        }
+    if not articles and "등록된 글이 없습니다" not in html:
+        raise ValueError("목록에서 게시글을 찾지 못했습니다")
+    return articles
+
+
+def extract_text(content: Tag) -> str:
+    # 인라인 태그에서 문장이 끊기지 않게 블록 태그 끝에서만 줄을 바꾼다
+    for block in content.select("br, p, div, li, tr, h1, h2, h3, h4, h5, h6"):
+        block.append("\n")
+    for cell in content.select("td, th"):
+        cell.append(" ")
+    lines = (" ".join(line.split()) for line in content.get_text().splitlines())
+    return "\n".join(line for line in lines if line)
+
+
+def parse_detail(html: str, url: str) -> dict:
+    soup = BeautifulSoup(html, "html.parser")
+    content = soup.select_one(CONTENT_SELECTOR)
+    if content is None:
+        raise ValueError("본문 영역을 찾지 못했습니다")
+    return {
+        "content": extract_text(content),
+        "attachments": [
+            {"name": link.get_text(strip=True), "url": urljoin(url, link["href"])}
+            for link in soup.select(".b-file-box a[href]")
+        ],
+    }
+
+
+async def fetch(site: httpx.AsyncClient, url: str) -> str:
+    await asyncio.sleep(CRAWL_DELAY_SECONDS.get(urlsplit(url).hostname, DEFAULT_CRAWL_DELAY_SECONDS))
+    response = await site.get(url)
+    response.raise_for_status()
+    return response.text
+
+
+def build_notice(board: Board, article: dict, html: str) -> dict:
+    url = f"{board.url}?mode=view&articleNo={article['articleNo']}"
+    detail = parse_detail(html, url)
+    posted = date.fromisoformat(article["publishedAt"])
+    start, end = find_period(detail["content"], posted)
+    if end is None:
+        start, end = find_period(article["title"], posted)
+    return {
+        "source": board.source,
+        "category": category_of(article["title"], board.category),
+        "url": url,
+        "applyStart": start and start.isoformat(),
+        "applyEnd": end and end.isoformat(),
+        **article,
+        **detail,
+    }
+
+
+async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board: Board) -> None:
+    response = await spring.get("/api/internal/notices/article-numbers", params={"source": board.source})
+    response.raise_for_status()
+    saved_article_nos = set(response.json())
+
+    articles = parse_list(await fetch(site, f"{board.url}?mode=list&articleLimit=10&article.offset=0"))
+    new_articles = [article for article_no, article in articles.items() if article_no not in saved_article_nos]
+    saved_count = 0
+    for article in new_articles:
+        url = f"{board.url}?mode=view&articleNo={article['articleNo']}"
+        try:
+            notice = build_notice(board, article, await fetch(site, url))
+            (await spring.put("/api/internal/notices", json=[notice])).raise_for_status()
+            saved_count += 1
+        except Exception:
+            logger.exception("공지 수집 실패: %s", url)
+    logger.info("%s: 목록 %d건, 새 글 %d건, 저장 %d건", board.source, len(articles), len(new_articles), saved_count)
+
+
+async def crawl(boards: list[Board] = BOARDS) -> None:
+    boards_by_host = defaultdict(list)
+    for board in boards:
+        boards_by_host[urlsplit(board.url).hostname].append(board)
+    async with (
+        httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT_SECONDS) as site,
+        httpx.AsyncClient(
+            base_url=os.environ["SPRING_BASE_URL"],
+            headers={"X-API-Key": os.environ["WORKER_API_KEY"]},
+            timeout=TIMEOUT_SECONDS,
+        ) as spring,
+    ):
+
+        async def crawl_host(host_boards: list[Board]) -> None:
+            for board in host_boards:
+                try:
+                    await crawl_board(site, spring, board)
+                except Exception:
+                    logger.exception("게시판 수집 실패: %s", board.source)
+
+        # 사이트끼리는 나란히, 한 사이트 안에서는 간격을 지키며 차례로 읽는다
+        await asyncio.gather(*map(crawl_host, boards_by_host.values()))
+
+
+async def crawl_periodically() -> None:
+    while True:
+        try:
+            await crawl()
+        except Exception:
+            logger.exception("공지 수집 실패")
+        await asyncio.sleep(CRAWL_INTERVAL_SECONDS)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # 정식 적재는 배포 서버에서만 한다. 로컬은 python -m app.crawler로 필요한 만큼만 넣는다
+    if os.environ.get("CRAWL_ENABLED") != "true":
+        yield
+        return
+    logging.basicConfig(level=logging.INFO)
+    task = asyncio.create_task(crawl_periodically())
+    yield
+    task.cancel()
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(crawl([board for board in BOARDS if not sys.argv[1:] or board.source in sys.argv[1:]]))

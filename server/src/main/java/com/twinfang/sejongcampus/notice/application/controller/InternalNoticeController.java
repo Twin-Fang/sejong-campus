@@ -28,7 +28,7 @@ public class InternalNoticeController {
   }
 
   @GetMapping("/article-numbers")
-  public List<String> getArticleNumbers(@RequestParam String category) {
-    return noticeService.getArticleNos(category);
+  public List<String> getArticleNumbers(@RequestParam String source) {
+    return noticeService.getArticleNos(source);
   }
 }

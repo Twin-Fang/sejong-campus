@@ -1,5 +1,9 @@
 package com.twinfang.sejongcampus.notice.infrastructure.entity;
 
+import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,10 +21,14 @@ import org.hibernate.type.SqlTypes;
 public class Notice extends BaseEntity {
 
   @Column(nullable = false, updatable = false)
-  private String category;
+  private String source;
 
   @Column(nullable = false, updatable = false)
   private String articleNo;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private Interest category;
 
   @Column(nullable = false)
   private String title;
@@ -34,6 +42,10 @@ public class Notice extends BaseEntity {
   @Column(nullable = false)
   private LocalDate publishedAt;
 
+  private LocalDate applyStart;
+
+  private LocalDate applyEnd;
+
   @Column(nullable = false)
   private String url;
 
@@ -41,18 +53,20 @@ public class Notice extends BaseEntity {
   @Column(nullable = false)
   private List<NoticeAttachment> attachments;
 
-  public Notice(String category, String articleNo) {
-    this.category = category;
+  public Notice(String source, String articleNo) {
+    this.source = source;
     this.articleNo = articleNo;
   }
 
-  public void update(String title, String content, String department, LocalDate publishedAt, String url,
-      List<NoticeAttachment> attachments) {
-    this.title = title;
-    this.content = content;
-    this.department = department;
-    this.publishedAt = publishedAt;
-    this.url = url;
-    this.attachments = attachments;
+  public void update(NoticeUpsertRequest request) {
+    this.category = request.category();
+    this.title = request.title();
+    this.content = request.content();
+    this.department = request.department();
+    this.publishedAt = request.publishedAt();
+    this.applyStart = request.applyStart();
+    this.applyEnd = request.applyEnd();
+    this.url = request.url();
+    this.attachments = request.attachments();
   }
 }

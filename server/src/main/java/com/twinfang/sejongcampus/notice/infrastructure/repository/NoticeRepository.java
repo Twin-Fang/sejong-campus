@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.notice.infrastructure.repository;
 
+import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import java.util.List;
 import java.util.Optional;
@@ -11,10 +12,10 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface NoticeRepository extends JpaRepository<Notice, UUID> {
 
-  Optional<Notice> findByCategoryAndArticleNo(String category, String articleNo);
+  Optional<Notice> findBySourceAndArticleNo(String source, String articleNo);
 
-  Page<Notice> findByCategory(String category, Pageable pageable);
+  Page<Notice> findByCategory(Interest category, Pageable pageable);
 
-  @Query("select n.articleNo from Notice n where n.category = :category")
-  List<String> findArticleNosByCategory(String category);
+  @Query("select n.articleNo from Notice n where n.source = :source")
+  List<String> findArticleNosBySource(String source);
 }
