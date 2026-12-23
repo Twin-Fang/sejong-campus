@@ -1,16 +1,53 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T05:33:20Z",
-    "currentVersion": "0.13.0",
+    "lastUpdated": "2026-12-23T06:09:37Z",
+    "currentVersion": "0.14.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 13
+    "totalReleases": 14
   },
   "releases": [
+    {
+      "version": "0.14.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 158,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 내 관심 분야와 지원 조건에 맞는 공지를 이유와 함께 추천합니다\n  * 저장하고 열어 본 공지가 내 지식과 내 활동에 나옵니다\n  * 관리자가 설정 변경 이력을 보고 이전 값으로 되돌릴 수 있습니다\n\n* **버그 수정**\n  * 선발 결과나 단순 안내가 신청할 수 있는 공지에서 빠집니다\n  * 공지의 마감일과 분야가 더 정확해집니다\n  * 자료를 불러오지 못했을 때 마감이 없다고 안내하지 않습니다\n\n* **개선**\n  * 글자 크기와 버튼 모양을 화면마다 같게 맞췄습니다",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "내 관심 분야와 지원 조건에 맞는 공지를 이유와 함께 추천합니다",
+            "저장하고 열어 본 공지가 내 지식과 내 활동에 나옵니다",
+            "관리자가 설정 변경 이력을 보고 이전 값으로 되돌릴 수 있습니다"
+          ]
+        },
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "선발 결과나 단순 안내가 신청할 수 있는 공지에서 빠집니다",
+            "공지의 마감일과 분야가 더 정확해집니다",
+            "자료를 불러오지 못했을 때 마감이 없다고 안내하지 않습니다"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "글자 크기와 버튼 모양을 화면마다 같게 맞췄습니다"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.13.0",
       "project_type": "react",
