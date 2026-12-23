@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.notification.application.dto.response.PushTestR
 import com.twinfang.sejongcampus.notification.application.service.NotificationSettingService;
 import com.twinfang.sejongcampus.notification.application.service.PushService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +52,7 @@ public class NotificationSettingController {
   @PostMapping("/test")
   public PushTestResponse sendTest(@AuthenticationPrincipal Jwt jwt) {
     return new PushTestResponse(
-        pushService.send(memberId(jwt), "알림이 잘 도착했어요", "이제 놓치기 쉬운 소식을 알려 드릴게요.", Map.of()));
+        pushService.send(List.of(memberId(jwt)), "알림이 잘 도착했어요", "이제 놓치기 쉬운 소식을 알려 드릴게요.", Map.of()));
   }
 
   private UUID memberId(Jwt jwt) {

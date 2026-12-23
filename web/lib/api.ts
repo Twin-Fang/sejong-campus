@@ -3,6 +3,7 @@
 import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
+import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import { forMajor } from "./open";
 
@@ -414,3 +415,10 @@ export type CampusEventUpdate = Pick<AdminCampusEvent, "hidden" | "buildings">;
 export const getAdminCampusEvents = () => (MOCK ? mockCampus.getAdminCampusEvents() : request<AdminCampusEvent[]>("GET", "/api/admin/campus/events"));
 export const putAdminCampusEvent = (noticeId: string, body: CampusEventUpdate) =>
   MOCK ? mockCampus.putAdminCampusEvent(noticeId, body) : request<AdminCampusEvent>("PUT", `/api/admin/campus/events/${encodeURIComponent(noticeId)}`, body);
+
+// 서비스 공지(#324). recipients는 받을(받은) 학생 수, delivered는 푸시를 받은 기기 수다.
+export type ServiceMessage = { id: string; title: string; body: string; sentBy: string; recipients: number; delivered: number; createdAt: string };
+export type ServiceMessages = { recipients: number; messages: ServiceMessage[] };
+export const getServiceMessages = () => (MOCK ? mockMessages.getServiceMessages() : request<ServiceMessages>("GET", "/api/admin/service-messages"));
+export const sendServiceMessage = (body: Pick<ServiceMessage, "title" | "body">) =>
+  MOCK ? mockMessages.sendServiceMessage(body) : request<ServiceMessage>("POST", "/api/admin/service-messages", body);
