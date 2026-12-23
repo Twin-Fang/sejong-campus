@@ -8,6 +8,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../domain/entities/notice.dart';
 import '../../domain/entities/notice_category.dart';
@@ -56,10 +57,9 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
                 ),
               ),
               AsyncValue(isLoading: true) => const SkeletonList(),
-              AsyncValue(:final error?) => MessageView(
-                message: errorMessageOf(error),
-                actionLabel: '다시 시도하기',
-                onAction: () => ref.invalidate(noticeListProvider(_category)),
+              AsyncValue(:final error?) => MessageView.error(
+                error,
+                onRetry: () => ref.invalidate(noticeListProvider(_category)),
               ),
               _ => const SizedBox.shrink(),
             },
@@ -103,7 +103,11 @@ class _NoticeList extends StatelessWidget {
       // 비어 있어도 당겨서 새로 고칠 수 있게 스크롤 안에 둔다
       return const CustomScrollView(
         physics: AlwaysScrollableScrollPhysics(),
-        slivers: [SliverFillRemaining(child: MessageView(message: '새 공지가 올라오면 여기에 보여 드릴게요.'))],
+        slivers: [
+          SliverFillRemaining(
+            child: MessageView(scene: SolidScene.gone, message: '새 공지가 올라오면 여기에 보여 드릴게요.'),
+          ),
+        ],
       );
     }
     return ListView.separated(

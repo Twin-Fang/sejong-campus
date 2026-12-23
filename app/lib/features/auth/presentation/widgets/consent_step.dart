@@ -5,6 +5,8 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/solid_art.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../consent_uses.dart';
 import 'auth_layout.dart';
 
@@ -33,6 +35,8 @@ class ConsentStep extends StatelessWidget {
         AppLinkButton(label: '동의하지 않고 나가기', onPressed: onDecline),
       ],
       children: [
+        const Center(child: SolidArt(SolidScene.saved, height: stepArtHeight)),
+        const SizedBox(height: AppSpace.s12),
         Text('반가워요.\n이 정보를 저장해도 될까요?', style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s16),
         for (final (index, use) in consentUses(items).indexed) ...[

@@ -34,6 +34,9 @@ abstract final class AppMotion {
   static const stagger = Duration(milliseconds: 60);
   static const rise = 12.0;
 
+  /// 되풀이하는 그림이 한 장면에 나아가는 가장 긴 시간.
+  static const frameMost = Duration(milliseconds: 50);
+
   /// 두 번 누른 것으로 보는 사이.
   static const doubleTap = Duration(milliseconds: 300);
 
