@@ -212,3 +212,5 @@
   .hero h1 { font-size: 26px; }
   .sec { padding: 48px 16px; }
 }
+.eat { margin: 20px 0 0; font-size: var(--font-16); font-weight: 600; }
+.eat a { color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }

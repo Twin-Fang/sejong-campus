@@ -10,7 +10,7 @@ import "./map.css";
 
 /** 지도를 밖에서 움직이는 손잡이. lib/map/scene.js가 준다. */
 export type MapController = {
-  setLive: (live: LiveMap) => void; select: (names: string[]) => void; pulse: (name: string) => void; hint: (names: string[]) => void; route: (points: Point[] | null) => void;
+  setLive: (live: LiveMap) => void; setFood: (names: string[]) => void; select: (names: string[]) => void; pulse: (name: string) => void; hint: (names: string[]) => void; route: (points: Point[] | null) => void;
   zoom: (factor: number) => void; flat: (on: boolean) => void; pad: (left: number, bottom: number) => void; dispose: () => void;
 };
 
@@ -28,6 +28,8 @@ type Props = {
   /** null이면 아직 받는 중이고, 빈 배열이면 배경만 그린다. */
   buildings: CampusBuilding[] | null;
   live: LiveMap;
+  /** 식당이 있는 건물. 행사가 없어도 "식당" 이름표를 띄운다(관심 지도) */
+  food?: string[];
   /** hero는 홈(조작 없음), explore는 관심 지도(끌기, 확대, 돌리기, 건물 고르기, 보행로와 길잡이 표시) */
   mode?: "hero" | "explore";
   fitW?: number; fitH?: number;
@@ -46,11 +48,11 @@ type Props = {
  * 3D 캠퍼스 지도. 글자를 먼저 띄우고 지도는 브라우저가 한가해진 뒤 불러온다.
  * 밝게 보기는 낮, 어둡게 보기는 밤으로 그린다. 낮의 해 위치는 들어온 시각으로 정한다. 화면을 떠나면 그래픽 메모리를 돌려준다.
  */
-export function CampusMap({ buildings, live, mode = "hero", fitW, fitH, landmarks, gizmo, label, onNight, onPick, onReady, onError }: Props) {
+export function CampusMap({ buildings, live, food, mode = "hero", fitW, fitH, landmarks, gizmo, label, onNight, onPick, onReady, onError }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const ctl = useRef<MapController | null>(null);
-  const latest = useRef({ live, onNight, onPick, onReady, onError });
-  useEffect(() => { latest.current = { live, onNight, onPick, onReady, onError }; });
+  const latest = useRef({ live, food, onNight, onPick, onReady, onError });
+  useEffect(() => { latest.current = { live, food, onNight, onPick, onReady, onError }; });
 
   useEffect(() => {
     const el = ref.current;
@@ -71,6 +73,7 @@ export function CampusMap({ buildings, live, mode = "hero", fitW, fitH, landmark
         });
         ctl.current = map;
         map.setLive(latest.current.live);
+        map.setFood(latest.current.food ?? []);
         el.dataset.ready = "";
         latest.current.onReady?.(map);
       } catch {
@@ -81,6 +84,7 @@ export function CampusMap({ buildings, live, mode = "hero", fitW, fitH, landmark
   }, [buildings, mode, fitW, fitH, landmarks, gizmo]);
 
   useEffect(() => { ctl.current?.setLive(live); }, [live]);
+  useEffect(() => { ctl.current?.setFood(food ?? []); }, [food]);
   return label
     ? <div ref={ref} className="cm-map" role="img" aria-label={label} />
     : <div ref={ref} className="cm-map" aria-hidden="true" />;

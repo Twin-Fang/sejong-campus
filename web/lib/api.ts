@@ -122,6 +122,9 @@ export type Setting = {
 export type SettingHistory = { id: string; value: string | null; changedAt: string | null; changedBy: string | null };
 
 /** 서버가 준 오류. message는 화면에 그대로 보이는 해요체 문구다. */
+/** 교내 식당. building은 지도의 건물 이름이다. date와 meal은 날마다 바뀌는 식단에만 있다. */
+export type Cafeteria = { name: string; building: string; floor: string; semesterHours: string; vacationHours: string; menus: { date: string | null; meal: string | null; name: string; price: string }[] };
+
 export class ApiError extends Error {
   constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
 }
@@ -202,6 +205,7 @@ async function loadCampusMap(): Promise<CampusMapData> {
   return { boundary: [], buildings: campusBuildings(events, new Map(counts.map((c) => [c.name, c.noticeCount]))), events };
 }
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : loadCampusMap());
+export const getCafeterias = (): Promise<Cafeteria[]> => (MOCK ? mock.getCafeterias() : request<Cafeteria[]>("GET", "/api/campus/cafeterias"));
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
 /** 학교 밖 공모전 추천(5건까지). 다른 구역이 기다리지 않게 홈 자료와 따로 부른다. */
 export const getContests = () => (MOCK ? mock.getContests() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/contests"));

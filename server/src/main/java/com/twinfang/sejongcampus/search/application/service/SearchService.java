@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
+import com.twinfang.sejongcampus.cafeteria.application.dto.response.CafeteriaResponse;
+import com.twinfang.sejongcampus.cafeteria.application.service.CafeteriaService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
@@ -29,13 +31,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 // 워커 응답을 기다리는 동안 DB 연결을 잡지 않도록 트랜잭션을 걸지 않는다
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SearchService {
@@ -44,6 +49,9 @@ public class SearchService {
   // 교수를 묻는 질문이면 공지가 아무리 많아도 가까운 교수를 이만큼은 넣는다
   private static final Pattern PROFESSOR_QUESTION = Pattern.compile("교수|연구실");
   private static final int PROFESSOR_LIMIT = 5;
+  // 식당을 묻는 질문이면 메뉴와 영업시간을 자료에 넣는다
+  private static final Pattern FOOD_QUESTION = Pattern.compile(
+      "식당|학식|학관|메뉴|식단|점심|저녁|아침|조식|중식|석식|밥|먹|팔아|파는|팔고|판매|계절밥상|진관|나루또|아지오|김밥|빅베어|찌|까스|우동|라면|덮밥|냉면");
   private static final int DEADLINE_NOTICE_LIMIT = 30;
 
   private final NoticeChunkRepository noticeChunkRepository;
@@ -52,6 +60,7 @@ public class SearchService {
   private final QuestionLimiter questionLimiter;
   private final QuestionHistoryRepository questionHistoryRepository;
   private final SettingService settingService;
+  private final CafeteriaService cafeteriaService;
 
   public SearchResponse search(UUID memberId, String question) {
     LocalDateTime now = LocalDateTime.now(SEOUL);
@@ -62,7 +71,9 @@ public class SearchService {
     List<MatchedProfessor> professors = professorRepository.findMatched(question, embedding,
         PROFESSOR_QUESTION.matcher(question).find() ? PROFESSOR_LIMIT : 0, chunkLimit);
     List<List<MatchedChunk>> notices = findNotices(embedding, now, chunkLimit, deadlineNotices.join());
+    List<CafeteriaResponse> cafeterias = findCafeterias(question);
     List<Source> sources = new ArrayList<>();
+    cafeterias.forEach(cafeteria -> sources.add(toSource(sources.size() + 1, cafeteria)));
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst())));
     int remaining = questionLimiter.remaining(memberId);
@@ -71,8 +82,9 @@ public class SearchService {
       return SearchResponse.dailyLimit(sources.stream().sorted(Comparator.comparing(Source::status)).toList());
     }
 
-    Answer answer = workerClient.chat(question,
-        Stream.concat(professors.stream().map(this::toDocument), notices.stream().map(this::toDocument)).toList());
+    Answer answer = workerClient.chat(question, Stream.of(cafeterias.stream().map(this::toDocument),
+        professors.stream().map(this::toDocument), notices.stream().map(this::toDocument))
+        .flatMap(Function.identity()).toList());
     SearchResponse response = toResponse(answer, sources, remaining - 1);
     questionHistoryRepository.save(new QuestionHistory(memberId, question, response));
     return response;
@@ -139,6 +151,40 @@ public class SearchService {
         : professor.department() + " · " + professor.office();
     return new Source("s" + number, null, professor.name() + " " + professor.position(), professor.sourceUrl(),
         SourceStatus.CURRENT, null, description);
+  }
+
+  // 학교 누리집에서 메뉴를 받지 못해도 공지로는 답할 수 있어 질문 전체를 실패시키지 않는다
+  private List<CafeteriaResponse> findCafeterias(String question) {
+    if (!FOOD_QUESTION.matcher(question).find()) {
+      return List.of();
+    }
+    try {
+      return cafeteriaService.getCafeterias();
+    } catch (RuntimeException e) {
+      log.warn("식당 정보를 받지 못했습니다: {}", e.getClass().getSimpleName());
+      return List.of();
+    }
+  }
+
+  // 출처를 누르면 앱의 식당 화면으로 간다
+  private Source toSource(int number, CafeteriaResponse cafeteria) {
+    return new Source("s" + number, null, cafeteria.name(), "/cafeteria", SourceStatus.CURRENT, null,
+        cafeteria.building() + " " + cafeteria.floor());
+  }
+
+  private String toDocument(CafeteriaResponse cafeteria) {
+    String menus = cafeteria.menus().stream()
+        .map(menu -> (menu.date() == null ? "" : menu.date() + " " + menu.meal() + ": ") + menu.name() + " "
+            + menu.price() + "원")
+        .collect(Collectors.joining("\n"));
+    return """
+        교내 식당: %s
+        위치: %s %s
+        학기중 영업시간: %s
+        방학중 영업시간: %s
+        메뉴판(품절 여부는 알 수 없음. 질문의 메뉴 이름은 줄임말일 수 있음):
+        %s""".formatted(cafeteria.name(), cafeteria.building(), cafeteria.floor(), cafeteria.semesterHours(),
+        cafeteria.vacationHours(), menus.isEmpty() ? "메뉴 자료 없음" : menus);
   }
 
   // 워커의 답변 지침은 공지만 다루므로 교수에게 필요한 안내는 자료에 적는다

@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import sk from "@/components/Skeleton.module.css";
-import { recordView, type BuildingDetail, type CampusEvent, type CampusMapData } from "@/lib/api";
+import { recordView, type BuildingDetail, type Cafeteria, type CampusEvent, type CampusMapData } from "@/lib/api";
 import { eventBuildings, eventStart, eventWhen, postedLabel } from "@/lib/campus";
 import { interestLabel } from "@/lib/interests";
 import { routeLabel, type Route } from "@/lib/map/route";
@@ -17,6 +18,7 @@ export type DetailState = { name: string; data: BuildingDetail } | { name: strin
 
 type Props = {
   data: CampusMapData | null;
+  cafeterias: Cafeteria[];
   /** 건물 정보를 받지 못했을 때 */
   failed: boolean;
   /** 고른 건물 이름. null이면 처음 모습(오늘의 캠퍼스) */
@@ -51,7 +53,7 @@ function Loading({ sub }: { sub?: boolean }) {
 }
 
 /** 관심 지도의 패널. 넓은 화면에서는 왼쪽에 떠 있고 휴대폰에서는 바텀시트다. 서버가 준 글은 글자로만 넣는다. */
-export function MapPanel({ data, failed, building, detail, from, route, routeReady, onFrom, onOpen, onBack, onHint, onReload, onRetryDetail }: Props) {
+export function MapPanel({ data, cafeterias, failed, building, detail, from, route, routeReady, onFrom, onOpen, onBack, onHint, onReload, onRetryDetail }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const cameFrom = useRef<string | null>(null); // 목록에서 눌렀던 줄. 돌아오면 초점을 그리로 돌려준다
   const before = useRef(building);
@@ -105,6 +107,7 @@ export function MapPanel({ data, failed, building, detail, from, route, routeRea
   }
 
   if (building !== null) {
+    const eateries = cafeterias.filter((c) => c.building === building);
     const d = detail && "data" in detail ? detail.data : null;
     return (
       <div className={s.body} ref={root}>
@@ -117,6 +120,13 @@ export function MapPanel({ data, failed, building, detail, from, route, routeRea
           </div>
           {from && routeReady ? <p className={s.say}>{route ? routeLabel(route) : "길 자료가 이 건물까지 닿지 않아요."}</p> : null}
         </div>
+        {eateries.length ? <>
+          <h3>식당</h3>
+          {/* 영업시간은 건물마다 같아 한 번만 적는다 */}
+          <div className={`${s.row} ${s.eat}`}>
+            <Link href="/cafeteria">{eateries.map((c) => c.name).join(" · ")}<small>{eateries[0].floor}</small><small>학기중 {eateries[0].semesterHours}</small><small>방학중 {eateries[0].vacationHours}</small></Link>
+          </div>
+        </> : null}
         {detail === null ? <Loading /> : null}
         {detail && "error" in detail ? <><p className={s.none} role="alert">{detail.error}</p><Button className={s.retry} onClick={onRetryDetail}>다시 시도</Button></> : null}
         {d ? <>
@@ -150,6 +160,14 @@ export function MapPanel({ data, failed, building, detail, from, route, routeRea
         {linked ? null : <p className={s.none}>아직 건물에 이어진 행사나 공지가 없어요.</p>}
         {listGroup("지금 진행 중", data.events.now, eventWhen)}
         {listGroup("다가오는 행사", data.events.upcoming, eventStart)}
+        {cafeterias.length ? <>
+          <h3>식당<Link href="/cafeteria" className={s.more}>메뉴 보기</Link></h3>
+          {cafeterias.map((c) => (
+            <button key={c.name} type="button" className={`${s.row} ${s.eat}`} data-key={c.name} onClick={() => go(c.name, c.building)} {...hover([c.building])}>
+              <span>{c.name}<small>{c.building} {c.floor}</small></span>
+            </button>
+          ))}
+        </> : null}
         <details className={s.all} open={allOpen} onToggle={(e) => setAllOpen(e.currentTarget.open)}>
           <summary>건물 전체 보기</summary>
           {named.map((b) => (

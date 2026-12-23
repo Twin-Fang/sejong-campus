@@ -15,6 +15,7 @@ export function BuildingNames({ buildings, onShow }: { buildings: CampusBuilding
           <li key={b.id}><button type="button" onClick={() => onShow(b.name!)}><b>{b.no ?? <svg className="gi" viewBox="0 0 24 24" aria-hidden="true"><path d={BUILDING_ICON} /></svg>}</b>{b.name}</button></li>
         ))}
       </ul>
+      <p className={s.eat}><Link href="/cafeteria">교내 식당 메뉴 보기</Link></p>
     </section>
   );
 }
