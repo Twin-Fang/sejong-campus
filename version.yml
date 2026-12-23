@@ -45,8 +45,8 @@ version: "0.2.0"
 version_code: 3 # app build number
 project_types: ["react","spring","python"]   # 멀티타입 배열 — 첫 항목이 primary, 직접 편집 가능
 project_paths:                # 타입별 프로젝트 폴더 (레포 루트 기준 상대경로)
-  react: "frontend"   # frontend/package.json
-  spring: "backend"   # backend/build.gradle
+  react: "web"   # web/package.json
+  spring: "server"   # server/build.gradle
   python: "worker"   # worker/pyproject.toml
 metadata:
   last_updated: "2026-12-23 01:13:41"

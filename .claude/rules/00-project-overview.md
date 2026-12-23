@@ -2,7 +2,7 @@
 
 ## Purpose
 
-- 세종대학교 해커톤 출품작이다. 저장소는 `Twin-Fang/sejong-campus`, 구조는 `frontend/`(React) + `backend/`(Spring)다.
+- 세종대학교 해커톤 출품작이다. 저장소는 `Twin-Fang/sejong-campus`, 구조는 `web/`(React) + `server/`(Spring)다.
 - 해커톤 주제는 "일상 속 시간과 자원의 낭비를 줄여라"다. 대학·지역사회·일상의 기다림, 반복 작업, 자원 낭비를 AI와 SW 기술로 개선한다. 기능은 이 주제에 기여하는지로 우선순위를 정한다.
 - 목표는 최소한의 코드와 최소한의 토큰으로 빠르게 동작하는 기능을 만드는 것이다.
 
@@ -11,7 +11,7 @@
 - 서비스명은 세종캠퍼스다. 세종대학교의 흩어진 공지·프로그램 정보를 모아 RAG로 구축하고, 사용자 취향에 맞게 추천·정리해 주는 서비스다.
 - 흐름: 수집(Python 워커 크롤링) → 가공·저장(청킹, 임베딩) → 검색·생성(RAG) → 사용자별 추천·요약.
 - 기획서의 기능 전체를 구현하지 않는다. 위 흐름의 핵심만 만든다. 구현 범위는 이슈에서 정한다.
-- 영역: `frontend/`(Next.js), `backend/`(Spring), `worker/`(Python, FastAPI).
+- 영역: `web/`(Next.js), `server/`(Spring), `worker/`(Python, FastAPI).
 - 역할: 워커는 크롤링, 가공, 임베딩, LLM 호출(RAG 챗, 추천 생성)을 하고 결과를 Spring에 넘긴다. DB는 Spring(JPA)만 접근하고 워커는 DB에 직접 접근하지 않는다. 프론트는 Spring API만 호출한다.
 - 저장소는 PostgreSQL 하나(pgvector)다. 지식 그래프는 만들지 않는다.
 - LLM은 외부 AI 서버의 로컬 모델(4B~8B급)을 기본으로 쓰고, 큰 모델이 필요할 때만 `claude -p`를 쓴다. 임베딩은 무료 외부 모델을 쓴다.
