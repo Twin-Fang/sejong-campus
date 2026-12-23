@@ -56,8 +56,10 @@ class _CalendarSectionState extends ConsumerState<CalendarSection> {
     final months = _monthsOf(rows);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    // 고르기 전에는 이번 달. 받은 범위 밖이면 가까운 끝 달
-    final month = _picked ?? months.lastWhere((m) => !m.isAfter(today), orElse: () => months.first);
+    // 고르기 전이나 고른 달이 범위에서 빠지면 이번 달. 받은 범위 밖이면 가까운 끝 달
+    final month = months.contains(_picked)
+        ? _picked!
+        : months.lastWhere((m) => !m.isAfter(today), orElse: () => months.first);
     final at = months.indexOf(month);
     _center(month);
     final list = rows.where((r) => !_month(r.from).isAfter(month) && !_month(r.to).isBefore(month)).toList()

@@ -117,8 +117,9 @@ class _Pick extends ConsumerWidget {
           Text(notice.title, style: first ? textTheme.titleLarge : textTheme.bodyLarge),
           Text(pick.why, style: textTheme.bodyMedium),
           Text(meta, style: textTheme.labelSmall?.copyWith(color: context.colors.fgSubtle)),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // 큰 글자에서는 두 줄이 된다
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
             children: [
               AppLinkButton(label: '원문 보기 ↗', onPressed: () => _open(context, ref)),
               SaveButton(notice: notice),

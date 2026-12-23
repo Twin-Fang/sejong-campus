@@ -23,15 +23,18 @@ class OpenSection extends ConsumerStatefulWidget {
 
 class _OpenSectionState extends ConsumerState<OpenSection> {
   bool _loading = false;
+  // 앞서 누른 것의 응답은 버튼을 되살리거나 실패를 알리지 않는다
+  int _turn = 0;
 
   Future<void> _load(NoticeCategory? category, {bool more = false}) async {
+    final turn = ++_turn;
     setState(() => _loading = true);
     try {
       await ref.read(openListProvider.notifier).load(category, more: more);
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted && turn == _turn) showNotice(context, errorMessageOf(error));
     }
-    if (mounted) setState(() => _loading = false);
+    if (mounted && turn == _turn) setState(() => _loading = false);
   }
 
   @override
