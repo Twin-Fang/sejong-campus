@@ -647,7 +647,7 @@ void 학기_끝을_계산한다(String now, String expected) { ... }
 | `Dialog` | `<dialog>`. 제목, 본문, 버튼 둘(왼쪽 "닫기"). Esc와 바깥 누르기로 닫힌다 |
 | `StepBar` | 칸 `of`개 가운데 `n`번째까지 채운 진행 막대. `role="img"`, 이름 "3단계 중 1단계" |
 | `ThemeToggle` | 해·달 버튼. 이름 "밝게 보기" / "어둡게 보기" |
-| `Wordmark` | 벡터 글자 CAMPUS GRAPH와 튀는 크림슨 점, 파비콘(점 다섯 개 C). 홈 화면 디자인 결정 3절 |
+| `Wordmark` | 벡터 글자 SEJONG CAMPUS와 튀는 크림슨 점, 파비콘(점 다섯 개 C). 홈 화면 디자인 결정 3절 |
 | `Icon` | 둥글고 굵은 선 아이콘. 탭 4개, 분류 11개, 해, 달, 책갈피. 그림은 시안의 `IC`에서 옮긴다. `aria-hidden` |
 | `KnowledgeGraph` | 가운데 "나"에 지식이 붙는 SVG 그림. 누를 수 없고 보조 기술에 읽히지 않는다 |
 
