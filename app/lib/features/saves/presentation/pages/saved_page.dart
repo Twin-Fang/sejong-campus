@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
@@ -81,7 +82,10 @@ class _SavedPageState extends ConsumerState<SavedPage> {
         child: _SavedList(rows: rows),
       );
     }
-    return RefetchOnReturn(path: '/saved', onReturn: _refetch, child: body);
+    return BackScaffold(
+      title: '저장한 공지',
+      body: RefetchOnReturn(path: '/saved', onReturn: _refetch, child: body),
+    );
   }
 }
 
@@ -98,10 +102,6 @@ class _SavedList extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 32),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Text('저장한 공지', style: textTheme.headlineMedium),
-        ),
         if (soon.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),

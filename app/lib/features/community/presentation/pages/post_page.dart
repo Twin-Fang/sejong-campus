@@ -1,0 +1,210 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../auth/domain/entities/me.dart';
+import '../../../me/presentation/widgets/detail_layout.dart';
+import '../../community_providers.dart';
+import '../../domain/entities/comment.dart';
+import '../../domain/entities/moderation.dart';
+import '../../domain/entities/post.dart';
+import '../community_labels.dart';
+import '../providers/community_data_providers.dart';
+import '../widgets/comment_composer.dart';
+import '../widgets/comment_row.dart';
+import '../widgets/community_gate.dart';
+import '../widgets/content_menu.dart';
+import '../widgets/like_button.dart';
+import '../widgets/pending_view.dart';
+
+/// 글 상세. 글과 댓글은 위에서 스크롤하고 댓글 칸은 화면 아래에 붙어 있다.
+class PostPage extends StatelessWidget {
+  const PostPage({super.key, required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) =>
+      BackScaffold(body: CommunityGate(builder: (me) => _Thread(id: id, me: me)));
+}
+
+class _Thread extends ConsumerStatefulWidget {
+  const _Thread({required this.id, required this.me});
+
+  final String id;
+  final Me me;
+
+  @override
+  ConsumerState<_Thread> createState() => _ThreadState();
+}
+
+class _ThreadState extends ConsumerState<_Thread> {
+  final _input = TextEditingController();
+  final _focus = FocusNode();
+  CommentTask? _task;
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _start(CommentTask? task) {
+    setState(() => _task = task);
+    _input.text = task != null && task.isEdit ? task.comment.content : '';
+    _focus.requestFocus();
+  }
+
+  Future<void> _reloadComments() =>
+      attempt(context, ref.read(postThreadProvider(widget.id).notifier).reloadComments);
+
+  /// 올렸는지를 돌려준다.
+  Future<bool> _send(String content, AuthorDisplay display) async {
+    final repository = ref.read(communityRepositoryProvider);
+    final task = _task;
+    final sent = await attempt(
+      context,
+      () => task != null && task.isEdit
+          ? repository.updateComment(task.comment.id, content)
+          : repository.createComment(widget.id, content, display, parentId: task?.comment.id),
+    );
+    if (!sent || !mounted) return sent;
+    _input.clear();
+    _focus.unfocus();
+    setState(() => _task = null);
+    await _reloadComments();
+    return true;
+  }
+
+  // 지우거나 차단해서 더 볼 수 없으면 온 곳으로 돌아간다
+  void _leave() => context.canPop() ? context.pop() : context.go('/community');
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = postThreadProvider(widget.id);
+    ref.listen(provider, (_, next) {
+      // 보던 값이 있으면 화면은 그대로 두고 알리기만 한다
+      if (next.hasError && !next.isLoading && next.value != null) showNotice(context, errorMessageOf(next.error!));
+    });
+    final async = ref.watch(provider);
+    final thread = async.value;
+    if (thread == null) {
+      // 주소가 글 번호 모양이 아니면 400, 지웠거나 볼 수 없는 글이면 404다
+      if (async.error case AppException(statusCode: 404 || 400) when !async.isLoading) {
+        return MessageView(
+          message: '글을 찾지 못했어요\n지웠거나 볼 수 없는 글이에요.',
+          actionLabel: '커뮤니티로 가기',
+          onAction: () => context.go('/community'),
+        );
+      }
+      return PendingView(async: async, failed: '글을 불러오지 못했어요', onRetry: () => ref.invalidate(provider));
+    }
+    return Column(
+      children: [
+        Expanded(
+          // ponytail: 댓글을 한 번에 다 그린다. 댓글이 수백 개인 글이 생기면 보이는 것만 그리게 바꾼다
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [_article(thread.post), const SectionGap(), _comments(thread.comments)],
+            ),
+          ),
+        ),
+        CommentComposer(
+          me: widget.me,
+          controller: _input,
+          focusNode: _focus,
+          task: _task,
+          onCancel: () => _start(null),
+          onSend: _send,
+        ),
+      ],
+    );
+  }
+
+  Widget _article(Post post) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final target = (kind: TargetKind.post, id: post.id);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  post.boardName,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: colors.fgBrand,
+                  ),
+                ),
+              ),
+              ContentMenu(
+                target: target,
+                mine: post.mine,
+                anonymous: post.authorDisplay == AuthorDisplay.anonymous,
+                onEdit: () => context.push('/community/${post.id}/edit'),
+                onGone: _leave,
+              ),
+            ],
+          ),
+          Semantics(
+            header: true,
+            child: Text(post.title, style: textTheme.headlineMedium?.copyWith(fontSize: 24)),
+          ),
+          const SizedBox(height: 8),
+          Text('${post.author} · ${ago(post.createdAt)}', style: textTheme.bodyMedium?.copyWith(fontSize: 15)),
+          const SizedBox(height: 20),
+          Text(
+            post.content,
+            style: textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.65, fontWeight: FontWeight.w400),
+          ),
+          const SizedBox(height: 20),
+          LikeButton(target: target, liked: post.liked, count: post.likeCount),
+        ],
+      ),
+    );
+  }
+
+  Widget _comments(List<Comment> comments) {
+    final textTheme = Theme.of(context).textTheme;
+    final count = comments.fold(0, (sum, comment) => sum + (comment.deleted ? 0 : 1) + comment.replies.length);
+    Widget row(Comment comment, {bool isReply = false}) => CommentRow(
+      key: ValueKey(comment.id),
+      comment: comment,
+      isReply: isReply,
+      onReply: () => _start((comment: comment, isEdit: false)),
+      onEdit: () => _start((comment: comment, isEdit: true)),
+      onGone: _reloadComments,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: Text('댓글 $count', style: textTheme.titleLarge)),
+          if (comments.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Text('첫 댓글을 남겨 보세요.', style: textTheme.bodyMedium?.copyWith(fontSize: 16)),
+            ),
+          for (final comment in comments) ...[
+            row(comment),
+            for (final reply in comment.replies) row(reply, isReply: true),
+          ],
+        ],
+      ),
+    );
+  }
+}

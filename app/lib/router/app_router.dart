@@ -8,6 +8,10 @@ import '../features/auth/domain/entities/signup_draft.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
+import '../features/community/presentation/pages/community_page.dart';
+import '../features/community/presentation/pages/notifications_page.dart';
+import '../features/community/presentation/pages/post_form_page.dart';
+import '../features/community/presentation/pages/post_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/knowledge/presentation/pages/knowledge_page.dart';
 import '../features/me/presentation/pages/me_page.dart';
@@ -43,8 +47,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           _tab(session, '/', (_) => const HomePage()),
           _tab(session, '/search', (state) => SearchPage(question: state.uri.queryParameters['q'])),
           _tab(session, '/map', (state) => MapPage(building: state.uri.queryParameters['building'])),
+          _tab(session, '/community', (_) => const CommunityPage()),
           _tab(session, '/knowledge', (_) => const KnowledgePage()),
-          _tab(session, '/saved', (_) => const SavedPage()),
           _tab(session, '/me', (state) => MePage(edit: state.uri.queryParameters['edit'])),
         ],
       ),
@@ -52,6 +56,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notices/:id',
         builder: (_, state) => NoticeDetailPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/saved', builder: (_, _) => const SavedPage()),
+      // 글 id보다 먼저 두어야 알림함과 글쓰기가 글로 읽히지 않는다
+      GoRoute(path: '/community/notifications', builder: (_, _) => const NotificationsPage()),
+      GoRoute(
+        path: '/community/write',
+        builder: (_, state) => PostFormPage(boardId: state.uri.queryParameters['board']),
+      ),
+      GoRoute(
+        path: '/community/:id',
+        builder: (_, state) => PostPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/community/:id/edit',
+        builder: (_, state) => PostFormPage(postId: state.pathParameters['id']),
       ),
       GoRoute(
         path: '/login',

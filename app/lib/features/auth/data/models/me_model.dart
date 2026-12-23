@@ -29,6 +29,8 @@ Me meFromJson(Map<String, dynamic> json) {
           secondMajor['kind'] == 'MINOR' ? '부전공' : '복수전공',
         ),
     },
+    communityConsented: json['communityConsented'] as bool? ?? false,
+    admissionYear: json['admissionYear'] as String? ?? '',
   );
 }
 

@@ -1,0 +1,57 @@
+import 'package:flutter/widgets.dart';
+
+import '../../../core/errors/app_exception.dart';
+import '../../../core/widgets/notice_snack_bar.dart';
+import '../../auth/domain/entities/me.dart';
+import '../../notice/presentation/notice_labels.dart';
+import '../domain/entities/moderation.dart';
+import '../domain/entities/post.dart';
+
+// 웹(web/lib/community.ts)과 같은 글이다.
+
+const heartPath = 'M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2C19.5 15 12 19.5 12 19.5Z';
+
+extension AuthorDisplayLabel on AuthorDisplay {
+  String get label => switch (this) {
+    AuthorDisplay.anonymous => '익명',
+    AuthorDisplay.partial => '반익명',
+    AuthorDisplay.full => '이름 공개',
+  };
+
+  /// 올리기 전에 보여 주는 내 이름. 실제로 올린 글의 이름은 서버가 만든다.
+  String nameOf(Me me) {
+    if (this == AuthorDisplay.anonymous) return label;
+    final name = this == AuthorDisplay.full ? me.name : '${me.name.characters.first}**';
+    return ['${me.admissionYear}학번', ?me.major, name].join(' ');
+  }
+}
+
+extension ReportReasonLabel on ReportReason {
+  String get label => switch (this) {
+    ReportReason.abuse => '욕설이나 비방이에요',
+    ReportReason.spam => '광고나 도배예요',
+    ReportReason.privacy => '개인정보가 들어 있어요',
+    ReportReason.sexual => '음란하거나 불쾌해요',
+    ReportReason.other => '다른 이유가 있어요',
+  };
+}
+
+/// 올린 때: "방금", "5분 전", "3시간 전", "12월 20일".
+String ago(DateTime at) {
+  final passed = DateTime.now().difference(at);
+  if (passed.inMinutes < 1) return '방금';
+  if (passed.inHours < 1) return '${passed.inMinutes}분 전';
+  if (passed.inDays < 1) return '${passed.inHours}시간 전';
+  return monthDay(at.toUtc().add(const Duration(hours: 9)));
+}
+
+/// 요청이 실패하면 서버가 알려 준 까닭을 띄운다. 성공했는지를 돌려준다.
+Future<bool> attempt(BuildContext context, Future<void> Function() action) async {
+  try {
+    await action();
+    return true;
+  } catch (error) {
+    if (context.mounted) showNotice(context, errorMessageOf(error));
+    return false;
+  }
+}

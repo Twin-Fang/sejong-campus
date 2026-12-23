@@ -1,0 +1,133 @@
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/network/student_value.dart';
+import '../../community_providers.dart';
+import '../../domain/entities/comment.dart';
+import '../../domain/entities/community_notification.dart';
+import '../../domain/entities/moderation.dart';
+import '../../domain/entities/paged.dart';
+import '../../domain/entities/post.dart';
+import '../../domain/repositories/community_repository.dart';
+
+// 모두 StudentValueNotifier라서 로그아웃하거나 계정이 바뀌면 앞 학생의 값을 버린다
+
+/// 글 목록 위에 있는 것: 게시판, 인기 글, 읽지 않은 알림 수.
+typedef CommunityHead = ({List<Board> boards, List<PostSummary> popular, int unread});
+
+/// 글 하나와 그 댓글.
+typedef PostThread = ({Post post, List<Comment> comments});
+
+/// 내 정보의 커뮤니티 활동.
+typedef MyActivity = ({List<PostSummary> posts, List<MyComment> comments, List<BlockedStudent> blocks});
+
+/// 목록에서 고른 게시판(null이면 전체)과 검색어.
+typedef PostFilter = ({String? boardId, String query});
+
+final communityHeadProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<CommunityHead>, CommunityHead?>(
+  () => StudentValueNotifier((ref) async {
+    final repository = ref.watch(communityRepositoryProvider);
+    final [boards, popular, unread] = await Future.wait<Object>([
+      repository.getBoards(),
+      repository.getPopularPosts(),
+      repository.getUnreadCount(),
+    ]);
+    return (boards: boards as List<Board>, popular: popular as List<PostSummary>, unread: unread as int);
+  }),
+);
+
+final boardsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<Board>>, List<Board>?>(
+  () => StudentValueNotifier((ref) => ref.watch(communityRepositoryProvider).getBoards()),
+);
+
+final postListProvider = AsyncNotifierProvider.autoDispose
+    .family<PagedNotifier<PostSummary>, Paged<PostSummary>?, PostFilter>(
+      (filter) => PagedNotifier(
+        (repository, page, size) =>
+            repository.getPosts(boardId: filter.boardId, query: filter.query, page: page, size: size),
+        idOf: (post) => post.id,
+      ),
+    );
+
+final notificationsProvider = AsyncNotifierProvider.autoDispose<
+  PagedNotifier<CommunityNotification>,
+  Paged<CommunityNotification>?
+>(
+  () => PagedNotifier(
+    (repository, page, size) => repository.getNotifications(page: page, size: size),
+    idOf: (notification) => notification.id,
+  ),
+);
+
+final postThreadProvider = AsyncNotifierProvider.autoDispose.family<PostThreadNotifier, PostThread?, String>(
+  PostThreadNotifier.new,
+);
+
+final myActivityProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<MyActivity>, MyActivity?>(
+  () => StudentValueNotifier((ref) async {
+    final repository = ref.watch(communityRepositoryProvider);
+    final [posts, comments, blocks] = await Future.wait<List<Object>>([
+      repository.getMyPosts(),
+      repository.getMyComments(),
+      repository.getBlocks(),
+    ]);
+    return (posts: posts as List<PostSummary>, comments: comments as List<MyComment>, blocks: blocks as List<BlockedStudent>);
+  }),
+);
+
+class PostThreadNotifier extends StudentValueNotifier<PostThread> {
+  PostThreadNotifier(this._id)
+    : super((ref) async {
+        final repository = ref.watch(communityRepositoryProvider);
+        final [post, comments] = await Future.wait<Object>([repository.getPost(_id), repository.getComments(_id)]);
+        return (post: post as Post, comments: comments as List<Comment>);
+      });
+
+  final String _id;
+
+  /// 댓글만 다시 받는다.
+  Future<void> reloadComments() async {
+    final ref = this.ref;
+    final comments = await ref.read(communityRepositoryProvider).getComments(_id);
+    if (!ref.mounted) return;
+    if (state.value case final thread?) put((post: thread.post, comments: comments));
+  }
+}
+
+/// 이어 받는 목록.
+class PagedNotifier<T> extends StudentValueNotifier<Paged<T>> {
+  PagedNotifier(this._fetch, {required this._idOf})
+    : super((ref) => _fetch(ref.watch(communityRepositoryProvider), 0, pageSize));
+
+  // 서버가 한 번에 주는 가장 큰 수(100)만큼의 쪽
+  static const _maxPages = 5;
+
+  final Future<Paged<T>> Function(CommunityRepository repository, int page, int size) _fetch;
+  final String Function(T item) _idOf;
+
+  Future<void> loadMore() async {
+    final ref = this.ref;
+    final page = state.value!.pages;
+    final next = await _fetch(ref.read(communityRepositoryProvider), page, pageSize);
+    if (!ref.mounted) return;
+    // 그사이 새 글이 올라오면 앞에서 본 것이 다음 쪽에 또 온다
+    final seen = state.value!.items;
+    final ids = seen.map(_idOf).toSet();
+    put(
+      Paged(
+        items: [...seen, ...next.items.where((item) => !ids.contains(_idOf(item)))],
+        total: next.total,
+        pages: next.pages,
+      ),
+    );
+  }
+
+  /// 보던 자리가 남게, 이어 받은 만큼을 한 번에 다시 받는다.
+  Future<void> refresh() async {
+    final ref = this.ref;
+    final pages = min(state.value?.pages ?? 1, _maxPages);
+    final fresh = await _fetch(ref.read(communityRepositoryProvider), 0, pages * pageSize);
+    if (ref.mounted) put(fresh);
+  }
+}

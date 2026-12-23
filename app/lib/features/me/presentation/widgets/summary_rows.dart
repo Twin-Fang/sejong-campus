@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -16,7 +17,7 @@ import 'me_view.dart';
 const _nextPath = 'M9 6l6 6-6 6';
 const _failed = '불러오지 못했어요';
 
-/// 다음 수업, 성적, 역량, 계정을 한 줄씩. 누르면 자세히 본다.
+/// 다음 수업, 성적, 역량, 저장한 공지, 커뮤니티 활동, 계정을 한 줄씩. 누르면 자세히 본다.
 class SummaryRows extends StatelessWidget {
   const SummaryRows({
     super.key,
@@ -51,6 +52,10 @@ class SummaryRows extends StatelessWidget {
           ),
         const Divider(),
         _competencyRow(),
+        const Divider(),
+        _Line(label: '저장', value: '저장한 공지', onTap: () => context.push('/saved')),
+        const Divider(),
+        _Line(label: '커뮤니티', value: '내가 쓴 글과 댓글', onTap: () => onOpen(MeView.community)),
         const Divider(),
         _Line(label: '계정', value: '관심 분야, 로그아웃', onTap: () => onOpen(MeView.account)),
       ],

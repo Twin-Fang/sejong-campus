@@ -14,6 +14,7 @@ import '../../../auth/presentation/providers/me_provider.dart';
 import '../providers/me_data_providers.dart';
 import '../widgets/academic_view.dart';
 import '../widgets/account_view.dart';
+import '../widgets/community_view.dart';
 import '../widgets/competency_view.dart';
 import '../widgets/detail_layout.dart';
 import '../widgets/eligible_now.dart';
@@ -130,6 +131,7 @@ class _MePageState extends ConsumerState<MePage> {
       null => _summary(me),
       MeView.time || MeView.grades => AcademicView(key: ValueKey(_view), view: _view!, onBack: _close),
       MeView.competency => CompetencyView(onBack: _close),
+      MeView.community => CommunityView(me: me, onBack: _close),
       MeView.account => AccountView(me: me, onBack: _close),
     };
   }

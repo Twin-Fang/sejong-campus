@@ -14,8 +14,8 @@ const _noticePath = 'M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5';
 const places = [
   (path: '/search', label: '질문', icon: 'assets/icons/search.svg'),
   (path: '/map', label: '관심 지도', icon: 'assets/icons/map.svg'),
+  (path: '/community', label: '커뮤니티', icon: 'assets/icons/chat.svg'),
   (path: '/knowledge', label: '내 지식', icon: 'assets/icons/knowledge.svg'),
-  (path: '/saved', label: '저장', icon: 'assets/icons/bookmark.svg'),
   (path: '/me', label: '내 정보', icon: 'assets/icons/person.svg'),
 ];
 

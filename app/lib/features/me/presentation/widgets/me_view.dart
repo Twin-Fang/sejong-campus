@@ -3,6 +3,7 @@ enum MeView {
   time('시간표'),
   grades('성적과 졸업 요건'),
   competency('역량 점수'),
+  community('커뮤니티 활동'),
   account('계정');
 
   const MeView(this.title);
