@@ -1,0 +1,338 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/format.dart';
+import '../../../../core/keep_words.dart';
+import '../../../../core/links/open_link.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../domain/entities/mission.dart';
+import '../../me_providers.dart';
+import '../providers/me_data_providers.dart';
+import '../providers/me_open_provider.dart';
+import 'me_view.dart';
+
+const _checkPath = 'M5 12.5l4.5 4.5L19 7.5';
+const _day = 36.0;
+const _link = 4.0;
+const _rowLeast = 72.0;
+const _shownDays = 7;
+
+/// 연속 출석, 오늘의 미션, 처음 한 번, 이벤트. 받을 수 있는 것은 "받기"를 눌러야 들어온다.
+class MissionView extends ConsumerWidget {
+  const MissionView({super.key, required this.board, required this.onClaim});
+
+  final MissionBoard board;
+
+  /// 받는 중에는 null이다.
+  final ValueChanged<String>? onClaim;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = board.events.where((it) => it.state != MissionState.ended && it.state != MissionState.soldOut);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ..._streak(context),
+        ..._list(context, '오늘의 미션', '밤 12시에 새로 열려요', board.daily),
+        ..._list(context, '처음 한 번', '한 번만 받아요', board.once),
+        ..._list(context, '이벤트', running.isEmpty ? '' : '${running.length}개 진행 중', board.events),
+        const SizedBox(height: AppSpace.s28),
+      ],
+    );
+  }
+
+  List<Widget> _title(BuildContext context, String title, String note) {
+    final textTheme = Theme.of(context).textTheme;
+    return [
+      const SizedBox(height: AppSpace.s28),
+      Row(
+        children: [
+          Expanded(
+            child: Semantics(header: true, child: Text(title, style: textTheme.titleLarge)),
+          ),
+          Text(note, style: textTheme.bodyMedium),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _streak(BuildContext context) {
+    final cycleDay = board.cycleDay;
+    final next = board.milestones.where((it) => it.day > cycleDay).firstOrNull;
+    final ready = board.milestones.any((it) => it.state == MissionState.ready);
+    final first = cycleDay > 4 ? cycleDay - 4 : 1;
+    return [
+      ..._title(context, '연속 출석', '${board.streakDays}일째'),
+      const SizedBox(height: AppSpace.s8),
+      Text(
+        keepWords(
+          ready
+              ? '$cycleDay일을 채웠어요. 보상을 받아 보세요.'
+              : next != null
+              ? '${next.day - cycleDay}일 더 들어오면 ${commaText(next.amount)} 크레딧을 받아요.'
+              : '내일도 들어오면 연속 출석이 이어져요.',
+        ),
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
+      ),
+      const SizedBox(height: AppSpace.s16),
+      Semantics(
+        label: '연속 출석 ${board.streakDays}일째',
+        excludeSemantics: true,
+        child: Row(children: [for (var day = first; day < first + _shownDays; day++) _dayCell(context, day, first)]),
+      ),
+    ];
+  }
+
+  Widget _dayCell(BuildContext context, int day, int first) {
+    final colors = context.colors;
+    final goal = board.milestones.where((it) => it.day == day).firstOrNull;
+    final on = day <= board.cycleDay;
+    final today = day == board.cycleDay;
+    Widget line(bool shown, bool filled) => Expanded(
+      child: Container(
+        height: _link,
+        color: !shown ? Colors.transparent : (filled ? colors.fgBrand : colors.bgNeutralWeak),
+      ),
+    );
+    final text = Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: AppFont.s13);
+    return Expanded(
+      child: Column(
+        spacing: AppSpace.s6,
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Row(children: [line(day > first, on), line(day < first + _shownDays - 1, day < board.cycleDay)]),
+              Container(
+                width: _day,
+                height: _day,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: on ? colors.fgBrand : (goal == null ? colors.bgNeutralWeak : colors.bgDefault),
+                  border: !on && goal != null ? Border.all(color: colors.fgBrand, width: 2) : null,
+                ),
+                child: on
+                    ? const LineIcon(_checkPath, size: AppSpace.s20, color: AppColors.onSolid)
+                    : goal == null
+                    ? null
+                    : FittedBox(
+                        child: Text(
+                          '+${goal.amount}',
+                          style: text?.copyWith(color: colors.fgBrand, fontWeight: AppFont.extraBold),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+          FittedBox(
+            child: Text(
+              today ? '오늘' : '$day일',
+              style: today ? text?.copyWith(color: colors.fgNeutral, fontWeight: AppFont.extraBold) : text,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _list(BuildContext context, String title, String note, List<Mission> missions) {
+    if (missions.isEmpty) return const [];
+    return [
+      ..._title(context, title, note),
+      const SizedBox(height: AppSpace.s8),
+      for (final (index, mission) in missions.indexed) ...[
+        if (index > 0) Divider(height: 1, color: context.colors.strokeWeak),
+        _MissionRow(key: ValueKey(mission.id), mission: mission, onClaim: onClaim),
+      ],
+    ];
+  }
+}
+
+class _MissionRow extends ConsumerStatefulWidget {
+  const _MissionRow({super.key, required this.mission, required this.onClaim});
+
+  final Mission mission;
+  final ValueChanged<String>? onClaim;
+
+  @override
+  ConsumerState<_MissionRow> createState() => _MissionRowState();
+}
+
+class _MissionRowState extends ConsumerState<_MissionRow> {
+  final _code = TextEditingController();
+  bool _open = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  // 아직 하지 않은 미션을 하러 간다
+  VoidCallback? _go(BuildContext context) => switch (widget.mission.id) {
+    'ask' => () => context.push('/search'),
+    'save' => () => context.push('/notices'),
+    'timetable' => () => context.push('/timetable'),
+    'review' => () => context.push('/reviews/write'),
+    'profile' => () {
+      ref.read(meOpenProvider.notifier).view(MeView.profile);
+      context.go('/me');
+    },
+    _ => null,
+  };
+
+  Future<void> _openLink() async {
+    final opened = await openWebLink(widget.mission.url ?? '');
+    if (!mounted) return;
+    if (!opened) {
+      showNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      return;
+    }
+    try {
+      await ref.read(meRepositoryProvider).openMissionLink(widget.mission.id);
+      if (mounted) ref.invalidate(missionsProvider);
+    } catch (error) {
+      if (mounted) showNotice(context, errorMessageOf(error));
+    }
+  }
+
+  Future<void> _sendCode() async {
+    final code = _code.text.trim();
+    if (code.isEmpty) {
+      setState(() => _error = '코드를 적어 주세요.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(meRepositoryProvider).enterMissionCode(widget.mission.id, code);
+      if (!mounted) return;
+      showNotice(context, '확인했어요. 받기를 눌러 주세요.');
+      ref.invalidate(missionsProvider);
+      setState(() {
+        _open = false;
+        _error = null;
+        _busy = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = errorMessageOf(error);
+        _busy = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mission = widget.mission;
+    final textTheme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final over = const {MissionState.claimed, MissionState.ended, MissionState.soldOut}.contains(mission.state);
+    final endsAt = mission.state == MissionState.ended ? null : mission.endsAt?.toUtc().add(const Duration(hours: 9));
+    final detail = [
+      if (mission.description.isNotEmpty) mission.description,
+      if (endsAt != null) '${endsAt.month}월 ${endsAt.day}일까지',
+      '+${commaText(mission.amount)}',
+    ].join(' · ');
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _rowLeast),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+        child: Column(
+          spacing: AppSpace.s8,
+          children: [
+            Row(
+              spacing: AppSpace.s12,
+              children: [
+                Expanded(
+                  child: MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(mission.title, style: textTheme.bodyLarge?.copyWith(color: over ? colors.fgSubtle : null)),
+                        Text(keepWords(detail), style: textTheme.bodyMedium),
+                      ],
+                    ),
+                  ),
+                ),
+                _action(context),
+              ],
+            ),
+            if (_open && mission.state == MissionState.todo) ...[
+              Row(
+                spacing: AppSpace.s8,
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      hint: '현장에서 받은 코드',
+                      controller: _code,
+                      maxLength: 20,
+                      autofocus: true,
+                      onSubmitted: (_) => _sendCode(),
+                    ),
+                  ),
+                  _pill(context, '넣기', _busy ? null : _sendCode, ready: true),
+                ],
+              ),
+              if (_error case final error?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(error, style: textTheme.bodyMedium?.copyWith(color: colors.fgBrand)),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _action(BuildContext context) {
+    final mission = widget.mission;
+    final done = Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle);
+    switch (mission.state) {
+      case MissionState.claimed:
+        return Text('받았어요', style: done);
+      case MissionState.ended:
+        return Text('끝났어요', style: done);
+      case MissionState.soldOut:
+        return Text('마감됐어요', style: done);
+      case MissionState.ready:
+        final claim = widget.onClaim;
+        return _pill(context, '받기', claim == null ? null : () => claim(mission.id), ready: true);
+      case MissionState.todo:
+        if (mission.method == 'CODE') return _pill(context, '코드 넣기', () => setState(() => _open = !_open));
+        if (mission.method == 'LINK') return _pill(context, '링크 열기', _openLink);
+        final go = _go(context);
+        return go == null ? const SizedBox.shrink() : _pill(context, '하러 가기', go);
+    }
+  }
+
+  Widget _pill(BuildContext context, String label, VoidCallback? onPressed, {bool ready = false}) {
+    final colors = context.colors;
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(80, 40),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14),
+        textStyle: const TextStyle(fontSize: AppFont.s15, fontWeight: AppFont.bold),
+        backgroundColor: ready ? colors.fgBrand : colors.bgNeutralWeak,
+        foregroundColor: ready ? AppColors.onSolid : colors.fgNeutral,
+        shape: const StadiumBorder(),
+      ),
+      child: Text(label),
+    );
+  }
+}

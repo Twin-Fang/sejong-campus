@@ -53,6 +53,8 @@
 .toast button { flex: none; border: 0; background: none; padding: 4px 2px; cursor: pointer; color: inherit; font-size: var(--font-16); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 @media (max-width: 760px) { .toaster { bottom: calc(92px + env(safe-area-inset-bottom)); } }
+/* 크레딧 탭의 "한 번에 받기"가 화면 아래에 붙어 있으면 알림을 그 위에 띄운다 */
+@media (max-width: 760px) { body:has([data-claim-all]) .toaster { bottom: calc(160px + env(safe-area-inset-bottom)); } }
 
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }

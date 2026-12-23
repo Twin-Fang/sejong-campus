@@ -5,6 +5,7 @@ import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
 import * as mockMembers from "./mock-admin-members";
 import * as mockCredits from "./mock-credits";
+import * as mockMissions from "./mock-missions";
 import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
@@ -198,7 +199,7 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
-export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_UPLOAD" | "EXAM_LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "ADMIN";
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_UPLOAD" | "EXAM_LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "MISSION" | "STREAK" | "EVENT" | "ADMIN";
 /** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
 export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
@@ -209,6 +210,31 @@ export const getCredit = (page = 0) =>
 /** 크레딧을 받는 방법마다의 금액. 0이면 지금은 주지 않는다. */
 export type CreditRewards = { daily: number; review: number; like: number; likeDailyLimit: number; examUpload: number; examLike: number; examSale: number };
 export const getCreditRewards = () => (MOCK ? mockCredits.getCreditRewards() : request<CreditRewards>("GET", "/api/me/credit/rewards"));
+// 미션(#585). 상태는 서버가 정한다. method, url, endsAt은 이벤트에만 있다.
+export type MissionState = "TODO" | "READY" | "CLAIMED" | "ENDED" | "SOLD_OUT";
+export type Mission = { id: string; title: string; description: string; amount: number; state: MissionState; method: "LINK" | "CODE" | null; url: string | null; endsAt: string | null };
+export type MissionBoard = {
+  balance: number; claimable: number;
+  /** cycleDay는 30일 주기 안의 날이다 */
+  streak: { days: number; cycleDay: number; milestones: { id: string; day: number; amount: number; state: MissionState }[] };
+  daily: Mission[]; once: Mission[]; events: Mission[];
+};
+export type MissionClaim = { amount: number; board: MissionBoard };
+export const getMissions = () => (MOCK ? mockMissions.getMissions() : request<MissionBoard>("GET", "/api/me/missions"));
+/** id가 null이면 받을 수 있는 것을 모두 받는다. */
+export const claimMission = (id: string | null) =>
+  MOCK ? mockMissions.claimMission(id) : request<MissionClaim>("POST", "/api/me/missions/claims", { id });
+export const openMissionLink = (id: string) =>
+  MOCK ? mockMissions.openMissionLink(id) : request("POST", `/api/me/missions/events/${id}/open`);
+export const enterMissionCode = (id: string, code: string) =>
+  MOCK ? mockMissions.enterMissionCode(id, code) : request("POST", `/api/me/missions/events/${id}/code`, { code });
+export type MissionEventInput = { title: string; description: string; method: "LINK" | "CODE"; url: string | null; code: string | null; startsAt: string; endsAt: string; reward: number; claimLimit: number; enabled: boolean };
+/** participants는 받은 학생 수, paid는 지급한 크레딧 */
+export type AdminMissionEvent = { event: MissionEventInput & { id: string }; participants: number; paid: number };
+export const getAdminMissionEvents = () => (MOCK ? mockMissions.getAdminMissionEvents() : request<AdminMissionEvent[]>("GET", "/api/admin/missions/events"));
+export const saveAdminMissionEvent = (id: string | null, input: MissionEventInput) =>
+  MOCK ? mockMissions.saveAdminMissionEvent(id, input)
+    : request(id ? "PUT" : "POST", id ? `/api/admin/missions/events/${id}` : "/api/admin/missions/events", input);
 export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
 export const grantCreditToAll = (amount: number, reason: string) =>
   MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
