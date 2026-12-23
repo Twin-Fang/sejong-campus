@@ -4,20 +4,19 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../router/locations.dart';
 import '../../domain/entities/signup_draft.dart';
 import '../leave_auth.dart';
+import '../widgets/login_campus.dart';
 import '../widgets/login_sheet.dart';
-import '../widgets/night_campus.dart';
 import '../widgets/terms_note.dart';
 
-const _shade = 96.0; // 글 위쪽으로 그림이 어두워지는 길이
+const _shade = 96.0; // 글 위쪽으로 그림이 바탕색에 묻히는 길이
 
-/// 밤 캠퍼스가 화면을 채우고, 단추를 누르면 입력칸이 아래에서 올라온다. 기기 설정과 상관없이 늘 어둡다.
+/// 캠퍼스 그림이 화면을 채우고, 단추를 누르면 입력칸이 아래에서 올라온다.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.from, this.onLoggedIn});
 
@@ -42,61 +41,58 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = darkTheme.textTheme;
-    final ground = AppColors.dark.bgDefault;
-    return Theme(
-      data: darkTheme,
-      child: BackScaffold(
-        overPicture: true,
-        body: Stack(
-          children: [
-            const Positioned.fill(child: NightCampus()),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: SingleChildScrollView(
-                reverse: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      height: _shade,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [ground.withValues(alpha: 0), ground],
-                          ),
+    final textTheme = Theme.of(context).textTheme;
+    final ground = context.colors.bgDefault;
+    return BackScaffold(
+      overPicture: true,
+      body: Stack(
+        children: [
+          const Positioned.fill(child: LoginCampus()),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SingleChildScrollView(
+              reverse: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: _shade,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [ground.withValues(alpha: 0), ground],
                         ),
                       ),
                     ),
-                    ColoredBox(
-                      color: ground,
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(keepWords('흩어진 학교 소식을\n나에게 이어 드릴게요'), style: textTheme.headlineMedium),
-                              const SizedBox(height: AppSpace.s8),
-                              Text(keepWords('마감과 지원 자격까지 챙겨 드려요.'), style: textTheme.bodyLarge),
-                              const SizedBox(height: AppSpace.s24),
-                              AppButton(label: '세종대 포털 계정으로 로그인하기', onPressed: _open),
-                              const SizedBox(height: AppSpace.s12),
-                              const TermsNote(),
-                            ],
-                          ),
+                  ),
+                  ColoredBox(
+                    color: ground,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(keepWords('흩어진 학교 소식을\n나에게 이어 드릴게요'), style: textTheme.headlineMedium),
+                            const SizedBox(height: AppSpace.s8),
+                            Text(keepWords('마감과 지원 자격까지 챙겨 드려요.'), style: textTheme.bodyLarge),
+                            const SizedBox(height: AppSpace.s24),
+                            AppButton(label: '세종대 포털 계정으로 로그인하기', onPressed: _open),
+                            const SizedBox(height: AppSpace.s12),
+                            const TermsNote(),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
