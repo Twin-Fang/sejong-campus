@@ -5,6 +5,8 @@ import com.twinfang.sejongcampus.member.application.dto.request.AddInterestReque
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
+import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
+import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -27,26 +29,31 @@ public class MeController {
 
   private final MemberService memberService;
   private final SessionCookie sessionCookie;
+  private final QuestionLimiter questionLimiter;
 
   @GetMapping
   public MemberResponse getMe(@AuthenticationPrincipal Jwt jwt) {
-    return MemberResponse.of(memberService.getMember(memberId(jwt)), jwt.getExpiresAt());
+    return toResponse(memberService.getMember(memberId(jwt)), jwt);
   }
 
   @PatchMapping("/profile")
   public MemberResponse updateProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileRequest request) {
-    return MemberResponse.of(memberService.updateProfile(memberId(jwt), request), jwt.getExpiresAt());
+    return toResponse(memberService.updateProfile(memberId(jwt), request), jwt);
   }
 
   @PostMapping("/interests")
   public MemberResponse addInterest(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AddInterestRequest request) {
-    return MemberResponse.of(memberService.addInterest(memberId(jwt), request.code()), jwt.getExpiresAt());
+    return toResponse(memberService.addInterest(memberId(jwt), request.code()), jwt);
   }
 
   @DeleteMapping
   public ResponseEntity<Void> withdraw(@AuthenticationPrincipal Jwt jwt) {
     memberService.withdraw(memberId(jwt));
     return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, sessionCookie.expire()).build();
+  }
+
+  private MemberResponse toResponse(Member member, Jwt jwt) {
+    return MemberResponse.of(member, jwt.getExpiresAt(), questionLimiter.remaining(member.getId()));
   }
 
   private UUID memberId(Jwt jwt) {

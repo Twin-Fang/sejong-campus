@@ -6,5 +6,5 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties("app.worker")
-public record WorkerApiProperties(@NotBlank String apiKey) {
+public record WorkerApiProperties(@NotBlank String apiKey, @NotBlank String baseUrl) {
 }

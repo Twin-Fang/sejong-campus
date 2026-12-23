@@ -15,6 +15,7 @@ import httpx
 from bs4 import BeautifulSoup, Tag
 from fastapi import FastAPI
 
+from app.indexer import index_periodically
 from app.notice_rules import category_of, find_period
 from app.sources import BOARDS, Board
 
@@ -176,9 +177,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
         return
     logging.basicConfig(level=logging.INFO)
-    task = asyncio.create_task(crawl_periodically())
+    tasks = [asyncio.create_task(crawl_periodically()), asyncio.create_task(index_periodically())]
     yield
-    task.cancel()
+    for task in tasks:
+        task.cancel()
 
 
 if __name__ == "__main__":

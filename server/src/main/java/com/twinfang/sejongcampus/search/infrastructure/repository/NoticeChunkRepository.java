@@ -1,0 +1,71 @@
+package com.twinfang.sejongcampus.search.infrastructure.repository;
+
+import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.search.application.dto.request.NoticeChunkRequest;
+import com.twinfang.sejongcampus.search.application.dto.response.UnembeddedNoticeResponse;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+// vector 타입은 JPA 기본 매핑이 없어 SQL로 직접 다룬다
+@Repository
+@RequiredArgsConstructor
+public class NoticeChunkRepository {
+
+  private final JdbcClient jdbcClient;
+
+  public record MatchedChunk(UUID noticeId, String title, String url, Interest category, String department,
+      LocalDate publishedAt, LocalDate applyStart, LocalDate applyEnd, String content) {
+  }
+
+  // 임베딩한 뒤에 내용이 바뀐 공지도 다시 대상이 된다
+  public List<UnembeddedNoticeResponse> findUnembedded(int limit) {
+    return jdbcClient.sql("""
+            SELECT n.id, n.title, n.content FROM notice n
+            WHERE NOT EXISTS (SELECT 1 FROM notice_chunk c WHERE c.notice_id = n.id AND c.created_at >= n.updated_at)
+            ORDER BY n.published_at DESC LIMIT :limit""")
+        .param("limit", limit)
+        .query(UnembeddedNoticeResponse.class)
+        .list();
+  }
+
+  public void replaceChunks(UUID noticeId, List<NoticeChunkRequest> chunks) {
+    jdbcClient.sql("DELETE FROM notice_chunk WHERE notice_id = :noticeId").param("noticeId", noticeId).update();
+    for (int index = 0; index < chunks.size(); index++) {
+      jdbcClient.sql("""
+              INSERT INTO notice_chunk (notice_id, chunk_index, content, embedding)
+              VALUES (:noticeId, :index, :content, CAST(:embedding AS vector))""")
+          .param("noticeId", noticeId)
+          .param("index", index)
+          .param("content", chunks.get(index).content())
+          .param("embedding", Arrays.toString(chunks.get(index).embedding()))
+          .update();
+    }
+  }
+
+  // 지난 공지가 결과를 다 차지하지 않게, 아직 신청할 수 있는 공지에서도 같은 수만큼 따로 찾는다
+  public List<MatchedChunk> findNearest(float[] question, LocalDate today, int limit) {
+    return jdbcClient.sql("""
+            WITH scored AS (
+              SELECT c.id, c.notice_id, c.content, c.embedding <=> CAST(:question AS vector) AS distance, n.apply_end
+              FROM notice_chunk c JOIN notice n ON n.id = c.notice_id
+            ), nearest AS (
+              (SELECT * FROM scored ORDER BY distance LIMIT :limit)
+              UNION
+              (SELECT * FROM scored WHERE apply_end >= :today ORDER BY distance LIMIT :limit)
+            )
+            SELECT n.id AS notice_id, n.title, n.url, n.category, n.department, n.published_at, n.apply_start, n.apply_end,
+              nearest.content
+            FROM nearest JOIN notice n ON n.id = nearest.notice_id
+            ORDER BY nearest.distance""")
+        .param("question", Arrays.toString(question))
+        .param("today", today)
+        .param("limit", limit)
+        .query(MatchedChunk.class)
+        .list();
+  }
+}
