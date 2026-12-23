@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
+import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
@@ -85,6 +85,19 @@ export function addInterest(code: string): Promise<Me> {
 }
 // 방금 가입한 학생은 동의 전의 화면을, 다른 학생은 점수가 있는 화면을 본다
 let competencyConsented = false;
+export function getContests(): Promise<ContestRecommendation[]> {
+  const rows: [title: string, source: string, organization: string, why: string, end: number][] = [
+    ["2027 청년 시나리오·웹툰 스토리 공모전", "링커리어", "한빛문화재단", "내 전공, 희망 진로와 가까운 문학/시나리오 공모전이에요.", 8],
+    ["전력 사용량 예측 AI 경진대회", "데이콘", "늘봄에너지연구원", "희망 진로와 가까운 데이터 분석 대회예요.", 3],
+    ["캠퍼스 자원 절약 아이디어 해커톤", "링커리어", "푸른지구협회", "고른 관심 분야의 해커톤이에요.", 12],
+    ["대학생 공공데이터 시각화 공모전", "링커리어", "새길정보원", "내 전공과 가까운 공모전이에요.", 20],
+    ["추천 시스템 성능 겨루기", "데이콘", "모아커머스", "희망 진로와 가까운 대회예요.", 34],
+  ];
+  return wait(rows.map(([title, source, organization, why, end], n) => ({
+    notice: { id: `00000000-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`, title, url: `https://example.com/contest/${n}`, category: "CONTEST", source, organization, status: "CURRENT", postedAt: day(-n), applyEnd: day(end) },
+    saved: false, why,
+  })));
+}
 export function getCompetency(): Promise<Competency> {
   if (readMe()?.name === "테스트학생1") return wait({ consented: competencyConsented, result: null });
   const row = (name: string, mine: number, majorAverage: number, gradeAverage: number) => ({ name, mine, majorAverage, gradeAverage, gradeMajorAverage: majorAverage });

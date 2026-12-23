@@ -64,6 +64,8 @@ export type KnowledgeGroup = { code: string; label: string; chosen: boolean; not
 export type Recommended = DocumentCard & { saved: boolean; verdict: "ELIGIBLE" | "CHECK"; why: string; preview: Pick<NoticeCondition, "text" | "result">[] };
 /** 지금 신청할 수 있는 글 하나. 여러 출처를 한 목록으로 모은다. source는 글이 올라온 곳, applyEnd는 원문에서 마감일을 읽지 못했으면 null, mileage는 두드림만 있다. */
 export type OpenNotice = { id: string; title: string; category: string; source: string; mileage: number | null; applyStart: string | null; applyEnd: string | null; /** 학과 누리집의 글이면 그 학과들 */ departments: string[] | null; url: string };
+/** 학교 밖 공모전 하나. source는 "링커리어"나 "데이콘", organization은 주최 기관이다. 지원 자격은 판정하지 않는다. */
+export type ContestRecommendation = { notice: DocumentCard & { source: string }; saved: boolean; why: string };
 export type HomeData = {
   /** 지금 신청할 수 있는 글. 로그인과 상관없이 같다 */
   open: OpenNotice[];
@@ -178,6 +180,8 @@ async function loadCampusMap(): Promise<CampusMapData> {
 }
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : loadCampusMap());
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
+/** 학교 밖 공모전 추천(5건까지). 다른 구역이 기다리지 않게 홈 자료와 따로 부른다. */
+export const getContests = () => (MOCK ? mock.getContests() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/contests"));
 /** 서버의 공지 요약과, 학과 게시판 글이면 그 학과들. */
 type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null }; departments: string[] | null };
 type ServerRecommendation = { notice: DocumentCard; saved: boolean; verdict: Recommended["verdict"]; why: string; conditions: ServerCondition[] };

@@ -11,12 +11,14 @@
 /* 내 이름과 내 숫자로 말을 건다 */
 .mine { margin: 18px 0 0; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.5; font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
 .mine b { color: var(--seed-color-fg-brand); font-weight: 800; }
+.jump { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 10px 0; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-neutral); text-underline-offset: 3px; }
+.jump svg { width: 18px; height: 18px; }
 .cue { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 18px; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral); text-decoration: none; }
 .cue svg { width: 20px; height: 20px; animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }
 .osm { position: absolute !important; z-index: 2; right: 14px; bottom: 10px; font-size: var(--font-12); color: var(--seed-color-fg-neutral-subtle); margin: 0; }
 .hero[data-night]::before { height: 15%; }
-.hero[data-night] h1, .hero[data-night] .mine, .hero[data-night] .mine b { color: var(--seed-color-palette-static-white); }
+.hero[data-night] h1, .hero[data-night] .mine, .hero[data-night] .jump, .hero[data-night] .mine b { color: var(--seed-color-palette-static-white); }
 
 /* 들어올 때: 지도가 살짝 멀리서 다가오고, 제목과 질문창이 차례로 올라온다. 건물은 지도가 스스로 솟게 한다 */
 .hero > :global(.cm-map) canvas { animation: mapIn 1.6s cubic-bezier(.2, .7, .2, 1) both; }
