@@ -23,8 +23,8 @@ class AppIcon {
 
   String? _avatar;
 
-  /// 캐릭터 값(`GATE`, `S` …). 아직 모르면 null, 로그아웃이면 `GATE`
-  set avatar(String? value) {
+  /// 캐릭터 값(`GATE`, `S` …)
+  set avatar(String value) {
     _avatar = value;
     if (WidgetsBinding.instance.lifecycleState == _applyState) _apply();
   }
