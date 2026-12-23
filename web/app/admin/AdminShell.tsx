@@ -9,7 +9,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { Wordmark } from "@/components/Wordmark";
 import { getAdminMe } from "@/lib/api";
 import s from "./admin.module.css";
-import { AdminNav, MENU } from "./AdminNav";
+import { AdminNav, isCurrent, MENU } from "./AdminNav";
 import { LogoutButton } from "./LogoutButton";
 import { useLoad } from "./useLoad";
 
@@ -17,7 +17,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [opened, setOpened] = useState(false);
   const { data: me } = useLoad(getAdminMe);
-  const title = MENU.flatMap((g) => g.items).find((m) => m.href === path)?.label;
+  const title = MENU.flatMap((g) => g.items).find((m) => isCurrent(m.href, path))?.label;
   return (
     <AppShell layout="alt" zIndex={10} header={{ height: 56 }} navbar={{ width: 232, breakpoint: "sm", collapsed: { mobile: !opened } }} padding={{ base: 16, sm: 24 }}>
       <AppShell.Header className={s.header}>

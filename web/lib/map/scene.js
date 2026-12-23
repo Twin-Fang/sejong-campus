@@ -289,7 +289,8 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
     if (!hero) p.style.zIndex = "100001"; // 관심 지도에서는 장소 표시를 번호와 점보다 위에 둔다
     return { p, at: new THREE.Vector3(k.x, 0, k.y) };
   });
-  function pick(e) {
+  // 화면의 그 자리에 있는 건물. 이름이 없는 건물과 빈 땅은 null이다
+  function at(e) {
     let o = null;
     // 지도 위에 얹힌 질문창 같은 것 위에서는 건물을 짚지 않는다
     if (e && !(e.target instanceof Element && e.target.closest("[data-map-cover]"))) {
@@ -298,9 +299,13 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
       const hit = ray.intersectObjects(meshes, false)[0];
       o = hit && builds.find(b => b.mesh === hit.object || b.kids.some(k => k.m === hit.object)); if (o && !o.n) o = null;
     }
+    return o || null;
+  }
+  function pick(e) {
+    const o = at(e);
     if (o === hover) return;
     if (hover && hover.pin) hover.pin.classList.remove("is-off");
-    const prev = hover; hover = o || null; if (prev) style(prev); if (hover) style(hover); tip.hidden = !hover || sel.has(hover.n); host.style.cursor = hover ? "pointer" : "";
+    const prev = hover; hover = o; if (prev) style(prev); if (hover) style(hover); tip.hidden = !hover || sel.has(hover.n); host.style.cursor = hover ? "pointer" : "";
     if (hover) { tipText.textContent = hover.n; if (hover.pin) hover.pin.classList.add("is-off"); }
     kick();
   }
@@ -426,7 +431,13 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
 
   if (hero) {
     host.addEventListener("pointermove", e => { if (e.pointerType === "mouse") px = (e.clientX / innerWidth - .5) * 2; pick(e); kick(); }, on);
-    host.addEventListener("pointerdown", pick, on);
+    let down = [0, 0];
+    host.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; pick(e); }, on);
+    // 휴대폰에서 밀어서 스크롤하면 브라우저가 click을 보내지 않는다. 마우스로 끈 것만 여기서 거른다
+    if (onPick) host.addEventListener("click", e => {
+      if (e.target.closest("a, button, [data-map-cover]") || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+      const o = at(e); onPick(o && o.n);
+    }, on);
     host.addEventListener("pointerleave", () => pick(null), on);
   } else {
     // 끌면 옮기고, 두 손가락이나 휠로 확대하고, 제자리에서 떼면 건물을 고른다

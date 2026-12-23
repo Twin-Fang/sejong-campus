@@ -2,12 +2,14 @@ package com.twinfang.sejongcampus.member.application.service;
 
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
-import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,7 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberService {
 
   private final MemberRepository memberRepository;
-  private final QuestionLimiter questionLimiter;
+  private final NotificationSettingRepository notificationSettingRepository;
+  private final CommunityCommentRepository communityCommentRepository;
 
   // 동의한 회원이면 포털에서 받은 값을 새로 고치고 돌려준다
   @Transactional
@@ -60,15 +63,39 @@ public class MemberService {
   }
 
   @Transactional
+  public Member updateIntroduction(UUID memberId, Introduction introduction) {
+    Member member = getMember(memberId);
+    member.updateIntroduction(introduction);
+    return member;
+  }
+
+  // 비공개인 회원과 없는 회원을 구분해 알리지 않는다
+  @Transactional(readOnly = true)
+  public Member getPublishedMember(UUID memberId) {
+    return memberRepository.findById(memberId)
+        .filter(member -> member.getIntroduction() != null && member.getIntroduction().published())
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
+
+  @Transactional
   public Member addInterest(UUID memberId, Interest interest) {
     Member member = getMember(memberId);
-    member.addInterest(interest);
+    if (!member.getInterests().contains(interest)) {
+      member.addInterest(interest);
+      notificationSettingRepository.addInterest(memberId, interest.name());
+    }
     return member;
   }
 
   @Transactional
+  public void consentCommunity(UUID memberId) {
+    getMember(memberId).consentCommunity();
+  }
+
+  @Transactional
   public void withdraw(UUID memberId) {
-    questionLimiter.keepTodayUsage(memberId);
     memberRepository.deleteById(memberId);
+    memberRepository.flush();
+    communityCommentRepository.clearWithdrawn();
   }
 }

@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
-import type { Academic, Competency } from "@/lib/api";
+import type { Academic, Competency, Credit } from "@/lib/api";
 import type { ScheduleRow } from "@/lib/schedule";
 import { nextClass, onVacation } from "@/lib/timetable";
 import { CompetencyRadar, DayRail, GradeTrend } from "./MeArt";
@@ -13,37 +14,45 @@ export type Loaded<T> = { value: T | null; failed: boolean };
 const FAILED = "불러오지 못했어요";
 
 // 주소의 #이름으로 자세한 화면을 연다. next/link는 #만 바뀌면 hashchange를 내지 않아 a를 쓴다
-function Row({ to, label, value, get, art }: { to: string; label: string; value: ReactNode; get?: boolean; art?: ReactNode }) {
-  return <a className={s.line} href={`#${to}`}><span><small>{label}</small><strong data-get={get ? "" : undefined}>{value}</strong></span>{art || <Icon name="arrow" size={20} />}</a>;
+function Row({ to, name, answer, get, art }: { to: string; name: string; answer: ReactNode; get?: boolean; art?: ReactNode }) {
+  return <a className={s.line} href={`#${to}`}><span><strong>{name}</strong><small data-get={get ? "" : undefined}>{answer}</small></span>{art ?? <span />}<Icon name="arrow" size={20} /></a>;
 }
 
-/** 아래(넓은 화면은 오른쪽): 다음 수업, 성적, 역량, 계정을 한 줄씩. 누르면 자세히 본다. */
-export function SummaryRows({ academic, competency, schedule }: { academic: Loaded<Academic>; competency: Loaded<Competency>; schedule: ScheduleRow[] | null }) {
+/** 아래(넓은 화면은 오른쪽): 시간표, 성적과 졸업 요건, 역량, 계정. 기능의 이름을 크게 적고 그 답을 아래에 둔다. 누르면 자세히 본다. */
+export function SummaryRows({ academic, competency, schedule, credit }: { academic: Loaded<Academic>; competency: Loaded<Competency>; schedule: ScheduleRow[] | null; credit: Credit | null }) {
   const [now] = useState(() => new Date());
   const record = academic.value?.result, scores = competency.value?.result;
-  const waiting = <Skeleton w="7em" />;
+  const waiting = <Skeleton w="9em" />;
+  const receive = academic.value ? "비밀번호를 확인하고 받기" : academic.failed ? FAILED : waiting;
   return (
     <aside className={s.side}>
-      {record && schedule ? <ClassRow record={record} schedule={schedule} now={now} /> : null}
-      {record
-        ? <Row to="grades" label="성적과 졸업 요건" value={`평균 ${record.summary.averageGrade?.toFixed(2) ?? "–"}`} art={<GradeTrend values={record.semesters.flatMap((it) => it.averageGrade ?? []).reverse()} />} />
-        : <Row to="grades" label="성적과 시간표" get={!!academic.value} value={academic.value ? (academic.value.consented ? "성적 받기" : "동의하고 받기") : academic.failed ? FAILED : waiting} />}
+      <h2>내 학교생활</h2>
+      {record && schedule ? <ClassRow record={record} schedule={schedule} now={now} /> : <Row to="time" name="시간표" get={!!academic.value && !record} answer={record ? waiting : receive} />}
+      <Link className={s.line} href="/timetable"><span><strong>시간표 짜기</strong><small>개설 강의를 찾아 다음 학기를 준비해요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Row to="grades" name="성적과 졸업 요건" get={!!academic.value && !record} answer={record ? graduationAnswer(record) : receive}
+        art={record ? <GradeTrend values={record.semesters.flatMap((it) => it.averageGrade ?? []).reverse()} /> : null} />
       {scores
-        ? <Row to="competency" label="역량 점수" value={scores.ranking ? `상위 ${scores.ranking.topPercent}%` : `${Math.round(scores.total).toLocaleString("ko-KR")}점`} art={<CompetencyRadar result={scores} />} />
-        : <Row to="competency" label="역량 점수" get={competency.value?.consented === false} value={competency.value ? (competency.value.consented ? "아직 받지 못했어요" : "동의하고 받기") : competency.failed ? FAILED : waiting} />}
-      <Row to="account" label="계정" value="관심 분야, 로그아웃" />
+        ? <Row to="competency" name="역량 점수" answer={scores.ranking ? `회원 가운데 상위 ${scores.ranking.topPercent}%예요` : `${Math.round(scores.total).toLocaleString("ko-KR")}점을 모았어요`} art={<CompetencyRadar result={scores} />} />
+        : <Row to="competency" name="역량 점수" get={competency.value?.consented === false} answer={competency.value ? (competency.value.consented ? "아직 받지 못했어요" : "동의하고 받기") : competency.failed ? FAILED : waiting} />}
+      {credit ? <Row to="credit" name="크레딧" answer={`${credit.balance.toLocaleString("ko-KR")}크레딧이 있어요`} art={<Icon name="coin" size={28} />} /> : null}
+      <Row to="account" name="계정" answer="관심 분야, 로그아웃" />
     </aside>
   );
 }
 
+function graduationAnswer({ graduation, summary }: NonNullable<Academic["result"]>): string {
+  const total = graduation?.credits.find((it) => it.name === "총학점");
+  if (total) return total.lacking > 0 ? `졸업까지 ${total.lacking}학점 남았어요` : "졸업 학점을 다 채웠어요";
+  return summary.averageGrade === null ? "아직 나온 성적이 없어요" : `평균 평점은 ${summary.averageGrade.toFixed(2)}점이에요`;
+}
+
 function ClassRow({ record, schedule, now }: { record: NonNullable<Academic["result"]>; schedule: ScheduleRow[]; now: Date }) {
   const next = onVacation(schedule, now) ? null : nextClass(record.currentCourses, now);
-  if (!next) return <Row to="time" label={onVacation(schedule, now) ? "방학이에요" : "시간표"} value={`${record.currentTerm.name} 시간표`} />;
+  if (!next) return <Row to="time" name="시간표" answer={onVacation(schedule, now) ? `방학이에요. ${record.currentTerm.name} 수업을 볼 수 있어요` : `${record.currentTerm.name} 수업을 볼 수 있어요`} />;
   const { label, lesson, today } = next, isToday = today.includes(lesson);
   return (
     <a className={s.class} href="#time">
-      <small>{label}</small>
-      <strong>{isToday ? "" : `${lesson.day}요일 `}{lesson.start} {lesson.name} {lesson.room ? <span>{lesson.room}</span> : null}</strong>
+      <span className={s.line}><span><strong>시간표</strong><small>{label} · {isToday ? "" : `${lesson.day}요일 `}{lesson.start} {lesson.name} {lesson.room}</small></span><span /><Icon name="arrow" size={20} /></span>
       {isToday ? <DayRail lessons={today} current={lesson} now={now} /> : null}
     </a>
   );

@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.auth.infrastructure.config;
 
 import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
+import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
 import jakarta.servlet.http.Cookie;
 import org.springframework.web.util.WebUtils;
 import jakarta.servlet.DispatcherType;
@@ -13,6 +14,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -29,9 +31,11 @@ public class SecurityConfig {
       PATHS.matcher(HttpMethod.GET, "/actuator/health"),
       PATHS.matcher(HttpMethod.GET, "/api/notices/**"),
       PATHS.matcher(HttpMethod.GET, "/api/campus/**"),
+      PATHS.matcher(HttpMethod.GET, "/api/app/status"),
       PATHS.matcher("/api/internal/**"));
 
   private final AuthErrorResponseWriter authErrorResponseWriter;
+  private final SuspensionRepository suspensionRepository;
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -48,6 +52,8 @@ public class SecurityConfig {
             .bearerTokenResolver(protectedOnlyBearerTokenResolver())
             .authenticationEntryPoint(authErrorResponseWriter)
             .jwt(Customizer.withDefaults()))
+        .addFilterAfter(new SuspensionFilter(suspensionRepository, authErrorResponseWriter),
+            BearerTokenAuthenticationFilter.class)
         .build();
   }
 

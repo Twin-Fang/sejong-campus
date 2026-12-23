@@ -7,5 +7,9 @@
 .env.*
 application-*.yml
 
+# Firebase 서비스 계정 키
+firebase-service-account.json
+*firebase-adminsdk*.json
+
 # 보고서와 시안 (보고서는 이슈 댓글로 남긴다)
 /docs/projectops/
