@@ -26,8 +26,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 // 본인 계정으로 로그인한 학사정보시스템 접속 하나. 라이브러리가 로그인한 세션을 내주지 않아 직접 로그인한다
-// 화면은 메뉴 목록을 받고 화면 열기를 요청해야 조회할 수 있다. 조회 요청만 보낸다
-class SisSession implements AutoCloseable {
+// 화면은 메뉴 목록을 받고 화면 열기를 요청해야 조회할 수 있다
+public class SisSession {
 
   private static final String PORTAL_URL = "https://portal.sejong.ac.kr";
   private static final String SIS_URL = "https://sjpt.sejong.ac.kr";
@@ -45,6 +45,7 @@ class SisSession implements AutoCloseable {
   private final SisRunValues runValues;
   private final SejongSisSchoolFields schoolFields;
   private final JsonNode menus;
+  private final JsonNode serviceUser;
 
   SisSession(JsonMapper jsonMapper, String studentId, String password) {
     this.jsonMapper = jsonMapper;
@@ -60,6 +61,7 @@ class SisSession implements AutoCloseable {
     String userInfo = post("/main/sys/UserInfo/initUserInfo.do", runParams("", "", ""), Map.of());
     this.runValues = parser.parseRunValues(userInfo);
     this.schoolFields = parser.parseSchoolFields(userInfo);
+    this.serviceUser = jsonMapper.readTree(userInfo).findParent("STATUS_DIV_CD");
     this.menus = jsonMapper.readTree(post("/main/view/Menu/doListUserMenuListLeft.do", runParams(runValues.loginDate()),
         Map.of("dm_ReqLeftMenu", Map.of(
             "MENU_SYS_ID", schoolFields.menuSystemId(), "SYSTEM_DIV", SYSTEM, "MENU_SYS_NM", schoolFields.menuSystemName()))))
@@ -72,15 +74,33 @@ class SisSession implements AutoCloseable {
 
   // module은 "sug", name은 "SugRecordQ"처럼 화면 주소에 쓰이는 이름이다
   Screen open(String module, String name) {
+    return new Screen(module, name, openScreen(SYSTEM, findMenuKey("/sch/modules/%s/%s.xml".formatted(module, name))));
+  }
+
+  // 학생서비스처럼 학사 밖의 화면은 system과 화면 키를 바로 준다
+  public Map<String, String> openScreen(String system, String programKey) {
     Map<String, String> params = new LinkedHashMap<>();
-    params.put("_runPgmKey", findMenuKey("/sch/modules/%s/%s.xml".formatted(module, name)));
-    params.put("_runSysKey", SYSTEM);
+    params.put("_runPgmKey", programKey);
+    params.put("_runSysKey", system);
     params.putAll(runParams(runValues.loginDate()));
     Map<String, String> openParams = new LinkedHashMap<>(params);
     openParams.put("pbForceLog", "false");
     String opened = post("/main/sys/UserRole/initUserRole.do", openParams, openParams);
     params.put("_runPgLoginDt", parser.parseScreenLoginDate(opened));
-    return new Screen(module, name, params);
+    return params;
+  }
+
+  public JsonNode request(String path, Map<String, String> screenParams, Object body) {
+    return jsonMapper.readTree(post(path, screenParams, body));
+  }
+
+  public String studentId() {
+    return runValues.userNumber();
+  }
+
+  // 학생서비스 화면이 쓰는 본인 정보(이름, 소속, 신분)
+  public JsonNode serviceUser() {
+    return serviceUser;
   }
 
   // conditions에 본인의 조직과 학번을 더해 조회한다. extra는 화면마다 함께 보내는 나머지 묶음이다
@@ -188,10 +208,5 @@ class SisSession implements AutoCloseable {
 
   private static String encode(String value) {
     return URLEncoder.encode(value, StandardCharsets.UTF_8);
-  }
-
-  @Override
-  public void close() {
-    httpClient.close();
   }
 }

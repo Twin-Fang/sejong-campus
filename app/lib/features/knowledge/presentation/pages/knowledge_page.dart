@@ -1,10 +1,240 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../saves/presentation/providers/saves_provider.dart';
+import '../../domain/entities/knowledge.dart';
+import '../../domain/entities/knowledge_board.dart';
+import '../providers/knowledge_provider.dart';
+import '../widgets/knowledge_graph.dart';
+import '../widgets/knowledge_sheet.dart';
 
-class KnowledgePage extends StatelessWidget {
+class KnowledgePage extends ConsumerStatefulWidget {
   const KnowledgePage({super.key});
 
   @override
-  Widget build(BuildContext context) => const MessageView(message: '내 지식 화면을 준비하고 있어요.');
+  ConsumerState<KnowledgePage> createState() => _KnowledgePageState();
+}
+
+class _KnowledgePageState extends ConsumerState<KnowledgePage> {
+  Lens _lens = Lens.interest;
+  Shape _shape = Shape.col;
+  String? _selected;
+
+  /// 떠 있는 바텀시트. 다른 화면으로 가면 닫는다.
+  Route<void>? _sheet;
+
+  /// 탭을 떠난 동안에는 내 정보가 바뀌었을 수 있어, 돌아오면 공지 상세를 모두 다시 받는다.
+  bool _left = false;
+
+  /// 다시 받지 못하면 보던 것을 둔다. 로그인이 바뀌면 화면이 새로 만들어져 비워진다.
+  Knowledge? _shown;
+
+  @override
+  void initState() {
+    super.initState();
+    // 홈이 앞서 받아 둔 저장 목록은 오래됐을 수 있어 다시 받는다. 지금 처음 받는 중이면 그대로 둔다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !ref.read(savesProvider).isLoading) ref.invalidate(savesProvider);
+    });
+  }
+
+  @override
+  void dispose() {
+    // 화면을 정리하는 중에는 시트를 치울 수 없어 이 프레임이 끝나고 닫는다
+    WidgetsBinding.instance.addPostFrameCallback((_) => _closeSheet());
+    super.dispose();
+  }
+
+  void _closeSheet() {
+    final sheet = _sheet;
+    _sheet = null;
+    if (sheet != null && sheet.isActive) sheet.navigator!.removeRoute(sheet);
+  }
+
+  void _leave() {
+    _left = true;
+    _closeSheet();
+  }
+
+  void _refetch() {
+    ref.invalidate(knowledgeProvider);
+    ref.invalidate(savesProvider);
+    // 공지 상세만 보고 돌아왔으면 본 공지만 다시 받는다
+    if (_left) {
+      ref.invalidate(knowledgeDetailProvider);
+    } else if (_selected case final id?) {
+      ref.invalidate(knowledgeDetailProvider(id));
+    }
+    _left = false;
+  }
+
+  Future<void> _openSheet(String? id) async {
+    setState(() => _selected = id);
+    await showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
+        _sheet = ModalRoute.of(sheetContext);
+        return KnowledgeSheet(
+          lens: _lens,
+          initial: id,
+          onPick: (picked) {
+            if (mounted) setState(() => _selected = picked);
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(knowledgeProvider, (_, next) {
+      if (next.hasError && !next.isLoading && _shown != null) showNotice(context, errorMessageOf(next.error!));
+    });
+    final state = ref.watch(knowledgeProvider);
+    const searching = MessageView(message: '찾고 있어요');
+    final body = state.when(
+      data: (knowledge) => _content(_shown = knowledge),
+      error: (error, _) {
+        if (_shown case final shown?) return _content(shown);
+        // 다시 시도하는 동안에도 눌린 것을 알 수 있게 한다
+        if (state.isLoading) return searching;
+        return MessageView(
+          message: errorMessageOf(error),
+          actionLabel: '다시 시도하기',
+          onAction: () => ref.invalidate(knowledgeProvider),
+        );
+      },
+      loading: () => searching,
+    );
+    return RefetchOnReturn(path: '/knowledge', onReturn: _refetch, onLeave: _leave, child: body);
+  }
+
+  Widget _content(Knowledge knowledge) => knowledge.notices.isEmpty ? _empty(context) : _graph(knowledge);
+
+  Widget _empty(BuildContext context) => MessageView(
+    message: '저장하거나 열어 본 공지가 여기에 붙어요.\n공지를 하나 저장해 보세요. 마감과 낼 서류까지 모아 드릴게요.',
+    actionLabel: '새로 올라온 공지 보기',
+    onAction: () => context.go('/'),
+  );
+
+  Widget _graph(Knowledge knowledge) {
+    final board = KnowledgeBoard.watch(ref, knowledge: knowledge, lens: _lens, needDetails: _lens.needsDetail);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: _ViewSwitch(
+            options: [for (final lens in Lens.values) (lens, lens.label)],
+            selected: _lens,
+            onSelect: (lens) => setState(() {
+              _lens = lens;
+              _selected = null;
+            }),
+          ),
+        ),
+        Expanded(
+          child: ColoredBox(
+            color: context.colors.bgBasement,
+            child: board.waiting
+                ? const MessageView(message: '찾고 있어요')
+                : ClipRect(
+                    child: KnowledgeGraph(shape: _shape, board: board, selected: _selected, onPick: _pickOnGraph),
+                  ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Row(
+            spacing: 12,
+            children: [
+              SizedBox(
+                width: 132,
+                child: _ViewSwitch(
+                  options: [for (final shape in Shape.values) (shape, shape.label)],
+                  selected: _shape,
+                  onSelect: (shape) => setState(() {
+                    _shape = shape;
+                    _selected = null;
+                  }),
+                ),
+              ),
+              Expanded(
+                child: AppButton(label: '모아서 보기', onPressed: () => _openSheet(null)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 빈 곳을 누르면 고른 것만 푼다
+  void _pickOnGraph(String? id) {
+    if (id == null) {
+      setState(() => _selected = null);
+    } else {
+      _openSheet(id);
+    }
+  }
+}
+
+/// 보는 방법을 바꾸는 칸. 고른 칸은 검정으로 채운다.
+class _ViewSwitch<T> extends StatelessWidget {
+  const _ViewSwitch({required this.options, required this.selected, required this.onSelect});
+
+  final List<(T, String)> options;
+  final T selected;
+  final ValueChanged<T> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14);
+    return Material(
+      color: colors.bgNeutralWeak,
+      shape: const StadiumBorder(),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Row(
+          children: [
+            for (final (value, label) in options)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: value == selected,
+                  child: Material(
+                    color: value == selected ? colors.fgNeutral : Colors.transparent,
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => onSelect(value),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+                        // 글자를 크게 쓰는 기기에서 잘리지 않게 칸에 맞춰 줄인다
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: style?.copyWith(color: value == selected ? colors.bgDefault : colors.fgNeutral),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

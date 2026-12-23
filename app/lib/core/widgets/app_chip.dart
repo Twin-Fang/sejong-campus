@@ -8,13 +8,15 @@ class AppChip extends StatelessWidget {
 
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// 보여 주기만 하고 누를 것이 없으면 null이다.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Semantics(
-      button: true,
+      button: onTap != null,
       selected: selected,
       child: Material(
         color: selected ? colors.fgBrand : colors.bgNeutralWeak,

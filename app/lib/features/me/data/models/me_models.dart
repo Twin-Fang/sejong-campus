@@ -1,0 +1,157 @@
+import '../../../auth/domain/entities/profile.dart';
+import '../../../notice/domain/entities/notice_category.dart';
+import '../../domain/entities/academic.dart';
+import '../../domain/entities/competency.dart';
+import '../../domain/entities/eligible.dart';
+
+List<T> _list<T>(Object? rows, T Function(Map<String, dynamic> row) map) => [
+  for (final row in rows as List<dynamic>) map(row as Map<String, dynamic>),
+];
+
+/// 서버의 MyActivityResponse와 RecommendationResponse 목록.
+Eligible eligibleFromJson(Map<String, dynamic> activity, List<dynamic> recommendations) {
+  final unlocks = activity['unlocks'] as Map<String, dynamic>;
+  final categories = {for (final category in NoticeCategory.values) category.name.toUpperCase(): category};
+  return Eligible(
+    count: activity['eligibleNow'] as int,
+    unlocks: {for (final field in ProfileField.values) field: unlocks[field.name] as int},
+    notices: _list(recommendations, (row) {
+      final notice = row['notice'] as Map<String, dynamic>;
+      final applyEnd = notice['applyEnd'] as String?;
+      // 줄 하나에 다 담을 수 없어 앞의 조건 세 개만 본다
+      final conditions = (row['conditions'] as List<dynamic>).take(3).cast<Map<String, dynamic>>();
+      List<String> texts(String result) => [
+        for (final condition in conditions)
+          if (condition['result'] == result) condition['text'] as String,
+      ];
+      return (
+        id: notice['id'] as String,
+        title: notice['title'] as String,
+        category: categories[notice['category']] ?? NoticeCategory.general,
+        applyEnd: applyEnd == null ? null : DateTime.parse(applyEnd),
+        eligible: row['verdict'] == 'ELIGIBLE',
+        matched: texts('MATCH'),
+        unknown: texts('UNKNOWN'),
+      );
+    }),
+  );
+}
+
+/// 서버의 AcademicResponse.
+Academic academicFromJson(Map<String, dynamic> json) {
+  final result = json['result'] as Map<String, dynamic>?;
+  return Academic(consented: json['consented'] as bool, result: result == null ? null : _result(result));
+}
+
+Term _term(Object? json) => (year: (json as Map<String, dynamic>)['year'] as int, name: json['name'] as String);
+
+AcademicResult _result(Map<String, dynamic> json) {
+  final summary = json['summary'] as Map<String, dynamic>;
+  final graduation = json['graduation'] as Map<String, dynamic>?;
+  return AcademicResult(
+    averageGrade: summary['averageGrade'] as num?,
+    majorAverageGrade: summary['majorAverageGrade'] as num?,
+    earnedCredits: summary['earnedCredits'] as num?,
+    majorCredits: summary['majorCredits'] as num?,
+    generalCredits: summary['generalCredits'] as num?,
+    semesters: _list(
+      json['semesters'],
+      (row) => (
+        term: _term(row['term']),
+        averageGrade: row['averageGrade'] as num?,
+        credits: row['credits'] as num,
+        courses: _list(
+          row['courses'],
+          (course) => (
+            name: course['name'] as String,
+            category: course['category'] as String,
+            credits: course['credits'] as num?,
+            grade: course['grade'] as String,
+          ),
+        ),
+      ),
+    ),
+    currentTerm: _term(json['currentTerm']),
+    currentCourses: _list(
+      json['currentCourses'],
+      (row) => (
+        name: row['name'] as String,
+        credits: row['credits'] as num?,
+        slots: _list(
+          row['slots'],
+          (slot) => (
+            day: slot['day'] as String,
+            start: slot['start'] as String,
+            end: slot['end'] as String,
+            room: slot['room'] as String?,
+          ),
+        ),
+      ),
+    ),
+    graduation: graduation == null ? null : _graduation(graduation),
+    fetchedAt: DateTime.parse(json['fetchedAt'] as String),
+  );
+}
+
+Graduation _graduation(Map<String, dynamic> json) => (
+  credits: _list(
+    json['credits'],
+    (row) => (
+      name: row['name'] as String,
+      required: row['required'] as num,
+      earned: row['earned'] as num,
+      lacking: row['lacking'] as num,
+    ),
+  ),
+  certifications: _list(
+    json['certifications'],
+    (row) => (name: row['name'] as String, status: row['status'] as String),
+  ),
+  requiredGroups: _list(
+    json['requiredGroups'],
+    (row) => (
+      category: row['category'] as String,
+      requiredCount: row['requiredCount'] as int,
+      courses: _list(
+        row['courses'],
+        (course) => (
+          name: course['name'] as String,
+          state: switch (course['state']) {
+            'DONE' => CourseState.done,
+            'TAKING' => CourseState.taking,
+            _ => CourseState.notTaken,
+          },
+        ),
+      ),
+    ),
+  ),
+);
+
+/// 서버의 CompetencyResponse.
+Competency competencyFromJson(Map<String, dynamic> json) {
+  final result = json['result'] as Map<String, dynamic>?;
+  if (result == null) return Competency(consented: json['consented'] as bool);
+  final ranking = result['ranking'] as Map<String, dynamic>?;
+  return Competency(
+    consented: json['consented'] as bool,
+    result: (
+      total: result['total'] as num,
+      scores: _list(result['scores'], (row) => (name: row['name'] as String, mine: row['mine'] as num)),
+      ranking: ranking == null
+          ? null
+          : (
+              topPercent: ranking['topPercent'] as int,
+              memberCount: ranking['memberCount'] as int,
+              gapToNext: ranking['gapToNext'] as int?,
+            ),
+      averages: _list(
+        result['averages'],
+        (row) => (
+          base: AverageBase.values.byName((row['base'] as String).toLowerCase()),
+          memberCount: row['memberCount'] as int,
+          values: (row['values'] as Map<String, dynamic>).cast<String, num>(),
+        ),
+      ),
+    ),
+  );
+}
