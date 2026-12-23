@@ -8,6 +8,7 @@ import { TextField } from "@/components/TextField";
 import { ApiError, getAcademic, receiveAcademic, withdrawAcademicConsent, type Academic, type CurrentCourse } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import a from "./academic.module.css";
+import { GraduationProgress } from "./GraduationProgress";
 
 type Result = NonNullable<Academic["result"]>;
 
@@ -49,7 +50,7 @@ export function AcademicSection() {
       {found?.result ? <Record result={found.result} />
         : found ? (
           <>
-            <p className={s.none}>학사정보시스템의 내 성적과 이번 학기 시간표를 여기에서 바로 볼 수 있어요. 나만 볼 수 있어요.</p>
+            <p className={s.none}>학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요. 나만 볼 수 있어요.</p>
             <ReceiveForm label={found.consented ? "성적 받기" : "동의하고 성적 받기"} onReceived={received} />
           </>
         )
@@ -68,7 +69,7 @@ export function AcademicSection() {
         <Button onClick={() => setRemoving(false)}>닫기</Button>
         <Button variant="danger" onClick={withdraw}>철회하기</Button>
       </>}>
-        받아 둔 성적과 시간표를 모두 지우고, 앞으로 로그인할 때도 받지 않아요.
+        받아 둔 성적과 시간표, 졸업 요건을 모두 지우고, 앞으로 로그인할 때도 받지 않아요.
       </Dialog>
     </section>
   );
@@ -115,6 +116,7 @@ function Record({ result }: { result: Result }) {
       <p className={s.none}>전공 {summary.majorCredits ?? 0}학점, 교양 {summary.generalCredits ?? 0}학점을 땄어요. 전공 평점은 {grade(summary.majorAverageGrade)}점이에요.</p>
       <h3 className={a.title}>{currentTerm.year}년 {currentTerm.name} 시간표</h3>
       {currentCourses.length ? <Timetable courses={currentCourses} /> : <p className={s.none}>이번 학기에 듣는 강의가 없어요.</p>}
+      <GraduationProgress graduation={result.graduation} />
       <h3 className={a.title}>학기별 성적</h3>
       {semesters.length ? semesters.map(({ term, averageGrade, credits, courses }) => (
         <details key={`${term.year}-${term.code}`} className={a.term}>

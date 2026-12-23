@@ -145,6 +145,16 @@ export function getAcademic(): Promise<Academic> {
     ],
     currentTerm: { year: 2026, code: "20", name: "2학기" },
     currentCourses: [now("운영체제", "전필", 3, "월수", "09:00", "10:30", "센B201"), now("데이터베이스", "전선", 3, "화목", "10:30", "12:00", "광106"), now("인공지능", "전선", 3, "월수", "13:30", "15:00", "충308"), now("캡스톤디자인", "전필", 3, "금", "14:00", "17:00", "센B112"), now("온라인교양", "교선", 2, "", "", "", "")],
+    graduation: {
+      credits: [{ name: "전공필수", required: 30, earned: 30, lacking: 0 }, { name: "전공선택", required: 42, earned: 21, lacking: 21 }, { name: "총학점", required: 120, earned: 75, lacking: 45 }],
+      certifications: [{ name: "영어", status: "불합격" }, { name: "고전독서", status: "합격" }, { name: "졸업작품", status: "미신청" }],
+      requiredGroups: [
+        { category: "공필", requiredCount: 3, courses: [{ courseNumber: "1", name: "대학영어", state: "DONE" }, { courseNumber: "2", name: "신입생세미나A", state: "DONE" }, { courseNumber: "3", name: "취창업과진로설계", state: "NOT_TAKEN" }] },
+        { category: "균필", requiredCount: 1, courses: [{ courseNumber: "4", name: "한국현대사", state: "NOT_TAKEN" }, { courseNumber: "5", name: "동서양의사상과윤리", state: "NOT_TAKEN" }, { courseNumber: "6", name: "세계사", state: "NOT_TAKEN" }] },
+        { category: "균필", requiredCount: 1, courses: [{ courseNumber: "7", name: "우주와문명", state: "TAKING" }, { courseNumber: "8", name: "융합과학탐구", state: "NOT_TAKEN" }] },
+        { category: "기필", requiredCount: 2, courses: [{ courseNumber: "9", name: "공업수학1", state: "DONE" }, { courseNumber: "10", name: "일반물리학1", state: "DONE" }] },
+      ],
+    },
     fetchedAt: new Date().toISOString(),
   } });
 }
