@@ -8,6 +8,7 @@ import s from "./Nav.module.css";
 export const PLACES: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "질문", icon: "search" },
   { href: "/map", label: "관심 지도", icon: "map" },
+  { href: "/knowledge", label: "내 지식", icon: "knowledge" },
   { href: "/saved", label: "저장", icon: "bookmark" },
   { href: "/me", label: "내 정보", icon: "person" },
 ];
