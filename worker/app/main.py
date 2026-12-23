@@ -61,6 +61,10 @@ class PickRequest(BaseModel):
     documents: list[str] = Field(min_length=1)
 
 
+class PlanRequest(BaseModel):
+    document: str = Field(min_length=1)
+
+
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1)
     documents: list[str] = []
@@ -94,6 +98,11 @@ def read_question_condition(request: QuestionRequest) -> ai.NoticeCondition:
 @app.post("/recommendations", dependencies=[Depends(require_api_key)])
 def pick_postings(request: PickRequest) -> ai.Picks:
     return ai.pick_postings(request.kind, request.major, dlp.mask(request.careerGoal), request.documents)
+
+
+@app.post("/graduation-plans", dependencies=[Depends(require_api_key)])
+def plan_graduation(request: PlanRequest) -> ai.GraduationPlan:
+    return ai.plan_graduation(request.document)
 
 
 @app.post("/chat", dependencies=[Depends(require_api_key)])

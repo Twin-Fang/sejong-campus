@@ -13,6 +13,7 @@ import com.twinfang.sejongcampus.academic.core.AcademicData;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CompletedCourse;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CurrentCourse;
 import com.twinfang.sejongcampus.academic.core.AcademicStanding;
+import com.twinfang.sejongcampus.academic.core.GraduationPlan;
 import com.twinfang.sejongcampus.academic.core.OfferedSection;
 import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.academic.infrastructure.client.OfferedCourseReader;
@@ -26,6 +27,7 @@ import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -68,6 +70,17 @@ public class AcademicService {
   @Transactional
   public void save(UUID memberId, AcademicData data) {
     academicRecordRepository.findById(memberId).ifPresent(found -> found.update(data));
+  }
+
+  // 만드는 사이에 탈퇴한 회원이면 버린다
+  @Transactional
+  public void savePlan(UUID memberId, GraduationPlan plan) {
+    academicRecordRepository.findById(memberId).ifPresent(found -> found.updatePlan(plan));
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<GraduationPlan> findPlan(UUID memberId) {
+    return academicRecordRepository.findById(memberId).map(AcademicRecord::getPlan);
   }
 
   @Transactional(readOnly = true)
