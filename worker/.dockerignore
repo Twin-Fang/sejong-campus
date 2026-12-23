@@ -2,5 +2,4 @@
 !app
 !pyproject.toml
 !uv.lock
-!.env
 **/__pycache__

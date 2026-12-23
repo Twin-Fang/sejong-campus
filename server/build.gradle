@@ -39,6 +39,8 @@ tasks.named('jar') {
 
 tasks.named('bootJar') {
     archiveFileName = 'app.jar'
+    // 이미지가 공개라 비밀번호가 든 설정은 넣지 않는다. 배포할 때 /app/config에 연결한다
+    exclude 'application-*.yml'
 }
 
 tasks.named('test') {

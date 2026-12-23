@@ -88,7 +88,6 @@ env:
   GRADLE_OPTS: "-Dspring.profiles.active=prod"
 
   # 📁 Path settings
-  APPLICATION_YML_DIR: "src/main/resources"  # @wizard auto:spring-app-yml-dir
   DOCKERFILE_PATH: "Dockerfile"
 
   # 🌐 Port settings
@@ -193,21 +192,6 @@ jobs:
       - name: Make Gradle Wrapper executable
         run: chmod +x gradlew
 
-      # 4. Create the Spring Boot production config file
-      # Read APPLICATION_PROD_YML from GitHub Secrets
-      # and create it as a file in the resources directory
-      - name: Create application-prod.yml
-        env:
-          APPLICATION_PROD_YML: ${{ secrets.APPLICATION_PROD_YML }}
-        run: |
-          # Create the resources directory (uses env vars)
-          mkdir -p ${{ env.APPLICATION_YML_DIR }}
-
-          # Save the APPLICATION_PROD_YML contents from GitHub Secrets to a file
-          printf '%s\n' "$APPLICATION_PROD_YML" > ./${{ env.APPLICATION_YML_DIR }}/application-prod.yml
-
-          echo "✅ application-prod.yml file created (${{ env.APPLICATION_YML_DIR }})"
-
       # 5. Run the Gradle build
       # Build with the production profile, skipping tests
       - name: Build with Gradle
@@ -267,13 +251,14 @@ jobs:
         env:
           SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
           SSH_AUTH_METHOD: ${{ env.SSH_AUTH_METHOD }}
+          APPLICATION_PROD_YML: ${{ secrets.APPLICATION_PROD_YML }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           password: ${{ secrets.SERVER_PASSWORD }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ env.SSH_PORT }}
-          envs: SSH_AUTH_METHOD,SERVER_PASSWORD
+          envs: SSH_AUTH_METHOD,SERVER_PASSWORD,APPLICATION_PROD_YML
           script: |
             set -e
 
@@ -331,6 +316,21 @@ jobs:
             echo "⬇️ Pulling Docker image: ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}"
             SUDO docker pull ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}
 
+            # ============================================================
+            # 설정 파일. 이미지는 공개라 시크릿을 넣지 않고, 서버에 둔 파일을 컨테이너에 연결한다
+            # ============================================================
+            if [ -z "$APPLICATION_PROD_YML" ]; then
+              echo "❌ APPLICATION_PROD_YML secret is empty"
+              exit 1
+            fi
+            CONFIG_FILE="${{ env.VOLUME_HOST_PATH }}/application-prod.yml"
+            CONFIG_TEMP=$(umask 077 && mktemp)
+            printf '%s\n' "$APPLICATION_PROD_YML" > "$CONFIG_TEMP"
+            SUDO mkdir -p "${{ env.VOLUME_HOST_PATH }}"
+            SUDO cp "$CONFIG_TEMP" "$CONFIG_FILE"
+            SUDO chmod 600 "$CONFIG_FILE"
+            rm -f "$CONFIG_TEMP"
+
             # Container start lives in a function so a failed deploy can restore the previous image with the same options (#730)
             start_container() {
               # Bring the service back automatically after a server reboot or Docker restart (#727)
@@ -341,6 +341,7 @@ jobs:
                 -e TZ=Asia/Seoul \
                 -e "SPRING_PROFILES_ACTIVE=${{ env.SPRING_PROFILE }}" \
                 -v /etc/localtime:/etc/localtime:ro \
+                -v "$CONFIG_FILE:/app/config/application-prod.yml:ro" \
                 $VOLUME_MOUNT_OPTION \
                 "$1"
             }
