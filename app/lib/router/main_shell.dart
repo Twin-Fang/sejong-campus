@@ -8,6 +8,7 @@ import '../core/widgets/app_svg.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/line_icon.dart';
 import '../core/widgets/search_button.dart';
+import '../features/me/presentation/widgets/credit_battery.dart';
 
 const _noticePath =
     'M4.8 9.6 17 6v12L4.8 14.4a1 1 0 0 1-.8-1v-2.8a1 1 0 0 1 .8-1zM7.5 15.2l.8 3.2a1.7 1.7 0 0 0 3.3-.8l-.3-1.3M20.5 10.2v3.6';
@@ -23,7 +24,7 @@ const places = [
   (path: '/me', label: '내 정보', icon: 'assets/icons/person.svg'),
 ];
 
-/// 머리줄과 하단 탭. 로고와 공지는 홈에만 있고, 다른 탭은 화면 이름을 적는다.
+/// 머리줄과 하단 탭. 로고와 공지는 홈에만 있고, 다른 탭은 화면 이름을 적는다. 남은 크레딧은 어디서나 보인다.
 class MainShell extends StatefulWidget {
   const MainShell({super.key, required this.shell});
 
@@ -95,6 +96,7 @@ class _MainShellState extends State<MainShell> {
                 child: Text(places[branch].label, style: Theme.of(context).textTheme.headlineSmall),
               ),
         actions: [
+          const CreditBattery(),
           if (places[branch].path == '/')
             IconButton(tooltip: '공지', onPressed: () => context.push('/notices'), icon: const LineIcon(_noticePath)),
           if (places[branch].path == '/me')
