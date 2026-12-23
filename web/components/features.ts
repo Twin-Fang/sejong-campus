@@ -23,7 +23,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/graduate", label: "대학원 모집", icon: "cap" },
     { href: "/graduate/labs", label: "대학원 연구실", icon: "flask" },
   ] },
-  { title: "나", items: [
+  { title: "마이", items: [
     { href: "/search", label: "질문", icon: "search" },
     { href: "/knowledge", label: "내 브레인", icon: "knowledge" },
     { href: "/saved", label: "저장한 공지", icon: "bookmark" },

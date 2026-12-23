@@ -13,14 +13,12 @@ import '../../../notice/domain/entities/notice_category.dart';
 import '../../me_providers.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
-import 'me_view.dart';
 
 /// 학적, 관심 분야, 하고 싶은 일, 크레딧. 로그아웃과 탈퇴는 설정에 있다.
 class AccountView extends ConsumerStatefulWidget {
-  const AccountView({super.key, required this.me, required this.onBack});
+  const AccountView({super.key, required this.me});
 
   final Me me;
-  final VoidCallback onBack;
 
   @override
   ConsumerState<AccountView> createState() => _AccountViewState();
@@ -54,8 +52,6 @@ class _AccountViewState extends ConsumerState<AccountView> {
     final grade = me.grade;
     final school = [?me.major, if (grade != null) '$grade학년', ?me.enrollmentStatus];
     return DetailLayout(
-      title: MeView.account.title,
-      onBack: widget.onBack,
       children: [
         _Item(label: '학적', child: _value(context, school.isEmpty ? '–' : school.join(' · '))),
         const Divider(),

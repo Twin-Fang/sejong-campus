@@ -93,6 +93,18 @@ public class ExamController {
     examService.unlike(id, memberId(jwt));
   }
 
+  @PutMapping("/{id}/dislike")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void dislike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    examService.dislike(id, memberId(jwt));
+  }
+
+  @DeleteMapping("/{id}/dislike")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void undislike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    examService.undislike(id, memberId(jwt));
+  }
+
   @PostMapping("/{id}/reports")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void report(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ExamReportRequest request) {

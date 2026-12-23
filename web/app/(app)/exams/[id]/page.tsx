@@ -9,7 +9,7 @@ import e from "@/components/exam/exam.module.css";
 import { Icon } from "@/components/Icon";
 import s from "@/components/review/review.module.css";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { ApiError, examFileUrl, examPreviewUrl, getExam, purchaseExam, reportExam, setExamLike, setExamOnSale, type ExamDetail } from "@/lib/api";
+import { ApiError, examFileUrl, examPreviewUrl, getExam, purchaseExam, reportExam, setExamRating, setExamOnSale, type ExamDetail } from "@/lib/api";
 import { sizeLabel } from "@/lib/attachments";
 import { kindLabel } from "@/lib/exam";
 import { toast } from "@/lib/toast";
@@ -47,7 +47,7 @@ export default function ExamPage() {
     <div className={s.page}>
       <BackLink className={`${s.back} hit`} />
       <h1>{exam.courseName}<small>{exam.instructor} 교수님 · {exam.termName} · {kindLabel(exam.kind)}</small></h1>
-      <p className={s.count}>{exam.salesCount}명이 샀어요 · 좋아요 {exam.likeCount} · 파일 {found.fileCount}개</p>
+      <p className={s.count}>{exam.salesCount}명이 샀어요 · 좋아요 {exam.likeCount} · 싫어요 {exam.dislikeCount} · 파일 {found.fileCount}개</p>
       {exam.hidden ? <p className={s.hidden}>신고나 저작권 삭제 요청을 받아 운영자가 확인하고 있어요. 확인하는 동안에는 산 학생도 파일을 받을 수 없어요.</p> : null}
       <p className={s.content}>{found.description}</p>
       {!readable && found.hasPreview ? (
@@ -64,7 +64,10 @@ export default function ExamPage() {
       ) : null}
       {!readable ? <div className={e.buy}><Button variant="main" disabled={busy} onClick={() => setAsking("buy")}>{found.price.toLocaleString("ko-KR")}크레딧으로 사기</Button></div> : null}
       <p className={s.acts}>
-        {found.owned ? <Button aria-pressed={found.liked} disabled={busy} onClick={() => void run(() => setExamLike(exam.id, !found.liked), "")}>{found.liked ? "좋아요 눌렀어요" : "좋아요"} {exam.likeCount}</Button> : null}
+        {found.owned ? <>
+          <Button aria-pressed={found.liked} disabled={busy} onClick={() => void run(() => setExamRating(exam.id, "like", !found.liked), "")}>{found.liked ? "좋아요 눌렀어요" : "좋아요"} {exam.likeCount}</Button>
+          <Button aria-pressed={found.disliked} disabled={busy} onClick={() => void run(() => setExamRating(exam.id, "dislike", !found.disliked), "")}>{found.disliked ? "싫어요 눌렀어요" : "싫어요"} {exam.dislikeCount}</Button>
+        </> : null}
         {found.mine ? (exam.hidden ? null : <Button disabled={busy} onClick={() => void run(() => setExamOnSale(exam.id, !exam.onSale), exam.onSale ? "판매를 멈췄어요. 이미 산 학생은 계속 받을 수 있어요." : "다시 팔아요")}>{exam.onSale ? "판매 멈추기" : "다시 팔기"}</Button>)
           : <Button variant="link" onClick={() => setAsking("report")}>신고하기</Button>}
       </p>

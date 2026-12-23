@@ -32,7 +32,9 @@ Future<void> main() async {
   final appIcon = AppIcon();
   container.listen(meProvider, (_, me) {
     if (me.isLoading || me.hasError) return;
-    appIcon.avatar = (me.value?.avatar ?? Avatar.gate).code;
+    final code = (me.value?.avatar ?? Avatar.gate).code;
+    appIcon.avatar = code;
+    unawaited(settings.setAvatar(code));
   }, fireImmediately: true);
   // 첫 화면이 늦어지지 않게 화면을 띄운 뒤에 시작한다
   unawaited(
@@ -62,7 +64,7 @@ class SejongCampusApp extends ConsumerWidget {
         routerConfig: router,
         builder: (context, child) => AnnotatedRegion(
           value: systemBarStyle(context),
-          child: SplashOverlay(child: AppGate(child: child!)),
+          child: SplashOverlay(avatar: Avatar.of(settings.avatar), child: AppGate(child: child!)),
         ),
       ),
     );

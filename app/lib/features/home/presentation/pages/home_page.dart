@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
@@ -64,31 +65,32 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
-    final page = RefreshIndicator(
+    final page = AppRefreshView(
       onRefresh: _pull,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
         // 구역이 화면에서 벗어나도 고른 달과 분야가 남게 한 번에 그린다
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            HeroSection(onClosing: () => _show(_open), onOutside: () => _show(_outside)),
-            const ShortcutSection(),
-            const EventsSection(),
-            if (loggedIn) const FitSection(),
-            OpenSection(key: _open),
-            const CalendarSection(),
-            if (loggedIn)
-              Column(
-                key: _outside,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final kind in PickKind.values) OutsideSection(kind: kind)],
-              ),
-            const UpcomingSection(),
-            if (loggedIn) const KnowledgeSection(),
-          ],
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HeroSection(onClosing: () => _show(_open), onOutside: () => _show(_outside)),
+              const ShortcutSection(),
+              const EventsSection(),
+              if (loggedIn) const FitSection(),
+              OpenSection(key: _open),
+              const CalendarSection(),
+              if (loggedIn)
+                Column(
+                  key: _outside,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (final kind in PickKind.values) OutsideSection(kind: kind)],
+                ),
+              const UpcomingSection(),
+              if (loggedIn) const KnowledgeSection(),
+            ],
+          ),
         ),
-      ),
+      ],
     );
     return RefetchOnReturn(path: '/', onReturn: _refetch, child: page);
   }

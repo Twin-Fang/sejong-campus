@@ -197,7 +197,7 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
-export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "ADMIN";
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_UPLOAD" | "EXAM_LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "ADMIN";
 /** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
 export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
@@ -205,6 +205,9 @@ export type MemberCreditHistoryPage = { content: { member: CreditMember; history
 /** 관리자가 크레딧을 꺼 두었으면 null이다. */
 export const getCredit = (page = 0) =>
   MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`);
+/** 크레딧을 받는 방법마다의 금액. 0이면 지금은 주지 않는다. */
+export type CreditRewards = { daily: number; review: number; like: number; likeDailyLimit: number; examUpload: number; examLike: number; examSale: number };
+export const getCreditRewards = () => (MOCK ? mockCredits.getCreditRewards() : request<CreditRewards>("GET", "/api/me/credit/rewards"));
 export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
 export const grantCreditToAll = (amount: number, reason: string) =>
   MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
@@ -243,8 +246,8 @@ export const moderateReview = (id: string, action: "HIDE" | "RESTORE" | "DISMISS
 
 // 족보(#333). 산 학생과 올린 학생에게만 files가 온다.
 export type ExamKind = "ORIGINAL" | "RESTORED" | "SUMMARY";
-export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string };
-export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[] };
+export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; dislikeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string };
+export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; disliked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[] };
 export type ExamInput = { kind: ExamKind; courseNumber: string; instructor: string; description: string; fileIds: string[] };
 export type ExamView = "ON_SALE" | "PURCHASED" | "MINE";
 export type TakedownTarget = Pick<ExamSummary, "id" | "kind" | "courseName" | "instructor" | "termName">;
@@ -258,7 +261,7 @@ export const examFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/exam
 export const createExam = (body: ExamInput) => request<{ id: string }>("POST", "/api/exams", body);
 export const setExamOnSale = (id: string, onSale: boolean) => request("PUT", `/api/exams/${id}/sale`, { onSale });
 export const purchaseExam = (id: string) => request("POST", `/api/exams/${id}/purchase`);
-export const setExamLike = (id: string, liked: boolean) => request(liked ? "PUT" : "DELETE", `/api/exams/${id}/like`);
+export const setExamRating = (id: string, rating: "like" | "dislike", on: boolean) => request(on ? "PUT" : "DELETE", `/api/exams/${id}/${rating}`);
 export const reportExam = (id: string, reason: string) => request("POST", `/api/exams/${id}/reports`, { reason });
 export const findTakedownTargets = (query: string) => request<TakedownTarget[]>("GET", `/api/exam-takedowns/materials?query=${encodeURIComponent(query)}`);
 export const requestTakedown = (body: { materialId: string; name: string; email: string; reason: string }) => request("POST", "/api/exam-takedowns", body);
@@ -545,6 +548,7 @@ export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCo
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
+export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));
 /** 빌릴 수 있는 강의실 하나. autoConfirmed면 신청하자마자 확정된다. remark는 학교가 적어 둔 안내다. */
 export type Classroom = { id: string; building: string; room: string; capacity: number; autoConfirmed: boolean; remark: string | null };
 /** date는 2026-12-28, start·end는 18:00꼴이다. */

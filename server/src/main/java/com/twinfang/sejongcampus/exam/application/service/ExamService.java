@@ -77,7 +77,7 @@ public class ExamService {
     List<FileResponse> files = getFiles(id);
     boolean readable = mine || owned && material.hiddenAt() == null;
     return new ExamDetailResponse(examRepository.getSummary(id), material.description(), mine, owned,
-        examRepository.isLiked(id, memberId), material.hasPreview() && material.hiddenAt() == null,
+        examRepository.isRated(id, memberId, false), examRepository.isRated(id, memberId, true), material.hasPreview() && material.hiddenAt() == null,
         settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE), files.size(), readable ? files : List.of());
   }
 
@@ -95,6 +95,7 @@ public class ExamService {
     UUID id = examRepository.create(memberId, taken.name(), taken.termName(), request,
         previewMaker.make(first.getFileType(), fileService.load(first)));
     fileService.replace(FilePurpose.EXAM_MATERIAL, id, memberId, request.fileIds());
+    creditService.reward(memberId, CreditHistoryType.EXAM_UPLOAD, uploadRewardKey(request.courseNumber()), taken.name());
     return id;
   }
 
@@ -135,17 +136,33 @@ public class ExamService {
   // 써 본 학생의 평가만 모이게 산 학생만 누를 수 있다
   @Transactional
   public void like(UUID id, UUID memberId) {
-    Material material = find(id);
-    if (!examRepository.isOwned(id, memberId)) {
-      throw new CustomException(ErrorCode.EXAM_NOT_OWNED);
-    }
-    if (examRepository.like(id, memberId) && material.sellerId() != null) {
-      creditService.reward(material.sellerId(), CreditHistoryType.LIKE, "like:exam:" + id + ":" + memberId, null);
+    Material material = rate(id, memberId, false);
+    if (material.sellerId() != null) {
+      creditService.reward(material.sellerId(), CreditHistoryType.EXAM_LIKE, "like:exam:" + id + ":" + memberId, null);
     }
   }
 
   public void unlike(UUID id, UUID memberId) {
-    examRepository.unlike(id, memberId);
+    examRepository.unrate(id, memberId, false);
+  }
+
+  // 올리기를 꺼리지 않게 싫어요로는 크레딧을 깎지 않는다
+  @Transactional
+  public void dislike(UUID id, UUID memberId) {
+    rate(id, memberId, true);
+  }
+
+  public void undislike(UUID id, UUID memberId) {
+    examRepository.unrate(id, memberId, true);
+  }
+
+  private Material rate(UUID id, UUID memberId, boolean disliked) {
+    Material material = find(id);
+    if (!examRepository.isOwned(id, memberId)) {
+      throw new CustomException(ErrorCode.EXAM_NOT_OWNED);
+    }
+    examRepository.rate(id, memberId, disliked);
+    return material;
   }
 
   public void report(UUID id, UUID memberId, String reason) {
@@ -209,7 +226,10 @@ public class ExamService {
     examRepository.handleRequests(material.id());
     List<ExamPayment> refunds = examRepository.markRefunded(material.id(),
         OffsetDateTime.now().minusDays(settingService.getInt(SettingDefinition.EXAM_REFUND_DAYS)));
-    creditService.refundExam(material.sellerId(), refunds, material.courseName());
+    // 올리기 보상은 과목마다 한 번이라, 같은 과목의 다른 자료가 남아 있으면 회수하지 않는다
+    boolean keepsReward = material.sellerId() == null || examRepository.hasMaterial(material.sellerId(), material.courseNumber());
+    creditService.refundExam(material.sellerId(), refunds, material.courseName(),
+        keepsReward ? null : uploadRewardKey(material.courseNumber()));
     if (material.sellerId() == null) {
       return;
     }
@@ -221,6 +241,10 @@ public class ExamService {
         && !suspensionRepository.isExamSuspended(material.sellerId())) {
       suspensionRepository.insert(studentId, SuspensionScope.EXAM, "족보 삭제가 %d번 확정됐어요".formatted(removed), admin, null);
     }
+  }
+
+  private String uploadRewardKey(String courseNumber) {
+    return "exam:" + courseNumber;
   }
 
   private void requireSellable(UUID memberId) {

@@ -8,6 +8,7 @@ import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequ
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantRequest;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditRewardResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditSummaryResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
@@ -67,6 +68,17 @@ public class CreditService {
     Member member = memberRepository.findById(memberId)
         .orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
     return toResponse(open(member), page, false);
+  }
+
+  public CreditRewardResponse getRewards() {
+    return new CreditRewardResponse(settingService.getInt(SettingDefinition.CREDIT_DAILY_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_REVIEW_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_LIKE_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_LIKE_DAILY_LIMIT),
+        settingService.getInt(SettingDefinition.CREDIT_EXAM_UPLOAD_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT),
+        Math.min(settingService.getInt(SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT),
+            settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE)));
   }
 
   @Transactional
@@ -161,8 +173,13 @@ public class CreditService {
   // 같은 key로는 한 번만 준다. 받을 수 없으면 조용히 넘어간다
   @Transactional
   public void reward(UUID memberId, CreditHistoryType type, String key, String reason) {
-    int amount = settingService.getInt(
-        type == CreditHistoryType.LIKE ? SettingDefinition.CREDIT_LIKE_AMOUNT : SettingDefinition.CREDIT_REVIEW_AMOUNT);
+    int amount = settingService.getInt(switch (type) {
+      case LIKE -> SettingDefinition.CREDIT_LIKE_AMOUNT;
+      case REVIEW -> SettingDefinition.CREDIT_REVIEW_AMOUNT;
+      case EXAM_UPLOAD -> SettingDefinition.CREDIT_EXAM_UPLOAD_AMOUNT;
+      case EXAM_LIKE -> SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT;
+      default -> throw new IllegalArgumentException(type.name());
+    });
     CreditWallet wallet = open(findMember(memberId));
     if (amount == 0 || type == CreditHistoryType.LIKE && isOverLikeLimit(memberId, amount)) {
       return;
@@ -186,15 +203,17 @@ public class CreditService {
   }
 
   // 구매자에게는 낸 그대로 돌려주고, 판매자에게서는 받은 크레딧이 남은 만큼만 회수한다. 산 크레딧은 건드리지 않는다
+  // uploadRewardKey가 있으면 올리기 보상도 함께 회수한다
   @Transactional
-  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName) {
+  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String uploadRewardKey) {
     Map<UUID, CreditWallet> wallets = openAll(
         Stream.concat(payments.stream().map(ExamPayment::buyerId), Stream.ofNullable(sellerId)));
     payments.forEach(payment -> change(wallets.get(payment.buyerId()), CreditHistoryType.EXAM_REFUND,
         payment.paid(), payment.earned(), courseName, null));
     if (sellerId != null) {
       CreditWallet seller = wallets.get(sellerId);
-      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum(), seller.getEarned());
+      int uploadReward = uploadRewardKey == null ? 0 : creditRewardRepository.cancel(sellerId, uploadRewardKey);
+      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward, seller.getEarned());
       if (amount > 0) {
         change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -amount, courseName, null);
       }

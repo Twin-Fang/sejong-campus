@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/widgets/appear.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/theme/app_space.dart';
@@ -62,7 +63,6 @@ class _SavedPageState extends ConsumerState<SavedPage> {
     } else if (rows == null || saves.isReloading) {
       body = const SkeletonList();
     } else if (rows.isEmpty) {
-      // 빈 화면도 당겨서 다시 받을 수 있게 화면 높이만큼 스크롤되게 한다
       final empty = MessageView(
         scene: SolidScene.saved,
         title: '마음에 드는 공지를 저장해 보세요',
@@ -70,19 +70,16 @@ class _SavedPageState extends ConsumerState<SavedPage> {
         actionLabel: '질문하러 가기',
         onAction: () => context.push('/search'),
       );
-      body = RefreshIndicator(
+      body = AppRefreshView(
         onRefresh: _refresh,
-        child: LayoutBuilder(
-          builder: (_, box) => SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: SizedBox(height: box.maxHeight, child: empty),
-          ),
-        ),
+        slivers: [SliverFillRemaining(child: empty)],
       );
     } else {
-      body = RefreshIndicator(
-        onRefresh: _refresh,
-        child: Appear(child: _SavedList(rows: rows)),
+      body = Appear(
+        child: AppRefreshView(
+          onRefresh: _refresh,
+          slivers: [_SavedList(rows: rows)],
+        ),
       );
     }
     return BackScaffold(
@@ -104,32 +101,33 @@ class _SavedList extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final (:soon, :categories, :past) = groupSaves(rows, seoulNow());
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return SliverPadding(
       padding: const EdgeInsets.only(bottom: AppSpace.s32),
-      children: [
-        if (soon.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s4),
-            child: Text('곧 마감해요', style: textTheme.titleLarge),
-          ),
-          for (final notice in soon) _SavedRow(notice: notice, tail: notice.category.label),
+      sliver: SliverList.list(
+        children: [
+          if (soon.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s4),
+              child: Text('곧 마감해요', style: textTheme.titleLarge),
+            ),
+            for (final notice in soon) _SavedRow(notice: notice, tail: notice.category.label),
+          ],
+          for (final MapEntry(key: category, value: list) in categories.entries)
+            _Group(
+              title: category.label,
+              count: list.length,
+              leading: LineIcon(category.iconPath),
+              isOpen: rows.length <= _openUpTo,
+              children: [for (final notice in list) _SavedRow(notice: notice, tail: notice.organization)],
+            ),
+          if (past.isNotEmpty)
+            _Group(
+              title: '지난 공지',
+              count: past.length,
+              children: [for (final notice in past) _SavedRow(notice: notice, tail: notice.category.label)],
+            ),
         ],
-        for (final MapEntry(key: category, value: list) in categories.entries)
-          _Group(
-            title: category.label,
-            count: list.length,
-            leading: LineIcon(category.iconPath),
-            isOpen: rows.length <= _openUpTo,
-            children: [for (final notice in list) _SavedRow(notice: notice, tail: notice.organization)],
-          ),
-        if (past.isNotEmpty)
-          _Group(
-            title: '지난 공지',
-            count: past.length,
-            children: [for (final notice in past) _SavedRow(notice: notice, tail: notice.category.label)],
-          ),
-      ],
+      ),
     );
   }
 }
