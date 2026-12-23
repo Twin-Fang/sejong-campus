@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
+import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
@@ -100,13 +100,16 @@ export function getContests(): Promise<ContestRecommendation[]> {
 }
 export function getCompetency(): Promise<Competency> {
   if (readMe()?.name === "테스트학생1") return wait({ consented: competencyConsented, result: null });
-  const row = (name: string, mine: number, majorAverage: number, gradeAverage: number) => ({ name, mine, majorAverage, gradeAverage, gradeMajorAverage: majorAverage });
-  const scores = [
-    row("창의융합적사고", 90, 210.4, 260.2), row("논리비판적사고", 260, 180.5, 220.8), row("도전·혁신", 30, 30, 28.3),
-    row("AI·디지털", 0, 30, 55), row("문제해결", 240, 293.1, 322), row("자기관리", 300, 217.9, 232.6),
-    row("소통", 80, 151.9, 192.1), row("글로벌", 0, 50, 90), row("공동체의식", 0, 62.5, 142.5),
+  const names = ["창의융합적사고", "논리비판적사고", "도전·혁신", "AI·디지털", "문제해결", "자기관리", "소통", "글로벌", "공동체의식"];
+  const mine = [90, 260, 30, 0, 240, 300, 80, 0, 0];
+  const average = (base: CompetencyAverage["base"], memberCount: number, values: number[]): CompetencyAverage =>
+    ({ base, memberCount, values: Object.fromEntries(names.map((name, i) => [name, values[i]])) });
+  const averages = [
+    average("ALL", 25, [120.4, 180.8, 24, 18.5, 210.2, 190.6, 95.4, 20, 32.5]),
+    average("MAJOR", 8, [150.4, 210.5, 30, 30, 193.1, 217.9, 101.9, 10, 22.5]),
+    average("GRADE", 6, [160.2, 220.8, 28.3, 25, 222, 232.6, 92.1, 30, 42.5]),
   ];
-  return wait({ consented: true, result: { total: 1000, scores, fetchedAt: new Date().toISOString(), ranking: { topPercent: 32, memberCount: 25, gapToNext: 40 } } });
+  return wait({ consented: true, result: { total: 1000, scores: names.map((name, i) => ({ name, mine: mine[i] })), fetchedAt: new Date().toISOString(), ranking: { topPercent: 32, memberCount: 25, gapToNext: 40 }, averages } });
 }
 export function consentCompetency(): Promise<void> { competencyConsented = true; return wait(undefined); }
 export function logout(): Promise<void> { store(null); return wait(undefined); }
