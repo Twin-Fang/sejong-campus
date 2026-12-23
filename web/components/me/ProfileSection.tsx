@@ -48,7 +48,7 @@ export function ProfileSection() {
               </button>
               {open ? (
                 <div className={s.edit}>
-                  <ProfileForm field={field} initial={entry} onSave={(patch) => save(patch, "저장했어요")}>
+                  <ProfileForm field={field} initial={entry} major={me.major} onSave={(patch) => save(patch, "저장했어요")}>
                     {(ready) => (
                       <>
                         <p className={s.editActs}>

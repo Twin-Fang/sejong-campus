@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { StepBar } from "@/components/StepBar";
-import { ApiError, signup, type Profile } from "@/lib/api";
+import { ApiError, getMe, saveProfile, signup, type Profile } from "@/lib/api";
 import { INTERESTS, interestLabel } from "@/lib/interests";
 import { profileItemLabel } from "@/lib/profileItems";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
 import { revealFrom } from "@/lib/reveal";
+import { toast } from "@/lib/toast";
 import { MoreStep } from "./MoreStep";
 
 type Step = "consent" | "pick" | "more" | "goal" | "done";
@@ -21,6 +22,17 @@ const homeDrawn = () => new Promise<void>((done) => {
   const check = () => ((location.pathname === "/" && document.querySelector("main h1")) || performance.now() > until ? done() : void setTimeout(check, 50));
   check();
 });
+
+// 온보딩은 내 학과를 몰라서(동의 응답에 없다) 복수전공·부전공은 가입한 뒤 주전공과 견주고 저장한다.
+// 가입은 이미 끝났으니 실패해도 멈추지 않고 알려 주기만 한다
+async function saveSecondMajor(secondMajor: NonNullable<Profile["secondMajor"]>) {
+  try {
+    if ((await getMe())?.major === secondMajor.department) toast("주전공과 같은 학과는 빼고 저장했어요.");
+    else await saveProfile({ secondMajor });
+  } catch {
+    toast("복수전공·부전공은 저장하지 못했어요. 내 정보에서 다시 넣어 주세요.");
+  }
+}
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -47,8 +59,10 @@ export default function OnboardingPage() {
     if (busy) return;
     setBusy(true);
     try {
-      await signup(ticket, true, picked, careerGoal, more);
+      const { secondMajor, ...profile } = more;
+      await signup(ticket, true, picked, careerGoal, profile);
       setSignupDraft(null);
+      if (secondMajor) await saveSecondMajor(secondMajor);
       setStep("done");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "지금은 가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.");

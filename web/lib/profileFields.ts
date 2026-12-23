@@ -12,22 +12,34 @@ export type ProfileField = {
 };
 
 // 오픽은 등급(IM2, IH)이라 숫자만 받는 서버 모양(language.score: number)에 담지 못해 뺐다
+// 시험별 만점. 이 순서가 화면의 칩 순서다
+const MAX_SCORE: Record<string, number> = { 토익: 990, 토플: 120, 텝스: 600 };
+
 export const PROFILE_FIELDS: readonly ProfileField[] = [
   { key: "gpa", name: "직전 학기 평점", why: "성적 조건이 있는 장학금에 지원할 수 있는지 확인할 때 필요해요.", ask: ["직전 학기 평점이", "몇 점이에요?"], placeholder: "예: 3.8", hint: "4.5 만점으로 적어 주세요.",
     inputMode: "decimal", kinds: [], combo: false, icon: "M5 19v-6M12 19V5M19 19v-9" },
   { key: "language", name: "어학 점수", why: "교환학생이나 해외연수에 지원할 수 있는지 확인할 때 필요해요.", ask: ["어떤 어학 점수가", "있어요?"], placeholder: "예: 850", hint: "",
-    inputMode: "numeric", kinds: ["토익", "토플", "텝스"], combo: false, icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c2.6 2.6 2.6 13.4 0 16M12 4c-2.6 2.6-2.6 13.4 0 16" },
+    inputMode: "numeric", kinds: Object.keys(MAX_SCORE), combo: false, icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c2.6 2.6 2.6 13.4 0 16M12 4c-2.6 2.6-2.6 13.4 0 16" },
   { key: "secondMajor", name: "복수전공·부전공", why: "학과가 정해진 프로그램에 지원할 수 있는지 확인할 때 필요해요.", ask: ["복수전공이나 부전공을", "하고 있어요?"], placeholder: "학과 이름을 적어 보세요", hint: "",
     inputMode: "text", kinds: ["복수전공", "부전공"], combo: true, icon: "M12 7c-2-1.6-4.6-2-7-1.6v12c2.4-.4 5 0 7 1.6 2-1.6 4.6-2 7-1.6v-12c-2.4-.4-5 0-7 1.6zM12 7v12" },
 ];
 
 const isDepartment = (name: string) => DEPARTMENTS.some((d) => d.name === name);
 
-/** 저장해도 되면 빈 글, 아니면 까닭. 학과는 목록에 있는 이름만 받는다. */
-export function checkEntry(key: FieldKey, { value, kind }: Entry): string {
-  if (key === "gpa") return /^\d(\.\d{1,2})?$/.test(value) && Number(value) <= 4.5 ? "" : "0부터 4.5 사이로 적어 주세요.";
-  if (key === "language") return !kind || !value ? "시험을 고르고 점수를 적어 주세요." : /^\d{1,3}$/.test(value) ? "" : "점수는 숫자로 적어 주세요.";
-  return !kind ? "복수전공인지 부전공인지 골라 주세요." : isDepartment(value) ? "" : "아래 목록에서 학과를 골라 주세요.";
+/** 저장해도 되면 빈 글, 아니면 까닭. 학과는 목록에 있는 이름만 받고, major(주전공)를 알면 그 학과는 막는다. */
+export function checkEntry(key: FieldKey, { value, kind }: Entry, major?: string): string {
+  if (key === "gpa") {
+    if (/^\d\.\d{3,}$/.test(value) && Number(value) <= 4.5) return "소수점 둘째 자리까지 적어 주세요.";
+    return /^\d(\.\d{1,2})?$/.test(value) && Number(value) <= 4.5 ? "" : "0부터 4.5 사이로 적어 주세요.";
+  }
+  if (key === "language") {
+    if (!kind || !value) return "시험을 고르고 점수를 적어 주세요.";
+    if (!/^\d+$/.test(value)) return "점수는 숫자로 적어 주세요.";
+    return Number(value) > MAX_SCORE[kind] ? `0부터 ${MAX_SCORE[kind]} 사이로 적어 주세요.` : "";
+  }
+  if (!kind) return "복수전공인지 부전공인지 골라 주세요.";
+  if (!isDepartment(value)) return "아래 목록에서 학과를 골라 주세요.";
+  return value === major ? "주전공과 다른 학과를 골라 주세요." : "";
 }
 /** 검사를 지난 값을 서버에 보낼 모양으로 바꾼다. 어학 시험은 한글 이름 그대로 둔다(서버가 그 이름으로 견준다). */
 export function toProfile(key: FieldKey, { value, kind }: Entry): Partial<Profile> {
