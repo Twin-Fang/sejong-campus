@@ -29,10 +29,11 @@ public class SuspensionRepository {
 
   private final JdbcClient jdbcClient;
 
-  public boolean isServiceSuspended(UUID memberId) {
+  // 탈퇴해 없는 회원이면 false다
+  public boolean canUseService(UUID memberId) {
     return jdbcClient.sql("""
-            SELECT EXISTS (SELECT 1 FROM suspension s JOIN member m ON m.student_id = s.student_id
-            WHERE m.id = :memberId AND s.scope = 'SERVICE' AND %s)""".formatted(ACTIVE))
+            SELECT EXISTS (SELECT 1 FROM member m WHERE m.id = :memberId AND NOT EXISTS (
+            SELECT 1 FROM suspension s WHERE s.student_id = m.student_id AND s.scope = 'SERVICE' AND %s))""".formatted(ACTIVE))
         .param("memberId", memberId)
         .query(Boolean.class)
         .single();
