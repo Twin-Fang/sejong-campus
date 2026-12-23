@@ -1,0 +1,6 @@
+.rows { margin: 8px 0 0; padding: 0; list-style: none; }
+.rows li { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; }
+.rows li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.rows b { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 600; }
+.rows small { display: block; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+.amount { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
