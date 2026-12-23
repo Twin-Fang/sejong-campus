@@ -14,7 +14,7 @@
 - 영역: `frontend/`(Next.js), `backend/`(Spring), `worker/`(Python, FastAPI).
 - 역할: 워커는 크롤링, 가공, 임베딩, LLM 호출(RAG 챗, 추천 생성)을 하고 결과를 Spring에 넘긴다. DB는 Spring(JPA)만 접근하고 워커는 DB에 직접 접근하지 않는다. 프론트는 Spring API만 호출한다.
 - 저장소는 PostgreSQL 하나(pgvector)다. 지식 그래프는 만들지 않는다.
-- LLM은 외부 AI 서버의 로컬 모델(4B~8B급)을 기본으로 쓰고, 큰 모델이 필요할 때만 `claude -p`를 쓴다. 임베딩은 무료 외부 모델을 쓴다.
+- 임베딩은 원격 AI 서버(SUH-AI, Ollama 호환)를 쓰고, 챗봇 답변은 Claude API를 쓴다. 노트북의 로컬 LLM은 쓰지 않는다.
 - 로그인은 학교 계정 연동이다. 학번·비밀번호를 `pro-sejongpeia`(Cassiiopeia/pro-sejongpeia)로 인증하고 비밀번호는 저장하지 않는다. 같은 라이브러리가 제공하는 공개 데이터(강의, 학사일정, 교과과정, 식당, 비교과 행사)는 크롤링 대신 우선 사용한다.
 - 크롤링은 주기 스케줄로 돌린다.
 
