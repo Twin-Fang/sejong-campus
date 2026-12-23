@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
@@ -79,6 +80,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Hero(loggedIn: loggedIn, outside: _outside),
+            const ShortcutSection(),
             const TodaySection(),
             const CalendarSection(),
             const OpenSection(),
