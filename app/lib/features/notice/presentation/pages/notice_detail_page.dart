@@ -236,7 +236,10 @@ class _Fact extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 56, child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
+          SizedBox(
+            width: MediaQuery.textScalerOf(context).scale(14) * 4,
+            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          ),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
           ),

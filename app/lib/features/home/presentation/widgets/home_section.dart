@@ -28,9 +28,11 @@ class HomeSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 16,
           children: [
-            Row(
+            // 큰 글자에서는 링크가 제목 아래로 간다
+            OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 21))),
+                Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 21)),
                 if (label != null) AppLinkButton(label: label, onPressed: onLink),
               ],
             ),

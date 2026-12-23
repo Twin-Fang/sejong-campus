@@ -132,8 +132,9 @@ class _TimeRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
+            // 글자를 키우면 시각 칸도 같이 넓어져 "오늘까지"가 잘리지 않는다
             SizedBox(
-              width: 84,
+              width: MediaQuery.textScalerOf(context).scale(16) * 5.25,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
