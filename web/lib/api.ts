@@ -1,5 +1,6 @@
 // 화면이 부르는 서버 API. 서버 응답을 화면 타입으로 바꾸는 일은 이 파일에서만 한다.
 // NEXT_PUBLIC_MOCK=1이면 서버 대신 lib/mock.ts의 고정 응답을 쓴다(개발용).
+import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
 import { forMajor } from "./open";
 
@@ -135,7 +136,34 @@ export const getSaves = (): Promise<SaveCard[]> =>
   MOCK ? mock.getSaves() : request<{ notice: DocumentCard; savedAt: string }[]>("GET", "/api/me/saves").then((rows) => rows.map(({ notice, savedAt }) => ({ ...notice, savedAt })));
 export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : request("PUT", `/api/me/saves/${documentId}`));
 export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : request("DELETE", `/api/me/saves/${documentId}`));
-export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : notReady());
+// 서버는 행사와 건물별 공지만 준다. 건물 모양은 lib/buildings.ts의 고정 자료이고 건물 이름으로 잇는다(id도 이름이다)
+type ServerEvent = { notice: DocumentCard; buildings: string[]; start: string; end: string | null; timeKnown: boolean };
+const buildingRef = (name: string): BuildingRef => ({ id: name, name });
+const buildingNotices = (name: string) => request<DocumentCard[]>("GET", `/api/campus/buildings/${encodeURIComponent(name)}/notices`);
+// 진행 중과 다가오는 행사를 서울의 지금 시각으로 가른다. 날짜만 있는 시작일은 그날 0시부터 진행 중이다
+async function campusEvents(): Promise<CampusMapData["events"]> {
+  const [rows, me] = await Promise.all([request<ServerEvent[]>("GET", "/api/campus/events"), getMe()]);
+  const known = new Set(ROWS.map((b) => b.name)), mine = new Set(me?.interests.map((i) => i.code));
+  // 캠퍼스 건물을 찾지 못한 행사는 지도에 넣지 않는다
+  const events = rows.flatMap(({ notice, buildings, ...when }) => {
+    const [building, ...alsoAt] = buildings.filter((n) => known.has(n)).map(buildingRef);
+    return building ? [{ ...notice, ...when, building, alsoAt, mine: mine.has(notice.category) }] : [];
+  });
+  const now = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).replace(" ", "T").slice(0, 16);
+  return { now: events.filter((e) => e.start <= now), upcoming: events.filter((e) => e.start > now) };
+}
+const isAt = (e: CampusEvent, name: string) => e.building.name === name || e.alsoAt.some((b) => b.name === name);
+async function loadCampusMap(): Promise<CampusMapData> {
+  const [events, counts] = await Promise.all([campusEvents(), request<{ name: string; noticeCount: number }[]>("GET", "/api/campus/buildings")]);
+  const all = [...events.now, ...events.upcoming], notices = new Map(counts.map((c) => [c.name, c.noticeCount]));
+  const buildings = ROWS.map((row, i) => ({
+    id: row.name || `building-${i}`, ...shapeRow(row),
+    now: events.now.filter((e) => isAt(e, row.name)).length, upcoming: events.upcoming.filter((e) => isAt(e, row.name)).length,
+    notices: notices.get(row.name) ?? 0, mine: all.some((e) => e.mine && isAt(e, row.name)),
+  }));
+  return { boundary: [], buildings, events };
+}
+export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : loadCampusMap());
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
 /** 서버의 공지 요약과, 학과 게시판 글이면 그 학과들. */
 type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null }; departments: string[] | null };
@@ -193,7 +221,25 @@ export const recordView = (documentId: string) => {
   if (!MOCK && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(documentId)) return;
   void (MOCK ? mock.postView(documentId) : request("PUT", `/api/me/views/${documentId}`)).catch(() => {});
 };
-export const getBuilding = (id: string): Promise<BuildingDetail> => (MOCK ? mock.getBuilding(id) : notReady());
+async function loadBuilding(name: string): Promise<BuildingDetail> {
+  const row = ROWS.find((b) => b.name === name);
+  if (!row) throw new ApiError(404, "BUILDING_NOT_FOUND", "이 건물을 찾지 못했어요. 지도를 다시 불러와 주세요.");
+  const [events, notices, saves] = await Promise.all([
+    campusEvents(), buildingNotices(name),
+    // 로그인 전에는 저장한 공지가 없다
+    request<{ notice: DocumentCard }[]>("GET", "/api/me/saves").catch((err) => {
+      if (err instanceof ApiError && err.status === 401) return [];
+      throw err;
+    }),
+  ]);
+  const saved = new Set(saves.map((s) => s.notice.id));
+  return {
+    id: name, name, floors: shapeRow(row).floors,
+    now: events.now.filter((e) => isAt(e, name)), upcoming: events.upcoming.filter((e) => isAt(e, name)),
+    notices: notices.map((n) => ({ ...n, saved: saved.has(n.id) })),
+  };
+}
+export const getBuilding = (id: string): Promise<BuildingDetail> => (MOCK ? mock.getBuilding(id) : loadBuilding(id));
 
 // 관리자. 로그인 쿠키는 HttpOnly라 로그인 여부는 getAdminMe로 확인한다
 const setting = (key: string) => `/api/admin/settings/${encodeURIComponent(key)}`;
