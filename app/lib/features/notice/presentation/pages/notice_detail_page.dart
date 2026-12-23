@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/network/dio_provider.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -13,7 +14,6 @@ import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
-import '../../../saves/saves_providers.dart';
 import '../../domain/entities/notice.dart';
 import '../../domain/entities/notice_detail.dart';
 import '../notice_labels.dart';

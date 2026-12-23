@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/network/dio_provider.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../router/locations.dart';
 import '../../../notice/domain/entities/notice.dart';
-import '../../saves_providers.dart';
 import '../providers/saves_provider.dart';
 
 /// 책갈피 버튼. 로그인 전에 누르면 로그인부터 한다.
@@ -37,7 +37,8 @@ class SaveButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final saved = ref.watch(savesProvider).value?.any((n) => n.id == notice.id) ?? false;
+    final saves = ref.watch(savesProvider);
+    final saved = !saves.isReloading && (saves.value?.any((n) => n.id == notice.id) ?? false);
     final color = saved ? context.colors.fgBrand : context.colors.fgSubtle;
     return IconButton(
       tooltip: saved ? '저장했어요. 누르면 저장을 풀어요' : '저장하기',

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../notice/domain/entities/notice_category.dart';
+import '../../../notice/presentation/notice_labels.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../../home_providers.dart';
@@ -28,7 +29,7 @@ final closingTodayProvider = FutureProvider.autoDispose<List<ClosingNotice>>((re
 /// 지금 진행 중인 행사. 날짜만 있는 시작일은 그날 0시부터다.
 final eventsNowProvider = FutureProvider.autoDispose<List<CampusEvent>>((ref) async {
   final events = await ref.watch(homeRepositoryProvider).getCampusEvents();
-  final now = DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String().substring(0, 16);
+  final now = seoulNow().toIso8601String().substring(0, 16);
   return [
     for (final e in events)
       if (e.buildings.isNotEmpty && e.start.compareTo(now) <= 0) e,

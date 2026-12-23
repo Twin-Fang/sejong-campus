@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
+import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
-import '../../../saves/saves_providers.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import '../widgets/calendar_section.dart';
@@ -109,7 +109,8 @@ class _Hero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
-    final me = loggedIn ? ref.watch(meProvider).value : null;
+    final student = loggedIn ? ref.watch(meProvider) : null;
+    final me = student == null || student.isReloading ? null : student.value;
     final closing = me == null ? null : ref.watch(closingTodayProvider).value;
     final eligible = me == null ? 0 : (ref.watch(activityProvider).value?.eligibleNow ?? 0);
     final found = me == null

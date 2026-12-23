@@ -93,7 +93,7 @@ class _SavedList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final (:soon, :categories, :past) = groupSaves(rows, DateTime.now());
+    final (:soon, :categories, :past) = groupSaves(rows, seoulNow());
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 32),

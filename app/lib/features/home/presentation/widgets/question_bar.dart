@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../router/locations.dart';
-import '../../../saves/saves_providers.dart';
 
 /// 홈 아래에 붙은 질문창. 적어 보내면 질문 화면으로 가고, 로그인 전이면 로그인부터 한다.
 class QuestionBar extends ConsumerStatefulWidget {

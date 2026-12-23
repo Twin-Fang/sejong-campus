@@ -20,8 +20,10 @@ class TodaySection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(eventsNowProvider);
     final closing = ref.watch(closingTodayProvider);
-    final saved = {for (final n in ref.watch(savesProvider).value ?? const []) n.id};
-    final interests = ref.watch(meProvider).value?.interests ?? const [];
+    final saves = ref.watch(savesProvider);
+    final saved = {for (final n in (saves.isReloading ? null : saves.value) ?? const []) n.id};
+    final me = ref.watch(meProvider);
+    final interests = (me.isReloading ? null : me.value?.interests) ?? const [];
     final loading = (events.isLoading && !events.hasValue) || (closing.isLoading && !closing.hasValue);
     // 받지 못한 것과 정말 없는 것은 다르다. 받지 못했으면 "없어요"라고 하지 않는다
     final failed = events.hasError || closing.hasError;
@@ -173,7 +175,7 @@ class _TimeRow extends StatelessWidget {
 String _closesIn(String? applyEndTime) {
   if (applyEndTime == null) return '';
   final [hour, minute] = applyEndTime.split(':').map(int.parse).toList();
-  final now = DateTime.now();
+  final now = seoulNow();
   final left = (DateTime(now.year, now.month, now.day, hour, minute).difference(now).inSeconds / 3600).floor();
   if (left < 0) return '';
   return left == 0 ? '한 시간 안에 닫혀요' : '$left시간 뒤에 닫혀요';

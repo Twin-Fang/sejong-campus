@@ -3,11 +3,17 @@ import '../domain/entities/notice_detail.dart';
 
 // 공지의 날짜를 화면 글로 바꾼다. 웹(web/lib/notice.ts, saves.ts, campus.ts)과 같은 글이다.
 
+/// 지금의 서울 날짜와 시각. 서버가 마감과 행사를 서울 기준으로 주므로 기기의 시간대와 상관없이 이것으로 센다.
+DateTime seoulNow() {
+  final at = DateTime.now().toUtc().add(const Duration(hours: 9));
+  return DateTime(at.year, at.month, at.day, at.hour, at.minute);
+}
+
 String monthDay(DateTime date) => '${date.month}월 ${date.day}일';
 
 /// 오늘부터 [date]까지 남은 날.
 int daysLeft(DateTime date, [DateTime? today]) {
-  final now = today ?? DateTime.now();
+  final now = today ?? seoulNow();
   return DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
 }
 
