@@ -1,9 +1,11 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
 import { MapPanel, type DetailState } from "@/components/map/MapPanel";
 import { ApiError, getBuilding, getCampusMap, type CampusMapData } from "@/lib/api";
+import { ROWS } from "@/lib/buildings";
 import { eventBuildings, liveMap } from "@/lib/campus";
 import { campusMarks, loadBackground, loadPaths, type Mark } from "@/lib/map/data";
 import { project } from "@/lib/map/project";
@@ -20,7 +22,9 @@ const rest = (): View => ({ kind: isNarrow() ? "closed" : "list" });
 export default function MapPage() {
   const [data, setData] = useState<CampusMapData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [view, setView] = useState<View>(rest);
+  // 공지 상세에서 건물을 들고 오면(?building=군자관) 그 건물을 연 채로 시작한다. 모르는 건물이면 처음 모습이다
+  const asked = useSearchParams().get("building");
+  const [view, setView] = useState<View>(() => (asked && ROWS.some((b) => b.name === asked) ? { kind: "building", name: asked } : rest()));
   const [detail, setDetail] = useState<DetailState>(null);
   const [attempt, setAttempt] = useState(0);
   const [from, setFrom] = useState(""); // 고른 출발지는 다른 건물로 옮겨도 남는다
@@ -30,7 +34,8 @@ export default function MapPage() {
   const [flat, setFlat] = useState(false);
   const [noMap, setNoMap] = useState(false);
   const panel = useRef<HTMLElement>(null), gizmo = useRef<HTMLButtonElement>(null);
-  const name = view.kind === "building" ? view.name : null;
+  // 지도 자료를 못 받았으면 고른 건물 대신 다시 시도 버튼이 있는 목록을 보인다
+  const name = view.kind === "building" && !failed ? view.name : null;
 
   const load = useCallback(() => getCampusMap().then((d) => { setData(d); setFailed(false); }, () => { setData(EMPTY); setFailed(true); }), []);
   useEffect(() => {
