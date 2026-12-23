@@ -73,7 +73,7 @@ function Picks({ kind, rows, onRetry }: { kind: OutsideKind; rows: ContestRows; 
             return (
               <li key={r.notice.id}>
                 <b className={s.day} data-soon={soon(n)}>
-                  {n === null ? <small>마감일은 원문에</small> : n > 0 ? <>{n}일<small>남았어요</small></> : n === 0 ? <>오늘<small>까지예요</small></> : <small>마감됐어요</small>}
+                  {n === null ? <small>마감일은 원문에 있어요</small> : n > 0 ? <>{n}일<small>남았어요</small></> : n === 0 ? <>오늘<small>까지예요</small></> : <small>마감됐어요</small>}
                 </b>
                 <div>
                   <h3>{r.notice.title}</h3>

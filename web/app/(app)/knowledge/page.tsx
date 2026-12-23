@@ -123,12 +123,12 @@ export default function KnowledgePage() {
       <aside className={`${m.panel} ${s.panel}`} aria-live="polite">
         <div className={m.body}>
           {failed ? (
-            <><h2>내 지식</h2><p className={m.none}>지금은 내 활동을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
+            <><h2>내 브레인</h2><p className={m.none}>지금은 내 활동을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
               <div className={s.act}><button type="button" onClick={() => void load()}>다시 시도하기</button></div></>
           ) : !activity || waiting ? (
-            <><h2>내 지식</h2><p className={m.none}>찾고 있어요</p></>
+            <><h2>내 브레인</h2><p className={m.none}>찾고 있어요</p></>
           ) : empty ? (
-            <><h2>내 지식</h2><p className={m.sub}>저장하거나 열어 본 공지가 여기에 붙어요.</p><p className={s.say}>공지를 하나 저장해 보세요. 마감과 낼 서류까지 모아 드릴게요.</p>
+            <><h2>내 브레인</h2><p className={m.sub}>저장하고 열어 본 공지가 여기서 이어져요.</p><p className={s.say}>공지를 저장하면 여기에 이어져요. 마감과 낼 서류까지 모아 드릴게요.</p>
               <div className={s.act}><Link href="/">새로 올라온 공지 보기</Link></div></>
           ) : (
             <KnowledgePanel lens={lens} hubs={hubs} leaves={leaves} selected={selected} today={today} details={details} onPick={pick} onToggleSave={toggleSave} onProfile={profileSaved} />

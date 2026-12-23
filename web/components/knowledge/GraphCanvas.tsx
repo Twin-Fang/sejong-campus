@@ -25,7 +25,7 @@ type Props = {
   onPick: (id: string | null) => void; onZoom: (factor: number) => void;
 };
 
-/** 내 지식 그래프. 그리는 것은 React가 하고, 자리는 그린 뒤 크기를 재서 직접 옮긴다. */
+/** 내 브레인 그래프. 그리는 것은 React가 하고, 자리는 그린 뒤 크기를 재서 직접 옮긴다. */
 export function GraphCanvas({ hubs, leaves, closed, shape, zoom, selected, sheetOpen, describe, onPick, onZoom }: Props) {
   const svg = useRef<SVGSVGElement>(null), world = useRef<SVGGElement>(null);
   // bend는 선이 휜 정도: 그물은 0(곧은 선), 갈래는 1
@@ -131,7 +131,7 @@ export function GraphCanvas({ hubs, leaves, closed, shape, zoom, selected, sheet
   );
 
   return (
-    <svg ref={svg} className={s.stage} role="group" aria-label="내 지식 그래프" data-shape={shape} data-tiny={tiny ? "" : undefined} data-short={size.h < 460 ? "" : undefined} onPointerDown={drag}>
+    <svg ref={svg} className={s.stage} role="group" aria-label="내 브레인 그래프" data-shape={shape} data-tiny={tiny ? "" : undefined} data-short={size.h < 460 ? "" : undefined} onPointerDown={drag}>
       {/* 크기를 재기 전에는 점이 왼쪽 위에 몰려 있어 감춘다 */}
       <g ref={world} className={s.world} visibility={size.w ? undefined : "hidden"}>
         {hubs.map((h) => edge("me", h.id, h.dash))}

@@ -103,7 +103,7 @@ class _TurnViewState extends State<TurnView> {
         // 400은 같은 질문을 다시 보내도 같아서 버튼을 두지 않는다
         if (error is! AppException || error.statusCode != 400) ...[
           const SizedBox(height: AppSpace.s12),
-          AppButton(label: '다시 시도', neutral: true, onPressed: widget.onRetry),
+          AppButton(label: '다시 시도하기', neutral: true, onPressed: widget.onRetry),
         ],
       ];
     }
