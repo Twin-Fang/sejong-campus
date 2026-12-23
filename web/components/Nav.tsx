@@ -27,7 +27,7 @@ const TABS: { href: string; label?: string; icon: IconName }[] = [
 /** 그 화면 안의 자세한 화면도 같은 자리로 본다 */
 export const isPlace = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 // 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이 아래에 붙는다
-const WRITING = /^\/(community|market)\/(?!notifications$)./;
+const WRITING = /^\/(community|market|graduate\/recruits)\/(?!notifications$)./;
 
 /** 휴대폰(760px 이하)의 아래 탭. */
 export function TabBar() {

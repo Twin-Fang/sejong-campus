@@ -172,7 +172,7 @@ public class CommunityPostRepository {
     String content = rs.getString("content").replaceAll("\\s+", " ");
     String preview = content.codePointCount(0, content.length()) <= PREVIEW_LENGTH
         ? content : content.substring(0, content.offsetByCodePoints(0, PREVIEW_LENGTH));
-    return new PostSummaryResponse(rs.getObject("id", UUID.class), rs.getString("board_name"), rs.getString("title"),
+    return new PostSummaryResponse(rs.getObject("id", UUID.class), rs.getObject("board_id", UUID.class), rs.getString("board_name"), rs.getString("title"),
         preview, author(rs), rs.getInt("like_count"), rs.getInt("comment_count"), rs.getInt("file_count"),
         rs.getObject("image_id", UUID.class), rs.getTimestamp("created_at").toInstant());
   }

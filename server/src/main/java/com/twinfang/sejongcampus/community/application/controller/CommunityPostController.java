@@ -88,13 +88,13 @@ public class CommunityPostController {
   @PostMapping("/posts")
   @ResponseStatus(HttpStatus.CREATED)
   public CreatedResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PostCreateRequest request) {
-    return new CreatedResponse(postService.create(memberId(jwt), request));
+    return new CreatedResponse(postService.createGeneral(memberId(jwt), request));
   }
 
   @PutMapping("/posts/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void update(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody PostUpdateRequest request) {
-    postService.update(id, memberId(jwt), request);
+    postService.updateGeneral(id, memberId(jwt), request);
   }
 
   @DeleteMapping("/posts/{id}")

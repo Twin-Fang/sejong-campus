@@ -95,6 +95,11 @@ export function saveIntroduction(introduction: Introduction): Promise<Me> {
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
+export function consentCommunity(): Promise<void> {
+  const me = readMe();
+  if (me) store({ ...me, communityConsented: true });
+  return wait(undefined);
+}
 export function saveAvatar(avatar: AvatarCode): Promise<Me> {
   const me = readMe();
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");

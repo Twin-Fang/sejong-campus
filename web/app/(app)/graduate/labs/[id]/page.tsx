@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Skeleton, THREE } from "@/components/Skeleton";
@@ -7,6 +8,7 @@ import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, getProfessor, type Professor } from "@/lib/api";
 import n from "../../../notice.module.css";
 import a from "../../../account.module.css";
+import g from "../../graduate.module.css";
 import s from "../labs.module.css";
 
 /** 밖에서 모은 주소라 http와 https만 링크로 건다. */
@@ -54,6 +56,7 @@ export default function LabPage({ params }: { params: Promise<{ id: string }> })
         {source ? <div><dt>출처</dt><dd><OutLink href={source}>학과 교수진 페이지 보기</OutLink></dd></div> : null}
       </dl>
       {missing.length > 0 ? <p className={a.none}>{missing.join(", ")}는 학과 페이지에서 찾지 못했어요.</p> : null}
+      <p className={g.labs}><Link href={`/graduate/recruits?lab=${id}`}>이 연구실의 모집 글 보기</Link><Link href={`/graduate/recruits/write?lab=${id}`}>모집 글 쓰기</Link></p>
     </div>
   );
 }
