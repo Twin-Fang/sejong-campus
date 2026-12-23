@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
+import { AcademicSection } from "@/components/me/AcademicSection";
 import { ActivitySection } from "@/components/me/ActivitySection";
 import { CompetencySection } from "@/components/me/CompetencySection";
 import { ProfileSection } from "@/components/me/ProfileSection";
@@ -51,6 +52,7 @@ export default function MePage() {
         <div><dt>저장한 공지</dt><dd>{activity?.saved ?? "–"}</dd></div>
         <div><dt>이번 주 마감</dt><dd>{activity?.closingThisWeek ?? "–"}</dd></div>
       </dl>
+      <AcademicSection />
       <CompetencySection />
       <ProfileSection />
       <section className={s.sec}>
@@ -74,7 +76,7 @@ export default function MePage() {
         <Button onClick={() => setLeaving(false)}>닫기</Button>
         <Button variant="danger" onClick={() => leave(withdraw, "지금은 탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요.")}>탈퇴하기</Button>
       </>}>
-        저장한 공지와 관심 분야, 포털과 두드림에서 받은 정보를 모두 지워요. 지운 정보는 되돌릴 수 없어요.
+        저장한 공지와 관심 분야, 포털과 학사정보시스템, 두드림에서 받은 정보를 모두 지워요. 지운 정보는 되돌릴 수 없어요.
       </Dialog>
     </div>
   );
