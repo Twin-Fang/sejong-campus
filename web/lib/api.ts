@@ -137,6 +137,9 @@ export type SettingHistory = { id: string; value: string | null; changedAt: stri
 /** 교내 식당. building은 지도의 건물 이름이다. date와 meal은 날마다 바뀌는 식단에만 있다. */
 export type Cafeteria = { name: string; building: string; floor: string; semesterHours: string; vacationHours: string; menus: { date: string | null; meal: string | null; name: string; price: string }[] };
 
+/** 교수와 연구실. 학과 페이지에 없는 값은 빈 문자열이고 homepageUrl만 null이다. id는 다시 수집해도 같다. */
+export type Professor = { id: string; name: string; position: string; departments: string[]; major: string; researchField: string; office: string; homepageUrl: string | null; sourceUrl: string };
+
 export class ApiError extends Error {
   constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
 }
@@ -218,6 +221,8 @@ async function loadCampusMap(): Promise<CampusMapData> {
 }
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : loadCampusMap());
 export const getCafeterias = (): Promise<Cafeteria[]> => (MOCK ? mock.getCafeterias() : request<Cafeteria[]>("GET", "/api/campus/cafeterias"));
+export const getProfessors = (): Promise<Professor[]> => (MOCK ? mock.getProfessors() : request<Professor[]>("GET", "/api/campus/professors"));
+export const getProfessor = (id: string): Promise<Professor> => (MOCK ? mock.getProfessor(id) : request<Professor>("GET", `/api/campus/professors/${encodeURIComponent(id)}`));
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
 /** 학교 밖 공모전 추천(5건까지). 다른 구역이 기다리지 않게 홈 자료와 따로 부른다. */
 export const getContests = () => (MOCK ? mock.getContests() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/contests"));

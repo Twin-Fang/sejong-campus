@@ -9,9 +9,9 @@
 
 /* 입력칸 */
 .field { display: block; font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
-.field input { display: block; width: 100%; margin-top: 8px; font: inherit; font-size: var(--font-18); font-weight: 600; padding: 14px 16px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); outline: 0; }
+.field input, .field select { display: block; width: 100%; margin-top: 8px; font: inherit; font-size: var(--font-18); font-weight: 600; padding: 14px 16px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); outline: 0; }
 .field input::placeholder { font-weight: 500; color: var(--seed-color-fg-neutral-subtle); }
-.field input:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.field input:focus-visible, .field select:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
 
 /* 단계 막대: 단계 수만큼 나눈 칸 */
 .steps { display: flex; gap: 8px; }

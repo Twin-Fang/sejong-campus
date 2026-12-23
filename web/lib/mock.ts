@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type NextCourses, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Recommended, type UpcomingNotice } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type NextCourses, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type UpcomingNotice } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { openNow, type CollectedNotice } from "./open";
@@ -243,6 +243,26 @@ export function getCafeterias(): Promise<Cafeteria[]> {
     { name: "계절밥상", building: "군자관", floor: "6층", semesterHours: "평일 10:30~18:30, 주말·공휴일 휴무", vacationHours: "평일 10:30~18:30, 주말·공휴일 휴무", menus: [menu("얼갈이된장국 · 김치제육볶음 · 온두부", "7000", "2099-01-02")] },
     { name: "나루또", building: "학생회관", floor: "B1층", semesterHours: "평일 10:30~19:00 (15:00~16:30 쉼), 주말·공휴일 휴무", vacationHours: "평일 11:00~18:30 (15:30~16:30 쉼), 주말·공휴일 휴무", menus: [menu("우삼겹 된장찌개", "5000"), menu("치킨까스", "4500")] },
   ]);
+}
+
+// 지어낸 교수다. 값이 빠진 경우, 긴 연구분야, http가 아닌 홈페이지, "더 보기"가 나올 만큼의 수를 담는다
+const professor = (id: string, name: string, departments: string[], researchField: string, rest: Partial<Professor> = {}): Professor =>
+  ({ id, name, position: "교수", departments, major: "", researchField, office: "대양AI센터 000호", homepageUrl: "https://example.com/lab", sourceUrl: "https://example.com/professor", ...rest });
+const PROFESSORS: Professor[] = [
+  professor("p1", "홍길동", ["컴퓨터공학과", "인공지능데이터사이언스학과"], "인공지능, 컴퓨터 비전", { major: "인공지능" }),
+  professor("p2", "김예시", ["건축공학과"], "", { position: "조교수", office: "", homepageUrl: null }),
+  professor("p3", "이보기", ["우주항공시스템공학부 지능형드론융합전공"], Array.from({ length: 12 }, (_, i) => `자율비행 제어와 경로 계획 ${i + 1}`).join(", ") + ", Reinforcement-Learning-Based-Multi-Agent-Navigation", { position: "부교수" }),
+  professor("p4", "박견본", ["호텔관광외식경영학부 호텔관광경영학전공"], "관광 데이터 분석", { homepageUrl: "javascript:alert(1)" }),
+  ...Array.from({ length: 22 }, (_, i) => professor(`s${i + 1}`, `가상${i + 1}`, ["국어국문학과"], "한국 현대문학")),
+];
+/** 검사용(cg_mock_case=labs-fail, labs-empty) */
+export function getProfessors(): Promise<Professor[]> {
+  if (testCase() === "labs-fail") return fail(503, "UNAVAILABLE", "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  return wait(testCase() === "labs-empty" ? [] : PROFESSORS);
+}
+export function getProfessor(id: string): Promise<Professor> {
+  const found = PROFESSORS.find((p) => p.id === id);
+  return found ? wait(found) : fail(404, "RESOURCE_NOT_FOUND", "연구실을 찾지 못했어요.");
 }
 
 export function getCampusMap(): Promise<CampusMapData> {
