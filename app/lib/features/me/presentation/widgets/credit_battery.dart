@@ -19,9 +19,12 @@ const _size = Size(30, 16);
 const _sheetSize = Size(96, 50);
 const _textScaleMost = 1.3; // 머리줄의 높이는 그대로라 글자가 더 커지면 넘친다
 
-/// 머리줄의 남은 크레딧. 로그인하기 전에는 보이지 않고, 누르면 몇 번 더 물을 수 있는지 알려 준다.
+/// 머리줄의 남은 크레딧을 물을 수 있는 횟수로 보여 준다. 로그인하기 전에는 보이지 않고, 누르면 자세히 알려 준다.
 class CreditBattery extends ConsumerWidget {
-  const CreditBattery({super.key});
+  const CreditBattery({super.key, this.prefix = ''});
+
+  /// 횟수 앞에 붙는 말. 자리가 넉넉한 화면에서만 쓴다.
+  final String prefix;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,7 +33,7 @@ class CreditBattery extends ConsumerWidget {
     if (me == null || credit == null) return const SizedBox.shrink();
     return Semantics(
       button: true,
-      label: '남은 크레딧 ${commaText(credit)}',
+      label: '남은 크레딧 ${commaText(credit)}, 질문 ${commaText(me.remainingToday)}번',
       excludeSemantics: true,
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -52,7 +55,7 @@ class CreditBattery extends ConsumerWidget {
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: _textScaleMost,
                   child: Text(
-                    commaText(credit),
+                    '$prefix${commaText(me.remainingToday)}번',
                     style: Theme.of(context).textTheme.bodyMedium
                         ?.copyWith(color: context.colors.fgNeutral, fontWeight: AppFont.bold),
                   ),
