@@ -6,11 +6,9 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
-
-const _backPath = 'M19 12H5M11 6l-6 6 6 6';
 
 /// 보여도 되는 값. 로그인이 바뀌어 다시 읽는 중이면 앞 학생의 값이라 비운다.
 T? currentOf<T>(AsyncValue<T?> async) => async.isReloading ? null : async.value;
@@ -39,10 +37,10 @@ class DetailLayout extends StatelessWidget {
           // 누르는 자리의 여백만큼 당겨 화살표를 본문 왼쪽 끝에 맞춘다
           Transform.translate(
             offset: const Offset(-AppSpace.s12, 0),
-            child: IconButton(tooltip: '뒤로', onPressed: onBack, icon: const LineIcon(_backPath)),
+            child: AppBackButton(onPressed: onBack),
           ),
           Expanded(
-            child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+            child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.headlineSmall)),
           ),
         ],
       ),

@@ -28,6 +28,13 @@ ThemeData buildTheme(Brightness brightness) {
         fontWeight: AppFont.extraBold,
         color: colors.fgNeutral,
       ),
+      // 머리줄의 화면 이름
+      headlineSmall: TextStyle(
+        fontSize: AppFont.s21,
+        height: 1.3,
+        fontWeight: AppFont.extraBold,
+        color: colors.fgNeutral,
+      ),
       titleLarge: TextStyle(fontSize: AppFont.s18, height: 1.4, fontWeight: AppFont.bold, color: colors.fgNeutral),
       bodyLarge: TextStyle(fontSize: AppFont.s16, height: 1.5, fontWeight: AppFont.semibold, color: colors.fgNeutral),
       bodyMedium: TextStyle(fontSize: AppFont.s14, height: 1.5, color: colors.fgMuted),
