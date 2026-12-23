@@ -39,16 +39,41 @@
 .msg + .src { margin-top: 16px; }
 .sub { font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); margin: 0; }
 .retry { margin-top: 12px; }
-.report { min-height: 44px; margin: 8px 0 0; padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-15); line-height: 44px; color: var(--seed-color-fg-neutral-muted); }
+/* 답변 아래 한 줄: 좋아요, 싫어요, 신고. 아이콘의 왼쪽 끝이 글과 맞도록 버튼 안 여백만큼 당긴다 */
+.feedback { display: flex; align-items: center; margin: 8px 0 0 -11px; }
+.feedback .report { margin-left: 12px; }
+.rate { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--seed-radius-full); background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; transition: background .15s, color .15s; }
+.rate:hover { background: var(--seed-color-bg-neutral-weak); }
+.rate[aria-pressed="true"] { color: var(--seed-color-fg-brand); }
+.rate[aria-pressed="true"] path { fill: color-mix(in srgb, currentColor 22%, transparent); }
+.rate:focus-visible, .report:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.why { margin-top: 8px; }
+.why > p { margin: 0 0 10px; font-size: var(--font-16); line-height: 24px; font-weight: 600; }
+.why > div { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 고르고 나면 초점이 남은 답변으로 온다. 누르는 것이 아니라 테두리는 그리지 않는다 */
+.answers:focus { outline: 0; }
+.ask { margin: 0 0 20px; font-size: 20px; line-height: 31px; font-weight: 700; }
+/* 두 답변은 좌우로 나란히 둔다. 폭이 반이라 글자를 한 단계 줄인다 */
+.pair { display: grid; grid-template-columns: 1fr 1fr; }
+.pair .ans p { font-size: var(--font-18); line-height: 28px; }
+.pair .next p { font-size: var(--font-17); line-height: 26px; }
+.pair > section { display: flex; flex-direction: column; min-width: 0; padding-right: 28px; }
+.pair > section + section { padding: 0 0 0 28px; border-left: 1px solid var(--seed-color-stroke-neutral-weak); }
+.sr .pair h3.name { margin-bottom: 12px; font-size: var(--font-16); line-height: 24px; font-weight: 700; color: var(--seed-color-fg-brand); }
+/* 초점이 가거나 새로 나올 때 아래에 붙은 질문창(탭까지 220px 안팎)에 가리지 않게 한다 */
+.feedback button, .why, .why button, .pick button { scroll-margin-bottom: 240px; }
+.pick { margin-top: auto; padding-top: 24px; }
+.pick button { width: 100%; }
+.report { min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: var(--font-15); line-height: 44px; color: var(--seed-color-fg-neutral-muted); }
 button.report { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 @media (max-width: 760px) {
   /* 질문창이 화면 아래에 붙으므로 그만큼 아래를 비운다 */
-  .sr { padding: 16px 20px 160px; }
+  .sr { padding: 16px 20px 240px; }
   .thread { gap: 40px; min-height: 0; }
   .turn { gap: 16px; scroll-margin-top: 80px; }
-  /* 위 80px과 .sr의 아래 여백 160px */
-  .turn:last-child { min-height: calc(100dvh - 240px); }
+  /* 위 80px과 .sr의 아래 여백 240px */
+  .turn:last-child { min-height: calc(100dvh - 320px); }
   .me { font-size: var(--font-17); line-height: 25px; max-width: 84%; padding: 10px 16px; }
   .steps { gap: 2px 14px; margin-bottom: 12px; }
   .ans p { font-size: var(--font-18); line-height: 28px; margin-bottom: 12px; }
@@ -56,7 +81,11 @@ button.report { text-decoration: underline; text-underline-offset: 3px; cursor: 
   .next p { font-size: var(--font-17); line-height: 26px; }
   .src li { grid-template-columns: 22px 1fr 44px; gap: 4px; margin: 0 -8px 0 0; padding: 0; }
   .src a { padding: 9px 0; }
+  .ask { font-size: var(--font-18); line-height: 28px; }
+  .pair { grid-template-columns: 1fr; }
+  .pair > section { padding: 0; }
+  .pair > section + section { margin-top: 32px; padding: 32px 0 0; border-left: 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
 }
 @media (max-width: 360px) { .sr { padding-left: 16px; padding-right: 16px; } }
-@media (prefers-reduced-motion: reduce) { .wait i, .ans p, .next, .src, .me, .steps span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wait i, .ans p, .next, .src, .me, .steps span { animation: none; } .rate { transition: none; } }
 .credit svg { display: inline-block; margin-right: 4px; vertical-align: -3px; }

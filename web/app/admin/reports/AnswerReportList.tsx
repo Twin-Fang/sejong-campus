@@ -10,7 +10,7 @@ import { ANSWER_REPORTS, setOpenCount } from "../AdminNav";
 import { fullTime } from "../members/format";
 import m from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
-import { answerText } from "../members/QuestionList";
+import { QuestionBody } from "../members/QuestionList";
 import { useFail } from "../useLoad";
 
 const DONE: Record<AnswerReportStatus, string> = { OPEN: "처리 전으로 돌렸어요", RESOLVED: "처리했어요", DISMISSED: "문제없음으로 뒀어요" };
@@ -37,9 +37,7 @@ function Report({ report, onChanged }: { report: AnswerReport; onChanged: () => 
     <li>
       <strong>{ANSWER_REASONS[report.reason]}</strong>
       <p className={m.meta}><Link href={`/admin/members/${q.memberId}`}>{q.studentId} {q.name}</Link> 님이 {fullTime(report.reportedAt)}에 신고했어요</p>
-      <p>{q.question}</p>
-      <p className={m.answer}>{answerText(q)}</p>
-      {q.response.sources.length ? <p className={m.meta}>출처: {q.response.sources.map((x, i) => <span key={x.sid}>{i ? ", " : ""}<a href={x.url} target="_blank" rel="noopener noreferrer">{x.title}</a></span>)}</p> : null}
+      <QuestionBody question={q} />
       {report.handledAt ? <p className={m.meta}>{report.handledBy} 님이 {fullTime(report.handledAt)}에 {status === "RESOLVED" ? "처리했어요" : "문제없음으로 뒀어요"}</p> : null}
       <div className={m.buttons}>
         {status === "OPEN" ? <>
