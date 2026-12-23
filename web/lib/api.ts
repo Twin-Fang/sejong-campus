@@ -17,6 +17,8 @@ export type Me = {
   /** remainingToday는 지금 크레딧으로 할 수 있는 질문 수, dailyReward는 이번 접속으로 받은 일일 보상(이미 받았으면 0) */
   remainingToday: number; credit: number; dailyReward: number;
   introduction: Introduction | null;
+  /** 신고를 확인한 관리자가 프로필을 가렸다. 공개를 켜도 다른 학생에게 보이지 않는다 */
+  profileHidden: boolean;
   /** 입학 연도 두 자리. 커뮤니티에서 20학번처럼 보인다 */
   admissionYear: string;
   communityConsented: boolean;
@@ -485,6 +487,7 @@ export const deletePhoto = () => (MOCK ? mock.deletePhoto() : request<Me>("DELET
 export const photoSrc = (url: string) => (MOCK ? url : BASE_URL + url);
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
+export const reportProfile = (memberId: string, reason: ReportReason) => request("PUT", `/api/members/${encodeURIComponent(memberId)}/report`, { reason });
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
@@ -655,6 +658,13 @@ export type ReportedContent = {
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
+/** 신고된 공개 프로필 하나. photoUrl은 photoSrc로 바꿔서 쓴다. */
+export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "handledAt" | "handledBy"> & {
+  memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; photoUrl: string | null;
+};
+export const getProfileReports = (open: boolean, size: number) =>
+  request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);
+export const handleProfileReport = (memberId: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/profile-reports/${memberId}`, { action });
 const reportPath = ({ target, id }: Pick<ReportedContent, "target" | "id">) => `/api/admin/community/reports/${target}/${id}`;
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);

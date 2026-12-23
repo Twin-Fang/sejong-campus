@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { Icon, type IconName } from "@/components/Icon";
-import { getAnswerReports, getCommunityReports, getNoticeReviews } from "@/lib/api";
+import { getAnswerReports, getCommunityReports, getNoticeReviews, getProfileReports } from "@/lib/api";
 import s from "./admin.module.css";
 
 const NOTICES = "/admin/notices";
 export const REPORTS = "/admin/reports";
 export const ANSWER_REPORTS = "/admin/reports#answers";
+export const PROFILES = "/admin/profiles";
 
 // 미처리 건수는 메뉴와 그 메뉴의 화면이 같이 쓴다
 const openCounts = new Map<string, number>();
@@ -26,7 +27,7 @@ export const MENU: { group: string; items: { href: string; label: string; icon: 
   { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }] },
   { group: "회원", items: [{ href: "/admin/members", label: "회원", icon: "person" }, { href: "/admin/activity", label: "활동", icon: "chat" }, { href: "/admin/actions", label: "관리 기록", icon: "list" }] },
   { group: "콘텐츠", items: [{ href: NOTICES, label: "의심 공지", icon: "alert" }, { href: "/admin/campus", label: "지도 행사", icon: "map" }, { href: "/admin/course-reviews", label: "강의평 신고", icon: "alert" }] },
-  { group: "커뮤니티", items: [{ href: "/admin/community", label: "게시판", icon: "list" }, { href: REPORTS, label: "신고", icon: "flag" }] },
+  { group: "커뮤니티", items: [{ href: "/admin/community", label: "게시판", icon: "list" }, { href: REPORTS, label: "신고", icon: "flag" }, { href: PROFILES, label: "프로필 신고", icon: "person" }] },
   { group: "운영", items: [{ href: "/admin/messages", label: "서비스 공지", icon: "bell" }, { href: "/admin/credits", label: "크레딧", icon: "coin" }, { href: "/admin/login-unlock", label: "로그인 제한 풀기", icon: "clock" }, { href: "/admin/settings", label: "설정", icon: "sliders" }] },
 ];
 
@@ -46,6 +47,7 @@ export function AdminNav({ onMove }: { onMove: () => void }) {
     getNoticeReviews("OPEN", 1).then((r) => setOpenCount(r.page.totalElements), () => {});
     getCommunityReports(true, 1).then((r) => setOpenCount(r.page.totalElements, REPORTS), () => {});
     getAnswerReports(true, 0, 1).then((r) => setOpenCount(r.page.totalElements, ANSWER_REPORTS), () => {});
+    getProfileReports(true, 1).then((r) => setOpenCount(r.page.totalElements, PROFILES), () => {});
   }, [path]);
   return (
     <nav aria-label="관리자 메뉴">

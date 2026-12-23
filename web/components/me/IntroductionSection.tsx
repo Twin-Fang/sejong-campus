@@ -39,7 +39,7 @@ export function IntroductionSection() {
     try {
       setMe(await saveIntroduction(next));
       setLinks(linkInputs(next)); // 아이디만 적었어도 저장한 주소를 보인다
-      toast(published ? "저장했어요. 이제 다른 학생이 볼 수 있어요." : "저장했어요. 지금은 나만 볼 수 있어요.");
+      toast(published && !me.profileHidden ? "저장했어요. 이제 다른 학생이 볼 수 있어요." : "저장했어요. 지금은 나만 볼 수 있어요.");
     } catch (err) {
       toast(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
@@ -52,6 +52,7 @@ export function IntroductionSection() {
   }
   return (
     <>
+      {me.profileHidden ? <p className={s.hidden} role="status">관리자가 프로필을 가려서 지금은 나만 볼 수 있어요. 내용을 고치면 관리자가 확인한 뒤 다시 보여 드려요.</p> : null}
       <PhotoSection />
       <form className={s.form} onSubmit={submit} noValidate>
         <div>
@@ -84,7 +85,7 @@ export function IntroductionSection() {
         </label>
         <Button type="submit" variant="main" disabled={busy}>저장하기</Button>
       </form>
-      {saved.published ? (
+      {saved.published && !me.profileHidden ? (
         <p className={s.acts}>
           <Link href={path} className={ui.btn}>공개된 프로필 보기</Link>
           <Button onClick={copy}>프로필 주소 복사하기</Button>
