@@ -70,6 +70,18 @@ export type SearchResponse = {
   steps: { label: string; count: number }[]; searched: string[]; remainingToday: number;
 };
 
+/** 관리자 설정 하나(#49와 약속한 모양). value는 항상 문자열이고 SECRET은 항상 null이다.
+ * options는 SELECT의 선택지이고, TEXT면 누르면 채워지는 추천 값이다. */
+export type Setting = {
+  key: string; group: string; label: string; description: string;
+  type: "TEXT" | "LONG_TEXT" | "NUMBER" | "BOOLEAN" | "SELECT" | "SECRET";
+  value: string | null; configured: boolean; options: string[]; min: number | null; max: number | null;
+  warning: string | null; updatedAt: string | null; updatedBy: string | null;
+};
+
+/** 설정 변경 이력 하나. SECRET의 value와 처음 기본값의 changedAt, changedBy는 null이다. */
+export type SettingHistory = { id: string; value: string | null; changedAt: string | null; changedBy: string | null };
+
 /** 서버가 준 오류. message는 화면에 그대로 보이는 해요체 문구다. */
 export class ApiError extends Error {
   constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
@@ -102,3 +114,11 @@ export const search = (question: string) => backend().search(question);
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
 export const recordView = (documentId: string) => { try { void backend().postView(documentId).catch(() => {}); } catch { /* 서버가 없을 때 */ } };
 export const getBuilding = (id: string) => backend().getBuilding(id);
+
+export const getAdminMe = async () => backend().getAdminMe();
+export const adminLogin = async (username: string, password: string) => backend().adminLogin(username, password);
+export const adminLogout = async () => backend().adminLogout();
+export const getSettings = async () => backend().getSettings();
+export const putSetting = async (key: string, value: string) => backend().putSetting(key, value);
+export const getSettingHistory = async (key: string) => backend().getSettingHistory(key);
+export const rollbackSetting = async (key: string, historyId: string) => backend().rollbackSetting(key, historyId);

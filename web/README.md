@@ -44,6 +44,8 @@ Next.js 16.5.3(App Router), React 19.3.1, TypeScript 5, Three.js 0.187, `@seed-d
 | `/me` | 내 정보 | 필요 |
 | `/login` | 로그인 | |
 | `/onboarding` | 온보딩 | |
+| `/admin/login` | 관리자 로그인 | |
+| `/admin/settings` | 운영 설정 (`/admin`은 여기로 보낸다) | 관리자 |
 | `/dev/components` | 컴포넌트 모아 보기 | 개발에서만 열린다 |
 
 ## 폴더
@@ -55,7 +57,8 @@ app/
     layout.tsx                Header, Footer, TabBar, MeGate
     page.tsx                  홈
     map/ search/ saved/ me/   화면 하나에 폴더 하나
-  (auth)/                     로그인, 온보딩 (AuthShell)
+  (auth)/                     로그인, 온보딩, 관리자 로그인 (AuthShell)
+  admin/                      관리자 화면. 옆 메뉴가 붙고 학생 화면의 틀은 쓰지 않는다
   dev/components/             컴포넌트 모아 보기
 components/
   Button, TextField, Dialog, StepBar, Icon, Logo, Wordmark,
@@ -69,6 +72,7 @@ components/
 lib/
   api.ts                      화면이 부르는 API
   mock.ts, mock-shapes.ts     고정 응답, 교내 건물의 덩어리
+  mock-admin.ts               관리자 API의 고정 응답
   me.tsx                      로그인 상태와 MeGate
   map/scene.js                Three.js로 지도를 세운다
   map/sun.ts, route.ts, project.ts, data.ts   해 위치, 걸어가는 길, 좌표 변환, 배경 자료
