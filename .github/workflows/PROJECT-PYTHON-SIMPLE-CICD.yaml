@@ -102,8 +102,8 @@ env:
   # ⏱️ Health check settings
   HEALTHCHECK_WAIT_SECONDS: "10"  # container initialization wait (seconds)
   HEALTHCHECK_PATH: "/health"  # HTTP endpoint path (empty = log pattern only)
-  HEALTHCHECK_MAX_RETRIES: "5"  # HTTP retry count
-  HEALTHCHECK_RETRY_INTERVAL: "3"  # retry interval (seconds)
+  HEALTHCHECK_MAX_RETRIES: "22"  # HTTP retry count (NAS에서 기동이 느려 모두 120초를 기다린다)
+  HEALTHCHECK_RETRY_INTERVAL: "5"  # retry interval (seconds)
   HEALTHCHECK_LOG_PATTERN: "Uvicorn running on"  # fallback log search pattern
 
 jobs:
