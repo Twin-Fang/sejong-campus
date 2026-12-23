@@ -63,6 +63,15 @@ class NoticePlace {
   final List<String> buildings;
 }
 
+/// 같은 공지가 지난번에 올라온 글.
+class PastPost {
+  const PastPost({required this.id, required this.title, required this.postedAt});
+
+  final String id;
+  final String title;
+  final DateTime postedAt;
+}
+
 class NoticeDetail {
   const NoticeDetail({
     required this.notice,
@@ -72,6 +81,7 @@ class NoticeDetail {
     required this.place,
     required this.eligibility,
     required this.submissions,
+    required this.pastPosts,
     required this.verdict,
   });
 
@@ -84,6 +94,9 @@ class NoticeDetail {
   final NoticePlace? place;
   final List<ProgramEligibility> eligibility;
   final List<String> submissions;
+
+  /// 최근 것부터 3건까지. 학교 게시판 글만 온다.
+  final List<PastPost> pastPosts;
 
   /// 로그인했고 신청이 끝나지 않았을 때의 판정.
   final Verdict? verdict;

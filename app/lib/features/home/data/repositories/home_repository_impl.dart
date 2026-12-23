@@ -39,6 +39,9 @@ class HomeRepositoryImpl implements HomeRepository {
   );
 
   @override
+  Future<List<UpcomingNotice>> getUpcoming() => _rows(_remote.getUpcoming, upcomingFromJson);
+
+  @override
   Future<List<Recommendation>> getRecommendations() => _rows(_remote.getRecommendations, recommendationFromJson);
 
   @override

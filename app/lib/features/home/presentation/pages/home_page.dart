@@ -17,6 +17,7 @@ import '../widgets/open_section.dart';
 import '../widgets/outside_section.dart';
 import '../widgets/question_bar.dart';
 import '../widgets/today_section.dart';
+import '../widgets/upcoming_section.dart';
 
 /// 홈. 구역마다 따로 불러오고 따로 실패한다. 순서는 웹(web/app/(app)/page.tsx)과 같다.
 class HomePage extends ConsumerStatefulWidget {
@@ -38,6 +39,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       eventsNowProvider,
       closingTodayProvider,
       openListProvider,
+      upcomingProvider,
       recommendationsProvider,
       activityProvider,
     ]) {
@@ -75,6 +77,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   const TodaySection(),
                   const CalendarSection(),
                   const OpenSection(),
+                  const UpcomingSection(),
                   if (loggedIn) ...[
                     const FitSection(),
                     Column(
