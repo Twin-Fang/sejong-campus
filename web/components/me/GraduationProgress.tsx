@@ -25,7 +25,7 @@ function Remaining({ group, next }: { group: Group; next: NextCourses | null }) 
         return sections.some((it) => it.schedule || it.instructor) ? (
           <details key={courseNumber} className={a.offer}>
             <summary>{title}</summary>
-            <ul>{sections.map((it) => <li key={it.section}>{it.section}분반 · {it.schedule?.replaceAll(",", ", ") ?? "시간 미정"} · {it.instructor ?? "교수 미정"}</li>)}</ul>
+            <ul>{sections.map((it) => <li key={`${it.section}-${it.department}`}>{it.section}분반 · {it.department} · {it.schedule?.replaceAll(",", ", ") ?? "시간 미정"} · {it.instructor ?? "교수 미정"}</li>)}</ul>
           </details>
         ) : <p key={courseNumber} className={a.offer}>{title}<small>시간과 교수는 아직 정해지지 않았어요.</small></p>;
       })}

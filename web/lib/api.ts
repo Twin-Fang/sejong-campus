@@ -51,7 +51,7 @@ export type Academic = {
 /** AI가 졸업까지 남은 요건을 보고 정리한 할 일. 할 일이 없으면 steps가 비어 있다. */
 export type GraduationPlan = { headline: string; steps: { title: string; reason: string }[] };
 /** 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. 학교가 다음 학기 강의를 아직 올리지 않았거나 받지 못했으면 term이 null이고, 정해지지 않은 시간과 교수는 null이다. */
-export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; schedule: string | null; instructor: string | null }[] }[] };
+export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; department: string; schedule: string | null; instructor: string | null }[] }[] };
 /** 개설 강의 하나. 학과가 다르면 학수번호와 분반이 같아도 다른 강의라 key로 구분한다. 정해지지 않은 교수와 강의실은 빈 글자다. */
 export type Lecture = {
   key: string; courseNumber: string; section: string; name: string; category: string; credits: number;
