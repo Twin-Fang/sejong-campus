@@ -21,6 +21,7 @@ import '../features/intro/presentation/pages/intro_page.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
 import '../features/knowledge/presentation/pages/knowledge_page.dart';
 import '../features/me/presentation/pages/me_page.dart';
+import '../features/menu/presentation/pages/menu_page.dart';
 import '../features/notice/domain/entities/notice_category.dart';
 import '../features/notice/presentation/pages/notice_detail_page.dart';
 import '../features/notice/presentation/pages/notice_list_page.dart';
@@ -70,6 +71,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           child: SearchPage(origin: state.extra as Offset?),
         ),
       ),
+      GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
       GoRoute(path: '/saved', builder: (_, _) => const SavedPage()),
       GoRoute(
         path: '/notices',
