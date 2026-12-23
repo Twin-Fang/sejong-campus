@@ -3,3 +3,6 @@
 
 # Claude AI Settings
 /.claude/settings.local.json
+
+.env.*
+application-*.yml
