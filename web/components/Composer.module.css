@@ -1,4 +1,4 @@
-/* 질문창. Enter는 줄바꿈, ⌘·Ctrl+Enter가 묻기다. 시안 home-v28의 값이다. */
+/* 질문창. Enter가 묻기, Shift+Enter가 줄바꿈이다. 시안 home-v28의 값이다. */
 .dock { position: relative; z-index: 2; align-self: center; width: 100%; max-width: 700px; }
 .box { width: 100%; border-radius: 26px; background: var(--seed-color-bg-layer-default); outline: 2px solid var(--seed-color-fg-neutral); padding: 16px 12px 12px 20px; display: flex; flex-direction: column; gap: 14px; }
 .box:focus-within { outline: 2px solid var(--seed-color-stroke-neutral-weak); }
@@ -7,6 +7,8 @@
 .box textarea::placeholder { color: var(--seed-color-fg-placeholder); }
 .box div { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--font-14); color: var(--seed-color-fg-neutral-subtle); }
 .box span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 터치 기기는 단축키가 없다. 버튼이 오른쪽에 남도록 자리는 둔다 */
+@media (pointer: coarse) { .box span { visibility: hidden; } }
 .send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--seed-color-bg-brand-solid); color: var(--seed-color-palette-static-white); display: grid; place-items: center; cursor: pointer; flex: none; transition: transform .18s var(--ease-bounce-strong); }
 .send:active { transform: scale(.86); }
 .over { margin: 0; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-critical); }
