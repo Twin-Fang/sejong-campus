@@ -1,6 +1,9 @@
 package com.twinfang.sejongcampus.notice.core;
 
+import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
@@ -22,6 +25,10 @@ public final class RecurringTitle {
   private static final Pattern BRACKETS = Pattern.compile("\\[[^\\]]*\\]|\\([^)]*\\)|\\uFEFF");
   private static final Pattern TERM = Pattern.compile("^\\d{2,4}(학년도|년도|년)?(\\s*-?\\s*[12]\\s*학기)?\\s*");
 
+  // 이름이 같아도 이것이 다르면 다른 공지다: 유형(Ⅰ, Ⅱ)과 차수, 학기
+  private static final Pattern TYPE_OR_ROUND = Pattern.compile("[Ⅰ-Ⅻ]|\\d+(?=차)");
+  private static final Pattern SEMESTER = Pattern.compile("20\\d\\d\\s*-\\s*([12])(?!\\d)|([12])\\s*학기");
+
   // 학생이 신청할 것이 있는 글인지
   public static boolean isCall(String title) {
     return CALL.matcher(title).find() && !NOT_CALL.matcher(title).find();
@@ -32,6 +39,21 @@ public final class RecurringTitle {
     String text = NOISE.matcher(BRACKETS_AND_NUMBERS.matcher(title).replaceAll("")).replaceAll("");
     String key = NOT_LETTER.matcher(text).replaceAll("");
     return key.length() < MIN_KEY_LENGTH ? "" : key;
+  }
+
+  // 유형, 차수, 학기까지 같은 공지인지. 시기 예측에는 쓰지 않는다. 예측은 맞힌 비율을 잰 key만으로 묶어야 한다
+  public static boolean isSameNotice(String title, String other) {
+    return isCall(title) && isCall(other) && !key(title).isEmpty() && key(title).equals(key(other))
+        && variant(title).equals(variant(other));
+  }
+
+  private static String variant(String title) {
+    String typeAndRound = TYPE_OR_ROUND.matcher(title).results().map(MatchResult::group).collect(Collectors.joining());
+    Matcher semester = SEMESTER.matcher(title);
+    if (!semester.find()) {
+      return typeAndRound;
+    }
+    return typeAndRound + "-" + (semester.group(1) != null ? semester.group(1) : semester.group(2));
   }
 
   // 지난 해와 학기를 뺀 이름. 곧 올라올 공지를 지난해 것으로 읽지 않게 한다

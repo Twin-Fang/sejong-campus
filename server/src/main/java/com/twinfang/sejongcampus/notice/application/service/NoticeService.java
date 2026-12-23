@@ -59,6 +59,7 @@ public class NoticeService {
   private final NoticeRepository noticeRepository;
   private final NoticeAnalysisRepository noticeAnalysisRepository;
   private final NoticeCategoryCounter noticeCategoryCounter;
+  private final PastNoticeService pastNoticeService;
 
   @Transactional
   public void upsertAll(List<NoticeUpsertRequest> requests) {
@@ -146,7 +147,7 @@ public class NoticeService {
   public NoticeDetailResponse getNotice(UUID id) {
     Notice notice = noticeRepository.findById(id)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-    return NoticeDetailResponse.of(notice, findAnalysis(id));
+    return NoticeDetailResponse.of(notice, findAnalysis(id), pastNoticeService.getPastPosts(notice));
   }
 
   private AnalysisResult findAnalysis(UUID noticeId) {
