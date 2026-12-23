@@ -120,7 +120,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
         const Divider(),
         _Item(label: '하고 싶은 일', child: _value(context, me.careerGoal.isEmpty ? '아직 적지 않았어요' : me.careerGoal)),
         const Divider(),
-        _Item(label: '남은 크레딧', child: _value(context, commaText(me.credit))),
+        if (me.credit case final credit?) _Item(label: '남은 크레딧', child: _value(context, commaText(credit))),
         const Divider(),
         _Item(label: '로그인', child: _value(context, '$_lastDay까지 유지돼요')),
       ],

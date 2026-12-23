@@ -124,7 +124,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   children: [
                     Text('질문마다 따로 답해요', style: note),
                     if (me != null)
-                      Text('남은 크레딧 ${commaText(me.credit)} · 질문 ${commaText(me.remainingToday)}번', style: note),
+                      Text(switch (me.credit) {
+                        final credit? => '남은 크레딧 ${commaText(credit)} · 질문 ${commaText(me.remainingToday)}번',
+                        null => '남은 질문 ${commaText(me.remainingToday)}번',
+                      }, style: note),
                   ],
                 ),
               ),
