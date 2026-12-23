@@ -9,19 +9,21 @@ import { StateScreen } from "@/components/state/StateScreen";
 import ui from "@/components/ui.module.css";
 import { ApiError, getSaves, type SaveCard, recordView } from "@/lib/api";
 import { interestIcon, interestLabel } from "@/lib/interests";
-import { dueLabel, groupSaves, localDate, STATUS_LABEL } from "@/lib/saves";
+import { STATUS_LABEL } from "@/lib/notice";
+import { dueLabel, groupSaves, localDate } from "@/lib/saves";
 import s from "../account.module.css";
 
 // 저장을 풀어도 그 줄은 화면을 떠날 때까지 남아서, 다시 누르면 저장된다
 function Row({ card, today, tail }: { card: SaveCard; today: string; tail: "category" | "organization" }) {
   const off = card.status !== "CURRENT";
   const state = off ? STATUS_LABEL[card.status as keyof typeof STATUS_LABEL] : dueLabel(card.applyEnd, today);
+  const label = <>{card.title}<small>{state} · {tail === "category" ? interestLabel(card.category) : card.organization}</small></>;
   return (
     <li data-off={off ? "" : undefined}>
-      <a href={card.url} target="_blank" rel="noopener noreferrer" onClick={() => recordView(card.id)}>
-        {card.title}
-        <small>{state} · {tail === "category" ? interestLabel(card.category) : card.organization}</small>
-      </a>
+      {/* 원문이 사라졌으면 404로 보내지 않고 저장해 둔 내용을 보여 준다 */}
+      {card.status === "GONE"
+        ? <Link href={`/notices/${card.id}`}>{label}</Link>
+        : <a href={card.url} target="_blank" rel="noopener noreferrer" onClick={() => recordView(card.id)}>{label}</a>}
       <SaveButton documentId={card.id} initial />
     </li>
   );

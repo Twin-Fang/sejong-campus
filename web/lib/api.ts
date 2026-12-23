@@ -70,7 +70,7 @@ export type NoticeDetail = DocumentCard & {
   submissions: string[];
 };
 /** 내 지식의 공지 하나. short는 그래프에 적는 짧은 이름, at은 저장하거나 열어 본 시각이다. */
-export type KnowledgeNotice = { id: string; title: string; short: string; kind: "SAVED" | "VIEWED"; at: string; applyEnd: string | null };
+export type KnowledgeNotice = { id: string; title: string; short: string; kind: "SAVED" | "VIEWED"; at: string; applyEnd: string | null; status: DocumentCard["status"] };
 /** 내 지식의 분야 하나. chosen이 거짓이면 고르지 않았지만 자주 열어 본 분야다. */
 export type KnowledgeGroup = { code: string; label: string; chosen: boolean; notices: KnowledgeNotice[] };
 export type Recommended = DocumentCard & { saved: boolean; verdict: "ELIGIBLE" | "CHECK"; why: string; preview: Pick<NoticeCondition, "text" | "result">[] };
@@ -206,7 +206,7 @@ export const getContests = () => (MOCK ? mock.getContests() : request<ContestRec
 /** 대외활동 추천. 모양은 공모전과 같다. */
 export const getActivities = () => (MOCK ? mock.getActivities() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/activities"));
 /** 서버의 공지 요약과, 학과 게시판 글이면 그 학과들. */
-type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null }; departments: string[] | null };
+type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null; applyEndTime: string | null }; departments: string[] | null };
 type ServerRecommendation = { notice: DocumentCard; saved: boolean; verdict: Recommended["verdict"]; why: string; conditions: ServerCondition[] };
 type ServerActivity = Omit<Activity, "byCategory"> & {
   unlocks: HomeData["unlocks"];
@@ -223,7 +223,7 @@ async function readActivity(): Promise<Activity & { unlocks: HomeData["unlocks"]
   return {
     ...activity,
     byCategory: activity.byCategory.map((g) => ({
-      ...g, notices: g.notices.map(({ notice: n, kind, at }) => ({ id: n.id, title: n.title, short: shortTitle(n.title), kind, at, applyEnd: n.applyEnd })),
+      ...g, notices: g.notices.map(({ notice: n, kind, at }) => ({ id: n.id, title: n.title, short: shortTitle(n.title), kind, at, applyEnd: n.applyEnd, status: n.status })),
     })),
   };
 }
@@ -262,7 +262,7 @@ async function readHome(): Promise<HomeData> {
   const saved = new Set(saves.map((r) => r.id));
   return {
     open,
-    closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category), applyEndTime: null })),
+    closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category) })),
     recommended,
     knowledge: { groups: activity?.byCategory ?? [], saved: activity?.saved ?? 0, closingThisWeek: activity?.closingThisWeek ?? 0 },
     unlocks: activity?.unlocks ?? { gpa: 0, language: 0, secondMajor: 0 },
@@ -301,9 +301,10 @@ export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : re
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
-export const consentAcademic = (): Promise<void> => (MOCK ? mock.setAcademicConsent(true) : request("PUT", "/api/me/academic/consent"));
+/** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
+export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
 /** 동의를 철회한다. 서버가 받아 둔 성적과 시간표도 지운다. */
-export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.setAcademicConsent(false) : request("DELETE", "/api/me/academic/consent"));
+export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));

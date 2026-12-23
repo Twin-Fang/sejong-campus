@@ -1,7 +1,11 @@
 package com.twinfang.sejongcampus.academic.application.controller;
 
+import com.twinfang.sejongcampus.academic.application.dto.request.AcademicReceiveRequest;
 import com.twinfang.sejongcampus.academic.application.dto.response.AcademicResponse;
 import com.twinfang.sejongcampus.academic.application.service.AcademicService;
+import com.twinfang.sejongcampus.auth.application.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -9,7 +13,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,16 +25,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class AcademicController {
 
   private final AcademicService academicService;
+  private final AuthService authService;
 
   @GetMapping
   public AcademicResponse getAcademic(@AuthenticationPrincipal Jwt jwt) {
     return academicService.getAcademic(UUID.fromString(jwt.getSubject()));
   }
 
-  @PutMapping("/consent")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void consent(@AuthenticationPrincipal Jwt jwt) {
-    academicService.consent(UUID.fromString(jwt.getSubject()));
+  // 동의한 것으로 보고 지금 받아서 돌려준다
+  @PostMapping
+  public AcademicResponse receive(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AcademicReceiveRequest request,
+      HttpServletRequest httpRequest) {
+    UUID memberId = UUID.fromString(jwt.getSubject());
+    authService.receiveAcademic(memberId, request.password(), httpRequest.getRemoteAddr());
+    return academicService.getAcademic(memberId);
   }
 
   @DeleteMapping("/consent")

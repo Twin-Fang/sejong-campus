@@ -7,7 +7,6 @@ import com.twinfang.sejongcampus.notice.infrastructure.entity.NoticeAttachment;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 // analyzed가 false면 지원 조건 이하의 값은 "없음"이 아니라 아직 모르는 것이다
@@ -31,22 +30,16 @@ public record NoticeDetailResponse(UUID id, String title, Interest category, Str
     boolean analyzed = analysis != null;
     return new NoticeDetailResponse(summary.id(), summary.title(), summary.category(), summary.source(), summary.organization(),
         summary.postedAt(), summary.applyStart(), summary.applyEnd(), summary.status(), summary.url(), notice.getContent(),
-        notice.getAttachments(), analyzed, applyState(notice), analyzed ? applyEndTime(notice, analysis.applyEnd()) : null,
+        notice.getAttachments(), analyzed, applyState(summary), summary.applyEndTime(),
         analyzed ? event(analysis.event()) : null, analyzed ? place(analysis.place()) : null,
         analyzed ? analysis.programs() : List.of(), analyzed ? analysis.submissions() : List.of());
   }
 
-  private static ApplyState applyState(Notice notice) {
-    LocalDate today = LocalDate.now(SEOUL);
-    if (notice.getApplyEnd() != null && notice.getApplyEnd().isBefore(today)) {
+  private static ApplyState applyState(NoticeSummaryResponse notice) {
+    if (notice.status() != NoticeSummaryResponse.Status.CURRENT) {
       return ApplyState.CLOSED;
     }
-    return notice.getApplyStart() != null && notice.getApplyStart().isAfter(today) ? ApplyState.NOT_YET : ApplyState.OPEN;
-  }
-
-  // 분석이 읽은 마감일이 저장된 마감일과 다르면 그 시각을 믿을 수 없다
-  private static String applyEndTime(Notice notice, AnalysisResult.ApplyDate end) {
-    return end != null && Objects.equals(end.date(), Objects.toString(notice.getApplyEnd(), null)) ? end.time() : null;
+    return notice.applyStart() != null && notice.applyStart().isAfter(LocalDate.now(SEOUL)) ? ApplyState.NOT_YET : ApplyState.OPEN;
   }
 
   private static Event event(AnalysisResult.Event event) {
