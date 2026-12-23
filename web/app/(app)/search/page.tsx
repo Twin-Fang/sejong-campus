@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Composer, composerNote } from "@/components/Composer";
+import { Icon } from "@/components/Icon";
 import { Turn, type TurnData } from "@/components/search/Turn";
 import { ApiError, getSaves, getSearchHistory, search } from "@/lib/api";
 import { takePendingQuestion } from "@/lib/ask";
@@ -71,7 +72,7 @@ export default function SearchPage() {
         {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
       </div>
       <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { if (q === EXAMPLE) setExampleUsed(true); ask(q); }} busy={busy} examples={exampleUsed ? [] : [EXAMPLE]} inputRef={input}>
-        <p className={composerNote}><span>질문마다 따로 답해요</span><span>남은 크레딧 <b>{me.credit.toLocaleString("ko-KR")}</b> · 질문 {me.remainingToday.toLocaleString("ko-KR")}번</span></p>
+        <p className={composerNote}><span>질문마다 따로 답해요</span><span className={s.credit}><Icon name="coin" size={16} />남은 크레딧 <b>{me.credit.toLocaleString("ko-KR")}</b> · 질문 {me.remainingToday.toLocaleString("ko-KR")}번</span></p>
       </Composer>
     </div>
   );

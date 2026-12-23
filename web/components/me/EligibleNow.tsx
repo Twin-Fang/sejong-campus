@@ -82,7 +82,7 @@ function EditSlot({ field: key, onClose }: { field: FieldKey; onClose: () => voi
   return (
     <div className={s.edit}>
       <h2>{field.ask.join(" ")}</h2>
-      <p>{field.why} 나만 볼 수 있어요.</p>
+      <p>{field.why}</p>
       <ProfileForm field={field} initial={entry} major={me.major} onSave={(patch) => save(patch, "저장했어요")}>
         {(ready) => (
           <>

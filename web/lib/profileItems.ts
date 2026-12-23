@@ -7,7 +7,7 @@ const NAMES: Record<string, string> = {
 };
 const USES: { icon: IconName; title: string; from: string; keys: string[]; note?: string }[] = [
   { icon: "bell", title: "나에게 맞는 소식을 골라요", from: "학교 포털의", keys: ["studentId", "name", "major", "grade", "enrollmentStatus"] },
-  { icon: "calendar", title: "내 성적과 졸업 요건을 나에게만 보여 줘요", from: "학사정보시스템의", keys: ["academic"] },
+  { icon: "calendar", title: "내 성적과 졸업 요건을 보여 줘요", from: "학사정보시스템의", keys: ["academic"] },
   { icon: "bars", title: "내 역량 점수를 비교해요", from: "두드림의", keys: ["competency"] },
   { icon: "chat", title: "지난 질문을 다시 보여 줘요", from: "앞으로 남길", keys: ["questionHistory"] },
 ];

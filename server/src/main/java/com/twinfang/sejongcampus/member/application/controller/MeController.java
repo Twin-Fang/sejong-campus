@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.member.application.dto.request.AddInterestReque
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
+import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,6 +41,11 @@ public class MeController {
   @PatchMapping("/profile")
   public MemberResponse updateProfile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileRequest request) {
     return toResponse(memberService.updateProfile(memberId(jwt), request), jwt);
+  }
+
+  @PutMapping("/introduction")
+  public MemberResponse updateIntroduction(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Introduction request) {
+    return toResponse(memberService.updateIntroduction(memberId(jwt), request), jwt);
   }
 
   @PostMapping("/interests")

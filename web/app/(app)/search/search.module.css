@@ -56,3 +56,4 @@
 }
 @media (max-width: 360px) { .sr { padding-left: 16px; padding-right: 16px; } }
 @media (prefers-reduced-motion: reduce) { .wait i, .ans p, .next, .src, .me, .steps span { animation: none; } }
+.credit svg { display: inline-block; margin-right: 4px; vertical-align: -3px; }

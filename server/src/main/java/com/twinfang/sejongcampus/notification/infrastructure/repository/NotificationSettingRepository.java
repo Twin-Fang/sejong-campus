@@ -1,0 +1,28 @@
+package com.twinfang.sejongcampus.notification.infrastructure.repository;
+
+import com.twinfang.sejongcampus.notification.infrastructure.entity.NotificationSetting;
+import jakarta.persistence.LockModeType;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+public interface NotificationSettingRepository extends JpaRepository<NotificationSetting, UUID> {
+
+  @Modifying
+  @Query(value = "insert into notification_setting (member_id) values (:memberId) on conflict do nothing", nativeQuery = true)
+  void createIfAbsent(UUID memberId);
+
+  // 스위치를 빠르게 여러 개 눌러도 앞의 변경을 덮어쓰지 않게 잠근다
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select s from NotificationSetting s where s.memberId = :memberId")
+  NotificationSetting findForUpdate(UUID memberId);
+
+  // 관심 분야를 그대로 따르는 학생(null)은 바꿀 것이 없다
+  @Modifying
+  @Query(value = """
+      update notification_setting set interests = array_append(interests, cast(:interest as varchar))
+      where member_id = :memberId and interests is not null and not (:interest = any (interests))""", nativeQuery = true)
+  void addInterest(UUID memberId, String interest);
+}

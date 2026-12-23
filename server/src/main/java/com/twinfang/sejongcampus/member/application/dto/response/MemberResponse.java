@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.member.application.dto.response;
 
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.Language;
 import com.twinfang.sejongcampus.member.core.SecondMajor;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
@@ -17,7 +18,8 @@ public record MemberResponse(
     UUID id, String name, String major, String grade, String enrollmentStatus, String role,
     List<InterestResponse> interests, String careerGoal, OffsetDateTime sessionExpiresAt, int remainingToday,
     int credit, int dailyReward,
-    BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented) {
+    BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented,
+    Introduction introduction) {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -31,6 +33,6 @@ public record MemberResponse(
         member.getCareerGoal(), sessionExpiresAt.atZone(SEOUL).toOffsetDateTime(), credit.questions(),
         credit.balance(), credit.dailyReward(),
         member.getGpa(), member.getLanguage(), member.getSecondMajor(),
-        member.getCommunityConsentedAt() != null);
+        member.getCommunityConsentedAt() != null, member.getIntroduction());
   }
 }
