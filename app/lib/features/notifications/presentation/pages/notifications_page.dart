@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
@@ -54,7 +55,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     return BackScaffold(
       title: '알림',
       body: items != null
-          ? RefreshIndicator(onRefresh: _refresh, child: _list(items))
+          ? _list(items)
           : async.hasError && !async.isLoading
           ? MessageView(
               message: errorMessageOf(async.error!),
@@ -76,9 +77,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         ],
       ),
     );
-    return CustomScrollView(
-      // 비어 있어도 당겨서 새로 고칠 수 있게 한다
-      physics: const AlwaysScrollableScrollPhysics(),
+    return AppRefreshView(
+      onRefresh: _refresh,
       slivers: [
         SliverToBoxAdapter(child: actions),
         if (items.isEmpty)

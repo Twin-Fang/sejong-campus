@@ -21,6 +21,9 @@ abstract final class AppMotion {
   /// 기다리는 동안 되풀이하는 움직임의 한 바퀴.
   static const loop = Duration(milliseconds: 1000);
 
+  /// 새로 고칠 때 빛이 화면 끝까지 번지는 시간.
+  static const glow = Duration(milliseconds: 800);
+
   /// 옮겨 간 자리를 잠깐 짚어 줄 때.
   static const highlight = Duration(milliseconds: 1400);
 

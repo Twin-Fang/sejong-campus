@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
@@ -66,39 +67,40 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
-    final page = RefreshIndicator(
+    final page = AppRefreshView(
       onRefresh: _pull,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
         // 구역이 화면에서 벗어나도 고른 달과 분야가 남게 한 번에 그린다
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            HeroSection(onClosing: () => _show(_closing), onOutside: () => _show(_outside)),
-            const ShortcutSection(),
-            ClosingSection(key: _closing),
-            const EventsSection(),
-            const CalendarSection(),
-            const OpenSection(),
-            const UpcomingSection(),
-            if (loggedIn) ...[
-              const FitSection(),
-              Column(
-                key: _outside,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final kind in PickKind.values) OutsideSection(kind: kind)],
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HeroSection(onClosing: () => _show(_closing), onOutside: () => _show(_outside)),
+              const ShortcutSection(),
+              ClosingSection(key: _closing),
+              const EventsSection(),
+              const CalendarSection(),
+              const OpenSection(),
+              const UpcomingSection(),
+              if (loggedIn) ...[
+                const FitSection(),
+                Column(
+                  key: _outside,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (final kind in PickKind.values) OutsideSection(kind: kind)],
+                ),
+                const KnowledgeSection(),
+              ],
+              HomeSection(
+                title: '더 궁금한 게 있나요?',
+                linkLabel: '물어보기',
+                onLink: () => context.push('/search'),
+                child: const SectionNote('공지를 하나씩 찾아보지 않아도 돼요. 물어보면 근거가 된 공지와 함께 알려 드려요.'),
               ),
-              const KnowledgeSection(),
             ],
-            HomeSection(
-              title: '더 궁금한 게 있나요?',
-              linkLabel: '물어보기',
-              onLink: () => context.push('/search'),
-              child: const SectionNote('공지를 하나씩 찾아보지 않아도 돼요. 물어보면 근거가 된 공지와 함께 알려 드려요.'),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
     return RefetchOnReturn(path: '/', onReturn: _refetch, child: page);
   }
