@@ -11,6 +11,9 @@
 /* 내 이름과 내 숫자로 말을 건다 */
 .mine { margin: 18px 0 0; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.5; font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
 .mine b { color: var(--seed-color-fg-brand); font-weight: 800; }
+/* 지도 이름표 위에 놓일 수 있어 예시 질문처럼 알약 바탕을 깐다 */
+.jump { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 10px 16px; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral); text-decoration: none; }
+.jump svg { width: 18px; height: 18px; }
 .cue { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 18px; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral); text-decoration: none; }
 .cue svg { width: 20px; height: 20px; animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }

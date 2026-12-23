@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { InterestGuide } from "@/components/home/InterestGuide";
 import { Icon } from "@/components/Icon";
 import { SaveButton } from "@/components/SaveButton";
 import type { Recommended } from "@/lib/api";
@@ -20,6 +21,7 @@ export function FitNotices({ rows }: { rows: Recommended[] }) {
   return (
     <section className={s.sec} id="fit">
       <h2>나에게 맞는 공지</h2>
+      <InterestGuide />
       {rows.length === 0 ? <p className={s.none}>관심 분야에 맞는 새 공지가 올라오면 여기에 보여요.</p> : (
         <p className={s.pick}>{tabs.map(([v, label]) => <button key={label} type="button" aria-pressed={only === v} onClick={() => setOnly(v)}>{label}</button>)}</p>
       )}
