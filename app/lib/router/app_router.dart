@@ -10,6 +10,9 @@ import '../core/theme/drop_motion.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
+import '../features/classroom/presentation/pages/classrooms_page.dart';
+import '../features/classroom/presentation/pages/reservation_page.dart';
+import '../features/classroom/presentation/pages/reservations_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/intro/presentation/pages/intro_page.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
@@ -61,6 +64,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notices/:id',
         builder: (_, state) => NoticeDetailPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/classrooms',
+        builder: (_, state) => ClassroomsPage(building: state.uri.queryParameters['building']),
+      ),
+      GoRoute(path: '/classrooms/reservations', builder: (_, _) => const ReservationsPage()),
+      GoRoute(
+        path: '/classrooms/reservations/:number',
+        builder: (_, state) => ReservationPage(number: state.pathParameters['number']!),
+      ),
+      GoRoute(
+        path: '/classrooms/reservations/:number/done',
+        builder: (_, state) => ReservationPage(number: state.pathParameters['number']!, justReserved: true),
       ),
       GoRoute(
         path: '/login',
