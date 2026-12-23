@@ -13,6 +13,7 @@ import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditWallet;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryRepository;
+import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditRewardRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditWalletRepository;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
@@ -43,6 +44,7 @@ public class CreditService {
 
   private final CreditWalletRepository creditWalletRepository;
   private final CreditHistoryRepository creditHistoryRepository;
+  private final CreditRewardRepository creditRewardRepository;
   private final MemberRepository memberRepository;
   private final SettingService settingService;
   private final SecretKey jwtSecretKey;
@@ -126,6 +128,36 @@ public class CreditService {
       spend(wallet, CreditHistoryType.ADMIN, -request.amount(), request.reason().strip(), handledBy);
     }
     return toResponse(wallet, 0, true);
+  }
+
+  // 같은 key로는 한 번만 준다. 받을 수 없으면 조용히 넘어간다
+  @Transactional
+  public void reward(UUID memberId, CreditHistoryType type, String key, String reason) {
+    int amount = settingService.getInt(
+        type == CreditHistoryType.LIKE ? SettingDefinition.CREDIT_LIKE_AMOUNT : SettingDefinition.CREDIT_REVIEW_AMOUNT);
+    CreditWallet wallet = open(findMember(memberId));
+    if (amount == 0 || type == CreditHistoryType.LIKE && isOverLikeLimit(memberId, amount)) {
+      return;
+    }
+    if (creditRewardRepository.record(memberId, type, key, amount)) {
+      earn(wallet, type, amount, reason, null);
+    }
+  }
+
+  // 이미 썼으면 남은 만큼만 회수한다
+  @Transactional
+  public void takeBack(UUID memberId, CreditHistoryType type, String key, String reason) {
+    CreditWallet wallet = open(findMember(memberId));
+    int amount = Math.min(creditRewardRepository.cancel(memberId, key), wallet.balance());
+    if (amount > 0) {
+      spend(wallet, type, amount, reason, null);
+    }
+  }
+
+  private boolean isOverLikeLimit(UUID memberId, int amount) {
+    int given = creditRewardRepository.sumSince(memberId, CreditHistoryType.LIKE,
+        LocalDate.now(SEOUL).atStartOfDay(SEOUL).toOffsetDateTime());
+    return given + amount > settingService.getInt(SettingDefinition.CREDIT_LIKE_DAILY_LIMIT);
   }
 
   private void earn(CreditWallet wallet, CreditHistoryType type, int amount, String reason, String handledBy) {
