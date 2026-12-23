@@ -1,10 +1,10 @@
 "use client";
 
+import { Button } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminLogout, ApiError } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import s from "./admin.module.css";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -21,5 +21,5 @@ export function LogoutButton() {
       setBusy(false);
     }
   }
-  return <button type="button" className={s.logout} disabled={busy} onClick={click}>로그아웃</button>;
+  return <Button variant="subtle" color="gray" size="compact-md" disabled={busy} onClick={click}>로그아웃</Button>;
 }

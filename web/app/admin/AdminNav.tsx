@@ -1,8 +1,10 @@
 "use client";
 
+import { Badge, NavLink } from "@mantine/core";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { Icon, type IconName } from "@/components/Icon";
 import { getNoticeReviews } from "@/lib/api";
 import s from "./admin.module.css";
 
@@ -16,9 +18,13 @@ export function setOpenCount(n: number) {
 const subscribe = (l: () => void) => { listeners.add(l); return () => void listeners.delete(l); };
 export const useOpenCount = () => useSyncExternalStore(subscribe, () => openCount, () => null);
 
-const MENU = [{ href: "/admin/notices", label: "의심 공지" }, { href: "/admin/campus", label: "지도 행사" }, { href: "/admin/settings", label: "설정" }];
+export const MENU: { group: string; items: { href: string; label: string; icon: IconName }[] }[] = [
+  { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }] },
+  { group: "콘텐츠", items: [{ href: "/admin/notices", label: "의심 공지", icon: "alert" }, { href: "/admin/campus", label: "지도 행사", icon: "map" }] },
+  { group: "운영", items: [{ href: "/admin/settings", label: "설정", icon: "sliders" }] },
+];
 
-export function AdminNav() {
+export function AdminNav({ onMove }: { onMove: () => void }) {
   const path = usePathname();
   const count = useOpenCount();
   useEffect(() => {
@@ -26,12 +32,16 @@ export function AdminNav() {
     getNoticeReviews("OPEN", 1).then((r) => setOpenCount(r.page.totalElements), () => {});
   }, [path]);
   return (
-    <nav className={s.nav} aria-label="관리자 메뉴">
-      {MENU.map((m) => (
-        <Link key={m.href} href={m.href} aria-current={path === m.href ? "page" : undefined}>
-          {m.label}
-          {m.href === "/admin/notices" && count ? <span className={s.navCount}>{count}</span> : null}
-        </Link>
+    <nav aria-label="관리자 메뉴">
+      {MENU.map(({ group, items }) => (
+        <div key={group} className={s.navGroup}>
+          <p>{group}</p>
+          {items.map((m) => (
+            <NavLink key={m.href} component={Link} href={m.href} label={m.label} active={path === m.href} onClick={onMove}
+              aria-current={path === m.href ? "page" : undefined} leftSection={<Icon name={m.icon} size={20} />}
+              rightSection={m.href === "/admin/notices" && count ? <Badge size="md">{count}</Badge> : null} />
+          ))}
+        </div>
       ))}
     </nav>
   );

@@ -1,8 +1,9 @@
 package com.twinfang.sejongcampus.notice.infrastructure.repository;
 
-import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -50,4 +51,12 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID> {
 
   @Query("select n.articleNo from Notice n where n.source = :source")
   List<String> findArticleNosBySource(String source);
+
+  long countByCreatedAtGreaterThanEqual(Instant since);
+
+  @Query("select n.publishedAt from Notice n where n.publishedAt >= :since")
+  List<LocalDate> findPublishedAtSince(LocalDate since);
+
+  @Query("select max(n.createdAt) from Notice n")
+  Instant findLastCollectedAt();
 }

@@ -1,11 +1,20 @@
-.lead { margin: 8px 0 20px; font-size: var(--font-17); line-height: 25px; color: var(--seed-color-fg-neutral-muted); }
-.list { margin: 0; padding: 0; list-style: none; }
-.event { padding: 18px 0; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
-.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.head > :last-child { flex: none; }
-.when { margin: 0; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-brand); }
-.title { display: inline-block; margin-top: 4px; font-size: var(--font-18); font-weight: 700; line-height: 26px; color: inherit; text-underline-offset: 3px; }
-.buildings { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 0; font-size: var(--font-16); color: var(--seed-color-fg-neutral-muted); }
-.buildings button { min-height: 44px; margin: 0; }
-.event [role="group"] { margin-top: 14px; }
-.acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+/* Mantine 부품에 바로 붙는 클래스는 두 번 적는다. 운영 빌드에서는 CSS 순서가 바뀌어 Mantine 기본값이 이길 수 있다 */
+.lead { margin: 0 0 16px; font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); }
+.table.table { background: var(--seed-color-bg-layer-default); }
+.table th { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.table td { vertical-align: top; }
+.table tr > :nth-child(1) { width: 190px; }
+.table tr > :nth-child(3) { width: 34%; }
+.table tr > :nth-child(4) { width: 130px; }
+.when { font-size: var(--font-15); line-height: 22px; font-weight: 700; }
+.title { font-size: var(--font-16); font-weight: 700; line-height: 24px; color: inherit; text-underline-offset: 3px; }
+.meta { margin: 4px 0 0; font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+@media (max-width: 960px) {
+  .table thead { display: none; }
+  .table tr, .table td { display: block; }
+  .table tr > :nth-child(n) { width: auto; padding-block: 0; }
+  .table tr { padding: 16px 0; }
+  .table td + td { margin-top: 8px; }
+}

@@ -28,7 +28,7 @@ export default function AdminLoginPage() {
     setBusy(true);
     try {
       await adminLogin(username.trim(), password);
-      router.replace("/admin/settings");
+      router.replace("/admin");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "지금은 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setPassword("");

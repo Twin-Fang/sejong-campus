@@ -1,45 +1,29 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/Button";
-import { ApiError, getAdminCampusEvents, type AdminCampusEvent } from "@/lib/api";
-import a from "../admin.module.css";
+import { Button, Table } from "@mantine/core";
+import { getAdminCampusEvents, type AdminCampusEvent } from "@/lib/api";
+import { useLoad } from "../useLoad";
 import s from "./campus.module.css";
 import { EventRow } from "./EventRow";
 
 export default function CampusEventsPage() {
-  const router = useRouter();
-  const [events, setEvents] = useState<AdminCampusEvent[] | null>(null);
-  const [error, setError] = useState("");
-  const toLogin = useCallback(() => router.replace("/admin/login"), [router]);
-
-  const load = useCallback(() => getAdminCampusEvents().then(
-    (rows) => { setEvents(rows); setError(""); },
-    (err) => {
-      if (err instanceof ApiError && err.status === 401) return toLogin();
-      setError(err instanceof ApiError ? err.message : "지금은 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-    },
-  ), [toLogin]);
-  useEffect(() => { void load(); }, [load]);
+  const { data: events, setData, error, reload } = useLoad(getAdminCampusEvents);
+  const saved = (next: AdminCampusEvent) => setData((now) => now!.map((e) => (e.notice.id === next.notice.id ? next : e)));
 
   return (
     <>
-      <h1 className={a.title}>지도 행사</h1>
       <p className={s.lead}>공지에서 찾은 행사예요. 관심 지도와 홈에 보일 행사와 건물을 정해요.</p>
       {error ? (
-        <div role="alert"><p>{error}</p><Button onClick={() => void load()}>다시 시도하기</Button></div>
+        <div role="alert"><p>{error}</p><Button variant="default" onClick={() => void reload()}>다시 시도하기</Button></div>
       ) : !events ? (
         <p role="status">불러오고 있어요</p>
       ) : !events.length ? (
         <p>다가오는 행사를 찾으면 여기에 모여요</p>
       ) : (
-        <ul className={s.list}>
-          {events.map((event) => (
-            <EventRow key={event.notice.id} event={event} onUnauthorized={toLogin}
-              onSaved={(next) => setEvents((now) => now!.map((e) => (e.notice.id === next.notice.id ? next : e)))} />
-          ))}
-        </ul>
+        <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
+          <Table.Thead><Table.Tr><Table.Th>일시</Table.Th><Table.Th>행사</Table.Th><Table.Th>건물</Table.Th><Table.Th>지도</Table.Th></Table.Tr></Table.Thead>
+          <Table.Tbody>{events.map((event) => <EventRow key={event.notice.id} event={event} onSaved={saved} />)}</Table.Tbody>
+        </Table>
       )}
     </>
   );
