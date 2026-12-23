@@ -11,7 +11,12 @@ export type Interest = { code: string; label: string };
 export type Me = {
   id: string; name: string; major: string; grade: string; enrollmentStatus: string; role: "STUDENT" | "OPERATOR";
   interests: Interest[]; careerGoal: string; sessionExpiresAt: string; remainingToday: number;
+  introduction: Introduction | null;
 } & Profile;
+/** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
+export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
+/** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리다. */
+export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction };
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
 /** 우리 회원의 평균. values는 역량 이름마다의 평균이다. 비교할 회원이 모인 기준만 온다. */
@@ -43,6 +48,13 @@ export type Academic = {
 export type GraduationPlan = { headline: string; steps: { title: string; reason: string }[] };
 /** 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. 학교가 다음 학기 강의를 아직 올리지 않았거나 받지 못했으면 term이 null이고, 정해지지 않은 시간과 교수는 null이다. */
 export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; schedule: string | null; instructor: string | null }[] }[] };
+/** 개설 강의 하나. 학과가 다르면 학수번호와 분반이 같아도 다른 강의라 key로 구분한다. 정해지지 않은 교수와 강의실은 빈 글자다. */
+export type Lecture = {
+  key: string; courseNumber: string; section: string; name: string; category: string; credits: number;
+  department: string; gradeLevel: string; instructor: string; room: string; slots: { day: string; start: string; end: string }[];
+};
+/** missingCount는 저장한 뒤 개설 강의에서 사라진 강의의 수다. */
+export type Timetable = { id: string; year: number; termCode: string; name: string; lectures: Lecture[]; missingCount: number };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -338,6 +350,9 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
 }
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
+export const saveIntroduction = (introduction: Introduction) => (MOCK ? mock.saveIntroduction(introduction) : request<Me>("PUT", "/api/me/introduction", introduction));
+/** 공개하지 않았거나 없는 회원이면 404다. */
+export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
@@ -348,6 +363,15 @@ export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() :
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
 /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
+/** terms는 시간표를 짤 수 있는 학기이고 다음 학기부터 온다. */
+export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => (MOCK ? mock.getTimetables() : request("GET", "/api/me/timetables"));
+/** 찾는 말이 없으면 내 학과의 강의다. lectures는 앞의 50개까지만 온다. */
+export const searchLectures = (term: Term, query: string): Promise<{ total: number; lectures: Lecture[] }> =>
+  MOCK ? mock.searchLectures(query) : request("GET", `/api/me/timetables/lectures?${new URLSearchParams({ year: String(term.year), termCode: term.code, query })}`);
+type TimetableInput = { year: number; termCode: string; name: string; lectureKeys: string[] };
+export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
+export const updateTimetable = (id: string, input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(id, input) : request("PUT", `/api/me/timetables/${id}`, input));
+export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
