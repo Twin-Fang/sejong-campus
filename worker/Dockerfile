@@ -5,7 +5,8 @@ WORKDIR /app
 RUN pip install --no-cache-dir uv
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
+# 켤 때마다 컴파일하면 배포의 상태 확인 시간 안에 켜지지 않는다
+RUN uv sync --frozen --no-dev --compile-bytecode
 
 COPY . .
 
