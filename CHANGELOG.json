@@ -1,16 +1,56 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T01:13:42Z",
-    "currentVersion": "0.2.0",
+    "lastUpdated": "2026-12-23T02:03:59Z",
+    "currentVersion": "0.3.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 1
+    "totalReleases": 2
   },
   "releases": [
+    {
+      "version": "0.3.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 42,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 학교 계정으로 로그인하고 동의 후 가입\n  * 오늘의 캠퍼스와 맞춤 공지를 보여 주는 홈\n  * 홈에서 학사일정 확인\n  * 질문하면 답과 출처 공지를 보여 주는 화면\n  * 공지 저장, 상세, 분야별 모아 보기, 내 정보\n  * 캠퍼스 3D 지도\n  * 본교 공지 자동 수집\n  * 밝은 화면과 어두운 화면 지원\n\n* **개선**\n  * 서비스 이름을 SEJONG CAMPUS로 정리\n\n* **문서**\n  * 기획서, 화면 설계, 반복 공지 예측 실험 정리",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "학교 계정으로 로그인하고 동의 후 가입",
+            "오늘의 캠퍼스와 맞춤 공지를 보여 주는 홈",
+            "홈에서 학사일정 확인",
+            "질문하면 답과 출처 공지를 보여 주는 화면",
+            "공지 저장, 상세, 분야별 모아 보기, 내 정보",
+            "캠퍼스 3D 지도",
+            "본교 공지 자동 수집",
+            "밝은 화면과 어두운 화면 지원"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "서비스 이름을 SEJONG CAMPUS로 정리"
+          ]
+        },
+        "문서": {
+          "title": "문서",
+          "items": [
+            "기획서, 화면 설계, 반복 공지 예측 실험 정리"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.2.0",
       "project_type": "react",
