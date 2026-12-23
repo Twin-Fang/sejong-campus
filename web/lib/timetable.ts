@@ -28,3 +28,12 @@ export function nextClass(courses: readonly CurrentCourse[], now: Date): NextCla
   const later = [1, 2, 3, 4, 5, 6, 7].map(on).find((list) => list.length);
   return later ? { label: today.length ? "오늘 수업이 끝났어요" : "오늘은 수업이 없어요", lesson: later[0], today } : null;
 }
+
+type Timed = { key: string; courseNumber: string; name: string; slots: { day: string; start: string; end: string }[] };
+/** 넣으려는 강의와 함께 들을 수 없는 강의와 그 이유. 없으면 null이다. 서버도 같은 기준으로 막는다. */
+export function conflictOf(lecture: Timed, others: readonly Timed[]): string | null {
+  const same = others.find((it) => it.key !== lecture.key && it.courseNumber === lecture.courseNumber);
+  if (same) return "이미 넣은 과목이에요";
+  const overlap = others.find((it) => it.key !== lecture.key && it.slots.some((a) => lecture.slots.some((b) => a.day === b.day && a.start < b.end && b.start < a.end)));
+  return overlap ? `${overlap.name} 시간과 겹쳐요` : null;
+}

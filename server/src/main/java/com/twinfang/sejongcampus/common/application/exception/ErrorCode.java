@@ -26,14 +26,19 @@ public enum ErrorCode {
   INVALID_CLASSROOM_TIME(HttpStatus.BAD_REQUEST, "내일부터 30분 단위로 고를 수 있어요. 날짜와 시간을 다시 확인해 주세요."),
   CLASSROOM_TAKEN(HttpStatus.CONFLICT, "방금 다른 사람이 이 시간을 예약했어요. 다른 강의실을 골라 주세요."),
   RESERVATION_UNCONFIRMED(HttpStatus.BAD_GATEWAY, "예약이 됐는지 확인하지 못했어요. 다시 신청하기 전에 내 예약을 먼저 확인해 주세요."),
+  LECTURE_OVERLAP(HttpStatus.CONFLICT, "시간이 겹치거나 이미 넣은 과목이 있어요. 시간표를 다시 확인해 주세요."),
+  TIMETABLE_LIMIT(HttpStatus.CONFLICT, "시간표는 10개까지 만들 수 있어요."),
   AI_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+  MEMBER_SUSPENDED(HttpStatus.FORBIDDEN, "이용이 정지된 계정이에요. 정지가 끝나면 다시 로그인할 수 있어요."),
+  STUDENT_ID_MISMATCH(HttpStatus.BAD_REQUEST, "학번이 달라요. 탈퇴시킬 회원의 학번을 다시 확인해 주세요."),
   PUSH_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 알림을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
   INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요."),
   ADMIN_WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "아이디나 비밀번호가 달라요."),
   ADMIN_TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "너무 많이 시도했어요. 10분 뒤에 다시 시도해 주세요."),
   INVALID_SETTING_VALUE(HttpStatus.BAD_REQUEST, "설정 값을 다시 확인해 주세요."),
-  SETTINGS_KEY_MISSING(HttpStatus.BAD_REQUEST, "서버에 암호화 키가 없어 비밀 값을 저장할 수 없어요.");
+  SETTINGS_KEY_MISSING(HttpStatus.BAD_REQUEST, "서버에 암호화 키가 없어 비밀 값을 저장할 수 없어요."),
+  INSUFFICIENT_CREDIT(HttpStatus.CONFLICT, "남은 크레딧보다 많이 쓸 수 없어요.");
 
   private final HttpStatus httpStatus;
   private final String message;

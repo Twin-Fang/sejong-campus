@@ -20,9 +20,13 @@ export const useOpenCount = () => useSyncExternalStore(subscribe, () => openCoun
 
 export const MENU: { group: string; items: { href: string; label: string; icon: IconName }[] }[] = [
   { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }] },
+  { group: "회원", items: [{ href: "/admin/members", label: "회원", icon: "person" }, { href: "/admin/activity", label: "활동", icon: "chat" }, { href: "/admin/actions", label: "관리 기록", icon: "list" }] },
   { group: "콘텐츠", items: [{ href: "/admin/notices", label: "의심 공지", icon: "alert" }, { href: "/admin/campus", label: "지도 행사", icon: "map" }] },
-  { group: "운영", items: [{ href: "/admin/settings", label: "설정", icon: "sliders" }] },
+  { group: "운영", items: [{ href: "/admin/credits", label: "크레딧", icon: "coin" }, { href: "/admin/login-unlock", label: "로그인 제한 풀기", icon: "clock" }, { href: "/admin/settings", label: "설정", icon: "sliders" }] },
 ];
+
+// 회원 상세처럼 메뉴 아래에 딸린 화면도 그 메뉴로 본다
+export const isCurrent = (href: string, path: string) => path === href || (href !== "/admin" && path.startsWith(`${href}/`));
 
 export function AdminNav({ onMove }: { onMove: () => void }) {
   const path = usePathname();
@@ -37,8 +41,8 @@ export function AdminNav({ onMove }: { onMove: () => void }) {
         <div key={group} className={s.navGroup}>
           <p>{group}</p>
           {items.map((m) => (
-            <NavLink key={m.href} component={Link} href={m.href} label={m.label} active={path === m.href} onClick={onMove}
-              aria-current={path === m.href ? "page" : undefined} leftSection={<Icon name={m.icon} size={20} />}
+            <NavLink key={m.href} component={Link} href={m.href} label={m.label} active={isCurrent(m.href, path)} onClick={onMove}
+              aria-current={isCurrent(m.href, path) ? "page" : undefined} leftSection={<Icon name={m.icon} size={20} />}
               rightSection={m.href === "/admin/notices" && count ? <Badge size="md">{count}</Badge> : null} />
           ))}
         </div>

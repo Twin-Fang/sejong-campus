@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tool/generate_app_icons.py가 assets/logo.svg에서 만든 파일 -->
+<resources>
+    <color name="ic_launcher_background">#c3002f</color>
+</resources>

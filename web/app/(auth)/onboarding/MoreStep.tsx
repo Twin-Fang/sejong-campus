@@ -44,7 +44,7 @@ export function MoreStep({ values, onChange, onPrev, onNext }: { values: Partial
     <AuthPanel screen="step">
       {steps}
       <h1>더 알려 주면<br />바로 확인해 드려요</h1>
-      <p className={s.sub}>공지마다 내가 지원할 수 있는지 알려 드려요. 넣고 싶은 것만 넣어도 돼요. 나만 볼 수 있고, 내 정보에서 언제든 고치거나 지울 수 있어요.</p>
+      <p className={s.sub}>공지마다 내가 지원할 수 있는지 알려 드려요. 넣고 싶은 것만 넣어도 돼요. 내 정보에서 언제든 고치거나 지울 수 있어요.</p>
       <ul className={f.rows}>
         {PROFILE_FIELDS.map((it) => {
           const entry = entryOf(values, it.key);

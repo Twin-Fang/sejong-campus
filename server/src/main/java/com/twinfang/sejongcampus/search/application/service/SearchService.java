@@ -5,6 +5,9 @@ import com.twinfang.sejongcampus.cafeteria.application.dto.response.CafeteriaRes
 import com.twinfang.sejongcampus.cafeteria.application.service.CafeteriaService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.credit.application.service.CreditService;
+import com.twinfang.sejongcampus.credit.core.CreditStatus;
+import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
@@ -29,6 +32,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -57,7 +61,7 @@ public class SearchService {
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
   private final WorkerClient workerClient;
-  private final QuestionLimiter questionLimiter;
+  private final CreditService creditService;
   private final QuestionHistoryRepository questionHistoryRepository;
   private final SettingService settingService;
   private final CafeteriaService cafeteriaService;
@@ -78,18 +82,24 @@ public class SearchService {
     cafeterias.forEach(cafeteria -> sources.add(toSource(sources.size() + 1, cafeteria)));
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst())));
-    int remaining = questionLimiter.remaining(memberId);
-    if (remaining == 0) {
+    Optional<CreditHistory> payment = creditService.payForQuestion(memberId);
+    if (payment.isEmpty()) {
       // AI가 고르지 않는 목록이라 마감된 공지를 뒤로 보낸다
-      return SearchResponse.dailyLimit(sources.stream().sorted(Comparator.comparing(Source::status)).toList());
+      return SearchResponse.insufficientCredit(
+          sources.stream().sorted(Comparator.comparing(Source::status)).toList(), creditService.getStatus(memberId));
     }
 
-    Answer answer = workerClient.chat(question, Stream.of(cafeterias.stream().map(this::toDocument),
-        professors.stream().map(this::toDocument), notices.stream().map(this::toDocument))
-        .flatMap(Function.identity()).toList());
-    SearchResponse response = toResponse(answer, sources, remaining - 1);
-    questionHistoryRepository.save(new QuestionHistory(memberId, question, response));
-    return response;
+    try {
+      Answer answer = workerClient.chat(question, Stream.of(cafeterias.stream().map(this::toDocument),
+          professors.stream().map(this::toDocument), notices.stream().map(this::toDocument))
+          .flatMap(Function.identity()).toList());
+      SearchResponse response = toResponse(answer, sources, creditService.getStatus(memberId));
+      questionHistoryRepository.save(new QuestionHistory(memberId, question, response));
+      return response;
+    } catch (RuntimeException e) {
+      creditService.refundQuestion(payment.get());
+      throw e;
+    }
   }
 
   // 화면에 이어서 보여 주도록 오래된 질문부터 준다
@@ -99,7 +109,7 @@ public class SearchService {
         .toList();
   }
 
-  private SearchResponse toResponse(Answer answer, List<Source> sources, int remaining) {
+  private SearchResponse toResponse(Answer answer, List<Source> sources, CreditStatus credit) {
     List<Sentence> sentences = answer.sentences().stream()
         .map(sentence -> new Sentence(sentence.text(), sentence.sources().stream()
             .filter(number -> number >= 1 && number <= sources.size())
@@ -111,10 +121,10 @@ public class SearchService {
         .toList();
     // 출처를 댈 수 없는 답은 보여 주지 않는다
     if (!answer.found() || cited.isEmpty()) {
-      return SearchResponse.notFound(remaining);
+      return SearchResponse.notFound(credit);
     }
     List<Step> steps = List.of(new Step("찾은 자료", sources.size()), new Step("답에 쓴 자료", cited.size()));
-    return SearchResponse.answered(sentences, answer.nextAction(), cited, steps, remaining);
+    return SearchResponse.answered(sentences, answer.nextAction(), cited, steps, credit);
   }
 
   // 공지 하나에서 여러 조각이 걸리면 한 공지로 묶는다. 마감일로 찾은 공지는 뜻으로 찾지 못한 것만 더한다
