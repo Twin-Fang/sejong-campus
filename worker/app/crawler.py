@@ -28,6 +28,7 @@ CRAWL_DELAY_SECONDS = 1
 # 서버가 바쁘다고 하면 쉬었다가 한 번 더 요청한다
 BUSY_STATUS_CODES = {429, 503}
 BUSY_WAIT_SECONDS = 60
+SPRING_WAIT_SECONDS = 30
 CRAWL_INTERVAL_SECONDS = 60 * 60
 TIMEOUT_SECONDS = 30
 PAGE_SIZE = 100
@@ -124,6 +125,18 @@ def build_notice(board: Board, article: dict, html: str) -> dict:
     }
 
 
+async def wait_for_spring(spring: httpx.AsyncClient) -> None:
+    """배포 중에는 Spring이 잠시 꺼진다. 켜질 때까지 기다렸다가 이어서 모은다."""
+    while True:
+        try:
+            if (await spring.get("/actuator/health")).is_success:
+                return
+        except httpx.HTTPError:
+            pass
+        logger.warning("Spring이 응답하지 않아 %d초 뒤 다시 확인", SPRING_WAIT_SECONDS)
+        await asyncio.sleep(SPRING_WAIT_SECONDS)
+
+
 async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board: Board) -> None:
     """최신 글부터 지난 글까지 모두 모은다. 저장된 글은 건너뛰므로 중간에 끊겨도 다시 돌리면 이어진다."""
     response = await spring.get("/api/internal/notices/article-numbers", params={"source": board.source})
@@ -169,6 +182,7 @@ async def crawl(boards: list[Board] = BOARDS) -> None:
 
         async def crawl_host(host_boards: list[Board]) -> None:
             for board in host_boards:
+                await wait_for_spring(spring)
                 try:
                     await crawl_board(site, spring, board)
                 except Exception:
