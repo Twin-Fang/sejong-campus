@@ -77,6 +77,13 @@ export default function MapPage() {
     return geo && start && foot ? findRoute(geo.net, [start.x, start.y], foot) : null;
   }, [geo, from, name, footprints]);
 
+  // 새로고침하거나 주소를 공유해도 보던 건물이 열리게 주소를 맞춘다. 뒤로 가기가 늘지 않게 기록은 바꾸기만 한다
+  useEffect(() => {
+    if (location.pathname !== "/map") return; // 다른 화면으로 넘어가는 중이다
+    const next = view.kind === "building" ? `?building=${encodeURIComponent(view.name)}` : "";
+    if (location.search !== next) history.replaceState(null, "", `/map${next}`);
+  }, [view, asked]);
+
   useEffect(() => { map?.select(selected); }, [map, selected]);
   useEffect(() => { map?.route(route?.points ?? null); }, [map, route]);
   // 패널(넓은 화면)이나 시트(휴대폰)가 가린 만큼 지도를 비켜 그린다
