@@ -28,7 +28,7 @@ function Condition({ c }: { c: NoticeCondition }) {
     <li data-r={c.result ?? "none"}>
       {c.result ? <Icon name={RESULT_ICON[c.result]} /> : null}
       <div><b>{c.text}</b><q>{c.evidence}</q>{c.basis ? <u>{c.basis}</u> : null}</div>
-      {c.result ? (fill ? <Link href="/me#profile">{fill}</Link> : <i>{RESULT_LABEL[c.result]}</i>) : null}
+      {c.result ? (fill ? <Link href={c.field === "GPA" ? "/me#gpa" : "/me#language"}>{fill}</Link> : <i>{RESULT_LABEL[c.result]}</i>) : null}
     </li>
   );
 }

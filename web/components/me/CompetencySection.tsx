@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
-import { ApiError, consentCompetency, getCompetency, type Competency } from "@/lib/api";
+import { ApiError, consentCompetency, type Competency } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import c from "./competency.module.css";
 
@@ -11,22 +11,15 @@ const BASE_LABEL = { ALL: "전체 회원", MAJOR: "우리 학과", GRADE: "같�
 const points = (value: number) => Math.round(value).toLocaleString("ko-KR");
 
 /** 두드림 역량 점수: 회원 사이의 순위와, 역량마다 회원 평균과의 차이. 점수는 로그인할 때 서버가 받아 둔다. */
-export function CompetencySection() {
-  const [found, setFound] = useState<Competency | null>(null);
-  const [failed, setFailed] = useState(false);
+export function CompetencySection({ found, failed, onChange }: { found: Competency | null; failed: boolean; onChange: (value: Competency) => void }) {
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    getCompetency().then((value) => { if (alive) setFound(value); }, () => { if (alive) setFailed(true); });
-    return () => { alive = false; };
-  }, []);
 
   async function agree() {
     if (busy) return;
     setBusy(true);
     try {
       await consentCompetency();
-      setFound({ consented: true, result: null });
+      onChange({ consented: true, result: null });
     } catch (err) {
       toast(err instanceof ApiError ? err.message : "지금은 동의를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
@@ -34,8 +27,7 @@ export function CompetencySection() {
     }
   }
   return (
-    <section className={s.sec}>
-      <h2>내 역량 점수</h2>
+    <section>
       {found?.result ? <Scores result={found.result} />
         : found?.consented ? <p className={s.none}>로그아웃한 뒤 다시 로그인하면 두드림에서 점수를 받아 와요.</p>
         : found ? (

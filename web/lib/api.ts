@@ -99,7 +99,7 @@ export type HomeData = {
   /** 그 값을 넣으면 판정이 더 나오는 공지의 수 */
   unlocks: { gpa: number; language: number; secondMajor: number };
 };
-export type Activity = { eligibleNow: number; saved: number; closingThisWeek: number; byCategory: (KnowledgeGroup & { saved: number; viewed: number })[] };
+export type Activity = { eligibleNow: number; saved: number; closingThisWeek: number; unlocks: HomeData["unlocks"]; byCategory: (KnowledgeGroup & { saved: number; viewed: number })[] };
 
 /** 교수면 documentId와 category가 null이고 description에 학과와 연구실 위치가 온다. 공지면 description이 null이다. */
 export type SearchSource = { sid: string; title: string; url: string; status: SaveCard["status"] } & (
@@ -221,7 +221,6 @@ export const getActivities = () => (MOCK ? mock.getActivities() : request<Contes
 type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null; applyEndTime: string | null }; departments: string[] | null };
 type ServerRecommendation = { notice: DocumentCard; saved: boolean; verdict: Recommended["verdict"]; why: string; conditions: ServerCondition[] };
 type ServerActivity = Omit<Activity, "byCategory"> & {
-  unlocks: HomeData["unlocks"];
   byCategory: (Omit<Activity["byCategory"][number], "notices"> & { notices: { notice: DocumentCard; kind: KnowledgeNotice["kind"]; at: string }[] })[];
 };
 // 그래프에 적는 짧은 이름: 앞의 [부서] 머리말을 빼고 줄인다
@@ -230,7 +229,7 @@ function shortTitle(title: string): string {
   const text = title.replace(/^(\s*\[[^\]]*\])+\s*/, "") || title;
   return text.length > SHORT_LENGTH ? `${text.slice(0, SHORT_LENGTH).trimEnd()}…` : text;
 }
-async function readActivity(): Promise<Activity & { unlocks: HomeData["unlocks"] }> {
+async function readActivity(): Promise<Activity> {
   const activity = await request<ServerActivity>("GET", "/api/me/activity");
   return {
     ...activity,
@@ -318,6 +317,8 @@ export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() :
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
 /** 동의를 철회한다. 서버가 받아 둔 성적과 시간표도 지운다. */
 export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));
+/** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
+export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
