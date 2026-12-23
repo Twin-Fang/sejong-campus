@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
+import com.twinfang.sejongcampus.search.application.dto.response.QuestionHistoryResponse;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Sentence;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Source;
@@ -13,8 +14,10 @@ import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.Answer;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.NoticeCondition;
+import com.twinfang.sejongcampus.search.infrastructure.entity.QuestionHistory;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository.MatchedChunk;
+import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -44,6 +47,7 @@ public class SearchService {
   private final ProfessorRepository professorRepository;
   private final WorkerClient workerClient;
   private final QuestionLimiter questionLimiter;
+  private final QuestionHistoryRepository questionHistoryRepository;
   private final SettingService settingService;
 
   public SearchResponse search(UUID memberId, String question) {
@@ -58,13 +62,26 @@ public class SearchService {
     List<Source> sources = new ArrayList<>();
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst(), today)));
-    if (questionLimiter.remaining(memberId) == 0) {
+    int remaining = questionLimiter.remaining(memberId);
+    if (remaining == 0) {
       return SearchResponse.dailyLimit(sources);
     }
 
     Answer answer = workerClient.chat(question,
         Stream.concat(professors.stream().map(this::toDocument), notices.stream().map(this::toDocument)).toList());
-    int remaining = questionLimiter.use(memberId);
+    SearchResponse response = toResponse(answer, sources, remaining - 1);
+    questionHistoryRepository.save(new QuestionHistory(memberId, question, response));
+    return response;
+  }
+
+  // 화면에 이어서 보여 주도록 오래된 질문부터 준다
+  public List<QuestionHistoryResponse> getHistory(UUID memberId) {
+    return questionHistoryRepository.findTop30ByMemberIdOrderByCreatedAtDesc(memberId).reversed().stream()
+        .map(QuestionHistoryResponse::from)
+        .toList();
+  }
+
+  private SearchResponse toResponse(Answer answer, List<Source> sources, int remaining) {
     List<Sentence> sentences = answer.sentences().stream()
         .map(sentence -> new Sentence(sentence.text(), sentence.sources().stream()
             .filter(number -> number >= 1 && number <= sources.size())

@@ -6,9 +6,8 @@ import logging
 import os
 import re
 import sys
-import time
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 import httpx
@@ -218,25 +217,38 @@ async def reapply_rules() -> None:
     logger.info("저장된 공지에 규칙 다시 적용: %d건 바뀜", changed_count)
 
 
+async def is_due(spring: httpx.AsyncClient, interval: timedelta) -> bool:
+    """마지막 수집 시각은 Spring이 안다. 워커를 다시 배포할 때마다 새로 모으지 않기 위해서다."""
+    response = await spring.get("/api/internal/crawl-runs/latest")
+    response.raise_for_status()
+    finished_at = response.json()["finishedAt"]
+    return finished_at is None or datetime.now(UTC) - datetime.fromisoformat(finished_at) >= interval
+
+
 async def crawl_periodically() -> None:
-    finished_at = None
-    async with httpx.AsyncClient(base_url=os.environ["SPRING_BASE_URL"], timeout=TIMEOUT_SECONDS) as spring:
+    rules_applied = False
+    async with httpx.AsyncClient(
+        base_url=os.environ["SPRING_BASE_URL"],
+        headers={"X-API-Key": os.environ["WORKER_API_KEY"]},
+        timeout=TIMEOUT_SECONDS,
+    ) as spring:
         while True:
             # Spring이 꺼진 동안에는 관리자가 끈 설정을 알 수 없으므로 켜진 뒤에 읽는다
             await wait_for_spring(spring)
             settings = await asyncio.to_thread(ai.load_settings)
-            interval = int(settings.get("crawl.interval-hours", "1")) * 60 * 60
-            if is_collecting(settings) and finished_at is None:
+            interval = timedelta(hours=int(settings.get("crawl.interval-hours", "1")))
+            if is_collecting(settings) and not rules_applied:
                 try:
                     await reapply_rules()
                 except Exception:
                     logger.exception("저장된 공지에 규칙 다시 적용 실패")
-            if is_collecting(settings) and (finished_at is None or time.monotonic() - finished_at >= interval):
-                try:
+                rules_applied = True
+            try:
+                if is_collecting(settings) and await is_due(spring, interval):
                     await crawl()
-                except Exception:
-                    logger.exception("공지 수집 실패")
-                finished_at = time.monotonic()
+                    (await spring.post("/api/internal/crawl-runs")).raise_for_status()
+            except Exception:
+                logger.exception("공지 수집 실패")
             await asyncio.sleep(SETTINGS_POLL_SECONDS)
 
 

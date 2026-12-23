@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
+import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type PastQuestion, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
@@ -279,6 +279,8 @@ const one = (title: string, status: SearchSource["status"] = "CURRENT"): (typeof
   sentences: [{ text: "신청은 12월 24일 17시까지 받아요.", sources: ["S1"] }],
   nextAction: "", sources: [src(1, uuid(3, 9), title, "GENERAL", status)],
 });
+// 고정 응답은 지난 질문을 남기지 않는다
+export const getSearchHistory = (): Promise<PastQuestion[]> => wait([]);
 export function search(question: string): Promise<SearchResponse> {
   const q = question.trim(), slow = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 700));
   if (q.length < 1 || q.length > 300) return fail(400, "INVALID_QUESTION", "질문을 1자 이상 300자 이하로 적어 주세요.");
