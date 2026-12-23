@@ -1,16 +1,39 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T05:16:28Z",
-    "currentVersion": "0.12.0",
+    "lastUpdated": "2026-12-23T05:33:20Z",
+    "currentVersion": "0.13.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 12
+    "totalReleases": 13
   },
   "releases": [
+    {
+      "version": "0.13.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 146,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 연구 분야나 연구실 위치로 교수님을 찾을 수 있어요\n  * 두드림 역량 점수를 학교 평균과 비교해 볼 수 있어요\n  * 관리자가 지도 행사를 빼거나 건물을 고칠 수 있어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "연구 분야나 연구실 위치로 교수님을 찾을 수 있어요",
+            "두드림 역량 점수를 학교 평균과 비교해 볼 수 있어요",
+            "관리자가 지도 행사를 빼거나 건물을 고칠 수 있어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.12.0",
       "project_type": "react",
