@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/intro/presentation/widgets/splash_overlay.dart';
@@ -15,6 +16,7 @@ import 'router/app_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // 첫 화면부터 로그인 여부를 알 수 있게 저장된 값을 먼저 읽는다
   final (session, settings) = await (SessionStore.load(), AppSettings.load()).wait;
   final container = ProviderContainer(
