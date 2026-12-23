@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateReq
 import com.twinfang.sejongcampus.community.application.dto.response.BoardResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.PostDetailResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryResponse;
+import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityPostRepository;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
@@ -28,6 +29,7 @@ public class CommunityPostService {
 
   private final CommunityPostRepository postRepository;
   private final CommunityRestrictionService restrictionService;
+  private final CommunityLikeReward likeReward;
   private final FileService fileService;
 
   @Transactional(readOnly = true)
@@ -94,6 +96,7 @@ public class CommunityPostService {
   public void like(UUID postId, UUID memberId) {
     requirePost(postId, memberId);
     postRepository.like(postId, memberId);
+    likeReward.give(CommunityTarget.POST, postId, memberId);
   }
 
   public void unlike(UUID postId, UUID memberId) {

@@ -14,6 +14,10 @@ public enum CreditHistoryType {
   REVIEW("강의평 작성"),
   REVIEW_DELETED("강의평 삭제"),
   LIKE("좋아요 받음"),
+  EXAM_PURCHASE("족보 구매"),
+  EXAM_SALE("족보 판매"),
+  EXAM_REFUND("족보 환불"),
+  EXAM_TAKE_BACK("족보 판매 회수"),
   ADMIN("운영자 조정");
 
   private final String label;
