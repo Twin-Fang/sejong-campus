@@ -21,6 +21,7 @@ public enum ErrorCode {
   TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요."),
   ACCOUNT_LOCKED(HttpStatus.LOCKED, "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요."),
   PORTAL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+  AI_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
   INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요.");
 

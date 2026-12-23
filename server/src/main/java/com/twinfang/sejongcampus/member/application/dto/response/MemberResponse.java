@@ -16,18 +16,16 @@ public record MemberResponse(
     List<InterestResponse> interests, String careerGoal, OffsetDateTime sessionExpiresAt, int remainingToday,
     BigDecimal gpa, Language language, SecondMajor secondMajor) {
 
-  // 질문 기능(#6)이 생기기 전까지는 하루 한도를 그대로 준다
-  private static final int DAILY_QUESTION_LIMIT = 10;
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
   public record InterestResponse(Interest code, String label) {
   }
 
-  public static MemberResponse of(Member member, Instant sessionExpiresAt) {
+  public static MemberResponse of(Member member, Instant sessionExpiresAt, int remainingToday) {
     return new MemberResponse(member.getId(), member.getName(), member.getMajor(), member.getGrade(),
         member.getEnrollmentStatus(), "STUDENT",
         member.getInterests().stream().map(interest -> new InterestResponse(interest, interest.getLabel())).toList(),
-        member.getCareerGoal(), sessionExpiresAt.atZone(SEOUL).toOffsetDateTime(), DAILY_QUESTION_LIMIT,
+        member.getCareerGoal(), sessionExpiresAt.atZone(SEOUL).toOffsetDateTime(), remainingToday,
         member.getGpa(), member.getLanguage(), member.getSecondMajor());
   }
 }

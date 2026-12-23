@@ -1,0 +1,67 @@
+package com.twinfang.sejongcampus.search.infrastructure.client;
+
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.common.infrastructure.config.WorkerApiProperties;
+import java.time.Duration;
+import java.util.List;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+@Slf4j
+@Component
+public class WorkerClient {
+
+  private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+  private static final Duration READ_TIMEOUT = Duration.ofSeconds(120);
+
+  private final RestClient restClient;
+
+  public record Answer(boolean found, List<Sentence> sentences, String nextAction) {
+  }
+
+  // sources는 보낸 문서의 1부터 시작하는 번호다
+  public record Sentence(String text, List<Integer> sources) {
+  }
+
+  private record EmbeddingRequest(String question) {
+  }
+
+  private record EmbeddingResponse(float[] embedding) {
+  }
+
+  private record ChatRequest(String question, List<String> documents) {
+  }
+
+  public WorkerClient(WorkerApiProperties properties) {
+    // JDK HttpClient는 HTTP/2 전환을 시도해 uvicorn과 맞지 않으므로 HTTP/1.1만 쓰는 구현을 고른다
+    SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+    requestFactory.setConnectTimeout(CONNECT_TIMEOUT);
+    requestFactory.setReadTimeout(READ_TIMEOUT);
+    this.restClient = RestClient.builder()
+        .baseUrl(properties.baseUrl())
+        .defaultHeader("X-API-Key", properties.apiKey())
+        .requestFactory(requestFactory)
+        .build();
+  }
+
+  public float[] embed(String question) {
+    return post("/embeddings/question", new EmbeddingRequest(question), EmbeddingResponse.class).embedding();
+  }
+
+  public Answer chat(String question, List<String> documents) {
+    return post("/chat", new ChatRequest(question, documents), Answer.class);
+  }
+
+  private <T> T post(String path, Object body, Class<T> responseType) {
+    try {
+      return restClient.post().uri(path).body(body).retrieve().requiredBody(responseType);
+    } catch (RestClientException e) {
+      log.error("워커 호출 실패: {}", path, e);
+      throw new CustomException(ErrorCode.AI_UNAVAILABLE);
+    }
+  }
+}
