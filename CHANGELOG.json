@@ -1,16 +1,39 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T08:27:51Z",
-    "currentVersion": "0.25.0",
+    "lastUpdated": "2026-12-23T08:45:52Z",
+    "currentVersion": "0.26.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 27
+    "totalReleases": 28
   },
   "releases": [
+    {
+      "version": "0.26.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 251,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 교내 식당의 메뉴, 가격, 영업시간을 볼 수 있는 식당 화면이 생겼어요\n  * 식당이나 메뉴를 물어보면 답해 드려요\n  * 관심 지도에서 식당이 있는 건물을 바로 찾을 수 있어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "교내 식당의 메뉴, 가격, 영업시간을 볼 수 있는 식당 화면이 생겼어요",
+            "식당이나 메뉴를 물어보면 답해 드려요",
+            "관심 지도에서 식당이 있는 건물을 바로 찾을 수 있어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.25.0",
       "project_type": "react",
