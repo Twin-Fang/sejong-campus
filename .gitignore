@@ -6,3 +6,6 @@
 
 .env.*
 application-*.yml
+
+# 보고서와 시안 (보고서는 이슈 댓글로 남긴다)
+/docs/projectops/
