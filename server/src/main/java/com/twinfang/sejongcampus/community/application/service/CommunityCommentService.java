@@ -6,6 +6,8 @@ import com.twinfang.sejongcampus.community.application.dto.request.CommentCreate
 import com.twinfang.sejongcampus.community.application.dto.request.CommentUpdateRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.CommentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.MyCommentResponse;
+import com.twinfang.sejongcampus.community.core.CommunityTarget;
+import com.twinfang.sejongcampus.community.application.service.CommunityPushNotifier.CommentCreated;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository.CommentRow;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityNotificationRepository;
@@ -15,6 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,8 @@ public class CommunityCommentService {
   private final CommunityCommentRepository commentRepository;
   private final CommunityNotificationRepository notificationRepository;
   private final CommunityRestrictionService restrictionService;
+  private final CommunityLikeReward likeReward;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Transactional(readOnly = true)
   public List<CommentResponse> getComments(UUID postId, UUID memberId) {
@@ -56,6 +61,7 @@ public class CommunityCommentService {
     }
     UUID commentId = commentRepository.create(postId, memberId, request);
     notificationRepository.create(commentId);
+    eventPublisher.publishEvent(new CommentCreated(commentId));
     return commentId;
   }
 
@@ -73,6 +79,7 @@ public class CommunityCommentService {
   public void like(UUID commentId, UUID memberId) {
     requireComment(commentId, memberId);
     commentRepository.like(commentId, memberId);
+    likeReward.give(CommunityTarget.COMMENT, commentId, memberId);
   }
 
   public void unlike(UUID commentId, UUID memberId) {

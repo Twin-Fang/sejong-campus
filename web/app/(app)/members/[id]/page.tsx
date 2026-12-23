@@ -2,15 +2,19 @@
 
 import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
+import { Avatar } from "@/components/Avatar";
+import { ProfileReport } from "@/components/ProfileReport";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, getPublicProfile, type PublicProfile } from "@/lib/api";
 import { LINK_FIELDS } from "@/lib/introduction";
+import { useMe } from "@/lib/me";
 import n from "../../notice.module.css";
 import s from "./member.module.css";
 
 /** 다른 학생에게 공개한 프로필 */
 export default function MemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const me = useMe();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [error, setError] = useState<{ missing: boolean; message: string } | null>(null);
   useEffect(() => {
@@ -27,11 +31,12 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
 
   if (error) return error.missing ? <Missing title="프로필을 찾지 못했어요" /> : <LoadFailed title="프로필을 불러오지 못했어요" desc={error.message} />;
   if (!profile) return <div className={n.page} />;
-  const { name, admissionYear, major, interests, introduction } = profile;
+  const { name, admissionYear, major, interests, introduction, avatar } = profile;
   const links = LINK_FIELDS.flatMap(({ key, label }) => { const url = introduction[key]; return url ? [{ label, url }] : []; });
   return (
     <div className={n.page}>
       <BackLink className={`${n.back} hit`} />
+      <div className={s.avatar}><Avatar code={avatar} size={112} /></div>
       <h1 className={s.name}>{name}</h1>
       <p className={s.school}>{admissionYear}학번{major ? ` · ${major}` : ""}</p>
       {introduction.headline ? <p className={s.headline}>{introduction.headline}</p> : null}
@@ -42,6 +47,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
       ) : null}
       {introduction.about ? <section className={s.sec}><h2>자기소개</h2><p className={s.about}>{introduction.about}</p></section> : null}
       {interests.length > 0 ? <section className={s.sec}><h2>관심 분야</h2><p>{interests.join(" · ")}</p></section> : null}
+      {me.id === id ? null : <ProfileReport memberId={id} />}
     </div>
   );
 }

@@ -32,7 +32,7 @@ export default function SearchPage() {
       const response = await search(text); // 앞 질문과 답은 싣지 않는다
       // 함수형으로 바꿔야 run이 me에 기대지 않는다. 기대면 ask가 바뀌어 지난 질문을 다시 불러온다
       setMe((now) => now && { ...now, remainingToday: response.remainingToday, credit: response.credit ?? now.credit });
-      put({ id, question: text, state: "done", response });
+      put({ id, question: text, state: "done", response, historyId: response.historyId });
     } catch (err) {
       // 400은 서버 문구를 그대로, 그 밖(503, 연결 실패)은 다시 시도할 수 있다
       const bad = err instanceof ApiError && err.status === 400;
@@ -51,7 +51,7 @@ export default function SearchPage() {
     getSaves().then((rows) => setSaved(new Set(rows.map((r) => r.id))), () => {});
     // 지난 질문의 id는 음수라 새 질문과 겹치지 않는다. 못 읽어도 새 질문은 할 수 있다
     getSearchHistory().then((rows) => {
-      const past = rows.map((r, i): TurnData => ({ id: i - rows.length, question: r.question, askedAt: r.askedAt, state: "done", response: r.response }));
+      const past = rows.map((r, i): TurnData => ({ id: i - rows.length, question: r.question, askedAt: r.askedAt, state: "done", response: r.response, historyId: r.id, rating: r.rating, feedbackReason: r.feedbackReason, reported: r.reported }));
       setTurns((now) => [...past, ...now.filter((t) => t.id > 0)]);
       setHistoryLoaded(true);
     }, () => toast("지난 질문을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
@@ -68,7 +68,7 @@ export default function SearchPage() {
   return (
     <div className={s.sr}>
       <div className={s.thread} ref={thread} aria-live="polite">
-        {historyLoaded && turns.length === 0 ? <p className={s.sub}>궁금한 걸 물어보면 질문과 답이 여기에 쌓여요.</p> : null}
+        {historyLoaded && turns.length === 0 ? <p className={s.sub}>물어본 질문과 답이 여기에 모여요.</p> : null}
         {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
       </div>
       <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { if (q === EXAMPLE) setExampleUsed(true); ask(q); }} busy={busy} examples={exampleUsed ? [] : [EXAMPLE]} inputRef={input}>

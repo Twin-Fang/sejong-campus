@@ -19,8 +19,8 @@ const PHONE = /^01\d-\d{3,4}-\d{4}$/;
 /** 01012345678을 010-1234-5678로 */
 const dashed = (value: string) => value.replace(/\D/g, "").replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
 
-/** 고른 강의실을 신청한다. 단체, 지도교수, 전화번호는 가장 최근 예약에서 가져와 채운다. */
-export function ApplyForm({ room, slot, onBack, onReserved }: { room: Classroom; slot: ClassroomSlot; onBack: () => void; onReserved: (r: Reservation) => void }) {
+/** 고른 강의실을 신청한다. 단체, 지도교수, 전화번호는 가장 최근 예약에서 가져와 채운다. classNote는 이 시간의 내 수업이다. */
+export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room: Classroom; slot: ClassroomSlot; classNote: string | null; onBack: () => void; onReserved: (r: Reservation) => void }) {
   const [purpose, setPurpose] = useState(""), [read, setRead] = useState(false);
   const [contact, setContact] = useState<Contact>(EMPTY), [editing, setEditing] = useState<boolean | null>(null); // null은 지난 예약을 읽는 중
   const [error, setError] = useState<{ reason: string; message: string } | null>(null), [busy, setBusy] = useState(false);
@@ -60,6 +60,7 @@ export function ApplyForm({ room, slot, onBack, onReserved }: { room: Classroom;
       <button type="button" className={s.back} onClick={onBack}><Icon name="arrow" />뒤로</button>
       <h1>어떤 일로 써요?</h1>
       <p className={a.sub}>{roomLabel(room)} · {slotLabel(slot)} · {slot.people}명</p>
+      {classNote ? <p className={s.classNote}>{classNote}</p> : null}
       <div className={s.form}>
         <TextField label="사용 목적" name="purpose" maxLength={100} placeholder="예: 캡스톤 팀 회의" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
         {editing ? <>

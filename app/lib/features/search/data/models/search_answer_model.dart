@@ -21,13 +21,16 @@ SearchAnswer searchAnswerFromJson(Map<String, dynamic> json) => SearchAnswer(
     for (final row in _rows(json['steps'])) SearchStep(label: row['label'] as String, count: row['count'] as int),
   ],
   searched: (json['searched'] as List<dynamic>).cast<String>(),
+  historyId: json['historyId'] as String?,
 );
 
 /// 서버의 QuestionHistoryResponse.
 PastQuestion pastQuestionFromJson(Map<String, dynamic> json) => PastQuestion(
+  id: json['id'] as String,
   question: json['question'] as String,
   answer: searchAnswerFromJson(json['response'] as Map<String, dynamic>),
   askedAt: DateTime.parse(json['askedAt'] as String),
+  reported: json['reported'] as bool? ?? false,
 );
 
 Iterable<Map<String, dynamic>> _rows(Object? list) => (list as List<dynamic>).cast<Map<String, dynamic>>();

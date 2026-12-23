@@ -18,7 +18,7 @@ export function TodayCampus({ events, closing, failed, onPoint }: { events: Camp
           <p className={s.none}>오늘의 소식을 다 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
           <Button variant="link" onClick={() => location.reload()}>다시 시도하기</Button>
         </>
-      ) : events.length + closing.length === 0 ? <p className={s.none}>오늘은 열리는 행사와 마감이 없어요. 관심 지도에서 다가오는 행사를 볼 수 있어요.</p> : null}
+      ) : events.length + closing.length === 0 ? <p className={s.none}>오늘은 열리는 행사와 마감이 없어요. 지도에서 다가오는 행사를 볼 수 있어요.</p> : null}
       <div className={s.cols}>
         {events.length > 0 ? (
           <div>

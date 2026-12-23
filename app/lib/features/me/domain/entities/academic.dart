@@ -60,4 +60,16 @@ typedef CreditRequirement = ({String name, num required, num earned, num lacking
 enum CourseState { done, taking, notTaken }
 
 /// [courses] 가운데 [requiredCount]개를 들어야 한다.
-typedef RequiredGroup = ({String category, int requiredCount, List<({String name, CourseState state})> courses});
+typedef RequiredGroup = ({String category, int requiredCount, List<RequiredCourse> courses});
+
+typedef RequiredCourse = ({String courseNumber, String name, CourseState state});
+
+/// AI가 졸업까지 남은 요건을 보고 정리한 할 일. 할 일이 없으면 [steps]가 비어 있다.
+typedef GraduationPlan = ({String headline, List<({String title, String reason})> steps});
+
+/// 개설 강의의 분반 하나. [schedule]은 "월수09:00-10:30"처럼 학교가 적은 글이고, 정해지지 않은 값은 null이다.
+typedef OfferedSection = ({String section, String department, String? schedule, String? instructor});
+
+/// 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. [courses]의 열쇠는 학수번호다.
+/// 다음 학기 강의를 아직 받지 못했으면 [term]이 null이다.
+typedef NextCourses = ({Term? term, Map<String, List<OfferedSection>> courses});

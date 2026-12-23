@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/solid_art.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../../domain/entities/profile.dart';
 import 'auth_layout.dart';
 import 'profile_form.dart';
@@ -46,10 +50,12 @@ class MoreStep extends StatelessWidget {
         ),
       ],
       children: [
+        const Center(child: SolidArt(SolidScene.gone, height: stepArtHeight)),
+        const SizedBox(height: AppSpace.s12),
         Text('더 알려 주면\n바로 확인해 드려요', style: textTheme.headlineMedium),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         Text('공지마다 내가 지원할 수 있는지 알려 드려요. 넣고 싶은 것만 넣어도 돼요. 내 정보에서 언제든 고치거나 지울 수 있어요.', style: textTheme.bodyMedium),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.s24),
         const Divider(),
         for (final item in ProfileField.values) ...[
           _ProfileRow(field: item, entry: values[item], onTap: () => onAsk(item)),
@@ -89,16 +95,16 @@ class MoreStep extends StatelessWidget {
         ],
         children: [
           Text(field.ask, style: textTheme.headlineMedium),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
+            spacing: AppSpace.s10,
             children: [
               LineIcon(_infoPath, size: 20, color: colors.fgSubtle),
               Expanded(child: Text(field.why, style: textTheme.bodyMedium)),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.s24),
           fields,
         ],
       ),
@@ -121,9 +127,9 @@ class _ProfileRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
         child: Row(
-          spacing: 16,
+          spacing: AppSpace.s16,
           children: [
             LineIcon(field.iconPath, size: 30, color: entry == null ? colors.fgSubtle : colors.fgBrand),
             Expanded(
@@ -142,7 +148,7 @@ class _ProfileRow extends StatelessWidget {
                 entry?.label(field) ?? '넣기',
                 textAlign: TextAlign.end,
                 style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFont.bold,
                   color: entry == null ? colors.fgSubtle : colors.fgBrand,
                 ),
               ),

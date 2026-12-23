@@ -11,6 +11,8 @@
 .navGroup p { margin: 0 0 4px; padding: 0 12px; font-size: var(--font-13); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
 .navGroup a { min-height: 42px; border-radius: var(--seed-radius-r2_5); font-weight: 700; }
 .navGroup a span { font-size: var(--font-16); }
+/* 메뉴의 동전은 다른 아이콘과 같은 색을 따른다 */
+.navGroup :global(.ic .coin) { fill: currentColor; }
 /* 카드가 떠 보이게 본문 바탕만 한 단계 낮춘다 */
 .main.main { background: var(--seed-color-bg-layer-basement); }
 

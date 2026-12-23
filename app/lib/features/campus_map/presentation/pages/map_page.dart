@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -125,11 +126,7 @@ class _MapPageState extends ConsumerState<MapPage> {
     final data = geometry.value;
     if (data == null) {
       return geometry.hasError
-          ? MessageView(
-              message: errorMessageOf(geometry.error!),
-              actionLabel: '다시 시도하기',
-              onAction: () => ref.invalidate(campusGeometryProvider),
-            )
+          ? MessageView.error(geometry.error!, onRetry: () => ref.invalidate(campusGeometryProvider))
           : const SizedBox.expand();
     }
 
@@ -150,6 +147,7 @@ class _MapPageState extends ConsumerState<MapPage> {
                 for (final event in now)
                   if (event.buildings.contains(selected)) ...event.buildings,
               },
+              focus: selected,
               onPick: _open,
             ),
           ),
@@ -159,11 +157,11 @@ class _MapPageState extends ConsumerState<MapPage> {
           right: 0,
           bottom: 0,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s12, 0, AppSpace.s12, AppSpace.s20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
+              spacing: AppSpace.s8,
               children: [
                 Text(
                   '© OpenStreetMap contributors',
@@ -172,7 +170,7 @@ class _MapPageState extends ConsumerState<MapPage> {
                 ),
                 if (failed) ...[
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(AppSpace.s12),
                     decoration: BoxDecoration(
                       color: colors.bgDefault,
                       borderRadius: BorderRadius.circular(AppRadius.r4),

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/widgets/app_segment.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
@@ -9,10 +12,12 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../notice/presentation/widgets/interest_rays.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/knowledge.dart';
 import '../../domain/entities/knowledge_board.dart';
 import '../providers/knowledge_provider.dart';
+import '../widgets/failed_notices.dart';
 import '../widgets/knowledge_graph.dart';
 import '../widgets/knowledge_sheet.dart';
 
@@ -106,33 +111,62 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
         if (_shown case final shown?) return _content(shown);
         // 다시 시도하는 동안에도 눌린 것을 알 수 있게 한다
         if (state.isLoading) return searching;
-        return MessageView(
-          message: errorMessageOf(error),
-          actionLabel: '다시 시도하기',
-          onAction: () => ref.invalidate(knowledgeProvider),
-        );
+        return MessageView.error(error, onRetry: () => ref.invalidate(knowledgeProvider));
       },
       loading: () => searching,
     );
     return RefetchOnReturn(path: '/knowledge', onReturn: _refetch, onLeave: _leave, child: body);
   }
 
-  Widget _content(Knowledge knowledge) => knowledge.notices.isEmpty ? _empty(context) : _graph(knowledge);
+  Widget _content(Knowledge knowledge) => knowledge.notices.isEmpty ? _empty(knowledge) : _graph(knowledge);
 
-  Widget _empty(BuildContext context) => MessageView(
-    message: '저장하거나 열어 본 공지가 여기에 붙어요.\n공지를 하나 저장해 보세요. 마감과 낼 서류까지 모아 드릴게요.',
-    actionLabel: '새로 올라온 공지 보기',
-    onAction: () => context.go('/'),
+  // 아직 공지가 없어도 고른 분야는 이어서 보여 준다
+  Widget _empty(Knowledge knowledge) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: ListView(
+          children: [
+            _about(),
+            const SizedBox(height: AppSpace.s24),
+            if (knowledge.groups.isNotEmpty)
+              InterestRays(
+                categories: [for (final group in knowledge.groups) group.category],
+                onPick: (category) => context.push('/notices', extra: category),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpace.s20),
+              child: Text(
+                keepWords('공지를 저장하면 여기에 이어져요.\n마감과 낼 서류까지 모아 드릴게요.'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
+              ),
+            ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+        child: AppButton(label: '새로 올라온 공지 보기', onPressed: () => context.push('/notices')),
+      ),
+    ],
+  );
+
+  Widget _about() => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12),
+    child: Text('저장하고 열어 본 공지가 여기서 이어져요.', style: Theme.of(context).textTheme.bodyMedium),
   );
 
   Widget _graph(Knowledge knowledge) {
     final board = KnowledgeBoard.watch(ref, knowledge: knowledge, lens: _lens, needDetails: _lens.needsDetail);
+    final allFailed = board.errors.length == knowledge.notices.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _about(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: _ViewSwitch(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s8),
+          child: AppSegment(
             options: [for (final lens in Lens.values) (lens, lens.label)],
             selected: _lens,
             onSelect: (lens) => setState(() {
@@ -141,24 +175,35 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
             }),
           ),
         ),
+        if (!board.waiting && !allFailed && board.errors.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+            child: FailedNotices(board),
+          ),
         Expanded(
           child: ColoredBox(
             color: context.colors.bgBasement,
-            child: board.waiting
+            child: board.waiting || (allFailed && board.retrying)
                 ? const MessageView(message: '찾고 있어요')
+                : allFailed
+                ? MessageView.error(
+                    board.errors.values.first,
+                    title: '공지를 불러오지 못했어요',
+                    onRetry: () => retryFailed(ref, board),
+                  )
                 : ClipRect(
                     child: KnowledgeGraph(shape: _shape, board: board, selected: _selected, onPick: _pickOnGraph),
                   ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s20),
           child: Row(
-            spacing: 12,
+            spacing: AppSpace.s12,
             children: [
               SizedBox(
                 width: 132,
-                child: _ViewSwitch(
+                child: AppSegment(
                   options: [for (final shape in Shape.values) (shape, shape.label)],
                   selected: _shape,
                   onSelect: (shape) => setState(() {
@@ -184,57 +229,5 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     } else {
       _openSheet(id);
     }
-  }
-}
-
-/// 보는 방법을 바꾸는 칸. 고른 칸은 검정으로 채운다.
-class _ViewSwitch<T> extends StatelessWidget {
-  const _ViewSwitch({required this.options, required this.selected, required this.onSelect});
-
-  final List<(T, String)> options;
-  final T selected;
-  final ValueChanged<T> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14);
-    return Material(
-      color: colors.bgNeutralWeak,
-      shape: const StadiumBorder(),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: Row(
-          children: [
-            for (final (value, label) in options)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: value == selected,
-                  child: Material(
-                    color: value == selected ? colors.fgNeutral : Colors.transparent,
-                    shape: const StadiumBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onSelect(value),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-                        // 글자를 크게 쓰는 기기에서 잘리지 않게 칸에 맞춰 줄인다
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: style?.copyWith(color: value == selected ? colors.bgDefault : colors.fgNeutral),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }

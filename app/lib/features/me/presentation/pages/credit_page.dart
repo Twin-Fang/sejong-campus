@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/format.dart';
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../domain/entities/credit.dart';
+import '../../me_providers.dart';
+import '../providers/me_data_providers.dart';
+import '../widgets/detail_layout.dart';
+
+const _coinPath =
+    'M5 7a7 3 0 1 0 14 0a7 3 0 1 0-14 0M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5';
+
+/// 크레딧: 남은 양과 받고 쓴 내역.
+class CreditPage extends ConsumerStatefulWidget {
+  const CreditPage({super.key});
+
+  @override
+  ConsumerState<CreditPage> createState() => _CreditPageState();
+}
+
+class _CreditPageState extends ConsumerState<CreditPage> {
+  // 둘째 쪽부터의 내역. 첫 쪽은 creditProvider에 있다
+  List<CreditEntry> _older = const [];
+  int _pages = 1;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 내 정보 탭이 받아 둔 값이 남아 있을 수 있어 열 때 다시 받는다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(creditProvider);
+    });
+  }
+
+  Future<void> _more() async {
+    setState(() => _busy = true);
+    final first = ref.read(creditProvider).value;
+    try {
+      final credit = await ref.read(meRepositoryProvider).getCredit(_pages);
+      if (!mounted) return;
+      // 받는 사이에 첫 쪽이 새로 왔으면 이어 붙이지 않는다
+      if (ref.read(creditProvider).value == first) {
+        setState(() {
+          _older = [..._older, ...credit.entries];
+          _pages++;
+        });
+      }
+    } catch (error) {
+      if (mounted) showNotice(context, errorMessageOf(error));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(creditProvider, (previous, next) {
+      if (next.value != previous?.value) {
+        setState(() {
+          _older = const [];
+          _pages = 1;
+        });
+      }
+    });
+    final async = ref.watch(creditProvider);
+    final credit = currentOf(async);
+    final Widget body;
+    if (credit != null) {
+      body = _content(context, credit);
+    } else if (async.hasError && !async.isLoading) {
+      body = MessageView.error(async.error!, onRetry: () => ref.invalidate(creditProvider));
+    } else {
+      body = const Padding(
+        padding: EdgeInsets.all(AppSpace.s20),
+        child: Column(
+          spacing: AppSpace.s16,
+          children: [Skeleton(height: 56), Skeleton(height: 56), Skeleton(height: 56)],
+        ),
+      );
+    }
+    return BackScaffold(title: '크레딧', body: body);
+  }
+
+  Widget _content(BuildContext context, Credit credit) {
+    final textTheme = Theme.of(context).textTheme;
+    final entries = [...credit.entries, ..._older];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s32),
+      children: [
+        MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('남은 크레딧', style: textTheme.bodyMedium),
+              Row(
+                spacing: AppSpace.s8,
+                children: [
+                  const LineIcon(_coinPath, size: AppSpace.s32),
+                  Text(commaText(credit.balance), style: textTheme.headlineMedium),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.s8),
+        if (credit.paid != 0) MutedText('받은 크레딧 ${commaText(credit.earned)} · 산 크레딧 ${commaText(credit.paid)}'),
+        const MutedText('하루에 한 번 들어오면 크레딧을 받아요. AI에게 질문하거나 족보를 살 때 써요. 강의평을 쓰거나 좋아요를 받아도 받을 수 있어요.'),
+        const SizedBox(height: AppSpace.s28),
+        Semantics(header: true, child: Text('받고 쓴 내역', style: textTheme.titleLarge)),
+        const SizedBox(height: AppSpace.s8),
+        if (entries.isEmpty) const MutedText('크레딧을 받으면 여기에 내역이 쌓여요.'),
+        for (final entry in entries) _entry(context, entry),
+        if (_pages < credit.totalPages) AppLinkButton(label: '더 보기', onPressed: _busy ? null : _more),
+      ],
+    );
+  }
+
+  Widget _entry(BuildContext context, CreditEntry entry) {
+    final textTheme = Theme.of(context).textTheme;
+    final day = entry.createdAt.toUtc().add(const Duration(hours: 9));
+    final reason = entry.reason;
+    final detail = ['${day.month}월 ${day.day}일', if (reason != null && reason.isNotEmpty) reason].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+      child: MergeSemantics(
+        child: Row(
+          spacing: AppSpace.s12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(entry.label, style: textTheme.bodyLarge),
+                  Text(keepWords(detail), style: textTheme.bodyMedium),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${entry.amount > 0 ? '+' : ''}${commaText(entry.amount)}',
+                  style: textTheme.titleLarge?.copyWith(color: entry.amount > 0 ? context.colors.fgBrand : null),
+                ),
+                Text('남은 크레딧 ${commaText(entry.balance)}', style: textTheme.bodyMedium),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

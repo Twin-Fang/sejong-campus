@@ -1,63 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
-
-const _backPath = 'M19 12H5M11 6l-6 6 6 6';
 
 /// 보여도 되는 값. 로그인이 바뀌어 다시 읽는 중이면 앞 학생의 값이라 비운다.
 T? currentOf<T>(AsyncValue<T?> async) => async.isReloading ? null : async.value;
 
-/// 내 정보에서 한 줄을 눌러 연 화면. 내용은 위에서 스크롤하고 [footer]는 화면 아래에 둔다.
+/// 내 정보에서 한 줄을 눌러 연 화면. 이름과 뒤로 가기는 머리줄에 있다. 내용은 위에서 스크롤하고 [footer]는 화면 아래에 둔다.
 class DetailLayout extends StatelessWidget {
-  const DetailLayout({
-    super.key,
-    required this.title,
-    required this.onBack,
-    required this.children,
-    this.footer = const [],
-  });
+  const DetailLayout({super.key, required this.children, this.footer = const []});
 
-  final String title;
-  final VoidCallback onBack;
   final List<Widget> children;
   final List<Widget> footer;
 
   @override
-  Widget build(BuildContext context) {
-    return AuthLayout(
-      header: Row(
-        spacing: 4,
-        children: [
-          IconButton(tooltip: '뒤로', onPressed: onBack, icon: const LineIcon(_backPath)),
-          Expanded(
-            child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
-          ),
-        ],
-      ),
-      footer: footer,
-      children: children,
-    );
-  }
+  Widget build(BuildContext context) => AuthLayout(footer: footer, children: children);
 }
 
 /// 값이 아직 없는 화면: 받는 중이면 뼈대, 실패했으면 까닭과 아래의 "다시 시도하기".
 class DetailPending extends StatelessWidget {
-  const DetailPending({
-    super.key,
-    required this.title,
-    required this.onBack,
-    required this.async,
-    required this.onRetry,
-  });
+  const DetailPending({super.key, required this.async, required this.onRetry});
 
-  final String title;
-  final VoidCallback onBack;
   final AsyncValue<Object?> async;
   final VoidCallback onRetry;
 
@@ -65,12 +34,16 @@ class DetailPending extends StatelessWidget {
   Widget build(BuildContext context) {
     final failed = async.hasError && !async.isLoading;
     return DetailLayout(
-      title: title,
-      onBack: onBack,
       footer: [if (failed) AppButton(label: '다시 시도하기', onPressed: onRetry)],
       children: failed
-          ? [const SizedBox(height: 32), MutedText(errorMessageOf(async.error!), center: true)]
-          : const [Skeleton(height: 24), SizedBox(height: 12), Skeleton(height: 80), SizedBox(height: 12), Skeleton()],
+          ? [const SizedBox(height: AppSpace.s32), MutedText(errorMessageOf(async.error!), center: true)]
+          : const [
+              Skeleton(height: 24),
+              SizedBox(height: AppSpace.s12),
+              Skeleton(height: 80),
+              SizedBox(height: AppSpace.s12),
+              Skeleton(),
+            ],
     );
   }
 }
@@ -83,8 +56,11 @@ class MutedText extends StatelessWidget {
   final bool center;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, textAlign: center ? TextAlign.center : TextAlign.start, style: Theme.of(context).textTheme.bodyMedium);
+  Widget build(BuildContext context) => Text(
+    keepWords(text),
+    textAlign: center ? TextAlign.center : TextAlign.start,
+    style: Theme.of(context).textTheme.bodyMedium,
+  );
 }
 
 /// 덩어리를 나누는 굵은 선.

@@ -5,21 +5,27 @@ import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequest;
+import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantRequest;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditRewardResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditSummaryResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
 import com.twinfang.sejongcampus.credit.core.ExamPayment;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditWallet;
+import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryRepository.Total;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditRewardRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditWalletRepository;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.EnumSet;
@@ -54,6 +60,7 @@ public class CreditService {
   private final MemberRepository memberRepository;
   private final SettingService settingService;
   private final SecretKey jwtSecretKey;
+  private final QuestionHistoryRepository questionHistoryRepository;
 
   // 지갑은 처음 볼 때 만든다. 그래서 이미 가입한 회원도 가입 크레딧을 한 번 받는다
   @Transactional
@@ -61,6 +68,17 @@ public class CreditService {
     Member member = memberRepository.findById(memberId)
         .orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
     return toResponse(open(member), page, false);
+  }
+
+  public CreditRewardResponse getRewards() {
+    return new CreditRewardResponse(settingService.getInt(SettingDefinition.CREDIT_DAILY_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_REVIEW_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_LIKE_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_LIKE_DAILY_LIMIT),
+        settingService.getInt(SettingDefinition.CREDIT_EXAM_UPLOAD_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT),
+        Math.min(settingService.getInt(SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT),
+            settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE)));
   }
 
   @Transactional
@@ -122,6 +140,22 @@ public class CreditService {
     return toResponse(open(findMember(memberId)), page, true);
   }
 
+  @Transactional(readOnly = true)
+  public CreditSummaryResponse getSummary() {
+    Instant today = LocalDate.now(SEOUL).atStartOfDay(SEOUL).toInstant();
+    Total total = creditHistoryRepository.sumSince(today);
+    return new CreditSummaryResponse(creditWalletRepository.sumBalance(), total.getGiven(), total.getUsed(),
+        questionHistoryRepository.countByCreatedAtGreaterThanEqual(today),
+        settingService.getInt(SettingDefinition.CHAT_DAILY_ANSWERS), memberRepository.countByConsentedAtIsNotNull());
+  }
+
+  // 지갑을 여러 개 잠그므로, 다른 작업과 서로 기다리지 않게 회원 번호 순서로 잠근다
+  @Transactional
+  public void grantToAll(CreditGrantRequest request, String handledBy) {
+    memberRepository.findByConsentedAtIsNotNullOrderById().forEach(member ->
+        earn(open(member), CreditHistoryType.ADMIN, request.amount(), request.reason().strip(), handledBy));
+  }
+
   @Transactional
   public CreditResponse adjust(UUID memberId, CreditAdjustRequest request, String handledBy) {
     if (request.amount() == 0) {
@@ -139,8 +173,13 @@ public class CreditService {
   // 같은 key로는 한 번만 준다. 받을 수 없으면 조용히 넘어간다
   @Transactional
   public void reward(UUID memberId, CreditHistoryType type, String key, String reason) {
-    int amount = settingService.getInt(
-        type == CreditHistoryType.LIKE ? SettingDefinition.CREDIT_LIKE_AMOUNT : SettingDefinition.CREDIT_REVIEW_AMOUNT);
+    int amount = settingService.getInt(switch (type) {
+      case LIKE -> SettingDefinition.CREDIT_LIKE_AMOUNT;
+      case REVIEW -> SettingDefinition.CREDIT_REVIEW_AMOUNT;
+      case EXAM_UPLOAD -> SettingDefinition.CREDIT_EXAM_UPLOAD_AMOUNT;
+      case EXAM_LIKE -> SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT;
+      default -> throw new IllegalArgumentException(type.name());
+    });
     CreditWallet wallet = open(findMember(memberId));
     if (amount == 0 || type == CreditHistoryType.LIKE && isOverLikeLimit(memberId, amount)) {
       return;
@@ -185,15 +224,17 @@ public class CreditService {
   }
 
   // 구매자에게는 낸 그대로 돌려주고, 판매자에게서는 받은 크레딧이 남은 만큼만 회수한다. 산 크레딧은 건드리지 않는다
+  // uploadRewardKey가 있으면 올리기 보상도 함께 회수한다
   @Transactional
-  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName) {
+  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String uploadRewardKey) {
     Map<UUID, CreditWallet> wallets = openAll(
         Stream.concat(payments.stream().map(ExamPayment::buyerId), Stream.ofNullable(sellerId)));
     payments.forEach(payment -> change(wallets.get(payment.buyerId()), CreditHistoryType.EXAM_REFUND,
         payment.paid(), payment.earned(), courseName, null));
     if (sellerId != null) {
       CreditWallet seller = wallets.get(sellerId);
-      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum(), seller.getEarned());
+      int uploadReward = uploadRewardKey == null ? 0 : creditRewardRepository.cancel(sellerId, uploadRewardKey);
+      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward, seller.getEarned());
       if (amount > 0) {
         change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -amount, courseName, null);
       }

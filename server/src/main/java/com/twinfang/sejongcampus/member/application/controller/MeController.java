@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.member.application.controller;
 import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.member.application.dto.request.AddInterestRequest;
+import com.twinfang.sejongcampus.member.application.dto.request.AvatarRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
@@ -46,6 +47,11 @@ public class MeController {
   @PutMapping("/introduction")
   public MemberResponse updateIntroduction(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Introduction request) {
     return toResponse(memberService.updateIntroduction(memberId(jwt), request), jwt);
+  }
+
+  @PutMapping("/avatar")
+  public MemberResponse updateAvatar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AvatarRequest request) {
+    return toResponse(memberService.updateAvatar(memberId(jwt), request.avatar()), jwt);
   }
 
   @PostMapping("/interests")

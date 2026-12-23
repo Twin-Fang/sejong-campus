@@ -660,7 +660,7 @@ wheels = [
 
 [[package]]
 name = "sejong-campus-worker"
-version = "0.2.0"
+version = "0.41.0"
 source = { virtual = "." }
 dependencies = [
     { name = "anthropic" },

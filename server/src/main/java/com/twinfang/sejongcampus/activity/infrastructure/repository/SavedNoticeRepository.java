@@ -27,7 +27,8 @@ public interface SavedNoticeRepository extends JpaRepository<SavedNotice, SavedN
   // 다시 저장해도 처음 저장한 시각을 유지한다
   @Modifying
   @Query(value = """
-      insert into saved_notice (member_id, notice_id, saved_at) values (:memberId, :noticeId, now())
+      insert into saved_notice (member_id, notice_id, saved_at, known_apply_end)
+      select :memberId, n.id, now(), n.apply_end from notice n where n.id = :noticeId
       on conflict (member_id, notice_id) do nothing""", nativeQuery = true)
   void save(UUID memberId, UUID noticeId);
 

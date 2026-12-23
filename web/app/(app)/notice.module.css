@@ -44,6 +44,13 @@ button.verdict { cursor: pointer; }
 .conds li[data-r="UNKNOWN"] svg { color: var(--seed-color-fg-neutral-subtle); }
 .conds li[data-r="none"] { grid-template-columns: 1fr; }
 .plain { font-size: var(--font-17); line-height: 27px; font-weight: 600; margin: 8px 0 0; }
+.past { list-style: none; margin: 0; padding: 0; }
+.past li + li { border-top: var(--thin); }
+.past a { display: block; padding: 14px 0; color: inherit; text-decoration: none; }
+.past b { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 600; }
+.past span { display: block; margin-top: 2px; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); word-break: keep-all; overflow-wrap: anywhere; }
+.past a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.past a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; border-radius: var(--seed-radius-r1); }
 
 .act { margin-top: 28px; padding-top: 28px; border-top: var(--thick); }
 .act a { display: block; text-align: center; text-decoration: none; }

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/links/open_link.dart';
@@ -10,6 +13,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
@@ -34,12 +38,14 @@ class NoticeDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(noticeDetailProvider(id));
     return BackScaffold(
+      title: '공지',
       body: detail.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.all(20),
+        // 가로 화면처럼 낮으면 다 들어가지 않아 스크롤되게 한다
+        loading: () => const SingleChildScrollView(
+          padding: EdgeInsets.all(AppSpace.s20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 16,
+            spacing: AppSpace.s16,
             children: [Skeleton(width: 160), Skeleton(height: 56), Skeleton(height: 56), Skeleton(height: 120)],
           ),
         ),
@@ -48,14 +54,16 @@ class NoticeDetailPage extends ConsumerWidget {
           final gone = error is AppException && (error.statusCode == 404 || error.statusCode == 400);
           return gone
               ? MessageView(
-                  message: '공지를 찾지 못했어요\n주소가 바뀌었을 수 있어요. 홈에서 궁금한 것을 물어보세요.',
+                  scene: SolidScene.gone,
+                  title: '공지를 찾지 못했어요',
+                  message: '주소가 바뀌었을 수 있어요. 홈에서 궁금한 것을 물어보세요.',
                   actionLabel: '홈으로 가기',
                   onAction: () => context.go('/'),
                 )
-              : MessageView(
-                  message: '공지를 불러오지 못했어요\n${errorMessageOf(error)}',
-                  actionLabel: '다시 시도하기',
-                  onAction: () => ref.invalidate(noticeDetailProvider(id)),
+              : MessageView.error(
+                  error,
+                  title: '공지를 불러오지 못했어요',
+                  onRetry: () => ref.invalidate(noticeDetailProvider(id)),
                 );
         },
         data: (detail) => _Body(detail: detail, loggedIn: ref.watch(sessionTokenProvider) != null),
@@ -86,34 +94,34 @@ class _Body extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s32),
             children: [
               Row(
-                spacing: 10,
+                spacing: AppSpace.s10,
                 children: [
                   LineIcon(notice.category.iconPath, size: 28),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(notice.category.label, style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(notice.category.label, style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.bold)),
                         Text('${notice.organization} · ${monthDay(notice.postedAt)} 게시', style: textTheme.bodyMedium),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.s12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: Text(notice.title, style: textTheme.titleLarge)),
+                  Expanded(child: Text(keepWords(notice.title), style: textTheme.titleLarge)),
                   SaveButton(notice: notice),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.s24),
               _Verdict(line: verdictLine(detail, loggedIn: loggedIn)),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.s24),
               if (notice.applyStart != null || notice.applyEnd != null)
                 _Fact(
                   label: '신청',
@@ -156,7 +164,7 @@ class _Body extends StatelessWidget {
                 for (final group in detail.eligibility) ...[
                   if (group.program case final program?)
                     Padding(
-                      padding: const EdgeInsets.only(top: 16),
+                      padding: const EdgeInsets.only(top: AppSpace.s16),
                       child: Text(
                         group.verdict == null ? program : '$program · ${group.verdict!.label}',
                         style: textTheme.bodyLarge,
@@ -168,8 +176,28 @@ class _Body extends StatelessWidget {
               if (detail.submissions.isNotEmpty) ...[
                 const Divider(height: 40),
                 Text('제출 서류', style: textTheme.titleLarge),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.s8),
                 Text(detail.submissions.join(', '), style: textTheme.bodyMedium),
+              ],
+              if (detail.pastPosts.isNotEmpty) ...[
+                const Divider(height: 40),
+                Text('지난번에는 이때 올라왔어요', style: textTheme.titleLarge),
+                const SizedBox(height: 8),
+                for (final post in detail.pastPosts)
+                  InkWell(
+                    onTap: () => context.push('/notices/${post.id}'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 2,
+                        children: [
+                          Text(pastDateLabel(post.postedAt), style: textTheme.bodyLarge),
+                          Text(post.title, style: textTheme.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
               if (!gone) ...[
                 const Divider(height: 40),
@@ -180,7 +208,7 @@ class _Body extends StatelessWidget {
         ),
         if (!gone)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
             child: AppButton(label: '원문 보기', onPressed: () => _openOriginal(context)),
           ),
       ],
@@ -202,7 +230,7 @@ class _Verdict extends StatelessWidget {
       onTap: line.needsLogin ? () => context.push(loginLocation()) : null,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
+        spacing: AppSpace.s12,
         children: [
           LineIcon(line.iconPath, size: 28, color: color),
           Expanded(
@@ -211,7 +239,7 @@ class _Verdict extends StatelessWidget {
               children: [
                 Text(
                   line.title,
-                  style: textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w800),
+                  style: textTheme.titleLarge?.copyWith(color: color, fontWeight: AppFont.extraBold),
                 ),
                 if (line.note.isNotEmpty) Text(line.note, style: textTheme.bodyMedium),
               ],
@@ -232,7 +260,7 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

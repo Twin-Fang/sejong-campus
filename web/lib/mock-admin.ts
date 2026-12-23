@@ -13,6 +13,7 @@ let settings: Setting[] = [
   row("chat.effort", "AI 답변", "답변에 들이는 노력", "높을수록 더 오래 생각하고 비용이 더 들어요.", "SELECT", "medium", { options: ["low", "medium", "high"] }),
   row("chat.prompt", "AI 답변", "답변 지침", "모든 답변 앞에 붙는 안내예요.", "LONG_TEXT", "세종대학교 공지를 근거로만 답해요. 근거가 없으면 찾지 못했다고 말해요.", changed),
   row("chat.apiKey", "AI 답변", "Claude API 키", "저장한 값은 다시 보여 주지 않아요.", "SECRET", null),
+  row("chat.daily-answers", "AI 답변", "하루 전체 답변 수", "모든 학생의 답변을 더한 수예요.", "NUMBER", "2000", { min: 0, max: 1000000 }),
   row("search.topK", "검색", "질문마다 찾을 공지 조각 수", "많을수록 근거가 늘고 답이 느려져요.", "NUMBER", "8", { min: 1, max: 20 }),
   row("embed.model", "검색", "임베딩 모델", "공지를 검색할 수 있게 바꿔 주는 모델이에요.", "TEXT", "bge-m3", { warning: "모델을 바꾸면 모든 공지를 다시 임베딩해요. 끝날 때까지 검색 결과가 달라질 수 있어요." }),
   row("embed.url", "검색", "임베딩 서버 주소", "임베딩 요청을 보낼 주소예요.", "TEXT", "https://ai.example.com"),
@@ -22,7 +23,7 @@ let settings: Setting[] = [
   row("dlp.prompt", "개인정보 보호", "AI DLP 지침", "개인정보를 가려낼 때 붙는 안내예요.", "LONG_TEXT", "이름, 학번, 전화번호, 주소가 섞여 있는지 확인해 주세요."),
   row("credit.signup-amount", "크레딧", "가입 크레딧", "학생마다 한 번만 줘요.", "NUMBER", "100", { min: 0, max: 100000 }),
   row("credit.daily-amount", "크레딧", "일일 보상", "하루에 한 번, 처음 접속한 학생에게 줘요.", "NUMBER", "10", { min: 0, max: 100000 }),
-  row("credit.question-price", "크레딧", "AI 질문 가격", "질문 한 번에 쓰는 크레딧이에요.", "NUMBER", "1", { min: 1, max: 100000 }),
+  row("credit.question-price", "크레딧", "AI 질문 가격", "질문 한 번에 쓰는 크레딧이에요.", "NUMBER", "10", { min: 1, max: 100000 }),
   row("crawl.enabled", "공지 수집", "자동 수집", "정해 둔 주기마다 새 공지를 가져와요.", "BOOLEAN", "true"),
   row("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "몇 시간마다 가져올지 정해요.", "NUMBER", "6", { min: 1, max: 24 }),
 ];
@@ -43,8 +44,8 @@ export function adminLogout(): Promise<void> {
   return wait(undefined);
 }
 export const getAdminDashboard = () => wait<AdminDashboard>({
-  memberCount: 42, todayMemberCount: 3, noticeCount: 1280, todayNoticeCount: 12, lastCollectedAt: new Date().toISOString(), workerUp: true,
-  daily: Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() - (13 - i) * 86_400_000).toISOString().slice(0, 10), members: (i * 5) % 7, notices: (i * 11) % 17 })),
+  memberCount: 42, todayMemberCount: 3, noticeCount: 1280, todayNoticeCount: 12, suspendedCount: 1, lastCollectedAt: new Date().toISOString(), workerUp: true,
+  daily: Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() - (13 - i) * 86_400_000).toISOString().slice(0, 10), members: (i * 5) % 7, notices: (i * 11) % 17, visitors: (i * 7) % 23, questions: (i * 13) % 41 })),
 });
 export const getSettings = () => wait(settings);
 

@@ -11,19 +11,12 @@ import { INTERESTS, interestLabel } from "@/lib/interests";
 import { AI_USE, consentUses } from "@/lib/profileItems";
 import { getReturnPath } from "@/lib/returnPath";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
-import { revealFrom } from "@/lib/reveal";
+import { drawn, revealFrom } from "@/lib/reveal";
 import { toast } from "@/lib/toast";
 import { MoreStep } from "./MoreStep";
 
 type Step = "consent" | "pick" | "more" | "goal" | "done";
 const FIRST = 6; // 여섯 개만 먼저 보이고 나머지는 "더 보기"로 편다
-
-// 돌아갈 화면이 그려질 때까지 기다렸다가 원을 펼친다. 2초가 지나면 그냥 펼친다. 답 화면은 제목이 없어 입력칸을 본다
-const drawn = (path: string) => new Promise<void>((done) => {
-  const until = performance.now() + 2000;
-  const check = () => ((location.pathname === path && document.querySelector("main h1, main textarea")) || performance.now() > until ? done() : void setTimeout(check, 50));
-  check();
-});
 
 // 온보딩은 내 학과를 몰라서(동의 응답에 없다) 복수전공·부전공은 가입한 뒤 주전공과 견주고 저장한다.
 // 가입은 이미 끝났으니 실패해도 멈추지 않고 알려 주기만 한다
@@ -95,6 +88,8 @@ export default function OnboardingPage() {
           ))}
           <li><Icon name="arrow" /><div><b>{AI_USE.title}</b><span>{AI_USE.detail}</span></div></li>
         </ul>
+        {/* 가입 정보가 메모리에만 있어 새 창으로 연다 */}
+        <p className={s.sub}><a href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기</a></p>
         <div className={s.foot}>
           <Button variant="main" onClick={() => setStep("pick")}>동의하고 계속하기</Button>
           <Button variant="link" onClick={decline}>동의하지 않고 나가기</Button>

@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_haptics.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/solid_art.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../router/locations.dart';
 import '../../../notice/domain/entities/notice_category.dart';
+import '../../../notice/presentation/widgets/interest_rays.dart';
 import '../../auth_providers.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/entities/signup_draft.dart';
@@ -20,14 +26,20 @@ import '../widgets/more_step.dart';
 import '../widgets/pick_step.dart';
 import '../widgets/step_bar.dart';
 
+/// 로그인 화면이 넘기는 값: 가입 표와, 마친 뒤 이어서 할 일.
+typedef OnboardingExtra = ({SignupDraft draft, VoidCallback? onLoggedIn});
+
+const _doneTop = 40.0; // 마지막 화면의 글이 시작하는 높이
+
 enum _Step { consent, pick, more, goal, done }
 
 /// 처음 온 학생의 설정: 동의, 관심 분야, 더 알려 주기, 하고 싶은 일, 끝.
 class OnboardingPage extends ConsumerStatefulWidget {
-  const OnboardingPage({super.key, this.draft, this.from});
+  const OnboardingPage({super.key, this.draft, this.from, this.onLoggedIn});
 
   final SignupDraft? draft;
   final String? from;
+  final VoidCallback? onLoggedIn;
 
   @override
   ConsumerState<OnboardingPage> createState() => _OnboardingPageState();
@@ -58,7 +70,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   void _toLogin() {
-    if (mounted) context.pushReplacement(loginLocation(widget.from));
+    if (mounted) context.pushReplacement(loginLocation(widget.from), extra: widget.onLoggedIn);
   }
 
   void _go(_Step step) => setState(() => _step = step);
@@ -73,7 +85,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       case _Step.pick || _Step.more || _Step.goal:
         _go(_Step.values[_step.index - 1]);
       case _Step.done:
-        leaveAuth(context, widget.from);
+        leaveAuth(context, widget.from, widget.onLoggedIn);
     }
   }
 
@@ -107,11 +119,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       if (!mounted) return;
       final expired = error is AppException && error.statusCode == 410;
       setState(() {
+        AppHaptics.error();
         _error = errorMessageOf(error);
         _busy = expired;
       });
       // 안내를 읽을 틈을 주고 로그인부터 다시 한다
-      if (expired) Future.delayed(const Duration(milliseconds: 2500), _toLogin);
+      if (expired) Future.delayed(AppMotion.notice, _toLogin);
       return;
     }
     if (secondMajor != null) await _saveSecondMajor(secondMajor);
@@ -146,7 +159,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: Scaffold(body: _draft == null ? const SizedBox.shrink() : _body(_draft)),
+      child: Scaffold(
+        body: AnimatedSwitcher(
+          duration: AppMotion.of(context, AppMotion.normal),
+          switchInCurve: AppMotion.enter,
+          child: KeyedSubtree(
+            key: ValueKey((_step, _asking)),
+            child: _draft == null ? const SizedBox.shrink() : _body(_draft),
+          ),
+        ),
+      ),
     );
   }
 
@@ -193,13 +215,15 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         AppLinkButton(label: '건너뛰기', onPressed: _busy ? null : () => _finish('')),
       ],
       children: [
+        const Center(child: SolidArt(SolidScene.lost, height: stepArtHeight)),
+        const SizedBox(height: AppSpace.s12),
         Text('어떤 일을 하고 싶어요?', style: textTheme.headlineMedium),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         Text('적어 두면 맞는 소식을 먼저 챙겨 드려요.', style: textTheme.bodyMedium),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.s24),
         AppTextField(controller: _goal, hint: '예: 백엔드 개발자', maxLength: 100, textInputAction: TextInputAction.done),
         if (error != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           Semantics(
             liveRegion: true,
             child: Text(error, style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
@@ -212,12 +236,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   Widget _doneStep() {
     final textTheme = Theme.of(context).textTheme;
     return AuthLayout(
-      footer: [AppButton(label: '시작하기', onPressed: () => leaveAuth(context, widget.from))],
+      footer: [AppButton(label: '시작하기', onPressed: () => leaveAuth(context, widget.from, widget.onLoggedIn))],
       children: [
-        const SizedBox(height: 96),
+        const SizedBox(height: _doneTop),
         Text('준비됐어요', textAlign: TextAlign.center, style: textTheme.headlineMedium),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         Text('${_picked.first.label} 소식부터 챙겨 드릴게요.', textAlign: TextAlign.center, style: textTheme.bodyMedium),
+        const SizedBox(height: AppSpace.s40),
+        InterestRays(categories: _picked),
       ],
     );
   }

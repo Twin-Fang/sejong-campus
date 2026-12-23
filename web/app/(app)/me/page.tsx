@@ -55,10 +55,15 @@ export default function MePage() {
     let alive = true;
     getAcademic().then((value) => { if (alive) setAcademic({ value, failed: false }); }, () => { if (alive) setAcademic({ value: null, failed: true }); });
     getCompetency().then((value) => { if (alive) setCompetency({ value, failed: false }); }, () => { if (alive) setCompetency({ value: null, failed: true }); });
-    getCredit().then((value) => { if (alive) setCredit(value); }, () => {});
     getSchedule(Promise.resolve([])).then((rows) => { if (alive) setSchedule(rows); });
     return () => { alive = false; };
   }, []);
+  // 자정이 지나 일일 보상을 받으면 내 정보가 바뀐다. 그때 잔액과 내역도 다시 받는다
+  useEffect(() => {
+    let alive = true;
+    getCredit().then((value) => { if (alive) setCredit(value); }, () => {});
+    return () => { alive = false; };
+  }, [me]);
   // 자세한 화면을 열면 맨 위부터 보이고, 화면 낭독기도 제목부터 읽는다
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (view) { scrollTo(0, 0); title.current?.focus({ preventScroll: true }); } }, [view]);
@@ -90,7 +95,7 @@ export default function MePage() {
       <p className={s.about}>{VIEWS[view].about}</p>
       {view === "account" ? <AccountSection />
         : view === "community" ? <CommunitySection />
-        : view === "credit" ? <CreditSection first={credit!} />
+        : view === "credit" ? <CreditSection key={credit!.histories.content[0]?.id} first={credit!} />
         : view === "profile" ? <IntroductionSection />
         : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: false })} />
         : <AcademicSection part={view} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: false }); setAcademicChanges((n) => n + 1); }} />}

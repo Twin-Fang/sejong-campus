@@ -56,6 +56,7 @@ class PlanRequest(BaseModel):
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1)
     documents: list[str] = []
+    systemPrompt: str | None = None
 
 
 @app.get("/health")
@@ -95,7 +96,7 @@ def plan_graduation(request: PlanRequest) -> ai.GraduationPlan:
 
 @app.post("/chat", dependencies=[Depends(require_api_key)])
 def create_chat(request: ChatRequest) -> ai.Answer:
-    answer = ai.chat(request.question, request.documents)
+    answer = ai.chat(request.question, request.documents, request.systemPrompt)
     *texts, next_action = dlp.mask_answer([sentence.text for sentence in answer.sentences] + [answer.nextAction])
     return ai.Answer(
         found=answer.found,

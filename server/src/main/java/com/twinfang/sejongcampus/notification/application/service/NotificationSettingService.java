@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notification.application.dto.request.NotificationSettingRequest;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationSettingResponse;
+import com.twinfang.sejongcampus.notification.core.NotificationOption;
 import com.twinfang.sejongcampus.notification.infrastructure.entity.NotificationSetting;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import java.util.Arrays;
@@ -27,6 +28,13 @@ public class NotificationSettingService {
     NotificationSetting setting = notificationSettingRepository.findById(memberId)
         .orElseGet(() -> new NotificationSetting(memberId));
     return NotificationSettingResponse.of(setting, memberInterests);
+  }
+
+  @Transactional(readOnly = true)
+  public boolean isOn(UUID memberId, NotificationOption option) {
+    NotificationSetting setting = notificationSettingRepository.findById(memberId)
+        .orElseGet(() -> new NotificationSetting(memberId));
+    return setting.isEnabled() && setting.isOn(option);
   }
 
   // 보낸 값만 바꾼다

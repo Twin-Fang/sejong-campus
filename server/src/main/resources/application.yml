@@ -18,6 +18,11 @@ spring:
       max-file-size: 10MB
       max-request-size: 11MB
 
+logging:
+  level:
+    # 로그인할 때마다 INFO 로그에 학번을 적는다
+    kr.suhsaechan.sejongpeia: warn
+
 app:
   worker:
     base-url: http://localhost:8000

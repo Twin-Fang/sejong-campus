@@ -39,6 +39,15 @@ class OpenPage {
   final int total;
 }
 
+/// 곧 올라올 공지. [postedDates]는 지난 게시일이고 최근 것부터다. [url]은 가장 최근 글의 원문이다.
+class UpcomingNotice {
+  const UpcomingNotice({required this.name, required this.url, required this.postedDates});
+
+  final String name;
+  final String url;
+  final List<DateTime> postedDates;
+}
+
 /// 나에게 맞는 공지. 판정은 지원할 수 있거나 확인이 필요한 것만 온다.
 class Recommendation {
   const Recommendation({required this.notice, required this.verdict, required this.why, required this.preview});
@@ -88,7 +97,7 @@ enum PickKind {
   final String failed;
 }
 
-/// 내 지식의 요약.
+/// 내 브레인의 요약.
 class Activity {
   const Activity({
     required this.eligibleNow,

@@ -10,6 +10,7 @@ import sk from "@/components/Skeleton.module.css";
 import { recordView, type BuildingDetail, type Cafeteria, type CampusEvent, type CampusMapData } from "@/lib/api";
 import { eventBuildings, eventStart, eventWhen, postedLabel } from "@/lib/campus";
 import { useClassNote } from "@/lib/classes";
+import { CLASSROOM_BUILDINGS } from "@/lib/classrooms";
 import { interestLabel } from "@/lib/interests";
 import { routeLabel, type Route } from "@/lib/map/route";
 import s from "@/app/(app)/map/map.module.css";
@@ -131,8 +132,12 @@ export function MapPanel({ data, cafeterias, failed, building, detail, from, rou
             <Link href="/cafeteria">{eateries.map((c) => c.name).join(" · ")}<small>{eateries[0].floor}</small><small>학기중 {eateries[0].semesterHours}</small><small>방학중 {eateries[0].vacationHours}</small></Link>
           </div>
         </> : null}
+        {CLASSROOM_BUILDINGS.includes(building) ? <>
+          <h3>강의실</h3>
+          <div className={`${s.row} ${s.eat}`}><Link href={`/classrooms?building=${encodeURIComponent(building)}`}>빈 강의실 예약하기</Link></div>
+        </> : null}
         {detail === null ? <Loading /> : null}
-        {detail && "error" in detail ? <><p className={s.none} role="alert">{detail.error}</p><Button className={s.retry} onClick={onRetryDetail}>다시 시도</Button></> : null}
+        {detail && "error" in detail ? <><p className={s.none} role="alert">{detail.error}</p><Button className={s.retry} onClick={onRetryDetail}>다시 시도하기</Button></> : null}
         {d ? <>
           {hereGroup("지금 진행 중", d.now, eventWhen)}
           {hereGroup("다가오는 행사", d.upcoming, eventStart)}
@@ -158,7 +163,7 @@ export function MapPanel({ data, cafeterias, failed, building, detail, from, rou
       <h2 tabIndex={-1}>오늘의 캠퍼스</h2>
       {failed ? <>
         <p className={s.none} role="alert">행사와 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
-        <Button className={s.retry} onClick={onReload}>다시 시도</Button>
+        <Button className={s.retry} onClick={onReload}>다시 시도하기</Button>
       </> : data === null ? <Loading sub /> : <>
         <p className={s.sub}>건물을 누르거나 아래에서 골라 보세요.</p>
         {linked ? null : <p className={s.none}>아직 건물에 이어진 행사나 공지가 없어요.</p>}

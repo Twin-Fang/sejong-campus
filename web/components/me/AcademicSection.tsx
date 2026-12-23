@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
+import { Dialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import ui from "@/components/ui.module.css";
-import { ApiError, receiveAcademic, type Academic } from "@/lib/api";
+import { ApiError, receiveAcademic, withdrawAcademicConsent, type Academic } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import a from "./academic.module.css";
 import { GraduationPlanCard } from "./GraduationPlanCard";
 import { GraduationProgress } from "./GraduationProgress";
@@ -18,44 +20,66 @@ const grade = (value: number | null) => value?.toFixed(2) ?? "–";
 
 /** 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다. part가 time이면 시간표, grades면 성적과 졸업 요건이다. */
 export function AcademicSection({ part, found, failed, onChange }: { part: "time" | "grades"; found: Academic | null; failed: boolean; onChange: (value: Academic) => void }) {
+  // 받는 사이에 철회하면 서버가 받은 뒤 동의를 다시 남긴다. 둘 중 하나만 하게 막는다
+  const [busy, setBusy] = useState<"receive" | "withdraw" | null>(null);
+  const [asking, setAsking] = useState(false);
+  async function withdraw() {
+    setAsking(false);
+    setBusy("withdraw");
+    try {
+      await withdrawAcademicConsent();
+      onChange({ consented: false, result: null });
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : "지금은 동의를 철회하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    }
+    setBusy(null);
+  }
   return (
     <section>
       {found?.result ? (part === "time" ? <Schedule result={found.result} /> : <Record result={found.result} />)
         : found ? (
           <>
             <p className={s.none}>학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요.</p>
-            <ReceiveForm label={found.consented ? "성적 받기" : "동의하고 성적 받기"} onReceived={onChange} />
+            {/* 철회하면 적던 비밀번호를 비운다 */}
+            <ReceiveForm key={String(found.consented)} label={found.consented ? "성적 받기" : "동의하고 성적 받기"} busy={busy} onBusy={setBusy} onReceived={onChange} />
           </>
         )
         : failed ? <p className={s.none}>지금은 성적과 시간표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p> : null}
+      {found?.consented ? <p className={s.acts}><Button variant="link" disabled={busy !== null} onClick={() => setAsking(true)}>동의 철회하기</Button></p> : null}
+      <Dialog open={asking} onClose={() => setAsking(false)} title="동의를 철회할까요?" actions={<>
+        <Button onClick={() => setAsking(false)}>닫기</Button>
+        <Button variant="danger" onClick={withdraw}>철회하기</Button>
+      </>}>
+        받아 둔 성적과 시간표, 졸업 요건을 모두 지우고, 앞으로 로그인할 때도 받지 않아요.
+      </Dialog>
     </section>
   );
 }
 
 /** 비밀번호를 저장하지 않아서 받을 때마다 확인한다 */
-function ReceiveForm({ label, onReceived }: { label: string; onReceived: (value: Academic) => void }) {
+function ReceiveForm({ label, busy, onBusy, onReceived }: { label: string; busy: "receive" | "withdraw" | null; onBusy: (value: "receive" | null) => void; onReceived: (value: Academic) => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
     if (!password) return setError("포털 비밀번호를 입력해 주세요.");
-    setBusy(true);
+    onBusy("receive");
     setError("");
     try {
       onReceived(await receiveAcademic(password));
+      onBusy(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "지금은 성적을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setPassword("");
-      setBusy(false);
+      onBusy(null);
     }
   }
   return (
     <form className={a.receive} noValidate onSubmit={submit}>
       <TextField label="포털 비밀번호" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <p className={a.error} role="alert">{error}</p>
-      <Button type="submit" variant="main" disabled={busy}>{busy ? "받는 중이에요" : label}</Button>
+      <Button type="submit" variant="main" disabled={busy !== null}>{busy === "receive" ? "받는 중이에요" : label}</Button>
       <p className={a.note}>비밀번호는 성적을 받는 데만 쓰고 저장하지 않아요.</p>
     </form>
   );

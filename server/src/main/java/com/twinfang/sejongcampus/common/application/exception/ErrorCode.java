@@ -20,6 +20,7 @@ public enum ErrorCode {
   COMMUNITY_CONSENT_REQUIRED(HttpStatus.FORBIDDEN, "커뮤니티 이용 규칙에 동의하면 볼 수 있어요."),
   COMMUNITY_RESTRICTED(HttpStatus.FORBIDDEN, "이용 제한을 받아 지금은 글과 댓글을 쓸 수 없어요."),
   OWN_CONTENT(HttpStatus.BAD_REQUEST, "다른 학생이 쓴 글에만 할 수 있어요."),
+  OWN_PROFILE(HttpStatus.BAD_REQUEST, "다른 학생의 프로필만 신고할 수 있어요."),
   BOARD_NAME_TAKEN(HttpStatus.CONFLICT, "같은 이름의 게시판이 있어요. 다른 이름을 적어 주세요."),
   BOARD_HAS_POSTS(HttpStatus.CONFLICT, "글이 있는 게시판은 지울 수 없어요. 대신 숨길 수 있어요."),
   WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요."),
@@ -66,7 +67,9 @@ public enum ErrorCode {
   TOO_MANY_FILES(HttpStatus.BAD_REQUEST, "붙일 수 있는 파일 수를 넘었어요."),
   TOO_MANY_UPLOADS(HttpStatus.TOO_MANY_REQUESTS, "하루에 올릴 수 있는 파일을 모두 올렸어요. 내일 다시 올려 주세요."),
   FILE_NOT_USABLE(HttpStatus.BAD_REQUEST, "파일을 다시 올려 주세요."),
-  FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요.");
+  FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요."),
+  TOO_MANY_SHOWCASES(HttpStatus.BAD_REQUEST, "서비스는 10개까지 알릴 수 있어요. 쓰지 않는 서비스를 지운 뒤 다시 시도해 주세요."),
+  SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
 
   private final HttpStatus httpStatus;
   private final String message;

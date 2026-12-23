@@ -2,8 +2,10 @@ package com.twinfang.sejongcampus.credit.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequest;
+import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantRequest;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditSummaryResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -31,6 +35,17 @@ public class AdminCreditController {
 
   private final CreditService creditService;
   private final AdminAuthService adminAuthService;
+
+  @GetMapping("/summary")
+  public CreditSummaryResponse getSummary() {
+    return creditService.getSummary();
+  }
+
+  @PostMapping("/grants")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void grantToAll(@Valid @RequestBody CreditGrantRequest request, @AuthenticationPrincipal Jwt jwt) {
+    creditService.grantToAll(request, adminAuthService.displayName(jwt.getSubject()));
+  }
 
   @GetMapping("/histories")
   public PagedModel<MemberCreditHistoryResponse> searchHistories(@RequestParam(defaultValue = "") String query,

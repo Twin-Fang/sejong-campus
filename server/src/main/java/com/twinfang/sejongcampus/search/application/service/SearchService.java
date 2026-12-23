@@ -1,29 +1,37 @@
 package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
+import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.cafeteria.application.dto.response.CafeteriaResponse;
 import com.twinfang.sejongcampus.cafeteria.application.service.CafeteriaService;
-import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
-import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
+import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.search.application.dto.response.QuestionHistoryResponse;
-import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
+import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.ListReason;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Sentence;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Source;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.SourceStatus;
+import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Status;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Step;
-import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
+import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.Answer;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.NoticeCondition;
+import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
+import com.twinfang.sejongcampus.search.infrastructure.entity.AnswerComparison;
 import com.twinfang.sejongcampus.search.infrastructure.entity.QuestionHistory;
-import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
+import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerComparisonRepository;
+import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerFeedbackRepository.AnswerFeedback;
+import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerFeedbackRepository;
+import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerReportRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository.MatchedChunk;
+import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -33,8 +41,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -57,12 +68,17 @@ public class SearchService {
   private static final Pattern FOOD_QUESTION = Pattern.compile(
       "식당|학식|학관|메뉴|식단|점심|저녁|아침|조식|중식|석식|밥|먹|팔아|파는|팔고|판매|계절밥상|진관|나루또|아지오|김밥|빅베어|찌|까스|우동|라면|덮밥|냉면");
   private static final int DEADLINE_NOTICE_LIMIT = 30;
+  // 새 지침의 답이 늦으면 학생이 기다리지 않게 지금 지침의 답만 보여 준다
+  private static final int CANDIDATE_TIMEOUT_SECONDS = 20;
 
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
   private final WorkerClient workerClient;
   private final CreditService creditService;
   private final QuestionHistoryRepository questionHistoryRepository;
+  private final AnswerReportRepository answerReportRepository;
+  private final AnswerFeedbackRepository answerFeedbackRepository;
+  private final AnswerComparisonRepository answerComparisonRepository;
   private final SettingService settingService;
   private final CafeteriaService cafeteriaService;
 
@@ -82,30 +98,82 @@ public class SearchService {
     cafeterias.forEach(cafeteria -> sources.add(toSource(sources.size() + 1, cafeteria)));
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst())));
+    if (isOverDailyAnswers()) {
+      return listOnly(ListReason.BUDGET, sources, memberId);
+    }
     Optional<CreditHistory> payment = creditService.payForQuestion(memberId);
     if (payment.isEmpty()) {
-      // AI가 고르지 않는 목록이라 마감된 공지를 뒤로 보낸다
-      return SearchResponse.insufficientCredit(
-          sources.stream().sorted(Comparator.comparing(Source::status)).toList(), creditService.getStatus(memberId));
+      return listOnly(ListReason.DAILY_LIMIT, sources, memberId);
     }
 
     try {
-      Answer answer = workerClient.chat(question, Stream.of(cafeterias.stream().map(this::toDocument),
+      List<String> documents = Stream.of(cafeterias.stream().map(this::toDocument),
           professors.stream().map(this::toDocument), notices.stream().map(this::toDocument))
-          .flatMap(Function.identity()).toList());
-      SearchResponse response = toResponse(answer, sources, creditService.getStatus(memberId));
-      questionHistoryRepository.save(new QuestionHistory(memberId, question, response));
-      return response;
+          .flatMap(Function.identity()).toList();
+      String currentPrompt = settingService.getText(SettingDefinition.CHAT_SYSTEM_PROMPT);
+      Optional<String> candidatePrompt = pickCandidatePrompt(currentPrompt);
+      // 오래 걸리는 호출이 공용 풀을 채우면 다른 학생의 마감일 검색까지 늦어져 가상 스레드에서 부른다
+      CompletableFuture<Optional<Answer>> candidate = CompletableFuture.supplyAsync(
+          () -> candidatePrompt.flatMap(prompt -> chatWithCandidate(question, documents, prompt)), Thread::startVirtualThread)
+          .completeOnTimeout(Optional.empty(), CANDIDATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+      Answer answer = workerClient.chat(question, documents, null);
+      CreditStatus credit = creditService.getStatus(memberId);
+      SearchResponse response = toResponse(answer, sources, credit);
+      // 찾지 못한 답은 고를 것이 없어 둘 다 답했을 때만 비교한다
+      SearchResponse alternative = response.status() != Status.ANSWERED ? null : candidate.join()
+          .map(other -> toResponse(other, sources, credit))
+          .filter(other -> other.status() == Status.ANSWERED)
+          .orElse(null);
+      UUID historyId = questionHistoryRepository.save(new QuestionHistory(memberId, question, response)).getId();
+      if (alternative != null) {
+        answerComparisonRepository.save(
+            new AnswerComparison(historyId, currentPrompt, candidatePrompt.orElseThrow(), response, alternative));
+      }
+      return response.withHistory(historyId, alternative);
     } catch (RuntimeException e) {
       creditService.refundQuestion(payment.get());
       throw e;
     }
   }
 
+  // 새 지침이 등록돼 있으면 정한 비율의 질문에만 준다
+  private Optional<String> pickCandidatePrompt(String currentPrompt) {
+    return settingService.findCandidatePrompt(currentPrompt)
+        .filter(prompt -> ThreadLocalRandom.current().nextInt(100) < settingService.getInt(SettingDefinition.CHAT_COMPARE_PERCENT));
+  }
+
+  // 새 지침으로 답하지 못해도 지금 지침의 답은 보여 줄 수 있어 질문 전체를 실패시키지 않는다. 실패는 WorkerClient가 로그로 남긴다
+  private Optional<Answer> chatWithCandidate(String question, List<String> documents, String prompt) {
+    try {
+      return Optional.of(workerClient.chat(question, documents, prompt));
+    } catch (CustomException e) {
+      return Optional.empty();
+    }
+  }
+
+  // 크레딧은 쌓이므로 학생마다 쓰는 양과 별개로 하루 AI 비용을 막는다. 두 답변을 만든 질문은 두 번으로 센다
+  private boolean isOverDailyAnswers() {
+    Instant today = LocalDate.now(SEOUL).atStartOfDay(SEOUL).toInstant();
+    return questionHistoryRepository.countByCreatedAtGreaterThanEqual(today)
+        + answerComparisonRepository.countByCreatedAtGreaterThanEqual(today)
+        >= settingService.getInt(SettingDefinition.CHAT_DAILY_ANSWERS);
+  }
+
+  // AI가 고르지 않는 목록이라 마감된 공지를 뒤로 보낸다
+  private SearchResponse listOnly(ListReason reason, List<Source> sources, UUID memberId) {
+    return SearchResponse.listOnly(reason, sources.stream().sorted(Comparator.comparing(Source::status)).toList(),
+        creditService.getStatus(memberId));
+  }
+
   // 화면에 이어서 보여 주도록 오래된 질문부터 준다
   public List<QuestionHistoryResponse> getHistory(UUID memberId) {
-    return questionHistoryRepository.findTop30ByMemberIdOrderByCreatedAtDesc(memberId).reversed().stream()
-        .map(QuestionHistoryResponse::from)
+    List<QuestionHistory> histories = questionHistoryRepository.findTop30ByMemberIdOrderByCreatedAtDesc(memberId).reversed();
+    List<UUID> ids = histories.stream().map(QuestionHistory::getId).toList();
+    Set<UUID> reported = answerReportRepository.findReportedIds(ids);
+    Map<UUID, AnswerFeedback> feedbacks = answerFeedbackRepository.findByIds(ids).stream()
+        .collect(Collectors.toMap(AnswerFeedback::questionHistoryId, Function.identity()));
+    return histories.stream()
+        .map(history -> QuestionHistoryResponse.of(history, reported.contains(history.getId()), feedbacks.get(history.getId())))
         .toList();
   }
 

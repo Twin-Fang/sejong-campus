@@ -1,4 +1,4 @@
-// 내 지식의 묶음과 요약. web/lib/knowledge.ts, KnowledgePanel.tsx와 같은 규칙이다.
+// 내 브레인의 묶음과 요약. web/lib/knowledge.ts, KnowledgePanel.tsx와 같은 규칙이다.
 import '../../../auth/domain/entities/profile.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/domain/entities/notice_category.dart';
@@ -125,7 +125,9 @@ List<Hub> hubsOf(Lens lens, Knowledge knowledge, Map<String, NoticeDetail> detai
   }
   final live = [
     for (final notice in knowledge.notices)
-      if (!isClosed(notice, today, details[notice.id])) notice,
+      // 상세를 받지 못한 공지는 조건도 서류도 알 수 없어 묶지 않는다
+      if (!lens.needsDetail || details.containsKey(notice.id))
+        if (!isClosed(notice, today, details[notice.id])) notice,
   ];
   final List<Hub> hubs;
   switch (lens) {

@@ -9,6 +9,7 @@ import { ApiError, saveIntroduction, type Introduction } from "@/lib/api";
 import { EMPTY_INTRODUCTION, LINK_FIELDS, toLink, type LinkKey } from "@/lib/introduction";
 import { useMe, useSetMe } from "@/lib/me";
 import { toast } from "@/lib/toast";
+import { AvatarSection } from "./AvatarSection";
 import s from "./introduction.module.css";
 
 const HEADLINE_MAX = 60, ABOUT_MAX = 500;
@@ -38,7 +39,7 @@ export function IntroductionSection() {
     try {
       setMe(await saveIntroduction(next));
       setLinks(linkInputs(next)); // 아이디만 적었어도 저장한 주소를 보인다
-      toast(published ? "저장했어요. 이제 다른 학생이 볼 수 있어요." : "저장했어요. 지금은 나만 볼 수 있어요.");
+      toast(published && !me.profileHidden ? "저장했어요. 이제 다른 학생이 볼 수 있어요." : "저장했어요. 지금은 나만 볼 수 있어요.");
     } catch (err) {
       toast(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
@@ -51,6 +52,8 @@ export function IntroductionSection() {
   }
   return (
     <>
+      {me.profileHidden ? <p className={s.hidden} role="status">관리자가 프로필을 가려서 지금은 나만 볼 수 있어요. 내용을 고치면 관리자가 확인한 뒤 다시 보여 드려요.</p> : null}
+      <AvatarSection />
       <form className={s.form} onSubmit={submit} noValidate>
         <div>
           <TextField label="한 줄 소개" placeholder="어떤 사람인지 한 줄로 알려 주세요" maxLength={HEADLINE_MAX} value={headline} onChange={(e) => setHeadline(e.target.value)} />
@@ -77,12 +80,12 @@ export function IntroductionSection() {
           <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />
           <span>
             <b>다른 학생에게 공개하기</b>
-            <small>로그인한 학생이 이름, 입학 연도, 학과, 관심 분야와 위에 적은 내용을 볼 수 있어요. 전체 학번과 성적은 보이지 않아요.</small>
+            <small>로그인한 학생이 캐릭터, 이름, 입학 연도, 학과, 관심 분야와 위에 적은 내용을 볼 수 있어요. 커뮤니티에서 이름을 공개하고 쓴 글과 댓글에서도 프로필로 올 수 있어요. 전체 학번과 성적은 보이지 않아요.</small>
           </span>
         </label>
         <Button type="submit" variant="main" disabled={busy}>저장하기</Button>
       </form>
-      {saved.published ? (
+      {saved.published && !me.profileHidden ? (
         <p className={s.acts}>
           <Link href={path} className={ui.btn}>공개된 프로필 보기</Link>
           <Button onClick={copy}>프로필 주소 복사하기</Button>

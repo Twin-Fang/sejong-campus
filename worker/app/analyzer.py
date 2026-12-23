@@ -6,16 +6,19 @@ import os
 import re
 import sys
 from datetime import date
-from typing import Literal
+from typing import Literal, TypeVar
 
 import anthropic
 import httpx
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
+Output = TypeVar("Output", bound=BaseModel)
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 ANALYSIS_INTERVAL_SECONDS = 60 * 60
+# 배포하면 워커가 Spring보다 먼저 떠서 첫 요청이 실패한다. 한 시간을 기다리지 않고 다시 한다
+RETRY_SECONDS = 60
 TIMEOUT_SECONDS = 30
 CLAUDE_TIMEOUT_SECONDS = 120
 # 주소를 뺀 본문이 이보다 짧으면 내용이 이미지에 있는 공지로 본다
@@ -53,7 +56,7 @@ text는 조건을 말하는 원문 구절이다.
 
 accepting: 학생이 이 글을 보고 신청, 지원, 접수, 신청 서류 제출을 할 수 있으면 true. 모집, 채용, 선발 공고, 참가 신청 안내가 여기에 든다. 기간이 끝났는지는 따지지 않는다. 선발 결과·합격자·수상자 발표, 이미 뽑힌 사람에게 하는 안내, 시험·근무 시간·공사·시스템 안내, 홍보 글, 투표나 강의평가 안내는 false다. 본문이 비었으면 제목으로 정한다.
 submissions: 신청할 때 내는 서류 이름을 원문 표기대로.
-applyStart, applyEnd: 신청(접수) 기간. time은 원문에 시각이 있을 때만 HH:MM. 행사 기간, 발표일, 파견 기간은 신청 기간이 아니다. 따로 떨어진 접수일이 여러 번이면 시작일과 마감일로 잇지 말고 applyStart는 null, applyEnd는 마지막 접수일로 한다.
+applyStart, applyEnd: 신청(접수) 기간. time은 원문에 시각이 있을 때만 HH:MM. 행사 기간, 발표일, 파견 기간은 신청 기간이 아니다. 접수일이 여러 번이거나 신청 종류마다 접수 기간이 다르면 모두 견줘 applyStart는 가장 이른 접수일, applyEnd는 가장 늦은 접수일로 하고, evidence는 각각 그 날짜가 적힌 구절만 쓴다.
 category: 공지의 분야와 그 판단 근거. 선발 결과 발표나 안내도 다루는 내용의 분야로 고른다(장학생 선발 결과는 SCHOLARSHIP). ACADEMIC 학사, SCHOLARSHIP 장학금, CONTEST 공모전·해커톤, EXTRACURRICULAR 비교과 프로그램, EXCHANGE 해외연수·교환학생, INTERNSHIP 현장실습·인턴십과 기업 채용, RESEARCH 교내 연구, CLUB 동아리·스터디, STARTUP 창업 지원, EDUCATION 교육·자격증, GENERAL 일반(학교의 교원·조교·직원 모집 포함).
 event: 정해진 날에 학생이 참여하는 행사(설명회, 강연, 특강, 캠프, 대회, 시험 등). 신청 기간이나 서류 제출은 행사가 아니다. "7:00 ~ 17:00"처럼 하루 안에 끝나면 endDate는 startDate와 같게 쓰고 endTime을 채운다.
 place: 행사가 열리는 장소. 서류 제출처, 문의처, 담당 부서 위치, 늘 열려 있는 시설은 장소가 아니다. text는 원문 표기, buildings는 그 장소가 있는 세종대학교 건물을 이 목록에서만 고른다(약칭은 풀어 쓴다. 학교 밖이거나 알 수 없으면 빈 목록): {", ".join(BUILDINGS)}"""
@@ -182,21 +185,23 @@ def join_time(day: date, time: str | None) -> str:
     return f"{day.isoformat()}T{time.zfill(5)}" if time else day.isoformat()
 
 
-def extract(notice: dict, model: str) -> tuple[Analysis, anthropic.types.Usage]:
+def read(system: str, content: str, output: type[Output], model: str) -> tuple[Output, anthropic.types.Usage]:
     response = anthropic.Anthropic(timeout=CLAUDE_TIMEOUT_SECONDS, max_retries=1).messages.parse(
         model=model,
         max_tokens=16000,
         output_config={"effort": "medium"},
-        output_format=Analysis,
-        system=SYSTEM_PROMPT,
-        messages=[{
-            "role": "user",
-            "content": f"<notice>\n제목: {notice['title']}\n게시일: {notice['publishedAt']}\n\n{notice['content']}\n</notice>",
-        }],
+        output_format=output,
+        system=system,
+        messages=[{"role": "user", "content": content}],
     )
     if response.stop_reason != "end_turn" or response.parsed_output is None:
         raise ValueError(f"분석하지 못했습니다: {response.stop_reason}")
     return response.parsed_output, response.usage
+
+
+def extract(notice: dict, model: str) -> tuple[Analysis, anthropic.types.Usage]:
+    content = f"<notice>\n제목: {notice['title']}\n게시일: {notice['publishedAt']}\n\n{notice['content']}\n</notice>"
+    return read(SYSTEM_PROMPT, content, Analysis, model)
 
 
 async def analyze(limit: int | None = None) -> None:
@@ -229,6 +234,8 @@ async def analyze_periodically() -> None:
             await analyze()
         except Exception:
             logger.exception("공지 분석 실패")
+            await asyncio.sleep(RETRY_SECONDS)
+            continue
         await asyncio.sleep(ANALYSIS_INTERVAL_SECONDS)
 
 

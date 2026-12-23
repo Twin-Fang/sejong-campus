@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
@@ -11,14 +12,18 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/domain/entities/profile.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../saves/presentation/providers/saves_provider.dart';
 import '../providers/me_data_providers.dart';
+import '../providers/me_open_provider.dart';
 import '../widgets/academic_view.dart';
 import '../widgets/account_view.dart';
 import '../widgets/competency_view.dart';
 import '../widgets/detail_layout.dart';
 import '../widgets/eligible_now.dart';
+import '../widgets/introduction_view.dart';
 import '../widgets/me_view.dart';
 import '../widgets/profile_editor.dart';
+import '../widgets/profile_row.dart';
 import '../widgets/summary_rows.dart';
 
 /// 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 한 줄씩 두고 누르면 연다.
@@ -33,9 +38,6 @@ class MePage extends ConsumerStatefulWidget {
 }
 
 class _MePageState extends ConsumerState<MePage> {
-  MeView? _view;
-  ProfileField? _editing;
-
   @override
   void initState() {
     super.initState();
@@ -51,18 +53,15 @@ class _MePageState extends ConsumerState<MePage> {
   void _openFromAddress() {
     final edit = widget.edit;
     if (edit == null) return;
-    _view = null;
-    _editing = ProfileField.values.asNameMap()[edit];
-    // 같은 칸을 다시 가리켜도 열리게 주소에서 지운다. 그리는 도중에는 주소를 바꿀 수 없다
+    // 그리는 도중에는 상태와 주소를 바꿀 수 없다. 같은 칸을 다시 가리켜도 열리게 주소에서 지운다
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.go('/me');
+      if (!mounted) return;
+      ref.read(meOpenProvider.notifier).edit(ProfileField.values.asNameMap()[edit]);
+      context.go('/me');
     });
   }
 
-  void _close() => setState(() {
-    _view = null;
-    _editing = null;
-  });
+  void _close() => ref.read(meOpenProvider.notifier).close();
 
   // 탭은 계속 살아 있어 돌아올 때 다시 받는다. 받는 동안과 실패했을 때는 보던 값을 둔다
   void _refresh() {
@@ -70,6 +69,8 @@ class _MePageState extends ConsumerState<MePage> {
     ref.invalidate(eligibleProvider);
     ref.invalidate(academicProvider);
     ref.invalidate(competencyProvider);
+    ref.invalidate(creditProvider);
+    ref.invalidate(savesProvider);
   }
 
   @override
@@ -85,28 +86,28 @@ class _MePageState extends ConsumerState<MePage> {
         if (next.hasError && !next.isLoading && next.value != null) showNotice(context, errorMessageOf(next.error!));
       });
     }
+    final open = ref.watch(meOpenProvider);
     final async = ref.watch(meProvider);
     final me = currentOf(async);
     final Widget body;
     if (me != null) {
-      body = _body(me);
+      body = _body(me, open);
     } else if (async.hasError && !async.isLoading) {
-      body = MessageView(
-        message: errorMessageOf(async.error!),
-        actionLabel: '다시 시도하기',
-        onAction: () => ref.invalidate(meProvider),
-      );
+      body = MessageView.error(async.error!, onRetry: () => ref.invalidate(meProvider));
     } else {
       body = const Padding(
-        padding: EdgeInsets.all(20),
-        child: Column(spacing: 16, children: [Skeleton(height: 56), Skeleton(height: 112), Skeleton(height: 56)]),
+        padding: EdgeInsets.all(AppSpace.s20),
+        child: Column(
+          spacing: AppSpace.s16,
+          children: [Skeleton(height: 56), Skeleton(height: 112), Skeleton(height: 56)],
+        ),
       );
     }
     return RefetchOnReturn(
       path: '/me',
       onReturn: _refresh,
       child: PopScope(
-        canPop: _view == null && _editing == null,
+        canPop: open.view == null && open.editing == null,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _close();
         },
@@ -115,8 +116,8 @@ class _MePageState extends ConsumerState<MePage> {
     );
   }
 
-  Widget _body(Me me) {
-    final editing = _editing;
+  Widget _body(Me me, MeOpen open) {
+    final (:view, :editing) = open;
     if (editing != null) {
       return ProfileEditor(
         key: ValueKey(editing),
@@ -126,33 +127,42 @@ class _MePageState extends ConsumerState<MePage> {
         onClose: _close,
       );
     }
-    return switch (_view) {
+    return switch (view) {
       null => _summary(me),
-      MeView.time || MeView.grades => AcademicView(key: ValueKey(_view), view: _view!, onBack: _close),
-      MeView.competency => CompetencyView(onBack: _close),
-      MeView.account => AccountView(me: me, onBack: _close),
+      MeView.profile => IntroductionView(me: me),
+      MeView.time || MeView.grades => AcademicView(key: ValueKey(view), view: view),
+      MeView.competency => const CompetencyView(),
+      MeView.account => AccountView(me: me),
     };
   }
 
   Widget _summary(Me me) {
     final calendar = ref.watch(calendarProvider);
     return ListView(
-      padding: const EdgeInsets.only(top: 16, bottom: 24),
+      padding: const EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24),
       children: [
+        ProfileRow(me: me, onOpen: () => ref.read(meOpenProvider.notifier).view(MeView.profile)),
+        const SizedBox(height: AppSpace.s12),
+        const SectionGap(),
+        const SizedBox(height: AppSpace.s16),
         EligibleNow(
           me: me,
           async: ref.watch(eligibleProvider),
-          onEdit: (field) => setState(() => _editing = field),
+          onEdit: (field) => ref.read(meOpenProvider.notifier).edit(field),
           onRetry: () => ref.invalidate(eligibleProvider),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.s16),
         const SectionGap(),
         SummaryRows(
+          saves: ref.watch(savesProvider),
           academic: ref.watch(academicProvider),
           competency: ref.watch(competencyProvider),
           // 학사일정을 못 읽어도 시간표로 가는 줄은 남긴다
           calendar: calendar.hasError ? const [] : calendar.value,
-          onOpen: (view) => setState(() => _view = view),
+          credit: ref.watch(creditProvider),
+          onOpen: (view) => ref.read(meOpenProvider.notifier).view(view),
+          onSaves: () => context.push('/saved'),
+          onCredit: () => context.push('/credit'),
         ),
       ],
     );

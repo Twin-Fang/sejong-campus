@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Composer } from "@/components/Composer";
@@ -9,8 +10,9 @@ import { Outside, type ContestRows, type OutsideKind } from "@/components/home/C
 import { FitNotices } from "@/components/home/FitNotices";
 import { BuildingsSkeleton, CalendarSkeleton, TodaySkeleton } from "@/components/home/HomeSkeleton";
 import { MyKnowledge } from "@/components/home/MyKnowledge";
-import { OpenNotices } from "@/components/home/OpenNotices";
+import { OpenNotices, type OpenView } from "@/components/home/OpenNotices";
 import { ScrollSpy } from "@/components/home/ScrollSpy";
+import { Shortcuts } from "@/components/home/Shortcuts";
 import { UpcomingNotices } from "@/components/home/UpcomingNotices";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
@@ -27,7 +29,7 @@ const NO_HOME: HomeData = { open: { rows: [], total: 0, categories: [] }, upcomi
 const NO_MAP: CampusMapData = { boundary: [], buildings: campusBuildings(), events: { now: [], upcoming: [] } };
 
 // 공지나 분야 화면에 다녀오면(뒤로) 홈을 보던 자리로 돌아온다. 홈은 자료를 받은 뒤에야 길이가 생겨서 브라우저가 스스로 되돌리지 못한다
-let leftAt = 0, popped = false;
+let leftAt = 0, leftOpen: OpenView | null = null, popped = false;
 if (typeof window !== "undefined") {
   addEventListener("popstate", () => { popped = true; });
   // 화면 안의 것을 눌러 옮겨 가면 뒤로 온 것이 아니다("뒤로" 버튼은 누른 다음에 popstate가 와서 다시 켜진다)
@@ -82,6 +84,8 @@ export default function HomePage() {
   useLayoutEffect(() => {
     if (!ready) return;
     if (popped && leftAt > 0) scrollTo({ top: leftAt, behavior: "instant" });
+    // 새로 연 홈은 접힌 목록으로 시작하므로 전에 펼친 것을 잊는다
+    if (!popped) leftOpen = null;
     popped = false;
     // 자료가 다 그려진 뒤의 자리만 적는다(그 전에는 화면이 짧아 브라우저가 줄여 놓은 값이 들어온다)
     const moved = () => { leftAt = scrollY; };
@@ -108,7 +112,7 @@ export default function HomePage() {
     ...(campus && home && schedule?.length ? [{ id: "calendar", label: "학사일정" }] : []),
     ...(open.total > 0 ? [{ id: "open", label: "지금 신청" }] : []),
     ...(home?.upcoming.length ? [{ id: "upcoming", label: "곧 올라올 공지" }] : []),
-    ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, ...(student ? [{ id: "outside", label: "공모전·대외활동" }] : []), { id: "know", label: "내 지식" }] : []),
+    ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, ...(student ? [{ id: "outside", label: "공모전·대외활동" }] : []), { id: "know", label: "내 브레인" }] : []),
     { id: "buildings", label: "캠퍼스 건물" }, { id: "ask", label: "물어보기" },
   ];
   return (
@@ -119,6 +123,7 @@ export default function HomePage() {
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
           {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
+          {student && me?.grade?.trim() === "1" ? <Link className={s.jump} href="/freshman">1학년이 챙길 일 보기<Icon name="arrow" /></Link> : null}
           {/* 학교 밖 구역은 한참 아래라 첫 화면에서 바로 가게 한다 */}
           {found > 0 ? <a className={s.jump} href="#outside">학교 밖 공모전·대외활동 {found}건 보기<Icon name="down" /></a> : null}
         </div>
@@ -127,9 +132,11 @@ export default function HomePage() {
         </Composer>
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
+      <Shortcuts />
       {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
+      <Link className={s.talk} href="/community"><Icon name="chat" /><span><b>커뮤니티</b>다른 학생과 이야기해 보세요</span></Link>
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
-      {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} /> : null}
+      {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} left={popped ? leftOpen : null} onView={(view) => { leftOpen = view; }} /> : null}
       {campus && home?.upcoming.length ? <UpcomingNotices rows={home.upcoming} /> : null}
       {mine ? <FitNotices rows={home.recommended} /> : null}
       {mine && student ? <Outside rows={outside} onRetry={(kind) => { setOutside((o) => ({ ...o, [kind]: null })); loadOutside(kind); }} /> : null}

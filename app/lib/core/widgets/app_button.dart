@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'line_icon.dart';
+import 'press_scale.dart';
+import '../theme/app_font.dart';
+import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 
@@ -14,44 +18,55 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        textStyle: Theme.of(context).textTheme.titleLarge,
-        backgroundColor: neutral ? colors.bgNeutralWeak : colors.fgBrand,
-        foregroundColor: neutral ? colors.fgNeutral : Colors.white,
-        disabledBackgroundColor: colors.bgNeutralWeak,
-        disabledForegroundColor: colors.fgSubtle,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
+    return PressScale(
+      enabled: onPressed != null,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(56),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+          textStyle: Theme.of(context).textTheme.titleLarge,
+          backgroundColor: neutral ? colors.bgNeutralWeak : colors.fgBrand,
+          foregroundColor: neutral ? colors.fgNeutral : AppColors.onSolid,
+          disabledBackgroundColor: colors.bgNeutralWeak,
+          disabledForegroundColor: colors.fgSubtle,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
+        ),
+        child: Text(label, textAlign: TextAlign.center),
       ),
-      child: Text(label),
     );
   }
 }
 
-/// 밑줄만 있는 곁의 행동("건너뛰기", "동의하지 않고 나가기").
+/// 글만 있는 곁의 행동("건너뛰기", "동의하지 않고 나가기").
 class AppLinkButton extends StatelessWidget {
-  const AppLinkButton({super.key, required this.label, required this.onPressed});
+  const AppLinkButton({super.key, required this.label, required this.onPressed, this.arrow = false});
 
   final String label;
   final VoidCallback? onPressed;
 
+  /// 다른 화면으로 가는 글에 `>`를 붙인다.
+  final bool arrow;
+
   @override
   Widget build(BuildContext context) {
-    final color = context.colors.fgSubtle;
+    final color = context.colors.fgMuted;
     return TextButton(
       onPressed: onPressed,
-      style: TextButton.styleFrom(foregroundColor: color),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          decoration: TextDecoration.underline,
-          decorationColor: color,
-        ),
+      // 왼쪽에 둘 때 본문과 시작하는 곳이 같게 옆 여백을 없앤다
+      style: TextButton.styleFrom(foregroundColor: color, padding: EdgeInsets.zero),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpace.s2,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: AppFont.s15, fontWeight: AppFont.semibold),
+            ),
+          ),
+          if (arrow) LineIcon('M9 6l6 6-6 6', size: AppSpace.s16, color: color),
+        ],
       ),
     );
   }

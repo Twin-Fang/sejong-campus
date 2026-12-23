@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../router/locations.dart';
+import 'previews.dart';
+
+/// 로그인해야 쓰는 탭과 화면이 무엇을 해 주는지. 로그인 전이나 로그인이 풀렸을 때 그 자리에 보인다.
+enum GuestTab {
+  knowledge('저장한 공지를 한눈에 이어 봐요', '분야와 마감, 낼 서류까지 모아서 보여 드려요.', KnowledgePreview()),
+  me('지원할 수 있는 공지를 골라 드려요', '평점이나 어학 점수를 넣으면 조건에 맞는지 알려 드려요.', MePreview()),
+  saved('로그인하면 저장한 공지를 볼 수 있어요', '저장한 공지는 그대로 남아 있어요.'),
+  notifications('로그인하면 받은 알림을 볼 수 있어요', '알려 드린 마감과 새 공지를 30일 동안 모아 둬요.'),
+  notificationSettings('로그인하면 받을 알림을 고를 수 있어요', '마감과 새 공지 가운데 필요한 것만 알려 드려요.'),
+  classrooms('로그인하면 강의실을 예약할 수 있어요', '빈 강의실을 찾고 내 예약도 볼 수 있어요.'),
+  cafeteria('로그인하면 교내 식당 메뉴를 볼 수 있어요', '식당마다 파는 메뉴와 가격을 알려 드려요.'),
+  market('로그인하면 책 장터를 쓸 수 있어요', '전공 책을 사고팔 수 있어요.'),
+  timetable('로그인하면 시간표를 짤 수 있어요', '강의를 골라 담고 여러 시간표를 저장해 둬요.'),
+  reviews('로그인하면 강의평을 볼 수 있어요', '먼저 들은 학생의 평가를 보고 골라요.'),
+  exams('로그인하면 족보를 볼 수 있어요', '선배가 올린 시험 자료를 보고 내 자료도 올려요.'),
+  showcases('로그인하면 서비스를 등록할 수 있어요', '내가 만든 앱과 사이트를 학생들에게 알려요.');
+
+  const GuestTab(this.title, this.message, [this.preview]);
+
+  final String title;
+  final String message;
+
+  /// 예시 화면. 없으면 글만 보인다.
+  final Widget? preview;
+}
+
+class GuestView extends StatelessWidget {
+  const GuestView(this.tab, {super.key});
+
+  final GuestTab tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpace.s20),
+            children: [
+              Text(keepWords(tab.title), style: textTheme.headlineMedium),
+              const SizedBox(height: AppSpace.s8),
+              Text(keepWords(tab.message), style: textTheme.bodyMedium),
+              if (tab.preview case final preview?) ...[
+                const SizedBox(height: AppSpace.s32),
+                Semantics(label: '예시 화면', container: true, child: preview),
+                const SizedBox(height: AppSpace.s12),
+                Text('예시로 만든 화면이에요', textAlign: TextAlign.center, style: textTheme.bodyMedium),
+              ],
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+          child: AppButton(label: '로그인하고 시작하기', onPressed: () => context.push(loginLocation())),
+        ),
+      ],
+    );
+  }
+}

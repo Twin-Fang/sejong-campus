@@ -24,7 +24,7 @@ const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "�
 function stateOf(it: ExamSummary, view: ExamView): string {
   if (it.hidden) return "운영자가 확인하고 있어요";
   if (view === "MINE" && !it.onSale) return "판매를 멈췄어요";
-  return `${it.salesCount}명이 샀어요 · 좋아요 ${it.likeCount}`;
+  return `${it.salesCount}명이 샀어요 · 좋아요 ${it.likeCount} · 싫어요 ${it.dislikeCount}`;
 }
 
 /** 족보. 과목이나 교수로 찾고, 산 자료와 올린 자료를 따로 본다. */

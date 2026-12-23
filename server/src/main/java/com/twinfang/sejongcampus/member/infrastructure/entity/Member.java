@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.member.infrastructure.entity;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
+import com.twinfang.sejongcampus.member.core.Avatar;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.Language;
@@ -69,9 +70,17 @@ public class Member extends BaseEntity {
   // 비어 있으면 역량 점수를 받는 데 동의하지 않은 회원이다
   private Instant competencyConsentedAt;
 
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private Avatar avatar = Avatar.GATE;
+
   // 비어 있으면 아직 프로필을 꾸미지 않은 회원이다
   @JdbcTypeCode(SqlTypes.JSON)
   private Introduction introduction;
+
+  // 신고를 확인한 관리자가 가린 프로필이다. 본인이 공개해도 다른 학생에게 보이지 않는다
+  @Column(nullable = false)
+  private boolean profileHidden;
 
   // 비어 있으면 아직 커뮤니티 이용에 동의하지 않은 회원이다
   private Instant communityConsentedAt;
@@ -117,8 +126,16 @@ public class Member extends BaseEntity {
     }
   }
 
+  public void changeAvatar(Avatar avatar) {
+    this.avatar = avatar;
+  }
+
   public void updateIntroduction(Introduction introduction) {
     this.introduction = introduction;
+  }
+
+  public void changeProfileHidden(boolean hidden) {
+    this.profileHidden = hidden;
   }
 
   public void updateProfile(ProfileRequest profile) {

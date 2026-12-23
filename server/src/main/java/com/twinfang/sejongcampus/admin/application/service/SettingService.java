@@ -49,20 +49,27 @@ public class SettingService {
         .toList();
   }
 
-  // Spring 안에서 쓰는 비밀 설정. 등록하지 않았거나 읽지 못하면 비어 있다
-  public Optional<String> getSecret(SettingDefinition definition) {
-    return settingRepository.findById(definition.getKey())
-        .flatMap(stored -> settingCipher.decrypt(definition.getKey(), stored.getValue()));
-  }
-
   // Spring 안에서 쓰는 글 설정
   public String getText(SettingDefinition definition) {
     return currentValue(definition);
   }
 
+  // Spring 안에서 쓰는 비밀 값. 등록하지 않았거나 읽지 못하면 비어 있다
+  public Optional<String> getSecret(SettingDefinition definition) {
+    return settingRepository.findById(definition.getKey())
+        .flatMap(setting -> settingCipher.decrypt(setting.getKey(), setting.getValue()));
+  }
+
   // Spring 안에서 쓰는 숫자 설정
   public int getInt(SettingDefinition definition) {
     return Integer.parseInt(currentValue(definition));
+  }
+
+  // 지금 지침과 비교할 새 지침. 비교하지 않는 설정이면 비어 있다
+  public Optional<String> findCandidatePrompt(String currentPrompt) {
+    return Optional.of(getText(SettingDefinition.CHAT_CANDIDATE_PROMPT))
+        .filter(prompt -> !prompt.isEmpty() && !prompt.equals(currentPrompt))
+        .filter(prompt -> getInt(SettingDefinition.CHAT_COMPARE_PERCENT) > 0);
   }
 
   @Transactional
@@ -91,12 +98,13 @@ public class SettingService {
     return save(definition, target.getValue(), changedBy);
   }
 
-  // 워커에 넘길 값. 저장한 것만 담고 SECRET은 복호화한다
+  // 워커에 넘길 값. 저장한 것만 담고 SECRET은 복호화한다. 앱 설정은 워커가 쓰지 않고 심사용 비밀번호가 있어 뺀다
   public Map<String, String> getStoredValues() {
     Map<String, String> values = new LinkedHashMap<>();
     settingRepository.findAll().forEach(setting -> SettingDefinition.findByKey(setting.getKey())
         // 워커가 쓰지 않는 결제 키는 넘기지 않는다
         .filter(definition -> definition != SettingDefinition.CHARGE_SECRET_KEY)
+        .filter(definition -> !definition.getKey().startsWith("app."))
         .ifPresent(definition -> {
           if (definition.getType() == SettingType.SECRET) {
             settingCipher.decrypt(setting.getKey(), setting.getValue())
@@ -195,6 +203,8 @@ public class SettingService {
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
       case CHARGE_CLIENT_KEY -> value.matches("(test|live)_ck_\\w+");
       case CHARGE_SECRET_KEY -> value.matches("(test|live)_sk_\\w+");
+      case APP_REVIEW_STUDENT_ID -> value.matches("0000\\d{4}");
+      case APP_REVIEW_PASSWORD -> value.length() >= 12;
       default -> true;
     };
   }
