@@ -18,6 +18,11 @@ INDEX_INTERVAL_SECONDS = 60
 TIMEOUT_SECONDS = 30
 
 
+def is_collecting(settings: dict[str, str]) -> bool:
+    """자동 수집을 켰는지. 관리자가 정하지 않았으면 환경 변수를 따른다."""
+    return settings.get("crawl.enabled", os.environ.get("CRAWL_ENABLED")) == "true"
+
+
 def split(title: str, content: str) -> list[str]:
     # 이미지로만 된 공지는 본문이 없어 제목으로라도 찾게 한다
     text = content.strip() or title
@@ -67,7 +72,8 @@ async def index() -> None:
 async def index_periodically() -> None:
     while True:
         try:
-            await index()
+            if is_collecting(await asyncio.to_thread(ai.load_settings)):
+                await index()
         except Exception:
             logger.exception("공지 임베딩 실패")
         await asyncio.sleep(INDEX_INTERVAL_SECONDS)

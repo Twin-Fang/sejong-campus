@@ -23,7 +23,11 @@ public enum ErrorCode {
   PORTAL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   AI_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
-  INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요.");
+  INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요."),
+  ADMIN_WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "아이디나 비밀번호가 달라요."),
+  ADMIN_TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "너무 많이 시도했어요. 10분 뒤에 다시 시도해 주세요."),
+  INVALID_SETTING_VALUE(HttpStatus.BAD_REQUEST, "설정 값을 다시 확인해 주세요."),
+  SETTINGS_KEY_MISSING(HttpStatus.BAD_REQUEST, "서버에 암호화 키가 없어 비밀 값을 저장할 수 없어요.");
 
   private final HttpStatus httpStatus;
   private final String message;
