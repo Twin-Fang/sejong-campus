@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.notice.application.service;
 
+import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
@@ -31,11 +32,11 @@ public class NoticeService {
     requests.forEach(this::upsert);
   }
 
-  public List<String> getArticleNos(String category) {
-    return noticeRepository.findArticleNosByCategory(category);
+  public List<String> getArticleNos(String source) {
+    return noticeRepository.findArticleNosBySource(source);
   }
 
-  public Page<NoticeSummaryResponse> getNotices(String category, int page, int size) {
+  public Page<NoticeSummaryResponse> getNotices(Interest category, int page, int size) {
     Pageable pageable = PageRequest.of(page, size, LATEST);
     Page<Notice> notices = category == null
         ? noticeRepository.findAll(pageable)
@@ -50,10 +51,9 @@ public class NoticeService {
   }
 
   private void upsert(NoticeUpsertRequest request) {
-    Notice notice = noticeRepository.findByCategoryAndArticleNo(request.category(), request.articleNo())
-        .orElseGet(() -> new Notice(request.category(), request.articleNo()));
-    notice.update(request.title(), request.content(), request.department(), request.publishedAt(), request.url(),
-        request.attachments());
+    Notice notice = noticeRepository.findBySourceAndArticleNo(request.source(), request.articleNo())
+        .orElseGet(() -> new Notice(request.source(), request.articleNo()));
+    notice.update(request);
     noticeRepository.save(notice);
   }
 }

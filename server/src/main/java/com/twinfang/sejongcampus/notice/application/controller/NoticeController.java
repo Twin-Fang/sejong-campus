@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.notice.application.controller;
 
+import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.notice.application.service.NoticeService;
@@ -23,7 +24,7 @@ public class NoticeController {
 
   @GetMapping
   public PagedModel<NoticeSummaryResponse> getNotices(
-      @RequestParam(required = false) String category,
+      @RequestParam(required = false) Interest category,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
     return new PagedModel<>(noticeService.getNotices(category, page, size));

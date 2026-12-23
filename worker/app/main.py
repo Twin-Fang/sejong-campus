@@ -6,8 +6,9 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app import ai
+from app.crawler import lifespan
 
-app = FastAPI(title="sejong-campus-worker")
+app = FastAPI(title="sejong-campus-worker", lifespan=lifespan)
 
 
 # 공개 포트로 배포되므로 Spring만 호출하게 막는다 (Claude 비용 보호)
