@@ -3,5 +3,3 @@
 @media (prefers-reduced-motion: reduce) { .bar.bar::after { display: none; } }
 /* 화면에는 덩어리만 보이고 화면 낭독기만 읽는 상태 알림 */
 .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* 여러 칸으로 놓이는 목록도 칸 수와 상관없이 세 줄만 보인다 */
-.threeRows { grid-template-rows: repeat(3, auto); grid-auto-rows: 0; overflow: hidden; }
