@@ -45,6 +45,10 @@ export default function HomePage() {
   const [night, setNight] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const map = useRef<MapController | null>(null);
+  // 지도의 건물을 누르면 관심 지도에서 그 건물을 연다. 빈 땅(null)은 그대로 둔다
+  function openBuilding(name: string | null) {
+    if (name) router.push(`/map?building=${encodeURIComponent(name)}`);
+  }
   // 건물 목록의 줄을 누르면 스크롤 움직임 없이 맨 위 지도로 바로 옮겨 가고, 그 건물이 천천히 짙어졌다 돌아오기를 몇 번 하고 끝난다
   function show(name: string) {
     scrollTo({ top: 0, behavior: "instant" });
@@ -111,7 +115,7 @@ export default function HomePage() {
     <div>
       <ScrollSpy sections={sections} inverse="ask" />
       <section className={s.hero} id="top" data-night={night ? "" : undefined}>
-        <CampusMap buildings={campus?.buildings ?? null} live={live} fitW={1.12} fitH={0.66} landmarks onNight={setNight} onReady={(m) => { map.current = m; }} />
+        <CampusMap buildings={campus?.buildings ?? null} live={live} fitW={1.12} fitH={0.66} landmarks onNight={setNight} onPick={openBuilding} onReady={(m) => { map.current = m; }} />
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
           {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
