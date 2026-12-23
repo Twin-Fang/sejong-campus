@@ -11,8 +11,13 @@ import com.twinfang.sejongcampus.community.core.ReportAction;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityBoardRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTargetRepository;
+import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
+import com.twinfang.sejongcampus.file.application.service.FileService;
+import com.twinfang.sejongcampus.file.core.FilePurpose;
+import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,6 +35,7 @@ public class AdminCommunityService {
   private final CommunityBoardRepository boardRepository;
   private final CommunityTargetRepository targetRepository;
   private final CommunityReportRepository reportRepository;
+  private final FileService fileService;
 
   @Transactional(readOnly = true)
   public List<AdminBoardResponse> getBoards() {
@@ -78,7 +84,10 @@ public class AdminCommunityService {
 
   @Transactional(readOnly = true)
   public Page<ReportedContentResponse> getReports(boolean open, int page, int size) {
-    return reportRepository.find(open, PageRequest.of(page, size));
+    Page<ReportedContentResponse> reports = reportRepository.find(open, PageRequest.of(page, size));
+    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.COMMUNITY_ATTACHMENT,
+        reports.stream().map(ReportedContentResponse::id).toList());
+    return reports.map(report -> report.withFiles(files.getOrDefault(report.id(), List.of())));
   }
 
   public void handleReport(CommunityTarget target, UUID id, ReportAction action, String adminName) {
@@ -92,6 +101,11 @@ public class AdminCommunityService {
       }
     }
     reportRepository.handle(target, id, adminName);
+  }
+
+  @Transactional(readOnly = true)
+  public StoredFile getFile(UUID postId, UUID fileId) {
+    return fileService.getAttached(FilePurpose.COMMUNITY_ATTACHMENT, postId, fileId);
   }
 
   @Transactional(readOnly = true)

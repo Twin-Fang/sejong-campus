@@ -11,14 +11,18 @@ import com.twinfang.sejongcampus.community.application.dto.response.MemberConten
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse;
 import com.twinfang.sejongcampus.community.application.service.AdminCommunityService;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
+import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.data.web.PagedModel;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminCommunityController {
 
   private final AdminCommunityService adminCommunityService;
+  private final FileDownload fileDownload;
   private final AdminAuthService adminAuthService;
 
   @GetMapping("/boards")
@@ -89,6 +94,11 @@ public class AdminCommunityController {
   public void handleReport(@PathVariable CommunityTarget target, @PathVariable UUID id,
       @Valid @RequestBody ReportHandleRequest request, @AuthenticationPrincipal Jwt jwt) {
     adminCommunityService.handleReport(target, id, request.action(), adminName(jwt));
+  }
+
+  @GetMapping("/posts/{id}/files/{fileId}/content")
+  public ResponseEntity<Resource> getFile(@PathVariable UUID id, @PathVariable UUID fileId) {
+    return fileDownload.respond(adminCommunityService.getFile(id, fileId), CacheControl.noStore());
   }
 
   @GetMapping("/members/{memberId}/contents")

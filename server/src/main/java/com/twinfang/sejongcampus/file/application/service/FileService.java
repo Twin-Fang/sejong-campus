@@ -1,0 +1,191 @@
+package com.twinfang.sejongcampus.file.application.service;
+
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
+import com.twinfang.sejongcampus.file.core.FilePurpose;
+import com.twinfang.sejongcampus.file.core.FileType;
+import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import com.twinfang.sejongcampus.file.infrastructure.properties.FileProperties;
+import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
+import com.twinfang.sejongcampus.file.infrastructure.storage.FileStorage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Collection;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class FileService {
+
+  private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+  private static final int MAX_UPLOADS_PER_DAY = 50;
+  private static final int MAX_NAME_LENGTH = 255;
+
+  private final StoredFileRepository fileRepository;
+  private final FileStorage fileStorage;
+  private final FileValidator fileValidator;
+  private final ImageMetadataCleaner imageMetadataCleaner;
+  private final FileProperties fileProperties;
+
+  public FileResponse upload(UUID ownerId, FilePurpose purpose, MultipartFile upload) {
+    if (fileRepository.countByOwnerIdAndCreatedAtAfter(ownerId, Instant.now().minus(Duration.ofDays(1))) >= MAX_UPLOADS_PER_DAY) {
+      throw new CustomException(ErrorCode.TOO_MANY_UPLOADS);
+    }
+    String originalName = cleanName(upload.getOriginalFilename());
+    try {
+      Path temp = Files.createTempFile("upload-", null);
+      try {
+        Files.copy(upload.getInputStream(), temp, StandardCopyOption.REPLACE_EXISTING);
+        FileType type = fileValidator.validate(purpose, originalName, temp);
+        imageMetadataCleaner.clean(type, temp);
+        return toResponse(store(new StoredFile(ownerId, purpose, newKey(purpose, type), originalName, type, Files.size(temp), sha256(temp)), temp));
+      } finally {
+        Files.deleteIfExists(temp);
+      }
+    } catch (IOException e) {
+      throw new UncheckedIOException("파일을 저장하지 못했습니다", e);
+    }
+  }
+
+  /** 대상이 쓰는 파일을 fileIds로 맞춘다. 목록에서 빠진 파일은 지운다 */
+  public void replace(FilePurpose purpose, UUID targetId, UUID ownerId, List<UUID> fileIds) {
+    if (fileIds.size() > purpose.getMaxCount()) {
+      throw new CustomException(ErrorCode.TOO_MANY_FILES, "파일은 " + purpose.getMaxCount() + "개까지 붙일 수 있어요.");
+    }
+    Map<UUID, StoredFile> files = fileRepository.findAllForAttach(fileIds).stream()
+        .filter(file -> file.getPurpose() == purpose && ownerId.equals(file.getOwnerId()))
+        .filter(file -> file.getTargetId() == null || file.getTargetId().equals(targetId))
+        .collect(Collectors.toMap(StoredFile::getId, Function.identity()));
+    if (files.size() != fileIds.size()) {
+      throw new CustomException(ErrorCode.FILE_NOT_USABLE);
+    }
+    find(purpose, targetId).stream().filter(file -> !files.containsKey(file.getId())).forEach(StoredFile::delete);
+    for (int i = 0; i < fileIds.size(); i++) {
+      files.get(fileIds.get(i)).attach(targetId, i);
+    }
+  }
+
+  /** 대상을 지울 때 붙어 있던 파일도 지운다 */
+  public void deleteAll(FilePurpose purpose, UUID targetId) {
+    find(purpose, targetId).forEach(StoredFile::delete);
+  }
+
+  @Transactional(readOnly = true)
+  public Map<UUID, List<FileResponse>> findByTargets(FilePurpose purpose, Collection<UUID> targetIds) {
+    return fileRepository.findByPurposeAndTargetIdInAndDeletedAtIsNullOrderBySortOrder(purpose, targetIds).stream()
+        .collect(Collectors.groupingBy(StoredFile::getTargetId, Collectors.mapping(this::toResponse, Collectors.toList())));
+  }
+
+  @Transactional(readOnly = true)
+  public StoredFile getPublic(String storageKey) {
+    return fileRepository.findByStorageKeyAndDeletedAtIsNull(storageKey)
+        .filter(file -> file.getPurpose().isPublic())
+        .orElseThrow(this::notFound);
+  }
+
+  @Transactional(readOnly = true)
+  public StoredFile getMine(UUID id, UUID ownerId) {
+    return fileRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, ownerId).orElseThrow(this::notFound);
+  }
+
+  /** 대상에 붙어 있는 파일. 대상을 볼 수 있는지는 부르는 쪽이 확인한다 */
+  @Transactional(readOnly = true)
+  public StoredFile getAttached(FilePurpose purpose, UUID targetId, UUID id) {
+    return find(purpose, targetId).stream().filter(file -> file.getId().equals(id)).findFirst().orElseThrow(this::notFound);
+  }
+
+  /** 아직 쓰지 않은 파일만 바로 지운다. 붙인 파일은 붙인 글에서 뺀다 */
+  public void deleteUnused(UUID id, UUID ownerId) {
+    StoredFile file = fileRepository.findAllForAttach(List.of(id)).stream()
+        .filter(found -> ownerId.equals(found.getOwnerId()))
+        .findFirst().orElseThrow(this::notFound);
+    if (file.getTargetId() != null) {
+      throw new CustomException(ErrorCode.FILE_IN_USE);
+    }
+    file.delete();
+  }
+
+  public Resource load(StoredFile file) {
+    Resource resource = fileStorage.load(file.getStorageKey());
+    if (!resource.exists()) {
+      throw new IllegalStateException("저장소에 파일이 없습니다: " + file.getStorageKey());
+    }
+    return resource;
+  }
+
+  private List<StoredFile> find(FilePurpose purpose, UUID targetId) {
+    return fileRepository.findByPurposeAndTargetIdInAndDeletedAtIsNullOrderBySortOrder(purpose, List.of(targetId));
+  }
+
+  // 기록을 먼저 넣어 보고 파일을 저장한다. 파일 저장이 실패하면 기록도 되돌아간다
+  private StoredFile store(StoredFile file, Path temp) throws IOException {
+    StoredFile saved = fileRepository.saveAndFlush(file);
+    fileStorage.save(saved.getStorageKey(), temp);
+    return saved;
+  }
+
+  private String sha256(Path file) throws IOException {
+    MessageDigest digest = sha256();
+    try (InputStream input = new DigestInputStream(Files.newInputStream(file), digest)) {
+      input.transferTo(OutputStream.nullOutputStream());
+    }
+    return HexFormat.of().formatHex(digest.digest());
+  }
+
+  private MessageDigest sha256() {
+    try {
+      return MessageDigest.getInstance("SHA-256");
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private String newKey(FilePurpose purpose, FileType type) {
+    LocalDate today = LocalDate.now(SEOUL);
+    return "%s/%s/%d/%02d/%s.%s".formatted(purpose.isPublic() ? "public" : "private", purpose.getFolder(),
+        today.getYear(), today.getMonthValue(), UUID.randomUUID(), type.extension());
+  }
+
+  // 일부 브라우저는 경로까지 보낸다. 화면과 응답 헤더에 쓰이므로 제어 문자를 뺀다
+  private String cleanName(String name) {
+    String fileName = name == null ? "" : StringUtils.getFilename(name.replace('\\', '/')).replaceAll("\\p{Cntrl}", "").strip();
+    if (fileName.length() > MAX_NAME_LENGTH) {
+      throw new CustomException(ErrorCode.FILE_NAME_TOO_LONG);
+    }
+    return fileName;
+  }
+
+  private FileResponse toResponse(StoredFile file) {
+    String url = file.getPurpose().isPublic() ? StringUtils.trimTrailingCharacter(fileProperties.publicBaseUrl(), '/') + "/" + file.getStorageKey() : null;
+    return new FileResponse(file.getId(), file.getOriginalName(), file.getFileType(), file.getFileType().getContentType(), file.getSizeBytes(), url);
+  }
+
+  private CustomException notFound() {
+    return new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+  }
+}

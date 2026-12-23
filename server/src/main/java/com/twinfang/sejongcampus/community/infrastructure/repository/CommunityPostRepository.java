@@ -27,7 +27,10 @@ public class CommunityPostRepository {
       SELECT p.*, b.name AS board_name, m.student_id, m.major, m.name AS member_name,
         (SELECT count(*) FROM community_post_like l WHERE l.post_id = p.id) AS like_count,
         (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + """
-        ) AS comment_count
+        ) AS comment_count,
+        (SELECT count(*) FROM stored_file f WHERE f.purpose = 'COMMUNITY_ATTACHMENT' AND f.target_id = p.id AND f.deleted_at IS NULL) AS file_count,
+        (SELECT f.id FROM stored_file f WHERE f.purpose = 'COMMUNITY_ATTACHMENT' AND f.target_id = p.id AND f.deleted_at IS NULL
+          AND f.file_type IN ('JPG', 'PNG', 'GIF', 'WEBP') ORDER BY f.sort_order LIMIT 1) AS image_id
       FROM community_post p
       JOIN community_board b ON b.id = p.board_id
       JOIN member m ON m.id = p.member_id
@@ -96,7 +99,7 @@ public class CommunityPostRepository {
             rs.getObject("id", UUID.class), rs.getObject("board_id", UUID.class), rs.getString("board_name"),
             rs.getString("title"), rs.getString("content"), author(rs), display(rs),
             viewerId.equals(rs.getObject("member_id", UUID.class)), isLiked(postId, viewerId),
-            rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant()))
+            rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(), List.of()))
         .optional();
   }
 
@@ -168,7 +171,8 @@ public class CommunityPostRepository {
     String preview = content.codePointCount(0, content.length()) <= PREVIEW_LENGTH
         ? content : content.substring(0, content.offsetByCodePoints(0, PREVIEW_LENGTH));
     return new PostSummaryResponse(rs.getObject("id", UUID.class), rs.getString("board_name"), rs.getString("title"),
-        preview, author(rs), rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant());
+        preview, author(rs), rs.getInt("like_count"), rs.getInt("comment_count"), rs.getInt("file_count"),
+        rs.getObject("image_id", UUID.class), rs.getTimestamp("created_at").toInstant());
   }
 
   private String author(ResultSet rs) throws SQLException {
