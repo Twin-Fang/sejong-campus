@@ -106,6 +106,7 @@ public class MemberService {
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
+    storedFileRepository.deleteWithdrawn(FilePurpose.MARKET_IMAGE);
     profilePhotoStorage.delete(memberId);
   }
 }

@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import { getBoards, getPopularPosts, getPosts, getUnreadCount, type Board, type PageOf, type PostSummary } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
+import { MARKET_BOARD_ID } from "@/lib/market";
 
 /** 한 게시판(없으면 전체)의 글. 게시판이나 검색어가 바뀌면 key로 새로 그린다. */
 function PostList({ board, query }: { board: string | null; query: string }) {
@@ -51,6 +52,8 @@ function Community() {
     void attempt(() => Promise.all([getBoards().then(setBoards), getPopularPosts().then(setPopular), getUnreadCount().then((r) => setUnread(r.count))]));
   }, []);
   function show(nextBoard: string | null, nextQuery: string) {
+    // 책 장터는 가격과 사진이 있어 따로 만든 화면에서 본다
+    if (nextBoard === MARKET_BOARD_ID) return router.push("/market");
     const next = new URLSearchParams();
     if (nextBoard) next.set("board", nextBoard);
     if (nextQuery) next.set("q", nextQuery);

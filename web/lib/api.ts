@@ -386,6 +386,29 @@ export const deleteContent = ({ kind, id }: CommunityTarget) => request("DELETE"
 export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`);
 export const reportContent = ({ kind, id }: CommunityTarget, reason: ReportReason) => request("PUT", `${COMMUNITY}/${kind}/${id}/report`, { reason });
 export const blockAuthor = ({ kind, id }: CommunityTarget) => request("PUT", `${COMMUNITY}/${kind}/${id}/block`);
+/** 책 장터. 판매 글은 커뮤니티 글이라 댓글, 신고, 차단은 커뮤니티 것을 쓴다 */
+export type BookCondition = "LIKE_NEW" | "GOOD" | "USED";
+export type SaleStatus = "ON_SALE" | "RESERVED" | "SOLD";
+export type MarketItem = {
+  id: string; title: string; course: string; price: number; condition: BookCondition; place: string;
+  status: SaleStatus; author: string; commentCount: number; createdAt: string; imageUrl: string | null;
+};
+export type UploadedImage = { id: string; originalName: string; url: string };
+export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[] };
+export type MarketInput = Pick<MarketItem, "title" | "course" | "price" | "condition" | "place"> & { content: string; imageIds: string[]; authorDisplay?: AuthorDisplay };
+const MARKET = "/api/market/items";
+export const getMarketItems = (query: string, onSaleOnly: boolean, page: number) =>
+  request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ query, onSaleOnly: String(onSaleOnly), page: String(page) })}`);
+export const getMarketItem = (id: string) => request<MarketDetail>("GET", `${MARKET}/${encodeURIComponent(id)}`);
+export const createMarketItem = (body: MarketInput) => request<{ id: string }>("POST", MARKET, body);
+export const putMarketItem = (id: string, body: MarketInput) => request("PUT", `${MARKET}/${id}`, body);
+export const putSaleStatus = (id: string, status: SaleStatus) => request("PUT", `${MARKET}/${id}/status`, { status });
+export const deleteMarketItem = (id: string) => request("DELETE", `${MARKET}/${id}`);
+export const uploadMarketImage = (file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
+};
 export const getBlocks = () => request<Block[]>("GET", `${COMMUNITY}/blocks`);
 export const deleteBlock = (id: string) => request("DELETE", `${COMMUNITY}/blocks/${id}`);
 export const getCommunityNotifications = (page: number) => request<PageOf<CommunityNotification>>("GET", `${COMMUNITY}/notifications?page=${page}`);
