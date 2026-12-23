@@ -45,6 +45,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -67,6 +68,8 @@ public class SearchService {
   private static final Pattern FOOD_QUESTION = Pattern.compile(
       "식당|학식|학관|메뉴|식단|점심|저녁|아침|조식|중식|석식|밥|먹|팔아|파는|팔고|판매|계절밥상|진관|나루또|아지오|김밥|빅베어|찌|까스|우동|라면|덮밥|냉면");
   private static final int DEADLINE_NOTICE_LIMIT = 30;
+  // 새 지침의 답이 늦으면 학생이 기다리지 않게 지금 지침의 답만 보여 준다
+  private static final int CANDIDATE_TIMEOUT_SECONDS = 20;
 
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
@@ -110,7 +113,8 @@ public class SearchService {
       String currentPrompt = settingService.getText(SettingDefinition.CHAT_SYSTEM_PROMPT);
       Optional<String> candidatePrompt = pickCandidatePrompt(currentPrompt);
       CompletableFuture<Optional<Answer>> candidate = CompletableFuture.supplyAsync(
-          () -> candidatePrompt.flatMap(prompt -> chatWithCandidate(question, documents, prompt)));
+          () -> candidatePrompt.flatMap(prompt -> chatWithCandidate(question, documents, prompt)))
+          .completeOnTimeout(Optional.empty(), CANDIDATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
       Answer answer = workerClient.chat(question, documents, null);
       CreditStatus credit = creditService.getStatus(memberId);
       SearchResponse response = toResponse(answer, sources, credit);
@@ -133,8 +137,7 @@ public class SearchService {
 
   // 새 지침이 등록돼 있으면 정한 비율의 질문에만 준다
   private Optional<String> pickCandidatePrompt(String currentPrompt) {
-    return Optional.of(settingService.getText(SettingDefinition.CHAT_CANDIDATE_PROMPT))
-        .filter(prompt -> !prompt.isEmpty() && !prompt.equals(currentPrompt))
+    return settingService.findCandidatePrompt(currentPrompt)
         .filter(prompt -> ThreadLocalRandom.current().nextInt(100) < settingService.getInt(SettingDefinition.CHAT_COMPARE_PERCENT));
   }
 
