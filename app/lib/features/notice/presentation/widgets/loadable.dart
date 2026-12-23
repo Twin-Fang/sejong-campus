@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/skeleton.dart';
 
-/// 화면의 한 구역이 따로 불러오고 따로 실패하게 한다.
-class Loadable<T> extends StatelessWidget {
+/// 화면의 한 구역이 따로 불러오고 따로 실패하게 한다. 다시 받지 못해도 보던 값은 두고 알리기만 한다.
+class Loadable<T> extends StatefulWidget {
   const Loadable({
     super.key,
     required this.value,
@@ -28,22 +29,38 @@ class Loadable<T> extends StatelessWidget {
   final Widget? loading;
 
   @override
+  State<Loadable<T>> createState() => _LoadableState<T>();
+}
+
+class _LoadableState<T> extends State<Loadable<T>> {
+  @override
+  void didUpdateWidget(Loadable<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final value = widget.value;
+    if (!oldWidget.value.isLoading || value.isLoading || !value.hasError || !value.hasValue) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showNotice(context, widget.errorText ?? errorMessageOf(value.error!));
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // 다시 시도하는 동안과 로그인이 바뀐 직후에는 앞의 값을 보이지 않는다
+    final value = widget.value;
+    // 로그인이 바뀐 직후에는 앞의 값을 보이지 않는다
+    if (value.hasValue && !value.isReloading) return widget.builder(value.requireValue);
     if (value.hasError && !value.isLoading) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            errorText ?? errorMessageOf(value.error!),
+            widget.errorText ?? errorMessageOf(value.error!),
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
           ),
-          AppLinkButton(label: '다시 시도하기', onPressed: onRetry),
+          AppLinkButton(label: '다시 시도하기', onPressed: widget.onRetry),
         ],
       );
     }
-    if (value.hasValue && !value.hasError && !value.isReloading) return builder(value.requireValue);
-    return loading ??
+    return widget.loading ??
         const Column(spacing: 12, children: [Skeleton(height: 20), Skeleton(height: 20), Skeleton(height: 20)]);
   }
 }

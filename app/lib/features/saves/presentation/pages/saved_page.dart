@@ -6,6 +6,8 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
@@ -24,26 +26,46 @@ class SavedPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref
-        .watch(savesProvider)
-        .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => MessageView(
-            message: '저장한 공지를 불러오지 못했어요\n${errorMessageOf(error)}',
-            actionLabel: '다시 시도하기',
-            onAction: () => ref.invalidate(savesProvider),
+    // 다시 받지 못했어도 보던 목록은 두고 알리기만 한다
+    ref.listen(savesProvider, (_, next) {
+      if (next.hasError && !next.isLoading && (next.value?.isNotEmpty ?? false)) {
+        showNotice(context, errorMessageOf(next.error!));
+      }
+    });
+    final saves = ref.watch(savesProvider);
+    final rows = saves.value;
+    final Widget body;
+    if (saves.hasError && (rows == null || rows.isEmpty)) {
+      body = MessageView(
+        message: '저장한 공지를 불러오지 못했어요\n${errorMessageOf(saves.error!)}',
+        actionLabel: '다시 시도하기',
+        onAction: () => ref.invalidate(savesProvider),
+      );
+    } else if (rows == null || saves.isReloading) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (rows.isEmpty) {
+      // 빈 화면도 당겨서 다시 받을 수 있게 화면 높이만큼 스크롤되게 한다
+      final empty = MessageView(
+        message: '마음에 드는 공지를 저장해 보세요\n답이나 지도에서 책갈피를 누르면 여기에 모여요.',
+        actionLabel: '질문하러 가기',
+        onAction: () => context.go('/'),
+      );
+      body = RefreshIndicator(
+        onRefresh: () => _refresh(ref),
+        child: LayoutBuilder(
+          builder: (_, box) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(height: box.maxHeight, child: empty),
           ),
-          data: (rows) => rows.isEmpty
-              ? MessageView(
-                  message: '마음에 드는 공지를 저장해 보세요\n답이나 지도에서 책갈피를 누르면 여기에 모여요.',
-                  actionLabel: '질문하러 가기',
-                  onAction: () => context.go('/'),
-                )
-              : RefreshIndicator(
-                  onRefresh: () => _refresh(ref),
-                  child: _SavedList(rows: rows),
-                ),
-        );
+        ),
+      );
+    } else {
+      body = RefreshIndicator(
+        onRefresh: () => _refresh(ref),
+        child: _SavedList(rows: rows),
+      );
+    }
+    return RefetchOnReturn(path: '/saved', onReturn: () => ref.invalidate(savesProvider), child: body);
   }
 }
 

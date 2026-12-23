@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../../saves/saves_providers.dart';
@@ -28,19 +29,30 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   final _outside = GlobalKey();
 
-  Future<void> _refresh() async {
+  /// 보던 값은 둔 채 다시 받는다.
+  void _refetch() {
+    // 내 정보를 다시 받으면 학생 구역이 비었다가 차서, 못 받았을 때만 다시 받는다
+    if (ref.read(meProvider).hasError) ref.invalidate(meProvider);
     for (final provider in <ProviderOrFamily>[
-      meProvider,
       savesProvider,
       eventsNowProvider,
       closingTodayProvider,
       openListProvider,
       recommendationsProvider,
-      picksProvider,
       activityProvider,
     ]) {
       ref.invalidate(provider);
     }
+    // 학교 밖 추천은 오래 걸려, 받는 중이면 처음부터 다시 시키지 않는다
+    if (ref.read(sessionTokenProvider) == null) return;
+    for (final kind in PickKind.values) {
+      if (!ref.read(picksProvider(kind)).isLoading) ref.invalidate(picksProvider(kind));
+    }
+  }
+
+  Future<void> _pull() async {
+    ref.invalidate(meProvider);
+    _refetch();
     // 실패는 구역마다 알린다
     await ref.read(closingTodayProvider.future).then<void>((_) {}, onError: (_) {});
   }
@@ -48,11 +60,11 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
-    return Column(
+    final page = Column(
       children: [
         Expanded(
           child: RefreshIndicator(
-            onRefresh: _refresh,
+            onRefresh: _pull,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               // 구역이 화면에서 벗어나도 고른 달과 분야가 남게 한 번에 그린다
@@ -84,6 +96,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         const QuestionBar(),
       ],
     );
+    return RefetchOnReturn(path: '/', onReturn: _refetch, child: page);
   }
 }
 

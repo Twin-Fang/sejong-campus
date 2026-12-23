@@ -52,6 +52,8 @@ class SavesNotifier extends AsyncNotifier<List<Notice>> {
         }
         rethrow;
       }
+      // 요청 중에 다시 받은 목록은 바뀌기 전 것일 수 있어 한 번 더 받는다
+      ref.invalidateSelf();
       ref.read(savesRevisionProvider.notifier).bump();
       return true;
     } finally {

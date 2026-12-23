@@ -45,19 +45,32 @@ final openListProvider = AsyncNotifierProvider.autoDispose<OpenListNotifier, Ope
 
 class OpenListNotifier extends AsyncNotifier<OpenList> {
   String? _major;
+  NoticeCategory? _category;
   int _loaded = 1;
   // 분야를 빠르게 바꾸면 늦게 온 앞의 응답은 버린다
   int _turn = 0;
 
   @override
   Future<OpenList> build() async {
-    _turn++;
+    final turn = ++_turn;
     final repository = ref.watch(homeRepositoryProvider);
-    _major = await ref.watch(_majorProvider.future);
-    final counts = await repository.getOpenCategories(_major);
-    final page = await repository.getOpenPage(page: 0, department: _major);
-    _loaded = 1;
-    return (page: page, counts: counts, category: null);
+    final major = await ref.watch(_majorProvider.future);
+    final counts = await repository.getOpenCategories(major);
+    // 다시 받아도 고른 분야와 펼친 만큼은 그대로다. 학과가 바뀌었거나 그 분야가 비었으면 처음부터다
+    if (major != _major || (_category != null && (counts[_category] ?? 0) == 0)) {
+      _category = null;
+      _loaded = 1;
+    }
+    _major = major;
+    final category = _category;
+    var page = await repository.getOpenPage(page: 0, category: category, department: major);
+    for (var next = 1; next < _loaded; next++) {
+      final more = await repository.getOpenPage(page: next, category: category, department: major);
+      page = OpenPage([...page.rows, ...more.rows], more.total);
+    }
+    // 받는 사이에 분야를 골랐으면 그것을 둔다
+    if (turn != _turn && state.hasValue) return state.requireValue;
+    return (page: page, counts: counts, category: category);
   }
 
   /// 분야를 고른다. [more]면 고른 분야의 다음 쪽을 이어 붙인다. 실패하면 AppException을 던지고 목록은 그대로다.
@@ -69,6 +82,7 @@ class OpenListNotifier extends AsyncNotifier<OpenList> {
         .getOpenPage(page: more ? _loaded : 0, category: category, department: _major);
     if (!ref.mounted || turn != _turn) return;
     _loaded = more ? _loaded + 1 : 1;
+    _category = category;
     state = AsyncData((
       page: more ? OpenPage([...before.page.rows, ...next.rows], next.total) : next,
       counts: before.counts,
