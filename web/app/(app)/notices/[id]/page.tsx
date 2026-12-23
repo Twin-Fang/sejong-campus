@@ -12,6 +12,7 @@ import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, getNotice, recordView, type NoticeCondition, type NoticeDetail } from "@/lib/api";
 import { postedLabel } from "@/lib/campus";
+import { useClassNote } from "@/lib/classes";
 import { interestLabel } from "@/lib/interests";
 import { useMaybeMe } from "@/lib/me";
 import { eventLabel, fillLabel, leftLabel, periodLabel, RESULT_LABEL, VERDICT_LABEL, verdictLine } from "@/lib/notice";
@@ -67,7 +68,7 @@ function NoticeSkeleton() {
 /** 공지 상세. 로그인 없이 열리고, 판정과 저장 여부만 로그인해야 나온다. */
 export default function NoticePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const me = useMaybeMe(), router = useRouter();
+  const me = useMaybeMe(), router = useRouter(), classNote = useClassNote();
   const [found, setFound] = useState<NoticeDetail | null>(null);
   const [error, setError] = useState<{ gone: boolean; message: string } | null>(null);
   const [today] = useState(() => localDate());
@@ -81,6 +82,7 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
   if (!found && error) return error.gone ? <Missing title="공지를 찾지 못했어요" /> : <LoadFailed title="공지를 불러오지 못했어요" desc={error.message} />;
   if (!found) return <NoticeSkeleton />;
   const n = found, v = verdictLine(n, me !== null), conds = n.eligibility.some((g) => g.conditions.length > 0);
+  const eventNote = n.event ? classNote(n.event) : null;
   const line = <><Icon name={v.icon} /><span><strong>{v.title}</strong>{v.note ? <span>{v.note}</span> : null}</span></>;
   return (
     <div className={s.page} data-two="">
@@ -95,7 +97,7 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
           : <p className={s.verdict} data-tone={v.tone}>{line}</p>}
         <dl className={s.dl}>
           {n.applyStart || n.applyEnd ? <div><dt>신청</dt><dd>{periodLabel(n.applyStart, n.applyEnd, n.applyEndTime)}{n.applyState === "OPEN" && n.applyEnd ? <small>{leftLabel(n.applyEnd, today)}</small> : null}</dd></div> : null}
-          {n.event ? <div><dt>행사</dt><dd>{eventLabel(n.event)}{n.event.timeKnown ? null : <small data-plain="">시간 미정</small>}</dd></div> : null}
+          {n.event ? <div><dt>행사</dt><dd>{eventLabel(n.event)}{n.event.timeKnown ? null : <small data-plain="">시간 미정</small>}{eventNote ? <small data-plain="">{eventNote}</small> : null}</dd></div> : null}
           {n.place ? <div><dt>장소</dt><dd>{n.place.text}{n.place.buildings.map((b) => <Fragment key={b.id}><br /><Link href={`/map?building=${encodeURIComponent(b.name)}`}>{b.name} 지도에서 보기</Link></Fragment>)}</dd></div> : null}
         </dl>
         {n.status === "GONE" ? null : (
