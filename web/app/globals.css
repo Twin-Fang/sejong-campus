@@ -1,0 +1,70 @@
+@import "@seed-design/css/base.min.css";
+
+/* 뼈대는 SEED 그대로, 대표색 단계(SEED의 carrot 자리)만 세종 크림슨으로 바꾼다.
+   기준값: Sejong Crimson Red RGB 195/0/47. 나머지 단계는 시안에서 만든 값이다. */
+:root,
+:root[data-seed-color-mode="light-only"], :root [data-seed-color-mode="light-only"] {
+  --seed-color-palette-carrot-100: #fdf0f2;
+  --seed-color-palette-carrot-200: #fbe1e6;
+  --seed-color-palette-carrot-300: #f7c6cf;
+  --seed-color-palette-carrot-400: #f09aab;
+  --seed-color-palette-carrot-500: #e2607a;
+  --seed-color-palette-carrot-600: #c3002f;
+  --seed-color-palette-carrot-700: #a60028;
+  --seed-color-palette-carrot-800: #870021;
+  --seed-color-palette-carrot-900: #650019;
+  --seed-color-palette-carrot-1000: #3d000f;
+}
+:root[data-seed-color-mode="dark-only"], :root [data-seed-color-mode="dark-only"] {
+  --seed-color-palette-carrot-100: #2e1f22;
+  --seed-color-palette-carrot-200: #47212a;
+  --seed-color-palette-carrot-300: #672433;
+  --seed-color-palette-carrot-400: #8c1e36;
+  --seed-color-palette-carrot-500: #b01b3c;
+  --seed-color-palette-carrot-600: #c9254a;
+  --seed-color-palette-carrot-700: #e2405f;
+  --seed-color-palette-carrot-800: #f08a9d;
+  --seed-color-palette-carrot-900: #f3c5cd;
+  --seed-color-palette-carrot-1000: #f6ecee;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+html[data-seed-color-mode="dark-only"] { color-scheme: dark; }
+body {
+  margin: 0;
+  font-family: var(--seed-font-family);
+  word-break: keep-all;
+  background: var(--seed-color-bg-layer-default);
+  color: var(--seed-color-fg-neutral);
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; }
+
+/* 밝게·어둡게 전환: 누른 버튼에서 새 색이 원으로 퍼진다 */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: reveal .7s cubic-bezier(.4, 0, .2, 1); }
+@keyframes reveal {
+  from { clip-path: circle(0 at var(--mx, 50%) var(--my, 0)); }
+  to { clip-path: circle(var(--mr, 150vmax) at var(--mx, 50%) var(--my, 0)); }
+}
+
+/* 아이콘: 둥글고 굵은 선. .hit 안에서 올리거나 누르면 움직인다 */
+.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; display: block; flex: none; }
+.ic * { transform-box: fill-box; transform-origin: center; }
+/* 분류 아이콘: 칸 없이 선으로만 그린다. 지원할 수 있거나 고른 것이면 크림슨, 아니면 회색(쓰는 곳에서 색을 정한다) */
+.gi { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
+@keyframes ic-wiggle { 25% { transform: rotate(-14deg); } 60% { transform: rotate(10deg) scale(1.08); } }
+@keyframes ic-hop { 35% { transform: translateY(-4px) scaleY(1.06); } 65% { transform: translateY(1px) scaleY(.94); } }
+@keyframes ic-nudge { 50% { transform: translateX(5px); } }
+@keyframes ic-pop { 40% { transform: scale(1.2); } 70% { transform: scale(.94); } }
+.hit:hover [data-a], .is-go [data-a] { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, 1.4, .5, 1); }
+.hit:hover [data-a="wiggle"], .is-go [data-a="wiggle"] { animation-name: ic-wiggle; }
+.hit:hover [data-a="hop"], .is-go [data-a="hop"] { animation-name: ic-hop; }
+.hit:hover [data-a="nudge"], .is-go [data-a="nudge"] { animation-name: ic-nudge; }
+.hit:hover [data-a="pop"], .is-go [data-a="pop"] { animation-name: ic-pop; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-a] { animation: none !important; }
+  ::view-transition-new(root) { animation: none; }
+}

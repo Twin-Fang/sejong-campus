@@ -1,0 +1,28 @@
+/* 머리줄은 내려도 위에 붙어 있다. 맨 위에서는 비쳐서 홈의 지도가 뒤로 보이고, 내리면 바탕색이 깔린다 */
+.top { position: sticky; top: 0; z-index: 7; box-sizing: border-box; height: 76px; display: flex; align-items: center; gap: 28px; padding: 0 32px; background: var(--seed-color-bg-layer-default); }
+@supports (animation-timeline: scroll()) {
+  .top { background: none; animation: solid linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
+  .top::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--seed-color-bg-layer-default); border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); opacity: 0; animation: show linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
+}
+@keyframes solid { to { color: var(--seed-color-fg-neutral); } }
+@keyframes show { to { opacity: 1; } }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; color: inherit; text-decoration: none; }
+.top nav { display: flex; align-items: center; gap: 28px; }
+.top nav a { font-size: 16px; font-weight: 600; color: inherit; text-decoration: none; }
+.top nav a[aria-current="page"] { color: var(--seed-color-fg-brand); font-weight: 700; }
+.top > button { margin-left: -8px; }
+.login { font-size: 16px; font-weight: 700; padding: 8px 16px; border-radius: 999px; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); text-decoration: none; }
+.tabs { display: none; }
+.page { min-height: 60vh; }
+/* 바닥줄이 없는 화면(질문 답변, 관심 지도)은 아래 탭만큼 스스로 비운다 */
+
+@media (min-width: 761px) and (max-width: 1023px) { .top { padding: 0 24px; gap: 20px; } .top nav { gap: 20px; } }
+@media (max-width: 760px) {
+  .top { height: 68px; padding: 0 16px; }
+  .top nav { display: none; }
+  .top > button { margin-left: 0; }
+  .tabs { display: flex; justify-content: space-around; position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; background: var(--seed-color-bg-layer-default); border-top: 1px solid var(--seed-color-stroke-neutral-weak); padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); }
+  .tabs a { font-size: 13px; color: var(--seed-color-fg-neutral-subtle); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 12px; }
+  .tabs a[aria-current="page"] { color: var(--seed-color-fg-brand); font-weight: 700; }
+}
+@media (max-width: 360px) { .top { padding: 0 14px; } .tabs a { padding: 6px 6px; } }

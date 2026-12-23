@@ -1,0 +1,44 @@
+/* 질문창. Enter는 줄바꿈, ⌘·Ctrl+Enter가 묻기다. 시안 home-v28의 값이다. */
+.dock { position: relative; z-index: 2; align-self: center; width: 100%; max-width: 700px; }
+.box { width: 100%; border-radius: 26px; background: var(--seed-color-bg-layer-default); outline: 2px solid var(--seed-color-fg-neutral); padding: 16px 12px 12px 20px; display: flex; flex-direction: column; gap: 14px; }
+.box:focus-within { outline: 2px solid var(--seed-color-stroke-neutral-weak); }
+.box textarea { border: 0; outline: 0; background: none; font: inherit; font-size: 19px; line-height: 26px; color: inherit; width: 100%; resize: none; padding: 0; height: 26px; max-height: 208px; display: block; scrollbar-width: none; }
+.box textarea::-webkit-scrollbar { display: none; }
+.box textarea::placeholder { color: var(--seed-color-fg-placeholder); }
+.box div { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--seed-color-fg-neutral-subtle); }
+.box span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--seed-color-bg-brand-solid); color: var(--seed-color-palette-static-white); display: grid; place-items: center; cursor: pointer; flex: none; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
+.send:active { transform: scale(.86); }
+.try { display: flex; flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 14px 0 0; }
+.try button { display: flex; align-items: center; gap: 10px; border: 0; background: var(--seed-color-bg-layer-default); font: inherit; font-size: 16px; line-height: 22px; color: var(--seed-color-fg-neutral-muted); padding: 8px 16px 8px 12px; cursor: pointer; text-align: left; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
+.try button:hover { color: var(--seed-color-fg-neutral); }
+.try svg { width: 18px; height: 18px; flex: none; color: var(--seed-color-fg-brand); }
+@media (min-width: 761px) and (max-width: 1023px) { .dock { max-width: 620px; } }
+@media (max-width: 760px) {
+  /* 휴대폰: 질문창이 아래 탭 위에 붙고 예시 질문은 가로로 민다 */
+  .dock { box-shadow: 0 14px 0 var(--seed-color-bg-layer-default); position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(74px + env(safe-area-inset-bottom)); max-width: none; padding: 26px 12px 8px; background: linear-gradient(to bottom, transparent, var(--seed-color-bg-layer-default) 26px); display: flex; flex-direction: column; }
+  .try { order: -1; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 12px; padding: 0 12px; }
+  .try::-webkit-scrollbar { display: none; }
+  .try button { flex: none; white-space: nowrap; font-size: 15px; padding: 8px 14px 8px 10px; background: var(--seed-color-bg-neutral-weak); }
+  .box { flex-direction: row; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 18px; border-radius: 28px; outline-width: 1.5px; }
+  .box textarea { font-size: 17px; line-height: 25px; height: 24px; margin: 9px 0; }
+  .box span { display: none; }
+  .send { width: 42px; height: 42px; }
+}
+
+/* 대화 화면: 질문창이 화면 아래에 붙어 있고 그 밑에 남은 질문 수를 적는다 */
+.dock[data-variant="thread"] { max-width: none; position: sticky; bottom: 0; z-index: 4; margin-top: 36px; padding: 20px 0 18px; background: linear-gradient(to bottom, transparent, var(--seed-color-bg-layer-default) 20px); }
+.dock[data-variant="thread"] .box { outline-width: 1.5px; }
+.dock[data-variant="thread"] .try { justify-content: flex-start; margin-top: 10px; }
+.dock[data-variant="thread"] .try button { background: var(--seed-color-bg-neutral-weak); }
+.send:disabled { opacity: .45; cursor: default; }
+.left { display: flex; justify-content: space-between; gap: 12px; margin: 10px 4px 0; font-size: 14px; line-height: 20px; color: var(--seed-color-fg-neutral-subtle); }
+.left b { font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+@media (max-width: 760px) {
+  .dock[data-variant="thread"] { position: fixed; bottom: calc(73px + env(safe-area-inset-bottom)); margin: 0; padding: 4px 20px 10px; background: var(--seed-color-bg-layer-default); box-shadow: none; }
+  .dock[data-variant="thread"]::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--seed-color-bg-layer-default)); }
+  .dock[data-variant="thread"] .try { margin: 0 -20px 10px; padding: 0 20px; }
+  .dock[data-variant="thread"] .box { padding-left: 16px; }
+  .left { margin: 8px 4px 0; font-size: 13px; }
+}
+@media (max-width: 360px) { .dock[data-variant="thread"] { padding-left: 16px; padding-right: 16px; } .left span:first-child { display: none; } .left { justify-content: flex-end; } }

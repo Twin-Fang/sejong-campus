@@ -1,0 +1,86 @@
+# sejong-campus web
+
+세종대 교내 정보를 묻고, 지도에서 보고, 저장하는 화면이다. 자료는 아직 이 폴더 안의 고정 응답을 쓴다. 서버(`../server`)와 워커(`../worker`)는 연결하기 전이다.
+
+무엇을 왜 이렇게 만들었는지는 `docs/PRD.md` 7절과 `docs/superpowers/specs/`의 화면별 디자인 결정에 있다. 만든 순서와 시안과 다르게 둔 것은 `docs/superpowers/plans/2026-12-23-frontend-first.md`에 있다.
+
+## 실행
+
+```bash
+npm install
+NEXT_PUBLIC_MOCK=1 npm run dev -- --port 3100
+```
+
+http://localhost:3100 을 연다. `NEXT_PUBLIC_MOCK=1`을 주지 않으면 서버를 부르므로, 서버를 연결하기 전에는 화면에 자료가 나오지 않는다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `NEXT_PUBLIC_MOCK=1 npm run dev -- --port 3100` | 개발 서버 |
+| `npm run lint` | ESLint |
+| `npm run build` | 운영 빌드. 고정 응답이 켜져 있으면 실패한다(아래) |
+
+## 버전
+
+Next.js 16.5.3(App Router), React 19.3.1, TypeScript 5, Three.js 0.187, `@seed-design/css` 3.7.1(토큰만 쓴다).
+
+이 Next.js는 예전 판과 다른 곳이 많다. 코드를 쓰기 전에 `AGENTS.md`를 읽는다.
+
+## 고정 응답
+
+- `NEXT_PUBLIC_MOCK=1`이면 `lib/api.ts`의 함수가 서버 대신 `lib/mock.ts`의 고정 응답을 돌려준다. 화면은 `lib/api.ts`만 부른다.
+- 이 값을 켠 채로 운영 빌드를 하면 `next.config.ts`가 막는다.
+- 가짜 로그인: 학번 `20000001`은 처음 온 학생(온보딩으로 간다), `20000002`는 가입한 학생(홈으로 간다), `20000003`은 잠긴 포털 계정, `20000004`는 포털 연결 실패, 그 밖은 틀렸다는 문구가 나온다. 틀리면 다음부터 사람 확인을 묻고, 세 번 틀리면 막힌다. 비밀번호는 아무 값이나 되고, 어디에도 보내거나 저장하지 않는다.
+- 질문 답변은 질문에 든 낱말로 경우를 고른다: 못찾음, 만료, 꺾쇠, 장애, 횟수, 예산.
+- 개발에서만 주소에 `?sun=18:30`을 붙이면 그 시각의 지도를 본다.
+
+## 주소
+
+| 주소 | 화면 | 로그인 |
+|---|---|---|
+| `/` | 홈 | 없어도 열린다 |
+| `/map` | 관심 지도 | 없어도 열린다 |
+| `/search` | 질문 답변 | 필요 |
+| `/saved` | 저장 | 필요 |
+| `/me` | 내 정보 | 필요 |
+| `/login` | 로그인 | |
+| `/onboarding` | 온보딩 | |
+| `/dev/components` | 컴포넌트 모아 보기 | 개발에서만 열린다 |
+
+## 폴더
+
+```
+app/
+  layout.tsx, globals.css     바탕 틀, SEED 토큰과 대표색
+  (app)/                      머리줄·바닥줄·아래 탭이 붙는 화면
+    layout.tsx                Header, Footer, TabBar, MeGate
+    page.tsx                  홈
+    map/ search/ saved/ me/   화면 하나에 폴더 하나
+  (auth)/                     로그인, 온보딩 (AuthShell)
+  dev/components/             컴포넌트 모아 보기
+components/
+  Button, TextField, Dialog, StepBar, Icon, Logo, Wordmark,
+  ThemeToggle, Toaster, SaveButton      공통 컴포넌트
+  Header, Footer, Nav(TabBar), AuthShell    화면 틀
+  Composer                    질문창
+  KnowledgeGraph              지식 그래프
+  home/                       TodayCampus, MyKnowledge, BuildingNames
+  map/                        CampusMap(3D 지도), MapPanel(건물 패널)
+  search/                     Turn(묻고 답하기 한 번), SourceList(출처)
+lib/
+  api.ts                      화면이 부르는 API
+  mock.ts, mock-shapes.ts     고정 응답, 교내 건물의 덩어리
+  me.tsx                      로그인 상태와 MeGate
+  map/scene.js                Three.js로 지도를 세운다
+  map/sun.ts, route.ts, project.ts, data.ts   해 위치, 걸어가는 길, 좌표 변환, 배경 자료
+  campus.ts, saves.ts, highlight.ts     행사 글자, 저장 목록 나누기, 날짜 형광펜
+  interests.ts, profileItems.ts         분류 11개, 포털 항목 이름
+  ask.ts, signupDraft.ts      화면 사이에 메모리로만 넘기는 값
+  theme.ts, toast.ts, reveal.ts         보기 전환, 알림, 원으로 퍼지는 전환
+mocks/campus-buildings.json   건물 28개의 이름, 층수, 바닥 윤곽
+public/map/                   지도 배경과 길 (© OpenStreetMap contributors)
+public/theme.js               첫 그림 전에 밝게·어둡게를 정한다
+```
+
+- 바닥줄은 홈·저장·내 정보에만 있다. 화면을 가득 쓰는 질문 답변과 관심 지도에는 없다.
+- 아래 탭은 760px 이하에서, 위쪽 메뉴는 761px 이상에서 나온다.
+- 화면 글은 모두 해요체다. 규칙은 `.claude/skills/ux-writing/SKILL.md`에 있다.

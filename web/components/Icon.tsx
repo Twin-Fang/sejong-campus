@@ -1,0 +1,37 @@
+import type { ReactNode } from "react";
+
+// 둥글고 굵은 선 아이콘. data-a는 올리거나 눌렀을 때의 움직임이다(globals.css).
+const ICONS = {
+  search: <g data-a="wiggle"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 20 20" /></g>,
+  map: <g data-a="wiggle"><path d="M4 6.5 9 4.5l6 2 5-2v13l-5 2-6-2-5 2Z" /><path d="M9 4.5v13M15 6.5v13" /></g>,
+  bookmark: <g data-a="hop"><path d="M7.5 4h9A1.5 1.5 0 0 1 18 5.5V20l-6-4-6 4V5.5A1.5 1.5 0 0 1 7.5 4Z" /></g>,
+  person: <g data-a="pop"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></g>,
+  sun: <g data-a="wiggle"><circle cx="12" cy="12" r="4" /><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" /></g>,
+  moon: <g data-a="wiggle"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2Z" /></g>,
+  arrow: <g data-a="nudge"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></g>,
+  down: <path d="m6 9 6 6 6-6" />,
+  // 판정과 조건의 결과: 맞아요, 달라요, 확인 필요, 끝났어요
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  no: <path d="M7 7l10 10M17 7L7 17" />,
+  unknown: <path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1-1.3 1.9M12 17.6v.1" />,
+  clock: <g><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></g>,
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof ICONS;
+export const ICON_NAMES = Object.keys(ICONS) as IconName[];
+
+export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="ic" viewBox="0 0 24 24" width={size} height={size} style={{ width: size, height: size }} aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+/** 누른 뒤에도 움직임이 끝까지 보이게 한다(손가락으로 누를 때는 올린 상태가 없다). */
+export function playHit(el: HTMLElement): void {
+  el.classList.remove("is-go");
+  void el.offsetWidth;
+  el.classList.add("is-go");
+  setTimeout(() => el.classList.remove("is-go"), 750);
+}

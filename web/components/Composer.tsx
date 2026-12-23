@@ -1,0 +1,49 @@
+"use client";
+
+import { useEffect, type ReactNode, type Ref } from "react";
+import { Icon, playHit } from "./Icon";
+import s from "./Composer.module.css";
+
+export const composerNote = s.left;
+
+const MAX_HEIGHT = 208;
+
+/** 질문창. Enter는 줄바꿈이고 ⌘·Ctrl+Enter나 버튼이 묻기다. 빈 질문은 보내지 않는다. */
+export function Composer({ value, onChange, onAsk, examples = [], inputRef, variant = "hero", busy = false, children }: {
+  value: string; onChange: (value: string) => void; onAsk: (question: string) => void; examples?: string[]; inputRef: React.RefObject<HTMLTextAreaElement | null>;
+  /** hero는 홈의 지도 위, thread는 대화 화면 아래에 붙는 모양 */
+  variant?: "hero" | "thread";
+  /** 답을 기다리는 동안에는 묻기를 막는다 */
+  busy?: boolean;
+  children?: ReactNode;
+}) {
+  // 글이 늘면 창도 자란다(여덟 줄까지)
+  useEffect(() => {
+    const t = inputRef.current;
+    if (!t) return;
+    t.style.height = "auto";
+    t.style.height = `${Math.min(t.scrollHeight, MAX_HEIGHT)}px`;
+  }, [value, inputRef]);
+  const ask = (text: string) => { const question = text.trim(); if (question && !busy) onAsk(question); };
+  return (
+    <div className={s.dock} data-map-cover="" data-variant={variant}>
+      <label className={s.box}>
+        <textarea
+          ref={inputRef as Ref<HTMLTextAreaElement>} rows={1} placeholder="교내 정보를 물어보세요" aria-label="질문" maxLength={500} value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ask(value); } }}
+        />
+        <div>
+          <span>Enter 줄바꿈 · ⌘ Enter 묻기</span>
+          <button type="button" className={`${s.send} hit`} aria-label="묻기" disabled={busy} onClick={(e) => { playHit(e.currentTarget); ask(value); }}><Icon name="arrow" /></button>
+        </div>
+      </label>
+      {examples.length > 0 ? (
+        <div className={s.try}>
+          {examples.map((q) => <button key={q} type="button" className="hit" onClick={() => ask(q)}><Icon name="arrow" />{q}</button>)}
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+}

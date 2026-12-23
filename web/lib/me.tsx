@@ -1,0 +1,34 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { getMe, type Me } from "./api";
+
+const MeContext = createContext<Me | null>(null);
+const SetMeContext = createContext<(me: Me) => void>(() => {});
+/** 로그인하지 않아도 볼 수 있는 화면(홈, 관심 지도, 공지 상세). 그 밖의 화면은 로그인 화면으로 보낸다. */
+const isOpen = (path: string) => path === "/" || path === "/map" || path.startsWith("/notices/");
+
+/** 로그인한 학생. 로그인해야 보이는 화면에서만 쓴다. */
+export function useMe(): Me {
+  const me = useContext(MeContext);
+  if (!me) throw new Error("useMe는 로그인해야 보이는 화면에서만 쓸 수 있어요.");
+  return me;
+}
+/** 로그인했으면 그 학생, 아니면 null. 홈과 머리줄처럼 둘 다 그리는 곳에서 쓴다. */
+export const useMaybeMe = (): Me | null => useContext(MeContext);
+/** 내 정보를 고친 뒤 서버가 돌려준 값으로 바꿔 넣는다(saveProfile, addInterest). */
+export const useSetMe = () => useContext(SetMeContext);
+
+/** 로그인했는지 확인한다. 확인하는 동안에는 아무것도 그리지 않고, 안 했으면 열린 화면만 그리고 나머지는 로그인 화면으로 보낸다. */
+export function MeGate({ children }: { children: ReactNode }) {
+  const router = useRouter(), open = isOpen(usePathname());
+  const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined는 확인하는 중
+  useEffect(() => {
+    let alive = true;
+    getMe().then((found) => { if (alive) setMe(found ?? null); }, () => { if (alive) setMe(null); });
+    return () => { alive = false; };
+  }, []);
+  useEffect(() => { if (me === null && !open) router.replace("/login"); }, [me, open, router]);
+  return me === undefined || (me === null && !open) ? null : <MeContext.Provider value={me}><SetMeContext.Provider value={setMe}>{children}</SetMeContext.Provider></MeContext.Provider>;
+}

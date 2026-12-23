@@ -1,0 +1,27 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Logo } from "./Logo";
+import { PLACES } from "./Nav";
+import { Wordmark } from "./Wordmark";
+import s from "./Footer.module.css";
+
+/** 바닥줄: 로고, 한 줄 소개, 화면 링크, 지도 자료 출처. 화면을 가득 쓰는 질문 답변과 관심 지도에서는 그리지 않는다. */
+export function Footer() {
+  const path = usePathname();
+  if (path.startsWith("/search") || path.startsWith("/map")) return null;
+  return (
+    // 홈은 휴대폰에서 질문창이 아래에 붙어 있어 그만큼 더 비운다
+    <footer className={s.foot} data-dock={path === "/" ? "" : undefined}>
+      <div>
+        <span className={s.brand}><Logo /><Wordmark /></span>
+        <p>세종대 교내 정보를 물어보면 근거와 함께 찾아 드려요.</p>
+      </div>
+      <nav aria-label="바닥 메뉴">
+        {PLACES.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
+      </nav>
+      <small>지도 자료 © OpenStreetMap contributors</small>
+    </footer>
+  );
+}
