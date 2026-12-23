@@ -1,0 +1,107 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/network/dio_provider.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
+import '../../domain/entities/search_answer.dart';
+import '../../search_providers.dart';
+
+/// 묻고 답하기 한 번. [answer]와 [error]가 모두 없으면 답을 기다리는 중이다.
+class SearchTurn {
+  const SearchTurn({required this.id, required this.question, this.askedAt, this.answer, this.error});
+
+  final int id;
+  final String question;
+
+  /// 서버에서 불러온 지난 질문에만 있다.
+  final DateTime? askedAt;
+  final SearchAnswer? answer;
+  final Object? error;
+
+  bool get isLoading => answer == null && error == null;
+}
+
+class SearchThread {
+  const SearchThread({this.turns = const [], this.isLoadingHistory = false, this.historyError});
+
+  final List<SearchTurn> turns;
+  final bool isLoadingHistory;
+  final Object? historyError;
+
+  bool get isBusy => turns.any((turn) => turn.isLoading);
+}
+
+/// 화면에 쌓이는 질문과 답. 앞서 로그인한 학생의 질문이 남지 않게 로그인이 바뀌면 처음부터 다시 만든다.
+final searchThreadProvider = NotifierProvider.autoDispose<SearchThreadNotifier, SearchThread>(SearchThreadNotifier.new);
+
+class SearchThreadNotifier extends Notifier<SearchThread> {
+  var _nextId = 0;
+
+  @override
+  SearchThread build() {
+    final session = ref.watch(sessionStoreProvider);
+    session.addListener(ref.invalidateSelf);
+    ref.onDispose(() => session.removeListener(ref.invalidateSelf));
+    if (!session.isLoggedIn) return const SearchThread();
+    _loadHistory();
+    return const SearchThread(isLoadingHistory: true);
+  }
+
+  Future<void> retryHistory() {
+    state = SearchThread(turns: state.turns, isLoadingHistory: true);
+    return _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    final ref = this.ref;
+    try {
+      final rows = await ref.read(searchRepositoryProvider).getHistory();
+      if (!ref.mounted) return;
+      final past = [
+        for (final row in rows)
+          SearchTurn(id: _nextId++, question: row.question, askedAt: row.askedAt, answer: row.answer),
+      ];
+      // 불러오는 동안 새로 물은 것은 지난 질문 뒤에 둔다
+      state = SearchThread(turns: [...past, ...state.turns]);
+    } catch (error) {
+      if (ref.mounted) {
+        state = SearchThread(turns: state.turns, historyError: error);
+      }
+    }
+  }
+
+  /// 앞 질문의 답을 기다리는 동안에는 보내지 않고 false를 돌려준다.
+  bool ask(String question) {
+    if (state.isBusy) return false;
+    final turn = SearchTurn(id: _nextId++, question: question);
+    _setTurns([...state.turns, turn]);
+    _run(turn);
+    return true;
+  }
+
+  void retry(SearchTurn turn) {
+    if (state.isBusy) return;
+    final again = SearchTurn(id: turn.id, question: turn.question);
+    _put(again);
+    _run(again);
+  }
+
+  Future<void> _run(SearchTurn turn) async {
+    final ref = this.ref;
+    try {
+      final answer = await ref.read(searchRepositoryProvider).ask(turn.question);
+      if (!ref.mounted) return;
+      _put(SearchTurn(id: turn.id, question: turn.question, answer: answer));
+      // 남은 질문 수를 새로 받는다
+      ref.invalidate(meProvider);
+    } catch (error) {
+      if (ref.mounted) {
+        _put(SearchTurn(id: turn.id, question: turn.question, error: error));
+      }
+    }
+  }
+
+  void _put(SearchTurn next) => _setTurns([for (final turn in state.turns) turn.id == next.id ? next : turn]);
+
+  void _setTurns(List<SearchTurn> turns) =>
+      state = SearchThread(turns: turns, isLoadingHistory: state.isLoadingHistory, historyError: state.historyError);
+}
