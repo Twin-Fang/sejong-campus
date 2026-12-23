@@ -10,8 +10,10 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -99,6 +101,19 @@ public class WorkerClient {
   public GraduationPlan planGraduation(String document) {
     PlanResponse response = post("/graduation-plans", new PlanRequest(document), PlanResponse.class);
     return new GraduationPlan(document, response.headline(), response.steps());
+  }
+
+  // 정사각형 WebP로 바꾼 사진
+  public byte[] convertProfilePhoto(byte[] image) {
+    try {
+      return restClient.post().uri("/images/profile").contentType(MediaType.APPLICATION_OCTET_STREAM).body(image)
+          .retrieve().requiredBody(byte[].class);
+    } catch (HttpClientErrorException.UnprocessableContent e) {
+      throw new CustomException(ErrorCode.INVALID_PHOTO);
+    } catch (RestClientException e) {
+      log.error("워커 호출 실패: /images/profile", e);
+      throw new CustomException(ErrorCode.PHOTO_UNAVAILABLE);
+    }
   }
 
   private <T> T post(String path, Object body, Class<T> responseType) {

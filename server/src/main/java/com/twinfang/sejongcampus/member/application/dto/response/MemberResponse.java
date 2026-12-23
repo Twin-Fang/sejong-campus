@@ -19,14 +19,14 @@ public record MemberResponse(
     List<InterestResponse> interests, String careerGoal, OffsetDateTime sessionExpiresAt, int remainingToday,
     int credit, int dailyReward,
     BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented,
-    Introduction introduction, String admissionYear) {
+    Introduction introduction, String admissionYear, String photoUrl) {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
   public record InterestResponse(Interest code, String label) {
   }
 
-  public static MemberResponse of(Member member, Instant sessionExpiresAt, CreditStatus credit) {
+  public static MemberResponse of(Member member, Instant sessionExpiresAt, CreditStatus credit, String photoUrl) {
     return new MemberResponse(member.getId(), member.getName(), member.getMajor(), member.getGrade(),
         member.getEnrollmentStatus(), "STUDENT",
         member.getInterests().stream().map(interest -> new InterestResponse(interest, interest.getLabel())).toList(),
@@ -34,6 +34,6 @@ public record MemberResponse(
         credit.balance(), credit.dailyReward(),
         member.getGpa(), member.getLanguage(), member.getSecondMajor(),
         member.getCommunityConsentedAt() != null, member.getIntroduction(),
-        member.getStudentId().substring(0, 2));
+        member.getStudentId().substring(0, 2), photoUrl);
   }
 }

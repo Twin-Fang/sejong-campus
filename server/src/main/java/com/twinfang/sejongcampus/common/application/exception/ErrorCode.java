@@ -36,6 +36,8 @@ public enum ErrorCode {
   MEMBER_SUSPENDED(HttpStatus.FORBIDDEN, "이용이 정지된 계정이에요. 정지가 끝나면 다시 로그인할 수 있어요."),
   STUDENT_ID_MISMATCH(HttpStatus.BAD_REQUEST, "학번이 달라요. 탈퇴시킬 회원의 학번을 다시 확인해 주세요."),
   PUSH_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 알림을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+  INVALID_PHOTO(HttpStatus.BAD_REQUEST, "사진을 열지 못했어요. PNG, JPG, WebP 사진을 골라 주세요."),
+  PHOTO_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 사진을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
   INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요."),
   ADMIN_WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "아이디나 비밀번호가 달라요."),
