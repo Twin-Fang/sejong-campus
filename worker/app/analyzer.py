@@ -6,16 +6,19 @@ import os
 import re
 import sys
 from datetime import date
-from typing import Literal
+from typing import Literal, TypeVar
 
 import anthropic
 import httpx
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
+Output = TypeVar("Output", bound=BaseModel)
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 ANALYSIS_INTERVAL_SECONDS = 60 * 60
+# 배포하면 워커가 Spring보다 먼저 떠서 첫 요청이 실패한다. 한 시간을 기다리지 않고 다시 한다
+RETRY_SECONDS = 60
 TIMEOUT_SECONDS = 30
 CLAUDE_TIMEOUT_SECONDS = 120
 # 주소를 뺀 본문이 이보다 짧으면 내용이 이미지에 있는 공지로 본다
@@ -182,21 +185,23 @@ def join_time(day: date, time: str | None) -> str:
     return f"{day.isoformat()}T{time.zfill(5)}" if time else day.isoformat()
 
 
-def extract(notice: dict, model: str) -> tuple[Analysis, anthropic.types.Usage]:
+def read(system: str, content: str, output: type[Output], model: str) -> tuple[Output, anthropic.types.Usage]:
     response = anthropic.Anthropic(timeout=CLAUDE_TIMEOUT_SECONDS, max_retries=1).messages.parse(
         model=model,
         max_tokens=16000,
         output_config={"effort": "medium"},
-        output_format=Analysis,
-        system=SYSTEM_PROMPT,
-        messages=[{
-            "role": "user",
-            "content": f"<notice>\n제목: {notice['title']}\n게시일: {notice['publishedAt']}\n\n{notice['content']}\n</notice>",
-        }],
+        output_format=output,
+        system=system,
+        messages=[{"role": "user", "content": content}],
     )
     if response.stop_reason != "end_turn" or response.parsed_output is None:
         raise ValueError(f"분석하지 못했습니다: {response.stop_reason}")
     return response.parsed_output, response.usage
+
+
+def extract(notice: dict, model: str) -> tuple[Analysis, anthropic.types.Usage]:
+    content = f"<notice>\n제목: {notice['title']}\n게시일: {notice['publishedAt']}\n\n{notice['content']}\n</notice>"
+    return read(SYSTEM_PROMPT, content, Analysis, model)
 
 
 async def analyze(limit: int | None = None) -> None:
@@ -229,6 +234,8 @@ async def analyze_periodically() -> None:
             await analyze()
         except Exception:
             logger.exception("공지 분석 실패")
+            await asyncio.sleep(RETRY_SECONDS)
+            continue
         await asyncio.sleep(ANALYSIS_INTERVAL_SECONDS)
 
 

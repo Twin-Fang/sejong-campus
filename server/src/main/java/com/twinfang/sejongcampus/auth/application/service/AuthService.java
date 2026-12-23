@@ -42,10 +42,16 @@ public class AuthService {
   private final SisSessionStore sisSessionStore;
   private final SuspensionRepository suspensionRepository;
   private final CreditService creditService;
+  private final ReviewAccount reviewAccount;
 
   public PortalProfile authenticate(String studentId, String password, String address) {
     loginAttemptLimiter.check(address, studentId);
     try {
+      if (reviewAccount.matches(studentId)) {
+        PortalProfile profile = reviewAccount.authenticate(studentId, password);
+        requireNotSuspended(studentId);
+        return profile;
+      }
       SejongAuthResult result = authenticate(studentId, password);
       // 본인임을 확인한 뒤에만 정지됐다고 알린다
       requireNotSuspended(result.getStudentId());
@@ -62,6 +68,9 @@ public class AuthService {
   // 역량 점수나 성적에 동의한 회원이면 로그인할 때마다 새로 받는다. 로그인은 기다리지 않는다
   public Optional<Member> findMember(PortalProfile profile, String password) {
     Optional<Member> member = memberService.refreshConsented(profile);
+    if (reviewAccount.matches(profile.studentId())) {
+      return member;
+    }
     member.filter(found -> found.getCompetencyConsentedAt() != null)
         .ifPresent(found -> saveWhenCollected(found, competencyCollector.collect(profile.studentId(), password), competencyService::save));
     member.filter(found -> academicService.isConsented(found.getId()))
@@ -71,6 +80,10 @@ public class AuthService {
 
   // 가입할 때는 비밀번호가 없으므로 점수와 성적을 지금 받아 두고, 동의해야 저장한다
   public String issueSignupTicket(PortalProfile profile, String password) {
+    if (reviewAccount.matches(profile.studentId())) {
+      return signupTicketStore.put(profile, CompletableFuture.completedFuture(Optional.empty()),
+          CompletableFuture.completedFuture(Optional.empty()));
+    }
     return signupTicketStore.put(profile, competencyCollector.collect(profile.studentId(), password),
         academicCollector.collect(profile.studentId(), password));
   }
@@ -101,6 +114,9 @@ public class AuthService {
   public void receiveAcademic(UUID memberId, String password, String address) {
     String studentId = memberService.getMember(memberId).getStudentId();
     authenticate(studentId, password, address);
+    if (reviewAccount.matches(studentId)) {
+      throw new CustomException(ErrorCode.PORTAL_UNAVAILABLE);
+    }
     AcademicData data;
     try {
       data = academicCollector.getNow(studentId, password);

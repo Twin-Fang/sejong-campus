@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import com.twinfang.sejongcampus.member.infrastructure.storage.ProfilePhotoStorage;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +26,7 @@ public class MemberService {
 
   private final MemberRepository memberRepository;
   private final NotificationSettingRepository notificationSettingRepository;
+  private final ProfilePhotoStorage profilePhotoStorage;
   private final CommunityCommentRepository communityCommentRepository;
   private final StoredFileRepository storedFileRepository;
 
@@ -101,5 +103,6 @@ public class MemberService {
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
+    profilePhotoStorage.delete(memberId);
   }
 }

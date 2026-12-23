@@ -15,7 +15,7 @@ import { postedLabel } from "@/lib/campus";
 import { useClassNote } from "@/lib/classes";
 import { interestLabel } from "@/lib/interests";
 import { useMaybeMe } from "@/lib/me";
-import { eventLabel, fillLabel, leftLabel, periodLabel, RESULT_LABEL, VERDICT_LABEL, verdictLine } from "@/lib/notice";
+import { eventLabel, fillLabel, leftLabel, pastDateLabel, periodLabel, RESULT_LABEL, VERDICT_LABEL, verdictLine } from "@/lib/notice";
 import { localDate } from "@/lib/saves";
 import s from "../../notice.module.css";
 
@@ -120,6 +120,14 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
           </section>
         ) : null}
         {n.submissions.length > 0 ? <section className={s.sec}><h2>제출 서류</h2><p className={s.plain}>{n.submissions.join(", ")}</p></section> : null}
+        {n.pastPosts.length > 0 ? (
+          <section className={s.sec}>
+            <h2>지난번에는 이때 올라왔어요</h2>
+            <ul className={s.past}>
+              {n.pastPosts.map((p) => <li key={p.id}><Link href={`/notices/${p.id}`}><b>{pastDateLabel(p.publishedAt)}</b><span>{p.title}</span></Link></li>)}
+            </ul>
+          </section>
+        ) : null}
         {n.status === "GONE" ? null : <p className={s.foot}>{NOTE}</p>}
       </div>
     </div>

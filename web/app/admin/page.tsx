@@ -6,14 +6,15 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { getAdminCampusEvents, getAdminDashboard, getSettings, putSetting, type Setting } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { useOpenCount } from "./AdminNav";
+import { ANSWER_REPORTS, REPORTS, useOpenCount } from "./AdminNav";
 import s from "./dashboard.module.css";
 import { formatTime } from "./settings/formatTime";
 import { settingValue } from "./settings/settingValue";
 import { useFail, useLoad } from "./useLoad";
 
 const RECENT = 4;
-const CHART_HEIGHT = 320; // 1440x900에서 스크롤 없이 화면을 채운다
+const CHART_HEIGHT = 220;
+const CHARTS = [["visitors", "접속한 학생", "접속"], ["questions", "AI 질문", "질문"], ["members", "가입", "가입"], ["notices", "게시된 공지", "공지"]] as const;
 const number = (n: number | undefined) => (n === undefined ? "–" : n.toLocaleString("ko-KR"));
 
 function Stat({ label, value, note, href }: { label: string; value: string; note: string; href?: string }) {
@@ -35,7 +36,7 @@ export default function DashboardPage() {
   const board = useLoad(getAdminDashboard);
   const events = useLoad(getAdminCampusEvents);
   const settings = useLoad(getSettings);
-  const reviews = useOpenCount();
+  const reviews = useOpenCount(), reports = useOpenCount(REPORTS), answerReports = useOpenCount(ANSWER_REPORTS);
   const fail = useFail();
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -44,6 +45,7 @@ export default function DashboardPage() {
   const setting = (key: string) => settings.data?.find((x) => x.key === key);
   const recent = settings.data?.filter((x) => x.updatedAt).sort((a, b) => Date.parse(b.updatedAt!) - Date.parse(a.updatedAt!)).slice(0, RECENT);
   const daily = data?.daily.map((d) => ({ ...d, day: d.date.slice(5).replace("-", "/") })) ?? [];
+  const today = data?.daily.at(-1), yesterday = data?.daily.at(-2);
   const errors = [...new Set([board.error, events.error, settings.error].filter(Boolean))];
 
   async function toggle(target: Setting) {
@@ -78,12 +80,17 @@ export default function DashboardPage() {
           <Button size="compact-md" variant="default" onClick={() => { void board.reload(); void events.reload(); void settings.reload(); }}>다시 시도하기</Button>
         </div>
       ))}
-      <Stat label="회원" value={number(data?.memberCount)} note={`오늘 가입 ${number(data?.todayMemberCount)}명`} />
+      <Stat label="회원" value={number(data?.memberCount)} note={`오늘 가입 ${number(data?.todayMemberCount)}명`} href="/admin/members" />
+      <Stat label="오늘 접속한 학생" value={number(today?.visitors)} note={`어제 ${number(yesterday?.visitors)}명`} />
+      <Stat label="오늘 AI 질문" value={number(today?.questions)} note={`어제 ${number(yesterday?.questions)}건`} href="/admin/activity" />
       <Stat label="모은 공지" value={number(data?.noticeCount)} note={`오늘 새로 모은 공지 ${number(data?.todayNoticeCount)}건`} />
       <Stat label="다가오는 행사" value={number(visible?.length)} note={`지도에서 뺀 행사 ${number(events.data ? events.data.length - visible!.length : undefined)}건`} href="/admin/campus" />
+      <Stat label="정지 중인 학생" value={number(data?.suspendedCount)} note="정지를 풀거나 까닭을 볼 수 있어요" href="/admin/members" />
 
       <Panel title="처리 필요">
         <ul className={s.todo}>
+          <Todo label="커뮤니티 신고" count={reports} href="/admin/reports" />
+          <Todo label="AI 답변 신고" count={answerReports} href="/admin/reports" />
           <Todo label="확인할 의심 공지" count={reviews} href="/admin/notices" />
           <Todo label="건물이 없는 지도 행사" count={visible?.filter((e) => !e.buildings.length).length} href="/admin/campus" />
         </ul>
@@ -106,12 +113,11 @@ export default function DashboardPage() {
       </Panel>
 
       <section className={s.charts}>
-        <Panel title="최근 14일 게시된 공지">
-          <BarChart h={CHART_HEIGHT} data={daily} dataKey="day" series={[{ name: "notices", label: "공지", color: "crimson.6" }]} valueFormatter={number} yAxisProps={{ allowDecimals: false, width: 36 }} maxBarWidth={28} />
-        </Panel>
-        <Panel title="최근 14일 가입">
-          <BarChart h={CHART_HEIGHT} data={daily} dataKey="day" series={[{ name: "members", label: "가입", color: "crimson.6" }]} valueFormatter={number} yAxisProps={{ allowDecimals: false, width: 36 }} maxBarWidth={28} />
-        </Panel>
+        {CHARTS.map(([name, title, label]) => (
+          <Panel key={name} title={`최근 14일 ${title}`}>
+            <BarChart h={CHART_HEIGHT} data={daily} dataKey="day" series={[{ name, label, color: "crimson.6" }]} valueFormatter={number} yAxisProps={{ allowDecimals: false, width: 36 }} maxBarWidth={28} />
+          </Panel>
+        ))}
       </section>
     </div>
   );

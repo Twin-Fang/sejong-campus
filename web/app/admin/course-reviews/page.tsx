@@ -1,0 +1,61 @@
+"use client";
+
+import { Button, SegmentedControl, Table } from "@mantine/core";
+import { useCallback, useState } from "react";
+import { getReportedReviews, moderateReview } from "@/lib/api";
+import { toast } from "@/lib/toast";
+import { fullTime } from "../members/format";
+import s from "../members/members.module.css";
+import { PagedList } from "../members/PagedList";
+import { useFail } from "../useLoad";
+
+const ACTIONS = { HIDE: ["숨기기", "강의평을 숨겼어요"], DISMISS: ["문제없음", "문제없음으로 처리했어요"], RESTORE: ["다시 보이기", "강의평을 다시 보이게 했어요"] } as const;
+
+/** 신고된 강의평. 쓴 사람은 관리자에게도 보여 주지 않는다. */
+export default function CourseReviewReportsPage() {
+  const fail = useFail();
+  const [hidden, setHidden] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback((page: number) => getReportedReviews(hidden, page), [hidden]);
+
+  async function act(id: string, action: keyof typeof ACTIONS, reload: () => void) {
+    setBusy(true);
+    try {
+      await moderateReview(id, action);
+      toast(ACTIONS[action][1]);
+      reload();
+    } catch (err) {
+      const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (message) toast(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <SegmentedControl aria-label="처리 상태" value={hidden ? "hidden" : "open"} onChange={(next) => setHidden(next === "hidden")} data={[{ value: "open", label: "확인할 신고" }, { value: "hidden", label: "숨긴 강의평" }]} />
+      <PagedList key={String(hidden)} load={load} unit="건" empty={hidden ? "숨긴 강의평이 여기에 모여요" : "확인할 신고를 모두 봤어요"}>
+        {(rows, reload) => (
+          <div className={s.scroll}>
+            <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
+              <Table.Thead><Table.Tr><Table.Th>강의</Table.Th><Table.Th>내용</Table.Th><Table.Th>신고한 이유</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
+              <Table.Tbody>
+                {rows.map((x) => (
+                  <Table.Tr key={x.id}>
+                    <Table.Td>{x.courseName}<br />{x.instructor} · {x.rating}점</Table.Td>
+                    <Table.Td className={s.text}>{x.content}</Table.Td>
+                    <Table.Td>{x.reasons.map((reason, i) => <div key={i}>{reason}</div>)}</Table.Td>
+                    <Table.Td>
+                      {(hidden ? ["RESTORE"] as const : ["HIDE", "DISMISS"] as const).map((action) => <Button key={action} size="compact-md" mr={8} variant={action === "HIDE" ? "filled" : "default"} disabled={busy} onClick={() => void act(x.id, action, reload)}>{ACTIONS[action][0]}</Button>)}
+                      {x.hiddenAt ? <div>{fullTime(x.hiddenAt)} · {x.hiddenBy}</div> : null}
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </div>
+        )}
+      </PagedList>
+    </>
+  );
+}
