@@ -4,6 +4,7 @@
 :global([data-seed-color-mode="dark-only"]) .sr { --hl: var(--seed-color-palette-yellow-600); --hl-a: 55%; }
 .thread { display: flex; flex-direction: column; gap: 44px; min-height: 46vh; }
 .turn { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: 92px; }
+.asked { align-self: flex-end; margin-bottom: -12px; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-subtle); }
 .me { align-self: flex-end; max-width: min(78%, 520px); margin: 0; padding: 12px 18px; border-radius: var(--radius-22) var(--radius-22) var(--seed-radius-r1_5) var(--radius-22); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-18); line-height: 26px; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; animation: in .3s both; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } }
 .wait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--font-18); color: var(--seed-color-fg-neutral-muted); }

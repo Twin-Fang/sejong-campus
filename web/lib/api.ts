@@ -92,6 +92,9 @@ export type SearchResponse = {
   steps: { label: string; count: number }[]; searched: string[]; remainingToday: number;
 };
 
+/** 지난 질문 하나. response의 remainingToday는 그때의 값이다. */
+export type PastQuestion = { id: string; question: string; response: SearchResponse; askedAt: string };
+
 /** 관리자 설정 하나(#49와 약속한 모양). value는 항상 문자열이고 SECRET은 항상 null이다.
  * options는 SELECT의 선택지이고, TEXT면 누르면 채워지는 추천 값이다. */
 export type Setting = {
@@ -283,6 +286,8 @@ export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompet
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
+/** 지난 질문과 답 30개까지. 오래된 것부터 온다. */
+export const getSearchHistory = () => (MOCK ? mock.getSearchHistory() : request<PastQuestion[]>("GET", "/api/search/history"));
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
 export const recordView = (documentId: string) => {
   // 학사일정처럼 서버 공지가 아닌 링크는 id가 UUID가 아니다
