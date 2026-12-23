@@ -1,12 +1,16 @@
 package com.twinfang.sejongcampus.notice.application.controller;
 
+import com.twinfang.sejongcampus.notice.application.dto.request.NoticeReclassifyRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
+import com.twinfang.sejongcampus.notice.application.dto.response.StoredNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.service.NoticeService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,5 +34,17 @@ public class InternalNoticeController {
   @GetMapping("/article-numbers")
   public List<String> getArticleNumbers(@RequestParam String source) {
     return noticeService.getArticleNos(source);
+  }
+
+  // 규칙을 고친 뒤 저장된 공지에 다시 적용할 때 쓴다. 마지막으로 받은 id를 넘기면 그다음 공지를 준다
+  @GetMapping
+  public List<StoredNoticeResponse> getStoredNotices(@RequestParam(defaultValue = "00000000-0000-0000-0000-000000000000") UUID after) {
+    return noticeService.getStoredNotices(after);
+  }
+
+  @PatchMapping
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void reclassifyNotices(@RequestBody List<@Valid NoticeReclassifyRequest> requests) {
+    noticeService.reclassifyAll(requests);
   }
 }

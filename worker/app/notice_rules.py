@@ -25,6 +25,8 @@ TILDE = "[~∼〜～–-]"
 KEYWORD = re.compile(
     r"(?:신청|접수|모집|지원|응모|제출|등록|참가)\s*(?:서\s*제출\s*)?(?:기간|기한|마감\s*일?|일정|일시|일자|방법|서류)?"
 )
+# 합격자가 먼저 지켜야 할 마감. 나중에 내는 졸업증명서의 제출기간과 헷갈리지 않게 이것만 본다
+DEPOSIT_KEYWORD = re.compile(r"납\s*부\s*기\s*[간한]")
 RANGE = re.compile(f"{DAY}{GAP}{TILDE}\\s*{DAY}")
 SAME_MONTH_RANGE = re.compile(f"{DAY}{GAP}{TILDE}\\s*(3[01]|[12]\\d|0?[1-9])\\s*(?:일|\\()")
 UNTIL = re.compile(f"(?:[~∼〜～]\\s*{DAY}|{DAY}{GAP}(?:까지|마감|한))")
@@ -48,7 +50,14 @@ def make_date(year: int, month: int, day: int) -> date | None:
         return None
 
 
-def find_period(body: str, posted: date) -> tuple[date | None, date | None]:
+def read_period(title: str, body: str, posted: date) -> tuple[date | None, date | None]:
+    if "합격" in title and "예치금" in body:
+        return find_period(body, posted, DEPOSIT_KEYWORD)
+    start, end = find_period(body, posted)
+    return (start, end) if end else find_period(title, posted)
+
+
+def find_period(body: str, posted: date, keywords: re.Pattern = KEYWORD) -> tuple[date | None, date | None]:
     """신청 시작일과 마감일. 틀린 날짜를 보여 주는 것보다 모른다고 하는 편이 나아서, 읽지 못하면 (None, None)이다."""
 
     def near(year: str | None, month: str, day: str) -> date | None:
@@ -64,7 +73,7 @@ def find_period(body: str, posted: date) -> tuple[date | None, date | None]:
 
     body = " ".join(body.split())
     hits = []
-    for keyword in KEYWORD.finditer(body):
+    for keyword in keywords.finditer(body):
         part = OTHER_SCHEDULE.split(body[keyword.end() : keyword.end() + 90])[0]
         start = end = None
         if m := RANGE.search(part):

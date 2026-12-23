@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.notice.infrastructure.entity;
 
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.application.dto.request.NoticeReclassifyRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -68,5 +69,11 @@ public class Notice extends BaseEntity {
     this.applyEnd = request.applyEnd();
     this.url = request.url();
     this.attachments = request.attachments();
+  }
+
+  public void reclassify(NoticeReclassifyRequest request) {
+    this.category = request.category();
+    this.applyStart = request.applyStart();
+    this.applyEnd = request.applyEnd();
   }
 }
