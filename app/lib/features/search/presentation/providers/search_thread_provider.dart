@@ -46,12 +46,18 @@ class SearchThreadNotifier extends Notifier<SearchThread> {
     return const SearchThread(isLoadingHistory: true);
   }
 
-  Future<void> retryHistory() {
+  Future<void> retryHistory() async {
+    if (state.isBusy) return;
+    // 이미 답을 받은 질문은 서버의 지난 질문에도 들어 있어서, 새로 받으면 화면의 것을 뺀다
+    final recorded = {
+      for (final turn in state.turns)
+        if (turn.answer case final answer? when answer.status != AnswerStatus.listOnly) turn.id,
+    };
     state = SearchThread(turns: state.turns, isLoadingHistory: true);
-    return _loadHistory();
+    await _loadHistory(recorded);
   }
 
-  Future<void> _loadHistory() async {
+  Future<void> _loadHistory([Set<int> recorded = const {}]) async {
     final ref = this.ref;
     try {
       final rows = await ref.read(searchRepositoryProvider).getHistory();
@@ -61,7 +67,7 @@ class SearchThreadNotifier extends Notifier<SearchThread> {
           SearchTurn(id: _nextId++, question: row.question, askedAt: row.askedAt, answer: row.answer),
       ];
       // 불러오는 동안 새로 물은 것은 지난 질문 뒤에 둔다
-      state = SearchThread(turns: [...past, ...state.turns]);
+      state = SearchThread(turns: [...past, ...state.turns.where((turn) => !recorded.contains(turn.id))]);
     } catch (error) {
       if (ref.mounted) {
         state = SearchThread(turns: state.turns, historyError: error);

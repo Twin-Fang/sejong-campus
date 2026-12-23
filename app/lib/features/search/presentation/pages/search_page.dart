@@ -115,12 +115,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   },
                 ),
               Composer(controller: _input, busy: thread.isBusy, onAsk: _ask),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('질문마다 따로 답해요', style: note),
-                  if (remaining != null) Text('오늘 남은 질문 ${remaining < 0 ? 0 : remaining}번', style: note),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  children: [
+                    Text('질문마다 따로 답해요', style: note),
+                    if (remaining != null) Text('오늘 남은 질문 ${remaining < 0 ? 0 : remaining}번', style: note),
+                  ],
+                ),
               ),
             ],
           ),

@@ -32,7 +32,7 @@ class SourceList extends StatelessWidget {
 
   String _detail(SearchSource source) {
     if (source.documentId != null) {
-      return '${source.category?.label ?? '공지'} · 원문 보기';
+      return '${source.category?.label ?? '공지'} · 공지 보기';
     }
     return '${source.description} · ${source.url.startsWith('/') ? '메뉴 보기' : '교수진 페이지 보기'}';
   }
