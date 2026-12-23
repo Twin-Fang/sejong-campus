@@ -1,6 +1,7 @@
 // 화면이 부르는 서버 API. 서버 응답을 화면 타입으로 바꾸는 일은 이 파일에서만 한다.
 // NEXT_PUBLIC_MOCK=1이면 서버 대신 lib/mock.ts의 고정 응답을 쓴다(개발용).
 import * as mock from "./mock";
+import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
 export type Me = {
@@ -133,7 +134,24 @@ export const getSaves = (): Promise<SaveCard[]> =>
 export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : request("PUT", `/api/me/saves/${documentId}`));
 export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : request("DELETE", `/api/me/saves/${documentId}`));
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : notReady());
-export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : notReady());
+export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
+/** 서버의 공지 요약과, 학과 게시판 글이면 그 학과들. */
+type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null }; departments: string[] | null };
+// 추천, 내 지식, unlocks는 서버에 아직 없어 비어 있다(#7)
+async function readHome(): Promise<HomeData> {
+  // 로그인 정보를 못 읽어도 공개 공지는 보인다
+  const [open, closing, me] = await Promise.all([
+    request<BoardNotice[]>("GET", "/api/notices/open"),
+    request<BoardNotice[]>("GET", "/api/notices/closing-today"),
+    getMe().catch(() => null),
+  ]);
+  const saved = new Set(me ? await getSaves().then((rows) => rows.map((r) => r.id), () => []) : []);
+  return {
+    open: open.map(({ notice: n, departments }) => ({ id: n.id, title: n.title, category: n.category, source: n.source, mileage: null, applyStart: n.applyStart, applyEnd: n.applyEnd, departments, url: n.url })),
+    closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category), applyEndTime: null })),
+    recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 },
+  };
+}
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
 export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : notReady());
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
