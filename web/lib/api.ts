@@ -94,7 +94,7 @@ export type NoticeDetail = DocumentCard & {
   /** 프로그램마다 한 묶음. 공지에 바로 붙은 조건뿐이면 program이 null인 묶음 하나다 */
   eligibility: { program: string | null; verdict: Verdict | null; conditions: NoticeCondition[] }[];
   submissions: string[];
-  /** 같은 장학이 지난번에 올라온 글. 최근 것부터 3건까지이고 장학 게시판만 온다 */
+  /** 같은 공지가 지난번에 올라온 글. 최근 것부터 3건까지이고 학교 게시판 글만 온다 */
   pastPosts: PastPost[];
 };
 export type PastPost = { id: string; title: string; publishedAt: string };

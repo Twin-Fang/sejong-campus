@@ -25,8 +25,8 @@ public final class RecurringTitle {
   private static final Pattern BRACKETS = Pattern.compile("\\[[^\\]]*\\]|\\([^)]*\\)|\\uFEFF");
   private static final Pattern TERM = Pattern.compile("^\\d{2,4}(학년도|년도|년)?(\\s*-?\\s*[12]\\s*학기)?\\s*");
 
-  // 이름이 같아도 이것이 다르면 다른 공지다: 유형(Ⅰ, Ⅱ)과 차수, 학기
-  private static final Pattern TYPE_OR_ROUND = Pattern.compile("[Ⅰ-Ⅻ]|\\d+(?=차)");
+  // 이름이 같아도 이것이 다르면 다른 공지다: 유형(Ⅰ, Ⅱ), 차수, 분기, 반기, 학기
+  private static final Pattern TYPE_OR_ROUND = Pattern.compile("[Ⅰ-Ⅻ]|\\d+(?=차|분기)|[상하](?=반기)");
   private static final Pattern SEMESTER = Pattern.compile("20\\d\\d\\s*-\\s*([12])(?!\\d)|([12])\\s*학기");
 
   // 학생이 신청할 것이 있는 글인지
