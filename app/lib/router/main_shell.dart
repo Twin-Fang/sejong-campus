@@ -15,7 +15,7 @@ import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
 import '../features/me/presentation/providers/me_open_provider.dart';
-import '../features/me/presentation/widgets/credit_battery.dart';
+import '../features/me/presentation/widgets/credit_coin.dart';
 import '../features/notifications/presentation/widgets/notification_button.dart';
 
 const _settingsPath =
@@ -131,7 +131,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                       ),
               ),
         actions: [
-          if (places[branch].path == '/') ...const [CreditBattery(), NotificationButton()],
+          if (places[branch].path == '/') ...const [CreditCoin(), NotificationButton()],
           if (places[branch].path == '/me')
             IconButton(tooltip: '설정', onPressed: () => context.push('/settings'), icon: const LineIcon(_settingsPath)),
           IconButton(tooltip: '전체 메뉴', onPressed: () => context.push('/menu'), icon: const LineIcon(_menuPath)),
