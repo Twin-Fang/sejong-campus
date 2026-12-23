@@ -62,7 +62,9 @@ public class SearchService {
   private final SettingService settingService;
   private final CafeteriaService cafeteriaService;
 
-  public SearchResponse search(UUID memberId, String question) {
+  public SearchResponse search(UUID memberId, String originalQuestion) {
+    // 원문은 여기까지만 쓴다. 외부 AI, 검색, 질문 기록에는 가린 질문만 넘긴다
+    String question = workerClient.maskQuestion(originalQuestion);
     LocalDateTime now = LocalDateTime.now(SEOUL);
     CompletableFuture<List<MatchedChunk>> deadlineNotices =
         CompletableFuture.supplyAsync(() -> findByDeadline(question, now));
