@@ -3,7 +3,7 @@ import 'departments.dart';
 /// 학생이 직접 적는 값 세 가지의 질문과 화면 글. 첫 설정과 내 정보가 같이 쓴다.
 enum ProfileField {
   gpa(
-    name: '직전 학기 평점',
+    title: '직전 학기 평점',
     why: '성적 조건이 있는 장학금에 지원할 수 있는지 확인할 때 필요해요.',
     ask: '직전 학기 평점이\n몇 점이에요?',
     placeholder: '예: 3.8',
@@ -11,7 +11,7 @@ enum ProfileField {
     iconPath: 'M5 19v-6M12 19V5M19 19v-9',
   ),
   language(
-    name: '어학 점수',
+    title: '어학 점수',
     why: '교환학생이나 해외연수에 지원할 수 있는지 확인할 때 필요해요.',
     ask: '어떤 어학 점수가\n있어요?',
     placeholder: '예: 850',
@@ -20,7 +20,7 @@ enum ProfileField {
     iconPath: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c2.6 2.6 2.6 13.4 0 16M12 4c-2.6 2.6-2.6 13.4 0 16',
   ),
   secondMajor(
-    name: '복수전공·부전공',
+    title: '복수전공·부전공',
     why: '학과가 정해진 프로그램에 지원할 수 있는지 확인할 때 필요해요.',
     ask: '복수전공이나 부전공을\n하고 있어요?',
     placeholder: '학과 이름을 적어 보세요',
@@ -29,7 +29,7 @@ enum ProfileField {
   );
 
   const ProfileField({
-    required this.name,
+    required this.title,
     required this.why,
     required this.ask,
     required this.placeholder,
@@ -38,7 +38,8 @@ enum ProfileField {
     this.kinds = const [],
   });
 
-  final String name;
+  // name으로 지으면 enum의 name(서버의 필드 이름)을 가린다
+  final String title;
   final String why;
   final String ask;
   final String placeholder;

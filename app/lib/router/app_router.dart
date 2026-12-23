@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/network/dio_provider.dart';
+import '../core/network/session_store.dart';
 import '../features/auth/domain/entities/signup_draft.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
@@ -38,12 +39,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
         // 첫 갈래는 홈이고, 그 뒤는 하단 탭(places)과 같은 순서다
         branches: [
-          _tab('/', (_) => const HomePage()),
-          _tab('/search', (state) => SearchPage(question: state.uri.queryParameters['q'])),
-          _tab('/map', (state) => MapPage(building: state.uri.queryParameters['building'])),
-          _tab('/knowledge', (_) => const KnowledgePage()),
-          _tab('/saved', (_) => const SavedPage()),
-          _tab('/me', (_) => const MePage()),
+          _tab(session, '/', (_) => const HomePage()),
+          _tab(session, '/search', (state) => SearchPage(question: state.uri.queryParameters['q'])),
+          _tab(session, '/map', (state) => MapPage(building: state.uri.queryParameters['building'])),
+          _tab(session, '/knowledge', (_) => const KnowledgePage()),
+          _tab(session, '/saved', (_) => const SavedPage()),
+          _tab(session, '/me', (_) => const MePage()),
         ],
       ),
       GoRoute(
@@ -72,13 +73,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-// 탭의 첫 화면은 움직임 없이 바뀐다
-StatefulShellBranch _tab(String path, Widget Function(GoRouterState state) page) {
+// 탭의 첫 화면은 움직임 없이 바뀐다. 로그인이 바뀌면 화면을 새로 만들어 앞 학생이 보던 상태를 남기지 않는다
+StatefulShellBranch _tab(SessionStore session, String path, Widget Function(GoRouterState state) page) {
   return StatefulShellBranch(
     routes: [
       GoRoute(
         path: path,
-        pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: page(state)),
+        pageBuilder: (_, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: ListenableBuilder(
+            listenable: session,
+            builder: (_, _) => KeyedSubtree(key: ValueKey(session.token), child: page(state)),
+          ),
+        ),
       ),
     ],
   );

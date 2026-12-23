@@ -133,7 +133,7 @@ class _ProfileRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(field.name, style: textTheme.bodyLarge),
+                  Text(field.title, style: textTheme.bodyLarge),
                   Text(field.why, style: textTheme.bodyMedium),
                 ],
               ),

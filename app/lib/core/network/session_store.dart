@@ -27,18 +27,20 @@ class SessionStore extends ChangeNotifier {
     }
   }
 
-  /// [token]이 null이면 지운다(로그아웃).
-  Future<void> save(String? token) async {
-    if (token == _token) return;
+  /// [token]이 null이면 지운다(로그아웃). 저장소에 쓰거나 지우지 못하면 false다.
+  Future<bool> save(String? token) async {
+    // 지우기는 앞서 실패했을 수 있어 이미 null이어도 다시 한다
+    if (token != null && token == _token) return true;
+    final changed = token != _token;
     _token = token;
     try {
-      if (token == null) {
-        await _storage.delete(key: cookieName);
-      } else {
-        await _storage.write(key: cookieName, value: token);
-      }
+      await (token == null ? _storage.delete(key: cookieName) : _storage.write(key: cookieName, value: token));
+      return true;
+    } catch (error) {
+      debugPrint('로그인 정보를 저장소에 반영하지 못함: ${error.runtimeType}');
+      return false;
     } finally {
-      notifyListeners();
+      if (changed) notifyListeners();
     }
   }
 }

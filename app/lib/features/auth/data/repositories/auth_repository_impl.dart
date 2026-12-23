@@ -61,7 +61,9 @@ class AuthRepositoryImpl implements AuthRepository {
       await _guard(_remote.logout);
     } finally {
       // 로그인은 기기의 쿠키가 전부라 지우면 로그아웃이다
-      await _session.save(null);
+      if (!await _session.save(null)) {
+        throw const AppException(reason: 'SESSION_NOT_CLEARED', message: '이 기기에 로그인 정보가 남았어요. 다시 로그인한 뒤 로그아웃해 주세요.');
+      }
     }
   }
 

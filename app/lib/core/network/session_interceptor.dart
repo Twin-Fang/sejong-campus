@@ -23,8 +23,10 @@ class SessionInterceptor extends Interceptor {
   Future<void> onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) async {
     if (response.requestOptions.uri.origin == _origin) {
       for (final header in response.headers['set-cookie'] ?? const <String>[]) {
-        final cookie = Cookie.fromSetCookieValue(header);
-        if (cookie.name == SessionStore.cookieName) await _session.save(cookie.value.isEmpty ? null : cookie.value);
+        // 앞단이 준 다른 쿠키는 모양이 틀릴 수 있어 읽지 않는다
+        if (!header.startsWith('${SessionStore.cookieName}=')) continue;
+        final value = Cookie.fromSetCookieValue(header).value;
+        await _session.save(value.isEmpty ? null : value);
       }
     }
     handler.next(response);
