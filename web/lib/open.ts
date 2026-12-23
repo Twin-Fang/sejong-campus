@@ -16,8 +16,7 @@ export const openNow = (rows: CollectedNotice[], today: string, major?: string) 
 export const openCategories = (counts: CategoryCount[]) =>
   INTERESTS.map(({ code, label }) => ({ code, label, count: counts.find((c) => c.category === code)?.count ?? 0 })).filter((c) => c.count > 0);
 
-/** 남은 날. 사흘 안이면 hot, 마감일을 읽지 못한 글이면 원문을 보라고 한다("마감이 따로 없어요"는 사실이 아닐 수 있다). */
+/** 남은 날. 사흘 안이면 hot, 마감일을 읽지 못한 글이면 ask. */
 export function openLabel(applyEnd: string | null, today: string): { text: string; tone?: "hot" | "ask" } {
-  if (applyEnd === null) return { text: "마감일은 원문에 있어요", tone: "ask" };
-  return { text: leftLabel(applyEnd, today), tone: daysLeft(applyEnd, today) <= 3 ? "hot" : undefined };
+  return { text: leftLabel(applyEnd, today), tone: applyEnd === null ? "ask" : daysLeft(applyEnd, today) <= 3 ? "hot" : undefined };
 }

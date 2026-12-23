@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.notice.application.controller;
 
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeReclassifyRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
+import com.twinfang.sejongcampus.notice.application.dto.request.SourceCheckRequest;
+import com.twinfang.sejongcampus.notice.application.dto.response.SourceCheckTargetResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.StoredNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.service.NoticeService;
 import jakarta.validation.Valid;
@@ -46,5 +48,17 @@ public class InternalNoticeController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void reclassifyNotices(@RequestBody List<@Valid NoticeReclassifyRequest> requests) {
     noticeService.reclassifyAll(requests);
+  }
+
+  // 원문이 아직 있는지 확인할 공지. 이미 사라졌다고 표시한 공지도 준다
+  @GetMapping("/source-checks")
+  public List<SourceCheckTargetResponse> getSourceCheckTargets() {
+    return noticeService.getSourceCheckTargets();
+  }
+
+  @PutMapping("/source-checks")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void saveSourceChecks(@RequestBody List<@Valid SourceCheckRequest> requests) {
+    noticeService.saveSourceChecks(requests);
   }
 }

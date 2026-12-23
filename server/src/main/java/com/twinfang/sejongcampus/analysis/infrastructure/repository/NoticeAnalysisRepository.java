@@ -23,6 +23,7 @@ public interface NoticeAnalysisRepository extends JpaRepository<NoticeAnalysis, 
         n.id, n.title, n.content, n.publishedAt, hex(md5(concat(n.title, '|', n.content))))
       from Notice n
       where (n.applyEnd >= :today or (n.applyEnd is null and n.publishedAt >= :recentFrom))
+        and n.sourceGoneAt is null
         and n.source not in :excludedSources
         and not exists (select 1 from NoticeAnalysis a
           where a.noticeId = n.id and a.contentHash = hex(md5(concat(n.title, '|', n.content))))

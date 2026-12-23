@@ -134,7 +134,7 @@ export function knowledge(me: Me, ctx: Ctx, fresh: boolean): KnowledgeGroup[] {
   if (fresh) return me.interests.map((i) => ({ code: i.code, label: i.label, chosen: true, notices: [] }));
   return KNOWLEDGE.map(([code, list]) => ({
     code, label: interestLabel(code), chosen: chosen.has(code),
-    notices: list.map(([x, saved, hoursAgo]) => { const row = ROWS.find((r) => r.id === x)!; return { id: x, title: row.title, short: row.short, kind: ctx.isSaved(x, saved) ? "SAVED" as const : "VIEWED" as const, at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), applyEnd: row.end === null ? null : ctx.day(row.end) }; }),
+    notices: list.map(([x, saved, hoursAgo]) => { const row = ROWS.find((r) => r.id === x)!; return { id: x, title: row.title, short: row.short, kind: ctx.isSaved(x, saved) ? "SAVED" as const : "VIEWED" as const, at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), applyEnd: row.end === null ? null : ctx.day(row.end), status: "CURRENT" as const }; }),
   }));
 }
 /** 그 값을 넣으면 판정이 더 나오는 공지의 수: 그 값을 묻는 조건이 있는 공지를 센다 */

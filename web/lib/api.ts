@@ -70,7 +70,7 @@ export type NoticeDetail = DocumentCard & {
   submissions: string[];
 };
 /** 내 지식의 공지 하나. short는 그래프에 적는 짧은 이름, at은 저장하거나 열어 본 시각이다. */
-export type KnowledgeNotice = { id: string; title: string; short: string; kind: "SAVED" | "VIEWED"; at: string; applyEnd: string | null };
+export type KnowledgeNotice = { id: string; title: string; short: string; kind: "SAVED" | "VIEWED"; at: string; applyEnd: string | null; status: DocumentCard["status"] };
 /** 내 지식의 분야 하나. chosen이 거짓이면 고르지 않았지만 자주 열어 본 분야다. */
 export type KnowledgeGroup = { code: string; label: string; chosen: boolean; notices: KnowledgeNotice[] };
 export type Recommended = DocumentCard & { saved: boolean; verdict: "ELIGIBLE" | "CHECK"; why: string; preview: Pick<NoticeCondition, "text" | "result">[] };
@@ -208,7 +208,7 @@ export const getContests = () => (MOCK ? mock.getContests() : request<ContestRec
 /** 대외활동 추천. 모양은 공모전과 같다. */
 export const getActivities = () => (MOCK ? mock.getActivities() : request<ContestRecommendation[]>("GET", "/api/me/recommendations/activities"));
 /** 서버의 공지 요약과, 학과 게시판 글이면 그 학과들. */
-type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null }; departments: string[] | null };
+type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null; applyEndTime: string | null }; departments: string[] | null };
 type ServerRecommendation = { notice: DocumentCard; saved: boolean; verdict: Recommended["verdict"]; why: string; conditions: ServerCondition[] };
 type ServerActivity = Omit<Activity, "byCategory"> & {
   unlocks: HomeData["unlocks"];
@@ -225,7 +225,7 @@ async function readActivity(): Promise<Activity & { unlocks: HomeData["unlocks"]
   return {
     ...activity,
     byCategory: activity.byCategory.map((g) => ({
-      ...g, notices: g.notices.map(({ notice: n, kind, at }) => ({ id: n.id, title: n.title, short: shortTitle(n.title), kind, at, applyEnd: n.applyEnd })),
+      ...g, notices: g.notices.map(({ notice: n, kind, at }) => ({ id: n.id, title: n.title, short: shortTitle(n.title), kind, at, applyEnd: n.applyEnd, status: n.status })),
     })),
   };
 }
@@ -264,7 +264,7 @@ async function readHome(): Promise<HomeData> {
   const saved = new Set(saves.map((r) => r.id));
   return {
     open,
-    closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category), applyEndTime: null })),
+    closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category) })),
     recommended,
     eligibleNow: activity?.eligibleNow ?? 0,
     knowledge: { groups: activity?.byCategory ?? [], saved: activity?.saved ?? 0, closingThisWeek: activity?.closingThisWeek ?? 0 },

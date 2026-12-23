@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup, Tag
 from app import ai, contests
 from app.indexer import is_collecting
 from app.notice_rules import category_of, read_period
-from app.site import LoginRequiredError, extract_text, fetch
+from app.site import BUSY_STATUS_CODES, LoginRequiredError, extract_text, fetch
 from app.sources import BOARDS, Board
 
 logger = logging.getLogger(__name__)
@@ -30,6 +30,9 @@ PAGE_SIZE = 100
 # 모든 게시판에서 이 기간의 글을 먼저 모으고, 더 오래된 글은 그다음에 채운다
 RECENT_DAYS = 180
 CONTENT_SELECTOR = ".b-content-box, .view_cont, .board-detail-content, .board-article-body"
+GONE_STATUS_CODES = {404, 410}
+# 원문을 확인하다 응답이 없거나 바쁘다는 답이 이만큼 이어지면 그 사이트는 다음 수집 때 확인한다
+STALLED_LIMIT = 3
 POSTED_DATE = re.compile(r"(20\d\d)[.-](\d\d)[.-](\d\d)")
 
 
@@ -164,6 +167,55 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
     )
 
 
+async def is_gone(site: httpx.AsyncClient, url: str) -> bool:
+    """지워졌다고 답할 때만 True다. 글을 읽지 못하면 있는지 알 수 없으므로 예외를 낸다."""
+    try:
+        parse_detail(await fetch(site, url), url)
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code in GONE_STATUS_CODES:
+            return True
+        raise
+    return False
+
+
+async def check_sources(site: httpx.AsyncClient, spring: httpx.AsyncClient, notices: list[dict]) -> None:
+    """한 사이트의 신청 중인 공지가 원문에 아직 있는지 확인한다. 저장된 글은 다시 읽지 않아 지워져도 모르기 때문이다."""
+    results, missing_by_board = [], defaultdict(list)
+    stalled_count = failed_count = 0
+    for notice in notices:
+        try:
+            if await is_gone(site, notice["url"]):
+                missing_by_board[notice["url"].split("?")[0]].append(notice)
+            else:
+                results.append({"id": notice["id"], "gone": False})
+            stalled_count = 0
+        except LoginRequiredError:
+            stalled_count = 0
+        except Exception as error:
+            failed_count += 1
+            logger.warning("원문 확인 실패: %s %r", notice["url"], error)
+            busy = isinstance(error, httpx.HTTPStatusError) and error.response.status_code in BUSY_STATUS_CODES
+            stalled_count = stalled_count + 1 if busy or isinstance(error, httpx.TransportError) else 0
+            if stalled_count == STALLED_LIMIT:
+                logger.warning("사이트가 응답하지 않아 원문 확인을 멈춤: %s", notice["url"])
+                break
+    # 사이트가 고장 나 모든 주소에 404를 줄 수 있다. 같은 게시판의 목록이 열린 뒤에도 404인 글만 지워진 것으로 본다
+    for board_url, missing in missing_by_board.items():
+        try:
+            if not parse_list(await fetch(site, f"{board_url}?mode=list")):
+                continue
+            for notice in missing:
+                if await is_gone(site, notice["url"]):
+                    results.append({"id": notice["id"], "gone": True})
+        except Exception as error:
+            logger.warning("다시 확인하지 못해 사라졌는지 정하지 않음: %s %r", board_url, error)
+    (await spring.put("/api/internal/notices/source-checks", json=results)).raise_for_status()
+    logger.info(
+        "%s 원문 확인: %d건 중 사라짐 %d건, 실패 %d건",
+        urlsplit(notices[0]["url"]).hostname, len(notices), sum(result["gone"] for result in results), failed_count,
+    )
+
+
 async def crawl(sources: list[str] | None = None) -> None:
     """sources를 주면 그 출처만, 없으면 모두 모은다."""
     boards_by_host = defaultdict(list)
@@ -199,6 +251,27 @@ async def crawl(sources: list[str] | None = None) -> None:
             *map(crawl_host, boards_by_host.values()),
             *(crawl_contest_site(source) for source in contests.SITES if not sources or source in sources),
         )
+        if sources:
+            return
+
+        async def check_host(notices: list[dict]) -> None:
+            try:
+                await check_sources(site, spring, notices)
+            except Exception:
+                logger.exception("원문 확인 실패: %s", notices[0]["url"])
+
+        # 같은 사이트에 겹쳐 요청하지 않게 게시판을 모두 읽은 뒤에 한다
+        await wait_for_spring(spring)
+        try:
+            response = await spring.get("/api/internal/notices/source-checks")
+            response.raise_for_status()
+        except httpx.HTTPError:
+            logger.exception("원문을 확인할 공지를 받지 못함")
+            return
+        notices_by_host = defaultdict(list)
+        for notice in response.json():
+            notices_by_host[urlsplit(notice["url"]).hostname].append(notice)
+        await asyncio.gather(*map(check_host, notices_by_host.values()))
 
 
 async def reapply_rules() -> None:

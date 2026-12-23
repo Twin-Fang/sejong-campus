@@ -60,7 +60,7 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
                 <Link href={`/notices/${n.id}`}>
                   <i data-k={n.kind} />
                   <span>{n.title}<small>{agoLabel(n.at, n.kind, now)}</small></span>
-                  <em data-plain={n.applyEnd ? undefined : ""}>{leftLabel(n.applyEnd, today)}</em>
+                  <em data-plain={n.applyEnd ? undefined : ""}>{leftLabel(n.applyEnd, today, n.status)}</em>
                 </Link>
               </li>
             ))}
