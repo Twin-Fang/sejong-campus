@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 
@@ -37,12 +38,22 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID>, JpaSpecif
       select n from Notice n
       where n.applyEnd = :today and (n.applyStart is null or n.applyStart <= :today)
         and (n.applyEndTime is null or n.applyEndTime >= :minute)
+        and n.sourceGoneAt is null
         and n.source not in :excludedSources
       order by n.publishedAt desc, n.id""")
   List<Notice> findClosingOn(LocalDate today, String minute, Set<String> excludedSources);
 
   @Query("select n.articleNo from Notice n where n.source = :source")
   List<String> findArticleNosBySource(String source);
+
+  // 엔티티로 고치면 updated_at이 바뀌어 임베딩을 다시 만들므로 이 열만 고친다
+  @Modifying
+  @Query("update Notice n set n.sourceGoneAt = :goneAt where n.id in :ids and n.sourceGoneAt is null")
+  void markSourceGone(List<UUID> ids, Instant goneAt);
+
+  @Modifying
+  @Query("update Notice n set n.sourceGoneAt = null where n.id in :ids and n.sourceGoneAt is not null")
+  void clearSourceGone(List<UUID> ids);
 
   long countByCreatedAtGreaterThanEqual(Instant since);
 

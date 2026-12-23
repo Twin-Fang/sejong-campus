@@ -36,7 +36,7 @@ public record NoticeDetailResponse(UUID id, String title, Interest category, Str
   }
 
   private static ApplyState applyState(NoticeSummaryResponse notice) {
-    if (notice.status() == NoticeSummaryResponse.Status.EXPIRED) {
+    if (notice.status() != NoticeSummaryResponse.Status.CURRENT) {
       return ApplyState.CLOSED;
     }
     return notice.applyStart() != null && notice.applyStart().isAfter(LocalDate.now(SEOUL)) ? ApplyState.NOT_YET : ApplyState.OPEN;

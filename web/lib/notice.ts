@@ -6,9 +6,12 @@ const md = (date: string) => { const [, m, d] = date.slice(0, 10).split("-").map
 /** today와 date는 YYYY-MM-DD. */
 export const daysLeft = (date: string, today: string) => Math.round((Date.parse(date.slice(0, 10)) - Date.parse(today)) / DAY);
 
-/** 마감까지 남은 날: "5일 남았어요", "오늘까지예요". null은 마감이 없는 것이 아니라 원문에서 읽지 못한 것이라 원문을 보라고 한다. 오늘 마감이어도 시각이 지났으면 서버가 status를 EXPIRED로 준다. */
+export const STATUS_LABEL: Record<Exclude<NoticeDetail["status"], "CURRENT">, string> = {
+  EXPIRED: "마감됐어요", GONE: "원문이 사라졌어요", UNCONFIRMED: "확인이 필요해요",
+};
+/** 마감까지 남은 날: "5일 남았어요", "오늘까지예요". null은 마감이 없는 것이 아니라 원문에서 읽지 못한 것이라 원문을 보라고 한다. 오늘 마감이어도 시각이 지났으면 서버가 status를 EXPIRED로 주므로, CURRENT가 아니면 그 상태를 적는다. */
 export function leftLabel(applyEnd: string | null, today: string, status?: NoticeDetail["status"]): string {
-  if (status === "EXPIRED") return "마감됐어요";
+  if (status && status !== "CURRENT") return STATUS_LABEL[status];
   if (applyEnd === null) return "마감일은 원문에 있어요";
   const left = daysLeft(applyEnd, today);
   return left < 0 ? "마감됐어요" : left === 0 ? "오늘까지예요" : `${left}일 남았어요`;
@@ -45,7 +48,7 @@ export const fillLabel = (c: { field: string; result: string | null; basis: stri
 
 /** 공지 상세 맨 위 판정: 굵은 한 줄과 그 아래 설명. tone이 off면 흐리게 그린다. */
 export function verdictLine(n: NoticeDetail, signedIn: boolean): { icon: "check" | "no" | "unknown" | "clock" | "person"; title: string; note: string; tone?: "off" } {
-  if (n.status !== "CURRENT") return { icon: "clock", title: { EXPIRED: "마감됐어요", GONE: "원문이 사라졌어요", UNCONFIRMED: "확인이 필요해요" }[n.status], note: "", tone: "off" };
+  if (n.status !== "CURRENT") return { icon: "clock", title: STATUS_LABEL[n.status], note: "", tone: "off" };
   if (n.applyState === "CLOSED") return { icon: "clock", title: "신청이 끝났어요", note: n.event ? `행사는 ${md(n.event.start)}에 열려요` : "", tone: "off" };
   if (n.analyzed === false) return { icon: "unknown", title: "지원 조건을 아직 확인하지 못했어요", note: "원문에서 확인해 주세요", tone: "off" };
   const all = n.eligibility.flatMap((g) => g.conditions);
