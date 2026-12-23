@@ -1,12 +1,24 @@
 package com.twinfang.sejongcampus.member.infrastructure.entity;
 
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
+import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
+import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.member.core.Language;
+import com.twinfang.sejongcampus.member.core.PortalProfile;
+import com.twinfang.sejongcampus.member.core.SecondMajor;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Getter
@@ -19,25 +31,63 @@ public class Member extends BaseEntity {
   @Column(nullable = false)
   private String name;
 
-  private String department;
+  private String major;
 
   private String grade;
 
+  private String enrollmentStatus;
+
+  // 비어 있으면 아직 동의하지 않은 회원이다
+  private Instant consentedAt;
+
   // PostgreSQL varchar 배열로 저장된다
+  @Enumerated(EnumType.STRING)
   @Column(nullable = false)
-  private List<String> interests = List.of();
+  private List<Interest> interests = List.of();
+
+  @Column(nullable = false)
+  private String careerGoal = "";
+
+  private BigDecimal gpa;
+
+  @JdbcTypeCode(SqlTypes.JSON)
+  private Language language;
+
+  @JdbcTypeCode(SqlTypes.JSON)
+  private SecondMajor secondMajor;
 
   public Member(String studentId) {
     this.studentId = studentId;
   }
 
-  public void updateProfile(String name, String department, String grade) {
-    this.name = name;
-    this.department = department;
-    this.grade = grade;
+  public void updatePortalProfile(PortalProfile profile) {
+    this.name = profile.name();
+    this.major = profile.major();
+    this.grade = profile.grade();
+    this.enrollmentStatus = profile.enrollmentStatus();
   }
 
-  public void updateInterests(List<String> interests) {
+  public void consent(List<Interest> interests, String careerGoal) {
+    this.consentedAt = Instant.now();
     this.interests = interests;
+    this.careerGoal = careerGoal;
+  }
+
+  public void addInterest(Interest interest) {
+    if (!interests.contains(interest)) {
+      interests = Stream.concat(interests.stream(), Stream.of(interest)).toList();
+    }
+  }
+
+  public void updateProfile(ProfileRequest profile) {
+    if (profile.getGpa() != null) {
+      gpa = profile.getGpa().orElse(null);
+    }
+    if (profile.getLanguage() != null) {
+      language = profile.getLanguage().orElse(null);
+    }
+    if (profile.getSecondMajor() != null) {
+      secondMajor = profile.getSecondMajor().orElse(null);
+    }
   }
 }
