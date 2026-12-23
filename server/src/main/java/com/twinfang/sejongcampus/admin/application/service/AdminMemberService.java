@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionRes
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminMemberRepository;
+import com.twinfang.sejongcampus.auth.application.service.LoginAttemptLimiter;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyService;
@@ -18,10 +19,8 @@ import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
-import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
 import com.twinfang.sejongcampus.search.infrastructure.entity.QuestionHistory;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
-import com.twinfang.sejongcampus.search.infrastructure.repository.WithdrawnQuestionUsageRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -50,9 +49,8 @@ public class AdminMemberService {
   private final MemberRepository memberRepository;
   private final AcademicService academicService;
   private final CompetencyService competencyService;
-  private final QuestionLimiter questionLimiter;
+  private final LoginAttemptLimiter loginAttemptLimiter;
   private final QuestionHistoryRepository questionHistoryRepository;
-  private final WithdrawnQuestionUsageRepository withdrawnQuestionUsageRepository;
   private final SuspensionRepository suspensionRepository;
   private final AdminMemberRepository adminMemberRepository;
   private final AdminActionRepository adminActionRepository;
@@ -65,7 +63,7 @@ public class AdminMemberService {
   public AdminMemberResponse getMember(UUID memberId, String admin) {
     Member member = findMember(memberId);
     adminActionRepository.insertView(admin, member.getStudentId());
-    return AdminMemberResponse.of(member, questionLimiter.remaining(memberId), academicService.getAcademic(memberId),
+    return AdminMemberResponse.of(member, academicService.getAcademic(memberId),
         competencyService.getCompetency(memberId), adminMemberRepository.findSaves(memberId),
         adminMemberRepository.findViews(memberId), suspensionRepository.findByStudentId(member.getStudentId()));
   }
@@ -124,19 +122,22 @@ public class AdminMemberService {
     adminActionRepository.insert(admin, AdminActionType.LIFT, found.studentId(), found.reason());
   }
 
-  public void resetQuestions(UUID memberId, String admin) {
-    Member member = findMember(memberId);
-    member.resetQuestions();
-    withdrawnQuestionUsageRepository.delete(member.getStudentId());
-    adminActionRepository.insert(admin, AdminActionType.RESET_QUESTIONS, member.getStudentId(), "");
-  }
-
   public void withdraw(UUID memberId, String studentId, String admin) {
     if (!findMember(memberId).getStudentId().equals(studentId.strip())) {
       throw new CustomException(ErrorCode.STUDENT_ID_MISMATCH);
     }
     memberService.withdraw(memberId);
     adminActionRepository.insert(admin, AdminActionType.WITHDRAW, studentId.strip(), "");
+  }
+
+  // 가입하지 않은 사람의 학번일 수 있어 기한 없이 남는 관리 기록에는 가운데를 가려 남긴다
+  public boolean unlockLogin(String studentId, String admin) {
+    boolean unlocked = loginAttemptLimiter.reset(studentId);
+    if (unlocked) {
+      adminActionRepository.insert(admin, AdminActionType.LOGIN_UNLOCK,
+          studentId.substring(0, 2) + "****" + studentId.substring(6), "");
+    }
+    return unlocked;
   }
 
   // 학생 API의 getMember는 401을 주므로 관리자가 로그아웃되지 않게 404로 답한다

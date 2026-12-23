@@ -3,6 +3,7 @@
 import { useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { ApiError, getCredit, type Credit } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import c from "./credit.module.css";
@@ -20,8 +21,7 @@ export function CreditSection({ first }: { first: Credit }) {
   async function more() {
     setBusy(true);
     try {
-      const next = await getCredit(pages.length);
-      if (next) setPages([...pages, next]);
+      setPages([...pages, await getCredit(pages.length)]);
     } catch (err) {
       toast(err instanceof ApiError ? err.message : "지금은 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
@@ -31,9 +31,10 @@ export function CreditSection({ first }: { first: Credit }) {
   return (
     <>
       <dl className={s.nums}>
-        <div><dt>남은 크레딧</dt><dd>{number(balance)}</dd></div>
+        <div><dt>남은 크레딧</dt><dd className={c.balance}><Icon name="coin" size={36} />{number(balance)}</dd></div>
       </dl>
       {paid ? <p className={s.sub}>받은 크레딧 {number(earned)} · 산 크레딧 {number(paid)}</p> : null}
+      <p className={s.sub}>하루에 한 번 들어오면 크레딧을 받아요. AI에게 질문할 때 써요.</p>
       <section className={s.sec}>
         <h2>받고 쓴 내역</h2>
         {rows.length ? (
