@@ -446,10 +446,10 @@ export const HISTORY_READY = true;
 export const getSettingHistory = (key: string) => (MOCK ? mock.getSettingHistory(key) : request<SettingHistory[]>("GET", `${setting(key)}/history`));
 export const rollbackSetting = (key: string, historyId: string) => (MOCK ? mock.rollbackSetting(key, historyId) : request<Setting>("POST", `${setting(key)}/rollback`, { historyId }));
 
-/** 대시보드(#191). daily는 오래된 날부터 14일이고, notices는 학교에 게시된 날짜로 센 수다. */
+/** 대시보드(#191). daily는 오래된 날부터 14일이고, notices는 학교에 게시된 날짜로 센 수다. visitors는 그날 접속한 학생, questions는 AI가 답한 질문이다. */
 export type AdminDashboard = {
-  memberCount: number; todayMemberCount: number; noticeCount: number; todayNoticeCount: number;
-  lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number }[];
+  memberCount: number; todayMemberCount: number; noticeCount: number; todayNoticeCount: number; suspendedCount: number;
+  lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 

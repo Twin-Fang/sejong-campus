@@ -43,8 +43,8 @@ export function adminLogout(): Promise<void> {
   return wait(undefined);
 }
 export const getAdminDashboard = () => wait<AdminDashboard>({
-  memberCount: 42, todayMemberCount: 3, noticeCount: 1280, todayNoticeCount: 12, lastCollectedAt: new Date().toISOString(), workerUp: true,
-  daily: Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() - (13 - i) * 86_400_000).toISOString().slice(0, 10), members: (i * 5) % 7, notices: (i * 11) % 17 })),
+  memberCount: 42, todayMemberCount: 3, noticeCount: 1280, todayNoticeCount: 12, suspendedCount: 1, lastCollectedAt: new Date().toISOString(), workerUp: true,
+  daily: Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() - (13 - i) * 86_400_000).toISOString().slice(0, 10), members: (i * 5) % 7, notices: (i * 11) % 17, visitors: (i * 7) % 23, questions: (i * 13) % 41 })),
 });
 export const getSettings = () => wait(settings);
 
