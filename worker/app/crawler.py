@@ -1,6 +1,7 @@
 """세종대 공지 게시판을 수집해 Spring에 넘긴다. 한 번만 실행: python -m app.crawler [게시판 이름 ...]"""
 
 import asyncio
+import itertools
 import logging
 import os
 import re
@@ -21,13 +22,14 @@ from app.sources import BOARDS, Board
 logger = logging.getLogger(__name__)
 
 USER_AGENT = "notice-collector/0.1"
-# robots.txt의 Crawl-delay. 정하지 않은 사이트는 3초 쉰다
-CRAWL_DELAY_SECONDS = {
-    f"{host}.sejong.ac.kr": 10 for host in ("www", "graduate", "mba", "pub", "edu", "tourgrad", "arts", "gsi")
-}
-DEFAULT_CRAWL_DELAY_SECONDS = 3
-CRAWL_INTERVAL_SECONDS = 6 * 60 * 60
+# 한 사이트에는 한 번에 하나씩 이 간격으로 요청한다. 본교 등은 robots.txt에서 10초를 권하지만 전체 수집을 위해 줄였다(#48)
+CRAWL_DELAY_SECONDS = 1
+# 서버가 바쁘다고 하면 쉬었다가 한 번 더 요청한다
+BUSY_STATUS_CODES = {429, 503}
+BUSY_WAIT_SECONDS = 60
+CRAWL_INTERVAL_SECONDS = 60 * 60
 TIMEOUT_SECONDS = 30
+PAGE_SIZE = 100
 CONTENT_SELECTOR = ".b-content-box, .view_cont, .board-detail-content, .board-article-body"
 POSTED_DATE = re.compile(r"(20\d\d)[.-](\d\d)[.-](\d\d)")
 
@@ -93,8 +95,12 @@ def parse_detail(html: str, url: str) -> dict:
 
 
 async def fetch(site: httpx.AsyncClient, url: str) -> str:
-    await asyncio.sleep(CRAWL_DELAY_SECONDS.get(urlsplit(url).hostname, DEFAULT_CRAWL_DELAY_SECONDS))
+    await asyncio.sleep(CRAWL_DELAY_SECONDS)
     response = await site.get(url)
+    if response.status_code in BUSY_STATUS_CODES:
+        logger.warning("%d 응답이라 %d초 쉼: %s", response.status_code, BUSY_WAIT_SECONDS, url)
+        await asyncio.sleep(BUSY_WAIT_SECONDS)
+        response = await site.get(url)
     response.raise_for_status()
     return response.text
 
@@ -118,22 +124,33 @@ def build_notice(board: Board, article: dict, html: str) -> dict:
 
 
 async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board: Board) -> None:
+    """최신 글부터 지난 글까지 모두 모은다. 저장된 글은 건너뛰므로 중간에 끊겨도 다시 돌리면 이어진다."""
     response = await spring.get("/api/internal/notices/article-numbers", params={"source": board.source})
     response.raise_for_status()
     saved_article_nos = set(response.json())
+    seen, saved_count, failed_count = set(), 0, 0
 
-    articles = parse_list(await fetch(site, f"{board.url}?mode=list&articleLimit=10&article.offset=0"))
-    new_articles = [article for article_no, article in articles.items() if article_no not in saved_article_nos]
-    saved_count = 0
-    for article in new_articles:
-        url = f"{board.url}?mode=view&articleNo={article['articleNo']}"
-        try:
-            notice = build_notice(board, article, await fetch(site, url))
+    for offset in itertools.count(0, PAGE_SIZE):
+        page = parse_list(await fetch(site, f"{board.url}?mode=list&articleLimit={PAGE_SIZE}&article.offset={offset}"))
+        # 고정글은 쪽마다 다시 나온다. 처음 보는 글이 없으면 끝까지 온 것이다
+        unseen = {no: article for no, article in page.items() if no not in seen}
+        if not unseen:
+            break
+        seen.update(unseen)
+        for article_no, article in unseen.items():
+            if article_no in saved_article_nos:
+                continue
+            url = f"{board.url}?mode=view&articleNo={article_no}"
+            try:
+                notice = build_notice(board, article, await fetch(site, url))
+            except Exception:
+                failed_count += 1
+                logger.exception("공지 수집 실패: %s", url)
+                continue
+            # 저장하지 못하면 이 게시판을 멈춘다. Spring이 꺼진 동안 학교 사이트에 헛되이 요청하지 않기 위해서다
             (await spring.put("/api/internal/notices", json=[notice])).raise_for_status()
             saved_count += 1
-        except Exception:
-            logger.exception("공지 수집 실패: %s", url)
-    logger.info("%s: 목록 %d건, 새 글 %d건, 저장 %d건", board.source, len(articles), len(new_articles), saved_count)
+    logger.info("%s: 전체 %d건, 저장 %d건, 실패 %d건", board.source, len(seen), saved_count, failed_count)
 
 
 async def crawl(boards: list[Board] = BOARDS) -> None:
