@@ -26,7 +26,7 @@
 | [#35](https://github.com/Twin-Fang/sejong-campus/issues/35) | 화면 | EM-H20 | 홈 학사일정 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/35#issuecomment-7975314083) |
 | [#37](https://github.com/Twin-Fang/sejong-campus/issues/37) | 로그인 | Chuseok22 | 동의 후 가입, 쿠키 로그인 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/37#issuecomment-7975305067) |
 | [#39](https://github.com/Twin-Fang/sejong-campus/issues/39) | 화면 | EM-H20 | 서비스 이름 표기를 SEJONG CAMPUS로 변경 | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/39#issuecomment-7975612319) |
-| [#5](https://github.com/Twin-Fang/sejong-campus/issues/5) | 수집 | Chuseok22 | 공지 저장·조회 API, 실제 수집 | 진행 중 · [증거](https://github.com/Twin-Fang/sejong-campus/issues/5#issuecomment-7975386676) |
+| [#5](https://github.com/Twin-Fang/sejong-campus/issues/5) | 수집 | Chuseok22 | 게시판 88곳 공지 수집, 저장·조회 API | 완료 · [보고서](https://github.com/Twin-Fang/sejong-campus/issues/5#issuecomment-7975842369) |
 | [#6](https://github.com/Twin-Fang/sejong-campus/issues/6) | AI | Chuseok22 | RAG 검색 챗 | 시작 전 |
 | [#7](https://github.com/Twin-Fang/sejong-campus/issues/7) | AI | Chuseok22 | 맞춤 추천 | 시작 전 |
 | [#31](https://github.com/Twin-Fang/sejong-campus/issues/31) | 수집 | 미지정 | 크롤링 대상 주소 목록 | 시작 전 |
@@ -44,7 +44,7 @@
 - **로그인:** 실제 학교 계정 로그인 성공 ([#4](https://github.com/Twin-Fang/sejong-campus/issues/4))
 - **AI 답변:** 문서에 있는 마감일은 2.4초 만에 답하고, 없는 내용은 정보가 없다고 답함 ([#12](https://github.com/Twin-Fang/sejong-campus/issues/12))
 - **임베딩:** 비슷한 문장 유사도 0.789, 무관한 문장 0.331 ([#12](https://github.com/Twin-Fang/sejong-campus/issues/12))
-- **공지 수집:** SW중심대학 새 글 10건 수집, 10건 저장 ([#5](https://github.com/Twin-Fang/sejong-campus/issues/5))
+- **공지 수집:** 실제 공지 97건 수집·저장, 다시 실행하면 새 글 0건으로 중복 없음 ([#5](https://github.com/Twin-Fang/sejong-campus/issues/5))
 - **반복 공지 예측:** 학사 게시판 적중 93.3%, 62묶음. 규칙 방식은 93.3%, 53묶음 ([#21](https://github.com/Twin-Fang/sejong-campus/issues/21))
 
 아래 화면은 고정 응답으로 띄워 찍었습니다.
@@ -58,7 +58,7 @@
 - [ ] 질문 답변, 맞춤 공지, 지원 자격 판정이 아직 고정 응답 ([#25](https://github.com/Twin-Fang/sejong-campus/issues/25), [#27](https://github.com/Twin-Fang/sejong-campus/issues/27), [#32](https://github.com/Twin-Fang/sejong-campus/issues/32) → [#6](https://github.com/Twin-Fang/sejong-campus/issues/6), [#7](https://github.com/Twin-Fang/sejong-campus/issues/7))
 - [ ] 화면과 실제 서버의 연결 확인 ([#17](https://github.com/Twin-Fang/sejong-campus/issues/17))
 - [ ] 실제 포털 계정으로 동의 후 가입 확인 ([#37](https://github.com/Twin-Fang/sejong-campus/issues/37))
-- [ ] 본교 게시판 수집, 재실행 시 중복 여부 확인 ([#5](https://github.com/Twin-Fang/sejong-campus/issues/5))
+- [ ] 배포 서버에서 6시간마다 자동 수집되는지 확인 ([#5](https://github.com/Twin-Fang/sejong-campus/issues/5))
 - [ ] 학사일정을 `pro-sejongpeia`로 교체 ([#29](https://github.com/Twin-Fang/sejong-campus/issues/29), [#35](https://github.com/Twin-Fang/sejong-campus/issues/35))
 - [ ] 예측 결과를 추천에 쓰기 전에 사람이 묶음 확인 ([#21](https://github.com/Twin-Fang/sejong-campus/issues/21))
 - [ ] 운영 DB 연결과 운영 배포 확인 ([#2](https://github.com/Twin-Fang/sejong-campus/issues/2), [#17](https://github.com/Twin-Fang/sejong-campus/issues/17))
