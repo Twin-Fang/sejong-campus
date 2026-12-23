@@ -11,6 +11,7 @@ import { BuildingsSkeleton, CalendarSkeleton, TodaySkeleton } from "@/components
 import { MyKnowledge } from "@/components/home/MyKnowledge";
 import { OpenNotices } from "@/components/home/OpenNotices";
 import { ScrollSpy } from "@/components/home/ScrollSpy";
+import { UpcomingNotices } from "@/components/home/UpcomingNotices";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
@@ -22,7 +23,7 @@ import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 import s from "./home.module.css";
 
 const EXAMPLES = ["교환학생 신청 언제까지야", "이번 주에 마감하는 장학금 알려줘"];
-const NO_HOME: HomeData = { open: { rows: [], total: 0, categories: [] }, closingToday: [], recommended: [], eligibleNow: 0, knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 } };
+const NO_HOME: HomeData = { open: { rows: [], total: 0, categories: [] }, upcoming: [], closingToday: [], recommended: [], eligibleNow: 0, knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 } };
 const NO_MAP: CampusMapData = { boundary: [], buildings: campusBuildings(), events: { now: [], upcoming: [] } };
 
 // 공지나 분야 화면에 다녀오면(뒤로) 홈을 보던 자리로 돌아온다. 홈은 자료를 받은 뒤에야 길이가 생겨서 브라우저가 스스로 되돌리지 못한다
@@ -102,6 +103,7 @@ export default function HomePage() {
     { id: "top", label: "처음" }, { id: "today", label: "오늘의 캠퍼스" },
     ...(campus && home && schedule?.length ? [{ id: "calendar", label: "학사일정" }] : []),
     ...(open.total > 0 ? [{ id: "open", label: "지금 신청" }] : []),
+    ...(home?.upcoming.length ? [{ id: "upcoming", label: "곧 올라올 공지" }] : []),
     ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, ...(student ? [{ id: "outside", label: "공모전·대외활동" }] : []), { id: "know", label: "내 지식" }] : []),
     { id: "buildings", label: "캠퍼스 건물" }, { id: "ask", label: "물어보기" },
   ];
@@ -124,6 +126,7 @@ export default function HomePage() {
       {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
       {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} /> : null}
+      {campus && home?.upcoming.length ? <UpcomingNotices rows={home.upcoming} /> : null}
       {mine ? <FitNotices rows={home.recommended} /> : null}
       {mine && student ? <Outside rows={outside} onRetry={(kind) => { setOutside((o) => ({ ...o, [kind]: null })); loadOutside(kind); }} /> : null}
       {mine ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}

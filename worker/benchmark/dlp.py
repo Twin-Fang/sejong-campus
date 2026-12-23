@@ -23,10 +23,10 @@ from app.dlp import spans
 FOLDER = Path(__file__).parent
 
 
-def ask(client: httpx.Client, url: str, model: str, prompt: str, text: str) -> tuple[list[str], bool]:
+def ask(url: str, headers: dict[str, str], model: str, prompt: str, text: str) -> tuple[list[str], bool]:
     """찾은 값과, 정해진 형식으로 답했는지."""
     try:
-        return [value for _, value in dlp.find_by_ai(client, url, model, prompt, text)], True
+        return [value for _, value in dlp.find_by_ai(url, headers, model, prompt, text)], True
     except (ValueError, KeyError, TypeError):
         return [], False
 
@@ -103,19 +103,20 @@ def main() -> None:
     name = f"{args.set}-{args.model.split('/')[-1].replace(':', '_')}-{args.prompt}-{args.method}"
     output = FOLDER / "results" / f"dlp-{datetime.now():%Y%m%d-%H%M%S}-{name}"
     output.parent.mkdir(exist_ok=True)
+    dlp.CLIENT.timeout = 120  # 느린 답도 끝까지 받아 잰다
     rows = []
     # 도중에 멈춰도 잰 만큼 남도록 한 줄씩 바로 쓴다
-    with httpx.Client(headers=headers, timeout=120) as client, Path(f"{output}.csv").open(
+    with Path(f"{output}.csv").open(
         "w", encoding="utf-8-sig", newline="", buffering=1
     ) as file:
         if args.method != "rule":
-            ask_again(client, url, args.model, prompt, "안녕하세요")  # 모델을 올리는 시간은 재지 않는다
+            ask_again(url, headers, args.model, prompt, "안녕하세요")  # 모델을 올리는 시간은 재지 않는다
         for number in range(1, args.repeat + 1):
             for case in cases:
                 started = time.perf_counter()
                 found, valid, timeouts = [], True, 0
                 if args.method != "rule":
-                    found, valid, timeouts = ask_again(client, url, args.model, prompt, case["text"])
+                    found, valid, timeouts = ask_again(url, headers, args.model, prompt, case["text"])
                 if args.method != "ai":
                     found = found + [value for _, value in dlp.find_by_rule(case["text"])]
                 rows.append({
