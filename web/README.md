@@ -1,6 +1,6 @@
 # sejong-campus web
 
-세종대 교내 정보를 묻고, 지도에서 보고, 저장하는 화면이다. 자료는 아직 이 폴더 안의 고정 응답을 쓴다. 서버(`../server`)와 워커(`../worker`)는 연결하기 전이다.
+세종대 교내 정보를 묻고, 지도에서 보고, 저장하는 화면이다. 로그인, 내 정보, 질문은 서버(`../server`)를 부른다. 저장, 홈 공지 목록, 공지 상세, 지도, 내 활동은 서버에 아직 없어 그 구역만 비거나 오류로 보인다.
 
 무엇을 왜 이렇게 만들었는지는 `docs/PRD.md` 7절과 `docs/superpowers/specs/`의 화면별 디자인 결정에 있다. 만든 순서와 시안과 다르게 둔 것은 `docs/superpowers/plans/2026-12-23-frontend-first.md`에 있다.
 
@@ -11,7 +11,7 @@ npm install
 NEXT_PUBLIC_MOCK=1 npm run dev -- --port 3100
 ```
 
-http://localhost:3100 을 연다. `NEXT_PUBLIC_MOCK=1`을 주지 않으면 서버를 부르므로, 서버를 연결하기 전에는 화면에 자료가 나오지 않는다.
+http://localhost:3100 을 연다. `NEXT_PUBLIC_MOCK=1`을 주지 않으면 서버를 부른다. 서버 주소는 `NEXT_PUBLIC_API_BASE_URL`이고, 비우면 개발은 `http://localhost:8080`, 운영 빌드는 `https://api.sejong-campus.chuseok22.com`이다. 서버를 부를 때는 3000번 포트로 띄운다(서버 dev 설정이 허용하는 주소).
 
 | 명령 | 하는 일 |
 |---|---|
