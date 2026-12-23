@@ -8,7 +8,7 @@ import { Icon } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
 import { ApiError, getMe, saveProfile, signup, type Profile } from "@/lib/api";
 import { INTERESTS, interestLabel } from "@/lib/interests";
-import { consentUses } from "@/lib/profileItems";
+import { AI_USE, consentUses } from "@/lib/profileItems";
 import { getReturnPath } from "@/lib/returnPath";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
 import { revealFrom } from "@/lib/reveal";
@@ -94,6 +94,7 @@ export default function OnboardingPage() {
           {consentUses(items).map((use) => (
             <li key={use.title}><Icon name={use.icon} /><div><b>{use.title}</b><span>{use.detail}</span></div></li>
           ))}
+          <li><Icon name="arrow" /><div><b>{AI_USE.title}</b><span>{AI_USE.detail}</span></div></li>
         </ul>
         <div className={s.foot}>
           <Button variant="main" onClick={() => setStep("pick")}>동의하고 계속하기</Button>
