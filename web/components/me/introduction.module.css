@@ -1,0 +1,13 @@
+/* 프로필 꾸미기. 입력칸은 ui.module.css의 field와 같은 모양이다 */
+.form { display: grid; gap: 24px; margin: 32px 0 0; }
+.about textarea { display: block; width: 100%; margin-top: 8px; font: inherit; font-size: var(--font-17); line-height: 26px; font-weight: 500; padding: 14px 16px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); outline: 0; resize: vertical; }
+.about textarea::placeholder { color: var(--seed-color-fg-neutral-subtle); }
+.about textarea:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.count { margin: 6px 0 0; font-size: var(--font-14); line-height: 20px; text-align: right; font-variant-numeric: tabular-nums; color: var(--seed-color-fg-neutral-muted); }
+.err { margin: 8px 0 0; font-size: var(--font-15); line-height: 22px; font-weight: 600; color: var(--seed-color-fg-brand); }
+.publish { display: grid; grid-template-columns: 24px 1fr; gap: 12px; padding: 20px 0; border-top: var(--thin); border-bottom: var(--thin); cursor: pointer; }
+.publish input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--seed-color-fg-brand); }
+.publish b { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 700; }
+.publish small { display: block; margin-top: 4px; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+.acts a { text-decoration: none; }
