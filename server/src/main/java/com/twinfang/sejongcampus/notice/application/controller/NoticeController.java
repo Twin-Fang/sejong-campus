@@ -5,6 +5,7 @@ import java.util.List;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
+import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.service.NoticeService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -36,6 +37,16 @@ public class NoticeController {
   @GetMapping("/stats")
   public List<NoticeStatsResponse> getStats() {
     return noticeService.getStats();
+  }
+
+  @GetMapping("/open")
+  public List<OpenNoticeResponse> getOpenNotices() {
+    return noticeService.getOpenNotices();
+  }
+
+  @GetMapping("/closing-today")
+  public List<OpenNoticeResponse> getClosingTodayNotices() {
+    return noticeService.getClosingTodayNotices();
   }
 
   @GetMapping("/{id}")
