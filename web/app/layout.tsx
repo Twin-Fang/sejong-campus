@@ -3,7 +3,7 @@ import { Toaster } from "@/components/Toaster";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CAMPUS GRAPH",
+  title: "세종캠퍼스",
   description: "세종대 교내 정보를 물어보면 근거와 함께 찾아 드려요.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };

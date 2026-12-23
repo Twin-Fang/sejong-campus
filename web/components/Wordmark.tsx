@@ -8,12 +8,13 @@ const GLYPH: Record<string, [number, string]> = {
   C: [40, "M35 13A19 24 0 1 0 35 43"], A: [40, "M4 52 20 4 36 52M10.5 36H29.5"], M: [44, "M4 52V4L22 34 40 4V52"],
   P: [36, "M6 52V4H20A14 14 0 0 1 20 32H6"], U: [40, "M4 4V34A16 18 0 0 0 36 34V4"],
   S: [40, "M32 14C32 8 27 4 20 4 12 4 7 9 7 16 7 24 13 27 20 28 27 29 33 32 33 40 33 47 28 52 20 52 12 52 7 48 6 42"],
-  G: [40, "M35 13A19 24 0 1 0 36 38V30H24"], R: [38, "M6 52V4H20A14 14 0 0 1 20 32H6M20 32 34 52"], H: [40, "M5 4V52M35 4V52M5 28H35"],
+  G: [40, "M35 13A19 24 0 1 0 36 38V30H24"], E: [34, "M31 4H6V52H31M6 28H27"], J: [34, "M10 4H30V38A13 14 0 0 1 4 38"],
+  O: [40, "M20 4A16 24 0 1 0 20 52A16 24 0 1 0 20 4Z"], N: [40, "M5 52V4L35 52V4"],
 };
-const TEXT = "CAMPUS GRAPH";
+const TEXT = "SEJONG CAMPUS";
 const BOTTOM = 56.5;
 const GRAVITY = 2400;
-const HOPS = 6; // 점이 밟고 지나가는 글자 수(CAMPUS)
+const HOPS = 6; // 점이 밟고 지나가는 글자 수(SEJONG)
 
 type Letter = { x: number; w: number; d: string; s: number; v: number };
 function layout() {
