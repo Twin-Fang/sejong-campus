@@ -2,17 +2,27 @@ package com.twinfang.sejongcampus.activity.infrastructure.repository;
 
 import com.twinfang.sejongcampus.activity.infrastructure.entity.SavedNotice;
 import com.twinfang.sejongcampus.activity.infrastructure.entity.SavedNoticeId;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
-// 열람 기록(notice_view)은 아직 읽는 곳이 없어 엔티티 없이 여기서 쓴다
+// 열람 기록(notice_view)은 엔티티 없이 여기서 읽고 쓴다
 public interface SavedNoticeRepository extends JpaRepository<SavedNotice, SavedNoticeId> {
 
   @Query("select s from SavedNotice s join fetch s.notice where s.memberId = :memberId order by s.savedAt desc")
   List<SavedNotice> findAllWithNotice(UUID memberId);
+
+  interface NoticeView {
+    UUID getNoticeId();
+
+    Instant getViewedAt();
+  }
+
+  @Query(value = "select notice_id as noticeId, viewed_at as viewedAt from notice_view where member_id = :memberId", nativeQuery = true)
+  List<NoticeView> findViews(UUID memberId);
 
   // 다시 저장해도 처음 저장한 시각을 유지한다
   @Modifying
