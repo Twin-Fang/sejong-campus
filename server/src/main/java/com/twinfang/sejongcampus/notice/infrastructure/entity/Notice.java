@@ -2,13 +2,16 @@ package com.twinfang.sejongcampus.notice.infrastructure.entity;
 
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.application.dto.request.NoticeCorrectionRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeReclassifyRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
+import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.AccessLevel;
@@ -60,6 +63,11 @@ public class Notice extends BaseEntity {
 
   private LocalDate ruleApplyEnd;
 
+  // 관리자가 고친 적이 없으면 null이다
+  private Instant correctedAt;
+
+  private String correctedBy;
+
   @Column(nullable = false)
   private String url;
 
@@ -90,19 +98,43 @@ public class Notice extends BaseEntity {
     this.ruleApplyEnd = request.applyEnd();
   }
 
-  // 분야, 신청 기간, 신청받는 글인지를 정하는 유일한 곳. 원문 근거가 확인된 AI 값을 먼저 쓰고, 없으면 규칙 값을 쓴다
+  // 분야, 신청 기간, 신청받는 글인지를 정하는 유일한 곳. 관리자가 고친 값은 그대로 둔다
   public void resolve(AnalysisResult analysis) {
-    this.accepting = analysis == null ? null : analysis.accepting();
-    this.category = analysis == null || analysis.category() == null ? ruleCategory : analysis.category().code();
-    if (Boolean.FALSE.equals(accepting)) {
-      this.applyStart = null;
-      this.applyEnd = null;
-    } else if (analysis != null && analysis.applyEnd() != null) {
-      this.applyStart = analysis.applyStart() == null ? null : LocalDate.parse(analysis.applyStart().date());
-      this.applyEnd = LocalDate.parse(analysis.applyEnd().date());
-    } else {
-      this.applyStart = ruleApplyStart;
-      this.applyEnd = ruleApplyEnd;
+    if (correctedAt != null) {
+      return;
     }
+    this.accepting = analysis == null ? null : analysis.accepting();
+    this.category = resolveCategory(analysis);
+    ApplyPeriod period = resolvePeriod(analysis);
+    this.applyStart = period.start();
+    this.applyEnd = period.end();
+  }
+
+  public void correct(NoticeCorrectionRequest request, String adminName) {
+    this.category = request.category();
+    this.applyStart = request.applyStart();
+    this.applyEnd = request.applyEnd();
+    // 마감일을 정한 공지가 '신청받지 않는 글'로 남으면 홈의 신청 가능 목록에서 빠진다
+    if (applyEnd != null) {
+      this.accepting = true;
+    }
+    this.correctedAt = Instant.now();
+    this.correctedBy = adminName;
+  }
+
+  // 원문 근거가 확인된 AI 값을 먼저 쓰고, 없으면 규칙 값을 쓴다
+  public Interest resolveCategory(AnalysisResult analysis) {
+    return analysis == null || analysis.category() == null ? ruleCategory : analysis.category().code();
+  }
+
+  public ApplyPeriod resolvePeriod(AnalysisResult analysis) {
+    if (analysis != null && Boolean.FALSE.equals(analysis.accepting())) {
+      return new ApplyPeriod(null, null);
+    }
+    return analysis == null || analysis.applyEnd() == null ? rulePeriod() : ApplyPeriod.from(analysis);
+  }
+
+  public ApplyPeriod rulePeriod() {
+    return new ApplyPeriod(ruleApplyStart, ruleApplyEnd);
   }
 }

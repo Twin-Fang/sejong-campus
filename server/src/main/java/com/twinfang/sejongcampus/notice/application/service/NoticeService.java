@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
 import com.twinfang.sejongcampus.analysis.infrastructure.repository.NoticeAnalysisRepository;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.application.dto.request.NoticeCorrectionRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeReclassifyRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
@@ -67,6 +68,13 @@ public class NoticeService {
       notice.reclassify(request);
       notice.resolve(analyses.get(notice.getId()));
     });
+  }
+
+  @Transactional
+  public void correct(UUID id, NoticeCorrectionRequest request, String adminName) {
+    noticeRepository.findById(id)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND))
+        .correct(request, adminName);
   }
 
   public Page<NoticeSummaryResponse> getNotices(Interest category, int page, int size) {
