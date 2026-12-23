@@ -8,6 +8,7 @@ import { TextField } from "@/components/TextField";
 import { ApiError, login } from "@/lib/api";
 import { getReturnPath } from "@/lib/returnPath";
 import { setSignupDraft } from "@/lib/signupDraft";
+import { PRIVACY_URL, TERMS_URL } from "@/lib/sitePages";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -57,6 +58,9 @@ export default function LoginPage() {
         <p className={s.err} role="alert">{error}</p>
         <Button type="submit" variant="main" className={s.submit}>로그인하기</Button>
         <p className={`${s.sub} ${s.note}`}>비밀번호는 학생 확인에만 쓰고 저장하지 않아요.</p>
+        <p className={`${s.sub} ${s.terms}`}>
+          로그인하면 <a href={TERMS_URL} target="_blank" rel="noreferrer">이용약관</a>과 <a href={PRIVACY_URL} target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하게 돼요.
+        </p>
       </form>
     </AuthPanel>
   );
