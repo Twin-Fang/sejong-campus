@@ -13,7 +13,7 @@ import java.util.UUID;
 public record NoticeDetailResponse(UUID id, String title, Interest category, String source, String organization, LocalDate postedAt,
     LocalDate applyStart, LocalDate applyEnd, NoticeSummaryResponse.Status status, String url, String content,
     List<NoticeAttachment> attachments, boolean analyzed, ApplyState applyState, String applyEndTime, Event event, Place place,
-    List<AnalysisResult.Program> eligibility, List<String> submissions) {
+    List<AnalysisResult.Program> eligibility, List<String> submissions, List<NoticePost> pastPosts) {
 
   public enum ApplyState { OPEN, NOT_YET, CLOSED }
 
@@ -25,14 +25,14 @@ public record NoticeDetailResponse(UUID id, String title, Interest category, Str
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
-  public static NoticeDetailResponse of(Notice notice, AnalysisResult analysis) {
+  public static NoticeDetailResponse of(Notice notice, AnalysisResult analysis, List<NoticePost> pastPosts) {
     NoticeSummaryResponse summary = NoticeSummaryResponse.from(notice);
     boolean analyzed = analysis != null;
     return new NoticeDetailResponse(summary.id(), summary.title(), summary.category(), summary.source(), summary.organization(),
         summary.postedAt(), summary.applyStart(), summary.applyEnd(), summary.status(), summary.url(), notice.getContent(),
         notice.getAttachments(), analyzed, applyState(summary), summary.applyEndTime(),
         analyzed ? event(analysis.event()) : null, analyzed ? place(analysis.place()) : null,
-        analyzed ? analysis.programs() : List.of(), analyzed ? analysis.submissions() : List.of());
+        analyzed ? analysis.programs() : List.of(), analyzed ? analysis.submissions() : List.of(), pastPosts);
   }
 
   private static ApplyState applyState(NoticeSummaryResponse notice) {

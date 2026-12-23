@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../domain/entities/academic.dart';
@@ -98,7 +100,7 @@ class TimetableGrid extends StatelessWidget {
         label: '${lesson.day}요일 ${lesson.name}, ${lesson.start}부터 ${lesson.end}까지 ${room ?? ''}',
         excludeSemantics: true,
         child: Container(
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(AppSpace.s4),
           clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
             color: context.colors.bgBrandWeak,
@@ -111,11 +113,11 @@ class TimetableGrid extends StatelessWidget {
                 if (room != null)
                   TextSpan(
                     text: '\n$room',
-                    style: TextStyle(fontWeight: FontWeight.w400, color: context.colors.fgMuted),
+                    style: TextStyle(fontWeight: AppFont.regular, color: context.colors.fgMuted),
                   ),
               ],
             ),
-            style: textTheme.labelSmall!.copyWith(fontWeight: FontWeight.w700, color: context.colors.fgNeutral),
+            style: textTheme.labelSmall!.copyWith(fontWeight: AppFont.bold, color: context.colors.fgNeutral),
           ),
         ),
       ),

@@ -1,7 +1,7 @@
 name: sejongcampus
 description: "세종캠퍼스 iOS, Android 앱"
 publish_to: 'none'
-version: 0.41.0+46
+version: 0.43.0+48
 
 environment:
   sdk: ^3.13.7
@@ -26,5 +26,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - pubspec.yaml # 설정 화면의 앱 버전
     - assets/
     - assets/icons/

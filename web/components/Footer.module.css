@@ -4,6 +4,9 @@
 .foot nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .foot nav a { font-size: var(--font-15); line-height: 22px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-decoration: none; }
 .foot nav a:hover { color: var(--seed-color-fg-neutral); }
+.foot .legal { display: flex; gap: 8px 20px; grid-column: 1 / -1; margin: 0; font-size: var(--font-14); }
+.legal a { color: inherit; text-underline-offset: 3px; }
+.legal a:first-child { font-weight: 700; }
 .foot small { grid-column: 1 / -1; font-size: var(--font-13); line-height: 19px; color: var(--seed-color-fg-neutral-subtle); }
 @media (max-width: 760px) {
   /* 아래 탭이 가리지 않게 그만큼 비운다 */

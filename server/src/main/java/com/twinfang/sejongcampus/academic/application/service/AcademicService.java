@@ -107,12 +107,13 @@ public class AcademicService {
     if (offered.isEmpty()) {
       return new NextCoursesResponse(null, List.of());
     }
+    String major = memberService.getMember(memberId).getMajor();
     return new NextCoursesResponse(next, graduation.requiredGroups().stream()
         .flatMap(group -> group.courses().stream())
         .filter(course -> course.state() == CourseState.NOT_TAKEN)
         .map(RequiredCourse::courseNumber).distinct()
         .filter(offered::containsKey)
-        .map(number -> new OfferedCourse(number, offered.get(number))).toList());
+        .map(number -> new OfferedCourse(number, mineFirst(offered.get(number), major))).toList());
   }
 
   // 동의하지 않았거나 아직 받지 못한 회원은 모든 값이 비어 있다
@@ -122,6 +123,10 @@ public class AcademicService {
         .map(AcademicRecord::getData)
         .map(data -> AcademicStanding.of(data, Term.at(LocalDate.now(SEOUL))))
         .orElse(AcademicStanding.UNKNOWN);
+  }
+
+  private List<OfferedSection> mineFirst(List<OfferedSection> sections, String major) {
+    return sections.stream().sorted(Comparator.comparing(section -> !section.department().equals(major))).toList();
   }
 
   private GraduationResult toGraduation(AcademicData data) {

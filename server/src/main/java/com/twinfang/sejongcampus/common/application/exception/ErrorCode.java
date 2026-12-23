@@ -19,7 +19,7 @@ public enum ErrorCode {
   FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다"),
   COMMUNITY_CONSENT_REQUIRED(HttpStatus.FORBIDDEN, "커뮤니티 이용 규칙에 동의하면 볼 수 있어요."),
   COMMUNITY_RESTRICTED(HttpStatus.FORBIDDEN, "이용 제한을 받아 지금은 글과 댓글을 쓸 수 없어요."),
-  OWN_CONTENT(HttpStatus.BAD_REQUEST, "다른 학생이 쓴 글과 댓글만 신고하거나 차단할 수 있어요."),
+  OWN_CONTENT(HttpStatus.BAD_REQUEST, "다른 학생이 쓴 글에만 할 수 있어요."),
   BOARD_NAME_TAKEN(HttpStatus.CONFLICT, "같은 이름의 게시판이 있어요. 다른 이름을 적어 주세요."),
   BOARD_HAS_POSTS(HttpStatus.CONFLICT, "글이 있는 게시판은 지울 수 없어요. 대신 숨길 수 있어요."),
   WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요."),
@@ -32,10 +32,15 @@ public enum ErrorCode {
   RESERVATION_UNCONFIRMED(HttpStatus.BAD_GATEWAY, "예약이 됐는지 확인하지 못했어요. 다시 신청하기 전에 내 예약을 먼저 확인해 주세요."),
   LECTURE_OVERLAP(HttpStatus.CONFLICT, "시간이 겹치거나 이미 넣은 과목이 있어요. 시간표를 다시 확인해 주세요."),
   TIMETABLE_LIMIT(HttpStatus.CONFLICT, "시간표는 10개까지 만들 수 있어요."),
+  COURSE_NOT_TAKEN(HttpStatus.FORBIDDEN, "내가 들은 과목에만 쓸 수 있어요."),
+  INVALID_INSTRUCTOR(HttpStatus.BAD_REQUEST, "교수님을 다시 골라 주세요."),
+  REVIEW_ALREADY_WRITTEN(HttpStatus.CONFLICT, "이 과목에는 이미 강의평을 썼어요. 쓴 글을 고칠 수 있어요."),
   AI_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   MEMBER_SUSPENDED(HttpStatus.FORBIDDEN, "이용이 정지된 계정이에요. 정지가 끝나면 다시 로그인할 수 있어요."),
   STUDENT_ID_MISMATCH(HttpStatus.BAD_REQUEST, "학번이 달라요. 탈퇴시킬 회원의 학번을 다시 확인해 주세요."),
   PUSH_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 알림을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+  INVALID_PHOTO(HttpStatus.BAD_REQUEST, "사진을 열지 못했어요. PNG, JPG, WebP 사진을 골라 주세요."),
+  PHOTO_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 사진을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
   INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요."),
   ADMIN_WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "아이디나 비밀번호가 달라요."),
@@ -51,7 +56,9 @@ public enum ErrorCode {
   TOO_MANY_FILES(HttpStatus.BAD_REQUEST, "붙일 수 있는 파일 수를 넘었어요."),
   TOO_MANY_UPLOADS(HttpStatus.TOO_MANY_REQUESTS, "하루에 올릴 수 있는 파일을 모두 올렸어요. 내일 다시 올려 주세요."),
   FILE_NOT_USABLE(HttpStatus.BAD_REQUEST, "파일을 다시 올려 주세요."),
-  FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요.");
+  FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요."),
+  TOO_MANY_SHOWCASES(HttpStatus.BAD_REQUEST, "서비스는 10개까지 알릴 수 있어요. 쓰지 않는 서비스를 지운 뒤 다시 시도해 주세요."),
+  SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
 
   private final HttpStatus httpStatus;
   private final String message;

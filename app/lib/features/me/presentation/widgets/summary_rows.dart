@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
@@ -16,29 +18,40 @@ import 'me_view.dart';
 const _nextPath = 'M9 6l6 6-6 6';
 const _failed = '불러오지 못했어요';
 
-/// 다음 수업, 성적, 역량, 계정을 한 줄씩. 누르면 자세히 본다.
+/// 저장한 공지, 다음 수업, 성적, 역량, 프로필을 한 줄씩. 누르면 자세히 본다.
 class SummaryRows extends StatelessWidget {
   const SummaryRows({
     super.key,
+    required this.saves,
     required this.academic,
     required this.competency,
     required this.calendar,
     required this.onOpen,
+    required this.onSaves,
   });
 
+  final AsyncValue<List<Notice>> saves;
   final AsyncValue<Academic?> academic;
   final AsyncValue<Competency?> competency;
   final List<CalendarRow>? calendar;
   final ValueChanged<MeView> onOpen;
+  final VoidCallback onSaves;
 
   @override
   Widget build(BuildContext context) {
     final record = currentOf(academic);
     final result = record?.result;
     final calendar = this.calendar;
+    final saved = saves.value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _Line(
+          label: '저장한 공지',
+          value: saved == null ? (_isFailed(saves) ? _failed : null) : '${saved.length}건',
+          onTap: onSaves,
+        ),
+        const Divider(),
         if (result != null && calendar != null) ...[_classRow(result, calendar), const Divider()],
         if (result != null)
           _Line(label: '성적과 졸업 요건', value: '평균 ${gradeText(result.averageGrade)}', onTap: () => onOpen(MeView.grades))
@@ -52,7 +65,7 @@ class SummaryRows extends StatelessWidget {
         const Divider(),
         _competencyRow(),
         const Divider(),
-        _Line(label: '계정', value: '관심 분야, 로그아웃', onTap: () => onOpen(MeView.account)),
+        _Line(label: '프로필', value: '학적, 관심 분야', onTap: () => onOpen(MeView.account)),
       ],
     );
   }
@@ -109,14 +122,14 @@ class _Line extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s16),
           child: Row(
-            spacing: 12,
+            spacing: AppSpace.s12,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
+                  spacing: AppSpace.s2,
                   children: [
                     Text(label, style: textTheme.bodyMedium),
                     if (value == null)

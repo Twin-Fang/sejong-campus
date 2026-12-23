@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// 답을 기다리는 동안 차례로 튀는 점 세 개.
@@ -15,7 +17,7 @@ class WaitingDots extends StatefulWidget {
 }
 
 class _WaitingDotsState extends State<WaitingDots> with SingleTickerProviderStateMixin {
-  late final _time = AnimationController(vsync: this, duration: const Duration(seconds: 1));
+  late final _time = AnimationController(vsync: this, duration: AppMotion.loop);
 
   @override
   void didChangeDependencies() {
@@ -36,7 +38,7 @@ class _WaitingDotsState extends State<WaitingDots> with SingleTickerProviderStat
     return Semantics(
       liveRegion: true,
       child: Row(
-        spacing: 6,
+        spacing: AppSpace.s6,
         children: [
           for (var i = 0; i < 3; i++)
             AnimatedBuilder(
@@ -47,7 +49,7 @@ class _WaitingDotsState extends State<WaitingDots> with SingleTickerProviderStat
               ),
               child: CircleAvatar(radius: 4, backgroundColor: colors.fgBrand),
             ),
-          const SizedBox(width: 2),
+          const SizedBox(width: AppSpace.s2),
           Text(widget.label, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.fgMuted)),
         ],
       ),

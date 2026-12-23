@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -23,16 +25,16 @@ class HomeSection extends StatelessWidget {
         border: Border(top: BorderSide(color: context.colors.bgBasement, width: 8)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s32, AppSpace.s20, AppSpace.s32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 16,
+          spacing: AppSpace.s16,
           children: [
             // 큰 글자에서는 링크가 제목 아래로 간다
             OverflowBar(
               alignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 21)),
+                Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: AppFont.s21)),
                 if (label != null) AppLinkButton(label: label, onPressed: onLink),
               ],
             ),
@@ -68,14 +70,14 @@ class HomeRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
+          spacing: AppSpace.s12,
           children: [
             LineIcon(notice.category.iconPath),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: children),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: AppSpace.s2, children: children),
             ),
             ?trailing,
           ],

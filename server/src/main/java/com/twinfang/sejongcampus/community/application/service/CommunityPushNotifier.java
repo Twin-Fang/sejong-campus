@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityNo
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityNotificationRepository.Receiver;
 import com.twinfang.sejongcampus.notification.application.service.NotificationSettingService;
 import com.twinfang.sejongcampus.notification.application.service.PushService;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +44,7 @@ public class CommunityPushNotifier {
   private void push(UUID memberId, NotificationResponse notification) {
     String title = notification.author() + " 님이 " + notification.type().getObject() + " 남겼어요";
     try {
-      pushService.send(memberId, title, shorten(notification.content()), Map.of("type", notification.type().getOption().name(),
+      pushService.send(List.of(memberId), title, shorten(notification.content()), Map.of("type", notification.type().getOption().name(),
           "postId", notification.postId().toString(), "communityNotificationId", notification.id().toString()));
     } catch (CustomException e) {
       log.warn("알림함에는 남겼지만 푸시를 보내지 못했습니다: {}", e.getErrorCode());

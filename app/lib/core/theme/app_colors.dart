@@ -60,6 +60,9 @@ class AppColors {
     fgCritical: Color(0xFFFF6E60),
   );
 
+  /// 크림슨이나 지도의 번호처럼 진한 색 위에 얹는 글자와 아이콘.
+  static const onSolid = Color(0xFFFFFFFF);
+
   static AppColors of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
 }
 
