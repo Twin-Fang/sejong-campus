@@ -1,0 +1,174 @@
+package com.twinfang.sejongcampus.community.infrastructure.repository;
+
+import com.twinfang.sejongcampus.community.application.dto.request.PostCreateRequest;
+import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateRequest;
+import com.twinfang.sejongcampus.community.application.dto.response.BoardResponse;
+import com.twinfang.sejongcampus.community.application.dto.response.PostDetailResponse;
+import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryResponse;
+import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+// 목록마다 좋아요 수, 댓글 수, 작성자 표시를 함께 읽어서 엔티티 없이 SQL로 읽고 쓴다
+@Repository
+@RequiredArgsConstructor
+public class CommunityPostRepository {
+
+  private static final String SELECT_POST = """
+      SELECT p.*, b.name AS board_name, m.student_id, m.major, m.name AS member_name,
+        (SELECT count(*) FROM community_post_like l WHERE l.post_id = p.id) AS like_count,
+        (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND c.deleted_at IS NULL) AS comment_count
+      FROM community_post p
+      JOIN community_board b ON b.id = p.board_id
+      JOIN member m ON m.id = p.member_id
+      """;
+  private static final int PREVIEW_LENGTH = 100;
+
+  private final JdbcClient jdbcClient;
+
+  public List<BoardResponse> findBoards() {
+    return jdbcClient.sql("SELECT id, name, description FROM community_board ORDER BY sort_order")
+        .query(BoardResponse.class)
+        .list();
+  }
+
+  public boolean existsBoard(UUID boardId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_board WHERE id = :boardId)")
+        .param("boardId", boardId)
+        .query(Boolean.class)
+        .single();
+  }
+
+  // boardId, query, authorId는 비어 있으면 거르지 않는다
+  public Page<PostSummaryResponse> findPosts(UUID boardId, String query, UUID authorId, Pageable pageable) {
+    String where = """
+        WHERE (CAST(:boardId AS uuid) IS NULL OR p.board_id = :boardId)
+          AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId)
+          AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || p.content), lower(:query)) > 0)
+        """;
+    List<PostSummaryResponse> posts = jdbcClient.sql(SELECT_POST + where + "ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
+        .param("boardId", boardId)
+        .param("authorId", authorId)
+        .param("query", query)
+        .param("limit", pageable.getPageSize())
+        .param("offset", pageable.getOffset())
+        .query((rs, row) -> toSummary(rs))
+        .list();
+    long total = jdbcClient.sql("SELECT count(*) FROM community_post p " + where)
+        .param("boardId", boardId)
+        .param("authorId", authorId)
+        .param("query", query)
+        .query(Long.class)
+        .single();
+    return new PageImpl<>(posts, pageable, total);
+  }
+
+  // 최근 7일 글 중 좋아요를 하나라도 받은 글
+  public List<PostSummaryResponse> findPopular(int limit) {
+    return jdbcClient.sql("SELECT * FROM (" + SELECT_POST + """
+            WHERE p.created_at >= now() - INTERVAL '7 days') popular
+            WHERE like_count > 0
+            ORDER BY like_count DESC, comment_count DESC, created_at DESC LIMIT :limit""")
+        .param("limit", limit)
+        .query((rs, row) -> toSummary(rs))
+        .list();
+  }
+
+  public Optional<PostDetailResponse> findPost(UUID postId, UUID viewerId) {
+    return jdbcClient.sql(SELECT_POST + "WHERE p.id = :postId")
+        .param("postId", postId)
+        .query((rs, row) -> new PostDetailResponse(
+            rs.getObject("id", UUID.class), rs.getObject("board_id", UUID.class), rs.getString("board_name"),
+            rs.getString("title"), rs.getString("content"), author(rs), display(rs),
+            viewerId.equals(rs.getObject("member_id", UUID.class)), isLiked(postId, viewerId),
+            rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant()))
+        .optional();
+  }
+
+  public boolean exists(UUID postId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_post WHERE id = :postId)")
+        .param("postId", postId)
+        .query(Boolean.class)
+        .single();
+  }
+
+  public UUID create(UUID memberId, PostCreateRequest request) {
+    return jdbcClient.sql("""
+            INSERT INTO community_post (board_id, member_id, title, content, author_display)
+            VALUES (:boardId, :memberId, :title, :content, :authorDisplay) RETURNING id""")
+        .param("boardId", request.boardId())
+        .param("memberId", memberId)
+        .param("title", request.title().strip())
+        .param("content", request.content().strip())
+        .param("authorDisplay", request.authorDisplay().name())
+        .query(UUID.class)
+        .single();
+  }
+
+  // 내가 쓴 글이 아니면 고치지 않고 false를 돌려준다
+  public boolean update(UUID postId, UUID memberId, PostUpdateRequest request) {
+    return jdbcClient.sql("""
+            UPDATE community_post SET board_id = :boardId, title = :title, content = :content
+            WHERE id = :postId AND member_id = :memberId""")
+        .param("boardId", request.boardId())
+        .param("title", request.title().strip())
+        .param("content", request.content().strip())
+        .param("postId", postId)
+        .param("memberId", memberId)
+        .update() > 0;
+  }
+
+  public boolean delete(UUID postId, UUID memberId) {
+    return jdbcClient.sql("DELETE FROM community_post WHERE id = :postId AND member_id = :memberId")
+        .param("postId", postId)
+        .param("memberId", memberId)
+        .update() > 0;
+  }
+
+  public void like(UUID postId, UUID memberId) {
+    jdbcClient.sql("INSERT INTO community_post_like (post_id, member_id) VALUES (:postId, :memberId) ON CONFLICT DO NOTHING")
+        .param("postId", postId)
+        .param("memberId", memberId)
+        .update();
+  }
+
+  public void unlike(UUID postId, UUID memberId) {
+    jdbcClient.sql("DELETE FROM community_post_like WHERE post_id = :postId AND member_id = :memberId")
+        .param("postId", postId)
+        .param("memberId", memberId)
+        .update();
+  }
+
+  private boolean isLiked(UUID postId, UUID memberId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_post_like WHERE post_id = :postId AND member_id = :memberId)")
+        .param("postId", postId)
+        .param("memberId", memberId)
+        .query(Boolean.class)
+        .single();
+  }
+
+  private PostSummaryResponse toSummary(ResultSet rs) throws SQLException {
+    String content = rs.getString("content").replaceAll("\\s+", " ");
+    String preview = content.codePointCount(0, content.length()) <= PREVIEW_LENGTH
+        ? content : content.substring(0, content.offsetByCodePoints(0, PREVIEW_LENGTH));
+    return new PostSummaryResponse(rs.getObject("id", UUID.class), rs.getString("board_name"), rs.getString("title"),
+        preview, author(rs), rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant());
+  }
+
+  private String author(ResultSet rs) throws SQLException {
+    return display(rs).label(rs.getString("student_id"), rs.getString("major"), rs.getString("member_name"), null);
+  }
+
+  private AuthorDisplay display(ResultSet rs) throws SQLException {
+    return AuthorDisplay.valueOf(rs.getString("author_display"));
+  }
+}
