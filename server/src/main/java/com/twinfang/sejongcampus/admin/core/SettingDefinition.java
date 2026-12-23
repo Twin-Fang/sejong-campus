@@ -10,7 +10,7 @@ import lombok.Getter;
 public enum SettingDefinition {
 
   CHAT_MODEL("chat.model", "AI 답변", "답변 모델", "답변을 만드는 Claude 모델 이름", SettingType.TEXT,
-      "claude-opus-5-5"),
+      "claude-sonnet-5-6"),
   CHAT_EFFORT("chat.effort", "AI 답변", "답변에 들이는 노력", "높을수록 느리고 비용이 늘어요", SettingType.SELECT,
       "low", List.of("low", "medium", "high")),
   CHAT_SYSTEM_PROMPT("chat.system-prompt", "AI 답변", "답변 지침(프롬프트)", "답변을 만들 때 모델에게 주는 지시",
