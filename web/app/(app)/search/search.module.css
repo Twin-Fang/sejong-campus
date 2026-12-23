@@ -4,6 +4,8 @@
 :global([data-seed-color-mode="dark-only"]) .sr { --hl: var(--seed-color-palette-yellow-600); --hl-a: 55%; }
 .thread { display: flex; flex-direction: column; gap: 44px; min-height: 46vh; }
 .turn { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: 92px; }
+/* 마지막 질문이 화면 위까지 올라가고 답이 그 아래에 채워지도록 자리를 비워 둔다. 머리줄 쪽 92px과 질문창 쪽 216px을 뺀 높이다 */
+.turn:last-child { min-height: calc(100dvh - 308px); }
 .asked { align-self: flex-end; margin-bottom: -12px; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-subtle); }
 .me { align-self: flex-end; max-width: min(78%, 520px); margin: 0; padding: 12px 18px; border-radius: var(--radius-22) var(--radius-22) var(--seed-radius-r1_5) var(--radius-22); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-18); line-height: 26px; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; animation: in .3s both; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } }
@@ -42,6 +44,8 @@
   .sr { padding: 16px 20px 160px; }
   .thread { gap: 40px; min-height: 0; }
   .turn { gap: 16px; scroll-margin-top: 80px; }
+  /* 위 80px과 .sr의 아래 여백 160px */
+  .turn:last-child { min-height: calc(100dvh - 240px); }
   .me { font-size: var(--font-17); line-height: 25px; max-width: 84%; padding: 10px 16px; }
   .steps { gap: 2px 14px; margin-bottom: 12px; }
   .ans p { font-size: var(--font-18); line-height: 28px; margin-bottom: 12px; }
