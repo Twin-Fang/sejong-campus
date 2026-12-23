@@ -16,6 +16,7 @@ export function BuildingNames({ buildings, onShow }: { buildings: CampusBuilding
         ))}
       </ul>
       <p className={s.eat}><Link href="/cafeteria">교내 식당 메뉴 보기</Link></p>
+      <p className={s.eat}><Link href="/graduate">대학원 모집 보기</Link></p>
       <p className={s.eat}><Link href="/graduate/labs">대학원 연구실 찾기</Link></p>
     </section>
   );

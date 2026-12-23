@@ -2,7 +2,8 @@
 import type { NoticeDetail, Verdict } from "./api";
 
 const DAY = 86_400_000;
-const md = (date: string) => { const [, m, d] = date.slice(0, 10).split("-").map(Number); return `${m}월 ${d}일`; };
+/** "12월 28일" */
+export const md = (date: string) => { const [, m, d] = date.slice(0, 10).split("-").map(Number); return `${m}월 ${d}일`; };
 /** today와 date는 YYYY-MM-DD. */
 export const daysLeft = (date: string, today: string) => Math.round((Date.parse(date.slice(0, 10)) - Date.parse(today)) / DAY);
 
