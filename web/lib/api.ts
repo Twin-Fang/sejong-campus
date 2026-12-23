@@ -2,6 +2,7 @@
 // NEXT_PUBLIC_MOCK=1이면 서버 대신 lib/mock.ts의 고정 응답을 쓴다(개발용).
 import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
+import * as mockCampus from "./mock-admin-campus";
 import * as mockReviews from "./mock-admin-reviews";
 import { forMajor } from "./open";
 
@@ -286,3 +287,10 @@ export const putNoticeCorrection = (noticeId: string, body: NoticeCorrection) =>
   MOCK ? mockReviews.putNoticeCorrection(noticeId, body) : request("PUT", `/api/admin/notices/${encodeURIComponent(noticeId)}/correction`, body);
 export const putNoticeReviewStatus = (id: string, status: Exclude<ReviewStatus, "OPEN">) =>
   MOCK ? mockReviews.putNoticeReviewStatus(id, status) : request<NoticeReview>("PUT", `/api/admin/notice-reviews/${encodeURIComponent(id)}/status`, { status });
+
+// 지도 행사(#142). 공지에서 읽은 행사를 관리자가 지도에서 빼거나 건물을 고친다.
+export type AdminCampusEvent = ServerEvent & { hidden: boolean; updatedAt: string | null; updatedBy: string | null };
+export type CampusEventUpdate = Pick<AdminCampusEvent, "hidden" | "buildings">;
+export const getAdminCampusEvents = () => (MOCK ? mockCampus.getAdminCampusEvents() : request<AdminCampusEvent[]>("GET", "/api/admin/campus/events"));
+export const putAdminCampusEvent = (noticeId: string, body: CampusEventUpdate) =>
+  MOCK ? mockCampus.putAdminCampusEvent(noticeId, body) : request<AdminCampusEvent>("PUT", `/api/admin/campus/events/${encodeURIComponent(noticeId)}`, body);
