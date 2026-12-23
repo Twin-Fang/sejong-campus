@@ -75,7 +75,7 @@ jobs:
       # 2. Create the .env file (for build verification)
       - name: Create .env file
         env:
-          ENV_CONTENT: ${{ secrets.ENV_FILE }}
+          ENV_CONTENT: ${{ secrets.WORKER_ENV_FILE }}
         run: |
           printf '%s\n' "$ENV_CONTENT" > .env
           echo "✅ .env file created"
