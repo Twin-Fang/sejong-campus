@@ -13,6 +13,7 @@ enum GuestTab {
   me('지원할 수 있는 공지를 골라 드려요', '평점이나 어학 점수를 넣으면 조건에 맞는지 알려 드려요.', MePreview()),
   saved('로그인하면 저장한 공지를 볼 수 있어요', '저장한 공지는 그대로 남아 있어요.'),
   notifications('로그인하면 받은 알림을 볼 수 있어요', '알려 드린 마감과 새 공지를 30일 동안 모아 둬요.'),
+  notificationSettings('로그인하면 받을 알림을 고를 수 있어요', '마감과 새 공지 가운데 필요한 것만 알려 드려요.'),
   classrooms('로그인하면 강의실을 예약할 수 있어요', '빈 강의실을 찾고 내 예약도 볼 수 있어요.');
 
   const GuestTab(this.title, this.message, [this.preview]);

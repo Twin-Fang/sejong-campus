@@ -132,7 +132,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (_, _) => const SettingsPage(),
-        routes: [GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsPage())],
+        routes: [
+          GoRoute(
+            path: 'notifications',
+            builder: (_, _) => _member(session, GuestTab.notificationSettings, const NotificationSettingsPage()),
+          ),
+        ],
       ),
     ],
   );
