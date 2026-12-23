@@ -14,7 +14,7 @@ import { ScrollSpy } from "@/components/home/ScrollSpy";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
-import { getActivities, getCampusMap, getContests, getHome, getSaves, SAVES_CHANGED, type CampusMapData, type HomeData } from "@/lib/api";
+import { campusBuildings, getActivities, getCampusMap, getContests, getHome, getSaves, SAVES_CHANGED, type CampusMapData, type HomeData } from "@/lib/api";
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
 import { useMaybeMe } from "@/lib/me";
@@ -23,7 +23,7 @@ import s from "./home.module.css";
 
 const EXAMPLES = ["교환학생 신청 언제까지야", "이번 주에 마감하는 장학금 알려줘"];
 const NO_HOME: HomeData = { open: { rows: [], total: 0, categories: [] }, closingToday: [], recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 } };
-const NO_MAP: CampusMapData = { boundary: [], buildings: [], events: { now: [], upcoming: [] } };
+const NO_MAP: CampusMapData = { boundary: [], buildings: campusBuildings(), events: { now: [], upcoming: [] } };
 
 // 공지나 분야 화면에 다녀오면(뒤로) 홈을 보던 자리로 돌아온다. 홈은 자료를 받은 뒤에야 길이가 생겨서 브라우저가 스스로 되돌리지 못한다
 let leftAt = 0, popped = false;
@@ -44,9 +44,9 @@ export default function HomePage() {
   const [night, setNight] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const map = useRef<MapController | null>(null);
-  // 건물 목록의 줄을 누르면 맨 위 지도로 올라가고, 그 건물이 천천히 짙어졌다 돌아오기를 몇 번 하고 끝난다
+  // 건물 목록의 줄을 누르면 스크롤 움직임 없이 맨 위 지도로 바로 옮겨 가고, 그 건물이 천천히 짙어졌다 돌아오기를 몇 번 하고 끝난다
   function show(name: string) {
-    scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    scrollTo({ top: 0, behavior: "instant" });
     map.current?.pulse(name);
   }
 
