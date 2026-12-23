@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionRes
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminMemberRepository;
+import com.twinfang.sejongcampus.auth.application.service.LoginAttemptLimiter;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyService;
@@ -51,6 +52,7 @@ public class AdminMemberService {
   private final AcademicService academicService;
   private final CompetencyService competencyService;
   private final QuestionLimiter questionLimiter;
+  private final LoginAttemptLimiter loginAttemptLimiter;
   private final QuestionHistoryRepository questionHistoryRepository;
   private final WithdrawnQuestionUsageRepository withdrawnQuestionUsageRepository;
   private final SuspensionRepository suspensionRepository;
@@ -137,6 +139,16 @@ public class AdminMemberService {
     }
     memberService.withdraw(memberId);
     adminActionRepository.insert(admin, AdminActionType.WITHDRAW, studentId.strip(), "");
+  }
+
+  // 가입하지 않은 사람의 학번일 수 있어 기한 없이 남는 관리 기록에는 가운데를 가려 남긴다
+  public boolean unlockLogin(String studentId, String admin) {
+    boolean unlocked = loginAttemptLimiter.reset(studentId);
+    if (unlocked) {
+      adminActionRepository.insert(admin, AdminActionType.LOGIN_UNLOCK,
+          studentId.substring(0, 2) + "****" + studentId.substring(6), "");
+    }
+    return unlocked;
   }
 
   // 학생 API의 getMember는 401을 주므로 관리자가 로그아웃되지 않게 404로 답한다
