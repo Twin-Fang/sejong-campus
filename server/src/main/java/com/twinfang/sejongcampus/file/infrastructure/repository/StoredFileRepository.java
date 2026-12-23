@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
@@ -22,6 +23,11 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
   List<StoredFile> findByPurposeAndTargetIdInAndDeletedAtIsNullOrderBySortOrder(FilePurpose purpose, Collection<UUID> targetIds);
 
   long countByOwnerIdAndCreatedAtAfter(UUID ownerId, Instant after);
+
+  // 회원을 지운 뒤에 부른다. 회원이 지워지면 owner_id가 비므로 탈퇴와 겹쳐 붙인 파일도 빠지지 않는다
+  @Modifying
+  @Query("UPDATE StoredFile file SET file.deletedAt = CURRENT_TIMESTAMP WHERE file.purpose = :purpose AND file.ownerId IS NULL AND file.deletedAt IS NULL")
+  void deleteWithdrawn(FilePurpose purpose);
 
   // 쓰지 않은 파일을 지우는 일과 겹치지 않게 잠근다
   @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -16,6 +16,9 @@ export type Me = {
   /** remainingToday는 지금 크레딧으로 할 수 있는 질문 수, dailyReward는 이번 접속으로 받은 일일 보상(이미 받았으면 0) */
   remainingToday: number; credit: number; dailyReward: number;
   introduction: Introduction | null;
+  /** 입학 연도 두 자리. 커뮤니티에서 20학번처럼 보인다 */
+  admissionYear: string;
+  communityConsented: boolean;
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
@@ -215,8 +218,9 @@ async function request<T = void>(method: string, path: string, body?: unknown): 
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method, credentials: "include",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // 파일은 브라우저가 형식과 경계를 정한다
+      headers: body === undefined || body instanceof FormData ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(503, "NO_SERVER", OFFLINE);
@@ -280,6 +284,67 @@ async function loadCampusMap(): Promise<CampusMapData> {
   const [events, counts] = await Promise.all([campusEvents(), request<{ name: string; noticeCount: number }[]>("GET", "/api/campus/buildings")]);
   return { boundary: [], buildings: campusBuildings(events, new Map(counts.map((c) => [c.name, c.noticeCount]))), events };
 }
+/** 커뮤니티. 작성자는 서버가 이름을 가려서 보내고, 누구인지 알 수 있는 값은 오지 않는다. */
+export type AuthorDisplay = "ANONYMOUS" | "PARTIAL" | "FULL";
+export type Board = { id: string; name: string; description: string };
+export type PostSummary = { id: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string;
+  fileCount: number; /** 붙인 파일 가운데 첫 사진 */ imageId: string | null;
+};
+/** 글에 붙인 파일 */
+export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number };
+export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { files: Attachment[]; boardId: string; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
+/** deleted면 답글만 남은 자리라 author와 content가 null이다. */
+export type Comment = {
+  id: string; author: string | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number;
+  createdAt: string; replies: Comment[];
+};
+export type MyComment = { id: string; postId: string; postTitle: string; content: string; createdAt: string };
+export type CommunityNotification = { id: string; type: "COMMENT" | "REPLY"; postId: string; postTitle: string; author: string; content: string; read: boolean; createdAt: string };
+export type Block = { id: string; author: string; createdAt: string };
+export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER";
+export type PageOf<T> = { content: T[]; page: { totalElements: number } };
+/** 좋아요, 신고, 차단하는 대상 */
+export type CommunityTarget = { kind: "posts" | "comments"; id: string };
+type PostBody = { boardId: string; title: string; content: string; fileIds: string[] };
+const COMMUNITY = "/api/community";
+export const consentCommunity = () => request("PUT", `${COMMUNITY}/consent`);
+export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
+export function getPosts(board: string | null, query: string, page: number) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (board) params.set("boardId", board);
+  if (query) params.set("query", query);
+  return request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts?${params}`);
+}
+export const getPopularPosts = () => request<PostSummary[]>("GET", `${COMMUNITY}/posts/popular`);
+export const getMyPosts = () => request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts/mine?size=100`);
+export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNITY}/comments/mine?size=100`);
+export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
+export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body);
+export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
+export function uploadAttachment(file: File) {
+  const body = new FormData();
+  body.set("purpose", "COMMUNITY_ATTACHMENT");
+  body.set("file", file);
+  return request<Attachment>("POST", "/api/files", body);
+}
+export const attachmentUrl = (postId: string, fileId: string) => `${BASE_URL}${COMMUNITY}/posts/${postId}/files/${fileId}/content`;
+/** 올렸지만 아직 글에 붙이기 전인 파일. 올린 학생만 볼 수 있다 */
+export const uploadedUrl = (fileId: string) => `${BASE_URL}/api/files/${fileId}/content`;
+export const getComments = (postId: string) => request<Comment[]>("GET", `${COMMUNITY}/posts/${encodeURIComponent(postId)}/comments`);
+export const createComment = (postId: string, body: { parentId: string | null; content: string; authorDisplay: AuthorDisplay }) =>
+  request<{ id: string }>("POST", `${COMMUNITY}/posts/${postId}/comments`, body);
+export const putComment = (id: string, content: string) => request("PUT", `${COMMUNITY}/comments/${id}`, { content });
+export const deleteContent = ({ kind, id }: CommunityTarget) => request("DELETE", `${COMMUNITY}/${kind}/${id}`);
+export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`);
+export const reportContent = ({ kind, id }: CommunityTarget, reason: ReportReason) => request("PUT", `${COMMUNITY}/${kind}/${id}/report`, { reason });
+export const blockAuthor = ({ kind, id }: CommunityTarget) => request("PUT", `${COMMUNITY}/${kind}/${id}/block`);
+export const getBlocks = () => request<Block[]>("GET", `${COMMUNITY}/blocks`);
+export const deleteBlock = (id: string) => request("DELETE", `${COMMUNITY}/blocks/${id}`);
+export const getCommunityNotifications = (page: number) => request<PageOf<CommunityNotification>>("GET", `${COMMUNITY}/notifications?page=${page}`);
+export const getUnreadCount = () => request<{ count: number }>("GET", `${COMMUNITY}/notifications/unread-count`);
+export const readNotification = (id: string) => request("PUT", `${COMMUNITY}/notifications/${id}/read`);
+export const readAllNotifications = () => request("PUT", `${COMMUNITY}/notifications/read`);
+
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : loadCampusMap());
 export const getCafeterias = (): Promise<Cafeteria[]> => (MOCK ? mock.getCafeterias() : request<Cafeteria[]>("GET", "/api/campus/cafeterias"));
 export const getProfessors = (): Promise<Professor[]> => (MOCK ? mock.getProfessors() : request<Professor[]>("GET", "/api/campus/professors"));
@@ -530,3 +595,30 @@ export const liftSuspension = (id: number) => (MOCK ? mockMembers.liftSuspension
 export const withdrawMember = (id: string, studentId: string) => (MOCK ? mockMembers.withdrawMember(id, studentId) : request("POST", `${member(id)}/withdraw`, { studentId }));
 /** 그 학번의 오늘 로그인 실패 기록을 지운다. unlocked가 false면 지울 기록이 없었다. */
 export const unlockLogin = (studentId: string) => (MOCK ? mock.unlockLogin(studentId) : request<{ unlocked: boolean }>("POST", "/api/admin/login-unlock", { studentId }));
+
+/** 관리자가 보는 커뮤니티 게시판. 글이 있으면 지울 수 없다. */
+export type AdminBoard = { id: string; name: string; description: string; hidden: boolean; postCount: number };
+const BOARDS = "/api/admin/community/boards";
+export const getAdminBoards = () => request<AdminBoard[]>("GET", BOARDS);
+export const createBoard = (body: Pick<AdminBoard, "name" | "description">) => request<{ id: string }>("POST", BOARDS, body);
+export const putBoard = (id: string, body: Pick<AdminBoard, "name" | "description">) => request("PUT", `${BOARDS}/${id}`, body);
+export const putBoardOrder = (boardIds: string[]) => request("PUT", `${BOARDS}/order`, { boardIds });
+export const putBoardHidden = (id: string, hidden: boolean) => request("PUT", `${BOARDS}/${id}/hidden`, { hidden });
+export const deleteBoard = (id: string) => request("DELETE", `${BOARDS}/${id}`);
+
+/** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. 신고한 학생은 알 수 없다. suspended인데 suspendedUntil이 null이면 영구 정지다. */
+export type ReportedContent = {
+  target: "POST" | "COMMENT"; id: string; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
+  author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
+  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
+  handledAt: string | null; handledBy: string | null; files: Attachment[];
+};
+const reportPath = ({ target, id }: Pick<ReportedContent, "target" | "id">) => `/api/admin/community/reports/${target}/${id}`;
+export const getCommunityReports = (open: boolean, size: number) =>
+  request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
+export const reportedFileUrl = (postId: string, fileId: string) => `${BASE_URL}/api/admin/community/posts/${postId}/files/${fileId}/content`;
+export const handleReport = (content: ReportedContent, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
+/** 한 회원이 쓴 글과 댓글. 익명으로 쓴 것도 온다. 댓글이면 title은 댓글이 달린 글의 제목이다. */
+export type AdminMemberContent = Pick<ReportedContent, "target" | "id" | "boardName" | "title" | "content" | "hidden" | "createdAt"> & { display: ReportedContent["author"]["display"] };
+export const getMemberContents = (memberId: string, page: number) =>
+  request<Paged<AdminMemberContent>>("GET", `/api/admin/community/members/${encodeURIComponent(memberId)}/contents?page=${page}`);

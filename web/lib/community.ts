@@ -1,0 +1,37 @@
+import { ApiError, type AuthorDisplay, type Me, type ReportReason } from "./api";
+import { toast } from "./toast";
+
+export const DISPLAYS: { value: AuthorDisplay; label: string }[] = [
+  { value: "ANONYMOUS", label: "익명" }, { value: "PARTIAL", label: "반익명" }, { value: "FULL", label: "이름 공개" },
+];
+export const REASONS: { value: ReportReason; label: string }[] = [
+  { value: "ABUSE", label: "욕설이나 비방이에요" }, { value: "SPAM", label: "광고나 도배예요" }, { value: "PRIVACY", label: "개인정보가 들어 있어요" },
+  { value: "SEXUAL", label: "음란하거나 불쾌해요" }, { value: "OTHER", label: "다른 이유가 있어요" },
+];
+
+/** 올리기 전에 보여 주는 내 이름. 실제로 올린 글의 이름은 서버가 만든다 */
+export function myLabel(me: Me, display: AuthorDisplay): string {
+  if (display === "ANONYMOUS") return "익명";
+  return [`${me.admissionYear}학번`, me.major, display === "FULL" ? me.name : `${[...me.name][0]}**`].filter(Boolean).join(" ");
+}
+
+/** 올린 때: "방금", "5분 전", "3시간 전", "12월 20일" */
+export function ago(iso: string, now = Date.now()): string {
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (minutes < 1) return "방금";
+  if (minutes < 60) return `${minutes}분 전`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}시간 전`;
+  return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" }).format(new Date(iso));
+}
+
+export const reasonOf = (err: unknown) => (err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
+/** 요청이 실패하면 서버가 알려 준 까닭을 띄운다. 성공했는지를 돌려준다 */
+export async function attempt(action: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await action();
+    return true;
+  } catch (err) {
+    toast(reasonOf(err));
+    return false;
+  }
+}

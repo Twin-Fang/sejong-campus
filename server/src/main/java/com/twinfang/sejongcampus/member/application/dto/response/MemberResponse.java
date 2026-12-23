@@ -19,7 +19,7 @@ public record MemberResponse(
     List<InterestResponse> interests, String careerGoal, OffsetDateTime sessionExpiresAt, int remainingToday,
     int credit, int dailyReward,
     BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented,
-    Introduction introduction) {
+    Introduction introduction, String admissionYear) {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -33,6 +33,7 @@ public record MemberResponse(
         member.getCareerGoal(), sessionExpiresAt.atZone(SEOUL).toOffsetDateTime(), credit.questions(),
         credit.balance(), credit.dailyReward(),
         member.getGpa(), member.getLanguage(), member.getSecondMajor(),
-        member.getCommunityConsentedAt() != null, member.getIntroduction());
+        member.getCommunityConsentedAt() != null, member.getIntroduction(),
+        member.getStudentId().substring(0, 2));
   }
 }
