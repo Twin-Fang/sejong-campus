@@ -12,5 +12,22 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    FlutterMethodChannel(
+      name: "sejongcampus/app_icon",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "set", let avatar = call.arguments as? String else {
+        return result(FlutterMethodNotImplemented)
+      }
+      // GATE는 기본 아이콘이라 대체 이름이 없다
+      let name = avatar == "GATE" ? nil : "AppIcon-\(avatar)"
+      let app = UIApplication.shared
+      guard app.supportsAlternateIcons, app.alternateIconName != name else { return result(nil) }
+      app.setAlternateIconName(name) { error in
+        result(error.map {
+          FlutterError(code: "SET_ICON_FAILED", message: $0.localizedDescription, details: nil)
+        })
+      }
+    }
   }
 }
