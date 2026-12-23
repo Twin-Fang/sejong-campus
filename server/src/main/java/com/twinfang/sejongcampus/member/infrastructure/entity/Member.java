@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.member.infrastructure.entity;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
+import com.twinfang.sejongcampus.member.core.Avatar;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.Language;
@@ -69,6 +70,10 @@ public class Member extends BaseEntity {
   // 비어 있으면 역량 점수를 받는 데 동의하지 않은 회원이다
   private Instant competencyConsentedAt;
 
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  private Avatar avatar = Avatar.GATE;
+
   // 비어 있으면 아직 프로필을 꾸미지 않은 회원이다
   @JdbcTypeCode(SqlTypes.JSON)
   private Introduction introduction;
@@ -119,6 +124,10 @@ public class Member extends BaseEntity {
     if (!interests.contains(interest)) {
       interests = Stream.concat(interests.stream(), Stream.of(interest)).toList();
     }
+  }
+
+  public void changeAvatar(Avatar avatar) {
+    this.avatar = avatar;
   }
 
   public void updateIntroduction(Introduction introduction) {

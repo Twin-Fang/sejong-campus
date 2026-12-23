@@ -11,6 +11,9 @@ import * as mockClassrooms from "./mock-classrooms";
 import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
+/** 프로필 캐릭터. GATE(정문)가 기본이고 그림은 public/avatars에 있다 */
+export const AVATARS = ["GATE", "S", "E", "J", "O", "N", "G"] as const;
+export type AvatarCode = (typeof AVATARS)[number];
 export type Me = {
   id: string; name: string; major: string; grade: string; enrollmentStatus: string; role: "STUDENT" | "OPERATOR";
   interests: Interest[]; careerGoal: string; sessionExpiresAt: string;
@@ -22,13 +25,12 @@ export type Me = {
   /** 입학 연도 두 자리. 커뮤니티에서 20학번처럼 보인다 */
   admissionYear: string;
   communityConsented: boolean;
-  /** 프로필 사진의 주소. 없으면 null이고, 화면에는 photoSrc로 바꿔서 쓴다 */
-  photoUrl: string | null;
+  avatar: AvatarCode;
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
 /** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리다. */
-export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; photoUrl: string | null };
+export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; avatar: AvatarCode };
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
 /** 우리 회원의 평균. values는 역량 이름마다의 평균이다. 비교할 회원이 모인 기준만 온다. */
@@ -531,15 +533,7 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const saveIntroduction = (introduction: Introduction) => (MOCK ? mock.saveIntroduction(introduction) : request<Me>("PUT", "/api/me/introduction", introduction));
-/** 자른 사진을 올린다. 서버가 WebP로 바꿔서 저장한다. */
-export const savePhoto = (photo: Blob): Promise<Me> => {
-  if (MOCK) return mock.savePhoto(photo);
-  const form = new FormData();
-  form.append("photo", photo, "photo.jpg");
-  return request<Me>("PUT", "/api/me/photo", form);
-};
-export const deletePhoto = () => (MOCK ? mock.deletePhoto() : request<Me>("DELETE", "/api/me/photo"));
-export const photoSrc = (url: string) => (MOCK ? url : BASE_URL + url);
+export const saveAvatar = (avatar: AvatarCode) => (MOCK ? mock.saveAvatar(avatar) : request<Me>("PUT", "/api/me/avatar", { avatar }));
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
 export const reportProfile = (memberId: string, reason: ReportReason) => request("PUT", `/api/members/${encodeURIComponent(memberId)}/report`, { reason });
@@ -717,9 +711,9 @@ export type ReportedContent = {
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
-/** 신고된 공개 프로필 하나. photoUrl은 photoSrc로 바꿔서 쓴다. */
+/** 신고된 공개 프로필 하나. */
 export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "handledAt" | "handledBy"> & {
-  memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; photoUrl: string | null;
+  memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; avatar: AvatarCode;
 };
 export const getProfileReports = (open: boolean, size: number) =>
   request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);

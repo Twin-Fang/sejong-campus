@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.member.application.dto.response;
 
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
+import com.twinfang.sejongcampus.member.core.Avatar;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.Language;
@@ -19,21 +20,21 @@ public record MemberResponse(
     List<InterestResponse> interests, String careerGoal, OffsetDateTime sessionExpiresAt, int remainingToday,
     int credit, int dailyReward,
     BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented,
-    Introduction introduction, String photoUrl, String admissionYear, boolean profileHidden) {
+    Introduction introduction, Avatar avatar, String admissionYear, boolean profileHidden) {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
   public record InterestResponse(Interest code, String label) {
   }
 
-  public static MemberResponse of(Member member, Instant sessionExpiresAt, CreditStatus credit, String photoUrl) {
+  public static MemberResponse of(Member member, Instant sessionExpiresAt, CreditStatus credit) {
     return new MemberResponse(member.getId(), member.getName(), member.getMajor(), member.getGrade(),
         member.getEnrollmentStatus(), "STUDENT",
         member.getInterests().stream().map(interest -> new InterestResponse(interest, interest.getLabel())).toList(),
         member.getCareerGoal(), sessionExpiresAt.atZone(SEOUL).toOffsetDateTime(), credit.questions(),
         credit.balance(), credit.dailyReward(),
         member.getGpa(), member.getLanguage(), member.getSecondMajor(),
-        member.getCommunityConsentedAt() != null, member.getIntroduction(), photoUrl,
+        member.getCommunityConsentedAt() != null, member.getIntroduction(), member.getAvatar(),
         member.getStudentId().substring(0, 2), member.isProfileHidden());
   }
 }

@@ -44,14 +44,16 @@ class KnowledgeBoard {
     var loading = false;
     if (needDetails) {
       for (final notice in knowledge.notices) {
-        ref
-            .watch(knowledgeDetailProvider(notice.id))
-            .when(
-              skipError: true,
-              data: (detail) => details[notice.id] = detail,
-              error: (error, _) => errors[notice.id] = error,
-              loading: () => loading = true,
-            );
+        final detail = ref.watch(knowledgeDetailProvider(notice.id));
+        detail.when(
+          skipError: true,
+          data: (detail) => details[notice.id] = detail,
+          error: (error, _) {
+            errors[notice.id] = error;
+            if (detail.isLoading) retrying = true;
+          },
+          loading: () => loading = true,
+        );
       }
     }
     waiting = loading && lens.needsDetail;
@@ -62,6 +64,9 @@ class KnowledgeBoard {
   final DateTime today;
   final details = <String, NoticeDetail>{};
   final errors = <String, Object>{};
+
+  /// 받지 못한 공지를 다시 받는 중.
+  bool retrying = false;
   late final Set<String>? _savedIds;
   late final bool waiting;
   late final List<Hub> hubs;

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
@@ -24,6 +25,29 @@ final closingTodayProvider = FutureProvider.autoDispose<List<ClosingNotice>>((re
     for (final row in rows)
       if (row.isFor(major)) row,
   ];
+});
+
+typedef UrgentNotice = ({Notice notice, String why});
+
+/// 오늘 마감 가운데 첫 화면에 크게 보일 한 건. 저장한 공지, 관심 분야의 공지 순서이고 그 안에서는 먼저 닫히는 것이다.
+/// 둘 다 아니면 null이다.
+final urgentProvider = FutureProvider.autoDispose<UrgentNotice?>((ref) async {
+  final me = await ref.watch(meProvider.future);
+  if (me == null) return null;
+  final closing = await ref.watch(closingTodayProvider.future);
+  final saved = {for (final n in await ref.watch(savesProvider.future)) n.id};
+  // 시각을 모르는 마감은 뒤로 간다
+  final open = [
+    for (final ClosingNotice(:notice) in closing)
+      if (notice.applyEndTime == null || closesIn(notice.applyEndTime).isNotEmpty) notice,
+  ]..sort((a, b) => (a.applyEndTime ?? '99').compareTo(b.applyEndTime ?? '99'));
+  for (final notice in open) {
+    if (saved.contains(notice.id)) return (notice: notice, why: '저장한 공지');
+  }
+  for (final notice in open) {
+    if (me.interests.contains(notice.category)) return (notice: notice, why: '내 관심: ${notice.category.label}');
+  }
+  return null;
 });
 
 final upcomingProvider = FutureProvider.autoDispose<List<UpcomingNotice>>(
