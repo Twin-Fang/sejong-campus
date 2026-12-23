@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
@@ -74,6 +75,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             HeroSection(onClosing: () => _show(_closing), onOutside: () => _show(_outside)),
+            const ShortcutSection(),
             ClosingSection(key: _closing),
             const EventsSection(),
             const CalendarSection(),

@@ -14,6 +14,8 @@ import '../features/notifications/presentation/widgets/notification_button.dart'
 const _settingsPath =
     'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M10.3 3h3.4l.6 2.6 1.9 1.1 2.5-.8 1.7 3-1.9 1.8v2.6l1.9 1.8-1.7 3-2.5-.8-1.9 1.1'
     '-.6 2.6h-3.4l-.6-2.6-1.9-1.1-2.5.8-1.7-3 1.9-1.8v-2.6L3.6 8.9l1.7-3 2.5.8 1.9-1.1z';
+const _menuPath = 'M5 7h14M5 12h14M5 17h14';
+const _wordmarkLeast = 104.0; // 로고가 절반까지 줄어든 폭
 
 /// 하단 탭의 화면들. 라우터의 갈래와 같은 순서이고, 가운데에는 검색 단추가 놓인다.
 const places = [
@@ -23,7 +25,7 @@ const places = [
   (path: '/me', label: '내 정보', icon: 'assets/icons/person.svg'),
 ];
 
-/// 머리줄과 하단 탭. 로고와 공지는 홈에만 있고, 다른 탭은 화면 이름을 적는다. 남은 크레딧은 어디서나 보인다.
+/// 머리줄과 하단 탭. 로고와 공지는 홈에만 있고, 다른 탭은 화면 이름을 적는다. 남은 크레딧과 전체 메뉴는 어디서나 보인다.
 class MainShell extends StatefulWidget {
   const MainShell({super.key, required this.shell});
 
@@ -70,13 +72,18 @@ class _MainShellState extends State<MainShell> {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => widget.shell.goBranch(0, initialLocation: true),
-      // 좁은 화면에서는 로고가 줄어든다
-      child: const FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpace.s10,
-          children: [AppSvg('assets/logo.svg', height: 28), AppSvg('assets/wordmark.svg', height: 18)],
+      // 좁은 화면에서는 로고가 줄어들고, 글자를 알아보기 어려울 만큼 좁으면 그림만 남는다
+      child: LayoutBuilder(
+        builder: (_, box) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpace.s10,
+            children: [
+              const AppSvg('assets/logo.svg', height: 28),
+              if (box.maxWidth >= _wordmarkLeast) const AppSvg('assets/wordmark.svg', height: 18),
+            ],
+          ),
         ),
       ),
     ),
@@ -87,17 +94,24 @@ class _MainShellState extends State<MainShell> {
     final branch = widget.shell.currentIndex;
     final scaffold = Scaffold(
       appBar: AppBar(
-        titleSpacing: AppSpace.s20,
-        title: places[branch].path == '/'
-            ? _logo()
-            : Semantics(
-                header: true,
-                child: Text(places[branch].label, style: Theme.of(context).textTheme.headlineSmall),
-              ),
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsets.only(left: AppSpace.s20),
+          child: places[branch].path == '/'
+              ? _logo()
+              : Semantics(
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(places[branch].label, style: Theme.of(context).textTheme.headlineSmall),
+                  ),
+                ),
+        ),
         actions: [
           if (places[branch].path == '/') ...const [CreditBattery(), NotificationButton()],
           if (places[branch].path == '/me')
             IconButton(tooltip: '설정', onPressed: () => context.push('/settings'), icon: const LineIcon(_settingsPath)),
+          IconButton(tooltip: '전체 메뉴', onPressed: () => context.push('/menu'), icon: const LineIcon(_menuPath)),
           const SizedBox(width: AppSpace.s8),
         ],
       ),
