@@ -144,6 +144,12 @@ public class NoticeService {
     return withDepartments(noticeRepository.findClosingOn(now.toLocalDate(), ApplyPeriod.minuteOf(now), ExternalSources.NAMES));
   }
 
+  // 다른 학과 게시판의 글인지. 학과를 모르면 학과 게시판 글은 모두 그렇다고 본다
+  public boolean isOtherDepartment(String source, String department) {
+    List<String> departments = DepartmentBoards.departmentsOf(source);
+    return departments != null && (department == null || !departments.contains(department));
+  }
+
   public NoticeDetailResponse getNotice(UUID id) {
     Notice notice = noticeRepository.findById(id)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
