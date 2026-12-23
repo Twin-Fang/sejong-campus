@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,6 +22,18 @@ Future<void> main() async {
       child: const SejongCampusApp(),
     ),
   );
+  // 권한 창이 첫 화면을 막지 않게 화면을 띄운 뒤에 시작한다
+  unawaited(_setUpPush());
+}
+
+/// Firebase 시작 > 알림 권한 요청. 실패해도 앱은 그대로 쓴다
+Future<void> _setUpPush() async {
+  try {
+    await Firebase.initializeApp();
+    await FirebaseMessaging.instance.requestPermission();
+  } catch (error) {
+    debugPrint('알림을 켜지 못함: $error');
+  }
 }
 
 class SejongCampusApp extends ConsumerWidget {
