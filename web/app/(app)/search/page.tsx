@@ -1,0 +1,69 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Composer, composerNote } from "@/components/Composer";
+import { Turn, type TurnData } from "@/components/search/Turn";
+import { ApiError, getSaves, search } from "@/lib/api";
+import { takePendingQuestion } from "@/lib/ask";
+import { useMe } from "@/lib/me";
+import s from "./search.module.css";
+
+const EXAMPLE = "이번 주에 마감하는 장학금 알려줘";
+const FAILED = "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+
+// 질문과 대화는 화면 상태에만 둔다. 주소와 저장소에 넣지 않고, 화면을 떠나면 남지 않는다.
+export default function SearchPage() {
+  const me = useMe();
+  const [turns, setTurns] = useState<TurnData[]>([]);
+  const [question, setQuestion] = useState("");
+  const [remaining, setRemaining] = useState(me.remainingToday);
+  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
+  const [exampleUsed, setExampleUsed] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const nextId = useRef(1);
+
+  const run = useCallback(async (id: number, text: string) => {
+    const put = (next: TurnData) => setTurns((now) => now.map((t) => (t.id === id ? next : t)));
+    put({ id, question: text, state: "loading" });
+    try {
+      const response = await search(text); // 앞 질문과 답은 싣지 않는다
+      setRemaining(response.remainingToday);
+      put({ id, question: text, state: "done", response });
+    } catch (err) {
+      // 400은 서버 문구를 그대로, 그 밖(503, 연결 실패)은 다시 시도할 수 있다
+      const bad = err instanceof ApiError && err.status === 400;
+      put({ id, question: text, state: "error", message: bad ? err.message : FAILED, canRetry: !bad });
+    }
+  }, []);
+  const ask = useCallback((text: string) => {
+    const id = nextId.current++;
+    setTurns((now) => [...now, { id, question: text, state: "loading" }]);
+    setQuestion("");
+    void run(id, text);
+  }, [run]);
+
+  useEffect(() => {
+    // 출처의 책갈피가 처음부터 맞게 보이도록 저장한 공지를 읽어 둔다. 못 읽으면 모두 저장 안 한 것으로 보인다
+    getSaves().then((rows) => setSaved(new Set(rows.map((r) => r.id))), () => {});
+    // 홈에서 물은 질문이 있으면 꺼내서 바로 묻는다
+    const pending = takePendingQuestion();
+    if (pending) ask(pending);
+  }, [ask]);
+  // 새 차례가 붙으면 그 차례로 화면을 옮긴다
+  useEffect(() => {
+    if (turns.length) thread.current?.lastElementChild?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [turns.length]);
+
+  const busy = turns.some((t) => t.state === "loading");
+  return (
+    <div className={s.sr}>
+      <div className={s.thread} ref={thread} aria-live="polite">
+        {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
+      </div>
+      <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { if (q === EXAMPLE) setExampleUsed(true); ask(q); }} busy={busy} examples={exampleUsed ? [] : [EXAMPLE]} inputRef={input}>
+        <p className={composerNote}><span>질문마다 따로 답해요</span><span>오늘 남은 질문 <b>{Math.max(0, remaining)}</b>번</span></p>
+      </Composer>
+    </div>
+  );
+}
