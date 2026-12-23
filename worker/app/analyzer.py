@@ -178,7 +178,8 @@ def verify(analysis: Analysis, title: str, content: str) -> dict:
 
 
 def join_time(day: date, time: str | None) -> str:
-    return f"{day.isoformat()}T{time}" if time else day.isoformat()
+    # 시각은 글자 순서로 견주므로 "7:00"처럼 오면 0을 채운다
+    return f"{day.isoformat()}T{time.zfill(5)}" if time else day.isoformat()
 
 
 def extract(notice: dict, model: str) -> tuple[Analysis, anthropic.types.Usage]:
