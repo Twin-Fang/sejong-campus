@@ -17,6 +17,7 @@ import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/knowledge.dart';
 import '../../domain/entities/knowledge_board.dart';
 import '../providers/knowledge_provider.dart';
+import '../widgets/failed_notices.dart';
 import '../widgets/knowledge_graph.dart';
 import '../widgets/knowledge_sheet.dart';
 
@@ -158,6 +159,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
 
   Widget _graph(Knowledge knowledge) {
     final board = KnowledgeBoard.watch(ref, knowledge: knowledge, lens: _lens, needDetails: _lens.needsDetail);
+    final allFailed = board.errors.length == knowledge.notices.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -173,11 +175,22 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
             }),
           ),
         ),
+        if (!board.waiting && !allFailed && board.errors.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+            child: FailedNotices(board),
+          ),
         Expanded(
           child: ColoredBox(
             color: context.colors.bgBasement,
-            child: board.waiting
+            child: board.waiting || (allFailed && board.retrying)
                 ? const MessageView(message: '찾고 있어요')
+                : allFailed
+                ? MessageView.error(
+                    board.errors.values.first,
+                    title: '공지를 불러오지 못했어요',
+                    onRetry: () => retryFailed(ref, board),
+                  )
                 : ClipRect(
                     child: KnowledgeGraph(shape: _shape, board: board, selected: _selected, onPick: _pickOnGraph),
                   ),

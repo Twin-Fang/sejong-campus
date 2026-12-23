@@ -39,7 +39,8 @@ class NoticeDetailPage extends ConsumerWidget {
     final detail = ref.watch(noticeDetailProvider(id));
     return BackScaffold(
       body: detail.when(
-        loading: () => const Padding(
+        // 가로 화면처럼 낮으면 다 들어가지 않아 스크롤되게 한다
+        loading: () => const SingleChildScrollView(
           padding: EdgeInsets.all(AppSpace.s20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
