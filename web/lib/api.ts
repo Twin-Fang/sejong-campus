@@ -1,6 +1,7 @@
 // 화면이 부르는 서버 API. 서버 응답을 화면 타입으로 바꾸는 일은 이 파일에서만 한다.
 // NEXT_PUBLIC_MOCK=1이면 서버 대신 lib/mock.ts의 고정 응답을 쓴다(개발용).
 import * as mock from "./mock";
+import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
 export type Me = {
@@ -33,6 +34,8 @@ export type ConditionResult = "MATCH" | "MISMATCH" | "UNKNOWN";
 /** 지원 조건 하나. text는 조건을 말하는 원문 구절, evidence는 근거 문장, basis는 무엇과 견줬는지("내가 적은 평점 3.8 기준"). 로그인 전에는 result가 null이다. */
 export type NoticeCondition = { field: "GRADE" | "ENROLLMENT" | "DEPARTMENT" | "DEGREE" | "GPA" | "LANGUAGE" | "OTHER"; text: string; evidence: string; result: ConditionResult | null; basis: string | null };
 export type NoticeDetail = DocumentCard & {
+  /** false면 아직 원문에서 조건을 뽑지 않았다. 조건이 없다고 말하면 안 된다 */
+  analyzed?: boolean;
   saved: boolean; verdict: Verdict | null; applyState: "OPEN" | "NOT_YET" | "CLOSED";
   applyStart: string | null;
   /** 마감 시각(18:00). 원문에 날짜만 있으면 null */
@@ -128,13 +131,56 @@ export const getMe = (): Promise<Me | null> =>
     if (err instanceof ApiError && err.status === 401) return null;
     throw err;
   });
-export const getSaves = (): Promise<SaveCard[]> => (MOCK ? mock.getSaves() : notReady());
-export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : notReady());
-export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : notReady());
+export const getSaves = (): Promise<SaveCard[]> =>
+  MOCK ? mock.getSaves() : request<{ notice: DocumentCard; savedAt: string }[]>("GET", "/api/me/saves").then((rows) => rows.map(({ notice, savedAt }) => ({ ...notice, savedAt })));
+export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : request("PUT", `/api/me/saves/${documentId}`));
+export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : request("DELETE", `/api/me/saves/${documentId}`));
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : notReady());
-export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : notReady());
+export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
+/** 서버의 공지 요약과, 학과 게시판 글이면 그 학과들. */
+type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null }; departments: string[] | null };
+// 추천, 내 지식, unlocks는 서버에 아직 없어 비어 있다(#7)
+async function readHome(): Promise<HomeData> {
+  // 로그인 정보를 못 읽어도 공개 공지는 보인다
+  const [open, closing, me] = await Promise.all([
+    request<BoardNotice[]>("GET", "/api/notices/open"),
+    request<BoardNotice[]>("GET", "/api/notices/closing-today"),
+    getMe().catch(() => null),
+  ]);
+  const saved = new Set(me ? await getSaves().then((rows) => rows.map((r) => r.id), () => []) : []);
+  return {
+    open: open.map(({ notice: n, departments }) => ({ id: n.id, title: n.title, category: n.category, source: n.source, mileage: null, applyStart: n.applyStart, applyEnd: n.applyEnd, departments, url: n.url })),
+    closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category), applyEndTime: null })),
+    recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 },
+  };
+}
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
-export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : notReady());
+export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : fetchNotice(id));
+
+type ServerCondition = { type: NoticeCondition["field"]; text: string; evidence: string; result?: ConditionResult; basis?: string | null };
+type ServerProgram = { program: string | null; verdict?: Verdict; conditions: ServerCondition[] };
+type ServerNotice = Omit<NoticeDetail, "saved" | "verdict" | "place" | "eligibility"> & { place: { text: string; buildings: string[] } | null; eligibility: ServerProgram[] };
+
+async function fetchNotice(id: string): Promise<NoticeDetail> {
+  const path = encodeURIComponent(id);
+  const [notice, mine] = await Promise.all([
+    request<ServerNotice>("GET", `/api/notices/${path}`),
+    // 로그인 전(401)이거나 판정만 실패해도 상세는 연다
+    request<{ saved: boolean; verdict: Verdict | null; programs: ServerProgram[] }>("GET", `/api/me/notices/${path}/eligibility`).catch(() => null),
+  ]);
+  // 신청이 끝난 공지는 판정을 보이지 않는다
+  const judged = mine && notice.applyState !== "CLOSED" ? mine : null;
+  return {
+    ...notice,
+    saved: mine?.saved ?? false,
+    verdict: judged?.verdict ?? null,
+    place: notice.place && { text: notice.place.text, buildings: notice.place.buildings.map((name) => ({ id: name, name })) },
+    eligibility: (judged?.programs ?? notice.eligibility).map((g) => ({
+      program: g.program, verdict: g.verdict ?? null,
+      conditions: g.conditions.map((c) => ({ field: c.type, text: c.text, evidence: c.evidence, result: c.result ?? null, basis: c.basis ?? null })),
+    })),
+  };
+}
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
@@ -142,7 +188,11 @@ export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() :
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
-export const recordView = (documentId: string) => { void (MOCK ? mock.postView(documentId) : notReady()).catch(() => {}); };
+export const recordView = (documentId: string) => {
+  // 학사일정처럼 서버 공지가 아닌 링크는 id가 UUID가 아니다
+  if (!MOCK && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(documentId)) return;
+  void (MOCK ? mock.postView(documentId) : request("PUT", `/api/me/views/${documentId}`)).catch(() => {});
+};
 export const getBuilding = (id: string): Promise<BuildingDetail> => (MOCK ? mock.getBuilding(id) : notReady());
 
 // 관리자. 로그인 쿠키는 HttpOnly라 로그인 여부는 getAdminMe로 확인한다

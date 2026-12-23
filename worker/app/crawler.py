@@ -20,7 +20,7 @@ from fastapi import FastAPI
 from app import ai, contests
 from app.analyzer import analyze_periodically
 from app.indexer import index_periodically, is_collecting
-from app.notice_rules import category_of, find_period
+from app.notice_rules import category_of, read_period
 from app.site import extract_text, fetch
 from app.sources import BOARDS, Board
 
@@ -92,9 +92,7 @@ def build_notice(board: Board, article: dict, html: str) -> dict:
     url = f"{board.url}?mode=view&articleNo={article['articleNo']}"
     detail = parse_detail(html, url)
     posted = date.fromisoformat(article["publishedAt"])
-    start, end = find_period(detail["content"], posted)
-    if end is None:
-        start, end = find_period(article["title"], posted)
+    start, end = read_period(article["title"], detail["content"], posted)
     return {
         "source": board.source,
         "category": category_of(article["title"], board.category),
@@ -189,6 +187,41 @@ async def crawl(sources: list[str] | None = None) -> None:
         )
 
 
+async def reapply_rules() -> None:
+    """저장된 공지에 지금 규칙을 다시 적용한다. 수집은 저장된 글을 다시 읽지 않아 규칙을 고쳐도 그대로이기 때문이다."""
+    fallbacks = {board.source: board.category for board in BOARDS}
+    params, changed_count = {}, 0
+    async with httpx.AsyncClient(
+        base_url=os.environ["SPRING_BASE_URL"],
+        headers={"X-API-Key": os.environ["WORKER_API_KEY"]},
+        timeout=TIMEOUT_SECONDS,
+    ) as spring:
+        await wait_for_spring(spring)
+        while True:
+            response = await spring.get("/api/internal/notices", params=params)
+            response.raise_for_status()
+            notices = response.json()
+            if not notices:
+                break
+            changes = []
+            for notice in notices:
+                if notice["source"] not in fallbacks:
+                    continue
+                start, end = read_period(notice["title"], notice["content"], date.fromisoformat(notice["publishedAt"]))
+                values = {
+                    "category": category_of(notice["title"], fallbacks[notice["source"]]),
+                    "applyStart": start and start.isoformat(),
+                    "applyEnd": end and end.isoformat(),
+                }
+                if any(notice[key] != value for key, value in values.items()):
+                    changes.append({"id": notice["id"], **values})
+            if changes:
+                (await spring.patch("/api/internal/notices", json=changes)).raise_for_status()
+                changed_count += len(changes)
+            params = {"after": notices[-1]["id"]}
+    logger.info("저장된 공지에 규칙 다시 적용: %d건 바뀜", changed_count)
+
+
 async def crawl_periodically() -> None:
     finished_at = None
     async with httpx.AsyncClient(base_url=os.environ["SPRING_BASE_URL"], timeout=TIMEOUT_SECONDS) as spring:
@@ -197,6 +230,11 @@ async def crawl_periodically() -> None:
             await wait_for_spring(spring)
             settings = await asyncio.to_thread(ai.load_settings)
             interval = int(settings.get("crawl.interval-hours", "1")) * 60 * 60
+            if is_collecting(settings) and finished_at is None:
+                try:
+                    await reapply_rules()
+                except Exception:
+                    logger.exception("저장된 공지에 규칙 다시 적용 실패")
             if is_collecting(settings) and (finished_at is None or time.monotonic() - finished_at >= interval):
                 try:
                     await crawl()
