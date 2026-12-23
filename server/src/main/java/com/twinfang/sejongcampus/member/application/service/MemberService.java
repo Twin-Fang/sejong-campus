@@ -5,9 +5,11 @@ import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberService {
 
   private final MemberRepository memberRepository;
+  private final NotificationSettingRepository notificationSettingRepository;
   private final QuestionLimiter questionLimiter;
   private final CommunityCommentRepository communityCommentRepository;
 
@@ -62,9 +65,27 @@ public class MemberService {
   }
 
   @Transactional
+  public Member updateIntroduction(UUID memberId, Introduction introduction) {
+    Member member = getMember(memberId);
+    member.updateIntroduction(introduction);
+    return member;
+  }
+
+  // 비공개인 회원과 없는 회원을 구분해 알리지 않는다
+  @Transactional(readOnly = true)
+  public Member getPublishedMember(UUID memberId) {
+    return memberRepository.findById(memberId)
+        .filter(member -> member.getIntroduction() != null && member.getIntroduction().published())
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
+
+  @Transactional
   public Member addInterest(UUID memberId, Interest interest) {
     Member member = getMember(memberId);
-    member.addInterest(interest);
+    if (!member.getInterests().contains(interest)) {
+      member.addInterest(interest);
+      notificationSettingRepository.addInterest(memberId, interest.name());
+    }
     return member;
   }
 

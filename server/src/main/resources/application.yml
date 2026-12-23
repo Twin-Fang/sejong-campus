@@ -27,6 +27,8 @@ app:
     public-base-url: https://api.sejong-campus.chuseok22.com/api/files
   web:
     allowed-origins: https://www.sejong-campus.chuseok22.com
+  firebase:
+    credentials: file:/app/config/firebase-service-account.json
 
 ---
 spring:
@@ -37,6 +39,8 @@ spring:
 app:
   web:
     allowed-origins: http://localhost:3000
+  firebase:
+    credentials: classpath:firebase-service-account.json
   file:
     root-dir: uploads
     public-base-url: http://localhost:8080/api/files
