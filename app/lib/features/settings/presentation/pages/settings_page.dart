@@ -7,6 +7,7 @@ import '../../../../core/links/open_link.dart';
 import '../../../../core/links/site_pages.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/settings/app_settings.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_segment.dart';
@@ -99,7 +100,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.only(bottom: AppSpace.s32),
           children: [
-            const SettingsHeading('화면'),
+            const SettingsHeading('화면', divided: false),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
               child: AppSegment(
@@ -148,13 +149,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 }
 
+/// 설정 묶음의 이름. 홈의 구역처럼 굵은 선으로 앞 묶음과 나눈다. 화면의 첫 묶음이면 [divided]를 끈다.
 class SettingsHeading extends StatelessWidget {
-  const SettingsHeading(this.text, {super.key});
+  const SettingsHeading(this.text, {super.key, this.divided = true});
 
   final String text;
+  final bool divided;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => Container(
+    margin: EdgeInsets.only(top: divided ? AppSpace.s16 : 0),
+    decoration: divided
+        ? BoxDecoration(
+            border: Border(top: BorderSide(color: context.colors.bgBasement, width: 8)),
+          )
+        : null,
     padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s4),
     child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
   );
