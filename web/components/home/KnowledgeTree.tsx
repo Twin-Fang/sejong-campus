@@ -51,7 +51,8 @@ export function KnowledgeTree({ groups, fresh, when, hot, onHot }: { groups: Kno
               {/* 아이콘과 이름 사이의 빈 곳을 눌러도 눌리게 */}
               <rect className={s.hit} x={n(x - 52)} y={n(Math.min(y, ty) - 22)} width={104} height={n(Math.abs(ty - y) + (g.chosen ? 48 : 64))} />
               <circle className={s.bg} cx={n(x)} cy={n(y)} r={21} />
-              {icon ? <svg className="gi" x={n(x - 15)} y={n(y - 15)} width={30} height={30} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg> : null}
+              {/* 중첩 svg에 바로 scale을 걸면 확대 기준점이 어긋나 아이콘이 옆으로 밀려서 g로 감싼다 */}
+              {icon ? <g className="gi"><svg x={n(x - 15)} y={n(y - 15)} width={30} height={30} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg></g> : null}
               <text x={n(x)} y={n(ty)} textAnchor="middle">{g.label}</text>
               {g.chosen ? null : <text className={s.sub} x={n(x)} y={n(ty + 17)} textAnchor="middle">자주 열어 봤어요</text>}
             </g>
