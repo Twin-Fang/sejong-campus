@@ -63,6 +63,7 @@ public class MyActivityService {
     LocalDate monday = LocalDate.now(SEOUL).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     LocalDate sunday = monday.plusDays(6);
     return (int) saves.stream()
+        .filter(saved -> saved.getNotice().getSourceGoneAt() == null)
         .map(saved -> saved.getNotice().getApplyEnd())
         .filter(end -> end != null && !end.isBefore(monday) && !end.isAfter(sunday))
         .count();

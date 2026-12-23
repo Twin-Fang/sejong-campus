@@ -61,7 +61,7 @@ function Picks({ kind, rows, onRetry }: { kind: OutsideKind; rows: ContestRows; 
     return (
       <>
         <article className={s.first}>
-          <b className={s.day} data-soon={soon(days)}>{days === null ? "마감일은 원문에 있어요" : days > 0 ? `마감이 ${days}일 남았어요` : leftLabel(first.notice.applyEnd, today)}</b>
+          <b className={s.day} data-soon={soon(days)}>{days !== null && days > 0 ? `마감이 ${days}일 남았어요` : leftLabel(first.notice.applyEnd, today)}</b>
           <h3>{first.notice.title}</h3>
           <p className={s.why}>{first.why}</p>
           <span className={s.meta}>{meta(first)}</span>

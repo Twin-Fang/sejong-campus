@@ -59,7 +59,7 @@ export function ActivitySection({ groups }: { groups: Activity["byCategory"] }) 
               </summary>
               <ul className={s.in}>
                 {g.notices.length === 0 ? <li><p>{EMPTY}</p></li> : g.notices.map((n) => (
-                  <li key={n.id}><Link href={`/notices/${n.id}`}>{n.title}<small>{leftLabel(n.applyEnd, today)} · {agoLabel(n.at, n.kind, now)}</small></Link></li>
+                  <li key={n.id}><Link href={`/notices/${n.id}`}>{n.title}<small>{leftLabel(n.applyEnd, today, n.status)} · {agoLabel(n.at, n.kind, now)}</small></Link></li>
                 ))}
               </ul>
             </details>

@@ -1,8 +1,11 @@
 package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
+import com.twinfang.sejongcampus.cafeteria.application.dto.response.CafeteriaResponse;
+import com.twinfang.sejongcampus.cafeteria.application.service.CafeteriaService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
 import com.twinfang.sejongcampus.search.application.dto.response.QuestionHistoryResponse;
@@ -19,6 +22,7 @@ import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRep
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository.MatchedChunk;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,13 +31,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 // 워커 응답을 기다리는 동안 DB 연결을 잡지 않도록 트랜잭션을 걸지 않는다
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SearchService {
@@ -42,6 +49,9 @@ public class SearchService {
   // 교수를 묻는 질문이면 공지가 아무리 많아도 가까운 교수를 이만큼은 넣는다
   private static final Pattern PROFESSOR_QUESTION = Pattern.compile("교수|연구실");
   private static final int PROFESSOR_LIMIT = 5;
+  // 식당을 묻는 질문이면 메뉴와 영업시간을 자료에 넣는다
+  private static final Pattern FOOD_QUESTION = Pattern.compile(
+      "식당|학식|학관|메뉴|식단|점심|저녁|아침|조식|중식|석식|밥|먹|팔아|파는|팔고|판매|계절밥상|진관|나루또|아지오|김밥|빅베어|찌|까스|우동|라면|덮밥|냉면");
   private static final int DEADLINE_NOTICE_LIMIT = 30;
 
   private final NoticeChunkRepository noticeChunkRepository;
@@ -50,27 +60,31 @@ public class SearchService {
   private final QuestionLimiter questionLimiter;
   private final QuestionHistoryRepository questionHistoryRepository;
   private final SettingService settingService;
+  private final CafeteriaService cafeteriaService;
 
   public SearchResponse search(UUID memberId, String question) {
-    LocalDate today = LocalDate.now(SEOUL);
+    LocalDateTime now = LocalDateTime.now(SEOUL);
     CompletableFuture<List<MatchedChunk>> deadlineNotices =
-        CompletableFuture.supplyAsync(() -> findByDeadline(question, today));
+        CompletableFuture.supplyAsync(() -> findByDeadline(question, now));
     float[] embedding = workerClient.embed(question);
     int chunkLimit = settingService.getInt(SettingDefinition.SEARCH_CHUNK_LIMIT);
     List<MatchedProfessor> professors = professorRepository.findMatched(question, embedding,
         PROFESSOR_QUESTION.matcher(question).find() ? PROFESSOR_LIMIT : 0, chunkLimit);
-    List<List<MatchedChunk>> notices = findNotices(embedding, today, chunkLimit, deadlineNotices.join());
+    List<List<MatchedChunk>> notices = findNotices(embedding, now, chunkLimit, deadlineNotices.join());
+    List<CafeteriaResponse> cafeterias = findCafeterias(question);
     List<Source> sources = new ArrayList<>();
+    cafeterias.forEach(cafeteria -> sources.add(toSource(sources.size() + 1, cafeteria)));
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
-    notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst(), today)));
+    notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst())));
     int remaining = questionLimiter.remaining(memberId);
     if (remaining == 0) {
       // AI가 고르지 않는 목록이라 마감된 공지를 뒤로 보낸다
       return SearchResponse.dailyLimit(sources.stream().sorted(Comparator.comparing(Source::status)).toList());
     }
 
-    Answer answer = workerClient.chat(question,
-        Stream.concat(professors.stream().map(this::toDocument), notices.stream().map(this::toDocument)).toList());
+    Answer answer = workerClient.chat(question, Stream.of(cafeterias.stream().map(this::toDocument),
+        professors.stream().map(this::toDocument), notices.stream().map(this::toDocument))
+        .flatMap(Function.identity()).toList());
     SearchResponse response = toResponse(answer, sources, remaining - 1);
     questionHistoryRepository.save(new QuestionHistory(memberId, question, response));
     return response;
@@ -102,16 +116,16 @@ public class SearchService {
   }
 
   // 공지 하나에서 여러 조각이 걸리면 한 공지로 묶는다. 마감일로 찾은 공지는 뜻으로 찾지 못한 것만 더한다
-  private List<List<MatchedChunk>> findNotices(float[] embedding, LocalDate today, int chunkLimit,
+  private List<List<MatchedChunk>> findNotices(float[] embedding, LocalDateTime now, int chunkLimit,
       List<MatchedChunk> deadlineNotices) {
-    Map<UUID, List<MatchedChunk>> notices = noticeChunkRepository.findNearest(embedding, today, chunkLimit).stream()
+    Map<UUID, List<MatchedChunk>> notices = noticeChunkRepository.findNearest(embedding, now, chunkLimit).stream()
         .collect(Collectors.groupingBy(MatchedChunk::noticeId, LinkedHashMap::new, Collectors.toList()));
     deadlineNotices.forEach(notice -> notices.putIfAbsent(notice.noticeId(), List.of(notice)));
     return new ArrayList<>(notices.values());
   }
 
   // 조건을 읽지 못해도 뜻으로 찾은 공지로 답할 수 있어 질문 전체를 실패시키지 않는다
-  private List<MatchedChunk> findByDeadline(String question, LocalDate today) {
+  private List<MatchedChunk> findByDeadline(String question, LocalDateTime now) {
     NoticeCondition condition;
     try {
       condition = workerClient.readCondition(question);
@@ -121,13 +135,13 @@ public class SearchService {
     if (!condition.isList()) {
       return List.of();
     }
-    LocalDate from = condition.deadlineFrom() == null ? today : condition.deadlineFrom();
-    return noticeChunkRepository.findByDeadline(from, condition.deadlineTo(), condition.category(), today,
+    LocalDate from = condition.deadlineFrom() == null ? now.toLocalDate() : condition.deadlineFrom();
+    return noticeChunkRepository.findByDeadline(from, condition.deadlineTo(), condition.category(), now,
         DEADLINE_NOTICE_LIMIT);
   }
 
-  private Source toSource(int number, MatchedChunk notice, LocalDate today) {
-    boolean expired = notice.applyEnd() != null && notice.applyEnd().isBefore(today);
+  private Source toSource(int number, MatchedChunk notice) {
+    boolean expired = isClosed(notice);
     return new Source("s" + number, notice.noticeId(), notice.title(), notice.url(),
         expired ? SourceStatus.EXPIRED : SourceStatus.CURRENT, notice.category(), null);
   }
@@ -137,6 +151,40 @@ public class SearchService {
         : professor.department() + " · " + professor.office();
     return new Source("s" + number, null, professor.name() + " " + professor.position(), professor.sourceUrl(),
         SourceStatus.CURRENT, null, description);
+  }
+
+  // 학교 누리집에서 메뉴를 받지 못해도 공지로는 답할 수 있어 질문 전체를 실패시키지 않는다
+  private List<CafeteriaResponse> findCafeterias(String question) {
+    if (!FOOD_QUESTION.matcher(question).find()) {
+      return List.of();
+    }
+    try {
+      return cafeteriaService.getCafeterias();
+    } catch (RuntimeException e) {
+      log.warn("식당 정보를 받지 못했습니다: {}", e.getClass().getSimpleName());
+      return List.of();
+    }
+  }
+
+  // 출처를 누르면 앱의 식당 화면으로 간다
+  private Source toSource(int number, CafeteriaResponse cafeteria) {
+    return new Source("s" + number, null, cafeteria.name(), "/cafeteria", SourceStatus.CURRENT, null,
+        cafeteria.building() + " " + cafeteria.floor());
+  }
+
+  private String toDocument(CafeteriaResponse cafeteria) {
+    String menus = cafeteria.menus().stream()
+        .map(menu -> (menu.date() == null ? "" : menu.date() + " " + menu.meal() + ": ") + menu.name() + " "
+            + menu.price() + "원")
+        .collect(Collectors.joining("\n"));
+    return """
+        교내 식당: %s
+        위치: %s %s
+        학기중 영업시간: %s
+        방학중 영업시간: %s
+        메뉴판(품절 여부는 알 수 없음. 질문의 메뉴 이름은 줄임말일 수 있음):
+        %s""".formatted(cafeteria.name(), cafeteria.building(), cafeteria.floor(), cafeteria.semesterHours(),
+        cafeteria.vacationHours(), menus.isEmpty() ? "메뉴 자료 없음" : menus);
   }
 
   // 워커의 답변 지침은 공지만 다루므로 교수에게 필요한 안내는 자료에 적는다
@@ -160,6 +208,19 @@ public class SearchService {
     return value == null || value.isEmpty() ? "학과 페이지에 없음" : value;
   }
 
+  private boolean isClosed(MatchedChunk notice) {
+    return ApplyPeriod.isClosed(notice.applyEnd(), notice.applyEndTime());
+  }
+
+  // 워커는 오늘 날짜만 알아 시각이 지난 공지를 가려내지 못하므로 마감됐는지를 함께 적는다
+  private String deadline(MatchedChunk notice) {
+    if (notice.applyEnd() == null) {
+      return "모름";
+    }
+    String time = notice.applyEndTime() == null ? "" : " " + notice.applyEndTime();
+    return notice.applyEnd() + time + (isClosed(notice) ? " (마감됨)" : "");
+  }
+
   private String toDocument(List<MatchedChunk> chunks) {
     MatchedChunk notice = chunks.getFirst();
     return """
@@ -169,7 +230,7 @@ public class SearchService {
         신청 기간: %s ~ %s
 
         %s""".formatted(notice.title(), notice.department(), notice.publishedAt(),
-        notice.applyStart() == null ? "모름" : notice.applyStart(), notice.applyEnd() == null ? "모름" : notice.applyEnd(),
+        notice.applyStart() == null ? "모름" : notice.applyStart(), deadline(notice),
         chunks.stream().map(MatchedChunk::content).collect(Collectors.joining("\n...\n")));
   }
 }

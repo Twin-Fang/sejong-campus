@@ -110,7 +110,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   // 해는 지도와 같은 방향으로 돌린 틀 안에 둔다. 동쪽 +x, 남쪽 +z.
   const sunRig = new THREE.Group(); sunRig.rotation.y = TURN; rig.add(sunRig); sunRig.add(sun, sun.target);
 
-  let night = false, live = {};
+  let night = false, live = {}, food = new Set();
   const basic = () => new THREE.MeshBasicMaterial({ depthWrite: false, side: THREE.DoubleSide });
   const mat = { land: basic(), green: basic(), water: basic(), road: basic(), walk: basic(), steps: basic(), field: basic(), lane: basic(),
     // 가는 길: 건물에 가려도 보이도록 깊이를 따지지 않고 맨 위에 그린다
@@ -314,19 +314,26 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   // 장소 표시가 차지한 자리. 6: 땅에 찍는 점까지
   const markSpots = () => marks.filter(k => !k.p.style.visibility).map(k => { const [x, y, w] = k.box || (k.box = boxOf(k.p)); return [k.xy[0] + x, k.xy[1] + y, w, 6 - y]; });
   const hits = (taken, x, y, w, h) => taken.some(([l, t, tw, th]) => x < l + tw && x + w > l && y < t + th && y + h > t);
+  const tagBox = o => [o.sx - 20, o.up ? o.sy - NUM_GAP / 2 - 20 : o.sy + NUM_GAP / 2, 40, 20]; // "식당" 꼬리표가 차지한 자리
+  const covered = (taken, x, y, w, h) => taken.reduce((sum, [l, t, tw, th]) => sum + Math.max(0, Math.min(x + w, l + tw) - Math.max(x, l)) * Math.max(0, Math.min(y + h, t + th) - Math.max(y, t)), 0);
   // 관심 지도의 번호: 행사가 있는 건물만 띄우고 나머지는 점으로 둔다. 번호끼리나 장소 표시와 겹치는 것도 점이다. 고르거나 짚은 건물은 늘 띄운다
   function thinNums(nums) {
-    const taken = markSpots(), must = o => sel.has(o.n) || hint.has(o.n) || o === hover, rank = o => must(o) ? 0 : live[o.n] ? 1 : 2;
+    const marked = markSpots(), taken = [...marked], must = o => sel.has(o.n) || hint.has(o.n) || o === hover || food.has(o.n), rank = o => must(o) ? 0 : live[o.n] ? 1 : 2;
     nums.sort((a, b) => rank(a) - rank(b) || a.far - b.far).forEach(o => {
       const x = o.sx - NUM_GAP / 2, y = o.sy - NUM_GAP / 2;
       const show = must(o) || (!!(live[o.n] || zoom >= NUM_ALL_ZOOM) && !hits(taken, x, y, NUM_GAP, NUM_GAP));
       o.dot = !show; o.num.classList.toggle("is-dot", !show);
       if (show) taken.push([x, y, NUM_GAP, NUM_GAP]); else o.num.style.zIndex = "0";
+      // 꼬리표는 번호의 아래와 위 가운데 장소 표시에 덜 가리는 쪽에 단다
+      if (food.has(o.n)) {
+        const [below, above] = [false, true].map(up => { o.up = up; return covered(marked, ...tagBox(o)); });
+        o.up = above < below; o.num.classList.toggle("tag-up", o.up); taken.push(tagBox(o));
+      }
     });
   }
   // 이름표가 번호, 장소 표시, 다른 이름표를 가리거나 가려지지 않는 자리로 옮긴다. 건물 위(원래 자리), 아래, 양옆, 비스듬히, 더 먼 위아래 순서로 본다
   function dodge() {
-    const taken = builds.filter(o => o.num && !o.dot).map(o => [o.sx - NUM_GAP / 2, o.sy - NUM_GAP / 2, NUM_GAP, NUM_GAP]).concat(markSpots());
+    const taken = builds.filter(o => o.num && !o.dot).map(o => [o.sx - NUM_GAP / 2, o.sy - NUM_GAP / 2, NUM_GAP, NUM_GAP]).concat(builds.filter(o => o.num && food.has(o.n)).map(tagBox), markSpots());
     builds.forEach(o => {
       if (!o.pin) return;
       const [x0, y0, w, h] = o.box || (o.box = boxOf(o.pin)), [ax, ay] = o.xy, mid = -w / 2, side = 14;
@@ -467,6 +474,8 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   return {
     /** 행사가 있는 건물: { 건물 이름: [행사 이름, 때] } */
     setLive(next) { live = next || {}; relabel(); kick(); },
+    // 식당 건물은 번호 아래에 "식당" 꼬리표를 달고 번호를 늘 띄운다
+    setFood(names) { food = new Set(names); builds.forEach(o => o.num && o.num.classList.toggle("cm-food", food.has(o.n))); kick(); },
     /** 건물 하나를 잠깐 짚어 보인다. 천천히 짙어졌다 돌아오기를 몇 번 하고 저절로 끝난다. */
     pulse(name) {
       if (pulse) { const prev = pulse.o; pulse = null; if (prev.pin) prev.pin.classList.remove("is-off"); style(prev); }

@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { openNow, type CollectedNotice } from "./open";
@@ -228,6 +228,15 @@ const RELIEF: Record<string, (footprint: [number, number][]) => { base: number; 
   세종관: (f) => ({ base: 0, parts: [{ polygon: f.map(unproject), from: 0, to: 13.5 }, { polygon: box(middle(f), 4), from: 13.5, to: 30, roof: "hip", roofHeight: 5 }] }),
   애지헌: (f) => ({ base: 0, parts: [{ polygon: f.map(unproject), from: 0, to: 9, roof: "gable", roofHeight: 6 }] }),
 };
+// 모양을 보는 용도의 일부만. 실제 값은 서버가 학교 식당안내에서 가져온다
+export function getCafeterias(): Promise<Cafeteria[]> {
+  const menu = (name: string, price: string, date: string | null = null) => ({ date, meal: date && "중식", name, price });
+  return wait([
+    { name: "계절밥상", building: "군자관", floor: "6층", semesterHours: "평일 10:30~18:30, 주말·공휴일 휴무", vacationHours: "평일 10:30~18:30, 주말·공휴일 휴무", menus: [menu("얼갈이된장국 · 김치제육볶음 · 온두부", "7000", "2099-01-02")] },
+    { name: "나루또", building: "학생회관", floor: "B1층", semesterHours: "평일 10:30~19:00 (15:00~16:30 쉼), 주말·공휴일 휴무", vacationHours: "평일 11:00~18:30 (15:30~16:30 쉼), 주말·공휴일 휴무", menus: [menu("우삼겹 된장찌개", "5000"), menu("치킨까스", "4500")] },
+  ]);
+}
+
 export function getCampusMap(): Promise<CampusMapData> {
   if (testCase() === "map-fail") return fail(503, "UNAVAILABLE", "지금은 건물 정보를 불러오지 못했어요.");
   const events = testCase() === "empty" ? { now: [], upcoming: [] } : campusEvents();
@@ -279,9 +288,9 @@ export async function getHome(): Promise<HomeData> {
   const me = readMe(), rows = await readOpen();
   const open = { rows: rows.slice(0, 6), total: rows.length, categories: INTERESTS.map(({ code }) => ({ category: code, count: rows.filter((r) => r.category === code).length })) };
   // 로그인 전에는 오늘 마감하는 공지 전체를 개인 값 없이 준다. 추천과 내 지식은 비어 있다
-  if (!me) return wait({ open, closingToday: closingToday(null, ctx), recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: unlocks() });
+  if (!me) return wait({ open, closingToday: closingToday(null, ctx), recommended: [], eligibleNow: 0, knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: unlocks() });
   const fresh = isFresh(me), mine = activity(me, ctx, fresh);
-  return wait({ open, closingToday: fresh ? [] : closingToday(me, ctx), recommended: recommended(me, ctx), knowledge: { groups: knowledge(me, ctx, fresh), saved: mine.saved, closingThisWeek: mine.closingThisWeek }, unlocks: unlocks() });
+  return wait({ open, closingToday: fresh ? [] : closingToday(me, ctx), recommended: recommended(me, ctx), eligibleNow: mine.eligibleNow, knowledge: { groups: knowledge(me, ctx, fresh), saved: mine.saved, closingThisWeek: mine.closingThisWeek }, unlocks: unlocks() });
 }
 export function getNotice(id: string): Promise<NoticeDetail> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return fail(400, "INVALID_ID", "공지를 찾지 못했어요.");

@@ -1,0 +1,40 @@
+/* 내 지식: 화면 틀(패널, 바텀시트, 줄)은 관심 지도의 것을 쓰고 다른 점만 적는다. 시안 knowledge-v3의 값이다. */
+.page { background: var(--seed-color-bg-layer-basement); }
+.page .lens button, .page .shape button { white-space: nowrap; }
+.page .shape { flex-direction: row; }
+.page .shape button { font-size: var(--font-15); font-weight: 700; line-height: inherit; }
+
+.say { margin: 16px 0 0; font-size: var(--font-18); line-height: 26px; font-weight: 800; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; font-size: var(--font-13); color: var(--seed-color-fg-neutral-muted); }
+.key span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; border: 2px solid var(--seed-color-fg-neutral-subtle); }
+.key span[data-k="SAVED"]::before { background: var(--seed-color-fg-brand); border-color: var(--seed-color-fg-brand); }
+.key span[data-k="new"]::before { border-color: var(--seed-color-fg-brand); box-shadow: 0 0 0 3px var(--seed-color-palette-carrot-200); }
+.page .row b[data-gray] { color: var(--seed-color-fg-neutral-subtle); }
+
+.cond { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 8px 0; font-size: var(--font-16); line-height: 22px; }
+.cond svg { width: 20px; height: 20px; fill: none; stroke: var(--seed-color-fg-neutral-subtle); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.cond[data-r="MATCH"] svg { stroke: var(--seed-color-fg-brand); }
+.cond small { display: block; font-size: var(--font-13); color: var(--seed-color-fg-neutral-muted); }
+
+.act { display: grid; gap: 8px; margin-top: 18px; }
+.act a, .act button { display: flex; align-items: center; justify-content: center; font: inherit; font-size: var(--font-16); font-weight: 700; min-height: 48px; border: 0; border-radius: var(--seed-radius-r3); background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); text-decoration: none; cursor: pointer; }
+.act .weak { background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.input { margin-top: 12px; }
+.err { margin: 6px 0 0; font-size: var(--font-14); color: var(--seed-color-fg-brand); }
+
+@media (min-width: 761px) {
+  .page .ctl { flex-direction: row; align-items: flex-start; }
+  .page .zoom { position: absolute; top: 56px; right: 0; }
+}
+@media (max-width: 760px) {
+  .page .ctl { left: 12px; right: 12px; bottom: 16px; align-items: center; pointer-events: none; }
+  .page .ctl > div { pointer-events: auto; }
+  .page .lens button, .page .shape button { padding: 0 9px; font-size: var(--font-14); }
+  .page .zoom { display: none; }
+  .page .shape { margin-top: auto; align-self: flex-start; }
+  .page[data-view="open"] .shape { display: none; }
+  .page .open { left: auto; right: 12px; transform: none; }
+  .page .panel { max-height: 62%; }
+  .act { position: sticky; bottom: 0; background: var(--seed-color-bg-layer-default); padding: 8px 0; }
+}
