@@ -6,9 +6,9 @@ const md = (date: string) => { const [, m, d] = date.slice(0, 10).split("-").map
 /** today와 date는 YYYY-MM-DD. */
 export const daysLeft = (date: string, today: string) => Math.round((Date.parse(date.slice(0, 10)) - Date.parse(today)) / DAY);
 
-/** 마감까지 남은 날: "5일 남았어요", "오늘까지예요", "마감이 따로 없어요". */
+/** 마감까지 남은 날: "5일 남았어요", "오늘까지예요". null은 마감이 없는 것이 아니라 원문에서 읽지 못한 것이라 원문을 보라고 한다. */
 export function leftLabel(applyEnd: string | null, today: string): string {
-  if (applyEnd === null) return "마감이 따로 없어요";
+  if (applyEnd === null) return "마감일은 원문에 있어요";
   const left = daysLeft(applyEnd, today);
   return left < 0 ? "마감됐어요" : left === 0 ? "오늘까지예요" : `${left}일 남았어요`;
 }

@@ -1,6 +1,7 @@
 // 저장한 공지를 화면의 세 구역으로 나눈다. 서버는 저장한 시각이 늦은 순으로만 준다.
 import type { SaveCard } from "./api";
 import { INTERESTS } from "./interests";
+import { leftLabel } from "./notice";
 
 export type SaveGroups = { soon: SaveCard[]; categories: { code: string; rows: SaveCard[] }[]; past: SaveCard[] };
 const SOON_DAYS = 3;
@@ -27,7 +28,7 @@ export function groupSaves(rows: readonly SaveCard[], today: string): SaveGroups
 }
 
 export function dueLabel(applyEnd: string | null, today: string): string {
-  if (applyEnd === null) return "마감이 따로 없어요";
+  if (applyEnd === null) return leftLabel(applyEnd, today);
   const left = days(today, applyEnd);
   if (left === 0) return "오늘까지";
   if (left === 1) return "내일까지";
