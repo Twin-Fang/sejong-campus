@@ -115,6 +115,17 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     _scrollToShown();
   }
 
+  /// 로그인이 풀리면 질문이 모두 비워진다. 첫 모습으로 돌아가고, 답을 받지 못한 질문은 칸에 남기고 로그인을 묻는다.
+  void _onLoggedOut(SearchThread? before) {
+    final shown = before?.turns.where((turn) => turn.id == _shown).firstOrNull;
+    if (shown == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _shown = null);
+      if (shown.answer == null) _ask(shown.question);
+    });
+  }
+
   void _scrollToShown() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final turn = _shownTurn.currentContext;
@@ -124,8 +135,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 보는 동안 지난 질문이 위에 끼어들면 보던 자리로 다시 간다
-    ref.listen(searchThreadProvider.select((thread) => thread.turns.length), (_, _) => _scrollToShown());
+    ref.listen(searchThreadProvider, (before, now) {
+      if (!ref.read(sessionStoreProvider).isLoggedIn) {
+        _onLoggedOut(before);
+      } else if (before?.turns.length != now.turns.length) {
+        // 보는 동안 지난 질문이 위에 끼어들면 보던 자리로 다시 간다
+        _scrollToShown();
+      }
+    });
     final thread = ref.watch(searchThreadProvider);
     final me = ref.watch(meProvider).value;
     final colors = context.colors;

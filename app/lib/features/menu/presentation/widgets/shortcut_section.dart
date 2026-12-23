@@ -7,7 +7,6 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_svg.dart';
-import '../../../../core/widgets/opens_web_icon.dart';
 import '../../domain/entities/app_feature.dart';
 import '../open_feature.dart';
 
@@ -56,6 +55,8 @@ class _Shortcut extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Semantics(
       button: true,
+      // 표시는 없애도 화면을 읽어 주는 기능에는 브라우저로 나간다고 알린다
+      hint: feature.kind == FeatureKind.web ? '웹에서 열려요' : null,
       child: InkWell(
         onTap: () => openFeature(context, ref, feature),
         child: Padding(
@@ -63,18 +64,7 @@ class _Shortcut extends ConsumerWidget {
           child: Column(
             spacing: AppSpace.s8,
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AppSvg(feature.icon, height: 28),
-                  if (feature.kind == FeatureKind.web)
-                    const Positioned(
-                      left: 32,
-                      top: -AppSpace.s4,
-                      child: OpensWebIcon(size: AppSpace.s14),
-                    ),
-                ],
-              ),
+              AppSvg(feature.icon, height: 28),
               Text(
                 keepWords(feature.label),
                 textAlign: TextAlign.center,

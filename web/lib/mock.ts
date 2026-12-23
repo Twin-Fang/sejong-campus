@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable, type ReviewedCourse } from "./api";
+import { ApiError, type Academic, type Activity, type AvatarCode, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable, type ReviewedCourse } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { getAdminMe } from "./mock-admin";
 import { act } from "./mock-admin-members";
@@ -27,7 +27,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, photoUrl: null, profileHidden: false,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", profileHidden: false,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -95,24 +95,17 @@ export function saveIntroduction(introduction: Introduction): Promise<Me> {
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
-function storePhoto(photoUrl: string | null): Promise<Me> {
+export function saveAvatar(avatar: AvatarCode): Promise<Me> {
   const me = readMe();
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
-  const next = { ...me, photoUrl };
+  const next = { ...me, avatar };
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
-export const savePhoto = (photo: Blob): Promise<Me> => new Promise<string>((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(reader.result as string);
-  reader.onerror = () => reject(reader.error);
-  reader.readAsDataURL(photo);
-}).then(storePhoto);
-export const deletePhoto = (): Promise<Me> => storePhoto(null);
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
   if (me?.id !== memberId || !me.introduction?.published) return fail(404, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다");
-  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, photoUrl: me.photoUrl });
+  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, avatar: me.avatar });
 }
 export function addInterest(code: string): Promise<Me> {
   const me = readMe();
