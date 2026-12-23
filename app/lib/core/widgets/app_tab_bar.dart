@@ -62,6 +62,8 @@ class _TabItem extends StatelessWidget {
               Text(
                 tab.label,
                 maxLines: 1,
+                // 다섯 칸이라 더 키우면 이름이 잘린다
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
                 style: Theme.of(context).textTheme.labelSmall
                     ?.copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w400),
               ),

@@ -172,6 +172,7 @@ export function MapPanel({ data, cafeterias, failed, building, detail, from, rou
             </button>
           ))}
         </> : null}
+        <h3>강의실<Link href="/classrooms" className={s.more}>예약하기</Link></h3>
         <details className={s.all} open={allOpen} onToggle={(e) => setAllOpen(e.currentTarget.open)}>
           <summary>건물 전체 보기</summary>
           {named.map((b) => (

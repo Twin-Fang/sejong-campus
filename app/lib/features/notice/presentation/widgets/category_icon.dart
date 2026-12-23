@@ -1,6 +1,6 @@
 import '../../domain/entities/notice_category.dart';
 
-/// 분류 아이콘의 선. LineIcon으로 그린다. web/lib/interests.ts와 같다.
+/// 분류 아이콘의 선. LineIcon으로 그린다. web/lib/interests.ts와 같고, 일반만 다르다(확성기는 머리줄의 공지 아이콘이다).
 extension CategoryIcon on NoticeCategory {
   String get iconPath => switch (this) {
     NoticeCategory.academic =>
@@ -18,6 +18,6 @@ extension CategoryIcon on NoticeCategory {
     NoticeCategory.education =>
       'M12 4a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM9 14.2l-1.5 6.3 4.5-2.5 4.5 2.5-1.5-6.3M9.8 9.6l1.5 1.5 2.9-3',
     NoticeCategory.activity => 'M9 3l3 5 3-5M7 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 11a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM9.5 17.5h5',
-    NoticeCategory.general => 'M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5',
+    NoticeCategory.general => 'M7 4h7l4 4v12H7zM10.5 12h4M10.5 16h4',
   };
 }
