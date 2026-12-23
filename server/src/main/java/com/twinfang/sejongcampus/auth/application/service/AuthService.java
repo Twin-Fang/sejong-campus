@@ -14,8 +14,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
+import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
 import kr.suhsaechan.sejongpeia.auth.model.SejongAuthResult;
 import kr.suhsaechan.sejongpeia.auth.service.SuhSejongAuthEngine;
 import kr.suhsaechan.sejongpeia.common.exception.SejongAuthException;
@@ -36,11 +38,15 @@ public class AuthService {
   private final CompetencyService competencyService;
   private final AcademicCollector academicCollector;
   private final AcademicService academicService;
+  private final SuspensionRepository suspensionRepository;
+  private final CreditService creditService;
 
   public PortalProfile authenticate(String studentId, String password, String address) {
     loginAttemptLimiter.check(address, studentId);
     try {
       SejongAuthResult result = authenticate(studentId, password);
+      // 본인임을 확인한 뒤에만 정지됐다고 알린다
+      requireNotSuspended(result.getStudentId());
       return new PortalProfile(
           result.getStudentId(), result.getName(), result.getMajor(), result.getGrade(), result.getStatus());
     } catch (CustomException e) {
@@ -77,10 +83,12 @@ public class AuthService {
     if (!request.agreed()) {
       return Optional.empty();
     }
+    requireNotSuspended(pending.profile().studentId());
     String careerGoal = request.careerGoal() == null ? "" : request.careerGoal().strip();
     Member member = memberService.signup(
         pending.profile(), request.interests().stream().distinct().toList(), careerGoal, request.profile());
     academicService.consent(member.getId());
+    creditService.openWallet(member.getId());
     saveWhenCollected(member, pending.competency(), competencyService::save);
     saveWhenCollected(member, pending.academic(), academicService::save);
     return Optional.of(member);
@@ -100,6 +108,12 @@ public class AuthService {
     }
     academicService.consent(memberId);
     academicService.save(memberId, data);
+  }
+
+  private void requireNotSuspended(String studentId) {
+    if (suspensionRepository.isServiceSuspended(studentId)) {
+      throw new CustomException(ErrorCode.MEMBER_SUSPENDED);
+    }
   }
 
   private <T> void saveWhenCollected(Member member, CompletableFuture<Optional<T>> collected, BiConsumer<UUID, T> save) {

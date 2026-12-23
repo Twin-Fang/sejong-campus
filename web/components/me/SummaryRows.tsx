@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
-import type { Academic, Competency } from "@/lib/api";
+import type { Academic, Competency, Credit } from "@/lib/api";
 import type { ScheduleRow } from "@/lib/schedule";
 import { nextClass, onVacation } from "@/lib/timetable";
 import { CompetencyRadar, DayRail, GradeTrend } from "./MeArt";
@@ -18,7 +19,7 @@ function Row({ to, name, answer, get, art }: { to: string; name: string; answer:
 }
 
 /** 아래(넓은 화면은 오른쪽): 시간표, 성적과 졸업 요건, 역량, 계정. 기능의 이름을 크게 적고 그 답을 아래에 둔다. 누르면 자세히 본다. */
-export function SummaryRows({ academic, competency, schedule }: { academic: Loaded<Academic>; competency: Loaded<Competency>; schedule: ScheduleRow[] | null }) {
+export function SummaryRows({ academic, competency, schedule, credit }: { academic: Loaded<Academic>; competency: Loaded<Competency>; schedule: ScheduleRow[] | null; credit: Credit | null }) {
   const [now] = useState(() => new Date());
   const record = academic.value?.result, scores = competency.value?.result;
   const waiting = <Skeleton w="9em" />;
@@ -27,11 +28,13 @@ export function SummaryRows({ academic, competency, schedule }: { academic: Load
     <aside className={s.side}>
       <h2>내 학교생활</h2>
       {record && schedule ? <ClassRow record={record} schedule={schedule} now={now} /> : <Row to="time" name="시간표" get={!!academic.value && !record} answer={record ? waiting : receive} />}
+      <Link className={s.line} href="/timetable"><span><strong>시간표 짜기</strong><small>개설 강의를 찾아 다음 학기를 준비해요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Row to="grades" name="성적과 졸업 요건" get={!!academic.value && !record} answer={record ? graduationAnswer(record) : receive}
         art={record ? <GradeTrend values={record.semesters.flatMap((it) => it.averageGrade ?? []).reverse()} /> : null} />
       {scores
         ? <Row to="competency" name="역량 점수" answer={scores.ranking ? `회원 가운데 상위 ${scores.ranking.topPercent}%예요` : `${Math.round(scores.total).toLocaleString("ko-KR")}점을 모았어요`} art={<CompetencyRadar result={scores} />} />
         : <Row to="competency" name="역량 점수" get={competency.value?.consented === false} answer={competency.value ? (competency.value.consented ? "아직 받지 못했어요" : "동의하고 받기") : competency.failed ? FAILED : waiting} />}
+      {credit ? <Row to="credit" name="크레딧" answer={`${credit.balance.toLocaleString("ko-KR")}크레딧이 있어요`} art={<Icon name="coin" size={28} />} /> : null}
       <Row to="account" name="계정" answer="관심 분야, 로그아웃" />
     </aside>
   );

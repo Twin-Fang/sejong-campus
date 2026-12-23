@@ -1,0 +1,36 @@
+"use client";
+
+import { Button, Table, Tabs } from "@mantine/core";
+import { getAdminActivity, getAdminQuestions } from "@/lib/api";
+import { fullTime } from "../members/format";
+import s from "../members/members.module.css";
+import { PagedList } from "../members/PagedList";
+import { QuestionList } from "../members/QuestionList";
+import { useLoad } from "../useLoad";
+
+export default function ActivityPage() {
+  const { data, error, reload } = useLoad(getAdminActivity);
+  const waiting = error ? <div role="alert"><p>{error}</p><Button variant="default" onClick={() => void reload()}>다시 시도하기</Button></div> : <p role="status">불러오고 있어요</p>;
+  return (
+    <Tabs defaultValue="questions" keepMounted={false}>
+      <Tabs.List><Tabs.Tab value="questions">AI 질문</Tabs.Tab><Tabs.Tab value="logins">오늘 로그인 실패</Tabs.Tab><Tabs.Tab value="crawls">공지 수집</Tabs.Tab></Tabs.List>
+      <Tabs.Panel value="questions" pt="md">
+        <PagedList load={getAdminQuestions} unit="건" empty="학생이 AI에 질문하면 여기에 보여요">{(rows) => <QuestionList items={rows} showMember />}</PagedList>
+      </Tabs.Panel>
+      <Tabs.Panel value="logins" pt="md">
+        {!data ? waiting : !data.loginFailures.length ? <p className={s.empty}>오늘은 로그인에 실패한 학번이 없어요</p> : (
+          <div className={s.scroll}>
+            <Table className={s.table} withTableBorder>
+              <Table.Thead><Table.Tr><Table.Th>학번</Table.Th><Table.Th>주소</Table.Th><Table.Th>실패</Table.Th></Table.Tr></Table.Thead>
+              <Table.Tbody>{data.loginFailures.map((x) => <Table.Tr key={`${x.studentId} ${x.address}`}><Table.Td>{x.studentId}</Table.Td><Table.Td>{x.address}</Table.Td><Table.Td>{x.failureCount}번</Table.Td></Table.Tr>)}</Table.Tbody>
+            </Table>
+          </div>
+        )}
+      </Tabs.Panel>
+      <Tabs.Panel value="crawls" pt="md">
+        {!data ? waiting : !data.crawlFinishedAt.length ? <p className={s.empty}>수집을 마치면 여기에 보여요</p>
+          : <ul className={s.list}>{data.crawlFinishedAt.map((x) => <li key={x}>{fullTime(x)}에 수집을 마쳤어요</li>)}</ul>}
+      </Tabs.Panel>
+    </Tabs>
+  );
+}
