@@ -8,6 +8,7 @@ import { StepBar } from "@/components/StepBar";
 import { ApiError, signup, type Profile } from "@/lib/api";
 import { INTERESTS, interestLabel } from "@/lib/interests";
 import { profileItemLabel } from "@/lib/profileItems";
+import { getReturnPath } from "@/lib/returnPath";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
 import { revealFrom } from "@/lib/reveal";
 import { MoreStep } from "./MoreStep";
@@ -15,10 +16,10 @@ import { MoreStep } from "./MoreStep";
 type Step = "consent" | "pick" | "more" | "goal" | "done";
 const FIRST = 6; // 여섯 개만 먼저 보이고 나머지는 "더 보기"로 편다
 
-// 홈이 그려질 때까지 기다렸다가 원을 펼친다. 2초가 지나면 그냥 펼친다
-const homeDrawn = () => new Promise<void>((done) => {
+// 돌아갈 화면이 그려질 때까지 기다렸다가 원을 펼친다. 2초가 지나면 그냥 펼친다. 답 화면은 제목이 없어 입력칸을 본다
+const drawn = (path: string) => new Promise<void>((done) => {
   const until = performance.now() + 2000;
-  const check = () => ((location.pathname === "/" && document.querySelector("main h1")) || performance.now() > until ? done() : void setTimeout(check, 50));
+  const check = () => ((location.pathname === path && document.querySelector("main h1, main textarea")) || performance.now() > until ? done() : void setTimeout(check, 50));
   check();
 });
 
@@ -64,7 +65,7 @@ export default function OnboardingPage() {
       <AuthPanel screen="done">
         <h1>준비됐어요</h1>
         <p className={s.sub}>{interestLabel(picked[0])} 소식부터 챙겨 드릴게요.</p>
-        <Button variant="main" onClick={(e) => revealFrom(e.currentTarget, () => { router.push("/"); return homeDrawn(); })}>시작하기</Button>
+        <Button variant="main" onClick={(e) => revealFrom(e.currentTarget, () => { const path = getReturnPath(); router.push(path); return drawn(path); })}>시작하기</Button>
       </AuthPanel>
     );
   }
