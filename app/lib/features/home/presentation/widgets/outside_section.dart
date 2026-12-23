@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -36,7 +39,7 @@ class _OutsideSectionState extends ConsumerState<OutsideSection> {
       title: kind.title,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
+        spacing: AppSpace.s16,
         children: [
           SectionNote(kind.sub),
           Loadable(
@@ -45,7 +48,7 @@ class _OutsideSectionState extends ConsumerState<OutsideSection> {
             onRetry: () => retryStudent(ref, provider),
             loading: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
+              spacing: AppSpace.s12,
               children: [SectionNote(kind.wait), const Skeleton(height: 72), const Skeleton(height: 48)],
             ),
             builder: (rows) {
@@ -102,19 +105,19 @@ class _Pick extends ConsumerWidget {
       periodLabel(null, end),
     ].where((s) => s.isNotEmpty).join(' · ');
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 4,
+        spacing: AppSpace.s4,
         children: [
           Text(
             left != null && left > 0 ? '마감이 $left일 남았어요' : leftLabel(end),
             style: (first ? textTheme.titleLarge : textTheme.bodyMedium)?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.bold,
               color: soon ? context.colors.fgBrand : null,
             ),
           ),
-          Text(notice.title, style: first ? textTheme.titleLarge : textTheme.bodyLarge),
+          Text(keepWords(notice.title), style: first ? textTheme.titleLarge : textTheme.bodyLarge),
           Text(pick.why, style: textTheme.bodyMedium),
           Text(meta, style: textTheme.labelSmall?.copyWith(color: context.colors.fgSubtle)),
           // 큰 글자에서는 두 줄이 된다
