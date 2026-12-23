@@ -47,6 +47,10 @@ public class NoticeChunkRepository {
     }
   }
 
+  public void deleteAll() {
+    jdbcClient.sql("DELETE FROM notice_chunk").update();
+  }
+
   // 지난 공지가 결과를 다 차지하지 않게, 아직 신청할 수 있는 공지에서도 같은 수만큼 따로 찾는다
   public List<MatchedChunk> findNearest(float[] question, LocalDate today, int limit) {
     return jdbcClient.sql("""

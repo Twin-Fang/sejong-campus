@@ -4,5 +4,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 public record NoticeStatsResponse(
-    String source, long count, LocalDate oldestPublishedAt, LocalDate latestPublishedAt, Instant lastSavedAt) {
+    String source, long count, long embeddedCount, LocalDate oldestPublishedAt, LocalDate latestPublishedAt,
+    Instant lastSavedAt) {
 }

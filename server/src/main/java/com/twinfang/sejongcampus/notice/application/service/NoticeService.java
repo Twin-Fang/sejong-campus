@@ -5,10 +5,13 @@ import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
+import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class NoticeService {
 
   private static final Sort LATEST = Sort.by(Sort.Direction.DESC, "publishedAt", "createdAt", "id");
+  private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+  private static final int UNDATED_VISIBLE_DAYS = 30;
 
   private final NoticeRepository noticeRepository;
 
@@ -49,10 +54,25 @@ public class NoticeService {
     return noticeRepository.findStats();
   }
 
+  public List<OpenNoticeResponse> getOpenNotices() {
+    LocalDate today = LocalDate.now(SEOUL);
+    return withDepartments(noticeRepository.findOpen(today, today.minusDays(UNDATED_VISIBLE_DAYS)));
+  }
+
+  public List<OpenNoticeResponse> getClosingTodayNotices() {
+    return withDepartments(noticeRepository.findClosingOn(LocalDate.now(SEOUL)));
+  }
+
   public NoticeDetailResponse getNotice(UUID id) {
     return noticeRepository.findById(id)
         .map(NoticeDetailResponse::from)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
+
+  private List<OpenNoticeResponse> withDepartments(List<Notice> notices) {
+    return notices.stream()
+        .map(notice -> new OpenNoticeResponse(NoticeSummaryResponse.from(notice), DepartmentBoards.departmentsOf(notice.getSource())))
+        .toList();
   }
 
   private void upsert(NoticeUpsertRequest request) {

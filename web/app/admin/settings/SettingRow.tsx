@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { ApiError, putSetting, type Setting } from "@/lib/api";
+import { HISTORY_READY, ApiError, putSetting, type Setting } from "@/lib/api";
 import s from "../admin.module.css";
 import { formatTime } from "./formatTime";
 import { HistoryPanel } from "./HistoryPanel";
@@ -105,7 +105,7 @@ export function SettingRow({ setting, onSaved, onUnauthorized }: { setting: Sett
           {updatedAt ? `${formatTime(updatedAt)} · ${updatedBy} 님이 바꿨어요` : "아직 바꾼 적이 없어요"}
         </p>
         {result ? <p className={result.bad ? s.bad : s.msg} role={result.bad ? "alert" : "status"}>{result.text}</p> : null}
-        {updatedAt ? <button type="button" className={s.textButton} aria-expanded={history} onClick={() => setHistory(!history)}>{history ? "이력 닫기" : "변경 이력"}</button> : null}
+        {HISTORY_READY && updatedAt ? <button type="button" className={s.textButton} aria-expanded={history} onClick={() => setHistory(!history)}>{history ? "이력 닫기" : "변경 이력"}</button> : null}
         {history ? <HistoryPanel setting={setting} onRollback={rolledBack} onUnauthorized={onUnauthorized} /> : null}
       </form>
       <Dialog open={confirm} onClose={() => setConfirm(false)} title="저장할까요?" actions={<><Button onClick={() => setConfirm(false)}>닫기</Button><Button variant="danger" onClick={save}>저장하기</Button></>}>
