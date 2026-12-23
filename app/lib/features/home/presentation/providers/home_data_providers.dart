@@ -1,0 +1,100 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../auth/domain/entities/me.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../notice/domain/entities/notice_category.dart';
+import '../../../saves/presentation/providers/saves_provider.dart';
+import '../../domain/entities/home_data.dart';
+import '../../home_providers.dart';
+
+/// 내 학과. 로그인하지 않았거나 내 정보를 못 읽어도 공개 공지는 보인다.
+final _majorProvider = FutureProvider.autoDispose<String?>((ref) async {
+  try {
+    return (await ref.watch(meProvider.future))?.major;
+  } catch (_) {
+    return null;
+  }
+});
+
+final closingTodayProvider = FutureProvider.autoDispose<List<ClosingNotice>>((ref) async {
+  final major = await ref.watch(_majorProvider.future);
+  final rows = await ref.watch(homeRepositoryProvider).getClosingToday();
+  return [
+    for (final row in rows)
+      if (row.isFor(major)) row,
+  ];
+});
+
+/// 지금 진행 중인 행사. 날짜만 있는 시작일은 그날 0시부터다.
+final eventsNowProvider = FutureProvider.autoDispose<List<CampusEvent>>((ref) async {
+  final events = await ref.watch(homeRepositoryProvider).getCampusEvents();
+  final now = DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String().substring(0, 16);
+  return [
+    for (final e in events)
+      if (e.buildings.isNotEmpty && e.start.compareTo(now) <= 0) e,
+  ];
+});
+
+final scheduleProvider = FutureProvider.autoDispose<List<ScheduleRow>>(
+  (ref) => ref.watch(homeRepositoryProvider).getSchedule(),
+);
+
+typedef OpenList = ({OpenPage page, Map<NoticeCategory, int> counts, NoticeCategory? category});
+
+final openListProvider = AsyncNotifierProvider.autoDispose<OpenListNotifier, OpenList>(OpenListNotifier.new);
+
+class OpenListNotifier extends AsyncNotifier<OpenList> {
+  String? _major;
+  int _loaded = 1;
+  // 분야를 빠르게 바꾸면 늦게 온 앞의 응답은 버린다
+  int _turn = 0;
+
+  @override
+  Future<OpenList> build() async {
+    _turn++;
+    final repository = ref.watch(homeRepositoryProvider);
+    _major = await ref.watch(_majorProvider.future);
+    final counts = await repository.getOpenCategories(_major);
+    final page = await repository.getOpenPage(page: 0, department: _major);
+    _loaded = 1;
+    return (page: page, counts: counts, category: null);
+  }
+
+  /// 분야를 고른다. [more]면 고른 분야의 다음 쪽을 이어 붙인다. 실패하면 AppException을 던지고 목록은 그대로다.
+  Future<void> load(NoticeCategory? category, {bool more = false}) async {
+    final turn = ++_turn;
+    final before = state.requireValue;
+    final next = await ref
+        .read(homeRepositoryProvider)
+        .getOpenPage(page: more ? _loaded : 0, category: category, department: _major);
+    if (!ref.mounted || turn != _turn) return;
+    _loaded = more ? _loaded + 1 : 1;
+    state = AsyncData((
+      page: more ? OpenPage([...before.page.rows, ...next.rows], next.total) : next,
+      counts: before.counts,
+      category: category,
+    ));
+  }
+}
+
+// 아래는 학생의 값이다. meProvider를 보므로 로그인이나 관심 분야가 바뀌면 다시 받는다
+
+Future<T> _forStudent<T>(Ref ref, T none, Future<T> Function(Me me) load) async {
+  final me = await ref.watch(meProvider.future);
+  return me == null ? none : load(me);
+}
+
+final recommendationsProvider = FutureProvider.autoDispose<List<Recommendation>>(
+  (ref) => _forStudent(ref, const [], (_) => ref.read(homeRepositoryProvider).getRecommendations()),
+);
+
+/// 공모전과 대외활동은 늦거나 실패할 수 있어 서로 따로 받는다.
+final picksProvider = FutureProvider.autoDispose.family<List<ContestPick>, PickKind>(
+  (ref, kind) => _forStudent(ref, const [], (_) => ref.read(homeRepositoryProvider).getPicks(kind)),
+);
+
+final activityProvider = FutureProvider.autoDispose<Activity?>((ref) {
+  // 저장이 바뀌면 보던 값을 둔 채 다시 받는다
+  ref.listen(savesRevisionProvider, (_, _) => ref.invalidateSelf());
+  return _forStudent<Activity?>(ref, null, (_) => ref.read(homeRepositoryProvider).getActivity());
+});
