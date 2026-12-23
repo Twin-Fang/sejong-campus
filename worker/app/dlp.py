@@ -50,17 +50,18 @@ SCHEMA = {
     },
     "required": ["findings"],
 }
-MOBILE = r"(?<!\d)01[016789][-. ]?\d{3,4}[-. ]?\d{4}(?!\d)"
 # AI 서버가 답하지 않아도 이만큼은 가린다
 RULES = {
     "RRN": r"(?<!\d)\d{6}[-. ]?[1-8]\d{6}(?!\d)",
     # 20261228 같은 날짜는 학번이 아니다
     "STUDENT_ID": r"(?<!\d)(?!(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?!\d))\d{8}(?!\d)",
-    "PHONE": MOBILE,
+    "PHONE": r"(?<!\d)01[016789][-. ]?\d{3,4}[-. ]?\d{4}(?!\d)",
     "EMAIL": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
 }
 # 쉬던 모델을 다시 올리는 데 14초까지 걸린다. 그보다 짧으면 첫 질문의 계좌번호와 변형 표기를 놓친다
 TIMEOUT_SECONDS = 20
+# 질문마다 새로 연결하지 않게 하나를 같이 쓴다
+CLIENT = httpx.Client(timeout=TIMEOUT_SECONDS)
 # 모델이 숫자 한두 개를 적으면 글 전체의 같은 숫자가 가려진다
 MIN_LENGTH = 5
 
@@ -84,8 +85,8 @@ def find_by_rule(text: str) -> list[Finding]:
     return [(kind, match.group()) for kind, rule in RULES.items() for match in re.finditer(rule, to_half(text))]
 
 
-def find_by_ai(client: httpx.Client, url: str, model: str, prompt: str, text: str) -> list[Finding]:
-    response = client.post(url, json={
+def find_by_ai(url: str, headers: dict[str, str], model: str, prompt: str, text: str) -> list[Finding]:
+    response = CLIENT.post(url, headers=headers, json={
         "model": model, "stream": False, "think": False, "keep_alive": "30m", "format": SCHEMA,
         "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 2048},
         "messages": [
@@ -100,10 +101,7 @@ def find(text: str, settings: dict[str, str]) -> list[Finding]:
     found = find_by_rule(text)
     try:
         url, headers = ai_server(settings, "/api/chat")
-        with httpx.Client(headers=headers, timeout=TIMEOUT_SECONDS) as client:
-            found += find_by_ai(
-                client, url, settings.get("dlp.model") or MODEL, settings.get("dlp.prompt") or PROMPT, text
-            )
+        found += find_by_ai(url, headers, settings.get("dlp.model") or MODEL, settings.get("dlp.prompt") or PROMPT, text)
     except (httpx.HTTPError, httpx.InvalidURL, KeyError, TypeError, ValueError) as error:
         # 예외 메시지에는 서버 주소나 학생의 글이 들어 있을 수 있어 종류만 남긴다
         logger.warning("AI로 개인정보를 확인하지 못해 규칙으로만 가립니다: %s", type(error).__name__)
@@ -140,15 +138,10 @@ def mask(text: str) -> str:
 
 def mask_answer(texts: list[str]) -> list[str]:
     """답변의 개인정보를 가린다. 공지에 공개된 부서 전화, 이메일, 납부 계좌는 학생에게 필요해 남긴다."""
-    settings = load_settings()
-    joined = "\n".join(texts)
-    if not joined.strip() or not is_enabled(settings):
+    if not is_enabled(load_settings()):
         return texts
-    found = [
-        (kind, value) for kind, value in find(joined, settings)
-        if spans(joined, value)
-        and (kind in ("RRN", "STUDENT_ID") or kind == "PHONE" and re.search(MOBILE, to_half(value)))
-    ]
+    # 답변은 공지를 옮긴 글이라 표기가 일정하다. AI로 한 번 더 확인하면 3~4초가 늘어 규칙만 쓴다
+    found = [(kind, value) for kind, value in find_by_rule("\n".join(texts)) if kind != "EMAIL"]
     if found:
         logger.info("답변의 개인정보를 가렸습니다: %s", dict(Counter(kind for kind, _ in set(found))))
     return [hide(text, found) for text in texts]
