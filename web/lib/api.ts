@@ -17,6 +17,8 @@ export type Me = {
   /** remainingToday는 지금 크레딧으로 할 수 있는 질문 수, dailyReward는 이번 접속으로 받은 일일 보상(이미 받았으면 0) */
   remainingToday: number; credit: number; dailyReward: number;
   introduction: Introduction | null;
+  /** 신고를 확인한 관리자가 프로필을 가렸다. 공개를 켜도 다른 학생에게 보이지 않는다 */
+  profileHidden: boolean;
   /** 입학 연도 두 자리. 커뮤니티에서 20학번처럼 보인다 */
   admissionYear: string;
   communityConsented: boolean;
@@ -328,7 +330,7 @@ async function loadCampusMap(): Promise<CampusMapData> {
   const [events, counts] = await Promise.all([campusEvents(), request<{ name: string; noticeCount: number }[]>("GET", "/api/campus/buildings")]);
   return { boundary: [], buildings: campusBuildings(events, new Map(counts.map((c) => [c.name, c.noticeCount]))), events };
 }
-/** 커뮤니티. 작성자는 서버가 이름을 가려서 보내고, 누구인지 알 수 있는 값은 오지 않는다. */
+/** 커뮤니티. 작성자는 서버가 이름을 가려서 보내고, 이름을 가린 글에는 누구인지 알 수 있는 값이 오지 않는다. */
 export type AuthorDisplay = "ANONYMOUS" | "PARTIAL" | "FULL";
 export type Board = { id: string; name: string; description: string };
 export type PostSummary = { id: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string;
@@ -336,10 +338,11 @@ export type PostSummary = { id: string; boardName: string; title: string; previe
 };
 /** 글에 붙인 파일 */
 export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number };
-export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { files: Attachment[]; boardId: string; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
+/** authorProfileId는 이름을 공개하고 쓴 작성자가 프로필도 공개했을 때만 있다. */
+export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; boardId: string; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
 /** deleted면 답글만 남은 자리라 author와 content가 null이다. */
 export type Comment = {
-  id: string; author: string | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number;
+  id: string; author: string | null; authorProfileId: string | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number;
   createdAt: string; replies: Comment[];
 };
 export type MyComment = { id: string; postId: string; postTitle: string; content: string; createdAt: string };
@@ -383,6 +386,29 @@ export const deleteContent = ({ kind, id }: CommunityTarget) => request("DELETE"
 export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`);
 export const reportContent = ({ kind, id }: CommunityTarget, reason: ReportReason) => request("PUT", `${COMMUNITY}/${kind}/${id}/report`, { reason });
 export const blockAuthor = ({ kind, id }: CommunityTarget) => request("PUT", `${COMMUNITY}/${kind}/${id}/block`);
+/** 책 장터. 판매 글은 커뮤니티 글이라 댓글, 신고, 차단은 커뮤니티 것을 쓴다 */
+export type BookCondition = "LIKE_NEW" | "GOOD" | "USED";
+export type SaleStatus = "ON_SALE" | "RESERVED" | "SOLD";
+export type MarketItem = {
+  id: string; title: string; course: string; price: number; condition: BookCondition; place: string;
+  status: SaleStatus; author: string; commentCount: number; createdAt: string; imageUrl: string | null;
+};
+export type UploadedImage = { id: string; originalName: string; url: string };
+export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[] };
+export type MarketInput = Pick<MarketItem, "title" | "course" | "price" | "condition" | "place"> & { content: string; imageIds: string[]; authorDisplay?: AuthorDisplay };
+const MARKET = "/api/market/items";
+export const getMarketItems = (query: string, onSaleOnly: boolean, page: number) =>
+  request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ query, onSaleOnly: String(onSaleOnly), page: String(page) })}`);
+export const getMarketItem = (id: string) => request<MarketDetail>("GET", `${MARKET}/${encodeURIComponent(id)}`);
+export const createMarketItem = (body: MarketInput) => request<{ id: string }>("POST", MARKET, body);
+export const putMarketItem = (id: string, body: MarketInput) => request("PUT", `${MARKET}/${id}`, body);
+export const putSaleStatus = (id: string, status: SaleStatus) => request("PUT", `${MARKET}/${id}/status`, { status });
+export const deleteMarketItem = (id: string) => request("DELETE", `${MARKET}/${id}`);
+export const uploadMarketImage = (file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
+};
 export const getBlocks = () => request<Block[]>("GET", `${COMMUNITY}/blocks`);
 export const deleteBlock = (id: string) => request("DELETE", `${COMMUNITY}/blocks/${id}`);
 export const getCommunityNotifications = (page: number) => request<PageOf<CommunityNotification>>("GET", `${COMMUNITY}/notifications?page=${page}`);
@@ -510,6 +536,7 @@ export const deletePhoto = () => (MOCK ? mock.deletePhoto() : request<Me>("DELET
 export const photoSrc = (url: string) => (MOCK ? url : BASE_URL + url);
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
+export const reportProfile = (memberId: string, reason: ReportReason) => request("PUT", `/api/members/${encodeURIComponent(memberId)}/report`, { reason });
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
@@ -680,6 +707,13 @@ export type ReportedContent = {
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
+/** 신고된 공개 프로필 하나. photoUrl은 photoSrc로 바꿔서 쓴다. */
+export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "handledAt" | "handledBy"> & {
+  memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; photoUrl: string | null;
+};
+export const getProfileReports = (open: boolean, size: number) =>
+  request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);
+export const handleProfileReport = (memberId: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/profile-reports/${memberId}`, { action });
 const reportPath = ({ target, id }: Pick<ReportedContent, "target" | "id">) => `/api/admin/community/reports/${target}/${id}`;
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);

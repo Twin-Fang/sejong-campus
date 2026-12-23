@@ -11,8 +11,8 @@ import s from "./community.module.css";
 
 type Step = "menu" | "report" | "block" | "delete";
 
-/** 글이나 댓글의 점 세 개. 내 것이면 고치기와 지우기, 남의 것이면 신고와 차단이 나온다. onGone은 지우거나 차단해서 더 볼 수 없을 때 부른다. */
-export function ContentMenu({ target, mine, anonymous, onEdit, onGone }: { target: CommunityTarget; mine: boolean; anonymous: boolean; onEdit: () => void; onGone: () => void }) {
+/** 글이나 댓글의 점 세 개. 내 것이면 고치기와 지우기, 남의 것이면 신고와 차단이 나온다. onGone은 지우거나 차단해서 더 볼 수 없을 때 부른다. 지우는 방법이 다르면 onDelete를 준다. */
+export function ContentMenu({ target, mine, anonymous, onEdit, onGone, onDelete }: { target: CommunityTarget; mine: boolean; anonymous: boolean; onEdit: () => void; onGone: () => void; onDelete?: () => Promise<unknown> }) {
   const [step, setStep] = useState<Step | null>(null), [busy, setBusy] = useState(false);
   const close = () => setStep(null), noun = target.kind === "posts" ? "글" : "댓글";
   async function run(action: () => Promise<unknown>, done: string, after?: () => void) {
@@ -43,7 +43,7 @@ export function ContentMenu({ target, mine, anonymous, onEdit, onGone }: { targe
       ) : null}
       {step === "delete" ? (
         <Sheet key="delete" title={`이 ${noun}을 지울까요?`} desc={target.kind === "posts" ? "글에 달린 댓글도 함께 지워요. 되돌릴 수 없어요." : "되돌릴 수 없어요."} onClose={close}
-          action={<Button variant="danger" disabled={busy} onClick={() => run(() => deleteContent(target), `${noun}을 지웠어요`, onGone)}>지우기</Button>} />
+          action={<Button variant="danger" disabled={busy} onClick={() => run(onDelete ?? (() => deleteContent(target)), `${noun}을 지웠어요`, onGone)}>지우기</Button>} />
       ) : null}
     </>
   );

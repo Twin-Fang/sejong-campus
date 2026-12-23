@@ -26,6 +26,10 @@ final closingTodayProvider = FutureProvider.autoDispose<List<ClosingNotice>>((re
   ];
 });
 
+final upcomingProvider = FutureProvider.autoDispose<List<UpcomingNotice>>(
+  (ref) => ref.watch(homeRepositoryProvider).getUpcoming(),
+);
+
 /// 지금 진행 중인 행사. 날짜만 있는 시작일은 그날 0시부터다.
 final eventsNowProvider = FutureProvider.autoDispose<List<CampusEvent>>((ref) async {
   final events = await ref.watch(homeRepositoryProvider).getCampusEvents();
