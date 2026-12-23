@@ -46,9 +46,11 @@ export const fillLabel = (c: { field: string; result: string | null; basis: stri
 export function verdictLine(n: NoticeDetail, signedIn: boolean): { icon: "check" | "no" | "unknown" | "clock" | "person"; title: string; note: string; tone?: "off" } {
   if (n.status !== "CURRENT") return { icon: "clock", title: { EXPIRED: "마감됐어요", GONE: "원문이 사라졌어요", UNCONFIRMED: "확인이 필요해요" }[n.status], note: "", tone: "off" };
   if (n.applyState === "CLOSED") return { icon: "clock", title: "신청이 끝났어요", note: n.event ? `행사는 ${md(n.event.start)}에 열려요` : "", tone: "off" };
+  if (n.analyzed === false) return { icon: "unknown", title: "지원 조건을 아직 확인하지 못했어요", note: "원문에서 확인해 주세요", tone: "off" };
   const all = n.eligibility.flatMap((g) => g.conditions);
   if (all.length === 0) return { icon: "unknown", title: "원문에 지원 조건이 따로 적혀 있지 않아요", note: "", tone: "off" };
-  if (!signedIn || n.verdict === null) return { icon: "person", title: "로그인하면 내가 지원할 수 있는지 알려 드려요", note: "학과, 학년, 재학 상태로 확인해요" };
+  if (!signedIn) return { icon: "person", title: "로그인하면 내가 지원할 수 있는지 알려 드려요", note: "학과, 학년, 재학 상태로 확인해요" };
+  if (n.verdict === null) return { icon: "unknown", title: "지금은 지원할 수 있는지 확인하지 못했어요", note: "아래 조건을 원문과 함께 확인해 주세요", tone: "off" };
   const later = n.applyState === "NOT_YET" && n.applyStart ? `${md(n.applyStart)}부터 신청할 수 있어요` : "";
   const join = (note: string) => [note, later].filter(Boolean).join(" · ");
   if (n.verdict === "NOT_ELIGIBLE") return { icon: "no", title: VERDICT_LABEL.NOT_ELIGIBLE, note: join("아래에서 다른 조건을 볼 수 있어요"), tone: "off" };

@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.notice.application.service;
 
+import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
+import com.twinfang.sejongcampus.analysis.infrastructure.repository.NoticeAnalysisRepository;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeReclassifyRequest;
@@ -37,6 +39,7 @@ public class NoticeService {
   private static final int UNDATED_VISIBLE_DAYS = 30;
 
   private final NoticeRepository noticeRepository;
+  private final NoticeAnalysisRepository noticeAnalysisRepository;
 
   @Transactional
   public void upsertAll(List<NoticeUpsertRequest> requests) {
@@ -81,9 +84,10 @@ public class NoticeService {
   }
 
   public NoticeDetailResponse getNotice(UUID id) {
-    return noticeRepository.findById(id)
-        .map(NoticeDetailResponse::from)
+    Notice notice = noticeRepository.findById(id)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    return NoticeDetailResponse.of(notice,
+        noticeAnalysisRepository.findByNoticeId(id).map(NoticeAnalysis::getResult).orElse(null));
   }
 
   private List<OpenNoticeResponse> withDepartments(List<Notice> notices) {
