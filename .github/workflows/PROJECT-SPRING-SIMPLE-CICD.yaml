@@ -312,7 +312,7 @@ jobs:
             # DSM이 만든 설정에는 다른 서비스도 함께 있다. 우리 도메인 블록에서 포트가 적힌 줄의 "줄번호 포트"만 찾는다
             find_proxy_line() {
               awk -v domain="$SERVICE_DOMAIN" '
-                /^server[[:space:]]*[{]/ { is_ours = 0 }
+                /^[[:space:]]*server[[:space:]]*([{]|$)/ { is_ours = 0 }
                 $1 == "server_name" { for (i = 2; i <= NF; i++) { name = $i; sub(/;$/, "", name); if (name == domain) is_ours = 1 } }
                 is_ours && $1 == "proxy_pass" && $2 ~ /^http:[/][/]localhost:[0-9]+;$/ { port = $2; gsub(/[^0-9]/, "", port); print NR, port }
               ' "$NGINX_CONF"
@@ -514,7 +514,10 @@ jobs:
               # 이전 컨테이너가 대신 응답한 것이 아닌지 끈 뒤에 한 번 더 확인한다
               check_domain
               DEPLOY_OK=true
+              # 서버 전체를 prune하면 다른 프로젝트의 이미지까지 지우므로 이전 이미지 하나만 지운다
+              OLD_IMAGE=$(SUDO docker inspect --format '{{.Image}}' "$OLD_CONTAINER")
               SUDO docker rm "$OLD_CONTAINER"
+              SUDO docker rmi "$OLD_IMAGE" >/dev/null 2>&1 || echo "ℹ️ 다른 컨테이너가 쓰는 이미지라 남깁니다"
             fi
             DEPLOY_OK=true
 
