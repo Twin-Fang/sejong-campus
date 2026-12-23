@@ -26,6 +26,8 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID>, JpaSpecif
 
   Page<Notice> findByCategory(Interest category, Pageable pageable);
 
+  List<Notice> findTop10BySourceAndSourceGoneAtIsNullOrderByPublishedAtDescCreatedAtDesc(String source);
+
   // 임베딩 완료 기준은 NoticeChunkRepository.findUnembedded와 같다
   @NativeQuery("""
       SELECT n.source, count(*) AS count,
