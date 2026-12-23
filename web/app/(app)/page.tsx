@@ -123,6 +123,7 @@ export default function HomePage() {
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
           {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
+          {student && me?.grade?.trim() === "1" ? <Link className={s.jump} href="/freshman">1학년이 챙길 일 보기<Icon name="arrow" /></Link> : null}
           {/* 학교 밖 구역은 한참 아래라 첫 화면에서 바로 가게 한다 */}
           {found > 0 ? <a className={s.jump} href="#outside">학교 밖 공모전·대외활동 {found}건 보기<Icon name="down" /></a> : null}
         </div>

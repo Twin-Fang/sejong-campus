@@ -11,6 +11,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/classrooms", label: "빈 강의실 예약", icon: "door" },
     { href: "/community", label: "커뮤니티", icon: "chat" },
     { href: "/market", label: "책 장터", icon: "book" },
+    { href: "/freshman", label: "신입생 꿀팁", icon: "flag" },
   ] },
   { title: "수업", items: [
     { href: "/timetable", label: "시간표 짜기", icon: "calendar" },
