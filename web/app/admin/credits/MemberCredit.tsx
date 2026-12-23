@@ -1,14 +1,12 @@
 "use client";
 
-import { Button, NumberInput, Pagination, SegmentedControl, Table, TextInput } from "@mantine/core";
+import { Button, NumberInput, Pagination, SegmentedControl, TextInput } from "@mantine/core";
 import { useEffect, useState, type FormEvent } from "react";
 import { adjustCredit, getMemberCredit, type Credit, type CreditMember } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import { formatTime } from "../settings/formatTime";
 import { useFail } from "../useLoad";
 import s from "./credits.module.css";
-
-const number = (n: number) => n.toLocaleString("ko-KR");
+import { HistoryTable, number } from "./HistoryTable";
 
 /** 회원 한 명의 잔액과 내역. 지급하거나 회수하면 첫 쪽으로 돌아간다. */
 export function MemberCredit({ member }: { member: CreditMember }) {
@@ -56,22 +54,7 @@ export function MemberCredit({ member }: { member: CreditMember }) {
         <Button type="submit" loading={busy} disabled={!Number(amount) || !reason.trim()}>{kind === "give" ? "지급하기" : "회수하기"}</Button>
       </form>
       {credit.histories.content.length ? (
-        <Table.ScrollContainer minWidth={640}>
-          <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
-            <Table.Thead><Table.Tr><Table.Th>일시</Table.Th><Table.Th>내용</Table.Th><Table.Th>변동</Table.Th><Table.Th>남은 크레딧</Table.Th><Table.Th>처리한 사람</Table.Th></Table.Tr></Table.Thead>
-            <Table.Tbody>
-              {credit.histories.content.map((it) => (
-                <Table.Tr key={it.id}>
-                  <Table.Td>{formatTime(it.createdAt)}</Table.Td>
-                  <Table.Td>{it.label}{it.reason ? <small>{it.reason}</small> : null}</Table.Td>
-                  <Table.Td>{it.amount > 0 ? "+" : ""}{number(it.amount)}</Table.Td>
-                  <Table.Td>{number(it.balance)}</Table.Td>
-                  <Table.Td>{it.handledBy ?? "자동"}</Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+        <HistoryTable rows={credit.histories.content.map((history) => ({ history }))} />
       ) : <p>크레딧을 받거나 쓰면 여기에 내역이 쌓여요.</p>}
       {credit.histories.page.totalPages > 1 ? <Pagination total={credit.histories.page.totalPages} value={page + 1} onChange={(next) => setPage(next - 1)} /> : null}
     </section>

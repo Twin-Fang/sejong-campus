@@ -19,10 +19,8 @@ import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
-import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
 import com.twinfang.sejongcampus.search.infrastructure.entity.QuestionHistory;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
-import com.twinfang.sejongcampus.search.infrastructure.repository.WithdrawnQuestionUsageRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -51,10 +49,8 @@ public class AdminMemberService {
   private final MemberRepository memberRepository;
   private final AcademicService academicService;
   private final CompetencyService competencyService;
-  private final QuestionLimiter questionLimiter;
   private final LoginAttemptLimiter loginAttemptLimiter;
   private final QuestionHistoryRepository questionHistoryRepository;
-  private final WithdrawnQuestionUsageRepository withdrawnQuestionUsageRepository;
   private final SuspensionRepository suspensionRepository;
   private final AdminMemberRepository adminMemberRepository;
   private final AdminActionRepository adminActionRepository;
@@ -67,7 +63,7 @@ public class AdminMemberService {
   public AdminMemberResponse getMember(UUID memberId, String admin) {
     Member member = findMember(memberId);
     adminActionRepository.insertView(admin, member.getStudentId());
-    return AdminMemberResponse.of(member, questionLimiter.remaining(memberId), academicService.getAcademic(memberId),
+    return AdminMemberResponse.of(member, academicService.getAcademic(memberId),
         competencyService.getCompetency(memberId), adminMemberRepository.findSaves(memberId),
         adminMemberRepository.findViews(memberId), suspensionRepository.findByStudentId(member.getStudentId()));
   }
@@ -124,13 +120,6 @@ public class AdminMemberService {
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     suspensionRepository.liftActive(found.studentId(), found.scope(), admin);
     adminActionRepository.insert(admin, AdminActionType.LIFT, found.studentId(), found.reason());
-  }
-
-  public void resetQuestions(UUID memberId, String admin) {
-    Member member = findMember(memberId);
-    member.resetQuestions();
-    withdrawnQuestionUsageRepository.delete(member.getStudentId());
-    adminActionRepository.insert(admin, AdminActionType.RESET_QUESTIONS, member.getStudentId(), "");
   }
 
   public void withdraw(UUID memberId, String studentId, String admin) {

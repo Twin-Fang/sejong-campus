@@ -6,24 +6,26 @@ import { useState, type FormEvent } from "react";
 import { searchCreditMembers, type CreditMember } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useFail } from "../useLoad";
+import { AllHistories } from "./AllHistories";
 import s from "./credits.module.css";
 import { MemberCredit } from "./MemberCredit";
 
 export default function CreditsPage() {
   const fail = useFail();
   const [query, setQuery] = useState("");
+  const [asked, setAsked] = useState("");
   const [members, setMembers] = useState<CreditMember[] | null>(null);
   const [picked, setPicked] = useState<CreditMember | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function find(e: FormEvent) {
     e.preventDefault();
-    if (!query.trim()) return;
+    const text = query.trim();
     setBusy(true);
     try {
-      const found = await searchCreditMembers(query.trim());
-      setMembers(found);
-      setPicked(found.length === 1 ? found[0] : null);
+      setMembers(text ? await searchCreditMembers(text) : null);
+      setAsked(text);
+      setPicked(null);
     } catch (err) {
       const message = fail(err);
       if (message) toast(message);
@@ -33,7 +35,7 @@ export default function CreditsPage() {
   }
   return (
     <>
-      <p className={s.lead}>학생의 크레딧을 확인하고 지급하거나 회수해요. 가입 크레딧은 <Link href="/admin/settings">설정</Link>에서 바꿔요.</p>
+      <p className={s.lead}>학생의 크레딧을 확인하고 지급하거나 회수해요. 가입 크레딧, 일일 보상, 질문 가격은 <Link href="/admin/settings">설정</Link>에서 바꿔요.</p>
       <form className={s.find} onSubmit={(e) => void find(e)}>
         <TextInput label="학번이나 이름" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         <Button type="submit" loading={busy}>찾기</Button>
@@ -48,7 +50,12 @@ export default function CreditsPage() {
           ))}
         </ul>
       ) : null}
-      {picked ? <MemberCredit key={picked.id} member={picked} /> : null}
+      {picked ? (
+        <>
+          <Button className={s.back} variant="subtle" onClick={() => setPicked(null)}>내역 목록으로 돌아가기</Button>
+          <MemberCredit key={picked.id} member={picked} />
+        </>
+      ) : <AllHistories key={asked} query={asked} onPick={setPicked} />}
     </>
   );
 }

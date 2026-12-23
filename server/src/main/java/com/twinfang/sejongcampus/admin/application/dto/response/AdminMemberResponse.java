@@ -14,16 +14,16 @@ import java.util.UUID;
 
 public record AdminMemberResponse(UUID id, String studentId, String name, String major, String grade,
     String enrollmentStatus, Instant joinedAt, List<String> interests, String careerGoal, BigDecimal gpa,
-    Language language, SecondMajor secondMajor, int remainingToday, AcademicResponse academic,
+    Language language, SecondMajor secondMajor, AcademicResponse academic,
     CompetencyResponse competency, List<AdminMemberNoticeResponse> saves, List<AdminMemberNoticeResponse> views,
     List<SuspensionResponse> suspensions) {
 
-  public static AdminMemberResponse of(Member member, int remainingToday, AcademicResponse academic,
+  public static AdminMemberResponse of(Member member, AcademicResponse academic,
       CompetencyResponse competency, List<AdminMemberNoticeResponse> saves, List<AdminMemberNoticeResponse> views,
       List<SuspensionResponse> suspensions) {
     return new AdminMemberResponse(member.getId(), member.getStudentId(), member.getName(), member.getMajor(),
         member.getGrade(), member.getEnrollmentStatus(), member.getConsentedAt(),
         member.getInterests().stream().map(Interest::getLabel).toList(), member.getCareerGoal(), member.getGpa(),
-        member.getLanguage(), member.getSecondMajor(), remainingToday, academic, competency, saves, views, suspensions);
+        member.getLanguage(), member.getSecondMajor(), academic, competency, saves, views, suspensions);
   }
 }

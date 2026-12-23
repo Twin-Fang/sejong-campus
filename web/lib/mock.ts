@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Recommended, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { getAdminMe } from "./mock-admin";
 import { act } from "./mock-admin-members";
@@ -15,7 +15,7 @@ const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 
 const fail = (status: number, reason: string, message: string) => new Promise<never>((_, r) => setTimeout(() => r(new ApiError(status, reason, message)), 150));
 
 const failures = new Map<string, number>(); // 학번마다 틀린 횟수. 화면을 새로 고치면 비워진다
-let remaining = 9; // 오늘 남은 질문
+let remaining = 109; // 남은 크레딧. 질문마다 1씩 쓴다
 let outage = true; // "장애"가 든 질문은 처음 한 번만 503이다
 
 // 2026-12-23에 로그인하면 2027-03-01 0시에 끝난다(학기 끝). 화면은 하루 앞 날짜를 적는다.
@@ -27,7 +27,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: 9, introduction: null,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, introduction: null,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -78,7 +78,7 @@ const validProfile = (p: Partial<Profile>) =>
 const readMe = (): Me | null => { const raw = sessionStorage.getItem(KEY); return raw ? { ...NO_PROFILE, ...(JSON.parse(raw) as Me) } : null; };
 export function getMe(): Promise<Me | null> {
   const me = readMe();
-  return wait(me ? { ...me, remainingToday: remaining } : null);
+  return wait(me ? { ...me, remainingToday: remaining, credit: remaining } : null);
 }
 export function saveProfile(patch: Partial<Profile>): Promise<Me> {
   const me = readMe();
@@ -86,14 +86,14 @@ export function saveProfile(patch: Partial<Profile>): Promise<Me> {
   if (!validProfile(patch)) return fail(400, "INVALID_PROFILE", "적은 값을 다시 확인해 주세요.");
   const next = { ...me, ...patch };
   store(next);
-  return wait({ ...next, remainingToday: remaining });
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
 export function saveIntroduction(introduction: Introduction): Promise<Me> {
   const me = readMe();
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
   const next = { ...me, introduction };
   store(next);
-  return wait({ ...next, remainingToday: remaining });
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
@@ -106,7 +106,7 @@ export function addInterest(code: string): Promise<Me> {
   if (!INTERESTS.some((i) => i.code === code)) return fail(400, "INVALID_INTEREST", "고른 내용을 다시 확인해 주세요.");
   const next = me.interests.some((i) => i.code === code) ? me : { ...me, interests: [...me.interests, { code, label: interestLabel(code) }] };
   store(next);
-  return wait({ ...next, remainingToday: remaining });
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
 // 방금 가입한 학생은 동의 전의 화면을, 다른 학생은 점수가 있는 화면을 본다
 let competencyConsented = false;
@@ -295,6 +295,26 @@ export function getCafeterias(): Promise<Cafeteria[]> {
   ]);
 }
 
+// 지어낸 교수다. 값이 빠진 경우, 긴 연구분야, http가 아닌 홈페이지, "더 보기"가 나올 만큼의 수를 담는다
+const professor = (id: string, name: string, departments: string[], researchField: string, rest: Partial<Professor> = {}): Professor =>
+  ({ id, name, position: "교수", departments, major: "", researchField, office: "대양AI센터 000호", homepageUrl: "https://example.com/lab", sourceUrl: "https://example.com/professor", ...rest });
+const PROFESSORS: Professor[] = [
+  professor("p1", "홍길동", ["컴퓨터공학과", "인공지능데이터사이언스학과"], "인공지능, 컴퓨터 비전", { major: "인공지능" }),
+  professor("p2", "김예시", ["건축공학과"], "", { position: "조교수", office: "", homepageUrl: null }),
+  professor("p3", "이보기", ["우주항공시스템공학부 지능형드론융합전공"], Array.from({ length: 12 }, (_, i) => `자율비행 제어와 경로 계획 ${i + 1}`).join(", ") + ", Reinforcement-Learning-Based-Multi-Agent-Navigation", { position: "부교수" }),
+  professor("p4", "박견본", ["호텔관광외식경영학부 호텔관광경영학전공"], "관광 데이터 분석", { homepageUrl: "javascript:alert(1)" }),
+  ...Array.from({ length: 22 }, (_, i) => professor(`s${i + 1}`, `가상${i + 1}`, ["국어국문학과"], "한국 현대문학")),
+];
+/** 검사용(cg_mock_case=labs-fail, labs-empty) */
+export function getProfessors(): Promise<Professor[]> {
+  if (testCase() === "labs-fail") return fail(503, "UNAVAILABLE", "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  return wait(testCase() === "labs-empty" ? [] : PROFESSORS);
+}
+export function getProfessor(id: string): Promise<Professor> {
+  const found = PROFESSORS.find((p) => p.id === id);
+  return found ? wait(found) : fail(404, "RESOURCE_NOT_FOUND", "연구실을 찾지 못했어요.");
+}
+
 export function getCampusMap(): Promise<CampusMapData> {
   if (testCase() === "map-fail") return fail(503, "UNAVAILABLE", "지금은 건물 정보를 불러오지 못했어요.");
   const events = testCase() === "empty" ? { now: [], upcoming: [] } : campusEvents();
@@ -370,7 +390,7 @@ export function getRecommended(): Promise<Recommended[]> {
 }
 export function postView(documentId: string): Promise<void> { void documentId; return wait(undefined); }
 
-// 질문에 든 낱말로 대본을 고른다(계획 3의 로컬 가짜 모델과 같은 낱말): 못찾음, 만료, 꺾쇠. 여기에 장애(첫 번만 503), 횟수, 예산을 더했다.
+// 질문에 든 낱말로 대본을 고른다(계획 3의 로컬 가짜 모델과 같은 낱말): 못찾음, 만료, 꺾쇠. 여기에 장애(첫 번만 503), 크레딧, 예산을 더했다.
 const src = (n: number, documentId: string, title: string, category: string, status: SearchSource["status"] = "CURRENT"): SearchSource =>
   ({ sid: `S${n}`, documentId, title, url: `https://example.com/notice/${documentId.slice(-4)}`, status, category, description: null });
 const SCRIPTS: Record<string, Pick<SearchResponse, "sentences" | "nextAction" | "sources" | "steps">> = {
@@ -414,13 +434,13 @@ export function search(question: string): Promise<SearchResponse> {
   if (q.includes("장애") && outage) { outage = false; return fail(503, "AI_UNAVAILABLE", "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
   const none = { sentences: [], nextAction: "", sources: [], steps: [], searched: [] };
   const list = SCRIPTS["이번 주에 마감하는 장학금 알려줘"].sources;
-  // 하루 횟수를 넘겼거나 예산이 떨어지면 답 없이 공지 목록만 준다. 횟수는 쓰지 않는다
-  if (q.includes("횟수") || remaining <= 0) return slow({ ...none, status: "LIST_ONLY", listReason: "DAILY_LIMIT", sources: q.includes("없음") ? [] : list, remainingToday: 0 });
-  if (q.includes("예산")) return slow({ ...none, status: "LIST_ONLY", listReason: "BUDGET", sources: list, remainingToday: remaining });
+  // 크레딧이 모자라거나 예산이 떨어지면 답 없이 공지 목록만 준다. 크레딧은 쓰지 않는다
+  if (q.includes("크레딧") || remaining <= 0) return slow({ ...none, status: "LIST_ONLY", listReason: "DAILY_LIMIT", sources: q.includes("없음") ? [] : list, remainingToday: 0, credit: 0 });
+  if (q.includes("예산")) return slow({ ...none, status: "LIST_ONLY", listReason: "BUDGET", sources: list, remainingToday: remaining, credit: remaining });
   remaining -= 1;
-  if (q.includes("못찾음")) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining });
+  if (q.includes("못찾음")) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining, credit: remaining });
   const script = SCRIPTS[q] ?? (q.includes("만료") ? one("지난 학기 마감 안내", "EXPIRED") : q.includes("꺾쇠") ? one("<b>공지</b>") : one("마감 안내"));
-  return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining });
+  return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining, credit: remaining });
 }
 
 export * from "./mock-admin";
