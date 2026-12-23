@@ -26,6 +26,9 @@ const ICONS = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   no: <path d="M7 7l10 10M17 7L7 17" />,
   unknown: <path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1-1.3 1.9M12 17.6v.1" />,
+  // 비밀번호 칸: 보이면 뜬 눈, 가려지면 감은 눈
+  eye: <g><path d="M3 12c2.2-4 5.2-6 9-6s6.8 2 9 6c-2.2 4-5.2 6-9 6s-6.8-2-9-6Z" /><circle cx="12" cy="12" r="2.4" /></g>,
+  eyeClosed: <path d="M3 10c2.2 3.6 5.2 5.4 9 5.4s6.8-1.8 9-5.4M12 15.4V19M6.6 14l-1.9 2.8M17.4 14l1.9 2.8" />,
   clock: <g><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></g>,
 } satisfies Record<string, ReactNode>;
 
