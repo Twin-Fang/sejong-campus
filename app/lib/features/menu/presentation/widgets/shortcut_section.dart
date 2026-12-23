@@ -36,7 +36,9 @@ class _ShortcutSectionState extends State<ShortcutSection> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final feature in shown.sublist(start, start + _columns)) Expanded(child: _Shortcut(feature)),
+                // 마지막 줄이 모자라면 빈 칸으로 채워 윗줄과 자리를 맞춘다
+                for (var i = start; i < start + _columns; i++)
+                  Expanded(child: i < shown.length ? _Shortcut(shown[i]) : const SizedBox.shrink()),
               ],
             ),
           if (!_showAll) AppLinkButton(label: '더 보기', onPressed: () => setState(() => _showAll = true)),

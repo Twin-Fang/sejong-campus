@@ -127,6 +127,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             AppRow(label: '버전', value: version),
             AppRow(label: '개인정보처리방침', onTap: () => openSitePage(context, privacyUrl)),
             AppRow(label: '이용약관', onTap: () => openSitePage(context, termsUrl)),
+            // 웹은 바닥줄에 둔다. 학교 계정이 없는 저작권자도 여기서 들어간다
+            AppRow(label: '저작권 삭제 요청', onTap: () => context.push('/takedown')),
             AppRow(
               label: '오픈소스 라이선스',
               onTap: () => showLicensePage(context: context, applicationName: '세종캠퍼스', applicationVersion: version),
