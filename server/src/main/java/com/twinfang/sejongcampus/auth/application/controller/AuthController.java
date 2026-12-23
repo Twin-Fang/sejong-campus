@@ -29,9 +29,10 @@ public class AuthController {
   public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
     PortalProfile profile =
         authService.authenticate(request.studentId(), request.password(), httpRequest.getRemoteAddr());
-    return authService.findMember(profile)
+    return authService.findMember(profile, request.password())
         .map(member -> withSession(member).body(LoginResponse.loggedIn()))
-        .orElseGet(() -> ResponseEntity.ok(LoginResponse.consentRequired(authService.issueSignupTicket(profile))));
+        .orElseGet(() -> ResponseEntity.ok(
+            LoginResponse.consentRequired(authService.issueSignupTicket(profile, request.password()))));
   }
 
   @PostMapping("/signup")

@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
+import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
@@ -83,6 +83,19 @@ export function addInterest(code: string): Promise<Me> {
   store(next);
   return wait({ ...next, remainingToday: remaining });
 }
+// 방금 가입한 학생은 동의 전의 화면을, 다른 학생은 점수가 있는 화면을 본다
+let competencyConsented = false;
+export function getCompetency(): Promise<Competency> {
+  if (readMe()?.name === "테스트학생1") return wait({ consented: competencyConsented, result: null });
+  const row = (name: string, mine: number, majorAverage: number, gradeAverage: number) => ({ name, mine, majorAverage, gradeAverage, gradeMajorAverage: majorAverage });
+  const scores = [
+    row("창의융합적사고", 90, 210.4, 260.2), row("논리비판적사고", 260, 180.5, 220.8), row("도전·혁신", 30, 30, 28.3),
+    row("AI·디지털", 0, 30, 55), row("문제해결", 240, 293.1, 322), row("자기관리", 300, 217.9, 232.6),
+    row("소통", 80, 151.9, 192.1), row("글로벌", 0, 50, 90), row("공동체의식", 0, 62.5, 142.5),
+  ];
+  return wait({ consented: true, result: { total: 1000, scores, fetchedAt: new Date().toISOString(), ranking: { topPercent: 32, memberCount: 25, gapToNext: 40 } } });
+}
+export function consentCompetency(): Promise<void> { competencyConsented = true; return wait(undefined); }
 export function logout(): Promise<void> { store(null); return wait(undefined); }
 export function withdraw(): Promise<void> { store(null); return wait(undefined); }
 

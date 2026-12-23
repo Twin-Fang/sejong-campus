@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.member.infrastructure.entity;
 
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
+import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Language;
@@ -56,6 +57,17 @@ public class Member extends BaseEntity {
   @JdbcTypeCode(SqlTypes.JSON)
   private SecondMajor secondMajor;
 
+  @JdbcTypeCode(SqlTypes.JSON)
+  private Competency competency;
+
+  // 순위를 셀 때 쓰는 총점
+  private Integer competencyTotal;
+
+  private Instant competencyFetchedAt;
+
+  // 비어 있으면 역량 점수를 받는 데 동의하지 않은 회원이다
+  private Instant competencyConsentedAt;
+
   public Member(String studentId) {
     this.studentId = studentId;
   }
@@ -71,6 +83,18 @@ public class Member extends BaseEntity {
     this.consentedAt = Instant.now();
     this.interests = interests;
     this.careerGoal = careerGoal;
+  }
+
+  public void consentCompetency() {
+    if (competencyConsentedAt == null) {
+      competencyConsentedAt = Instant.now();
+    }
+  }
+
+  public void updateCompetency(Competency competency) {
+    this.competency = competency;
+    this.competencyTotal = competency.total();
+    this.competencyFetchedAt = Instant.now();
   }
 
   public void addInterest(Interest interest) {
