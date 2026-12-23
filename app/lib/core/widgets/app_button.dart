@@ -31,7 +31,7 @@ class AppButton extends StatelessWidget {
           disabledForegroundColor: colors.fgSubtle,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
         ),
-        child: Text(label),
+        child: Text(label, textAlign: TextAlign.center),
       ),
     );
   }
