@@ -8,6 +8,7 @@ import '../core/widgets/app_svg.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/line_icon.dart';
 import '../core/widgets/search_button.dart';
+import '../features/notifications/presentation/widgets/notification_button.dart';
 
 const _noticePath = 'M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5';
 const _settingsPath =
@@ -87,6 +88,7 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
         actions: [
+          const NotificationButton(),
           IconButton(tooltip: '공지', onPressed: () => context.push('/notices'), icon: const LineIcon(_noticePath)),
           if (places[branch].path == '/me')
             IconButton(tooltip: '설정', onPressed: () => context.push('/settings'), icon: const LineIcon(_settingsPath)),

@@ -1,0 +1,9 @@
+/* 신고된 프로필 */
+.card { max-width: 720px; }
+.card + .card { margin-top: 32px; padding-top: 32px; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
+.head { display: flex; align-items: center; gap: 20px; }
+.head h2 { margin: 0; font-size: 22px; line-height: 30px; font-weight: 800; overflow-wrap: anywhere; }
+.head a { color: inherit; }
+.about { white-space: pre-wrap; }
+/* 한 화면에 프로필이 여럿이라 버튼을 아래에 고정하지 않고 각 프로필에 붙인다 */
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }

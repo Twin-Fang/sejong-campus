@@ -6,11 +6,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+// authorProfileId는 이름을 공개하고 쓴 글의 작성자가 프로필도 공개했을 때만 있다
 public record PostDetailResponse(UUID id, UUID boardId, String boardName, String title, String content, String author,
-    AuthorDisplay authorDisplay, boolean mine, boolean liked, int likeCount, int commentCount, Instant createdAt, List<FileResponse> files) {
+    AuthorDisplay authorDisplay, boolean mine, boolean liked, int likeCount, int commentCount, Instant createdAt,
+    UUID authorProfileId, List<FileResponse> files) {
 
   public PostDetailResponse withFiles(List<FileResponse> files) {
     return new PostDetailResponse(id, boardId, boardName, title, content, author, authorDisplay, mine, liked, likeCount, commentCount,
-        createdAt, files);
+        createdAt, authorProfileId, files);
   }
 }

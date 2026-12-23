@@ -13,17 +13,15 @@ class NotificationSettingsRepositoryImpl implements NotificationSettingsReposito
   @override
   Future<NotificationSettings> get() => _guard(() async {
     final json = await _remote.get();
-    final hasKeywords = (json['keywords'] as List<dynamic>).isNotEmpty;
     final groups = <String, List<NotificationToggle>>{};
     for (final option in (json['options'] as List<dynamic>).cast<Map<String, dynamic>>()) {
-      // 앱에는 아직 키워드를 넣는 곳이 없어, 등록한 키워드가 없으면 켜도 달라지는 것이 없다
-      if (option['code'] == 'KEYWORD' && !hasKeywords) continue;
       groups.putIfAbsent(option['group'] as String, () => []).add(_toggle(option));
     }
     return NotificationSettings(
       enabled: json['enabled'] as bool,
       groups: groups,
       interests: [for (final row in json['interests'] as List<dynamic>) _toggle(row as Map<String, dynamic>)],
+      keywords: (json['keywords'] as List<dynamic>).cast<String>(),
     );
   });
 
@@ -43,6 +41,9 @@ class NotificationSettingsRepositoryImpl implements NotificationSettingsReposito
       'interests': {code: enabled},
     }),
   );
+
+  @override
+  Future<void> setKeywords(List<String> keywords) => _guard(() => _remote.patch({'keywords': keywords}));
 
   static NotificationToggle _toggle(Map<String, dynamic> json) =>
       (code: json['code'] as String, label: json['label'] as String, enabled: json['enabled'] as bool);

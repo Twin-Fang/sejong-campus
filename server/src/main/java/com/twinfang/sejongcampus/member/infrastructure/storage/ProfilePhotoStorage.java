@@ -11,12 +11,15 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
 // 회원마다 {회원 ID}.webp 하나만 둔다. 바꾸면 덮어써서 기록이나 옛 파일을 따로 관리하지 않는다
 @Component
 @RequiredArgsConstructor
 public class ProfilePhotoStorage {
+
+  public static final MediaType MEDIA_TYPE = MediaType.parseMediaType("image/webp");
 
   private final FileProperties fileProperties;
 

@@ -9,6 +9,8 @@ import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
 import 'core/theme/app_theme.dart';
+import 'features/app_status/presentation/widgets/app_gate.dart';
+import 'features/notifications/presentation/open_notification.dart';
 import 'router/app_router.dart';
 
 Future<void> main() async {
@@ -22,7 +24,11 @@ Future<void> main() async {
   );
   runApp(UncontrolledProviderScope(container: container, child: const SejongCampusApp()));
   // 첫 화면이 늦어지지 않게 화면을 띄운 뒤에 시작한다
-  unawaited(container.read(pushDeviceProvider).start());
+  unawaited(
+    container
+        .read(pushDeviceProvider)
+        .start(onOpen: (data) => openNotification(container, container.read(appRouterProvider), data)),
+  );
 }
 
 class SejongCampusApp extends ConsumerWidget {
@@ -43,7 +49,7 @@ class SejongCampusApp extends ConsumerWidget {
         routerConfig: router,
         builder: (context, child) => AnnotatedRegion(
           value: systemBarStyle(context),
-          child: SplashOverlay(child: child!),
+          child: SplashOverlay(child: AppGate(child: child!)),
         ),
       ),
     );

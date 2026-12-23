@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
 import com.twinfang.sejongcampus.member.infrastructure.storage.ProfilePhotoStorage;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import java.util.List;
@@ -27,6 +28,7 @@ public class MemberService {
   private final MemberRepository memberRepository;
   private final NotificationSettingRepository notificationSettingRepository;
   private final ProfilePhotoStorage profilePhotoStorage;
+  private final ProfileReportRepository profileReportRepository;
   private final CommunityCommentRepository communityCommentRepository;
   private final StoredFileRepository storedFileRepository;
 
@@ -71,14 +73,15 @@ public class MemberService {
   public Member updateIntroduction(UUID memberId, Introduction introduction) {
     Member member = getMember(memberId);
     member.updateIntroduction(introduction);
+    profileReportRepository.reopenIfHidden(memberId);
     return member;
   }
 
-  // 비공개인 회원과 없는 회원을 구분해 알리지 않는다
+  // 비공개이거나 관리자가 가린 회원과 없는 회원을 구분해 알리지 않는다
   @Transactional(readOnly = true)
   public Member getPublishedMember(UUID memberId) {
     return memberRepository.findById(memberId)
-        .filter(member -> member.getIntroduction() != null && member.getIntroduction().published())
+        .filter(member -> member.getIntroduction() != null && member.getIntroduction().published() && !member.isProfileHidden())
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
