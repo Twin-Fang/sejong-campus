@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
+import { Chip } from "@/components/Chip";
 import { Icon, type IconName } from "@/components/Icon";
 import { ApiError, getAdminMe, getSettings, type Setting } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -59,7 +60,7 @@ export default function SettingsPage() {
         <>
           <p className={s.count}>바꾸고 싶은 것만 직접 넣어 주세요</p>
           <div className={s.chips}>
-            {empty.map((x) => <button key={x.key} type="button" className={s.chip} onClick={() => jump(x.key)}>{x.label}</button>)}
+            {empty.map((x) => <Chip key={x.key} onClick={() => jump(x.key)}>{x.label}</Chip>)}
           </div>
         </>
       ) : null}
