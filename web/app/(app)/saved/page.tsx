@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Icon } from "@/components/Icon";
+import { SaveButton } from "@/components/SaveButton";
+import ui from "@/components/ui.module.css";
+import { ApiError, getSaves, type SaveCard, recordView } from "@/lib/api";
+import { interestIcon, interestLabel } from "@/lib/interests";
+import { dueLabel, groupSaves, localDate, STATUS_LABEL } from "@/lib/saves";
+import s from "../account.module.css";
+
+// 저장을 풀어도 그 줄은 화면을 떠날 때까지 남아서, 다시 누르면 저장된다
+function Row({ card, today, tail }: { card: SaveCard; today: string; tail: "category" | "organization" }) {
+  const off = card.status !== "CURRENT";
+  const state = off ? STATUS_LABEL[card.status as keyof typeof STATUS_LABEL] : dueLabel(card.applyEnd, today);
+  return (
+    <li data-off={off ? "" : undefined}>
+      <a href={card.url} target="_blank" rel="noopener noreferrer" onClick={() => recordView(card.id)}>
+        {card.title}
+        <small>{state} · {tail === "category" ? interestLabel(card.category) : card.organization}</small>
+      </a>
+      <SaveButton documentId={card.id} initial />
+    </li>
+  );
+}
+
+export default function SavedPage() {
+  const [rows, setRows] = useState<SaveCard[] | null>(null);
+  const [error, setError] = useState("");
+  const [today] = useState(() => localDate());
+  useEffect(() => {
+    getSaves().then(setRows, (err) => setError(err instanceof ApiError ? err.message : "저장한 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+  }, []);
+
+  const groups = rows ? groupSaves(rows, today) : null;
+  return (
+    <div className={s.page}>
+      <h1>저장한 공지</h1>
+      {error ? <p className={s.notice} role="alert">{error}</p> : null}
+      {rows?.length === 0 ? (
+        <div className={s.empty}>
+          <span className={s.ic}><Icon name="bookmark" /></span>
+          <h2>마음에 드는 공지를 저장해 보세요</h2>
+          <p className={s.sub}>답이나 지도에서 책갈피를 누르면 여기에 모여요.</p>
+          <Link href="/" className={`${ui.btn} ${ui.main}`}>질문하러 가기</Link>
+        </div>
+      ) : null}
+      {groups && groups.soon.length > 0 ? (
+        <section className={s.soon}>
+          <h2>곧 마감해요</h2>
+          <ul className={s.list}>{groups.soon.map((c) => <Row key={c.id} card={c} today={today} tail="category" />)}</ul>
+        </section>
+      ) : null}
+      {groups && groups.categories.length + groups.past.length > 0 ? (
+        <div className={s.cats} data-first={groups.soon.length === 0 ? "" : undefined}>
+          {groups.categories.map(({ code, rows: list }) => {
+            const icon = interestIcon(code);
+            return (
+              <details key={code}>
+                <summary>
+                  <span className={s.ic}>{icon ? <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg> : null}</span>
+                  <span>{interestLabel(code)}</span><b>{list.length}건</b>
+                </summary>
+                <ul className={s.list}>{list.map((c) => <Row key={c.id} card={c} today={today} tail="organization" />)}</ul>
+              </details>
+            );
+          })}
+          {groups.past.length > 0 ? (
+            <details className={s.old}>
+              <summary><span>지난 공지</span><b>{groups.past.length}건</b></summary>
+              <ul className={s.list}>{groups.past.map((c) => <Row key={c.id} card={c} today={today} tail="category" />)}</ul>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
