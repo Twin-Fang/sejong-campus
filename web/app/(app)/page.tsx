@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Composer } from "@/components/Composer";
 import { BuildingNames } from "@/components/home/BuildingNames";
 import { Calendar } from "@/components/home/Calendar";
-import { Contests, type ContestRows } from "@/components/home/Contests";
+import { Outside, type ContestRows, type OutsideKind } from "@/components/home/Contests";
 import { FitNotices } from "@/components/home/FitNotices";
 import { BuildingsSkeleton, CalendarSkeleton, TodaySkeleton } from "@/components/home/HomeSkeleton";
 import { MyKnowledge } from "@/components/home/MyKnowledge";
@@ -14,7 +14,7 @@ import { ScrollSpy } from "@/components/home/ScrollSpy";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
-import { getCampusMap, getContests, getHome, getSaves, SAVES_CHANGED, type CampusMapData, type HomeData } from "@/lib/api";
+import { getActivities, getCampusMap, getContests, getHome, getSaves, SAVES_CHANGED, type CampusMapData, type HomeData } from "@/lib/api";
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
 import { useMaybeMe } from "@/lib/me";
@@ -38,7 +38,7 @@ export default function HomePage() {
   const [campus, setCampus] = useState<CampusMapData | null>(null);
   const [home, setHome] = useState<HomeData | null>(null);
   const [schedule, setSchedule] = useState<ScheduleRow[] | null>(null);
-  const [contests, setContests] = useState<ContestRows>(null);
+  const [outside, setOutside] = useState<Record<OutsideKind, ContestRows>>({ contest: null, activity: null });
   const [question, setQuestion] = useState("");
   const [pointed, setPointed] = useState<string[] | null>(null);
   const [night, setNight] = useState(false);
@@ -58,10 +58,13 @@ export default function HomePage() {
     getSchedule(me ? getSaves() : Promise.resolve([])).then(setSchedule);
   }, [me]);
 
-  // 공모전은 AI 서버를 거쳐 가끔 늦거나 실패한다. 다른 구역과 따로 부른다. 관심 분야를 고르면 me가 바뀌어 다시 부른다
+  // 공모전과 대외활동은 AI 서버를 거쳐 늦거나 실패할 수 있다. 다른 구역과, 그리고 서로 따로 부른다. 관심 분야를 고르면 me가 바뀌어 다시 부른다
   const student = me?.role === "STUDENT";
-  const loadContests = useCallback(() => { getContests().then(setContests, () => setContests("failed")); }, []);
-  useEffect(() => { if (student) loadContests(); }, [me, student, loadContests]);
+  const loadOutside = useCallback((kind: OutsideKind) => {
+    const put = (rows: ContestRows) => setOutside((o) => ({ ...o, [kind]: rows }));
+    (kind === "contest" ? getContests : getActivities)().then(put, () => put("failed"));
+  }, []);
+  useEffect(() => { if (student) { loadOutside("contest"); loadOutside("activity"); } }, [me, student, loadOutside]);
 
   useEffect(() => {
     const reload = () => { getHome().then(setHome, () => {}); };
@@ -93,13 +96,13 @@ export default function HomePage() {
   // 받지 못한 것과 정말 없는 것은 다르다. 받지 못했으면 "없어요"와 0건을 말하지 않는다
   const failed = home === NO_HOME || campus === NO_MAP;
   const eligible = home?.recommended.filter((r) => r.verdict === "ELIGIBLE").length ?? 0, mine = me !== null && home !== null && home !== NO_HOME;
-  const found = mine && student && Array.isArray(contests) ? contests.length : 0;
+  const found = mine && student ? [outside.contest, outside.activity].reduce((n, rows) => n + (Array.isArray(rows) ? rows.length : 0), 0) : 0;
   const open = home?.open ?? NO_HOME.open;
   const sections = [
     { id: "top", label: "처음" }, { id: "today", label: "오늘의 캠퍼스" },
     ...(campus && home && schedule?.length ? [{ id: "calendar", label: "학사일정" }] : []),
     ...(open.total > 0 ? [{ id: "open", label: "지금 신청" }] : []),
-    ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, ...(student ? [{ id: "contest", label: "학교 밖 공모전" }] : []), { id: "know", label: "내 지식" }] : []),
+    ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, ...(student ? [{ id: "outside", label: "공모전·대외활동" }] : []), { id: "know", label: "내 지식" }] : []),
     { id: "buildings", label: "캠퍼스 건물" }, { id: "ask", label: "물어보기" },
   ];
   return (
@@ -110,8 +113,8 @@ export default function HomePage() {
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
           {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
-          {/* 공모전 구역은 한참 아래라 첫 화면에서 바로 가게 한다 */}
-          {found > 0 ? <a className={s.jump} href="#contest">나에게 맞는 학교 밖 공모전 {found}건 보기<Icon name="down" /></a> : null}
+          {/* 학교 밖 구역은 한참 아래라 첫 화면에서 바로 가게 한다 */}
+          {found > 0 ? <a className={s.jump} href="#outside">학교 밖 공모전·대외활동 {found}건 보기<Icon name="down" /></a> : null}
         </div>
         <Composer value={question} onChange={setQuestion} onAsk={ask} examples={EXAMPLES} inputRef={input}>
           <a className={s.cue} href="#today"><Icon name="down" />오늘의 캠퍼스</a>
@@ -122,7 +125,7 @@ export default function HomePage() {
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
       {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} /> : null}
       {mine ? <FitNotices rows={home.recommended} /> : null}
-      {mine && student ? <Contests rows={contests} onRetry={() => { setContests(null); loadContests(); }} /> : null}
+      {mine && student ? <Outside rows={outside} onRetry={(kind) => { setOutside((o) => ({ ...o, [kind]: null })); loadOutside(kind); }} /> : null}
       {mine ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}
       {campus ? <BuildingNames buildings={campus.buildings} onShow={show} /> : <BuildingsSkeleton />}
       <section className={`${s.sec} ${s.end}`} id="ask">

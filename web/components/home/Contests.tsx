@@ -11,9 +11,38 @@ import s from "./contests.module.css";
 
 /** null은 불러오는 중, "failed"는 불러오지 못함 */
 export type ContestRows = ContestRecommendation[] | null | "failed";
+export type OutsideKind = "contest" | "activity";
 
-/** 학교 밖 공모전: 첫 건만 크게, 나머지는 목록. 지원 자격은 판정하지 않으므로 크림슨은 마감이 가까울 때만 쓴다. */
-export function Contests({ rows, onRetry }: { rows: ContestRows; onRetry: () => void }) {
+const COPY: Record<OutsideKind, Record<"title" | "sub" | "wait" | "empty" | "failed", string>> = {
+  contest: {
+    title: "학교 밖 공모전",
+    sub: "링커리어와 데이콘에서 골랐어요. 지원 조건은 원문에서 확인해 주세요.",
+    wait: "나에게 맞는 공모전을 고르고 있어요. 오늘 처음이면 10초쯤 걸려요.",
+    empty: "내 전공이나 관심 분야에 맞는 공모전이 올라오면 여기에 보여요.",
+    failed: "지금은 공모전을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  },
+  activity: {
+    title: "학교 밖 대외활동",
+    sub: "링커리어에서 골랐어요. 지원 조건은 원문에서 확인해 주세요.",
+    wait: "나에게 맞는 대외활동을 고르고 있어요. 오늘 처음이면 10초쯤 걸려요.",
+    empty: "내 전공이나 관심 분야에 맞는 대외활동이 올라오면 여기에 보여요.",
+    failed: "지금은 대외활동을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  },
+};
+
+/** 학교 밖 공모전과 대외활동: 섞지 않고 따로, 넓은 화면은 두 단으로 나란히 둔다. */
+export function Outside({ rows, onRetry }: { rows: Record<OutsideKind, ContestRows>; onRetry: (kind: OutsideKind) => void }) {
+  return (
+    <div className={s.duo} id="outside">
+      <Picks kind="contest" rows={rows.contest} onRetry={() => onRetry("contest")} />
+      <Picks kind="activity" rows={rows.activity} onRetry={() => onRetry("activity")} />
+    </div>
+  );
+}
+
+/** 한 단: 첫 건만 크게, 나머지는 목록. 지원 자격은 판정하지 않으므로 크림슨은 마감이 가까울 때만 쓴다. */
+function Picks({ kind, rows, onRetry }: { kind: OutsideKind; rows: ContestRows; onRetry: () => void }) {
+  const copy = COPY[kind];
   const [more, setMore] = useState(false);
   const today = localDate();
   const left = ({ notice }: ContestRecommendation) => (notice.applyEnd ? daysLeft(notice.applyEnd, today) : null);
@@ -25,9 +54,9 @@ export function Contests({ rows, onRetry }: { rows: ContestRows; onRetry: () => 
   );
 
   function body() {
-    if (rows === null) return <div className={s.loading} role="status" aria-label="찾고 있어요"><i /><i /><i /></div>;
-    if (rows === "failed") return <><p className={h.none}>지금은 공모전을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p><Button className={s.after} onClick={onRetry}>다시 시도하기</Button></>;
-    if (rows.length === 0) return <p className={h.none}>내 전공이나 관심 분야에 맞는 공모전이 올라오면 여기에 보여요.</p>;
+    if (rows === null) return <><p className={`${h.none} ${s.wait}`} role="status">{copy.wait}</p><div className={s.loading} aria-hidden="true"><i /><i /><i /></div></>;
+    if (rows === "failed") return <><p className={h.none}>{copy.failed}</p><Button className={s.after} onClick={onRetry}>다시 시도하기</Button></>;
+    if (rows.length === 0) return <p className={h.none}>{copy.empty}</p>;
     const [first, ...rest] = rows, days = left(first);
     return (
       <>
@@ -63,9 +92,9 @@ export function Contests({ rows, onRetry }: { rows: ContestRows; onRetry: () => 
   }
 
   return (
-    <section className={h.sec} id="contest">
-      <h2 className={s.title}>학교 밖 공모전</h2>
-      <p className={s.sub}>링커리어와 데이콘에서 골랐어요. 지원 조건은 원문에서 확인해 주세요.</p>
+    <section className={h.sec}>
+      <h2 className={s.title}>{copy.title}</h2>
+      <p className={s.sub}>{copy.sub}</p>
       {body()}
     </section>
   );

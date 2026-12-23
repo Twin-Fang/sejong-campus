@@ -37,7 +37,7 @@ export function InterestGuide() {
   return (
     <div className={s.guide}>
       <h3>어떤 소식이 궁금해요?</h3>
-      <p>고르면 나에게 맞는 공지와 공모전이 늘어나요.</p>
+      <p>고르면 나에게 맞는 공지, 공모전, 대외활동이 늘어나요.</p>
       <div className={s.chips}>
         {(all ? INTERESTS : INTERESTS.slice(0, 6)).map((i) => (
           <Chip key={i.code} selected={picked.includes(i.code)} onClick={() => toggle(i.code)}>
