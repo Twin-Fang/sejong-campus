@@ -59,7 +59,10 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
     super.dispose();
   }
 
-  double _part(double begin, double end) => Interval(begin, end).transform(_time.value);
+  double _part(double begin, double end) {
+    final ratio = AppMotion.splash.inMilliseconds / AppMotion.splashMotion.inMilliseconds;
+    return Interval(begin, end).transform(min(1, _time.value * ratio));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +73,7 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
           Positioned.fill(
             child: ExcludeSemantics(
               child: FadeTransition(
-                opacity: _time.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(.9, 1)))),
+                opacity: _time.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(.94, 1)))),
                 child: ColoredBox(
                   color: context.colors.bgDefault,
                   child: Padding(
