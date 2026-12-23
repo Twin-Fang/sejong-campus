@@ -12,6 +12,13 @@ export type Me = {
 } & Profile;
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
+/** 두드림 역량 점수 하나. 평균은 두드림이 계산한 값이다. */
+export type CompetencyScore = { name: string; mine: number; majorAverage: number; gradeAverage: number; gradeMajorAverage: number };
+/** 동의했지만 아직 점수를 받지 못했으면 result가, 비교할 회원이 적으면 ranking이 null이다. gapToNext는 1등이면 null이다. */
+export type Competency = {
+  consented: boolean;
+  result: { total: number; scores: CompetencyScore[]; fetchedAt: string; ranking: { topPercent: number; memberCount: number; gapToNext: number | null } | null } | null;
+};
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -217,6 +224,8 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
+export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
+export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : notReady());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));

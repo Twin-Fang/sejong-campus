@@ -36,6 +36,7 @@ public class MemberService {
         .orElseGet(() -> new Member(portalProfile.studentId()));
     member.updatePortalProfile(portalProfile);
     member.consent(interests, careerGoal);
+    member.consentCompetency();
     if (profile != null) {
       member.updateProfile(profile);
     }

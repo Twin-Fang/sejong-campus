@@ -2,8 +2,8 @@ package com.twinfang.sejongcampus.member.core;
 
 import java.util.List;
 
-// 포털에서 받아 저장하는 값. 필드 이름이 그대로 동의 화면의 항목이 된다
+// 포털에서 받아 저장하는 값. 동의 화면에는 이 필드들과 두드림의 역량 점수(competency)를 함께 적는다
 public record PortalProfile(String studentId, String name, String major, String grade, String enrollmentStatus) {
 
-  public static final List<String> CONSENT_ITEMS = List.of("studentId", "name", "major", "grade", "enrollmentStatus");
+  public static final List<String> CONSENT_ITEMS = List.of("studentId", "name", "major", "grade", "enrollmentStatus", "competency");
 }

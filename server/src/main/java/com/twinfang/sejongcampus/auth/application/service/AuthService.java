@@ -1,8 +1,13 @@
 package com.twinfang.sejongcampus.auth.application.service;
 
 import com.twinfang.sejongcampus.auth.application.dto.request.SignupRequest;
+import com.twinfang.sejongcampus.auth.application.service.SignupTicketStore.Pending;
+import com.twinfang.sejongcampus.competency.application.service.CompetencyCollector;
+import com.twinfang.sejongcampus.competency.application.service.CompetencyService;
+import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
@@ -23,6 +28,8 @@ public class AuthService {
   private final MemberService memberService;
   private final LoginAttemptLimiter loginAttemptLimiter;
   private final SignupTicketStore signupTicketStore;
+  private final CompetencyCollector competencyCollector;
+  private final CompetencyService competencyService;
 
   public PortalProfile authenticate(String studentId, String password, String address) {
     loginAttemptLimiter.check(address, studentId);
@@ -38,12 +45,17 @@ public class AuthService {
     }
   }
 
-  public Optional<Member> findMember(PortalProfile profile) {
-    return memberService.refreshConsented(profile);
+  // 역량 점수에 동의한 회원이면 로그인할 때마다 점수를 새로 받는다. 로그인은 기다리지 않는다
+  public Optional<Member> findMember(PortalProfile profile, String password) {
+    Optional<Member> member = memberService.refreshConsented(profile);
+    member.filter(found -> found.getCompetencyConsentedAt() != null)
+        .ifPresent(found -> saveWhenCollected(found, competencyCollector.collect(profile.studentId(), password)));
+    return member;
   }
 
-  public String issueSignupTicket(PortalProfile profile) {
-    return signupTicketStore.put(profile);
+  // 가입할 때는 비밀번호가 없으므로 점수를 지금 받아 두고, 동의해야 저장한다
+  public String issueSignupTicket(PortalProfile profile, String password) {
+    return signupTicketStore.put(profile, competencyCollector.collect(profile.studentId(), password));
   }
 
   // 동의하지 않으면 포털에서 받은 값을 버리고 비워서 돌려준다
@@ -51,14 +63,24 @@ public class AuthService {
     if (request.agreed() && (request.interests() == null || request.interests().isEmpty())) {
       throw new CustomException(ErrorCode.INVALID_SIGNUP);
     }
-    PortalProfile profile = signupTicketStore.take(request.ticket())
+    Pending pending = signupTicketStore.take(request.ticket())
         .orElseThrow(() -> new CustomException(ErrorCode.TICKET_EXPIRED));
     if (!request.agreed()) {
       return Optional.empty();
     }
     String careerGoal = request.careerGoal() == null ? "" : request.careerGoal().strip();
-    return Optional.of(memberService.signup(
-        profile, request.interests().stream().distinct().toList(), careerGoal, request.profile()));
+    Member member = memberService.signup(
+        pending.profile(), request.interests().stream().distinct().toList(), careerGoal, request.profile());
+    saveWhenCollected(member, pending.competency());
+    return Optional.of(member);
+  }
+
+  private void saveWhenCollected(Member member, CompletableFuture<Optional<Competency>> competency) {
+    competency.thenAccept(found -> found.ifPresent(value -> competencyService.save(member.getId(), value)))
+        .exceptionally(e -> {
+          log.error("역량 점수를 저장하지 못했습니다", e);
+          return null;
+        });
   }
 
   private SejongAuthResult authenticate(String studentId, String password) {
