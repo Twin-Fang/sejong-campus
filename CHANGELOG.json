@@ -1,16 +1,39 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T09:22:44Z",
-    "currentVersion": "0.30.0",
+    "lastUpdated": "2026-12-23T09:33:58Z",
+    "currentVersion": "0.31.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 32
+    "totalReleases": 33
   },
   "releases": [
+    {
+      "version": "0.31.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 280,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 내 정보에서 지금 지원할 수 있는 공지를 먼저 보여 줘요\n  * 평점과 어학 점수를 고치면 지원할 수 있는 공지가 바로 바뀌어요\n  * 가입할 때 AI에 보내는 정보와 보관 기간을 알려 줘요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "내 정보에서 지금 지원할 수 있는 공지를 먼저 보여 줘요",
+            "평점과 어학 점수를 고치면 지원할 수 있는 공지가 바로 바뀌어요",
+            "가입할 때 AI에 보내는 정보와 보관 기간을 알려 줘요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.30.0",
       "project_type": "react",
