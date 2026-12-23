@@ -49,7 +49,8 @@ class AppLinkButton extends StatelessWidget {
     final color = context.colors.fgSubtle;
     return TextButton(
       onPressed: onPressed,
-      style: TextButton.styleFrom(foregroundColor: color),
+      // 왼쪽에 둘 때 본문과 시작하는 곳이 같게 옆 여백을 없앤다
+      style: TextButton.styleFrom(foregroundColor: color, padding: EdgeInsets.zero),
       child: Text(
         label,
         style: TextStyle(

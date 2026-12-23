@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -49,7 +50,7 @@ class ConsentStep extends StatelessWidget {
                     spacing: AppSpace.s2,
                     children: [
                       Text(use.title, style: textTheme.bodyLarge),
-                      Text(use.detail, style: textTheme.bodyMedium),
+                      Text(keepWords(use.detail), style: textTheme.bodyMedium),
                     ],
                   ),
                 ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
@@ -218,7 +219,7 @@ class _Building extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(notice.title, style: textTheme.bodyLarge),
+                    Text(keepWords(notice.title), style: textTheme.bodyLarge),
                     Text(notice.category.label, style: textTheme.bodyMedium),
                   ],
                 ),

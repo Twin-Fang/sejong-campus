@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -100,7 +101,7 @@ class _FitSectionState extends ConsumerState<FitSection> {
                         Expanded(child: Text(condition.text, style: textTheme.labelSmall)),
                       ],
                     ),
-                Text(row.notice.title, style: textTheme.bodyLarge),
+                Text(keepWords(row.notice.title), style: textTheme.bodyLarge),
                 Text('${row.verdict.label} · ${row.why}', style: textTheme.bodyMedium),
                 Text(
                   leftLabel(row.notice.applyEnd),

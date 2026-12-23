@@ -108,7 +108,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpace.s8,
             children: [
-              if (!_exampleUsed && !thread.isBusy)
+              if (!_exampleUsed && !thread.isBusy && !thread.turns.any((turn) => turn.question == _example))
                 AppChip(
                   label: _example,
                   selected: false,

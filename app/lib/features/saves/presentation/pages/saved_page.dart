@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/widgets/appear.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/theme/app_space.dart';
@@ -88,6 +89,9 @@ class _SavedPageState extends ConsumerState<SavedPage> {
   }
 }
 
+// 저장한 공지가 이만큼까지면 묶음을 펼쳐 둔다
+const _openUpTo = 5;
+
 class _SavedList extends StatelessWidget {
   const _SavedList({required this.rows});
 
@@ -117,6 +121,7 @@ class _SavedList extends StatelessWidget {
             title: category.label,
             count: list.length,
             leading: LineIcon(category.iconPath),
+            isOpen: rows.length <= _openUpTo,
             children: [for (final notice in list) _SavedRow(notice: notice, tail: notice.organization)],
           ),
         if (past.isNotEmpty)
@@ -131,11 +136,12 @@ class _SavedList extends StatelessWidget {
 }
 
 class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.count, required this.children, this.leading});
+  const _Group({required this.title, required this.count, required this.children, this.leading, this.isOpen = false});
 
   final String title;
   final int count;
   final Widget? leading;
+  final bool isOpen;
   final List<Widget> children;
 
   @override
@@ -144,6 +150,7 @@ class _Group extends StatelessWidget {
     return ExpansionTile(
       key: PageStorageKey(title),
       leading: leading,
+      initiallyExpanded: isOpen,
       title: Text('$title $count건', style: textTheme.bodyLarge),
       shape: const Border(),
       collapsedShape: const Border(),
@@ -176,7 +183,7 @@ class _SavedRow extends StatelessWidget {
                 spacing: AppSpace.s2,
                 children: [
                   Text(
-                    notice.title,
+                    keepWords(notice.title),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodyLarge?.copyWith(color: off ? context.colors.fgSubtle : null),

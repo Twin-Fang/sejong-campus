@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../keep_words.dart';
 import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
@@ -30,10 +31,10 @@ Future<bool> showConfirmDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, textAlign: TextAlign.center, style: textTheme.titleLarge),
+                Text(keepWords(title), textAlign: TextAlign.center, style: textTheme.titleLarge),
                 if (message != null) ...[
                   const SizedBox(height: AppSpace.s8),
-                  Text(message, textAlign: TextAlign.center, style: textTheme.bodyMedium),
+                  Text(keepWords(message), textAlign: TextAlign.center, style: textTheme.bodyMedium),
                 ],
                 const SizedBox(height: AppSpace.s24),
                 Flex(

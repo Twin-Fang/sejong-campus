@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
@@ -83,7 +84,7 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
                       color: notice.applyEnd != null && daysLeft(notice.applyEnd!) <= 3 ? context.colors.fgBrand : null,
                     ),
                   ),
-                  Text(notice.title, style: textTheme.bodyLarge),
+                  Text(keepWords(notice.title), style: textTheme.bodyLarge),
                   Text(notice.source, style: textTheme.bodyMedium),
                 ],
               ),

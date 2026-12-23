@@ -35,8 +35,17 @@ class LabelPainter extends CustomPainter {
     final zoom = transform.value.getMaxScaleOnAxis();
     // 이미 글자가 놓인 자리. 겹치는 번호는 점으로 남기고 이름은 옆으로 비킨다
     final taken = <Rect>[];
-    final marks = [for (final m in scene.marks) _layoutMark(m.mark, onScreen(m.at), size)];
-    taken.addAll(marks.map((m) => m.rect));
+    final marks = <({MapMark mark, Offset at, TextPainter text, Rect rect})>[];
+    for (final m in scene.marks) {
+      final mark = _layoutMark(m.mark, onScreen(m.at), size);
+      var rect = mark.rect;
+      // 앞의 이름표와 겹치면 그 위로 올린다
+      for (final other in taken) {
+        if (rect.overlaps(other)) rect = rect.translate(0, other.top - rect.bottom - 4);
+      }
+      marks.add((mark: mark.mark, at: mark.at, text: mark.text, rect: rect));
+      taken.add(rect);
+    }
 
     int rank(MapAnchor a) => selected.contains(a.building.name)
         ? 0

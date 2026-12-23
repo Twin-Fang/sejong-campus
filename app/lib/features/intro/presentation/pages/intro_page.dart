@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/push/push_device.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -74,9 +75,9 @@ class _IntroPageState extends ConsumerState<IntroPage> {
                     ListView(
                       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s40, AppSpace.s20, AppSpace.s20),
                       children: [
-                        Text(title, style: textTheme.headlineMedium),
+                        Text(keepWords(title), style: textTheme.headlineMedium),
                         const SizedBox(height: AppSpace.s8),
-                        Text(message, style: textTheme.bodyMedium),
+                        Text(keepWords(message), style: textTheme.bodyMedium),
                         const SizedBox(height: AppSpace.s40),
                         preview,
                       ],
