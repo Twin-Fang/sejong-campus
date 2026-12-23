@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T22:56:46Z",
-    "currentVersion": "0.49.0",
+    "lastUpdated": "2026-12-23T23:23:04Z",
+    "currentVersion": "0.50.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,40 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 56
+    "totalReleases": 57
   },
   "releases": [
+    {
+      "version": "0.50.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 599,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 매일 미션을 하고 크레딧을 받을 수 있어요\n  * 이어서 출석하면 크레딧을 더 받아요\n  * 이벤트에 참여해 크레딧을 받을 수 있어요\n\n* **개선**\n  * 앱 로그인 화면이 밝은 모드에서는 밝게 보여요\n  * 웹 로고와 아이콘이 앱과 같은 캐릭터로 바뀌었어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "매일 미션을 하고 크레딧을 받을 수 있어요",
+            "이어서 출석하면 크레딧을 더 받아요",
+            "이벤트에 참여해 크레딧을 받을 수 있어요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "앱 로그인 화면이 밝은 모드에서는 밝게 보여요",
+            "웹 로고와 아이콘이 앱과 같은 캐릭터로 바뀌었어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.49.0",
       "project_type": "react",
