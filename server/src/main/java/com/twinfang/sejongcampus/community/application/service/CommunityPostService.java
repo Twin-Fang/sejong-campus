@@ -24,6 +24,7 @@ public class CommunityPostService {
   private static final int POPULAR_COUNT = 3;
 
   private final CommunityPostRepository postRepository;
+  private final CommunityRestrictionService restrictionService;
 
   @Transactional(readOnly = true)
   public List<BoardResponse> getBoards() {
@@ -31,19 +32,19 @@ public class CommunityPostService {
   }
 
   @Transactional(readOnly = true)
-  public Page<PostSummaryResponse> getPosts(UUID boardId, String query, int page, int size) {
+  public Page<PostSummaryResponse> getPosts(UUID boardId, String query, UUID memberId, int page, int size) {
     String keyword = query == null || query.isBlank() ? null : query.strip();
-    return postRepository.findPosts(boardId, keyword, null, PageRequest.of(page, size));
+    return postRepository.findPosts(boardId, keyword, null, memberId, PageRequest.of(page, size));
   }
 
   @Transactional(readOnly = true)
   public Page<PostSummaryResponse> getMyPosts(UUID memberId, int page, int size) {
-    return postRepository.findPosts(null, null, memberId, PageRequest.of(page, size));
+    return postRepository.findPosts(null, null, memberId, memberId, PageRequest.of(page, size));
   }
 
   @Transactional(readOnly = true)
-  public List<PostSummaryResponse> getPopular() {
-    return postRepository.findPopular(POPULAR_COUNT);
+  public List<PostSummaryResponse> getPopular(UUID memberId) {
+    return postRepository.findPopular(memberId, POPULAR_COUNT);
   }
 
   @Transactional(readOnly = true)
@@ -53,23 +54,25 @@ public class CommunityPostService {
   }
 
   public UUID create(UUID memberId, PostCreateRequest request) {
+    restrictionService.requireWritable(memberId);
     requireBoard(request.boardId());
     return postRepository.create(memberId, request);
   }
 
   public void update(UUID postId, UUID memberId, PostUpdateRequest request) {
-    requirePost(postId);
+    restrictionService.requireWritable(memberId);
+    requirePost(postId, memberId);
     requireBoard(request.boardId());
     requireMine(postRepository.update(postId, memberId, request));
   }
 
   public void delete(UUID postId, UUID memberId) {
-    requirePost(postId);
+    requirePost(postId, memberId);
     requireMine(postRepository.delete(postId, memberId));
   }
 
   public void like(UUID postId, UUID memberId) {
-    requirePost(postId);
+    requirePost(postId, memberId);
     postRepository.like(postId, memberId);
   }
 
@@ -83,8 +86,8 @@ public class CommunityPostService {
     }
   }
 
-  private void requirePost(UUID postId) {
-    if (!postRepository.exists(postId)) {
+  private void requirePost(UUID postId, UUID memberId) {
+    if (!postRepository.isVisible(postId, memberId)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
   }

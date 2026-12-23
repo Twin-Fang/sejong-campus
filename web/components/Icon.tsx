@@ -14,6 +14,7 @@ const ICONS = {
   // 관리자 메뉴와 설정 묶음
   grid: <path d="M5 4.5h5v6H5zM14 4.5h5v4h-5zM14 12.5h5v7h-5zM5 14.5h5v5H5z" />,
   alert: <path d="M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1" />,
+  flag: <path d="M6 20V5M6 5h12l-2.5 4L18 13H6" />,
   sliders: <path d="M5 8h8M17 8h2M5 16h2M11 16h8M13 6h4v4h-4zM7 14h4v4H7z" />,
   chat: <path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />,
   // 동의 화면의 쓰는 곳: 소식, 성적과 시간표, 역량 점수

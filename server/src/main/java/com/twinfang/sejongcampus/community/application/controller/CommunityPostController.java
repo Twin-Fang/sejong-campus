@@ -49,17 +49,17 @@ public class CommunityPostController {
   }
 
   @GetMapping("/posts")
-  public PagedModel<PostSummaryResponse> getPosts(
+  public PagedModel<PostSummaryResponse> getPosts(@AuthenticationPrincipal Jwt jwt,
       @RequestParam(required = false) UUID boardId,
       @RequestParam(required = false) String query,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(postService.getPosts(boardId, query, page, size));
+    return new PagedModel<>(postService.getPosts(boardId, query, memberId(jwt), page, size));
   }
 
   @GetMapping("/posts/popular")
-  public List<PostSummaryResponse> getPopular() {
-    return postService.getPopular();
+  public List<PostSummaryResponse> getPopular(@AuthenticationPrincipal Jwt jwt) {
+    return postService.getPopular(memberId(jwt));
   }
 
   @GetMapping("/posts/mine")
