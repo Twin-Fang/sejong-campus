@@ -112,7 +112,7 @@ def chat(question: str, documents: list[str]) -> Answer:
     # api_key가 None이면 SDK가 ANTHROPIC_API_KEY를 읽는다
     client = anthropic.Anthropic(api_key=settings.get("chat.api-key"), timeout=100, max_retries=0)
     response = client.beta.messages.parse(
-        model=settings.get("chat.model") or os.environ.get("CHAT_MODEL", "claude-opus-5-5"),
+        model=settings.get("chat.model") or os.environ.get("CHAT_MODEL", "claude-sonnet-5-6"),
         max_tokens=16000,
         output_config={"effort": settings.get("chat.effort", "low")},
         output_format=Answer,
