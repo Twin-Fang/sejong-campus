@@ -248,7 +248,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
     pins.textContent = ""; pins.appendChild(tip); pins.appendChild(pulseTip); marks.forEach(k => pins.appendChild(k.p)); builds.forEach(o => o.num && pins.appendChild(o.num));
     builds.forEach(o => {
       const l = live[o.n], s = sel.has(o.n), h = !s && hint.has(o.n);
-      style(o); o.pin = null;
+      style(o); o.pin = o.box = null;
       if (!l && !s && !h) return;
       const p = document.createElement("p"), b = document.createElement("b"); p.className = "cm-pin"; p.appendChild(document.createElement("i"));
       if (s) { p.classList.add("is-sel"); b.textContent = o.n; } else if (h || W < 761 || sel.size) b.textContent = o.n; else { const w = document.createElement("span"); b.textContent = l[0] + " "; w.textContent = l[1]; b.appendChild(w); }
@@ -256,6 +256,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
       // 짚어 보이는 동안에는 그 건물의 행사 이름표를 숨겨 건물 이름과 겹치지 않게 한다
       if (pulse && pulse.o === o) p.classList.add("is-off");
     });
+    marks.forEach(k => { k.box = null; }); // 화면 폭에 따라 표시 모양이 달라진다
   }
   // 밝게 보기는 늘 낮, 어둡게 보기는 늘 밤이다. 밤에는 해와 그림자를 끈다
   function placeSun() {
@@ -303,7 +304,30 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   let raf = 0, seen = true, px = 0;
   const t0 = performance.now(), v = new THREE.Vector3();
   const NUM_GAP = 24; // 번호 동그라미(20px + 테두리)가 서로 닿지 않는 거리
-  const place = (p, at) => { at.project(cam); p.style.transform = "translate(" + ((at.x + 1) / 2 * W).toFixed(1) + "px," + ((1 - at.y) / 2 * H).toFixed(1) + "px)"; };
+  const place = (p, at) => { at.project(cam); const x = (at.x + 1) / 2 * W, y = (1 - at.y) / 2 * H; p.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)"; return [x, y]; };
+  // 글상자가 기준점에서 얼마나 떨어져 있는지 [왼쪽, 위, 폭, 높이]. 화면을 옮겨도 그대로라 이름표를 새로 만들었을 때만 잰다
+  const boxOf = p => { const a = p.getBoundingClientRect(), b = p.lastChild.getBoundingClientRect(); return [b.left - a.left, b.top - a.top, b.width, b.height]; };
+  // 이름표가 번호, 장소 표시, 다른 이름표를 가리거나 가려지지 않는 자리로 옮긴다. 건물 위(원래 자리), 아래, 양옆, 비스듬히, 더 먼 위아래 순서로 본다
+  function dodge() {
+    const taken = builds.filter(o => o.num).map(o => [o.sx - NUM_GAP / 2, o.sy - NUM_GAP / 2, NUM_GAP, NUM_GAP]);
+    marks.forEach(k => { if (k.p.style.visibility) return; const [x, y, w] = k.box || (k.box = boxOf(k.p)); taken.push([k.xy[0] + x, k.xy[1] + y, w, 6 - y]); }); // 6: 땅에 찍는 점까지
+    builds.forEach(o => {
+      if (!o.pin) return;
+      const [x0, y0, w, h] = o.box || (o.box = boxOf(o.pin)), [ax, ay] = o.xy, mid = -w / 2, side = 14;
+      const spots = [[x0, y0]];
+      [0, 1, 2].forEach(n => {
+        const up = y0 - n * (h + 4), down = side + n * (h + 4);
+        spots.push([mid, up], [mid, down]);
+        if (!n) spots.push([side, -h / 2], [-side - w, -h / 2]);
+        spots.push([-side, up], [side - w, up], [-side, down], [side - w, down]);
+      });
+      // 모두 막혔으면 원래 자리에 둔다. padL·padB는 패널과 시트가 가린 곳이다
+      const [x, y] = spots.find(([x, y]) => ax + x >= padL && ax + x + w <= W && ay + y >= 0 && ay + y + h <= H - padB
+        && !taken.some(([l, t, tw, th]) => ax + x < l + tw && ax + x + w > l && ay + y < t + th && ay + y + h > t)) || spots[0];
+      o.pin.lastChild.style.translate = (x - x0).toFixed(1) + "px " + (y - y0).toFixed(1) + "px";
+      taken.push([ax + x, ay + y, w, h]);
+    });
+  }
   function frame(now) {
     raf = 0;
     const t = (now - t0) / 1000;
@@ -333,7 +357,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
     builds.forEach(o => {
       if (!o.pin && !o.num && o !== hover) return;
       v.copy(o.top); v.y = o.base + (v.y - o.base) * o.mesh.scale.y; v.applyMatrix4(world.matrixWorld);
-      if (o.pin) place(o.pin, v.clone());
+      if (o.pin) o.xy = place(o.pin, v.clone());
       if (o.num) {
         // 앞 건물에 가린 번호는 숨기지 않고 비치게 하고, 가까운 건물의 번호가 위에 오게 한다
         const far = v.distanceTo(cam.position); ray.set(cam.position, w2.copy(v).sub(cam.position).normalize()); ray.far = far - 4;
@@ -358,8 +382,10 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
       // 카메라에서 표시까지 가는 길에 건물이 있으면 가린 것이다
       const far = v.distanceTo(cam.position); ray.set(cam.position, w2.copy(v).sub(cam.position).normalize()); ray.far = far - 4;
       k.p.style.visibility = ray.intersectObjects(blockers, false).length ? "hidden" : ""; ray.far = Infinity;
-      place(k.p, v);
+      k.xy = place(k.p, v);
     });
+    // 홈은 그대로 둔다. 마우스를 따라 도는 동안 이름표가 자리를 바꾸면 어지럽고, 지도 위에 얹힌 글은 여기서 알 수 없다
+    if (!hero) dodge();
     if (seen && moving) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
