@@ -15,14 +15,14 @@ type Result = NonNullable<Academic["result"]>;
 const WEEKDAYS = ["월", "화", "수", "목", "금"];
 const grade = (value: number | null) => value?.toFixed(2) ?? "–";
 
-/** 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다. 본인만 볼 수 있다. part가 time이면 시간표, grades면 성적과 졸업 요건이다. */
+/** 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다. part가 time이면 시간표, grades면 성적과 졸업 요건이다. */
 export function AcademicSection({ part, found, failed, onChange }: { part: "time" | "grades"; found: Academic | null; failed: boolean; onChange: (value: Academic) => void }) {
   return (
     <section>
       {found?.result ? (part === "time" ? <Schedule result={found.result} /> : <Record result={found.result} />)
         : found ? (
           <>
-            <p className={s.none}>학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요. 나만 볼 수 있어요.</p>
+            <p className={s.none}>학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요.</p>
             <ReceiveForm label={found.consented ? "성적 받기" : "동의하고 성적 받기"} onReceived={onChange} />
           </>
         )

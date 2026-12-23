@@ -3,6 +3,7 @@
 import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
+import * as mockMembers from "./mock-admin-members";
 import * as mockReviews from "./mock-admin-reviews";
 import { forMajor } from "./open";
 
@@ -414,3 +415,33 @@ export type CampusEventUpdate = Pick<AdminCampusEvent, "hidden" | "buildings">;
 export const getAdminCampusEvents = () => (MOCK ? mockCampus.getAdminCampusEvents() : request<AdminCampusEvent[]>("GET", "/api/admin/campus/events"));
 export const putAdminCampusEvent = (noticeId: string, body: CampusEventUpdate) =>
   MOCK ? mockCampus.putAdminCampusEvent(noticeId, body) : request<AdminCampusEvent>("PUT", `/api/admin/campus/events/${encodeURIComponent(noticeId)}`, body);
+
+// 회원 관리(#348). 회원을 찾아 저장된 데이터를 모두 보고 정지, 탈퇴를 처리한다.
+export type Paged<T> = { content: T[]; page: { size: number; number: number; totalElements: number; totalPages: number } };
+export type SuspensionScope = "COMMUNITY" | "SERVICE";
+/** endsAt이 null이면 영구 정지다. active는 풀지 않았고 기간도 끝나지 않은 정지다. */
+export type Suspension = { id: number; studentId: string; scope: SuspensionScope; reason: string; suspendedBy: string; createdAt: string; endsAt: string | null; liftedAt: string | null; liftedBy: string | null; active: boolean };
+export type AdminMemberSummary = { id: string; studentId: string; name: string; major: string | null; grade: string | null; enrollmentStatus: string | null; joinedAt: string; lastQuestionAt: string | null; serviceSuspended: boolean; communitySuspended: boolean };
+export type AdminMemberNotice = { id: string; title: string; url: string; at: string };
+export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" | "name" | "major" | "grade" | "enrollmentStatus" | "joinedAt"> & {
+  interests: string[]; careerGoal: string; remainingToday: number; academic: Academic; competency: Competency;
+  saves: AdminMemberNotice[]; views: AdminMemberNotice[]; suspensions: Suspension[];
+};
+export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
+export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
+export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS"; studentId: string; detail: string; createdAt: string };
+export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
+const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
+export const getAdminMembers = (query: string, page: number) =>
+  MOCK ? mockMembers.getAdminMembers(query, page) : request<Paged<AdminMemberSummary>>("GET", `/api/admin/members?query=${encodeURIComponent(query)}&page=${page}`);
+export const getAdminMember = (id: string) => (MOCK ? mockMembers.getAdminMember(id) : request<AdminMember>("GET", member(id)));
+/** memberId가 없으면 전체 회원의 질문이다. */
+export const getAdminQuestions = (page: number, memberId?: string) =>
+  MOCK ? mockMembers.getAdminQuestions(page, memberId) : request<Paged<AdminQuestion>>("GET", `${memberId ? member(memberId) : "/api/admin"}/questions?page=${page}`);
+export const getSuspensions = (page: number) => (MOCK ? mockMembers.getSuspensions(page) : request<Paged<Suspension>>("GET", `/api/admin/suspensions?page=${page}`));
+export const getAdminActivity = () => (MOCK ? mockMembers.getAdminActivity() : request<AdminActivity>("GET", "/api/admin/activity"));
+export const getAdminActions = (page: number) => (MOCK ? mockMembers.getAdminActions(page) : request<Paged<AdminAction>>("GET", `/api/admin/actions?page=${page}`));
+export const suspendMember = (id: string, body: SuspendInput) => (MOCK ? mockMembers.suspendMember(id, body) : request("POST", `${member(id)}/suspensions`, body));
+export const liftSuspension = (id: number) => (MOCK ? mockMembers.liftSuspension(id) : request("POST", `/api/admin/suspensions/${id}/lift`));
+export const resetMemberQuestions = (id: string) => (MOCK ? mockMembers.resetMemberQuestions(id) : request("POST", `${member(id)}/question-reset`));
+export const withdrawMember = (id: string, studentId: string) => (MOCK ? mockMembers.withdrawMember(id, studentId) : request("POST", `${member(id)}/withdraw`, { studentId }));
