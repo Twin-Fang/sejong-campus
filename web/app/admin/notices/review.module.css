@@ -53,6 +53,7 @@
   .split { grid-template-columns: minmax(0, 1fr); }
   .picked .side { display: none; }
   .split:not(.picked) .detail { display: none; }
+  .split:not(.picked) .row[aria-current] { background: none; }
   .detail { padding-top: 0; border-top: 0; }
   .back { display: inline-block; }
 }
