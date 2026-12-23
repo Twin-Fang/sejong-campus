@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -21,46 +19,56 @@ class PushDevice {
   final SessionStore _session;
 
   String? _token;
+  Future<void> _lastSync = Future.value();
 
   /// 로그아웃할 때 서버에서 지울 토큰. 아직 받지 못했으면 null이다.
   String? get token => _token;
 
-  /// Firebase 시작 > 알림 권한 요청 > 기기 등록. 실패해도 앱은 그대로 쓴다.
+  /// Firebase 시작 > 기기 등록 > 알림 권한 요청. 실패해도 앱은 그대로 쓴다.
   Future<void> start() async {
     try {
       await Firebase.initializeApp();
       final messaging = FirebaseMessaging.instance;
-      messaging.onTokenRefresh.listen(_useToken, onError: _logFailure);
-      _session.addListener(_register);
+      // iOS가 APNs 토큰을 늦게 주면 getToken이 실패하고, 그 뒤 여기로 온다
+      messaging.onTokenRefresh.listen((token) {
+        if (_session.isLoggedIn) _sync(token);
+      }, onError: _logFailure);
+      _session.addListener(_sync);
+      _sync();
       await messaging.requestPermission();
       // iOS는 따로 켜야 앱을 보고 있을 때도 알림이 뜬다
       await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
-      final token = await messaging.getToken();
-      if (token != null) _useToken(token);
     } catch (error) {
-      // iOS가 APNs 토큰을 늦게 주면 여기로 오고, 그 뒤 onTokenRefresh가 등록한다
       _logFailure(error);
     }
   }
 
-  void _useToken(String token) {
-    _token = token;
-    unawaited(_register());
+  // 등록과 해제가 뒤바뀌지 않게 앞의 일이 끝난 뒤에 한다
+  void _sync([String? newToken]) {
+    _lastSync = _lastSync.then((_) async {
+      try {
+        await (_session.isLoggedIn ? _register(newToken) : _unregister());
+      } catch (error) {
+        _logFailure(error);
+      }
+    });
   }
 
   // 같은 기기를 다시 등록하면 서버가 주인만 바꾼다
-  Future<void> _register() async {
-    final token = _token;
-    if (token == null || !_session.isLoggedIn) return;
-    try {
-      await _dio.put<void>(
-        '/api/me/notifications/device',
-        data: {'token': token, 'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'IOS' : 'ANDROID'},
-      );
-    } catch (error) {
-      _logFailure(error);
-    }
+  Future<void> _register(String? newToken) async {
+    final token = _token = newToken ?? await FirebaseMessaging.instance.getToken();
+    if (token == null) return;
+    await _dio.put<void>(
+      '/api/me/notifications/device',
+      data: {'token': token, 'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'IOS' : 'ANDROID'},
+    );
   }
 
-  void _logFailure(Object error) => debugPrint('알림 기기를 등록하지 못함: ${error.runtimeType}');
+  // 서버에 닿지 못한 로그아웃이나 로그인 만료 뒤에도 앞 학생의 알림이 오지 않게 토큰을 버린다
+  Future<void> _unregister() async {
+    _token = null;
+    await FirebaseMessaging.instance.deleteToken();
+  }
+
+  void _logFailure(Object error) => debugPrint('알림 기기를 맞추지 못함: ${error.runtimeType}');
 }
