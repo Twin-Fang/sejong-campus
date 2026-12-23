@@ -1,0 +1,81 @@
+"use client";
+
+import { Badge, Button, Paper, Tabs } from "@mantine/core";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCallback, type ReactNode } from "react";
+import { getAdminMember, getAdminQuestions, type AdminMemberNotice } from "@/lib/api";
+import { useLoad } from "../../useLoad";
+import { fullTime, SCOPE } from "../format";
+import s from "../members.module.css";
+import { PagedList } from "../PagedList";
+import { QuestionList } from "../QuestionList";
+import { SuspensionList } from "../SuspensionList";
+import { AcademicPanel } from "./AcademicPanel";
+import { Facts } from "./Facts";
+import { MemberActions } from "./MemberActions";
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return <Paper withBorder component="section" className={s.panel}><h2>{title}</h2>{children}</Paper>;
+}
+function Notices({ items, verb, empty }: { items: AdminMemberNotice[]; verb: string; empty: string }) {
+  if (!items.length) return <p className={s.empty}>{empty}</p>;
+  return (
+    <ul className={s.list}>
+      {items.map((n) => <li key={n.id}><a href={n.url} target="_blank" rel="noopener noreferrer">{n.title}</a><p className={s.meta}>{fullTime(n.at)}에 {verb}</p></li>)}
+    </ul>
+  );
+}
+
+export default function MemberPage() {
+  const { id } = useParams<{ id: string }>();
+  const { data: m, error, reload } = useLoad(useCallback(() => getAdminMember(id), [id]));
+  const loadQuestions = useCallback((page: number) => getAdminQuestions(page, id), [id]);
+  if (error) return <div role="alert"><p>{error}</p><Button component={Link} href="/admin/members" variant="default">회원 목록으로</Button></div>;
+  if (!m) return <p role="status">불러오고 있어요</p>;
+  const { scores, total, fetchedAt } = m.competency.result ?? {};
+
+  return (
+    <>
+      <Link href="/admin/members" className={s.back}>회원 목록으로</Link>
+      <div className={s.head}>
+        <h1>{m.name}</h1><span>{m.studentId}</span>
+        {m.suspensions.filter((x) => x.active).map((x) => <Badge key={x.id} color="crimson">{SCOPE[x.scope]} 정지</Badge>)}
+        <MemberActions member={m} onChanged={() => void reload()} />
+      </div>
+      <Tabs defaultValue="info" keepMounted={false}>
+        <Tabs.List>
+          <Tabs.Tab value="info">기본 정보</Tabs.Tab><Tabs.Tab value="academic">성적과 시간표</Tabs.Tab><Tabs.Tab value="questions">AI 질문</Tabs.Tab>
+          <Tabs.Tab value="notices">공지</Tabs.Tab><Tabs.Tab value="suspensions">제재</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="info">
+          <Panel title="학교 정보">
+            <Facts items={[["학번", m.studentId], ["이름", m.name], ["학과", m.major], ["학년", m.grade], ["학적", m.enrollmentStatus], ["가입", fullTime(m.joinedAt)], ["오늘 남은 질문", `${m.remainingToday}번`]]} />
+          </Panel>
+          <Panel title="학생이 적은 정보">
+            <Facts items={[
+              ["관심 분야", m.interests.join(", ")], ["하고 싶은 일", m.careerGoal], ["평점", m.gpa],
+              ["어학 점수", m.language && `${m.language.test} ${m.language.score}`],
+              ["복수전공·부전공", m.secondMajor && `${m.secondMajor.kind === "DOUBLE" ? "복수전공" : "부전공"} ${m.secondMajor.department}`],
+            ]} />
+          </Panel>
+          <Panel title="역량 점수">
+            {scores ? <><Facts items={[["총점", total], ...scores.map((x): [string, number] => [x.name, x.mine])]} /><p className={s.meta}>{fullTime(fetchedAt!)}에 받았어요</p></>
+              : <p className={s.empty}>{m.competency.consented ? "동의했고 아직 점수를 받기 전이에요" : "학생이 동의하면 보여요"}</p>}
+          </Panel>
+        </Tabs.Panel>
+        <Tabs.Panel value="academic"><AcademicPanel academic={m.academic} /></Tabs.Panel>
+        <Tabs.Panel value="questions" pt="md">
+          <PagedList load={loadQuestions} unit="건" empty="학생이 AI에 질문하면 여기에 보여요">{(rows) => <QuestionList items={rows} />}</PagedList>
+        </Tabs.Panel>
+        <Tabs.Panel value="notices">
+          <Panel title={`저장한 공지 ${m.saves.length}건`}><Notices items={m.saves} verb="저장했어요" empty="공지를 저장하면 여기에 보여요" /></Panel>
+          <Panel title={`열어 본 공지 ${m.views.length}건`}><Notices items={m.views} verb="열어 봤어요" empty="공지를 열어 보면 여기에 보여요" /></Panel>
+        </Tabs.Panel>
+        <Tabs.Panel value="suspensions" pt="md">
+          {m.suspensions.length ? <SuspensionList items={m.suspensions} onLifted={() => void reload()} /> : <p className={s.empty}>정지한 적이 없어요</p>}
+        </Tabs.Panel>
+      </Tabs>
+    </>
+  );
+}
