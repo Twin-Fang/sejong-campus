@@ -41,7 +41,7 @@ permissions:
 env:
   PROJECT_NAME: "sejong-campus"
   PROJECT_PATH: "web"
-  DEPLOY_PORT: "3000"
+  DEPLOY_PORT: "3003"
   DOCKER_IMAGE_PREFIX: "front-container"
   NODE_VERSION: "22"
   ENV_FILE_NAME: ".env.production"
