@@ -51,6 +51,16 @@ git push origin origin/main:refs/heads/deploy
 
 [coderabbit.ai](https://coderabbit.ai) 에 GitHub 로 로그인해 이 저장소를 켭니다. 공개 저장소는 무료(시간당 3회), 비공개는 유료입니다.
 
+## 스토어·배포 설정 마법사
+
+스토어 배포 워크플로는 아래 마법사가 만드는 Secret 과 파일이 있어야 동작합니다. 브라우저로 열어 단계대로 진행합니다.
+
+- **iOS TestFlight wizard**: [`.github/util/flutter/testflight-wizard/testflight-wizard.html`](.github/util/flutter/testflight-wizard/testflight-wizard.html) · [guide](https://cassiiopeia.github.io/projectops/ko/flutter-testflight-wizard)
+- **Android Play Store wizard**: [`.github/util/flutter/playstore-wizard/playstore-wizard.html`](.github/util/flutter/playstore-wizard/playstore-wizard.html) · [guide](https://cassiiopeia.github.io/projectops/ko/flutter-playstore-wizard)
+- **Firebase App Distribution wizard**: [`.github/util/flutter/firebase-wizard/firebase-wizard.html`](.github/util/flutter/firebase-wizard/firebase-wizard.html) · [guide](https://cassiiopeia.github.io/projectops/ko/flutter-firebase-wizard)
+- **Kakao and Google sign-in wizard**: [`.github/util/flutter/oauth-wizard/oauth-wizard.html`](.github/util/flutter/oauth-wizard/oauth-wizard.html) · [guide](https://cassiiopeia.github.io/projectops/ko/flutter-oauth-wizard)
+
+빠진 것은 에이전트에게 "스토어 배포 준비됐는지 확인해줘"라고 하면 `pro-github` 의 `secrets check` 가 알려 줍니다. Secret 값은 읽지 않습니다.
 
 ## 설치 확인
 

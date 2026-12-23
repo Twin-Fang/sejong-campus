@@ -82,7 +82,7 @@ permissions:
 env:
   # 🔧 Project settings - change to your real project name
   PROJECT_NAME: "sejong-campus"
-  SERVICE_DOMAIN: "__SERVICE_DOMAIN__"  # @wizard ask:example.com
+  SERVICE_DOMAIN: "__SERVICE_DOMAIN__"
 
   # ☁️ Spring Boot settings
   SPRING_PROFILE: "prod"
@@ -90,7 +90,7 @@ env:
   GRADLE_OPTS: "-Dspring.profiles.active=prod"
 
   # 📁 Path settings
-  APPLICATION_YML_DIR: "__APPLICATION_YML_DIR__"  # @wizard auto:spring-app-yml-dir
+  APPLICATION_YML_DIR: "server/src/main/resources"
   DOCKERFILE_PATH: "./Dockerfile"
 
   # 🌐 Port and container settings

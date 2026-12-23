@@ -39,7 +39,7 @@ env:
   JAVA_VERSION: "21"
   GRADLE_BUILD_CMD: './gradlew clean build -x test -Dspring.profiles.active=prod'
   JAR_PATH: 'Suh-Web/build/libs/*.jar'  # For multi-module builds, edit the build output path yourself
-  APPLICATION_YML_PATH: "__APPLICATION_YML_PATH__"  # @wizard auto:spring-app-yml-path
+  APPLICATION_YML_PATH: "server/src/main/resources/application.yml"
 
   # Docker settings (edit per project)
   DOCKERFILE_PATH: './Dockerfile'
