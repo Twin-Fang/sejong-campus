@@ -1,0 +1,27 @@
+/* 내 지식 그래프. 시안 flow-home-notice-v8의 값이다. */
+.tree { display: block; width: 100%; height: auto; overflow: visible; }
+.line { fill: none; stroke: var(--seed-color-stroke-neutral-weak); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .8s ease forwards; transition: opacity .2s; }
+/* 고르지 않은 분야로 가는 선은 점선이다 */
+.line.dash { stroke-dasharray: .05 .05; stroke-dashoffset: 0; animation: fade .8s ease both; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0; } }
+.leaf, .cat { cursor: pointer; outline: 0; transition: opacity .2s; animation: fade .5s ease .5s both; }
+.dim { opacity: .2 !important; }
+.hit, .bg { fill: var(--seed-color-bg-layer-default); } .hit { fill-opacity: 0; }
+.dot { fill: var(--seed-color-bg-layer-default); stroke: var(--seed-color-fg-neutral-subtle); stroke-width: 2; transform-box: fill-box; transform-origin: center; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.dot[data-k="SAVED"] { fill: var(--seed-color-fg-brand); stroke: var(--seed-color-fg-brand); }
+.leaf:hover .dot, .leaf:focus-visible .dot, .leaf[data-hot] .dot { transform: scale(1.6); }
+.new { fill: none; stroke: var(--seed-color-fg-brand); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: pulse 2.2s ease-out infinite; }
+@keyframes pulse { from { transform: scale(.55); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+/* 글자 뒤로 선이 지나가도 읽히게 바탕색 테두리를 두른다 */
+.tree text { paint-order: stroke; stroke: var(--seed-color-bg-layer-default); stroke-width: 6px; stroke-linejoin: round; }
+.leaf text { font-size: 13px; font-weight: 600; fill: var(--seed-color-fg-neutral-muted); }
+.leaf:hover text, .leaf:focus-visible text, .leaf[data-hot] text { fill: var(--seed-color-fg-neutral); }
+.cat text { font-size: 14px; font-weight: 700; fill: var(--seed-color-fg-neutral); }
+.cat text.sub { font-size: 12px; font-weight: 600; fill: var(--seed-color-fg-neutral-muted); }
+.cat :global(.gi) { color: var(--seed-color-fg-neutral-subtle); transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: center; }
+.cat[data-on] :global(.gi) { color: var(--seed-color-fg-brand); }
+.cat:hover :global(.gi), .cat:focus-visible :global(.gi) { transform: scale(1.2); }
+.me circle { fill: var(--seed-color-fg-neutral); }
+.me text { stroke: none; fill: var(--seed-color-bg-layer-default); font-size: 16px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .line, .leaf, .cat, .new { animation: none; } .line { stroke-dashoffset: 0; } .new { opacity: .5; } .dot, .cat :global(.gi) { transition: none; } }

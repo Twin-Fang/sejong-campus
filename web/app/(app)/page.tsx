@@ -1,0 +1,112 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Composer } from "@/components/Composer";
+import { BuildingNames } from "@/components/home/BuildingNames";
+import { FitNotices } from "@/components/home/FitNotices";
+import { MyKnowledge } from "@/components/home/MyKnowledge";
+import { OpenNotices } from "@/components/home/OpenNotices";
+import { ScrollSpy } from "@/components/home/ScrollSpy";
+import { TodayCampus } from "@/components/home/TodayCampus";
+import { Icon } from "@/components/Icon";
+import { CampusMap, type MapController } from "@/components/map/CampusMap";
+import { getCampusMap, getHome, type CampusMapData, type HomeData } from "@/lib/api";
+import { setPendingQuestion } from "@/lib/ask";
+import { liveMap } from "@/lib/campus";
+import { useMaybeMe } from "@/lib/me";
+import { openNow } from "@/lib/open";
+import { localDate } from "@/lib/saves";
+import s from "./home.module.css";
+
+const EXAMPLES = ["교환학생 신청 언제까지야", "이번 주에 마감하는 장학금 알려줘"];
+const NO_HOME: HomeData = { open: [], closingToday: [], recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 } };
+const NO_MAP: CampusMapData = { boundary: [], buildings: [], events: { now: [], upcoming: [] } };
+
+// 공지나 분야 화면에 다녀오면(뒤로) 홈을 보던 자리로 돌아온다. 홈은 자료를 받은 뒤에야 길이가 생겨서 브라우저가 스스로 되돌리지 못한다
+let leftAt = 0, popped = false;
+if (typeof window !== "undefined") {
+  addEventListener("popstate", () => { popped = true; });
+  // 화면 안의 것을 눌러 옮겨 가면 뒤로 온 것이 아니다("뒤로" 버튼은 누른 다음에 popstate가 와서 다시 켜진다)
+  addEventListener("click", () => { popped = false; }, true);
+}
+
+export default function HomePage() {
+  const router = useRouter(), me = useMaybeMe();
+  const [campus, setCampus] = useState<CampusMapData | null>(null);
+  const [home, setHome] = useState<HomeData | null>(null);
+  const [question, setQuestion] = useState("");
+  const [pointed, setPointed] = useState<string[] | null>(null);
+  const [night, setNight] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const map = useRef<MapController | null>(null);
+  // 건물 목록의 줄을 누르면 맨 위 지도로 올라가고, 그 건물이 천천히 짙어졌다 돌아오기를 몇 번 하고 끝난다
+  function show(name: string) {
+    scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    map.current?.pulse(name);
+  }
+
+  useEffect(() => {
+    // 건물 응답을 받지 못하면 배경 지도만 그리고 안내 없이 그대로 쓴다
+    getCampusMap().then(setCampus, () => setCampus(NO_MAP));
+    // 오늘 마감은 로그인 전에도 전체 기준으로 온다. 로그인하면 내 관심 기준으로 바뀌어서 다시 부른다
+    getHome().then(setHome, () => setHome(NO_HOME));
+  }, [me]);
+
+  const ready = campus !== null && home !== null;
+  // useLayoutEffect: 홈이 치워지는 바로 그때 듣기를 끊는다. useEffect면 다음 화면이 그려진 뒤에야 끊겨, 짧은 다음 화면에 맞춰 줄어든 값이 적힌다
+  useLayoutEffect(() => {
+    if (!ready) return;
+    if (popped && leftAt > 0) scrollTo({ top: leftAt, behavior: "instant" });
+    popped = false;
+    // 자료가 다 그려진 뒤의 자리만 적는다(그 전에는 화면이 짧아 브라우저가 줄여 놓은 값이 들어온다)
+    const moved = () => { leftAt = scrollY; };
+    addEventListener("scroll", moved, { passive: true });
+    return () => removeEventListener("scroll", moved);
+  }, [ready]);
+
+  const all = useMemo(() => liveMap(campus?.events.now ?? []), [campus]);
+  // 행사 줄을 짚으면 그 행사가 열리는 건물만 남는다
+  const live = useMemo(() => (pointed ? Object.fromEntries(pointed.filter((n) => all[n]).map((n) => [n, all[n]])) : all), [all, pointed]);
+
+  function ask(text: string) {
+    // 로그인 전이면 질문을 들고 로그인부터 한다. 로그인하면 바로 답 화면으로 간다
+    setPendingQuestion(text);
+    router.push(me ? "/search" : "/login");
+  }
+  const eligible = home?.recommended.filter((r) => r.verdict === "ELIGIBLE").length ?? 0, mine = me !== null && home !== null;
+  const open = openNow(home?.open ?? [], localDate(), me?.major);
+  const sections = [
+    { id: "top", label: "처음" }, { id: "today", label: "오늘의 캠퍼스" },
+    ...(open.length > 0 ? [{ id: "open", label: "지금 신청" }] : []),
+    ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, { id: "know", label: "내 지식" }] : []),
+    { id: "buildings", label: "캠퍼스 건물" }, { id: "ask", label: "물어보기" },
+  ];
+  return (
+    <div>
+      <ScrollSpy sections={sections} inverse="ask" />
+      <section className={s.hero} id="top" data-night={night ? "" : undefined}>
+        <CampusMap buildings={campus?.buildings ?? null} live={live} fitW={1.12} fitH={0.66} landmarks onNight={setNight} onReady={(m) => { map.current = m; }} />
+        <div className={s.title}>
+          <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
+          {me && home ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>, 지원할 수 있는 공지가 <b>{eligible}건</b> 있어요.</p> : null}
+        </div>
+        <Composer value={question} onChange={setQuestion} onAsk={ask} examples={EXAMPLES} inputRef={input}>
+          <a className={s.cue} href="#today"><Icon name="down" />오늘의 캠퍼스</a>
+        </Composer>
+        <p className={s.osm}>© OpenStreetMap contributors</p>
+      </section>
+      {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} onPoint={setPointed} /> : null}
+      {campus && open.length > 0 ? <OpenNotices rows={open} /> : null}
+      {me && home ? <FitNotices rows={home.recommended} /> : null}
+      {me && home ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}
+      {campus ? <BuildingNames buildings={campus.buildings} onShow={show} /> : null}
+      <section className={`${s.sec} ${s.end}`} id="ask">
+        <h2>더 궁금한 게 있나요?</h2>
+        <p>공지를 하나씩 찾아보지 않아도 돼요. 물어보면 근거가 된 공지와 함께 알려 드려요.</p>
+        {/* 맨 위 질문창으로 올라가 바로 적게 한다 */}
+        <button type="button" className={`${s.ask} hit`} onClick={() => { scrollTo({ top: 0, behavior: "instant" }); input.current?.focus(); }}>교내 정보를 물어보세요<i><Icon name="arrow" /></i></button>
+      </section>
+    </div>
+  );
+}
