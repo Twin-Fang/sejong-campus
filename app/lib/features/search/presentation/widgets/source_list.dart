@@ -5,14 +5,10 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
 import '../../domain/entities/search_answer.dart';
-
-// 식당 출처는 웹 안의 주소(/cafeteria)라서 웹 주소를 앞에 붙인다
-final _webBase = Uri.parse('https://www.sejong-campus.chuseok22.com');
 
 /// 출처 목록. 번호는 응답에 나온 순서다.
 class SourceList extends StatelessWidget {
@@ -24,14 +20,13 @@ class SourceList extends StatelessWidget {
   final List<GlobalKey>? rowKeys;
   final int? highlighted;
 
-  Future<void> _open(BuildContext context, SearchSource source) async {
+  void _open(BuildContext context, SearchSource source) {
     final id = source.documentId;
     if (id != null) {
       context.push('/notices/$id');
       return;
     }
-    if (await openWebLink(_webBase.resolve(source.url).toString())) return;
-    if (context.mounted) showNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    openOnWeb(context, source.url);
   }
 
   // 출처에는 공지의 일부만 온다. 나머지는 저장한 뒤 다시 받는 저장 목록이 채운다

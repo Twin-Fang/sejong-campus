@@ -3,26 +3,36 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_haptics.dart';
 import '../theme/app_space.dart';
+import 'app_svg.dart';
 import 'line_icon.dart';
+import 'opens_web_icon.dart';
 
 const _nextPath = 'M9 6l6 6-6 6';
 
-/// 이름과 값이 있는 한 줄. [onTap]이 있으면 누를 수 있고 오른쪽에 화살표가 붙는다.
+/// 이름과 값이 있는 한 줄. [onTap]이 있으면 누를 수 있고 오른쪽에 화살표가 붙는다. [opensWeb]이면 웹에서 열린다고 알린다.
 class AppRow extends StatelessWidget {
-  const AppRow({super.key, required this.label, this.value, this.onTap});
+  const AppRow({super.key, required this.label, this.icon, this.value, this.opensWeb = false, this.onTap});
 
   final String label;
+
+  /// 이름 앞에 놓는 그림 파일.
+  final String? icon;
   final String? value;
+  final bool opensWeb;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return _RowFrame(
       label: label,
+      icon: icon,
       onTap: onTap,
       children: [
         if (value case final value?) Text(value, style: Theme.of(context).textTheme.bodyMedium),
-        if (onTap != null) LineIcon(_nextPath, size: AppSpace.s20, color: context.colors.fgSubtle),
+        if (opensWeb)
+          const OpensWebIcon(size: AppSpace.s20)
+        else if (onTap != null)
+          LineIcon(_nextPath, size: AppSpace.s20, color: context.colors.fgSubtle),
       ],
     );
   }
@@ -68,9 +78,10 @@ class AppSwitchRow extends StatelessWidget {
 }
 
 class _RowFrame extends StatelessWidget {
-  const _RowFrame({required this.label, required this.onTap, required this.children, this.description});
+  const _RowFrame({required this.label, required this.onTap, required this.children, this.icon, this.description});
 
   final String label;
+  final String? icon;
   final String? description;
   final VoidCallback? onTap;
   final List<Widget> children;
@@ -87,6 +98,11 @@ class _RowFrame extends StatelessWidget {
           child: Row(
             spacing: AppSpace.s8,
             children: [
+              if (icon case final icon?)
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpace.s4),
+                  child: AppSvg(icon, height: 24),
+                ),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
