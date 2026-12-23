@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/Button";
 import { recordView, type CampusEvent, type HomeData } from "@/lib/api";
 import { eventBuildings, eventClock, postedLabel } from "@/lib/campus";
 import { interestLabel } from "@/lib/interests";
@@ -7,12 +8,17 @@ import { localDate } from "@/lib/saves";
 import s from "@/app/(app)/home.module.css";
 
 /** 오늘의 캠퍼스: 지금 진행 중인 행사와 오늘 마감하는 공지. 묶음의 첫 줄은 머리기사처럼 크게 그린다. 내용이 없는 묶음은 제목째 그리지 않는다. */
-export function TodayCampus({ events, closing, onPoint }: { events: CampusEvent[]; closing: HomeData["closingToday"]; onPoint: (buildings: string[] | null) => void }) {
+export function TodayCampus({ events, closing, failed, onPoint }: { events: CampusEvent[]; closing: HomeData["closingToday"]; failed: boolean; onPoint: (buildings: string[] | null) => void }) {
   const now = new Date(), today = localDate(now);
   return (
     <section className={s.sec} id="today">
       <h2>오늘의 캠퍼스<Link href="/map">지도에서 보기</Link></h2>
-      {events.length + closing.length === 0 ? <p className={s.none}>오늘은 열리는 행사와 마감이 없어요. 관심 지도에서 다가오는 행사를 볼 수 있어요.</p> : null}
+      {failed ? (
+        <>
+          <p className={s.none}>오늘의 소식을 다 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
+          <Button variant="link" onClick={() => location.reload()}>다시 시도하기</Button>
+        </>
+      ) : events.length + closing.length === 0 ? <p className={s.none}>오늘은 열리는 행사와 마감이 없어요. 관심 지도에서 다가오는 행사를 볼 수 있어요.</p> : null}
       <div className={s.cols}>
         {events.length > 0 ? (
           <div>
