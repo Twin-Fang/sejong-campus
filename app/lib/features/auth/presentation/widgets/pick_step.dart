@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -55,13 +57,13 @@ class _PickStepState extends State<PickStep> {
       ],
       children: [
         Text('어떤 소식이 궁금해요?', style: textTheme.headlineMedium),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         Text('하나만 골라도 돼요.', style: textTheme.bodyMedium),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpace.s20),
         LayoutBuilder(
           builder: (context, constraints) => Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: AppSpace.s6,
+            runSpacing: AppSpace.s6,
             children: [
               for (final category in NoticeCategory.values.take(_showAll ? NoticeCategory.values.length : _first))
                 SizedBox(
@@ -77,7 +79,7 @@ class _PickStepState extends State<PickStep> {
           ),
         ),
         if (!_showAll) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           Center(
             child: AppLinkButton(label: '다른 분야 더 보기', onPressed: () => setState(() => _showAll = true)),
           ),
@@ -97,7 +99,7 @@ class _PickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final color = selected ? Colors.white : colors.fgNeutral;
+    final color = selected ? AppColors.onSolid : colors.fgNeutral;
     return Semantics(
       button: true,
       selected: selected,
@@ -110,15 +112,15 @@ class _PickTile extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 100),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s14, AppSpace.s4, AppSpace.s10),
               child: Column(
-                spacing: 8,
+                spacing: AppSpace.s8,
                 children: [
                   LineIcon(category.iconPath, size: 30, color: color),
                   Text(
                     category.label,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color, fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color, fontWeight: AppFont.bold),
                   ),
                 ],
               ),

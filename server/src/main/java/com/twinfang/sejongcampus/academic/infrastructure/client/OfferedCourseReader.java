@@ -28,15 +28,14 @@ public class OfferedCourseReader {
         .collect(Collectors.groupingBy(Lecture::getCourseNumber, Collectors.collectingAndThen(Collectors.toList(), this::toSections)));
   }
 
-  // 여러 학과가 함께 여는 분반은 학과마다 한 줄씩 나온다
   private List<OfferedSection> toSections(List<Lecture> lectures) {
     return lectures.stream()
-        .collect(Collectors.toMap(Lecture::getSection, this::toSection, (first, same) -> first))
-        .values().stream().sorted(Comparator.comparing(OfferedSection::section)).toList();
+        .map(this::toSection)
+        .sorted(Comparator.comparing(OfferedSection::section).thenComparing(OfferedSection::department)).toList();
   }
 
   private OfferedSection toSection(Lecture lecture) {
-    return new OfferedSection(lecture.getSection(), blankToNull(lecture.getSchedule()), blankToNull(lecture.getInstructor()));
+    return new OfferedSection(lecture.getSection(), lecture.getDepartmentName(), blankToNull(lecture.getSchedule()), blankToNull(lecture.getInstructor()));
   }
 
   private static String blankToNull(String value) {

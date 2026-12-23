@@ -7,15 +7,20 @@ import com.twinfang.sejongcampus.community.application.dto.response.CreatedRespo
 import com.twinfang.sejongcampus.community.application.dto.response.PostDetailResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryResponse;
 import com.twinfang.sejongcampus.community.application.service.CommunityPostService;
+import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.data.web.PagedModel;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,6 +41,7 @@ public class CommunityPostController {
 
   private final CommunityPostService postService;
   private final MemberService memberService;
+  private final FileDownload fileDownload;
 
   @PutMapping("/consent")
   @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -72,6 +78,11 @@ public class CommunityPostController {
   @GetMapping("/posts/{id}")
   public PostDetailResponse getPost(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     return postService.getPost(id, memberId(jwt));
+  }
+
+  @GetMapping("/posts/{id}/files/{fileId}/content")
+  public ResponseEntity<Resource> getFile(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID fileId) {
+    return fileDownload.respond(postService.getFile(id, fileId, memberId(jwt)), CacheControl.maxAge(Duration.ofHours(1)).cachePrivate());
   }
 
   @PostMapping("/posts")

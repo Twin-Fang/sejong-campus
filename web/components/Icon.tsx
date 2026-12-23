@@ -27,6 +27,7 @@ const ICONS = {
   coin: <g data-a="hop"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></g>,
   // 커뮤니티
   heart: <g data-a="pop"><path d="M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2C19.5 15 12 19.5 12 19.5Z" /></g>,
+  clip: <path d="M18 11.5l-6.5 6.5a4 4 0 0 1-5.6-5.6l7-7a2.7 2.7 0 0 1 3.8 3.8l-6.6 6.6" />,
   pen: <path d="M5 19l1-4L16.5 4.5l3 3L9 18Z" />,
   more: <path d="M6 12v.1M12 12v.1M18 12v.1" />,
   reply: <path d="M6 5v7a3 3 0 0 0 3 3h9M14 11l4 4-4 4" />,

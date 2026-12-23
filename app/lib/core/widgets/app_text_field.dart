@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_font.dart';
+import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 
@@ -16,7 +18,7 @@ class AppTextField extends StatelessWidget {
     this.maxLength,
     this.obscureText = false,
     this.autofocus = false,
-    this.scrollPadding = const EdgeInsets.all(20),
+    this.scrollPadding = const EdgeInsets.all(AppSpace.s20),
     this.onChanged,
     this.onSubmitted,
   });
@@ -54,11 +56,11 @@ class AppTextField extends StatelessWidget {
       style: textTheme.titleLarge,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: textTheme.bodyLarge?.copyWith(color: colors.fgSubtle, fontWeight: FontWeight.w400),
+        hintStyle: textTheme.bodyLarge?.copyWith(color: colors.fgSubtle, fontWeight: AppFont.regular),
         counterText: '',
         filled: true,
         fillColor: colors.bgNeutralWeak,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s14),
         enabledBorder: border,
         focusedBorder: border.copyWith(borderSide: BorderSide(color: colors.fgNeutral, width: 2)),
       ),
@@ -69,9 +71,9 @@ class AppTextField extends StatelessWidget {
     return MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: AppSpace.s8,
         children: [
-          Text(label, style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Text(label, style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
           field,
         ],
       ),

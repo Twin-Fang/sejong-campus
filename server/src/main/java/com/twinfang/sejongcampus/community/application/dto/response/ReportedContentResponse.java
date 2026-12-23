@@ -3,13 +3,15 @@ package com.twinfang.sejongcampus.community.application.dto.response;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.core.ReportReason;
+import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 // 신고된 글이나 댓글 하나. 신고한 학생의 정보는 넣지 않는다. 댓글이면 title은 댓글이 달린 글의 제목이다
 public record ReportedContentResponse(CommunityTarget target, UUID id, String boardName, String title, String content,
-    boolean hidden, Instant createdAt, Author author, List<Report> reports, Instant handledAt, String handledBy) {
+    boolean hidden, Instant createdAt, Author author, List<Report> reports, Instant handledAt, String handledBy,
+    List<FileResponse> files) {
 
   // suspended인데 suspendedUntil이 비어 있으면 영구 정지다. pastSuspensions는 끝났거나 푼 정지의 수다
   public record Author(UUID memberId, String studentId, String name, String major, AuthorDisplay display, boolean suspended,
@@ -18,7 +20,12 @@ public record ReportedContentResponse(CommunityTarget target, UUID id, String bo
 
   public ReportedContentResponse withReports(List<Report> reports) {
     return new ReportedContentResponse(target, id, boardName, title, content, hidden, createdAt, author, reports, handledAt,
-        handledBy);
+        handledBy, files);
+  }
+
+  public ReportedContentResponse withFiles(List<FileResponse> files) {
+    return new ReportedContentResponse(target, id, boardName, title, content, hidden, createdAt, author, reports, handledAt,
+        handledBy, files);
   }
 
   public record Report(ReportReason reason, String detail, Instant createdAt) {

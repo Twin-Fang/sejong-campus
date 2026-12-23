@@ -56,7 +56,7 @@ public class MarketService {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }
     UUID id = communityPostService.create(memberId, new PostCreateRequest(
-        MarketItemRepository.BOARD_ID, request.title(), request.content(), request.authorDisplay()));
+        MarketItemRepository.BOARD_ID, request.title(), request.content(), request.authorDisplay(), null));
     marketItemRepository.create(id, request);
     fileService.replace(FilePurpose.MARKET_IMAGE, id, memberId, request.imageIds());
     return id;
@@ -64,7 +64,7 @@ public class MarketService {
 
   public void update(UUID id, UUID memberId, MarketItemRequest request) {
     requireMine(id, memberId);
-    communityPostService.update(id, memberId, new PostUpdateRequest(MarketItemRepository.BOARD_ID, request.title(), request.content()));
+    communityPostService.update(id, memberId, new PostUpdateRequest(MarketItemRepository.BOARD_ID, request.title(), request.content(), null));
     marketItemRepository.update(id, request);
     fileService.replace(FilePurpose.MARKET_IMAGE, id, memberId, request.imageIds());
   }
