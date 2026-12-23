@@ -1,0 +1,19 @@
+"use client";
+
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Button } from "@/components/Button";
+import s from "./community.module.css";
+
+/** 고를 것을 담는 창. 휴대폰에서는 아래에서 올라오고 넓은 화면에서는 가운데에 뜬다. action이 없으면 닫기만 있다. */
+export function Sheet({ onClose, title, desc, action, children }: { onClose: () => void; title: string; desc?: string; action?: ReactNode; children?: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null), titleId = useId();
+  useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  return (
+    <dialog ref={ref} className={s.sheet} aria-labelledby={titleId} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+      <h2 id={titleId}>{title}</h2>
+      {desc ? <p>{desc}</p> : null}
+      {children ? <div className={s.items}>{children}</div> : null}
+      <div className={s.sheetActs}><Button onClick={onClose}>닫기</Button>{action}</div>
+    </dialog>
+  );
+}
