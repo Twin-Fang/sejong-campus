@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.search.application.service;
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
+import com.twinfang.sejongcampus.search.infrastructure.repository.WithdrawnQuestionUsageRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -18,10 +19,20 @@ public class QuestionLimiter {
 
   private final SettingService settingService;
   private final QuestionHistoryRepository questionHistoryRepository;
+  private final WithdrawnQuestionUsageRepository withdrawnQuestionUsageRepository;
 
   public int remaining(UUID memberId) {
+    LocalDate today = LocalDate.now(SEOUL);
     int used = questionHistoryRepository.countByMemberIdAndCreatedAtGreaterThanEqual(
-        memberId, LocalDate.now(SEOUL).atStartOfDay(SEOUL).toInstant());
+        memberId, today.atStartOfDay(SEOUL).toInstant())
+        + withdrawnQuestionUsageRepository.count(memberId, today);
     return Math.max(0, settingService.getInt(SettingDefinition.DAILY_QUESTION_LIMIT) - used);
+  }
+
+  // 회원을 지우면 질문 기록도 지워지므로 탈퇴 트랜잭션에서 지우기 전에 부른다
+  public void keepTodayUsage(UUID memberId) {
+    LocalDate today = LocalDate.now(SEOUL);
+    withdrawnQuestionUsageRepository.deleteBefore(today);
+    withdrawnQuestionUsageRepository.add(memberId, today, today.atStartOfDay(SEOUL).toOffsetDateTime());
   }
 }

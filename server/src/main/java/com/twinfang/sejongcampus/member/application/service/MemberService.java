@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import com.twinfang.sejongcampus.search.application.service.QuestionLimiter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberService {
 
   private final MemberRepository memberRepository;
+  private final QuestionLimiter questionLimiter;
 
   // 동의한 회원이면 포털에서 받은 값을 새로 고치고 돌려준다
   @Transactional
@@ -66,6 +68,7 @@ public class MemberService {
 
   @Transactional
   public void withdraw(UUID memberId) {
+    questionLimiter.keepTodayUsage(memberId);
     memberRepository.deleteById(memberId);
   }
 }
