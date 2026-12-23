@@ -98,6 +98,8 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   renderer.shadowMap.autoUpdate = false;
   el.prepend(renderer.domElement);
   const pins = document.createElement("div"); pins.className = "cm-pins"; el.appendChild(pins);
+  // 번호와 표시의 z-index가 지도 밖의 패널과 버튼 위로 올라가지 않게 묶는다. 홈은 그대로 둔다
+  if (!hero) pins.style.zIndex = "0";
 
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 50, 8000), rig = new THREE.Group(), world = new THREE.Group();
   scene.add(rig); rig.add(world); world.rotation.y = TURN;
@@ -268,7 +270,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   }
 
   // 건물에 마우스를 올리면(휴대폰은 누르면) 이름이 뜬다
-  // 건물 번호: 학교 캠퍼스 맵의 번호. 이름 있는 건물 위에 늘 떠 있고, 학교 지도에 번호가 없는 건물은 건물 아이콘을 넣는다
+  // 건물 번호: 학교 캠퍼스 맵의 번호. 이름 있는 건물 위에 붙고(관심 지도는 thinNums가 골라 띄운다), 학교 지도에 번호가 없는 건물은 건물 아이콘을 넣는다
   builds.forEach(o => { if (o.no === null && !o.n) return; const p = document.createElement("p"), b = document.createElement("b"); p.className = "cm-pin cm-num"; p.appendChild(b); o.num = p;
     if (o.no !== null) { b.textContent = String(o.no); return; }
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS(svg.namespaceURI, "path");
@@ -284,6 +286,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   const blockers = meshes.concat(ctx), w2 = new THREE.Vector3();
   const marks = MARKS.map(k => {
     const p = document.createElement("p"), b = document.createElement("b"); p.className = "cm-pin cm-mark cm-mark-" + k.k; b.textContent = k.t; p.appendChild(b);
+    if (!hero) p.style.zIndex = "100001"; // 관심 지도에서는 장소 표시를 번호와 점보다 위에 둔다
     return { p, at: new THREE.Vector3(k.x, 0, k.y) };
   });
   function pick(e) {
@@ -304,13 +307,26 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   let raf = 0, seen = true, px = 0;
   const t0 = performance.now(), v = new THREE.Vector3();
   const NUM_GAP = 24; // 번호 동그라미(20px + 테두리)가 서로 닿지 않는 거리
+  const NUM_ALL_ZOOM = 1.5; // 이만큼 확대하면 행사가 없는 건물도 자리가 있으면 번호를 띄운다(확대 버튼 한 번)
   const place = (p, at) => { at.project(cam); const x = (at.x + 1) / 2 * W, y = (1 - at.y) / 2 * H; p.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)"; return [x, y]; };
   // 글상자가 기준점에서 얼마나 떨어져 있는지 [왼쪽, 위, 폭, 높이]. 화면을 옮겨도 그대로라 이름표를 새로 만들었을 때만 잰다
   const boxOf = p => { const a = p.getBoundingClientRect(), b = p.lastChild.getBoundingClientRect(); return [b.left - a.left, b.top - a.top, b.width, b.height]; };
+  // 장소 표시가 차지한 자리. 6: 땅에 찍는 점까지
+  const markSpots = () => marks.filter(k => !k.p.style.visibility).map(k => { const [x, y, w] = k.box || (k.box = boxOf(k.p)); return [k.xy[0] + x, k.xy[1] + y, w, 6 - y]; });
+  const hits = (taken, x, y, w, h) => taken.some(([l, t, tw, th]) => x < l + tw && x + w > l && y < t + th && y + h > t);
+  // 관심 지도의 번호: 행사가 있는 건물만 띄우고 나머지는 점으로 둔다. 번호끼리나 장소 표시와 겹치는 것도 점이다. 고르거나 짚은 건물은 늘 띄운다
+  function thinNums(nums) {
+    const taken = markSpots(), must = o => sel.has(o.n) || hint.has(o.n) || o === hover, rank = o => must(o) ? 0 : live[o.n] ? 1 : 2;
+    nums.sort((a, b) => rank(a) - rank(b) || a.far - b.far).forEach(o => {
+      const x = o.sx - NUM_GAP / 2, y = o.sy - NUM_GAP / 2;
+      const show = must(o) || (!!(live[o.n] || zoom >= NUM_ALL_ZOOM) && !hits(taken, x, y, NUM_GAP, NUM_GAP));
+      o.dot = !show; o.num.classList.toggle("is-dot", !show);
+      if (show) taken.push([x, y, NUM_GAP, NUM_GAP]); else o.num.style.zIndex = "0";
+    });
+  }
   // 이름표가 번호, 장소 표시, 다른 이름표를 가리거나 가려지지 않는 자리로 옮긴다. 건물 위(원래 자리), 아래, 양옆, 비스듬히, 더 먼 위아래 순서로 본다
   function dodge() {
-    const taken = builds.filter(o => o.num).map(o => [o.sx - NUM_GAP / 2, o.sy - NUM_GAP / 2, NUM_GAP, NUM_GAP]);
-    marks.forEach(k => { if (k.p.style.visibility) return; const [x, y, w] = k.box || (k.box = boxOf(k.p)); taken.push([k.xy[0] + x, k.xy[1] + y, w, 6 - y]); }); // 6: 땅에 찍는 점까지
+    const taken = builds.filter(o => o.num && !o.dot).map(o => [o.sx - NUM_GAP / 2, o.sy - NUM_GAP / 2, NUM_GAP, NUM_GAP]).concat(markSpots());
     builds.forEach(o => {
       if (!o.pin) return;
       const [x0, y0, w, h] = o.box || (o.box = boxOf(o.pin)), [ax, ay] = o.xy, mid = -w / 2, side = 14;
@@ -323,7 +339,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
       });
       // 모두 막혔으면 원래 자리에 둔다. padL·padB는 패널과 시트가 가린 곳이다
       const [x, y] = spots.find(([x, y]) => ax + x >= padL && ax + x + w <= W && ay + y >= 0 && ay + y + h <= H - padB
-        && !taken.some(([l, t, tw, th]) => ax + x < l + tw && ax + x + w > l && ay + y < t + th && ay + y + h > t)) || spots[0];
+        && !hits(taken, ax + x, ay + y, w, h)) || spots[0];
       o.pin.lastChild.style.translate = (x - x0).toFixed(1) + "px " + (y - y0).toFixed(1) + "px";
       taken.push([ax + x, ay + y, w, h]);
     });
@@ -368,15 +384,6 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
       if (o === hover) place(tip, v);
     });
     if (pulse) { v.copy(pulse.o.top); v.y = pulse.o.base + (v.y - pulse.o.base) * pulse.o.mesh.scale.y; v.applyMatrix4(world.matrixWorld); place(pulseTip, v); }
-    // 번호끼리 겹치면 뒤 건물의 번호를 옆으로 밀어 둘 다 보이게 한다. 가까운 건물부터 자리를 잡는다
-    const nums = builds.filter(o => o.num).sort((a, b) => a.far - b.far);
-    nums.forEach((o, i) => {
-      for (let k = 0; k < i; k++) {
-        const q = nums[k], dx = o.sx - q.sx, dy = o.sy - q.sy, d = Math.hypot(dx, dy);
-        if (d < NUM_GAP) { const s = d > .01 ? NUM_GAP / d : 0; o.sx = q.sx + (s ? dx * s : 0); o.sy = q.sy + (s ? dy * s : -NUM_GAP); }
-      }
-      o.num.style.transform = "translate(" + o.sx.toFixed(1) + "px," + o.sy.toFixed(1) + "px)";
-    });
     marks.forEach(k => {
       v.copy(k.at).applyMatrix4(world.matrixWorld);
       // 카메라에서 표시까지 가는 길에 건물이 있으면 가린 것이다
@@ -384,6 +391,16 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
       k.p.style.visibility = ray.intersectObjects(blockers, false).length ? "hidden" : ""; ray.far = Infinity;
       k.xy = place(k.p, v);
     });
+    // 홈은 번호끼리 겹치면 뒤 건물의 번호를 옆으로 밀어 둘 다 보이게 한다. 가까운 건물부터 자리를 잡는다
+    const nums = builds.filter(o => o.num).sort((a, b) => a.far - b.far);
+    if (!hero) thinNums(nums);
+    else nums.forEach((o, i) => {
+      for (let k = 0; k < i; k++) {
+        const q = nums[k], dx = o.sx - q.sx, dy = o.sy - q.sy, d = Math.hypot(dx, dy);
+        if (d < NUM_GAP) { const s = d > .01 ? NUM_GAP / d : 0; o.sx = q.sx + (s ? dx * s : 0); o.sy = q.sy + (s ? dy * s : -NUM_GAP); }
+      }
+    });
+    nums.forEach(o => { o.num.style.transform = "translate(" + o.sx.toFixed(1) + "px," + o.sy.toFixed(1) + "px)"; });
     // 홈은 그대로 둔다. 마우스를 따라 도는 동안 이름표가 자리를 바꾸면 어지럽고, 지도 위에 얹힌 글은 여기서 알 수 없다
     if (!hero) dodge();
     if (seen && moving) raf = requestAnimationFrame(frame);
