@@ -5,21 +5,19 @@ import '../theme/app_haptics.dart';
 import '../theme/app_space.dart';
 import 'app_svg.dart';
 import 'line_icon.dart';
-import 'opens_web_icon.dart';
 
 const _nextPath = 'M9 6l6 6-6 6';
 const _rowPadding = EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8);
 
-/// 이름과 값이 있는 한 줄. [onTap]이 있으면 누를 수 있고 오른쪽에 화살표가 붙는다. [opensWeb]이면 웹에서 열린다고 알린다.
+/// 이름과 값이 있는 한 줄. [onTap]이 있으면 누를 수 있고 오른쪽에 화살표가 붙는다.
 class AppRow extends StatelessWidget {
-  const AppRow({super.key, required this.label, this.icon, this.value, this.opensWeb = false, this.onTap});
+  const AppRow({super.key, required this.label, this.icon, this.value, this.onTap});
 
   final String label;
 
   /// 이름 앞에 놓는 그림 파일.
   final String? icon;
   final String? value;
-  final bool opensWeb;
   final VoidCallback? onTap;
 
   @override
@@ -30,10 +28,7 @@ class AppRow extends StatelessWidget {
       onTap: onTap,
       children: [
         if (value case final value?) Text(value, style: Theme.of(context).textTheme.bodyMedium),
-        if (opensWeb)
-          const OpensWebIcon(size: AppSpace.s20)
-        else if (onTap != null)
-          LineIcon(_nextPath, size: AppSpace.s20, color: context.colors.fgSubtle),
+        if (onTap != null) LineIcon(_nextPath, size: AppSpace.s20, color: context.colors.fgSubtle),
       ],
     );
   }
