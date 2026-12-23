@@ -70,7 +70,7 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
           Positioned.fill(
             child: ExcludeSemantics(
               child: FadeTransition(
-                opacity: _time.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(.88, 1)))),
+                opacity: _time.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(.9, 1)))),
                 child: ColoredBox(
                   color: context.colors.bgDefault,
                   child: Padding(
@@ -108,12 +108,12 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
   }
 
   Widget _letter(int index, String letter) {
-    final begin = index * .06;
-    final p = _part(begin, begin + .38);
+    final begin = index * .055;
+    final p = _part(begin, begin + .36);
     // 두 번 튀며 잦아든다. 바닥에 닿는 순간에는 살짝 눌린다
     final wave = cos(p * pi * 2.5).abs();
     final squash = .18 * (1 - p) * pow(1 - wave, 6);
-    final jump = letter == widget.avatar.code ? sin(_part(.66, .86) * pi) : 0.0;
+    final jump = letter == widget.avatar.code ? sin(_part(.6, .8) * pi) : 0.0;
     // 바깥으로 퍼진 자리에서 제자리로 모인다
     final spread = (index - 2.5) * 90 * (1 - Curves.easeOut.transform(p));
     return Positioned(
@@ -136,8 +136,8 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
 
   // 문과 공은 같은 크기의 그림에서 따낸 것이라, 겹쳐 놓으면 원래 자리가 된다
   List<Widget> _gate() {
-    final rise = Curves.easeOut.transform(_part(.45, .65));
-    final roll = _part(.55, .86);
+    final rise = Curves.easeOut.transform(_part(.4, .6));
+    final roll = _part(.5, .8);
     Widget layer(String name, Offset offset, double opacity) => Positioned(
       left: (_width - _gateSize) / 2,
       top: 0,
