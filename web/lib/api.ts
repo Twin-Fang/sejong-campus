@@ -506,3 +506,29 @@ export const liftSuspension = (id: number) => (MOCK ? mockMembers.liftSuspension
 export const withdrawMember = (id: string, studentId: string) => (MOCK ? mockMembers.withdrawMember(id, studentId) : request("POST", `${member(id)}/withdraw`, { studentId }));
 /** 그 학번의 오늘 로그인 실패 기록을 지운다. unlocked가 false면 지울 기록이 없었다. */
 export const unlockLogin = (studentId: string) => (MOCK ? mock.unlockLogin(studentId) : request<{ unlocked: boolean }>("POST", "/api/admin/login-unlock", { studentId }));
+
+/** 관리자가 보는 커뮤니티 게시판. 글이 있으면 지울 수 없다. */
+export type AdminBoard = { id: string; name: string; description: string; hidden: boolean; postCount: number };
+const BOARDS = "/api/admin/community/boards";
+export const getAdminBoards = () => request<AdminBoard[]>("GET", BOARDS);
+export const createBoard = (body: Pick<AdminBoard, "name" | "description">) => request<{ id: string }>("POST", BOARDS, body);
+export const putBoard = (id: string, body: Pick<AdminBoard, "name" | "description">) => request("PUT", `${BOARDS}/${id}`, body);
+export const putBoardOrder = (boardIds: string[]) => request("PUT", `${BOARDS}/order`, { boardIds });
+export const putBoardHidden = (id: string, hidden: boolean) => request("PUT", `${BOARDS}/${id}/hidden`, { hidden });
+export const deleteBoard = (id: string) => request("DELETE", `${BOARDS}/${id}`);
+
+/** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. 신고한 학생은 알 수 없다. suspended인데 suspendedUntil이 null이면 영구 정지다. */
+export type ReportedContent = {
+  target: "POST" | "COMMENT"; id: string; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
+  author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
+  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
+  handledAt: string | null; handledBy: string | null;
+};
+const reportPath = ({ target, id }: Pick<ReportedContent, "target" | "id">) => `/api/admin/community/reports/${target}/${id}`;
+export const getCommunityReports = (open: boolean, size: number) =>
+  request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
+export const handleReport = (content: ReportedContent, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
+/** 한 회원이 쓴 글과 댓글. 익명으로 쓴 것도 온다. 댓글이면 title은 댓글이 달린 글의 제목이다. */
+export type AdminMemberContent = Pick<ReportedContent, "target" | "id" | "boardName" | "title" | "content" | "hidden" | "createdAt"> & { display: ReportedContent["author"]["display"] };
+export const getMemberContents = (memberId: string, page: number) =>
+  request<Paged<AdminMemberContent>>("GET", `/api/admin/community/members/${encodeURIComponent(memberId)}/contents?page=${page}`);
