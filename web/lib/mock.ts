@@ -1,9 +1,10 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
+import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
+import { openNow, type CollectedNotice } from "./open";
 import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
 
 const KEY = "cg_mock_me";
@@ -215,7 +216,7 @@ function localIso(d: Date): string {
 const ctx: Ctx = { day, isSaved: (id, fallback) => saveChanges.get(id) ?? fallback, ref };
 const isFresh = (me: Me) => me.name === "테스트학생1"; // 방금 가입한 학생: 저장하거나 열어 본 것이 없다
 // 지금 신청할 수 있는 글은 고정 응답이 아니라 수집기(npm run collect)가 만든 실제 자료다. 아직 돌리지 않았으면 비어 있다
-async function readOpen(): Promise<OpenNotice[]> {
+async function readCollected(): Promise<CollectedNotice[]> {
   try {
     const r = await fetch("/open.json", { cache: "no-cache" });
     return r.ok ? (await r.json()).rows : [];
@@ -224,8 +225,14 @@ async function readOpen(): Promise<OpenNotice[]> {
     return [];
   }
 }
+const readOpen = async () => openNow(await readCollected(), day(0), readMe()?.major);
+export async function getOpenPage(page: number, size: number, category: string | null): Promise<OpenPage> {
+  const rows = (await readOpen()).filter((r) => !category || r.category === category);
+  return wait({ rows: rows.slice(page * size, (page + 1) * size), total: rows.length });
+}
 export async function getHome(): Promise<HomeData> {
-  const me = readMe(), open = await readOpen();
+  const me = readMe(), rows = await readOpen();
+  const open = { rows: rows.slice(0, 6), total: rows.length, categories: INTERESTS.map(({ code }) => ({ category: code, count: rows.filter((r) => r.category === code).length })) };
   // 로그인 전에는 오늘 마감하는 공지 전체를 개인 값 없이 준다. 추천과 내 지식은 비어 있다
   if (!me) return wait({ open, closingToday: closingToday(null, ctx), recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: unlocks() });
   const fresh = isFresh(me), mine = activity(me, ctx, fresh);
