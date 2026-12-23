@@ -45,3 +45,11 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:<포트>
 ```
 
 가짜 학번 `20260001`은 바로 로그인하고, `20260002`는 첫 설정부터 해요. 비밀번호는 아무 글이나 넣어요.
+
+## 앱 아이콘과 시작 화면
+
+원본은 `assets/logo.svg` 하나예요. 로고가 바뀌면 다시 만들어요(macOS, Pillow 필요).
+
+```bash
+python3 tool/generate_app_icons.py
+```
