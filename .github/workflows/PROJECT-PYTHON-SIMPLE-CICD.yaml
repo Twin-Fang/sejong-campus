@@ -8,7 +8,7 @@
 # ===================================================================
 # 🔑 Required GitHub Secrets
 # ===================================================================
-# ENV_FILE: contents of the .env file
+# WORKER_ENV_FILE: contents of the .env file
 # DOCKERHUB_USERNAME: DockerHub user name
 # DOCKERHUB_TOKEN: DockerHub access token
 # SERVER_HOST: deploy server address
@@ -179,7 +179,7 @@ jobs:
       # 3. Create the .env file
       - name: Create .env file
         env:
-          ENV_CONTENT: ${{ secrets.ENV_FILE }}
+          ENV_CONTENT: ${{ secrets.WORKER_ENV_FILE }}
         run: |
           printf '%s\n' "$ENV_CONTENT" > .env
           echo "✅ .env file created"

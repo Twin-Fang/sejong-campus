@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.notice.application.controller;
 
+import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
+import java.util.List;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
@@ -28,6 +30,12 @@ public class NoticeController {
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
     return new PagedModel<>(noticeService.getNotices(category, page, size));
+  }
+
+  // 게시판마다 몇 건을 어느 날짜까지 모았는지 본다
+  @GetMapping("/stats")
+  public List<NoticeStatsResponse> getStats() {
+    return noticeService.getStats();
   }
 
   @GetMapping("/{id}")
