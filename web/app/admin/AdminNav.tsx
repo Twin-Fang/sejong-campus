@@ -21,7 +21,7 @@ export const useOpenCount = () => useSyncExternalStore(subscribe, () => openCoun
 export const MENU: { group: string; items: { href: string; label: string; icon: IconName }[] }[] = [
   { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }] },
   { group: "콘텐츠", items: [{ href: "/admin/notices", label: "의심 공지", icon: "alert" }, { href: "/admin/campus", label: "지도 행사", icon: "map" }] },
-  { group: "운영", items: [{ href: "/admin/settings", label: "설정", icon: "sliders" }] },
+  { group: "운영", items: [{ href: "/admin/credits", label: "크레딧", icon: "person" }, { href: "/admin/settings", label: "설정", icon: "sliders" }] },
 ];
 
 export function AdminNav({ onMove }: { onMove: () => void }) {
