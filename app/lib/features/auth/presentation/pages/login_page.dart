@@ -13,6 +13,7 @@ import '../../../../router/locations.dart';
 import '../../auth_providers.dart';
 import '../leave_auth.dart';
 import '../widgets/auth_layout.dart';
+import '../widgets/terms_note.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key, this.from, this.onLoggedIn});
@@ -81,6 +82,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         footer: [
           AppButton(label: _busy ? '로그인하고 있어요' : '로그인하기', onPressed: _busy ? null : _submit),
           Text('비밀번호는 학생 확인에만 쓰고 저장하지 않아요.', textAlign: TextAlign.center, style: textTheme.bodyMedium),
+          const TermsNote(),
         ],
         children: [
           Text('로그인', style: textTheme.headlineMedium),
