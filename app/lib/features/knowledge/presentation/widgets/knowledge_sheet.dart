@@ -10,22 +10,18 @@ import '../../../auth/auth_providers.dart';
 import '../../../auth/domain/entities/profile.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../auth/presentation/widgets/profile_form.dart';
+import '../../../notice/domain/entities/notice.dart';
+import '../../../notice/domain/entities/notice_detail.dart';
+import '../../../notice/presentation/verdict_line.dart';
+import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/knowledge.dart';
 import '../../domain/entities/knowledge_board.dart';
-import '../../domain/entities/knowledge_detail.dart';
 import '../providers/knowledge_provider.dart';
 
 /// 바텀시트의 내용: 요약, 고른 묶음, 고른 공지, 점수 넣기. web/components/knowledge/KnowledgePanel.tsx와 같다.
 class KnowledgeSheet extends ConsumerStatefulWidget {
-  const KnowledgeSheet({
-    super.key,
-    required this.token,
-    required this.lens,
-    required this.initial,
-    required this.onPick,
-  });
+  const KnowledgeSheet({super.key, required this.lens, required this.initial, required this.onPick});
 
-  final String token;
   final Lens lens;
 
   /// 처음에 보일 묶음이나 공지. null이면 요약이다.
@@ -53,10 +49,13 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
     widget.onPick(id);
   }
 
-  Future<void> _toggleSave(KnowledgeNotice notice) async {
+  Future<void> _toggleSave(KnowledgeNotice notice, bool saved) async {
     setState(() => _note = null);
-    final error = await ref.read(knowledgeProvider(widget.token).notifier).toggleSave(notice);
-    if (mounted) setState(() => _note = error);
+    try {
+      await ref.read(savesProvider.notifier).setSaved(notice.notice, saved: !saved);
+    } catch (error) {
+      if (mounted) setState(() => _note = errorMessageOf(error));
+    }
   }
 
   Future<void> _saveProfile(ProfileField field, ProfileEntry entry, KnowledgeBoard board, int count) async {
@@ -64,15 +63,16 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       _busy = true;
       _note = null;
     });
+    // 저장하는 동안 시트를 닫아도 그래프와 내 정보는 새 값을 따라야 한다
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(authRepositoryProvider).saveProfile(field, entry);
-      if (!mounted) return;
-      ref.invalidate(meProvider);
+      container.invalidate(meProvider);
       // 새 값으로 다시 판정한 뒤에 바꿔 넣어, 그래프가 비었다가 다시 그려지지 않게 한다
       await Future.wait([
         for (final notice in board.knowledge.notices)
-          ref
-              .refresh(knowledgeDetailProvider((token: widget.token, id: notice.id)).future)
+          container
+              .refresh(knowledgeDetailProvider(notice.id).future)
               // 하나가 실패해도 나머지는 바꾼다. 실패한 공지는 상세에서 다시 시도한다
               .then<void>((_) {}, onError: (Object _) {}),
       ]);
@@ -88,12 +88,20 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final knowledge = ref.watch(knowledgeProvider(widget.token)).value;
-    if (knowledge == null) return const SizedBox.shrink();
+    return ref
+        .watch(knowledgeProvider)
+        .when(
+          skipError: true,
+          data: _sheet,
+          error: (_, _) => const SizedBox.shrink(),
+          loading: () => const SizedBox.shrink(),
+        );
+  }
+
+  Widget _sheet(Knowledge knowledge) {
     final leaf = knowledge.notices.where((n) => n.id == _selected).firstOrNull;
     final board = KnowledgeBoard.watch(
       ref,
-      token: widget.token,
       knowledge: knowledge,
       lens: widget.lens,
       needDetails: widget.lens.needsDetail || leaf != null,
@@ -190,7 +198,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
                   // 마감 글자(14)가 커지는 만큼 칸도 넓힌다
                   width: MediaQuery.textScalerOf(context).scale(14) * 5.4,
                   child: Text(
-                    dueText(notice.applyEnd, board.today),
+                    board.due(notice),
                     style: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: notice.applyEnd == null || board.closed(notice) ? colors.fgSubtle : colors.fgBrand,
@@ -202,7 +210,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(notice.short, style: textTheme.bodyLarge),
-                      Text(notice.saved ? '저장한 공지' : '열어 본 공지', style: textTheme.bodyMedium),
+                      Text(board.saved(notice) ? '저장한 공지' : '열어 본 공지', style: textTheme.bodyMedium),
                     ],
                   ),
                 ),
@@ -299,6 +307,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
     final detail = board.details[notice.id];
     final error = board.errors[notice.id];
     final closed = board.closed(notice);
+    final saved = board.saved(notice);
     final docs = reusableOf(detail?.submissions ?? const []);
     final same = board.knowledge.notices
         .where(
@@ -329,19 +338,17 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       ),
     );
 
-    Widget condition(KnowledgeCondition c) {
+    Widget condition(Condition c, String? program) {
       final result = closed ? ConditionResult.unknown : c.result ?? ConditionResult.unknown;
-      final (mark, label) = switch (result) {
-        ConditionResult.match => ('M5 12.5l4.5 4.5L19 7.5', '맞아요'),
-        ConditionResult.mismatch => ('M7 7l10 10M17 7L7 17', '달라요'),
-        ConditionResult.unknown => ('M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1-1.3 1.9M12 17.6v.1', '확인 필요'),
-      };
-      final program = c.program;
       return line(
-        mark,
+        switch (result) {
+          ConditionResult.match => checkIcon,
+          ConditionResult.mismatch => noIcon,
+          ConditionResult.unknown => unknownIcon,
+        },
         result == ConditionResult.match ? colors.fgBrand : colors.fgSubtle,
         c.text,
-        program == null ? label : '$program · $label',
+        program == null ? result.label : '$program · ${result.label}',
       );
     }
 
@@ -349,22 +356,24 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       [
         _back,
         _title(notice.title),
-        _muted('${notice.category.label} · ${closed ? '마감됐어요' : dueText(notice.applyEnd, board.today)}'),
+        _muted(
+          '${notice.category.label} · '
+          '${closed && notice.notice.status == NoticeStatus.current ? '마감됐어요' : board.due(notice)}',
+        ),
         if (detail == null && error == null) _muted('찾고 있어요'),
         if (detail == null && error != null) ...[
           _muted(errorMessageOf(error)),
           Align(
             alignment: Alignment.centerLeft,
-            child: AppLinkButton(
-              label: '다시 시도하기',
-              onPressed: () => ref.invalidate(knowledgeDetailProvider((token: widget.token, id: notice.id))),
-            ),
+            child: AppLinkButton(label: '다시 시도하기', onPressed: () => ref.invalidate(knowledgeDetailProvider(notice.id))),
           ),
         ],
         if (detail != null) ...[
           _section('지원 조건'),
-          if (detail.conditions.isEmpty) _muted(detail.analyzed ? '원문에 지원 조건이 따로 적혀 있지 않아요' : '지원 조건을 아직 확인하지 못했어요'),
-          for (final c in detail.conditions) condition(c),
+          if (detail.eligibility.every((group) => group.conditions.isEmpty))
+            _muted(detail.analyzed ? '원문에 지원 조건이 따로 적혀 있지 않아요' : '지원 조건을 아직 확인하지 못했어요'),
+          for (final group in detail.eligibility)
+            for (final c in group.conditions) condition(c, group.program),
           if (detail.submissions.isNotEmpty) ...[
             _section('낼 서류'),
             for (final doc in detail.submissions)
@@ -375,7 +384,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       ],
       actions: [
         AppButton(label: '공지 자세히 보기', onPressed: () => context.push('/notices/${notice.id}')),
-        AppButton(label: notice.saved ? '저장했어요' : '저장하기', neutral: true, onPressed: () => _toggleSave(notice)),
+        AppButton(label: saved ? '저장했어요' : '저장하기', neutral: true, onPressed: () => _toggleSave(notice, saved)),
       ],
     );
   }

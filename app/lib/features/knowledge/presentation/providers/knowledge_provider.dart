@@ -1,66 +1,57 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/errors/app_exception.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../notice/domain/entities/notice.dart';
+import '../../../notice/domain/entities/notice_detail.dart';
+import '../../../notice/notice_providers.dart';
+import '../../../notice/presentation/notice_labels.dart';
+import '../../../saves/presentation/providers/saves_provider.dart';
+import '../../../saves/saves_providers.dart';
 import '../../domain/entities/knowledge.dart';
 import '../../domain/entities/knowledge_board.dart';
-import '../../domain/entities/knowledge_detail.dart';
 import '../../knowledge_providers.dart';
 
-/// 저장하거나 열어 본 공지. 로그인마다 따로 두어서 앞 학생의 값이 잠깐도 보이지 않는다.
-class KnowledgeNotifier extends AsyncNotifier<Knowledge> {
-  KnowledgeNotifier(this.token);
+/// 저장하거나 열어 본 공지.
+final knowledgeProvider = FutureProvider.autoDispose<Knowledge>((ref) async {
+  if (ref.watch(sessionTokenProvider) == null) return const Knowledge(groups: []);
+  final repository = ref.watch(knowledgeRepositoryProvider);
+  // 새로 붙음을 학생마다 세려고 누구인지만 본다. 내 정보를 받지 못해도 그래프는 보인다
+  final memberId = await ref
+      .watch(meProvider.selectAsync((me) => me?.id))
+      .then<String?>((id) => id, onError: (Object _) => null);
+  return repository.getKnowledge(memberId);
+});
 
-  final String token;
-
-  @override
-  Future<Knowledge> build() async =>
-      token.isEmpty ? const Knowledge(groups: []) : ref.watch(knowledgeRepositoryProvider).getKnowledge();
-
-  /// 그래프의 점은 두고 저장 표시만 바꾼다. 실패하면 되돌리고 까닭을 돌려준다.
-  Future<String?> toggleSave(KnowledgeNotice notice) async {
-    final repository = ref.read(knowledgeRepositoryProvider);
-    void mark(bool saved) => state = AsyncData(state.requireValue.withSaved(notice.id, saved));
-    mark(!notice.saved);
-    try {
-      await repository.setSaved(notice.id, !notice.saved);
-      return null;
-    } catch (error) {
-      if (ref.mounted) mark(notice.saved);
-      return errorMessageOf(error);
-    }
-  }
-}
-
-final knowledgeProvider = AsyncNotifierProvider.autoDispose.family<KnowledgeNotifier, Knowledge, String>(
-  KnowledgeNotifier.new,
-);
-
+// 공지 상세 화면의 provider는 열어 본 기록을 남기므로 쓰지 않는다.
 // ponytail: 공지마다 상세를 따로 받는다. 저장이 수백 건이 되면 /api/me/activity가 조건과 서류를 함께 주게 바꾼다
-final knowledgeDetailProvider = FutureProvider.autoDispose.family<KnowledgeDetail, ({String token, String id})>(
-  (ref, key) => ref.watch(knowledgeRepositoryProvider).getDetail(key.id),
+final knowledgeDetailProvider = FutureProvider.autoDispose.family<NoticeDetail, String>(
+  (ref, id) => ref.watch(noticeRepositoryProvider).getNotice(id, loggedIn: ref.watch(sessionTokenProvider) != null),
 );
 
 /// 화면과 바텀시트가 같이 읽는 묶음. [needDetails]면 공지 상세까지 받아 둔다.
 class KnowledgeBoard {
-  KnowledgeBoard.watch(
-    WidgetRef ref, {
-    required String token,
-    required this.knowledge,
-    required Lens lens,
-    required bool needDetails,
-  }) : today = DateTime.now() {
+  KnowledgeBoard.watch(WidgetRef ref, {required this.knowledge, required Lens lens, required bool needDetails})
+    : today = DateTime.now() {
+    // 로그인이 바뀌어 다시 받는 동안의 값은 앞 학생의 것이라 쓰지 않는다. 다시 받지 못했으면 보던 값을 둔다
+    _savedIds = ref
+        .watch(savesProvider)
+        .when(
+          skipError: true,
+          data: (rows) => {for (final row in rows) row.id},
+          error: (_, _) => null,
+          loading: () => null,
+        );
     var loading = false;
     if (needDetails) {
       for (final notice in knowledge.notices) {
-        final detail = ref.watch(knowledgeDetailProvider((token: token, id: notice.id)));
-        final value = detail.value;
-        if (value != null) {
-          details[notice.id] = value;
-        } else if (detail.hasError) {
-          errors[notice.id] = detail.error!;
-        } else {
-          loading = true;
-        }
+        ref
+            .watch(knowledgeDetailProvider(notice.id))
+            .when(
+              skipError: true,
+              data: (detail) => details[notice.id] = detail,
+              error: (error, _) => errors[notice.id] = error,
+              loading: () => loading = true,
+            );
       }
     }
     waiting = loading && lens.needsDetail;
@@ -69,10 +60,20 @@ class KnowledgeBoard {
 
   final Knowledge knowledge;
   final DateTime today;
-  final details = <String, KnowledgeDetail>{};
+  final details = <String, NoticeDetail>{};
   final errors = <String, Object>{};
+  late final Set<String>? _savedIds;
   late final bool waiting;
   late final List<Hub> hubs;
 
+  /// 저장 목록을 아직 받지 못했으면 활동에 적힌 것을 따른다.
+  bool saved(KnowledgeNotice notice) => _savedIds?.contains(notice.id) ?? notice.saved;
+
   bool closed(KnowledgeNotice notice) => isClosed(notice, today, details[notice.id]);
+
+  /// 마감 칸의 글.
+  String due(KnowledgeNotice notice) {
+    final status = notice.notice.status;
+    return status == NoticeStatus.current ? dueText(notice.applyEnd, today) : status.label;
+  }
 }

@@ -1,8 +1,9 @@
 // 내 지식의 묶음과 요약. web/lib/knowledge.ts, KnowledgePanel.tsx와 같은 규칙이다.
 import '../../../auth/domain/entities/profile.dart';
+import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/domain/entities/notice_category.dart';
+import '../../../notice/domain/entities/notice_detail.dart';
 import 'knowledge.dart';
-import 'knowledge_detail.dart';
 
 enum Lens {
   interest('관심'),
@@ -76,9 +77,12 @@ int daysLeft(DateTime applyEnd, DateTime today) => DateTime.utc(
   applyEnd.day,
 ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
 
-bool isClosed(KnowledgeNotice notice, DateTime today, KnowledgeDetail? detail) {
+/// 마감됐거나 원문이 사라진 공지.
+bool isClosed(KnowledgeNotice notice, DateTime today, NoticeDetail? detail) {
   final applyEnd = notice.applyEnd;
-  return (applyEnd != null && daysLeft(applyEnd, today) < 0) || (detail?.closed ?? false);
+  return (detail?.notice ?? notice.notice).status != NoticeStatus.current ||
+      (applyEnd != null && daysLeft(applyEnd, today) < 0) ||
+      detail?.applyState == ApplyState.closed;
 }
 
 String dueText(DateTime? applyEnd, DateTime today) {
@@ -89,32 +93,34 @@ String dueText(DateTime? applyEnd, DateTime today) {
 }
 
 // 공지 상세의 판정 문구와 같은 기준으로, 내가 값을 넣으면 풀리는 공지를 따로 모은다
-Set<String> _fitKeys(KnowledgeDetail detail) {
+Set<String> _fitKeys(NoticeDetail detail) {
   if (detail.verdict == Verdict.eligible) return const {'fit-yes'};
   if (detail.verdict == Verdict.notEligible) return const {'fit-no'};
+  // 지원 대상이 아닌 프로그램은 점수를 넣어도 풀리지 않아 보지 않는다
   final needs = {
-    for (final c in detail.conditions)
-      if (c.result == ConditionResult.unknown && (c.basis ?? '').isEmpty)
-        if (c.field == 'GPA') 'fit-gpa' else if (c.field == 'LANGUAGE') 'fit-language',
+    for (final group in detail.eligibility)
+      if (group.verdict != Verdict.notEligible)
+        for (final c in group.conditions)
+          if (c.result == ConditionResult.unknown && (c.basis ?? '').isEmpty)
+            if (c.field == 'GPA') 'fit-gpa' else if (c.field == 'LANGUAGE') 'fit-language',
   };
   return needs.isEmpty ? const {'fit-check'} : needs;
 }
 
-List<Hub> hubsOf(Lens lens, Knowledge knowledge, Map<String, KnowledgeDetail> details, DateTime today) {
+List<Hub> hubsOf(Lens lens, Knowledge knowledge, Map<String, NoticeDetail> details, DateTime today) {
   List<String> ids(Iterable<KnowledgeNotice> rows) => [for (final row in rows) row.id];
   if (lens == Lens.interest) {
     return [
       for (final group in knowledge.groups)
-        if (group.notices.isNotEmpty)
-          Hub(
-            id: 'cat-${group.category.name}',
-            label: group.category.label,
-            category: group.category,
-            ids: ids(group.notices),
-            on: group.chosen,
-            dash: !group.chosen,
-            sub: group.chosen ? null : '자주 열어 봤어요',
-          ),
+        Hub(
+          id: 'cat-${group.category.name}',
+          label: group.category.label,
+          category: group.category,
+          ids: ids(group.notices),
+          on: group.chosen,
+          dash: !group.chosen,
+          sub: group.chosen ? null : '자주 열어 봤어요',
+        ),
     ];
   }
   final live = [
@@ -199,7 +205,7 @@ String headline(Lens lens, List<Hub> hubs, int noticeCount) {
     case Lens.interest:
       if (hubs.isEmpty) return '';
       final top = hubs.reduce((a, b) => b.ids.length > a.ids.length ? b : a);
-      return '${top.label}에 ${top.ids.length}건으로 가장 많이 모였어요.';
+      return top.ids.isEmpty ? '' : '${top.label}에 ${top.ids.length}건으로 가장 많이 모였어요.';
     case Lens.fit:
       final need = {for (final h in hubs.where((h) => h.need != null)) ...h.ids}.length;
       if (need > 0) return '내 점수를 넣으면 $need건을 더 확인해 드려요.';

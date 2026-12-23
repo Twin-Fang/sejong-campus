@@ -62,6 +62,8 @@ class KnowledgeGraph extends StatelessWidget {
             _LeafNode(
               notice,
               label(notice.short, 13, FontWeight.w600, notice.id == selected ? colors.fgNeutral : colors.fgMuted),
+              saved: board.saved(notice),
+              due: board.due(notice),
               closed: board.closed(notice),
               fresh: board.knowledge.isFresh(notice),
               // 그물에서는 이름이 겹쳐서 고른 것만 보인다
@@ -111,7 +113,6 @@ class KnowledgeGraph extends StatelessWidget {
           near: near,
           selected: selected,
           colors: colors,
-          today: board.today,
           onPick: onPick,
         );
 
@@ -124,28 +125,33 @@ class KnowledgeGraph extends StatelessWidget {
           boundaryMargin: const EdgeInsets.all(160),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            // 점마다 따로 알리므로 그림판 전체의 누르기는 읽지 않게 한다
+            excludeFromSemantics: true,
             onTapUp: (details) => onPick(painter.nodeAt(details.localPosition)),
             child: SizedBox.fromSize(
               size: size,
-              child: Stack(
-                children: [
-                  Positioned.fill(child: CustomPaint(painter: painter)),
-                  for (final node in hubs)
-                    Positioned(
-                      left: at[node.hub.id]!.dx - 13,
-                      top: at[node.hub.id]!.dy - 13,
-                      child: IgnorePointer(
-                        child: Opacity(
-                          opacity: painter.opacity(node.hub.id),
-                          child: LineIcon(
-                            node.hub.category?.iconPath ?? node.hub.iconPath!,
-                            size: 26,
-                            color: node.hub.on ? colors.fgBrand : colors.fgSubtle,
+              // 끌어 옮기는 동안에는 다시 그리지 않고 그려 둔 것을 옮긴다
+              child: RepaintBoundary(
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: CustomPaint(painter: painter)),
+                    for (final node in hubs)
+                      Positioned(
+                        left: at[node.hub.id]!.dx - 13,
+                        top: at[node.hub.id]!.dy - 13,
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: painter.opacity(node.hub.id),
+                            child: LineIcon(
+                              node.hub.category?.iconPath ?? node.hub.iconPath!,
+                              size: 26,
+                              color: node.hub.on ? colors.fgBrand : colors.fgSubtle,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -221,6 +227,8 @@ class _LeafNode {
   _LeafNode(
     this.notice,
     this.name, {
+    required this.saved,
+    required this.due,
     required this.closed,
     required this.fresh,
     required bool beside,
@@ -231,6 +239,8 @@ class _LeafNode {
   final KnowledgeNotice notice;
   final _Label name;
   final Rect nameRect;
+  final bool saved;
+  final String due;
   final bool closed;
   final bool fresh;
   final bool named;
@@ -258,7 +268,6 @@ class _GraphPainter extends CustomPainter {
     required this.near,
     required this.selected,
     required this.colors,
-    required this.today,
     required this.onPick,
   });
 
@@ -270,7 +279,6 @@ class _GraphPainter extends CustomPainter {
   final Set<String> near;
   final String? selected;
   final AppColors colors;
-  final DateTime today;
   final ValueChanged<String?> onPick;
 
   /// 고른 점과 이어지지 않은 것은 흐리게 그린다.
@@ -385,8 +393,8 @@ class _GraphPainter extends CustomPainter {
           ..color = colors.fgBrand.withValues(alpha: 0.4),
       );
     }
-    final fill = node.closed ? colors.strokeWeak : (node.notice.saved ? colors.fgBrand : colors.bgDefault);
-    final line = node.closed ? colors.strokeWeak : (node.notice.saved ? colors.fgBrand : colors.fgSubtle);
+    final fill = node.closed ? colors.strokeWeak : (node.saved ? colors.fgBrand : colors.bgDefault);
+    final line = node.closed ? colors.strokeWeak : (node.saved ? colors.fgBrand : colors.fgSubtle);
     canvas.drawCircle(center, radius, Paint()..color = colors.bgBasement);
     canvas.drawCircle(center, radius, Paint()..color = fill);
     canvas.drawCircle(
@@ -416,10 +424,7 @@ class _GraphPainter extends CustomPainter {
     return [
       for (final hub in hubs) node(hub.hub.id, '${hub.hub.label} ${hub.hub.ids.length}건'),
       for (final leaf in leaves)
-        node(
-          leaf.notice.id,
-          '${leaf.notice.short}, ${leaf.notice.saved ? '저장한 공지' : '열어 본 공지'}, ${dueText(leaf.notice.applyEnd, today)}',
-        ),
+        node(leaf.notice.id, '${leaf.notice.short}, ${leaf.saved ? '저장한 공지' : '열어 본 공지'}, ${leaf.due}'),
     ];
   };
 
