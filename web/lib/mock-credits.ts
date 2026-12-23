@@ -1,10 +1,14 @@
 // 크레딧 API의 고정 응답. 새로 고치면 처음으로 돌아간다.
-import type { Credit, CreditHistory, CreditMember } from "./api";
+import type { Credit, CreditHistory, CreditHistoryType, CreditMember, MemberCreditHistoryPage } from "./api";
 import { fail, getAdminMe, wait } from "./mock-admin";
 
 let histories: CreditHistory[] = [
+  { id: "c2", label: "일일 보상", amount: 10, balance: 110, reason: null, handledBy: null, createdAt: "2026-12-23T09:01:00Z" },
   { id: "c1", label: "가입 크레딧", amount: 100, balance: 100, reason: null, handledBy: null, createdAt: "2026-12-23T09:00:00Z" },
 ];
+const LABELS: Record<CreditHistoryType, string> = { SIGNUP: "가입 크레딧", DAILY: "일일 보상", QUESTION: "AI 질문", QUESTION_REFUND: "AI 질문 돌려받음", ADMIN: "운영자 조정" };
+const member: CreditMember = { id: "m1", studentId: "20990001", name: "테스트학생2", major: "컴퓨터공학과" };
+const found = (query: string) => member.studentId.startsWith(query) || member.name.startsWith(query);
 const credit = (): Credit => {
   const balance = histories[0].balance;
   return { balance, paid: 0, earned: balance, histories: { content: histories, page: { size: 20, number: 0, totalElements: histories.length, totalPages: 1 } } };
@@ -13,7 +17,12 @@ const credit = (): Credit => {
 export const getCredit = (): Promise<Credit> => wait(credit());
 export async function searchCreditMembers(query: string): Promise<CreditMember[]> {
   await getAdminMe();
-  return wait([{ id: "m1", studentId: "20990001", name: "테스트학생2", major: "컴퓨터공학과" }].filter((m) => m.studentId.startsWith(query) || m.name.startsWith(query)));
+  return wait(found(query) ? [member] : []);
+}
+export async function searchCreditHistories(query: string, type: CreditHistoryType | null): Promise<MemberCreditHistoryPage> {
+  await getAdminMe();
+  const content = found(query) ? histories.filter((h) => !type || h.label === LABELS[type]).map((history) => ({ member, history })) : [];
+  return wait({ content, page: { size: 20, number: 0, totalElements: content.length, totalPages: 1 } });
 }
 export async function getMemberCredit(): Promise<Credit> {
   await getAdminMe();

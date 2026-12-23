@@ -11,7 +11,9 @@ import { forMajor } from "./open";
 export type Interest = { code: string; label: string };
 export type Me = {
   id: string; name: string; major: string; grade: string; enrollmentStatus: string; role: "STUDENT" | "OPERATOR";
-  interests: Interest[]; careerGoal: string; sessionExpiresAt: string; remainingToday: number;
+  interests: Interest[]; careerGoal: string; sessionExpiresAt: string;
+  /** remainingToday는 지금 크레딧으로 할 수 있는 질문 수, dailyReward는 이번 접속으로 받은 일일 보상(이미 받았으면 0) */
+  remainingToday: number; credit: number; dailyReward: number;
   introduction: Introduction | null;
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
@@ -131,10 +133,10 @@ export type SearchSource = { sid: string; title: string; url: string; status: Sa
 export type SearchResponse = {
   status: "ANSWERED" | "NOT_FOUND" | "LIST_ONLY"; listReason?: "DAILY_LIMIT" | "BUDGET";
   sentences: { text: string; sources: string[] }[]; nextAction: string; sources: SearchSource[];
-  steps: { label: string; count: number }[]; searched: string[]; remainingToday: number;
+  steps: { label: string; count: number }[]; searched: string[]; remainingToday: number; credit: number | null;
 };
 
-/** 지난 질문 하나. response의 remainingToday는 그때의 값이다. */
+/** 지난 질문 하나. response의 remainingToday와 credit은 그때의 값이다. */
 export type PastQuestion = { id: string; question: string; response: SearchResponse; askedAt: string };
 
 /** 관리자 설정 하나(#49와 약속한 모양). value는 항상 문자열이고 SECRET은 항상 null이다.
@@ -165,13 +167,14 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "ADMIN";
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
+export type MemberCreditHistoryPage = { content: { member: CreditMember; history: CreditHistory }[]; page: NoticeReviewPage["page"] };
 /** 관리자가 크레딧을 꺼 두었으면 null이다. */
-export const getCredit = (page = 0): Promise<Credit | null> =>
-  MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`).catch((err) => {
-    if (err instanceof ApiError && err.reason === "CREDIT_DISABLED") return null;
-    throw err;
-  });
+export const getCredit = (page = 0) =>
+  MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`);
+export const searchCreditHistories = (query: string, type: CreditHistoryType | null, page: number) =>
+  MOCK ? mockCredits.searchCreditHistories(query, type) : request<MemberCreditHistoryPage>("GET", `/api/admin/credits/histories?query=${encodeURIComponent(query)}${type ? `&type=${type}` : ""}&page=${page}`);
 export const searchCreditMembers = (query: string) =>
   MOCK ? mockCredits.searchCreditMembers(query) : request<CreditMember[]>("GET", `/api/admin/credits/members?query=${encodeURIComponent(query)}`);
 export const getMemberCredit = (memberId: string, page = 0) =>
@@ -458,7 +461,7 @@ export type Suspension = { id: number; studentId: string; scope: SuspensionScope
 export type AdminMemberSummary = { id: string; studentId: string; name: string; major: string | null; grade: string | null; enrollmentStatus: string | null; joinedAt: string; lastQuestionAt: string | null; serviceSuspended: boolean; communitySuspended: boolean };
 export type AdminMemberNotice = { id: string; title: string; url: string; at: string };
 export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" | "name" | "major" | "grade" | "enrollmentStatus" | "joinedAt"> & {
-  interests: string[]; careerGoal: string; remainingToday: number; academic: Academic; competency: Competency;
+  interests: string[]; careerGoal: string; academic: Academic; competency: Competency;
   saves: AdminMemberNotice[]; views: AdminMemberNotice[]; suspensions: Suspension[];
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
@@ -477,5 +480,4 @@ export const getAdminActivity = () => (MOCK ? mockMembers.getAdminActivity() : r
 export const getAdminActions = (page: number) => (MOCK ? mockMembers.getAdminActions(page) : request<Paged<AdminAction>>("GET", `/api/admin/actions?page=${page}`));
 export const suspendMember = (id: string, body: SuspendInput) => (MOCK ? mockMembers.suspendMember(id, body) : request("POST", `${member(id)}/suspensions`, body));
 export const liftSuspension = (id: number) => (MOCK ? mockMembers.liftSuspension(id) : request("POST", `/api/admin/suspensions/${id}/lift`));
-export const resetMemberQuestions = (id: string) => (MOCK ? mockMembers.resetMemberQuestions(id) : request("POST", `${member(id)}/question-reset`));
 export const withdrawMember = (id: string, studentId: string) => (MOCK ? mockMembers.withdrawMember(id, studentId) : request("POST", `${member(id)}/withdraw`, { studentId }));

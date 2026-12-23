@@ -13,7 +13,7 @@ const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 
 const fail = (status: number, reason: string, message: string) => new Promise<never>((_, r) => setTimeout(() => r(new ApiError(status, reason, message)), 150));
 
 let fails = 0; // 화면을 새로 고치면 0으로 돌아간다
-let remaining = 9; // 오늘 남은 질문
+let remaining = 109; // 남은 크레딧. 질문마다 1씩 쓴다
 let outage = true; // "장애"가 든 질문은 처음 한 번만 503이다
 
 // 2026-12-23에 로그인하면 2027-03-01 0시에 끝난다(학기 끝). 화면은 하루 앞 날짜를 적는다.
@@ -25,7 +25,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: 9, introduction: null,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, introduction: null,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -66,7 +66,7 @@ const validProfile = (p: Partial<Profile>) =>
 const readMe = (): Me | null => { const raw = sessionStorage.getItem(KEY); return raw ? { ...NO_PROFILE, ...(JSON.parse(raw) as Me) } : null; };
 export function getMe(): Promise<Me | null> {
   const me = readMe();
-  return wait(me ? { ...me, remainingToday: remaining } : null);
+  return wait(me ? { ...me, remainingToday: remaining, credit: remaining } : null);
 }
 export function saveProfile(patch: Partial<Profile>): Promise<Me> {
   const me = readMe();
@@ -74,14 +74,14 @@ export function saveProfile(patch: Partial<Profile>): Promise<Me> {
   if (!validProfile(patch)) return fail(400, "INVALID_PROFILE", "적은 값을 다시 확인해 주세요.");
   const next = { ...me, ...patch };
   store(next);
-  return wait({ ...next, remainingToday: remaining });
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
 export function saveIntroduction(introduction: Introduction): Promise<Me> {
   const me = readMe();
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
   const next = { ...me, introduction };
   store(next);
-  return wait({ ...next, remainingToday: remaining });
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
@@ -94,7 +94,7 @@ export function addInterest(code: string): Promise<Me> {
   if (!INTERESTS.some((i) => i.code === code)) return fail(400, "INVALID_INTEREST", "고른 내용을 다시 확인해 주세요.");
   const next = me.interests.some((i) => i.code === code) ? me : { ...me, interests: [...me.interests, { code, label: interestLabel(code) }] };
   store(next);
-  return wait({ ...next, remainingToday: remaining });
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
 // 방금 가입한 학생은 동의 전의 화면을, 다른 학생은 점수가 있는 화면을 본다
 let competencyConsented = false;
@@ -358,7 +358,7 @@ export function getRecommended(): Promise<Recommended[]> {
 }
 export function postView(documentId: string): Promise<void> { void documentId; return wait(undefined); }
 
-// 질문에 든 낱말로 대본을 고른다(계획 3의 로컬 가짜 모델과 같은 낱말): 못찾음, 만료, 꺾쇠. 여기에 장애(첫 번만 503), 횟수, 예산을 더했다.
+// 질문에 든 낱말로 대본을 고른다(계획 3의 로컬 가짜 모델과 같은 낱말): 못찾음, 만료, 꺾쇠. 여기에 장애(첫 번만 503), 크레딧, 예산을 더했다.
 const src = (n: number, documentId: string, title: string, category: string, status: SearchSource["status"] = "CURRENT"): SearchSource =>
   ({ sid: `S${n}`, documentId, title, url: `https://example.com/notice/${documentId.slice(-4)}`, status, category, description: null });
 const SCRIPTS: Record<string, Pick<SearchResponse, "sentences" | "nextAction" | "sources" | "steps">> = {
@@ -402,13 +402,13 @@ export function search(question: string): Promise<SearchResponse> {
   if (q.includes("장애") && outage) { outage = false; return fail(503, "AI_UNAVAILABLE", "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
   const none = { sentences: [], nextAction: "", sources: [], steps: [], searched: [] };
   const list = SCRIPTS["이번 주에 마감하는 장학금 알려줘"].sources;
-  // 하루 횟수를 넘겼거나 예산이 떨어지면 답 없이 공지 목록만 준다. 횟수는 쓰지 않는다
-  if (q.includes("횟수") || remaining <= 0) return slow({ ...none, status: "LIST_ONLY", listReason: "DAILY_LIMIT", sources: q.includes("없음") ? [] : list, remainingToday: 0 });
-  if (q.includes("예산")) return slow({ ...none, status: "LIST_ONLY", listReason: "BUDGET", sources: list, remainingToday: remaining });
+  // 크레딧이 모자라거나 예산이 떨어지면 답 없이 공지 목록만 준다. 크레딧은 쓰지 않는다
+  if (q.includes("크레딧") || remaining <= 0) return slow({ ...none, status: "LIST_ONLY", listReason: "DAILY_LIMIT", sources: q.includes("없음") ? [] : list, remainingToday: 0, credit: 0 });
+  if (q.includes("예산")) return slow({ ...none, status: "LIST_ONLY", listReason: "BUDGET", sources: list, remainingToday: remaining, credit: remaining });
   remaining -= 1;
-  if (q.includes("못찾음")) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining });
+  if (q.includes("못찾음")) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining, credit: remaining });
   const script = SCRIPTS[q] ?? (q.includes("만료") ? one("지난 학기 마감 안내", "EXPIRED") : q.includes("꺾쇠") ? one("<b>공지</b>") : one("마감 안내"));
-  return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining });
+  return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining, credit: remaining });
 }
 
 export * from "./mock-admin";

@@ -22,6 +22,8 @@ const ICONS = {
   bars: <path d="M6 19v-6M12 19V5M18 19V9" />,
   inbox: <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />,
   list: <path d="M5 7h14M5 12h14M5 17h14" />,
+  // 크레딧
+  coin: <g data-a="hop"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></g>,
   // 판정과 조건의 결과: 맞아요, 달라요, 확인 필요, 끝났어요
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   no: <path d="M7 7l10 10M17 7L7 17" />,

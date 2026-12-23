@@ -1,15 +1,19 @@
 package com.twinfang.sejongcampus.search.application.dto.response;
 
+import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.member.core.Interest;
 import java.util.List;
 import java.util.UUID;
 
-// 응답 모양은 web/lib/api.ts의 SearchResponse와 같다
+// 응답 모양은 web/lib/api.ts의 SearchResponse와 같다. remainingToday는 남은 크레딧으로 할 수 있는 질문 수다.
+// 크레딧이 생기기 전에 저장한 질문 기록에는 credit이 없다
 public record SearchResponse(Status status, ListReason listReason, List<Sentence> sentences, String nextAction,
-    List<Source> sources, List<Step> steps, List<String> searched, int remainingToday) {
+    List<Source> sources, List<Step> steps, List<String> searched, int remainingToday,
+    Integer credit) {
 
   public enum Status { ANSWERED, NOT_FOUND, LIST_ONLY }
 
+  // 크레딧이 모자랄 때다. 이름은 이미 나간 앱이 읽어서 그대로 둔다
   public enum ListReason { DAILY_LIMIT }
 
   public enum SourceStatus { CURRENT, EXPIRED }
@@ -26,15 +30,18 @@ public record SearchResponse(Status status, ListReason listReason, List<Sentence
   }
 
   public static SearchResponse answered(List<Sentence> sentences, String nextAction, List<Source> sources, List<Step> steps,
-      int remainingToday) {
-    return new SearchResponse(Status.ANSWERED, null, sentences, nextAction, sources, steps, List.of(), remainingToday);
+      CreditStatus credit) {
+    return new SearchResponse(Status.ANSWERED, null, sentences, nextAction, sources, steps, List.of(), credit.questions(),
+        credit.balance());
   }
 
-  public static SearchResponse notFound(int remainingToday) {
-    return new SearchResponse(Status.NOT_FOUND, null, List.of(), "", List.of(), List.of(), List.of("뜻으로 찾기"), remainingToday);
+  public static SearchResponse notFound(CreditStatus credit) {
+    return new SearchResponse(Status.NOT_FOUND, null, List.of(), "", List.of(), List.of(), List.of("뜻으로 찾기"),
+        credit.questions(), credit.balance());
   }
 
-  public static SearchResponse dailyLimit(List<Source> sources) {
-    return new SearchResponse(Status.LIST_ONLY, ListReason.DAILY_LIMIT, List.of(), "", sources, List.of(), List.of(), 0);
+  public static SearchResponse insufficientCredit(List<Source> sources, CreditStatus credit) {
+    return new SearchResponse(Status.LIST_ONLY, ListReason.DAILY_LIMIT, List.of(), "", sources, List.of(), List.of(),
+        credit.questions(), credit.balance());
   }
 }

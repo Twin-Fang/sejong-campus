@@ -35,7 +35,7 @@ export default function MePage() {
   const [academic, setAcademic] = useState<Loaded<Academic>>(WAITING);
   const [competency, setCompetency] = useState<Loaded<Competency>>(WAITING);
   const [schedule, setSchedule] = useState<ScheduleRow[] | null>(null);
-  // 크레딧을 꺼 두었거나 받지 못했으면 null이고 메뉴에서도 뺀다
+  // 크레딧을 받지 못했으면 null이고 메뉴에서도 뺀다
   const [credit, setCredit] = useState<Credit | null>(null);
   const views = (Object.keys(VIEWS) as View[]).filter((key) => key !== "credit" || credit);
   const view = views.find((key) => key === hash) ?? null;
