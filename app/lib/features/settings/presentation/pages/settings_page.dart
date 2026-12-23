@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/links/site_pages.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/settings/app_settings.dart';
@@ -125,8 +124,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
             const SettingsHeading('앱 정보'),
             AppRow(label: '버전', value: version),
-            AppRow(label: '개인정보처리방침', onTap: () => _openSite(privacyUrl)),
-            AppRow(label: '이용약관', onTap: () => _openSite(termsUrl)),
+            AppRow(label: '개인정보처리방침', onTap: () => openSitePage(context, privacyUrl)),
+            AppRow(label: '이용약관', onTap: () => openSitePage(context, termsUrl)),
             AppRow(
               label: '오픈소스 라이선스',
               onTap: () => showLicensePage(context: context, applicationName: '세종캠퍼스', applicationVersion: version),
@@ -135,10 +134,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ),
       ),
     );
-  }
-
-  Future<void> _openSite(String url) async {
-    if (!await openWebLink(url) && mounted) showNotice(context, '페이지를 열지 못했어요');
   }
 
   // 로그인은 학기가 끝나는 날 0시(한국 시각)에 풀린다. 화면에는 그 전날을 적는다
