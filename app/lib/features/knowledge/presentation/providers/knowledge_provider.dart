@@ -31,7 +31,7 @@ final knowledgeDetailProvider = FutureProvider.autoDispose.family<NoticeDetail, 
 /// 화면과 바텀시트가 같이 읽는 묶음. [needDetails]면 공지 상세까지 받아 둔다.
 class KnowledgeBoard {
   KnowledgeBoard.watch(WidgetRef ref, {required this.knowledge, required Lens lens, required bool needDetails})
-    : today = DateTime.now() {
+    : today = seoulNow() {
     // 로그인이 바뀌어 다시 받는 동안의 값은 앞 학생의 것이라 쓰지 않는다. 다시 받지 못했으면 보던 값을 둔다
     _savedIds = ref
         .watch(savesProvider)
