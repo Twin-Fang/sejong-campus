@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { MissionSection } from "@/components/me/MissionSection";
 import { ApiError, getCredit, type Credit } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { ChargeLink } from "./ChargeLink";
 import c from "./credit.module.css";
 
 const number = (n: number) => n.toLocaleString("ko-KR");
@@ -37,6 +38,7 @@ export function CreditSection({ first }: { first: Credit }) {
       </dl>
       {paid ? <p className={s.sub}>받은 크레딧 {number(earned)} · 산 크레딧 {number(paid)}</p> : null}
       <p className={s.sub}>AI에게 질문하거나 <Link href="/exams">족보</Link>를 살 때 써요.</p>
+      <ChargeLink />
       <MissionSection />
       <section className={s.sec}>
         <h2>받고 쓴 내역</h2>

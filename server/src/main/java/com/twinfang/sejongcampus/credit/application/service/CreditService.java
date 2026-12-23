@@ -212,6 +212,27 @@ public class CreditService {
     return hash("mission-claim:", member);
   }
 
+  @Transactional
+  public void charge(UUID memberId, int amount, String reason) {
+    change(open(findMember(memberId)), CreditHistoryType.CHARGE, amount, 0, reason, null);
+  }
+
+  // 산 크레딧에서 최대 amount만큼 빼고 뺀 양을 돌려준다
+  @Transactional
+  public int takeCharged(UUID memberId, int amount, String reason) {
+    CreditWallet wallet = open(findMember(memberId));
+    int taken = Math.min(wallet.getPaid(), amount);
+    if (taken > 0) {
+      change(wallet, CreditHistoryType.CHARGE_REFUND, -taken, 0, reason, null);
+    }
+    return taken;
+  }
+
+  @Transactional(readOnly = true)
+  public int getChargedBalance(UUID memberId) {
+    return creditWalletRepository.findById(memberId).map(CreditWallet::getPaid).orElse(0);
+  }
+
   // 두 지갑은 회원 번호 순서로 잠가야 서로 사고팔 때 기다리다 멈추지 않는다
   @Transactional
   public ExamPayment payForExam(UUID buyerId, UUID sellerId, String courseName) {
