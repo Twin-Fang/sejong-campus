@@ -95,6 +95,7 @@ public class SearchService {
         SourceStatus.CURRENT, null, description);
   }
 
+  // 워커의 답변 지침은 공지만 다루므로 교수에게 필요한 안내는 자료에 적는다
   private String toDocument(MatchedProfessor professor) {
     return """
         교수: %s
@@ -104,13 +105,15 @@ public class SearchService {
         연구분야: %s
         연구실 위치: %s
         최종학위: %s
-        홈페이지: %s""".formatted(professor.name(), professor.position(), professor.department(),
-        orNone(professor.major()), orNone(professor.researchField()), orNone(professor.office()),
+        홈페이지: %s
+        이메일, 전화번호: 학과 교수진 페이지에서 볼 수 있음""".formatted(professor.name(), professor.position(), professor.department(),
+        orNone(professor.major()), orNone(professor.researchField()),
+        professor.office().isEmpty() ? "학과 페이지에 나와 있지 않아 학과 사무실에 문의해야 함" : professor.office(),
         orNone(professor.degree()), orNone(professor.homepageUrl()));
   }
 
   private String orNone(String value) {
-    return value == null || value.isEmpty() ? "없음" : value;
+    return value == null || value.isEmpty() ? "학과 페이지에 없음" : value;
   }
 
   private String toDocument(List<MatchedChunk> chunks) {
