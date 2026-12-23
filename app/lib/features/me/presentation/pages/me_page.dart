@@ -19,8 +19,10 @@ import '../widgets/account_view.dart';
 import '../widgets/competency_view.dart';
 import '../widgets/detail_layout.dart';
 import '../widgets/eligible_now.dart';
+import '../widgets/introduction_view.dart';
 import '../widgets/me_view.dart';
 import '../widgets/profile_editor.dart';
+import '../widgets/profile_row.dart';
 import '../widgets/summary_rows.dart';
 
 /// 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 한 줄씩 두고 누르면 연다.
@@ -130,6 +132,7 @@ class _MePageState extends ConsumerState<MePage> {
     }
     return switch (_view) {
       null => _summary(me),
+      MeView.profile => IntroductionView(me: me, onBack: _close),
       MeView.time || MeView.grades => AcademicView(key: ValueKey(_view), view: _view!, onBack: _close),
       MeView.competency => CompetencyView(onBack: _close),
       MeView.account => AccountView(me: me, onBack: _close),
@@ -141,6 +144,10 @@ class _MePageState extends ConsumerState<MePage> {
     return ListView(
       padding: const EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24),
       children: [
+        ProfileRow(me: me, onOpen: () => setState(() => _view = MeView.profile)),
+        const SizedBox(height: AppSpace.s12),
+        const SectionGap(),
+        const SizedBox(height: AppSpace.s16),
         EligibleNow(
           me: me,
           async: ref.watch(eligibleProvider),

@@ -1,6 +1,9 @@
 import '../../../notice/domain/entities/notice_category.dart';
+import '../entities/avatar.dart';
+import '../entities/introduction.dart';
 import '../entities/me.dart';
 import '../entities/profile.dart';
+import '../entities/public_profile.dart';
 import '../entities/signup_draft.dart';
 
 /// 로그인과 내 계정. 실패하면 AppException을 던진다.
@@ -22,6 +25,14 @@ abstract interface class AuthRepository {
 
   /// 직접 적는 값 하나를 고친다. [entry]가 null이면 지운다. 고친 뒤의 내 정보를 돌려준다.
   Future<Me> saveProfile(ProfileField field, ProfileEntry? entry);
+
+  /// 캐릭터를 바꾸고 바뀐 내 정보를 돌려준다.
+  Future<Me> saveAvatar(Avatar avatar);
+
+  Future<Me> saveIntroduction(Introduction introduction);
+
+  /// 비공개이거나 없는 학생이면 404다.
+  Future<PublicProfile> getPublicProfile(String memberId);
 
   /// 서버에 닿지 못해도 이 기기의 로그인은 지운다.
   Future<void> logout();

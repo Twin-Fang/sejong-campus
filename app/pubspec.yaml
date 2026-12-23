@@ -29,3 +29,4 @@ flutter:
     - pubspec.yaml # 설정 화면의 앱 버전
     - assets/
     - assets/icons/
+    - assets/avatars/
