@@ -95,6 +95,8 @@ export default function OnboardingPage() {
           ))}
           <li><Icon name="arrow" /><div><b>{AI_USE.title}</b><span>{AI_USE.detail}</span></div></li>
         </ul>
+        {/* 가입 정보가 메모리에만 있어 새 창으로 연다 */}
+        <p className={s.sub}><a href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기</a></p>
         <div className={s.foot}>
           <Button variant="main" onClick={() => setStep("pick")}>동의하고 계속하기</Button>
           <Button variant="link" onClick={decline}>동의하지 않고 나가기</Button>
