@@ -12,6 +12,7 @@ import { BuildingsSkeleton, CalendarSkeleton, TodaySkeleton } from "@/components
 import { MyKnowledge } from "@/components/home/MyKnowledge";
 import { OpenNotices, type OpenView } from "@/components/home/OpenNotices";
 import { ScrollSpy } from "@/components/home/ScrollSpy";
+import { Shortcuts } from "@/components/home/Shortcuts";
 import { UpcomingNotices } from "@/components/home/UpcomingNotices";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
@@ -122,6 +123,7 @@ export default function HomePage() {
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
           {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
+          {student && me?.grade?.trim() === "1" ? <Link className={s.jump} href="/freshman">1학년이 챙길 일 보기<Icon name="arrow" /></Link> : null}
           {/* 학교 밖 구역은 한참 아래라 첫 화면에서 바로 가게 한다 */}
           {found > 0 ? <a className={s.jump} href="#outside">학교 밖 공모전·대외활동 {found}건 보기<Icon name="down" /></a> : null}
         </div>
@@ -130,6 +132,7 @@ export default function HomePage() {
         </Composer>
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
+      <Shortcuts />
       {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       <Link className={s.talk} href="/community"><Icon name="chat" /><span><b>커뮤니티</b>다른 학생과 이야기해 보세요</span></Link>
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}

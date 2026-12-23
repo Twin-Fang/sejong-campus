@@ -43,9 +43,11 @@ class SejongCampusApp extends ConsumerWidget {
       builder: (_, _) => MaterialApp.router(
         title: '세종캠퍼스',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
+        theme: lightTheme,
+        darkTheme: darkTheme,
         themeMode: settings.themeMode,
+        // 섞는 동안 뒤에 살아 있는 탭까지 매 장면 다시 그려 버벅인다
+        themeAnimationStyle: AnimationStyle.noAnimation,
         routerConfig: router,
         builder: (context, child) => AnnotatedRegion(
           value: systemBarStyle(context),

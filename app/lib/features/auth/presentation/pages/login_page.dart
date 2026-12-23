@@ -32,8 +32,6 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  static final _night = buildTheme(Brightness.dark);
-
   void _open() => showAppBottomSheet<void>(context, builder: (_) => LoginSheet(onLoggedIn: _leave));
 
   void _leave(SignupDraft? draft) {
@@ -44,10 +42,10 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = _night.textTheme;
+    final textTheme = darkTheme.textTheme;
     final ground = AppColors.dark.bgDefault;
     return Theme(
-      data: _night,
+      data: darkTheme,
       child: BackScaffold(
         overPicture: true,
         body: Stack(
