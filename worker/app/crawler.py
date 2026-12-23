@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup, Tag
 from app import ai, contests
 from app.indexer import is_collecting
 from app.notice_rules import category_of, read_period
-from app.site import extract_text, fetch
+from app.site import LoginRequiredError, extract_text, fetch
 from app.sources import BOARDS, Board
 
 logger = logging.getLogger(__name__)
@@ -116,7 +116,7 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
     response = await spring.get("/api/internal/notices/article-numbers", params={"source": board.source})
     response.raise_for_status()
     saved_article_nos = set(response.json())
-    seen, saved_count, failed_count = set(), 0, 0
+    seen, saved_count, login_required_count, failed_count = set(), 0, 0, 0
 
     for offset in itertools.count(0, PAGE_SIZE):
         page = parse_list(await fetch(site, f"{board.url}?mode=list&articleLimit={PAGE_SIZE}&article.offset={offset}"))
@@ -135,6 +135,9 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
             url = f"{board.url}?mode=view&articleNo={article_no}"
             try:
                 notice = build_notice(board, article, await fetch(site, url))
+            except LoginRequiredError:
+                login_required_count += 1
+                continue
             except Exception:
                 failed_count += 1
                 logger.exception("공지 수집 실패: %s", url)
@@ -142,7 +145,10 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
             # 저장하지 못하면 이 게시판을 멈춘다. Spring이 꺼진 동안 학교 사이트에 헛되이 요청하지 않기 위해서다
             (await spring.put("/api/internal/notices", json=[notice])).raise_for_status()
             saved_count += 1
-    logger.info("%s(%s부터): 전체 %d건, 저장 %d건, 실패 %d건", board.source, oldest, len(seen), saved_count, failed_count)
+    logger.info(
+        "%s(%s부터): 전체 %d건, 저장 %d건, 로그인 필요 %d건, 실패 %d건",
+        board.source, oldest, len(seen), saved_count, login_required_count, failed_count,
+    )
 
 
 async def crawl(sources: list[str] | None = None) -> None:

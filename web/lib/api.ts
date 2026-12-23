@@ -63,12 +63,15 @@ export type KnowledgeNotice = { id: string; title: string; short: string; kind: 
 export type KnowledgeGroup = { code: string; label: string; chosen: boolean; notices: KnowledgeNotice[] };
 export type Recommended = DocumentCard & { saved: boolean; verdict: "ELIGIBLE" | "CHECK"; why: string; preview: Pick<NoticeCondition, "text" | "result">[] };
 /** 지금 신청할 수 있는 글 하나. 여러 출처를 한 목록으로 모은다. source는 글이 올라온 곳, applyEnd는 원문에서 마감일을 읽지 못했으면 null, mileage는 두드림만 있다. */
-export type OpenNotice = { id: string; title: string; category: string; source: string; mileage: number | null; applyStart: string | null; applyEnd: string | null; /** 학과 누리집의 글이면 그 학과들 */ departments: string[] | null; url: string };
+export type OpenNotice = { id: string; title: string; category: string; source: string; mileage: number | null; applyStart: string | null; applyEnd: string | null; url: string };
+/** total은 고른 분야의 전체 수, rows는 받은 만큼이다. */
+export type OpenPage = { rows: OpenNotice[]; total: number };
+export type CategoryCount = { category: string; count: number };
 /** 학교 밖 공모전 하나. source는 "링커리어"나 "데이콘", organization은 주최 기관이다. 지원 자격은 판정하지 않는다. */
 export type ContestRecommendation = { notice: DocumentCard & { source: string }; saved: boolean; why: string };
 export type HomeData = {
-  /** 지금 신청할 수 있는 글. 로그인과 상관없이 같다 */
-  open: OpenNotice[];
+  /** 지금 신청할 수 있는 글의 첫 쪽과 분야별 수. 로그인하면 내 학과 게시판 글도 들어 있다 */
+  open: OpenPage & { categories: CategoryCount[] };
   closingToday: (DocumentCard & { saved: boolean; mine: boolean; applyEndTime: string | null })[];
   /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지. 로그인 전에는 비어 있다 */
   recommended: Recommended[];
@@ -210,12 +213,30 @@ async function readActivity(): Promise<Activity & { unlocks: HomeData["unlocks"]
 const readRecommended = () => request<ServerRecommendation[]>("GET", "/api/me/recommendations").then((rows): Recommended[] => rows.map(({ notice, saved, verdict, why, conditions }) => ({
   ...notice, saved, verdict, why, preview: conditions.slice(0, 3).map((c) => ({ text: c.text, result: c.result ?? null })),
 })));
+/** 홈에서 한 번에 받는 신청 가능 공지의 수 */
+const OPEN_PAGE_SIZE = 6;
+const readOpenPage = (page: number, category: string | null, major?: string): Promise<OpenPage> => {
+  const query = new URLSearchParams({ page: String(page), size: String(OPEN_PAGE_SIZE), ...(category && { category }), ...(major && { department: major }) });
+  return request<{ content: Omit<OpenNotice, "mileage">[]; page: { totalElements: number } }>("GET", `/api/notices/open?${query}`)
+    .then(({ content, page: { totalElements } }) => ({ rows: content.map((n) => ({ ...n, mileage: null })), total: totalElements }));
+};
+/** 지금 신청할 수 있는 글 한 쪽. page는 0부터, category가 null이면 모든 분야다. */
+export const getOpenPage = (page: number, category: string | null, major?: string): Promise<OpenPage> =>
+  MOCK ? mock.getOpenPage(page, OPEN_PAGE_SIZE, category) : readOpenPage(page, category, major);
+async function readOpen(major?: string): Promise<HomeData["open"]> {
+  const [first, categories] = await Promise.all([
+    readOpenPage(0, null, major),
+    request<CategoryCount[]>("GET", `/api/notices/open/categories${major ? `?${new URLSearchParams({ department: major })}` : ""}`),
+  ]);
+  return { ...first, categories };
+}
 async function readHome(): Promise<HomeData> {
   // 로그인 정보를 못 읽어도 공개 공지는 보인다
+  const meRequest = getMe().catch(() => null);
   const [open, closing, me] = await Promise.all([
-    request<BoardNotice[]>("GET", "/api/notices/open"),
+    meRequest.then((m) => readOpen(m?.major)),
     request<BoardNotice[]>("GET", "/api/notices/closing-today"),
-    getMe().catch(() => null),
+    meRequest,
   ]);
   // 내 값 요청이 실패해도 공개 공지는 보인다
   const [saves, recommended, activity] = me
@@ -223,7 +244,7 @@ async function readHome(): Promise<HomeData> {
     : [[], [], null];
   const saved = new Set(saves.map((r) => r.id));
   return {
-    open: open.map(({ notice: n, departments }) => ({ id: n.id, title: n.title, category: n.category, source: n.source, mileage: null, applyStart: n.applyStart, applyEnd: n.applyEnd, departments, url: n.url })),
+    open,
     closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category), applyEndTime: null })),
     recommended,
     knowledge: { groups: activity?.byCategory ?? [], saved: activity?.saved ?? 0, closingThisWeek: activity?.closingThisWeek ?? 0 },
