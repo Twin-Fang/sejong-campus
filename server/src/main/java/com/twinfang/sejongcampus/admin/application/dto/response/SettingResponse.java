@@ -11,12 +11,12 @@ public record SettingResponse(String key, String group, String label, String des
     Instant updatedAt, String updatedBy) {
 
   // 저장한 값이 없으면 stored는 null이다
-  public static SettingResponse of(SettingDefinition definition, Setting stored) {
+  public static SettingResponse of(SettingDefinition definition, Setting stored, List<String> options) {
     boolean secret = definition.getType() == SettingType.SECRET;
     String value = stored == null ? definition.getDefaultValue() : stored.getValue();
     return new SettingResponse(definition.getKey(), definition.getGroup(), definition.getLabel(),
         definition.getDescription(), definition.getType(), secret ? null : value, value != null,
-        definition.getOptions(), definition.getMin(), definition.getMax(), definition.getWarning(),
+        options, definition.getMin(), definition.getMax(), definition.getWarning(),
         stored == null ? null : stored.getUpdatedAt(), stored == null ? null : stored.getUpdatedBy());
   }
 }

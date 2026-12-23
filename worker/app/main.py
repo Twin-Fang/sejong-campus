@@ -35,6 +35,11 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/models", dependencies=[Depends(require_api_key)])
+def get_models() -> dict[str, list[str]]:
+    return {"models": ai.list_models()}
+
+
 @app.post("/embeddings/question", dependencies=[Depends(require_api_key)])
 def create_question_embedding(request: QuestionEmbeddingRequest) -> QuestionEmbeddingResponse:
     return QuestionEmbeddingResponse(embedding=ai.embed_question(request.question))
