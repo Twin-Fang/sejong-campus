@@ -12,6 +12,14 @@ const ICONS = {
   moon: <g data-a="wiggle"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2Z" /></g>,
   arrow: <g data-a="nudge"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></g>,
   down: <path d="m6 9 6 6 6-6" />,
+  // 전체 메뉴와 홈 바로가기
+  meal: <g data-a="wiggle"><path d="M7 4v16M4 4v4a3 3 0 0 0 6 0V4M17 20v-6M17 14V4c-2 1-3 3.2-3 6v4Z" /></g>,
+  door: <g data-a="hop"><path d="M6.5 20V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v15M4 20h16M14 12v.1" /></g>,
+  book: <g data-a="hop"><path d="M12 7C10 5.4 7.3 5 4 5v13c3.3 0 6 .4 8 2 2-1.6 4.7-2 8-2V5c-3.3 0-6 .4-8 2ZM12 7v13" /></g>,
+  star: <g data-a="pop"><path d="m12 4 2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8Z" /></g>,
+  paper: <g data-a="hop"><path d="M7 4h7l4 4v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9.5 12h5M9.5 16h5" /></g>,
+  cap: <g data-a="hop"><path d="m12 5 9.5 4.5L12 14 2.5 9.5ZM6.5 11.5V17c1.5 1.3 3.3 2 5.5 2s4-.7 5.5-2v-5.5" /></g>,
+  flask: <g data-a="wiggle"><path d="M9 4h6M10 4v5.5l-5 8.5a1.3 1.3 0 0 0 1.2 2h11.6a1.3 1.3 0 0 0 1.2-2l-5-8.5V4M8 15h8" /></g>,
   // 관리자 메뉴와 설정 묶음
   grid: <path d="M5 4.5h5v6H5zM14 4.5h5v4h-5zM14 12.5h5v7h-5zM5 14.5h5v5H5z" />,
   alert: <path d="M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1" />,
