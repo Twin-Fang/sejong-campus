@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.recommend.application.service;
 
+import com.twinfang.sejongcampus.academic.application.service.AcademicService;
+import com.twinfang.sejongcampus.academic.core.AcademicStanding;
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult;
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult.ConditionType;
 import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
@@ -26,6 +28,7 @@ import org.springframework.stereotype.Service;
 class CandidateService {
 
   private final NoticeService noticeService;
+  private final AcademicService academicService;
   private final NoticeAnalysisRepository analysisRepository;
 
   record Candidate(NoticeSummaryResponse notice, AnalysisResult analysis, Eligibility eligibility) {
@@ -56,11 +59,12 @@ class CandidateService {
     Map<UUID, NoticeAnalysis> analyses = analysisRepository.findByNoticeIdIn(open.stream().map(NoticeSummaryResponse::id).toList())
         .stream()
         .collect(Collectors.toMap(NoticeAnalysis::getNoticeId, Function.identity()));
+    AcademicStanding standing = academicService.getStanding(member.getId());
     return open.stream()
         .filter(notice -> analyses.containsKey(notice.id()))
         .map(notice -> {
           AnalysisResult analysis = analyses.get(notice.id()).getResult();
-          return new Candidate(notice, analysis, EligibilityJudge.judge(member, analysis));
+          return new Candidate(notice, analysis, EligibilityJudge.judge(member, standing, analysis));
         })
         .filter(candidate -> candidate.eligibility().verdict() != Verdict.NOT_ELIGIBLE)
         .toList();

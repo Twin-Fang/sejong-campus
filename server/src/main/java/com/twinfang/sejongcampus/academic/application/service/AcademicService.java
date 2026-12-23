@@ -10,12 +10,15 @@ import com.twinfang.sejongcampus.academic.application.dto.response.AcademicRespo
 import com.twinfang.sejongcampus.academic.core.AcademicData;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CompletedCourse;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CurrentCourse;
+import com.twinfang.sejongcampus.academic.core.AcademicStanding;
 import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.academic.infrastructure.entity.AcademicRecord;
 import com.twinfang.sejongcampus.academic.infrastructure.repository.AcademicRecordRepository;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +35,7 @@ public class AcademicService {
 
   // 평점 평균에는 F를 넣고 P와 NP를 뺀다
   private static final Set<String> UNGRADED = Set.of("P", "NP");
+  private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
   private final MemberService memberService;
   private final AcademicRecordRepository academicRecordRepository;
@@ -70,6 +74,15 @@ public class AcademicService {
     return new AcademicResponse(true, new Result(
         data.summary(), toSemesters(data.completedCourses()), data.currentTerm(), data.currentCourses(),
         toGraduation(data), found.getFetchedAt()));
+  }
+
+  // 동의하지 않았거나 아직 받지 못한 회원은 모든 값이 비어 있다
+  @Transactional(readOnly = true)
+  public AcademicStanding getStanding(UUID memberId) {
+    return academicRecordRepository.findById(memberId)
+        .map(AcademicRecord::getData)
+        .map(data -> AcademicStanding.of(data, Term.at(LocalDate.now(SEOUL))))
+        .orElse(AcademicStanding.UNKNOWN);
   }
 
   private GraduationResult toGraduation(AcademicData data) {

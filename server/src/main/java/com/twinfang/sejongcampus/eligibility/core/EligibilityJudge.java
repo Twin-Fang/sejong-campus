@@ -4,14 +4,17 @@ import static com.twinfang.sejongcampus.eligibility.core.ConditionResult.MATCH;
 import static com.twinfang.sejongcampus.eligibility.core.ConditionResult.MISMATCH;
 import static com.twinfang.sejongcampus.eligibility.core.ConditionResult.UNKNOWN;
 
+import com.twinfang.sejongcampus.academic.core.AcademicStanding;
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult;
 import com.twinfang.sejongcampus.member.core.Language;
 import com.twinfang.sejongcampus.member.core.SecondMajor;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -21,21 +24,27 @@ public final class EligibilityJudge {
   private static final Pattern DEPARTMENT_NAME = Pattern.compile(".+(과|학부|전공)$");
   private static final Pattern DEPARTMENT_GROUP = Pattern.compile("전 ?학|전체|모든|관련|유관|계열|타 ?학|대학원");
 
+  // "직전 학기까지"는 전체 평균이다
+  private static final Pattern NOT_OVERALL_GPA = Pattern.compile("(직전|지난|이전|최근) ?학기(?! ?까지)|전공 ?(평균 ?)?평점");
+  // 다른 요건이 섞이지 않게 문장 전체가 이 꼴일 때만 읽는다. 예: 본교 학사학위과정 3차 ~ 6차 학기생
+  private static final Pattern SEMESTER_RANGE = Pattern.compile("(?:본교 ?)?(?:학사(?:학위)? ?과정 ?)?(\\d{1,2})차 ?~ ?(\\d{1,2})차 ?학기(?:생)?");
+  private static final Pattern GRADUATE = Pattern.compile("대학원|석사|박사");
+
   private EligibilityJudge() {
   }
 
-  public static Eligibility judge(Member member, AnalysisResult analysis) {
+  public static Eligibility judge(Member member, AcademicStanding standing, AnalysisResult analysis) {
     List<Eligibility.Program> programs = analysis.programs().stream()
         .filter(program -> !program.conditions().isEmpty())
-        .map(program -> judge(member, program))
+        .map(program -> judge(member, standing, program))
         .toList();
     Verdict best = programs.stream().map(Eligibility.Program::verdict).max(Comparator.naturalOrder()).orElse(null);
     return new Eligibility(best, programs);
   }
 
-  private static Eligibility.Program judge(Member member, AnalysisResult.Program program) {
+  private static Eligibility.Program judge(Member member, AcademicStanding standing, AnalysisResult.Program program) {
     List<Eligibility.Condition> conditions = program.conditions().stream()
-        .map(condition -> judge(member, condition))
+        .map(condition -> judge(member, standing, condition))
         .toList();
     Verdict verdict = conditions.stream().anyMatch(c -> c.result() == MISMATCH) ? Verdict.NOT_ELIGIBLE
         : conditions.stream().anyMatch(c -> c.result() == UNKNOWN) ? Verdict.CHECK
@@ -43,15 +52,16 @@ public final class EligibilityJudge {
     return new Eligibility.Program(program.program(), verdict, conditions);
   }
 
-  private static Eligibility.Condition judge(Member member, AnalysisResult.Condition condition) {
+  private static Eligibility.Condition judge(Member member, AcademicStanding standing, AnalysisResult.Condition condition) {
     Outcome outcome = switch (condition.type()) {
       case GRADE -> grade(member.getGrade(), condition.grades());
       case ENROLLMENT -> enrollment(member.getEnrollmentStatus(), condition.statuses());
       case DEPARTMENT -> department(member.getMajor(), member.getSecondMajor(), condition.departments());
-      case GPA -> gpa(member, condition);
+      case GPA -> gpa(member.getGpa(), standing.averageGrade(), condition);
       case LANGUAGE -> language(member.getLanguage(), condition.languages());
-      // 회원에게 과정(학사·석사) 값이 없고, OTHER는 규칙으로 견줄 수 없다
-      case DEGREE, OTHER -> Outcome.unknown();
+      // 회원에게 과정(학사·석사) 값이 없다
+      case DEGREE -> Outcome.unknown();
+      case OTHER -> semester(member, standing.semester(), condition);
     };
     return new Eligibility.Condition(condition.type(), condition.text(), condition.evidence(), outcome.result(), outcome.basis());
   }
@@ -124,12 +134,30 @@ public final class EligibilityJudge {
     return overlaps || onlySchool || onlyTrack;
   }
 
-  private static Outcome gpa(Member member, AnalysisResult.Condition condition) {
-    if (member.getGpa() == null || condition.minGpa() == null) {
+  // 학교에서 받은 평점은 전체 평균이라 직전 학기나 전공 평점을 묻는 조건에는 쓰지 않는다
+  private static Outcome gpa(BigDecimal written, BigDecimal average, AnalysisResult.Condition condition) {
+    boolean useAverage = average != null && !NOT_OVERALL_GPA.matcher(condition.text() + " " + condition.evidence()).find();
+    BigDecimal mine = useAverage ? average : written;
+    if (mine == null || condition.minGpa() == null) {
       return Outcome.unknown();
     }
-    return Outcome.of(member.getGpa().compareTo(condition.minGpa()) >= 0,
-        "내가 적은 평점 " + member.getGpa().stripTrailingZeros().toPlainString() + " 기준");
+    return Outcome.of(mine.compareTo(condition.minGpa()) >= 0,
+        (useAverage ? "학교에서 받은 전체 평점 " : "내가 적은 평점 ") + mine.stripTrailingZeros().toPlainString() + " 기준");
+  }
+
+  private static Outcome semester(Member member, Integer semester, AnalysisResult.Condition condition) {
+    Matcher range = SEMESTER_RANGE.matcher(condition.text().strip());
+    if (semester == null || !range.matches() || GRADUATE.matcher(condition.evidence()).find()) {
+      return Outcome.unknown();
+    }
+    // 건축학과는 5년제라 공지가 기준 학기를 따로 두고, 편입처럼 학년과 학기 수가 어긋나면 몇 학기째인지 확실하지 않다
+    String expectedGrade = String.valueOf(Math.min(4, (semester + 1) / 2));
+    if (member.getMajor() == null || member.getMajor().contains("건축")
+        || member.getGrade() == null || !member.getGrade().strip().equals(expectedGrade)) {
+      return Outcome.unknown();
+    }
+    return Outcome.of(Integer.parseInt(range.group(1)) <= semester && semester <= Integer.parseInt(range.group(2)),
+        "내 학기 수 " + semester + "학기 기준");
   }
 
   private static Outcome language(Language mine, List<AnalysisResult.LanguageScore> required) {

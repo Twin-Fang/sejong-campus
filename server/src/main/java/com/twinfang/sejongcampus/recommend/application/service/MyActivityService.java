@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.activity.infrastructure.repository.SavedNoticeR
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult;
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult.ConditionType;
 import com.twinfang.sejongcampus.eligibility.core.ConditionResult;
+import com.twinfang.sejongcampus.eligibility.core.Eligibility;
 import com.twinfang.sejongcampus.eligibility.core.Verdict;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.core.Interest;
@@ -101,24 +102,28 @@ public class MyActivityService {
         .toList();
   }
 
-  // 이미 적은 값은 0이다. 복수전공은 학과가 맞지 않아 뺀 공지에서 센다
+  // 이미 적은 값은 0이다. 평점은 학교에서 받은 값으로도 판정하지 못한 공지만 센다. 복수전공은 학과가 맞지 않아 뺀 공지에서 센다
   private Unlocks unlocks(Member member, List<Candidate> candidates, List<Candidate> mine) {
     int gpa = member.getGpa() != null ? 0
-        : count(mine, c -> hasCondition(c, condition -> condition.type() == ConditionType.GPA && condition.minGpa() != null));
+        : count(mine, c -> hasUnknown(c, condition -> condition.type() == ConditionType.GPA));
     int language = member.getLanguage() != null ? 0
         : count(mine, c -> hasCondition(c, condition -> condition.type() == ConditionType.LANGUAGE
             && condition.languages() != null
             && condition.languages().stream().anyMatch(score -> score.minScore() != null)));
     int secondMajor = member.getSecondMajor() != null ? 0
-        : count(candidates, c -> c.eligibility().programs().stream()
-            .flatMap(program -> program.conditions().stream())
-            .anyMatch(condition -> condition.type() == ConditionType.DEPARTMENT
-                && condition.result() == ConditionResult.UNKNOWN && condition.basis() != null));
+        : count(candidates, c -> hasUnknown(c,
+            condition -> condition.type() == ConditionType.DEPARTMENT && condition.basis() != null));
     return new Unlocks(gpa, language, secondMajor);
   }
 
   private int count(List<Candidate> candidates, Predicate<Candidate> matches) {
     return (int) candidates.stream().filter(matches).count();
+  }
+
+  private boolean hasUnknown(Candidate candidate, Predicate<Eligibility.Condition> matches) {
+    return candidate.eligibility().programs().stream()
+        .flatMap(program -> program.conditions().stream())
+        .anyMatch(condition -> condition.result() == ConditionResult.UNKNOWN && matches.test(condition));
   }
 
   private boolean hasCondition(Candidate candidate, Predicate<AnalysisResult.Condition> matches) {
