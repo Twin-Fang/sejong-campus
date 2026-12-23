@@ -7,7 +7,9 @@ import com.twinfang.sejongcampus.notice.application.dto.response.NoticeCategoryC
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
+import com.twinfang.sejongcampus.notice.application.dto.response.UpcomingNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.service.NoticeService;
+import com.twinfang.sejongcampus.notice.application.service.UpcomingNoticeService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class NoticeController {
 
   private final NoticeService noticeService;
+  private final UpcomingNoticeService upcomingNoticeService;
 
   @GetMapping
   public PagedModel<NoticeSummaryResponse> getNotices(
@@ -57,6 +60,11 @@ public class NoticeController {
   @GetMapping("/closing-today")
   public List<OpenNoticeResponse> getClosingTodayNotices() {
     return noticeService.getClosingTodayNotices();
+  }
+
+  @GetMapping("/upcoming")
+  public List<UpcomingNoticeResponse> getUpcomingNotices() {
+    return upcomingNoticeService.getUpcomingNotices();
   }
 
   @GetMapping("/{id}")
