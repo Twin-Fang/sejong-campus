@@ -2,10 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/keep_words.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/links/site_pages.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
 
 /// 로그인하면 약관과 방침에 동의하게 된다는 안내. 밑줄 친 이름을 누르면 페이지가 열린다.
 class TermsNote extends StatefulWidget {
@@ -16,12 +14,8 @@ class TermsNote extends StatefulWidget {
 }
 
 class _TermsNoteState extends State<TermsNote> {
-  late final _terms = TapGestureRecognizer()..onTap = () => _open(termsUrl);
-  late final _privacy = TapGestureRecognizer()..onTap = () => _open(privacyUrl);
-
-  Future<void> _open(String url) async {
-    if (!await openWebLink(url) && mounted) showNotice(context, '페이지를 열지 못했어요');
-  }
+  late final _terms = TapGestureRecognizer()..onTap = () => openSitePage(context, termsUrl);
+  late final _privacy = TapGestureRecognizer()..onTap = () => openSitePage(context, privacyUrl);
 
   @override
   void dispose() {

@@ -10,8 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
-import '../../../../core/network/dio_provider.dart';
-import '../../../../router/locations.dart';
+import '../../../auth/presentation/ask_login.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../classroom/domain/entities/classroom.dart';
 import '../../../notice/domain/entities/notice_category.dart';
@@ -252,14 +251,7 @@ class _ClassroomLink extends ConsumerWidget {
     ).toString();
     return Align(
       alignment: Alignment.centerLeft,
-      child: AppLinkButton(
-        label: '빈 강의실 예약하기',
-        onPressed: () {
-          final router = GoRouter.of(context);
-          void open() => router.push(location);
-          ref.read(sessionStoreProvider).isLoggedIn ? open() : router.push(loginLocation(), extra: open);
-        },
-      ),
+      child: AppLinkButton(label: '빈 강의실 예약하기', onPressed: () => pushAfterLogin(context, ref, location)),
     );
   }
 }
