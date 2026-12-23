@@ -131,7 +131,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
       Expanded(
         child: ListView(
           children: [
-            _title(),
+            _about(),
             const SizedBox(height: AppSpace.s24),
             if (knowledge.groups.isNotEmpty)
               InterestRays(
@@ -156,15 +156,9 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     ],
   );
 
-  Widget _title() => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('내 브레인', style: Theme.of(context).textTheme.headlineMedium),
-        Text('저장하고 열어 본 공지가 여기서 이어져요.', style: Theme.of(context).textTheme.bodyMedium),
-      ],
-    ),
+  Widget _about() => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12),
+    child: Text('저장하고 열어 본 공지가 여기서 이어져요.', style: Theme.of(context).textTheme.bodyMedium),
   );
 
   Widget _graph(Knowledge knowledge) {
@@ -172,7 +166,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _title(),
+        _about(),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s8),
           child: AppSegment(
