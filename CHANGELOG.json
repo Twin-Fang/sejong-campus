@@ -1,16 +1,57 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T05:05:10Z",
-    "currentVersion": "0.11.0",
+    "lastUpdated": "2026-12-23T05:16:28Z",
+    "currentVersion": "0.12.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 11
+    "totalReleases": 12
   },
   "releases": [
+    {
+      "version": "0.12.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 138,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 빈 화면과 오류 화면에 움직이는 그림 추가\n  * 관리자 의심 공지 화면 추가 (서버 연결 전)\n\n* **버그 수정**\n  * 공지를 못 불러오면 다시 시도할 수 있게 함\n\n* **개선**\n  * 챗봇 답변 기본 모델을 Sonnet 5.6으로 변경\n  * 휴대폰 머리줄 여백 정리\n\n* **기타**\n  * 질문 답변 정확도 벤치마크 추가",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "빈 화면과 오류 화면에 움직이는 그림 추가",
+            "관리자 의심 공지 화면 추가 (서버 연결 전)"
+          ]
+        },
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "공지를 못 불러오면 다시 시도할 수 있게 함"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "챗봇 답변 기본 모델을 Sonnet 5.6으로 변경",
+            "휴대폰 머리줄 여백 정리"
+          ]
+        },
+        "기타": {
+          "title": "기타",
+          "items": [
+            "질문 답변 정확도 벤치마크 추가"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.11.0",
       "project_type": "react",
