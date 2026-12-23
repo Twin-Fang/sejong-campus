@@ -5,6 +5,7 @@ import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
+import { Skeleton, THREE } from "@/components/Skeleton";
 import { addInterest, ApiError, getActivity, type KnowledgeGroup } from "@/lib/api";
 import { interestIcon, interestLabel } from "@/lib/interests";
 import { useMe, useSetMe } from "@/lib/me";
@@ -65,7 +66,28 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
             ))}
           </ul>
         </>
-      ) : null}
+      ) : (
+        // 분야 이름과 아이콘은 주소의 코드로 이미 안다
+        <>
+          <div className={s.cathead} data-on={chosen ? "" : undefined}>
+            <CategoryIcon code={code} />
+            <h1>{interestLabel(code)}</h1>
+            <p><Skeleton w="12em" /> <Skeleton w="12em" /></p>
+            {chosen ? null : <Skeleton w="140px" h="46px" style={{ marginTop: 20 }} />}
+          </div>
+          <ul className={s.catlist} inert>
+            {THREE.map((i) => (
+              <li key={i}>
+                <a>
+                  <Skeleton w="10px" h="10px" radius="full" style={{ marginTop: 9 }} />
+                  <span><Skeleton w="70%" /><small><Skeleton w="40%" /></small></span>
+                  <em><Skeleton w="5em" /></em>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

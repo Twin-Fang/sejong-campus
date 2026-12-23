@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SaveButton } from "@/components/SaveButton";
+import { Skeleton, THREE } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { StateScreen } from "@/components/state/StateScreen";
 import ui from "@/components/ui.module.css";
@@ -43,18 +44,31 @@ export default function SavedPage() {
       />
     );
   }
-  const groups = rows ? groupSaves(rows, today) : null;
+  // 받기 전에는 비었는지 몰라 제목도 덩어리다
+  if (!rows) {
+    return (
+      <div className={s.page} inert>
+        <h1><Skeleton w="6em" /></h1>
+        <section className={s.soon}>
+          <h2><Skeleton w="5em" /></h2>
+          <ul className={s.list}>
+            {THREE.map((i) => <li key={i}><a><Skeleton w="75%" /><small><Skeleton w="40%" /></small></a><Skeleton w="24px" h="24px" style={{ justifySelf: "center" }} /></li>)}
+          </ul>
+        </section>
+      </div>
+    );
+  }
+  const groups = groupSaves(rows, today);
   return (
     <div className={s.page}>
-      {/* 받기 전에는 비었는지 몰라 제목을 두지 않는다 */}
-      {rows ? <h1>저장한 공지</h1> : null}
-      {groups && groups.soon.length > 0 ? (
+      <h1>저장한 공지</h1>
+      {groups.soon.length > 0 ? (
         <section className={s.soon}>
           <h2>곧 마감해요</h2>
           <ul className={s.list}>{groups.soon.map((c) => <Row key={c.id} card={c} today={today} tail="category" />)}</ul>
         </section>
       ) : null}
-      {groups && groups.categories.length + groups.past.length > 0 ? (
+      {groups.categories.length + groups.past.length > 0 ? (
         <div className={s.cats} data-first={groups.soon.length === 0 ? "" : undefined}>
           {groups.categories.map(({ code, rows: list }) => {
             const icon = interestIcon(code);

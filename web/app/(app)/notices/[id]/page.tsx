@@ -7,6 +7,7 @@ import { BackLink } from "@/components/BackLink";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { Icon } from "@/components/Icon";
 import { SaveButton } from "@/components/SaveButton";
+import { Skeleton, THREE } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, getNotice, recordView, type NoticeCondition, type NoticeDetail } from "@/lib/api";
@@ -32,6 +33,37 @@ function Condition({ c }: { c: NoticeCondition }) {
   );
 }
 
+// 받기 전의 모습: 실제 화면의 뼈대에 덩어리만 채운다. "뒤로"는 바로 누를 수 있다
+function NoticeSkeleton() {
+  return (
+    <div className={s.page} data-two="">
+      <div className={s.topblock}>
+        <BackLink className={`${s.back} hit`} />
+        <div inert>
+          <p className={s.meta}><Skeleton w="30px" h="30px" /><span><b><Skeleton w="4em" /></b><Skeleton w="12em" /></span></p>
+          {/* 폭을 글자처럼 잡아 좁은 화면에서만 두 줄이 된다 */}
+          <div className={s.head}><h1><Skeleton w="320px" /> <Skeleton w="180px" /></h1></div>
+        </div>
+      </div>
+      <aside className={s.side} inert>
+        <p className={s.verdict}><Skeleton w="28px" h="28px" /><span style={{ flex: 1 }}><strong><Skeleton w="8em" /></strong><Skeleton w="12em" /></span></p>
+        <dl className={s.dl}>
+          {[0, 1].map((i) => <div key={i}><dt><Skeleton w="2em" /></dt><dd><Skeleton w="80%" /></dd></div>)}
+        </dl>
+        <div className={s.act}><Skeleton h="56px" radius="16" /><p><Skeleton w="90%" /><Skeleton w="40%" /></p></div>
+      </aside>
+      <div className={s.body} inert>
+        <section className={s.sec}>
+          <h2><Skeleton w="4em" /></h2>
+          <ul className={s.conds}>
+            {THREE.map((i) => <li key={i}><Skeleton w="22px" h="22px" radius="full" /><div><b><Skeleton w="60%" /></b><q style={{ quotes: "none" }}><Skeleton w="90%" /></q></div></li>)}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 /** 공지 상세. 로그인 없이 열리고, 판정과 저장 여부만 로그인해야 나온다. */
 export default function NoticePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -47,7 +79,7 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
   }, [id, me]);
 
   if (!found && error) return error.gone ? <Missing title="공지를 찾지 못했어요" /> : <LoadFailed title="공지를 불러오지 못했어요" desc={error.message} />;
-  if (!found) return <div className={s.page}><BackLink className={`${s.back} hit`} /></div>;
+  if (!found) return <NoticeSkeleton />;
   const n = found, v = verdictLine(n, me !== null), conds = n.eligibility.some((g) => g.conditions.length > 0);
   const line = <><Icon name={v.icon} /><span><strong>{v.title}</strong>{v.note ? <span>{v.note}</span> : null}</span></>;
   return (
