@@ -11,7 +11,6 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
-import '../../../auth/auth_providers.dart';
 import '../../../auth/domain/entities/introduction.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -60,21 +59,15 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> {
       if (url.isNotEmpty) links[link] = url;
     }
     setState(() => _busy = true);
-    // 저장하는 사이에 화면을 닫아도 새 값을 받게 먼저 잡아 둔다
-    final container = ProviderScope.containerOf(context);
+    final introduction = Introduction(
+      headline: _headline.text.trim(),
+      about: _about.text.trim(),
+      links: links,
+      published: _published,
+    );
     String message;
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .saveIntroduction(
-            Introduction(
-              headline: _headline.text.trim(),
-              about: _about.text.trim(),
-              links: links,
-              published: _published,
-            ),
-          );
-      container.invalidate(meProvider);
+      await ref.read(meProvider.notifier).save((repository) => repository.saveIntroduction(introduction));
       AppHaptics.success();
       message = _published && !widget.me.profileHidden ? '저장했어요. 이제 다른 학생이 볼 수 있어요.' : '저장했어요. 지금은 나만 볼 수 있어요.';
       // 아이디만 적었어도 저장한 주소를 보인다

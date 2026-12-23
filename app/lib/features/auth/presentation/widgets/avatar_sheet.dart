@@ -9,7 +9,6 @@ import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/press_scale.dart';
-import '../../auth_providers.dart';
 import '../../domain/entities/avatar.dart';
 import '../ask_login.dart';
 import '../providers/me_provider.dart';
@@ -53,10 +52,8 @@ class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
       _saving = avatar;
       _error = null;
     });
-    // 저장하는 사이에 창을 닫아도 새 값을 받게 먼저 잡아 둔다
-    final container = ProviderScope.containerOf(context);
     try {
-      await ref.read(authRepositoryProvider).saveAvatar(avatar);
+      await ref.read(meProvider.notifier).save((repository) => repository.saveAvatar(avatar));
     } catch (error) {
       AppHaptics.error();
       if (!mounted) return;
@@ -66,8 +63,8 @@ class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
       });
       return;
     }
-    container.invalidate(meProvider);
-    if (mounted) Navigator.pop(context);
+    // 저장하는 사이에 창을 닫았으면 아래 화면을 닫지 않는다
+    if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.pop(context);
   }
 
   @override
