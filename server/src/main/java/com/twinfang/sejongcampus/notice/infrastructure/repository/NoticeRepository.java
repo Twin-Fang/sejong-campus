@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,19 +29,21 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID> {
       FROM notice n GROUP BY n.source ORDER BY count DESC""")
   List<NoticeStatsResponse> findStats();
 
-  // 신청이 시작됐고 마감 전인 공지. 마감일을 모르는 것은 since 이후에 올라온 것만 맨 뒤에 둔다
+  // 신청이 시작됐고 마감 전인 공지. 외부 공모전은 학교 공지가 묻히지 않게 뺀다. 마감일을 모르는 것은 since 이후에 올라온 것만 맨 뒤에 둔다
   @Query("""
       select n from Notice n
       where (n.applyStart is null or n.applyStart <= :today)
         and (n.applyEnd >= :today or (n.applyEnd is null and n.publishedAt >= :since))
+        and n.source not in :excludedSources
       order by n.applyEnd asc nulls last, n.publishedAt desc, n.id""")
-  List<Notice> findOpen(LocalDate today, LocalDate since);
+  List<Notice> findOpen(LocalDate today, LocalDate since, Set<String> excludedSources);
 
   @Query("""
       select n from Notice n
       where n.applyEnd = :today and (n.applyStart is null or n.applyStart <= :today)
+        and n.source not in :excludedSources
       order by n.publishedAt desc, n.id""")
-  List<Notice> findClosingOn(LocalDate today);
+  List<Notice> findClosingOn(LocalDate today, Set<String> excludedSources);
 
   @Query("select n.articleNo from Notice n where n.source = :source")
   List<String> findArticleNosBySource(String source);

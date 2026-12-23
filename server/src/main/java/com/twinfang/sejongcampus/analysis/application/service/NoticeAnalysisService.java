@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
 import com.twinfang.sejongcampus.analysis.infrastructure.repository.NoticeAnalysisRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.notice.core.ExternalSources;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -28,7 +29,7 @@ public class NoticeAnalysisService {
 
   public List<AnalysisTargetResponse> getTargets() {
     LocalDate today = LocalDate.now(SEOUL);
-    return noticeAnalysisRepository.findTargets(today, today.minusDays(RECENT_DAYS));
+    return noticeAnalysisRepository.findTargets(today, today.minusDays(RECENT_DAYS), ExternalSources.NAMES);
   }
 
   @Transactional
