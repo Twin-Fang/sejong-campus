@@ -21,10 +21,9 @@ import 'timetable_grid.dart';
 /// 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다.
 /// [view]가 time이면 시간표, grades면 성적과 졸업 요건이다.
 class AcademicView extends ConsumerStatefulWidget {
-  const AcademicView({super.key, required this.view, required this.onBack});
+  const AcademicView({super.key, required this.view});
 
   final MeView view;
-  final VoidCallback onBack;
 
   @override
   ConsumerState<AcademicView> createState() => _AcademicViewState();
@@ -120,17 +119,10 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     final async = ref.watch(academicProvider);
     final academic = currentOf(async);
     if (academic == null) {
-      return DetailPending(
-        title: widget.view.title,
-        onBack: widget.onBack,
-        async: async,
-        onRetry: () => ref.invalidate(academicProvider),
-      );
+      return DetailPending(async: async, onRetry: () => ref.invalidate(academicProvider));
     }
     final result = academic.result;
     final layout = DetailLayout(
-      title: widget.view.title,
-      onBack: widget.onBack,
       footer: [
         if (result == null)
           _receiveButton(academic.consented ? '성적 받기' : '동의하고 성적 받기')

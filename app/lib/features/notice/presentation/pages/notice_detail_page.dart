@@ -38,6 +38,7 @@ class NoticeDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(noticeDetailProvider(id));
     return BackScaffold(
+      title: '공지',
       body: detail.when(
         // 가로 화면처럼 낮으면 다 들어가지 않아 스크롤되게 한다
         loading: () => const SingleChildScrollView(
