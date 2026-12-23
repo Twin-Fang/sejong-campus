@@ -30,8 +30,8 @@ class SearchThread {
   bool get isBusy => turns.any((turn) => turn.isLoading);
 }
 
-/// 화면에 쌓이는 질문과 답. 앞서 로그인한 학생의 질문이 남지 않게 로그인이 바뀌면 처음부터 다시 만든다.
-final searchThreadProvider = NotifierProvider.autoDispose<SearchThreadNotifier, SearchThread>(SearchThreadNotifier.new);
+/// 지난 질문과 답. 답을 기다리다 검색을 닫아도 남아 있게 계속 살려 둔다. 앞서 로그인한 학생의 질문이 남지 않게 로그인이 바뀌면 처음부터 다시 만든다.
+final searchThreadProvider = NotifierProvider<SearchThreadNotifier, SearchThread>(SearchThreadNotifier.new);
 
 class SearchThreadNotifier extends Notifier<SearchThread> {
   var _nextId = 0;

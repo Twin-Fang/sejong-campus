@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/widgets/appear.dart';
+import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -58,13 +63,13 @@ class _SavedPageState extends ConsumerState<SavedPage> {
         onAction: () => ref.invalidate(savesProvider),
       );
     } else if (rows == null || saves.isReloading) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const SkeletonList();
     } else if (rows.isEmpty) {
       // 빈 화면도 당겨서 다시 받을 수 있게 화면 높이만큼 스크롤되게 한다
       final empty = MessageView(
         message: '마음에 드는 공지를 저장해 보세요\n답이나 지도에서 책갈피를 누르면 여기에 모여요.',
         actionLabel: '질문하러 가기',
-        onAction: () => context.go('/'),
+        onAction: () => context.push('/search'),
       );
       body = RefreshIndicator(
         onRefresh: _refresh,
@@ -78,12 +83,18 @@ class _SavedPageState extends ConsumerState<SavedPage> {
     } else {
       body = RefreshIndicator(
         onRefresh: _refresh,
-        child: _SavedList(rows: rows),
+        child: Appear(child: _SavedList(rows: rows)),
       );
     }
-    return RefetchOnReturn(path: '/saved', onReturn: _refetch, child: body);
+    return BackScaffold(
+      title: '저장한 공지',
+      body: RefetchOnReturn(path: '/saved', onReturn: _refetch, child: body),
+    );
   }
 }
+
+// 저장한 공지가 이만큼까지면 묶음을 펼쳐 둔다
+const _openUpTo = 5;
 
 class _SavedList extends StatelessWidget {
   const _SavedList({required this.rows});
@@ -96,15 +107,11 @@ class _SavedList extends StatelessWidget {
     final (:soon, :categories, :past) = groupSaves(rows, seoulNow());
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: const EdgeInsets.only(bottom: AppSpace.s32),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Text('저장한 공지', style: textTheme.headlineMedium),
-        ),
         if (soon.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s4),
             child: Text('곧 마감해요', style: textTheme.titleLarge),
           ),
           for (final notice in soon) _SavedRow(notice: notice, tail: notice.category.label),
@@ -114,6 +121,7 @@ class _SavedList extends StatelessWidget {
             title: category.label,
             count: list.length,
             leading: LineIcon(category.iconPath),
+            isOpen: rows.length <= _openUpTo,
             children: [for (final notice in list) _SavedRow(notice: notice, tail: notice.organization)],
           ),
         if (past.isNotEmpty)
@@ -128,11 +136,12 @@ class _SavedList extends StatelessWidget {
 }
 
 class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.count, required this.children, this.leading});
+  const _Group({required this.title, required this.count, required this.children, this.leading, this.isOpen = false});
 
   final String title;
   final int count;
   final Widget? leading;
+  final bool isOpen;
   final List<Widget> children;
 
   @override
@@ -141,10 +150,11 @@ class _Group extends StatelessWidget {
     return ExpansionTile(
       key: PageStorageKey(title),
       leading: leading,
+      initiallyExpanded: isOpen,
       title: Text('$title $count건', style: textTheme.bodyLarge),
       shape: const Border(),
       collapsedShape: const Border(),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 20),
+      tilePadding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
       children: children,
     );
   }
@@ -164,16 +174,16 @@ class _SavedRow extends StatelessWidget {
     return InkWell(
       onTap: () => context.push('/notices/${notice.id}'),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 8, 10),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s10, AppSpace.s8, AppSpace.s10),
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
+                spacing: AppSpace.s2,
                 children: [
                   Text(
-                    notice.title,
+                    keepWords(notice.title),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodyLarge?.copyWith(color: off ? context.colors.fgSubtle : null),

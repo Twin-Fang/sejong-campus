@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -61,6 +62,9 @@ class _LoadableState<T> extends State<Loadable<T>> {
       );
     }
     return widget.loading ??
-        const Column(spacing: 12, children: [Skeleton(height: 20), Skeleton(height: 20), Skeleton(height: 20)]);
+        const Column(
+          spacing: AppSpace.s12,
+          children: [Skeleton(height: 20), Skeleton(height: 20), Skeleton(height: 20)],
+        );
   }
 }

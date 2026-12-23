@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../notice/domain/entities/notice_detail.dart';
@@ -57,7 +60,7 @@ class _FitSectionState extends ConsumerState<FitSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
-          spacing: 16,
+          spacing: AppSpace.s16,
           children: [
             for (final (verdict, label) in tabs)
               Semantics(
@@ -66,7 +69,7 @@ class _FitSectionState extends ConsumerState<FitSection> {
                 child: InkWell(
                   onTap: () => setState(() => _only = verdict),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(width: 2, color: _only == verdict ? colors.fgNeutral : Colors.transparent),
@@ -91,19 +94,19 @@ class _FitSectionState extends ConsumerState<FitSection> {
                 if (index == 0)
                   for (final condition in row.preview)
                     Row(
-                      spacing: 4,
+                      spacing: AppSpace.s4,
                       children: [
                         if (condition.result case final result?)
                           LineIcon(_resultIcon(result), size: 16, color: colors.fgSubtle),
                         Expanded(child: Text(condition.text, style: textTheme.labelSmall)),
                       ],
                     ),
-                Text(row.notice.title, style: textTheme.bodyLarge),
+                Text(keepWords(row.notice.title), style: textTheme.bodyLarge),
                 Text('${row.verdict.label} · ${row.why}', style: textTheme.bodyMedium),
                 Text(
                   leftLabel(row.notice.applyEnd),
                   style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.bold,
                     color: row.notice.applyEnd == null ? null : colors.fgBrand,
                   ),
                 ),
