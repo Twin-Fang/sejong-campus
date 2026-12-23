@@ -1,0 +1,60 @@
+import 'package:dio/dio.dart';
+
+import '../../../../core/network/dio_exception_mapper.dart';
+import '../../../notice/domain/entities/notice_category.dart';
+import '../../domain/entities/academic.dart';
+import '../../domain/entities/competency.dart';
+import '../../domain/entities/eligible.dart';
+import '../../domain/entities/timetable.dart';
+import '../../domain/repositories/me_repository.dart';
+import '../datasources/calendar_asset_data_source.dart';
+import '../datasources/me_remote_data_source.dart';
+import '../models/me_models.dart';
+
+class MeRepositoryImpl implements MeRepository {
+  const MeRepositoryImpl(this._remote, this._calendar);
+
+  final MeRemoteDataSource _remote;
+  final CalendarAssetDataSource _calendar;
+
+  @override
+  Future<Eligible> getEligible() => _guard(() async {
+    final activity = _remote.getActivity();
+    final recommendations = _remote.getRecommendations();
+    // 둘 다 기다려야 먼저 실패한 쪽이 아닌 요청의 오류가 새지 않는다
+    await Future.wait<Object>([activity, recommendations]);
+    return eligibleFromJson(await activity, await recommendations);
+  });
+
+  @override
+  Future<void> addInterest(NoticeCategory category) => _guard(() => _remote.addInterest(category.name.toUpperCase()));
+
+  @override
+  Future<Academic> getAcademic() => _guard(() async => academicFromJson(await _remote.getAcademic()));
+
+  @override
+  Future<void> receiveAcademic(String password) => _guard(() => _remote.receiveAcademic(password));
+
+  @override
+  Future<void> withdrawAcademicConsent() => _guard(_remote.withdrawAcademicConsent);
+
+  @override
+  Future<Competency> getCompetency() => _guard(() async => competencyFromJson(await _remote.getCompetency()));
+
+  @override
+  Future<void> consentCompetency() => _guard(_remote.consentCompetency);
+
+  @override
+  Future<List<CalendarRow>> getCalendar() async => [
+    for (final row in await _calendar.getRows())
+      (title: (row as Map<String, dynamic>)['title'] as String, from: row['from'] as String),
+  ];
+
+  Future<T> _guard<T>(Future<T> Function() request) async {
+    try {
+      return await request();
+    } on DioException catch (error, stackTrace) {
+      Error.throwWithStackTrace(toAppException(error), stackTrace);
+    }
+  }
+}

@@ -1,0 +1,26 @@
+import '../../../notice/domain/entities/notice_category.dart';
+import '../entities/academic.dart';
+import '../entities/competency.dart';
+import '../entities/eligible.dart';
+import '../entities/timetable.dart';
+
+/// 내 정보 화면의 값. 실패하면 AppException을 던진다. 프로필, 로그아웃, 탈퇴는 AuthRepository에 있다.
+abstract interface class MeRepository {
+  Future<Eligible> getEligible();
+
+  Future<void> addInterest(NoticeCategory category);
+
+  Future<Academic> getAcademic();
+
+  /// 포털 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. 비밀번호는 저장하지 않는다.
+  Future<void> receiveAcademic(String password);
+
+  /// 서버가 받아 둔 성적과 시간표도 지운다.
+  Future<void> withdrawAcademicConsent();
+
+  Future<Competency> getCompetency();
+
+  Future<void> consentCompetency();
+
+  Future<List<CalendarRow>> getCalendar();
+}
