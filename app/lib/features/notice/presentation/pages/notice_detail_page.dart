@@ -174,6 +174,26 @@ class _Body extends StatelessWidget {
                 const SizedBox(height: AppSpace.s8),
                 Text(detail.submissions.join(', '), style: textTheme.bodyMedium),
               ],
+              if (detail.pastPosts.isNotEmpty) ...[
+                const Divider(height: 40),
+                Text('지난번에는 이때 올라왔어요', style: textTheme.titleLarge),
+                const SizedBox(height: 8),
+                for (final post in detail.pastPosts)
+                  InkWell(
+                    onTap: () => context.push('/notices/${post.id}'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 2,
+                        children: [
+                          Text(pastDateLabel(post.postedAt), style: textTheme.bodyLarge),
+                          Text(post.title, style: textTheme.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
               if (!gone) ...[
                 const Divider(height: 40),
                 Text(_note, textAlign: TextAlign.center, style: textTheme.bodyMedium),

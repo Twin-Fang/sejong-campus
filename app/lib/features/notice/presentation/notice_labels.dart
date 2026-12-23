@@ -11,6 +11,9 @@ DateTime seoulNow() {
 
 String monthDay(DateTime date) => '${date.month}월 ${date.day}일';
 
+/// 지난 공지의 게시일: "2025년 3월 25일".
+String pastDateLabel(DateTime date) => '${date.year}년 ${monthDay(date)}';
+
 /// 오늘부터 [date]까지 남은 날.
 int daysLeft(DateTime date, [DateTime? today]) {
   final now = today ?? seoulNow();

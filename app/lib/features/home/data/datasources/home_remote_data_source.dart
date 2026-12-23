@@ -11,6 +11,8 @@ class HomeRemoteDataSource {
 
   Future<List<dynamic>> getClosingToday() => _list('/api/notices/closing-today');
 
+  Future<List<dynamic>> getUpcoming() => _list('/api/notices/upcoming');
+
   Future<List<dynamic>> getCampusEvents() => _list('/api/campus/events');
 
   Future<Map<String, dynamic>> getOpenPage(int page, String? category, String? department) async {

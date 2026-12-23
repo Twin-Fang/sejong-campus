@@ -13,6 +13,9 @@ abstract interface class HomeRepository {
   /// 글이 있는 분야와 그 수.
   Future<Map<NoticeCategory, int>> getOpenCategories(String? department);
 
+  /// 해마다 비슷한 때에 올라와 60일 안에 다시 올라올 만한 공지.
+  Future<List<UpcomingNotice>> getUpcoming();
+
   Future<List<Recommendation>> getRecommendations();
 
   Future<List<ContestPick>> getPicks(PickKind kind);
