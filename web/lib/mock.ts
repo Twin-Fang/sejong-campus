@@ -86,18 +86,28 @@ export function addInterest(code: string): Promise<Me> {
 }
 // 방금 가입한 학생은 동의 전의 화면을, 다른 학생은 점수가 있는 화면을 본다
 let competencyConsented = false;
+type OutsideRow = [title: string, source: string, organization: string, why: string, end: number | null];
+const outside = (rows: OutsideRow[], category: "CONTEST" | "ACTIVITY", block: number): Promise<ContestRecommendation[]> =>
+  wait(rows.map(([title, source, organization, why, end], n) => ({
+    notice: { id: `00000000-0000-4000-8000-000000000${block + n}`, title, url: `https://example.com/${category.toLowerCase()}/${n}`, category, source, organization, status: "CURRENT", postedAt: day(-n), applyEnd: end === null ? null : day(end) },
+    saved: false, why,
+  })));
 export function getContests(): Promise<ContestRecommendation[]> {
-  const rows: [title: string, source: string, organization: string, why: string, end: number][] = [
+  return outside([
     ["2027 청년 시나리오·웹툰 스토리 공모전", "링커리어", "한빛문화재단", "내 전공, 희망 진로와 가까운 문학/시나리오 공모전이에요.", 8],
     ["전력 사용량 예측 AI 경진대회", "데이콘", "늘봄에너지연구원", "희망 진로와 가까운 데이터 분석 대회예요.", 3],
     ["캠퍼스 자원 절약 아이디어 해커톤", "링커리어", "푸른지구협회", "고른 관심 분야의 해커톤이에요.", 12],
     ["대학생 공공데이터 시각화 공모전", "링커리어", "새길정보원", "내 전공과 가까운 공모전이에요.", 20],
     ["추천 시스템 성능 겨루기", "데이콘", "모아커머스", "희망 진로와 가까운 대회예요.", 34],
-  ];
-  return wait(rows.map(([title, source, organization, why, end], n) => ({
-    notice: { id: `00000000-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`, title, url: `https://example.com/contest/${n}`, category: "CONTEST", source, organization, status: "CURRENT", postedAt: day(-n), applyEnd: day(end) },
-    saved: false, why,
-  })));
+  ], "CONTEST", 200);
+}
+export function getActivities(): Promise<ContestRecommendation[]> {
+  return outside([
+    ["늘봄 대학생 IT 서포터즈 7기 모집", "링커리어", "늘봄에너지연구원", "희망 진로와 가까운 개발 분야 서포터즈예요.", 5],
+    ["지역 아동센터 코딩 멘토링 봉사", "링커리어", "푸른지구협회", "내 전공을 살릴 수 있는 교육 봉사예요.", 2],
+    ["새길 청년 테크 기자단", "링커리어", "새길정보원", "고른 관심 분야의 기자단이에요.", 11],
+    ["모아커머스 앱 사용성 평가단", "링커리어", "모아커머스", "희망 진로와 가까운 활동이에요.", null],
+  ], "ACTIVITY", 300);
 }
 export function getCompetency(): Promise<Competency> {
   if (readMe()?.name === "테스트학생1") return wait({ consented: competencyConsented, result: null });

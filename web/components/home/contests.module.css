@@ -1,4 +1,4 @@
-/* 학교 밖 공모전: 위의 벤토(학교 공지)와 섞여 보이지 않게 상자 없이 선으로만 나눈다. 시안 contest-v2의 A+B안. */
+/* 학교 밖 공모전과 대외활동: 위의 벤토(학교 공지)와 섞여 보이지 않게 상자 없이 선으로만 나눈다. 시안 contest-v2의 A+B안. 넓은 화면의 두 단은 시안 activities-v2의 B안. */
 section h2.title { margin-bottom: 12px; }
 .sub { margin: 0 0 28px; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
 .day { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -19,6 +19,19 @@ section h2.title { margin-bottom: 12px; }
 .list h3 { margin: 0; font-size: 19px; line-height: 27px; font-weight: 700; }
 .list p { margin: 4px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
 .after { margin-top: 16px; }
+.wait { margin-bottom: 20px; }
+
+.duo { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--seed-color-bg-layer-default); scroll-margin-top: 60px; }
+/* 두 단에서는 반 폭이라 제목을 줄이고, 목록의 남은 날을 제목 위에 올린다 */
+@media (min-width: 1024px) {
+  .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: clamp(32px, 5vw, 72px); padding-inline: clamp(20px, 5vw, 72px); }
+  .duo > section { padding-inline: 0; }
+  .duo h2.title { font-size: clamp(30px, 3.2vw, 44px); }
+  .duo .first h3 { font-size: clamp(24px, 2.2vw, 30px); }
+  .duo .list li { grid-template-columns: minmax(0, 1fr) 44px; gap: 6px 12px; }
+  .duo .list .day { grid-column: 1 / -1; font-size: 24px; line-height: 30px; }
+  .duo .list .day small { display: inline; margin-left: 6px; }
+}
 
 .loading { display: grid; gap: 12px; }
 .loading i { display: block; height: 84px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); animation: blink 1.1s ease-in-out infinite; }
