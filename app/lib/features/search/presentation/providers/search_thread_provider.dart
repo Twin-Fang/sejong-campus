@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/theme/app_haptics.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/answer_report_reason.dart';
 import '../../domain/entities/search_answer.dart';
@@ -134,11 +135,13 @@ class SearchThreadNotifier extends Notifier<SearchThread> {
       final answer = await ref.read(searchRepositoryProvider).ask(turn.question);
       if (!ref.mounted) return;
       _put(SearchTurn(id: turn.id, question: turn.question, answer: answer, historyId: answer.historyId));
+      AppHaptics.success();
       // 남은 질문 수를 새로 받는다
       ref.invalidate(meProvider);
     } catch (error) {
       if (ref.mounted) {
         _put(SearchTurn(id: turn.id, question: turn.question, error: error));
+        AppHaptics.error();
       }
     }
   }
