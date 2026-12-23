@@ -10,7 +10,7 @@ const MAX_HEIGHT = 208;
 // 서버 SearchRequest의 @Size(max = 300)과 맞춘다
 const MAX_LENGTH = 300;
 
-/** 질문창. Enter는 줄바꿈이고 ⌘·Ctrl+Enter나 버튼이 묻기다. 빈 질문과 한도를 넘긴 질문은 보내지 않고 창에 남긴다. */
+/** 질문창. Enter나 버튼이 묻기고 Shift+Enter가 줄바꿈이다. 터치 기기는 Shift가 없어 Enter가 줄바꿈이다. 빈 질문과 한도를 넘긴 질문은 보내지 않고 창에 남긴다. */
 export function Composer({ value, onChange, onAsk, examples = [], inputRef, variant = "hero", busy = false, children }: {
   value: string; onChange: (value: string) => void; onAsk: (question: string) => void; examples?: string[]; inputRef: React.RefObject<HTMLTextAreaElement | null>;
   /** hero는 홈의 지도 위, thread는 대화 화면 아래에 붙는 모양 */
@@ -36,10 +36,15 @@ export function Composer({ value, onChange, onAsk, examples = [], inputRef, vari
         <textarea
           ref={inputRef as Ref<HTMLTextAreaElement>} rows={1} placeholder="교내 정보를 물어보세요" aria-label="질문" aria-invalid={over} aria-describedby="composer-over" value={value}
           onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ask(value); } }}
+          onKeyDown={(e) => {
+            // 한글 조합 중의 Enter는 글자를 확정할 뿐이라 보내지 않는다
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || matchMedia("(pointer: coarse)").matches) return;
+            e.preventDefault();
+            ask(value);
+          }}
         />
         <div>
-          <span>Enter 줄바꿈 · ⌘ Enter 묻기</span>
+          <span>Enter 묻기 · Shift Enter 줄바꿈</span>
           <button type="button" className={`${s.send} hit`} aria-label="묻기" disabled={busy || over} onClick={(e) => { playHit(e.currentTarget); ask(value); }}><Icon name="arrow" /></button>
         </div>
       </label>
