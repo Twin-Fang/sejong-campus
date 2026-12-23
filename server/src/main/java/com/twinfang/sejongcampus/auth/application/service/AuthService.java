@@ -2,14 +2,16 @@ package com.twinfang.sejongcampus.auth.application.service;
 
 import com.twinfang.sejongcampus.academic.application.service.AcademicCollector;
 import com.twinfang.sejongcampus.academic.application.service.AcademicService;
+import com.twinfang.sejongcampus.academic.core.AcademicData;
 import com.twinfang.sejongcampus.auth.application.dto.request.SignupRequest;
 import com.twinfang.sejongcampus.auth.application.service.SignupTicketStore.Pending;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyCollector;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyService;
-import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
@@ -53,15 +55,16 @@ public class AuthService {
   public Optional<Member> findMember(PortalProfile profile, String password) {
     Optional<Member> member = memberService.refreshConsented(profile);
     member.filter(found -> found.getCompetencyConsentedAt() != null)
-        .ifPresent(found -> saveWhenCollected(found, competencyCollector.collect(profile.studentId(), password)));
+        .ifPresent(found -> saveWhenCollected(found, competencyCollector.collect(profile.studentId(), password), competencyService::save));
     member.filter(found -> academicService.isConsented(found.getId()))
-        .ifPresent(found -> academicCollector.collect(found.getId(), profile.studentId(), password));
+        .ifPresent(found -> saveWhenCollected(found, academicCollector.collect(profile.studentId(), password), academicService::save));
     return member;
   }
 
-  // 가입할 때는 비밀번호가 없으므로 점수를 지금 받아 두고, 동의해야 저장한다
+  // 가입할 때는 비밀번호가 없으므로 점수와 성적을 지금 받아 두고, 동의해야 저장한다
   public String issueSignupTicket(PortalProfile profile, String password) {
-    return signupTicketStore.put(profile, competencyCollector.collect(profile.studentId(), password));
+    return signupTicketStore.put(profile, competencyCollector.collect(profile.studentId(), password),
+        academicCollector.collect(profile.studentId(), password));
   }
 
   // 동의하지 않으면 포털에서 받은 값을 버리고 비워서 돌려준다
@@ -77,14 +80,32 @@ public class AuthService {
     String careerGoal = request.careerGoal() == null ? "" : request.careerGoal().strip();
     Member member = memberService.signup(
         pending.profile(), request.interests().stream().distinct().toList(), careerGoal, request.profile());
-    saveWhenCollected(member, pending.competency());
+    academicService.consent(member.getId());
+    saveWhenCollected(member, pending.competency(), competencyService::save);
+    saveWhenCollected(member, pending.academic(), academicService::save);
     return Optional.of(member);
   }
 
-  private void saveWhenCollected(Member member, CompletableFuture<Optional<Competency>> competency) {
-    competency.thenAccept(found -> found.ifPresent(value -> competencyService.save(member.getId(), value)))
+  // 이미 가입한 회원이 다시 로그인하지 않고 성적을 받는다. 받은 뒤에만 동의를 남긴다
+  public void receiveAcademic(UUID memberId, String password, String address) {
+    String studentId = memberService.getMember(memberId).getStudentId();
+    authenticate(studentId, password, address);
+    AcademicData data;
+    try {
+      data = academicCollector.getNow(studentId, password);
+    } catch (RuntimeException e) {
+      // 응답이나 입력값이 섞일 수 있는 예외 메시지는 남기지 않는다
+      log.warn("학사정보시스템의 성적을 받지 못했습니다: {}", e.getClass().getSimpleName());
+      throw new CustomException(ErrorCode.PORTAL_UNAVAILABLE);
+    }
+    academicService.consent(memberId);
+    academicService.save(memberId, data);
+  }
+
+  private <T> void saveWhenCollected(Member member, CompletableFuture<Optional<T>> collected, BiConsumer<UUID, T> save) {
+    collected.thenAccept(found -> found.ifPresent(value -> save.accept(member.getId(), value)))
         .exceptionally(e -> {
-          log.error("역량 점수를 저장하지 못했습니다", e);
+          log.error("학교에서 받은 값을 저장하지 못했습니다", e);
           return null;
         });
   }
