@@ -28,18 +28,8 @@ class CampusRepositoryImpl implements CampusRepository {
     final known = {for (final building in (await _geometry).buildings) building.name}..remove('');
     try {
       final [rows, counts] = await Future.wait([_remote.getEvents(), _remote.getBuildings()]);
-      final events = [for (final row in rows) ?campusEventFromJson(row as Map<String, dynamic>, known)];
-      // 진행 중과 다가오는 행사를 서울의 지금 시각으로 가른다. 날짜만 있는 시작일은 그날 0시부터 진행 중이다
-      final seoul = DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String().substring(0, 16);
       return CampusData(
-        now: [
-          for (final event in events)
-            if (event.start.compareTo(seoul) <= 0) event,
-        ],
-        upcoming: [
-          for (final event in events)
-            if (event.start.compareTo(seoul) > 0) event,
-        ],
+        events: [for (final row in rows) ?campusEventFromJson(row as Map<String, dynamic>, known)],
         noticeCounts: {for (final row in counts) row['name'] as String: row['noticeCount'] as int},
       );
     } on DioException catch (error) {

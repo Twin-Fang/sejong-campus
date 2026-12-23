@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/campus_geometry.dart';
@@ -123,7 +125,10 @@ class LabelPainter extends CustomPainter {
     final width = text.width + badge + 20, height = text.height + 6;
     // 끝에 걸친 역 이름은 화면 안으로 당긴다
     final visible = at.dx >= 0 && at.dx <= size.width;
-    final left = visible ? (at.dx - width / 2).clamp(4.0, size.width - width - 4) : at.dx - width / 2;
+    // 글자가 아주 커서 알약이 화면보다 넓으면 왼쪽 끝에 맞춘다
+    final left = visible
+        ? (at.dx - width / 2).clamp(4.0, math.max<double>(4, size.width - width - 4))
+        : at.dx - width / 2;
     return (mark: mark, at: at, text: text, rect: Rect.fromLTWH(left, at.dy - height - 8, width, height));
   }
 

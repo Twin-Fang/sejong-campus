@@ -8,6 +8,7 @@ import 'map_painter.dart';
 import 'map_scene.dart';
 
 const _maxZoom = 5.0;
+const _numberReach = 14.0; // 번호를 누른 것으로 보는 화면 거리
 
 /// 끌어서 옮기고 두 손가락이나 버튼으로 확대하는 캠퍼스 지도.
 class CampusView extends StatefulWidget {
@@ -68,19 +69,26 @@ class _CampusViewState extends State<CampusView> {
                 maxScale: _maxZoom,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
+                  // 화면 낭독기로는 건물을 고를 수 없어 목록으로 닿게 둔다
+                  excludeFromSemantics: true,
                   // 여기 오는 자리는 확대와 이동을 되돌린 지도 좌표다
                   onTapUp: (details) {
-                    final name = scene.hit(details.localPosition);
+                    final reach = _numberReach / _transform.value.getMaxScaleOnAxis();
+                    final at = details.localPosition;
+                    final name = scene.numberNear(at, reach) ?? scene.hit(at);
                     if (name != null) widget.onPick(name);
                   },
-                  child: CustomPaint(
-                    size: size,
-                    painter: MapPainter(
-                      geometry: widget.geometry,
-                      scene: scene,
-                      colors: colors,
-                      live: widget.live,
-                      selected: widget.selected,
+                  // 끌 때마다 지도 전체를 다시 그리지 않게 한다
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      size: size,
+                      painter: MapPainter(
+                        geometry: widget.geometry,
+                        scene: scene,
+                        colors: colors,
+                        live: widget.live,
+                        selected: widget.selected,
+                      ),
                     ),
                   ),
                 ),

@@ -23,14 +23,64 @@ class MapPage extends ConsumerStatefulWidget {
 }
 
 class _MapPageState extends ConsumerState<MapPage> {
-  // 시트가 보여 주는 건물. 시트가 이 화면보다 오래 남을 수 있어 dispose하지 않는다
+  // 지도에서 고른 건물. 시트를 닫아도 남는다. 닫히는 시트가 아직 볼 수 있어 dispose하지 않는다
   final _selected = ValueNotifier<String?>(null);
   bool _sheetOpen = false;
+  Route<Object?>? _sheetRoute;
+
+  late final GoRouter _router;
+  late final AppLifecycleListener _lifecycle;
+  late bool _onMap;
+
+  // 시트 뒤에서 공지를 띄워도 주소는 /map이다
+  bool get _atMap => _router.routerDelegate.currentConfiguration.uri.path == '/map';
 
   @override
   void initState() {
     super.initState();
+    _router = GoRouter.of(context);
+    _onMap = _atMap;
+    _router.routerDelegate.addListener(_onRoute);
+    // 탭 화면은 계속 살아 있어서, 다시 볼 때 직접 새로 받는다
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_atMap) _refetch();
+      },
+    );
     _openFromAddress();
+  }
+
+  @override
+  void dispose() {
+    _router.routerDelegate.removeListener(_onRoute);
+    _lifecycle.dispose();
+    _closeSheet();
+    super.dispose();
+  }
+
+  void _onRoute() {
+    if (_atMap == _onMap) return;
+    _onMap = _atMap;
+    if (_onMap) {
+      _refetch();
+    } else {
+      _closeSheet();
+    }
+  }
+
+  // 새로 받는 동안에는 앞서 받은 것이 그대로 보인다
+  void _refetch() {
+    if (!ref.read(campusProvider).isLoading) ref.invalidate(campusProvider);
+  }
+
+  // 시트는 앱 전체 위에 떠서 지도를 떠나도 남는다
+  void _closeSheet() {
+    final route = _sheetRoute;
+    if (route == null) return;
+    // 화면을 치우는 중에는 내비게이터를 바꿀 수 없다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (route.isActive) route.navigator!.removeRoute(route);
+    });
   }
 
   @override
@@ -41,7 +91,7 @@ class _MapPageState extends ConsumerState<MapPage> {
 
   void _openFromAddress() {
     final name = widget.building;
-    if (name == null) return;
+    if (name == null || name.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final geometry = await ref.read(campusGeometryProvider.future);
@@ -56,9 +106,16 @@ class _MapPageState extends ConsumerState<MapPage> {
     _selected.value = building;
     if (_sheetOpen) return;
     _sheetOpen = true;
-    await showAppBottomSheet<void>(context, builder: (_) => MapSheet(selected: _selected));
+    _refetch();
+    await showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
+        _sheetRoute = ModalRoute.of(sheetContext);
+        return MapSheet(selected: _selected);
+      },
+    );
     _sheetOpen = false;
-    _selected.value = null;
+    _sheetRoute = null;
   }
 
   @override
@@ -76,7 +133,7 @@ class _MapPageState extends ConsumerState<MapPage> {
           : const SizedBox.expand();
     }
 
-    final now = campus.value?.now ?? const [];
+    final now = campus.value?.split().now ?? const [];
     final colors = context.colors;
     final failed = campus.hasError && !campus.isLoading;
     return Stack(

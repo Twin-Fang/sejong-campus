@@ -58,6 +58,8 @@ class _Today extends ConsumerWidget {
     final geometry = ref.watch(campusGeometryProvider).requireValue;
     final interests = ref.watch(meProvider).value?.interests ?? const [];
     final data = campus.value;
+    final (:now, :upcoming) = data?.split() ?? (now: const <CampusEvent>[], upcoming: const <CampusEvent>[]);
+    final failed = campus.hasError && !campus.isLoading;
     final textTheme = Theme.of(context).textTheme;
 
     List<Widget> group(String title, List<CampusEvent> events, String Function(CampusEvent) when) => [
@@ -74,26 +76,26 @@ class _Today extends ConsumerWidget {
     ];
 
     String counts(String name) => [
-      (data!.now.where((e) => e.buildings.contains(name)).length, '지금 진행 중'),
-      (data.upcoming.where((e) => e.buildings.contains(name)).length, '다가오는 행사'),
-      (data.noticeCounts[name] ?? 0, '공지'),
+      (now.where((e) => e.buildings.contains(name)).length, '지금 진행 중'),
+      (upcoming.where((e) => e.buildings.contains(name)).length, '다가오는 행사'),
+      (data!.noticeCounts[name] ?? 0, '공지'),
     ].where((c) => c.$1 > 0).map((c) => '${c.$2} ${c.$1}건').join(' · ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('오늘의 캠퍼스', style: textTheme.titleLarge?.copyWith(fontSize: 22)),
-        if (campus.hasError && !campus.isLoading)
-          _Failure(error: campus.error!, onRetry: () => ref.invalidate(campusProvider))
-        else if (data == null)
-          const _Loading()
-        else ...[
+        // 다시 받지 못해도 앞서 받은 것은 그대로 보여 준다
+        if (failed) _Failure(error: campus.error!, onRetry: () => ref.invalidate(campusProvider)),
+        if (data == null) ...[
+          if (!failed) const _Loading(),
+        ] else ...[
           const SizedBox(height: 4),
           Text('건물을 누르거나 아래에서 골라 보세요.', style: textTheme.bodyMedium),
-          if (data.now.isEmpty && data.upcoming.isEmpty && data.noticeCounts.values.every((n) => n == 0))
+          if (data.events.isEmpty && data.noticeCounts.values.every((n) => n == 0))
             const _Empty('아직 건물에 이어진 행사나 공지가 없어요.'),
-          ...group('지금 진행 중', data.now, eventWhen),
-          ...group('다가오는 행사', data.upcoming, eventStart),
+          ...group('지금 진행 중', now, eventWhen),
+          ...group('다가오는 행사', upcoming, eventStart),
           const SizedBox(height: 16),
           const Divider(),
           // 지도를 누르지 않고도 모든 건물에 닿는 길
@@ -142,6 +144,7 @@ class _Building extends ConsumerWidget {
     final notices = ref.watch(buildingNoticesProvider(name));
     final interests = ref.watch(meProvider).value?.interests ?? const [];
     final data = campus.value;
+    final split = data?.split();
     final rows = notices.value;
     final textTheme = Theme.of(context).textTheme;
     final muted = context.colors.fgMuted;
@@ -174,7 +177,6 @@ class _Building extends ConsumerWidget {
       ];
     }
 
-    final here = data == null ? const <CampusEvent>[] : [...data.now, ...data.upcoming];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -195,12 +197,12 @@ class _Building extends ConsumerWidget {
               ref.invalidate(campusProvider);
               ref.invalidate(buildingNoticesProvider(name));
             },
-          )
-        else if (data == null || rows == null)
-          const _Loading()
-        else ...[
-          ...group('지금 진행 중', data.now, eventWhen),
-          ...group('다가오는 행사', data.upcoming, eventStart),
+          ),
+        if (split == null || rows == null) ...[
+          if (failed == null) const _Loading(),
+        ] else ...[
+          ...group('지금 진행 중', split.now, eventWhen),
+          ...group('다가오는 행사', split.upcoming, eventStart),
           if (rows.isNotEmpty) const _Heading('관련 공지'),
           for (final notice in rows)
             InkWell(
@@ -216,7 +218,8 @@ class _Building extends ConsumerWidget {
                 ),
               ),
             ),
-          if (rows.isEmpty && !here.any((e) => e.buildings.contains(name))) const _Empty('이 건물에 걸린 행사나 공지가 지금은 없어요.'),
+          if (rows.isEmpty && !data!.events.any((e) => e.buildings.contains(name)))
+            const _Empty('이 건물에 걸린 행사나 공지가 지금은 없어요.'),
         ],
       ],
     );

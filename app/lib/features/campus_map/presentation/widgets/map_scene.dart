@@ -76,6 +76,20 @@ class MapScene {
     return origin + Offset(p.dx, p.dy * _sinEl - height * _cosEl) * scale;
   }
 
+  /// [reach] 안에서 번호가 가장 가까운 건물 이름.
+  /// 앞 건물에 가린 번호나 뾰족한 건물의 번호는 면만 보면 다른 건물이 잡힌다.
+  String? numberNear(Offset position, double reach) {
+    String? nearest;
+    var best = reach;
+    for (final anchor in anchors) {
+      final distance = (anchor.at - position).distance;
+      if (anchor.building.name.isEmpty || distance > best) continue;
+      nearest = anchor.building.name;
+      best = distance;
+    }
+    return nearest;
+  }
+
   /// 그 자리에 보이는 건물 이름. 앞에 그린 건물이 먼저다.
   String? hit(Offset position) {
     for (final solid in solids.reversed) {

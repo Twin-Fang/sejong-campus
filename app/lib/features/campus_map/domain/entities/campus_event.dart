@@ -34,13 +34,21 @@ typedef BuildingNotice = ({String id, String title, NoticeCategory category});
 
 /// 서버가 준 지도의 내용.
 class CampusData {
-  const CampusData({required this.now, required this.upcoming, required this.noticeCounts});
+  const CampusData({required this.events, required this.noticeCounts});
 
-  final List<CampusEvent> now;
-  final List<CampusEvent> upcoming;
+  /// 서버가 준 순서 그대로다.
+  final List<CampusEvent> events;
 
   /// 건물 이름마다의 공지 수.
   final Map<String, int> noticeCounts;
+
+  /// 서울의 지금 시각으로 진행 중과 다가오는 행사를 가른다. 날짜만 있는 시작일은 그날 0시부터 진행 중이다.
+  /// 받아 둔 사이에도 행사가 시작하므로 그릴 때마다 부른다.
+  ({List<CampusEvent> now, List<CampusEvent> upcoming}) split() {
+    final seoul = DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String().substring(0, 16);
+    bool started(CampusEvent event) => event.start.compareTo(seoul) <= 0;
+    return (now: events.where(started).toList(), upcoming: events.where((event) => !started(event)).toList());
+  }
 }
 
 String _clock(String iso) => iso.substring(11, 16);
