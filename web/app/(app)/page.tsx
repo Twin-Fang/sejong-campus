@@ -7,6 +7,7 @@ import { BuildingNames } from "@/components/home/BuildingNames";
 import { Calendar } from "@/components/home/Calendar";
 import { Contests, type ContestRows } from "@/components/home/Contests";
 import { FitNotices } from "@/components/home/FitNotices";
+import { BuildingsSkeleton, CalendarSkeleton, TodaySkeleton } from "@/components/home/HomeSkeleton";
 import { MyKnowledge } from "@/components/home/MyKnowledge";
 import { OpenNotices } from "@/components/home/OpenNotices";
 import { ScrollSpy } from "@/components/home/ScrollSpy";
@@ -119,13 +120,13 @@ export default function HomePage() {
         </Composer>
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
-      {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : null}
-      {campus && home && schedule?.length ? <Calendar rows={schedule} /> : null}
+      {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
+      {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
       {campus && open.length > 0 ? <OpenNotices rows={open} /> : null}
       {mine ? <FitNotices rows={home.recommended} /> : null}
       {mine && student ? <Contests rows={contests} onRetry={() => { setContests(null); loadContests(); }} /> : null}
       {mine ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}
-      {campus ? <BuildingNames buildings={campus.buildings} onShow={show} /> : null}
+      {campus ? <BuildingNames buildings={campus.buildings} onShow={show} /> : <BuildingsSkeleton />}
       <section className={`${s.sec} ${s.end}`} id="ask">
         <h2>더 궁금한 게 있나요?</h2>
         <p>공지를 하나씩 찾아보지 않아도 돼요. 물어보면 근거가 된 공지와 함께 알려 드려요.</p>

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { ActivitySection } from "@/components/me/ActivitySection";
+import { ActivitySection, ActivitySkeleton } from "@/components/me/ActivitySection";
 import { CompetencySection } from "@/components/me/CompetencySection";
 import { ProfileSection } from "@/components/me/ProfileSection";
 import { ApiError, getActivity, logout, withdraw, type Activity } from "@/lib/api";
@@ -55,7 +55,7 @@ export default function MePage() {
       <ProfileSection />
       <section className={s.sec}>
         <h2>내 활동</h2>
-        {activity ? <ActivitySection groups={activity.byCategory} /> : failed ? <p className={s.none}>지금은 내 활동을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p> : null}
+        {activity ? <ActivitySection groups={activity.byCategory} /> : failed ? <p className={s.none}>지금은 내 활동을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p> : <ActivitySkeleton />}
       </section>
       <section className={s.sec}>
         <h2>계정</h2>

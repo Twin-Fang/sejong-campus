@@ -1,0 +1,7 @@
+/* SEED 스켈레톤을 글자 줄 안에 앉힌다. 쓰는 화면의 "... span" 규칙에 글자 크기나 배치가 바뀌지 않게 클래스를 겹쳐 적는다 */
+.bar.bar { display: inline-block; flex: none; max-width: 100%; margin: 0; vertical-align: middle; font: inherit; }
+@media (prefers-reduced-motion: reduce) { .bar.bar::after { display: none; } }
+/* 화면에는 덩어리만 보이고 화면 낭독기만 읽는 상태 알림 */
+.status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 여러 칸으로 놓이는 목록도 칸 수와 상관없이 세 줄만 보인다 */
+.threeRows { grid-template-rows: repeat(3, auto); grid-auto-rows: 0; overflow: hidden; }

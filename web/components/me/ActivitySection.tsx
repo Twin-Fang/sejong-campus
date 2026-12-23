@@ -4,12 +4,37 @@ import Link from "next/link";
 import { useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { LineIcon } from "@/components/ProfileForm";
+import { Skeleton, THREE } from "@/components/Skeleton";
 import type { Activity } from "@/lib/api";
 import { interestIcon } from "@/lib/interests";
 import { agoLabel, leftLabel } from "@/lib/notice";
 import { localDate } from "@/lib/saves";
 
 const EMPTY = "공지를 저장하거나 열어 보면 여기에 쌓여요.";
+
+/** 내 활동을 받기 전의 모습. 실제처럼 첫 분야는 펴 둔다. */
+export function ActivitySkeleton() {
+  return (
+    <ul className={s.groups} inert>
+      {THREE.map((i) => (
+        <li key={i}>
+          <details open={i === 0}>
+            <summary>
+              <Skeleton w="32px" h="32px" />
+              <b><Skeleton w="4em" /></b>
+              <span className={s.bar}><Skeleton h="10px" /></span>
+              <span><Skeleton w="8em" /></span>
+              <i />
+            </summary>
+            <ul className={s.in}>
+              {THREE.map((j) => <li key={j}><a><Skeleton w="70%" /><small><Skeleton w="40%" /></small></a></li>)}
+            </ul>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** 내 활동: 분야마다 저장한 수와 열어 본 수를 막대 하나로 보이고, 누르면 그 분야의 공지가 펴진다. */
 export function ActivitySection({ groups }: { groups: Activity["byCategory"] }) {
