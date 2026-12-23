@@ -310,7 +310,11 @@ class _Row extends StatelessWidget {
               ),
             ),
             // 큰 글자에서도 제목 자리가 남게 오른쪽 글의 폭을 묶는다
-            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 88), child: trailing),
+            ConstrainedBox(
+              // Android는 큰 값을 덜 키우므로 글자 크기 값을 키워서 곱한다
+              constraints: BoxConstraints(maxWidth: MediaQuery.textScalerOf(context).scale(11) * 8),
+              child: trailing,
+            ),
           ],
         ),
       ),
