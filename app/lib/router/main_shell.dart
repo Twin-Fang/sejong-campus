@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/network/dio_provider.dart';
+import '../core/theme/app_space.dart';
+import '../core/theme/app_haptics.dart';
 import '../core/widgets/app_svg.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/line_icon.dart';
-import 'locations.dart';
 
 const _noticePath = 'M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5';
+const _settingsPath =
+    'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M10.3 3h3.4l.6 2.6 1.9 1.1 2.5-.8 1.7 3-1.9 1.8v2.6l1.9 1.8-1.7 3-2.5-.8-1.9 1.1'
+    '-.6 2.6h-3.4l-.6-2.6-1.9-1.1-2.5.8-1.7-3 1.9-1.8v-2.6L3.6 8.9l1.7-3 2.5.8 1.9-1.1z';
 
 /// 하단 탭의 화면들. 주소와 이름은 웹(web/components/Nav.tsx)과 같다.
 const places = [
@@ -20,18 +22,17 @@ const places = [
 ];
 
 /// 머리줄과 하단 탭. 0번 갈래는 홈이고 탭은 1번부터다. 홈은 웹처럼 로고를 눌러 간다.
-class MainShell extends ConsumerWidget {
+class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionStoreProvider);
+  Widget build(BuildContext context) {
     final branch = shell.currentIndex;
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 20,
+        titleSpacing: AppSpace.s20,
         title: Semantics(
           button: true,
           label: '세종캠퍼스 홈',
@@ -40,14 +41,16 @@ class MainShell extends ConsumerWidget {
             onTap: () => shell.goBranch(0, initialLocation: true),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
-              spacing: 10,
+              spacing: AppSpace.s10,
               children: [AppSvg('assets/logo.svg', height: 28), AppSvg('assets/wordmark.svg', height: 18)],
             ),
           ),
         ),
         actions: [
           IconButton(tooltip: '공지', onPressed: () => context.push('/notices'), icon: const LineIcon(_noticePath)),
-          const SizedBox(width: 8),
+          if (branch > 0 && places[branch - 1].path == '/me')
+            IconButton(tooltip: '설정', onPressed: () => context.push('/settings'), icon: const LineIcon(_settingsPath)),
+          const SizedBox(width: AppSpace.s8),
         ],
       ),
       body: shell,
@@ -55,12 +58,7 @@ class MainShell extends ConsumerWidget {
         tabs: [for (final place in places) (label: place.label, icon: place.icon)],
         currentIndex: branch == 0 ? null : branch - 1,
         onTap: (index) {
-          final path = places[index].path;
-          // 보던 화면 위에 로그인을 띄워서, 뒤로 가면 보던 화면으로 돌아온다
-          if (!session.isLoggedIn && requiresLogin(path)) {
-            context.push(loginLocation(path));
-            return;
-          }
+          AppHaptics.select();
           shell.goBranch(index + 1, initialLocation: index + 1 == branch);
         },
       ),

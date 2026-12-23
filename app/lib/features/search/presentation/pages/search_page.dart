@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -14,7 +16,7 @@ import '../widgets/composer.dart';
 import '../widgets/turn_view.dart';
 
 const _example = '이번 주에 마감하는 장학금 알려줘';
-const _padding = EdgeInsets.fromLTRB(20, 16, 20, 16);
+const _padding = EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s16);
 
 /// 질문 화면. 지난 질문 아래에 새 질문과 답이 쌓이고, 질문 칸은 아래에 붙어 있다.
 class SearchPage extends ConsumerStatefulWidget {
@@ -76,7 +78,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final turn = _lastTurn.currentContext;
       if (turn != null) {
-        Scrollable.ensureVisible(turn, duration: const Duration(milliseconds: 300));
+        Scrollable.ensureVisible(turn, duration: AppMotion.of(turn, AppMotion.normal));
       }
     });
   }
@@ -101,10 +103,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 8,
+            spacing: AppSpace.s8,
             children: [
               if (!_exampleUsed && !thread.isBusy)
                 AppChip(
@@ -120,7 +122,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 width: double.infinity,
                 child: Wrap(
                   alignment: WrapAlignment.spaceBetween,
-                  spacing: 12,
+                  spacing: AppSpace.s12,
                   children: [
                     Text('질문마다 따로 답해요', style: note),
                     if (me != null)
@@ -143,18 +145,18 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final historyError = thread.historyError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 40,
+      spacing: AppSpace.s40,
       children: [
         if (thread.isLoadingHistory)
           const Column(
             crossAxisAlignment: CrossAxisAlignment.end,
-            spacing: 12,
+            spacing: AppSpace.s12,
             children: [Skeleton(width: 200, height: 40), Skeleton(), Skeleton()],
           ),
         if (historyError != null)
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
+            spacing: AppSpace.s12,
             children: [
               Text(errorMessageOf(historyError), style: textTheme.bodyMedium),
               AppButton(

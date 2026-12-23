@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/entities/departments.dart';
+
+const _listRoom = 200.0; // 자판이 떠도 칸 아래 학과 목록이 보이는 높이
 
 /// 학과 고르기. 적으면 아래에 맞는 학과가 뜨고 눌러서 고른다. 목록에 있는 이름인지는 부르는 쪽이 본다.
 class DepartmentPicker extends StatelessWidget {
@@ -30,7 +33,7 @@ class DepartmentPicker extends StatelessWidget {
           maxLength: 40,
           autofocus: true,
           // 자판이 떠 있어도 아래에 뜨는 학과 목록이 보이게 칸을 위로 올린다
-          scrollPadding: const EdgeInsets.only(bottom: 200),
+          scrollPadding: const EdgeInsets.only(bottom: _listRoom),
           onChanged: (_) => onChanged(),
         ),
         for (final department in hits)
@@ -41,7 +44,7 @@ class DepartmentPicker extends StatelessWidget {
               onChanged();
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -53,7 +56,7 @@ class DepartmentPicker extends StatelessWidget {
           ),
         if (!exact && hits.isEmpty && query.trim().isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: AppSpace.s10),
             child: Text('맞는 학과를 찾지 못했어요. 이름을 다시 확인해 주세요.', style: textTheme.bodyMedium),
           ),
       ],

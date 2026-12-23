@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -91,7 +92,7 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
         if (ranking != null) (label: '회원 ${ranking.memberCount}명 가운데', value: '상위 ${ranking.topPercent}%'),
         (label: '역량 총점', value: commaText(total)),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.s8),
       MutedText(
         ranking == null
             ? '역량 점수를 받은 회원이 5명 모이면 내 순위와 평균도 보여 드려요.'
@@ -99,21 +100,21 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
             ? '지금 1등이에요. 자리를 지켜 보세요.'
             : '${commaText(gapToNext)}점만 더 모으면 바로 위 경쟁자를 따라잡아요.',
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: AppSpace.s20),
       if (averages.length > 1) ...[
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: AppSpace.s8,
+          runSpacing: AppSpace.s8,
           children: [for (final average in averages) _baseButton(context, average.base, average == picked)],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
       ],
       for (final score in scores) _scoreRow(context, score, picked?.values[score.name], most),
       if (picked != null) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         MutedText('진한 막대는 내 점수, 세로선은 ${picked.base.label} ${picked.memberCount}명 평균이에요.'),
       ],
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.s12),
       if (scores.isNotEmpty) MutedText(_strengths(scores, picked)),
     ];
   }
@@ -145,7 +146,7 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
         child: InkWell(
           onTap: () => setState(() => _picked = base),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s10),
             child: Text(
               base.label,
               style: Theme.of(context).textTheme.labelLarge
@@ -161,15 +162,15 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
       child: MergeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 6,
+          spacing: AppSpace.s6,
           children: [
             Wrap(
               alignment: WrapAlignment.spaceBetween,
-              spacing: 12,
+              spacing: AppSpace.s12,
               children: [
                 Text(score.name, style: textTheme.bodyLarge),
                 Text(

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -56,7 +58,7 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                spacing: 8,
+                spacing: AppSpace.s8,
                 children: [
                   for (final category in NoticeCategory.values)
                     if ((data.counts[category] ?? 0) > 0)
@@ -68,7 +70,7 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             for (final notice in data.page.rows)
               HomeRow(
                 notice: notice,
@@ -77,7 +79,7 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
                   Text(
                     leftLabel(notice.applyEnd),
                     style: textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFont.bold,
                       color: notice.applyEnd != null && daysLeft(notice.applyEnd!) <= 3 ? context.colors.fgBrand : null,
                     ),
                   ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 
@@ -15,7 +16,7 @@ class StepBar extends StatelessWidget {
     return Semantics(
       label: '$total단계 중 $step단계',
       child: Row(
-        spacing: 8,
+        spacing: AppSpace.s8,
         children: [
           for (var i = 0; i < total; i++)
             Expanded(

@@ -26,5 +26,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - pubspec.yaml # 설정 화면의 앱 버전
     - assets/
     - assets/icons/

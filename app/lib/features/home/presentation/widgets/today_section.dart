@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -36,7 +37,7 @@ class TodaySection extends ConsumerWidget {
       linkLabel: '지도에서 보기',
       onLink: () => context.go('/map'),
       child: loading
-          ? const Column(spacing: 12, children: [Skeleton(height: 40), Skeleton(height: 40)])
+          ? const Column(spacing: AppSpace.s12, children: [Skeleton(height: 40), Skeleton(height: 40)])
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -57,7 +58,7 @@ class TodaySection extends ConsumerWidget {
                 if (eventRows.isNotEmpty) ...[
                   Text('지금 진행 중', style: textTheme.bodyLarge),
                   for (final event in eventRows) _EventRow(event: event),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
                 ],
                 if (closingRows.isNotEmpty) ...[
                   Text('오늘 마감', style: textTheme.bodyLarge),
@@ -127,10 +128,10 @@ class _TimeRow extends StatelessWidget {
     return InkWell(
       onTap: () => context.push('/notices/$noticeId'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
+          spacing: AppSpace.s12,
           children: [
             // 글자를 키우면 시각 칸도 같이 넓어져 "오늘까지"가 잘리지 않는다
             SizedBox(
@@ -146,7 +147,7 @@ class _TimeRow extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
+                spacing: AppSpace.s2,
                 children: [
                   Text(title, style: textTheme.bodyLarge),
                   Text(detail, style: textTheme.bodyMedium),

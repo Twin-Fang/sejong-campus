@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 
@@ -31,36 +34,36 @@ class Composer extends StatelessWidget {
         final enabled = !busy && canSend(question);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
+          spacing: AppSpace.s8,
           children: [
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 2, 6, 2),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s2, AppSpace.s6, AppSpace.s2),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(AppRadius.composer),
                 border: Border.all(color: colors.fgNeutral, width: 1.5),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 8,
+                spacing: AppSpace.s8,
                 children: [
                   Expanded(
                     child: TextField(
                       controller: controller,
                       minLines: 1,
                       maxLines: 5,
-                      style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w400),
+                      style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular),
                       decoration: InputDecoration(
                         hintText: '교내 정보를 물어보세요',
                         hintStyle: textTheme.bodyLarge?.copyWith(
                           color: colors.fgPlaceholder,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: AppFont.regular,
                         ),
                         border: InputBorder.none,
                       ),
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
+                    padding: const EdgeInsets.only(bottom: AppSpace.s2),
                     child: IconButton.filled(
                       tooltip: '묻기',
                       onPressed: enabled ? () => onAsk(question) : null,
@@ -68,7 +71,7 @@ class Composer extends StatelessWidget {
                         backgroundColor: colors.fgBrand,
                         disabledBackgroundColor: colors.bgNeutralWeak,
                       ),
-                      icon: LineIcon(_arrowPath, size: 22, color: enabled ? Colors.white : colors.fgSubtle),
+                      icon: LineIcon(_arrowPath, size: 22, color: enabled ? AppColors.onSolid : colors.fgSubtle),
                     ),
                   ),
                 ],

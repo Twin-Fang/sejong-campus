@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_font.dart';
 import 'app_colors.dart';
 import 'app_radius.dart';
 
@@ -12,19 +13,24 @@ ThemeData buildTheme(Brightness brightness) {
       seedColor: colors.fgBrand,
       brightness: brightness,
       primary: colors.fgBrand,
-      onPrimary: Colors.white,
+      onPrimary: AppColors.onSolid,
       surface: colors.bgDefault,
       onSurface: colors.fgNeutral,
       error: colors.fgCritical,
     ),
     // 크기는 웹의 --font-12 ~ --font-18 단계를 쓴다
     textTheme: TextTheme(
-      headlineMedium: TextStyle(fontSize: 26, height: 1.3, fontWeight: FontWeight.w800, color: colors.fgNeutral),
-      titleLarge: TextStyle(fontSize: 18, height: 1.4, fontWeight: FontWeight.w700, color: colors.fgNeutral),
-      bodyLarge: TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w600, color: colors.fgNeutral),
-      bodyMedium: TextStyle(fontSize: 14, height: 1.5, color: colors.fgMuted),
-      labelLarge: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-      labelSmall: const TextStyle(fontSize: 13, letterSpacing: 0),
+      headlineMedium: TextStyle(
+        fontSize: AppFont.s26,
+        height: 1.3,
+        fontWeight: AppFont.extraBold,
+        color: colors.fgNeutral,
+      ),
+      titleLarge: TextStyle(fontSize: AppFont.s18, height: 1.4, fontWeight: AppFont.bold, color: colors.fgNeutral),
+      bodyLarge: TextStyle(fontSize: AppFont.s16, height: 1.5, fontWeight: AppFont.semibold, color: colors.fgNeutral),
+      bodyMedium: TextStyle(fontSize: AppFont.s14, height: 1.5, color: colors.fgMuted),
+      labelLarge: const TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.bold),
+      labelSmall: const TextStyle(fontSize: AppFont.s13, letterSpacing: 0),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: colors.bgDefault,
@@ -36,7 +42,7 @@ ThemeData buildTheme(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: colors.fgNeutral,
-      contentTextStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: colors.bgDefault),
+      contentTextStyle: TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.semibold, color: colors.bgDefault),
       actionTextColor: colors.bgDefault,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
     ),
