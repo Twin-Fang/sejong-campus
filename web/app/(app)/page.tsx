@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Composer } from "@/components/Composer";
 import { BuildingNames } from "@/components/home/BuildingNames";
+import { Calendar } from "@/components/home/Calendar";
 import { FitNotices } from "@/components/home/FitNotices";
 import { MyKnowledge } from "@/components/home/MyKnowledge";
 import { OpenNotices } from "@/components/home/OpenNotices";
@@ -11,12 +12,13 @@ import { ScrollSpy } from "@/components/home/ScrollSpy";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
-import { getCampusMap, getHome, type CampusMapData, type HomeData } from "@/lib/api";
+import { getCampusMap, getHome, getSaves, type CampusMapData, type HomeData } from "@/lib/api";
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
 import { useMaybeMe } from "@/lib/me";
 import { openNow } from "@/lib/open";
 import { localDate } from "@/lib/saves";
+import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 import s from "./home.module.css";
 
 const EXAMPLES = ["교환학생 신청 언제까지야", "이번 주에 마감하는 장학금 알려줘"];
@@ -35,6 +37,7 @@ export default function HomePage() {
   const router = useRouter(), me = useMaybeMe();
   const [campus, setCampus] = useState<CampusMapData | null>(null);
   const [home, setHome] = useState<HomeData | null>(null);
+  const [schedule, setSchedule] = useState<ScheduleRow[] | null>(null);
   const [question, setQuestion] = useState("");
   const [pointed, setPointed] = useState<string[] | null>(null);
   const [night, setNight] = useState(false);
@@ -51,9 +54,10 @@ export default function HomePage() {
     getCampusMap().then(setCampus, () => setCampus(NO_MAP));
     // 오늘 마감은 로그인 전에도 전체 기준으로 온다. 로그인하면 내 관심 기준으로 바뀌어서 다시 부른다
     getHome().then(setHome, () => setHome(NO_HOME));
+    getSchedule(me ? getSaves() : Promise.resolve([])).then(setSchedule);
   }, [me]);
 
-  const ready = campus !== null && home !== null;
+  const ready = campus !== null && home !== null && schedule !== null;
   // useLayoutEffect: 홈이 치워지는 바로 그때 듣기를 끊는다. useEffect면 다음 화면이 그려진 뒤에야 끊겨, 짧은 다음 화면에 맞춰 줄어든 값이 적힌다
   useLayoutEffect(() => {
     if (!ready) return;
@@ -78,6 +82,7 @@ export default function HomePage() {
   const open = openNow(home?.open ?? [], localDate(), me?.major);
   const sections = [
     { id: "top", label: "처음" }, { id: "today", label: "오늘의 캠퍼스" },
+    ...(campus && home && schedule?.length ? [{ id: "calendar", label: "학사일정" }] : []),
     ...(open.length > 0 ? [{ id: "open", label: "지금 신청" }] : []),
     ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, { id: "know", label: "내 지식" }] : []),
     { id: "buildings", label: "캠퍼스 건물" }, { id: "ask", label: "물어보기" },
@@ -97,6 +102,7 @@ export default function HomePage() {
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
       {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} onPoint={setPointed} /> : null}
+      {campus && home && schedule?.length ? <Calendar rows={schedule} /> : null}
       {campus && open.length > 0 ? <OpenNotices rows={open} /> : null}
       {me && home ? <FitNotices rows={home.recommended} /> : null}
       {me && home ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}

@@ -5,11 +5,11 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { allowed, categoryOf, findPeriod, isCall, parseBody, parseCalendar, parseDodream, parseList, shortTitle, text } from "./parse.mjs";
+import { allowed, categoryOf, findPeriod, isCall, parseBody, parseCalendar, parseDodream, parseList, parseSchedule, shortTitle, text } from "./parse.mjs";
 import { SOURCES } from "./sources.mjs";
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
-const OUT = at("../../public/open.json"), CACHE = at("../../.collect/seen.json");
+const OUT = at("../../public/open.json"), SCHEDULE = at("../../public/calendar.json"), CACHE = at("../../.collect/seen.json");
 const AGENT = "notice-collector/0.1", DAY = 86_400_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJson = async (file, empty) => { try { return JSON.parse(await readFile(file, "utf8")); } catch (e) { if (e.code === "ENOENT") return empty; throw e; } };
@@ -57,7 +57,12 @@ async function readBoard(get, s, origin, seen, today) {
 const READ = {
   board: readBoard,
   dodream: async (get, s, origin) => parseDodream(await get("/")).map((p) => ({ title: shortTitle(p.title), category: categoryOf(p.title, s.category), mileage: p.mileage, applyStart: p.applyStart, applyEnd: p.applyEnd, url: `${origin}/ko/program/all/view/${p.no}` })),
-  calendar: async (get, s, origin) => parseCalendar(await get(s.path)).map((c) => ({ ...c, category: "ACADEMIC", mileage: null, url: origin + s.path })),
+  calendar: async (get, s, origin) => {
+    const html = await get(s.path), all = parseSchedule(html);
+    // 홈의 학사일정 구역은 모든 일정을 본다. 하나도 못 읽으면 앞서 쓴 파일을 둔다
+    if (all.length) await writeJson(SCHEDULE, { collectedAt: new Date().toISOString(), rows: all });
+    return parseCalendar(html).map((c) => ({ ...c, category: "ACADEMIC", mileage: null, url: origin + s.path }));
+  },
 };
 
 export async function collect() {

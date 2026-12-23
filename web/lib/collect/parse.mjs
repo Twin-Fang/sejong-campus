@@ -42,8 +42,8 @@ export function parseDodream(html) {
   return [...rows.values()];
 }
 
-/** 연간 학사일정 → 신청·등록 기간. 날짜에 해가 없어서 달이 줄어들면 다음 해로 센다. */
-export function parseCalendar(html) {
+/** 연간 학사일정의 모든 일정. 날짜에 해가 없어서 달이 줄어들면 다음 해로 센다. */
+export function parseSchedule(html) {
   let year = +(/selectedYear=(\d{4})"><span>연간일정/.exec(html)?.[1] ?? 0), last = 0;
   if (!year) return [];
   const rows = [];
@@ -51,11 +51,13 @@ export function parseCalendar(html) {
     const [m1, d1, m2 = m1, d2 = d1] = date.match(/\d+/g).map(Number);
     if (m1 < last) year++;
     last = m1;
-    const title = text(name);
-    if (/신청|등록$/.test(title)) rows.push({ title, applyStart: iso(year, m1, d1), applyEnd: iso(m2 < m1 ? year + 1 : year, m2, d2) });
+    rows.push({ title: text(name), from: iso(year, m1, d1), to: iso(m2 < m1 ? year + 1 : year, m2, d2) });
   }
   return rows;
 }
+
+/** 학사일정 가운데 신청·등록 기간만. "지금 신청할 수 있어요"가 쓴다. */
+export const parseCalendar = (html) => parseSchedule(html).filter((r) => /신청|등록$/.test(r.title)).map((r) => ({ title: r.title, applyStart: r.from, applyEnd: r.to }));
 
 const D = String.raw`(?:['’‘]?(20\d\d|\d\d)\s*[.년/-]\s*)?(1[0-2]|0?[1-9])\s*[.월/-]\s*(3[01]|[12]\d|0?[1-9])(?!\d)\s*[.일]?`;
 const GAP = String.raw`(?:\s*\([^)]{1,12}\))*\s*[,.]?\s*(?:\(?(?:오전|오후|낮|밤)?\s*\d{1,2}\s*(?:시|:\s*\d\d)\s*(?:\d{1,2}분)?\)?)?\s*(?:부터)?\s*`;
