@@ -13,6 +13,7 @@ import '../../domain/entities/knowledge_layout.dart';
 import '../providers/knowledge_provider.dart';
 
 const _meRadius = 28.0, _hubRadius = 23.0, _leafRadius = 7.0, _pad = 4.0;
+const _sideGap = 16.0; // 그림이 화면 양 끝에 붙지 않게 비우는 폭
 
 const _panRoom = 160.0; // 그림 밖으로 끌 수 있는 거리
 
@@ -84,16 +85,16 @@ class KnowledgeGraph extends StatelessWidget {
           hubs: board.hubs,
           leafIds: [for (final notice in leaves) notice.id],
           box: box,
-          w: w,
+          w: w - _sideGap * 2,
           h: h,
         );
 
         // 화면 밖으로 밀려난 점까지 끌어서 볼 수 있게 그림판을 넓힌다
-        var left = 0.0, top = 0.0, right = w, bottom = h;
+        var left = -_sideGap, top = 0.0, right = w - _sideGap, bottom = h;
         for (final MapEntry(key: id, value: spot) in spots.entries) {
-          left = min(left, spot.x + box[id]!.l);
+          left = min(left, spot.x + box[id]!.l - _sideGap);
           top = min(top, spot.y + box[id]!.t);
-          right = max(right, spot.x + box[id]!.r);
+          right = max(right, spot.x + box[id]!.r + _sideGap);
           bottom = max(bottom, spot.y + box[id]!.b);
         }
         final at = {for (final entry in spots.entries) entry.key: Offset(entry.value.x - left, entry.value.y - top)};

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
@@ -135,7 +136,7 @@ class _TurnViewState extends State<TurnView> {
         final marked = TextStyle(fontWeight: AppFont.bold, backgroundColor: colors.bgBrandWeak);
         final numbers = {for (final (index, source) in answer.sources.indexed) source.sid: index};
         List<InlineSpan> spans(String text) => [
-          for (final piece in splitWhen(text)) TextSpan(text: piece.text, style: piece.mark ? marked : null),
+          for (final piece in splitWhen(text)) TextSpan(text: keepWords(piece.text), style: piece.mark ? marked : null),
         ];
         return [
           Wrap(

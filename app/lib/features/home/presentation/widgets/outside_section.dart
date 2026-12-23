@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/links/open_link.dart';
@@ -116,7 +117,7 @@ class _Pick extends ConsumerWidget {
               color: soon ? context.colors.fgBrand : null,
             ),
           ),
-          Text(notice.title, style: first ? textTheme.titleLarge : textTheme.bodyLarge),
+          Text(keepWords(notice.title), style: first ? textTheme.titleLarge : textTheme.bodyLarge),
           Text(pick.why, style: textTheme.bodyMedium),
           Text(meta, style: textTheme.labelSmall?.copyWith(color: context.colors.fgSubtle)),
           // 큰 글자에서는 두 줄이 된다

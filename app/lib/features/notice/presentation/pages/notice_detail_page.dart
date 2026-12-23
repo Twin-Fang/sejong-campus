@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/network/dio_provider.dart';
@@ -109,7 +110,7 @@ class _Body extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: Text(notice.title, style: textTheme.titleLarge)),
+                  Expanded(child: Text(keepWords(notice.title), style: textTheme.titleLarge)),
                   SaveButton(notice: notice),
                 ],
               ),

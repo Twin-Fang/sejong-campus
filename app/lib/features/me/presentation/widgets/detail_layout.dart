@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -35,7 +36,11 @@ class DetailLayout extends StatelessWidget {
       header: Row(
         spacing: AppSpace.s4,
         children: [
-          IconButton(tooltip: '뒤로', onPressed: onBack, icon: const LineIcon(_backPath)),
+          // 누르는 자리의 여백만큼 당겨 화살표를 본문 왼쪽 끝에 맞춘다
+          Transform.translate(
+            offset: const Offset(-AppSpace.s12, 0),
+            child: IconButton(tooltip: '뒤로', onPressed: onBack, icon: const LineIcon(_backPath)),
+          ),
           Expanded(
             child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
           ),
@@ -90,8 +95,11 @@ class MutedText extends StatelessWidget {
   final bool center;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, textAlign: center ? TextAlign.center : TextAlign.start, style: Theme.of(context).textTheme.bodyMedium);
+  Widget build(BuildContext context) => Text(
+    keepWords(text),
+    textAlign: center ? TextAlign.center : TextAlign.start,
+    style: Theme.of(context).textTheme.bodyMedium,
+  );
 }
 
 /// 덩어리를 나누는 굵은 선.

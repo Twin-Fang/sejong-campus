@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_chip.dart';
@@ -137,7 +138,10 @@ class _ScheduleTile extends StatelessWidget {
         spacing: AppSpace.s2,
         children: [
           Text(row.from == row.to ? day(row.from) : '${day(row.from)} – ${day(row.to)}', style: textTheme.bodyMedium),
-          Text(row.title, style: textTheme.bodyLarge?.copyWith(color: past ? context.colors.fgSubtle : null)),
+          Text(
+            keepWords(row.title),
+            style: textTheme.bodyLarge?.copyWith(color: past ? context.colors.fgSubtle : null),
+          ),
           Text(
             saved == null ? '학사일정' : '저장한 마감',
             style: textTheme.labelSmall?.copyWith(

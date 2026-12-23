@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/notice.dart';
@@ -22,7 +23,7 @@ class NoticeTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppSpace.s4,
           children: [
-            Text(notice.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
+            Text(keepWords(notice.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
             Text(notice.organization, style: textTheme.bodyMedium),
             if (applyEnd != null)
               Text(
