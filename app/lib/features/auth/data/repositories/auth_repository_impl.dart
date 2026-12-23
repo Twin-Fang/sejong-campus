@@ -5,8 +5,11 @@ import '../../../../core/network/dio_exception_mapper.dart';
 import '../../../../core/network/session_store.dart';
 import '../../../../core/push/push_device.dart';
 import '../../../notice/domain/entities/notice_category.dart';
+import '../../domain/entities/avatar.dart';
+import '../../domain/entities/introduction.dart';
 import '../../domain/entities/me.dart';
 import '../../domain/entities/profile.dart';
+import '../../domain/entities/public_profile.dart';
 import '../../domain/entities/signup_draft.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_data_source.dart';
@@ -56,6 +59,17 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Me> saveProfile(ProfileField field, ProfileEntry? entry) =>
       _guard(() async => meFromJson(await _remote.patchProfile(profileToJson({field: entry}))));
+
+  @override
+  Future<Me> saveAvatar(Avatar avatar) => _guard(() async => meFromJson(await _remote.putAvatar(avatar.code)));
+
+  @override
+  Future<Me> saveIntroduction(Introduction introduction) =>
+      _guard(() async => meFromJson(await _remote.putIntroduction(introductionToJson(introduction))));
+
+  @override
+  Future<PublicProfile> getPublicProfile(String memberId) =>
+      _guard(() async => publicProfileFromJson(await _remote.getPublicProfile(memberId)));
 
   @override
   Future<void> logout() async {

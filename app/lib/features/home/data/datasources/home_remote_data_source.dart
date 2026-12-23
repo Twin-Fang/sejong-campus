@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 class HomeRemoteDataSource {
   const HomeRemoteDataSource(this._dio);
 
-  static const _openPageSize = 6;
+  static const _openPageSize = 10;
   // 학교 밖 추천은 서버가 AI에게 골라 달라고 해서 하루 첫 요청이 오래 걸린다
   static const _pickTimeout = Duration(seconds: 60);
 

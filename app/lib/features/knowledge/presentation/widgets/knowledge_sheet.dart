@@ -20,6 +20,7 @@ import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/knowledge.dart';
 import '../../domain/entities/knowledge_board.dart';
 import '../providers/knowledge_provider.dart';
+import 'failed_notices.dart';
 
 /// 바텀시트의 내용: 요약, 고른 묶음, 고른 공지, 점수 넣기. web/components/knowledge/KnowledgePanel.tsx와 같다.
 class KnowledgeSheet extends ConsumerStatefulWidget {
@@ -263,7 +264,9 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       _muted('공지 ${notices.length}건이 붙었어요.${fresh > 0 ? ' $fresh건은 지난 방문 뒤 새로 붙었어요.' : ''}'),
       Padding(
         padding: const EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s12),
-        child: Text(headline(widget.lens, board.hubs, notices.length), style: Theme.of(context).textTheme.titleLarge),
+        child: widget.lens.needsDetail && board.errors.isNotEmpty
+            ? FailedNotices(board)
+            : Text(headline(widget.lens, board.hubs, notices.length), style: Theme.of(context).textTheme.titleLarge),
       ),
       Wrap(
         spacing: AppSpace.s14,

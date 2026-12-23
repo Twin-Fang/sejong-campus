@@ -46,6 +46,10 @@ export function MeGate({ children }: { children: ReactNode }) {
     return () => { alive = false; document.removeEventListener("visibilitychange", onVisible); };
   }, []);
   useEffect(() => { setReturnPath(path); }, [path]);
-  useEffect(() => { if (me === null && !open) router.replace("/login"); }, [me, open, router]);
+  useEffect(() => {
+    if (me !== null || open) return;
+    setReturnPath(path + location.hash); // 내 정보의 탭은 # 뒤에 있다
+    router.replace("/login");
+  }, [me, open, path, router]);
   return me === undefined || (me === null && !open) ? null : <MeContext.Provider value={me}><SetMeContext.Provider value={setMe}>{children}</SetMeContext.Provider></MeContext.Provider>;
 }
