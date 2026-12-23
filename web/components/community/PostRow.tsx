@@ -7,7 +7,7 @@ import s from "./community.module.css";
 export function PostRow({ post, showBoard }: { post: PostSummary; showBoard: boolean }) {
   return (
     <li>
-      <Link href={`/community/${post.id}`} className={s.row}>
+      <Link href={post.boardName === "책 장터" ? `/market/${post.id}` : `/community/${post.id}`} className={s.row}>
         <span className={s.lead}>
           <span><strong>{post.title}</strong><p>{post.preview}</p></span>
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -12,15 +12,21 @@ import { Skeleton } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, attachmentUrl, getComments, getPost, type Comment, type Post } from "@/lib/api";
 import { ago, reasonOf } from "@/lib/community";
+import { MARKET_BOARD_ID } from "@/lib/market";
 
 export default function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params), router = useRouter();
   const [found, setFound] = useState<{ post: Post; comments: Comment[] } | null>(null), [error, setError] = useState<unknown>(null);
   useEffect(() => {
     let alive = true;
-    Promise.all([getPost(id), getComments(id)]).then(([post, comments]) => { if (alive) setFound({ post, comments }); }, (err) => { if (alive) setError(err); });
+    Promise.all([getPost(id), getComments(id)]).then(([post, comments]) => {
+      if (!alive) return;
+      // 알림에서 온 판매 글은 책 장터 화면에서 본다
+      if (post.boardId === MARKET_BOARD_ID) router.replace(`/market/${id}`);
+      else setFound({ post, comments });
+    }, (err) => { if (alive) setError(err); });
     return () => { alive = false; };
-  }, [id]);
+  }, [id, router]);
   // 주소가 글 번호 모양이 아니면 400, 지웠거나 볼 수 없는 글이면 404다
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <Missing title="글을 찾지 못했어요" />;
   if (error) return <LoadFailed title="글을 불러오지 못했어요" desc={reasonOf(error)} />;
