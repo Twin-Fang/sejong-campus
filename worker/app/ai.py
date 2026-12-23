@@ -50,8 +50,8 @@ def embed_question(question: str) -> list[float]:
     return embed([f"task: search result | query: {question}"])[0]
 
 
-def embed_document(title: str, chunks: list[str]) -> list[list[float]]:
-    return embed([f"title: {title} | text: {chunk}" for chunk in chunks])
+def embed_documents(documents: list[tuple[str, str]]) -> list[list[float]]:
+    return embed([f"title: {title} | text: {chunk}" for title, chunk in documents])
 
 
 def chat(question: str, documents: list[str]) -> Answer:

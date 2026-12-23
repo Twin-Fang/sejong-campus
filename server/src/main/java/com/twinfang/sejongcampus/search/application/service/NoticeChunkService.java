@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class NoticeChunkService {
 
-  private static final int BATCH_SIZE = 20;
+  private static final int BATCH_SIZE = 64;
 
   private final NoticeChunkRepository noticeChunkRepository;
 
