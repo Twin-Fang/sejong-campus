@@ -78,7 +78,9 @@ function Scores({ result }: { result: NonNullable<Competency["result"]> }) {
       {picked ? <p className={c.key}><span>내 점수</span><span>{BASE_LABEL[picked.base]} {picked.memberCount}명 평균</span></p> : null}
       <p className={s.none}>
         {best.mine > 0 ? `가장 강한 역량은 ${best.name}이에요. `.replace(/(사고|관리)이에요/, "$1예요") : ""}
-        {!picked ? "" : gap(short) > 0 ? `평균까지 가장 많이 남은 역량은 ${short.name}, ${points(gap(short))}점이에요.` : "모든 역량이 평균 이상이에요."}
+        {!picked ? "" : gap(short) <= 0 ? "모든 역량이 평균 이상이에요."
+          : short === best && best.mine > 0 ? `평균까지는 ${points(gap(short))}점 남았어요.`
+          : `평균까지 가장 많이 남은 역량은 ${short.name}, ${points(gap(short))}점이에요.`}
       </p>
     </>
   );
