@@ -57,7 +57,7 @@ public class NoticeChunkRepository {
   // "이번 주 마감"은 뜻이 아니라 날짜라 임베딩으로 찾을 수 없어 신청 마감일로 고른다. 여러 건을 넘기므로 본문은 앞부분만 준다.
   // 끝나는 날을 정하지 않은 질문은 지금 신청할 수 있는 공지를 찾는 것이라 아직 시작하지 않은 공지를 뺀다
   // 오늘부터 찾으면 시각이 지난 공지를 빼고, 지난 날부터 찾으면 이미 끝난 공지도 찾는 것이라 넣는다
-  // 학교 밖 글이 많아 학교 공지를 먼저 채운다
+  // 학교 밖 글이 많아 학교 공지를 먼저 채운다. 원문이 사라진 공지는 출처를 열어 확인할 수 없어 어느 질문에도 넣지 않는다
   public List<MatchedChunk> findByDeadline(LocalDate from, LocalDate to, Interest category, LocalDateTime now, int limit) {
     LocalDate today = now.toLocalDate();
     return jdbcClient.sql("""
@@ -68,6 +68,7 @@ public class NoticeChunkRepository {
               AND (CAST(:to AS date) IS NULL OR apply_end <= CAST(:to AS date))
               AND (apply_start IS NULL OR apply_start <= COALESCE(CAST(:to AS date), :today))
               AND (CAST(:category AS varchar) IS NULL OR category = CAST(:category AS varchar))
+              AND source_gone_at IS NULL
             ORDER BY source IN (:externalSources), apply_end, published_at DESC LIMIT :limit""")
         .param("externalSources", ExternalSources.NAMES)
         .param("from", from)
@@ -87,6 +88,7 @@ public class NoticeChunkRepository {
               SELECT c.id, c.notice_id, c.content, c.embedding <=> CAST(:question AS vector) AS distance, n.apply_end, n.apply_end_time,
                 n.source IN (:externalSources) AS is_external
               FROM notice_chunk c JOIN notice n ON n.id = c.notice_id
+              WHERE n.source_gone_at IS NULL
             ), nearest AS (
               (SELECT * FROM scored WHERE NOT is_external ORDER BY distance LIMIT :limit)
               UNION

@@ -35,7 +35,3 @@ export function dueLabel(applyEnd: string | null, today: string): string {
   const [, m, d] = applyEnd.split("-").map(Number);
   return `${m}월 ${d}일까지`;
 }
-
-export const STATUS_LABEL: Record<Exclude<SaveCard["status"], "CURRENT">, string> = {
-  EXPIRED: "마감됐어요", GONE: "원문이 사라졌어요", UNCONFIRMED: "확인이 필요해요",
-};

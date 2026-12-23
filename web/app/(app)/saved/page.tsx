@@ -9,7 +9,8 @@ import { StateScreen } from "@/components/state/StateScreen";
 import ui from "@/components/ui.module.css";
 import { ApiError, getSaves, type SaveCard, recordView } from "@/lib/api";
 import { interestIcon, interestLabel } from "@/lib/interests";
-import { dueLabel, groupSaves, localDate, STATUS_LABEL } from "@/lib/saves";
+import { STATUS_LABEL } from "@/lib/notice";
+import { dueLabel, groupSaves, localDate } from "@/lib/saves";
 import s from "../account.module.css";
 
 // 저장을 풀어도 그 줄은 화면을 떠날 때까지 남아서, 다시 누르면 저장된다

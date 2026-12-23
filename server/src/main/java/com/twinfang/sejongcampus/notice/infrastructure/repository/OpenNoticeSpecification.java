@@ -23,11 +23,13 @@ public final class OpenNoticeSpecification {
 
   // category가 null이면 모든 분야다
   public static Specification<Notice> of(LocalDateTime now, LocalDate undatedSince, Set<String> excludedSources, Interest category) {
-    Specification<Notice> open = isOpen(now, undatedSince, excludedSources);
+    Specification<Notice> open = isOpen(now, undatedSince, excludedSources)
+        .and((notice, query, builder) -> notice.get("sourceGoneAt").isNull());
     return category == null ? open : open.and((notice, query, builder) -> builder.equal(notice.get("category"), category));
   }
 
-  private static Specification<Notice> isOpen(LocalDateTime now, LocalDate undatedSince, Set<String> excludedSources) {
+  // 원문이 사라진 공지도 들어 있다. 워커가 원문이 다시 생겼는지 확인할 때 쓴다
+  public static Specification<Notice> isOpen(LocalDateTime now, LocalDate undatedSince, Set<String> excludedSources) {
     LocalDate today = now.toLocalDate();
     return (notice, query, builder) -> {
       Expression<LocalDate> applyStart = notice.get("applyStart");

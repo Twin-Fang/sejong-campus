@@ -118,7 +118,7 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
           </section>
         ) : null}
         {n.submissions.length > 0 ? <section className={s.sec}><h2>제출 서류</h2><p className={s.plain}>{n.submissions.join(", ")}</p></section> : null}
-        <p className={s.foot}>{NOTE}</p>
+        {n.status === "GONE" ? null : <p className={s.foot}>{NOTE}</p>}
       </div>
     </div>
   );

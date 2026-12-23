@@ -8,10 +8,12 @@ import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeCorrectionRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeReclassifyRequest;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequest;
+import com.twinfang.sejongcampus.notice.application.dto.request.SourceCheckRequest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeCategoryCountResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
+import com.twinfang.sejongcampus.notice.application.dto.response.SourceCheckTargetResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.StoredNoticeResponse;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.notice.core.ExternalSources;
@@ -21,6 +23,8 @@ import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeReposito
 import com.twinfang.sejongcampus.notice.infrastructure.repository.OpenNoticeSpecification;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -79,6 +83,21 @@ public class NoticeService {
       notice.reclassify(request);
       notice.resolve(analyses.get(notice.getId()));
     });
+  }
+
+  public List<SourceCheckTargetResponse> getSourceCheckTargets() {
+    LocalDateTime now = LocalDateTime.now(SEOUL);
+    return noticeRepository.findAll(OpenNoticeSpecification.isOpen(now, undatedSince(now), ExternalSources.NAMES)).stream()
+        .map(SourceCheckTargetResponse::from)
+        .toList();
+  }
+
+  @Transactional
+  public void saveSourceChecks(List<SourceCheckRequest> requests) {
+    Map<Boolean, List<UUID>> ids = requests.stream().collect(Collectors.partitioningBy(
+        SourceCheckRequest::gone, Collectors.mapping(SourceCheckRequest::id, Collectors.toList())));
+    noticeRepository.markSourceGone(ids.get(true), Instant.now());
+    noticeRepository.clearSourceGone(ids.get(false));
   }
 
   @Transactional
@@ -144,7 +163,11 @@ public class NoticeService {
     LocalDateTime now = LocalDateTime.now(SEOUL);
     Set<String> excludedSources = Stream.concat(ExternalSources.NAMES.stream(), DepartmentBoards.sourcesHiddenFrom(department).stream())
         .collect(Collectors.toSet());
-    return OpenNoticeSpecification.of(now, now.toLocalDate().minusDays(UNDATED_VISIBLE_DAYS), excludedSources, category);
+    return OpenNoticeSpecification.of(now, undatedSince(now), excludedSources, category);
+  }
+
+  private LocalDate undatedSince(LocalDateTime now) {
+    return now.toLocalDate().minusDays(UNDATED_VISIBLE_DAYS);
   }
 
   private List<OpenNoticeResponse> withDepartments(List<Notice> notices) {

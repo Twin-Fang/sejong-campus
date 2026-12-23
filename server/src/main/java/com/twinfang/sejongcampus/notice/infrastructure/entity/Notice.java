@@ -72,6 +72,9 @@ public class Notice extends BaseEntity {
 
   private String correctedBy;
 
+  // 학교가 원문을 지운 것을 확인한 때. 원문이 있거나 확인하지 않았으면 null이다
+  private Instant sourceGoneAt;
+
   @Column(nullable = false)
   private String url;
 
@@ -94,6 +97,8 @@ public class Notice extends BaseEntity {
     this.ruleApplyEnd = request.applyEnd();
     this.url = request.url();
     this.attachments = request.attachments();
+    // 방금 읽어 온 글이라 원문이 있다
+    this.sourceGoneAt = null;
   }
 
   public void reclassify(NoticeReclassifyRequest request) {
