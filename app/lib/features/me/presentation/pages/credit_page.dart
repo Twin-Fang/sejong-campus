@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_haptics.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -12,15 +14,17 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/credit.dart';
 import '../../me_providers.dart';
 import '../providers/me_data_providers.dart';
 import '../widgets/detail_layout.dart';
+import '../widgets/mission_view.dart';
 
 const _coinPath =
     'M5 7a7 3 0 1 0 14 0a7 3 0 1 0-14 0M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5';
 
-/// 크레딧: 남은 양과 받고 쓴 내역.
+/// 크레딧: 남은 양, 오늘의 미션, 받고 쓴 내역.
 class CreditPage extends ConsumerStatefulWidget {
   const CreditPage({super.key});
 
@@ -33,14 +37,34 @@ class _CreditPageState extends ConsumerState<CreditPage> {
   List<CreditEntry> _older = const [];
   int _pages = 1;
   bool _busy = false;
+  bool _claiming = false;
 
   @override
   void initState() {
     super.initState();
     // 내 정보 탭이 받아 둔 값이 남아 있을 수 있어 열 때 다시 받는다
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.invalidate(creditProvider);
+      if (!mounted) return;
+      ref.invalidate(creditProvider);
+      ref.invalidate(missionsProvider);
     });
+  }
+
+  Future<void> _claim(String? id) async {
+    setState(() => _claiming = true);
+    try {
+      final amount = await ref.read(meRepositoryProvider).claimMission(id);
+      if (!mounted) return;
+      if (amount > 0) AppHaptics.success();
+      showNotice(context, amount > 0 ? '${commaText(amount)} 크레딧을 받았어요.' : '이미 받았거나 끝난 미션이에요.');
+      // 남은 크레딧, 내역, 머리줄, 미션을 다시 받는다
+      ref.invalidate(meProvider);
+      ref.invalidate(creditProvider);
+      ref.invalidate(missionsProvider);
+    } catch (error) {
+      if (mounted) showNotice(context, errorMessageOf(error));
+    }
+    if (mounted) setState(() => _claiming = false);
   }
 
   Future<void> _more() async {
@@ -88,7 +112,45 @@ class _CreditPageState extends ConsumerState<CreditPage> {
         ),
       );
     }
-    return BackScaffold(title: '크레딧', body: body);
+    final board = currentOf(ref.watch(missionsProvider));
+    final claimable = board?.claimable ?? 0;
+    return BackScaffold(
+      title: '크레딧',
+      body: Column(
+        children: [
+          Expanded(child: body),
+          // 휴대폰의 행동 버튼은 화면 아래에 둔다
+          if (credit != null && claimable > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
+              child: AppButton(
+                label: '${commaText(claimable)} 크레딧 받기',
+                onPressed: _claiming ? null : () => _claim(null),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _missions() {
+    final async = ref.watch(missionsProvider);
+    final board = currentOf(async);
+    if (board != null) return MissionView(board: board, onClaim: _claiming ? null : _claim);
+    if (async.hasError && !async.isLoading) {
+      return Column(
+        children: [
+          const SizedBox(height: AppSpace.s28),
+          MutedText(errorMessageOf(async.error!)),
+          AppLinkButton(label: '다시 시도하기', onPressed: () => ref.invalidate(missionsProvider)),
+          const SizedBox(height: AppSpace.s28),
+        ],
+      );
+    }
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpace.s28),
+      child: Skeleton(height: 112),
+    );
   }
 
   Widget _content(BuildContext context, Credit credit) {
@@ -106,7 +168,13 @@ class _CreditPageState extends ConsumerState<CreditPage> {
                 spacing: AppSpace.s8,
                 children: [
                   const LineIcon(_coinPath, size: AppSpace.s32),
-                  Text(commaText(credit.balance), style: textTheme.headlineMedium),
+                  // 받으면 숫자가 올라간다. "동작 줄이기"를 켜면 바로 바뀐다
+                  TweenAnimationBuilder<int>(
+                    tween: IntTween(end: credit.balance),
+                    duration: AppMotion.of(context, AppMotion.move),
+                    curve: AppMotion.standard,
+                    builder: (_, value, _) => Text(commaText(value), style: textTheme.headlineMedium),
+                  ),
                 ],
               ),
             ],
@@ -114,8 +182,8 @@ class _CreditPageState extends ConsumerState<CreditPage> {
         ),
         const SizedBox(height: AppSpace.s8),
         if (credit.paid != 0) MutedText('받은 크레딧 ${commaText(credit.earned)} · 산 크레딧 ${commaText(credit.paid)}'),
-        const MutedText('하루에 한 번 들어오면 크레딧을 받아요. AI에게 질문하거나 족보를 살 때 써요. 강의평을 쓰거나 좋아요를 받아도 받을 수 있어요.'),
-        const SizedBox(height: AppSpace.s28),
+        const MutedText('AI에게 질문하거나 족보를 살 때 써요. 족보를 올리거나 좋아요를 받아도 받을 수 있어요.'),
+        _missions(),
         Semantics(header: true, child: Text('받고 쓴 내역', style: textTheme.titleLarge)),
         const SizedBox(height: AppSpace.s8),
         if (entries.isEmpty) const MutedText('크레딧을 받으면 여기에 내역이 쌓여요.'),

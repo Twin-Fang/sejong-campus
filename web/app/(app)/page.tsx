@@ -21,6 +21,7 @@ import { campusBuildings, getActivities, getCampusMap, getContests, getHome, get
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
 import { useMaybeMe } from "@/lib/me";
+import { useMissionBoard } from "@/lib/missions";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 import s from "./home.module.css";
 
@@ -37,7 +38,7 @@ if (typeof window !== "undefined") {
 }
 
 export default function HomePage() {
-  const router = useRouter(), me = useMaybeMe();
+  const router = useRouter(), me = useMaybeMe(), missions = useMissionBoard();
   const [campus, setCampus] = useState<CampusMapData | null>(null);
   const [home, setHome] = useState<HomeData | null>(null);
   const [schedule, setSchedule] = useState<ScheduleRow[] | null>(null);
@@ -123,6 +124,7 @@ export default function HomePage() {
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
           {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
+          {me && missions?.claimable ? <Link className={s.jump} href="/me#credit">받을 수 있는 {missions.claimable.toLocaleString("ko-KR")} 크레딧이 있어요<Icon name="arrow" /></Link> : null}
           {student && me?.grade?.trim() === "1" ? <Link className={s.jump} href="/freshman">1학년이 챙길 일 보기<Icon name="arrow" /></Link> : null}
           {/* 학교 밖 구역은 한참 아래라 첫 화면에서 바로 가게 한다 */}
           {found > 0 ? <a className={s.jump} href="#outside">학교 밖 공모전·대외활동 {found}건 보기<Icon name="down" /></a> : null}
