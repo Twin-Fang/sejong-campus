@@ -7,11 +7,14 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-public record NoticeDetailResponse(UUID id, String source, Interest category, String title, String content, String department,
-    LocalDate publishedAt, LocalDate applyStart, LocalDate applyEnd, String url, List<NoticeAttachment> attachments) {
+public record NoticeDetailResponse(UUID id, String title, Interest category, String source, String organization, LocalDate postedAt,
+    LocalDate applyStart, LocalDate applyEnd, NoticeSummaryResponse.Status status, String url, String content,
+    List<NoticeAttachment> attachments) {
 
   public static NoticeDetailResponse from(Notice notice) {
-    return new NoticeDetailResponse(notice.getId(), notice.getSource(), notice.getCategory(), notice.getTitle(), notice.getContent(),
-        notice.getDepartment(), notice.getPublishedAt(), notice.getApplyStart(), notice.getApplyEnd(), notice.getUrl(), notice.getAttachments());
+    NoticeSummaryResponse summary = NoticeSummaryResponse.from(notice);
+    return new NoticeDetailResponse(summary.id(), summary.title(), summary.category(), summary.source(), summary.organization(),
+        summary.postedAt(), summary.applyStart(), summary.applyEnd(), summary.status(), summary.url(), notice.getContent(),
+        notice.getAttachments());
   }
 }

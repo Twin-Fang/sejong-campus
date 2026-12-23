@@ -1,5 +1,5 @@
-// 화면이 부르는 서버 API. 응답 모양은 docs/superpowers/plans의 계획 1·3·4·5 API 표와 같다. 다르면 이 파일이 맞다.
-// 서버가 아직 없어서 NEXT_PUBLIC_MOCK=1이면 lib/mock.ts의 고정 응답을 쓴다. 서버가 생기면 이 갈래만 걷어 낸다.
+// 화면이 부르는 서버 API. 서버 응답을 화면 타입으로 바꾸는 일은 이 파일에서만 한다.
+// NEXT_PUBLIC_MOCK=1이면 서버 대신 lib/mock.ts의 고정 응답을 쓴다(개발용).
 import * as mock from "./mock";
 
 export type Interest = { code: string; label: string };
@@ -75,30 +75,60 @@ export class ApiError extends Error {
   constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
 }
 
-function backend(): typeof mock {
-  if (process.env.NEXT_PUBLIC_MOCK === "1") return mock;
-  throw new ApiError(503, "NO_SERVER", "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+const MOCK = process.env.NEXT_PUBLIC_MOCK === "1";
+// 값이 없는 운영 빌드도 배포 서버를 부른다
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || (process.env.NODE_ENV === "production" ? "https://api.sejong-campus.chuseok22.com" : "http://localhost:8080");
+const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+
+async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method, credentials: "include",
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(503, "NO_SERVER", OFFLINE);
+  }
+  if (!response.ok) {
+    // 앞단(프록시)이 낸 오류는 JSON이 아닐 수 있다
+    const error = await response.json().catch(() => null);
+    throw new ApiError(response.status, error?.reason ?? "NO_SERVER", error?.message ?? OFFLINE);
+  }
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export const login = (studentId: string, password: string, captchaToken?: string) => backend().login(studentId, password, captchaToken);
-export const signup = (ticket: string, agreed: boolean, interests: string[], careerGoal: string, profile?: Partial<Profile>) => backend().signup(ticket, agreed, interests, careerGoal, profile);
-export const logout = () => backend().logout();
-export const withdraw = () => backend().withdraw();
+// 서버에 아직 없는 기능. 동기로 던지면 useEffect 안에서 화면 전체가 멈추므로 거부된 Promise로 돌려준다
+const notReady = () => Promise.reject(new ApiError(501, "NOT_READY", "아직 준비 중인 기능이에요."));
+
+/** captchaToken은 고정 응답에서만 쓴다. 서버에는 사람 확인이 없다. */
+export const login = (studentId: string, password: string, captchaToken?: string) =>
+  MOCK ? mock.login(studentId, password, captchaToken) : request<LoginResult>("POST", "/api/auth/login", { studentId, password });
+export const signup = (ticket: string, agreed: boolean, interests: string[], careerGoal: string, profile?: Partial<Profile>) =>
+  MOCK ? mock.signup(ticket, agreed, interests, careerGoal, profile) : request("POST", "/api/auth/signup", { ticket, agreed, interests, careerGoal, profile }).then(() => {});
+export const logout = () => (MOCK ? mock.logout() : request("POST", "/api/auth/logout"));
+export const withdraw = () => (MOCK ? mock.withdraw() : request("DELETE", "/api/me"));
 /** 로그인하지 않았으면 null. */
-export const getMe = () => backend().getMe();
-export const getSaves = () => backend().getSaves();
-export const putSave = (documentId: string) => backend().putSave(documentId);
-export const deleteSave = (documentId: string) => backend().deleteSave(documentId);
-export const getCampusMap = () => backend().getCampusMap();
-export const getHome = () => backend().getHome();
+export const getMe = (): Promise<Me | null> =>
+  MOCK ? mock.getMe() : request<Me>("GET", "/api/me").catch((err) => {
+    if (err instanceof ApiError && err.status === 401) return null;
+    throw err;
+  });
+export const getSaves = (): Promise<SaveCard[]> => (MOCK ? mock.getSaves() : notReady());
+export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : notReady());
+export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : notReady());
+export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : notReady());
+export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : notReady());
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
-export const getNotice = (id: string) => backend().getNotice(id);
+export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : notReady());
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
-export const saveProfile = (patch: Partial<Profile>) => backend().saveProfile(patch);
-export const addInterest = (code: string) => backend().addInterest(code);
-export const getActivity = () => backend().getActivity();
+export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
+export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
+export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : notReady());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
-export const search = (question: string) => backend().search(question);
+export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
-export const recordView = (documentId: string) => { try { void backend().postView(documentId).catch(() => {}); } catch { /* 서버가 없을 때 */ } };
-export const getBuilding = (id: string) => backend().getBuilding(id);
+export const recordView = (documentId: string) => { void (MOCK ? mock.postView(documentId) : notReady()).catch(() => {}); };
+export const getBuilding = (id: string): Promise<BuildingDetail> => (MOCK ? mock.getBuilding(id) : notReady());
