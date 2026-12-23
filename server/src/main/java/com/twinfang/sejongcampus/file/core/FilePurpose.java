@@ -1,0 +1,22 @@
+package com.twinfang.sejongcampus.file.core;
+
+import java.util.EnumSet;
+import java.util.Set;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.util.unit.DataSize;
+
+/** 파일을 쓰는 곳마다 폴더, 공개 여부, 받는 형식, 크기, 개수를 정한다. 폴더 이름은 저장된 파일의 경로라서 바꾸지 않는다 */
+@Getter
+@RequiredArgsConstructor
+public enum FilePurpose {
+
+  SHOWCASE_IMAGE("showcase", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  COMMUNITY_ATTACHMENT("community", false, EnumSet.allOf(FileType.class), DataSize.ofMegabytes(10), 5);
+
+  private final String folder;
+  private final boolean isPublic;
+  private final Set<FileType> allowedTypes;
+  private final DataSize maxSize;
+  private final int maxCount;
+}
