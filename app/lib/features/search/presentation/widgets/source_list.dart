@@ -53,7 +53,7 @@ class SourceList extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.r3),
               onTap: () => _open(context, source),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
