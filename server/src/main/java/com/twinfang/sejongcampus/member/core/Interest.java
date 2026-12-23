@@ -17,6 +17,7 @@ public enum Interest {
   CLUB("동아리·스터디"),
   STARTUP("창업 지원"),
   EDUCATION("교육·자격증"),
+  ACTIVITY("대외활동·봉사"),
   GENERAL("일반");
 
   private final String label;

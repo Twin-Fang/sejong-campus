@@ -1,4 +1,4 @@
-"""링커리어와 데이콘에서 모집 중인 공모전을 모아 Spring에 넘긴다."""
+"""링커리어와 데이콘에서 모집 중인 공모전과 대외활동을 모아 Spring에 넘긴다."""
 
 import itertools
 import json
@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 SEOUL = ZoneInfo("Asia/Seoul")
 LINKAREER = "https://linkareer.com"
+# 링커리어 목록과 거기서 모을 종류. 대외활동 목록에는 교육 광고(6)가 섞여 나온다
+LINKAREER_TYPES = {"contest": 3, "activity": 1}
 DACON = "https://dacon.io"
 DACON_CLOSED = re.compile("마감|연습")
 DACON_APPLY_END = re.compile(r"(\d\d)\.(\d\d)\s*참가\s*신청\s*마감")
@@ -34,15 +36,19 @@ def to_date(milliseconds: int | None) -> date | None:
 
 
 async def list_linkareer(site: httpx.AsyncClient) -> AsyncIterator[tuple[str, str]]:
-    """모집 중인 공모전의 번호와 주소. 목록은 기본으로 모집 중인 것만 최신순으로 준다."""
-    for page in itertools.count(1):
-        items = read_next_data(await fetch(site, f"{LINKAREER}/list/contest?page={page}"))["activityItems"]
-        if not items and page == 1:
-            raise ValueError("목록에서 공모전을 찾지 못했습니다")
-        if not items:
-            return
-        for item in items:
-            yield item["url"].rsplit("/", 1)[1], item["url"]
+    """모집 중인 공모전과 대외활동의 번호와 주소. 목록은 기본으로 모집 중인 것만 최신순으로 준다."""
+    for name, type_id in LINKAREER_TYPES.items():
+        for page in itertools.count(1):
+            data = read_next_data(await fetch(site, f"{LINKAREER}/list/{name}?page={page}"))
+            items = data["activityItems"]
+            if not items and page == 1:
+                raise ValueError(f"목록에서 글을 찾지 못했습니다: {name}")
+            if not items:
+                break
+            for item in items:
+                article_no = item["url"].rsplit("/", 1)[1]
+                if data["__APOLLO_STATE__"][f"Activity:{article_no}"]["activityTypeID"] == type_id:
+                    yield article_no, item["url"]
 
 
 def parse_linkareer(html: str, article_no: str) -> dict:
@@ -50,16 +56,23 @@ def parse_linkareer(html: str, article_no: str) -> dict:
     activity = state[f"Activity:{article_no}"]
 
     def names(field: str) -> str:
-        return ", ".join(state[reference["__ref"]]["name"] for reference in activity[field] or [])
+        # 다른 곳을 가리키는 값과 바로 들어 있는 값이 섞여 있다
+        values = (state[item["__ref"]] if "__ref" in item else item for item in activity[field] or [])
+        return ", ".join(value["name"] for value in values)
 
     text = extract_text(BeautifulSoup(state[activity["detailText"]["__ref"]]["text"], "html.parser"))
     start = to_date(activity["recruitStartAt"])
     # 채워지면 마감하는 공모전(ASAP)에는 임시 날짜가 들어 있어 마감일을 비운다
     end = None if activity["recruitType"] == "ASAP" else to_date(activity["recruitCloseAt"])
+    if activity["activityTypeID"] == LINKAREER_TYPES["contest"]:
+        category, summary = "CONTEST", f"공모 분야: {names('categories')}"
+    else:
+        category, summary = "ACTIVITY", f"활동 분야: {names('categories')}\n관심 분야: {names('interests')}\n지역: {names('regions')}"
     return {
+        "category": category,
         "title": activity["title"].strip(),
         "department": activity["organizationName"] or "",
-        "content": f"공모 분야: {names('categories')}\n참가 대상: {names('targets')}\n{text}",
+        "content": f"{summary}\n참가 대상: {names('targets')}\n{text}",
         "publishedAt": to_date(activity["createdAt"]).isoformat(),
         "applyStart": start and start.isoformat(),
         "applyEnd": end and end.isoformat(),
@@ -91,6 +104,7 @@ def parse_dacon(html: str, article_no: str) -> dict:
     content = extract_text(soup.select_one(".description .ql-editor"))
     host = re.search(r"주최\s*:\s*(.+)", content)
     return {
+        "category": "CONTEST",
         "title": soup.title.get_text().removesuffix(" - DACON").strip(),
         "department": host[1].strip() if host else "데이콘",
         "content": f"{content}\n대회 일정: {schedule}",
@@ -126,9 +140,9 @@ async def crawl(site: httpx.AsyncClient, spring: httpx.AsyncClient, source: str)
             contest = parse(await fetch(site, url), article_no)
         except Exception:
             failed_count += 1
-            logger.exception("공모전 수집 실패: %s", url)
+            logger.exception("외부 글 수집 실패: %s", url)
             continue
-        notice = {"source": source, "articleNo": article_no, "category": "CONTEST", "url": url, "attachments": [], **contest}
+        notice = {"source": source, "articleNo": article_no, "url": url, "attachments": [], **contest}
         (await spring.put("/api/internal/notices", json=[notice])).raise_for_status()
         saved_count += 1
     logger.info("%s: 저장 %d건, 건너뜀 %d건, 실패 %d건", source, saved_count, skipped_count, failed_count)
