@@ -38,6 +38,8 @@ export type Academic = {
     currentTerm: Term; currentCourses: CurrentCourse[]; graduation: Graduation | null; fetchedAt: string;
   } | null;
 };
+/** 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. 학교가 다음 학기 강의를 아직 올리지 않았거나 받지 못했으면 term이 null이고, 정해지지 않은 시간과 교수는 null이다. */
+export type NextCourses = { term: Term | null; courses: { courseNumber: string; sections: { section: string; schedule: string | null; instructor: string | null }[] }[] };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -319,6 +321,7 @@ export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
+export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCourses() : request<NextCourses>("GET", "/api/me/academic/next-courses"));
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
