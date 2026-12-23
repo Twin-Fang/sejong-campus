@@ -18,13 +18,11 @@ import { getCampusMap, getContests, getHome, getSaves, SAVES_CHANGED, type Campu
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
 import { useMaybeMe } from "@/lib/me";
-import { openNow } from "@/lib/open";
-import { localDate } from "@/lib/saves";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 import s from "./home.module.css";
 
 const EXAMPLES = ["교환학생 신청 언제까지야", "이번 주에 마감하는 장학금 알려줘"];
-const NO_HOME: HomeData = { open: [], closingToday: [], recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 } };
+const NO_HOME: HomeData = { open: { rows: [], total: 0, categories: [] }, closingToday: [], recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 } };
 const NO_MAP: CampusMapData = { boundary: [], buildings: [], events: { now: [], upcoming: [] } };
 
 // 공지나 분야 화면에 다녀오면(뒤로) 홈을 보던 자리로 돌아온다. 홈은 자료를 받은 뒤에야 길이가 생겨서 브라우저가 스스로 되돌리지 못한다
@@ -96,11 +94,11 @@ export default function HomePage() {
   const failed = home === NO_HOME || campus === NO_MAP;
   const eligible = home?.recommended.filter((r) => r.verdict === "ELIGIBLE").length ?? 0, mine = me !== null && home !== null && home !== NO_HOME;
   const found = mine && student && Array.isArray(contests) ? contests.length : 0;
-  const open = openNow(home?.open ?? [], localDate(), me?.major);
+  const open = home?.open ?? NO_HOME.open;
   const sections = [
     { id: "top", label: "처음" }, { id: "today", label: "오늘의 캠퍼스" },
     ...(campus && home && schedule?.length ? [{ id: "calendar", label: "학사일정" }] : []),
-    ...(open.length > 0 ? [{ id: "open", label: "지금 신청" }] : []),
+    ...(open.total > 0 ? [{ id: "open", label: "지금 신청" }] : []),
     ...(mine ? [{ id: "fit", label: "나에게 맞는 공지" }, ...(student ? [{ id: "contest", label: "학교 밖 공모전" }] : []), { id: "know", label: "내 지식" }] : []),
     { id: "buildings", label: "캠퍼스 건물" }, { id: "ask", label: "물어보기" },
   ];
@@ -122,7 +120,7 @@ export default function HomePage() {
       </section>
       {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
-      {campus && open.length > 0 ? <OpenNotices rows={open} /> : null}
+      {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} /> : null}
       {mine ? <FitNotices rows={home.recommended} /> : null}
       {mine && student ? <Contests rows={contests} onRetry={() => { setContests(null); loadContests(); }} /> : null}
       {mine ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}

@@ -33,6 +33,16 @@ public class WorkerClient {
   public record NoticeCondition(boolean isList, LocalDate deadlineFrom, LocalDate deadlineTo, Interest category) {
   }
 
+  // 추천할 글의 번호(보낸 순서, 1부터)와 이 학생에게 맞는 이유
+  public record Pick(int number, String reason) {
+  }
+
+  private record PickRequest(String kind, String major, String careerGoal, List<String> documents) {
+  }
+
+  private record PickResponse(List<Pick> picks) {
+  }
+
   private record QuestionRequest(String question) {
   }
 
@@ -64,6 +74,10 @@ public class WorkerClient {
 
   public Answer chat(String question, List<String> documents) {
     return post("/chat", new ChatRequest(question, documents), Answer.class);
+  }
+
+  public List<Pick> pickPostings(String kind, String major, String careerGoal, List<String> documents) {
+    return post("/recommendations", new PickRequest(kind, major, careerGoal, documents), PickResponse.class).picks();
   }
 
   private <T> T post(String path, Object body, Class<T> responseType) {

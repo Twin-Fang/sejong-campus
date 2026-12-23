@@ -1,9 +1,10 @@
 package com.twinfang.sejongcampus.recommend.application.controller;
 
-import com.twinfang.sejongcampus.recommend.application.dto.response.ContestRecommendationResponse;
+import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.recommend.application.dto.response.ExternalRecommendationResponse;
 import com.twinfang.sejongcampus.recommend.application.dto.response.MyActivityResponse;
 import com.twinfang.sejongcampus.recommend.application.dto.response.RecommendationResponse;
-import com.twinfang.sejongcampus.recommend.application.service.ContestRecommendService;
+import com.twinfang.sejongcampus.recommend.application.service.ExternalRecommendService;
 import com.twinfang.sejongcampus.recommend.application.service.MyActivityService;
 import com.twinfang.sejongcampus.recommend.application.service.RecommendService;
 import java.util.List;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class RecommendController {
 
   private final RecommendService recommendService;
-  private final ContestRecommendService contestRecommendService;
+  private final ExternalRecommendService externalRecommendService;
   private final MyActivityService myActivityService;
 
   @GetMapping("/recommendations")
@@ -30,8 +31,13 @@ public class RecommendController {
   }
 
   @GetMapping("/recommendations/contests")
-  public List<ContestRecommendationResponse> getContests(@AuthenticationPrincipal Jwt jwt) {
-    return contestRecommendService.getContests(UUID.fromString(jwt.getSubject()));
+  public List<ExternalRecommendationResponse> getContests(@AuthenticationPrincipal Jwt jwt) {
+    return externalRecommendService.getRecommendations(UUID.fromString(jwt.getSubject()), Interest.CONTEST);
+  }
+
+  @GetMapping("/recommendations/activities")
+  public List<ExternalRecommendationResponse> getActivities(@AuthenticationPrincipal Jwt jwt) {
+    return externalRecommendService.getRecommendations(UUID.fromString(jwt.getSubject()), Interest.ACTIVITY);
   }
 
   @GetMapping("/activity")

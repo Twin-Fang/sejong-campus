@@ -1,16 +1,45 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T06:51:36Z",
-    "currentVersion": "0.17.0",
+    "lastUpdated": "2026-12-23T06:58:22Z",
+    "currentVersion": "0.18.0",
     "projectType": "react",
     "projectTypes": [
       "react",
       "spring",
       "python"
     ],
-    "totalReleases": 17
+    "totalReleases": 18
   },
   "releases": [
+    {
+      "version": "0.18.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 195,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 서포터즈, 봉사, 기자단 같은 대외활동도 AI 검색으로 찾을 수 있습니다\n  * 관심 분야로 대외활동·봉사를 고를 수 있습니다\n\n* **개선**\n  * 내 전공과 진로에 정말 맞는 공모전만 이유와 함께 추천합니다\n  * 학교 공지를 물을 때 외부 글에 밀리지 않고 더 잘 찾습니다",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "서포터즈, 봉사, 기자단 같은 대외활동도 AI 검색으로 찾을 수 있습니다",
+            "관심 분야로 대외활동·봉사를 고를 수 있습니다"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "내 전공과 진로에 정말 맞는 공모전만 이유와 함께 추천합니다",
+            "학교 공지를 물을 때 외부 글에 밀리지 않고 더 잘 찾습니다"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.17.0",
       "project_type": "react",

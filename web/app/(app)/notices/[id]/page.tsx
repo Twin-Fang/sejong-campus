@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { Fragment, use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { Icon } from "@/components/Icon";
@@ -96,7 +96,7 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
         <dl className={s.dl}>
           {n.applyStart || n.applyEnd ? <div><dt>신청</dt><dd>{periodLabel(n.applyStart, n.applyEnd, n.applyEndTime)}{n.applyState === "OPEN" && n.applyEnd ? <small>{leftLabel(n.applyEnd, today)}</small> : null}</dd></div> : null}
           {n.event ? <div><dt>행사</dt><dd>{eventLabel(n.event)}{n.event.timeKnown ? null : <small data-plain="">시간 미정</small>}</dd></div> : null}
-          {n.place ? <div><dt>장소</dt><dd>{n.place.text}{n.place.buildings.length > 0 ? <><br /><Link href="/map">{n.place.buildings.map((b) => b.name).join(", ")} 지도에서 보기</Link></> : null}</dd></div> : null}
+          {n.place ? <div><dt>장소</dt><dd>{n.place.text}{n.place.buildings.map((b) => <Fragment key={b.id}><br /><Link href={`/map?building=${encodeURIComponent(b.name)}`}>{b.name} 지도에서 보기</Link></Fragment>)}</dd></div> : null}
         </dl>
         {n.status === "GONE" ? null : (
           <div className={s.act}>

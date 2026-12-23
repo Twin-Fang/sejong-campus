@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.notice.application.controller;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeStatsResponse;
 import java.util.List;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notice.application.dto.response.NoticeCategoryCountResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
@@ -40,8 +41,17 @@ public class NoticeController {
   }
 
   @GetMapping("/open")
-  public List<OpenNoticeResponse> getOpenNotices() {
-    return noticeService.getOpenNotices();
+  public PagedModel<NoticeSummaryResponse> getOpenNotices(
+      @RequestParam(required = false) Interest category,
+      @RequestParam(required = false) String department,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(noticeService.getOpenNotices(category, department, page, size));
+  }
+
+  @GetMapping("/open/categories")
+  public List<NoticeCategoryCountResponse> getOpenNoticeCategories(@RequestParam(required = false) String department) {
+    return noticeService.getOpenNoticeCategories(department);
   }
 
   @GetMapping("/closing-today")

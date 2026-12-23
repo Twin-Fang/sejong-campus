@@ -3,6 +3,8 @@ package com.twinfang.sejongcampus.notice.application.service;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 학과 게시판의 출처 이름과 그 게시판을 보는 학과. 게시판 이름은 worker/app/sources.py와 같아야 하고,
@@ -43,5 +45,11 @@ final class DepartmentBoards {
       return OTHERS.get(source);
     }
     return NAMED_AFTER_DEPARTMENT.contains(source) ? List.of(source) : null;
+  }
+
+  static Set<String> sourcesHiddenFrom(String department) {
+    return Stream.concat(NAMED_AFTER_DEPARTMENT.stream(), OTHERS.keySet().stream())
+        .filter(source -> department == null || !departmentsOf(source).contains(department))
+        .collect(Collectors.toSet());
   }
 }
