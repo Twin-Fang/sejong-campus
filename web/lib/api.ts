@@ -33,6 +33,8 @@ export type ConditionResult = "MATCH" | "MISMATCH" | "UNKNOWN";
 /** 지원 조건 하나. text는 조건을 말하는 원문 구절, evidence는 근거 문장, basis는 무엇과 견줬는지("내가 적은 평점 3.8 기준"). 로그인 전에는 result가 null이다. */
 export type NoticeCondition = { field: "GRADE" | "ENROLLMENT" | "DEPARTMENT" | "DEGREE" | "GPA" | "LANGUAGE" | "OTHER"; text: string; evidence: string; result: ConditionResult | null; basis: string | null };
 export type NoticeDetail = DocumentCard & {
+  /** false면 아직 원문에서 조건을 뽑지 않았다. 조건이 없다고 말하면 안 된다 */
+  analyzed?: boolean;
   saved: boolean; verdict: Verdict | null; applyState: "OPEN" | "NOT_YET" | "CLOSED";
   applyStart: string | null;
   /** 마감 시각(18:00). 원문에 날짜만 있으면 null */
@@ -122,7 +124,32 @@ export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.de
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : notReady());
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : notReady());
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
-export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : notReady());
+export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : fetchNotice(id));
+
+type ServerCondition = { type: NoticeCondition["field"]; text: string; evidence: string; result?: ConditionResult; basis?: string | null };
+type ServerProgram = { program: string | null; verdict?: Verdict; conditions: ServerCondition[] };
+type ServerNotice = Omit<NoticeDetail, "saved" | "verdict" | "place" | "eligibility"> & { place: { text: string; buildings: string[] } | null; eligibility: ServerProgram[] };
+
+async function fetchNotice(id: string): Promise<NoticeDetail> {
+  const path = encodeURIComponent(id);
+  const [notice, mine] = await Promise.all([
+    request<ServerNotice>("GET", `/api/notices/${path}`),
+    // 로그인 전(401)이거나 판정만 실패해도 상세는 연다
+    request<{ saved: boolean; verdict: Verdict | null; programs: ServerProgram[] }>("GET", `/api/me/notices/${path}/eligibility`).catch(() => null),
+  ]);
+  // 신청이 끝난 공지는 판정을 보이지 않는다
+  const judged = mine && notice.applyState !== "CLOSED" ? mine : null;
+  return {
+    ...notice,
+    saved: mine?.saved ?? false,
+    verdict: judged?.verdict ?? null,
+    place: notice.place && { text: notice.place.text, buildings: notice.place.buildings.map((name) => ({ id: name, name })) },
+    eligibility: (judged?.programs ?? notice.eligibility).map((g) => ({
+      program: g.program, verdict: g.verdict ?? null,
+      conditions: g.conditions.map((c) => ({ field: c.type, text: c.text, evidence: c.evidence, result: c.result ?? null, basis: c.basis ?? null })),
+    })),
+  };
+}
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
