@@ -19,7 +19,9 @@ class AuthRemoteDataSource {
 
   Future<void> signup(Map<String, Object?> body) => _dio.post<void>('/api/auth/signup', data: body);
 
-  Future<void> logout() => _dio.post<void>('/api/auth/logout');
+  /// [deviceToken]을 주면 서버가 그 기기를 알림 받을 기기에서 지운다.
+  Future<void> logout(String? deviceToken) =>
+      _dio.post<void>('/api/auth/logout', data: deviceToken == null ? null : {'deviceToken': deviceToken});
 
   Future<Map<String, dynamic>> getMe() async => (await _dio.get<Map<String, dynamic>>('/api/me')).data!;
 
