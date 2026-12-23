@@ -274,8 +274,12 @@ async function loadCampusMap(): Promise<CampusMapData> {
 /** 커뮤니티. 작성자는 서버가 이름을 가려서 보내고, 누구인지 알 수 있는 값은 오지 않는다. */
 export type AuthorDisplay = "ANONYMOUS" | "PARTIAL" | "FULL";
 export type Board = { id: string; name: string; description: string };
-export type PostSummary = { id: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string };
-export type Post = Omit<PostSummary, "preview"> & { boardId: string; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
+export type PostSummary = { id: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string;
+  fileCount: number; /** 붙인 파일 가운데 첫 사진 */ imageId: string | null;
+};
+/** 글에 붙인 파일 */
+export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number };
+export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { files: Attachment[]; boardId: string; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
 /** deleted면 답글만 남은 자리라 author와 content가 null이다. */
 export type Comment = {
   id: string; author: string | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number;
@@ -288,7 +292,7 @@ export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER";
 export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 /** 좋아요, 신고, 차단하는 대상 */
 export type CommunityTarget = { kind: "posts" | "comments"; id: string };
-type PostBody = { boardId: string; title: string; content: string };
+type PostBody = { boardId: string; title: string; content: string; fileIds: string[] };
 const COMMUNITY = "/api/community";
 export const consentCommunity = () => request("PUT", `${COMMUNITY}/consent`);
 export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
@@ -304,6 +308,15 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
+export function uploadAttachment(file: File) {
+  const body = new FormData();
+  body.set("purpose", "COMMUNITY_ATTACHMENT");
+  body.set("file", file);
+  return request<Attachment>("POST", "/api/files", body);
+}
+export const attachmentUrl = (postId: string, fileId: string) => `${BASE_URL}${COMMUNITY}/posts/${postId}/files/${fileId}/content`;
+/** 올렸지만 아직 글에 붙이기 전인 파일. 올린 학생만 볼 수 있다 */
+export const uploadedUrl = (fileId: string) => `${BASE_URL}/api/files/${fileId}/content`;
 export const getComments = (postId: string) => request<Comment[]>("GET", `${COMMUNITY}/posts/${encodeURIComponent(postId)}/comments`);
 export const createComment = (postId: string, body: { parentId: string | null; content: string; authorDisplay: AuthorDisplay }) =>
   request<{ id: string }>("POST", `${COMMUNITY}/posts/${postId}/comments`, body);
@@ -594,11 +607,12 @@ export type ReportedContent = {
   target: "POST" | "COMMENT"; id: string; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
   author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
-  handledAt: string | null; handledBy: string | null;
+  handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
 const reportPath = ({ target, id }: Pick<ReportedContent, "target" | "id">) => `/api/admin/community/reports/${target}/${id}`;
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
+export const reportedFileUrl = (postId: string, fileId: string) => `${BASE_URL}/api/admin/community/posts/${postId}/files/${fileId}/content`;
 export const handleReport = (content: ReportedContent, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 한 회원이 쓴 글과 댓글. 익명으로 쓴 것도 온다. 댓글이면 title은 댓글이 달린 글의 제목이다. */
 export type AdminMemberContent = Pick<ReportedContent, "target" | "id" | "boardName" | "title" | "content" | "hidden" | "createdAt"> & { display: ReportedContent["author"]["display"] };

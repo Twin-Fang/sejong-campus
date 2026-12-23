@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Attachments } from "@/components/community/Attachments";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
-import { handleReport, suspendMember, type ReportedContent } from "@/lib/api";
+import { handleReport, reportedFileUrl, suspendMember, type ReportedContent } from "@/lib/api";
 import s from "../notices/review.module.css";
 import { formatTime } from "../settings/formatTime";
 import { fullTime } from "../members/format";
@@ -33,6 +34,7 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
       <h2 className={s.heading}>{report.title}</h2>
       <div className={s.meta}>{report.target === "POST" ? null : <span>이 글에 단 댓글이에요 ·</span>}<span>{formatTime(report.createdAt)}</span></div>
       <p className={c.content}>{report.content}</p>
+      <Attachments files={report.files} urlOf={(fileId) => reportedFileUrl(report.id, fileId)} />
       <dl className={c.info}>
         <div>
           <dt>작성자</dt>

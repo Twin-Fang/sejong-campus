@@ -71,6 +71,28 @@ a.row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .commentActs { display: flex; gap: 4px; margin-left: -8px; }
 .commentActs button { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 8px; border: 0; background: none; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); cursor: pointer; }
 
+/* 붙인 파일 */
+.lead { display: flex; gap: 14px; }
+.lead > span { flex: 1; min-width: 0; }
+.lead > img { flex: none; border-radius: var(--seed-radius-r3); object-fit: cover; background: var(--seed-color-bg-neutral-weak); }
+.attachments { display: grid; gap: 10px; margin: 0 0 20px; }
+.attachments img { display: block; max-width: 100%; max-height: 640px; border-radius: var(--seed-radius-r3); }
+.attachments ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.attachments li { border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.attachments li a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 0; color: inherit; font-size: var(--font-16); line-height: 24px; font-weight: 600; text-decoration: none; }
+.attachments li a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.attachments li span { flex: 1; min-width: 0; }
+.attachments small, .attach small { flex: none; font-size: var(--font-14); line-height: 20px; font-weight: 400; color: var(--seed-color-fg-neutral-subtle); }
+.attach { padding: 8px 0 12px; }
+.attach > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.attach > div > button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: var(--font-16); font-weight: 700; cursor: pointer; }
+.attach > div > button:disabled { color: var(--seed-color-fg-neutral-subtle); cursor: default; }
+.attach ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.attach li { display: flex; align-items: center; gap: 12px; min-height: 60px; font-size: var(--font-15); line-height: 22px; font-weight: 600; }
+.attach li > span { flex: 1; min-width: 0; }
+.attach li small { display: block; }
+.attach li img { border-radius: var(--seed-radius-r2); object-fit: cover; }
+
 /* 댓글 칸은 화면 아래에 붙어 있다 */
 .say { position: sticky; bottom: 0; z-index: 5; margin: 0 -20px; padding: 8px 20px 20px; background: var(--seed-color-bg-layer-default); }
 .say > p { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }

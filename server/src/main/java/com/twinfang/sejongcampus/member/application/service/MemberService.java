@@ -3,6 +3,8 @@ package com.twinfang.sejongcampus.member.application.service;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
+import com.twinfang.sejongcampus.file.core.FilePurpose;
+import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
@@ -26,6 +28,7 @@ public class MemberService {
   private final NotificationSettingRepository notificationSettingRepository;
   private final ProfilePhotoStorage profilePhotoStorage;
   private final CommunityCommentRepository communityCommentRepository;
+  private final StoredFileRepository storedFileRepository;
 
   // 동의한 회원이면 포털에서 받은 값을 새로 고치고 돌려준다
   @Transactional
@@ -99,6 +102,7 @@ public class MemberService {
     memberRepository.deleteById(memberId);
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
+    storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
     profilePhotoStorage.delete(memberId);
   }
 }

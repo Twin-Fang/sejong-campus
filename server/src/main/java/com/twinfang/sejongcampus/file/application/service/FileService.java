@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileReposi
 import com.twinfang.sejongcampus.file.infrastructure.storage.FileStorage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,6 +49,7 @@ public class FileService {
   private final StoredFileRepository fileRepository;
   private final FileStorage fileStorage;
   private final FileValidator fileValidator;
+  private final ImageMetadataCleaner imageMetadataCleaner;
   private final FileProperties fileProperties;
 
   public FileResponse upload(UUID ownerId, FilePurpose purpose, MultipartFile upload) {
@@ -58,9 +60,10 @@ public class FileService {
     try {
       Path temp = Files.createTempFile("upload-", null);
       try {
-        String sha256 = copy(upload, temp);
+        Files.copy(upload.getInputStream(), temp, StandardCopyOption.REPLACE_EXISTING);
         FileType type = fileValidator.validate(purpose, originalName, temp);
-        return toResponse(store(new StoredFile(ownerId, purpose, newKey(purpose, type), originalName, type, Files.size(temp), sha256), temp));
+        imageMetadataCleaner.clean(type, temp);
+        return toResponse(store(new StoredFile(ownerId, purpose, newKey(purpose, type), originalName, type, Files.size(temp), sha256(temp)), temp));
       } finally {
         Files.deleteIfExists(temp);
       }
@@ -110,6 +113,12 @@ public class FileService {
     return fileRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, ownerId).orElseThrow(this::notFound);
   }
 
+  /** 대상에 붙어 있는 파일. 대상을 볼 수 있는지는 부르는 쪽이 확인한다 */
+  @Transactional(readOnly = true)
+  public StoredFile getAttached(FilePurpose purpose, UUID targetId, UUID id) {
+    return find(purpose, targetId).stream().filter(file -> file.getId().equals(id)).findFirst().orElseThrow(this::notFound);
+  }
+
   /** 아직 쓰지 않은 파일만 바로 지운다. 붙인 파일은 붙인 글에서 뺀다 */
   public void deleteUnused(UUID id, UUID ownerId) {
     StoredFile file = fileRepository.findAllForAttach(List.of(id)).stream()
@@ -140,10 +149,10 @@ public class FileService {
     return saved;
   }
 
-  private String copy(MultipartFile upload, Path temp) throws IOException {
+  private String sha256(Path file) throws IOException {
     MessageDigest digest = sha256();
-    try (InputStream input = new DigestInputStream(upload.getInputStream(), digest)) {
-      Files.copy(input, temp, StandardCopyOption.REPLACE_EXISTING);
+    try (InputStream input = new DigestInputStream(Files.newInputStream(file), digest)) {
+      input.transferTo(OutputStream.nullOutputStream());
     }
     return HexFormat.of().formatHex(digest.digest());
   }

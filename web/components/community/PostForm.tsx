@@ -8,6 +8,7 @@ import { Chip } from "@/components/Chip";
 import { createPost, getBoards, putPost, type AuthorDisplay, type Board, type Post } from "@/lib/api";
 import { attempt, DISPLAYS, myLabel } from "@/lib/community";
 import { useMe } from "@/lib/me";
+import { AttachmentField } from "./AttachmentField";
 import s from "./community.module.css";
 
 /** 글쓰기와 고치기. post를 주면 고친다. 이름 표시는 올린 뒤에 바꿀 수 없어서 새 글에서만 고른다. */
@@ -17,15 +18,16 @@ export function PostForm({ post, boardId }: { post?: Post; boardId?: string | nu
   const [board, setBoard] = useState(post?.boardId ?? boardId ?? null);
   const [title, setTitle] = useState(post?.title ?? ""), [content, setContent] = useState(post?.content ?? "");
   const [display, setDisplay] = useState<AuthorDisplay>("PARTIAL");
+  const [files, setFiles] = useState(post?.files ?? []), [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   useEffect(() => { void attempt(() => getBoards().then(setBoards)); }, []);
-  const ready = board !== null && title.trim() !== "" && content.trim() !== "" && !sending;
+  const ready = board !== null && title.trim() !== "" && content.trim() !== "" && !sending && !uploading;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!ready || board === null) return;
     setSending(true);
-    const body = { boardId: board, title, content };
+    const body = { boardId: board, title, content, fileIds: files.map((f) => f.id) };
     let id = post?.id;
     const ok = await attempt(async () => {
       if (id) await putPost(id, body);
@@ -44,6 +46,7 @@ export function PostForm({ post, boardId }: { post?: Post; boardId?: string | nu
       </div>
       <input className={s.title} aria-label="제목" placeholder="제목을 적어 보세요" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea className={s.body} aria-label="내용" placeholder={hint ?? "게시판을 고르고 내용을 적어 보세요"} maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} />
+      <AttachmentField files={files} onChange={setFiles} onBusy={setUploading} />
       {post ? null : (
         <section className={s.display}>
           <h2>이름을 어떻게 보여 줄까요?</h2>

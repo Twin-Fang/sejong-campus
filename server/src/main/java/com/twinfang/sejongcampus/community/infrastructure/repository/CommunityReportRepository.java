@@ -130,7 +130,7 @@ public class CommunityReportRepository {
     return new ReportedContentResponse(commentId == null ? CommunityTarget.POST : CommunityTarget.COMMENT,
         commentId == null ? rs.getObject("post_id", UUID.class) : commentId, rs.getString("board_name"), rs.getString("title"),
         rs.getString("content"), rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), author, List.of(),
-        toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"));
+        toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"), List.of());
   }
 
   private Instant toInstant(Timestamp timestamp) {
