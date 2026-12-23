@@ -13,7 +13,7 @@ import { formatTime } from "../settings/formatTime";
 import { fullTime } from "../members/format";
 import c from "../community/community.module.css";
 
-const REASONS: Record<ReportedContent["reports"][number]["reason"], string> = {
+export const REASONS: Record<ReportedContent["reports"][number]["reason"], string> = {
   ABUSE: "욕설이나 비방", SEXUAL: "음란한 내용", SPAM: "광고나 도배", PRIVACY: "개인정보 노출", OTHER: "다른 이유",
 };
 export const DISPLAYS: Record<ReportedContent["author"]["display"], string> = { ANONYMOUS: "익명으로 썼어요", PARTIAL: "이름을 가리고 썼어요", FULL: "이름을 공개하고 썼어요" };

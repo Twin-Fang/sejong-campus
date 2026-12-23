@@ -20,6 +20,7 @@ export function Footer() {
       </div>
       <nav aria-label="바닥 메뉴">
         {PLACES.map((p) => <Link key={p.href} href={p.href}>{p.label}</Link>)}
+        <Link href="/takedown">저작권 삭제 요청</Link>
       </nav>
       <p className={s.legal}><Link href="/privacy">개인정보처리방침</Link><Link href="/withdraw">탈퇴 안내</Link></p>
       <small>지도 자료 © OpenStreetMap contributors</small>

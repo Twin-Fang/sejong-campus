@@ -17,6 +17,13 @@ CampusEvent eventFromJson(Map<String, dynamic> json) => CampusEvent(
   timeKnown: json['timeKnown'] as bool,
 );
 
+/// 서버의 UpcomingNoticeResponse.
+UpcomingNotice upcomingFromJson(Map<String, dynamic> json) => UpcomingNotice(
+  name: json['name'] as String,
+  url: json['url'] as String,
+  postedDates: [for (final date in json['postedDates'] as List<dynamic>) DateTime.parse(date as String)],
+);
+
 /// 서버의 RecommendationResponse. 조건은 앞의 셋만 미리 보인다.
 Recommendation recommendationFromJson(Map<String, dynamic> json) => Recommendation(
   notice: noticeFromJson(json['notice'] as Map<String, dynamic>),

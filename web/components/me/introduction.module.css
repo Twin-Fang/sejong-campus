@@ -21,3 +21,4 @@
 .crop:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 3px; }
 .zoom { display: block; margin-top: 16px; font-size: var(--font-14); font-weight: 600; }
 .zoom input { display: block; width: 100%; height: 32px; margin: 0; accent-color: var(--seed-color-fg-brand); }
+.hidden { margin: 24px 0 0; padding: 14px 16px; border-radius: var(--seed-radius-r3_5); font-size: var(--font-15); line-height: 23px; font-weight: 600; background: var(--seed-color-bg-neutral-weak); }

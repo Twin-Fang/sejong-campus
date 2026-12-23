@@ -55,6 +55,19 @@ public class CourseReviewRepository {
     return new PageImpl<>(found, pageable, total);
   }
 
+  public List<CourseSummaryResponse> findSummaries(List<String> courseNumbers) {
+    if (courseNumbers.isEmpty()) {
+      return List.of();
+    }
+    return jdbcClient.sql("""
+            SELECT course_number, max(course_name) AS course_name, instructor, round(avg(rating), 1) AS average_rating,
+              count(*) AS review_count
+            FROM course_review WHERE hidden_at IS NULL AND course_number IN (:courseNumbers) GROUP BY course_number, instructor""")
+        .param("courseNumbers", courseNumbers)
+        .query(CourseSummaryResponse.class)
+        .list();
+  }
+
   public Page<CourseReviewResponse> findByCourse(String courseNumber, String instructor, UUID viewerId, Pageable pageable) {
     String where = "WHERE r.course_number = :courseNumber AND r.instructor = :instructor AND r.hidden_at IS NULL ";
     List<CourseReviewResponse> found = jdbcClient.sql(

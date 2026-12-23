@@ -9,6 +9,7 @@ import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/line_icon.dart';
 import '../core/widgets/search_button.dart';
 import '../features/me/presentation/widgets/credit_battery.dart';
+import '../features/notifications/presentation/widgets/notification_button.dart';
 
 const _noticePath =
     'M4.8 9.6 17 6v12L4.8 14.4a1 1 0 0 1-.8-1v-2.8a1 1 0 0 1 .8-1zM7.5 15.2l.8 3.2a1.7 1.7 0 0 0 3.3-.8l-.3-1.3M20.5 10.2v3.6';
@@ -97,6 +98,7 @@ class _MainShellState extends State<MainShell> {
               ),
         actions: [
           const CreditBattery(),
+          const NotificationButton(),
           if (places[branch].path == '/')
             IconButton(tooltip: '공지', onPressed: () => context.push('/notices'), icon: const LineIcon(_noticePath)),
           if (places[branch].path == '/me')

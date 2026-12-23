@@ -25,6 +25,7 @@ public class CommunityPostRepository {
 
   private static final String SELECT_POST = """
       SELECT p.*, b.name AS board_name, m.student_id, m.major, m.name AS member_name,
+        CASE WHEN p.author_display = 'FULL' AND m.introduction ->> 'published' = 'true' AND NOT m.profile_hidden THEN m.id END AS author_profile_id,
         (SELECT count(*) FROM community_post_like l WHERE l.post_id = p.id) AS like_count,
         (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + """
         ) AS comment_count,
@@ -99,7 +100,8 @@ public class CommunityPostRepository {
             rs.getObject("id", UUID.class), rs.getObject("board_id", UUID.class), rs.getString("board_name"),
             rs.getString("title"), rs.getString("content"), author(rs), display(rs),
             viewerId.equals(rs.getObject("member_id", UUID.class)), isLiked(postId, viewerId),
-            rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(), List.of()))
+            rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(),
+            rs.getObject("author_profile_id", UUID.class), List.of()))
         .optional();
   }
 

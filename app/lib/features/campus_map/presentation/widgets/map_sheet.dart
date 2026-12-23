@@ -10,7 +10,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/network/dio_provider.dart';
+import '../../../../router/locations.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../classroom/domain/entities/classroom.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/campus_event.dart';
 import '../providers/campus_providers.dart';
@@ -95,6 +98,7 @@ class _Today extends ConsumerWidget {
         ] else ...[
           const SizedBox(height: AppSpace.s4),
           Text('건물을 누르거나 아래에서 골라 보세요.', style: textTheme.bodyMedium),
+          const _ClassroomLink(),
           if (data.events.isEmpty && data.noticeCounts.values.every((n) => n == 0))
             const _Empty('아직 건물에 이어진 행사나 공지가 없어요.'),
           ...group('지금 진행 중', now, eventWhen),
@@ -197,6 +201,7 @@ class _Building extends ConsumerWidget {
           ),
         ),
         Text(name, style: textTheme.titleLarge?.copyWith(fontSize: AppFont.s22)),
+        if (classroomBuildings.contains(name)) _ClassroomLink(building: name),
         if (failed != null)
           _Failure(
             error: failed.error!,
@@ -229,6 +234,32 @@ class _Building extends ConsumerWidget {
             const _Empty('이 건물에 걸린 행사나 공지가 지금은 없어요.'),
         ],
       ],
+    );
+  }
+}
+
+/// 강의실 예약으로 가는 줄. [building]이 있으면 그 건물을 고른 채로 연다. 로그인 전에 누르면 로그인부터 한다.
+class _ClassroomLink extends ConsumerWidget {
+  const _ClassroomLink({this.building});
+
+  final String? building;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final location = Uri(
+      path: '/classrooms',
+      queryParameters: building == null ? null : {'building': building},
+    ).toString();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: AppLinkButton(
+        label: '빈 강의실 예약하기',
+        onPressed: () {
+          final router = GoRouter.of(context);
+          void open() => router.push(location);
+          ref.read(sessionStoreProvider).isLoggedIn ? open() : router.push(loginLocation(), extra: open);
+        },
+      ),
     );
   }
 }

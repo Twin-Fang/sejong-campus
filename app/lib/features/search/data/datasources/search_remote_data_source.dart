@@ -21,4 +21,7 @@ class SearchRemoteDataSource {
     final response = await _dio.get<List<dynamic>>('/api/search/history');
     return response.data!;
   }
+
+  Future<void> report(String historyId, String reason) =>
+      _dio.post<void>('/api/search/history/${Uri.encodeComponent(historyId)}/report', data: {'reason': reason});
 }

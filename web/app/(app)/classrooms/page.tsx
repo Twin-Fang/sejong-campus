@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApplyForm } from "@/components/classroom/ApplyForm";
 import s from "@/components/classroom/classroom.module.css";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
@@ -18,7 +18,7 @@ const FIRST = 6;
 
 export default function ClassroomsPage() {
   const router = useRouter();
-  const [days] = useState(() => bookableDays());
+  const [days, setDays] = useState(() => bookableDays());
   const [slot, setSlot] = useState<ClassroomSlot>(() => ({ date: days[0].date, start: "18:00", end: "20:00", people: 8 }));
   // 관심 지도에서 건물을 들고 오면(?building=군자관) 그 건물을 고른 채로 시작한다
   const asked = useSearchParams().get("building") ?? "";
@@ -27,11 +27,26 @@ export default function ClassroomsPage() {
   const { data, error, disconnected, loading, reload } = useSchool(() => findClassrooms(slot), JSON.stringify(slot));
   const classNote = useClassNote()({ start: `${slot.date}T${slot.start}`, end: `${slot.date}T${slot.end}`, timeKnown: true });
   const change = (patch: Partial<ClassroomSlot>) => { setSlot({ ...slot, ...patch }); setAll(false); };
+  // 자정이 지나면 날짜 목록을 새로 만든다. 고른 날짜는 이미 지났을 때만 첫 날짜로 옮긴다
+  const refreshDays = () => {
+    const next = bookableDays();
+    setDays(next);
+    setSlot((now) => (now.date < next[0].date ? { ...now, date: next[0].date } : now));
+  };
+  useEffect(() => {
+    // 신청서를 쓰는 중에는 고른 날짜를 바꾸지 않는다. 뒤로 올 때 새로 만든다
+    if (room) return;
+    // 첫 날짜(내일)가 시작되는 때가 자정이다. 기기가 잠들면 타이머가 늦어서 다시 볼 때도 확인한다
+    const timer = setTimeout(refreshDays, new Date(`${days[0].date}T00:00`).getTime() - Date.now());
+    const onVisible = () => { if (document.visibilityState === "visible") refreshDays(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", onVisible); };
+  }, [days, room]);
   // 시작을 끝보다 늦게 고르면 끝을 30분 뒤로 민다
   const changeStart = (start: string) => change({ start, end: slot.end > start ? slot.end : TIMES[TIMES.indexOf(start) + 1] });
 
   if (disconnected) return <SchoolConnect onConnected={reload} />;
-  if (room) return <ApplyForm room={room} slot={slot} classNote={classNote} onBack={() => { setRoom(null); reload(); }} onReserved={(r) => router.replace(`/classrooms/reservations/${r.number}/done`)} />;
+  if (room) return <ApplyForm room={room} slot={slot} classNote={classNote} onBack={() => { setRoom(null); refreshDays(); reload(); }} onReserved={(r) => router.replace(`/classrooms/reservations/${r.number}/done`)} />;
 
   const buildings = [...new Set([...(data ?? []).map((r) => r.building), ...(building ? [building] : [])])].sort();
   const rows = (data ?? []).filter((r) => !building || r.building === building);

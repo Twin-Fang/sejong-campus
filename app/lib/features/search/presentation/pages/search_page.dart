@@ -241,7 +241,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         ConstrainedBox(
           key: turn.id == _shown ? _shownTurn : ValueKey(turn.id),
           constraints: BoxConstraints(minHeight: index == thread.turns.length - 1 && viewport > 0 ? viewport : 0),
-          child: TurnView(turn: turn, onRetry: () => ref.read(searchThreadProvider.notifier).retry(turn)),
+          child: TurnView(
+            turn: turn,
+            onRetry: () => ref.read(searchThreadProvider.notifier).retry(turn),
+            onReport: (reason) => ref.read(searchThreadProvider.notifier).report(turn, reason),
+          ),
         ),
     ],
   );
