@@ -25,7 +25,6 @@ const find = (id: string) => rows.find((r) => r.showcase.id === id);
 const notFound = () => fail(404, "RESOURCE_NOT_FOUND", "요청한 내용을 찾지 못했어요.");
 const needLogin = async () => { if (!(await getMe())) await fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요."); };
 const toMine = ({ showcase, status, rejectReason, createdAt }: Row): MyShowcase => ({ showcase, status, rejectReason, createdAt });
-const admin = ({ mine: _mine, ...r }: Row): AdminShowcase => r;
 const replace = (r: Row) => { rows = rows.map((old) => (old.showcase.id === r.showcase.id ? r : old)); return r; };
 const countAd = (adId: string, key: "impressionCount" | "clickCount") => {
   rows = rows.map((r) => ({ ...r, ads: r.ads.map((ad) => (ad.id === adId ? { ...ad, [key]: ad[key] + 1 } : ad)) }));
@@ -77,14 +76,14 @@ export function uploadShowcaseImage(file: File): Promise<UploadedImage> {
 export async function getAdminShowcases(status: ShowcaseStatus, page: number): Promise<Paged<AdminShowcase>> {
   await getAdminMe();
   const all = rows.filter((r) => r.status === status);
-  return wait({ content: all.slice(page * 20, (page + 1) * 20).map(admin), page: { size: 20, number: page, totalElements: all.length, totalPages: Math.ceil(all.length / 20) } });
+  return wait({ content: all.slice(page * 20, (page + 1) * 20), page: { size: 20, number: page, totalElements: all.length, totalPages: Math.ceil(all.length / 20) } });
 }
 export async function putShowcaseStatus(id: string, body: { status: ShowcaseStatus; rejectReason: string | null; version: number }): Promise<AdminShowcase> {
   const { username } = await getAdminMe();
   const old = find(id);
   if (!old) return notFound();
   if (old.version !== body.version) return fail(409, "SHOWCASE_CHANGED", "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
-  return wait(admin(replace({ ...old, status: body.status, rejectReason: body.status === "REJECTED" ? body.rejectReason : null, version: old.version + 1, handledBy: username, handledAt: new Date().toISOString() })));
+  return wait(replace({ ...old, status: body.status, rejectReason: body.status === "REJECTED" ? body.rejectReason : null, version: old.version + 1, handledBy: username, handledAt: new Date().toISOString() }));
 }
 export async function createShowcaseAd(id: string, period: AdPeriod): Promise<ShowcaseAd> {
   const { username } = await getAdminMe();
