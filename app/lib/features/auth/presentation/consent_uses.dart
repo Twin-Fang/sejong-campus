@@ -18,7 +18,6 @@ const _uses = [
     title: '나에게 맞는 소식을 골라요',
     from: '학교 포털의',
     keys: ['studentId', 'name', 'major', 'grade', 'enrollmentStatus'],
-    note: '',
   ),
   (
     iconPath:
@@ -27,15 +26,13 @@ const _uses = [
     title: '내 성적과 졸업 요건을 보여 줘요',
     from: '학사정보시스템의',
     keys: ['academic'],
-    note: '',
   ),
-  (iconPath: 'M6 19v-6M12 19V5M18 19V9', title: '내 역량 점수를 비교해요', from: '두드림의', keys: ['competency'], note: ''),
+  (iconPath: 'M6 19v-6M12 19V5M18 19V9', title: '내 역량 점수를 비교해요', from: '두드림의', keys: ['competency']),
   (
     iconPath: 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
     title: '지난 질문을 다시 보여 줘요',
     from: '앞으로 남길',
     keys: ['questionHistory'],
-    note: '. 탈퇴해도 그날 쓴 횟수는 학번과 함께 남겨요.',
   ),
 ];
 
@@ -53,11 +50,7 @@ List<ConsentUse> consentUses(List<String> items) {
   return [
     for (final use in _uses)
       if (use.keys.any(items.contains))
-        (
-          iconPath: use.iconPath,
-          title: use.title,
-          detail: '${use.from} ${names(use.keys.where(items.contains))}${use.note}',
-        ),
+        (iconPath: use.iconPath, title: use.title, detail: '${use.from} ${names(use.keys.where(items.contains))}'),
     if (rest.isNotEmpty) (iconPath: 'M5 7h14M5 12h14M5 17h14', title: '이 정보도 저장해요', detail: names(rest)),
     _aiUse,
   ];

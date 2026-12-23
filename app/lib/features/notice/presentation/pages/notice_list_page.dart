@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../domain/entities/notice.dart';
@@ -34,25 +35,28 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
   @override
   Widget build(BuildContext context) {
     final notices = ref.watch(noticeListProvider(_category));
-    return Column(
-      children: [
-        _CategoryChips(selected: _category, onSelect: (category) => setState(() => _category = category)),
-        Expanded(
-          child: switch (notices) {
-            AsyncValue(value: final items?) => RefreshIndicator(
-              onRefresh: _refresh,
-              child: _NoticeList(key: ValueKey(_category), notices: items),
-            ),
-            AsyncValue(isLoading: true) => const Center(child: CircularProgressIndicator()),
-            AsyncValue(:final error?) => MessageView(
-              message: errorMessageOf(error),
-              actionLabel: '다시 시도하기',
-              onAction: () => ref.invalidate(noticeListProvider(_category)),
-            ),
-            _ => const SizedBox.shrink(),
-          },
-        ),
-      ],
+    return BackScaffold(
+      title: '공지',
+      body: Column(
+        children: [
+          _CategoryChips(selected: _category, onSelect: (category) => setState(() => _category = category)),
+          Expanded(
+            child: switch (notices) {
+              AsyncValue(value: final items?) => RefreshIndicator(
+                onRefresh: _refresh,
+                child: _NoticeList(key: ValueKey(_category), notices: items),
+              ),
+              AsyncValue(isLoading: true) => const Center(child: CircularProgressIndicator()),
+              AsyncValue(:final error?) => MessageView(
+                message: errorMessageOf(error),
+                actionLabel: '다시 시도하기',
+                onAction: () => ref.invalidate(noticeListProvider(_category)),
+              ),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+        ],
+      ),
     );
   }
 }
