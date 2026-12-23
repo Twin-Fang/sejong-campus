@@ -46,6 +46,9 @@ public class WorkerClient {
   private record QuestionRequest(String question) {
   }
 
+  private record MaskedQuestionResponse(String question) {
+  }
+
   private record EmbeddingResponse(float[] embedding) {
   }
 
@@ -62,6 +65,11 @@ public class WorkerClient {
         .defaultHeader("X-API-Key", properties.apiKey())
         .requestFactory(requestFactory)
         .build();
+  }
+
+  // 개인정보를 [전화번호]처럼 가린 질문
+  public String maskQuestion(String question) {
+    return post("/questions/mask", new QuestionRequest(question), MaskedQuestionResponse.class).question();
   }
 
   public float[] embed(String question) {
