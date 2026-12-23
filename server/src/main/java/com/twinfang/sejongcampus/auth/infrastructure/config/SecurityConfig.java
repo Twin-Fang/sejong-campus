@@ -25,6 +25,7 @@ public class SecurityConfig {
   private static final RequestMatcher PUBLIC_REQUESTS = new OrRequestMatcher(
       PATHS.matcher(HttpMethod.POST, "/api/auth/login"),
       PATHS.matcher(HttpMethod.GET, "/actuator/health"),
+      PATHS.matcher(HttpMethod.GET, "/api/notices/**"),
       PATHS.matcher("/api/internal/**"));
 
   private final AuthErrorResponseWriter authErrorResponseWriter;
