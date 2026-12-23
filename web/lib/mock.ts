@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { openNow, type CollectedNotice } from "./open";
@@ -113,6 +113,26 @@ export function getCompetency(): Promise<Competency> {
   return wait({ consented: true, result: { total: 1000, scores: names.map((name, i) => ({ name, mine: mine[i] })), fetchedAt: new Date().toISOString(), ranking: { topPercent: 32, memberCount: 25, gapToNext: 40 }, averages } });
 }
 export function consentCompetency(): Promise<void> { competencyConsented = true; return wait(undefined); }
+let academicConsented = true;
+export function setAcademicConsent(consented: boolean): Promise<void> { academicConsented = consented; return wait(undefined); }
+export function getAcademic(): Promise<Academic> {
+  if (!academicConsented) return wait({ consented: false, result: null });
+  if (readMe()?.name === "테스트학생1") return wait({ consented: true, result: null });
+  const course = (name: string, category: string, credits: number, grade: string, gradePoint: number | null) =>
+    ({ courseNumber: "000000", name, category, area: "", credits, grade, gradePoint });
+  const now = (name: string, category: string, credits: number, days: string, start: string, end: string, room: string) =>
+    ({ courseNumber: "000000", section: "001", name, category, credits, slots: [...days].map((d) => ({ day: d, start, end, professor: "홍길동", room })) });
+  return wait({ consented: true, result: {
+    summary: { averageGrade: 3.79, majorAverageGrade: 4.0, earnedCredits: 16, majorCredits: 9, generalCredits: 7 },
+    semesters: [
+      { term: { year: 2026, code: "10", name: "1학기" }, averageGrade: 4.0, credits: 9, courses: [course("자료구조및실습", "전필", 3, "A+", 4.5), course("컴퓨터네트워크", "전선", 3, "B+", 3.5), course("확률통계및프로그래밍", "전선", 3, "A0", 4.0)] },
+      { term: { year: 2025, code: "20", name: "2학기" }, averageGrade: 3.4, credits: 7, courses: [course("서양철학:쟁점과토론", "공필", 3, "B+", 3.5), course("일반물리학", "기필", 2, "B0", 3.0), course("취창업과진로설계", "공필", 2, "P", null)] },
+    ],
+    currentTerm: { year: 2026, code: "20", name: "2학기" },
+    currentCourses: [now("운영체제", "전필", 3, "월수", "09:00", "10:30", "센B201"), now("데이터베이스", "전선", 3, "화목", "10:30", "12:00", "광106"), now("인공지능", "전선", 3, "월수", "13:30", "15:00", "충308"), now("캡스톤디자인", "전필", 3, "금", "14:00", "17:00", "센B112"), now("온라인교양", "교선", 2, "", "", "", "")],
+    fetchedAt: new Date().toISOString(),
+  } });
+}
 export function logout(): Promise<void> { store(null); return wait(undefined); }
 export function withdraw(): Promise<void> { store(null); return wait(undefined); }
 
