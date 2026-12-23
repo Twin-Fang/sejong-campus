@@ -8,6 +8,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -64,11 +65,11 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
           _CategoryButton(selected: _category, onTap: _pickCategory),
           Expanded(
             child: switch (notices) {
-              AsyncValue(value: final items?) => RefreshIndicator(
-                onRefresh: _refresh,
-                child: Appear(
-                  key: ValueKey(_category),
-                  child: _NoticeList(notices: items),
+              AsyncValue(value: final items?) => Appear(
+                key: ValueKey(_category),
+                child: AppRefreshView(
+                  onRefresh: _refresh,
+                  slivers: [_NoticeList(notices: items)],
                 ),
               ),
               AsyncValue(isLoading: true) => const SkeletonList(),
@@ -129,18 +130,11 @@ class _NoticeList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (notices.isEmpty) {
-      // 비어 있어도 당겨서 새로 고칠 수 있게 스크롤 안에 둔다
-      return const CustomScrollView(
-        physics: AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverFillRemaining(
-            child: MessageView(scene: SolidScene.gone, message: '새 공지가 올라오면 여기에 보여 드릴게요.'),
-          ),
-        ],
+      return const SliverFillRemaining(
+        child: MessageView(scene: SolidScene.gone, message: '새 공지가 올라오면 여기에 보여 드릴게요.'),
       );
     }
-    return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return SliverList.separated(
       itemCount: notices.length,
       separatorBuilder: (_, _) => const Divider(indent: 20, endIndent: 20),
       itemBuilder: (_, index) => NoticeTile(notice: notices[index]),
