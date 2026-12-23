@@ -7,7 +7,7 @@ import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-// 해마다 올라오는 공지를 제목으로 묶는 규칙. 맞힌 비율을 잰 docs/experiments/recurring_notice.py와 같아야 한다
+// 해마다 올라오는 공지를 제목으로 묶는 규칙. 고치면 맞힌 비율을 다시 재야 한다(#407)
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class RecurringTitle {
 
@@ -34,17 +34,20 @@ public final class RecurringTitle {
     return CALL.matcher(title).find() && !NOT_CALL.matcher(title).find();
   }
 
-  // 해가 달라도 같은 공지면 같은 값. 너무 짧으면 다른 공지와 섞이므로 빈 값을 준다
+  // 해가 달라도 같은 공지면 같은 값. 이름이 너무 짧으면 다른 공지와 섞이므로 빈 값을 준다
   public static String key(String title) {
+    String name = nameKey(title);
+    return name.isEmpty() ? "" : name + "|" + variant(title);
+  }
+
+  private static String nameKey(String title) {
     String text = NOISE.matcher(BRACKETS_AND_NUMBERS.matcher(title).replaceAll("")).replaceAll("");
     String key = NOT_LETTER.matcher(text).replaceAll("");
     return key.length() < MIN_KEY_LENGTH ? "" : key;
   }
 
-  // 유형, 차수, 학기까지 같은 공지인지. 시기 예측에는 쓰지 않는다. 예측은 맞힌 비율을 잰 key만으로 묶어야 한다
   public static boolean isSameNotice(String title, String other) {
-    return isCall(title) && isCall(other) && !key(title).isEmpty() && key(title).equals(key(other))
-        && variant(title).equals(variant(other));
+    return isCall(title) && isCall(other) && !key(title).isEmpty() && key(title).equals(key(other));
   }
 
   private static String variant(String title) {
