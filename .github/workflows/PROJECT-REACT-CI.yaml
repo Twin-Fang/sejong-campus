@@ -29,15 +29,15 @@ name: PROJECT-REACT-CI
 on:
   push:
     branches: ["develop"]
-    paths: ['frontend/**']
+    paths: ['web/**']
   pull_request:
     branches: ["develop"]
-    paths: ['frontend/**']
+    paths: ['web/**']
   workflow_dispatch:
 
 env:
   PROJECT_NAME: "sejong-campus"
-  PROJECT_PATH: "frontend"
+  PROJECT_PATH: "web"
   NODE_VERSION: "22"
   ENV_FILE: ".env.production"
 
