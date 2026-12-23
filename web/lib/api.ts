@@ -8,6 +8,7 @@ import * as mockCredits from "./mock-credits";
 import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
+import * as mockShowcases from "./mock-showcases";
 import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
@@ -265,6 +266,45 @@ export const requestTakedown = (body: { materialId: string; name: string; email:
 export const getAdminExams = (removed: boolean, page: number) => request<Paged<AdminExam>>("GET", `/api/admin/exams?removed=${removed}&page=${page}`);
 export const adminExamFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/exams/${id}/files/${fileId}/content`;
 export const moderateExam = (id: string, action: "HIDE" | "RESTORE" | "REMOVE") => request("PUT", `/api/admin/exams/${id}/moderation`, { action });
+
+// 학생이 만든 앱·사이트 모음(#182)
+export type ShowcaseCategory = "COURSE" | "GRADUATION" | "FACILITY" | "LIFE" | "ETC";
+export type ShowcaseStatus = "PENDING" | "APPROVED" | "REJECTED" | "HIDDEN";
+export type Showcase = {
+  id: string; name: string; summary: string; description: string; category: ShowcaseCategory; maker: string;
+  webUrl: string | null; appUrl: string | null; color: string; image: UploadedImage | null;
+};
+/** ad는 지금 보여 줄 광고 하나다. 노출·클릭은 서비스 id가 아니라 ad.id로 센다 */
+export type ShowcaseList = { ad: { id: string; showcase: Showcase } | null; showcases: Showcase[] };
+export type ShowcaseInput = Omit<Showcase, "id" | "image"> & { imageFileId: string | null };
+export type MyShowcase = { showcase: Showcase; status: ShowcaseStatus; rejectReason: string | null; createdAt: string };
+export type ShowcaseAd = { id: string; startsOn: string; endsOn: string; impressionCount: number; clickCount: number; createdBy: string };
+export type AdPeriod = Pick<ShowcaseAd, "startsOn" | "endsOn">;
+export type AdminShowcase = MyShowcase & { version: number; handledAt: string | null; handledBy: string | null; ads: ShowcaseAd[] };
+export const getShowcases = () => (MOCK ? mockShowcases.getShowcases() : request<ShowcaseList>("GET", "/api/showcases"));
+export const getShowcase = (id: string) => (MOCK ? mockShowcases.getShowcase(id) : request<Showcase>("GET", `/api/showcases/${encodeURIComponent(id)}`));
+export const addAdImpression = (adId: string) => (MOCK ? mockShowcases.addAdImpression(adId) : request("POST", `/api/showcases/ads/${adId}/impressions`));
+export const addAdClick = (adId: string) => (MOCK ? mockShowcases.addAdClick(adId) : request("POST", `/api/showcases/ads/${adId}/clicks`));
+export const getMyShowcases = () => (MOCK ? mockShowcases.getMyShowcases() : request<MyShowcase[]>("GET", "/api/me/showcases"));
+export const createShowcase = (body: ShowcaseInput) => (MOCK ? mockShowcases.createShowcase(body) : request<MyShowcase>("POST", "/api/me/showcases", body));
+export const putShowcase = (id: string, body: ShowcaseInput) => (MOCK ? mockShowcases.putShowcase(id, body) : request<MyShowcase>("PUT", `/api/me/showcases/${encodeURIComponent(id)}`, body));
+export const deleteShowcase = (id: string) => (MOCK ? mockShowcases.deleteShowcase(id) : request("DELETE", `/api/me/showcases/${id}`));
+export function uploadShowcaseImage(file: File): Promise<UploadedImage> {
+  if (MOCK) return mockShowcases.uploadShowcaseImage(file);
+  const form = new FormData();
+  form.append("purpose", "SHOWCASE_IMAGE");
+  form.append("file", file);
+  return request<UploadedImage>("POST", "/api/files", form);
+}
+const ADMIN_SHOWCASES = "/api/admin/showcases";
+export const getAdminShowcases = (status: ShowcaseStatus, page: number): Promise<Paged<AdminShowcase>> =>
+  MOCK ? mockShowcases.getAdminShowcases(status, page) : request<Paged<AdminShowcase>>("GET", `${ADMIN_SHOWCASES}?status=${status}&page=${page}&size=20`);
+/** version은 목록에서 받은 값이다. 그사이 신청 내용이 바뀌었으면 409다 */
+export const putShowcaseStatus = (id: string, body: { status: ShowcaseStatus; rejectReason: string | null; version: number }) =>
+  MOCK ? mockShowcases.putShowcaseStatus(id, body) : request<AdminShowcase>("PUT", `${ADMIN_SHOWCASES}/${id}/status`, body);
+export const createShowcaseAd = (id: string, body: AdPeriod) => (MOCK ? mockShowcases.createShowcaseAd(id, body) : request<ShowcaseAd>("POST", `${ADMIN_SHOWCASES}/${id}/ads`, body));
+export const putShowcaseAd = (adId: string, body: AdPeriod) => (MOCK ? mockShowcases.putShowcaseAd(adId, body) : request<ShowcaseAd>("PUT", `${ADMIN_SHOWCASES}/ads/${adId}`, body));
+export const deleteShowcaseAd = (adId: string) => (MOCK ? mockShowcases.deleteShowcaseAd(adId) : request("DELETE", `${ADMIN_SHOWCASES}/ads/${adId}`));
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
