@@ -14,3 +14,10 @@
 .reason.reason { flex: 1 1 240px; }
 .table.table { margin: 24px 0 16px; background: var(--seed-color-bg-layer-default); font-variant-numeric: tabular-nums; }
 .table th { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.summary dl { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; }
+.summary dt { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.summary dd { margin: 0; font-size: 24px; line-height: 32px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.grant { display: grid; gap: 16px; }
+.grant p { margin: 0; font-size: var(--font-15); }
+.grant > div:last-child { display: flex; justify-content: flex-end; gap: 8px; }

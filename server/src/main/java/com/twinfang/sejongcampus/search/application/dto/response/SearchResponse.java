@@ -13,8 +13,8 @@ public record SearchResponse(Status status, ListReason listReason, List<Sentence
 
   public enum Status { ANSWERED, NOT_FOUND, LIST_ONLY }
 
-  // 크레딧이 모자랄 때다. 이름은 이미 나간 앱이 읽어서 그대로 둔다
-  public enum ListReason { DAILY_LIMIT }
+  // DAILY_LIMIT은 크레딧이 모자랄 때다. 이름은 이미 나간 앱이 읽어서 그대로 둔다. BUDGET은 하루 전체 답변 수를 넘었을 때다
+  public enum ListReason { DAILY_LIMIT, BUDGET }
 
   public enum SourceStatus { CURRENT, EXPIRED }
 
@@ -40,8 +40,8 @@ public record SearchResponse(Status status, ListReason listReason, List<Sentence
         credit.questions(), credit.balance());
   }
 
-  public static SearchResponse insufficientCredit(List<Source> sources, CreditStatus credit) {
-    return new SearchResponse(Status.LIST_ONLY, ListReason.DAILY_LIMIT, List.of(), "", sources, List.of(), List.of(),
+  public static SearchResponse listOnly(ListReason reason, List<Source> sources, CreditStatus credit) {
+    return new SearchResponse(Status.LIST_ONLY, reason, List.of(), "", sources, List.of(), List.of(),
         credit.questions(), credit.balance());
   }
 }

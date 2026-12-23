@@ -1,28 +1,29 @@
 package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
+import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.cafeteria.application.dto.response.CafeteriaResponse;
 import com.twinfang.sejongcampus.cafeteria.application.service.CafeteriaService;
-import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
-import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
+import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.search.application.dto.response.QuestionHistoryResponse;
-import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
+import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.ListReason;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Sentence;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Source;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.SourceStatus;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Step;
-import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
+import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.Answer;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.NoticeCondition;
+import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
 import com.twinfang.sejongcampus.search.infrastructure.entity.QuestionHistory;
-import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository.MatchedChunk;
+import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -82,11 +83,12 @@ public class SearchService {
     cafeterias.forEach(cafeteria -> sources.add(toSource(sources.size() + 1, cafeteria)));
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst())));
+    if (isOverDailyAnswers()) {
+      return listOnly(ListReason.BUDGET, sources, memberId);
+    }
     Optional<CreditHistory> payment = creditService.payForQuestion(memberId);
     if (payment.isEmpty()) {
-      // AI가 고르지 않는 목록이라 마감된 공지를 뒤로 보낸다
-      return SearchResponse.insufficientCredit(
-          sources.stream().sorted(Comparator.comparing(Source::status)).toList(), creditService.getStatus(memberId));
+      return listOnly(ListReason.DAILY_LIMIT, sources, memberId);
     }
 
     try {
@@ -100,6 +102,18 @@ public class SearchService {
       creditService.refundQuestion(payment.get());
       throw e;
     }
+  }
+
+  // 크레딧은 쌓이므로 학생마다 쓰는 양과 별개로 하루 AI 비용을 막는다
+  private boolean isOverDailyAnswers() {
+    return questionHistoryRepository.countByCreatedAtGreaterThanEqual(LocalDate.now(SEOUL).atStartOfDay(SEOUL).toInstant())
+        >= settingService.getInt(SettingDefinition.CHAT_DAILY_ANSWERS);
+  }
+
+  // AI가 고르지 않는 목록이라 마감된 공지를 뒤로 보낸다
+  private SearchResponse listOnly(ListReason reason, List<Source> sources, UUID memberId) {
+    return SearchResponse.listOnly(reason, sources.stream().sorted(Comparator.comparing(Source::status)).toList(),
+        creditService.getStatus(memberId));
   }
 
   // 화면에 이어서 보여 주도록 오래된 질문부터 준다

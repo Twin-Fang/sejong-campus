@@ -23,6 +23,8 @@ public enum SettingDefinition {
           + "맞는 공지가 없으면 없다고 단정하지 말고 찾지 못했다고 말한다."),
   CHAT_API_KEY("chat.api-key", "AI 답변", "Claude API 키", "등록하지 않으면 서버 환경 설정의 키를 써요",
       SettingType.SECRET, null),
+  CHAT_DAILY_ANSWERS("chat.daily-answers", "AI 답변", "하루 전체 답변 수", "모든 학생의 답변을 더한 수. 넘으면 자정까지 공지 목록만 보여 주고 크레딧은 쓰지 않아요",
+      2_000, 0, 1_000_000),
   SEARCH_CHUNK_LIMIT("search.chunk-limit", "검색", "질문마다 찾을 공지 조각 수", "많을수록 답변 비용이 늘어요", 8, 1, 30),
   EMBEDDING_MODEL("embedding.model", "검색", "임베딩 모델", "768차원 모델만 쓸 수 있어요", SettingType.TEXT,
       "embeddinggemma:latest", List.of(), null, null,
