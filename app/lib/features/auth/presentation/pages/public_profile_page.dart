@@ -15,6 +15,7 @@ import '../../../../core/widgets/solid_scenes.dart';
 import '../../domain/entities/public_profile.dart';
 import '../providers/me_provider.dart';
 import '../widgets/avatar_image.dart';
+import '../widgets/profile_report.dart';
 
 /// 다른 학생에게 공개한 프로필.
 class PublicProfilePage extends ConsumerWidget {
@@ -28,7 +29,9 @@ class PublicProfilePage extends ConsumerWidget {
     final profile = async.isReloading ? null : async.value;
     final Widget body;
     if (profile != null) {
-      body = _content(context, profile);
+      final me = ref.watch(meProvider).value;
+      // 내 프로필에는 신고를 두지 않는다
+      body = _content(context, profile, canReport: me != null && me.id != memberId);
     } else if (async.hasError && !async.isLoading) {
       final error = async.error!;
       // 주소가 회원 번호 모양이 아니면 400이다
@@ -52,7 +55,7 @@ class PublicProfilePage extends ConsumerWidget {
     return BackScaffold(title: '프로필', body: body);
   }
 
-  Widget _content(BuildContext context, PublicProfile profile) {
+  Widget _content(BuildContext context, PublicProfile profile, {required bool canReport}) {
     final textTheme = Theme.of(context).textTheme;
     final introduction = profile.introduction;
     Widget text(String value, TextStyle? style, {TextAlign align = TextAlign.center}) => Padding(
@@ -90,6 +93,7 @@ class PublicProfilePage extends ConsumerWidget {
           heading('관심 분야'),
           text(profile.interests.join(' · '), textTheme.bodyLarge, align: TextAlign.start),
         ],
+        if (canReport) ...[const SizedBox(height: AppSpace.s24), ProfileReport(memberId: memberId)],
       ],
     );
   }

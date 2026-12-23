@@ -76,6 +76,8 @@ button { font: inherit; }
 /* 아이콘: 둥글고 굵은 선. .hit 안에서 올리거나 누르면 움직인다 */
 .ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; display: block; flex: none; }
 .ic * { transform-box: fill-box; transform-origin: center; }
+/* 크레딧 동전만 선이 아니라 채운 크림슨이다 */
+.ic .coin { fill: var(--seed-color-fg-brand); stroke: none; }
 /* 분류 아이콘: 칸 없이 선으로만 그린다. 지원할 수 있거나 고른 것이면 크림슨, 아니면 회색(쓰는 곳에서 색을 정한다) */
 .gi { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
 @keyframes ic-wiggle { 25% { transform: rotate(-14deg); } 60% { transform: rotate(10deg) scale(1.08); } }

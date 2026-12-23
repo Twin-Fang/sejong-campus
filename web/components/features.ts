@@ -11,6 +11,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/classrooms", label: "빈 강의실 예약", icon: "door" },
     { href: "/community", label: "커뮤니티", icon: "chat" },
     { href: "/market", label: "책 장터", icon: "book" },
+    { href: "/services", label: "학생 서비스", icon: "grid" },
     { href: "/freshman", label: "신입생 꿀팁", icon: "flag" },
   ] },
   { title: "수업", items: [
@@ -34,7 +35,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
 const FEATURES = FEATURE_GROUPS.flatMap((g) => g.items);
 
 /** 홈 바로가기: 머리줄에 없는 기능. 휴대폰은 앞의 6개를 먼저 보인다 */
-export const SHORTCUTS = ["/cafeteria", "/classrooms", "/timetable", "/registration", "/reviews", "/exams", "/market", "/graduate", "/graduate/labs"]
+export const SHORTCUTS = ["/cafeteria", "/classrooms", "/timetable", "/registration", "/reviews", "/exams", "/market", "/graduate", "/graduate/labs", "/services"]
   .map((href) => FEATURES.find((f) => f.href === href)!);
 
 /** 지금 화면의 기능. 연구실 화면에서 대학원 모집까지 고른 것으로 보이지 않게 가장 자세한 주소 하나만 고른다 */
