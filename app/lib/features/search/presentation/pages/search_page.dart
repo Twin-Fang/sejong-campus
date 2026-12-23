@@ -16,7 +16,7 @@ import '../../../../core/widgets/search_drop.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
-import '../../../me/presentation/widgets/credit_battery.dart';
+import '../../../me/presentation/widgets/credit_coin.dart';
 import '../providers/search_thread_provider.dart';
 import '../widgets/composer.dart';
 import '../widgets/search_reveal.dart';
@@ -168,7 +168,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(tooltip: '닫기', onPressed: _close, icon: const LineIcon(_closePath)),
-                      const CreditBattery(prefix: '크레딧 '),
+                      const CreditCoin(prefix: '크레딧 '),
                     ],
                   ),
                 ),
@@ -217,7 +217,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         spacing: AppSpace.s12,
                         children: [
                           Text('질문마다 따로 답해요', style: note),
-                          // 크레딧이 있으면 위의 배터리가 알려 준다
+                          // 크레딧이 있으면 위의 동전이 알려 준다
                           if (me != null && me.credit == null)
                             Text('남은 질문 ${commaText(me.remainingToday)}번', style: note),
                         ],

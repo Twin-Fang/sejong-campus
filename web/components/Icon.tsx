@@ -33,7 +33,7 @@ const ICONS = {
   inbox: <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />,
   list: <path d="M5 7h14M5 12h14M5 17h14" />,
   // 크레딧
-  coin: <g data-a="hop"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></g>,
+  coin: <g data-a="hop"><path className="coin" fillRule="evenodd" d="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22ZM16.17 7.83A5.9 5.9 0 1 0 16.17 16.17A1.4 1.4 0 0 0 14.19 14.19A3.1 3.1 0 1 1 14.19 9.81A1.4 1.4 0 0 0 16.17 7.83Z" /></g>,
   // 커뮤니티
   heart: <g data-a="pop"><path d="M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2C19.5 15 12 19.5 12 19.5Z" /></g>,
   // AI 답변 평가. 싫어요는 좋아요를 위아래로 뒤집은 그림이다
