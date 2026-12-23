@@ -6,6 +6,7 @@ import * as mockCampus from "./mock-admin-campus";
 import * as mockMembers from "./mock-admin-members";
 import * as mockCredits from "./mock-credits";
 import * as mockReviews from "./mock-admin-reviews";
+import * as mockClassrooms from "./mock-classrooms";
 import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
@@ -370,6 +371,23 @@ export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCo
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
+/** 빌릴 수 있는 강의실 하나. autoConfirmed면 신청하자마자 확정된다. remark는 학교가 적어 둔 안내다. */
+export type Classroom = { id: string; building: string; room: string; capacity: number; autoConfirmed: boolean; remark: string | null };
+/** date는 2026-12-28, start·end는 18:00꼴이다. */
+export type ClassroomSlot = { date: string; start: string; end: string; people: number };
+export type ReservationForm = { purpose: string; organization: string; professor: string; phone: string };
+/** 내 강의실 예약. 사용허가서에 옮겨 적을 값이 모두 들어 있다. confirmed가 거짓이면 학교가 확인하고 있다. */
+export type Reservation = ClassroomSlot & ReservationForm & { number: string; confirmed: boolean; building: string; room: string; studentId: string; name: string; department: string };
+/** 서버가 학교 접속을 잃었을 때의 까닭. 비밀번호를 받아 connectSchool로 잇는다. */
+export const SCHOOL_LOGIN_REQUIRED = "SCHOOL_LOGIN_REQUIRED";
+const shapeReservation = (r: Reservation): Reservation => ({ ...r, start: r.start.slice(0, 5), end: r.end.slice(0, 5) });
+export const connectSchool = (password: string): Promise<void> => (MOCK ? mockClassrooms.connectSchool() : request("POST", "/api/me/classrooms/connection", { password }));
+export const findClassrooms = ({ date, start, end, people }: ClassroomSlot): Promise<Classroom[]> =>
+  MOCK ? mockClassrooms.findClassrooms(people) : request<Classroom[]>("GET", `/api/me/classrooms?${new URLSearchParams({ date, start, end, people: String(people) })}`);
+export const getReservations = (): Promise<Reservation[]> =>
+  MOCK ? mockClassrooms.getReservations() : request<Reservation[]>("GET", "/api/me/classrooms/reservations").then((rows) => rows.map(shapeReservation));
+export const reserveClassroom = (classroomId: string, slot: ClassroomSlot, form: ReservationForm): Promise<Reservation> =>
+  MOCK ? mockClassrooms.reserveClassroom(classroomId, slot, form) : request<Reservation>("POST", "/api/me/classrooms/reservations", { classroomId, ...slot, ...form, noticeRead: true }).then(shapeReservation);
 /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
 /** terms는 시간표를 짤 수 있는 학기이고 다음 학기부터 온다. */
