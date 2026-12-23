@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { getAnswerFeedbacks, getAnswerFeedbackSummary, type AnswerFeedback, type AnswerFeedbackReason, type AnswerRating } from "@/lib/api";
+import { FEEDBACK_REASONS } from "@/lib/answerFeedback";
 import a from "../admin.module.css";
 import d from "../dashboard.module.css";
 import { fullTime } from "../members/format";
@@ -14,7 +15,6 @@ import { QuestionBody } from "../members/QuestionList";
 import { useLoad } from "../useLoad";
 import s from "./feedback.module.css";
 
-const REASONS: Record<AnswerFeedbackReason, string> = { WRONG: "틀렸어요", INCOMPLETE: "부족해요", OUTDATED: "오래됐어요", OTHER: "다른 이유예요" };
 const NO_REASON = "이유를 고르지 않았어요";
 const RATINGS: [AnswerRating, string][] = [["DISLIKE", "싫어요"], ["LIKE", "좋아요"]];
 const ENOUGH = 30; // 이보다 적으면 한두 건에도 비율이 크게 흔들린다
@@ -49,7 +49,7 @@ function Summary({ data }: { data: Awaited<ReturnType<typeof getAnswerFeedbackSu
         <h2>싫어요 이유</h2>
         {dislikes ? (
           <ul className={s.shares}>
-            {(Object.keys(REASONS) as AnswerFeedbackReason[]).map((key) => <Share key={key} label={REASONS[key]} value={reasons[key] ?? 0} total={dislikes} />)}
+            {(Object.keys(FEEDBACK_REASONS) as AnswerFeedbackReason[]).map((key) => <Share key={key} label={FEEDBACK_REASONS[key]} value={reasons[key] ?? 0} total={dislikes} />)}
             {unexplained ? <Share label={NO_REASON} value={unexplained} total={dislikes} /> : null}
           </ul>
         ) : <p className={d.empty}>싫어요를 받으면 이유가 여기에 보여요</p>}
@@ -74,7 +74,7 @@ function Summary({ data }: { data: Awaited<ReturnType<typeof getAnswerFeedbackSu
 function Feedback({ feedback: { question: q, rating, reason, ratedAt } }: { feedback: AnswerFeedback }) {
   return (
     <li>
-      <strong>{rating === "LIKE" ? "좋아요" : reason ? REASONS[reason] : NO_REASON}</strong>
+      <strong>{rating === "LIKE" ? "좋아요" : reason ? FEEDBACK_REASONS[reason] : NO_REASON}</strong>
       <p className={m.meta}><Link href={`/admin/members/${q.memberId}`}>{q.studentId} {q.name}</Link> 님이 {fullTime(ratedAt)}에 평가했어요</p>
       <QuestionBody question={q} />
     </li>
