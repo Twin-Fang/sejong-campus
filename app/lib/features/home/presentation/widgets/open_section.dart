@@ -8,15 +8,18 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../notice/presentation/notice_labels.dart';
+import '../../../notice/presentation/widgets/category_sheet.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
 import '../providers/home_data_providers.dart';
 import 'home_section.dart';
 
-/// 지금 신청할 수 있어요: 마감이 가까운 순서. 분야를 누르면 그 분야만, 다시 누르면 모두 보인다.
+/// 지금 신청할 수 있어요: 마감이 가까운 3건을 먼저 보이고 나머지는 펼친다. 첫 화면의 띠에 나온 한 건은 뺀다.
 class OpenSection extends ConsumerStatefulWidget {
   const OpenSection({super.key});
 
@@ -26,6 +29,7 @@ class OpenSection extends ConsumerStatefulWidget {
 
 class _OpenSectionState extends ConsumerState<OpenSection> {
   bool _loading = false;
+  bool _all = false;
   // 앞서 누른 것의 응답은 버튼을 되살리거나 실패를 알리지 않는다
   int _turn = 0;
 
@@ -40,60 +44,143 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
     if (mounted && turn == _turn) setState(() => _loading = false);
   }
 
+  Future<void> _pick(OpenList list) async {
+    final picked = await showAppBottomSheet<(NoticeCategory?,)>(
+      context,
+      builder: (_) => CategorySheet(
+        selected: list.category,
+        categories: [
+          for (final category in NoticeCategory.values)
+            if ((list.counts[category] ?? 0) > 0) category,
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _all = false);
+    await _load(picked.$1);
+  }
+
+  Future<void> _more(OpenList list) async {
+    setState(() => _all = true);
+    if (list.page.rows.length < list.page.total) await _load(list.category, more: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = ref.watch(openListProvider);
-    // 신청할 수 있는 글이 하나도 없으면 구역째 뺀다
-    if (list.value case final value? when value.page.total == 0 && value.category == null) {
-      return const SizedBox.shrink();
-    }
-    final textTheme = Theme.of(context).textTheme;
+    final urgent = ref.watch(urgentProvider).value?.notice.id;
     return HomeSection(
       title: '지금 신청할 수 있어요',
-      child: Loadable(
-        value: list,
-        onRetry: () => ref.invalidate(openListProvider),
-        builder: (data) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      action: switch (list.value) {
+        final value? when value.counts.isNotEmpty => _CategoryButton(
+          selected: value.category,
+          onTap: _loading ? null : () => _pick(value),
+        ),
+        _ => null,
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Loadable(
+            value: list,
+            onRetry: () => ref.invalidate(openListProvider),
+            builder: (data) => _rows(data, urgent),
+          ),
+          Center(
+            child: AppLinkButton(label: '공지 모두 보기', arrow: true, onPressed: () => context.push('/notices')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rows(OpenList data, String? urgent) {
+    final rows = [
+      for (final notice in data.page.rows)
+        // 분야를 골랐으면 띠에 나온 것도 그 분야의 목록에 둔다
+        if (!_closed(notice) && (data.category != null || notice.id != urgent)) notice,
+    ];
+    final shown = _all ? rows : rows.take(_first).toList();
+    final left = data.page.total - (data.page.rows.length - rows.length) - shown.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (shown.isEmpty && left <= 0) const SectionNote('새 공지가 올라오면 여기에 보여 드릴게요.'),
+        for (final notice in shown) _OpenRow(notice),
+        if (left > 0) AppButton(label: '$left개 더 보기', neutral: true, onPressed: _loading ? null : () => _more(data)),
+      ],
+    );
+  }
+}
+
+// 먼저 보이는 건수
+const _first = 3;
+const _downPath = 'M6 9l6 6 6-6';
+
+bool _today(Notice notice) => notice.applyEnd != null && daysLeft(notice.applyEnd!) == 0;
+
+/// 오늘 닫힌 공지. 서버의 목록은 날짜로만 걸러서 시각이 지난 것도 온다.
+bool _closed(Notice notice) => _today(notice) && notice.applyEndTime != null && closesIn(notice.applyEndTime).isEmpty;
+
+class _OpenRow extends StatelessWidget {
+  const _OpenRow(this.notice);
+
+  final Notice notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final end = notice.applyEnd;
+    final large = usesLargeText(context);
+    return HomeRow(
+      notice: notice,
+      onTap: () => context.push('/notices/${notice.id}'),
+      children: [
+        Text(
+          _today(notice) && notice.applyEndTime != null ? '오늘 ${notice.applyEndTime}까지' : leftLabel(end),
+          style: textTheme.bodyMedium?.copyWith(
+            fontWeight: AppFont.bold,
+            color: end != null && daysLeft(end) <= 3 ? context.colors.fgBrand : null,
+          ),
+        ),
+        Text(
+          keepWords(notice.title),
+          maxLines: large ? null : 2,
+          overflow: large ? null : TextOverflow.ellipsis,
+          style: textTheme.bodyLarge,
+        ),
+        Text(notice.source, style: textTheme.bodyMedium),
+      ],
+    );
+  }
+}
+
+/// 지금 보는 분야. 누르면 분야를 고르는 판이 열린다.
+class _CategoryButton extends StatelessWidget {
+  const _CategoryButton({required this.selected, required this.onTap});
+
+  final NoticeCategory? selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.colors.fgNeutral;
+    return Semantics(
+      hint: '분야 바꾸기',
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(foregroundColor: color, padding: EdgeInsets.zero),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpace.s2,
           children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: AppSpace.s8,
-                children: [
-                  for (final category in NoticeCategory.values)
-                    if ((data.counts[category] ?? 0) > 0)
-                      AppChip(
-                        label: '${category.label} ${data.counts[category]}',
-                        selected: data.category == category,
-                        onTap: () => _load(data.category == category ? null : category),
-                      ),
-                ],
+            Flexible(
+              child: Text(
+                selected?.label ?? '전체 분야',
+                style: const TextStyle(fontSize: AppFont.s15, fontWeight: AppFont.semibold),
               ),
             ),
-            const SizedBox(height: AppSpace.s8),
-            for (final notice in data.page.rows)
-              HomeRow(
-                notice: notice,
-                onTap: () => context.push('/notices/${notice.id}'),
-                children: [
-                  Text(
-                    leftLabel(notice.applyEnd),
-                    style: textTheme.bodyMedium?.copyWith(
-                      fontWeight: AppFont.bold,
-                      color: notice.applyEnd != null && daysLeft(notice.applyEnd!) <= 3 ? context.colors.fgBrand : null,
-                    ),
-                  ),
-                  Text(keepWords(notice.title), style: textTheme.bodyLarge),
-                  Text(notice.source, style: textTheme.bodyMedium),
-                ],
-              ),
-            if (data.page.rows.length < data.page.total)
-              AppButton(
-                label: '${data.page.total - data.page.rows.length}개 더 보기',
-                neutral: true,
-                onPressed: _loading ? null : () => _load(data.category, more: true),
-              ),
+            LineIcon(_downPath, size: AppSpace.s16, color: color),
           ],
         ),
       ),

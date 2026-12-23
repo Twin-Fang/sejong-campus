@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
@@ -12,16 +11,15 @@ import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import '../widgets/calendar_section.dart';
+import '../widgets/events_section.dart';
 import '../widgets/fit_section.dart';
 import '../widgets/hero_section.dart';
-import '../widgets/home_section.dart';
 import '../widgets/knowledge_section.dart';
 import '../widgets/open_section.dart';
 import '../widgets/outside_section.dart';
-import '../widgets/today_section.dart';
 import '../widgets/upcoming_section.dart';
 
-/// 홈. 구역마다 따로 불러오고 따로 실패한다. 첫 구역은 앱에만 있고, 그 아래 순서는 웹(web/app/(app)/page.tsx)을 따른다.
+/// 홈. 구역마다 따로 불러오고 따로 실패한다. 순서는 웹과 다르다: 나와 상관있는 것부터 보이고, 긴 목록은 3건만 먼저 보인다.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -30,7 +28,7 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  final _closing = GlobalKey();
+  final _open = GlobalKey();
   final _outside = GlobalKey();
 
   void _show(GlobalKey section) => Scrollable.ensureVisible(section.currentContext!);
@@ -75,28 +73,20 @@ class _HomePageState extends ConsumerState<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              HeroSection(onClosing: () => _show(_closing), onOutside: () => _show(_outside)),
+              HeroSection(onClosing: () => _show(_open), onOutside: () => _show(_outside)),
               const ShortcutSection(),
-              ClosingSection(key: _closing),
               const EventsSection(),
+              if (loggedIn) const FitSection(),
+              OpenSection(key: _open),
               const CalendarSection(),
-              const OpenSection(),
-              const UpcomingSection(),
-              if (loggedIn) ...[
-                const FitSection(),
+              if (loggedIn)
                 Column(
                   key: _outside,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [for (final kind in PickKind.values) OutsideSection(kind: kind)],
                 ),
-                const KnowledgeSection(),
-              ],
-              HomeSection(
-                title: '더 궁금한 게 있나요?',
-                linkLabel: '물어보기',
-                onLink: () => context.push('/search'),
-                child: const SectionNote('공지를 하나씩 찾아보지 않아도 돼요. 물어보면 근거가 된 공지와 함께 알려 드려요.'),
-              ),
+              const UpcomingSection(),
+              if (loggedIn) const KnowledgeSection(),
             ],
           ),
         ),

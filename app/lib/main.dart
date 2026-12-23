@@ -5,12 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/intro/presentation/widgets/splash_overlay.dart';
+import 'core/app_icon/app_icon.dart';
 import 'core/settings/app_settings.dart';
 import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
 import 'core/theme/app_theme.dart';
 import 'features/app_status/presentation/widgets/app_gate.dart';
+import 'features/auth/domain/entities/avatar.dart';
+import 'features/auth/presentation/providers/me_provider.dart';
 import 'features/notifications/presentation/open_notification.dart';
 import 'router/app_router.dart';
 
@@ -25,6 +28,12 @@ Future<void> main() async {
     overrides: [sessionStoreProvider.overrideWithValue(session), appSettingsProvider.overrideWithValue(settings)],
   );
   runApp(UncontrolledProviderScope(container: container, child: const SejongCampusApp()));
+  // 고른 캐릭터를 앱 아이콘에 반영한다. 로그아웃하면 정문, 읽는 중이거나 못 읽었으면 그대로 둔다
+  final appIcon = AppIcon();
+  container.listen(meProvider, (_, me) {
+    if (me.isLoading || me.hasError) return;
+    appIcon.avatar = (me.value?.avatar ?? Avatar.gate).code;
+  }, fireImmediately: true);
   // 첫 화면이 늦어지지 않게 화면을 띄운 뒤에 시작한다
   unawaited(
     container

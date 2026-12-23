@@ -22,12 +22,7 @@ class MenuPage extends ConsumerWidget {
           for (final MapEntry(key: title, value: features) in menuGroups.entries) ...[
             SettingsHeading(title),
             for (final feature in features)
-              AppRow(
-                icon: feature.icon,
-                label: feature.label,
-                opensWeb: feature.kind == FeatureKind.web,
-                onTap: () => openFeature(context, ref, feature),
-              ),
+              AppRow(icon: feature.icon, label: feature.label, onTap: () => openFeature(context, ref, feature)),
           ],
         ],
       ),

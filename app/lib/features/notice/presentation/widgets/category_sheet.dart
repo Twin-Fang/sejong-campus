@@ -19,13 +19,17 @@ const _tileHeight = 56.0;
 /// 공지 분야를 한눈에 보고 하나를 고르는 판. 내 관심 분야를 먼저 보인다.
 /// 고르면 (분야,)를 돌려주고, 전체는 (null,)이다. 그냥 닫으면 null이다.
 class CategorySheet extends ConsumerWidget {
-  const CategorySheet({super.key, required this.selected});
+  const CategorySheet({super.key, required this.selected, this.categories = NoticeCategory.values});
 
   final NoticeCategory? selected;
 
+  /// 고를 수 있는 분야.
+  final List<NoticeCategory> categories;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mine = ref.watch(meProvider).value?.interests ?? const <NoticeCategory>[];
+    final interests = ref.watch(meProvider).value?.interests ?? const <NoticeCategory>[];
+    final mine = interests.where(categories.contains).toList();
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),
       child: Column(
@@ -36,7 +40,7 @@ class CategorySheet extends ConsumerWidget {
           _tile(context, null),
           if (mine.isNotEmpty) ...[_label(context, '내 관심 분야'), ..._rows(context, mine), _label(context, '다른 분야')],
           ..._rows(context, [
-            for (final category in NoticeCategory.values)
+            for (final category in categories)
               if (!mine.contains(category)) category,
           ]),
         ],
