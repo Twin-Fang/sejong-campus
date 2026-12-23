@@ -30,6 +30,9 @@
 | [#6](https://github.com/Twin-Fang/sejong-campus/issues/6) | AI | Chuseok22 | RAG 검색 챗 | 시작 전 |
 | [#7](https://github.com/Twin-Fang/sejong-campus/issues/7) | AI | Chuseok22 | 맞춤 추천 | 시작 전 |
 | [#31](https://github.com/Twin-Fang/sejong-campus/issues/31) | 수집 | 미지정 | 크롤링 대상 주소 목록 | 시작 전 |
+| [#44](https://github.com/Twin-Fang/sejong-campus/issues/44) | 배포 | Chuseok22 | 배포 설정 분리와 배포 준비 | 진행 중 |
+| [#48](https://github.com/Twin-Fang/sejong-campus/issues/48) | 수집 | Chuseok22 | 배포 서버 전체 공지 수집과 진행 추적 | 진행 중 |
+| [#47](https://github.com/Twin-Fang/sejong-campus/issues/47) | 디자인 | EM-H20 | 링크 공유 미리보기 이미지 시안 | 시작 전 |
 
 ## 2. 주요 결정과 이유
 
