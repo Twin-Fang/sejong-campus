@@ -35,7 +35,7 @@ class HomeSection extends StatelessWidget {
               alignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: AppFont.s21)),
-                if (label != null) AppLinkButton(label: label, onPressed: onLink),
+                if (label != null) AppLinkButton(label: label, onPressed: onLink, arrow: true),
               ],
             ),
             child,

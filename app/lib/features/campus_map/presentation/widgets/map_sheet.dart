@@ -174,11 +174,7 @@ class _Building extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
                     child: Text(
                       '$other에서도 열림',
-                      style: TextStyle(
-                        fontWeight: AppFont.semibold,
-                        decoration: TextDecoration.underline,
-                        color: muted,
-                      ),
+                      style: TextStyle(fontWeight: AppFont.semibold, color: muted),
                     ),
                   ),
                 ),
