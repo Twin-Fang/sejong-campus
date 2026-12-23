@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { getMe, type Me } from "./api";
+import { setReturnPath } from "./returnPath";
 
 const MeContext = createContext<Me | null>(null);
 const SetMeContext = createContext<(me: Me) => void>(() => {});
@@ -22,13 +23,14 @@ export const useSetMe = () => useContext(SetMeContext);
 
 /** 로그인했는지 확인한다. 확인하는 동안에는 아무것도 그리지 않고, 안 했으면 열린 화면만 그리고 나머지는 로그인 화면으로 보낸다. */
 export function MeGate({ children }: { children: ReactNode }) {
-  const router = useRouter(), open = isOpen(usePathname());
+  const router = useRouter(), path = usePathname(), open = isOpen(path);
   const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined는 확인하는 중
   useEffect(() => {
     let alive = true;
     getMe().then((found) => { if (alive) setMe(found ?? null); }, () => { if (alive) setMe(null); });
     return () => { alive = false; };
   }, []);
+  useEffect(() => { setReturnPath(path); }, [path]);
   useEffect(() => { if (me === null && !open) router.replace("/login"); }, [me, open, router]);
   return me === undefined || (me === null && !open) ? null : <MeContext.Provider value={me}><SetMeContext.Provider value={setMe}>{children}</SetMeContext.Provider></MeContext.Provider>;
 }

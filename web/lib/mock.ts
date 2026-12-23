@@ -1,11 +1,10 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
-import buildingsFile from "@/mocks/campus-buildings.json";
+import { ROWS, shapeRow } from "./buildings";
 import { ApiError, type Activity, type BuildingDetail, type BuildingPart, type CampusEvent, type CampusMapData, type DocumentCard, type HomeData, type LoginResult, type Me, type NoticeDetail, type OpenNotice, type Profile, type SaveCard, type SearchResponse, type SearchSource } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { unproject } from "./map/project";
 import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
-import { GATE, SHAPES } from "./mock-shapes";
 
 const KEY = "cg_mock_me";
 const TICKET = "mock-ticket";
@@ -117,18 +116,10 @@ const saveChanges = new Map<string, boolean>();
 export function putSave(documentId: string): Promise<void> { saveChanges.set(documentId, true); return wait(undefined); }
 export function deleteSave(documentId: string): Promise<void> { saveChanges.set(documentId, false); return wait(undefined); }
 
-// 건물 바닥은 시안의 자료(미터)를 서버가 줄 모양(경도·위도)으로 되돌려 싣는다. © OpenStreetMap contributors
 const uuid = (group: number, n: number) => `00000000-0000-4000-8000-0000${String(group).padStart(4, "0")}${String(n).padStart(4, "0")}`;
 const doc = (n: number, title: string, category: string, organization: string, applyEnd: string | null, postedDaysAgo = 5): DocumentCard => ({
   id: uuid(2, n), title, url: `https://example.com/notice/${n}`, category, organization, status: "CURRENT", postedAt: day(-postedDaysAgo), applyEnd,
 });
-// 사람이 조사해 등록한 값(docs/reference/sejong-building-shapes.md). OpenStreetMap 자료 위에 덮어쓴다
-// OpenStreetMap의 "주차타워"는 애지헌 옆 시계탑인 대양타워다(위치와 12×13m 윤곽, 사진으로 맞춤). 주차 건물은 "주차빌딩"이 따로 있다
-const RENAMED: Record<string, string> = { 주차타워: "대양타워" };
-// 층수: 대양AI센터 12(위키백과 층별 설명), 박물관 5(민족문화대백과), 군자관 6(학교 영문 시설 안내). 대양타워 9는 사진으로 어림한 탑 몸통 높이다(미확인)
-const SURVEYED_FLOORS: Record<string, number> = { 대양AI센터: 12, 박물관: 5, 군자관: 6, 대양타워: 9 };
-const ROWS = [...(buildingsFile.buildings as { key?: string; name: string; floors: number; footprint: [number, number][] }[])
-  .map((b) => ({ ...b, name: RENAMED[b.name] ?? b.name })).map((b) => ({ ...b, floors: SURVEYED_FLOORS[b.name] ?? b.floors })), GATE];
 const ref = (name: string) => ({ id: uuid(1, ROWS.findIndex((b) => b.name === name)), name });
 function campusEvents(): { now: CampusEvent[]; upcoming: CampusEvent[] } {
   // "지금"이 언제든 진행 중으로 보이게, 끝나는 시각을 두 시간 뒤 정각으로 잡는다
@@ -153,8 +144,6 @@ const ALL_NOTICES: [n: number, title: string, category: string, at: string][] = 
 ];
 const isAt = (e: CampusEvent, name: string) => e.building.name === name || e.alsoAt.some((b) => b.name === name);
 // 검사에서만 쓰는 스위치: sessionStorage의 cg_mock_case가 map-fail, empty, gone이면 그 경우를 흉내 낸다
-// 학교 캠퍼스 맵의 건물 번호. 그 지도에 없는 건물(외국인교직원 기숙사, 사임관)은 번호가 없다. 새날관 29는 학생회관(28)과 무방관(30) 사이라는 목록 순서로 넣었다
-const NUMBERS: Record<string, number> = { 집현관: 1, 대양홀: 2, 모짜르트홀: 3, 김원관: 4, 군자관: 5, 광개토관: 6, 이당관: 7, 진관홀: 8, 용덕관: 9, 홍진구조실험센터: 10, "별관 평생교육원": 12, 영실관: 14, 충무관: 15, 율곡관: 16, 다산관: 17, 주차빌딩: 18, "동천관 학술정보원": 19, 우정당: 20, 박물관: 21, 대양타워: 23, 애지헌: 24, 대양AI센터: 25, 세종관: 27, 학생회관: 28, 새날관: 29, 무방관: 30 };
 const testCase = () => sessionStorage.getItem("cg_mock_case");
 // 검사용(cg_mock_case=relief): 땅 높이와 부분 덩어리를 그리는 틀을 보는 가짜 값이다. 실제 건물의 치수가 아니다
 const box = ([x, y]: [number, number], r: number) => ([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]] as [number, number][]).map(unproject);
@@ -172,9 +161,9 @@ export function getCampusMap(): Promise<CampusMapData> {
   return wait({
     boundary: [],
     buildings: ROWS.map((b, i) => ({
-      id: uuid(1, i), name: b.name || null, floors: b.floors > 0 ? b.floors : null, polygon: b.footprint.map(unproject),
-      now: count(events.now, b.name), upcoming: count(events.upcoming, b.name), notices: NOTICES.filter((x) => x[3] === b.name).length, mine: false, no: NUMBERS[b.name] ?? null,
-      ...(testCase() === "relief" && RELIEF[b.name] ? RELIEF[b.name](b.footprint) : { base: 0, parts: SHAPES[b.key ?? b.name]?.(b.footprint) ?? [] }),
+      id: uuid(1, i), ...shapeRow(b),
+      now: count(events.now, b.name), upcoming: count(events.upcoming, b.name), notices: NOTICES.filter((x) => x[3] === b.name).length, mine: false,
+      ...(testCase() === "relief" && RELIEF[b.name] ? RELIEF[b.name](b.footprint) : {}),
     })),
     events,
   });
@@ -269,3 +258,5 @@ export function search(question: string): Promise<SearchResponse> {
   const script = SCRIPTS[q] ?? (q.includes("만료") ? one("지난 학기 마감 안내", "EXPIRED") : q.includes("꺾쇠") ? one("<b>공지</b>") : one("마감 안내"));
   return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining });
 }
+
+export * from "./mock-admin";

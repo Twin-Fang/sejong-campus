@@ -17,6 +17,8 @@ public interface NoticeRepository extends JpaRepository<Notice, UUID> {
 
   Optional<Notice> findBySourceAndArticleNo(String source, String articleNo);
 
+  List<Notice> findTop500ByIdGreaterThanOrderById(UUID after);
+
   Page<Notice> findByCategory(Interest category, Pageable pageable);
 
   // 임베딩 완료 기준은 NoticeChunkRepository.findUnembedded와 같다

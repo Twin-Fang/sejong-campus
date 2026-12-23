@@ -10,6 +10,10 @@ const ICONS = {
   moon: <g data-a="wiggle"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2Z" /></g>,
   arrow: <g data-a="nudge"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></g>,
   down: <path d="m6 9 6 6 6-6" />,
+  // 관리자 설정 묶음
+  chat: <path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />,
+  inbox: <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />,
+  list: <path d="M5 7h14M5 12h14M5 17h14" />,
   // 판정과 조건의 결과: 맞아요, 달라요, 확인 필요, 끝났어요
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   no: <path d="M7 7l10 10M17 7L7 17" />,

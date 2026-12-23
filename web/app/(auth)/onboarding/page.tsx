@@ -5,22 +5,35 @@ import { useEffect, useState } from "react";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { StepBar } from "@/components/StepBar";
-import { ApiError, signup, type Profile } from "@/lib/api";
+import { ApiError, getMe, saveProfile, signup, type Profile } from "@/lib/api";
 import { INTERESTS, interestLabel } from "@/lib/interests";
 import { profileItemLabel } from "@/lib/profileItems";
+import { getReturnPath } from "@/lib/returnPath";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
 import { revealFrom } from "@/lib/reveal";
+import { toast } from "@/lib/toast";
 import { MoreStep } from "./MoreStep";
 
 type Step = "consent" | "pick" | "more" | "goal" | "done";
 const FIRST = 6; // 여섯 개만 먼저 보이고 나머지는 "더 보기"로 편다
 
-// 홈이 그려질 때까지 기다렸다가 원을 펼친다. 2초가 지나면 그냥 펼친다
-const homeDrawn = () => new Promise<void>((done) => {
+// 돌아갈 화면이 그려질 때까지 기다렸다가 원을 펼친다. 2초가 지나면 그냥 펼친다. 답 화면은 제목이 없어 입력칸을 본다
+const drawn = (path: string) => new Promise<void>((done) => {
   const until = performance.now() + 2000;
-  const check = () => ((location.pathname === "/" && document.querySelector("main h1")) || performance.now() > until ? done() : void setTimeout(check, 50));
+  const check = () => ((location.pathname === path && document.querySelector("main h1, main textarea")) || performance.now() > until ? done() : void setTimeout(check, 50));
   check();
 });
+
+// 온보딩은 내 학과를 몰라서(동의 응답에 없다) 복수전공·부전공은 가입한 뒤 주전공과 견주고 저장한다.
+// 가입은 이미 끝났으니 실패해도 멈추지 않고 알려 주기만 한다
+async function saveSecondMajor(secondMajor: NonNullable<Profile["secondMajor"]>) {
+  try {
+    if ((await getMe())?.major === secondMajor.department) toast("주전공과 같은 학과는 빼고 저장했어요.");
+    else await saveProfile({ secondMajor });
+  } catch {
+    toast("복수전공·부전공은 저장하지 못했어요. 내 정보에서 다시 넣어 주세요.");
+  }
+}
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -47,8 +60,10 @@ export default function OnboardingPage() {
     if (busy) return;
     setBusy(true);
     try {
-      await signup(ticket, true, picked, careerGoal, more);
+      const { secondMajor, ...profile } = more;
+      await signup(ticket, true, picked, careerGoal, profile);
       setSignupDraft(null);
+      if (secondMajor) await saveSecondMajor(secondMajor);
       setStep("done");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "지금은 가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
@@ -64,7 +79,7 @@ export default function OnboardingPage() {
       <AuthPanel screen="done">
         <h1>준비됐어요</h1>
         <p className={s.sub}>{interestLabel(picked[0])} 소식부터 챙겨 드릴게요.</p>
-        <Button variant="main" onClick={(e) => revealFrom(e.currentTarget, () => { router.push("/"); return homeDrawn(); })}>시작하기</Button>
+        <Button variant="main" onClick={(e) => revealFrom(e.currentTarget, () => { const path = getReturnPath(); router.push(path); return drawn(path); })}>시작하기</Button>
       </AuthPanel>
     );
   }
