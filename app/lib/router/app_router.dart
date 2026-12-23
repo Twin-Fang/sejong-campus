@@ -18,10 +18,16 @@ import 'main_shell.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(sessionStoreProvider);
+  // 로그인이 풀릴 때만 다시 따진다. 로그인할 때도 따지면 떠 있던 로그인 화면이 새로 만들어져 다음 화면으로 가지 못한다
+  final loggedOut = ValueNotifier(0);
+  void onSessionChange() {
+    if (!session.isLoggedIn) loggedOut.value++;
+  }
+
+  session.addListener(onSessionChange);
   final router = GoRouter(
     initialLocation: '/',
-    // 로그인이 풀리면 보고 있던 화면에서 바로 다시 따진다
-    refreshListenable: session,
+    refreshListenable: loggedOut,
     redirect: (_, state) =>
         !session.isLoggedIn && requiresLogin(state.uri.path) ? loginLocation(state.uri.toString()) : null,
     routes: [
@@ -58,7 +64,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    session.removeListener(onSessionChange);
+    router.dispose();
+    loggedOut.dispose();
+  });
   return router;
 });
 
