@@ -12,7 +12,8 @@
 - 커밋 메시지는 `이슈제목 : 타입 : 변경 설명 이슈URL` 형식이다. 타입은 `feat`, `fix`, `refactor`, `docs`, `chore`, `perf`, `ci`, `design` 중에서 고른다. 타입이 릴리스 버전을 정한다(`feat`는 minor, 그 외는 patch).
 - 브랜치 흐름은 `develop`(작업) → `main`(배포)이다. 이슈 브랜치는 `develop`에서 만들고 PR 대상도 `develop`이다. 릴리스 PR은 `/pro-changelog-deploy`로 만든다.
 - `main`에 들어가는 것은 곧 배포이고 릴리스다. 이슈를 `develop`에 병합했으면 릴리스 PR까지 확인받지 않고 이어서 만든다. push할 커밋과 릴리스 노트도 보여 주기만 하고 승인을 기다리지 않는다.
-- 배포 전에 `develop`에 번호가 같은 Flyway 마이그레이션이 없는지 보고, 배포 뒤에는 서버가 켜졌는지 확인한다.
+- Flyway 마이그레이션 번호는 PR을 병합할 때 `develop`의 가장 큰 번호보다 커야 한다. 작거나 같으면 서버가 켜지지 않으므로 번호를 바꾼 뒤 병합한다.
+- 배포 뒤에는 서버가 켜졌는지 확인한다.
 - 기존 데이터를 지우거나 되돌리기 어려운 마이그레이션, 결제와 스토어 출시는 배포 전에 묻는다.
 - 배포가 실패하면 revert PR로 되돌린다.
 - 배포 서버(NAS)의 Docker 로그를 `projectops:pro-ssh` 스킬로 확인할 수 있다. 접속 정보 이름은 `sejong-nas`이고 각자 컴퓨터에 저장한다. 컨테이너는 `sejong-campus`(서버), `sejong-campus-python`(워커)다.
