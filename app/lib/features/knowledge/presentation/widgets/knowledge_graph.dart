@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
@@ -12,6 +13,8 @@ import '../../domain/entities/knowledge_layout.dart';
 import '../providers/knowledge_provider.dart';
 
 const _meRadius = 28.0, _hubRadius = 23.0, _leafRadius = 7.0, _pad = 4.0;
+
+const _panRoom = 160.0; // 그림 밖으로 끌 수 있는 거리
 
 /// 내 지식 그래프. 끌어 옮기고 두 손가락으로 키운다.
 class KnowledgeGraph extends StatelessWidget {
@@ -53,15 +56,15 @@ class KnowledgeGraph extends StatelessWidget {
           for (final hub in board.hubs)
             _HubNode(
               hub,
-              label(hub.label, 14, FontWeight.w700, colors.fgNeutral),
-              short || hub.sub == null ? null : label(hub.sub!, 12, FontWeight.w600, colors.fgMuted),
+              label(hub.label, 14, AppFont.bold, colors.fgNeutral),
+              short || hub.sub == null ? null : label(hub.sub!, 12, AppFont.semibold, colors.fgMuted),
             ),
         ];
         final nodes = [
           for (final notice in leaves)
             _LeafNode(
               notice,
-              label(notice.short, 13, FontWeight.w600, notice.id == selected ? colors.fgNeutral : colors.fgMuted),
+              label(notice.short, 13, AppFont.semibold, notice.id == selected ? colors.fgNeutral : colors.fgMuted),
               saved: board.saved(notice),
               due: board.due(notice),
               closed: board.closed(notice),
@@ -108,7 +111,7 @@ class KnowledgeGraph extends StatelessWidget {
           shape: shape,
           hubs: hubs,
           leaves: nodes,
-          me: label('나', 16, FontWeight.w800, colors.bgDefault, halo: false),
+          me: label('나', 16, AppFont.extraBold, colors.bgDefault, halo: false),
           at: at,
           near: near,
           selected: selected,
@@ -122,7 +125,7 @@ class KnowledgeGraph extends StatelessWidget {
           constrained: false,
           minScale: 0.6,
           maxScale: 2.2,
-          boundaryMargin: const EdgeInsets.all(160),
+          boundaryMargin: const EdgeInsets.all(_panRoom),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             // 점마다 따로 알리므로 그림판 전체의 누르기는 읽지 않게 한다

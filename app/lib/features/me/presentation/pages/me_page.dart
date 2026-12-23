@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
@@ -98,8 +99,11 @@ class _MePageState extends ConsumerState<MePage> {
       );
     } else {
       body = const Padding(
-        padding: EdgeInsets.all(20),
-        child: Column(spacing: 16, children: [Skeleton(height: 56), Skeleton(height: 112), Skeleton(height: 56)]),
+        padding: EdgeInsets.all(AppSpace.s20),
+        child: Column(
+          spacing: AppSpace.s16,
+          children: [Skeleton(height: 56), Skeleton(height: 112), Skeleton(height: 56)],
+        ),
       );
     }
     return RefetchOnReturn(
@@ -137,7 +141,7 @@ class _MePageState extends ConsumerState<MePage> {
   Widget _summary(Me me) {
     final calendar = ref.watch(calendarProvider);
     return ListView(
-      padding: const EdgeInsets.only(top: 16, bottom: 24),
+      padding: const EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24),
       children: [
         EligibleNow(
           me: me,
@@ -145,7 +149,7 @@ class _MePageState extends ConsumerState<MePage> {
           onEdit: (field) => setState(() => _editing = field),
           onRetry: () => ref.invalidate(eligibleProvider),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.s16),
         const SectionGap(),
         SummaryRows(
           academic: ref.watch(academicProvider),

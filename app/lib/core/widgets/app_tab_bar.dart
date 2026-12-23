@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_font.dart';
+import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 import 'app_svg.dart';
 
@@ -53,10 +55,10 @@ class _TabItem extends StatelessWidget {
         splashFactory: NoSplash.splashFactory,
         highlightColor: Colors.transparent,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            spacing: 4,
+            spacing: AppSpace.s4,
             children: [
               AppSvg(tab.icon, height: 24, color: color),
               Text(
@@ -65,7 +67,7 @@ class _TabItem extends StatelessWidget {
                 // 다섯 칸이라 더 키우면 이름이 잘린다
                 textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w400),
+                    ?.copyWith(color: color, fontWeight: selected ? AppFont.bold : AppFont.regular),
               ),
             ],
           ),

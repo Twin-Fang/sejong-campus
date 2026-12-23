@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -72,7 +73,7 @@ class _CalendarSectionState extends ConsumerState<CalendarSection> {
       title: '학사일정',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: AppSpace.s12,
         children: [
           Row(
             children: [
@@ -98,7 +99,7 @@ class _CalendarSectionState extends ConsumerState<CalendarSection> {
             controller: _chips,
             scrollDirection: Axis.horizontal,
             child: Row(
-              spacing: 8,
+              spacing: AppSpace.s8,
               children: [
                 for (final (index, m) in months.indexed)
                   AppChip(
@@ -133,7 +134,7 @@ class _ScheduleTile extends StatelessWidget {
       onTap: saved == null ? null : () => context.push('/notices/${saved.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 2,
+        spacing: AppSpace.s2,
         children: [
           Text(row.from == row.to ? day(row.from) : '${day(row.from)} – ${day(row.to)}', style: textTheme.bodyMedium),
           Text(row.title, style: textTheme.bodyLarge?.copyWith(color: past ? context.colors.fgSubtle : null)),

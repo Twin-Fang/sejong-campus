@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/widgets/app_segment.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
@@ -131,8 +134,8 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: _ViewSwitch(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s4, AppSpace.s16, AppSpace.s8),
+          child: AppSegment(
             options: [for (final lens in Lens.values) (lens, lens.label)],
             selected: _lens,
             onSelect: (lens) => setState(() {
@@ -147,18 +150,27 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
             child: board.waiting
                 ? const MessageView(message: '찾고 있어요')
                 : ClipRect(
-                    child: KnowledgeGraph(shape: _shape, board: board, selected: _selected, onPick: _pickOnGraph),
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.of(context, AppMotion.normal),
+                      child: KnowledgeGraph(
+                        key: ValueKey((_shape, _lens)),
+                        shape: _shape,
+                        board: board,
+                        selected: _selected,
+                        onPick: _pickOnGraph,
+                      ),
+                    ),
                   ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s8),
           child: Row(
-            spacing: 12,
+            spacing: AppSpace.s12,
             children: [
               SizedBox(
                 width: 132,
-                child: _ViewSwitch(
+                child: AppSegment(
                   options: [for (final shape in Shape.values) (shape, shape.label)],
                   selected: _shape,
                   onSelect: (shape) => setState(() {
@@ -184,57 +196,5 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     } else {
       _openSheet(id);
     }
-  }
-}
-
-/// 보는 방법을 바꾸는 칸. 고른 칸은 검정으로 채운다.
-class _ViewSwitch<T> extends StatelessWidget {
-  const _ViewSwitch({required this.options, required this.selected, required this.onSelect});
-
-  final List<(T, String)> options;
-  final T selected;
-  final ValueChanged<T> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14);
-    return Material(
-      color: colors.bgNeutralWeak,
-      shape: const StadiumBorder(),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: Row(
-          children: [
-            for (final (value, label) in options)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: value == selected,
-                  child: Material(
-                    color: value == selected ? colors.fgNeutral : Colors.transparent,
-                    shape: const StadiumBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onSelect(value),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-                        // 글자를 크게 쓰는 기기에서 잘리지 않게 칸에 맞춰 줄인다
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: style?.copyWith(color: value == selected ? colors.bgDefault : colors.fgNeutral),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }

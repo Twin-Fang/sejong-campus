@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 import 'app_button.dart';
 
@@ -15,7 +16,7 @@ class MessageView extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = actionLabel;
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.s20),
       child: Column(
         children: [
           Expanded(

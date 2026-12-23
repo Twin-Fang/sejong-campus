@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
@@ -117,10 +118,10 @@ class _Hero extends ConsumerWidget {
         ? 0
         : PickKind.values.fold(0, (n, kind) => n + (ref.watch(picksProvider(kind)).value?.length ?? 0));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
+        spacing: AppSpace.s12,
         children: [
           Text('지금 캠퍼스에서\n무슨 일이 있나요?', style: textTheme.headlineMedium),
           if (me != null && closing != null)

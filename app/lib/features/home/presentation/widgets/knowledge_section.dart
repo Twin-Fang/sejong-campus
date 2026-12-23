@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -52,7 +53,7 @@ class _Summary extends ConsumerWidget {
     final groups = activity.groups.where((g) => g.count > 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+      spacing: AppSpace.s12,
       children: [
         Row(
           children: [
@@ -71,19 +72,19 @@ class _Summary extends ConsumerWidget {
         if (groups.isEmpty) const SectionNote('저장하거나 열어 본 공지가 쌓이면 내 관심이 여기에 나와요.'),
         for (final group in groups)
           Row(
-            spacing: 12,
+            spacing: AppSpace.s12,
             children: [
               LineIcon(group.category.iconPath, size: 20),
               Expanded(child: Text(group.category.label, style: textTheme.bodyLarge)),
               Text('${group.count}건', style: textTheme.bodyMedium),
             ],
           ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppSpace.s4),
         Text(next == null ? '지원 자격 정보를 모두 넣었어요' : '지원 자격 정보 $total개 중 $filled개를 넣었어요', style: textTheme.bodyLarge),
         Semantics(
           label: '$total개 중 $filled개 넣음',
           child: Row(
-            spacing: 4,
+            spacing: AppSpace.s4,
             children: [
               for (var i = 0; i < total; i++)
                 Expanded(child: Container(height: 6, color: i < filled ? colors.fgBrand : colors.bgNeutralWeak)),

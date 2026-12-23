@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -129,11 +131,15 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Flexible(
-            child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 16), children: children),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s16),
+              children: children,
+            ),
           ),
           if (_note case final note?)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s8),
               child: Semantics(
                 liveRegion: true,
                 child: Text(
@@ -144,8 +150,8 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
             ),
           if (actions.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Column(spacing: 8, children: actions),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s12),
+              child: Column(spacing: AppSpace.s8, children: actions),
             ),
         ],
       ),
@@ -156,13 +162,13 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleLarge));
 
   Widget _muted(String text) => Padding(
-    padding: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.only(top: AppSpace.s8),
     child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
   );
 
   Widget _section(String text) => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 4),
-    child: Text(text, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w800)),
+    padding: const EdgeInsets.only(top: AppSpace.s20, bottom: AppSpace.s4),
+    child: Text(text, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.extraBold)),
   );
 
   Widget get _back => Align(
@@ -189,10 +195,10 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
         InkWell(
           onTap: () => _pick(notice.id),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
+              spacing: AppSpace.s12,
               children: [
                 SizedBox(
                   // 마감 글자(14)가 커지는 만큼 칸도 넓힌다
@@ -200,7 +206,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
                   child: Text(
                     board.due(notice),
                     style: textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFont.bold,
                       color: notice.applyEnd == null || board.closed(notice) ? colors.fgSubtle : colors.fgBrand,
                     ),
                   ),
@@ -236,7 +242,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
     }).toList();
     Widget key(String text, {required Color fill, required Color line, double halo = 0}) => Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 6,
+      spacing: AppSpace.s6,
       children: [
         Container(
           width: 10,
@@ -255,12 +261,12 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       _title('내 지식'),
       _muted('공지 ${notices.length}건이 붙었어요.${fresh > 0 ? ' $fresh건은 지난 방문 뒤 새로 붙었어요.' : ''}'),
       Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 12),
+        padding: const EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s12),
         child: Text(headline(widget.lens, board.hubs, notices.length), style: Theme.of(context).textTheme.titleLarge),
       ),
       Wrap(
-        spacing: 14,
-        runSpacing: 4,
+        spacing: AppSpace.s14,
+        runSpacing: AppSpace.s4,
         children: [
           key('저장한 공지', fill: colors.fgBrand, line: colors.fgBrand),
           key('열어 본 공지', fill: Colors.transparent, line: colors.fgSubtle),
@@ -277,7 +283,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
     _back,
     _title(hub.label),
     _muted(hub.id.startsWith('doc-') && hub.on ? '이 서류를 ${hub.ids.length}건에 낼 수 있어요.' : '${hub.ids.length}건을 모았어요.'),
-    const SizedBox(height: 8),
+    const SizedBox(height: AppSpace.s8),
     ..._rows(board, _of(board, hub)),
   ];
 
@@ -291,7 +297,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
           _back,
           _title(need == ProfileField.gpa ? '평점을 알려 주세요' : '어학 점수를 알려 주세요'),
           _muted('이 점수가 필요한 공지 ${hub.ids.length}건을 바로 확인해 드려요.'),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           fields,
           _section('기다리는 공지'),
           ..._rows(board, _of(board, hub)),
@@ -319,10 +325,10 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
         .toList();
 
     Widget line(String mark, Color color, String text, [String? note]) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+        spacing: AppSpace.s10,
         children: [
           LineIcon(mark, size: 20, color: color),
           Expanded(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -32,7 +33,7 @@ class DetailLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return AuthLayout(
       header: Row(
-        spacing: 4,
+        spacing: AppSpace.s4,
         children: [
           IconButton(tooltip: '뒤로', onPressed: onBack, icon: const LineIcon(_backPath)),
           Expanded(
@@ -69,8 +70,14 @@ class DetailPending extends StatelessWidget {
       onBack: onBack,
       footer: [if (failed) AppButton(label: '다시 시도하기', onPressed: onRetry)],
       children: failed
-          ? [const SizedBox(height: 32), MutedText(errorMessageOf(async.error!), center: true)]
-          : const [Skeleton(height: 24), SizedBox(height: 12), Skeleton(height: 80), SizedBox(height: 12), Skeleton()],
+          ? [const SizedBox(height: AppSpace.s32), MutedText(errorMessageOf(async.error!), center: true)]
+          : const [
+              Skeleton(height: 24),
+              SizedBox(height: AppSpace.s12),
+              Skeleton(height: 80),
+              SizedBox(height: AppSpace.s12),
+              Skeleton(),
+            ],
     );
   }
 }
