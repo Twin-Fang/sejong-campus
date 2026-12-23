@@ -33,13 +33,17 @@
 /* 긴 지침도 전체를 읽을 수 있게 줄바꿈을 그대로 둔다 */
 .value { margin: 4px 0 8px; font-size: var(--font-15); line-height: 23px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-@media (max-width: 760px) {
-  .top { flex-direction: column-reverse; align-items: stretch; gap: 12px; }
-  .find.find { width: auto; }
+/* 옆 메뉴가 768px부터 자리를 차지해 상태 칸 글자가 잘리므로, 표는 더 넓은 폭부터 세로로 쌓는다 */
+@media (max-width: 960px) {
   .table thead { display: none; }
   .table tr, .table td { display: block; }
   .table tr > :nth-child(n) { width: auto; padding-block: 0; }
   .table tr { padding: 16px 0; }
   .table td + td { margin-top: 10px; }
+}
+
+@media (max-width: 760px) {
+  .top { flex-direction: column-reverse; align-items: stretch; gap: 12px; }
+  .find.find { width: auto; }
   .editor { grid-template-columns: minmax(0, 1fr); }
 }
