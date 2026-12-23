@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T22:27:13Z",
-    "currentVersion": "0.46.2",
+    "lastUpdated": "2026-12-23T22:41:32Z",
+    "currentVersion": "0.47.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,40 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 53
+    "totalReleases": 54
   },
   "releases": [
+    {
+      "version": "0.47.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 576,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 족보를 올리면 과목마다 한 번 크레딧을 받아요\n  * 내 족보가 좋아요를 받을 때마다 크레딧을 더 받아요\n  * 산 족보에 싫어요도 누를 수 있어요\n  * 크레딧 받는 방법과 금액을 한눈에 볼 수 있어요\n\n* **개선**\n  * 앱에서 당겨서 새로고침할 때 모양을 새로 바꿨어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "족보를 올리면 과목마다 한 번 크레딧을 받아요",
+            "내 족보가 좋아요를 받을 때마다 크레딧을 더 받아요",
+            "산 족보에 싫어요도 누를 수 있어요",
+            "크레딧 받는 방법과 금액을 한눈에 볼 수 있어요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "앱에서 당겨서 새로고침할 때 모양을 새로 바꿨어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.46.2",
       "project_type": "react",
