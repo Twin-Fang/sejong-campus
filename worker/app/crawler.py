@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import sys
+import time
 from collections import defaultdict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -16,8 +17,9 @@ import httpx
 from bs4 import BeautifulSoup, Tag
 from fastapi import FastAPI
 
+from app import ai
 from app.analyzer import analyze_periodically
-from app.indexer import index_periodically
+from app.indexer import index_periodically, is_collecting
 from app.notice_rules import category_of, find_period
 from app.sources import BOARDS, Board
 
@@ -30,7 +32,8 @@ CRAWL_DELAY_SECONDS = 1
 BUSY_STATUS_CODES = {429, 503}
 BUSY_WAIT_SECONDS = 60
 SPRING_WAIT_SECONDS = 30
-CRAWL_INTERVAL_SECONDS = 60 * 60
+# 설정이 바뀌었는지 이 간격으로 확인한다
+SETTINGS_POLL_SECONDS = 60
 TIMEOUT_SECONDS = 30
 PAGE_SIZE = 100
 # 모든 게시판에서 이 기간의 글을 먼저 모으고, 더 오래된 글은 그다음에 채운다
@@ -200,20 +203,25 @@ async def crawl(boards: list[Board] = BOARDS) -> None:
 
 
 async def crawl_periodically() -> None:
-    while True:
-        try:
-            await crawl()
-        except Exception:
-            logger.exception("공지 수집 실패")
-        await asyncio.sleep(CRAWL_INTERVAL_SECONDS)
+    finished_at = None
+    async with httpx.AsyncClient(base_url=os.environ["SPRING_BASE_URL"], timeout=TIMEOUT_SECONDS) as spring:
+        while True:
+            # Spring이 꺼진 동안에는 관리자가 끈 설정을 알 수 없으므로 켜진 뒤에 읽는다
+            await wait_for_spring(spring)
+            settings = await asyncio.to_thread(ai.load_settings)
+            interval = int(settings.get("crawl.interval-hours", "1")) * 60 * 60
+            if is_collecting(settings) and (finished_at is None or time.monotonic() - finished_at >= interval):
+                try:
+                    await crawl()
+                except Exception:
+                    logger.exception("공지 수집 실패")
+                finished_at = time.monotonic()
+            await asyncio.sleep(SETTINGS_POLL_SECONDS)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    # 정식 적재는 배포 서버에서만 한다. 로컬은 python -m app.crawler로 필요한 만큼만 넣는다
-    if os.environ.get("CRAWL_ENABLED") != "true":
-        yield
-        return
+    # 자동 수집은 설정이나 CRAWL_ENABLED로 켠다. 로컬은 python -m app.crawler로 필요한 만큼만 넣는다
     logging.basicConfig(level=logging.INFO)
     tasks = [asyncio.create_task(crawl_periodically()), asyncio.create_task(index_periodically())]
     # Claude 비용이 들어 따로 켠다

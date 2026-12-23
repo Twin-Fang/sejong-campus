@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.search.application.service;
 
+import com.twinfang.sejongcampus.admin.application.service.SettingService;
+import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Sentence;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Source;
@@ -25,12 +27,12 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class SearchService {
 
-  private static final int CHUNK_LIMIT = 8;
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
   private final NoticeChunkRepository noticeChunkRepository;
   private final WorkerClient workerClient;
   private final QuestionLimiter questionLimiter;
+  private final SettingService settingService;
 
   public SearchResponse search(UUID memberId, String question) {
     LocalDate today = LocalDate.now(SEOUL);
@@ -63,7 +65,8 @@ public class SearchService {
 
   // 공지 하나에서 여러 조각이 걸리면 한 공지로 묶는다
   private List<List<MatchedChunk>> findNotices(String question, LocalDate today) {
-    return new ArrayList<>(noticeChunkRepository.findNearest(workerClient.embed(question), today, CHUNK_LIMIT).stream()
+    return new ArrayList<>(noticeChunkRepository.findNearest(
+            workerClient.embed(question), today, settingService.getInt(SettingDefinition.SEARCH_CHUNK_LIMIT)).stream()
         .collect(Collectors.groupingBy(MatchedChunk::noticeId, LinkedHashMap::new, Collectors.toList()))
         .values());
   }
