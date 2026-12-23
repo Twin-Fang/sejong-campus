@@ -17,8 +17,8 @@ import com.twinfang.sejongcampus.notice.application.dto.response.SourceCheckTarg
 import com.twinfang.sejongcampus.notice.application.dto.response.StoredNoticeResponse;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.notice.core.ExternalSources;
+import com.twinfang.sejongcampus.notice.core.PostKey;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
-import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeCategoryCounter;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.OpenNoticeSpecification;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,10 +40,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,7 +59,6 @@ public class NoticeService {
 
   private final NoticeRepository noticeRepository;
   private final NoticeAnalysisRepository noticeAnalysisRepository;
-  private final NoticeCategoryCounter noticeCategoryCounter;
   private final PastNoticeService pastNoticeService;
 
   @Transactional
@@ -125,23 +125,38 @@ public class NoticeService {
   // department는 보는 학생의 학과다. 다른 학과 게시판 글을 빼고, null이면 학과 게시판 글을 모두 뺀다
   @Cacheable(cacheNames = "open-notice-pages", sync = true)
   public Page<NoticeSummaryResponse> getOpenNotices(Interest category, String department, int page, int size) {
-    return noticeRepository.findAll(openNotices(category, department), PageRequest.of(page, size, CLOSING_SOON)).map(NoticeSummaryResponse::from);
+    List<Notice> notices = findOpenNotices(department).stream()
+        .filter(notice -> category == null || notice.getCategory() == category)
+        .toList();
+    Pageable pageable = PageRequest.of(page, size);
+    List<NoticeSummaryResponse> rows = notices.stream()
+        .skip(pageable.getOffset())
+        .limit(size)
+        .map(NoticeSummaryResponse::from)
+        .toList();
+    return new PageImpl<>(rows, pageable, notices.size());
   }
 
   @Cacheable(cacheNames = "open-notices", sync = true)
   public List<NoticeSummaryResponse> getAllOpenNotices(String department) {
-    return noticeRepository.findAll(openNotices(null, department), CLOSING_SOON).stream().map(NoticeSummaryResponse::from).toList();
+    return findOpenNotices(department).stream().map(NoticeSummaryResponse::from).toList();
   }
 
   @Cacheable(cacheNames = "open-notice-categories", sync = true)
   public List<NoticeCategoryCountResponse> getOpenNoticeCategories(String department) {
-    return noticeCategoryCounter.count(openNotices(null, department));
+    return findOpenNotices(department).stream()
+        .collect(Collectors.groupingBy(Notice::getCategory, Collectors.counting()))
+        .entrySet().stream()
+        .map(entry -> new NoticeCategoryCountResponse(entry.getKey(), entry.getValue()))
+        .toList();
   }
 
   @Cacheable(cacheNames = "closing-today-notices", sync = true)
   public List<OpenNoticeResponse> getClosingTodayNotices() {
     LocalDateTime now = LocalDateTime.now(SEOUL);
-    return withDepartments(noticeRepository.findClosingOn(now.toLocalDate(), ApplyPeriod.minuteOf(now), ExternalSources.NAMES));
+    return groupCopies(noticeRepository.findClosingOn(now.toLocalDate(), ApplyPeriod.minuteOf(now), ExternalSources.NAMES))
+        .map(this::mergeCopies)
+        .toList();
   }
 
   // 다른 학과 게시판의 글인지. 학과를 모르면 학과 게시판 글은 모두 그렇다고 본다
@@ -165,22 +180,33 @@ public class NoticeService {
         .collect(Collectors.toMap(NoticeAnalysis::getNoticeId, NoticeAnalysis::getResult));
   }
 
-  // 외부 공모전은 학교 공지가 묻히지 않게 뺀다
-  private Specification<Notice> openNotices(Interest category, String department) {
+  // 목록, 분야별 건수, 추천이 모두 이 결과를 써서 수가 서로 맞는다. 외부 공모전은 학교 공지가 묻히지 않게 뺀다
+  private List<Notice> findOpenNotices(String department) {
     LocalDateTime now = LocalDateTime.now(SEOUL);
     Set<String> excludedSources = Stream.concat(ExternalSources.NAMES.stream(), DepartmentBoards.sourcesHiddenFrom(department).stream())
         .collect(Collectors.toSet());
-    return OpenNoticeSpecification.of(now, undatedSince(now), excludedSources, category);
+    return groupCopies(noticeRepository.findAll(OpenNoticeSpecification.of(now, undatedSince(now), excludedSources), CLOSING_SOON))
+        .map(List::getFirst)
+        .toList();
+  }
+
+  // 여러 게시판에 올라온 같은 공지끼리 묶는다. 묶음과 묶음 안의 순서는 받은 순서다
+  private Stream<List<Notice>> groupCopies(List<Notice> notices) {
+    return notices.stream().collect(Collectors.groupingBy(PostKey::from, LinkedHashMap::new, Collectors.toList())).values().stream();
   }
 
   private LocalDate undatedSince(LocalDateTime now) {
     return now.toLocalDate().minusDays(UNDATED_VISIBLE_DAYS);
   }
 
-  private List<OpenNoticeResponse> withDepartments(List<Notice> notices) {
-    return notices.stream()
-        .map(notice -> new OpenNoticeResponse(NoticeSummaryResponse.from(notice), DepartmentBoards.departmentsOf(notice.getSource())))
-        .toList();
+  // 학과 게시판에만 올라온 공지는 그 학과들을 모두 준다. 하나라도 다른 게시판에 있으면 모두가 보는 그 글을 고른다
+  private OpenNoticeResponse mergeCopies(List<Notice> copies) {
+    return copies.stream()
+        .filter(notice -> DepartmentBoards.departmentsOf(notice.getSource()) == null)
+        .findFirst()
+        .map(notice -> new OpenNoticeResponse(NoticeSummaryResponse.from(notice), null))
+        .orElseGet(() -> new OpenNoticeResponse(NoticeSummaryResponse.from(copies.getFirst()),
+            copies.stream().flatMap(notice -> DepartmentBoards.departmentsOf(notice.getSource()).stream()).distinct().toList()));
   }
 
   private void upsert(NoticeUpsertRequest request) {

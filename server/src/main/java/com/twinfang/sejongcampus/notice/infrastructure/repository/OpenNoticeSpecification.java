@@ -1,7 +1,6 @@
 package com.twinfang.sejongcampus.notice.infrastructure.repository;
 
 import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
-import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -15,17 +14,15 @@ import java.time.LocalDateTime;
 import java.util.Set;
 import org.springframework.data.jpa.domain.Specification;
 
-/** 신청이 시작됐고 마감 전인 공지의 조건. 목록과 분야별 건수가 같은 조건을 쓴다 */
+/** 신청이 시작됐고 마감 전인 공지의 조건. 목록, 분야별 건수, 원문 확인이 같은 조건을 쓴다 */
 public final class OpenNoticeSpecification {
 
   private OpenNoticeSpecification() {
   }
 
-  // category가 null이면 모든 분야다
-  public static Specification<Notice> of(LocalDateTime now, LocalDate undatedSince, Set<String> excludedSources, Interest category) {
-    Specification<Notice> open = isOpen(now, undatedSince, excludedSources)
+  public static Specification<Notice> of(LocalDateTime now, LocalDate undatedSince, Set<String> excludedSources) {
+    return isOpen(now, undatedSince, excludedSources)
         .and((notice, query, builder) -> notice.get("sourceGoneAt").isNull());
-    return category == null ? open : open.and((notice, query, builder) -> builder.equal(notice.get("category"), category));
   }
 
   // 원문이 사라진 공지도 들어 있다. 워커가 원문이 다시 생겼는지 확인할 때 쓴다
