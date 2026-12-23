@@ -3,15 +3,18 @@
 import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
+import { ProfileReport } from "@/components/ProfileReport";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, getPublicProfile, type PublicProfile } from "@/lib/api";
 import { LINK_FIELDS } from "@/lib/introduction";
+import { useMe } from "@/lib/me";
 import n from "../../notice.module.css";
 import s from "./member.module.css";
 
 /** 다른 학생에게 공개한 프로필 */
 export default function MemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const me = useMe();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [error, setError] = useState<{ missing: boolean; message: string } | null>(null);
   useEffect(() => {
@@ -44,6 +47,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
       ) : null}
       {introduction.about ? <section className={s.sec}><h2>자기소개</h2><p className={s.about}>{introduction.about}</p></section> : null}
       {interests.length > 0 ? <section className={s.sec}><h2>관심 분야</h2><p>{interests.join(" · ")}</p></section> : null}
+      {me.id === id ? null : <ProfileReport memberId={id} />}
     </div>
   );
 }

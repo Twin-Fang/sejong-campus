@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Attachments } from "@/components/community/Attachments";
+import { AuthorName } from "@/components/community/AuthorName";
 import { Comments } from "@/components/community/Comments";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import { LikeButton } from "@/components/community/LikeButton";
@@ -35,7 +36,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
       <article>
         <p className={s.board}>{post.boardName}</p>
         <h1>{post.title}</h1>
-        <p className={s.author}>{post.author} · {ago(post.createdAt)}</p>
+        <p className={s.author}><AuthorName name={post.author} profileId={post.authorProfileId} /> · {ago(post.createdAt)}</p>
         <p className={s.content}>{post.content}</p>
         <Attachments files={post.files} urlOf={(fileId) => attachmentUrl(id, fileId)} />
         <LikeButton target={{ kind: "posts", id }} liked={post.liked} count={post.likeCount} className={s.like} size={22} />

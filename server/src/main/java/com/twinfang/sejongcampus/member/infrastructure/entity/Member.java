@@ -73,6 +73,10 @@ public class Member extends BaseEntity {
   @JdbcTypeCode(SqlTypes.JSON)
   private Introduction introduction;
 
+  // 신고를 확인한 관리자가 가린 프로필이다. 본인이 공개해도 다른 학생에게 보이지 않는다
+  @Column(nullable = false)
+  private boolean profileHidden;
+
   // 비어 있으면 아직 커뮤니티 이용에 동의하지 않은 회원이다
   private Instant communityConsentedAt;
 
@@ -119,6 +123,10 @@ public class Member extends BaseEntity {
 
   public void updateIntroduction(Introduction introduction) {
     this.introduction = introduction;
+  }
+
+  public void changeProfileHidden(boolean hidden) {
+    this.profileHidden = hidden;
   }
 
   public void updateProfile(ProfileRequest profile) {

@@ -20,6 +20,7 @@ public enum ErrorCode {
   COMMUNITY_CONSENT_REQUIRED(HttpStatus.FORBIDDEN, "커뮤니티 이용 규칙에 동의하면 볼 수 있어요."),
   COMMUNITY_RESTRICTED(HttpStatus.FORBIDDEN, "이용 제한을 받아 지금은 글과 댓글을 쓸 수 없어요."),
   OWN_CONTENT(HttpStatus.BAD_REQUEST, "다른 학생이 쓴 글에만 할 수 있어요."),
+  OWN_PROFILE(HttpStatus.BAD_REQUEST, "다른 학생의 프로필만 신고할 수 있어요."),
   BOARD_NAME_TAKEN(HttpStatus.CONFLICT, "같은 이름의 게시판이 있어요. 다른 이름을 적어 주세요."),
   BOARD_HAS_POSTS(HttpStatus.CONFLICT, "글이 있는 게시판은 지울 수 없어요. 대신 숨길 수 있어요."),
   WRONG_CREDENTIALS(HttpStatus.UNAUTHORIZED, "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요."),
