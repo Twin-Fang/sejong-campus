@@ -216,7 +216,7 @@ export function postView(documentId: string): Promise<void> { void documentId; r
 
 // 질문에 든 낱말로 대본을 고른다(계획 3의 로컬 가짜 모델과 같은 낱말): 못찾음, 만료, 꺾쇠. 여기에 장애(첫 번만 503), 횟수, 예산을 더했다.
 const src = (n: number, documentId: string, title: string, category: string, status: SearchSource["status"] = "CURRENT"): SearchSource =>
-  ({ sid: `S${n}`, documentId, title, url: `https://example.com/notice/${documentId.slice(-4)}`, status, category });
+  ({ sid: `S${n}`, documentId, title, url: `https://example.com/notice/${documentId.slice(-4)}`, status, category, description: null });
 const SCRIPTS: Record<string, Pick<SearchResponse, "sentences" | "nextAction" | "sources" | "steps">> = {
   "교환학생 신청 언제까지야": {
     steps: [{ label: "뜻으로 찾기", count: 3 }, { label: "글자로 찾기", count: 2 }, { label: "학사일정 조회", count: 1 }],
@@ -237,6 +237,12 @@ const SCRIPTS: Record<string, Pick<SearchResponse, "sentences" | "nextAction" | 
     ],
     nextAction: "국가장학금은 한국장학재단 누리집에서 오늘 18시 전에 신청을 끝내세요.",
     sources: [src(1, savedId(1), "2027-1학기 국가장학금 2차 신청 안내", "SCHOLARSHIP"), src(2, uuid(3, 5), "대양 성적우수 장학금 선발 공고", "SCHOLARSHIP")],
+  },
+  "클라우드 연구하는 교수님 알려줘": {
+    steps: [{ label: "찾은 자료", count: 5 }, { label: "답에 쓴 자료", count: 1 }],
+    sentences: [{ text: "홍길동 교수님이 클라우드 컴퓨팅과 분산 파일시스템을 연구해요. 연구실은 대양AI센터 센0101호예요.", sources: ["S1"] }],
+    nextAction: "교수진 페이지에서 연락처를 확인하고 면담을 요청해 보세요.",
+    sources: [{ sid: "S1", documentId: null, category: null, title: "홍길동 교수", url: "https://example.com/professor", status: "CURRENT", description: "컴퓨터공학과 · 대양AI센터 센0101" }],
   },
 };
 const one = (title: string, status: SearchSource["status"] = "CURRENT"): (typeof SCRIPTS)[string] => ({

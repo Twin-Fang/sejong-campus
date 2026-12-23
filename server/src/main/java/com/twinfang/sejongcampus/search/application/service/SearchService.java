@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
+import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
+import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Sentence;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Source;
@@ -17,8 +19,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -28,23 +31,32 @@ import org.springframework.stereotype.Service;
 public class SearchService {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+  // 교수를 묻는 질문이면 공지가 아무리 많아도 가까운 교수를 이만큼은 넣는다
+  private static final Pattern PROFESSOR_QUESTION = Pattern.compile("교수|연구실");
+  private static final int PROFESSOR_LIMIT = 5;
 
   private final NoticeChunkRepository noticeChunkRepository;
+  private final ProfessorRepository professorRepository;
   private final WorkerClient workerClient;
   private final QuestionLimiter questionLimiter;
   private final SettingService settingService;
 
   public SearchResponse search(UUID memberId, String question) {
     LocalDate today = LocalDate.now(SEOUL);
-    List<List<MatchedChunk>> notices = findNotices(question, today);
-    List<Source> sources = IntStream.range(0, notices.size())
-        .mapToObj(index -> toSource(index + 1, notices.get(index).getFirst(), today))
-        .toList();
+    float[] embedding = workerClient.embed(question);
+    int chunkLimit = settingService.getInt(SettingDefinition.SEARCH_CHUNK_LIMIT);
+    List<MatchedProfessor> professors = professorRepository.findMatched(question, embedding,
+        PROFESSOR_QUESTION.matcher(question).find() ? PROFESSOR_LIMIT : 0, chunkLimit);
+    List<List<MatchedChunk>> notices = findNotices(embedding, today, chunkLimit);
+    List<Source> sources = new ArrayList<>();
+    professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
+    notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst(), today)));
     if (questionLimiter.remaining(memberId) == 0) {
       return SearchResponse.dailyLimit(sources);
     }
 
-    Answer answer = workerClient.chat(question, notices.stream().map(this::toDocument).toList());
+    Answer answer = workerClient.chat(question,
+        Stream.concat(professors.stream().map(this::toDocument), notices.stream().map(this::toDocument)).toList());
     int remaining = questionLimiter.use(memberId);
     List<Sentence> sentences = answer.sentences().stream()
         .map(sentence -> new Sentence(sentence.text(), sentence.sources().stream()
@@ -59,14 +71,13 @@ public class SearchService {
     if (!answer.found() || cited.isEmpty()) {
       return SearchResponse.notFound(remaining);
     }
-    List<Step> steps = List.of(new Step("찾은 공지", sources.size()), new Step("답에 쓴 공지", cited.size()));
+    List<Step> steps = List.of(new Step("찾은 자료", sources.size()), new Step("답에 쓴 자료", cited.size()));
     return SearchResponse.answered(sentences, answer.nextAction(), cited, steps, remaining);
   }
 
   // 공지 하나에서 여러 조각이 걸리면 한 공지로 묶는다
-  private List<List<MatchedChunk>> findNotices(String question, LocalDate today) {
-    return new ArrayList<>(noticeChunkRepository.findNearest(
-            workerClient.embed(question), today, settingService.getInt(SettingDefinition.SEARCH_CHUNK_LIMIT)).stream()
+  private List<List<MatchedChunk>> findNotices(float[] embedding, LocalDate today, int chunkLimit) {
+    return new ArrayList<>(noticeChunkRepository.findNearest(embedding, today, chunkLimit).stream()
         .collect(Collectors.groupingBy(MatchedChunk::noticeId, LinkedHashMap::new, Collectors.toList()))
         .values());
   }
@@ -74,7 +85,32 @@ public class SearchService {
   private Source toSource(int number, MatchedChunk notice, LocalDate today) {
     boolean expired = notice.applyEnd() != null && notice.applyEnd().isBefore(today);
     return new Source("s" + number, notice.noticeId(), notice.title(), notice.url(),
-        expired ? SourceStatus.EXPIRED : SourceStatus.CURRENT, notice.category());
+        expired ? SourceStatus.EXPIRED : SourceStatus.CURRENT, notice.category(), null);
+  }
+
+  private Source toSource(int number, MatchedProfessor professor) {
+    String description = professor.office().isEmpty() ? professor.department()
+        : professor.department() + " · " + professor.office();
+    return new Source("s" + number, null, professor.name() + " " + professor.position(), professor.sourceUrl(),
+        SourceStatus.CURRENT, null, description);
+  }
+
+  private String toDocument(MatchedProfessor professor) {
+    return """
+        교수: %s
+        직급: %s
+        학과: %s
+        세부 전공: %s
+        연구분야: %s
+        연구실 위치: %s
+        최종학위: %s
+        홈페이지: %s""".formatted(professor.name(), professor.position(), professor.department(),
+        orNone(professor.major()), orNone(professor.researchField()), orNone(professor.office()),
+        orNone(professor.degree()), orNone(professor.homepageUrl()));
+  }
+
+  private String orNone(String value) {
+    return value == null || value.isEmpty() ? "없음" : value;
   }
 
   private String toDocument(List<MatchedChunk> chunks) {
