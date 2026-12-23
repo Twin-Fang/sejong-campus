@@ -1,13 +1,250 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/network/dio_provider.dart';
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/links/open_link.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../../../router/locations.dart';
+import '../../../saves/presentation/widgets/save_button.dart';
+import '../../domain/entities/notice.dart';
+import '../../domain/entities/notice_detail.dart';
+import '../notice_labels.dart';
+import '../providers/notice_detail_provider.dart';
+import '../verdict_line.dart';
+import '../widgets/category_icon.dart';
+import '../widgets/condition_row.dart';
 
-class NoticeDetailPage extends StatelessWidget {
+const _note = '이 화면은 원문에서 뽑은 내용이에요. 지원하기 전에 원문을 꼭 확인해 주세요.';
+
+/// 공지 상세. 로그인 없이 열리고, 판정만 로그인해야 나온다.
+class NoticeDetailPage extends ConsumerWidget {
   const NoticeDetailPage({super.key, required this.id});
 
   final String id;
 
   @override
-  Widget build(BuildContext context) => const BackScaffold(body: MessageView(message: '공지 상세 화면을 준비하고 있어요.'));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(noticeDetailProvider(id));
+    return BackScaffold(
+      body: detail.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: [Skeleton(width: 160), Skeleton(height: 56), Skeleton(height: 56), Skeleton(height: 120)],
+          ),
+        ),
+        error: (error, _) {
+          // 400은 주소의 공지 번호 모양이 틀린 것이라 없는 공지와 같다
+          final gone = error is AppException && (error.statusCode == 404 || error.statusCode == 400);
+          return gone
+              ? MessageView(
+                  message: '공지를 찾지 못했어요\n주소가 바뀌었을 수 있어요. 홈에서 궁금한 것을 물어보세요.',
+                  actionLabel: '홈으로 가기',
+                  onAction: () => context.go('/'),
+                )
+              : MessageView(
+                  message: '공지를 불러오지 못했어요\n${errorMessageOf(error)}',
+                  actionLabel: '다시 시도하기',
+                  onAction: () => ref.invalidate(noticeDetailProvider(id)),
+                );
+        },
+        data: (detail) => _Body(detail: detail, loggedIn: ref.watch(sessionTokenProvider) != null),
+      ),
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body({required this.detail, required this.loggedIn});
+
+  final NoticeDetail detail;
+  final bool loggedIn;
+
+  Future<void> _openOriginal(BuildContext context) async {
+    if (!await openWebLink(detail.notice.url) && context.mounted) {
+      showNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final notice = detail.notice;
+    final gone = notice.status == NoticeStatus.gone;
+    final hasConditions = detail.eligibility.any((g) => g.conditions.isNotEmpty);
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [
+              Row(
+                spacing: 10,
+                children: [
+                  LineIcon(notice.category.iconPath, size: 28),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(notice.category.label, style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        Text('${notice.organization} · ${monthDay(notice.postedAt)} 게시', style: textTheme.bodyMedium),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: Text(notice.title, style: textTheme.titleLarge)),
+                  SaveButton(notice: notice),
+                ],
+              ),
+              const SizedBox(height: 24),
+              _Verdict(line: verdictLine(detail, loggedIn: loggedIn)),
+              const SizedBox(height: 24),
+              if (notice.applyStart != null || notice.applyEnd != null)
+                _Fact(
+                  label: '신청',
+                  children: [
+                    Text(
+                      periodLabel(notice.applyStart, notice.applyEnd, notice.applyEndTime),
+                      style: textTheme.bodyLarge,
+                    ),
+                    if (detail.applyState == ApplyState.open && notice.applyEnd != null)
+                      Text(
+                        leftLabel(notice.applyEnd),
+                        style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand),
+                      ),
+                  ],
+                ),
+              if (detail.event case final event?)
+                _Fact(
+                  label: '행사',
+                  children: [
+                    Text(eventLabel(event), style: textTheme.bodyLarge),
+                    if (!event.timeKnown) Text('시간 미정', style: textTheme.bodyMedium),
+                  ],
+                ),
+              if (detail.place case final place?)
+                _Fact(
+                  label: '장소',
+                  children: [
+                    Text(place.text, style: textTheme.bodyLarge),
+                    for (final building in place.buildings)
+                      AppLinkButton(
+                        label: '$building 지도에서 보기',
+                        onPressed: () =>
+                            context.go(Uri(path: '/map', queryParameters: {'building': building}).toString()),
+                      ),
+                  ],
+                ),
+              if (hasConditions) ...[
+                const Divider(height: 40),
+                Text('지원 조건', style: textTheme.titleLarge),
+                for (final group in detail.eligibility) ...[
+                  if (group.program case final program?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Text(
+                        group.verdict == null ? program : '$program · ${group.verdict!.label}',
+                        style: textTheme.bodyLarge,
+                      ),
+                    ),
+                  for (final condition in group.conditions) ConditionRow(condition: condition),
+                ],
+              ],
+              if (detail.submissions.isNotEmpty) ...[
+                const Divider(height: 40),
+                Text('제출 서류', style: textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(detail.submissions.join(', '), style: textTheme.bodyMedium),
+              ],
+              if (!gone) ...[
+                const Divider(height: 40),
+                Text(_note, textAlign: TextAlign.center, style: textTheme.bodyMedium),
+              ],
+            ],
+          ),
+        ),
+        if (!gone)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: AppButton(label: '원문 보기', onPressed: () => _openOriginal(context)),
+          ),
+      ],
+    );
+  }
+}
+
+class _Verdict extends StatelessWidget {
+  const _Verdict({required this.line});
+
+  final VerdictLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final color = line.off ? context.colors.fgSubtle : context.colors.fgNeutral;
+    return InkWell(
+      // 로그인 전의 줄은 누르면 로그인한다
+      onTap: line.needsLogin ? () => context.push(loginLocation()) : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          LineIcon(line.iconPath, size: 28, color: color),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  line.title,
+                  style: textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w800),
+                ),
+                if (line.note.isNotEmpty) Text(line.note, style: textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.children});
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: MediaQuery.textScalerOf(context).scale(14) * 4,
+            child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -13,6 +13,7 @@ class Me {
     required this.careerGoal,
     required this.sessionExpiresAt,
     required this.remainingToday,
+    required this.credit,
     required this.profile,
   });
 
@@ -27,8 +28,11 @@ class Me {
   final String careerGoal;
   final DateTime sessionExpiresAt;
 
-  /// 오늘 남은 질문 수.
+  /// 남은 크레딧으로 할 수 있는 질문 수.
   final int remainingToday;
+
+  /// 남은 크레딧. 크레딧이 생기기 전 버전의 서버는 주지 않아 null이다.
+  final int? credit;
 
   /// 학생이 직접 적은 값. 안 적은 항목은 들어 있지 않다.
   final Map<ProfileField, ProfileEntry> profile;
