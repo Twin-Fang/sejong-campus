@@ -5,7 +5,7 @@ import { Composer, composerNote } from "@/components/Composer";
 import { Turn, type TurnData } from "@/components/search/Turn";
 import { ApiError, getSaves, getSearchHistory, search } from "@/lib/api";
 import { takePendingQuestion } from "@/lib/ask";
-import { useMe } from "@/lib/me";
+import { useMe, useSetMe } from "@/lib/me";
 import { toast } from "@/lib/toast";
 import s from "./search.module.css";
 
@@ -14,10 +14,9 @@ const FAILED = "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시�
 
 // 질문과 답은 서버에 남고, 화면에 들어오면 지난 것을 불러와 이어서 보여 준다. 주소와 브라우저 저장소에는 넣지 않는다.
 export default function SearchPage() {
-  const me = useMe();
+  const me = useMe(), setMe = useSetMe();
   const [turns, setTurns] = useState<TurnData[]>([]);
   const [question, setQuestion] = useState("");
-  const [remaining, setRemaining] = useState(me.remainingToday);
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const [exampleUsed, setExampleUsed] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -29,14 +28,15 @@ export default function SearchPage() {
     put({ id, question: text, state: "loading" });
     try {
       const response = await search(text); // 앞 질문과 답은 싣지 않는다
-      setRemaining(response.remainingToday);
+      // 함수형으로 바꿔야 run이 me에 기대지 않는다. 기대면 ask가 바뀌어 지난 질문을 다시 불러온다
+      setMe((now) => now && { ...now, remainingToday: response.remainingToday });
       put({ id, question: text, state: "done", response });
     } catch (err) {
       // 400은 서버 문구를 그대로, 그 밖(503, 연결 실패)은 다시 시도할 수 있다
       const bad = err instanceof ApiError && err.status === 400;
       put({ id, question: text, state: "error", message: bad ? err.message : FAILED, canRetry: !bad });
     }
-  }, []);
+  }, [setMe]);
   const ask = useCallback((text: string) => {
     const id = nextId.current++;
     setTurns((now) => [...now, { id, question: text, state: "loading" }]);
@@ -68,7 +68,7 @@ export default function SearchPage() {
         {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
       </div>
       <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { if (q === EXAMPLE) setExampleUsed(true); ask(q); }} busy={busy} examples={exampleUsed ? [] : [EXAMPLE]} inputRef={input}>
-        <p className={composerNote}><span>질문마다 따로 답해요</span><span>오늘 남은 질문 <b>{Math.max(0, remaining)}</b>번</span></p>
+        <p className={composerNote}><span>질문마다 따로 답해요</span><span>오늘 남은 질문 <b>{Math.max(0, me.remainingToday)}</b>번</span></p>
       </Composer>
     </div>
   );
