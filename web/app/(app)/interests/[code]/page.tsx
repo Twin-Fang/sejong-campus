@@ -5,7 +5,7 @@ import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { addInterest, ApiError, getHome, type KnowledgeGroup } from "@/lib/api";
+import { addInterest, ApiError, getActivity, type KnowledgeGroup } from "@/lib/api";
 import { interestIcon, interestLabel } from "@/lib/interests";
 import { useMe, useSetMe } from "@/lib/me";
 import { agoLabel, leftLabel } from "@/lib/notice";
@@ -25,9 +25,9 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
   const chosen = me.interests.some((i) => i.code === code);
   useEffect(() => {
     if (!known) return;
-    // 새 API 없이 홈의 내 지식 응답에서 이 분야를 고른다
-    getHome().then(
-      (home) => setGroup(home.knowledge.groups.find((g) => g.code === code) ?? { code, label: interestLabel(code), chosen: false, notices: [] }),
+    // 내 활동 응답에서 이 분야를 고른다. 홈 응답은 실패를 빈 값으로 바꿔서 쓰지 않는다
+    getActivity().then(
+      (activity) => setGroup(activity.byCategory.find((g) => g.code === code) ?? { code, label: interestLabel(code), chosen: false, notices: [] }),
       (err) => setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요."),
     );
   }, [code, known]);

@@ -12,7 +12,7 @@ import { ScrollSpy } from "@/components/home/ScrollSpy";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
-import { getCampusMap, getHome, getSaves, type CampusMapData, type HomeData } from "@/lib/api";
+import { getCampusMap, getHome, getSaves, SAVES_CHANGED, type CampusMapData, type HomeData } from "@/lib/api";
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
 import { useMaybeMe } from "@/lib/me";
@@ -57,6 +57,12 @@ export default function HomePage() {
     getSchedule(me ? getSaves() : Promise.resolve([])).then(setSchedule);
   }, [me]);
 
+  useEffect(() => {
+    const reload = () => { getHome().then(setHome, () => {}); };
+    addEventListener(SAVES_CHANGED, reload);
+    return () => removeEventListener(SAVES_CHANGED, reload);
+  }, []);
+
   const ready = campus !== null && home !== null && schedule !== null;
   // useLayoutEffect: 홈이 치워지는 바로 그때 듣기를 끊는다. useEffect면 다음 화면이 그려진 뒤에야 끊겨, 짧은 다음 화면에 맞춰 줄어든 값이 적힌다
   useLayoutEffect(() => {
@@ -96,7 +102,7 @@ export default function HomePage() {
         <CampusMap buildings={campus?.buildings ?? null} live={live} fitW={1.12} fitH={0.66} landmarks onNight={setNight} onReady={(m) => { map.current = m; }} />
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
-          {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>, 지원할 수 있는 공지가 <b>{eligible}건</b> 있어요.</p> : null}
+          {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
         </div>
         <Composer value={question} onChange={setQuestion} onAsk={ask} examples={EXAMPLES} inputRef={input}>
           <a className={s.cue} href="#today"><Icon name="down" />오늘의 캠퍼스</a>

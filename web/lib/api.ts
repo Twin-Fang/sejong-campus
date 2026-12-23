@@ -129,9 +129,6 @@ async function request<T = void>(method: string, path: string, body?: unknown): 
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-// 서버에 아직 없는 기능. 동기로 던지면 useEffect 안에서 화면 전체가 멈추므로 거부된 Promise로 돌려준다
-const notReady = () => Promise.reject(new ApiError(501, "NOT_READY", "아직 준비 중인 기능이에요."));
-
 /** captchaToken은 고정 응답에서만 쓴다. 서버에는 사람 확인이 없다. */
 export const login = (studentId: string, password: string, captchaToken?: string) =>
   MOCK ? mock.login(studentId, password, captchaToken) : request<LoginResult>("POST", "/api/auth/login", { studentId, password });
@@ -147,8 +144,11 @@ export const getMe = (): Promise<Me | null> =>
   });
 export const getSaves = (): Promise<SaveCard[]> =>
   MOCK ? mock.getSaves() : request<{ notice: DocumentCard; savedAt: string }[]>("GET", "/api/me/saves").then((rows) => rows.map(({ notice, savedAt }) => ({ ...notice, savedAt })));
-export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : request("PUT", `/api/me/saves/${documentId}`));
-export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : request("DELETE", `/api/me/saves/${documentId}`));
+/** 저장이 바뀐 뒤 window에 나는 이벤트. 홈의 내 지식이 다시 받는다. */
+export const SAVES_CHANGED = "cg-saves-changed";
+const announceSaves = () => { dispatchEvent(new Event(SAVES_CHANGED)); };
+export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : request("PUT", `/api/me/saves/${documentId}`)).then(announceSaves);
+export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : request("DELETE", `/api/me/saves/${documentId}`)).then(announceSaves);
 // 서버는 행사와 건물별 공지만 준다. 건물 모양은 lib/buildings.ts의 고정 자료이고 건물 이름으로 잇는다(id도 이름이다)
 type ServerEvent = { notice: DocumentCard; buildings: string[]; start: string; end: string | null; timeKnown: boolean };
 const buildingRef = (name: string): BuildingRef => ({ id: name, name });
@@ -180,7 +180,29 @@ export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampus
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : readHome());
 /** 서버의 공지 요약과, 학과 게시판 글이면 그 학과들. */
 type BoardNotice = { notice: DocumentCard & { source: string; applyStart: string | null }; departments: string[] | null };
-// 추천, 내 지식, unlocks는 서버에 아직 없어 비어 있다(#7)
+type ServerRecommendation = { notice: DocumentCard; saved: boolean; verdict: Recommended["verdict"]; why: string; conditions: ServerCondition[] };
+type ServerActivity = Omit<Activity, "byCategory"> & {
+  unlocks: HomeData["unlocks"];
+  byCategory: (Omit<Activity["byCategory"][number], "notices"> & { notices: { notice: DocumentCard; kind: KnowledgeNotice["kind"]; at: string }[] })[];
+};
+// 그래프에 적는 짧은 이름: 앞의 [부서] 머리말을 빼고 줄인다
+const SHORT_LENGTH = 12;
+function shortTitle(title: string): string {
+  const text = title.replace(/^(\s*\[[^\]]*\])+\s*/, "") || title;
+  return text.length > SHORT_LENGTH ? `${text.slice(0, SHORT_LENGTH).trimEnd()}…` : text;
+}
+async function readActivity(): Promise<Activity & { unlocks: HomeData["unlocks"] }> {
+  const activity = await request<ServerActivity>("GET", "/api/me/activity");
+  return {
+    ...activity,
+    byCategory: activity.byCategory.map((g) => ({
+      ...g, notices: g.notices.map(({ notice: n, kind, at }) => ({ id: n.id, title: n.title, short: shortTitle(n.title), kind, at, applyEnd: n.applyEnd })),
+    })),
+  };
+}
+const readRecommended = () => request<ServerRecommendation[]>("GET", "/api/me/recommendations").then((rows): Recommended[] => rows.map(({ notice, saved, verdict, why, conditions }) => ({
+  ...notice, saved, verdict, why, preview: conditions.slice(0, 3).map((c) => ({ text: c.text, result: c.result ?? null })),
+})));
 async function readHome(): Promise<HomeData> {
   // 로그인 정보를 못 읽어도 공개 공지는 보인다
   const [open, closing, me] = await Promise.all([
@@ -188,11 +210,17 @@ async function readHome(): Promise<HomeData> {
     request<BoardNotice[]>("GET", "/api/notices/closing-today"),
     getMe().catch(() => null),
   ]);
-  const saved = new Set(me ? await getSaves().then((rows) => rows.map((r) => r.id), () => []) : []);
+  // 내 값 요청이 실패해도 공개 공지는 보인다
+  const [saves, recommended, activity] = me
+    ? await Promise.all([getSaves().catch(() => []), readRecommended().catch(() => []), readActivity().catch(() => null)])
+    : [[], [], null];
+  const saved = new Set(saves.map((r) => r.id));
   return {
     open: open.map(({ notice: n, departments }) => ({ id: n.id, title: n.title, category: n.category, source: n.source, mileage: null, applyStart: n.applyStart, applyEnd: n.applyEnd, departments, url: n.url })),
     closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category), applyEndTime: null })),
-    recommended: [], knowledge: { groups: [], saved: 0, closingThisWeek: 0 }, unlocks: { gpa: 0, language: 0, secondMajor: 0 },
+    recommended,
+    knowledge: { groups: activity?.byCategory ?? [], saved: activity?.saved ?? 0, closingThisWeek: activity?.closingThisWeek ?? 0 },
+    unlocks: activity?.unlocks ?? { gpa: 0, language: 0, secondMajor: 0 },
   };
 }
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
@@ -227,7 +255,7 @@ export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
-export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : notReady());
+export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
