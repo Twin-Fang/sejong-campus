@@ -4,14 +4,14 @@ import { recordView, type SearchSource } from "@/lib/api";
 import { interestLabel } from "@/lib/interests";
 import s from "@/app/(app)/search/search.module.css";
 
-export const sourceRowId = (turnId: number, n: number) => `turn-${turnId}-source-${n}`;
+export const sourceRowId = (rowKey: string, n: number) => `turn-${rowKey}-source-${n}`;
 
 /** 출처 목록. 번호는 응답에 나온 순서다. 제목은 글자로만 넣는다. */
-export function SourceList({ turnId, sources, saved, on }: { turnId: number; sources: SearchSource[]; saved: ReadonlySet<string>; on: number | null }) {
+export function SourceList({ rowKey, sources, saved, on }: { rowKey: string; sources: SearchSource[]; saved: ReadonlySet<string>; on: number | null }) {
   return (
     <ol className={s.src}>
       {sources.map((src, i) => (
-        <li key={src.sid} id={sourceRowId(turnId, i + 1)} data-on={on === i + 1 ? "" : undefined}>
+        <li key={src.sid} id={sourceRowId(rowKey, i + 1)} data-on={on === i + 1 ? "" : undefined}>
           <b>{i + 1}</b>
           {/* 앱 안 주소는 교내 식당이다 */}
           {src.url.startsWith("/") ? <Link href={src.url}>{src.title}<small>{src.description} · 메뉴 보기</small></Link> : (
