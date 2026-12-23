@@ -77,7 +77,8 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<ErrorResponse> handleMalformedBody(HttpMessageNotReadableException e) {
-    log.warn("요청 본문 파싱 실패: {}", e.getMessage());
+    // 파싱 오류 메시지에는 본문 조각(비밀번호 등)이 섞일 수 있어 남기지 않는다
+    log.warn("요청 본문 파싱 실패");
     return toResponse(ErrorResponse.of(ErrorCode.MALFORMED_REQUEST_BODY), ErrorCode.MALFORMED_REQUEST_BODY);
   }
 
