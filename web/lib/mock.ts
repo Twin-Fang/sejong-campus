@@ -39,7 +39,7 @@ export function login(studentId: string, _password: string, captchaToken?: strin
   if (!/^\d{6,10}$/.test(sid)) return fail(401, "INVALID_STUDENT_ID", "학번 8자리를 확인해 주세요.");
   if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
   if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");
-  if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["name", "major", "grade", "enrollmentStatus", "email", "phoneNumber", "classicReading", "competency", "academic", "questionHistory"] });
+  if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["studentId", "name", "major", "grade", "enrollmentStatus", "competency", "academic", "questionHistory"] });
   if (sid === "20000002") { store(student("테스트학생2", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { gpa: 3.8, language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
   if (sid === "20000003") return fail(423, "ACCOUNT_LOCKED", "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요.");
   if (sid === "20000004") return fail(503, "PORTAL_UNAVAILABLE", "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");

@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
 import { ApiError, getMe, saveProfile, signup, type Profile } from "@/lib/api";
 import { INTERESTS, interestLabel } from "@/lib/interests";
-import { profileItemLabel } from "@/lib/profileItems";
+import { consentUses } from "@/lib/profileItems";
 import { getReturnPath } from "@/lib/returnPath";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
 import { revealFrom } from "@/lib/reveal";
@@ -88,8 +89,12 @@ export default function OnboardingPage() {
       <AuthPanel screen="step">
         <div className={s.steps}><StepBar step={1} total={4} /></div>
         <h1>반가워요.<br />이 정보를 저장해도 될까요?</h1>
-        <p className={s.sub}>학교 포털과 학사정보시스템, 두드림에서 받은 정보와 앞으로 남길 질문 기록이에요. 소식을 맞춰 보여 주고, 내 성적과 시간표, 졸업 요건을 나에게만 보여 주고, 역량 점수를 비교하고, 지난 질문을 다시 보여 주는 데만 써요.</p>
-        <p className={s.items}>{items.map(profileItemLabel).join(" · ")}</p>
+        <p className={s.sub}>아래에 적은 데만 써요.</p>
+        <ul className={s.uses}>
+          {consentUses(items).map((use) => (
+            <li key={use.title}><Icon name={use.icon} /><div><b>{use.title}</b><span>{use.detail}</span></div></li>
+          ))}
+        </ul>
         <div className={s.foot}>
           <Button variant="main" onClick={() => setStep("pick")}>동의하고 계속하기</Button>
           <Button variant="link" onClick={decline}>동의하지 않고 나가기</Button>
