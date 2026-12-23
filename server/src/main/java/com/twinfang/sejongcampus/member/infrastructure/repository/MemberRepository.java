@@ -16,6 +16,8 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
 
   List<Member> findByCompetencyTotalIsNotNull();
 
+  List<Member> findTop20ByStudentIdStartingWithOrNameStartingWithOrderByStudentId(String studentId, String name);
+
   long countByConsentedAtIsNotNull();
 
   @Query("select m.consentedAt from Member m where m.consentedAt >= :since")

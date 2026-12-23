@@ -38,7 +38,7 @@ export function AccountSection() {
         <div><dt>학적</dt><dd>{me.major} · {me.grade}학년 · {me.enrollmentStatus}</dd></div>
         <div><dt>관심 분야</dt><dd>{me.interests.map((i) => i.label).join(" · ")}</dd></div>
         <div><dt>하고 싶은 일</dt><dd>{me.careerGoal || "아직 적지 않았어요"}</dd></div>
-        <div><dt>오늘 남은 질문</dt><dd>{me.remainingToday}번</dd></div>
+        <div><dt>남은 크레딧</dt><dd>{me.credit.toLocaleString("ko-KR")}</dd></div>
         <div><dt>로그인</dt><dd>{lastDay(me.sessionExpiresAt)}까지 유지돼요</dd></div>
       </dl>
       <p className={s.acts}>
@@ -49,7 +49,7 @@ export function AccountSection() {
         <Button onClick={() => setLeaving(false)}>닫기</Button>
         <Button variant="danger" onClick={() => leave(withdraw, "지금은 탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요.")}>탈퇴하기</Button>
       </>}>
-        저장한 공지와 관심 분야, 프로필, 포털과 학사정보시스템, 두드림에서 받은 정보를 모두 지워요. 지운 정보는 되돌릴 수 없어요. 오늘 쓴 질문 횟수는 학번과 함께 남겨서 다시 가입해도 이어져요.
+        저장한 공지와 관심 분야, 프로필, 포털과 학사정보시스템, 두드림에서 받은 정보, 남은 크레딧을 모두 지워요. 지운 정보는 되돌릴 수 없어요. 가입 크레딧과 일일 보상을 받은 기록은 학번을 알아볼 수 없게 바꿔 남겨요.
       </Dialog>
     </>
   );

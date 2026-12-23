@@ -1,0 +1,145 @@
+package com.twinfang.sejongcampus.timetable.application.service;
+
+import com.twinfang.sejongcampus.academic.core.Term;
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.member.application.service.MemberService;
+import com.twinfang.sejongcampus.timetable.application.dto.request.TimetableRequest;
+import com.twinfang.sejongcampus.timetable.application.dto.response.LectureSearchResponse;
+import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse;
+import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.TimetableResponse;
+import com.twinfang.sejongcampus.timetable.core.Lecture;
+import com.twinfang.sejongcampus.timetable.infrastructure.client.LectureReader;
+import com.twinfang.sejongcampus.timetable.infrastructure.entity.Timetable;
+import com.twinfang.sejongcampus.timetable.infrastructure.repository.TimetableRepository;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+// 학교의 응답을 기다리는 동안 DB 연결을 잡지 않도록 트랜잭션을 걸지 않는다
+@Service
+@RequiredArgsConstructor
+public class TimetableService {
+
+  private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+  private static final int SEARCH_LIMIT = 50;
+  private static final int TIMETABLE_LIMIT = 10;
+
+  private final LectureReader lectureReader;
+  private final TimetableRepository timetableRepository;
+  private final MemberService memberService;
+
+  // 찾는 말이 없으면 내 학과의 강의를 보여 준다. 띄어 쓴 말은 모두 들어 있어야 한다
+  public LectureSearchResponse search(UUID memberId, int year, String termCode, String query) {
+    String major = Objects.requireNonNullElse(memberService.getMember(memberId).getMajor(), "");
+    List<String> words = Stream.of((query.isBlank() ? major : query).strip().split("\\s+")).map(this::normalize).toList();
+    List<Lecture> found = getLectures(getTerm(year, termCode)).stream()
+        .filter(lecture -> {
+          String text = normalize(String.join("|", lecture.name(), lecture.instructor(), lecture.department(),
+              lecture.courseNumber(), lecture.category()));
+          return words.stream().allMatch(text::contains);
+        })
+        // 학과 이름만 맞는 강의보다 과목 이름이 맞는 강의를 먼저 보여 준다
+        .sorted(Comparator.comparing((Lecture lecture) -> !words.stream().allMatch(normalize(lecture.name())::contains))
+            .thenComparing(lecture -> !lecture.department().equals(major))
+            .thenComparing(Lecture::name).thenComparing(Lecture::department).thenComparing(Lecture::section))
+        .toList();
+    return new LectureSearchResponse(found.size(), found.stream().limit(SEARCH_LIMIT).toList());
+  }
+
+  public TimetablesResponse getTimetables(UUID memberId) {
+    List<Term> terms = getTerms();
+    List<Timetable> timetables = timetableRepository.findByMemberIdOrderByCreatedAt(memberId);
+    return new TimetablesResponse(terms, terms.stream()
+        .flatMap(term -> timetables.stream().filter(timetable -> timetable.isFor(term)).map(timetable -> toResponse(timetable, term)))
+        .toList());
+  }
+
+  public TimetableResponse create(UUID memberId, TimetableRequest request) {
+    Term term = getTerm(request.year(), request.termCode());
+    if (timetableRepository.countByMemberId(memberId) >= TIMETABLE_LIMIT) {
+      throw new CustomException(ErrorCode.TIMETABLE_LIMIT);
+    }
+    checkLectures(term, request.lectureKeys(), List.of());
+    return toResponse(timetableRepository.save(
+        new Timetable(memberId, term, request.name().strip(), request.lectureKeys())), term);
+  }
+
+  public TimetableResponse update(UUID memberId, UUID id, TimetableRequest request) {
+    Timetable timetable = getTimetable(memberId, id);
+    Term term = getTerm(timetable.getYear(), timetable.getTermCode());
+    checkLectures(term, request.lectureKeys(), timetable.getLectureKeys());
+    timetable.update(request.name().strip(), request.lectureKeys());
+    return toResponse(timetableRepository.save(timetable), term);
+  }
+
+  public void delete(UUID memberId, UUID id) {
+    timetableRepository.delete(getTimetable(memberId, id));
+  }
+
+  private Timetable getTimetable(UUID memberId, UUID id) {
+    return timetableRepository.findByIdAndMemberId(id, memberId)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
+
+  // 이미 넣은 강의는 개설 강의에서 사라졌어도 그대로 둘 수 있다
+  private void checkLectures(Term term, List<String> keys, List<String> saved) {
+    Map<String, Lecture> offered = getLecturesByKey(term);
+    if (keys.stream().anyMatch(key -> !offered.containsKey(key) && !saved.contains(key))) {
+      throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+    }
+    List<Lecture> lectures = keys.stream().map(offered::get).filter(Objects::nonNull).toList();
+    for (int i = 0; i < lectures.size(); i++) {
+      if (lectures.subList(i + 1, lectures.size()).stream().anyMatch(lectures.get(i)::conflictsWith)) {
+        throw new CustomException(ErrorCode.LECTURE_OVERLAP);
+      }
+    }
+  }
+
+  private TimetableResponse toResponse(Timetable timetable, Term term) {
+    List<Lecture> lectures = List.of();
+    if (!timetable.getLectureKeys().isEmpty()) {
+      Map<String, Lecture> offered = getLecturesByKey(term);
+      lectures = timetable.getLectureKeys().stream().map(offered::get).filter(Objects::nonNull).toList();
+    }
+    return new TimetableResponse(timetable.getId(), timetable.getYear(), timetable.getTermCode(), timetable.getName(), lectures,
+        timetable.getLectureKeys().size() - lectures.size());
+  }
+
+  private Map<String, Lecture> getLecturesByKey(Term term) {
+    return getLectures(term).stream().collect(Collectors.toMap(Lecture::key, Function.identity(), (first, same) -> first));
+  }
+
+  // 학교에 연결하지 못한 것을 강의가 없는 것으로 보이지 않게 한다
+  private List<Lecture> getLectures(Term term) {
+    List<Lecture> lectures = lectureReader.getLectures(term);
+    if (lectures.isEmpty()) {
+      throw new CustomException(ErrorCode.PORTAL_UNAVAILABLE);
+    }
+    return lectures;
+  }
+
+  private List<Term> getTerms() {
+    Term current = Term.at(LocalDate.now(SEOUL));
+    return List.of(current.nextRegular(), current);
+  }
+
+  private Term getTerm(int year, String code) {
+    return getTerms().stream().filter(term -> term.year() == year && term.code().equals(code)).findFirst()
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
+
+  private String normalize(String value) {
+    return value.replaceAll("\\s", "").toLowerCase(Locale.ROOT);
+  }
+}

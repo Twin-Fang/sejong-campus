@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-23T13:18:02Z",
-    "currentVersion": "0.39.0",
+    "lastUpdated": "2026-12-23T13:28:48Z",
+    "currentVersion": "0.40.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,34 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 43
+    "totalReleases": 44
   },
   "releases": [
+    {
+      "version": "0.40.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-23",
+      "pr_number": 376,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 강의를 골라 시간표를 짤 수 있어요\n  * 크레딧을 받고 쓴 내역을 볼 수 있어요\n  * 관리자가 회원을 찾아 정보를 보고 정지하거나 탈퇴시킬 수 있어요\n  * 관리자 활동과 처리 기록을 볼 수 있어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "강의를 골라 시간표를 짤 수 있어요",
+            "크레딧을 받고 쓴 내역을 볼 수 있어요",
+            "관리자가 회원을 찾아 정보를 보고 정지하거나 탈퇴시킬 수 있어요",
+            "관리자 활동과 처리 기록을 볼 수 있어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.39.0",
       "project_type": "react",

@@ -12,6 +12,11 @@
 .field input { display: block; width: 100%; margin-top: 8px; font: inherit; font-size: var(--font-18); font-weight: 600; padding: 14px 16px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); outline: 0; }
 .field input::placeholder { font-weight: 500; color: var(--seed-color-fg-neutral-subtle); }
 .field input:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.password { position: relative; }
+.password input { padding-right: 56px; }
+.password input::-ms-reveal { display: none; }
+.password button { position: absolute; right: 6px; bottom: 2px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--seed-radius-r3); background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
+.password button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
 
 /* 단계 막대: 단계 수만큼 나눈 칸 */
 .steps { display: flex; gap: 8px; }
