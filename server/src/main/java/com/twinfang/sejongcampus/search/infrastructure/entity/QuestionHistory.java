@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-// Claude가 답한 질문만 남긴다. 오늘 쓴 질문 횟수도 이 기록으로 센다
+// Claude가 답한 질문만 남긴다
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

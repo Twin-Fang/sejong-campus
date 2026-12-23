@@ -1,0 +1,16 @@
+/* Mantine 부품에 바로 붙는 클래스는 두 번 적는다. 운영 빌드에서는 CSS 순서가 바뀌어 Mantine 기본값이 이길 수 있다 */
+.lead { margin: 0 0 16px; font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); }
+.find, .adjust { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.members { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.member { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.member h2 { margin: 0; font-size: var(--font-18); font-weight: 700; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.head small { margin-left: 8px; font-size: var(--font-14); font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+.balance { margin: 8px 0 20px; font-size: var(--font-16); }
+.balance strong { font-size: 32px; line-height: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.balance small, .table small { display: block; font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.pick.pick { margin-left: -8px; }
+.back.back { margin-top: 16px; }
+.reason.reason { flex: 1 1 240px; }
+.table.table { margin: 24px 0 16px; background: var(--seed-color-bg-layer-default); font-variant-numeric: tabular-nums; }
+.table th { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
