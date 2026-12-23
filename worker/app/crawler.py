@@ -1,4 +1,4 @@
-"""세종대 공지 게시판을 수집해 Spring에 넘긴다. 한 번만 실행: python -m app.crawler [게시판 이름 ...]"""
+"""세종대 공지 게시판과 외부 공모전을 수집해 Spring에 넘긴다. 한 번만 실행: python -m app.crawler [출처 이름 ...]"""
 
 import asyncio
 import itertools
@@ -17,20 +17,16 @@ import httpx
 from bs4 import BeautifulSoup, Tag
 from fastapi import FastAPI
 
-from app import ai
+from app import ai, contests
 from app.analyzer import analyze_periodically
 from app.indexer import index_periodically, is_collecting
 from app.notice_rules import category_of, read_period
+from app.site import extract_text, fetch
 from app.sources import BOARDS, Board
 
 logger = logging.getLogger(__name__)
 
 USER_AGENT = "notice-collector/0.1"
-# 한 사이트에는 한 번에 하나씩 이 간격으로 요청한다. 본교 등은 robots.txt에서 10초를 권하지만 전체 수집을 위해 줄였다(#48)
-CRAWL_DELAY_SECONDS = 1
-# 서버가 바쁘다고 하면 쉬었다가 한 번 더 요청한다
-BUSY_STATUS_CODES = {429, 503}
-BUSY_WAIT_SECONDS = 60
 SPRING_WAIT_SECONDS = 30
 # 설정이 바뀌었는지 이 간격으로 확인한다
 SETTINGS_POLL_SECONDS = 60
@@ -78,16 +74,6 @@ def parse_list(html: str) -> dict[str, dict]:
     return articles
 
 
-def extract_text(content: Tag) -> str:
-    # 인라인 태그에서 문장이 끊기지 않게 블록 태그 끝에서만 줄을 바꾼다
-    for block in content.select("br, p, div, li, tr, h1, h2, h3, h4, h5, h6"):
-        block.append("\n")
-    for cell in content.select("td, th"):
-        cell.append(" ")
-    lines = (" ".join(line.split()) for line in content.get_text().splitlines())
-    return "\n".join(line for line in lines if line)
-
-
 def parse_detail(html: str, url: str) -> dict:
     soup = BeautifulSoup(html, "html.parser")
     content = soup.select_one(CONTENT_SELECTOR)
@@ -100,17 +86,6 @@ def parse_detail(html: str, url: str) -> dict:
             for link in soup.select(".b-file-box a[href]")
         ],
     }
-
-
-async def fetch(site: httpx.AsyncClient, url: str) -> str:
-    await asyncio.sleep(CRAWL_DELAY_SECONDS)
-    response = await site.get(url)
-    if response.status_code in BUSY_STATUS_CODES:
-        logger.warning("%d 응답이라 %d초 쉼: %s", response.status_code, BUSY_WAIT_SECONDS, url)
-        await asyncio.sleep(BUSY_WAIT_SECONDS)
-        response = await site.get(url)
-    response.raise_for_status()
-    return response.text
 
 
 def build_notice(board: Board, article: dict, html: str) -> dict:
@@ -175,10 +150,12 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
     logger.info("%s(%s부터): 전체 %d건, 저장 %d건, 실패 %d건", board.source, oldest, len(seen), saved_count, failed_count)
 
 
-async def crawl(boards: list[Board] = BOARDS) -> None:
+async def crawl(sources: list[str] | None = None) -> None:
+    """sources를 주면 그 출처만, 없으면 모두 모은다."""
     boards_by_host = defaultdict(list)
-    for board in boards:
-        boards_by_host[urlsplit(board.url).hostname].append(board)
+    for board in BOARDS:
+        if not sources or board.source in sources:
+            boards_by_host[urlsplit(board.url).hostname].append(board)
     async with (
         httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT_SECONDS) as site,
         httpx.AsyncClient(
@@ -196,8 +173,18 @@ async def crawl(boards: list[Board] = BOARDS) -> None:
                 except Exception:
                     logger.exception("게시판 수집 실패: %s", board.source)
 
+        async def crawl_contest_site(source: str) -> None:
+            await wait_for_spring(spring)
+            try:
+                await contests.crawl(site, spring, source)
+            except Exception:
+                logger.exception("공모전 수집 실패: %s", source)
+
         # 사이트끼리는 나란히, 한 사이트 안에서는 간격을 지키며 차례로 읽는다
-        await asyncio.gather(*map(crawl_host, boards_by_host.values()))
+        await asyncio.gather(
+            *map(crawl_host, boards_by_host.values()),
+            *(crawl_contest_site(source) for source in contests.SITES if not sources or source in sources),
+        )
 
 
 async def reapply_rules() -> None:
@@ -272,4 +259,4 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    asyncio.run(crawl([board for board in BOARDS if not sys.argv[1:] or board.source in sys.argv[1:]]))
+    asyncio.run(crawl(sys.argv[1:]))
