@@ -6,6 +6,7 @@ import '../core/network/dio_provider.dart';
 import '../core/widgets/app_svg.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/line_icon.dart';
+import '../features/notifications/presentation/widgets/notification_button.dart';
 import 'locations.dart';
 
 const _noticePath = 'M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5';
@@ -46,6 +47,7 @@ class MainShell extends ConsumerWidget {
           ),
         ),
         actions: [
+          if (session.isLoggedIn) const NotificationButton(),
           IconButton(tooltip: '공지', onPressed: () => context.push('/notices'), icon: const LineIcon(_noticePath)),
           const SizedBox(width: 8),
         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -51,6 +52,8 @@ class SummaryRows extends StatelessWidget {
           ),
         const Divider(),
         _competencyRow(),
+        const Divider(),
+        _Line(label: '알림', value: '알림 설정', onTap: () => context.push('/notifications/settings')),
         const Divider(),
         _Line(label: '계정', value: '관심 분야, 로그아웃', onTap: () => onOpen(MeView.account)),
       ],

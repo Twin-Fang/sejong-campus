@@ -13,6 +13,9 @@ import '../features/knowledge/presentation/pages/knowledge_page.dart';
 import '../features/me/presentation/pages/me_page.dart';
 import '../features/notice/presentation/pages/notice_detail_page.dart';
 import '../features/notice/presentation/pages/notice_list_page.dart';
+import '../features/notifications/presentation/pages/notification_detail_page.dart';
+import '../features/notifications/presentation/pages/notification_settings_page.dart';
+import '../features/notifications/presentation/pages/notifications_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
 import '../features/search/presentation/pages/search_page.dart';
 import 'locations.dart';
@@ -52,6 +55,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notices/:id',
         builder: (_, state) => NoticeDetailPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
+      // 아래의 :id보다 먼저 견줘야 한다
+      GoRoute(path: '/notifications/settings', builder: (_, _) => const NotificationSettingsPage()),
+      GoRoute(
+        path: '/notifications/:id',
+        builder: (_, state) => NotificationDetailPage(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/login',
