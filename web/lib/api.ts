@@ -116,9 +116,10 @@ export const getMe = (): Promise<Me | null> =>
     if (err instanceof ApiError && err.status === 401) return null;
     throw err;
   });
-export const getSaves = (): Promise<SaveCard[]> => (MOCK ? mock.getSaves() : notReady());
-export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : notReady());
-export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : notReady());
+export const getSaves = (): Promise<SaveCard[]> =>
+  MOCK ? mock.getSaves() : request<{ notice: DocumentCard; savedAt: string }[]>("GET", "/api/me/saves").then((rows) => rows.map(({ notice, savedAt }) => ({ ...notice, savedAt })));
+export const putSave = (documentId: string): Promise<void> => (MOCK ? mock.putSave(documentId) : request("PUT", `/api/me/saves/${documentId}`));
+export const deleteSave = (documentId: string): Promise<void> => (MOCK ? mock.deleteSave(documentId) : request("DELETE", `/api/me/saves/${documentId}`));
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : notReady());
 export const getHome = (): Promise<HomeData> => (MOCK ? mock.getHome() : notReady());
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
@@ -130,5 +131,9 @@ export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() :
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
 /** 원문을 열었다는 기록. 실패해도 링크는 열리므로 기다리지 않고 오류도 삼킨다. */
-export const recordView = (documentId: string) => { void (MOCK ? mock.postView(documentId) : notReady()).catch(() => {}); };
+export const recordView = (documentId: string) => {
+  // 학사일정처럼 서버 공지가 아닌 링크는 id가 UUID가 아니다
+  if (!MOCK && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(documentId)) return;
+  void (MOCK ? mock.postView(documentId) : request("PUT", `/api/me/views/${documentId}`)).catch(() => {});
+};
 export const getBuilding = (id: string): Promise<BuildingDetail> => (MOCK ? mock.getBuilding(id) : notReady());
