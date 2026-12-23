@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { addInterest, ApiError, getHome, type KnowledgeGroup } from "@/lib/api";
 import { interestIcon, interestLabel } from "@/lib/interests";
 import { useMe, useSetMe } from "@/lib/me";
@@ -19,7 +20,7 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
   const [group, setGroup] = useState<KnowledgeGroup | null>(null);
   // 분류에 없는 코드는 모아 볼 것이 없으므로 부르지 않고 안내만 한다
   const known = interestIcon(code) !== undefined;
-  const [error, setError] = useState(known ? "" : "분야를 찾지 못했어요.");
+  const [error, setError] = useState("");
   const [now] = useState(() => new Date());
   const chosen = me.interests.some((i) => i.code === code);
   useEffect(() => {
@@ -27,7 +28,7 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
     // 새 API 없이 홈의 내 지식 응답에서 이 분야를 고른다
     getHome().then(
       (home) => setGroup(home.knowledge.groups.find((g) => g.code === code) ?? { code, label: interestLabel(code), chosen: false, notices: [] }),
-      (err) => setError(err instanceof ApiError ? err.message : "공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+      (err) => setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요."),
     );
   }, [code, known]);
 
@@ -35,11 +36,12 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
     try { setMe(await addInterest(code)); toast("관심 분야에 넣었어요"); }
     catch (err) { toast(err instanceof ApiError ? err.message : "지금은 넣지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
   }
+  if (!known) return <Missing title="분야를 찾지 못했어요" />;
+  if (error) return <LoadFailed title="공지를 불러오지 못했어요" desc={error} />;
   const today = localDate(now);
   return (
     <div className={`${s.page} ${s.cat}`}>
       <BackLink className={`${s.back} hit`} />
-      {error ? <p className={s.notice} role="alert">{error}</p> : null}
       {group ? (
         <>
           <div className={s.cathead} data-on={chosen ? "" : undefined}>

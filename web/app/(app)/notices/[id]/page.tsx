@@ -7,6 +7,7 @@ import { BackLink } from "@/components/BackLink";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { Icon } from "@/components/Icon";
 import { SaveButton } from "@/components/SaveButton";
+import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, getNotice, recordView, type NoticeCondition, type NoticeDetail } from "@/lib/api";
 import { postedLabel } from "@/lib/campus";
@@ -36,13 +37,17 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
   const { id } = use(params);
   const me = useMaybeMe(), router = useRouter();
   const [found, setFound] = useState<NoticeDetail | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ gone: boolean; message: string } | null>(null);
   const [today] = useState(() => localDate());
   useEffect(() => {
-    getNotice(id).then(setFound, (err) => setError(err instanceof ApiError ? err.message : "공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+    getNotice(id).then(setFound, (err) => setError(err instanceof ApiError
+      // 400은 주소의 공지 번호 모양이 틀린 것이라 없는 공지와 같다
+      ? { gone: err.status === 404 || err.status === 400, message: err.message }
+      : { gone: false, message: "잠시 뒤 다시 시도해 주세요." }));
   }, [id, me]);
 
-  if (!found) return <div className={s.page}><BackLink className={`${s.back} hit`} />{error ? <p className={s.notice} role="alert">{error}</p> : null}</div>;
+  if (!found && error) return error.gone ? <Missing title="공지를 찾지 못했어요" /> : <LoadFailed title="공지를 불러오지 못했어요" desc={error.message} />;
+  if (!found) return <div className={s.page}><BackLink className={`${s.back} hit`} /></div>;
   const n = found, v = verdictLine(n, me !== null), conds = n.eligibility.some((g) => g.conditions.length > 0);
   const line = <><Icon name={v.icon} /><span><strong>{v.title}</strong>{v.note ? <span>{v.note}</span> : null}</span></>;
   return (
