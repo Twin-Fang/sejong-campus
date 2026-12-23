@@ -21,10 +21,12 @@ export function periodLabel(start: string | null, end: string | null, endTime: s
   const last = end ? md(end) + (endTime ? ` ${endTime}` : "") : "";
   return start && end ? `${md(start)} ~ ${last}` : start ? `${md(start)}부터` : end ? `${last}까지` : "";
 }
-/** 행사 때: "1월 12일 ~ 1월 16일", 하루면 "12월 27일 10:00". 시각을 모르면 날짜만 적는다. */
+/** 행사 때: "1월 12일 ~ 1월 16일", 하루면 "12월 27일 10:00 ~ 17:00"(끝 시각을 모르면 "12월 27일 10:00"). 시각을 모르면 날짜만 적는다. */
 export function eventLabel(e: NonNullable<NoticeDetail["event"]>): string {
-  const at = (iso: string) => md(iso) + (e.timeKnown && iso.length > 10 ? ` ${iso.slice(11, 16)}` : "");
-  return e.end && e.end.slice(0, 10) !== e.start.slice(0, 10) ? `${at(e.start)} ~ ${at(e.end)}` : at(e.start);
+  const time = (iso: string) => (e.timeKnown && iso.length > 10 ? iso.slice(11, 16) : ""), at = (iso: string) => `${md(iso)} ${time(iso)}`.trim();
+  if (!e.end || e.end === e.start) return at(e.start);
+  const last = e.end.slice(0, 10) === e.start.slice(0, 10) ? time(e.end) : at(e.end);
+  return last ? `${at(e.start)} ~ ${last}` : at(e.start);
 }
 /** 오늘 마감하는 공지가 몇 시간 뒤에 닫히는지. 이미 지났거나 시각을 모르면 빈 글이다(없는 긴박감을 만들지 않는다). */
 export function closesInLabel(applyEndTime: string | null, now: Date): string {

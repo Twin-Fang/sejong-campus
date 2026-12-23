@@ -55,7 +55,7 @@ accepting: 학생이 이 글을 보고 신청, 지원, 접수, 신청 서류 제
 submissions: 신청할 때 내는 서류 이름을 원문 표기대로.
 applyStart, applyEnd: 신청(접수) 기간. time은 원문에 시각이 있을 때만 HH:MM. 행사 기간, 발표일, 파견 기간은 신청 기간이 아니다. 따로 떨어진 접수일이 여러 번이면 시작일과 마감일로 잇지 말고 applyStart는 null, applyEnd는 마지막 접수일로 한다.
 category: 공지의 분야와 그 판단 근거. 선발 결과 발표나 안내도 다루는 내용의 분야로 고른다(장학생 선발 결과는 SCHOLARSHIP). ACADEMIC 학사, SCHOLARSHIP 장학금, CONTEST 공모전·해커톤, EXTRACURRICULAR 비교과 프로그램, EXCHANGE 해외연수·교환학생, INTERNSHIP 현장실습·인턴십과 기업 채용, RESEARCH 교내 연구, CLUB 동아리·스터디, STARTUP 창업 지원, EDUCATION 교육·자격증, GENERAL 일반(학교의 교원·조교·직원 모집 포함).
-event: 정해진 날에 학생이 참여하는 행사(설명회, 강연, 특강, 캠프, 대회, 시험 등). 신청 기간이나 서류 제출은 행사가 아니다.
+event: 정해진 날에 학생이 참여하는 행사(설명회, 강연, 특강, 캠프, 대회, 시험 등). 신청 기간이나 서류 제출은 행사가 아니다. "7:00 ~ 17:00"처럼 하루 안에 끝나면 endDate는 startDate와 같게 쓰고 endTime을 채운다.
 place: 행사가 열리는 장소. 서류 제출처, 문의처, 담당 부서 위치, 늘 열려 있는 시설은 장소가 아니다. text는 원문 표기, buildings는 그 장소가 있는 세종대학교 건물을 이 목록에서만 고른다(약칭은 풀어 쓴다. 학교 밖이거나 알 수 없으면 빈 목록): {", ".join(BUILDINGS)}"""
 
 
@@ -169,7 +169,8 @@ def verify(analysis: Analysis, title: str, content: str) -> dict:
     event = keep(analysis.event, body)
     result["event"] = event and {
         "start": join_time(event.startDate, event.startTime),
-        "end": event.endDate and join_time(event.endDate, event.endTime),
+        # 하루짜리 행사는 AI가 endDate를 비우고 endTime만 줄 수 있어 시작일로 채운다
+        "end": join_time(event.endDate or event.startDate, event.endTime) if event.endDate or event.endTime else None,
         "timeKnown": event.startTime is not None,
         "evidence": event.evidence,
     }
