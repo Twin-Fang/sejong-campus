@@ -72,14 +72,6 @@ jobs:
           [ "$fail" = "0" ] || exit 1
           echo "✅ Preflight check passed"
 
-      # 2. Create the .env file (for build verification)
-      - name: Create .env file
-        env:
-          ENV_CONTENT: ${{ secrets.WORKER_ENV_FILE }}
-        run: |
-          printf '%s\n' "$ENV_CONTENT" > .env
-          echo "✅ .env file created"
-
       # 3. Set up the Docker build environment
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
