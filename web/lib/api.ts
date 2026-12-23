@@ -183,7 +183,7 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
-export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "ADMIN";
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "ADMIN";
 /** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
 export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
@@ -202,6 +202,30 @@ export const getMemberCredit = (memberId: string, page = 0) =>
   MOCK ? mockCredits.getMemberCredit() : request<Credit>("GET", `/api/admin/credits/members/${memberId}?page=${page}`);
 export const adjustCredit = (memberId: string, amount: number, reason: string) =>
   MOCK ? mockCredits.adjustCredit(amount, reason) : request<Credit>("POST", `/api/admin/credits/members/${memberId}/adjustments`, { amount, reason });
+
+// 강의평(#332). 쓴 사람은 오지 않고 mine으로 내 글인지만 안다.
+export type ReviewedCourse = { courseNumber: string; courseName: string; instructor: string; averageRating: number; reviewCount: number };
+export type Workload = "LOW" | "MEDIUM" | "HIGH";
+export type ExamStyle = "NONE" | "ONCE" | "TWICE" | "MORE";
+export type CourseReviewInput = { courseNumber: string; instructor: string; rating: number; workload: Workload; exam: ExamStyle; content: string };
+export type CourseReview = CourseReviewInput & { id: string; courseName: string; likeCount: number; liked: boolean; mine: boolean; hidden: boolean; createdAt: string };
+/** 학교에서 수강 내역을 아직 받지 않았으면 received가 false다. */
+export type WritableCourses = { received: boolean; courses: { courseNumber: string; name: string; termName: string; reviewed: boolean }[] };
+export type ReportedReview = { id: string; courseName: string; instructor: string; rating: number; content: string; reasons: string[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null };
+export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
+export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
+  request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
+export const getMyCourseReviews = () => request<CourseReview[]>("GET", "/api/course-reviews/mine");
+export const getWritableCourses = () => request<WritableCourses>("GET", "/api/course-reviews/writable");
+/** 그 학기에 그 과목을 연 교수. 학교에서 받지 못하면 비어 있고 직접 적는다. */
+export const getInstructors = (courseNumber: string) => request<string[]>("GET", `/api/course-reviews/writable/${encodeURIComponent(courseNumber)}/instructors`);
+export const createCourseReview = (body: CourseReviewInput) => request<{ id: string }>("POST", "/api/course-reviews", body);
+export const updateCourseReview = (id: string, body: CourseReviewInput) => request("PUT", `/api/course-reviews/${id}`, body);
+export const deleteCourseReview = (id: string) => request("DELETE", `/api/course-reviews/${id}`);
+export const setCourseReviewLike = (id: string, liked: boolean) => request(liked ? "PUT" : "DELETE", `/api/course-reviews/${id}/like`);
+export const reportCourseReview = (id: string, reason: string) => request("POST", `/api/course-reviews/${id}/reports`, { reason });
+export const getReportedReviews = (hidden: boolean, page: number) => request<Paged<ReportedReview>>("GET", `/api/admin/course-reviews?hidden=${hidden}&page=${page}`);
+export const moderateReview = (id: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/course-reviews/${id}/moderation`, { action });
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;

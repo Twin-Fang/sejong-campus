@@ -1,0 +1,49 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { BackLink } from "@/components/BackLink";
+import { Button } from "@/components/Button";
+import s from "@/components/review/review.module.css";
+import { ReviewItem } from "@/components/review/ReviewItem";
+import { LoadFailed } from "@/components/state/AppStates";
+import { ApiError, getCourseReviews, type CourseReview } from "@/lib/api";
+import { toast } from "@/lib/toast";
+
+const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
+
+/** 한 강의(과목과 교수)의 강의평. 좋아요가 많은 글부터 보인다. */
+export default function CourseReviewsPage() {
+  const params = useParams<{ course: string; instructor: string }>();
+  const course = decodeURIComponent(params.course), instructor = decodeURIComponent(params.instructor);
+  const [found, setFound] = useState<{ rows: CourseReview[]; total: number; pages: number; next: number } | null>(null);
+  const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    getCourseReviews(course, instructor).then(
+      ({ content, page }) => { if (alive) setFound({ rows: content, total: page.totalElements, pages: page.totalPages, next: 1 }); },
+      (err) => { if (alive) setError(messageOf(err)); });
+    return () => { alive = false; };
+  }, [course, instructor, version]);
+
+  if (error) return <LoadFailed title="강의평을 불러오지 못했어요" desc={error} />;
+  if (!found) return <div className={s.page} aria-busy="true" />;
+  async function more() {
+    try {
+      const { content } = await getCourseReviews(course, instructor, found!.next);
+      setFound({ ...found!, next: found!.next + 1, rows: [...found!.rows, ...content] });
+    } catch (err) {
+      toast(messageOf(err));
+    }
+  }
+  return (
+    <div className={s.page}>
+      <BackLink className={`${s.back} hit`} />
+      <h1>{found.rows[0]?.courseName ?? course}<small>{instructor} 교수님</small></h1>
+      <p className={s.count}>{found.total ? `강의평 ${found.total}개` : "아직 볼 수 있는 강의평이 없어요."}</p>
+      <ul className={s.list}>{found.rows.map((it) => <ReviewItem key={it.id} review={it} onChange={() => setVersion((n) => n + 1)} />)}</ul>
+      {found.next < found.pages ? <Button variant="link" onClick={() => void more()}>더 보기</Button> : null}
+    </div>
+  );
+}

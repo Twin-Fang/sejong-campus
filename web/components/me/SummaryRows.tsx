@@ -30,6 +30,7 @@ export function SummaryRows({ academic, competency, schedule, credit }: { academ
       {record && schedule ? <ClassRow record={record} schedule={schedule} now={now} /> : <Row to="time" name="시간표" get={!!academic.value && !record} answer={record ? waiting : receive} />}
       <Link className={s.line} href="/timetable"><span><strong>시간표 짜기</strong><small>개설 강의를 찾아 다음 학기를 준비해요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Link className={s.line} href="/registration"><span><strong>수강신청 연습</strong><small>실제와 같은 순서로 미리 해 봐요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Link className={s.line} href="/reviews"><span><strong>강의평</strong><small>수업을 들은 학생의 이야기를 보고 써요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Row to="grades" name="성적과 졸업 요건" get={!!academic.value && !record} answer={record ? graduationAnswer(record) : receive}
         art={record ? <GradeTrend values={record.semesters.flatMap((it) => it.averageGrade ?? []).reverse()} /> : null} />
       {scores
