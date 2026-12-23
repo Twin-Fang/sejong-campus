@@ -4,13 +4,14 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import type { SearchResponse } from "@/lib/api";
 import { splitWhen } from "@/lib/highlight";
+import { ReportAnswer } from "./ReportAnswer";
 import { SourceList, sourceRowId } from "./SourceList";
 import s from "@/app/(app)/search/search.module.css";
 
-/** askedAt은 서버에서 불러온 지난 질문에만 있다. */
+/** askedAt은 서버에서 불러온 지난 질문에만 있다. historyId가 없으면 신고할 답변이 없다. */
 export type TurnData = { id: number; question: string; askedAt?: string } & (
   | { state: "loading" }
-  | { state: "done"; response: SearchResponse }
+  | { state: "done"; response: SearchResponse; historyId?: string | null; reported?: boolean }
   | { state: "error"; message: string; canRetry: boolean }
 );
 
@@ -85,7 +86,10 @@ export function Turn({ turn, saved, onRetry }: { turn: TurnData; saved: Readonly
     <article className={s.turn} data-turn="">
       {turn.askedAt ? <time className={s.asked} dateTime={turn.askedAt}>{ASKED.format(new Date(turn.askedAt))}</time> : null}
       <p className={s.me}>{turn.question}</p>
-      <div>{body()}</div>
+      <div>
+        {body()}
+        {turn.state === "done" && turn.historyId ? <ReportAnswer key={turn.historyId} historyId={turn.historyId} reported={!!turn.reported} /> : null}
+      </div>
     </article>
   );
 }

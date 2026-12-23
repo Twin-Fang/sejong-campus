@@ -22,6 +22,7 @@ import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.Answe
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.NoticeCondition;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
 import com.twinfang.sejongcampus.search.infrastructure.entity.QuestionHistory;
+import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerReportRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository.MatchedChunk;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
@@ -34,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -64,6 +66,7 @@ public class SearchService {
   private final WorkerClient workerClient;
   private final CreditService creditService;
   private final QuestionHistoryRepository questionHistoryRepository;
+  private final AnswerReportRepository answerReportRepository;
   private final SettingService settingService;
   private final CafeteriaService cafeteriaService;
 
@@ -96,8 +99,8 @@ public class SearchService {
           professors.stream().map(this::toDocument), notices.stream().map(this::toDocument))
           .flatMap(Function.identity()).toList());
       SearchResponse response = toResponse(answer, sources, creditService.getStatus(memberId));
-      questionHistoryRepository.save(new QuestionHistory(memberId, question, response));
-      return response;
+      return response.withHistoryId(
+          questionHistoryRepository.save(new QuestionHistory(memberId, question, response)).getId());
     } catch (RuntimeException e) {
       creditService.refundQuestion(payment.get());
       throw e;
@@ -118,8 +121,10 @@ public class SearchService {
 
   // 화면에 이어서 보여 주도록 오래된 질문부터 준다
   public List<QuestionHistoryResponse> getHistory(UUID memberId) {
-    return questionHistoryRepository.findTop30ByMemberIdOrderByCreatedAtDesc(memberId).reversed().stream()
-        .map(QuestionHistoryResponse::from)
+    List<QuestionHistory> histories = questionHistoryRepository.findTop30ByMemberIdOrderByCreatedAtDesc(memberId).reversed();
+    Set<UUID> reported = answerReportRepository.findReportedIds(histories.stream().map(QuestionHistory::getId).toList());
+    return histories.stream()
+        .map(history -> QuestionHistoryResponse.of(history, reported.contains(history.getId())))
         .toList();
   }
 
