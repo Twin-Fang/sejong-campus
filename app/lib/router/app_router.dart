@@ -34,6 +34,14 @@ import '../features/search/presentation/pages/search_page.dart';
 import '../features/settings/presentation/pages/notification_settings_page.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
 import 'main_shell.dart';
+import 'member_page.dart';
+import 'routes/campus_routes.dart';
+import 'routes/exams_routes.dart';
+import 'routes/market_routes.dart';
+import 'routes/reviews_routes.dart';
+import 'routes/showcases_routes.dart';
+import 'routes/study_routes.dart';
+import 'routes/timetable_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(sessionStoreProvider);
@@ -74,7 +82,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
-      GoRoute(path: '/saved', builder: (_, _) => _member(session, GuestTab.saved, const SavedPage())),
+      GoRoute(path: '/saved', builder: (_, _) => memberPage(session, GuestTab.saved, const SavedPage())),
       GoRoute(
         path: '/notices',
         builder: (_, state) => NoticeListPage(category: state.extra as NoticeCategory?),
@@ -85,30 +93,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/notifications',
-        builder: (_, _) => _member(session, GuestTab.notifications, const NotificationsPage()),
+        builder: (_, _) => memberPage(session, GuestTab.notifications, const NotificationsPage()),
       ),
       GoRoute(
         path: '/notifications/:id',
         builder: (_, state) =>
-            _member(session, GuestTab.notifications, NotificationDetailPage(id: state.pathParameters['id']!)),
+            memberPage(session, GuestTab.notifications, NotificationDetailPage(id: state.pathParameters['id']!)),
       ),
       GoRoute(
         path: '/classrooms',
         builder: (_, state) =>
-            _member(session, GuestTab.classrooms, ClassroomsPage(building: state.uri.queryParameters['building'])),
+            memberPage(session, GuestTab.classrooms, ClassroomsPage(building: state.uri.queryParameters['building'])),
       ),
       GoRoute(
         path: '/classrooms/reservations',
-        builder: (_, _) => _member(session, GuestTab.classrooms, const ReservationsPage()),
+        builder: (_, _) => memberPage(session, GuestTab.classrooms, const ReservationsPage()),
       ),
       GoRoute(
         path: '/classrooms/reservations/:number',
         builder: (_, state) =>
-            _member(session, GuestTab.classrooms, ReservationPage(number: state.pathParameters['number']!)),
+            memberPage(session, GuestTab.classrooms, ReservationPage(number: state.pathParameters['number']!)),
       ),
       GoRoute(
         path: '/classrooms/reservations/:number/done',
-        builder: (_, state) => _member(
+        builder: (_, state) => memberPage(
           session,
           GuestTab.classrooms,
           ReservationPage(number: state.pathParameters['number']!, justReserved: true),
@@ -136,6 +144,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/members/:id',
         builder: (_, state) => PublicProfilePage(memberId: state.pathParameters['id']!),
       ),
+      ...examRoutes(session),
+      ...reviewRoutes(session),
+      ...marketRoutes(session),
+      ...timetableRoutes(session),
+      ...campusRoutes(session),
+      ...studyRoutes(session),
+      ...showcaseRoutes(session),
       GoRoute(path: '/intro', builder: (_, _) => const IntroPage()),
       GoRoute(
         path: '/settings',
@@ -143,7 +158,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: 'notifications',
-            builder: (_, _) => _member(session, GuestTab.notificationSettings, const NotificationSettingsPage()),
+            builder: (_, _) => memberPage(session, GuestTab.notificationSettings, const NotificationSettingsPage()),
           ),
         ],
       ),
@@ -152,12 +167,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
-
-// 탭이 아니면서 로그인해야 쓰는 화면. 보는 동안 로그인이 풀려도 그 자리에서 로그인을 안내한다
-Widget _member(SessionStore session, GuestTab guest, Widget page) => ListenableBuilder(
-  listenable: session,
-  builder: (_, _) => session.isLoggedIn ? page : BackScaffold(body: GuestView(guest)),
-);
 
 // 탭의 첫 화면은 움직임 없이 바뀐다. 로그인이 바뀌면 화면을 새로 만들어 앞 학생이 보던 상태를 남기지 않는다
 // [guest]가 있으면 로그인해야 쓰는 탭이고, 로그인 전에는 그 예시를 보인다
