@@ -23,6 +23,8 @@ const ICONS = {
   bars: <path d="M6 19v-6M12 19V5M18 19V9" />,
   inbox: <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />,
   list: <path d="M5 7h14M5 12h14M5 17h14" />,
+  // 크레딧
+  coin: <g data-a="hop"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></g>,
   // 커뮤니티
   heart: <g data-a="pop"><path d="M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2C19.5 15 12 19.5 12 19.5Z" /></g>,
   pen: <path d="M5 19l1-4L16.5 4.5l3 3L9 18Z" />,
@@ -32,6 +34,9 @@ const ICONS = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   no: <path d="M7 7l10 10M17 7L7 17" />,
   unknown: <path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1-1.3 1.9M12 17.6v.1" />,
+  // 비밀번호 칸: 보이면 뜬 눈, 가려지면 감은 눈
+  eye: <g><path d="M3 12c2.2-4 5.2-6 9-6s6.8 2 9 6c-2.2 4-5.2 6-9 6s-6.8-2-9-6Z" /><circle cx="12" cy="12" r="2.4" /></g>,
+  eyeClosed: <path d="M3 10c2.2 3.6 5.2 5.4 9 5.4s6.8-1.8 9-5.4M12 15.4V19M6.6 14l-1.9 2.8M17.4 14l1.9 2.8" />,
   clock: <g><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></g>,
 } satisfies Record<string, ReactNode>;
 

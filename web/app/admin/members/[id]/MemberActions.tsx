@@ -3,7 +3,7 @@
 import { Button, Modal, SegmentedControl, TextInput } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { resetMemberQuestions, suspendMember, withdrawMember, type AdminMember, type SuspensionScope } from "@/lib/api";
+import { suspendMember, withdrawMember, type AdminMember, type SuspensionScope } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useFail } from "../../useLoad";
 import { SCOPE } from "../format";
@@ -43,7 +43,6 @@ export function MemberActions({ member, onChanged }: { member: AdminMember; onCh
 
   return (
     <div className={s.acts}>
-      <Button variant="default" disabled={busy} onClick={() => void run(() => resetMemberQuestions(member.id), "오늘 질문 횟수를 초기화했어요", onChanged)}>질문 횟수 초기화</Button>
       <Button variant="default" onClick={() => show("suspend")}>정지하기</Button>
       <Button variant="light" onClick={() => show("withdraw")}>탈퇴시키기</Button>
 

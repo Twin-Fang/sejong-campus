@@ -76,9 +76,6 @@ public class Member extends BaseEntity {
   // 비어 있으면 아직 커뮤니티 이용에 동의하지 않은 회원이다
   private Instant communityConsentedAt;
 
-  // 관리자가 오늘 질문 횟수를 초기화한 시각
-  private Instant questionResetAt;
-
   public Member(String studentId) {
     this.studentId = studentId;
   }
@@ -112,10 +109,6 @@ public class Member extends BaseEntity {
     this.competency = competency;
     this.competencyTotal = competency.total();
     this.competencyFetchedAt = Instant.now();
-  }
-
-  public void resetQuestions() {
-    questionResetAt = Instant.now();
   }
 
   public void addInterest(Interest interest) {
