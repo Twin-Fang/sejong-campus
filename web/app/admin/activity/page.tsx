@@ -2,6 +2,7 @@
 
 import { Button, Table, Tabs } from "@mantine/core";
 import { getAdminActivity, getAdminQuestions } from "@/lib/api";
+import { ActivityList } from "../members/ActivityList";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
@@ -12,8 +13,9 @@ export default function ActivityPage() {
   const { data, error, reload } = useLoad(getAdminActivity);
   const waiting = error ? <div role="alert"><p>{error}</p><Button variant="default" onClick={() => void reload()}>다시 시도하기</Button></div> : <p role="status">불러오고 있어요</p>;
   return (
-    <Tabs defaultValue="questions" keepMounted={false}>
-      <Tabs.List><Tabs.Tab value="questions">AI 질문</Tabs.Tab><Tabs.Tab value="logins">오늘 로그인 실패</Tabs.Tab><Tabs.Tab value="crawls">공지 수집</Tabs.Tab></Tabs.List>
+    <Tabs defaultValue="all" keepMounted={false}>
+      <Tabs.List><Tabs.Tab value="all">학생 활동</Tabs.Tab><Tabs.Tab value="questions">AI 질문</Tabs.Tab><Tabs.Tab value="logins">오늘 로그인 실패</Tabs.Tab><Tabs.Tab value="crawls">공지 수집</Tabs.Tab></Tabs.List>
+      <Tabs.Panel value="all" pt="md"><p className={s.meta}>최근 30일 동안의 활동이에요. 더 오래된 활동은 회원 화면에서 볼 수 있어요.</p><ActivityList /></Tabs.Panel>
       <Tabs.Panel value="questions" pt="md">
         <PagedList load={getAdminQuestions} unit="건" empty="학생이 AI에 질문하면 여기에 보여요">{(rows) => <QuestionList items={rows} showMember />}</PagedList>
       </Tabs.Panel>

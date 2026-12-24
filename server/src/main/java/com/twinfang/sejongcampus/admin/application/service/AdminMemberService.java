@@ -7,9 +7,12 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminActivityRes
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberSummaryResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionResponse;
+import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityResponse;
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminMemberRepository;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.MemberActivityRepository;
 import com.twinfang.sejongcampus.auth.application.service.LoginAttemptLimiter;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -54,6 +57,7 @@ public class AdminMemberService {
   private final SuspensionRepository suspensionRepository;
   private final AdminMemberRepository adminMemberRepository;
   private final AdminActionRepository adminActionRepository;
+  private final MemberActivityRepository memberActivityRepository;
 
   @Transactional(readOnly = true)
   public Page<AdminMemberSummaryResponse> search(String query, int page, int size) {
@@ -82,6 +86,12 @@ public class AdminMemberService {
             found.stream().map(QuestionHistory::getMemberId).distinct().toList()).stream()
         .collect(Collectors.toMap(Member::getId, Function.identity()));
     return found.map(history -> AdminQuestionResponse.of(history, members.get(history.getMemberId())));
+  }
+
+  /** memberId가 null이면 모든 학생의 최근 활동이다 */
+  @Transactional(readOnly = true)
+  public Page<MemberActivityResponse> getMemberActivities(UUID memberId, MemberActivityKind kind, int page, int size) {
+    return memberActivityRepository.find(memberId, kind, PageRequest.of(page, size));
   }
 
   @Transactional(readOnly = true)

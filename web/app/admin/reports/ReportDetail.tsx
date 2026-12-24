@@ -21,7 +21,7 @@ export const DISPLAYS: Record<ReportedContent["author"]["display"], string> = { 
 const DAYS = [{ value: 1, label: "1일" }, { value: 7, label: "7일" }, { value: 30, label: "30일" }, { value: null, label: "영구" }];
 
 const TARGETS = { POST: "글", COMMENT: "댓글", MESSAGE: "메시지" };
-const ROOMS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터 1:1 채팅", MARKET_GROUP: "장터 단체 채팅" };
+export const ROOMS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터 1:1 채팅", MARKET_GROUP: "장터 단체 채팅" };
 
 export const TargetLine = ({ report }: { report: ReportedContent | ReportedMessage }) => (
   <span className={s.type}><Icon name={report.target === "POST" ? "list" : "chat"} size={20} />{report.target === "MESSAGE" ? ROOMS[report.kind] : report.boardName} · {TARGETS[report.target]}</span>
@@ -39,7 +39,7 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
       <div className={s.meta}>{report.target === "POST" ? null : <span>{report.target === "COMMENT" ? "이 글에 단 댓글이에요" : "이 글에서 이어진 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span></div>
       {report.content ? <p className={c.content}>{report.content}</p> : null}
       <Attachments files={report.files} urlOf={(fileId) => reportedFileUrl(report, fileId)} />
-      {report.target === "MESSAGE" ? <NearbyMessages report={report} /> : null}
+      {report.target === "MESSAGE" ? <><NearbyMessages report={report} /><p className={c.meta}><Link href={`/admin/chats/${report.roomId}`}>전체 대화 보기</Link></p></> : null}
       <dl className={c.info}>
         <div>
           <dt>{report.target === "MESSAGE" ? "보낸 학생" : "작성자"}</dt>
