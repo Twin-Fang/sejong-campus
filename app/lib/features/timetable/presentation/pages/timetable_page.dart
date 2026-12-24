@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
@@ -76,6 +77,17 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
       keys: keys ?? [for (final lecture in timetable.lectures) lecture.key],
     );
   });
+
+  // 마법사에서 저장하면 그 학기의 그 시간표를 연다
+  Future<void> _openWizard(Term term) async {
+    final saved = await context.push<Timetable>('/timetable/wizard?term=${term.year}-${term.code}');
+    if (saved == null || !mounted) return;
+    final terms = ref.read(timetablesProvider).value?.terms ?? const <Term>[];
+    setState(() {
+      _term = terms.where((it) => it.year == saved.year && it.code == saved.termCode).firstOrNull;
+      _pickedId = saved.id;
+    });
+  }
 
   Future<void> _rename(Term term, Timetable timetable) async {
     final name = await showNameSheet(context, timetable.name);
@@ -217,6 +229,25 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
               AppChip(label: row.name, selected: row.id == picked?.id, onTap: () => setState(() => _pickedId = row.id)),
             AppChip(label: '새 시간표', selected: false, onTap: _busy ? null : () => _create(term, mine, const [])),
           ],
+        ),
+        const SizedBox(height: AppSpace.s16),
+        Material(
+          color: colors.bgBrandWeak,
+          borderRadius: BorderRadius.circular(AppRadius.r4),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _busy ? null : () => _openWizard(term),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('마법사로 만들기', style: textTheme.bodyLarge?.copyWith(color: colors.fgBrand)),
+                  Text(keepWords('원하는 것을 적으면 겹치지 않는 시간표를 만들어 드려요.'), style: textTheme.bodyMedium),
+                ],
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: AppSpace.s24),
         Row(
