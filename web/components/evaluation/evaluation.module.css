@@ -1,0 +1,15 @@
+.done { cursor: default; color: var(--seed-color-fg-neutral-subtle); }
+.error { margin: 8px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-critical); }
+.note { margin: 0 0 12px; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.prefix { margin-top: 28px; padding-top: 20px; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
+.prefix summary { min-height: 44px; font-size: var(--font-16); line-height: 44px; font-weight: 700; cursor: pointer; }
+.survey { display: grid; gap: 28px; }
+.survey h2 { margin: 12px 0 0; }
+.survey .note { margin: 0; }
+.survey legend { font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral); }
+.options { display: grid; margin-top: 8px; }
+.options label, .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--font-16); cursor: pointer; }
+.options input, .check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--seed-color-fg-brand); }
+.check { flex-wrap: wrap; font-weight: 600; }
+.check small { font-size: var(--font-14); font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+@media (min-width: 640px) { .options { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); } }

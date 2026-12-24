@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.academic.core.GraduationPlan.Step;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.common.infrastructure.config.WorkerApiProperties;
+import com.twinfang.sejongcampus.evaluation.core.SurveyForm.Question;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.timetable.core.WizardCondition;
 import java.time.Duration;
@@ -42,6 +43,16 @@ public class WorkerClient {
 
   // 글로 적은 바람을 시간표 조건으로 바꾼 것. unsupported는 조건으로 바꿀 수 없는 말이다
   public record TimetableWish(WizardCondition condition, List<String> addCourses, List<String> removeCourses, List<String> unsupported) {
+  }
+
+  // 강의평에 근거가 있는 답만 있다. 근거가 없는 의견은 빈 글자다
+  public record EvaluationDraft(List<EvaluationAnswer> answers, String good, String improve) {
+  }
+
+  public record EvaluationAnswer(int number, String value) {
+  }
+
+  private record EvaluationDraftRequest(String review, List<Question> questions) {
   }
 
   private record TimetableWishRequest(String text, WizardCondition condition) {
@@ -112,6 +123,10 @@ public class WorkerClient {
 
   public TimetableWish readTimetableWish(String text, WizardCondition condition) {
     return post("/timetables/condition", new TimetableWishRequest(text, condition), TimetableWish.class);
+  }
+
+  public EvaluationDraft draftEvaluation(String review, List<Question> questions) {
+    return post("/evaluation-drafts", new EvaluationDraftRequest(review, questions), EvaluationDraft.class);
   }
 
   private <T> T post(String path, Object body, Class<T> responseType) {
