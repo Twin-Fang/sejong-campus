@@ -84,6 +84,8 @@ BOARDS = [
     Board("채용/모집", f"{WWW}/kor/intro/notice8.do", "GENERAL"),
     Board("SW중심대학", "https://sw.sejong.ac.kr/sw/notice.do", "EDUCATION"),
     Board("대양휴머니티칼리지", "https://classic.sejong.ac.kr/classic/board/notice.do", "EDUCATION"),
+    Board("자유전공학부", "https://classic.sejong.ac.kr/classic/liberal/notice.do", "GENERAL"),
+    Board("SHP", "https://classic.sejong.ac.kr/classic/shp/shp-notice.do", "GENERAL"),
     *(Board(name, f"{DEPT}/{slug}/board/notice.do", "GENERAL") for slug, name in DEPARTMENTS.items()),
     Board("인공지능데이터사이언스학과 학부", f"{DEPT}/aidsdpt/board/undergraduate-notice.do", "GENERAL"),
     Board("반도체시스템공학과", f"{DEPT}/ssedpt/intro/undergraduate-notice.do", "GENERAL"),
