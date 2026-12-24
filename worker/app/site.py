@@ -33,14 +33,16 @@ def extract_text(content: Tag) -> str:
     return "\n".join(line for line in lines if line)
 
 
-async def fetch(site: httpx.AsyncClient, url: str) -> str:
+async def fetch(site: httpx.AsyncClient, url: str, form: dict | None = None) -> str:
+    """form을 주면 POST로 보낸다."""
+    method = "POST" if form else "GET"
     async with host_locks[urlsplit(url).hostname]:
         await asyncio.sleep(CRAWL_DELAY_SECONDS)
-        response = await site.get(url)
+        response = await site.request(method, url, data=form)
         if response.status_code in BUSY_STATUS_CODES:
             logger.warning("%d 응답이라 %d초 쉼: %s", response.status_code, BUSY_WAIT_SECONDS, url)
             await asyncio.sleep(BUSY_WAIT_SECONDS)
-            response = await site.get(url)
+            response = await site.request(method, url, data=form)
     # 학교 사이트는 로그인이 필요한 글을 auty=LOGIN이 붙은 로그인 주소로 보낸다
     if response.is_redirect and "auty=LOGIN" in response.headers["location"]:
         raise LoginRequiredError(url)

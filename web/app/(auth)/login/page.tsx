@@ -23,7 +23,7 @@ export default function LoginPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (!/^\d{8}$/.test(studentId.trim())) return setError("학번 8자리를 확인해 주세요.");
+    if (!studentId.trim()) return setError("학번이나 교번을 입력해 주세요.");
     if (!password) return setError("포털 비밀번호를 입력해 주세요.");
     if (needHuman && !human) return setError("사람인지 먼저 확인해 주세요.");
     setBusy(true);
@@ -50,7 +50,7 @@ export default function LoginPage() {
       <form noValidate onSubmit={submit}>
         <h1>로그인</h1>
         <p className={s.sub}>세종대 포털 계정으로 로그인해요.</p>
-        <TextField className={s.field} label="학번" name="studentId" inputMode="numeric" autoComplete="username" maxLength={8} placeholder="학번 8자리" value={studentId} onChange={(e) => setStudentId(e.target.value)} />
+        <TextField className={s.field} label="학번 또는 교번" name="studentId" autoComplete="username" autoCapitalize="none" value={studentId} onChange={(e) => setStudentId(e.target.value)} />
         <TextField className={s.field} label="포털 비밀번호" name="password" type="password" autoComplete="current-password" ref={passwordRef} value={password} onChange={(e) => setPassword(e.target.value)} />
         {needHuman ? (
           <label className={s.check}><input type="checkbox" checked={human} onChange={(e) => setHuman(e.target.checked)} /><span>사람이에요</span></label>

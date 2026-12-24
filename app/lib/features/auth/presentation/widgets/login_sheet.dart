@@ -11,7 +11,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../auth_providers.dart';
 import '../../domain/entities/signup_draft.dart';
 
-/// 학번과 비밀번호를 적는 판. 자판이 올라와도 단추는 늘 보인다.
+/// 학번이나 교번과 비밀번호를 적는 판. 자판이 올라와도 단추는 늘 보인다.
 class LoginSheet extends ConsumerStatefulWidget {
   const LoginSheet({super.key, required this.onLoggedIn});
 
@@ -40,7 +40,7 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
     // 자판이 안내 문구를 가리지 않게 먼저 닫는다
     FocusScope.of(context).unfocus();
     final studentId = _studentId.text.trim();
-    if (!RegExp(r'^\d{8}$').hasMatch(studentId)) return _fail('학번 8자리를 확인해 주세요.');
+    if (studentId.isEmpty) return _fail('학번이나 교번을 입력해 주세요.');
     if (_password.text.isEmpty) return _fail('포털 비밀번호를 입력해 주세요.');
     setState(() {
       _busy = true;
@@ -85,13 +85,10 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                   Text(keepWords('세종대 포털 계정으로 로그인해요.'), style: textTheme.bodyMedium),
                   const SizedBox(height: AppSpace.s20),
                   AppTextField(
-                    label: '학번',
-                    hint: '학번 8자리',
+                    label: '학번 또는 교번',
                     controller: _studentId,
-                    keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.username],
-                    maxLength: 8,
                   ),
                   const SizedBox(height: AppSpace.s16),
                   AppTextField(
