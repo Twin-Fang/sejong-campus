@@ -13,9 +13,12 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostReposito
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.notification.application.service.NotificationRequested;
+import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,7 @@ public class AdminClubService {
   private final ClubApplicationRepository applicationRepository;
   private final ClubMemberRepository clubMemberRepository;
   private final ClubService clubService;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Transactional(readOnly = true)
   public AdminClubResponse getClub(UUID id) {
@@ -60,6 +64,7 @@ public class AdminClubService {
     if (request.status() == ClubApplicationStatus.APPROVED) {
       clubMemberRepository.addManager(application.getClubId(), application.getMemberId(), application.getRole());
     }
+    eventPublisher.publishEvent(toNotification(application));
   }
 
   public void removeManager(UUID clubId, UUID memberId) {
@@ -70,6 +75,14 @@ public class AdminClubService {
 
   public void changeHidden(UUID postId, boolean hidden, String adminName) {
     postRepository.findById(postId).orElseThrow(this::notFound).changeHidden(hidden, adminName);
+  }
+
+  private NotificationRequested toNotification(ClubApplication application) {
+    boolean approved = application.getStatus() == ClubApplicationStatus.APPROVED;
+    String clubName = clubRepository.findById(application.getClubId()).orElseThrow(this::notFound).getName();
+    return new NotificationRequested(application.getMemberId(), NotificationKind.CLUB_APPLICATION, "CLUB_APPLICATION:" + application.getId(),
+        approved ? clubName + " 운영진이 됐어요" : clubName + " 운영진 신청을 돌려보냈어요",
+        approved ? "이제 소개를 고치고 모집 글을 올릴 수 있어요." : application.getRejectReason(), "/clubs/mine");
   }
 
   private void requireNewName(String name, UUID id) {

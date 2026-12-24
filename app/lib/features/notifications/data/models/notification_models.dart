@@ -9,6 +9,7 @@ NotificationItem notificationFromJson(Map<String, dynamic> json) => Notification
   read: json['read'] as bool,
   createdAt: DateTime.parse(json['createdAt'] as String),
   noticeCount: json['noticeCount'] as int,
+  path: json['path'] as String?,
 );
 
 /// 서버의 NotificationDetailResponse.

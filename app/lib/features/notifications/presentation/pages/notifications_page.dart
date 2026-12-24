@@ -9,6 +9,7 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../domain/entities/notification_item.dart';
+import '../open_notification.dart';
 import '../providers/notifications_provider.dart';
 import '../widgets/notification_tile.dart';
 
@@ -39,9 +40,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     }
   }
 
-  // 공지가 있으면 상세에서 그 목록을 보인다. 상세를 열면 읽음이 된다
+  // 열 화면이 있으면 그 화면을, 공지가 여럿이면 상세에서 그 목록을 보인다. 상세를 열면 읽음이 된다
   void _open(NotificationItem item) {
-    if (item.noticeCount > 0) {
+    if (item.path case final path?) {
+      openNotificationPath(GoRouter.of(context), path);
+      if (!item.read) markRead(ProviderScope.containerOf(context), item.id).ignore();
+    } else if (item.noticeCount > 0) {
       context.push('/notifications/${item.id}');
     } else if (!item.read) {
       markRead(ProviderScope.containerOf(context), item.id).ignore();

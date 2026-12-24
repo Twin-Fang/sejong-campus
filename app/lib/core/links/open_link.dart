@@ -25,8 +25,11 @@ Future<bool> _open(String url, LaunchMode mode) async {
   }
 }
 
+/// 우리 웹의 화면을 연다. 열지 못하면 false다.
+Future<bool> openWebPage(String url) => openWebLink(_webBase.resolve(url).toString());
+
 /// 우리 웹의 화면을 앱 위에 뜨는 브라우저로 연다. [url]이 /로 시작하면 웹 주소를 앞에 붙인다. 열지 못하면 알린다.
 Future<void> openOnWeb(BuildContext context, String url) async {
-  if (await openWebLink(_webBase.resolve(url).toString())) return;
+  if (await openWebPage(url)) return;
   if (context.mounted) showNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
 }
