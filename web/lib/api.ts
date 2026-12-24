@@ -998,7 +998,7 @@ export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" 
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
-export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE"; studentId: string; detail: string; createdAt: string };
+export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
 export const getAdminMembers = (query: string, page: number) =>
@@ -1047,11 +1047,20 @@ export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "hand
 export const getProfileReports = (open: boolean, size: number) =>
   request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);
 export const handleProfileReport = (memberId: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/profile-reports/${memberId}`, { action });
-const reportPath = ({ target, id }: Pick<ReportedContent, "target" | "id">) => `/api/admin/community/reports/${target}/${id}`;
+const reportPath = ({ target, id }: ReportedContent | ReportedMessage) => (target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/reports/${target}/${id}`);
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
-export const reportedFileUrl = (postId: string, fileId: string) => `${BASE_URL}/api/admin/community/posts/${postId}/files/${fileId}/content`;
-export const handleReport = (content: ReportedContent, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
+export const reportedFileUrl = ({ target, id }: ReportedContent | ReportedMessage, fileId: string) => `${BASE_URL}${target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
+export const handleReport = (content: ReportedContent | ReportedMessage, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
+/** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
+export type ReportedMessage = Omit<ReportedContent, "target" | "boardName" | "author"> & { target: "MESSAGE"; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
+export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; createdAt: string };
+const CHAT_REPORTS = "/api/admin/chat/reports";
+export const getChatReports = (open: boolean, size: number) =>
+  request<Paged<Omit<ReportedMessage, "target">>>("GET", `${CHAT_REPORTS}?open=${open}&page=0&size=${size}`)
+    .then((r): Paged<ReportedMessage> => ({ ...r, content: r.content.map((it) => ({ ...it, target: "MESSAGE" })) }));
+/** 앞뒤 대화. 부를 때마다 관리 기록에 남는다 */
+export const getReportedMessageContext = (id: string) => request<{ before: ReportedMessageNearby[]; after: ReportedMessageNearby[] }>("GET", `${CHAT_REPORTS}/${id}/context`);
 /** 한 회원이 쓴 글과 댓글. 익명으로 쓴 것도 온다. 댓글이면 title은 댓글이 달린 글의 제목이다. */
 export type AdminMemberContent = Pick<ReportedContent, "target" | "id" | "boardName" | "title" | "content" | "hidden" | "createdAt"> & { display: ReportedContent["author"]["display"] };
 export const getMemberContents = (memberId: string, page: number) =>
