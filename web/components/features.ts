@@ -1,7 +1,8 @@
 import type { IconName } from "./Icon";
 import { isPlace } from "./Nav";
 
-export type Feature = { href: string; label: string; icon: IconName };
+/** isNew는 새로 메뉴에 올린 기능이다. 메뉴를 한 번 보기 전까지 표시가 붙는다 */
+export type Feature = { href: string; label: string; icon: IconName; isNew?: boolean };
 
 /** 서비스의 모든 기능. 전체 메뉴와 홈 바로가기가 이 목록을 같이 쓴다 */
 export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
@@ -9,8 +10,10 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/timetable", label: "시간표 짜기", icon: "calendar" },
     { href: "/registration", label: "수강신청 연습", icon: "clock" },
     { href: "/reviews", label: "강의평", icon: "star" },
+    { href: "/reviews/evaluation", label: "학교 강의평가", icon: "todo", isNew: true },
     { href: "/exams", label: "족보", icon: "paper" },
     { href: "/classrooms", label: "공간 예약", icon: "door" },
+    { href: "/classics", label: "고전독서 시험 예약", icon: "books", isNew: true },
   ] },
   { title: "커뮤니티", items: [
     { href: "/community/boards", label: "게시판", icon: "chat" },
