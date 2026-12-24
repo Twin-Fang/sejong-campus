@@ -51,7 +51,8 @@ logging:
   level:
     # 로그인할 때마다 INFO 로그에 학번을 적는다
     kr.suhsaechan.sejongpeia: warn
-    # RabbitMQ와 연결되지 않으면 5초마다 INFO 로그에 긴 오류를 적는다. 연결 상태는 ChatPublisher가 적는다
+    # RabbitMQ와 연결되지 않으면 5초마다 INFO 로그에 긴 오류를 적는다. 하나만 끄면 다른 이름으로 적는다. 연결 상태는 ChatPublisher가 적는다
+    org.springframework.messaging.simp.stomp.StompBrokerRelayMessageHandler: warn
     org.springframework.web.SimpLogging: warn
 
 app:
