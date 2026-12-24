@@ -998,7 +998,7 @@ export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" 
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
-export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
+export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS" | "MARKET_HIDE" | "MARKET_RESTORE"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
 export const getAdminMembers = (query: string, page: number) =>
@@ -1080,6 +1080,23 @@ export const getAdminChatRoom = (id: string) => request<AdminChatRoomDetail>("GE
 export const getAdminChatMessages = (roomId: string, beforeSeq: number) => request<AdminChatMessages>("GET", `${ADMIN_CHAT}/rooms/${encodeURIComponent(roomId)}/messages?beforeSeq=${beforeSeq}`);
 export const adminChatPhotoUrl = (messageId: string, fileId: string) => `${BASE_URL}${ADMIN_CHAT}/messages/${messageId}/files/${fileId}/content`;
 export const getAdminMemberChats = (memberId: string, page: number) => request<Paged<AdminMemberChat>>("GET", `${ADMIN_CHAT}/members/${encodeURIComponent(memberId)}/rooms?page=${page}`);
+
+// 모든 장터 글(#758). 숨긴 글도 온다
+/** 숨긴 글은 마감됐어도 HIDDEN이다 */
+export type AdminMarketState = "OPEN" | "CLOSED" | "HIDDEN";
+/** memberId, studentId, name, major는 글쓴이고 item.author는 학생에게 보이는 이름이다. openReportCount는 처리 전인 신고의 수다 */
+export type AdminMarketItem = { item: MarketItem & { commentCount: number }; hidden: boolean; memberId: string; studentId: string; name: string; major: string | null; reportCount: number; openReportCount: number };
+export type AdminMarketDetail = {
+  post: AdminMarketItem; content: string; images: (Attachment & { url: string })[]; rooms: AdminChatRoom[];
+  participants: { memberId: string; studentId: string; name: string; major: string | null; selected: boolean; joinedAt: string }[];
+  reports: (ReportedContent["reports"][number] & Pick<ReportedContent, "handledAt" | "handledBy">)[];
+};
+const ADMIN_MARKET = "/api/admin/market/items";
+/** prohibitedOnly면 처리한 것까지 금지된 거래로 신고된 글만 온다 */
+export const getAdminMarketItems = ({ query, type, state, prohibitedOnly }: { query: string; type: MarketType | null; state: AdminMarketState | null; prohibitedOnly: boolean }, page: number) =>
+  request<Paged<AdminMarketItem>>("GET", `${ADMIN_MARKET}?${new URLSearchParams({ query, prohibitedOnly: String(prohibitedOnly), page: String(page), ...(type && { type }), ...(state && { state }) })}`);
+export const getAdminMarketItem = (id: string) => request<AdminMarketDetail>("GET", `${ADMIN_MARKET}/${encodeURIComponent(id)}`);
+export const setMarketItemHidden = (id: string, hidden: boolean) => request("PUT", `${ADMIN_MARKET}/${encodeURIComponent(id)}/hidden`, { hidden });
 
 export type MemberActivityKind = "COMMUNITY" | "LIKE" | "MARKET" | "CHAT" | "REVIEW" | "EXAM" | "CLUB" | "SAVE" | "REPORT" | "CREDIT" | "PAYMENT" | "QUESTION";
 /** 학생이 한 일 하나. title은 대상, content는 학생이 쓴 글이고, roomId는 채팅일 때만 있다 */

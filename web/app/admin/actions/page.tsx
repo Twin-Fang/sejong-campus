@@ -7,7 +7,8 @@ import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
 
 const TYPE: Record<AdminAction["type"], string> = { VIEW: "회원 정보를 봤어요", SUSPEND: "정지했어요", LIFT: "정지를 풀었어요", WITHDRAW: "탈퇴시켰어요", RESET_QUESTIONS: "질문 횟수를 초기화했어요", LOGIN_UNLOCK: "로그인 제한을 풀었어요", EXAM_REMOVE: "족보를 삭제했어요",
-  CHAT_VIEW: "채팅 대화를 봤어요", CHAT_HIDE: "채팅 메시지를 숨겼어요", CHAT_RESTORE: "채팅 메시지를 다시 보이게 했어요", CHAT_DISMISS: "채팅 신고를 문제없음으로 뒀어요" };
+  CHAT_VIEW: "채팅 대화를 봤어요", CHAT_HIDE: "채팅 메시지를 숨겼어요", CHAT_RESTORE: "채팅 메시지를 다시 보이게 했어요", CHAT_DISMISS: "채팅 신고를 문제없음으로 뒀어요",
+  MARKET_HIDE: "장터 글을 숨겼어요", MARKET_RESTORE: "장터 글을 다시 보이게 했어요" };
 
 export default function ActionsPage() {
   return (
