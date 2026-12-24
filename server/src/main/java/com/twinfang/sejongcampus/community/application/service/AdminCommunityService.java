@@ -44,7 +44,7 @@ public class AdminCommunityService {
 
   public UUID createBoard(BoardRequest request) {
     try {
-      return boardRepository.create(request.name().strip(), request.description().strip());
+      return boardRepository.create(request.name().strip(), request.description().strip(), request.space(), topic(request));
     } catch (DuplicateKeyException e) {
       throw new CustomException(ErrorCode.BOARD_NAME_TAKEN);
     }
@@ -52,7 +52,7 @@ public class AdminCommunityService {
 
   public void updateBoard(UUID boardId, BoardRequest request) {
     try {
-      requireFound(boardRepository.update(boardId, request.name().strip(), request.description().strip()));
+      requireFound(boardRepository.update(boardId, request.name().strip(), request.description().strip(), request.space(), topic(request)));
     } catch (DuplicateKeyException e) {
       throw new CustomException(ErrorCode.BOARD_NAME_TAKEN);
     }
@@ -111,6 +111,10 @@ public class AdminCommunityService {
   @Transactional(readOnly = true)
   public Page<MemberContentResponse> getMemberContents(UUID memberId, int page, int size) {
     return reportRepository.findByMember(memberId, PageRequest.of(page, size));
+  }
+
+  private String topic(BoardRequest request) {
+    return request.topic() == null || request.topic().isBlank() ? null : request.topic().strip();
   }
 
   private void requireFound(boolean changed) {

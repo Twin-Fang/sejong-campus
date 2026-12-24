@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.community.application.dto.response.CreatedRespo
 import com.twinfang.sejongcampus.community.application.dto.response.PostDetailResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryResponse;
 import com.twinfang.sejongcampus.community.application.service.CommunityPostService;
+import com.twinfang.sejongcampus.community.core.BoardSpace;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import jakarta.validation.Valid;
@@ -56,11 +57,12 @@ public class CommunityPostController {
 
   @GetMapping("/posts")
   public PagedModel<PostSummaryResponse> getPosts(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(required = false) BoardSpace space,
       @RequestParam(required = false) UUID boardId,
       @RequestParam(required = false) String query,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(postService.getPosts(boardId, query, memberId(jwt), page, size));
+    return new PagedModel<>(postService.getPosts(space, boardId, query, memberId(jwt), page, size));
   }
 
   @GetMapping("/posts/popular")
