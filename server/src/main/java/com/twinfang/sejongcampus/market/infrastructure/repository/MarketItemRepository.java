@@ -39,8 +39,11 @@ public class MarketItemRepository {
       (i.status = 'SOLD' OR coalesce(i.deadline <= now(), FALSE)
         OR coalesce((SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + 1 >= i.capacity, FALSE)
         OR EXISTS (SELECT 1 FROM market_participant a WHERE a.post_id = i.post_id AND a.selected))""";
+  private static final String NEWEST = "p.created_at DESC, p.id";
+  // 같이 먹기는 만날 시각이 가까운 것부터다. 마감된 글은 뒤에 둔다
+  private static final String MEETING_SOON = CLOSED + ", i.deadline, p.id";
   private static final String SELECT = """
-      SELECT i.*, p.title, p.content, p.member_id, p.author_display, p.created_at, m.student_id, m.major, m.name AS member_name,
+      SELECT i.*, p.title, p.content, p.member_id, p.author_display, p.created_at, m.student_id, m.major, m.name AS member_name, m.avatar,
         (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + """
       ) AS comment_count,
         (SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + CASE WHEN i.capacity IS NULL THEN 0 ELSE 1 END AS participant_count,
@@ -49,7 +52,8 @@ public class MarketItemRepository {
 
   private final JdbcClient jdbcClient;
 
-  public record Detail(MarketItemSummaryResponse item, String content, boolean mine, UUID authorId, AuthorDisplay authorDisplay) {
+  public record Detail(MarketItemSummaryResponse item, String content, boolean mine, UUID authorId, AuthorDisplay authorDisplay,
+      Avatar authorAvatar) {
   }
 
   /** 참여하거나 지원한 학생. id는 회원이 아니라 참여의 것이다 */
@@ -67,20 +71,20 @@ public class MarketItemRepository {
     return find("""
         i.type IN (:types) AND (CAST(:category AS text) IS NULL OR i.category = :category)
           AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || i.course), lower(:query)) > 0)
-          AND (NOT :onSaleOnly OR NOT """ + CLOSED + ")", params, viewerId, pageable);
+          AND (NOT :onSaleOnly OR NOT """ + CLOSED + ")", params, viewerId, pageable, types.equals(List.of(MarketType.MEAL)) ? MEETING_SOON : NEWEST);
   }
 
   public Page<MarketItemSummaryResponse> findMine(UUID memberId, Pageable pageable) {
-    return find("p.member_id = :viewerId", Map.of(), memberId, pageable);
+    return find("p.member_id = :viewerId", Map.of(), memberId, pageable, NEWEST);
   }
 
   public Page<MarketItemSummaryResponse> findJoined(UUID memberId, Pageable pageable) {
-    return find("i.post_id IN (SELECT a.post_id FROM market_participant a WHERE a.member_id = :viewerId)", Map.of(), memberId, pageable);
+    return find("i.post_id IN (SELECT a.post_id FROM market_participant a WHERE a.member_id = :viewerId)", Map.of(), memberId, pageable, NEWEST);
   }
 
-  private Page<MarketItemSummaryResponse> find(String condition, Map<String, ?> params, UUID viewerId, Pageable pageable) {
+  private Page<MarketItemSummaryResponse> find(String condition, Map<String, ?> params, UUID viewerId, Pageable pageable, String order) {
     String where = " WHERE " + condition + " AND " + CommunityVisibility.POST;
-    List<MarketItemSummaryResponse> items = jdbcClient.sql(SELECT + where + " ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
+    List<MarketItemSummaryResponse> items = jdbcClient.sql(SELECT + where + " ORDER BY " + order + " LIMIT :limit OFFSET :offset")
         .params(params).param("viewerId", viewerId)
         .param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query((rs, row) -> toSummary(rs)).list();
@@ -94,7 +98,8 @@ public class MarketItemRepository {
     return jdbcClient.sql(SELECT + "WHERE i.post_id = :postId AND " + CommunityVisibility.POST)
         .param("postId", postId).param("viewerId", viewerId)
         .query((rs, row) -> new Detail(toSummary(rs), rs.getString("content"), viewerId.equals(rs.getObject("member_id", UUID.class)),
-            rs.getObject("member_id", UUID.class), AuthorDisplay.valueOf(rs.getString("author_display"))))
+            rs.getObject("member_id", UUID.class), AuthorDisplay.valueOf(rs.getString("author_display")),
+            Avatar.valueOf(rs.getString("avatar"))))
         .optional();
   }
 
