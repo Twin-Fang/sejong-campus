@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Attachments } from "@/components/community/Attachments";
-import { getAdminMarketItem, setMarketItemHidden, type AdminMarketItem, type BookCondition } from "@/lib/api";
+import { getAdminMarketItem, getCommunityReports, setMarketItemHidden, type AdminMarketItem, type BookCondition } from "@/lib/api";
 import { CATEGORIES, gathered, labelOf, priceText, stateOf, typeOf, won } from "@/lib/market";
 import { toast, toastError } from "@/lib/toast";
+import { REPORTS, setOpenCount } from "../../AdminNav";
 import { Facts } from "../../members/[id]/Facts";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";
@@ -41,6 +42,8 @@ export default function MarketItemPage() {
     try {
       await setMarketItemHidden(id, hidden);
       toast(hidden ? "숨겼어요" : "다시 보여요");
+      // 신고도 함께 처리했으니 메뉴의 건수를 맞춘다. 못 받아도 숨긴 것은 그대로다
+      void getCommunityReports(true, 1).then((r) => setOpenCount(r.page.totalElements, REPORTS), () => {});
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (message) toastError(message);
