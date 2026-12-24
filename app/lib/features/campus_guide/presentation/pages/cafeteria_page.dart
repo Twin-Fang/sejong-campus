@@ -116,7 +116,7 @@ class _CafeteriaBlock extends StatelessWidget {
                   style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand),
                 ),
                 Text(keepWords(name), style: textTheme.bodyLarge),
-                Text(_price(price), style: textTheme.bodyMedium),
+                if (price.isNotEmpty) Text(_price(price), style: textTheme.bodyMedium),
               ],
             ),
           ),

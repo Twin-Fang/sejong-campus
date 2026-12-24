@@ -1,4 +1,5 @@
 import '../../../notice/domain/entities/notice_category.dart';
+import '../../domain/entities/answer_feedback.dart';
 import '../../domain/entities/past_question.dart';
 import '../../domain/entities/search_answer.dart';
 
@@ -22,6 +23,10 @@ SearchAnswer searchAnswerFromJson(Map<String, dynamic> json) => SearchAnswer(
   ],
   searched: (json['searched'] as List<dynamic>).cast<String>(),
   historyId: json['historyId'] as String?,
+  alternative: switch (json['alternative']) {
+    final Map<String, dynamic> alternative => searchAnswerFromJson(alternative),
+    _ => null,
+  },
 );
 
 /// 서버의 QuestionHistoryResponse.
@@ -31,6 +36,10 @@ PastQuestion pastQuestionFromJson(Map<String, dynamic> json) => PastQuestion(
   answer: searchAnswerFromJson(json['response'] as Map<String, dynamic>),
   askedAt: DateTime.parse(json['askedAt'] as String),
   reported: json['reported'] as bool? ?? false,
+  feedback: AnswerFeedback(
+    rating: AnswerRating.values.asNameMap()[(json['rating'] as String?)?.toLowerCase()],
+    reason: AnswerFeedbackReason.values.asNameMap()[(json['feedbackReason'] as String?)?.toLowerCase()],
+  ),
 );
 
 Iterable<Map<String, dynamic>> _rows(Object? list) => (list as List<dynamic>).cast<Map<String, dynamic>>();

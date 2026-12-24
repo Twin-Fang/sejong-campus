@@ -16,6 +16,7 @@ class SearchAnswer {
     required this.steps,
     required this.searched,
     this.historyId,
+    this.alternative,
   });
 
   final AnswerStatus status;
@@ -28,8 +29,11 @@ class SearchAnswer {
   /// 찾지 못했을 때 찾아본 방법.
   final List<String> searched;
 
-  /// 방금 받은 답의 기록 번호. 신고할 때 쓴다. 기록하지 않은 답이면 null이다.
+  /// 방금 받은 답의 기록 번호. 신고하고 평가할 때 쓴다. 기록하지 않은 답이면 null이다.
   final String? historyId;
+
+  /// 두 답을 비교할 때만 있는 두 번째 답.
+  final SearchAnswer? alternative;
 }
 
 class AnswerSentence {

@@ -254,8 +254,8 @@ public class SearchService {
 
   private String toDocument(CafeteriaResponse cafeteria) {
     String menus = cafeteria.menus().stream()
-        .map(menu -> (menu.date() == null ? "" : menu.date() + " " + menu.meal() + ": ") + menu.name() + " "
-            + menu.price() + "원")
+        .map(menu -> (menu.date() == null ? "" : menu.date() + " " + menu.meal() + ": ") + menu.name()
+            + (menu.price().isEmpty() ? "" : " " + menu.price() + "원"))
         .collect(Collectors.joining("\n"));
     return """
         교내 식당: %s
