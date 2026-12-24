@@ -12,7 +12,8 @@ const EASE = "cubic-bezier(.2, .7, .2, 1)";
 type Entry = { key: string; index: number; url: string | null };
 type NavigationApi = { currentEntry: Entry | null; entries: () => Entry[]; traverseTo: (key: string) => unknown };
 
-const isMain = (path: string) => !serviceOf(path) && !/^\/(login|onboarding|admin)(\/|$)/.test(path);
+// 알림이 여는 /chat은 서비스의 방으로 넘겨 주기만 한다
+const isMain = (path: string) => !serviceOf(path) && !/^\/(login|onboarding|admin|chat)(\/|$)/.test(path);
 
 /** 서비스에 들어오기 전 본체 화면으로 나간다. 새로 쌓지 않고 방문 기록을 그 자리까지 되감아, 뒤로 가기를 눌러도 서비스로 되돌아오지 않는다. */
 export function useLeaveService() {
@@ -39,7 +40,7 @@ export function ServiceMove() {
   const path = usePathname(), search = useSearchParams().toString(), name = serviceOf(path)?.name;
   const last = useRef(name);
   useEffect(() => {
-    if (!serviceOf(path)) sessionStorage.setItem(KEY, path + (search && `?${search}`) + location.hash);
+    if (isMain(path)) sessionStorage.setItem(KEY, path + (search && `?${search}`) + location.hash);
   }, [path, search]);
   useLayoutEffect(() => {
     if (last.current === name) return;

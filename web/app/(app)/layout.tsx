@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ChatLive } from "@/components/chat/ChatLive";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { pageClass, TabBar } from "@/components/Nav";
@@ -14,6 +15,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Footer />
       <TabBar />
       <Suspense><ServiceMove /></Suspense>
+      <ChatLive />
     </MeGate>
   );
 }
