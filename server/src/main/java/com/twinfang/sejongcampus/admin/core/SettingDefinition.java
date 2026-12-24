@@ -118,9 +118,9 @@ public enum SettingDefinition {
   APP_MAINTENANCE_ENDS_AT("app.maintenance.ends-at", "앱", "점검이 끝나는 예정 시각",
       "한국 시간으로 적어요. 예: 2026-12-24 06:00. 정하지 않았으면 비워 두세요", SettingType.TEXT, ""),
   APP_REVIEW_STUDENT_ID("app.review.student-id", "앱", "심사용 계정 학번",
-      "스토어 심사자가 학교 포털 없이 로그인해요. 실제 학번과 겹치지 않게 0000으로 시작하는 8자리만 쓸 수 있어요. 비우면 꺼져요",
+      "스토어 심사자가 학교 포털 없이 로그인해요. 실제 학번과 겹치지 않는 숫자 8자리로 정해 주세요. 비우면 꺼져요",
       SettingType.TEXT, ""),
-  APP_REVIEW_PASSWORD("app.review.password", "앱", "심사용 계정 비밀번호", "12자 이상으로 정해 주세요. 심사가 끝나면 학번을 비워 주세요",
+  APP_REVIEW_PASSWORD("app.review.password", "앱", "심사용 계정 비밀번호", "8자 이상으로 정해 주세요. 심사가 끝나면 학번을 비워 주세요",
       SettingType.SECRET, null);
 
   // 열거 상수를 만들 때는 이 열거형의 static 필드를 쓸 수 없어 따로 둔다
