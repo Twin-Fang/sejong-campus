@@ -4,10 +4,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_segment.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/campus_geometry.dart';
 import 'label_painter.dart';
@@ -288,14 +289,18 @@ class _CampusViewState extends State<CampusView> with SingleTickerProviderStateM
                 crossAxisAlignment: CrossAxisAlignment.end,
                 spacing: AppSpace.s8,
                 children: [
-                  SizedBox(
-                    width: _controlWidth * 2 + AppSpace.s8,
-                    child: AppSegment(
-                      floating: true,
-                      options: const [(true, '2D'), (false, '3D')],
-                      selected: _flat,
-                      onSelect: _setFlat,
-                    ),
+                  _ControlGroup(
+                    children: [
+                      // 누르면 바뀔 모습을 적는다
+                      _Control(
+                        tooltip: _flat ? '입체로 보기' : '평면으로 보기',
+                        onTap: () {
+                          AppHaptics.select();
+                          _setFlat(!_flat);
+                        },
+                        child: Text(_flat ? '3D' : '2D', style: const TextStyle(fontSize: AppFont.s15)),
+                      ),
+                    ],
                   ),
                   _ControlGroup(
                     children: [
@@ -336,7 +341,10 @@ class _ControlGroup extends StatelessWidget {
     final colors = context.colors;
     return Material(
       color: colors.bgFloating,
-      shape: StadiumBorder(side: BorderSide(color: colors.strokeWeak)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.r3),
+        side: BorderSide(color: colors.strokeWeak),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
     );

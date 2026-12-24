@@ -268,7 +268,10 @@ class _Preview extends ConsumerWidget {
           ),
           // 미리보기 그림은 밝아서 어두운 화면에서도 글자가 보이게 바탕을 깐다
           DecoratedBox(
-            decoration: ShapeDecoration(color: context.colors.bgFloating, shape: const StadiumBorder()),
+            decoration: BoxDecoration(
+              color: context.colors.bgFloating,
+              borderRadius: BorderRadius.circular(AppRadius.r3),
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s8),
               child: Text('사면 볼 수 있어요', style: Theme.of(context).textTheme.bodyLarge),

@@ -6,6 +6,7 @@ import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -38,7 +39,7 @@ class CreditCoin extends ConsumerWidget {
       label: '남은 크레딧 ${commaText(credit)}${claimable > 0 ? ', 받을 수 있는 보상이 있어요' : ''}',
       excludeSemantics: true,
       child: InkWell(
-        customBorder: const StadiumBorder(),
+        borderRadius: BorderRadius.circular(AppRadius.r3),
         onTap: () {
           showAppBottomSheet<void>(
             context,

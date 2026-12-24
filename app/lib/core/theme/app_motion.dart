@@ -11,8 +11,7 @@ abstract final class AppMotion {
   /// 자리나 크기가 바뀔 때.
   static const normal = Duration(milliseconds: 300);
 
-  /// 고른 칸이 물처럼 흘러 옮겨 갈 때와, 그래프의 점이 새 자리로 갈 때.
-  static const flow = Duration(milliseconds: 460);
+  /// 그래프의 점이 새 자리로 갈 때.
   static const move = Duration(milliseconds: 700);
 
   /// 지도처럼 화면 전체가 움직일 때.
