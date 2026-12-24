@@ -18,8 +18,6 @@
 .cue svg { width: 20px; height: 20px; animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }
 .osm { position: absolute !important; z-index: 2; right: 14px; bottom: 10px; font-size: var(--font-12); color: var(--seed-color-fg-neutral-subtle); margin: 0; }
-.hero[data-night]::before { height: 15%; }
-.hero[data-night] h1, .hero[data-night] .mine, .hero[data-night] .mine b { color: var(--seed-color-palette-static-white); }
 
 /* 들어올 때: 지도가 살짝 멀리서 다가오고, 제목과 질문창이 차례로 올라온다. 건물은 지도가 스스로 솟게 한다 */
 .hero > :global(.cm-map) canvas { animation: mapIn 1.6s cubic-bezier(.2, .7, .2, 1) both; }

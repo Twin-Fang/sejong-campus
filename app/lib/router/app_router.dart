@@ -9,7 +9,6 @@ import '../core/theme/app_motion.dart';
 import '../core/theme/drop_motion.dart';
 import '../core/widgets/back_scaffold.dart';
 import '../core/widgets/edge_swipe_back.dart';
-import '../core/widgets/late_theme.dart';
 import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
 import '../features/auth/presentation/pages/login_page.dart';
@@ -194,13 +193,11 @@ StatefulShellBranch _tab(
         path: path,
         pageBuilder: (_, state) => NoTransitionPage(
           key: state.pageKey,
-          child: LateTheme(
-            child: ListenableBuilder(
-              listenable: session,
-              builder: (_, _) => KeyedSubtree(
-                key: ValueKey(session.token),
-                child: guest != null && !session.isLoggedIn ? GuestView(guest) : page(state),
-              ),
+          child: ListenableBuilder(
+            listenable: session,
+            builder: (_, _) => KeyedSubtree(
+              key: ValueKey(session.token),
+              child: guest != null && !session.isLoggedIn ? GuestView(guest) : page(state),
             ),
           ),
         ),

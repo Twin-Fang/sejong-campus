@@ -15,18 +15,6 @@
   --seed-color-palette-carrot-900: #650019;
   --seed-color-palette-carrot-1000: #3d000f;
 }
-:root[data-seed-color-mode="dark-only"], :root [data-seed-color-mode="dark-only"] {
-  --seed-color-palette-carrot-100: #2e1f22;
-  --seed-color-palette-carrot-200: #47212a;
-  --seed-color-palette-carrot-300: #672433;
-  --seed-color-palette-carrot-400: #8c1e36;
-  --seed-color-palette-carrot-500: #b01b3c;
-  --seed-color-palette-carrot-600: #c9254a;
-  --seed-color-palette-carrot-700: #e2405f;
-  --seed-color-palette-carrot-800: #f08a9d;
-  --seed-color-palette-carrot-900: #f3c5cd;
-  --seed-color-palette-carrot-1000: #f6ecee;
-}
 
 /* 여러 화면에서 되풀이되는 값. 고르는 법은 README에 있다. 모서리는 SEED의 --seed-radius-*를 먼저 쓴다 */
 :root {
@@ -50,7 +38,6 @@
 
 * { box-sizing: border-box; }
 html { color-scheme: light; }
-html[data-seed-color-mode="dark-only"] { color-scheme: dark; }
 body {
   margin: 0;
   font-family: var(--seed-font-family);
@@ -65,7 +52,7 @@ body {
 table { overflow-wrap: break-word; }
 button { font: inherit; }
 
-/* 밝게·어둡게 전환: 누른 버튼에서 새 색이 원으로 퍼진다 */
+/* 화면 전환: 누른 버튼에서 새 화면이 원으로 퍼진다(lib/reveal.ts) */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { animation: reveal .7s cubic-bezier(.4, 0, .2, 1); }
 @keyframes reveal {

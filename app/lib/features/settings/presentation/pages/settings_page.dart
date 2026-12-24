@@ -9,7 +9,6 @@ import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_row.dart';
-import '../../../../core/widgets/app_segment.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
@@ -99,15 +98,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.only(bottom: AppSpace.s32),
           children: [
-            const SettingsHeading('화면', divided: false),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
-              child: AppSegment(
-                options: const [(ThemeMode.system, '휴대폰 설정'), (ThemeMode.light, '밝게'), (ThemeMode.dark, '어둡게')],
-                selected: settings.themeMode,
-                onSelect: settings.setThemeMode,
-              ),
-            ),
+            const SettingsHeading('앱 사용', divided: false),
             AppSwitchRow(
               label: '진동',
               description: '누르거나 고를 때 손끝으로 알려 드려요',

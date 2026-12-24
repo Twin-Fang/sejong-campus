@@ -4,27 +4,13 @@
 // mode "explore": 관심 지도. 끌어서 옮기기, 확대, 돌리기, 건물 고르기, 길잡이 표시, 가는 길.
 import * as THREE from "three";
 import { BUILDING_ICON, heightOf } from "./project";
-import { isDark } from "../theme";
 import { daySun } from "./sun";
 
 // TURN: 처음 시점. 정문(동쪽 111m, 남쪽 105m)에서 캠퍼스 가운데를 바라보는 방향에서 시계 방향으로 12도 더 돌렸다. 정문 앞길이 화면에 가로로 놓인다
 const RAD = Math.PI / 180, EL = 32 * RAD, TURN = -Math.atan2(111, 105) - 12 * RAD;
-// 색은 화면 토큰에서 읽는다. 밝게·어둡게가 바뀌면 다시 읽는다.
+// 색은 화면 토큰에서 읽는다.
 const TOK = { land: "bg-neutral-weak", green: "palette-green-100", water: "palette-blue-200", road: "palette-gray-400", body: "bg-layer-default", edge: "fg-neutral", live: "fg-brand", walk: "palette-gray-500", steps: "palette-gray-700", field: "palette-green-300", lane: "palette-gray-600" };
 
-// 창문 무늬: 가로 8칸 × 세로 8층 가운데 절반쯤만 불이 켜진다. 벽 좌표가 미터라 4m × 4.5m마다 창 하나가 된다.
-function windows() {
-  const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 128;
-  g.fillStyle = "black"; g.fillRect(0, 0, 128, 128); g.fillStyle = "white";
-  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { if (rnd() > .55) continue; g.globalAlpha = .45 + rnd() * .55; g.fillRect(x * 16 + 4, y * 16 + 4, 8, 8); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 32, 1 / 36); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-function halo(solidTo) {
-  const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 128;
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "white"); if (solidTo) r.addColorStop(solidTo, "white"); r.addColorStop(1, "transparent");
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
-}
 function shape(poly) { const s = new THREE.Shape(); poly.forEach((p, i) => (i ? s.lineTo(p[0], -p[1]) : s.moveTo(p[0], -p[1]))); return s; }
 function flat(polys) { const g = new THREE.ShapeGeometry(polys.map(shape)); g.rotateX(-90 * RAD); return g; }
 function solid(polys, h) { const g = new THREE.ExtrudeGeometry(polys.map(shape), { depth: h, bevelEnabled: false }); g.rotateX(-90 * RAD); return g; }
@@ -59,7 +45,6 @@ function roofOf(poly, y0, h, kind) {
     face(A, B, R1); face(A, R1, R0); face(C, D, R0); face(C, R0, R1); face(D, A, R0); face(B, C, R1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(tri.flat(), 3)); g.computeVertexNormals();
-  g.addGroup(0, tri.length, 0); // 밤에는 [벽, 창문] 두 재질로 칠한다. 지붕은 창문이 없는 쪽을 쓴다
   return g;
 }
 function ribbons(roads, width) {
@@ -87,10 +72,9 @@ function ribbons(roads, width) {
  * @param {number} [o.fitH] hero에서 지도가 차지할 높이의 비
  * @param {Element | null} [o.gizmo] 시점 표시(안에 svg가 든 단추)
  * @param {(name: string | null) => void} [o.onPick] 건물을 누르거나(이름) 빈 곳을 눌렀을 때(null)
- * @param {(night: boolean) => void} [o.onNight]
  */
-export function mountCampusMap(el, { background: M, paths = [], buildings, marks: MARKS = [], mode = "hero", time, fitW = .92, fitH = .46, gizmo: giz = null, onPick, onNight }) {
-  const hero = mode === "hero", host = el.parentNode, root = document.documentElement;
+export function mountCampusMap(el, { background: M, paths = [], buildings, marks: MARKS = [], mode = "hero", time, fitW = .92, fitH = .46, gizmo: giz = null, onPick }) {
+  const hero = mode === "hero", host = el.parentNode;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
@@ -110,17 +94,12 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   // 해는 지도와 같은 방향으로 돌린 틀 안에 둔다. 동쪽 +x, 남쪽 +z.
   const sunRig = new THREE.Group(); sunRig.rotation.y = TURN; rig.add(sunRig); sunRig.add(sun, sun.target);
 
-  let night = false, live = {}, food = new Set();
+  let live = {}, food = new Set();
   const basic = () => new THREE.MeshBasicMaterial({ depthWrite: false, side: THREE.DoubleSide });
   const mat = { land: basic(), green: basic(), water: basic(), road: basic(), walk: basic(), steps: basic(), field: basic(), lane: basic(),
     // 가는 길: 건물에 가려도 보이도록 깊이를 따지지 않고 맨 위에 그린다
     route: new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true, opacity: .95, side: THREE.DoubleSide }), ctx: new THREE.MeshLambertMaterial(), body: new THREE.MeshLambertMaterial(), live: new THREE.MeshLambertMaterial(), edge: new THREE.LineBasicMaterial(),
-    // 밤: 벽에는 불 켜진 창, 행사 건물은 스스로 빛나고 땅에 빛이 번진다
-    wall: new THREE.MeshLambertMaterial({ emissiveMap: windows(), emissive: new THREE.Color().setHSL(.11, 1, .62) }),
-    liveNight: new THREE.MeshLambertMaterial({ emissiveIntensity: .75 }),
-    // 밤에 지도 밑에 까는 어둠. 가운데는 짙고 둘레는 화면 바탕으로 옅어진다.
-    dusk: new THREE.MeshBasicMaterial({ map: halo(.5), transparent: true, depthWrite: false }),
-    glow: new THREE.MeshBasicMaterial({ map: halo(), transparent: true, opacity: .45, depthWrite: false }), liveEdge: new THREE.LineBasicMaterial(),
+    liveEdge: new THREE.LineBasicMaterial(),
     // 고른 건물: 글자색으로 채우고 모서리는 바탕색
     sel: new THREE.MeshLambertMaterial(), pulse: new THREE.MeshLambertMaterial(), selEdge: new THREE.LineBasicMaterial(),
     // 마우스를 올린 건물, 목록에서 짚은 건물: 바탕색에 글자색을 조금 섞은 회색
@@ -134,11 +113,10 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
       const a = /^rgba\((.+),\s*([\d.]+)\)$/.exec(c[k]);
       mat[k].color.set(a ? "rgb(" + a[1] + ")" : c[k]); mat[k].opacity = a ? +a[2] : 1; mat[k].transparent = !!a;
     });
-    // 교내 큰 길과 운동장만 반투명 묶음에 넣어 밤에 까는 어둠(dusk) 위에 그린다. 나머지 바닥 그림은 밤에 어둠에 덮인다
+    // 교내 큰 길과 운동장은 반투명 묶음에 넣어 다른 바닥 그림 위에 그린다
     mat.field.transparent = mat.lane.transparent = true;
     mat.ctx.color.set(c.land); mat.liveEdge.color.set(c.live); mat.sel.color.copy(mat.edge.color); mat.selEdge.color.copy(mat.body.color); mat.hover.color.copy(mat.body.color).lerp(mat.edge.color, .45);
-    mat.dusk.color.copy(mat.body.color); if (night) { mat.road.color.offsetHSL(0, 0, .1); mat.lane.color.offsetHSL(0, 0, -.18); mat.walk.color.offsetHSL(0, 0, .12); mat.steps.color.offsetHSL(0, 0, .1); } mat.route.color.copy(mat.live.color);
-    mat.wall.color.copy(mat.body.color); mat.liveNight.color.copy(mat.live.color); mat.liveNight.emissive.copy(mat.live.color); mat.glow.color.copy(mat.live.color);
+    mat.route.color.copy(mat.live.color);
   }
 
   // 바닥: 교지, 녹지, 물, 길. 순서대로 겹쳐 그린다.
@@ -159,7 +137,6 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   });
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-90 * RAD), new THREE.ShadowMaterial({ opacity: .36 }));
   shade.position.y = .3; shade.renderOrder = 5.5; shade.receiveShadow = true; scene.add(shade);
-  const dusk = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-90 * RAD), mat.dusk); dusk.position.y = -.5; dusk.renderOrder = -1; dusk.visible = false; scene.add(dusk);
   const ctx = new THREE.Mesh(solid(M.context, 9), mat.ctx); ctx.receiveShadow = true; world.add(ctx);
 
   const builds = buildings.map((b, i) => {
@@ -177,9 +154,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
     // 땅 높이: 건물 밑에 바닥 윤곽보다 조금 넓은 둔덕을 깔아, 높은 데 놓인 건물이 떠 보이지 않게 한다
     if (base > 0) { const mound = new THREE.Mesh(solid([p.map(q => [c[0] + (q[0] - c[0]) * 1.12, c[1] + (q[1] - c[1]) * 1.12])], base), mat.ctx); mound.castShadow = mound.receiveShadow = true; world.add(mound); }
     const rise = Math.max(...blocks.map(q => q.to + (q.roof ? q.roofHeight || 0 : 0)));
-    const far = Math.max(...p.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))) * 2.2, glow = new THREE.Mesh(new THREE.PlaneGeometry(far * 2, far * 2).rotateX(-90 * RAD), mat.glow);
-    glow.position.set(c[0], .5, c[1]); glow.renderOrder = 6; glow.visible = false; world.add(glow);
-    return { n: b.name, mesh, edges, kids, glow, base, top: new THREE.Vector3(c[0], base + rise, c[1]), delay: .15 + i * .03, pin: null, no: b.no == null ? null : b.no, num: null };
+    return { n: b.name, mesh, edges, kids, base, top: new THREE.Vector3(c[0], base + rise, c[1]), delay: .15 + i * .03, pin: null, no: b.no == null ? null : b.no, num: null };
   });
 
   // 돌린 교지의 가운데를 원점에 둔다
@@ -242,8 +217,7 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   // 건물 하나의 칠: 고름 > 마우스 올림·목록에서 짚음 > 행사 있음 > 보통
   function style(o) {
     const l = live[o.n], s = sel.has(o.n), h = !hero && !s && (o === hover || hint.has(o.n));
-    skin(o, s ? mat.sel : h ? mat.hover : l ? (night ? mat.liveNight : mat.live) : night ? [mat.body, mat.wall] : mat.body, s ? mat.selEdge : l && !h ? mat.liveEdge : mat.edge);
-    o.glow.visible = night && !!l && !s && !h;
+    skin(o, s ? mat.sel : h ? mat.hover : l ? mat.live : mat.body, s ? mat.selEdge : l && !h ? mat.liveEdge : mat.edge);
   }
   // 이름표의 글은 서버가 준 것이라 글자로만 넣는다
   function relabel() {
@@ -260,13 +234,10 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
     });
     marks.forEach(k => { k.box = null; }); // 화면 폭에 따라 표시 모양이 달라진다
   }
-  // 밝게 보기는 늘 낮, 어둡게 보기는 늘 밤이다. 밤에는 해와 그림자를 끈다
   function placeSun() {
     const s = daySun(time), e = s.altitude;
-    night = isDark();
     sun.position.set(Math.sin(s.azimuth) * Math.cos(e), Math.sin(e), -Math.cos(s.azimuth) * Math.cos(e)).multiplyScalar(900);
-    sun.visible = shade.visible = !night; dusk.visible = night;
-    sky.intensity = night ? 2.3 : Math.max(1.2, Math.PI - sun.intensity * Math.sin(e));
+    sky.intensity = Math.max(1.2, Math.PI - sun.intensity * Math.sin(e));
   }
 
   // 건물에 마우스를 올리면(휴대폰은 누르면) 이름이 뜬다
@@ -424,10 +395,8 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
   const watch = [
     new ResizeObserver(() => { const n = W < 761; fit(); if (n !== W < 761) relabel(); kick(); }),
     new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) kick(); }),
-    // 밝게·어둡게를 바꾸면 지도도 바로 낮과 밤이 바뀐다
-    new MutationObserver(() => { placeSun(); paint(); relabel(); shadowDirty = true; kick(); if (onNight) onNight(night); }),
   ];
-  watch[0].observe(el); watch[1].observe(el); watch[2].observe(root, { attributes: true, attributeFilter: ["data-seed-color-mode"] });
+  watch[0].observe(el); watch[1].observe(el);
 
   if (hero) {
     host.addEventListener("pointermove", e => { if (e.pointerType === "mouse") px = (e.clientX / innerWidth - .5) * 2; pick(e); kick(); }, on);
@@ -480,7 +449,6 @@ export function mountCampusMap(el, { background: M, paths = [], buildings, marks
 
   // 해 위치는 들어온 시각으로 정한다. 새로 고치거나 다시 들어오면 그때 다시 정해진다.
   placeSun(); paint(); fit(); relabel(); kick();
-  if (onNight) onNight(night);
 
   let routeMesh = null;
   return {

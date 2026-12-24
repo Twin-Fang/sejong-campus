@@ -81,14 +81,10 @@ class SejongCampusApp extends ConsumerWidget {
         locale: const Locale('ko'),
         supportedLocales: const [Locale('ko')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: lightTheme,
-        darkTheme: darkTheme,
-        themeMode: settings.themeMode,
-        // 섞는 동안 뒤에 살아 있는 탭까지 매 장면 다시 그려 버벅인다
-        themeAnimationStyle: AnimationStyle.noAnimation,
+        theme: appTheme,
         routerConfig: router,
         builder: (context, child) => AnnotatedRegion(
-          value: systemBarStyle(context),
+          value: systemBarStyle,
           child: SplashOverlay(
             avatar: Avatar.of(settings.avatar),
             child: AppGate(child: child!),

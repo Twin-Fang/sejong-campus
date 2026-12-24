@@ -32,8 +32,8 @@ class BackScaffold extends StatelessWidget {
           extendBodyBehindAppBar: overPicture,
           appBar: AppBar(
             backgroundColor: overPicture ? Colors.transparent : null,
-            // 투명한 머리줄은 어두운 바탕으로 보고 흰 아이콘을 그려, 화면 밝기를 따르게 한다
-            systemOverlayStyle: overPicture ? systemBarStyle(context) : null,
+            // 투명한 머리줄은 어두운 바탕으로 보고 흰 아이콘을 그려, 어두운 아이콘으로 정해 준다
+            systemOverlayStyle: overPicture ? systemBarStyle : null,
             leading: AppBackButton(onPressed: back),
             titleSpacing: 0,
             title: title == null ? null : Text(title!, style: Theme.of(context).textTheme.headlineSmall),

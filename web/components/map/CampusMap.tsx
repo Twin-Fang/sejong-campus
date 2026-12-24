@@ -37,7 +37,6 @@ type Props = {
   landmarks?: boolean;
   gizmo?: RefObject<HTMLElement | null>;
   label?: string;
-  onNight?: (night: boolean) => void;
   onPick?: (name: string | null) => void;
   onReady?: (map: MapController | null) => void;
   /** 지도를 그리지 못했을 때(자료를 못 받았거나 WebGL이 없는 기기). 주지 않으면 조용히 넘어간다. */
@@ -46,13 +45,13 @@ type Props = {
 
 /**
  * 3D 캠퍼스 지도. 글자를 먼저 띄우고 지도는 브라우저가 한가해진 뒤 불러온다.
- * 밝게 보기는 낮, 어둡게 보기는 밤으로 그린다. 낮의 해 위치는 들어온 시각으로 정한다. 화면을 떠나면 그래픽 메모리를 돌려준다.
+ * 해 위치는 들어온 시각으로 정한다. 화면을 떠나면 그래픽 메모리를 돌려준다.
  */
-export function CampusMap({ buildings, live, food, mode = "hero", fitW, fitH, landmarks, gizmo, label, onNight, onPick, onReady, onError }: Props) {
+export function CampusMap({ buildings, live, food, mode = "hero", fitW, fitH, landmarks, gizmo, label, onPick, onReady, onError }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const ctl = useRef<MapController | null>(null);
-  const latest = useRef({ live, food, onNight, onPick, onReady, onError });
-  useEffect(() => { latest.current = { live, food, onNight, onPick, onReady, onError }; });
+  const latest = useRef({ live, food, onPick, onReady, onError });
+  useEffect(() => { latest.current = { live, food, onPick, onReady, onError }; });
 
   useEffect(() => {
     const el = ref.current;
@@ -69,7 +68,7 @@ export function CampusMap({ buildings, live, food, mode = "hero", fitW, fitH, la
         const map: MapController = mountCampusMap(el, {
           background, paths, buildings: shapes, mode, time: entryTime(), fitW, fitH,
           marks: explore || landmarks ? campusMarks(background) : [], gizmo: gizmo?.current ?? null,
-          onNight: (night: boolean) => latest.current.onNight?.(night), onPick: (name: string | null) => latest.current.onPick?.(name),
+          onPick: (name: string | null) => latest.current.onPick?.(name),
         });
         ctl.current = map;
         map.setLive(latest.current.live);
