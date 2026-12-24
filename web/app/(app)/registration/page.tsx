@@ -13,7 +13,7 @@ import { ResultView } from "./ResultView";
 import s from "./registration.module.css";
 
 const PICK_COUNT = 5, MAJOR_COUNT = 3;
-const STEPS = ["신청이 열리면 바로 검색을 눌러요", "대기 순서를 기다려요", "과목마다 신청을 누르고 코드 네 자리를 넣어요", "확인 창을 넘기고 신청 내역을 다시 조회해요"];
+const STEPS = ["59초에서 00초가 되면 바로 검색을 눌러요", "대기 순서를 기다려요", "과목마다 신청을 누르고 코드 네 자리를 넣어요", "재조회 창은 취소하고 바로 다음 과목을 신청해요"];
 type Picked = { name: string; lectures: Lecture[] };
 
 const shuffled = <T,>(items: readonly T[]) => items.map((it) => [Math.random(), it] as const).sort((a, b) => a[0] - b[0]).map(([, it]) => it);
