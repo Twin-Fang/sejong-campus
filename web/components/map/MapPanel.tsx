@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import sk from "@/components/Skeleton.module.css";
-import { recordView, type BuildingDetail, type Cafeteria, type CampusEvent, type CampusMapData } from "@/lib/api";
+import { recordView, type BuildingDetail, type Cafeteria, type CampusEvent, type CampusMapData, type Facility } from "@/lib/api";
 import { eventBuildings, eventStart, eventWhen, postedLabel } from "@/lib/campus";
 import { useClassNote } from "@/lib/classes";
 import { CLASSROOM_BUILDINGS } from "@/lib/classrooms";
@@ -21,6 +21,7 @@ export type DetailState = { name: string; data: BuildingDetail } | { name: strin
 type Props = {
   data: CampusMapData | null;
   cafeterias: Cafeteria[];
+  facilities: Facility[];
   /** 건물 정보를 받지 못했을 때 */
   failed: boolean;
   /** 고른 건물 이름. null이면 처음 모습(오늘의 캠퍼스) */
@@ -54,7 +55,7 @@ function Loading({ sub }: { sub?: boolean }) {
 }
 
 /** 관심 지도의 패널. 넓은 화면에서는 왼쪽에 떠 있고 휴대폰에서는 바텀시트다. 서버가 준 글은 글자로만 넣는다. */
-export function MapPanel({ data, cafeterias, failed, building, detail, from, route, routeReady, onFrom, onOpen, onBack, onHint, onReload, onRetryDetail }: Props) {
+export function MapPanel({ data, cafeterias, facilities, failed, building, detail, from, route, routeReady, onFrom, onOpen, onBack, onHint, onReload, onRetryDetail }: Props) {
   const root = useRef<HTMLDivElement>(null), classNote = useClassNote();
   const notes = (e: CampusEvent) => {
     const overlap = classNote(e);
@@ -113,6 +114,8 @@ export function MapPanel({ data, cafeterias, failed, building, detail, from, rou
 
   if (building !== null) {
     const eateries = cafeterias.filter((c) => c.building === building);
+    // 식당은 위 식당 구역에 이미 있다
+    const places = facilities.filter((f) => f.building === building && f.category !== "식당");
     const d = detail && "data" in detail ? detail.data : null;
     return (
       <div className={s.body} ref={root}>
@@ -135,6 +138,14 @@ export function MapPanel({ data, cafeterias, failed, building, detail, from, rou
         {CLASSROOM_BUILDINGS.includes(building) ? <>
           <h3>강의실</h3>
           <div className={`${s.row} ${s.eat}`}><Link href={`/classrooms?building=${encodeURIComponent(building)}`}>강의실 예약하기</Link></div>
+        </> : null}
+        {places.length ? <>
+          <h3>편의시설</h3>
+          {places.map((f) => (
+            <div key={`${f.name} ${f.floor}`} className={`${s.row} ${s.eat}`}>
+              <span>{f.name}<small>{[f.category, f.floor, f.phone].filter(Boolean).join(" · ")}</small></span>
+            </div>
+          ))}
         </> : null}
         {detail === null ? <Loading /> : null}
         {detail && "error" in detail ? <><p className={s.none} role="alert">{detail.error}</p><Button className={s.retry} onClick={onRetryDetail}>다시 시도하기</Button></> : null}

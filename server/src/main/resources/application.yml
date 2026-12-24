@@ -8,7 +8,7 @@ spring:
     hibernate:
       ddl-auto: validate
   cache:
-    cache-names: campus-events, campus-buildings, campus-building-notices, campus-schedules, open-notices, open-notice-pages, open-notice-categories, closing-today-notices, upcoming-notices, cafeterias, offered-courses, lectures
+    cache-names: campus-events, campus-buildings, campus-building-notices, campus-facilities, campus-schedules, open-notices, open-notice-pages, open-notice-categories, closing-today-notices, upcoming-notices, cafeterias, offered-courses, lectures
     caffeine:
       spec: maximumSize=500,expireAfterWrite=10m
   jackson:

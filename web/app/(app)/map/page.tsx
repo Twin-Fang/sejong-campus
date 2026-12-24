@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
 import { MapPanel, type DetailState } from "@/components/map/MapPanel";
 import { Segment } from "@/components/Segment";
-import { ApiError, campusBuildings, getBuilding, getCafeterias, getCampusMap, type Cafeteria, type CampusMapData } from "@/lib/api";
+import { ApiError, campusBuildings, getBuilding, getCafeterias, getCampusMap, getFacilities, type Cafeteria, type CampusMapData, type Facility } from "@/lib/api";
 import { ROWS } from "@/lib/buildings";
 import { eventBuildings, liveMap } from "@/lib/campus";
 import { campusMarks, loadBackground, loadPaths, type Mark } from "@/lib/map/data";
@@ -29,6 +29,7 @@ export default function MapPage() {
   const [view, setView] = useState<View>(() => (asked && ROWS.some((b) => b.name === asked) ? { kind: "building", name: asked } : rest()));
   const [detail, setDetail] = useState<DetailState>(null);
   const [cafeterias, setCafeterias] = useState<Cafeteria[]>([]);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [from, setFrom] = useState(""); // 고른 출발지는 다른 건물로 옮겨도 남는다
   const [geo, setGeo] = useState<{ net: RoadNet; marks: Mark[] } | null>(null);
@@ -44,6 +45,8 @@ export default function MapPage() {
     void load();
     // 못 받으면 식당 표시 없이 지도를 쓴다
     getCafeterias().then(setCafeterias, () => {});
+    // 못 받으면 편의시설 구역만 보이지 않는다
+    getFacilities().then(setFacilities, () => {});
     // 길 그물과 길잡이 표시. 못 받으면 가는 길만 쓰지 못한다
     Promise.all([loadBackground(), loadPaths()]).then(([bg, paths]) => setGeo({ net: buildNet(paths), marks: campusMarks(bg) }), () => {});
     const mq = matchMedia("(max-width: 760px)"), onChange = () => setView(rest());
@@ -121,7 +124,7 @@ export default function MapPage() {
       </button>
       <button type="button" className={s.open} onClick={() => setView({ kind: "list" })}>오늘의 캠퍼스 보기</button>
       <aside className={s.panel} ref={panel} aria-live="polite">
-        <MapPanel data={data} cafeterias={cafeterias} failed={failed} building={name} detail={detail && detail.name === name ? detail : null} from={from} route={route} routeReady={geo !== null}
+        <MapPanel data={data} cafeterias={cafeterias} facilities={facilities} failed={failed} building={name} detail={detail && detail.name === name ? detail : null} from={from} route={route} routeReady={geo !== null}
           onFrom={setFrom} onOpen={open} onBack={() => setView({ kind: "list" })} onHint={(names) => map?.hint(names)}
           onReload={() => void load()} onRetryDetail={() => { setDetail(null); setAttempt((n) => n + 1); }} />
       </aside>
