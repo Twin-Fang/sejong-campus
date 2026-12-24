@@ -4,9 +4,10 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_svg.dart';
 import '../../../../core/widgets/appear.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../auth/domain/entities/avatar.dart';
+import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
 import '../../../notice/presentation/widgets/interest_rays.dart';
@@ -39,7 +40,7 @@ class AlarmPreview extends StatelessWidget {
         child: Row(
           spacing: AppSpace.s12,
           children: [
-            const AppSvg('assets/logo.svg', height: AppSpace.s40),
+            const AvatarImage(Avatar.gate, size: AppSpace.s40),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

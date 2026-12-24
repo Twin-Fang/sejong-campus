@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_svg.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../auth/domain/entities/avatar.dart';
+import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../domain/entities/app_status.dart';
 import '../providers/app_block_provider.dart';
 
@@ -88,7 +89,7 @@ class _BlockScreen extends StatelessWidget {
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
-                        const AppSvg('assets/logo.svg', height: 64),
+                        const AvatarImage(Avatar.gate, size: 64),
                         const SizedBox(height: 28),
                         Semantics(
                           header: true,
