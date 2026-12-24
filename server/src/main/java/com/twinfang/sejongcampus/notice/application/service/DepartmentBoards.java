@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 
 /**
  * 학과 게시판의 출처 이름과 그 게시판을 보는 학과. 게시판 이름은 worker/app/sources.py와 같아야 하고,
- * 학과 이름은 web/lib/departments.ts와 같아야 화면이 거를 수 있다. 단과대학·기관 게시판은 학과 글이 아니다.
+ * 학과 이름은 web/lib/departments.ts와 같아야 화면이 거를 수 있다. 기관 게시판은 학과 글이 아니다.
  */
 final class DepartmentBoards {
 
@@ -37,6 +37,15 @@ final class DepartmentBoards {
       Map.entry("체육학과 취업",
           List.of("체육학과")));
 
+  // 단과대학 게시판과 그 단과대학의 학과
+  private static final Map<String, List<String>> COLLEGES = Map.of(
+      "인문과학대학", List.of("국어국문학과", "국제학부 영어데이터융합전공", "국제학부 국제일본학전공", "국제학부 중국통상학전공", "역사학과", "교육학과",
+          "글로벌인재학부 한국언어문화전공", "글로벌인재학부 국제통상전공", "글로벌인재학부 국제협력전공"),
+      "경영경제대학", List.of("경영학부", "경제학과"),
+      "호텔관광대학", List.of("호텔관광외식경영학부 호텔관광경영학전공", "호텔관광외식경영학부 외식경영학전공", "호텔외식관광프랜차이즈경영학과", "조리서비스경영학과",
+          "호텔외식비즈니스학과"),
+      "자연과학대학", List.of("수학통계학과", "물리천문학과", "화학과"));
+
   private DepartmentBoards() {
   }
 
@@ -47,9 +56,24 @@ final class DepartmentBoards {
     return NAMED_AFTER_DEPARTMENT.contains(source) ? List.of(source) : null;
   }
 
+  // 단과대학 글은 다른 단과대학의 학과로 확인될 때만 뺀다. 전공배정처럼 계열이나 자유전공 학생에게 필요한 글이 있어, 모르는 이름이면 보인다
+  static boolean isHiddenFrom(String source, String department) {
+    List<String> departments = departmentsOf(source);
+    if (departments != null) {
+      return department == null || !departments.contains(department);
+    }
+    return COLLEGES.containsKey(source) && isDepartment(department) && !COLLEGES.get(source).contains(department);
+  }
+
+  private static boolean isDepartment(String name) {
+    return name != null && Stream.concat(Stream.of(NAMED_AFTER_DEPARTMENT), OTHERS.values().stream())
+        .anyMatch(departments -> departments.contains(name));
+  }
+
   static Set<String> sourcesHiddenFrom(String department) {
-    return Stream.concat(NAMED_AFTER_DEPARTMENT.stream(), OTHERS.keySet().stream())
-        .filter(source -> department == null || !departmentsOf(source).contains(department))
+    return Stream.of(NAMED_AFTER_DEPARTMENT, OTHERS.keySet(), COLLEGES.keySet())
+        .flatMap(Set::stream)
+        .filter(source -> isHiddenFrom(source, department))
         .collect(Collectors.toSet());
   }
 }

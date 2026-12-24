@@ -5,6 +5,7 @@ export const CLUBS: Service = {
   name: "동아리",
   tabs: [
     { href: "/clubs", label: "홈", icon: "home" },
+    { href: "/clubs/find", label: "찾기", icon: "search" },
     { href: "/clubs/mine", label: "내 동아리", icon: "flag" },
   ],
 };

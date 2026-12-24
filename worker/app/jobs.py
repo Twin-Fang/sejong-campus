@@ -5,7 +5,7 @@ import logging
 import os
 import sys
 
-from app import dlp
+from app import daily_log, dlp
 from app.analyzer import analyze_periodically
 from app.crawler import crawl_periodically
 from app.graduate import read_periodically
@@ -40,6 +40,6 @@ async def supervise() -> None:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
+    daily_log.setup()
     os.nice(10)  # 질문 처리가 CPU를 먼저 쓴다
     asyncio.run(run())

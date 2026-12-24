@@ -481,6 +481,9 @@ jobs:
             }
             trap rollback_on_failure EXIT
 
+            # 로그는 업로드 폴더와 따로 연결한다. 워커와 웹 로그는 관리자 페이지에서 읽기만 한다
+            SUDO mkdir -p /volume1/project/sejong-campus/backend/logs /volume1/project/sejong-campus/worker/logs /volume1/project/sejong-campus/frontend/logs
+
             # nginx가 한 요청을 60초까지 기다리므로, 끌 때도 처리하던 요청을 60초까지 기다린다
             SUDO docker run -d \
               -p $NEW_PORT:${{ env.CONTAINER_INTERNAL_PORT }} \
@@ -492,6 +495,9 @@ jobs:
               -v /etc/localtime:/etc/localtime:ro \
               -v "$CONFIG_FILE:/app/config/application-prod.yml:ro" \
               -v "/volume1/project/sejong-campus/backend:/app/uploads" \
+              -v "/volume1/project/sejong-campus/backend/logs:/app/logs/backend" \
+              -v "/volume1/project/sejong-campus/worker/logs:/app/logs/worker:ro" \
+              -v "/volume1/project/sejong-campus/frontend/logs:/app/logs/frontend:ro" \
               $FIREBASE_MOUNT_OPTION \
               "$IMAGE"
 
