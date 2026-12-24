@@ -1,0 +1,208 @@
+package com.twinfang.sejongcampus.chat.infrastructure.repository;
+
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatParticipantResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
+import com.twinfang.sejongcampus.chat.core.ChatEntrant;
+import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
+import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 방과 참여자. 메시지는 ChatMessageRepository만 읽고 쓴다 */
+@Repository
+@RequiredArgsConstructor
+public class ChatRoomRepository {
+
+  private static final String SELECT_ROOM = """
+      SELECT r.id, r.kind, r.target_id, r.title, me.id AS my_participant_id, me.muted, me.last_read_seq,
+        (SELECT count(*) FROM chat_participant c WHERE c.room_id = r.id AND c.left_at IS NULL) AS member_count,
+        p.author_display, m.student_id, m.major, m.name AS member_name, """ + ChatSql.AVATAR + """
+
+      FROM chat_participant me
+      JOIN chat_room r ON r.id = me.room_id
+      LEFT JOIN chat_participant p ON r.direct_key <> '' AND p.room_id = r.id AND p.id <> me.id
+      LEFT JOIN member m ON m.id = p.member_id
+      WHERE me.member_id = :memberId AND me.left_at IS NULL
+      """;
+
+  private final JdbcClient jdbcClient;
+
+  public record Participant(UUID id, ChatRoomKind kind, UUID targetId) {
+  }
+
+  /** 1:1 방의 상대. blocked는 어느 쪽이든 차단했는지다 */
+  public record Peer(boolean left, boolean blocked) {
+  }
+
+  /** 같은 대상의 방이 있으면 그 방을 준다. 동시에 불러도 하나만 생긴다 */
+  public UUID findOrCreate(ChatRoomKind kind, UUID targetId, String directKey, String title) {
+    jdbcClient.sql("""
+            INSERT INTO chat_room (kind, target_id, direct_key, title) VALUES (:kind, :targetId, :directKey, :title)
+            ON CONFLICT (kind, target_id, direct_key) DO NOTHING""")
+        .param("kind", kind.name())
+        .param("targetId", targetId)
+        .param("directKey", directKey)
+        .param("title", title)
+        .update();
+    return jdbcClient.sql("SELECT id FROM chat_room WHERE kind = :kind AND target_id = :targetId AND direct_key = :directKey")
+        .param("kind", kind.name())
+        .param("targetId", targetId)
+        .param("directKey", directKey)
+        .query(UUID.class)
+        .single();
+  }
+
+  /** 보내기, 들어오기, 나가기가 한 방에서 겹치지 않게 트랜잭션이 끝날 때까지 잠근다. 방이 없으면 false다 */
+  public boolean lock(UUID roomId) {
+    return jdbcClient.sql("SELECT id FROM chat_room WHERE id = :roomId FOR UPDATE")
+        .param("roomId", roomId)
+        .query(UUID.class)
+        .optional()
+        .isPresent();
+  }
+
+  public Optional<Participant> findParticipant(UUID roomId, UUID memberId) {
+    return jdbcClient.sql("""
+            SELECT p.id, r.kind, r.target_id FROM chat_participant p JOIN chat_room r ON r.id = p.room_id
+            WHERE p.room_id = :roomId AND p.member_id = :memberId AND p.left_at IS NULL""")
+        .param("roomId", roomId)
+        .param("memberId", memberId)
+        .query(Participant.class)
+        .optional();
+  }
+
+  public int countParticipants(UUID roomId) {
+    return jdbcClient.sql("SELECT count(*) FROM chat_participant WHERE room_id = :roomId AND left_at IS NULL")
+        .param("roomId", roomId)
+        .query(Integer.class)
+        .single();
+  }
+
+  /** 나갔다가 다시 들어오면 나가기 전의 메시지는 보여 주지 않는다. 이름을 보여 주는 방식은 처음 들어올 때 것을 지킨다 */
+  public UUID enter(UUID roomId, ChatEntrant entrant) {
+    return jdbcClient.sql("""
+            INSERT INTO chat_participant (room_id, member_id, author_display, joined_seq, last_read_seq)
+            SELECT id, :memberId, :display, last_seq, last_seq FROM chat_room WHERE id = :roomId
+            ON CONFLICT (room_id, member_id) DO UPDATE SET left_at = NULL, joined_seq = excluded.joined_seq,
+              last_read_seq = excluded.last_read_seq
+            RETURNING id""")
+        .param("memberId", entrant.memberId())
+        .param("display", entrant.display().name())
+        .param("roomId", roomId)
+        .query(UUID.class)
+        .single();
+  }
+
+  /** 상대로 불린 사람은 처음 한 번만 넣는다. 스스로 나간 사람을 다시 불러들이지 않는다 */
+  public void enterFirstTime(UUID roomId, ChatEntrant entrant) {
+    jdbcClient.sql("""
+            INSERT INTO chat_participant (room_id, member_id, author_display) VALUES (:roomId, :memberId, :display)
+            ON CONFLICT (room_id, member_id) DO NOTHING""")
+        .param("roomId", roomId)
+        .param("memberId", entrant.memberId())
+        .param("display", entrant.display().name())
+        .update();
+  }
+
+  public void leave(UUID participantId) {
+    jdbcClient.sql("UPDATE chat_participant SET left_at = now() WHERE id = :id").param("id", participantId).update();
+  }
+
+  /** 상대가 탈퇴했으면 비어 있다 */
+  public Optional<Peer> findPeer(UUID participantId) {
+    return jdbcClient.sql("""
+            SELECT p.left_at IS NOT NULL AS "left", %s OR EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = p.member_id
+              AND k.blocked_member_id = me.member_id AND k.anonymous = (me.author_display = 'ANONYMOUS')) AS blocked
+            FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND p.id <> me.id
+            WHERE me.id = :id""".formatted(ChatSql.BLOCKED))
+        .param("id", participantId)
+        .query(Peer.class)
+        .optional();
+  }
+
+  /** 말을 걸려고 열기만 한 방은 첫 메시지가 올 때까지 목록에 보이지 않는다 */
+  public Page<ChatRoomResponse> findRooms(UUID memberId, Pageable pageable) {
+    List<ChatRoomResponse> rooms = jdbcClient.sql(SELECT_ROOM + """
+            AND r.last_seq > me.joined_seq ORDER BY r.last_message_at DESC, r.id LIMIT :limit OFFSET :offset""")
+        .param("memberId", memberId)
+        .param("limit", pageable.getPageSize())
+        .param("offset", pageable.getOffset())
+        .query((rs, row) -> toRoom(rs))
+        .list();
+    long total = jdbcClient.sql("""
+            SELECT count(*) FROM chat_participant me JOIN chat_room r ON r.id = me.room_id
+            WHERE me.member_id = :memberId AND me.left_at IS NULL AND r.last_seq > me.joined_seq""")
+        .param("memberId", memberId)
+        .query(Long.class)
+        .single();
+    return new PageImpl<>(rooms, pageable, total);
+  }
+
+  public Optional<ChatRoomResponse> findRoom(UUID roomId, UUID memberId) {
+    return jdbcClient.sql(SELECT_ROOM + "AND r.id = :roomId")
+        .param("memberId", memberId)
+        .param("roomId", roomId)
+        .query((rs, row) -> toRoom(rs))
+        .optional();
+  }
+
+  public List<ChatParticipantResponse> findParticipants(UUID roomId, UUID memberId) {
+    return jdbcClient.sql("""
+            SELECT p.id, p.author_display, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
+            FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND p.left_at IS NULL
+            JOIN member m ON m.id = p.member_id
+            WHERE me.room_id = :roomId AND me.member_id = :memberId ORDER BY p.created_at, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
+        .param("roomId", roomId)
+        .param("memberId", memberId)
+        .query((rs, row) -> new ChatParticipantResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs),
+            rs.getBoolean("blocked")))
+        .list();
+  }
+
+  /** 이 방에 있었던 사람. 나간 사람도 찾는다 */
+  public Optional<ChatEntrant> findEntrant(UUID roomId, UUID participantId) {
+    return jdbcClient.sql("SELECT member_id, author_display FROM chat_participant WHERE id = :id AND room_id = :roomId")
+        .param("id", participantId)
+        .param("roomId", roomId)
+        .query((rs, row) -> new ChatEntrant(rs.getObject("member_id", UUID.class), AuthorDisplay.valueOf(rs.getString("author_display"))))
+        .optional();
+  }
+
+  // 여러 기기의 요청이 늦게 와도 읽은 위치는 뒤로 가지 않는다
+  public void read(UUID participantId, long seq) {
+    jdbcClient.sql("""
+            UPDATE chat_participant p SET last_read_seq = least(:seq, r.last_seq) FROM chat_room r
+            WHERE p.id = :id AND r.id = p.room_id AND p.last_read_seq < least(:seq, r.last_seq)""")
+        .param("seq", seq)
+        .param("id", participantId)
+        .update();
+  }
+
+  public void updateMuted(UUID participantId, boolean muted) {
+    jdbcClient.sql("UPDATE chat_participant SET muted = :muted WHERE id = :id")
+        .param("muted", muted)
+        .param("id", participantId)
+        .update();
+  }
+
+  public String findTitle(UUID roomId) {
+    return jdbcClient.sql("SELECT title FROM chat_room WHERE id = :roomId").param("roomId", roomId).query(String.class).single();
+  }
+
+  private ChatRoomResponse toRoom(ResultSet rs) throws SQLException {
+    ChatRoomKind kind = ChatRoomKind.valueOf(rs.getString("kind"));
+    return new ChatRoomResponse(rs.getObject("id", UUID.class), kind, rs.getObject("target_id", UUID.class), rs.getString("title"),
+        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), rs.getInt("member_count"),
+        rs.getObject("my_participant_id", UUID.class),
+        rs.getBoolean("muted"), rs.getLong("last_read_seq"), 0, null);
+  }
+}

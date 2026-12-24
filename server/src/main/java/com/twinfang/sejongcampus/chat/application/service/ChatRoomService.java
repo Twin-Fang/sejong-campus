@@ -1,0 +1,171 @@
+package com.twinfang.sejongcampus.chat.application.service;
+
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomDetailResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
+import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageSaved;
+import com.twinfang.sejongcampus.chat.core.ChatEntrant;
+import com.twinfang.sejongcampus.chat.core.ChatLeft;
+import com.twinfang.sejongcampus.chat.core.ChatMessageType;
+import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Participant;
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityBlockRepository;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.Assert;
+import org.springframework.util.DigestUtils;
+
+/**
+ * 채팅방. 다른 서비스는 openDirect, createGroup, join, remove, notice로 방을 만들고 사람을 넣고 빼고 안내를 남긴다.
+ * 누구와 말할 수 있는지는 부르는 서비스가 확인한다. 회원 id로 방을 여는 API는 두지 않는다
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ChatRoomService {
+
+  private static final int MAX_PARTICIPANTS = 300;
+  private static final int MAX_UNREAD = 100;
+
+  private final ChatRoomRepository roomRepository;
+  private final ChatMessageRepository messageRepository;
+  private final CommunityBlockRepository blockRepository;
+  private final NotificationRepository notificationRepository;
+  private final ApplicationEventPublisher eventPublisher;
+
+  /** 이 대상을 두고 두 사람이 말하는 방을 열거나 찾는다. 나갔던 opener는 다시 들어오고, 나간 peer는 그대로 둔다 */
+  public UUID openDirect(ChatRoomKind kind, UUID targetId, String title, ChatEntrant opener, ChatEntrant peer) {
+    Assert.isTrue(kind.isDirect(), "1:1 방의 종류가 아닙니다");
+    Assert.isTrue(!opener.memberId().equals(peer.memberId()), "자기 자신과는 방을 열 수 없습니다");
+    UUID roomId = roomRepository.findOrCreate(kind, targetId, directKey(opener.memberId(), peer.memberId()), title);
+    roomRepository.lock(roomId);
+    if (roomRepository.findParticipant(roomId, opener.memberId()).isEmpty()) {
+      roomRepository.enter(roomId, opener);
+    }
+    roomRepository.enterFirstTime(roomId, peer);
+    return roomId;
+  }
+
+  /** 이 대상의 단체 방을 만들고 owner를 넣는다. 이미 있으면 그 방을 준다 */
+  public UUID createGroup(ChatRoomKind kind, UUID targetId, String title, ChatEntrant owner) {
+    Assert.isTrue(!kind.isDirect(), "단체 방의 종류가 아닙니다");
+    UUID roomId = roomRepository.findOrCreate(kind, targetId, "", title);
+    join(roomId, owner);
+    return roomId;
+  }
+
+  /** 단체 방에 넣는다. 이미 있으면 그대로 둔다 */
+  public void join(UUID roomId, ChatEntrant entrant) {
+    if (!roomRepository.lock(roomId)) {
+      throw notFound();
+    }
+    if (roomRepository.findParticipant(roomId, entrant.memberId()).isPresent()) {
+      return;
+    }
+    if (roomRepository.countParticipants(roomId) >= MAX_PARTICIPANTS) {
+      throw new CustomException(ErrorCode.CHAT_ROOM_FULL);
+    }
+    append(roomId, roomRepository.enter(roomId, entrant), ChatMessageType.JOINED, "");
+  }
+
+  /** 다른 서비스가 내보낼 때 부른다. 이미 방에 없으면 그대로 둔다 */
+  public void remove(UUID roomId, UUID memberId) {
+    exit(roomId, memberId);
+  }
+
+  /** 회원이 스스로 나갈 때 부른다. 방이 딸린 서비스가 함께 처리하게 알리고, 그쪽이 실패하면 나가지 않은 것이 된다 */
+  public void leave(UUID roomId, UUID memberId) {
+    exit(roomId, memberId).ifPresent(participant ->
+        eventPublisher.publishEvent(new ChatLeft(participant.kind(), participant.targetId(), memberId)));
+  }
+
+  /** 다른 서비스가 방에 남기는 안내. 예: 판매자가 예약 중으로 바꿨어요. 안 읽은 수에 넣지 않고 푸시하지 않는다 */
+  public void notice(UUID roomId, String content) {
+    if (!roomRepository.lock(roomId)) {
+      throw notFound();
+    }
+    append(roomId, null, ChatMessageType.NOTICE, content);
+  }
+
+  @Transactional(readOnly = true)
+  public Page<ChatRoomResponse> getRooms(UUID memberId, int page, int size) {
+    Page<ChatRoomResponse> rooms = roomRepository.findRooms(memberId, PageRequest.of(page, size));
+    List<UUID> roomIds = rooms.map(ChatRoomResponse::id).toList();
+    Map<UUID, Integer> unread = messageRepository.countUnread(memberId, roomIds, MAX_UNREAD);
+    Map<UUID, ChatMessageResponse> last = messageRepository.findLast(memberId, roomIds);
+    return rooms.map(room -> room.withMessages(unread.getOrDefault(room.id(), 0), last.get(room.id())));
+  }
+
+  @Transactional(readOnly = true)
+  public ChatRoomDetailResponse getRoom(UUID roomId, UUID memberId) {
+    ChatRoomResponse room = roomRepository.findRoom(roomId, memberId).orElseThrow(this::notFound);
+    List<UUID> roomIds = List.of(roomId);
+    return new ChatRoomDetailResponse(room.withMessages(
+        messageRepository.countUnread(memberId, roomIds, MAX_UNREAD).getOrDefault(roomId, 0),
+        messageRepository.findLast(memberId, roomIds).get(roomId)), roomRepository.findParticipants(roomId, memberId));
+  }
+
+  public void read(UUID roomId, UUID memberId, long seq) {
+    roomRepository.read(requireParticipant(roomId, memberId).id(), seq);
+    notificationRepository.readByPath(memberId, ChatPushNotifier.path(roomId));
+  }
+
+  public void changeMuted(UUID roomId, UUID memberId, boolean muted) {
+    roomRepository.updateMuted(requireParticipant(roomId, memberId).id(), muted);
+  }
+
+  /** 커뮤니티의 차단에 더한다. 푸는 것도 커뮤니티의 차단 목록에서 한다 */
+  public void block(UUID roomId, UUID memberId, UUID participantId) {
+    if (requireParticipant(roomId, memberId).id().equals(participantId)) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST);
+    }
+    ChatEntrant blocked = roomRepository.findEntrant(roomId, participantId).orElseThrow(this::notFound);
+    blockRepository.create(memberId, blocked.memberId(), blocked.display());
+  }
+
+  /** 방에 없는 사람에게는 방이 있는지도 알리지 않는다 */
+  @Transactional(readOnly = true)
+  public Participant requireParticipant(UUID roomId, UUID memberId) {
+    return roomRepository.findParticipant(roomId, memberId).orElseThrow(this::notFound);
+  }
+
+  private Optional<Participant> exit(UUID roomId, UUID memberId) {
+    roomRepository.lock(roomId);
+    Optional<Participant> participant = roomRepository.findParticipant(roomId, memberId);
+    participant.ifPresent(found -> {
+      roomRepository.leave(found.id());
+      append(roomId, found.id(), ChatMessageType.LEFT, "");
+    });
+    return participant;
+  }
+
+  private void append(UUID roomId, UUID participantId, ChatMessageType type, String content) {
+    eventPublisher.publishEvent(new ChatMessageSaved(messageRepository.append(roomId, participantId, type, content, null)));
+  }
+
+  // 누가 먼저 열어도 같은 값이 되게 순서를 맞춘다
+  private String directKey(UUID first, UUID second) {
+    String members = Stream.of(first, second).map(UUID::toString).sorted().collect(Collectors.joining(":"));
+    return DigestUtils.md5DigestAsHex(members.getBytes(StandardCharsets.UTF_8));
+  }
+
+  private CustomException notFound() {
+    return new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+  }
+}
