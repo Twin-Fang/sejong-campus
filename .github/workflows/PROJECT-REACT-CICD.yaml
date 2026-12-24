@@ -299,6 +299,8 @@ jobs:
             echo "⬇️ Pulling Docker image: ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}-${{ env.DOCKER_IMAGE_PREFIX }}:${BRANCH}"
             echo $PW | sudo -S docker pull ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}-${{ env.DOCKER_IMAGE_PREFIX }}:${BRANCH}
 
+            SUDO mkdir -p /volume1/project/sejong-campus/frontend/logs
+
             # Container start lives in a function so a failed deploy can restore the previous image with the same options (#730)
             start_container() {
               # Also covers Next.js SSR containers (next type merged in — includes NODE_ENV/restart policy)
@@ -308,6 +310,8 @@ jobs:
                 -e TZ=Asia/Seoul \
                 -e NODE_ENV=production \
                 -v /etc/localtime:/etc/localtime:ro \
+                -e LOG_DIR=/app/logs \
+                -v "/volume1/project/sejong-campus/frontend/logs:/app/logs" \
                 --restart unless-stopped \
                 "$1"
             }
