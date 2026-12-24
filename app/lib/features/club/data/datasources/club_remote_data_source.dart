@@ -1,0 +1,50 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+const _clubs = '/api/clubs', _mine = '/api/me/clubs';
+
+class ClubRemoteDataSource {
+  const ClubRemoteDataSource(this._dio);
+
+  final Dio _dio;
+
+  Future<List<dynamic>> getClubs() async => (await _dio.get<List<dynamic>>(_clubs)).data!;
+
+  Future<Map<String, dynamic>> getClub(String id) => _get('$_clubs/${Uri.encodeComponent(id)}');
+
+  Future<Map<String, dynamic>> getMine() => _get(_mine);
+
+  Future<Map<String, dynamic>> getManaged(String id) => _get(_managed(id));
+
+  Future<void> putSaved(String id) => _dio.put<void>('$_mine/saved/${Uri.encodeComponent(id)}');
+
+  Future<void> deleteSaved(String id) => _dio.delete<void>('$_mine/saved/${Uri.encodeComponent(id)}');
+
+  Future<void> postApplication(Map<String, dynamic> body) => _dio.post<void>('$_mine/applications', data: body);
+
+  Future<void> putIntroduction(String id, Map<String, dynamic> body) => _dio.put<void>(_managed(id), data: body);
+
+  Future<void> createPost(String id, Map<String, dynamic> body) => _dio.post<void>('${_managed(id)}/posts', data: body);
+
+  Future<void> updatePost(String id, String postId, Map<String, dynamic> body) =>
+      _dio.put<void>('${_managed(id)}/posts/${Uri.encodeComponent(postId)}', data: body);
+
+  Future<void> deletePost(String id, String postId) =>
+      _dio.delete<void>('${_managed(id)}/posts/${Uri.encodeComponent(postId)}');
+
+  Future<void> postTransfer(String id, String code) =>
+      _dio.post<void>('${_managed(id)}/transfer', data: {'code': code});
+
+  Future<Map<String, dynamic>> uploadImage(String purpose, String fileName, Uint8List bytes) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/files',
+      data: FormData.fromMap({'purpose': purpose, 'file': MultipartFile.fromBytes(bytes, filename: fileName)}),
+    );
+    return response.data!;
+  }
+
+  String _managed(String id) => '$_mine/${Uri.encodeComponent(id)}';
+
+  Future<Map<String, dynamic>> _get(String path) async => (await _dio.get<Map<String, dynamic>>(path)).data!;
+}
