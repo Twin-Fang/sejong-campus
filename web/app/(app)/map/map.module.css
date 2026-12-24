@@ -51,7 +51,7 @@ button.row:hover { transform: translateX(4px); }
 .open { display: none; }
 
 @media (max-width: 760px) {
-  .mp { height: calc(100svh - 68px - 73px - env(safe-area-inset-bottom)); min-height: 420px; margin-bottom: calc(73px + env(safe-area-inset-bottom)); }
+  .mp { height: calc(100svh - 68px - 73px - env(safe-area-inset-bottom)); min-height: 420px; }
   .ctl { right: 12px; top: 8px; }
   .gizmo { right: 12px; bottom: auto; top: 150px; width: 64px; height: 64px; }
   .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 56%; border-radius: var(--seed-radius-r6) var(--seed-radius-r6) 0 0; border-width: 1px 0 0; transform: translateY(105%); visibility: hidden; transition: transform .32s cubic-bezier(.3,1.1,.4,1), visibility 0s .32s; }

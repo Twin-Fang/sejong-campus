@@ -1,15 +1,20 @@
-.foot { display: grid; grid-template-columns: 1fr auto; gap: 20px 32px; align-items: start; padding: 36px clamp(20px, 4vw, 48px) 40px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.foot { display: grid; gap: 28px; padding: 36px clamp(24px, 5vw, 72px) 40px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
 .brand { display: flex; align-items: center; gap: 10px; }
 .foot p { margin: 12px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
-.foot nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-.foot nav a { font-size: var(--font-15); line-height: 22px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-decoration: none; }
-.foot nav a:hover { color: var(--seed-color-fg-neutral); }
-.foot .legal { display: flex; gap: 8px 20px; grid-column: 1 / -1; margin: 0; font-size: var(--font-14); }
+.foot nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 32px; }
+.foot nav h3 { margin: 0 0 4px; font-size: var(--font-14); line-height: 20px; font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
+.foot nav ul { margin: 0; padding: 0; list-style: none; }
+/* 올렸을 때의 바탕만 옆으로 나가고 글자는 묶음 이름과 줄이 맞는다 */
+.foot nav a { display: flex; align-items: center; min-height: 36px; margin: 0 -12px; padding: 0 12px; border-radius: var(--seed-radius-r2_5); font-size: var(--font-15); line-height: 22px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-decoration: none; }
+.foot nav a:hover { background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-brand); }
+.foot nav a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+.foot nav a[aria-current="page"] { font-weight: 700; color: var(--seed-color-fg-brand); }
+.foot .legal { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; font-size: var(--font-14); }
 .legal a { color: inherit; text-underline-offset: 3px; }
 .legal a:first-child { font-weight: 700; }
-.foot small { grid-column: 1 / -1; font-size: var(--font-13); line-height: 19px; color: var(--seed-color-fg-neutral-subtle); }
+.foot small { font-size: var(--font-13); line-height: 19px; color: var(--seed-color-fg-neutral-subtle); }
 @media (max-width: 760px) {
   /* 아래 탭이 가리지 않게 그만큼 비운다 */
-  .foot { grid-template-columns: 1fr; padding: 28px 20px calc(100px + env(safe-area-inset-bottom)); }
-  .foot[data-dock] { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+  .foot { padding: 28px 20px calc(100px + env(safe-area-inset-bottom)); }
+  .foot nav { grid-template-columns: 1fr 1fr; }
 }

@@ -42,4 +42,4 @@ a.item:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .uploads li > button:not(.add) { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; cursor: pointer; color: var(--seed-color-palette-static-white); background: var(--seed-color-palette-static-black); }
 .add { display: grid; place-content: center; width: 100%; height: 100%; border: 1.5px dashed var(--seed-color-stroke-neutral-weak); border-radius: var(--seed-radius-r3); font-size: var(--font-14); font-weight: 700; cursor: pointer; color: var(--seed-color-fg-neutral-muted); background: none; }
 .add small { font-weight: 500; }
-@media (max-width: 760px) { .page { padding: 8px 20px calc(160px + env(safe-area-inset-bottom)); } }
+@media (max-width: 760px) { .page { padding: 8px 20px 32px; } }
