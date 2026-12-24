@@ -7,5 +7,6 @@ public enum NotificationType {
   NEW_NOTICE,
   EXTERNAL_RECOMMENDATION,
   UPCOMING_NOTICE,
+  CLUB_RECRUIT,
   SERVICE
 }

@@ -1,0 +1,84 @@
+package com.twinfang.sejongcampus.club.application.service;
+
+import com.twinfang.sejongcampus.club.application.dto.request.ClubApplicationStatusRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubBasicsRequest;
+import com.twinfang.sejongcampus.club.application.dto.response.AdminClubResponse;
+import com.twinfang.sejongcampus.club.core.ClubApplicationStatus;
+import com.twinfang.sejongcampus.club.infrastructure.entity.Club;
+import com.twinfang.sejongcampus.club.infrastructure.entity.ClubApplication;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubApplicationRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository.PendingApplication;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class AdminClubService {
+
+  private final ClubRepository clubRepository;
+  private final ClubPostRepository postRepository;
+  private final ClubApplicationRepository applicationRepository;
+  private final ClubMemberRepository clubMemberRepository;
+  private final ClubService clubService;
+
+  @Transactional(readOnly = true)
+  public AdminClubResponse getClub(UUID id) {
+    return new AdminClubResponse(clubService.getClubWithHidden(id), clubMemberRepository.findManagers(id));
+  }
+
+  public AdminClubResponse create(ClubBasicsRequest request) {
+    requireNewName(request.name(), null);
+    return getClub(clubRepository.saveAndFlush(new Club(request)).getId());
+  }
+
+  public AdminClubResponse update(UUID id, ClubBasicsRequest request) {
+    requireNewName(request.name(), id);
+    clubRepository.findById(id).orElseThrow(this::notFound).changeBasics(request);
+    return getClub(id);
+  }
+
+  @Transactional(readOnly = true)
+  public List<PendingApplication> getPending() {
+    return clubMemberRepository.findPending();
+  }
+
+  public void handle(UUID applicationId, ClubApplicationStatusRequest request, String adminName) {
+    ClubApplication application = applicationRepository.findForUpdateById(applicationId).orElseThrow(this::notFound);
+    if (application.getStatus() != ClubApplicationStatus.PENDING) {
+      throw new CustomException(ErrorCode.CLUB_APPLICATION_HANDLED);
+    }
+    application.handle(request.status(), request.rejectReason(), adminName);
+    if (request.status() == ClubApplicationStatus.APPROVED) {
+      clubMemberRepository.addManager(application.getClubId(), application.getMemberId(), application.getRole());
+    }
+  }
+
+  public void removeManager(UUID clubId, UUID memberId) {
+    if (clubMemberRepository.removeManager(clubId, memberId) == 0) {
+      throw notFound();
+    }
+  }
+
+  public void changeHidden(UUID postId, boolean hidden, String adminName) {
+    postRepository.findById(postId).orElseThrow(this::notFound).changeHidden(hidden, adminName);
+  }
+
+  private void requireNewName(String name, UUID id) {
+    if (clubRepository.findByName(name).filter(club -> !club.getId().equals(id)).isPresent()) {
+      throw new CustomException(ErrorCode.CLUB_NAME_TAKEN);
+    }
+  }
+
+  private CustomException notFound() {
+    return new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+  }
+}

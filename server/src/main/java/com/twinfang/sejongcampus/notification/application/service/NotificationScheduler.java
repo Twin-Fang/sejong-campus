@@ -45,6 +45,7 @@ public class NotificationScheduler {
   private final MemberRepository memberRepository;
   private final NoticeRepository noticeRepository;
   private final SavedDeadlineNotifier savedDeadlineNotifier;
+  private final ClubRecruitNotifier clubRecruitNotifier;
   private final NewNoticeNotifier newNoticeNotifier;
   private final ExternalRecommendationNotifier externalRecommendationNotifier;
   private final UpcomingNoticeNotifier upcomingNoticeNotifier;
@@ -55,6 +56,7 @@ public class NotificationScheduler {
     runOnce("MORNING:" + today, settings -> {
       savedDeadlineNotifier.notifyClosing(today, settings);
       savedDeadlineNotifier.notifyChanged(today, today + ":MORNING", settings);
+      clubRecruitNotifier.notifyRecruits(today, settings);
     });
   }
 
