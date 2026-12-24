@@ -6,17 +6,35 @@ import { useEffect, useState } from "react";
 import { ApplyForm } from "@/components/classroom/ApplyForm";
 import s from "@/components/classroom/classroom.module.css";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
+import { DayStrip, SpaceHead } from "@/components/classroom/SpaceHead";
 import { useSchool } from "@/components/classroom/useSchool";
 import { Button } from "@/components/Button";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import ui from "@/components/ui.module.css";
 import { findClassrooms, type Classroom, type ClassroomSlot } from "@/lib/api";
 import { useClassNote } from "@/lib/classes";
 import { bookableDays, CLASSROOM_BUILDINGS, roomLabel, TIMES } from "@/lib/classrooms";
+import { useMaybeMe } from "@/lib/me";
 import a from "../account.module.css";
 
 const FIRST = 6;
 
+/** 강의실은 학교 계정으로 찾는다. 로그인하지 않았으면 탭은 보이고 이 자리에서 로그인을 권한다. */
 export default function ClassroomsPage() {
+  if (useMaybeMe()) return <ClassroomFinder />;
+  return (
+    <div className={a.page}>
+      <SpaceHead path="/classrooms" />
+      <section className={`${a.sec} ${s.times}`}>
+        <h2>로그인하면 빈 강의실을 찾을 수 있어요</h2>
+        <p className={a.none}>스터디룸과 S-Lounge의 빈 시간은 로그인하지 않아도 볼 수 있어요.</p>
+        <Link href="/login" className={`${ui.btn} ${ui.main} ${s.link}`}>로그인하기</Link>
+      </section>
+    </div>
+  );
+}
+
+function ClassroomFinder() {
   const router = useRouter();
   const [days, setDays] = useState(() => bookableDays());
   const [slot, setSlot] = useState<ClassroomSlot>(() => ({ date: days[0].date, start: "18:00", end: "20:00", people: 8 }));
@@ -53,14 +71,8 @@ export default function ClassroomsPage() {
   const shown = all ? rows : rows.slice(0, FIRST);
   return (
     <div className={a.page}>
-      <div className={s.head}><h1>언제 쓸 강의실을 찾아요?</h1><Link href="/classrooms/reservations">내 예약</Link></div>
-      <div className={s.days} role="group" aria-label="날짜">
-        {days.map((d) => (
-          <button key={d.date} type="button" aria-pressed={d.date === slot.date} aria-label={`${Number(d.date.slice(5, 7))}월 ${d.day}일 ${d.weekday}요일`} onClick={() => change({ date: d.date })}>
-            <small>{d.day === 1 ? `${Number(d.date.slice(5, 7))}월` : d.weekday}</small>{d.day}
-          </button>
-        ))}
-      </div>
+      <SpaceHead path="/classrooms" />
+      <DayStrip days={days} value={slot.date} onChange={(date) => change({ date })} />
       <div className={s.when}>
         <label className={s.select}>시작<select value={slot.start} onChange={(e) => changeStart(e.target.value)}>{TIMES.slice(0, -1).map((t) => <option key={t}>{t}</option>)}</select></label>
         <label className={s.select}>끝<select value={slot.end} onChange={(e) => change({ end: e.target.value })}>{TIMES.filter((t) => t > slot.start).map((t) => <option key={t}>{t}</option>)}</select></label>

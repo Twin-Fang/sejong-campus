@@ -10,6 +10,7 @@ import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
 import * as mockShowcases from "./mock-showcases";
+import * as mockSpaces from "./mock-spaces";
 import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
@@ -650,6 +651,26 @@ export const getReservations = (): Promise<Reservation[]> =>
   MOCK ? mockClassrooms.getReservations() : request<Reservation[]>("GET", "/api/me/classrooms/reservations").then((rows) => rows.map(shapeReservation));
 export const reserveClassroom = (classroomId: string, slot: ClassroomSlot, form: ReservationForm): Promise<Reservation> =>
   MOCK ? mockClassrooms.reserveClassroom(classroomId, slot, form) : request<Reservation>("POST", "/api/me/classrooms/reservations", { classroomId, ...slot, ...form, noticeRead: true }).then(shapeReservation);
+// 학술정보원 스터디룸과 S-Lounge (#583). 빈 방은 로그인하지 않아도 본다.
+export type SpaceKind = "STUDY" | "LOUNGE";
+/** 오늘부터 일주일 뒤까지의 하루. FREE_USE는 예약 없이 쓰는 날(방학 중 S-Lounge)이다. start와 end는 여는 시간이고 OPEN일 때만 있다. */
+export type SpaceDay = { date: string; state: "OPEN" | "CLOSED" | "FREE_USE"; vacation: boolean; start: string | null; end: string | null };
+/** 예약하는 방 하나. free는 지금 신청할 수 있는 한 시간짜리 칸의 시작 시간(10:00)이다. 여는 시간 밖과 지난 시간은 들어 있지 않다. */
+export type SpaceRoom = { id: string; name: string; minPeople: number; maxPeople: number; free: string[]; /** 학교가 이 방의 화면을 주지 않아 비었는지 모른다 */ unread: boolean };
+export type Companion = { studentId: string; name: string };
+/** 본인은 companions에 넣지 않는다. 서버가 로그인한 회원의 학번과 이름으로 채운다. */
+export type SpaceRequest = { kind: SpaceKind; roomId: string; date: string; start: string; hours: 1 | 2; companions: Companion[] };
+/** 학교 내역에는 함께 쓰는 사람이 없어서 여기에도 없다. */
+/** id는 학교의 예약번호다. 취소할 수 있을 때만 온다 */
+export type SpaceReservation = { id: string | null; kind: SpaceKind; room: string; date: string; start: string; end: string; status: "RESERVED" | "USED" | "CANCELED" | "NO_SHOW"; cancelable: boolean };
+/** incomplete는 학교 화면에서 읽지 못한 예약이 있다는 뜻이다 */
+export type MySpaces = { reservations: SpaceReservation[]; incomplete: boolean };
+export const getSpaceDays = (kind: SpaceKind) => (MOCK ? mockSpaces.getSpaceDays(kind) : request<SpaceDay[]>("GET", `/api/spaces/days?kind=${kind}`));
+export const getSpaceRooms = (kind: SpaceKind, date: string) => (MOCK ? mockSpaces.getSpaceRooms(kind, date) : request<SpaceRoom[]>("GET", `/api/spaces/rooms?kind=${kind}&date=${date}`));
+export const getSpaceReservations = () => (MOCK ? mockSpaces.getSpaceReservations() : request<MySpaces>("GET", "/api/me/spaces/reservations"));
+export const reserveSpace = (body: SpaceRequest) => (MOCK ? mockSpaces.reserveSpace(body) : request<SpaceReservation>("POST", "/api/me/spaces/reservations", body));
+export const cancelSpace = (id: string) => (MOCK ? mockSpaces.cancelSpace(id) : request("DELETE", `/api/me/spaces/reservations/${encodeURIComponent(id)}`));
+
 /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
 /** terms는 시간표를 짤 수 있는 학기이고 다음 학기부터 온다. */
