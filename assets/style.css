@@ -56,9 +56,6 @@ code { font-size: .9em; }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; min-width: 0; }
 .logo { width: 30px; height: 30px; flex: none; }
-.logo rect { fill: var(--brand); }
-.logo path { fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; }
-.logo circle { fill: #fff; }
 .wordmark { height: 17px; width: auto; overflow: visible; }
 .wordmark path { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
 .wordmark circle { fill: var(--brand); }
