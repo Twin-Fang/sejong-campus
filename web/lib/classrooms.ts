@@ -17,6 +17,7 @@ export const bookableDays = (now = new Date()): Day[] =>
   Array.from({ length: DAYS_AHEAD }, (_, i) => toDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 + i)));
 
 const parse = (date: string) => { const [y, m, d] = date.split("-").map(Number); return new Date(y, m - 1, d); };
+export const dayOf = (date: string): Day => toDay(parse(date));
 /** 12월 28일(월) 18:00~20:00 */
 export function slotLabel({ date, start, end }: { date: string; start: string; end: string }): string {
   const d = parse(date);
