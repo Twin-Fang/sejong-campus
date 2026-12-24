@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.market.application.service;
 
+import com.twinfang.sejongcampus.chat.core.ChatLeft;
+import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.request.PostCreateRequest;
@@ -17,6 +19,7 @@ import com.twinfang.sejongcampus.market.core.ItemCategory;
 import com.twinfang.sejongcampus.market.core.MarketType;
 import com.twinfang.sejongcampus.market.core.SaleStatus;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository;
+import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository.Applicant;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository.Detail;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -36,12 +40,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class MarketService {
 
+  private static final String FULL_NOTICE = "인원이 모두 모였어요";
   private static final Duration MAX_DEADLINE = Duration.ofDays(365);
 
   private final MarketItemRepository marketItemRepository;
   private final CommunityPostService communityPostService;
   private final CommunityRestrictionService restrictionService;
   private final FileService fileService;
+  private final MarketChat marketChat;
+  private final MarketNotifier marketNotifier;
 
   // 먼저 설치한 앱은 종류를 보내지 않는다. 그 앱에는 책만 보낸다
   @Transactional(readOnly = true)
@@ -87,6 +94,9 @@ public class MarketService {
         MarketItemRepository.BOARD_ID, request.title(), request.content(), request.authorDisplay(), null));
     marketItemRepository.create(id, request);
     fileService.replace(FilePurpose.MARKET_IMAGE, id, memberId, request.imageIds());
+    if (MarketChat.isGroup(request.type())) {
+      marketChat.enterGroup(findItem(id, memberId), memberId);
+    }
     return id;
   }
 
@@ -109,15 +119,23 @@ public class MarketService {
     if (request.capacity() != null && request.capacity() < participantCount) {
       throw new CustomException(ErrorCode.INVALID_REQUEST, "이미 " + participantCount + "명이 모였어요. 인원을 " + participantCount + "명 이상으로 정해 주세요.");
     }
+    if (request.capacity() != null && request.capacity() == participantCount && saved.capacity() > participantCount) {
+      marketChat.notice(id, saved.type(), FULL_NOTICE);
+    }
     fileService.replace(FilePurpose.MARKET_IMAGE, id, memberId, request.imageIds());
   }
 
   public void updateStatus(UUID id, UUID memberId, SaleStatus status) {
-    MarketType type = requireMine(id, memberId).type();
+    marketItemRepository.lock(id);
+    MarketItemSummaryResponse item = requireMine(id, memberId);
+    MarketType type = item.type();
     if (status == SaleStatus.RESERVED && type != MarketType.USED_GOODS) {
       throw new CustomException(ErrorCode.INVALID_REQUEST, "예약 중은 중고거래에서만 고를 수 있어요.");
     }
     marketItemRepository.updateStatus(id, status);
+    if (status != item.status() && status != SaleStatus.ON_SALE) {
+      marketChat.notice(id, type, statusNotice(type, status));
+    }
   }
 
   // 심부름에 지원하는 것도 참여다. 글을 잠근 뒤에 읽어야 방금 참여한 학생까지 센다
@@ -138,28 +156,76 @@ public class MarketService {
       throw new CustomException(ErrorCode.MARKET_CLOSED);
     }
     marketItemRepository.join(id, memberId);
+    if (detail.item().type() == MarketType.ERRAND) {
+      marketNotifier.applied(detail.authorId(), detail.item(), memberId);
+      return;
+    }
+    marketChat.enterGroup(detail, memberId);
+    if (detail.item().participantCount() + 1 >= detail.item().capacity()) {
+      marketChat.notice(id, detail.item().type(), FULL_NOTICE);
+      marketNotifier.full(detail.authorId(), detail.item());
+    }
   }
 
   // 글이 숨겨지거나 마감돼도 빠질 수 있다. 심부름을 맡은 학생이 빠지면 다시 지원을 받는다
   public void leave(UUID id, UUID memberId) {
-    marketItemRepository.leave(id, memberId);
+    marketItemRepository.lock(id);
+    if (marketItemRepository.leave(id, memberId)) {
+      marketChat.removeFromGroup(id, memberId);
+    }
+  }
+
+  // 단체방에서 나가면 참여도 취소한다. 글쓴이는 참여자가 아니어서 글이 그대로 남는다
+  @EventListener
+  public void leave(ChatLeft left) {
+    if (left.kind() == ChatRoomKind.MARKET_GROUP) {
+      marketItemRepository.lock(left.targetId());
+      marketItemRepository.leave(left.targetId(), left.memberId());
+    }
+  }
+
+  public UUID openChat(UUID id, UUID memberId) {
+    marketItemRepository.lock(id);
+    return marketChat.open(findItem(id, memberId), memberId);
   }
 
   // 다른 지원자를 고르면 먼저 고른 학생 대신 맡는다
   public void select(UUID id, UUID participantId, UUID memberId) {
+    marketItemRepository.lock(id);
     if (requireMine(id, memberId).type() != MarketType.ERRAND) {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }
-    marketItemRepository.lock(id);
-    if (!marketItemRepository.select(id, participantId)) {
-      throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND, "지원을 취소한 학생이에요. 지원한 학생을 다시 확인해 주세요.");
+    List<Applicant> applicants = marketItemRepository.findApplicants(id);
+    Applicant chosen = applicants.stream().filter(applicant -> applicant.id().equals(participantId)).findFirst()
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND, "지원을 취소한 학생이에요. 지원한 학생을 다시 확인해 주세요."));
+    if (chosen.selected()) {
+      return;
     }
+    marketItemRepository.select(id, participantId);
+    Detail detail = findItem(id, memberId);
+    UUID previousId = applicants.stream().filter(Applicant::selected).findFirst().map(Applicant::memberId).orElse(null);
+    marketChat.assignErrand(detail, chosen.memberId(), previousId);
+    marketNotifier.selected(chosen.memberId(), detail.item());
+    applicants.stream().filter(applicant -> applicant != chosen)
+        .forEach(applicant -> marketNotifier.notSelected(applicant.memberId(), detail.item()));
   }
 
   public void delete(UUID id, UUID memberId) {
-    requireMine(id, memberId);
+    MarketType type = requireMine(id, memberId).type();
     fileService.deleteAll(FilePurpose.MARKET_IMAGE, id);
     communityPostService.delete(id, memberId);
+    marketChat.notice(id, type, "글쓴이가 글을 지웠어요. 대화는 이어서 할 수 있어요");
+  }
+
+  private String statusNotice(MarketType type, SaleStatus status) {
+    if (status == SaleStatus.RESERVED) {
+      return "판매자가 예약 중으로 바꿨어요";
+    }
+    return switch (type) {
+      case USED_GOODS -> "판매자가 거래 완료로 바꿨어요";
+      case ERRAND -> "글쓴이가 심부름을 마쳤다고 표시했어요";
+      case GROUP_BUY, MEAL -> "글쓴이가 모집을 마쳤어요";
+    };
   }
 
   private MarketItemSummaryResponse requireMine(UUID id, UUID memberId) {
