@@ -57,7 +57,7 @@ export async function unlockLogin(studentId: string): Promise<{ unlocked: boolea
   if (testCase() === "unlock-fail") return fail(500, "INTERNAL_SERVER_ERROR", "서버에 문제가 발생했습니다");
   await getAdminMe();
   const unlocked = failures.delete(studentId);
-  if (unlocked) await act("LOGIN_UNLOCK", `${studentId.slice(0, 2)}****${studentId.slice(6)}`);
+  if (unlocked) await act("LOGIN_UNLOCK", `${studentId.slice(0, 2)}****${studentId.length < 8 ? "" : studentId.slice(-2)}`);
   return { unlocked };
 }
 

@@ -23,7 +23,7 @@ extension AuthorDisplayLabel on AuthorDisplay {
   String nameOf(Me me) {
     if (this == AuthorDisplay.anonymous) return label;
     final name = this == AuthorDisplay.full ? me.name : '${me.name.characters.first}**';
-    return ['${me.admissionYear}학번', ?me.major, name].join(' ');
+    return [if (me.admissionYear.isNotEmpty) '${me.admissionYear}학번', ?me.major, name].join(' ');
   }
 }
 

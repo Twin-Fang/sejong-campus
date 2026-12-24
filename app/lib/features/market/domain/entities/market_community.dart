@@ -74,6 +74,6 @@ class MarketSeller {
   String labelFor(AuthorDisplay display) {
     if (display == AuthorDisplay.anonymous) return display.label;
     final shown = display == AuthorDisplay.full ? name : '${String.fromCharCode(name.runes.first)}**';
-    return ['$admissionYear학번', ?major, shown].join(' ');
+    return [if (admissionYear.isNotEmpty) '$admissionYear학번', ?major, shown].join(' ');
   }
 }
