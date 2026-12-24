@@ -67,7 +67,7 @@ public class TimetableService {
     List<Term> terms = Stream.concat(getTerms().stream(), timetables.stream().map(this::toTerm).sorted(Comparator.reverseOrder()))
         .distinct().toList();
     return new TimetablesResponse(terms, terms.stream()
-        .flatMap(term -> timetables.stream().filter(timetable -> timetable.isFor(term)).map(timetable -> toResponse(timetable, term)))
+        .flatMap(term -> timetables.stream().filter(timetable -> timetable.isFor(term)).map(timetable -> toResponse(timetable, term, timetables)))
         .toList());
   }
 
@@ -87,6 +87,11 @@ public class TimetableService {
     checkLectures(term, request.lectureKeys(), timetable.getLectureKeys());
     timetable.update(request.name().strip(), request.lectureKeys());
     return toResponse(timetableRepository.save(timetable), term);
+  }
+
+  public void changeMain(UUID memberId, UUID id) {
+    Timetable timetable = getTimetable(memberId, id);
+    timetableRepository.changeMain(memberId, timetable.getYear(), timetable.getTermCode(), id);
   }
 
   public void delete(UUID memberId, UUID id) {
@@ -113,13 +118,20 @@ public class TimetableService {
   }
 
   private TimetableResponse toResponse(Timetable timetable, Term term) {
+    return toResponse(timetable, term, timetableRepository.findByMemberIdOrderByCreatedAt(timetable.getMemberId()));
+  }
+
+  // mine은 이 학생의 모든 시간표를 만든 순서로 둔 것이다
+  private TimetableResponse toResponse(Timetable timetable, Term term, List<Timetable> mine) {
     List<Lecture> lectures = List.of();
     if (!timetable.getLectureKeys().isEmpty()) {
       Map<String, Lecture> offered = getLecturesByKey(term);
       lectures = timetable.getLectureKeys().stream().map(offered::get).filter(Objects::nonNull).toList();
     }
     return new TimetableResponse(timetable.getId(), timetable.getYear(), timetable.getTermCode(), timetable.getName(), lectures,
-        timetable.getLectureKeys().size() - lectures.size());
+        timetable.getLectureKeys().size() - lectures.size(),
+        Timetable.findMain(mine.stream().filter(it -> it.isFor(term)).toList())
+            .filter(it -> it.getId().equals(timetable.getId())).isPresent());
   }
 
   private Map<String, Lecture> getLecturesByKey(Term term) {

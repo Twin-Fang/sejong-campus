@@ -24,10 +24,16 @@ public record SpaceDay(
   private static final List<Period> VACATIONS = List.of(
       new Period(LocalDate.of(2026, 6, 23), LocalDate.of(2026, 8, 31)),
       new Period(LocalDate.of(2026, 12, 22), LocalDate.of(2027, 3, 1)));
-  // ponytail: 빠진 공휴일은 학교 표가 모두 예약불가로 답해 예약되지 않고, 쉬는 날로 표시되지만 않는다
+  // ponytail: 빠진 공휴일은 학교 표가 모두 예약불가로 답해 예약되지 않고, 쉬는 날로 표시되지만 않는다. 수업 알림도 이 목록을 보므로 해마다 더한다
   private static final Set<LocalDate> HOLIDAYS = Set.of(
       LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 1), LocalDate.of(2027, 2, 8), LocalDate.of(2027, 2, 9),
-      LocalDate.of(2027, 3, 1), LocalDate.of(2027, 5, 5), LocalDate.of(2027, 5, 13));
+      LocalDate.of(2027, 3, 1), LocalDate.of(2027, 5, 5), LocalDate.of(2027, 5, 13),
+      LocalDate.of(2027, 9, 14), LocalDate.of(2027, 9, 15), LocalDate.of(2027, 9, 16), LocalDate.of(2027, 10, 4),
+      LocalDate.of(2027, 10, 11));
+
+  public static boolean isHoliday(LocalDate date) {
+    return HOLIDAYS.contains(date);
+  }
 
   public static SpaceDay of(SpaceKind kind, LocalDate date) {
     boolean vacation = VACATIONS.stream().anyMatch(it -> !date.isBefore(it.from()) && !date.isAfter(it.to()));

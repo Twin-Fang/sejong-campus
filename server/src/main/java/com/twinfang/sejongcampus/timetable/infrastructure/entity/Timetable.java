@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -34,6 +35,10 @@ public class Timetable extends BaseEntity {
   @Column(nullable = false)
   private List<String> lectureKeys;
 
+  // 학생이 대표로 고른 것. 한 학기에 하나만 남게 TimetableRepository.changeMain으로만 바꾼다
+  @Column(name = "is_main", nullable = false, insertable = false, updatable = false)
+  private boolean main;
+
   public Timetable(UUID memberId, Term term, String name, List<String> lectureKeys) {
     this.memberId = memberId;
     this.year = term.year();
@@ -45,6 +50,11 @@ public class Timetable extends BaseEntity {
   public void update(String name, List<String> lectureKeys) {
     this.name = name;
     this.lectureKeys = lectureKeys;
+  }
+
+  /** 한 학생의 한 학기 시간표를 만든 순서로 받아 대표를 고른다. 학생이 고르지 않았으면 처음 만든 것이다 */
+  public static Optional<Timetable> findMain(List<Timetable> timetables) {
+    return timetables.stream().filter(Timetable::isMain).findFirst().or(() -> timetables.stream().findFirst());
   }
 
   public boolean isFor(Term term) {
