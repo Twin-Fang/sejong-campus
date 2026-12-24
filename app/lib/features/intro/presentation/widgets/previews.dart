@@ -13,14 +13,6 @@ import '../../../notice/presentation/widgets/category_icon.dart';
 import '../../../notice/presentation/widgets/interest_rays.dart';
 
 /// 첫 소개와 로그인 전 화면에서 보여 주는 예시. 진짜 자료가 아니다.
-class NoticePreview extends StatelessWidget {
-  const NoticePreview({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      const _Rows([('국가장학금 2차 신청', '3일 남았어요'), ('교내 해커톤 참가자 모집', '5일 남았어요'), ('겨울방학 어학 특강', '일주일 남았어요')]);
-}
-
 class MePreview extends StatelessWidget {
   const MePreview({super.key});
 

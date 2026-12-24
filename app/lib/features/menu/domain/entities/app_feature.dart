@@ -14,7 +14,9 @@ enum AppFeature {
   timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen),
   registration('수강신청 연습', '/registration', FeatureKind.memberScreen),
   reviews('강의평', '/reviews', FeatureKind.memberScreen),
+  evaluation('학교 강의평가', '/reviews/evaluation', FeatureKind.memberScreen, isNew: true),
   exams('족보', '/exams', FeatureKind.memberScreen),
+  classics('고전독서 시험 예약', '/classics', FeatureKind.memberScreen, isNew: true),
   graduate('대학원 모집', '/graduate', FeatureKind.screen),
   labs('대학원 연구실', '/graduate/labs', FeatureKind.screen),
   search('질문', '/search', FeatureKind.screen),
@@ -22,11 +24,14 @@ enum AppFeature {
   bookmark('저장한 공지', '/saved', FeatureKind.memberScreen),
   person('내 정보', '/me', FeatureKind.tab);
 
-  const AppFeature(this.label, this.path, this.kind);
+  const AppFeature(this.label, this.path, this.kind, {this.isNew = false});
 
   final String label;
   final String path;
   final FeatureKind kind;
+
+  /// 새로 메뉴에 올린 기능. 메뉴를 한 번 보기 전까지 표시가 붙는다.
+  final bool isNew;
 
   // 그림 파일의 이름은 값의 이름과 같다. 하단 탭에 있는 것은 그 그림을 함께 쓴다
   String get icon => 'assets/icons/$name.svg';
@@ -37,9 +42,11 @@ const menuGroups = {
     AppFeature.timetable,
     AppFeature.registration,
     AppFeature.reviews,
+    AppFeature.evaluation,
     AppFeature.exams,
     AppFeature.classroom,
     AppFeature.readingRoom,
+    AppFeature.classics,
   ],
   '커뮤니티': [AppFeature.community, AppFeature.clubs, AppFeature.market],
   '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services],

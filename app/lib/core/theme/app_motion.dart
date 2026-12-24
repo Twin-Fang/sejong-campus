@@ -56,6 +56,22 @@ abstract final class AppMotion {
   /// 두 번 누른 것으로 보는 사이.
   static const doubleTap = Duration(milliseconds: 300);
 
+  /// 첫 소개의 장면이 한 바퀴 도는 시간. 질문, 시간표, 카드 두 장, 알림의 차례다.
+  static const introAsk = Duration(milliseconds: 5600);
+  static const introTimetable = Duration(milliseconds: 4600);
+  static const introCards = Duration(milliseconds: 4000);
+  static const introAlarm = Duration(milliseconds: 4000);
+
+  /// 첫 소개에서 내 브레인이 다음 보기로 넘어가는 사이.
+  static const introBrain = Duration(milliseconds: 1800);
+
+  /// 첫 소개의 마지막 장에서 글자가 모이는 시간과 공이 문 앞으로 구르는 시간.
+  static const gather = Duration(milliseconds: 1300);
+  static const roll = Duration(milliseconds: 700);
+
+  /// 첫 소개의 정문에서 멀어지며 홈이 나타나는 시간.
+  static const gateZoom = Duration(milliseconds: 1500);
+
   // 웹(web/app/globals.css)과 같은 곡선
   static const standard = Cubic(.4, 0, .2, 1);
   static const easing = Cubic(.35, 0, .35, 1);

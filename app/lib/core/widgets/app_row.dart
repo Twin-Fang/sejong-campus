@@ -17,6 +17,7 @@ class AppRow extends StatelessWidget {
     this.icon,
     this.description,
     this.value,
+    this.badge,
     this.onTap,
     this.padding = _rowPadding,
   });
@@ -27,6 +28,9 @@ class AppRow extends StatelessWidget {
   final String? icon;
   final String? description;
   final String? value;
+
+  /// 화살표 앞에 놓는 작은 알약 표시.
+  final String? badge;
   final VoidCallback? onTap;
 
   /// 이미 옆 여백이 있는 화면에서는 위아래 여백만 준다.
@@ -42,6 +46,12 @@ class AppRow extends StatelessWidget {
       onTap: onTap,
       children: [
         if (value case final value?) Text(value, style: Theme.of(context).textTheme.bodyMedium),
+        if (badge case final badge?)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s2),
+            decoration: ShapeDecoration(color: context.colors.bgBrandWeak, shape: const StadiumBorder()),
+            child: Text(badge, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.colors.fgBrand)),
+          ),
         if (onTap != null) LineIcon(_nextPath, size: AppSpace.s20, color: context.colors.fgSubtle),
       ],
     );

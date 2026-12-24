@@ -17,12 +17,15 @@ typedef LessonMark = ({String code, int tone, bool isPreview, VoidCallback? onTa
 
 /// 요일마다 한 줄인 시간표. 아홉 시부터고, 토요일과 일요일은 수업이 있을 때만 보인다.
 class TimetableGrid extends StatelessWidget {
-  const TimetableGrid({super.key, required this.courses, this.marks});
+  const TimetableGrid({super.key, required this.courses, this.marks, this.until});
 
   final List<CurrentCourse> courses;
 
   /// [courses]와 차례가 같다. 있으면 비어 있어도 여섯 시간을 그린다.
   final List<LessonMark>? marks;
+
+  /// 있으면 적어도 이 시각까지 그린다. 수업을 하나씩 더해 보일 때 높이가 그대로다.
+  final int? until;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +39,12 @@ class TimetableGrid extends StatelessWidget {
       ...['토', '일'].where((day) => lessons.any((it) => it.day == day)),
     ];
     final from = lessons.fold<double>(9, (first, it) => min(first, hoursOf(it.start))).floor();
-    final to = lessons.fold<double>(from + (marks == null ? 1 : 6), (last, it) => max(last, hoursOf(it.end))).ceil();
+    final to = lessons
+        .fold<double>(
+          max(from + (marks == null ? 1 : 6), until ?? 0).toDouble(),
+          (last, it) => max(last, hoursOf(it.end)),
+        )
+        .ceil();
     final small = Theme.of(context).textTheme.labelSmall!.copyWith(color: context.colors.fgSubtle);
     final height = (to - from) * _hourHeight;
     // 칸의 크기가 정해진 그림이라 글자는 조금만 키운다. 화면 낭독기는 수업마다 전부 읽는다
