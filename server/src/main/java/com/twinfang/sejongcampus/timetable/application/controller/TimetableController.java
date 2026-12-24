@@ -52,6 +52,12 @@ public class TimetableController {
     return timetableService.update(toMemberId(jwt), id, request);
   }
 
+  @PutMapping("/{id}/main")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void changeMain(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    timetableService.changeMain(toMemberId(jwt), id);
+  }
+
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

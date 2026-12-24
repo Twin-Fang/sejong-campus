@@ -21,7 +21,7 @@ export function TimetablePicker({ terms, all, term, picked, onPick, onCreate, on
             <li key={`${it.year}-${it.code}`}>
               <h3>{it.year}년 {it.name}</h3>
               <p className={s.chips}>
-                {mine.map((row) => <Chip key={row.id} selected={row === picked} onClick={() => onPick(it, row.id)}>{row.name}</Chip>)}
+                {mine.map((row) => <Chip key={row.id} selected={row === picked} onClick={() => onPick(it, row.id)}>{row.name}{row.main ? " · 대표" : ""}</Chip>)}
                 {i >= OPEN_TERMS ? null : mine.length ? <Chip onClick={() => onCreate(it)}>새 시간표</Chip> : <Chip selected={it === term} onClick={() => onPick(it, null)}>이 학기로 짜기</Chip>}
               </p>
             </li>

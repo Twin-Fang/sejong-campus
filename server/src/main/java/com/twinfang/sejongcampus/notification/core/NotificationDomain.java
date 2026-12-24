@@ -11,7 +11,7 @@ public enum NotificationDomain {
   NEW_NOTICE("새 공지"),
   CONTEST("대회와 공모전"),
   ACTIVITY("대외활동"),
-  ACADEMIC("수강신청과 학사일정"),
+  ACADEMIC("수업과 학사일정"),
   COMMUNITY("커뮤니티"),
   CLUB("동아리"),
   APPLICATION("내 신청"),

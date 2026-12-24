@@ -39,5 +39,7 @@ class TimetableRemoteDataSource {
   Future<Map<String, dynamic>> plan(Map<String, dynamic> body) async =>
       (await _dio.post<Map<String, dynamic>>('$_path/wizard', data: body)).data!;
 
+  Future<void> setMain(String id) => _dio.put<void>('$_path/${Uri.encodeComponent(id)}/main');
+
   Future<void> delete(String id) => _dio.delete<void>('$_path/${Uri.encodeComponent(id)}');
 }

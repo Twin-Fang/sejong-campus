@@ -73,7 +73,11 @@ class _TimetablePickerState extends State<_TimetablePicker> {
             runSpacing: AppSpace.s8,
             children: [
               for (final row in mine)
-                AppChip(label: row.name, selected: row.id == widget.pickedId, onTap: () => _pick(term, row.id)),
+                AppChip(
+                  label: row.main ? '${row.name} · 대표' : row.name,
+                  selected: row.id == widget.pickedId,
+                  onTap: () => _pick(term, row.id),
+                ),
               if (!isPast)
                 mine.isEmpty
                     ? AppChip(label: '이 학기로 짜기', selected: term == widget.term, onTap: () => _pick(term, null))

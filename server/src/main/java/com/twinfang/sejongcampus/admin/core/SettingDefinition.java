@@ -97,6 +97,10 @@ public enum SettingDefinition {
   CHARGE_MEDIUM_CREDIT("charge.medium-credit", "크레딧 상품", "중간 팩 크레딧", "이미 결제한 주문에는 영향이 없어요", 550, 1, 1_000_000),
   CHARGE_LARGE_PRICE("charge.large-price", "크레딧 상품", "큰 팩 가격(원)", "이미 결제한 주문에는 영향이 없어요", 10_000, 100, 1_000_000),
   CHARGE_LARGE_CREDIT("charge.large-credit", "크레딧 상품", "큰 팩 크레딧", "이미 결제한 주문에는 영향이 없어요", 1_200, 1, 1_000_000),
+  TERM_FIRST_START("term.first-start", "학기", "1학기 개강일", Constants.TERM_DATE, SettingType.TEXT, ""),
+  TERM_FIRST_END("term.first-end", "학기", "1학기 종강일", Constants.TERM_DATE, SettingType.TEXT, ""),
+  TERM_SECOND_START("term.second-start", "학기", "2학기 개강일", Constants.TERM_DATE, SettingType.TEXT, ""),
+  TERM_SECOND_END("term.second-end", "학기", "2학기 종강일", Constants.TERM_DATE, SettingType.TEXT, ""),
   APP_IOS_MIN_VERSION("app.ios.min-version", "앱", "iOS 최소 버전", "이보다 낮은 앱은 업데이트해야 쓸 수 있어요. 예: 1.2.0",
       SettingType.TEXT, "0.0.0", List.of(), null, null, Constants.MIN_VERSION_WARNING),
   APP_IOS_STORE_URL("app.ios.store-url", "앱", "App Store 주소", "업데이트할 때 여는 주소. https://로 시작해요",
@@ -128,6 +132,8 @@ public enum SettingDefinition {
 
     private static final String MIN_VERSION_WARNING =
         "새 버전이 스토어에 공개된 뒤에 올려 주세요. 먼저 올리면 학생이 업데이트할 수 없어 앱을 쓰지 못해요.";
+    private static final String TERM_DATE =
+        "수업 알림은 개강일부터 종강일까지만 보내요. 해마다 바꿔 주세요. 비우면 그 학기에는 보내지 않아요. 예: 2027-03-02";
     private static final String UPDATE_MESSAGE = "새 버전이 나왔어요. 업데이트하면 계속 쓸 수 있어요.";
   }
 

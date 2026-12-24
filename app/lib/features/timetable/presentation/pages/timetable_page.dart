@@ -93,6 +93,11 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     );
   });
 
+  Future<void> _setMain(Timetable timetable) => _run(() async {
+    await _notifier.setMain(timetable);
+    if (mounted) showNotice(context, '대표 시간표로 정했어요');
+  });
+
   // 마법사에서 저장하면 그 학기의 그 시간표를 연다
   Future<void> _openWizard(Term term) async {
     final saved = await context.push<Timetable>('/timetable/wizard?term=${term.year}-${term.code}');
@@ -268,7 +273,10 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${term.year}년 ${term.name}', style: textTheme.labelLarge?.copyWith(color: colors.fgBrand)),
+                      Text(
+                        '${term.year}년 ${term.name}${picked?.main ?? false ? ' · 대표' : ''}',
+                        style: textTheme.labelLarge?.copyWith(color: colors.fgBrand),
+                      ),
                       Row(
                         spacing: AppSpace.s6,
                         children: [
@@ -345,6 +353,7 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
                   onPressed: () =>
                       context.push(Uri(path: '/registration', queryParameters: {'timetable': picked.id}).toString()),
                 ),
+              if (!picked.main) AppLinkButton(label: '대표로 정하기', onPressed: _busy ? null : () => _setMain(picked)),
               AppLinkButton(label: '이름 바꾸기', onPressed: _busy ? null : () => _rename(term, picked)),
               AppLinkButton(label: '시간표 지우기', onPressed: _busy ? null : () => _delete(picked)),
             ],

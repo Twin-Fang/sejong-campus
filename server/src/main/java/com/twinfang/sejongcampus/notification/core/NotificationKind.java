@@ -35,6 +35,7 @@ public enum NotificationKind {
   TUITION(NotificationDomain.ACADEMIC, "등록금", true),
   LEAVE_AND_RETURN(NotificationDomain.ACADEMIC, "휴학·복학", true),
   GRADE(NotificationDomain.ACADEMIC, "성적 열람", true),
+  CLASS_START(NotificationDomain.ACADEMIC, "수업 시작 10분 전", true),
   UPCOMING_NOTICE(NotificationDomain.ACADEMIC, "곧 올라올 학사 공지", true),
   COMMUNITY_COMMENT(NotificationDomain.COMMUNITY, "내 글의 댓글", true),
   COMMUNITY_REPLY(NotificationDomain.COMMUNITY, "내 댓글의 답글", true),

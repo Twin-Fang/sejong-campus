@@ -7,6 +7,7 @@ import { getAdminMe } from "./mock-admin";
 import { act } from "./mock-admin-members";
 import { unproject } from "./map/project";
 import { openNow, type CollectedNotice } from "./open";
+import { withMain, withoutTimetable } from "./timetable";
 import { activity, closingToday, knowledge, noticeDetail, recommended, unlocks, type Ctx } from "./mock-notices";
 
 const KEY = "cg_mock_me";
@@ -227,11 +228,13 @@ export function searchLectures(query: string): Promise<{ total: number; lectures
   return wait({ total: found.length, lectures: found, reviews: [] });
 }
 export function saveTimetable(id: string | null, { lectureKeys, ...rest }: { year: number; termCode: string; name: string; lectureKeys: string[] }): Promise<Timetable> {
-  const saved = { ...rest, id: id ?? `t${Date.now()}`, lectures: LECTURES.filter((it) => lectureKeys.includes(it.key)), missingCount: 0 };
+  const others = timetables.filter((it) => it.id !== id && it.year === rest.year && it.termCode === rest.termCode);
+  const saved = { ...rest, main: !others.some((it) => it.main), id: id ?? `t${Date.now()}`, lectures: LECTURES.filter((it) => lectureKeys.includes(it.key)), missingCount: 0 };
   timetables = id ? timetables.map((it) => (it.id === id ? saved : it)) : [...timetables, saved];
   return wait(saved);
 }
-export function deleteTimetable(id: string): Promise<void> { timetables = timetables.filter((it) => it.id !== id); return wait(undefined); }
+export function setMainTimetable(id: string): Promise<void> { timetables = withMain(timetables, id); return wait(undefined); }
+export function deleteTimetable(id: string): Promise<void> { timetables = withoutTimetable(timetables, id); return wait(undefined); }
 export function logout(): Promise<void> { store(null); return wait(undefined); }
 export function withdraw(): Promise<void> { store(null); return wait(undefined); }
 

@@ -14,6 +14,7 @@ import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -36,6 +37,8 @@ public class SettingService {
   public static final DateTimeFormatter DATE_TIME =
       DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
+  private static final DateTimeFormatter DATE = DateTimeFormatter.ISO_LOCAL_DATE;
+
   private final SettingRepository settingRepository;
   private final SettingHistoryRepository settingHistoryRepository;
   private final SettingCipher settingCipher;
@@ -52,6 +55,11 @@ public class SettingService {
   // Spring 안에서 쓰는 글 설정
   public String getText(SettingDefinition definition) {
     return currentValue(definition);
+  }
+
+  // Spring 안에서 쓰는 날짜 설정. 정하지 않았으면 비어 있다
+  public Optional<LocalDate> getDate(SettingDefinition definition) {
+    return Optional.of(currentValue(definition)).filter(value -> !value.isEmpty()).map(value -> LocalDate.parse(value, DATE));
   }
 
   // Spring 안에서 쓰는 비밀 값. 등록하지 않았거나 읽지 못하면 비어 있다
@@ -194,6 +202,15 @@ public class SettingService {
     }
   }
 
+  private boolean isDate(String value) {
+    try {
+      LocalDate.parse(value, DATE);
+      return true;
+    } catch (DateTimeParseException e) {
+      return false;
+    }
+  }
+
   private boolean matchesFormat(SettingDefinition definition, String value) {
     return switch (definition) {
       // 임베딩 키를 함께 보내므로 주소 형식을 확인한다
@@ -201,6 +218,7 @@ public class SettingService {
       case APP_IOS_STORE_URL, APP_ANDROID_STORE_URL -> value.matches("https://\\S+");
       case APP_IOS_MIN_VERSION, APP_ANDROID_MIN_VERSION -> value.matches("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
+      case TERM_FIRST_START, TERM_FIRST_END, TERM_SECOND_START, TERM_SECOND_END -> isDate(value);
       case CHARGE_CLIENT_KEY -> value.matches("(test|live)_ck_\\w+");
       case CHARGE_SECRET_KEY -> value.matches("(test|live)_sk_\\w+");
       case APP_REVIEW_STUDENT_ID -> value.matches("\\d{8}");

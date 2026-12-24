@@ -32,6 +32,8 @@ Timetable timetableFromJson(Map<String, dynamic> json) => (
   name: json['name'] as String,
   lectures: _list(json['lectures'], _lecture),
   missingCount: json['missingCount'] as int,
+  // 앱을 먼저 배포하면 서버가 아직 주지 않는다
+  main: json['main'] as bool? ?? false,
 );
 
 /// 서버의 TimetablesResponse.

@@ -1,10 +1,25 @@
 // 시간표에서 다음 수업을 고른다. 방학인지는 학사일정(lib/schedule.ts)의 "방학 시작"과 "학기 개강"으로 안다.
-import type { CurrentCourse } from "./api";
+import type { CurrentCourse, Timetable } from "./api";
 import { localDate } from "./saves";
 import type { ScheduleRow } from "./schedule";
 
 /** 서버가 주는 학기 가운데 앞의 둘(다음 학기, 이번 학기)만 새로 짤 수 있다. 그 뒤는 시간표가 남아 있는 지난 학기다 */
 export const OPEN_TERMS = 2;
+
+const sameTerm = (a: Timetable, b: Timetable) => a.year === b.year && a.termCode === b.termCode;
+
+/** 고른 시간표를 그 학기의 대표로 바꾼 목록 */
+export function withMain(all: Timetable[], id: string): Timetable[] {
+  const picked = all.find((it) => it.id === id);
+  return picked ? all.map((it) => (sameTerm(it, picked) ? { ...it, main: it.id === id } : it)) : all;
+}
+
+/** 시간표를 지운 목록. 대표를 지우면 서버처럼 그 학기에 처음 만든 시간표가 대표가 된다 */
+export function withoutTimetable(all: Timetable[], id: string): Timetable[] {
+  const removed = all.find((it) => it.id === id), left = all.filter((it) => it.id !== id);
+  const next = removed?.main ? left.find((it) => sameTerm(it, removed)) : undefined;
+  return next ? withMain(left, next.id) : left;
+}
 
 export type Lesson = { name: string; day: string; start: string; end: string; room: string | null };
 export type NextClass = { label: string; lesson: Lesson; today: Lesson[] };
