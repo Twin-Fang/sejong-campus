@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -297,7 +297,8 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
                 AppLinkButton(
                   label: '이 시간표로 수강신청 연습하기',
                   arrow: true,
-                  onPressed: () => openOnWeb(context, '/registration#${picked.id}'),
+                  onPressed: () =>
+                      context.push(Uri(path: '/registration', queryParameters: {'timetable': picked.id}).toString()),
                 ),
               AppLinkButton(label: '이름 바꾸기', onPressed: _busy ? null : () => _rename(term, picked)),
               AppLinkButton(label: '시간표 지우기', onPressed: _busy ? null : () => _delete(picked)),

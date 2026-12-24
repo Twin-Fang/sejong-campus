@@ -5,6 +5,7 @@ import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
 import * as mockMembers from "./mock-admin-members";
 import * as mockCredits from "./mock-credits";
+import * as mockWizard from "./mock-wizard";
 import * as mockMissions from "./mock-missions";
 import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
@@ -84,6 +85,19 @@ export type Lecture = {
 };
 /** missingCount는 저장한 뒤 개설 강의에서 사라진 강의의 수다. */
 export type Timetable = { id: string; year: number; termCode: string; name: string; lectures: Lecture[]; missingCount: number };
+/** 시간표 마법사의 조건. blocks의 day가 null이면 매일이다. avoidBackToBack만 되도록 지키고 나머지는 꼭 지킨다. */
+export type WizardCondition = {
+  freeDays: string[]; startAfter: string | null; endBefore: string | null; blocks: { day: string | null; start: string; end: string }[];
+  minCredits: number; maxCredits: number; excludeOnline: boolean; avoidBackToBack: boolean; excludeInstructors: string[];
+};
+export type WizardCourse = { courseNumber: string; name: string; credits: number; category: string; reason: string };
+/** known은 내 입학년도와 학과의 수강편람 자료가 있는지, verified는 성적으로 들은 과목을 뺐는지, scheduled는 시간이 정해진 강의가 절반을 넘는지다. price는 글로 한 번 적는 값이다. */
+export type WizardStart = { grade: number; known: boolean; verified: boolean; scheduled: boolean; price: number; required: WizardCourse[]; suggested: WizardCourse[] };
+/** plans가 비면 problems에 만들 수 없는 까닭이 있다. */
+export type WizardPlan = { lectures: Lecture[]; credits: number; title: string; description: string; firstClass: string | null; rating: number | null };
+export type WizardWish = { condition: WizardCondition; add: WizardCourse[]; remove: string[]; unsupported: string[]; credit: { balance: number } };
+/** 관리자가 올린 수강편람 자료. uploadedBy가 null이면 처음 자료다. */
+export type CurriculumStatus = { source: string; years: number[]; courseCount: number; checkCount: number; uploadedBy: string | null; uploadedAt: string | null; unmatched: string[] };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -715,6 +729,17 @@ type TimetableInput = { year: number; termCode: string; name: string; lectureKey
 export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
 export const updateTimetable = (id: string, input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(id, input) : request("PUT", `/api/me/timetables/${id}`, input));
 export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
+export const startWizard = (term: Term): Promise<WizardStart> =>
+  MOCK ? mockWizard.start() : request("GET", `/api/me/timetables/wizard?${new URLSearchParams({ year: String(term.year), termCode: term.code })}`);
+/** 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다. */
+export const readWizardWish = (term: Term, text: string, condition: WizardCondition): Promise<WizardWish> =>
+  MOCK ? mockWizard.readWish(condition) : request("POST", "/api/me/timetables/wizard/condition", { year: term.year, termCode: term.code, text, condition });
+export const planTimetables = (term: Term, required: string[], optional: string[], condition: WizardCondition): Promise<{ plans: WizardPlan[]; problems: string[] }> =>
+  MOCK ? mockWizard.plan(condition) : request("POST", "/api/me/timetables/wizard", { year: term.year, termCode: term.code, required, optional, condition });
+export const getCurriculum = (): Promise<CurriculumStatus> => (MOCK ? mockWizard.getCurriculum() : request("GET", "/api/admin/curriculum"));
+export const getCurriculumFile = (): Promise<unknown> => (MOCK ? mockWizard.getCurriculumFile() : request("GET", "/api/admin/curriculum/file"));
+export const uploadCurriculum = (content: string): Promise<{ saved: boolean; problems: string[] }> =>
+  MOCK ? mockWizard.uploadCurriculum(content) : request("POST", "/api/admin/curriculum", { content });
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));

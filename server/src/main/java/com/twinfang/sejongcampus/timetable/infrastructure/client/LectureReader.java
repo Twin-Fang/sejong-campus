@@ -57,7 +57,12 @@ public class LectureReader {
     return new Lecture(String.join("-", lecture.getCourseNumber(), lecture.getSection(), lecture.getDepartmentCode()),
         lecture.getCourseNumber(), lecture.getSection(), text(lecture.getName()), text(lecture.getCourseTypeName()),
         new BigDecimal(text(lecture.getCredits())), text(lecture.getDepartmentName()), text(lecture.getGradeLevel()),
-        text(lecture.getInstructor()), text(lecture.getRoom()), toSlots(text(lecture.getSchedule())));
+        text(lecture.getInstructor()), text(lecture.getRoom()), toSlots(text(lecture.getSchedule())),
+        text(lecture.getDomainName()), text(lecture.getRemark()), extra(lecture, "CYBER_TYPE_CD_NM"), extra(lecture, "INTERNSHIP_TYPE_CD_NM"));
+  }
+
+  private String extra(kr.suhsaechan.sejongpeia.publicdata.model.Lecture lecture, String field) {
+    return lecture.getExtra() == null ? "" : text(lecture.getExtra().get(field));
   }
 
   private List<Slot> toSlots(String schedule) {
