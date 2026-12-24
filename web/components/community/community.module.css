@@ -162,13 +162,13 @@ a.row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
   .page, .post, .form, .notices, .consent { padding: 8px 20px 32px; }
-  /* 바닥줄이 없어서 아래 탭과 글쓰기 버튼만큼 비운다 */
-  .page { display: block; padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
-  .notices { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .page { display: block; }
   .head { margin-right: -10px; }
   .chips { margin: 0 -20px; padding: 14px 20px 12px; }
   .popular { margin: 0 -20px; padding: 4px 20px 18px; border-bottom: var(--thick); }
   .write { position: fixed; z-index: 6; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); box-shadow: 0 6px 18px rgb(0 0 0 / .22); }
+  /* 맨 아래까지 내렸을 때 떠 있는 버튼이 바닥줄의 마지막 줄을 가리지 않게 한다 */
+  :global(main):has(.write) ~ :global(footer) { margin-bottom: 52px; }
   .comments { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
   .post { padding-bottom: 0; }
   .say { border-top: var(--thin); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }

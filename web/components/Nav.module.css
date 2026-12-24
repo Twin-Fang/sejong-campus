@@ -20,7 +20,6 @@
 .tabs { display: none; }
 /* 화면이 옆에서 들어올 때 폭이 늘면 모바일에서 화면 전환이 취소된다 */
 .page { min-height: 60vh; overflow-x: clip; }
-/* 바닥줄이 없는 화면(질문 답변, 관심 지도)은 아래 탭만큼 스스로 비운다 */
 
 @media (min-width: 761px) and (max-width: 1023px) { .top { padding: 0 24px; gap: 12px; } .top > nav { gap: 14px; } }
 @media (max-width: 760px) {
