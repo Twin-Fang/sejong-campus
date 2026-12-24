@@ -69,7 +69,7 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>문의하는 곳</h2>
-      <p>세종캠퍼스 팀이 개인정보를 맡고 있어요. 궁금한 점은 <a href={CONTACT_URL} target="_blank" rel="noopener">문의 게시판</a>에 남겨 주세요. 누구나 볼 수 있으니 학번과 이름은 적지 말아 주세요.</p>
+      <p>세종캠퍼스 팀이 개인정보를 맡고 있어요. 궁금한 점은 <a href={CONTACT_URL} target="_blank" rel="noopener">지원 페이지</a>에서 문의해 주세요.</p>
       <p>내용이 바뀌면 이 화면에서 알려 드려요.</p>
     </article>
   );
