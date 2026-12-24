@@ -4,7 +4,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -54,9 +53,8 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    // 이름은 서버가 보내는 채널과 같다. 채널은 안드로이드 8부터 있다
+    // 이름은 서버가 보내는 채널과 같다
     private fun setChannels(labels: Map<*, *>) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channels = labels.map { (id, name) ->
             NotificationChannel(id as String, name as String, NotificationManager.IMPORTANCE_DEFAULT)
         }

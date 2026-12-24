@@ -32,7 +32,8 @@ android {
         applicationId = "com.twinfang.sejongcampus"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // 안드로이드 13. 이보다 낮은 기기는 확인하지 않는다
+        minSdk = 33
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
