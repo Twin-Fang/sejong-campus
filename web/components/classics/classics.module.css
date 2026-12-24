@@ -1,0 +1,66 @@
+/* 고전독서 시험 예약. 덩어리와 제목은 account.module.css, 예약 정보와 아래 막대는 classroom.module.css를 함께 쓴다. 시안은 이슈 #688에 있다. */
+/* .page h1의 여백 0을 이긴다 */
+h1.title.title { margin-top: 20px; }
+.start { width: 100%; margin-top: 24px; }
+
+.areas { list-style: none; margin: 20px 0 0; padding: 0; }
+.areas li { display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; padding: 12px 0; }
+.areas b { font-size: var(--font-16); font-weight: 700; }
+.areas span { font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
+.areas [data-need], .tabs [data-need] { color: var(--seed-color-fg-brand); }
+.areas div { grid-column: 1 / -1; display: flex; gap: 5px; }
+.areas i { flex: 1; height: 10px; border-radius: var(--radius-5); background: var(--seed-color-bg-neutral-weak); }
+.areas i[data-on] { background: var(--seed-color-fg-brand); }
+
+/* 검색창과 영역은 목록을 내려도 머리줄 아래에 남는다 */
+.tools { position: sticky; z-index: 4; top: 76px; margin: 0 -20px; padding: 16px 20px 0; background: var(--seed-color-bg-layer-default); }
+.search { position: relative; }
+.search input { display: block; width: 100%; height: 50px; padding: 0 52px 0 16px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); font: inherit; font-size: var(--font-16); outline: 0; }
+.search input::placeholder { color: var(--seed-color-fg-neutral-subtle); }
+.search input:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.search button { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-subtle); cursor: pointer; }
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 8px -20px 0; padding: 0 20px; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.tabs button { min-height: 56px; padding: 6px 0 8px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--seed-color-fg-neutral-subtle); font-size: var(--font-16); font-weight: 700; cursor: pointer; }
+.tabs button[aria-pressed="true"] { border-color: var(--seed-color-fg-neutral); color: var(--seed-color-fg-neutral); }
+.tabs small { display: block; font-size: var(--font-13); font-weight: 600; }
+
+.list { min-height: 60vh; }
+.list h2 { margin: 0; padding: 20px 0 4px; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
+.list h2[data-hot] { color: var(--seed-color-fg-brand); }
+.list ul { list-style: none; margin: 0 -20px; padding: 0; }
+.book { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 20px; border: 0; background: none; color: var(--seed-color-fg-neutral); text-align: left; cursor: pointer; scroll-margin: 220px 0; }
+.book span { flex: 1; min-width: 0; }
+.book b { display: block; font-size: var(--font-17); line-height: 24px; font-weight: 600; }
+.book small { display: block; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.book i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--seed-color-stroke-neutral-weak); color: var(--seed-color-palette-static-white); }
+.book[aria-pressed="true"] { background: var(--seed-color-bg-brand-weak); }
+.book[aria-pressed="true"] i { background: var(--seed-color-fg-brand); box-shadow: none; }
+.book:disabled, .book:disabled small { color: var(--seed-color-fg-neutral-subtle); cursor: default; }
+.list details { margin: 20px -20px 0; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
+.list details ul { margin: 0; }
+.list summary { padding: 18px 20px; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
+.tip { margin: 16px 0 0; padding: 13px 15px; border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.empty { padding: 48px 0; text-align: center; }
+.empty b { font-size: var(--font-18); }
+.empty p { margin: 8px 0 0; font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); }
+
+.calendar { width: 100%; margin-top: 22px; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.calendar caption { padding-bottom: 8px; font-size: var(--font-16); font-weight: 700; text-align: left; }
+.calendar th { padding: 6px 0; font-size: var(--font-13); font-weight: 500; color: var(--seed-color-fg-neutral-muted); }
+.calendar td { height: 48px; padding: 0; text-align: center; font-size: var(--font-16); color: var(--seed-color-fg-neutral-subtle); }
+.calendar button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--seed-color-bg-brand-weak); color: var(--seed-color-fg-brand); font-weight: 700; cursor: pointer; }
+/* 아래 막대에 가리지 않게 그만큼 띄운다 */
+.times { margin-top: 24px; scroll-margin: 90px 0 148px; }
+.times h2 { margin: 0; font-size: var(--font-16); font-weight: 700; }
+.times div { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 12px; }
+.times button { min-height: 62px; padding: 0 4px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); font-size: var(--font-17); font-weight: 700; cursor: pointer; }
+.times small { display: block; font-size: var(--font-13); font-weight: 500; color: var(--seed-color-fg-neutral-muted); }
+.calendar button[aria-pressed="true"], .times button[aria-pressed="true"], .times button[aria-pressed="true"] small { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.times button:disabled { background: none; color: var(--seed-color-fg-neutral-subtle); cursor: default; }
+.last { color: var(--seed-color-fg-brand); }
+.search button:focus-visible, .tabs button:focus-visible, .book:focus-visible, .calendar button:focus-visible, .times button:focus-visible, .list summary:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+
+@media (max-width: 760px) {
+  .tools { top: 68px; }
+  .times { scroll-margin-bottom: calc(230px + env(safe-area-inset-bottom)); }
+}
