@@ -18,6 +18,7 @@ import 'core/push/push_device.dart';
 import 'core/theme/app_theme.dart';
 import 'features/app_status/presentation/widgets/app_gate.dart';
 import 'features/auth/domain/entities/avatar.dart';
+import 'features/chat/presentation/providers/chat_rooms_provider.dart';
 import 'features/auth/presentation/providers/me_provider.dart';
 import 'features/notifications/presentation/open_notification.dart';
 import 'router/app_router.dart';
@@ -60,6 +61,8 @@ Future<void> main() async {
 void _receive(ProviderContainer container, String title, Map<String, dynamic> data) {
   container.invalidate(unreadCountProvider);
   container.invalidate(notificationsProvider);
+  // 보고 있는 채팅방의 메시지는 화면에 이미 나온다
+  if (data['path'] == '/chat/${container.read(viewingRoomProvider)}') return;
   final router = container.read(appRouterProvider);
   final context = router.routerDelegate.navigatorKey.currentContext;
   if (defaultTargetPlatform != TargetPlatform.android || title.isEmpty || context == null) return;

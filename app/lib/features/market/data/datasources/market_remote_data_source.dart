@@ -29,6 +29,9 @@ class MarketRemoteDataSource {
   Future<void> select(String id, String participantId) =>
       _dio.put<void>('${_item(id)}/participants/$participantId/selection');
 
+  Future<Map<String, dynamic>> openChat(String id) async =>
+      (await _dio.post<Map<String, dynamic>>('${_item(id)}/chat')).data!;
+
   Future<void> delete(String id) => _dio.delete<void>(_item(id));
 
   Future<Map<String, dynamic>> uploadImage(String path, String name) async {

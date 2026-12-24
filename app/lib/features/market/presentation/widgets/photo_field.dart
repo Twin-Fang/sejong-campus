@@ -1,5 +1,4 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +7,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../../core/widgets/pick_photos.dart';
 import '../../domain/entities/market_item.dart';
 
 /// 글 하나에 붙일 수 있는 사진 수. 서버(FilePurpose.MARKET_IMAGE)와 같다.
@@ -15,20 +15,6 @@ const maxMarketImages = 5;
 
 const _tileSize = 88.0;
 const _removePath = 'M7 7l10 10M17 7L7 17';
-
-/// 고른 사진. 서버는 JPG, PNG, WEBP만 5MB까지 받는다.
-/// iOS는 HEIC를 JPG로 바꿔 받고, Android는 다시 압축해 크기를 줄인다.
-Future<List<PlatformFile>> pickMarketImages() {
-  final ios = defaultTargetPlatform == TargetPlatform.iOS;
-  return FilePicker.pickFiles(
-    type: FileType.image,
-    // ponytail: iOS의 큰 원본은 5MB를 넘을 수 있고 그때는 서버가 까닭을 알려 준다. 잦으면 올리기 전에 줄인다
-    compressionQuality: ios ? 0 : 80,
-    darwinOptions: ios
-        ? const DarwinOptions(assetRepresentationMode: DarwinAssetRepresentationMode.compatible)
-        : const DarwinOptions(),
-  );
-}
 
 /// 올린 사진들과 사진 넣기 칸.
 class PhotoField extends StatelessWidget {
@@ -47,7 +33,7 @@ class PhotoField extends StatelessWidget {
 
   Future<void> _pick(BuildContext context) async {
     try {
-      final files = await pickMarketImages();
+      final files = await pickPhotos();
       if (files.isNotEmpty) onPicked(files);
     } on PlatformException {
       if (context.mounted) showErrorNotice(context, '사진을 가져오지 못했어요. 다시 골라 주세요.');

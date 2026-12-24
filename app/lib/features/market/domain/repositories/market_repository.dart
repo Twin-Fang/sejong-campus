@@ -34,6 +34,9 @@ abstract interface class MarketRepository {
 
   Future<void> delete(String id);
 
+  /// 이 글로 대화할 방을 열고 그 id를 돌려준다.
+  Future<String> openChat(String id);
+
   /// 사진은 고르는 대로 올리고, 글을 올릴 때 id로 붙인다.
   Future<MarketImage> uploadImage(String path, String name);
 }

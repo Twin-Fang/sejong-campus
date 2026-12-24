@@ -105,7 +105,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
 
   @override
   Future<void> report(CommunityTarget target, ReportReason reason) =>
-      guardRequest(() => _remote.put('${_target(target)}/report', {'reason': _code(reason)}));
+      guardRequest(() => _remote.put('${_target(target)}/report', {'reason': reason.code}));
 
   @override
   Future<void> blockAuthor(CommunityTarget target) => guardRequest(() => _remote.put('${_target(target)}/block'));
@@ -148,6 +148,5 @@ class CommunityRepositoryImpl implements CommunityRepository {
     'fileIds': draft.fileIds,
   };
 
-  // prohibitedTrade → PROHIBITED_TRADE
-  String _code(Enum value) => value.name.replaceAllMapped(RegExp('[A-Z]'), (match) => '_${match[0]}').toUpperCase();
+  String _code(Enum value) => value.name.toUpperCase();
 }

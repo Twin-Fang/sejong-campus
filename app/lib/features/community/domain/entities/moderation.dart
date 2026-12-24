@@ -3,7 +3,17 @@ enum TargetKind { post, comment }
 
 typedef CommunityTarget = ({TargetKind kind, String id});
 
-enum ReportReason { abuse, spam, privacy, sexual, prohibitedTrade, other }
+enum ReportReason {
+  abuse,
+  spam,
+  privacy,
+  sexual,
+  prohibitedTrade,
+  other;
+
+  /// 서버의 값: prohibitedTrade → PROHIBITED_TRADE
+  String get code => name.replaceAllMapped(RegExp('[A-Z]'), (match) => '_${match[0]}').toUpperCase();
+}
 
 /// 내가 차단한 학생. 익명 글에서 차단했으면 [author]는 "익명"이다.
 class BlockedStudent {

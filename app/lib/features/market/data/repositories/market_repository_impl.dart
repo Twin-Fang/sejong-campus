@@ -63,6 +63,9 @@ class MarketRepositoryImpl implements MarketRepository {
   Future<void> select(String id, String participantId) => guardRequest(() => _remote.select(id, participantId));
 
   @override
+  Future<String> openChat(String id) => guardRequest(() async => (await _remote.openChat(id))['id'] as String);
+
+  @override
   Future<void> delete(String id) => guardRequest(() => _remote.delete(id));
 
   @override
