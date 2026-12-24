@@ -4,6 +4,7 @@ class AppStatus {
     required this.minVersion,
     required this.storeUrl,
     required this.updateMessage,
+    required this.schoolAppUrl,
     required this.maintenance,
   });
 
@@ -12,6 +13,9 @@ class AppStatus {
   /// 아직 스토어 주소를 등록하지 않았으면 null이다.
   final String? storeUrl;
   final String updateMessage;
+
+  /// 아이폰에서 세종대 앱을 여는 주소. 모르거나 안드로이드면 null이다.
+  final String? schoolAppUrl;
 
   /// 점검 중이 아니면 null이다.
   final Maintenance? maintenance;

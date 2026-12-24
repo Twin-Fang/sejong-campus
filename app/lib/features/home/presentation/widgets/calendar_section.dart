@@ -14,13 +14,14 @@ import '../../../notice/presentation/widgets/category_icon.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
+import '../providers/week_provider.dart';
 import 'home_section.dart';
 
 // 먼저 보이는 건수
 const _first = 3;
 const _calendarPath = 'M5 6.5h14V20H5zM5 10.5h14M9 4v4M15 4v4';
 
-/// 학사일정. 끝나지 않은 3건을 먼저 보이고, 펼치면 달마다 본다. 저장한 공지의 마감도 같은 목록에 보인다.
+/// 학사일정. 다음 주부터의 3건을 먼저 보이고, 펼치면 달마다 본다. 저장한 공지의 마감도 같은 목록에 보인다.
 class CalendarSection extends ConsumerStatefulWidget {
   const CalendarSection({super.key});
 
@@ -46,9 +47,8 @@ class _CalendarSectionState extends ConsumerState<CalendarSection> {
     ];
     final now = seoulNow();
     final today = DateTime(now.year, now.month, now.day);
-    // 첫 화면의 띠에 나온 공지는 되풀이하지 않는다
-    final urgent = ref.watch(urgentProvider).value?.notice.id;
-    final next = rows.where((r) => !r.to.isBefore(today) && (r.saved == null || r.saved!.id != urgent)).toList()
+    // 첫 구역의 날짜 띠에 나온 일은 되풀이하지 않는다
+    final next = rows.where((r) => daysLeft(_turnOf(r, today), today) >= weekLength).toList()
       ..sort((a, b) => _turnOf(a, today).compareTo(_turnOf(b, today)));
     if (!_all && next.isNotEmpty) {
       return HomeSection(
@@ -133,7 +133,7 @@ class _NextTile extends StatelessWidget {
     final days = daysLeft(_turnOf(row, today), today);
     final when = days == 0 ? '오늘' : (days == 1 ? '내일' : '$days일 뒤');
     final left = Text(
-      '$when ${started ? '끝나요' : '시작해요'}',
+      '$when ${started || saved != null ? '끝나요' : '시작해요'}',
       style: textTheme.bodyMedium?.copyWith(
         fontWeight: AppFont.bold,
         color: started && days <= 3 ? context.colors.fgBrand : context.colors.fgNeutral,

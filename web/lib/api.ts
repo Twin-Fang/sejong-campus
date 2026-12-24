@@ -14,6 +14,7 @@ import * as mockSchoolRecords from "./mock-school-records";
 import * as mockShowcases from "./mock-showcases";
 import * as mockLabs from "./mock-labs";
 import * as mockClassics from "./mock-classics";
+import * as mockReadingRooms from "./mock-reading-rooms";
 import * as mockSpaces from "./mock-spaces";
 import * as mockEvaluations from "./mock-evaluations";
 import { forMajor } from "./open";
@@ -791,6 +792,16 @@ export const getSpaceRooms = (kind: SpaceKind, date: string) => (MOCK ? mockSpac
 export const getSpaceReservations = () => (MOCK ? mockSpaces.getSpaceReservations() : request<MySpaces>("GET", "/api/me/spaces/reservations"));
 export const reserveSpace = (body: SpaceRequest) => (MOCK ? mockSpaces.reserveSpace(body) : request<SpaceReservation>("POST", "/api/me/spaces/reservations", body));
 export const cancelSpace = (id: string) => (MOCK ? mockSpaces.cancelSpace(id) : request("DELETE", `/api/me/spaces/reservations/${encodeURIComponent(id)}`));
+
+// 학술정보원 열람실 (#728). 빈자리는 로그인하지 않아도 본다. 서버가 1분에 한 번 학교에서 읽는다.
+export type ReadingRoom = { id: number; name: string; total: number; free: number };
+/** 좌석은 가로 35, 세로 36이고 x와 y는 왼쪽 위 모서리다. */
+export type ReadingRoomMap = { id: number; name: string; width: number; height: number; seats: { number: number; x: number; y: number; free: boolean }[] };
+/** 지금 쓰는 좌석이 없으면 seat가, 제재가 없으면 penalty가 null이다. time은 학교가 적은 사용시간(14:00~20:00)이다. */
+export type MySeat = { seat: { room: string; number: number; time: string; extensions: number } | null; penalty: string | null };
+export const getReadingRooms = () => (MOCK ? mockReadingRooms.getReadingRooms() : request<ReadingRoom[]>("GET", "/api/spaces/reading-rooms"));
+export const getReadingRoomMap = (id: number) => (MOCK ? mockReadingRooms.getReadingRoomMap(id) : request<ReadingRoomMap>("GET", `/api/spaces/reading-rooms/${id}`));
+export const getMySeat = () => (MOCK ? mockReadingRooms.getMySeat() : request<MySeat>("GET", "/api/me/spaces/seat"));
 
 // 고전독서 인증 현황과 검증시험 예약 (#688). 학교 접속은 connectSchool로 함께 잇는다.
 /** RETRY는 한 번 떨어져 마지막 기회가 남은 책, USED_UP은 두 번 모두 본 책이다. lastScore는 떨어진 시험의 점수다. */

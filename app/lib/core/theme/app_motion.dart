@@ -47,6 +47,9 @@ abstract final class AppMotion {
   static const stagger = Duration(milliseconds: 60);
   static const rise = 12.0;
 
+  /// 다른 서비스에 들어갈 때 뒤에 남는 화면이 물러나는 크기.
+  static const recede = .96;
+
   /// 되풀이하는 그림이 한 장면에 나아가는 가장 긴 시간.
   static const frameMost = Duration(milliseconds: 50);
 
@@ -60,6 +63,9 @@ abstract final class AppMotion {
   static const bounce = Cubic(.3, 1.4, .5, 1);
 
   /// 기기에서 "동작 줄이기"를 켰으면 움직이지 않고 바로 바뀐다.
+  /// iOS의 설정은 disableAnimations가 아니라 reduceMotion으로 온다.
   static Duration of(BuildContext context, Duration duration) =>
-      MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+      MediaQuery.disableAnimationsOf(context) || View.of(context).platformDispatcher.accessibilityFeatures.reduceMotion
+      ? Duration.zero
+      : duration;
 }

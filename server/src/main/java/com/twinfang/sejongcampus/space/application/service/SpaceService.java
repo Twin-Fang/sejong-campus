@@ -7,7 +7,10 @@ import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.space.core.Companion;
+import com.twinfang.sejongcampus.space.core.MySeat;
 import com.twinfang.sejongcampus.space.core.MySpaces;
+import com.twinfang.sejongcampus.space.core.ReadingRoom;
+import com.twinfang.sejongcampus.space.core.ReadingRoomMap;
 import com.twinfang.sejongcampus.space.core.SpaceDay;
 import com.twinfang.sejongcampus.space.core.SpaceKind;
 import com.twinfang.sejongcampus.space.core.SpaceKind.Group;
@@ -54,11 +57,37 @@ public class SpaceService {
     }
   }
 
+  private record Cached<T>(T value, Instant readAt) {
+    boolean isFresh() {
+      return readAt.plus(CACHE_TTL).isAfter(Instant.now());
+    }
+  }
+
   private final SpaceClient spaceClient;
   private final SisSessionStore sisSessionStore;
   private final MemberService memberService;
   // 하루치를 읽는 데 학교에 5~6번 요청한다. 같은 날을 여럿이 봐도 1분에 한 번만 읽는다
   private final Map<Day, Table> tables = new ConcurrentHashMap<>();
+
+  // 열람실도 여럿이 함께 보므로 1분에 한 번만 읽는다. 배치도의 열쇠는 열람실 번호다
+  private final Map<Integer, Cached<ReadingRoomMap>> readingRoomMaps = new ConcurrentHashMap<>();
+  private Cached<List<ReadingRoom>> readingRooms;
+
+  public synchronized List<ReadingRoom> getReadingRooms() {
+    if (readingRooms == null || !readingRooms.isFresh()) {
+      readingRooms = new Cached<>(spaceClient.getReadingRooms(), Instant.now());
+    }
+    return readingRooms.value();
+  }
+
+  public ReadingRoomMap getReadingRoomMap(int id) {
+    return readingRoomMaps.compute(id, (key, old) ->
+        old != null && old.isFresh() ? old : new Cached<>(spaceClient.getReadingRoomMap(id), Instant.now())).value();
+  }
+
+  public MySeat getMySeat(UUID memberId) {
+    return withSession(memberService.getMember(memberId), spaceClient::getMySeat);
+  }
 
   public List<SpaceDay> getDays(SpaceKind kind) {
     LocalDate today = LocalDate.now(SEOUL);

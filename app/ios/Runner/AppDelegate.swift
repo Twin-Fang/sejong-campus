@@ -37,11 +37,7 @@ import UserNotifications
       guard call.method == "setBadge", let count = call.arguments as? Int else {
         return result(FlutterMethodNotImplemented)
       }
-      if #available(iOS 16.0, *) {
-        UNUserNotificationCenter.current().setBadgeCount(count)
-      } else {
-        UIApplication.shared.applicationIconBadgeNumber = count
-      }
+      UNUserNotificationCenter.current().setBadgeCount(count)
       result(nil)
     }
   }

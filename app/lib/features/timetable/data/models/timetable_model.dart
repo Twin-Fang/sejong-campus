@@ -37,8 +37,14 @@ Timetable timetableFromJson(Map<String, dynamic> json) => (
 );
 
 /// 서버의 TimetablesResponse.
-Timetables timetablesFromJson(Map<String, dynamic> json) =>
-    (terms: _list(json['terms'], _term), timetables: _list(json['timetables'], timetableFromJson));
+Timetables timetablesFromJson(Map<String, dynamic> json) => (
+  terms: _list(json['terms'], _term),
+  timetables: _list(json['timetables'], timetableFromJson),
+  attending: switch (json['attending']) {
+    final Map<String, dynamic> row => (name: row['name'] as String, until: DateTime.parse(row['until'] as String)),
+    _ => null,
+  },
+);
 
 /// 서버의 LectureSearchResponse.
 LectureSearchResult lectureSearchFromJson(Map<String, dynamic> json) => (

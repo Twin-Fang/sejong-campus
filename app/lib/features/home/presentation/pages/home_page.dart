@@ -7,6 +7,7 @@ import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
@@ -14,14 +15,11 @@ import '../providers/home_data_providers.dart';
 import '../widgets/calendar_section.dart';
 import '../widgets/community_section.dart';
 import '../widgets/events_section.dart';
-import '../widgets/fit_section.dart';
-import '../widgets/hero_section.dart';
-import '../widgets/knowledge_section.dart';
+import '../widgets/news_section.dart';
 import '../widgets/open_section.dart';
-import '../widgets/outside_section.dart';
-import '../widgets/upcoming_section.dart';
+import '../widgets/week_section.dart';
 
-/// 홈. 구역마다 따로 불러오고 따로 실패한다. 순서는 웹과 다르다: 나와 상관있는 것부터 보이고, 긴 목록은 3건만 먼저 보인다.
+/// 홈. 구역마다 따로 불러오고 따로 실패한다. 오늘 내 하루가 먼저 나오고, 긴 목록은 3건만 먼저 보인다.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -30,11 +28,6 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  final _open = GlobalKey();
-  final _outside = GlobalKey();
-
-  void _show(GlobalKey section) => Scrollable.ensureVisible(section.currentContext!);
-
   /// 보던 값은 둔 채 다시 받는다.
   void _refetch() {
     // 내 정보를 다시 받으면 학생 구역이 비었다가 차서, 못 받았을 때만 다시 받는다
@@ -42,11 +35,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     for (final provider in <ProviderOrFamily>[
       savesProvider,
       eventsNowProvider,
-      closingTodayProvider,
+      academicProvider,
+      scheduleProvider,
       openListProvider,
-      upcomingProvider,
       recommendationsProvider,
-      activityProvider,
       homePostsProvider,
     ]) {
       ref.invalidate(provider);
@@ -62,7 +54,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     ref.invalidate(meProvider);
     _refetch();
     // 실패는 구역마다 알린다
-    await ref.read(closingTodayProvider.future).then<void>((_) {}, onError: (_) {});
+    await ref.read(scheduleProvider.future).then<void>((_) {}, onError: (_) {});
   }
 
   @override
@@ -76,21 +68,12 @@ class _HomePageState extends ConsumerState<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              HeroSection(onClosing: () => _show(_open), onOutside: () => _show(_outside)),
+              WeekSection(onRetry: _refetch),
               const ShortcutSection(),
               const EventsSection(),
-              if (loggedIn) const FitSection(),
-              OpenSection(key: _open),
-              const CalendarSection(),
-              if (loggedIn)
-                Column(
-                  key: _outside,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [for (final kind in PickKind.values) OutsideSection(kind: kind)],
-                ),
-              const UpcomingSection(),
-              if (loggedIn) const KnowledgeSection(),
               const CommunitySection(),
+              if (loggedIn) const NewsSection() else const OpenSection(),
+              const CalendarSection(),
               // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
               SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ],

@@ -8,12 +8,15 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../home/presentation/widgets/open_section.dart';
+import '../../../home/presentation/widgets/upcoming_section.dart';
 import '../../domain/entities/notice.dart';
 import '../../domain/entities/notice_category.dart';
 import '../providers/notice_list_provider.dart';
@@ -22,6 +25,16 @@ import '../widgets/category_sheet.dart';
 import '../widgets/notice_tile.dart';
 
 const _openPath = 'M6 9l6 6 6-6';
+
+enum _NoticeTab {
+  all('전체'),
+  open('신청 중'),
+  upcoming('곧 올라와요');
+
+  const _NoticeTab(this.label);
+
+  final String label;
+}
 
 class NoticeListPage extends ConsumerStatefulWidget {
   const NoticeListPage({super.key, this.category});
@@ -35,6 +48,7 @@ class NoticeListPage extends ConsumerStatefulWidget {
 
 class _NoticeListPageState extends ConsumerState<NoticeListPage> {
   late NoticeCategory? _category = widget.category;
+  _NoticeTab _tab = _NoticeTab.all;
 
   Future<void> _refresh() async {
     try {
@@ -57,31 +71,53 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final notices = ref.watch(noticeListProvider(_category));
     return BackScaffold(
       title: '공지',
       body: Column(
         children: [
-          _CategoryButton(selected: _category, onTap: _pickCategory),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+            child: AppLineTabs(
+              options: [for (final tab in _NoticeTab.values) (tab, tab.label)],
+              selected: _tab,
+              onSelect: (tab) => setState(() => _tab = tab),
+            ),
+          ),
           Expanded(
-            child: switch (notices) {
-              AsyncValue(value: final items?) => Appear(
-                key: ValueKey(_category),
-                child: AppRefreshView(
-                  onRefresh: _refresh,
-                  slivers: [_NoticeList(notices: items)],
-                ),
-              ),
-              AsyncValue(isLoading: true) => const SkeletonList(),
-              AsyncValue(:final error?) => MessageView.error(
-                error,
-                onRetry: () => ref.invalidate(noticeListProvider(_category)),
-              ),
-              _ => const SizedBox.shrink(),
+            child: switch (_tab) {
+              _NoticeTab.all => _allNotices(),
+              _NoticeTab.open => const SingleChildScrollView(child: OpenSection(showsAllLink: false)),
+              _NoticeTab.upcoming => const SingleChildScrollView(child: UpcomingSection()),
             },
           ),
         ],
       ),
+    );
+  }
+
+  Widget _allNotices() {
+    final notices = ref.watch(noticeListProvider(_category));
+    return Column(
+      children: [
+        _CategoryButton(selected: _category, onTap: _pickCategory),
+        Expanded(
+          child: switch (notices) {
+            AsyncValue(value: final items?) => Appear(
+              key: ValueKey(_category),
+              child: AppRefreshView(
+                onRefresh: _refresh,
+                slivers: [_NoticeList(notices: items)],
+              ),
+            ),
+            AsyncValue(isLoading: true) => const SkeletonList(),
+            AsyncValue(:final error?) => MessageView.error(
+              error,
+              onRetry: () => ref.invalidate(noticeListProvider(_category)),
+            ),
+            _ => const SizedBox.shrink(),
+          },
+        ),
+      ],
     );
   }
 }

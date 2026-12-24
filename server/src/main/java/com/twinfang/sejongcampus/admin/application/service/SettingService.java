@@ -216,6 +216,7 @@ public class SettingService {
       // 임베딩 키를 함께 보내므로 주소 형식을 확인한다
       case EMBEDDING_BASE_URL -> value.matches("https?://\\S+");
       case APP_IOS_STORE_URL, APP_ANDROID_STORE_URL -> value.matches("https://\\S+");
+      case APP_IOS_SCHOOL_APP_URL -> value.matches("[a-zA-Z][a-zA-Z0-9+.-]*:\\S*");
       case APP_IOS_MIN_VERSION, APP_ANDROID_MIN_VERSION -> value.matches("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
       case TERM_FIRST_START, TERM_FIRST_END, TERM_SECOND_START, TERM_SECOND_END -> isDate(value);

@@ -86,6 +86,7 @@ public enum ErrorCode {
   TOO_MANY_UPLOADS(HttpStatus.TOO_MANY_REQUESTS, "하루에 올릴 수 있는 파일을 모두 올렸어요. 내일 다시 올려 주세요."),
   FILE_NOT_USABLE(HttpStatus.BAD_REQUEST, "파일을 다시 올려 주세요."),
   FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요."),
+  MARKET_CLOSED(HttpStatus.CONFLICT, "마감된 글이에요. 다른 글을 찾아보세요."),
   CLUB_MANAGER_ONLY(HttpStatus.FORBIDDEN, "이 동아리의 운영진만 할 수 있어요."),
   CLUB_NAME_TAKEN(HttpStatus.CONFLICT, "같은 이름의 동아리가 있어요. 이름을 다시 확인해 주세요."),
   CLUB_ALREADY_MANAGER(HttpStatus.CONFLICT, "이미 이 동아리의 운영진이에요."),
