@@ -28,7 +28,15 @@ export default function TimetablePage() {
   const [naming, setNaming] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   useEffect(() => {
-    getTimetables().then((found) => { setAsked(new URLSearchParams(location.search).get("q") ?? ""); setTerms(found.terms); setTerm(found.terms[0]); setAll(found.timetables); }, (err) => setError(messageOf(err, "잠시 뒤 다시 시도해 주세요.")));
+    getTimetables().then((found) => {
+      const params = new URLSearchParams(location.search);
+      setAsked(params.get("q") ?? "");
+      setTerms(found.terms);
+      // 마법사에서 저장하고 오면 그 학기의 그 시간표를 연다
+      setTerm(found.terms.find((it) => `${it.year}-${it.code}` === params.get("term")) ?? found.terms[0]);
+      setPickedId(params.get("id"));
+      setAll(found.timetables);
+    }, (err) => setError(messageOf(err, "잠시 뒤 다시 시도해 주세요.")));
   }, []);
 
   if (error) return <LoadFailed title="시간표를 불러오지 못했어요" desc={error} />;
@@ -88,6 +96,7 @@ export default function TimetablePage() {
           {mine.map((it) => <Chip key={it.id} selected={it === picked} onClick={() => setPickedId(it.id)}>{it.name}</Chip>)}
           <Chip onClick={() => create([])}>새 시간표</Chip>
         </p>
+        <Link className={s.wizard} href={`/timetable/wizard?term=${term.year}-${term.code}`}><b>마법사로 만들기</b><span>원하는 것을 적으면 겹치지 않는 시간표를 만들어 드려요.</span></Link>
         <h2>{picked?.name ?? "아직 만든 시간표가 없어요"} <span>{credits}학점</span></h2>
         <TimetableGrid courses={lectures.map((it) => ({ name: it.name, slots: it.slots.map((slot) => ({ ...slot, room: it.room || null })) }))} />
         {picked?.missingCount ? <p className={s.warn} role="status">넣은 강의 {picked.missingCount}개가 학교 개설 강의에서 사라졌어요.</p> : null}

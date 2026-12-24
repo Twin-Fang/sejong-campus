@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.common.infrastructure.config.WorkerApiProperties;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.timetable.core.WizardCondition;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
@@ -37,6 +38,13 @@ public class WorkerClient {
 
   // 추천할 글의 번호(보낸 순서, 1부터)와 이 학생에게 맞는 이유
   public record Pick(int number, String reason) {
+  }
+
+  // 글로 적은 바람을 시간표 조건으로 바꾼 것. unsupported는 조건으로 바꿀 수 없는 말이다
+  public record TimetableWish(WizardCondition condition, List<String> addCourses, List<String> removeCourses, List<String> unsupported) {
+  }
+
+  private record TimetableWishRequest(String text, WizardCondition condition) {
   }
 
   private record PickRequest(String kind, String major, String careerGoal, List<String> documents) {
@@ -100,6 +108,10 @@ public class WorkerClient {
   public GraduationPlan planGraduation(String document) {
     PlanResponse response = post("/graduation-plans", new PlanRequest(document), PlanResponse.class);
     return new GraduationPlan(document, response.headline(), response.steps());
+  }
+
+  public TimetableWish readTimetableWish(String text, WizardCondition condition) {
+    return post("/timetables/condition", new TimetableWishRequest(text, condition), TimetableWish.class);
   }
 
   private <T> T post(String path, Object body, Class<T> responseType) {
