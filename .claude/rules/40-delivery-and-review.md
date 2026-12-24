@@ -17,6 +17,6 @@
 - 배포 뒤에는 서버가 켜졌는지 확인한다. 서버 컨테이너는 켜져 있는데 API가 502이면 DSM이 nginx 설정을 되돌린 것일 수 있다. 서버 배포를 다시 실행하면 복구된다.
 - 기존 데이터를 지우거나 되돌리기 어려운 마이그레이션, 결제와 스토어 출시는 배포 전에 묻는다.
 - 배포가 실패하면 revert PR로 되돌린다.
-- 배포 서버(NAS)의 Docker 로그를 `projectops:pro-ssh` 스킬로 확인할 수 있다. 접속 정보 이름은 `sejong-nas`이고 각자 컴퓨터에 저장한다. 컨테이너는 `sejong-campus-front-deploy`(웹), `sejong-campus-blue`나 `sejong-campus-green`(서버, 배포할 때마다 번갈아 하나만 켜진다), `sejong-campus-python`(워커)다.
+- 배포 서버(NAS)의 Docker 로그를 `projectops:pro-ssh` 스킬로 확인할 수 있다. 접속 정보 이름은 `sejong-nas`이고 각자 컴퓨터에 저장한다. 컨테이너는 `sejong-campus-front-deploy`(웹), `sejong-campus-blue2`나 `sejong-campus-green`(서버, 배포할 때마다 번갈아 하나만 켜진다), `sejong-campus-python`(워커)다.
 - 배포된 기능은 이슈에 중간 증거를 남길 때와 `/pro-report` 보고서를 쓸 때 이 로그를 확인해 증거로 쓴다. 로그와 상태 조회만 하고 재시작, 삭제, 설정 변경은 하지 않는다.
 - 저장소가 공개이므로 로그는 필요한 몇 줄만 올리고 학번, 이름, 이메일, 질문 내용, 키, 서버 주소와 계정은 가린다. 접속하지 못하면 반복해서 시도하지 말고 확인하지 못했다고 적는다.
