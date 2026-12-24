@@ -286,8 +286,9 @@ class _DetailState extends ConsumerState<_Detail> {
         action: ('$name 님에게 맡기기', () => _run((repository) => repository.select(_item.id, picked.id), '$name 님에게 맡겼어요')),
       );
     }
-    if (_assigned != null)
+    if (_assigned != null) {
       return _dockOf(chat: true, action: ('거래 마치기', () => _setStatus(SaleStatus.sold, '거래를 마쳤어요')));
+    }
     if (_isErrand && _detail.participants.isNotEmpty) return _dockOf(action: ('맡길 학생을 골라 주세요', null));
     // 모두 모였거나 시간이 지난 공동구매는 물건을 나눈 뒤에 마친다
     if (_item.type == MarketType.groupBuy && _item.closed) {
