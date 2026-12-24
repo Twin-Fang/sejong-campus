@@ -17,7 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** 방과 참여자. 메시지는 ChatMessageRepository만 읽고 쓴다 */
+/** 방과 참여자. 메시지는 ChatMessageRepository가 읽고 쓴다 */
 @Repository
 @RequiredArgsConstructor
 public class ChatRoomRepository {

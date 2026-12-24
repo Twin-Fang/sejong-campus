@@ -5,12 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { Icon, type IconName } from "@/components/Icon";
-import { getAnswerReports, getCommunityReports, getNoticeReviews, getProfileReports } from "@/lib/api";
+import { getAnswerReports, getChatReports, getCommunityReports, getNoticeReviews, getProfileReports } from "@/lib/api";
 import s from "./admin.module.css";
 
 const NOTICES = "/admin/notices";
 export const REPORTS = "/admin/reports";
 export const ANSWER_REPORTS = "/admin/reports#answers";
+export const CHAT_REPORTS = "/admin/reports#chat";
 export const PROFILES = "/admin/profiles";
 
 // 미처리 건수는 메뉴와 그 메뉴의 화면이 같이 쓴다
@@ -35,8 +36,8 @@ export const MENU: { group: string; items: { href: string; label: string; icon: 
 export const isCurrent = (href: string, path: string) => path === href || (href !== "/admin" && path.startsWith(`${href}/`));
 
 function CountBadge({ href }: { href: string }) {
-  const own = useOpenCount(href), answers = useOpenCount(ANSWER_REPORTS);
-  const count = (own ?? 0) + (href === REPORTS ? answers ?? 0 : 0);
+  const own = useOpenCount(href), answers = useOpenCount(ANSWER_REPORTS), chats = useOpenCount(CHAT_REPORTS);
+  const count = (own ?? 0) + (href === REPORTS ? (answers ?? 0) + (chats ?? 0) : 0);
   return count ? <Badge size="md">{count}</Badge> : null;
 }
 
@@ -46,6 +47,7 @@ export function AdminNav({ onMove }: { onMove: () => void }) {
     // 건수를 못 받아도 메뉴는 쓸 수 있어야 한다. 로그인 만료와 오류는 각 화면이 알린다
     getNoticeReviews("OPEN", 1).then((r) => setOpenCount(r.page.totalElements), () => {});
     getCommunityReports(true, 1).then((r) => setOpenCount(r.page.totalElements, REPORTS), () => {});
+    getChatReports(true, 1).then((r) => setOpenCount(r.page.totalElements, CHAT_REPORTS), () => {});
     getAnswerReports(true, 0, 1).then((r) => setOpenCount(r.page.totalElements, ANSWER_REPORTS), () => {});
     getProfileReports(true, 1).then((r) => setOpenCount(r.page.totalElements, PROFILES), () => {});
   }, [path]);

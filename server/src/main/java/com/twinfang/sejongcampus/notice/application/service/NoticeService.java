@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.notice.application.dto.request.NoticeUpsertRequ
 import com.twinfang.sejongcampus.notice.application.dto.request.SourceCheckRequest;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeCategoryCountResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeDetailResponse;
+import com.twinfang.sejongcampus.notice.application.dto.response.NoticePost;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.OpenNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.dto.response.SourceCheckTargetResponse;
@@ -24,11 +25,13 @@ import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeReposito
 import com.twinfang.sejongcampus.notice.infrastructure.repository.OpenNoticeSpecification;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,11 +60,15 @@ public class NoticeService {
   private static final Sort CLOSING_SOON = Sort.by(Sort.Order.asc("applyEnd").nullsLast(), Sort.Order.desc("publishedAt"), Sort.Order.asc("id"));
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
   private static final int UNDATED_VISIBLE_DAYS = 30;
+  private static final int SIMILAR_COUNT = 3;
+  // 실제 공지끼리 재 보니 이보다 멀면 주제가 다른 공지가 섞였다(#769)
+  private static final double SIMILAR_MAX_DISTANCE = 0.32;
 
   private final NoticeRepository noticeRepository;
   private final NoticeCategoryRepository noticeCategoryRepository;
   private final NoticeAnalysisRepository noticeAnalysisRepository;
   private final PastNoticeService pastNoticeService;
+  private final NoticeChunkRepository noticeChunkRepository;
 
   @Transactional
   public void upsertAll(List<NoticeUpsertRequest> requests) {
@@ -157,9 +164,32 @@ public class NoticeService {
   }
 
   public NoticeDetailResponse getNotice(UUID id) {
-    Notice notice = noticeRepository.findById(id)
-        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    Notice notice = findNotice(id);
     return NoticeDetailResponse.of(notice, findAnalysis(id), pastNoticeService.getPastPosts(notice));
+  }
+
+  // 신청 가능 목록에 보이는 공지에서만 고른다. 다른 게시판에 올라온 같은 글과 지난번 같은 공지는 뺀다.
+  // 목록 조건은 같은 글을 거르느라 느려서 가까운 공지에만 건다
+  public List<NoticeSummaryResponse> getSimilarNotices(UUID id) {
+    Notice notice = findNotice(id);
+    LocalDate today = LocalDate.now(SEOUL);
+    List<UUID> nearIds = noticeChunkRepository.findNearNoticeIds(id, today, today.minusDays(UNDATED_VISIBLE_DAYS), SIMILAR_MAX_DISTANCE);
+    if (nearIds.isEmpty()) {
+      return List.of();
+    }
+    PostKey postKey = PostKey.from(notice);
+    Set<UUID> pastIds = pastNoticeService.getPastPosts(notice).stream().map(NoticePost::id).collect(Collectors.toSet());
+    Specification<Notice> isNear = (candidate, query, builder) -> candidate.get("id").in(nearIds);
+    return noticeRepository.findAll(openNotices(null).and(isNear)).stream()
+        .filter(candidate -> !pastIds.contains(candidate.getId()) && !PostKey.from(candidate).equals(postKey))
+        .sorted(Comparator.comparingInt(candidate -> nearIds.indexOf(candidate.getId())))
+        .limit(SIMILAR_COUNT)
+        .map(NoticeSummaryResponse::from)
+        .toList();
+  }
+
+  private Notice findNotice(UUID id) {
+    return noticeRepository.findById(id).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
   private AnalysisResult findAnalysis(UUID noticeId) {
