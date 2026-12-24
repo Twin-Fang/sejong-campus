@@ -9,7 +9,6 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/club.dart';
@@ -30,16 +29,12 @@ enum _KindTab {
   final List<ClubKind> kinds;
 }
 
-class ClubListPage extends StatelessWidget {
-  const ClubListPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => const BackScaffold(title: '동아리', body: ClubList());
-}
-
-/// 동아리 목록. 커뮤니티 탭과 동아리 화면이 함께 쓴다.
+/// 동아리 목록. 커뮤니티 탭과 동아리 서비스가 함께 쓴다.
 class ClubList extends ConsumerStatefulWidget {
-  const ClubList({super.key});
+  const ClubList({super.key, this.linksToMine = true});
+
+  /// 내 동아리로 가는 줄을 보일지. 동아리 서비스에서는 하단 메뉴에 있다.
+  final bool linksToMine;
 
   @override
   ConsumerState<ClubList> createState() => _ClubListState();
@@ -93,10 +88,11 @@ class _ClubListState extends ConsumerState<ClubList> {
             textInputAction: TextInputAction.search,
             onChanged: (text) => setState(() => _query = text.trim().toLowerCase()),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppLinkButton(label: '내 동아리', arrow: true, onPressed: () => context.push('/clubs/mine')),
-          ),
+          if (widget.linksToMine)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AppLinkButton(label: '내 동아리', arrow: true, onPressed: () => context.push('/clubs/mine')),
+            ),
           AppLineTabs(
             options: [for (final tab in _KindTab.values) (tab, tab.label)],
             selected: _kind,

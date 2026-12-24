@@ -7,7 +7,6 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
-import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -23,20 +22,17 @@ class MyClubsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = ref.watch(myClubsProvider), clubs = ref.watch(clubListProvider);
     final error = mine.error ?? clubs.error;
-    return BackScaffold(
-      title: '내 동아리',
-      body: switch ((mine.value, clubs.value)) {
-        (final mine?, final clubs?) => _content(context, mine, {for (final club in clubs) club.id: club}),
-        _ when error != null => MessageView.error(
-          error,
-          onRetry: () {
-            ref.invalidate(myClubsProvider);
-            ref.invalidate(clubListProvider);
-          },
-        ),
-        _ => const SkeletonSections(),
-      },
-    );
+    return switch ((mine.value, clubs.value)) {
+      (final mine?, final clubs?) => _content(context, mine, {for (final club in clubs) club.id: club}),
+      _ when error != null => MessageView.error(
+        error,
+        onRetry: () {
+          ref.invalidate(myClubsProvider);
+          ref.invalidate(clubListProvider);
+        },
+      ),
+      _ => const SkeletonSections(),
+    };
   }
 
   Widget _content(BuildContext context, MyClubs mine, Map<String, ClubSummary> clubs) {
@@ -50,7 +46,8 @@ class MyClubsPage extends ConsumerWidget {
     Widget heading(String text) => padded(Semantics(header: true, child: Text(text, style: textTheme.titleLarge)));
     Widget note(String text) => padded(Text(keepWords(text), style: textTheme.bodyMedium));
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+      // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
+      padding: EdgeInsets.only(top: AppSpace.s12, bottom: AppSpace.s12 + MediaQuery.paddingOf(context).bottom),
       children: [
         heading('저장한 동아리'),
         if (saved.isEmpty) note('마음에 드는 동아리를 저장해 보세요. 모집 시작과 마감을 알려 드려요.'),

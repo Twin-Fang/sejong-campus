@@ -14,23 +14,32 @@ const _longMessage = 30;
 enum NoticeKind { done, undone, error, info }
 
 /// 화면 위에서 잠깐 내려오는 알림. 새 알림이 앞의 것을 밀어낸다. 버튼이 있으면 누를 틈을 주려고 더 오래 머문다.
+/// [betweenServices]면 서비스를 드나들 때의 알림이다. 바뀐 화면의 머리줄을 가리지 않게 그 아래에, 화면이 바뀐 뒤 뜬다.
 void showNotice(
   BuildContext context,
   String message, {
   NoticeKind kind = NoticeKind.done,
   String? actionLabel,
   VoidCallback? onAction,
+  bool betweenServices = false,
 }) => context.findAncestorStateOfType<_NoticeHostState>()!._show((
   message: message,
   kind: kind,
   actionLabel: actionLabel,
   onAction: onAction,
+  betweenServices: betweenServices,
 ));
 
 /// 하려던 일이 되지 않았을 때의 알림.
 void showErrorNotice(BuildContext context, String message) => showNotice(context, message, kind: NoticeKind.error);
 
-typedef _Notice = ({String message, NoticeKind kind, String? actionLabel, VoidCallback? onAction});
+typedef _Notice = ({
+  String message,
+  NoticeKind kind,
+  String? actionLabel,
+  VoidCallback? onAction,
+  bool betweenServices,
+});
 
 /// 알림이 뜨는 자리. 화면을 옮겨도 알림이 남고 시트와 창에 가려지지 않게 Navigator 바깥에 한 번만 둔다.
 class NoticeHost extends StatefulWidget {
@@ -57,6 +66,14 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
   Timer? _timer;
 
   void _show(_Notice notice) {
+    if (!notice.betweenServices) return _drop(notice);
+    // 떠 있거나 기다리던 앞의 알림을 치우고 마지막 것만 띄운다
+    if (_notice != null) _hide();
+    _timer?.cancel();
+    _timer = Timer(AppMotion.of(context, AppMotion.fast), () => _drop(notice));
+  }
+
+  void _drop(_Notice notice) {
     _timer?.cancel();
     _controller
       ..duration = AppMotion.of(context, AppMotion.normal)
@@ -93,7 +110,7 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
         widget.child,
         if (notice != null)
           Positioned(
-            top: MediaQuery.paddingOf(context).top + AppSpace.s4,
+            top: MediaQuery.paddingOf(context).top + AppSpace.s4 + (notice.betweenServices ? kToolbarHeight : 0),
             left: AppSpace.s16,
             right: AppSpace.s16,
             child: FadeTransition(
