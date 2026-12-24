@@ -13,7 +13,14 @@ class ClubLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final letter = Text(name.characters.first, style: Theme.of(context).textTheme.titleLarge);
+    // 큰 글자에서도 동그라미 밖으로 잘리지 않게 줄인다
+    final letter = Padding(
+      padding: EdgeInsets.all(size / 8),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(name.characters.first, style: Theme.of(context).textTheme.titleLarge),
+      ),
+    );
     final logo = this.logo;
     return ExcludeSemantics(
       child: Container(

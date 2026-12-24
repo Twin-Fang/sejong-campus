@@ -14,6 +14,7 @@ import '../core/widgets/solid_scenes.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/auth/presentation/pages/public_profile_page.dart';
+import '../features/community/presentation/community_tab.dart';
 import '../features/community/presentation/pages/community_hub_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
 import '../features/classroom/presentation/pages/classrooms_page.dart';
@@ -68,13 +69,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, shell) => NoTransitionPage(
           key: state.pageKey,
-          child: MainShell(shell: shell),
+          child: MainShell(uri: state.uri, shell: shell),
         ),
         // 하단 탭(places)과 같은 순서다
         branches: [
           _tab(session, '/', (_) => const HomePage()),
           _tab(session, '/study', (_) => const StudyPage()),
-          _tab(session, '/community', (_) => const CommunityHubPage()),
+          _tab(session, '/community', (state) => CommunityHubPage(tab: CommunityTab.of(state.uri))),
           _tab(session, '/me', (state) => MePage(edit: state.uri.queryParameters['edit']), guest: GuestTab.me),
         ],
       ),
