@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
@@ -84,7 +85,7 @@ class _ShowcaseListPageState extends ConsumerState<ShowcaseListPage> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpace.s20),
       children: [
-        Text(showcaseDisclaimer, style: textTheme.bodyMedium),
+        Text(keepWords('내가 만든 앱과 서비스를 세종대 학생들에게 홍보해 보세요.'), style: textTheme.bodyMedium),
         Align(
           alignment: Alignment.centerLeft,
           child: AppLinkButton(label: '내 신청 보기', arrow: true, onPressed: () => context.push('/services/mine')),

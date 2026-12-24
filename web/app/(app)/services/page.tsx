@@ -53,7 +53,7 @@ function Services() {
         {me ? <Link href="/services/mine" className={s.mineLink}>내 신청</Link> : null}
         <Link href="/services/new" className={c.write}><Icon name="pen" size={20} />서비스 알리기</Link>
       </header>
-      <p className={s.about}>세종대 학생이 만든 앱과 사이트예요. 세종캠퍼스가 만든 서비스가 아니에요.</p>
+      <p className={s.about}>내가 만든 앱과 서비스를 세종대 학생들에게 홍보해 보세요.</p>
       <div className={c.chips} role="group" aria-label="분야 고르기">
         <Chip selected={!category} onClick={() => show()}>전체</Chip>
         {CATEGORIES.map((it) => <Chip key={it.value} selected={category === it.value} onClick={() => show(it.value)}>{it.label}</Chip>)}

@@ -7,9 +7,6 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../domain/entities/showcase.dart';
 
-/// 세종캠퍼스가 운영하지 않는다는 안내. 목록과 소개에 보인다.
-const showcaseDisclaimer = '세종캠퍼스가 만든 서비스가 아니에요';
-
 const posterImageRatio = 16 / 10;
 
 /// `#RRGGBB`를 색으로 바꾼다. 모양이 틀리면 검정이다.

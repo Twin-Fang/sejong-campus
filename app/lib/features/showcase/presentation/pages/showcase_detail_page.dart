@@ -62,8 +62,6 @@ class _Detail extends StatelessWidget {
               ShowcasePoster(showcase: showcase, ad: ad),
               const SizedBox(height: AppSpace.s24),
               Text(keepWords(showcase.description), style: textTheme.bodyLarge),
-              const SizedBox(height: AppSpace.s24),
-              Text(showcaseDisclaimer, style: textTheme.bodyMedium),
             ],
           ),
         ),
