@@ -36,8 +36,8 @@ public class TimetableController {
 
   @GetMapping("/lectures")
   public LectureSearchResponse search(@AuthenticationPrincipal Jwt jwt, @RequestParam int year, @RequestParam String termCode,
-      @RequestParam(defaultValue = "") String query) {
-    return timetableService.search(toMemberId(jwt), year, termCode, query);
+      @RequestParam(defaultValue = "") String query, @RequestParam(defaultValue = "50") int limit) {
+    return timetableService.search(toMemberId(jwt), year, termCode, query, limit);
   }
 
   @PostMapping

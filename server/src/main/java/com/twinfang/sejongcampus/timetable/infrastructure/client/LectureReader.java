@@ -6,6 +6,8 @@ import com.twinfang.sejongcampus.timetable.core.Lecture.Slot;
 import com.twinfang.sejongcampus.timetable.infrastructure.entity.LectureSnapshot;
 import com.twinfang.sejongcampus.timetable.infrastructure.repository.LectureSnapshotRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class LectureReader {
 
+  private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
   private static final String UNDERGRADUATE = "20";
   // 예: 월수09:00-10:30,금13:00-14:00
   private static final Pattern SLOT = Pattern.compile("([월화수목금토일]+)(\\d{1,2}:\\d{2})-(\\d{1,2}:\\d{2})");
@@ -33,15 +36,26 @@ public class LectureReader {
   // 라이브러리는 학교에 연결하지 못해도 빈 목록을 주므로, 비어 있으면 다음에 다시 묻는다
   @Cacheable(cacheNames = "lectures", unless = "#result.isEmpty()")
   public List<Lecture> getLectures(Term term) {
+    // 지난 학기의 강의는 바뀌지 않아 저장한 것이 있으면 학교에 묻지 않는다
+    if (term.compareTo(Term.at(LocalDate.now(SEOUL))) < 0) {
+      List<Lecture> saved = getSaved(term);
+      if (!saved.isEmpty()) {
+        return saved;
+      }
+    }
     List<Lecture> lectures = publicData.lectures(UNDERGRADUATE, String.valueOf(term.year()), term.code(), "", "", "").stream()
         .map(this::toLecture)
         .toList();
     if (lectures.isEmpty()) {
       log.warn("학교에서 {}년 {} 강의를 받지 못해 저장한 강의를 쓴다", term.year(), term.name());
-      return snapshotRepository.findById(LectureSnapshot.idOf(term)).map(LectureSnapshot::getLectures).orElse(List.of());
+      return getSaved(term);
     }
     save(new LectureSnapshot(term, lectures));
     return lectures;
+  }
+
+  private List<Lecture> getSaved(Term term) {
+    return snapshotRepository.findById(LectureSnapshot.idOf(term)).map(LectureSnapshot::getLectures).orElse(List.of());
   }
 
   private void save(LectureSnapshot snapshot) {
