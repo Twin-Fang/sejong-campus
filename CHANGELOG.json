@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T06:33:41Z",
-    "currentVersion": "0.55.0",
+    "lastUpdated": "2026-12-24T12:16:50Z",
+    "currentVersion": "0.56.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,34 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 64
+    "totalReleases": 65
   },
   "releases": [
+    {
+      "version": "0.56.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 673,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 앱에서 바로 커뮤니티를 볼 수 있어요\n  * 앱에서 글에 사진과 파일을 붙이고 저장해요\n  * 홈과 내 정보에서 커뮤니티 글을 볼 수 있어요\n  * 신입생 게시판은 올해 입학한 학번만 글을 써요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "앱에서 바로 커뮤니티를 볼 수 있어요",
+            "앱에서 글에 사진과 파일을 붙이고 저장해요",
+            "홈과 내 정보에서 커뮤니티 글을 볼 수 있어요",
+            "신입생 게시판은 올해 입학한 학번만 글을 써요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.55.0",
       "project_type": "react",
