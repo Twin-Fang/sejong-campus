@@ -38,17 +38,22 @@
 /* 그림 바탕이 254라 흰 화면에서 옅은 네모로 비쳐 조금 밝힌다 */
 .logo { display: block; flex: none; border-radius: 24%; filter: brightness(1.004); }
 
-/* 토스트와 스낵바: 휴대폰에서는 아래 탭 위에 뜬다 */
-.toaster { position: fixed; z-index: 20; left: 0; right: 0; bottom: 32px; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 16px; max-width: 440px; padding: 14px 18px; border-radius: var(--seed-radius-r4); background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); font-size: var(--font-16); line-height: 23px; font-weight: 600; animation: toast-in .28s cubic-bezier(.2, .9, .3, 1.15); }
-.toast button { flex: none; border: 0; background: none; padding: 4px 2px; cursor: pointer; color: inherit; font-size: var(--font-16); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
-@media (max-width: 760px) { .toaster { bottom: calc(92px + env(safe-area-inset-bottom)); } }
-/* 크레딧 탭의 "한 번에 받기"가 화면 아래에 붙어 있으면 알림을 그 위에 띄운다 */
-@media (max-width: 760px) { body:has([data-claim-all]) .toaster { bottom: calc(160px + env(safe-area-inset-bottom)); } }
+/* 토스트와 스낵바: 화면 위에서 내려온다 */
+.toaster { position: fixed; z-index: 20; left: 0; right: 0; top: calc(16px + env(safe-area-inset-top)); display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
+/* 아래의 머리줄을 가려도 누를 수 있게 버튼만 누름을 받는다 */
+.toast { --toast-mark: var(--seed-color-fg-positive); display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px; padding: 14px 16px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-positive-weak); color: var(--seed-color-fg-neutral); box-shadow: 0 8px 28px rgb(0 0 0 / .12); font-size: var(--font-16); line-height: 23px; font-weight: 600; word-break: keep-all; animation: toast-in .3s cubic-bezier(.3, 1.4, .5, 1); }
+.toast[data-kind="undone"] { --toast-mark: var(--seed-color-fg-neutral-subtle); background: var(--seed-color-bg-neutral-weak); }
+.toast[data-kind="error"] { --toast-mark: var(--seed-color-fg-critical); background: var(--seed-color-bg-critical-weak); }
+.toast span { flex: 1; }
+.toast svg { flex: none; width: 24px; height: 24px; }
+.toast circle { fill: var(--toast-mark); }
+.toast path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: toast-mark .3s .12s backwards; }
+.toast button { flex: none; pointer-events: auto; border: 0; border-radius: var(--seed-radius-r2); background: var(--seed-color-bg-layer-default); padding: 8px 12px; cursor: pointer; color: inherit; font-size: var(--font-15); font-weight: 700; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-150%); } }
+@keyframes toast-mark { from { stroke-dashoffset: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .toast { animation: none; }
+  .toast, .toast path { animation: none; }
   .btn { transition: none; }
 }
 

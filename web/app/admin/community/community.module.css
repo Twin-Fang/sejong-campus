@@ -12,7 +12,6 @@
 .acts { display: flex; gap: 8px; }
 .up svg { transform: rotate(180deg); }
 .form { display: grid; gap: 16px; }
-.bad { margin: 0; font-size: var(--font-15); color: var(--seed-color-fg-critical); }
 
 /* 신고 상세 */
 .content { margin: 14px 0 0; font-size: var(--font-17); line-height: 27px; white-space: pre-wrap; overflow-wrap: anywhere; }

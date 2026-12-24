@@ -3,7 +3,7 @@
 import { Button, Modal, TextInput } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { unlockLogin } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import credits from "../credits/credits.module.css";
 import members from "../members/members.module.css";
 import { useFail } from "../useLoad";
@@ -32,7 +32,7 @@ export default function LoginUnlockPage() {
       setOpen(false);
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

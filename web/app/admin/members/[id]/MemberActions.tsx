@@ -4,7 +4,7 @@ import { Button, Modal, SegmentedControl, TextInput } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { suspendMember, withdrawMember, type AdminMember, type SuspensionScope } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { useFail } from "../../useLoad";
 import { SCOPE } from "../format";
 import s from "../members.module.css";
@@ -33,7 +33,7 @@ export function MemberActions({ member, onChanged }: { member: AdminMember; onCh
       after();
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

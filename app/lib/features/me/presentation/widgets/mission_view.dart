@@ -171,7 +171,6 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
   final _code = TextEditingController();
   bool _open = false;
   bool _busy = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -209,10 +208,7 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
 
   Future<void> _sendCode() async {
     final code = _code.text.trim();
-    if (code.isEmpty) {
-      setState(() => _error = '코드를 적어 주세요.');
-      return;
-    }
+    if (code.isEmpty) return showErrorNotice(context, '코드를 적어 주세요.');
     setState(() => _busy = true);
     try {
       await ref.read(meRepositoryProvider).enterMissionCode(widget.mission.id, code);
@@ -221,15 +217,12 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
       ref.invalidate(missionsProvider);
       setState(() {
         _open = false;
-        _error = null;
         _busy = false;
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _error = errorMessageOf(error);
-        _busy = false;
-      });
+      showErrorNotice(context, errorMessageOf(error));
+      setState(() => _busy = false);
     }
   }
 
@@ -285,14 +278,6 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
                   _rowButton(context, '넣기', _busy ? null : _sendCode, ready: true),
                 ],
               ),
-              if (_error case final error?)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(error, style: textTheme.bodyMedium?.copyWith(color: colors.fgBrand)),
-                  ),
-                ),
             ],
           ],
         ),

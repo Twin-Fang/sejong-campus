@@ -5,7 +5,7 @@ import { Chip } from "@/components/Chip";
 import { Icon, playHit } from "@/components/Icon";
 import { FEEDBACK_REASONS } from "@/lib/answerFeedback";
 import { ApiError, cancelAnswerRating, rateAnswer, type AnswerFeedbackReason, type AnswerRating } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import { ReportAnswer } from "./ReportAnswer";
 import s from "@/app/(app)/search/search.module.css";
 
@@ -29,7 +29,7 @@ export function AnswerFeedback({ historyId, initial, reported }: { historyId: st
       } catch (err) {
         // 그사이 다시 눌렀으면 그 요청의 결과를 따른다
         if (latest.current === next) setNow(saved.current);
-        toast(err instanceof ApiError ? err.message : "지금은 평가를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+        toastError(err instanceof ApiError ? err.message : "지금은 평가를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       }
     });
   }

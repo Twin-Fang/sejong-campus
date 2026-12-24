@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../auth_providers.dart';
 import '../../domain/entities/signup_draft.dart';
 
@@ -25,7 +25,6 @@ class LoginSheet extends ConsumerStatefulWidget {
 class _LoginSheetState extends ConsumerState<LoginSheet> {
   final _studentId = TextEditingController();
   final _password = TextEditingController();
-  String? _error;
   bool _busy = false;
 
   @override
@@ -37,15 +36,11 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
 
   Future<void> _submit() async {
     if (_busy) return;
-    // 자판이 안내 문구를 가리지 않게 먼저 닫는다
     FocusScope.of(context).unfocus();
     final studentId = _studentId.text.trim();
     if (studentId.isEmpty) return _fail('학번이나 교번을 입력해 주세요.');
     if (_password.text.isEmpty) return _fail('포털 비밀번호를 입력해 주세요.');
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    setState(() => _busy = true);
     try {
       final draft = await ref.read(authRepositoryProvider).login(studentId, _password.text);
       if (mounted) Navigator.pop(context);
@@ -59,16 +54,13 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
 
   void _fail(String message) {
     AppHaptics.error();
-    setState(() {
-      _busy = false;
-      _error = message;
-    });
+    showErrorNotice(context, message);
+    setState(() => _busy = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final error = _error;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12),
       child: Column(
@@ -99,13 +91,6 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                     obscureText: true,
                     onSubmitted: (_) => _submit(),
                   ),
-                  if (error != null) ...[
-                    const SizedBox(height: AppSpace.s12),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(error, style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
-                    ),
-                  ],
                   const SizedBox(height: AppSpace.s12),
                   Text(keepWords('비밀번호는 학생 확인에만 쓰고 저장하지 않아요.'), style: textTheme.bodyMedium),
                 ],

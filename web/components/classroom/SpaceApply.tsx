@@ -12,6 +12,7 @@ import { ApiError, reserveSpace, SCHOOL_LOGIN_REQUIRED, type Companion, type Spa
 import { slotLabel } from "@/lib/classrooms";
 import { useMe } from "@/lib/me";
 import { checkCompanions, forgetCompanion, getCompanions, keepCompanions, spaceLabel } from "@/lib/spaces";
+import { toastError } from "@/lib/toast";
 import { SchoolConnect } from "./SchoolConnect";
 import type { SpaceSlot } from "./SpaceFinder";
 import s from "./classroom.module.css";
@@ -25,7 +26,7 @@ export function SpaceApply({ room, slot, hours, onBack, onReserved }: { room: Sp
   const [rows, setRows] = useState<Row[]>(() => Array.from({ length: room.minPeople - 1 }, (_, key) => ({ ...EMPTY, key })));
   const [known, setKnown] = useState(() => getCompanions(me.id));
   const [read, setRead] = useState(false), [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ reason: string; message: string } | null>(null);
+  const [reason, setReason] = useState(""); // 신청하지 못한 까닭. 버튼을 바꾸는 데 쓴다
   const { people, problem } = checkCompanions(rows, room.minPeople);
   const ready = !problem && read, full = rows.length + 1 >= room.maxPeople;
   const add = (one: Companion) => setRows([...rows, { ...one, key: Math.max(-1, ...rows.map((r) => r.key)) + 1 }]);
@@ -37,20 +38,22 @@ export function SpaceApply({ room, slot, hours, onBack, onReserved }: { room: Sp
     e.preventDefault();
     if (busy || !ready) return;
     setBusy(true);
-    setError(null);
+    setReason("");
     try {
       const made = await reserveSpace({ kind: slot.kind, roomId: room.id, date: slot.date, start: slot.start, hours, companions: people });
       keepCompanions(me.id, people);
       onReserved(made, people);
     } catch (err) {
-      setError(err instanceof ApiError ? { reason: err.reason, message: err.message } : { reason: "", message: "잠시 뒤 다시 시도해 주세요." });
+      const why = err instanceof ApiError ? err.reason : "";
+      if (why !== SCHOOL_LOGIN_REQUIRED) toastError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
+      setReason(why);
       setBusy(false);
     }
   }
 
-  if (error?.reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect onConnected={() => setError(null)} />;
+  if (reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect onConnected={() => setReason("")} />;
   // 신청이 됐는지 모를 때와 이미 찬 시간에는 같은 신청을 다시 보내지 않게 한다
-  const unconfirmed = error !== null && ["RESERVATION_UNCONFIRMED", "NO_SERVER"].includes(error.reason);
+  const unconfirmed = ["RESERVATION_UNCONFIRMED", "NO_SERVER"].includes(reason);
   return (
     <form className={a.page} noValidate onSubmit={submit}>
       <button type="button" className={s.back} onClick={onBack}><Icon name="arrow" />뒤로</button>
@@ -90,9 +93,8 @@ export function SpaceApply({ room, slot, hours, onBack, onReserved }: { room: Sp
           {slot.kind === "STUDY" ? <li>수업이나 강의에는 쓸 수 없어요.</li> : null}
         </ul>
         <label className={s.check}><input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />유의사항을 읽었어요</label>
-        <p className={s.error} role="alert">{error?.message}</p>
         {unconfirmed ? <Link href="/classrooms/reservations" className={`${ui.btn} ${ui.main} ${s.link}`}>내 예약 확인하기</Link>
-          : error?.reason === "SPACE_TAKEN" ? <Button variant="main" onClick={onBack}>다른 시간 고르기</Button>
+          : reason === "SPACE_TAKEN" ? <Button variant="main" onClick={onBack}>다른 시간 고르기</Button>
           : <>
             <p className={s.need} aria-live="polite">{problem || (read ? "" : "유의사항을 읽고 표시하면 신청할 수 있어요.")}</p>
             <Button type="submit" variant="main" disabled={!ready || busy}>{busy ? "신청하고 있어요" : "예약 신청하기"}</Button>

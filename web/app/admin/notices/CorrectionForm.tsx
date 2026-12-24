@@ -5,6 +5,7 @@ import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import type { NoticeCorrection, ReviewNotice } from "@/lib/api";
 import { INTERESTS, type InterestCode } from "@/lib/interests";
+import { toastError } from "@/lib/toast";
 import a from "../admin.module.css";
 import s from "./review.module.css";
 
@@ -15,7 +16,6 @@ const DATES = [["applyStart", "신청 시작일"], ["applyEnd", "신청 마감�
 export function CorrectionForm({ notice, busy, onSave, onClose }: { notice: ReviewNotice; busy: boolean; onSave: (value: NoticeCorrection) => void; onClose: () => void }) {
   const [value, setValue] = useState<NoticeCorrection>({ category: notice.category, applyStart: notice.applyStart, applyEnd: notice.applyEnd });
   const [more, setMore] = useState(false);
-  const [error, setError] = useState("");
   // 지금 분야를 앞에 두고 여섯 개만 먼저 보인다
   const current = notice.category as InterestCode;
   const codes = [...new Set([current, ...INTERESTS.map((i) => i.code)])];
@@ -23,8 +23,7 @@ export function CorrectionForm({ notice, busy, onSave, onClose }: { notice: Revi
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (value.applyStart && value.applyEnd && value.applyStart > value.applyEnd) return setError("마감일을 시작일 뒤로 골라 주세요.");
-    setError("");
+    if (value.applyStart && value.applyEnd && value.applyStart > value.applyEnd) return toastError("마감일을 시작일 뒤로 골라 주세요.");
     onSave(value);
   }
 
@@ -48,7 +47,6 @@ export function CorrectionForm({ notice, busy, onSave, onClose }: { notice: Revi
           </div>
         ))}
       </div>
-      {error ? <p className={a.bad} role="alert">{error}</p> : null}
       <div className={s.acts}>
         <Button onClick={onClose}>닫기</Button>
         <Button type="submit" variant="main" className={s.primary} disabled={busy}>저장하기</Button>

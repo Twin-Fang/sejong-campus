@@ -3,7 +3,7 @@
 import { Button, Modal, TextInput } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { createBoard, putBoard, type AdminBoard } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { useFail } from "../useLoad";
 import s from "./community.module.css";
 
@@ -12,7 +12,6 @@ export function BoardForm({ board, onClose, onSaved }: { board: AdminBoard | nul
   const fail = useFail();
   const [name, setName] = useState(board?.name ?? "");
   const [description, setDescription] = useState(board?.description ?? "");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -24,7 +23,8 @@ export function BoardForm({ board, onClose, onSaved }: { board: AdminBoard | nul
       toast(board ? "저장했어요" : "추가했어요");
       onSaved();
     } catch (err) {
-      setError(fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+      const message = fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (message) toastError(message);
       setBusy(false);
     }
   }
@@ -34,7 +34,6 @@ export function BoardForm({ board, onClose, onSaved }: { board: AdminBoard | nul
       <form noValidate className={s.form} onSubmit={submit}>
         <TextInput data-autofocus label="이름" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} />
         <TextInput label="설명" description="게시판 이름 아래에 보여요" maxLength={100} value={description} onChange={(e) => setDescription(e.target.value)} />
-        {error ? <p className={s.bad} role="alert">{error}</p> : null}
         <Button type="submit" loading={busy} disabled={!name.trim()}>{board ? "저장하기" : "추가하기"}</Button>
       </form>
     </Modal>

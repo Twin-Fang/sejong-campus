@@ -9,7 +9,7 @@ import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import ui from "@/components/ui.module.css";
 import { ApiError, receiveAcademic, withdrawAcademicConsent, type Academic } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import a from "./academic.module.css";
 import { CurrentGrades } from "./CurrentGrades";
 import { GraduationPlanCard } from "./GraduationPlanCard";
@@ -31,7 +31,7 @@ export function AcademicSection({ part, found, failed, onChange }: { part: "time
       await withdrawAcademicConsent();
       onChange({ consented: false, result: null });
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 동의를 철회하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 동의를 철회하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
     setBusy(null);
   }
@@ -60,18 +60,16 @@ export function AcademicSection({ part, found, failed, onChange }: { part: "time
 /** 비밀번호를 저장하지 않아서 받을 때마다 확인한다 */
 function ReceiveForm({ label, busy, onBusy, onReceived }: { label: string; busy: "receive" | "withdraw" | null; onBusy: (value: "receive" | null) => void; onReceived: (value: Academic) => void }) {
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (!password) return setError("포털 비밀번호를 입력해 주세요.");
+    if (!password) return toastError("포털 비밀번호를 입력해 주세요.");
     onBusy("receive");
-    setError("");
     try {
       onReceived(await receiveAcademic(password));
       onBusy(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "지금은 성적을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 성적을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setPassword("");
       onBusy(null);
     }
@@ -79,7 +77,6 @@ function ReceiveForm({ label, busy, onBusy, onReceived }: { label: string; busy:
   return (
     <form className={a.receive} noValidate onSubmit={submit}>
       <TextField label="포털 비밀번호" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      <p className={a.error} role="alert">{error}</p>
       <Button type="submit" variant="main" disabled={busy !== null}>{busy === "receive" ? "받는 중이에요" : label}</Button>
       <p className={a.note}>비밀번호는 성적을 받는 데만 쓰고 저장하지 않아요.</p>
     </form>

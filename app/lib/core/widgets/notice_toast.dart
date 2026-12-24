@@ -8,6 +8,8 @@ import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_space.dart';
 
+const _longMessage = 30;
+
 /// 알림의 종류. 바탕색과 아이콘이 달라진다.
 enum NoticeKind { done, undone, error, info }
 
@@ -62,7 +64,13 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
       ..forward(from: 0);
     // 떠 있는 알림을 처음으로 되감을 때도 치우는 일이 불려서, 되감은 뒤에 새 알림을 넣는다
     setState(() => _notice = notice);
-    _timer = Timer(notice.actionLabel == null ? AppMotion.notice : AppMotion.noticeWithAction, _hide);
+    final stay = notice.actionLabel != null
+        ? AppMotion.noticeWithAction
+        // 까닭과 할 일을 함께 적은 두 문장짜리를 읽을 틈을 준다
+        : notice.message.length > _longMessage
+        ? AppMotion.longNotice
+        : AppMotion.notice;
+    _timer = Timer(stay, _hide);
   }
 
   void _hide() {

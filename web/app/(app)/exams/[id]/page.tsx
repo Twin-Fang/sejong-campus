@@ -13,7 +13,7 @@ import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, examFileUrl, examPreviewUrl, getExam, purchaseExam, reportExam, setExamRating, setExamOnSale, type ExamDetail } from "@/lib/api";
 import { sizeLabel } from "@/lib/attachments";
 import { kindLabel } from "@/lib/exam";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 
 const REASONS = ["시험과 상관없는 자료예요", "파일이 열리지 않아요", "저작권에 문제가 있어요", "개인정보가 있어요"];
 
@@ -49,7 +49,7 @@ export default function ExamPage() {
       if (done) toast(done);
       await load();
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setAsking(null);
       setBusy(false);

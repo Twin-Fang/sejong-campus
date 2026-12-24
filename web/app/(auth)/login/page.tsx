@@ -9,6 +9,7 @@ import { ApiError, login } from "@/lib/api";
 import { getReturnPath } from "@/lib/returnPath";
 import { setSignupDraft } from "@/lib/signupDraft";
 import { PRIVACY_URL, TERMS_URL } from "@/lib/sitePages";
+import { toastError } from "@/lib/toast";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,16 +17,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [needHuman, setNeedHuman] = useState(false);
   const [human, setHuman] = useState(false);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (!studentId.trim()) return setError("학번이나 교번을 입력해 주세요.");
-    if (!password) return setError("포털 비밀번호를 입력해 주세요.");
-    if (needHuman && !human) return setError("사람인지 먼저 확인해 주세요.");
+    if (!studentId.trim()) return toastError("학번이나 교번을 입력해 주세요.");
+    if (!password) return toastError("포털 비밀번호를 입력해 주세요.");
+    if (needHuman && !human) return toastError("사람인지 먼저 확인해 주세요.");
     setBusy(true);
     try {
       const result = await login(studentId.trim(), password, human ? "ok" : undefined);
@@ -34,7 +34,7 @@ export default function LoginPage() {
         router.push("/onboarding");
       } else router.push(getReturnPath());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "지금은 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       // 한 번 틀리면 다음 제출부터 사람 확인이 필요하다
       if (err instanceof ApiError && ["WRONG_CREDENTIALS", "CAPTCHA_REQUIRED", "CAPTCHA_FAILED"].includes(err.reason)) setNeedHuman(true);
       setHuman(false);
@@ -55,7 +55,6 @@ export default function LoginPage() {
         {needHuman ? (
           <label className={s.check}><input type="checkbox" checked={human} onChange={(e) => setHuman(e.target.checked)} /><span>사람이에요</span></label>
         ) : null}
-        <p className={s.err} role="alert">{error}</p>
         <Button type="submit" variant="main" className={s.submit}>로그인하기</Button>
         <p className={`${s.sub} ${s.note}`}>비밀번호는 학생 확인에만 쓰고 저장하지 않아요.</p>
         <p className={`${s.sub} ${s.terms}`}>

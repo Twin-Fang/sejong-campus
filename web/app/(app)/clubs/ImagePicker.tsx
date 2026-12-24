@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { uploadClubImage, type UploadedImage } from "@/lib/api";
 import { attempt } from "@/lib/community";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import s from "./clubs.module.css";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"], LIMIT = 5 * 1024 * 1024;
@@ -13,7 +13,7 @@ const TYPES = ["image/jpeg", "image/png", "image/webp"], LIMIT = 5 * 1024 * 1024
 export function ImagePicker({ label, purpose, image, onChange }: { label: string; purpose: "CLUB_LOGO" | "CLUB_POST_IMAGE"; image: UploadedImage | null; onChange: (image: UploadedImage | null) => void }) {
   const picker = useRef<HTMLInputElement>(null), [uploading, setUploading] = useState(false);
   async function pick(file: File) {
-    if (!TYPES.includes(file.type) || file.size > LIMIT) return toast("JPG, PNG, WebP 이미지를 5MB까지 올릴 수 있어요.");
+    if (!TYPES.includes(file.type) || file.size > LIMIT) return toastError("JPG, PNG, WebP 이미지를 5MB까지 올릴 수 있어요.");
     setUploading(true);
     await attempt(async () => onChange(await uploadClubImage(purpose, file)));
     setUploading(false);

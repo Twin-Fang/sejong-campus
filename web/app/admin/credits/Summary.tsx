@@ -3,7 +3,7 @@
 import { Button, Modal, NumberInput, TextInput } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { getCreditSummary, grantCreditToAll } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { useFail, useLoad } from "../useLoad";
 import s from "./credits.module.css";
 import { number } from "./HistoryTable";
@@ -30,7 +30,7 @@ export function Summary({ onGranted }: { onGranted: () => void }) {
       onGranted();
     } catch (err) {
       const message = fail(err, "지금은 지급하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

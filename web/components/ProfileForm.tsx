@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Chip } from "@/components/Chip";
 import type { Profile } from "@/lib/api";
 import { checkEntry, toProfile, type Entry, type ProfileField } from "@/lib/profileFields";
+import { toastError } from "@/lib/toast";
 import { DepartmentPicker } from "./DepartmentPicker";
 import f from "./profile.module.css";
 
@@ -17,29 +18,26 @@ export const LineIcon = ({ d }: { d: string }) => <svg className={f.gi} viewBox=
 export function ProfileForm({ field, initial, major, onSave, children }: { field: ProfileField; major?: string; initial: Entry | null; onSave: (patch: Partial<Profile>) => void; children: (ready: boolean) => ReactNode }) {
   const [value, setValue] = useState(initial?.value ?? "");
   const [kind, setKind] = useState(initial?.kind ?? "");
-  const [error, setError] = useState("");
   const has = value.trim() !== "";
-  const type = (text: string) => { setValue(text); setError(""); };
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const entry = { value: value.trim(), kind };
     const why = checkEntry(field.key, entry, major);
-    if (why) { setError(why); return; }
+    if (why) return toastError(why);
     onSave(toProfile(field.key, entry));
   }
   return (
     <form onSubmit={submit} noValidate>
       {field.kinds.length > 0 ? (
         <div className={f.kinds} role="group" aria-label={field.combo ? "종류" : "시험"}>
-          {field.kinds.map((k) => <Chip key={k} selected={k === kind} onClick={() => { setKind(k); setError(""); }}>{k}</Chip>)}
+          {field.kinds.map((k) => <Chip key={k} selected={k === kind} onClick={() => setKind(k)}>{k}</Chip>)}
         </div>
       ) : null}
       {field.combo
-        ? <DepartmentPicker value={value} onChange={type} label={field.name} placeholder={field.placeholder} autoFocus />
-        : <input className={f.input} aria-label={field.name} placeholder={field.placeholder} inputMode={field.inputMode} maxLength={40} autoComplete="off" autoFocus data-has={has ? "" : undefined} value={value} onChange={(e) => type(e.target.value)} />}
+        ? <DepartmentPicker value={value} onChange={setValue} label={field.name} placeholder={field.placeholder} autoFocus />
+        : <input className={f.input} aria-label={field.name} placeholder={field.placeholder} inputMode={field.inputMode} maxLength={40} autoComplete="off" autoFocus data-has={has ? "" : undefined} value={value} onChange={(e) => setValue(e.target.value)} />}
       {field.hint ? <p className={f.hint}>{field.hint}</p> : null}
-      <p className={f.err} role="alert">{error}</p>
       {children(has && (field.kinds.length === 0 || kind !== ""))}
     </form>
   );

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, deleteSave, putSave } from "@/lib/api";
 import { useMaybeMe } from "@/lib/me";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { Icon, playHit } from "./Icon";
 import s from "./ui.module.css";
 
@@ -22,10 +22,10 @@ export function SaveButton({ documentId, initial, change = changeNotice }: { doc
     setSaved(next);
     try {
       await change(documentId, next);
-      toast(next ? "저장했어요" : "저장을 풀었어요");
+      toast(next ? "저장했어요" : "저장을 풀었어요", next ? "done" : "undone");
     } catch (err) {
       setSaved(!next);
-      toast(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
   }
   return (

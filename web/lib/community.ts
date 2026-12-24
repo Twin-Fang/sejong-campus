@@ -1,7 +1,7 @@
 import { ApiError, type AuthorDisplay, type Me, type ReportReason } from "./api";
 import { LAB_BOARD_ID, RECRUITS } from "./labpost";
 import { MARKET_BOARD_ID } from "./market";
-import { toast } from "./toast";
+import { toastError } from "./toast";
 
 /** 따로 만든 화면이 있는 게시판. 글을 읽고 쓰는 곳이 커뮤니티가 아니라 이 주소다 */
 export const BOARD_HOMES: Record<string, string | undefined> = { [MARKET_BOARD_ID]: "/market", [LAB_BOARD_ID]: RECRUITS };
@@ -36,7 +36,7 @@ export async function attempt(action: () => Promise<unknown>): Promise<boolean> 
     await action();
     return true;
   } catch (err) {
-    toast(reasonOf(err));
+    toastError(reasonOf(err));
     return false;
   }
 }

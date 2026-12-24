@@ -12,7 +12,7 @@ import { AI_USE, consentUses } from "@/lib/profileItems";
 import { getReturnPath } from "@/lib/returnPath";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
 import { drawn, revealFrom } from "@/lib/reveal";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { MoreStep } from "./MoreStep";
 
 type Step = "consent" | "pick" | "more" | "goal" | "done";
@@ -25,7 +25,7 @@ async function saveSecondMajor(secondMajor: NonNullable<Profile["secondMajor"]>)
     if ((await getMe())?.major === secondMajor.department) toast("주전공과 같은 학과는 빼고 저장했어요.");
     else await saveProfile({ secondMajor });
   } catch {
-    toast("복수전공·부전공은 저장하지 못했어요. 내 정보에서 다시 넣어 주세요.");
+    toastError("복수전공·부전공은 저장하지 못했어요. 내 정보에서 다시 넣어 주세요.");
   }
 }
 
@@ -37,7 +37,6 @@ export default function OnboardingPage() {
   const [showAll, setShowAll] = useState(false);
   const [more, setMore] = useState<Partial<Profile>>({}); // 평점, 어학 점수, 복수전공·부전공. 넣은 것만 들어 있다
   const [goal, setGoal] = useState("");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   // 동의 표는 메모리에만 있다. 새로 고쳐서 사라졌으면 로그인부터 다시 한다
@@ -60,7 +59,7 @@ export default function OnboardingPage() {
       if (secondMajor) await saveSecondMajor(secondMajor);
       setStep("done");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "지금은 가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (err instanceof ApiError && err.status === 410) { setSignupDraft(null); setTimeout(() => router.push("/login"), 2500); }
     } finally {
       setBusy(false);
@@ -128,7 +127,6 @@ export default function OnboardingPage() {
       <h1>어떤 일을 하고 싶어요?</h1>
       <p className={s.sub}>적어 두면 맞는 소식을 먼저 챙겨 드려요.</p>
       <input className={s.goal} name="goal" maxLength={100} aria-label="하고 싶은 일" placeholder="예: 백엔드 개발자" value={goal} onChange={(e) => setGoal(e.target.value)} />
-      <p className={s.err} role="alert">{error}</p>
       <div className={s.foot}>
         <p className={s.nav}>
           <Button className={s.prev} onClick={() => setStep("more")}>이전</Button>

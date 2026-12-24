@@ -9,6 +9,7 @@ import { interestLabel } from "@/lib/interests";
 import { dueText, isClosed, reusableOf, type Hub, type Leaf, type Lens, type Need } from "@/lib/knowledge";
 import { daysLeft, RESULT_LABEL } from "@/lib/notice";
 import { checkEntry, PROFILE_FIELDS, toProfile } from "@/lib/profileFields";
+import { toastError } from "@/lib/toast";
 import m from "@/app/(app)/map/map.module.css";
 import s from "@/app/(app)/knowledge/knowledge.module.css";
 
@@ -117,17 +118,16 @@ function NoticeView({ leaf, back, rows, leaves, details, today, onToggleSave }: 
 
 function NeedForm({ need, count, back, onProfile, children }: { need: Need; count: number; back: React.ReactNode; onProfile: (me: Me) => void; children: React.ReactNode }) {
   const field = PROFILE_FIELDS.find((f) => f.key === need)!;
-  const [value, setValue] = useState(""), [kind, setKind] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [value, setValue] = useState(""), [kind, setKind] = useState(""), [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const entry = { value: value.trim(), kind }, problem = checkEntry(need, entry);
-    setError(problem);
-    if (problem) return;
+    if (problem) return toastError(problem);
     setBusy(true);
     try {
       onProfile(await saveProfile(toProfile(need, entry)));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setBusy(false);
     }
   }
@@ -139,7 +139,6 @@ function NeedForm({ need, count, back, onProfile, children }: { need: Need; coun
       <form noValidate onSubmit={submit}>
         {field.kinds.length > 0 ? <div className={s.chips} role="group" aria-label="시험">{field.kinds.map((k) => <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>{k}</Chip>)}</div> : null}
         <TextField className={s.input} label={field.name} inputMode={field.inputMode === "text" ? "text" : field.inputMode} placeholder={field.placeholder} value={value} onChange={(e) => setValue(e.target.value)} />
-        <p className={s.err} role="alert">{error}</p>
         <div className={s.act}><button type="submit" disabled={busy}>저장하기</button></div>
       </form>
       {children}

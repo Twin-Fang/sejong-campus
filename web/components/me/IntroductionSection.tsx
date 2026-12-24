@@ -8,7 +8,7 @@ import ui from "@/components/ui.module.css";
 import { ApiError, saveIntroduction, type Introduction } from "@/lib/api";
 import { EMPTY_INTRODUCTION, LINK_FIELDS, toLink, type LinkKey } from "@/lib/introduction";
 import { useMe, useSetMe } from "@/lib/me";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { AvatarSection } from "./AvatarSection";
 import s from "./introduction.module.css";
 
@@ -32,7 +32,7 @@ export function IntroductionSection() {
     if (busy) return;
     const invalid = LINK_FIELDS.find(({ key }) => toLink(key, links[key]) === undefined);
     setWrong(invalid?.key ?? null);
-    if (invalid) return;
+    if (invalid) return toastError(invalid.error);
     const link = (key: LinkKey) => toLink(key, links[key]) ?? null;
     const next: Introduction = { headline: headline.trim(), about: about.trim(), github: link("github"), instagram: link("instagram"), linkedin: link("linkedin"), website: link("website"), published };
     setBusy(true);
@@ -41,14 +41,14 @@ export function IntroductionSection() {
       setLinks(linkInputs(next)); // 아이디만 적었어도 저장한 주소를 보인다
       toast(published && !me.profileHidden ? "저장했어요. 이제 다른 학생이 볼 수 있어요." : "저장했어요. 지금은 나만 볼 수 있어요.");
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }
   }
   async function copy() {
     try { await navigator.clipboard.writeText(location.origin + path); toast("프로필 주소를 복사했어요"); }
-    catch { toast("주소를 복사하지 못했어요. 프로필을 열어 주소창에서 복사해 주세요."); }
+    catch { toastError("주소를 복사하지 못했어요. 프로필을 열어 주소창에서 복사해 주세요."); }
   }
   return (
     <>
@@ -66,15 +66,12 @@ export function IntroductionSection() {
           </label>
           <p className={s.count}>{about.length}/{ABOUT_MAX}</p>
         </div>
-        {LINK_FIELDS.map(({ key, label, placeholder, error }) => (
-          <div key={key}>
+        {LINK_FIELDS.map(({ key, label, placeholder }) => (
             <TextField
-              label={label} placeholder={placeholder} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300}
-              aria-invalid={wrong === key} aria-describedby={wrong === key ? "link-error" : undefined}
+              key={key} label={label} placeholder={placeholder} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300}
+              aria-invalid={wrong === key}
               value={links[key]} onChange={(e) => { setLinks({ ...links, [key]: e.target.value }); setWrong(null); }}
             />
-            {wrong === key ? <p id="link-error" className={s.err} role="alert">{error}</p> : null}
-          </div>
         ))}
         <label className={s.publish}>
           <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />

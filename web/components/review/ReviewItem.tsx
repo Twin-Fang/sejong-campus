@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { ApiError, deleteCourseReview, reportCourseReview, setCourseReviewLike, updateCourseReview, type CourseReview } from "@/lib/api";
 import { examLabel, workloadLabel } from "@/lib/courseReview";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import s from "./review.module.css";
 import { ReviewForm } from "./ReviewForm";
 import { Stars } from "./Stars";
@@ -26,7 +26,7 @@ export function ReviewItem({ review, showCourse, onChange }: { review: CourseRev
       if (done) toast(done);
       return true;
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       return false;
     } finally {
       setBusy(false);

@@ -15,7 +15,7 @@ import { LoadFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, createExam, getCreditRewards, getWritableCourses, type Attachment, type CreditRewards, type ExamKind, type WritableCourses } from "@/lib/api";
 import { KINDS } from "@/lib/exam";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png";
 
@@ -71,7 +71,7 @@ export default function UploadExamPage() {
       toast("자료를 올렸어요");
       router.replace(`/exams/${id}`);
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setBusy(false);
     }
   }
