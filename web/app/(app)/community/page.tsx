@@ -50,6 +50,7 @@ function Community() {
   useEffect(() => {
     void attempt(() => Promise.all([getBoards().then(setBoards), getPopularPosts().then(setPopular), getUnreadCount().then((r) => setUnread(r.count))]));
   }, []);
+  const writable = boards.find((b) => b.id === board)?.writable ?? true;
   function show(nextBoard: string | null, nextQuery: string) {
     // 책 장터와 연구실 모집은 따로 만든 화면에서 본다
     const home = nextBoard && BOARD_HOMES[nextBoard];
@@ -73,13 +74,14 @@ function Community() {
         <h1>커뮤니티</h1>
         <button type="button" className={s.iconButton} aria-label={searching ? "검색 닫기" : "글 검색"} aria-expanded={searching} onClick={toggleSearch}><Icon name={searching ? "no" : "search"} /></button>
         <Link href="/community/notifications" className={s.iconButton} data-new={unread ? "" : undefined} aria-label={unread ? `알림함, 읽지 않은 알림 ${unread}개` : "알림함"}><Icon name="bell" /></Link>
-        <Link href={board ? `/community/write?board=${board}` : "/community/write"} className={s.write}><Icon name="pen" size={20} />글쓰기</Link>
+        {writable ? <Link href={board ? `/community/write?board=${board}` : "/community/write"} className={s.write}><Icon name="pen" size={20} />글쓰기</Link> : null}
       </header>
       {searching ? <form className={s.search} role="search" onSubmit={search}><input name="q" type="search" autoFocus defaultValue={query} aria-label="검색할 낱말" placeholder="제목이나 내용으로 찾아보세요" /><Button type="submit">검색하기</Button></form> : null}
       <div className={s.chips} role="group" aria-label="게시판 고르기">
         <Chip selected={!board} onClick={() => show(null, query)}>전체</Chip>
         {boards.map((b) => <Chip key={b.id} selected={b.id === board} onClick={() => show(b.id, query)}>{b.name}</Chip>)}
       </div>
+      {writable ? null : <p className={s.boardNote}>올해 입학한 학번만 글을 쓸 수 있어요. 댓글은 누구나 달 수 있어요.</p>}
       {popular.length && !board && !query ? (
         <section className={s.popular}>
           <h2>인기 글</h2>

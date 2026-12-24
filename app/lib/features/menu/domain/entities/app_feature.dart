@@ -1,12 +1,12 @@
-/// 기능이 열리는 곳: 하단 탭, 앱 화면, 로그인해야 보이는 앱 화면, 웹(아직 앱 화면이 없다).
-enum FeatureKind { tab, screen, memberScreen, web }
+/// 기능이 열리는 곳: 하단 탭, 앱 화면, 로그인해야 보이는 앱 화면.
+enum FeatureKind { tab, screen, memberScreen }
 
 /// 전체 메뉴와 홈의 바로가기가 함께 쓰는 기능 목록. 이름은 웹의 전체 메뉴와 같다.
 enum AppFeature {
   map('지도', '/map', FeatureKind.tab),
   cafeteria('교내 식당', '/cafeteria', FeatureKind.memberScreen),
   classroom('강의실 예약', '/classrooms', FeatureKind.memberScreen),
-  community('커뮤니티', '/community', FeatureKind.web),
+  community('커뮤니티', '/community', FeatureKind.memberScreen),
   clubs('동아리', '/clubs', FeatureKind.screen),
   market('책 장터', '/market', FeatureKind.memberScreen),
   services('세종 앱 모음', '/services', FeatureKind.screen),

@@ -177,3 +177,4 @@ a.row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 }
 @keyframes up { from { transform: translateY(60px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } .write, .like { transition: none; } }
+.boardNote { margin: 4px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }

@@ -33,6 +33,8 @@ Me meFromJson(Map<String, dynamic> json) {
           secondMajor['kind'] == 'MINOR' ? '부전공' : '복수전공',
         ),
     },
+    communityConsented: json['communityConsented'] as bool? ?? false,
+    admissionYear: json['admissionYear'] as String? ?? '',
     avatar: Avatar.of(json['avatar']),
     introduction: introduction == null ? null : _introductionFromJson(introduction),
     profileHidden: json['profileHidden'] as bool? ?? false,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
+import '../../../community/presentation/providers/community_data_providers.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
@@ -11,6 +12,7 @@ import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import '../widgets/calendar_section.dart';
+import '../widgets/community_section.dart';
 import '../widgets/events_section.dart';
 import '../widgets/fit_section.dart';
 import '../widgets/hero_section.dart';
@@ -45,6 +47,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       upcomingProvider,
       recommendationsProvider,
       activityProvider,
+      homePostsProvider,
     ]) {
       ref.invalidate(provider);
     }
@@ -87,6 +90,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               const UpcomingSection(),
               if (loggedIn) const KnowledgeSection(),
+              const CommunitySection(),
             ],
           ),
         ),

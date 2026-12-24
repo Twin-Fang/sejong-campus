@@ -21,7 +21,9 @@ export function PostForm({ post, boardId }: { post?: Post; boardId?: string | nu
   const [files, setFiles] = useState(post?.files ?? []), [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   useEffect(() => { void attempt(() => getBoards().then((found) => setBoards(found.filter((b) => !BOARD_HOMES[b.id])))); }, []);
-  const ready = board !== null && title.trim() !== "" && content.trim() !== "" && !sending && !uploading;
+  // 해가 바뀌어 새로 쓸 수 없어도, 전에 쓴 글은 그 게시판에서 고친다
+  const choices = boards.filter((b) => b.writable || b.id === post?.boardId);
+  const ready = choices.some((b) => b.id === board) && title.trim() !== "" && content.trim() !== "" && !sending && !uploading;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -42,7 +44,7 @@ export function PostForm({ post, boardId }: { post?: Post; boardId?: string | nu
       <BackLink className={`${s.back} hit`} />
       <h1>{post ? "글 고치기" : "글쓰기"}</h1>
       <div className={s.chips} role="group" aria-label="게시판 고르기">
-        {boards.map((b) => <Chip key={b.id} selected={b.id === board} onClick={() => setBoard(b.id)}>{b.name}</Chip>)}
+        {choices.map((b) => <Chip key={b.id} selected={b.id === board} onClick={() => setBoard(b.id)}>{b.name}</Chip>)}
       </div>
       <input className={s.title} aria-label="제목" placeholder="제목을 적어 보세요" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea className={s.body} aria-label="내용" placeholder={hint ?? "게시판을 고르고 내용을 적어 보세요"} maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} />

@@ -57,8 +57,6 @@ class _Shortcut extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Semantics(
       button: true,
-      // 표시는 없애도 화면을 읽어 주는 기능에는 브라우저로 나간다고 알린다
-      hint: feature.kind == FeatureKind.web ? '웹에서 열려요' : null,
       child: InkWell(
         onTap: () => openFeature(context, ref, feature),
         child: Padding(

@@ -1,7 +1,8 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+
+import '../../../../core/network/get_bytes.dart';
 
 class ExamRemoteDataSource {
   const ExamRemoteDataSource(this._dio);
@@ -14,10 +15,10 @@ class ExamRemoteDataSource {
 
   Future<Map<String, dynamic>> getExam(String id) => _get(_path(id));
 
-  Future<Uint8List> getPreview(String id) => _bytes('${_path(id)}/preview');
+  Future<Uint8List> getPreview(String id) => getBytes(_dio, '${_path(id)}/preview');
 
   Future<Uint8List> getFile(String id, String fileId) =>
-      _bytes('${_path(id)}/files/${Uri.encodeComponent(fileId)}/content');
+      getBytes(_dio, '${_path(id)}/files/${Uri.encodeComponent(fileId)}/content');
 
   Future<Map<String, dynamic>> getCourses() => _get('/api/course-reviews/writable');
 
@@ -51,28 +52,4 @@ class ExamRemoteDataSource {
 
   Future<Map<String, dynamic>> _get(String path, [Map<String, dynamic>? query]) async =>
       (await _dio.get<Map<String, dynamic>>(path, queryParameters: query)).data!;
-
-  Future<Uint8List> _bytes(String path) async {
-    try {
-      return (await _dio.get<Uint8List>(path, options: Options(responseType: ResponseType.bytes))).data!;
-    } on DioException catch (error) {
-      // 바이트로 받으면 오류 안내({reason, message})도 바이트로 온다. 풀어야 서버의 문구가 보인다
-      final response = error.response;
-      final body = response?.data;
-      if (response == null || body is! List<int>) rethrow;
-      final Object? decoded;
-      try {
-        decoded = jsonDecode(utf8.decode(body));
-      } on FormatException {
-        throw error; // 앞단이 낸 오류는 JSON이 아니다
-      }
-      throw error.copyWith(
-        response: Response<dynamic>(
-          requestOptions: response.requestOptions,
-          statusCode: response.statusCode,
-          data: decoded,
-        ),
-      );
-    }
-  }
 }
