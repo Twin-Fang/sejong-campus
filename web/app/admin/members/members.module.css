@@ -27,6 +27,8 @@
 .list > li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
 .list a { font-weight: 700; color: inherit; text-underline-offset: 3px; }
 .list p { margin: 4px 0 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+.list > li[data-hidden] { padding-inline: 12px; background: var(--seed-color-bg-neutral-weak); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .answer { white-space: pre-line; color: var(--seed-color-fg-neutral-muted); }
