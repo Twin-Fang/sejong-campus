@@ -64,7 +64,10 @@ h2.title.title { margin: 28px 0 0; font-size: var(--font-18); font-weight: 700; 
 @media (max-width: 360px) { .permit { font-size: var(--font-13); } }
 
 /* 스터디룸과 S-Lounge. 시안은 이슈 #583에 있다. */
-.kinds.kinds { margin: 20px -20px 0; }
+.kinds { display: flex; gap: 20px; margin: 20px -20px 0; padding: 0 20px; border-bottom: var(--thin); overflow-x: auto; scrollbar-width: none; }
+.kinds a { flex: none; display: grid; place-items: center; min-height: 48px; border-bottom: 2px solid transparent; font-size: var(--font-16); font-weight: 600; white-space: nowrap; text-decoration: none; color: var(--seed-color-fg-neutral-muted); }
+.kinds a[aria-current] { border-color: var(--seed-color-fg-neutral); font-weight: 700; color: var(--seed-color-fg-neutral); }
+.kinds a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
 .days button:disabled { background: none; color: var(--seed-color-fg-neutral-subtle); cursor: default; }
 .times { margin-top: 20px; }
 .lead { margin: 10px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
@@ -106,3 +109,25 @@ h2.title.title { margin: 28px 0 0; font-size: var(--font-18); font-weight: 700; 
   /* 아래 탭 위에 붙인다 */
   .pickBar { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* 열람실. 배치도는 좁은 화면에서 좌석 번호를 읽을 수 있는 크기로 두고 옆으로 민다 */
+.reading { list-style: none; margin: 8px 0 0; padding: 0; }
+.reading li + li { border-top: var(--thin); }
+.reading a { display: flex; align-items: center; gap: 12px; padding: 15px 0; color: inherit; text-decoration: none; }
+.reading a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.reading span { flex: 1; min-width: 0; }
+.reading b { display: block; font-size: var(--font-17); font-weight: 700; }
+.reading small { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.reading em { flex: none; font-style: normal; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-brand); }
+.reading em[data-full] { color: var(--seed-color-fg-neutral-subtle); }
+.reading svg { flex: none; color: var(--seed-color-fg-neutral-subtle); }
+.backLink { text-decoration: none; }
+.seatMap { margin: 16px -20px 0; padding: 0 20px 8px; overflow-x: auto; scrollbar-width: thin; }
+.seatMap:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); }
+.seatMap svg { display: block; width: 100%; height: auto; }
+.seatMap rect { fill: var(--seed-color-bg-neutral-weak); }
+.seatMap text { font-size: 14px; font-weight: 600; fill: var(--seed-color-fg-neutral-subtle); }
+.seatMap g[data-free] rect { fill: var(--seed-color-bg-brand-weak); stroke: var(--seed-color-fg-brand); }
+.seatMap g[data-free] text { fill: var(--seed-color-fg-brand); }
+.key .freeSeat { background: var(--seed-color-bg-brand-weak); box-shadow: inset 0 0 0 1px var(--seed-color-fg-brand); }
+.key .takenSeat { background: var(--seed-color-bg-neutral-weak); }
