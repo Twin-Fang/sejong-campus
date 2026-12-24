@@ -11,7 +11,7 @@ import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../domain/entities/market_community.dart';
@@ -100,7 +100,7 @@ class _FormState extends ConsumerState<_Form> {
 
   Future<void> _upload(List<PlatformFile> files) async {
     final room = maxMarketImages - _images.length;
-    if (files.length > room) showNotice(context, '사진은 $maxMarketImages장까지 올릴 수 있어요.');
+    if (files.length > room) showErrorNotice(context, '사진은 $maxMarketImages장까지 올릴 수 있어요.');
     setState(() => _uploading = true);
     final repository = ref.read(marketRepositoryProvider);
     for (final file in files.take(room)) {

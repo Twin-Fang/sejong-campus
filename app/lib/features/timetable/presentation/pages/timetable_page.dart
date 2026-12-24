@@ -15,7 +15,7 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../me/domain/entities/academic.dart' show CurrentCourse;
 import '../../../me/presentation/widgets/formats.dart';
@@ -59,7 +59,7 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     } catch (error) {
       if (mounted) {
         AppHaptics.error();
-        showNotice(context, errorMessageOf(error));
+        showErrorNotice(context, errorMessageOf(error));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -5,7 +5,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../home_providers.dart';
@@ -35,7 +35,7 @@ class _InterestGuideState extends ConsumerState<InterestGuide> {
         added = true;
       }
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (!mounted) return;
     setState(() => _saving = false);

@@ -7,7 +7,7 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../providers/saves_provider.dart';
@@ -37,6 +37,7 @@ class SaveButton extends ConsumerWidget {
 
   Future<void> _save(ProviderContainer container, BuildContext stable, {required bool saved}) async {
     String? message;
+    var kind = saved ? NoticeKind.done : NoticeKind.undone;
     try {
       if (await container.read(savesProvider.notifier).setSaved(notice, saved: saved)) {
         message = saved ? '저장했어요' : '저장을 풀었어요';
@@ -44,8 +45,9 @@ class SaveButton extends ConsumerWidget {
     } catch (error) {
       AppHaptics.error();
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
-    if (message != null && stable.mounted) showNotice(stable, message);
+    if (message != null && stable.mounted) showNotice(stable, message, kind: kind);
   }
 
   @override

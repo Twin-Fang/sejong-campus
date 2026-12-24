@@ -13,7 +13,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/solid_scenes.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
@@ -52,7 +52,7 @@ class _SavedPageState extends ConsumerState<SavedPage> {
     // 다시 받지 못했어도 보던 목록은 두고 알리기만 한다
     ref.listen(savesProvider, (_, next) {
       if (next.hasError && !next.isLoading && (next.value?.isNotEmpty ?? false)) {
-        showNotice(context, errorMessageOf(next.error!));
+        showErrorNotice(context, errorMessageOf(next.error!));
       }
     });
     final saves = ref.watch(savesProvider);

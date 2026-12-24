@@ -6,7 +6,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../notice/domain/entities/notice_category.dart';
@@ -33,6 +33,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
     setState(() => _busy = true);
     final container = ProviderScope.containerOf(context);
     String message;
+    var kind = NoticeKind.done;
     try {
       await ref.read(meRepositoryProvider).addInterest(category);
       container.invalidate(meProvider);
@@ -40,10 +41,11 @@ class _AccountViewState extends ConsumerState<AccountView> {
       message = '관심 분야에 넣었어요';
     } catch (error) {
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    showNotice(context, message);
+    showNotice(context, message, kind: kind);
   }
 
   @override

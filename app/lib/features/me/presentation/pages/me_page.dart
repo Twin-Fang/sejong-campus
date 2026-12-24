@@ -7,7 +7,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/edge_swipe_back.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/domain/entities/me.dart';
@@ -86,7 +86,9 @@ class _MePageState extends ConsumerState<MePage> {
     ]) {
       ref.listen(provider, (_, next) {
         // 보던 값이 있으면 화면은 그대로 두고 알리기만 한다
-        if (next.hasError && !next.isLoading && next.value != null) showNotice(context, errorMessageOf(next.error!));
+        if (next.hasError && !next.isLoading && next.value != null) {
+          showErrorNotice(context, errorMessageOf(next.error!));
+        }
       });
     }
     final open = ref.watch(meOpenProvider);

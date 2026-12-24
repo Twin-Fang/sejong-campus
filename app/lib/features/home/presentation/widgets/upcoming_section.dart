@@ -6,7 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
@@ -56,7 +56,7 @@ class _UpcomingRow extends StatelessWidget {
 
   Future<void> _openOriginal(BuildContext context) async {
     if (!await openWebLink(row.url) && context.mounted) {
-      showNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      showErrorNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
   }
 

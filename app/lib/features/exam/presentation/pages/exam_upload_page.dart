@@ -14,7 +14,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/exam.dart';
 import '../../exam_providers.dart';
@@ -69,7 +69,7 @@ class _ExamUploadPageState extends ConsumerState<ExamUploadPage> {
       );
       if (picked.isEmpty || !mounted) return;
       if (_files.length + picked.length > _maxFiles) {
-        showNotice(context, '파일은 $_maxFiles개까지 붙일 수 있어요.');
+        showErrorNotice(context, '파일은 $_maxFiles개까지 붙일 수 있어요.');
         return;
       }
       setState(() => _uploading = true);
@@ -77,7 +77,7 @@ class _ExamUploadPageState extends ConsumerState<ExamUploadPage> {
         final bytes = await file.readAsBytes();
         if (!mounted) return;
         if (bytes.length > _maxBytes) {
-          showNotice(context, '파일 하나에 10MB까지 올릴 수 있어요.');
+          showErrorNotice(context, '파일 하나에 10MB까지 올릴 수 있어요.');
           break;
         }
         final uploaded = await ref.read(examRepositoryProvider).upload((name: file.name, bytes: bytes));
@@ -85,9 +85,9 @@ class _ExamUploadPageState extends ConsumerState<ExamUploadPage> {
         setState(() => _files = [..._files, uploaded]);
       }
     } on PlatformException {
-      if (mounted) showNotice(context, '파일을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      if (mounted) showErrorNotice(context, '파일을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted) setState(() => _uploading = false);
   }
@@ -111,7 +111,7 @@ class _ExamUploadPageState extends ConsumerState<ExamUploadPage> {
     } catch (error) {
       AppHaptics.error();
       if (!mounted) return;
-      showNotice(context, errorMessageOf(error));
+      showErrorNotice(context, errorMessageOf(error));
       setState(() => _busy = false);
     }
   }

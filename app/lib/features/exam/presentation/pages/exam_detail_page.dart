@@ -18,7 +18,7 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -57,7 +57,7 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
       if (done != null && mounted) showNotice(context, done);
     } catch (error) {
       AppHaptics.error();
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     container
       ..invalidate(examDetailProvider(widget.id))
@@ -120,7 +120,7 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
         await _save(context, file, bytes);
       }
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted) {
       setState(() {
@@ -315,6 +315,6 @@ Future<void> _save(BuildContext context, ExamFile file, Uint8List bytes) async {
     final saved = await FilePicker.saveFile(fileName: file.name, bytes: bytes, mimeType: file.contentType);
     if (saved != null && context.mounted) showNotice(context, '파일을 저장했어요');
   } on PlatformException {
-    if (context.mounted) showNotice(context, '파일을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    if (context.mounted) showErrorNotice(context, '파일을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
   }
 }

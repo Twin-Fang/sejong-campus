@@ -9,7 +9,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/course_review.dart';
 import '../../review_providers.dart';
 import '../providers/review_data_providers.dart';
@@ -37,7 +37,7 @@ class _ReviewItemState extends ConsumerState<ReviewItem> {
     try {
       await work();
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

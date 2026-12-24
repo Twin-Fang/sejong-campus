@@ -26,7 +26,7 @@ abstract final class AppMotion {
   /// 옮겨 간 자리를 잠깐 짚어 줄 때.
   static const highlight = Duration(milliseconds: 1400);
 
-  /// 화면 아래 알림이 머무는 시간. 버튼이 있으면 누를 틈을 더 준다.
+  /// 화면 위 알림이 머무는 시간. 버튼이 있으면 누를 틈을 더 준다.
   static const notice = Duration(milliseconds: 2500);
   static const noticeWithAction = Duration(milliseconds: 5000);
 

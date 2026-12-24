@@ -12,7 +12,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/mission.dart';
 import '../../me_providers.dart';
 import '../providers/me_data_providers.dart';
@@ -196,14 +196,14 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
     final opened = await openWebLink(widget.mission.url ?? '');
     if (!mounted) return;
     if (!opened) {
-      showNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      showErrorNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
       return;
     }
     try {
       await ref.read(meRepositoryProvider).openMissionLink(widget.mission.id);
       if (mounted) ref.invalidate(missionsProvider);
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 

@@ -4,7 +4,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 
 /// 입력 칸을 늘어놓고 아래에 보내기 버튼을 둔 폼. [onSubmit]이 끝나면 [doneMessage]를 알리고 앞 화면으로 돌아간다.
 class ClubForm extends StatefulWidget {
@@ -40,7 +40,7 @@ class _ClubFormState extends State<ClubForm> {
     } catch (error) {
       if (!mounted) return;
       AppHaptics.error();
-      showNotice(context, errorMessageOf(error));
+      showErrorNotice(context, errorMessageOf(error));
       setState(() => _sending = false);
     }
   }
