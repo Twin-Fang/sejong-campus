@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_segment.dart';
+import '../../../../core/widgets/app_chip.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
@@ -23,10 +23,13 @@ class DisplayPicker extends StatelessWidget {
       children: [
         Text(keepWords('이름을 어떻게 보여 줄까요?'), style: textTheme.titleLarge),
         const SizedBox(height: AppSpace.s12),
-        AppSegment(
-          options: [for (final display in AuthorDisplay.values) (display, display.label)],
-          selected: selected,
-          onSelect: onSelect,
+        Wrap(
+          spacing: AppSpace.s8,
+          runSpacing: AppSpace.s8,
+          children: [
+            for (final display in AuthorDisplay.values)
+              AppChip(label: display.label, selected: display == selected, onTap: () => onSelect(display)),
+          ],
         ),
         const SizedBox(height: AppSpace.s14),
         Text(selected.nameOf(me), style: textTheme.bodyLarge),

@@ -11,7 +11,7 @@ import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../me/presentation/widgets/formats.dart';
 import '../../domain/entities/timetable.dart';
@@ -114,7 +114,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     } catch (error) {
       if (mounted) {
         AppHaptics.error();
-        showNotice(context, errorMessageOf(error));
+        showErrorNotice(context, errorMessageOf(error));
       }
     } finally {
       if (mounted) {

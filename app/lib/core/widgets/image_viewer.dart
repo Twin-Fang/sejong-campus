@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_space.dart';
 import 'app_button.dart';
 import 'back_scaffold.dart';
-import 'notice_snack_bar.dart';
+import 'notice_toast.dart';
 
 /// 서버에서 받은 파일.
 typedef LoadedFile = ({String name, String contentType, Uint8List bytes});
@@ -45,6 +45,6 @@ Future<void> saveFile(BuildContext context, LoadedFile file) async {
     final saved = await FilePicker.saveFile(fileName: file.name, bytes: file.bytes, mimeType: file.contentType);
     if (saved != null && context.mounted) showNotice(context, '파일을 저장했어요');
   } on PlatformException {
-    if (context.mounted) showNotice(context, '파일을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    if (context.mounted) showErrorNotice(context, '파일을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
   }
 }

@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/intro/presentation/widgets/splash_overlay.dart';
 import 'core/push/push_system.dart';
-import 'core/widgets/notice_snack_bar.dart';
+import 'core/widgets/notice_toast.dart';
 import 'features/notifications/presentation/providers/notifications_provider.dart';
 import 'core/app_icon/app_icon.dart';
 import 'core/settings/app_settings.dart';
@@ -63,7 +63,13 @@ void _receive(ProviderContainer container, String title, Map<String, dynamic> da
   final router = container.read(appRouterProvider);
   final context = router.routerDelegate.navigatorKey.currentContext;
   if (defaultTargetPlatform != TargetPlatform.android || title.isEmpty || context == null) return;
-  showNotice(context, title, actionLabel: '보기', onAction: () => openNotification(container, router, data));
+  showNotice(
+    context,
+    title,
+    kind: NoticeKind.info,
+    actionLabel: '보기',
+    onAction: () => openNotification(container, router, data),
+  );
 }
 
 class SejongCampusApp extends ConsumerWidget {
@@ -85,9 +91,11 @@ class SejongCampusApp extends ConsumerWidget {
         routerConfig: router,
         builder: (context, child) => AnnotatedRegion(
           value: systemBarStyle,
-          child: SplashOverlay(
-            avatar: Avatar.of(settings.avatar),
-            child: AppGate(child: child!),
+          child: NoticeHost(
+            child: SplashOverlay(
+              avatar: Avatar.of(settings.avatar),
+              child: AppGate(child: child!),
+            ),
           ),
         ),
       ),

@@ -6,7 +6,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/auth_providers.dart';
 import '../../../auth/domain/entities/profile.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -49,7 +49,7 @@ class _ProfileEditorState extends ConsumerState<ProfileEditor> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _busy = false);
-      showNotice(context, errorMessageOf(error));
+      showErrorNotice(context, errorMessageOf(error));
       return;
     }
     container.invalidate(meProvider);

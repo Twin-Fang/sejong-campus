@@ -8,7 +8,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/image_viewer.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../community_providers.dart';
 import '../../domain/entities/attachment.dart';
@@ -88,7 +88,7 @@ class _DocumentState extends ConsumerState<_Document> {
       final bytes = await ref.read(communityRepositoryProvider).getFile(widget.postId, file.id);
       if (mounted) await saveFile(context, (name: file.name, contentType: file.contentType, bytes: bytes));
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted) setState(() => _busy = false);
   }

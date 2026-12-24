@@ -9,7 +9,7 @@ import '../../../../core/format.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../community_providers.dart';
 import '../../domain/entities/attachment.dart';
 import 'attachment_image.dart';
@@ -57,12 +57,12 @@ class _AttachmentFieldState extends ConsumerState<AttachmentField> {
             : const DarwinOptions(),
       );
     } on PlatformException {
-      if (mounted) showNotice(context, '파일을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      if (mounted) showErrorNotice(context, '파일을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
       return;
     }
     if (picked.isEmpty || !mounted) return;
     if (widget.files.length + picked.length > _maxFiles) {
-      return showNotice(context, '파일은 $_maxFiles개까지 붙일 수 있어요.');
+      return showErrorNotice(context, '파일은 $_maxFiles개까지 붙일 수 있어요.');
     }
     _mark(true);
     try {
@@ -70,13 +70,13 @@ class _AttachmentFieldState extends ConsumerState<AttachmentField> {
       for (final file in picked) {
         final type = file.extension?.toLowerCase();
         if (!_photoTypes.contains(type) && !_documentTypes.contains(type)) {
-          showNotice(context, '사진, PDF, 한글, 워드, 엑셀, 파워포인트 파일을 골라 주세요.');
+          showErrorNotice(context, '사진, PDF, 한글, 워드, 엑셀, 파워포인트 파일을 골라 주세요.');
           break;
         }
         final bytes = await file.readAsBytes();
         if (!mounted) return;
         if (bytes.length > _maxBytes) {
-          showNotice(context, '파일 하나에 10MB까지 올릴 수 있어요.');
+          showErrorNotice(context, '파일 하나에 10MB까지 올릴 수 있어요.');
           break;
         }
         done = [...done, await ref.read(communityRepositoryProvider).uploadFile(file.name, bytes)];
@@ -84,7 +84,7 @@ class _AttachmentFieldState extends ConsumerState<AttachmentField> {
         widget.onChanged(done);
       }
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted) _mark(false);
   }

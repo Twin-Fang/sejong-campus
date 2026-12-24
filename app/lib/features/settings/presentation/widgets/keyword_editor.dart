@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/notification_settings.dart';
 
 /// 키워드를 넣고 뺀다. [onChanged]는 저장했으면 true를 준다.
@@ -31,9 +31,9 @@ class _KeywordEditorState extends State<KeywordEditor> {
     final keyword = text.trim();
     if (_busy || keyword.isEmpty) return;
     if (keyword.length < NotificationSettings.minKeywordLength) {
-      return showNotice(context, '키워드는 ${NotificationSettings.minKeywordLength}자부터 적어 주세요.');
+      return showErrorNotice(context, '키워드는 ${NotificationSettings.minKeywordLength}자부터 적어 주세요.');
     }
-    if (widget.keywords.contains(keyword)) return showNotice(context, '이미 넣은 키워드예요.');
+    if (widget.keywords.contains(keyword)) return showErrorNotice(context, '이미 넣은 키워드예요.');
     if (await _save([...widget.keywords, keyword])) _input.clear();
   }
 

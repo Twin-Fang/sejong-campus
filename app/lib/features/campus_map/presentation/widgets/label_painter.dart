@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../domain/entities/campus_geometry.dart';
@@ -134,7 +135,7 @@ class LabelPainter extends CustomPainter {
     final width = text.width + badge + 20, height = text.height + 6;
     // 끝에 걸친 역 이름은 화면 안으로 당긴다
     final visible = at.dx >= 0 && at.dx <= size.width;
-    // 글자가 아주 커서 알약이 화면보다 넓으면 왼쪽 끝에 맞춘다
+    // 글자가 아주 커서 이름표가 화면보다 넓으면 왼쪽 끝에 맞춘다
     final left = visible
         ? (at.dx - width / 2).clamp(4.0, math.max<double>(4, size.width - width - 4))
         : at.dx - width / 2;
@@ -147,10 +148,10 @@ class LabelPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
       ..color = MapColors.edge;
-    final pill = RRect.fromRectAndRadius(m.rect, Radius.circular(m.rect.height / 2));
+    final plate = RRect.fromRectAndRadius(m.rect, const Radius.circular(AppRadius.r2));
     canvas
-      ..drawRRect(pill, Paint()..color = MapColors.building)
-      ..drawRRect(pill, border);
+      ..drawRRect(plate, Paint()..color = MapColors.building)
+      ..drawRRect(plate, border);
     if (m.mark.kind == MarkKind.gate) canvas.drawCircle(m.at, 4, edge);
     var x = m.rect.left + 10;
     if (m.mark.kind == MarkKind.station) {

@@ -11,7 +11,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../community_providers.dart';
@@ -99,7 +99,7 @@ class _ThreadState extends ConsumerState<_Thread> {
     final provider = postThreadProvider(widget.id);
     ref.listen(provider, (_, next) {
       // 보던 값이 있으면 화면은 그대로 두고 알리기만 한다
-      if (next.hasError && !next.isLoading && next.value != null) showNotice(context, errorMessageOf(next.error!));
+      if (next.hasError && !next.isLoading && next.value != null) showErrorNotice(context, errorMessageOf(next.error!));
     });
     final async = ref.watch(provider);
     final thread = async.value;

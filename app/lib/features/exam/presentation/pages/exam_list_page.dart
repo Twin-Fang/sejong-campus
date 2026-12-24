@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/exam.dart';
 import '../providers/exam_data_providers.dart';
@@ -48,7 +48,7 @@ class _ExamListPageState extends ConsumerState<ExamListPage> {
       ref.invalidate(examListProvider(_filter));
       await ref.read(examListProvider(_filter).future);
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 
@@ -56,7 +56,7 @@ class _ExamListPageState extends ConsumerState<ExamListPage> {
     try {
       await ref.read(examListProvider(_filter).notifier).more();
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 

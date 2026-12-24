@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_haptics.dart';
 import '../../../core/errors/app_exception.dart';
-import '../../../core/widgets/notice_snack_bar.dart';
+import '../../../core/widgets/notice_toast.dart';
 import '../../auth/domain/entities/me.dart';
 import '../../notice/presentation/notice_labels.dart';
 import '../domain/entities/moderation.dart';
@@ -53,7 +53,7 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action) async
     return true;
   } catch (error) {
     AppHaptics.error();
-    if (context.mounted) showNotice(context, errorMessageOf(error));
+    if (context.mounted) showErrorNotice(context, errorMessageOf(error));
     return false;
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 
 /// 바깥 페이지를 여는 글 버튼.
 class OutsideLink extends StatelessWidget {
@@ -17,7 +17,7 @@ class OutsideLink extends StatelessWidget {
     arrow: true,
     onPressed: () async {
       if (!await openWebLink(url) && context.mounted) {
-        showNotice(context, '페이지를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        showErrorNotice(context, '페이지를 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
       }
     },
   );

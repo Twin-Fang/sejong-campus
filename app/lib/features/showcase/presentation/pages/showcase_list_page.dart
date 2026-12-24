@@ -11,7 +11,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/showcase.dart';
 import '../../showcase_providers.dart';
@@ -38,7 +38,7 @@ class _ShowcaseListPageState extends ConsumerState<ShowcaseListPage> {
     } catch (error) {
       // 보던 목록은 그대로 두고 실패만 알린다
       if (!mounted) return;
-      showNotice(context, errorMessageOf(error));
+      showErrorNotice(context, errorMessageOf(error));
     }
   }
 

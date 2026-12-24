@@ -17,7 +17,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/image_viewer.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -55,7 +55,7 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
       if (done != null && mounted) showNotice(context, done);
     } catch (error) {
       AppHaptics.error();
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     container
       ..invalidate(examDetailProvider(widget.id))
@@ -114,7 +114,7 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
         await saveFile(context, (name: file.name, contentType: file.contentType, bytes: bytes));
       }
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted) {
       setState(() {
@@ -262,7 +262,10 @@ class _Preview extends ConsumerWidget {
           ),
           // 미리보기 그림은 밝아서 어두운 화면에서도 글자가 보이게 바탕을 깐다
           DecoratedBox(
-            decoration: ShapeDecoration(color: context.colors.bgFloating, shape: const StadiumBorder()),
+            decoration: BoxDecoration(
+              color: context.colors.bgFloating,
+              borderRadius: BorderRadius.circular(AppRadius.r3),
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s8),
               child: Text('사면 볼 수 있어요', style: Theme.of(context).textTheme.bodyLarge),

@@ -11,7 +11,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
@@ -80,7 +80,7 @@ class _FeedState extends ConsumerState<_Feed> {
   @override
   Widget build(BuildContext context) {
     ref.listen(communityHeadProvider, (_, next) {
-      if (next.hasError && !next.isLoading) showNotice(context, errorMessageOf(next.error!));
+      if (next.hasError && !next.isLoading) showErrorNotice(context, errorMessageOf(next.error!));
     });
     final head = ref.watch(communityHeadProvider).value;
     final popular = head?.popular ?? const [];
