@@ -29,6 +29,10 @@ a.stat:hover { background: var(--seed-color-bg-neutral-weak); }
 .empty { margin: 0; }
 .charts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 
+/* 세 칸일 때 상태 옆에 빈칸이 남지 않게 한다 */
+@media (min-width: 1081px) {
+  .panel:has(+ .charts) { grid-column: span 2; }
+}
 @media (max-width: 1080px) {
   .board, .todo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

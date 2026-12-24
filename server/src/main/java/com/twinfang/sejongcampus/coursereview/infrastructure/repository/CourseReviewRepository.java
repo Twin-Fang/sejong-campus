@@ -209,6 +209,7 @@ public class CourseReviewRepository {
         .param("ids", ids)
         .query((rs, row) -> Map.entry(rs.getObject("review_id", UUID.class),
             new Report(rs.getString("reason"), instant(rs, "created_at"), ReporterSql.read(rs))))
+        .list()
         .stream()
         .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
   }
