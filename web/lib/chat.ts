@@ -1,12 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CHAT_SOCKET_URL, getChatRooms, type ChatMessage, type ChatRoom, type ChatRoomKind } from "./api";
+import { CHAT_SOCKET_URL, getChatRooms, type ChatDomain, type ChatMessage, type ChatRoom, type ChatRoomKind } from "./api";
 import { reasonOf } from "./community";
 import { dayLabel, clock, isToday } from "./when";
 
 /** 방이 딸린 서비스의 채팅 목록 주소. 방은 그 아래에 있다 */
-export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat" };
+export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat" };
 
 // 머리줄, 아래 메뉴, 채팅 목록이 같은 방 목록을 본다. viewing은 지금 보고 있는 방이다
 type State = { rooms: ChatRoom[] | null; error: string; viewing: string | null };
@@ -23,11 +23,13 @@ export const useNewChat = () => useChatRooms().rooms?.some((it) => it.unreadCoun
 export const setViewing = (viewing: string | null) => change({ viewing });
 
 let latest = 0;
+// 지금 들어와 있는 서비스. 목록과 새 메시지 점은 이 서비스의 방만 본다
+let domain: ChatDomain = "MARKET";
 /** 안 읽은 수와 마지막 메시지는 서버가 센다. 늦게 온 이전 응답은 버린다 */
 export async function refreshRooms(): Promise<void> {
   const mine = ++latest;
   try {
-    const { content } = await getChatRooms();
+    const { content } = await getChatRooms(domain);
     if (mine === latest) change({ rooms: content, error: "" });
   } catch (err) {
     if (mine === latest) change({ error: reasonOf(err) });
@@ -48,7 +50,8 @@ export const listenChat = (listener: Listener) => { listeners.add(listener); ret
 
 const HEARTBEAT_MS = 10_000, MAX_RETRY_MS = 30_000;
 /** 실시간 연결. 모든 방의 메시지가 회원마다 하나인 채널로 온다. 돌려주는 함수를 부르면 끊는다 */
-export function connectChat(memberId: string): () => void {
+export function connectChat(memberId: string, service: ChatDomain): () => void {
+  domain = service;
   let stop = () => {}, stopped = false;
   void refreshRooms();
   void import("@stomp/stompjs").then(({ Client, ReconnectionTimeMode, TickerStrategy }) => {

@@ -9,6 +9,6 @@ export const MARKET: Service = {
   tabs: [
     { href: "/market", label: "홈", icon: "home" },
     { href: "/market/mine", label: "내 거래", icon: "bag" },
-    { href: MARKET_CHAT, label: "채팅", icon: "chat", chat: true },
+    { href: MARKET_CHAT, label: "채팅", icon: "chat", chat: "MARKET" },
   ],
 };

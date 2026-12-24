@@ -390,7 +390,7 @@ export type Club = Omit<ClubSummary, "recruit"> & ClubIntroduction & { sourceUrl
 export type ClubIntroductionInput = ClubIntroduction & { summary: string; logoFileId: string | null };
 export type ClubApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type MyClubs = {
-  saved: string[]; managed: { clubId: string; name: string; role: string }[];
+  saved: string[]; /** 내가 부원인 동아리 */ joined: { clubId: string; name: string }[]; managed: { clubId: string; name: string; role: string }[];
   applications: { id: string; clubId: string; role: string; status: ClubApplicationStatus; rejectReason: string | null; createdAt: string }[];
   /** 다른 운영진이 나에게 동아리를 넘길 때 적는 코드 */
   transferCode: string;
@@ -408,14 +408,35 @@ export const saveClubPost = (id: string, postId: string | null, body: ClubPostIn
   request<Club>(postId ? "PUT" : "POST", `${MY_CLUBS}/${id}/posts${postId ? `/${postId}` : ""}`, body);
 export const deleteClubPost = (id: string, postId: string) => request("DELETE", `${MY_CLUBS}/${id}/posts/${postId}`);
 export const transferClub = (id: string, code: string) => request("POST", `${MY_CLUBS}/${id}/transfer`, { code });
+/** 부원 명단의 한 줄. role은 운영진에게만, studentId는 운영진이 볼 때만 있다 */
+export type ClubPerson = { id: string; name: string; avatar: AvatarCode; role: string | null; studentId: string | null; mine: boolean; joinedAt: string };
+export type ClubMembers = { managers: ClubPerson[]; members: ClubPerson[] };
+/** 넣은 학번, 이미 부원인 학번, 가입하지 않은 학번 */
+export type ClubMemberAdded = { added: string[]; already: string[]; unknown: string[] };
+export const getClubMembers = (id: string) => request<ClubMembers>("GET", `${MY_CLUBS}/${encodeURIComponent(id)}/members`);
+export const addClubMembers = (id: string, studentIds: string[]) => request<ClubMemberAdded>("POST", `${MY_CLUBS}/${id}/members`, { studentIds });
+/** rowId가 "me"면 스스로 빠진다 */
+export const removeClubMember = (id: string, rowId: string) => request("DELETE", `${MY_CLUBS}/${id}/members/${rowId}`);
+/** 동아리의 채팅방. chatRoomId는 대화할 방이고 내가 들어가 있지 않으면 null이다 */
+export type ClubChatRoom = { id: string; name: string; memberCount: number; chatRoomId: string | null };
+export const getClubChatRooms = (id: string) => request<ClubChatRoom[]>("GET", `${MY_CLUBS}/${encodeURIComponent(id)}/chat-rooms`);
+/** 만들고 들어가 대화할 방의 id를 준다 */
+export const createClubChatRoom = (id: string, name: string) => request<{ id: string }>("POST", `${MY_CLUBS}/${id}/chat-rooms`, { name });
+export const renameClubChatRoom = (id: string, roomId: string, name: string) => request("PUT", `${MY_CLUBS}/${id}/chat-rooms/${roomId}`, { name });
+export const deleteClubChatRoom = (id: string, roomId: string) => request("DELETE", `${MY_CLUBS}/${id}/chat-rooms/${roomId}`);
+/** 들어가서 대화할 방의 id를 준다 */
+export const enterClubChatRoom = (id: string, roomId: string) => request<{ id: string }>("POST", `${MY_CLUBS}/${id}/chat-rooms/${roomId}/chat`);
 export const uploadClubImage = (purpose: "CLUB_LOGO" | "CLUB_POST_IMAGE", file: File) => uploadImage(purpose, file);
-export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; role: string }[] };
+export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; role: string }[]; members: { id: string; memberId: string; studentId: string; name: string; major: string | null; joinedAt: string }[] };
 export type ClubApplicationRow = { id: string; clubId: string; clubName: string; studentId: string; memberName: string; major: string | null; role: string; evidence: string; createdAt: string };
 export const getAdminClub = (id: string) => request<AdminClub>("GET", `${ADMIN_CLUBS}/${id}`);
 export const saveAdminClub = (id: string | null, body: ClubBasics) => request<AdminClub>(id ? "PUT" : "POST", id ? `${ADMIN_CLUBS}/${id}` : ADMIN_CLUBS, body);
 export const getClubApplications = () => request<ClubApplicationRow[]>("GET", `${ADMIN_CLUBS}/applications`);
 export const putClubApplicationStatus = (id: string, body: { status: ClubApplicationStatus; rejectReason: string | null }) => request("PUT", `${ADMIN_CLUBS}/applications/${id}/status`, body);
 export const deleteClubManager = (id: string, memberId: string) => request("DELETE", `${ADMIN_CLUBS}/${id}/managers/${memberId}`);
+export const addAdminClubMembers = (id: string, studentIds: string[]) => request<ClubMemberAdded>("POST", `${ADMIN_CLUBS}/${id}/members`, { studentIds });
+export const removeAdminClubMember = (id: string, memberId: string) => request("DELETE", `${ADMIN_CLUBS}/${id}/members/${memberId}`);
+export const getAdminMemberClubs = (memberId: string) => request<Pick<MyClubs, "joined" | "managed">>("GET", `${ADMIN_CLUBS}/members/${encodeURIComponent(memberId)}`);
 export const putClubPostHidden = (postId: string, hidden: boolean) => request("PUT", `${ADMIN_CLUBS}/posts/${postId}/hidden`, { hidden });
 // 크레딧 충전(#334). test면 시험용 키라 실제로 돈이 나가지 않는다.
 export type CreditProduct = "SMALL" | "MEDIUM" | "LARGE";
@@ -607,22 +628,24 @@ export const uploadMarketImage = (file: File) => {
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
 /** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
-export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP";
+export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP";
+/** 채팅 목록을 나누는 서비스 */
+export type ChatDomain = "MARKET" | "CLUB";
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
   avatar: AvatarCode | null; content: string; files: Attachment[]; clientMessageId: string | null; createdAt: string;
 };
-/** peer는 1:1 방의 상대이고 단체 방이면 null이다. unreadCount는 100까지만 센다 */
+/** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
-  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; memberCount: number;
+  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
   myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
 };
-export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean };
+export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null };
 export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[] };
 const CHAT = "/api/chat/rooms";
 export const CHAT_SOCKET_URL = `${BASE_URL.replace(/^http/, "ws")}/api/chat/ws`;
-export const getChatRooms = () => request<PageOf<ChatRoom>>("GET", `${CHAT}?size=100`);
+export const getChatRooms = (domain: ChatDomain) => request<PageOf<ChatRoom>>("GET", `${CHAT}?domain=${domain}&size=100`);
 export const getChatRoom = (id: string) => request<ChatRoomDetail>("GET", `${CHAT}/${encodeURIComponent(id)}`);
 /** 번호가 작은 것부터 온다. 범위를 주지 않으면 가장 최근 것이다 */
 export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number } = {}) =>
@@ -998,7 +1021,7 @@ export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" 
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
-export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS" | "MARKET_HIDE" | "MARKET_RESTORE"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
+export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS" | "MARKET_HIDE" | "MARKET_RESTORE" | "CLUB_MEMBER_ADD" | "CLUB_MEMBER_REMOVE"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
 export const getAdminMembers = (query: string, page: number) =>
@@ -1069,7 +1092,7 @@ export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "type" | "conten
 export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
 /** 방이 딸린 글을 지웠으면 post가 null이다. joinedAt은 처음 들어온 때다 */
 export type AdminChatRoomDetail = {
-  room: AdminChatRoom; post: { title: string; content: string; hidden: boolean } | null; withdrawn: boolean; latest: AdminChatMessages;
+  room: AdminChatRoom; /** 장터 글의 종류나 동아리 이름 */ label: string | null; post: { title: string; content: string; hidden: boolean } | null; withdrawn: boolean; latest: AdminChatMessages;
   participants: { memberId: string; studentId: string; name: string; joinedAt: string; leftAt: string | null }[];
 };
 export type AdminMemberChat = { roomId: string; kind: ChatRoomKind; title: string; joinedAt: string; leftAt: string | null; messageCount: number; lastSentAt: string | null };

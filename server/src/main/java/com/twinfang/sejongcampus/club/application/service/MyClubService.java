@@ -40,10 +40,13 @@ public class MyClubService {
   private final ClubMemberRepository clubMemberRepository;
   private final ClubService clubService;
   private final ClubImages clubImages;
+  private final ClubAccess clubAccess;
+  private final ClubChatService clubChatService;
 
   public MyClubsResponse getMine(UUID memberId) {
     clubMemberRepository.createCode(memberId, newCode());
-    return new MyClubsResponse(clubMemberRepository.findSaved(memberId), clubMemberRepository.findManaged(memberId),
+    return new MyClubsResponse(clubMemberRepository.findSaved(memberId), clubMemberRepository.findJoined(memberId),
+        clubMemberRepository.findManaged(memberId),
         applicationRepository.findByMemberIdOrderByCreatedAtDescId(memberId).stream().map(MyClubsResponse.Application::from).toList(),
         clubMemberRepository.getCode(memberId));
   }
@@ -69,19 +72,19 @@ public class MyClubService {
   }
 
   public ClubResponse getManaged(UUID clubId, UUID memberId) {
-    requireManager(clubId, memberId);
+    clubAccess.requireManager(clubId, memberId);
     return clubService.getClubWithHidden(clubId);
   }
 
   public ClubResponse introduce(UUID clubId, UUID memberId, ClubIntroductionRequest request) {
-    requireManager(clubId, memberId);
+    clubAccess.requireManager(clubId, memberId);
     clubRepository.findById(clubId).orElseThrow(this::notFound).introduce(request);
     clubImages.replace(FilePurpose.CLUB_LOGO, clubId, memberId, request.logoFileId());
     return clubService.getClubWithHidden(clubId);
   }
 
   public ClubResponse createPost(UUID clubId, UUID memberId, ClubPostRequest request) {
-    requireManager(clubId, memberId);
+    clubAccess.requireManager(clubId, memberId);
     ClubPost post = postRepository.save(new ClubPost(clubId, memberId, request));
     clubImages.replace(FilePurpose.CLUB_POST_IMAGE, post.getId(), memberId, request.imageFileId());
     return clubService.getClubWithHidden(clubId);
@@ -103,9 +106,10 @@ public class MyClubService {
     postRepository.delete(post);
   }
 
-  /** 맡은 일을 받을 사람에게 넘기고 나는 운영진에서 빠진다 */
+  /** 맡은 일을 받을 사람에게 넘기고 나는 운영진에서 빠진다. 부원이 아니면 동아리 채팅방에서도 나간다 */
   public void transfer(UUID clubId, UUID memberId, ClubTransferRequest request) {
-    String role = requireManager(clubId, memberId);
+    clubMemberRepository.lock(clubId);
+    String role = clubAccess.requireManager(clubId, memberId);
     UUID receiverId = clubMemberRepository.findByCode(request.code().strip().toUpperCase(Locale.ROOT))
         .filter(id -> !id.equals(memberId))
         .orElseThrow(() -> new CustomException(ErrorCode.CLUB_TRANSFER_CODE_WRONG));
@@ -113,15 +117,12 @@ public class MyClubService {
       throw new CustomException(ErrorCode.CLUB_MANAGER_ONLY);
     }
     clubMemberRepository.addManager(clubId, receiverId, role);
+    clubChatService.removeOutsider(clubId, memberId);
   }
 
   private ClubPost findPost(UUID clubId, UUID postId, UUID memberId) {
-    requireManager(clubId, memberId);
+    clubAccess.requireManager(clubId, memberId);
     return postRepository.findByIdAndClubId(postId, clubId).orElseThrow(this::notFound);
-  }
-
-  private String requireManager(UUID clubId, UUID memberId) {
-    return clubMemberRepository.findRole(clubId, memberId).orElseThrow(() -> new CustomException(ErrorCode.CLUB_MANAGER_ONLY));
   }
 
   private void requireClub(UUID clubId) {

@@ -11,6 +11,9 @@
 .row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 24px; color: inherit; text-decoration: none; }
 .row:hover { background: var(--seed-color-bg-transparent-pressed); }
 .row[aria-current] { background: var(--seed-color-bg-brand-weak); }
+.pair { position: relative; width: 48px; height: 48px; }
+.pair > * { position: absolute; top: 0; left: 0; }
+.pair > :last-child { top: 16px; left: 16px; }
 .text { min-width: 0; }
 .text > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .text strong { display: flex; align-items: center; gap: 6px; font-size: var(--font-16); line-height: 24px; }
@@ -48,6 +51,7 @@
 .line > div { min-width: 0; max-width: min(520px, 82%); }
 .who { flex: none; width: 36px; }
 .name { margin: 2px 0 6px; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-muted); }
+.name b { margin-left: 6px; font-weight: 700; color: var(--seed-color-fg-brand); }
 .words { display: flex; align-items: flex-end; gap: 6px; }
 .words p { margin: 0; padding: 9px 14px; border-radius: 22px 22px 22px 8px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .words time { flex: none; font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
@@ -92,7 +96,7 @@
   .frame { display: block; height: auto; border-top: 0; }
   .frame[data-room] .list, .frame:not([data-room]) .room { display: none; }
   .list { padding-bottom: calc(92px + env(safe-area-inset-bottom)); border-right: 0; }
-  /* 머리줄에 장터라고 적혀 있고 아래 메뉴에서 채팅이 켜져 있다 */
+  /* 머리줄에 서비스 이름이 적혀 있고 아래 메뉴에서 채팅이 켜져 있다 */
   .list h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   /* 대화는 머리줄까지 덮는다 */
   .room { position: fixed; z-index: 8; inset: 0; height: 100dvh; background: var(--seed-color-bg-layer-default); }

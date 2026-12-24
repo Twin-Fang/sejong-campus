@@ -1,4 +1,4 @@
-import type { ClubApplicationStatus, ClubDivision, ClubKind, ClubRecruit, ClubSummary } from "./api";
+import type { ClubApplicationStatus, ClubDivision, ClubKind, ClubMemberAdded, ClubRecruit, ClubSummary } from "./api";
 import { leftLabel, md } from "./notice";
 
 export const DIVISIONS: { value: ClubDivision; label: string }[] = [
@@ -11,6 +11,14 @@ export const KINDS: { value: ClubKind; label: string }[] = [
 export const divisionLabel = (division: ClubDivision) => DIVISIONS.find((it) => it.value === division)!.label;
 export const kindLabel = (kind: ClubKind) => KINDS.find((it) => it.value === kind)!.label;
 export const APPLICATION_LABELS: Record<ClubApplicationStatus, string> = { PENDING: "확인하고 있어요", APPROVED: "승인했어요", REJECTED: "돌려보냈어요" };
+
+/** 붙여 넣은 글에서 학번을 나눈다. 줄, 쉼표, 띄어쓰기로 나눈 것을 모두 받는다 */
+export const studentIdsOf = (text: string) => [...new Set(text.split(/[\s,;]+/).filter(Boolean))];
+/** 부원을 넣은 결과. 줄마다 하나씩 보인다 */
+export const addedLines = ({ added, already, unknown }: ClubMemberAdded) => [
+  added.length ? `${added.length}명을 부원으로 넣었어요.` : "", already.length ? `이미 부원이에요: ${already.join(", ")}` : "",
+  unknown.length ? `세종캠퍼스에 가입하면 넣을 수 있어요: ${unknown.join(", ")}` : "",
+].filter(Boolean);
 
 export const seoulToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
 

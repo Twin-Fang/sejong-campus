@@ -15,6 +15,7 @@ import { md, pastDateLabel, periodLabel } from "@/lib/notice";
 import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
 import { ClubSkeleton } from "../ClubSkeleton";
+import { MemberLinks } from "../MemberLinks";
 
 const HALL = "학생회관";
 
@@ -46,6 +47,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
   if (error) return <LoadFailed title="동아리를 불러오지 못했어요" desc={reasonOf(error)} />;
   if (!found) return <ClubSkeleton />;
   const { club, mine } = found, recruits = club.posts.filter((it) => it.type === "RECRUIT"), news = club.posts.filter((it) => it.type === "NEWS");
+  const managed = mine?.managed.some((it) => it.clubId === id);
   const live = recruits.filter((it) => it.recruitStatus !== "CLOSED"), past = recruits.filter((it) => it.recruitStatus === "CLOSED");
   const apply = live.find((it) => it.recruitStatus === "OPEN" && it.linkUrl)?.linkUrl;
   const facts: [string, ReactNode][] = [
@@ -61,7 +63,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
       </div>
       <div className={s.name}><ClubLogo name={club.name} logo={club.logo} large /><div><h1>{club.name}</h1><p>{divisionLabel(club.division)}분과 · {kindLabel(club.kind)}</p></div></div>
       {club.summary ? <p className={s.lead}>{club.summary}</p> : null}
-      {mine?.managed.some((it) => it.clubId === id) ? <div className={s.acts}><Link href={`/clubs/${id}/manage`} className={ui.btn}>동아리 관리하기</Link></div> : null}
+      {managed || mine?.joined.some((it) => it.clubId === id) ? <MemberLinks clubId={id}>{managed ? <Link href={`/clubs/${id}/manage`} className={ui.btn}>동아리 관리하기</Link> : null}</MemberLinks> : null}
       {live.map((it) => (
         <section key={it.id} className={s.section}>
           <h2>{it.title}</h2>
@@ -75,7 +77,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
         <h2>동아리 소개</h2>
         {club.description ? <p className={s.text}>{club.description}</p> : null}
         <Facts rows={facts} />
-        {!club.summary && !mine?.managed.some((it) => it.clubId === id) ? <p className={s.note}>동아리가 직접 쓴 소개를 기다리고 있어요. 운영진이면 <Link href={`/clubs/apply?club=${id}`}>운영진으로 신청해</Link> 보세요.</p> : null}
+        {!club.summary && !managed ? <p className={s.note}>동아리가 직접 쓴 소개를 기다리고 있어요. 운영진이면 <Link href={`/clubs/apply?club=${id}`}>운영진으로 신청해</Link> 보세요.</p> : null}
       </section>
       {news.length ? (
         <section className={s.section}>

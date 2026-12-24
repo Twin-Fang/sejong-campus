@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.member.infrastructure.repository;
 
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,6 +14,8 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
   Optional<Member> findByStudentId(String studentId);
 
   Optional<Member> findByStudentIdAndConsentedAtIsNotNull(String studentId);
+
+  List<Member> findByStudentIdInAndConsentedAtIsNotNull(Collection<String> studentIds);
 
   List<Member> findByCompetencyTotalIsNotNull();
 

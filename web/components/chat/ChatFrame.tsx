@@ -17,11 +17,11 @@ function Row({ room, href, open }: { room: ChatRoom; href: string; open: boolean
   return (
     <li>
       <Link href={href} className={s.row} aria-current={open ? "page" : undefined}>
-        <Face code={room.peerAvatar} size={48} icon={room.peer === null ? "people" : "person"} />
+        {room.avatars.length > 1 ? <span className={s.pair}>{room.avatars.map((it, i) => <Face key={i} code={it} size={32} />)}</span> : <Face code={room.peerAvatar ?? room.avatars[0] ?? null} size={48} icon={room.peer === null ? "people" : "person"} />}
         <span className={s.text}>
           <strong><span>{room.peer ?? room.title}</span>{room.peer === null ? <small aria-label={`${room.memberCount}명`}>{room.memberCount}</small> : null}{room.muted ? <><Icon name="mute" size={16} /><span className={s.hidden}>알림 꺼짐</span></> : null}</strong>
           <span>{last ? previewOf(last) : null}</span>
-          <small>{room.peer === null ? "단체 채팅" : room.title}</small>
+          <small>{room.peer === null ? room.label ?? "단체 채팅" : [room.label, room.title].filter(Boolean).join(" · ")}</small>
         </span>
         <span className={s.side}>{last ? <time dateTime={last.createdAt}>{roomTime(last.createdAt)}</time> : null}{unread ? <b aria-label={`읽지 않은 메시지 ${unread}개`}>{unread > 99 ? "99+" : unread}</b> : null}</span>
       </Link>

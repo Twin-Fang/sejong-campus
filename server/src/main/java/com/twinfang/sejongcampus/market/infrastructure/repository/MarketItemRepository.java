@@ -13,11 +13,13 @@ import com.twinfang.sejongcampus.member.core.Avatar;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -165,6 +167,19 @@ public class MarketItemRepository {
     return jdbcClient.sql("DELETE FROM market_participant WHERE post_id = :postId AND member_id = :memberId")
         .param("postId", postId).param("memberId", memberId)
         .update() > 0;
+  }
+
+  public Map<UUID, MarketType> findTypes(Collection<UUID> postIds) {
+    return jdbcClient.sql("SELECT post_id, type FROM market_item WHERE post_id IN (:postIds)")
+        .param("postIds", postIds)
+        .query((rs, row) -> Map.entry(rs.getObject("post_id", UUID.class), MarketType.valueOf(rs.getString("type")))).stream()
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+  }
+
+  public Optional<UUID> findAuthorId(UUID postId) {
+    return jdbcClient.sql("SELECT member_id FROM community_post WHERE id = :postId")
+        .param("postId", postId)
+        .query(UUID.class).optional();
   }
 
   public List<Applicant> findApplicants(UUID postId) {

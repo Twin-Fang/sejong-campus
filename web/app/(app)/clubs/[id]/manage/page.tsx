@@ -16,6 +16,7 @@ import { md } from "@/lib/notice";
 import { toast } from "@/lib/toast";
 import s from "../../clubs.module.css";
 import { ClubRowsSkeleton } from "../../ClubSkeleton";
+import { MemberLinks } from "../../MemberLinks";
 import { ManagedClub } from "./ManagedClub";
 
 const GROUPS: { type: ClubPostType; title: string; empty: string; write: string }[] = [
@@ -49,6 +50,7 @@ function Manage({ club, setClub }: { club: Club; setClub: (club: Club) => void }
       <BackLink className={`${c.back} hit`} />
       <h1>{club.name} 관리</h1>
       <div className={s.acts}><Link href={`${base}/introduction`} className={ui.btn}>소개 고치기</Link><Link href={`/clubs/${club.id}`} className={ui.btn}>학생이 보는 화면</Link></div>
+      <MemberLinks clubId={club.id} />
       {GROUPS.map((group) => {
         const posts = club.posts.filter((it) => it.type === group.type);
         return (
@@ -82,7 +84,7 @@ function Manage({ club, setClub }: { club: Club; setClub: (club: Club) => void }
         지우면 되돌릴 수 없어요.
       </Dialog>
       <Dialog open={passing} onClose={() => setPassing(false)} title={`${club.name} 운영을 넘길까요?`} actions={<><Button onClick={() => setPassing(false)}>닫기</Button><Button variant="danger" disabled={busy} onClick={() => void pass()}>넘기기</Button></>}>
-        넘기면 나는 운영진에서 빠져요. 다시 맡으려면 새 운영진에게 넘겨받아야 해요.
+        넘기면 나는 운영진에서 빠져요. 부원 명단에도 없으면 동아리 채팅방에서도 나가요. 다시 맡으려면 새 운영진에게 넘겨받아야 해요.
       </Dialog>
     </div>
   );

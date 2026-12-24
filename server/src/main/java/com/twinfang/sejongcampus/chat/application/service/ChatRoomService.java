@@ -4,7 +4,9 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageRespon
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageSaved;
+import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.chat.core.ChatEntrant;
+import com.twinfang.sejongcampus.chat.core.ChatGroup;
 import com.twinfang.sejongcampus.chat.core.ChatLeft;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +35,7 @@ import org.springframework.util.Assert;
 import org.springframework.util.DigestUtils;
 
 /**
- * 채팅방. 다른 서비스는 openDirect, openGroup, remove, notice로 방을 만들고 사람을 넣고 빼고 안내를 남긴다.
+ * 채팅방. 다른 서비스는 openDirect, openGroup, remove, notice, rename, close로 방을 만들고 사람을 넣고 빼고 안내를 남긴다.
  * 서비스의 글을 잠근다면 이 메서드들을 부르기 전에 잠근다. 순서가 엇갈리면 서로 기다리다 멈춘다.
  * 누구와 말할 수 있는지는 부르는 서비스가 확인한다. 회원 id로 방을 여는 API는 두지 않는다
  */
@@ -49,6 +52,7 @@ public class ChatRoomService {
   private final CommunityBlockRepository blockRepository;
   private final NotificationRepository notificationRepository;
   private final ApplicationEventPublisher eventPublisher;
+  private final List<ChatRoomOwner> owners;
 
   /** 이 대상을 두고 두 사람이 말하는 방을 열거나 찾는다. 나갔던 opener는 다시 들어오고, 나간 peer는 그대로 둔다 */
   public UUID openDirect(ChatRoomKind kind, UUID targetId, String title, ChatEntrant opener, ChatEntrant peer) {
@@ -84,6 +88,19 @@ public class ChatRoomService {
     return roomRepository.findRoomIds(kind, targetId);
   }
 
+  /** 대상마다의 단체 방에 몇 명이 있고 이 회원이 들어와 있는지. 방을 연 적이 없는 대상은 빠진다 */
+  @Transactional(readOnly = true)
+  public Map<UUID, ChatGroup> findGroups(ChatRoomKind kind, List<UUID> targetIds, UUID memberId) {
+    return targetIds.isEmpty() ? Map.of() : roomRepository.findGroups(kind, targetIds, memberId).stream()
+        .collect(Collectors.toMap(ChatGroup::targetId, Function.identity()));
+  }
+
+  /** 장터 글의 종류나 동아리 이름. 글을 지웠으면 null이다 */
+  @Transactional(readOnly = true)
+  public String findLabel(ChatRoomKind kind, UUID targetId) {
+    return owner(kind.getDomain()).findLabels(List.of(targetId)).get(targetId);
+  }
+
   /** 두 사람의 1:1 방. 연 적이 없으면 비어 있다 */
   @Transactional(readOnly = true)
   public Optional<UUID> findDirect(ChatRoomKind kind, UUID targetId, UUID first, UUID second) {
@@ -96,6 +113,18 @@ public class ChatRoomService {
     roomRepository.findParticipant(roomId, memberId).ifPresent(participant -> {
       roomRepository.leave(participant.id());
       append(roomId, participant.id(), ChatMessageType.LEFT, "");
+    });
+  }
+
+  public void rename(ChatRoomKind kind, UUID targetId, String title) {
+    findRooms(kind, targetId).forEach(roomId -> roomRepository.rename(roomId, title));
+  }
+
+  /** 이 대상의 방에서 모두 내보낸다. 신고와 대화를 확인할 수 있게 방과 메시지는 남긴다 */
+  public void close(ChatRoomKind kind, UUID targetId) {
+    findRooms(kind, targetId).forEach(roomId -> {
+      roomRepository.lock(roomId);
+      roomRepository.leaveAll(roomId);
     });
   }
 
@@ -116,21 +145,23 @@ public class ChatRoomService {
   }
 
   @Transactional(readOnly = true)
-  public Page<ChatRoomResponse> getRooms(UUID memberId, int page, int size) {
-    Page<ChatRoomResponse> rooms = roomRepository.findRooms(memberId, PageRequest.of(page, size));
+  public Page<ChatRoomResponse> getRooms(UUID memberId, ChatDomain domain, int page, int size) {
+    Page<ChatRoomResponse> rooms = roomRepository.findRooms(memberId, domain, PageRequest.of(page, size));
     List<UUID> roomIds = rooms.map(ChatRoomResponse::id).toList();
     Map<UUID, Integer> unread = messageRepository.countUnread(memberId, roomIds, MAX_UNREAD);
     Map<UUID, ChatMessageResponse> last = messageRepository.findLast(memberId, roomIds);
-    return rooms.map(room -> room.withMessages(unread.getOrDefault(room.id(), 0), last.get(room.id())));
+    Map<UUID, String> labels = roomIds.isEmpty() ? Map.of() : owner(domain).findLabels(rooms.map(ChatRoomResponse::targetId).toList());
+    return rooms.map(room -> room.with(labels.get(room.targetId()), unread.getOrDefault(room.id(), 0), last.get(room.id())));
   }
 
   @Transactional(readOnly = true)
   public ChatRoomDetailResponse getRoom(UUID roomId, UUID memberId) {
     ChatRoomResponse room = roomRepository.findRoom(roomId, memberId).orElseThrow(this::notFound);
     List<UUID> roomIds = List.of(roomId);
-    return new ChatRoomDetailResponse(room.withMessages(
+    Map<UUID, String> badges = room.kind().isDirect() ? Map.of() : owner(room.kind().getDomain()).findBadges(room.targetId());
+    return new ChatRoomDetailResponse(room.with(findLabel(room.kind(), room.targetId()),
         messageRepository.countUnread(memberId, roomIds, MAX_UNREAD).getOrDefault(roomId, 0),
-        messageRepository.findLast(memberId, roomIds).get(roomId)), roomRepository.findParticipants(roomId, memberId));
+        messageRepository.findLast(memberId, roomIds).get(roomId)), roomRepository.findParticipants(roomId, memberId, badges));
   }
 
   public void read(UUID roomId, UUID memberId, long seq) {
@@ -155,6 +186,10 @@ public class ChatRoomService {
   @Transactional(readOnly = true)
   public Participant requireParticipant(UUID roomId, UUID memberId) {
     return roomRepository.findParticipant(roomId, memberId).orElseThrow(this::notFound);
+  }
+
+  private ChatRoomOwner owner(ChatDomain domain) {
+    return owners.stream().filter(owner -> owner.domain() == domain).findFirst().orElseThrow();
   }
 
   private void append(UUID roomId, UUID participantId, ChatMessageType type, String content) {

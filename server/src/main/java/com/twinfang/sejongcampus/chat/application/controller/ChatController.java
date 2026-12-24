@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatActivity;
 import com.twinfang.sejongcampus.chat.application.service.ChatMessageService;
 import com.twinfang.sejongcampus.chat.application.service.ChatRoomService;
+import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import jakarta.validation.Valid;
@@ -46,11 +47,13 @@ public class ChatController {
   private final ChatActivity chatActivity;
   private final FileDownload fileDownload;
 
+  // 동아리 방이 생기기 전의 앱과 웹은 domain을 보내지 않으므로 전처럼 장터 방만 준다
   @GetMapping
   public PagedModel<ChatRoomResponse> getRooms(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "MARKET") ChatDomain domain,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(roomService.getRooms(memberId(jwt), page, size));
+    return new PagedModel<>(roomService.getRooms(memberId(jwt), domain, page, size));
   }
 
   @GetMapping("/{roomId}")
