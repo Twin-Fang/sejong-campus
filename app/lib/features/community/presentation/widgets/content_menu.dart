@@ -33,6 +33,7 @@ class ContentMenu extends ConsumerWidget {
     required this.anonymous,
     required this.onEdit,
     required this.onGone,
+    this.onDelete,
   });
 
   final CommunityTarget target;
@@ -40,6 +41,9 @@ class ContentMenu extends ConsumerWidget {
   final bool anonymous;
   final VoidCallback onEdit;
   final VoidCallback onGone;
+
+  /// 지우는 방법이 따로 있는 글(장터)에만 준다.
+  final Future<void> Function()? onDelete;
 
   bool get _isPost => target.kind == TargetKind.post;
 
@@ -69,12 +73,12 @@ class ContentMenu extends ConsumerWidget {
     final confirmed = await showConfirmDialog(
       context,
       title: _isPost ? '이 글을 지울까요?' : '이 댓글을 지울까요?',
-      message: _isPost ? '글에 달린 댓글도 함께 지워요. 되돌릴 수 없어요.' : '되돌릴 수 없어요.',
+      message: _isPost && onDelete == null ? '글에 달린 댓글도 함께 지워요. 되돌릴 수 없어요.' : '되돌릴 수 없어요.',
       confirmLabel: '지우기',
     );
     if (!confirmed || !context.mounted) return;
     final repository = ref.read(communityRepositoryProvider);
-    if (!await attempt(context, () => repository.delete(target)) || !context.mounted) return;
+    if (!await attempt(context, onDelete ?? () => repository.delete(target)) || !context.mounted) return;
     showNotice(context, _isPost ? '글을 지웠어요' : '댓글을 지웠어요');
     onGone();
   }

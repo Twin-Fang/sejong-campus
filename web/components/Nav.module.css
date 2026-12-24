@@ -11,7 +11,6 @@
 .top > nav a { white-space: nowrap; font-size: var(--font-16); font-weight: 600; color: inherit; text-decoration: none; }
 .top > nav a[aria-current="page"] { color: var(--seed-color-fg-brand); font-weight: 700; }
 .top > button { flex: none; margin-left: -8px; }
-.new { position: absolute; width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background: var(--seed-color-fg-brand); }
 /* 서비스 안에서는 로고 뒤에 구분선과 서비스 이름이 붙는다 */
 .brand:has(+ .service) { margin-right: 0; }
 .service { display: flex; align-items: center; gap: 16px; margin: 0 auto 0 -12px; white-space: nowrap; font-size: var(--font-18); font-weight: 800; }
@@ -19,7 +18,8 @@
 .top > .leave { display: flex; align-items: center; gap: 6px; min-height: 40px; margin: 0; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-muted); font-size: var(--font-15); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .top > .leave:hover { color: var(--seed-color-fg-neutral); }
 .leave svg { transform: scaleX(-1); }
-.top > .close { display: none; }
+.new { position: absolute; width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background: var(--seed-color-fg-brand); }
+.phoneName { display: none; }
 .wallet { position: relative; flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 7px; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); font-size: var(--font-15); font-weight: 800; text-decoration: none; font-variant-numeric: tabular-nums; }
 .wallet[data-new]::after { content: ""; position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--seed-color-fg-brand); border: 2px solid var(--seed-color-bg-layer-default); }
 /* 폭이 모자라면 글자가 접히는 대신 로고가 줄어든다 */
@@ -35,27 +35,35 @@
   .top { height: 68px; padding: 0 20px; gap: 12px; }
   .top > nav { display: none; }
   .top > button { margin-left: 0; }
-  /* 서비스 안에서는 이름과 닫기 버튼만 둔다 */
-  .top > .leave { display: none; }
-  .top[data-service] > :not(.service, .close) { display: none; }
+  /* 서비스 안에서는 이름만 두고, 본체의 갈래에서는 전체 메뉴도 남긴다 */
+  .top > .leave, .top[data-service] > :is(.brand, .login, .wallet), .top[data-service="own"] > button, .wideName { display: none; }
+  .phoneName { display: inline; }
   .service { margin-left: 0; font-size: 22px; letter-spacing: -0.02em; }
   .service::before { content: none; }
-  .top > .close { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
   /* 위에 붙는 버튼들이 이 높이(아래에서 74px)에 맞춰 놓인다. 유리 밖의 빈 곳은 뒤의 내용이 눌린다 */
-  .tabs { display: flex; gap: 8px; position: fixed; z-index: 6; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); pointer-events: none; }
-  .glass { position: relative; display: flex; pointer-events: auto; border-radius: var(--seed-radius-full); background: color-mix(in srgb, var(--seed-color-bg-layer-default) 68%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--seed-color-bg-layer-default) 80%, transparent), 0 0 0 .5px var(--seed-color-stroke-neutral-weak), 0 6px 24px var(--seed-color-stroke-neutral-weak); }
-  .tabs > div { flex: 1; min-width: 0; padding: 4px; }
-  .tabs a { color: var(--seed-color-fg-neutral); text-decoration: none; }
-  .tabs > div a { position: relative; flex: 1; min-width: 0; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--font-12); font-weight: 600; white-space: nowrap; }
-  .tabs .new { top: 7px; left: calc(50% + 10px); margin: 0; box-shadow: 0 0 0 2px var(--seed-color-bg-layer-default); }
-  .tabs a[data-on], .tabs .ask { color: var(--seed-color-fg-brand); }
-  .tabs a[data-on] { font-weight: 700; }
-  .ask { flex: none; width: 60px; height: 60px; align-items: center; justify-content: center; }
-  .drop { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--count)); transform: translateX(calc(var(--at) * 100%)); transition: transform .55s var(--ease-bounce-strong); }
-  .drop > i { display: block; height: 100%; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-transparent-pressed); animation: stretch .5s ease-out; }
+  .tabs { display: block; height: 60px; position: fixed; z-index: 6; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); pointer-events: none; }
+  .glass { position: absolute; top: 0; height: 60px; pointer-events: auto; border-radius: var(--seed-radius-full); background: color-mix(in srgb, var(--seed-color-bg-layer-default) 68%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--seed-color-bg-layer-default) 80%, transparent), 0 0 0 .5px var(--seed-color-stroke-neutral-weak), 0 6px 24px var(--seed-color-stroke-neutral-weak); }
+  /* 유리는 자리와 크기만 바꾼다. 투명도를 걸면 흐림이 깨져서 칸을 유리 밖에 따로 얹는다 */
+  .pill, .cells { left: 0; width: calc(100% - 68px); }
+  .pill { transition: translate .3s cubic-bezier(.2, .7, .2, 1); }
+  .cells { position: absolute; top: 0; display: flex; height: 60px; padding: 4px; pointer-events: auto; }
+  .tabs[data-in] > .pill, .cells[data-in] { translate: 68px 0; }
+  .cells > * { position: relative; flex: 1; min-width: 0; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--seed-color-fg-neutral); font-size: var(--font-12); font-weight: 600; white-space: nowrap; text-decoration: none; }
+  .cells > a[data-on] { color: var(--seed-color-fg-brand); font-weight: 700; }
+  .cells .new { top: 5px; left: calc(50% + 8px); margin: 0; box-shadow: 0 0 0 2px var(--seed-color-bg-layer-default); }
+  .gone { pointer-events: none; animation: gone 90ms linear forwards; }
+  /* 나타날 때는 앞의 칸이 사라진 뒤에 커지고, 사라질 때는 바로 줄어든다 */
+  .side { display: grid; place-items: center; width: 60px; padding: 0; border: 0; cursor: pointer; scale: 0; visibility: hidden; transition: scale .12s linear, visibility 0s .12s; }
+  .back { left: 0; color: var(--seed-color-fg-neutral); }
+  .back svg { transform: scaleX(-1); }
+  .ask { right: 0; color: var(--seed-color-fg-brand); }
+  .tabs[data-in] > .back, .tabs:not([data-in]) > .ask { scale: 1; visibility: visible; transition: scale .22s .08s cubic-bezier(.2, .7, .2, 1), visibility 0s .08s; }
+  .drop { position: absolute; inset: 4px; transform: translateX(calc(var(--at) / var(--count) * 100%)); transition: transform .55s var(--ease-bounce-strong); pointer-events: none; }
+  .drop > i { display: block; width: calc(100% / var(--count)); height: 100%; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-transparent-pressed); animation: stretch .5s ease-out; }
 }
+@keyframes gone { to { opacity: 0; } }
 /* 옮겨 가는 동안 방울이 옆으로 늘어난다 */
 @keyframes stretch { 35% { transform: scale(1.22, .86); } 70% { transform: scale(.95, 1.04); } }
-@media (prefers-reduced-motion: reduce) { .drop { transition: none; } .drop > i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .drop, .pill, .tabs > .side { transition: none !important; } .drop > i { animation: none; } .gone { display: none; } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--seed-color-bg-layer-default); } }
 @media (max-width: 360px) { .top { padding: 0 16px; gap: 4px; }  }

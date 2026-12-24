@@ -1,0 +1,130 @@
+import 'dart:typed_data';
+
+import '../../../auth/domain/entities/avatar.dart';
+
+/// 서버의 ChatMessageType. joined와 left는 들어오고 나간 안내, notice는 방이 딸린 서비스가 남긴 안내다.
+enum ChatMessageType { message, joined, left, notice }
+
+class ChatPhoto {
+  const ChatPhoto({required this.id, required this.name, required this.contentType});
+
+  final String id;
+  final String name;
+  final String contentType;
+}
+
+class ChatMessage {
+  const ChatMessage({
+    required this.roomId,
+    required this.id,
+    required this.seq,
+    required this.type,
+    required this.sender,
+    required this.avatar,
+    required this.content,
+    required this.photos,
+    required this.createdAt,
+    this.senderId,
+    this.clientMessageId,
+  });
+
+  final String roomId;
+  final String id;
+
+  /// 방 안의 차례. 받는 순서는 바뀔 수 있어 이것으로 줄을 세운다. 차단한 사람의 번호는 비어 있다.
+  final int seq;
+  final ChatMessageType type;
+
+  /// 회원이 아니라 이 방의 참여자 id다. 탈퇴했거나 안내면 null이다.
+  final String? senderId;
+  final String sender;
+  final Avatar avatar;
+  final String content;
+  final List<ChatPhoto> photos;
+
+  /// 보낸 기기가 메시지마다 만든 값. 보내는 중이던 것과 같은 메시지인지 안다.
+  final String? clientMessageId;
+  final DateTime createdAt;
+
+  bool get isNote => type != ChatMessageType.message;
+}
+
+class ChatRoom {
+  const ChatRoom({
+    required this.id,
+    required this.kind,
+    required this.targetId,
+    required this.title,
+    required this.peerAvatar,
+    required this.memberCount,
+    required this.myParticipantId,
+    required this.muted,
+    required this.unreadCount,
+    this.peer,
+    this.lastMessage,
+  });
+
+  final String id;
+
+  /// 방이 딸린 서비스와 그 글. 채팅은 뜻을 모르고 서비스가 읽는다.
+  final String kind;
+  final String targetId;
+  final String title;
+
+  /// 1:1 방의 상대. 단체 방이면 null이다.
+  final String? peer;
+  final Avatar peerAvatar;
+  final int memberCount;
+  final String myParticipantId;
+  final bool muted;
+
+  /// 100까지만 센다.
+  final int unreadCount;
+  final ChatMessage? lastMessage;
+
+  bool get isGroup => peer == null;
+}
+
+class ChatParticipant {
+  const ChatParticipant({required this.id, required this.name, required this.blocked});
+
+  final String id;
+  final String name;
+
+  /// 내가 차단했다.
+  final bool blocked;
+}
+
+typedef ChatRoomDetail = ({ChatRoom room, List<ChatParticipant> participants});
+
+/// 번호가 작은 것부터다.
+typedef ChatPage = ({List<ChatMessage> messages, bool hasMore});
+
+typedef PickedPhoto = ({String name, Uint8List bytes});
+
+/// 보내는 중이거나 보내지 못한 내 메시지.
+class OutgoingMessage {
+  const OutgoingMessage({
+    required this.clientMessageId,
+    required this.content,
+    required this.photos,
+    this.uploadedIds = const [],
+    this.failed = false,
+  });
+
+  final String clientMessageId;
+  final String content;
+  final List<PickedPhoto> photos;
+
+  /// 이미 올린 사진. 다시 보낼 때 또 올리지 않는다.
+  final List<String> uploadedIds;
+  final bool failed;
+
+  OutgoingMessage copyWith({List<String>? uploadedIds, bool? failed}) => OutgoingMessage(
+    clientMessageId: clientMessageId,
+    content: content,
+    photos: photos,
+    uploadedIds: uploadedIds ?? this.uploadedIds,
+    failed: failed ?? this.failed,
+  );
+}

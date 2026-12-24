@@ -126,7 +126,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
         spacing: AppSpace.s8,
         children: [
           AppChip(label: '전체', selected: _boardId == null, onTap: () => setState(() => _boardId = null)),
-          // 책 장터는 위쪽 탭에 있다
+          // 장터는 따로 있는 서비스다
           for (final board in boards.where((board) => board.id != marketBoardId))
             AppChip(
               label: board.name,

@@ -30,7 +30,7 @@ export function toast(message: string, kind: ToastKind = "done", action?: ToastA
 /** 하려던 일이 되지 않았을 때의 알림. */
 export const toastError = (message: string) => toast(message, "error");
 
-/** 머리줄의 이름과 닫기 버튼을 가리지 않는 알림. 서비스를 드나들 때 쓴다. */
+/** 머리줄의 이름을 가리지 않는 알림. 서비스를 드나들 때 쓴다. */
 export const toastBelowHeader = (message: string) => toast(message, "done", undefined, true);
 
 export function dismissToast(id: number): void {

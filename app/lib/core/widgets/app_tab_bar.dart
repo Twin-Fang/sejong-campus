@@ -4,7 +4,8 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../theme/app_colors.dart';
 import 'app_svg.dart';
 
-typedef AppTab = ({String label, String icon});
+/// [isNew]면 그림 오른쪽 위에 점을 찍는다.
+typedef AppTab = ({String label, String icon, bool isNew});
 
 const _searchIconSize = 28.0;
 
@@ -32,6 +33,13 @@ class _AppTabBarState extends State<AppTabBar> {
     onSearch(box.localToGlobal(box.size.center(Offset.zero)));
   }
 
+  Widget _icon(AppTab tab, Color color) => Badge(
+    isLabelVisible: tab.isNew,
+    smallSize: 9,
+    backgroundColor: context.colors.fgBrand,
+    child: AppSvg(tab.icon, height: 24, color: color),
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -43,8 +51,9 @@ class _AppTabBarState extends State<AppTabBar> {
           for (final tab in widget.tabs)
             GlassTab(
               label: tab.label,
-              icon: AppSvg(tab.icon, height: 24, color: colors.fgNeutral),
-              activeIcon: AppSvg(tab.icon, height: 24, color: colors.fgBrand),
+              semanticLabel: tab.isNew ? '${tab.label}, 새 소식 있음' : null,
+              icon: _icon(tab, colors.fgNeutral),
+              activeIcon: _icon(tab, colors.fgBrand),
             ),
         ],
         selectedIndex: widget.currentIndex,

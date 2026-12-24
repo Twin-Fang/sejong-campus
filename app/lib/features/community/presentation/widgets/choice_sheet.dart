@@ -13,13 +13,14 @@ const _checkPath = 'M5 12.5l4.5 4.5L19 7.5';
 
 typedef Choice<T> = ({T value, String label, String? detail});
 
-/// 하나를 고르는 창. 고른 값을 돌려주고, 닫으면 null이다.
+/// 하나를 고르는 창. 고른 값을 돌려주고, 닫으면 null이다. [leading]은 고르는 것 위에 놓는 스위치 같은 줄이다.
 Future<T?> showChoiceSheet<T>(
   BuildContext context, {
   required String title,
   required List<Choice<T>> choices,
   String? message,
   T? selected,
+  Widget? leading,
 }) {
   return showAppBottomSheet<T>(
     context,
@@ -47,6 +48,7 @@ Future<T?> showChoiceSheet<T>(
                       Text(keepWords(message), style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16)),
                     ],
                     const SizedBox(height: AppSpace.s8),
+                    if (leading != null) ...[leading, const Divider()],
                     for (final choice in choices) ...[
                       Semantics(
                         button: true,

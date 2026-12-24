@@ -128,7 +128,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       bottomNavigationBar: subTitle != null
           ? null
           : AppTabBar(
-              tabs: [for (final place in places) (label: place.label, icon: place.icon)],
+              tabs: [for (final place in places) (label: place.label, icon: place.icon, isNew: false)],
               currentIndex: branch,
               onTap: (index) {
                 AppHaptics.select();

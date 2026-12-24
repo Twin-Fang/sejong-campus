@@ -21,6 +21,7 @@ dependencies:
   firebase_messaging: ^17.2.0 # 푸시 알림 받기
   file_picker: ^13.6.3
   liquid_glass_widgets: ^1.33.0 # 하단 메뉴의 리퀴드 글라스
+  stomp_dart_client: ^3.0.1 # 채팅의 실시간 연결(STOMP)
 
 dev_dependencies:
   flutter_test:

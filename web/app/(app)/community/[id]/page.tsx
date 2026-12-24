@@ -37,7 +37,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
     <div className={s.post}>
       <div className={s.postTop}>
         <BackLink className={`${s.back} hit`} />
-        <ContentMenu target={{ kind: "posts", id }} mine={post.mine} anonymous={post.authorDisplay === "ANONYMOUS"} onEdit={() => router.push(`/community/${id}/edit`)} onGone={() => router.replace("/community")} />
+        <ContentMenu target={{ kind: "posts", id }} mine={post.mine} anonymous={post.authorDisplay === "ANONYMOUS"} onEdit={() => router.push(`/community/${id}/edit`)} onGone={() => router.replace("/community/boards")} />
       </div>
       <article>
         <p className={s.board}>{post.boardName}</p>
