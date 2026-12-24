@@ -4,31 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../notice/presentation/notice_labels.dart';
+import '../../../notice/presentation/widgets/loadable.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import 'home_section.dart';
 
-const _first = 3;
-
-/// 곧 올라올 공지: 이번 날짜는 모르므로 지난번 게시일만 적고 3건을 먼저 보인다. 누르면 지난 원문이 열린다. 비었거나 받지 못하면 구역째 뺀다.
-class UpcomingSection extends ConsumerStatefulWidget {
+/// 곧 올라올 공지: 이번 날짜는 모르므로 지난번 게시일만 적는다. 누르면 지난 원문이 열린다.
+class UpcomingSection extends ConsumerWidget {
   const UpcomingSection({super.key});
 
   @override
-  ConsumerState<UpcomingSection> createState() => _UpcomingSectionState();
-}
-
-class _UpcomingSectionState extends ConsumerState<UpcomingSection> {
-  bool _all = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = ref.watch(upcomingProvider).value ?? const <UpcomingNotice>[];
-    if (rows.isEmpty) return const SizedBox.shrink();
+  Widget build(BuildContext context, WidgetRef ref) {
     return HomeSection(
       title: '곧 올라올 공지',
       child: Column(
@@ -36,13 +25,17 @@ class _UpcomingSectionState extends ConsumerState<UpcomingSection> {
         children: [
           const SectionNote('해마다 비슷한 때에 올라온 학사 공지예요. 이번 날짜는 바뀔 수 있어요.'),
           const SizedBox(height: 8),
-          for (final row in _all ? rows : rows.take(_first)) _UpcomingRow(row: row),
-          if (!_all && rows.length > _first)
-            AppButton(
-              label: '${rows.length - _first}개 더 보기',
-              neutral: true,
-              onPressed: () => setState(() => _all = true),
+          Loadable(
+            value: ref.watch(upcomingProvider),
+            onRetry: () => ref.invalidate(upcomingProvider),
+            builder: (rows) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (rows.isEmpty) const SectionNote('올라올 때가 가까워지면 여기에 보여요.'),
+                for (final row in rows) _UpcomingRow(row: row),
+              ],
             ),
+          ),
         ],
       ),
     );

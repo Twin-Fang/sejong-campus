@@ -9,8 +9,6 @@ class HomeRemoteDataSource {
 
   final Dio _dio;
 
-  Future<List<dynamic>> getClosingToday() => _list('/api/notices/closing-today');
-
   Future<List<dynamic>> getUpcoming() => _list('/api/notices/upcoming');
 
   Future<List<dynamic>> getCampusEvents() => _list('/api/campus/events');
@@ -40,8 +38,6 @@ class HomeRemoteDataSource {
     );
     return response.data!;
   }
-
-  Future<Map<String, dynamic>> getActivity() async => (await _dio.get<Map<String, dynamic>>('/api/me/activity')).data!;
 
   Future<void> addInterest(String code) => _dio.post<void>('/api/me/interests', data: {'code': code});
 

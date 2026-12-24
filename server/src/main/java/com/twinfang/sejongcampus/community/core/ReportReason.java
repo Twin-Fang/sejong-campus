@@ -5,5 +5,6 @@ public enum ReportReason {
   SEXUAL,
   SPAM,
   PRIVACY,
+  PROHIBITED_TRADE,
   OTHER
 }

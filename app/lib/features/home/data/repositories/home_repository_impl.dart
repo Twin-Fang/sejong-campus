@@ -16,9 +16,6 @@ class HomeRepositoryImpl implements HomeRepository {
   final CalendarDataSource _schedule;
 
   @override
-  Future<List<ClosingNotice>> getClosingToday() => _rows(_remote.getClosingToday, closingFromJson);
-
-  @override
   Future<List<CampusEvent>> getCampusEvents() => _rows(_remote.getCampusEvents, eventFromJson);
 
   @override
@@ -52,9 +49,6 @@ class HomeRepositoryImpl implements HomeRepository {
     }),
     pickFromJson,
   );
-
-  @override
-  Future<Activity> getActivity() => guardRequest(() async => activityFromJson(await _remote.getActivity()));
 
   @override
   Future<void> addInterest(NoticeCategory category) =>

@@ -76,7 +76,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
   Future<void> _open() async {
     setState(() => _error = null);
     try {
-      final (:terms, timetables: _) = await ref.read(timetablesProvider.future);
+      final (:terms, timetables: _, attending: _) = await ref.read(timetablesProvider.future);
       if (!mounted) return;
       await _load(terms.where((it) => '${it.year}-${it.code}' == widget.termId).firstOrNull ?? terms.first);
     } catch (error) {
@@ -213,7 +213,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
 
   Future<void> _save(WizardPlan plan) => _run(() async {
     final term = _term!;
-    final (terms: _, :timetables) = await ref.read(timetablesProvider.future);
+    final (terms: _, :timetables, attending: _) = await ref.read(timetablesProvider.future);
     final names = {
       for (final it in timetables)
         if (it.year == term.year && it.termCode == term.code) it.name,
