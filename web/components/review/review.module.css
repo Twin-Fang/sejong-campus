@@ -6,6 +6,8 @@
 .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; padding: 8px 4px; border: 0; background: none; cursor: pointer; font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
 .back svg { width: 18px; height: 18px; transform: scaleX(-1); }
 .about { margin: 8px 0 20px; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.overview p { margin: 8px 0 0; font-size: var(--font-16); line-height: 26px; white-space: pre-line; overflow-wrap: anywhere; }
+.overview p[data-clamped] { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
 .go { display: block; margin: 20px 0; text-align: center; text-decoration: none; }
 .count { margin: 14px 0 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
 .list { margin: 8px 0 0; padding: 0; list-style: none; }
