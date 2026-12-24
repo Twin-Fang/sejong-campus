@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -28,6 +29,20 @@ import UIKit
           FlutterError(code: "SET_ICON_FAILED", message: $0.localizedDescription, details: nil)
         })
       }
+    }
+    FlutterMethodChannel(
+      name: "sejongcampus/notifications",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "setBadge", let count = call.arguments as? Int else {
+        return result(FlutterMethodNotImplemented)
+      }
+      if #available(iOS 16.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(count)
+      } else {
+        UIApplication.shared.applicationIconBadgeNumber = count
+      }
+      result(nil)
     }
   }
 }

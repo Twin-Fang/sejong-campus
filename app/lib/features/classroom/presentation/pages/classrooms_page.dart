@@ -18,7 +18,7 @@ import '../widgets/slot_picker.dart';
 
 // 여섯 곳만 먼저 보이고 나머지는 "더 보기"로 편다
 const _first = 6;
-const _title = '빈 강의실 예약';
+const _title = '강의실 예약';
 
 /// 날짜와 시간, 인원으로 빈 강의실을 찾고, 고르면 같은 자리에서 신청한다.
 class ClassroomsPage extends ConsumerStatefulWidget {

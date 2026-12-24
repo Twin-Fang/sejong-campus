@@ -45,7 +45,6 @@ export default function HomePage() {
   const [outside, setOutside] = useState<Record<OutsideKind, ContestRows>>({ contest: null, activity: null });
   const [question, setQuestion] = useState("");
   const [pointed, setPointed] = useState<string[] | null>(null);
-  const [night, setNight] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const map = useRef<MapController | null>(null);
   // 지도의 건물을 누르면 관심 지도에서 그 건물을 연다. 빈 땅(null)은 그대로 둔다
@@ -119,8 +118,8 @@ export default function HomePage() {
   return (
     <div>
       <ScrollSpy sections={sections} inverse="ask" />
-      <section className={s.hero} id="top" data-night={night ? "" : undefined}>
-        <CampusMap buildings={campus?.buildings ?? null} live={live} fitW={1.12} fitH={0.66} landmarks onNight={setNight} onPick={openBuilding} onReady={(m) => { map.current = m; }} />
+      <section className={s.hero} id="top">
+        <CampusMap buildings={campus?.buildings ?? null} live={live} fitW={1.12} fitH={0.66} landmarks onPick={openBuilding} onReady={(m) => { map.current = m; }} />
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
           {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}

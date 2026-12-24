@@ -51,7 +51,7 @@ class MyShowcasesPage extends ConsumerWidget {
         AsyncValue(value: final items?, isReloading: false) when items.isEmpty => MessageView(
           scene: SolidScene.gone,
           message: '내가 만든 앱과 사이트를 학생들에게 알려 보세요.',
-          actionLabel: '내 서비스 알리기',
+          actionLabel: '내 앱 올리기',
           onAction: apply,
         ),
         AsyncValue(value: final items?, isReloading: false) => Column(
@@ -67,7 +67,7 @@ class MyShowcasesPage extends ConsumerWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-              child: AppButton(label: '내 서비스 알리기', onPressed: apply),
+              child: AppButton(label: '내 앱 올리기', onPressed: apply),
             ),
           ],
         ),

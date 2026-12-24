@@ -54,7 +54,7 @@ class _ShowcaseListPageState extends ConsumerState<ShowcaseListPage> {
   Widget build(BuildContext context) {
     final list = ref.watch(showcaseListProvider);
     return BackScaffold(
-      title: '학생이 만든 서비스',
+      title: '세종 앱 모음',
       body: switch (list) {
         AsyncValue(value: final data?) => Column(
           children: [
@@ -63,7 +63,7 @@ class _ShowcaseListPageState extends ConsumerState<ShowcaseListPage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-              child: AppButton(label: '내 서비스 알리기', onPressed: _apply),
+              child: AppButton(label: '내 앱 올리기', onPressed: _apply),
             ),
           ],
         ),
@@ -85,7 +85,7 @@ class _ShowcaseListPageState extends ConsumerState<ShowcaseListPage> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpace.s20),
       children: [
-        Text(keepWords('내가 만든 앱과 서비스를 세종대 학생들에게 홍보해 보세요.'), style: textTheme.bodyMedium),
+        Text(keepWords('세종대 생활에 쓸 만한 앱과 웹을 모았어요. 직접 만든 것도 올려 보세요.'), style: textTheme.bodyMedium),
         Align(
           alignment: Alignment.centerLeft,
           child: AppLinkButton(label: '내 신청 보기', arrow: true, onPressed: () => context.push('/services/mine')),

@@ -1,4 +1,4 @@
-// 학생 서비스 API의 고정 응답. 새로 고치면 처음으로 돌아간다. 올클 말고는 지어낸 예시다.
+// 세종 앱 모음 API의 고정 응답. 새로 고치면 처음으로 돌아간다. 올클 말고는 지어낸 예시다.
 import type { AdminShowcase, AdPeriod, MyShowcase, Paged, Showcase, ShowcaseAd, ShowcaseInput, ShowcaseList, ShowcaseStatus, UploadedImage } from "./api";
 import { getMe } from "./mock";
 import { fail, getAdminMe, wait } from "./mock-admin";

@@ -30,13 +30,6 @@
 .dialog p { font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); margin: 0 0 24px; }
 .dialogActions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-/* 해·달 버튼 */
-.mode { width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-items: center; cursor: pointer; transition: transform .18s var(--ease-bounce-strong); }
-.mode:hover { background: var(--seed-color-bg-transparent-pressed); }
-.mode:active { transform: scale(.88); }
-.mode svg { animation: turn .5s cubic-bezier(.3, 1.5, .5, 1); }
-@keyframes turn { from { transform: rotate(-120deg) scale(.3); opacity: 0; } }
-
 /* 워드마크와 로고 */
 .wordmark { display: inline-block; }
 .wordmark svg { display: block; width: auto; max-width: 100%; overflow: visible; }
@@ -56,8 +49,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
-  .mode svg { animation: none; }
-  .btn, .mode { transition: none; }
+  .btn { transition: none; }
 }
 
 /* 책갈피 버튼 */

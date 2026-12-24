@@ -18,7 +18,7 @@ type Rejecting = { row: AdminShowcase; reload: () => void };
 /** ad가 있으면 기간을 바꾸고, 없으면 새 광고를 넣는다 */
 type Advertising = { row: AdminShowcase; ad?: ShowcaseAd; reload: () => void };
 
-/** 학생 서비스의 승인, 반려, 숨기기와 광고 기간 */
+/** 세종 앱 모음의 승인, 반려, 숨기기와 광고 기간 */
 export default function ServicesAdminPage() {
   const fail = useFail();
   const [status, setStatus] = useState<ShowcaseStatus>("PENDING");

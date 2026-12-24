@@ -17,7 +17,7 @@ import s from "./services.module.css";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"], IMAGE_LIMIT = 5 * 1024 * 1024;
 
-/** 서비스 알리기와 고치기. mine을 주면 고친다. 이미지는 고르는 대로 올리고, 신청할 때 붙인다. */
+/** 내 앱 올리기와 고치기. mine을 주면 고친다. 이미지는 고르는 대로 올리고, 신청할 때 붙인다. */
 export function ShowcaseForm({ mine }: { mine?: MyShowcase }) {
   const router = useRouter(), picker = useRef<HTMLInputElement>(null), old = mine?.showcase;
   const [name, setName] = useState(old?.name ?? ""), [summary, setSummary] = useState(old?.summary ?? "");
@@ -48,7 +48,7 @@ export function ShowcaseForm({ mine }: { mine?: MyShowcase }) {
   return (
     <form className={`${c.form} ${m.form}`} onSubmit={send}>
       <BackLink className={`${c.back} hit`} />
-      <h1>{old ? "서비스 고치기" : "서비스 알리기"}</h1>
+      <h1>{old ? "내 앱 고치기" : "내 앱 올리기"}</h1>
       {mine?.status === "APPROVED" ? <p className={m.tip}>고치면 관리자가 다시 확인할 때까지 목록에서 잠시 빠져요.</p> : null}
       <TextField label="서비스 이름" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
       <TextField label="한 줄 소개" maxLength={60} value={summary} onChange={(e) => setSummary(e.target.value)} />

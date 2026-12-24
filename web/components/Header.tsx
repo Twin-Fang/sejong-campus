@@ -9,7 +9,6 @@ import { AllMenu } from "./AllMenu";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { isPlace, PLACES } from "./Nav";
-import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
 import s from "./Nav.module.css";
 
@@ -39,7 +38,6 @@ export function Header() {
       </nav>
       {/* next/link는 #만 바뀌면 hashchange를 내지 않아 내 정보 안에서는 a를 쓴다 */}
       {!me ? <Link href="/login" className={s.login}>로그인</Link> : current === "/me" ? <a href="#credit" {...wallet} /> : <Link href="/me#credit" {...wallet} />}
-      <ThemeToggle />
       <AllMenu />
     </header>
   );

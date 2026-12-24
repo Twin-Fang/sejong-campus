@@ -9,6 +9,7 @@ class NotificationItem {
     required this.read,
     required this.createdAt,
     required this.noticeCount,
+    required this.path,
   });
 
   final String id;
@@ -19,6 +20,9 @@ class NotificationItem {
 
   /// 알림에 든 공지 수. 서비스 공지는 0이다.
   final int noticeCount;
+
+  /// 눌렀을 때 열 화면. 없으면 알림 상세를 연다.
+  final String? path;
 }
 
 class NotificationDetail {

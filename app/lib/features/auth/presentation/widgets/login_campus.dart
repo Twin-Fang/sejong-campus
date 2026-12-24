@@ -33,7 +33,7 @@ const _links = {
   '세종관': NoticeCategory.exchange,
 };
 
-/// 캠퍼스가 천천히 돌고, 건물에서 올라온 선이 '나'에게 이어지는 그림. 어두운 화면에서는 밤 캠퍼스다.
+/// 캠퍼스가 천천히 돌고, 건물에서 올라온 선이 '나'에게 이어지는 그림.
 class LoginCampus extends ConsumerStatefulWidget {
   const LoginCampus({super.key});
 
@@ -83,7 +83,7 @@ class _LoginCampusState extends ConsumerState<LoginCampus> with SingleTickerProv
     return ExcludeSemantics(
       child: RepaintBoundary(
         child: CustomPaint(
-          painter: _CampusPainter(stage, MapColors.of(context)),
+          painter: _CampusPainter(stage),
           child: Flow(
             delegate: _HubDelegate(stage),
             children: [
@@ -176,10 +176,9 @@ class _Stage {
 }
 
 class _CampusPainter extends CustomPainter {
-  _CampusPainter(this.stage, this.colors) : super(repaint: stage.seconds);
+  _CampusPainter(this.stage) : super(repaint: stage.seconds);
 
   final _Stage stage;
-  final MapColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -187,7 +186,6 @@ class _CampusPainter extends CustomPainter {
     MapPainter(
       geometry: stage.geometry,
       scene: stage.scene,
-      colors: colors,
       live: _links.keys.toSet(),
       selected: const {},
     ).paint(canvas, size);
@@ -196,8 +194,8 @@ class _CampusPainter extends CustomPainter {
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8
-      ..color = colors.live;
-    final dot = Paint()..color = colors.live;
+      ..color = MapColors.live;
+    final dot = Paint()..color = MapColors.live;
     for (final (index, hub) in stage.hubs.indexed) {
       if (hub.lift == 0) continue;
       final middle = (hub.from.dy + hub.at.dy) / 2;

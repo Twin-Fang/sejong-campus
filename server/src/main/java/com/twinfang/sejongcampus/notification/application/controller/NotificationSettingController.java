@@ -4,11 +4,12 @@ import com.twinfang.sejongcampus.notification.application.dto.request.DeviceRequ
 import com.twinfang.sejongcampus.notification.application.dto.request.NotificationSettingRequest;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationSettingResponse;
 import com.twinfang.sejongcampus.notification.application.dto.response.PushTestResponse;
+import com.twinfang.sejongcampus.notification.application.service.NotificationSender;
 import com.twinfang.sejongcampus.notification.application.service.NotificationSettingService;
 import com.twinfang.sejongcampus.notification.application.service.PushService;
+import com.twinfang.sejongcampus.notification.core.NotificationDomain;
+import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import jakarta.validation.Valid;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,7 @@ public class NotificationSettingController {
 
   private final NotificationSettingService notificationSettingService;
   private final PushService pushService;
+  private final NotificationSender notificationSender;
 
   @GetMapping("/settings")
   public NotificationSettingResponse getSettings(@AuthenticationPrincipal Jwt jwt) {
@@ -51,8 +53,8 @@ public class NotificationSettingController {
 
   @PostMapping("/test")
   public PushTestResponse sendTest(@AuthenticationPrincipal Jwt jwt) {
-    return new PushTestResponse(
-        pushService.send(List.of(memberId(jwt)), "알림이 잘 도착했어요", "이제 놓치기 쉬운 소식을 알려 드릴게요.", Map.of()));
+    return new PushTestResponse(notificationSender.send(memberId(jwt), NotificationMessage.of(NotificationDomain.SERVICE,
+        "TEST:" + UUID.randomUUID(), "알림이 잘 도착했어요", "이제 놓치기 쉬운 소식을 알려 드릴게요.", null)));
   }
 
   private UUID memberId(Jwt jwt) {
