@@ -10,6 +10,7 @@ import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
 import * as mockShowcases from "./mock-showcases";
+import * as mockLabs from "./mock-labs";
 import * as mockSpaces from "./mock-spaces";
 import { forMajor } from "./open";
 
@@ -429,13 +430,13 @@ async function loadCampusMap(): Promise<CampusMapData> {
 /** 커뮤니티. 작성자는 서버가 이름을 가려서 보내고, 이름을 가린 글에는 누구인지 알 수 있는 값이 오지 않는다. */
 export type AuthorDisplay = "ANONYMOUS" | "PARTIAL" | "FULL";
 export type Board = { id: string; name: string; description: string };
-export type PostSummary = { id: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string;
+export type PostSummary = { id: string; boardId: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string;
   fileCount: number; /** 붙인 파일 가운데 첫 사진 */ imageId: string | null;
 };
 /** 글에 붙인 파일 */
 export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number };
 /** authorProfileId는 이름을 공개하고 쓴 작성자가 프로필도 공개했을 때만 있다. */
-export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; boardId: string; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
+export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
 /** deleted면 답글만 남은 자리라 author와 content가 null이다. */
 export type Comment = {
   id: string; author: string | null; authorProfileId: string | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number;
@@ -450,7 +451,7 @@ export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 export type CommunityTarget = { kind: "posts" | "comments"; id: string };
 type PostBody = { boardId: string; title: string; content: string; fileIds: string[] };
 const COMMUNITY = "/api/community";
-export const consentCommunity = () => request("PUT", `${COMMUNITY}/consent`);
+export const consentCommunity = () => (MOCK ? mock.consentCommunity() : request("PUT", `${COMMUNITY}/consent`));
 export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
 export function getPosts(board: string | null, query: string, page: number) {
   const params = new URLSearchParams({ page: String(page) });
@@ -474,12 +475,12 @@ export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_A
 export const attachmentUrl = (postId: string, fileId: string) => `${BASE_URL}${COMMUNITY}/posts/${postId}/files/${fileId}/content`;
 /** 올렸지만 아직 글에 붙이기 전인 파일. 올린 학생만 볼 수 있다 */
 export const uploadedUrl = (fileId: string) => `${BASE_URL}/api/files/${fileId}/content`;
-export const getComments = (postId: string) => request<Comment[]>("GET", `${COMMUNITY}/posts/${encodeURIComponent(postId)}/comments`);
+export const getComments = (postId: string) => MOCK ? mockLabs.getComments(postId) : request<Comment[]>("GET", `${COMMUNITY}/posts/${encodeURIComponent(postId)}/comments`);
 export const createComment = (postId: string, body: { parentId: string | null; content: string; authorDisplay: AuthorDisplay }) =>
-  request<{ id: string }>("POST", `${COMMUNITY}/posts/${postId}/comments`, body);
+  MOCK ? mockLabs.createComment(postId, body.content) : request<{ id: string }>("POST", `${COMMUNITY}/posts/${postId}/comments`, body);
 export const putComment = (id: string, content: string) => request("PUT", `${COMMUNITY}/comments/${id}`, { content });
-export const deleteContent = ({ kind, id }: CommunityTarget) => request("DELETE", `${COMMUNITY}/${kind}/${id}`);
-export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`);
+export const deleteContent = ({ kind, id }: CommunityTarget) => (MOCK ? mockLabs.deleteContent({ kind, id }) : request("DELETE", `${COMMUNITY}/${kind}/${id}`));
+export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => (MOCK ? mockLabs.setLike({ kind, id }, liked) : request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`));
 export const reportContent = ({ kind, id }: CommunityTarget, reason: ReportReason) => request("PUT", `${COMMUNITY}/${kind}/${id}/report`, { reason });
 export const blockAuthor = ({ kind, id }: CommunityTarget) => request("PUT", `${COMMUNITY}/${kind}/${id}/block`);
 /** 책 장터. 판매 글은 커뮤니티 글이라 댓글, 신고, 차단은 커뮤니티 것을 쓴다 */
@@ -505,6 +506,24 @@ export const uploadMarketImage = (file: File) => {
   form.append("file", file);
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
+/** 연구실 모집. 글은 커뮤니티 글이라 지우기, 댓글, 좋아요, 신고, 차단, 첨부 파일은 커뮤니티 것을 쓴다 */
+export type LabPostType = "RECRUIT" | "PROMOTION";
+export type LabTarget = "UNDERGRADUATE" | "MASTER" | "DOCTOR";
+/** professorKey는 교수가 지금 목록에 없으면 null, state는 홍보 글이면 null이다. 날짜는 YYYY-MM-DD */
+export type LabPost = {
+  id: string; type: LabPostType; title: string; professorKey: string | null; professorName: string; departments: string[]; researchField: string;
+  targets: LabTarget[]; startsOn: string | null; endsOn: string | null; state: "NOT_YET" | "OPEN" | "CLOSED" | null; author: string; commentCount: number; createdAt: string;
+};
+export type LabPostDetail = { post: LabPost; content: string; applyMethod: string; mine: boolean; liked: boolean; likeCount: number; files: Attachment[] };
+/** 고칠 때 professorKey가 null이면 연구실을 그대로 둔다 */
+export type LabPostInput = Pick<LabPost, "type" | "title" | "professorKey" | "researchField" | "targets" | "startsOn" | "endsOn"> & { content: string; applyMethod: string; fileIds: string[]; authorDisplay?: AuthorDisplay };
+export type LabPostFilter = { query: string; department: string; target: LabTarget | ""; type: LabPostType | ""; professorKey: string; openOnly: boolean };
+const LAB_POSTS = "/api/lab-posts";
+export const getLabPosts = (filter: LabPostFilter, page: number) =>
+  MOCK ? mockLabs.getLabPosts(filter, page) : request<PageOf<LabPost>>("GET", `${LAB_POSTS}?${new URLSearchParams({ ...filter, openOnly: String(filter.openOnly), page: String(page) })}`);
+export const getLabPost = (id: string) => (MOCK ? mockLabs.getLabPost(id) : request<LabPostDetail>("GET", `${LAB_POSTS}/${encodeURIComponent(id)}`));
+export const createLabPost = (body: LabPostInput) => (MOCK ? mockLabs.createLabPost(body) : request<{ id: string }>("POST", LAB_POSTS, body));
+export const putLabPost = (id: string, body: LabPostInput) => (MOCK ? mockLabs.putLabPost(id, body) : request("PUT", `${LAB_POSTS}/${id}`, body));
 export const getBlocks = () => request<Block[]>("GET", `${COMMUNITY}/blocks`);
 export const deleteBlock = (id: string) => request("DELETE", `${COMMUNITY}/blocks/${id}`);
 export const getCommunityNotifications = (page: number) => request<PageOf<CommunityNotification>>("GET", `${COMMUNITY}/notifications?page=${page}`);

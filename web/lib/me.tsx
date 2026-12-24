@@ -8,8 +8,8 @@ import { toast } from "./toast";
 
 const MeContext = createContext<Me | null>(null);
 const SetMeContext = createContext<Dispatch<SetStateAction<Me | null | undefined>>>(() => {});
-/** 로그인하지 않아도 볼 수 있는 화면(홈, 관심 지도, 공지 상세, 대학원, 신입생, 처리방침, 탈퇴 안내, 저작권 삭제 요청, 학생 서비스 목록과 소개, 공간 예약의 빈 방). 그 밖의 화면은 로그인 화면으로 보낸다. */
-const isOpen = (path: string) => path === "/" || path === "/map" || path.startsWith("/notices/") || path.startsWith("/graduate") || path === "/freshman" || path === "/privacy" || path === "/withdraw" || path === "/takedown" || /^\/classrooms(\/(study|lounge))?$/.test(path) || /^\/services(\/(?!new$|mine$)[^/]+)?$/.test(path);
+/** 로그인하지 않아도 볼 수 있는 화면(홈, 관심 지도, 공지 상세, 대학원(연구실 모집 글은 빼고), 신입생, 처리방침, 탈퇴 안내, 저작권 삭제 요청, 학생 서비스 목록과 소개, 공간 예약의 빈 방). 그 밖의 화면은 로그인 화면으로 보낸다. */
+const isOpen = (path: string) => path === "/" || path === "/map" || path.startsWith("/notices/") || (path.startsWith("/graduate") && !path.startsWith("/graduate/recruits")) || path === "/freshman" || path === "/privacy" || path === "/withdraw" || path === "/takedown" || /^\/classrooms(\/(study|lounge))?$/.test(path) || /^\/services(\/(?!new$|mine$)[^/]+)?$/.test(path);
 
 /** 로그인한 학생. 로그인해야 보이는 화면에서만 쓴다. */
 export function useMe(): Me {
@@ -48,7 +48,7 @@ export function MeGate({ children }: { children: ReactNode }) {
   useEffect(() => { setReturnPath(path); }, [path]);
   useEffect(() => {
     if (me !== null || open) return;
-    setReturnPath(path + location.hash); // 내 정보의 탭은 # 뒤에 있다
+    setReturnPath(path + location.search + location.hash); // 고른 연구실은 ? 뒤에, 내 정보의 탭은 # 뒤에 있다
     router.replace("/login");
   }, [me, open, path, router]);
   return me === undefined || (me === null && !open) ? null : <MeContext.Provider value={me}><SetMeContext.Provider value={setMe}>{children}</SetMeContext.Provider></MeContext.Provider>;

@@ -12,8 +12,7 @@ import s from "@/components/community/community.module.css";
 import { Skeleton } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, attachmentUrl, getComments, getPost, type Comment, type Post } from "@/lib/api";
-import { ago, reasonOf } from "@/lib/community";
-import { MARKET_BOARD_ID } from "@/lib/market";
+import { ago, BOARD_HOMES, reasonOf } from "@/lib/community";
 
 export default function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params), router = useRouter();
@@ -22,8 +21,9 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
     let alive = true;
     Promise.all([getPost(id), getComments(id)]).then(([post, comments]) => {
       if (!alive) return;
-      // 알림에서 온 판매 글은 책 장터 화면에서 본다
-      if (post.boardId === MARKET_BOARD_ID) router.replace(`/market/${id}`);
+      // 알림에서 온 판매 글과 연구실 글은 따로 만든 화면에서 본다
+      const home = BOARD_HOMES[post.boardId];
+      if (home) router.replace(`${home}/${id}`);
       else setFound({ post, comments });
     }, (err) => { if (alive) setError(err); });
     return () => { alive = false; };

@@ -1,7 +1,7 @@
 /* 대학원 안내. 바탕은 account.module.css다 */
 .page { max-width: 960px; }
 .page a:focus-visible, .page summary:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; border-radius: var(--seed-radius-r1); }
-.labs { margin: 16px 0 28px; font-size: var(--font-16); font-weight: 600; }
+.labs { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 16px 0 28px; font-size: var(--font-16); font-weight: 600; }
 .labs a { color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
 .page h3 { margin: 0; font-size: var(--font-18); line-height: 26px; font-weight: 700; }
 .cards, .schools, .notices { list-style: none; margin: 0; padding: 0; }
