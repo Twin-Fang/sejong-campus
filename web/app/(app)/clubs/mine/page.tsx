@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import ui from "@/components/ui.module.css";
@@ -22,13 +21,12 @@ export default function MyClubsPage() {
     return () => { alive = false; };
   }, []);
   const copy = (code: string) => navigator.clipboard.writeText(code).then(() => toast("코드를 복사했어요"), () => toastError("코드를 길게 눌러 복사해 주세요."));
-  if (error) return <div className={s.page}><BackLink className={`${c.back} hit`} /><div className={c.none}><p>내 동아리를 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div></div>;
-  if (!found) return <ClubRowsSkeleton logo />;
+  if (error) return <div className={s.page}><h1 className={s.title}>내 동아리</h1><div className={c.none}><p>내 동아리를 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div></div>;
+  if (!found) return <ClubRowsSkeleton mine />;
   const { mine, clubs } = found, saved = mine.saved.map((id) => clubs.get(id)).filter((it) => it !== undefined), waiting = mine.applications.filter((it) => it.status !== "APPROVED");
   return (
     <div className={s.page}>
-      <BackLink className={`${c.back} hit`} />
-      <h1>내 동아리</h1>
+      <h1 className={s.title}>내 동아리</h1>
       <section className={s.section}>
         <h2>저장한 동아리</h2>
         {saved.length ? <ul className={s.rows}>{saved.map((it) => <li key={it.id}><Link href={`/clubs/${it.id}`} className={s.club}><ClubLogo name={it.name} logo={it.logo} /><span><strong>{it.name}</strong><small>{it.activity}</small></span></Link></li>)}</ul>
