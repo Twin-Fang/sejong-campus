@@ -8,8 +8,6 @@ const ICONS = {
   knowledge: <g data-a="pop"><path d="M12 12 6 6M12 12l7-5M12 12l-6 7M12 12l6 6" /><circle cx="12" cy="12" r="2.6" /></g>,
   bookmark: <g data-a="hop"><path d="M7.5 4h9A1.5 1.5 0 0 1 18 5.5V20l-6-4-6 4V5.5A1.5 1.5 0 0 1 7.5 4Z" /></g>,
   person: <g data-a="pop"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></g>,
-  sun: <g data-a="wiggle"><circle cx="12" cy="12" r="4" /><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" /></g>,
-  moon: <g data-a="wiggle"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2Z" /></g>,
   arrow: <g data-a="nudge"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></g>,
   down: <path d="m6 9 6 6 6-6" />,
   // 전체 메뉴와 홈 바로가기

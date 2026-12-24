@@ -50,28 +50,10 @@ class AppColors {
     lessonTones: [Color(0xFFFDF0F2), Color(0xFFE2EDFC), Color(0xFFD9F6E9), Color(0xFFFDEFB9), Color(0xFFEFEAFE)],
   );
 
-  static const dark = AppColors._(
-    bgDefault: Color(0xFF16171B),
-    bgBasement: Color(0xFF000000),
-    bgFloating: Color(0xFF1D2025),
-    bgNeutralWeak: Color(0xFF2B2E35),
-    bgBrandWeak: Color(0xFF2E1F22),
-    strokeWeak: Color(0x46D0DEFF),
-    fgNeutral: Color(0xFFF3F4F5),
-    fgMuted: Color(0xFFDCDEE3),
-    fgSubtle: Color(0xFFB0B3BA),
-    fgPlaceholder: Color(0xFF868B94),
-    fgBrand: Color(0xFFE2405F),
-    fgCritical: Color(0xFFFF6E60),
-    lessonTones: [Color(0xFF2E1F22), Color(0xFF1E3352), Color(0xFF20362E), Color(0xFF413218), Color(0xFF3B2873)],
-  );
-
   /// 크림슨이나 지도의 번호처럼 진한 색 위에 얹는 글자와 아이콘.
   static const onSolid = Color(0xFFFFFFFF);
-
-  static AppColors of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
 }
 
 extension AppColorsContext on BuildContext {
-  AppColors get colors => AppColors.of(Theme.of(this).brightness);
+  AppColors get colors => AppColors.light;
 }

@@ -44,10 +44,7 @@ class SolidColors {
   final Color paper;
   final Color edge;
 
-  static const _light = SolidColors._(Color(0xFFC3002F), Color(0xFF870021), Color(0xFFEEEFF1), Color(0xFFD1D3D8));
-  static const _dark = SolidColors._(Color(0xFFC9254A), Color(0xFF8C1E36), Color(0xFF5B606A), Color(0xFF2B2E35));
-
-  static SolidColors of(Brightness brightness) => brightness == Brightness.dark ? _dark : _light;
+  static const light = SolidColors._(Color(0xFFC3002F), Color(0xFF870021), Color(0xFFEEEFF1), Color(0xFFD1D3D8));
 }
 
 class SolidPainter extends CustomPainter {

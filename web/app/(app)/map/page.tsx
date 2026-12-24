@@ -33,7 +33,6 @@ export default function MapPage() {
   const [from, setFrom] = useState(""); // 고른 출발지는 다른 건물로 옮겨도 남는다
   const [geo, setGeo] = useState<{ net: RoadNet; marks: Mark[] } | null>(null);
   const [map, setMap] = useState<MapController | null>(null);
-  const [night, setNight] = useState(false);
   const [flat, setFlat] = useState(false);
   const [noMap, setNoMap] = useState(false);
   const panel = useRef<HTMLElement>(null), gizmo = useRef<HTMLButtonElement>(null);
@@ -101,9 +100,9 @@ export default function MapPage() {
   const setAngle = (on2d: boolean) => { setFlat(on2d); map?.flat(on2d); };
 
   return (
-    <main className={s.mp} data-view={view.kind} data-night={night ? "" : undefined}>
+    <main className={s.mp} data-view={view.kind}>
       <CampusMap buildings={data?.buildings ?? null} live={live} food={food} mode="explore" gizmo={gizmo} label="세종대 캠퍼스 3D 지도. 건물별 행사와 공지는 옆 목록에서도 볼 수 있어요."
-        onNight={setNight} onPick={pick} onReady={setMap} onError={() => setNoMap(true)} />
+        onPick={pick} onReady={setMap} onError={() => setNoMap(true)} />
       {noMap ? <p className={s.fail} role="alert">이 기기에서는 지도를 그리지 못했어요. 목록에서 건물을 골라 보세요.</p> : null}
       <p className={s.osm}>© OpenStreetMap contributors</p>
       <div className={s.ctl}>

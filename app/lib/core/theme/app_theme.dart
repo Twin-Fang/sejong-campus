@@ -6,17 +6,15 @@ import 'app_colors.dart';
 import 'app_radius.dart';
 import 'app_space.dart';
 
-final lightTheme = _buildTheme(Brightness.light);
-final darkTheme = _buildTheme(Brightness.dark);
+final appTheme = _buildTheme();
 
-ThemeData _buildTheme(Brightness brightness) {
-  final colors = AppColors.of(brightness);
+ThemeData _buildTheme() {
+  const colors = AppColors.light;
   return ThemeData(
-    brightness: brightness,
+    brightness: Brightness.light,
     scaffoldBackgroundColor: colors.bgDefault,
     colorScheme: ColorScheme.fromSeed(
       seedColor: colors.fgBrand,
-      brightness: brightness,
       primary: colors.fgBrand,
       onPrimary: AppColors.onSolid,
       surface: colors.bgDefault,
@@ -64,14 +62,10 @@ ThemeData _buildTheme(Brightness brightness) {
 }
 
 /// 휴대폰의 위아래 시스템 막대를 화면 바탕색에 맞춘다. 없으면 Android의 아래 막대가 밝은 화면에서도 까맣다.
-SystemUiOverlayStyle systemBarStyle(BuildContext context) {
-  final brightness = Theme.of(context).brightness;
-  final icons = brightness == Brightness.light ? Brightness.dark : Brightness.light;
-  return SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarBrightness: brightness,
-    statusBarIconBrightness: icons,
-    systemNavigationBarColor: AppColors.of(brightness).bgDefault,
-    systemNavigationBarIconBrightness: icons,
-  );
-}
+final systemBarStyle = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarBrightness: Brightness.light,
+  statusBarIconBrightness: Brightness.dark,
+  systemNavigationBarColor: AppColors.light.bgDefault,
+  systemNavigationBarIconBrightness: Brightness.dark,
+);

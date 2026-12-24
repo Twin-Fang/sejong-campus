@@ -8,7 +8,6 @@ import { KnowledgeGraph } from "@/components/KnowledgeGraph";
 import { Logo } from "@/components/Logo";
 import { StepBar } from "@/components/StepBar";
 import { TextField } from "@/components/TextField";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { Wordmark } from "@/components/Wordmark";
 import { toast } from "@/lib/toast";
 
@@ -23,7 +22,6 @@ export function Showcase() {
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "24px 20px 80px" }}>
       <header style={{ ...row, justifyContent: "space-between" }}>
         <span style={{ ...row, gap: 10 }}><Logo /><Wordmark /></span>
-        <ThemeToggle />
       </header>
 
       <h2 style={h2}>워드마크</h2>
