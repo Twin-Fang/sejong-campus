@@ -8,6 +8,7 @@ import '../core/settings/app_settings.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/drop_motion.dart';
 import '../core/widgets/back_scaffold.dart';
+import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
 import '../features/auth/presentation/pages/login_page.dart';
@@ -30,6 +31,7 @@ import '../features/notifications/presentation/pages/notification_detail_page.da
 import '../features/notifications/presentation/pages/notifications_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
 import '../features/search/presentation/pages/search_page.dart';
+import '../features/settings/presentation/pages/notification_domain_page.dart';
 import '../features/settings/presentation/pages/notification_settings_page.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
 import 'main_shell.dart';
@@ -78,7 +80,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           transitionDuration: AppMotion.of(context, DropMotion.open),
           reverseTransitionDuration: AppMotion.of(context, DropMotion.close),
           transitionsBuilder: (_, _, _, child) => child,
-          child: SearchPage(origin: state.extra as Offset?),
+          child: EdgeSwipeBack(child: SearchPage(origin: state.extra as Offset?)),
         ),
       ),
       GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
@@ -124,10 +126,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login',
-        pageBuilder: (_, state) => NoTransitionPage(
-          key: state.pageKey,
-          child: LoginPage(from: state.uri.queryParameters['from'], onLoggedIn: state.extra as VoidCallback?),
-        ),
+        builder: (_, state) =>
+            LoginPage(from: state.uri.queryParameters['from'], onLoggedIn: state.extra as VoidCallback?),
       ),
       GoRoute(
         path: '/onboarding',
@@ -160,6 +160,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'notifications',
             builder: (_, _) => memberPage(session, GuestTab.notificationSettings, const NotificationSettingsPage()),
+            routes: [
+              GoRoute(
+                path: ':domain',
+                builder: (_, state) => memberPage(
+                  session,
+                  GuestTab.notificationSettings,
+                  NotificationDomainPage(code: state.pathParameters['domain']!),
+                ),
+              ),
+            ],
           ),
         ],
       ),

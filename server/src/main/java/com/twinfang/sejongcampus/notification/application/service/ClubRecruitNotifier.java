@@ -2,8 +2,9 @@ package com.twinfang.sejongcampus.notification.application.service;
 
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository.SavedRecruit;
-import com.twinfang.sejongcampus.notification.core.NotificationOption;
-import com.twinfang.sejongcampus.notification.core.NotificationType;
+import com.twinfang.sejongcampus.notification.core.NotificationDomain;
+import com.twinfang.sejongcampus.notification.core.NotificationKind;
+import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.infrastructure.entity.NotificationSetting;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,7 +26,7 @@ class ClubRecruitNotifier {
   void notifyRecruits(LocalDate today, Map<UUID, NotificationSetting> settings) {
     clubMemberRepository.findRecruitsToNotify(today, today.plusDays(CLOSING_DAYS)).stream()
         .filter(recruit -> settings.containsKey(recruit.memberId()))
-        .filter(recruit -> settings.get(recruit.memberId()).isOn(NotificationOption.CLUB_RECRUIT))
+        .filter(recruit -> settings.get(recruit.memberId()).isOn(kindOf(recruit, today)))
         .collect(Collectors.groupingBy(SavedRecruit::memberId))
         .forEach((memberId, recruits) -> send(memberId, recruits, today));
   }
@@ -36,13 +37,21 @@ class ClubRecruitNotifier {
         : "저장한 동아리의 모집 %d건을 확인해 보세요".formatted(recruits.size());
     String body = recruits.size() == 1 ? "동아리에서 지원 방법을 확인해 보세요."
         : recruits.stream().map(recruit -> recruit.clubName() + " " + when(recruit, today)).collect(Collectors.joining(", "));
-    notificationSender.send(memberId, NotificationType.CLUB_RECRUIT, "CLUB_RECRUIT:" + today, title, body, List.of());
+    notificationSender.send(memberId, NotificationMessage.of(NotificationDomain.CLUB, "CLUB_RECRUIT:" + today, title, body, "/clubs/mine"));
+  }
+
+  private NotificationKind kindOf(SavedRecruit recruit, LocalDate today) {
+    if (today.equals(recruit.endsOn())) {
+      return NotificationKind.CLUB_RECRUIT_TODAY;
+    }
+    return today.equals(recruit.startsOn()) ? NotificationKind.CLUB_RECRUIT_START : NotificationKind.CLUB_RECRUIT_3_DAYS;
   }
 
   private String when(SavedRecruit recruit, LocalDate today) {
-    if (today.equals(recruit.endsOn())) {
-      return "오늘 마감돼요";
-    }
-    return today.equals(recruit.startsOn()) ? "오늘 시작했어요" : "3일 뒤 마감돼요";
+    return switch (kindOf(recruit, today)) {
+      case CLUB_RECRUIT_TODAY -> "오늘 마감돼요";
+      case CLUB_RECRUIT_START -> "오늘 시작했어요";
+      default -> "3일 뒤 마감돼요";
+    };
   }
 }

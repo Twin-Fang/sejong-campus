@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/widgets/edge_swipe_back.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
@@ -113,7 +114,7 @@ class _MePageState extends ConsumerState<MePage> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _close();
         },
-        child: body,
+        child: EdgeSwipeBack(enabled: open.view != null || open.editing != null, child: body),
       ),
     );
   }

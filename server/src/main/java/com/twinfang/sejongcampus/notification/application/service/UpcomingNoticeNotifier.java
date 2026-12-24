@@ -2,7 +2,8 @@ package com.twinfang.sejongcampus.notification.application.service;
 
 import com.twinfang.sejongcampus.notice.application.dto.response.UpcomingNoticeResponse;
 import com.twinfang.sejongcampus.notice.application.service.UpcomingNoticeService;
-import com.twinfang.sejongcampus.notification.core.NotificationType;
+import com.twinfang.sejongcampus.notification.core.NotificationDomain;
+import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -33,7 +34,7 @@ class UpcomingNoticeNotifier {
     String body = upcoming.size() == 1
         ? "%s, 작년에는 %s에 올라왔어요.".formatted(first.name(), first.postedDates().getFirst().format(DAY))
         : "작년 이맘때 올라온 공지 %d개를 미리 확인해 보세요.".formatted(upcoming.size());
-    notificationSender.send(memberId, NotificationType.UPCOMING_NOTICE, "UPCOMING_NOTICE:" + today,
-        "곧 올라올 수 있는 공지예요", body, upcoming.stream().map(UpcomingNoticeResponse::id).toList());
+    notificationSender.send(memberId, NotificationMessage.ofNotices(NotificationDomain.ACADEMIC, "UPCOMING_NOTICE:" + today,
+        "곧 올라올 수 있는 공지예요", body, upcoming.stream().map(UpcomingNoticeResponse::id).toList()));
   }
 }

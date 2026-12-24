@@ -1,7 +1,9 @@
 package com.twinfang.sejongcampus.notification.infrastructure.repository;
 
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationResponse;
-import com.twinfang.sejongcampus.notification.core.NotificationType;
+import com.twinfang.sejongcampus.notification.application.dto.response.NotificationStatResponse;
+import com.twinfang.sejongcampus.notification.core.NotificationMessage;
+import com.twinfang.sejongcampus.notification.core.PushStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,18 +20,58 @@ public class NotificationRepository {
 
   private final JdbcClient jdbcClient;
 
-  // 같은 key로 이미 알렸으면 비어 있다
-  public Optional<UUID> create(UUID memberId, NotificationType type, String key, String title, String body) {
+  /** 푸시로 보낼 알림. attempts는 이번을 합친 시도 횟수다 */
+  public record Outgoing(UUID id, UUID memberId, String domain, String title, String body, String path, int attempts) {
+  }
+
+  // 같은 key로 이미 알렸으면 비어 있다. 만든 서버가 바로 보내므로 첫 번째 시도로 적는다
+  public Optional<Outgoing> create(UUID memberId, NotificationMessage message) {
     return jdbcClient.sql("""
-            INSERT INTO notification (member_id, type, sent_key, title, body) VALUES (:memberId, :type, :key, :title, :body)
-            ON CONFLICT (member_id, sent_key) DO NOTHING RETURNING id""")
+            INSERT INTO notification (member_id, domain, sent_key, title, body, path, push_status, push_attempts, pushed_at)
+            VALUES (:memberId, :domain, :key, :title, :body, :path, 'PENDING', 1, now())
+            ON CONFLICT (member_id, sent_key) DO NOTHING
+            RETURNING id, member_id, domain, title, body, path, push_attempts AS attempts""")
         .param("memberId", memberId)
-        .param("type", type.name())
-        .param("key", key)
-        .param("title", title)
-        .param("body", body)
-        .query(UUID.class)
+        .param("domain", message.domain().name())
+        .param("key", message.key())
+        .param("title", message.title())
+        .param("body", message.body())
+        .param("path", message.path())
+        .query(Outgoing.class)
         .optional();
+  }
+
+  /** 다시 보낼 알림을 이 서버의 것으로 잡는다. 배포하는 동안 두 서버가 함께 돌아도 한 번만 잡힌다 */
+  public List<Outgoing> claimRetries(int limit) {
+    return jdbcClient.sql("""
+            UPDATE notification SET push_attempts = push_attempts + 1, pushed_at = now()
+            WHERE id IN (SELECT id FROM notification
+              WHERE push_status = 'PENDING' AND pushed_at < now() - make_interval(mins => push_attempts)
+              ORDER BY pushed_at LIMIT :limit FOR UPDATE SKIP LOCKED)
+            RETURNING id, member_id, domain, title, body, path, push_attempts AS attempts""")
+        .param("limit", limit)
+        .query(Outgoing.class)
+        .list();
+  }
+
+  public void saveResult(UUID id, PushStatus status, int delivered) {
+    jdbcClient.sql("UPDATE notification SET push_status = :status, delivered = :delivered WHERE id = :id")
+        .param("status", status.name())
+        .param("delivered", delivered)
+        .param("id", id)
+        .update();
+  }
+
+  public List<NotificationStatResponse> findStats(int days) {
+    return jdbcClient.sql("""
+            SELECT (created_at AT TIME ZONE 'Asia/Seoul')::date AS day, domain, count(*) AS total,
+              count(*) FILTER (WHERE push_status = 'SENT') AS sent, count(*) FILTER (WHERE push_status = 'NO_DEVICE') AS no_device,
+              count(*) FILTER (WHERE push_status = 'FAILED') AS failed, count(*) FILTER (WHERE push_status = 'PENDING') AS waiting
+            FROM notification WHERE created_at > now() - make_interval(days => :days) AND push_status <> 'UNKNOWN'
+            GROUP BY 1, 2 ORDER BY 1 DESC, 2""")
+        .param("days", days)
+        .query(NotificationStatResponse.class)
+        .list();
   }
 
   public void addNotice(UUID notificationId, UUID noticeId, int position) {
@@ -109,7 +151,7 @@ public class NotificationRepository {
 
   private JdbcClient.StatementSpec select(String where) {
     return jdbcClient.sql("""
-        SELECT n.id, n.type, n.title, n.body, n.read_at IS NOT NULL AS read, n.created_at,
+        SELECT n.id, n.domain, n.title, n.body, n.path, n.read_at IS NOT NULL AS read, n.created_at,
           (SELECT count(*) FROM notification_notice x WHERE x.notification_id = n.id) AS notice_count
         FROM notification n
         """ + where);

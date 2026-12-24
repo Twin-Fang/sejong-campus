@@ -5,9 +5,11 @@ abstract interface class NotificationSettingsRepository {
 
   Future<void> setEnabled(bool enabled);
 
-  Future<void> setOption(String code, bool enabled);
+  Future<void> setDomain(String code, bool enabled);
 
-  Future<void> setInterest(String code, bool enabled);
+  Future<void> setKind(String code, bool enabled);
+
+  Future<void> setQuiet(QuietHours quiet);
 
   /// 목록 전체를 바꾼다.
   Future<void> setKeywords(List<String> keywords);
