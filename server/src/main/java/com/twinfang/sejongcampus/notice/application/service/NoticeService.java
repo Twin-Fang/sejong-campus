@@ -31,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -167,20 +168,22 @@ public class NoticeService {
     return NoticeDetailResponse.of(notice, findAnalysis(id), pastNoticeService.getPastPosts(notice));
   }
 
-  // 신청 가능 목록에 보이는 공지에서만 고른다. 다른 게시판에 올라온 같은 글과 지난번 같은 공지는 뺀다
+  // 신청 가능 목록에 보이는 공지에서만 고른다. 다른 게시판에 올라온 같은 글과 지난번 같은 공지는 뺀다.
+  // 목록 조건은 같은 글을 거르느라 느려서 가까운 공지에만 건다
   public List<NoticeSummaryResponse> getSimilarNotices(UUID id) {
     Notice notice = findNotice(id);
-    PostKey postKey = PostKey.from(notice);
-    Set<UUID> pastIds = pastNoticeService.getPastPosts(notice).stream().map(NoticePost::id).collect(Collectors.toSet());
-    Map<UUID, Notice> candidates = noticeRepository.findAll(openNotices(null)).stream()
-        .filter(candidate -> !candidate.getId().equals(id) && !pastIds.contains(candidate.getId())
-            && !PostKey.from(candidate).equals(postKey))
-        .collect(Collectors.toMap(Notice::getId, Function.identity()));
-    if (candidates.isEmpty()) {
+    LocalDate today = LocalDate.now(SEOUL);
+    List<UUID> nearIds = noticeChunkRepository.findNearNoticeIds(id, today, today.minusDays(UNDATED_VISIBLE_DAYS), SIMILAR_MAX_DISTANCE);
+    if (nearIds.isEmpty()) {
       return List.of();
     }
-    return noticeChunkRepository.findNearestNoticeIds(id, candidates.keySet(), SIMILAR_MAX_DISTANCE, SIMILAR_COUNT).stream()
-        .map(candidates::get)
+    PostKey postKey = PostKey.from(notice);
+    Set<UUID> pastIds = pastNoticeService.getPastPosts(notice).stream().map(NoticePost::id).collect(Collectors.toSet());
+    Specification<Notice> isNear = (candidate, query, builder) -> candidate.get("id").in(nearIds);
+    return noticeRepository.findAll(openNotices(null).and(isNear)).stream()
+        .filter(candidate -> !pastIds.contains(candidate.getId()) && !PostKey.from(candidate).equals(postKey))
+        .sorted(Comparator.comparingInt(candidate -> nearIds.indexOf(candidate.getId())))
+        .limit(SIMILAR_COUNT)
         .map(NoticeSummaryResponse::from)
         .toList();
   }
