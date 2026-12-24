@@ -27,7 +27,7 @@ SPRING_WAIT_SECONDS = 30
 SETTINGS_POLL_SECONDS = 60
 TIMEOUT_SECONDS = 30
 PAGE_SIZE = 100
-# 모든 게시판에서 이 기간의 글을 먼저 모으고, 더 오래된 글은 그다음에 채운다
+# 이 기간에 올라온 글만 모은다
 RECENT_DAYS = 180
 CONTENT_SELECTOR = ".b-content-box, .view_cont, .board-detail-content, .board-article-body"
 GONE_STATUS_CODES = {404, 410}
@@ -127,8 +127,9 @@ async def save_notice(spring: httpx.AsyncClient, notice: dict) -> None:
     response.raise_for_status()
 
 
-async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board: Board, oldest: date) -> None:
-    """최신 글부터 oldest에 올라온 글까지 모은다. 저장된 글은 건너뛰므로 중간에 끊겨도 다시 돌리면 이어진다."""
+async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board: Board) -> None:
+    """최신 글부터 읽어 저장하지 않은 글만 모은다."""
+    oldest = date.today() - timedelta(days=RECENT_DAYS)
     response = await spring.get("/api/internal/notices/article-numbers", params={"source": board.source})
     response.raise_for_status()
     saved_article_nos = set(response.json())
@@ -136,15 +137,16 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
 
     for offset in itertools.count(0, PAGE_SIZE):
         page = parse_list(await fetch(site, f"{board.url}?mode=list&articleLimit={PAGE_SIZE}&article.offset={offset}"))
-        # 고정글은 쪽마다 다시 나온다. 처음 보는 기간 안의 글이 없으면 끝까지 온 것이다
+        # 고정글은 쪽마다 다시 나온다
         unseen = {
             no: article
             for no, article in page.items()
             if no not in seen and date.fromisoformat(article["publishedAt"]) >= oldest
         }
-        if not unseen:
-            break
         seen.update(unseen)
+        # 기간 안의 글이 없거나 모두 저장한 글이면 그 뒤의 오래된 글은 읽지 않는다
+        if unseen.keys() <= saved_article_nos:
+            break
         for article_no, article in unseen.items():
             if article_no in saved_article_nos:
                 continue
@@ -162,8 +164,8 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
             await save_notice(spring, notice)
             saved_count += 1
     logger.info(
-        "%s(%s부터): 전체 %d건, 저장 %d건, 로그인 필요 %d건, 실패 %d건",
-        board.source, oldest, len(seen), saved_count, login_required_count, failed_count,
+        "%s: 확인 %d건, 저장 %d건, 로그인 필요 %d건, 실패 %d건",
+        board.source, len(seen), saved_count, login_required_count, failed_count,
     )
 
 
@@ -232,10 +234,10 @@ async def crawl(sources: list[str] | None = None) -> None:
     ):
 
         async def crawl_host(host_boards: list[Board]) -> None:
-            for oldest, board in itertools.product((date.today() - timedelta(days=RECENT_DAYS), date.min), host_boards):
+            for board in host_boards:
                 await wait_for_spring(spring)
                 try:
-                    await crawl_board(site, spring, board, oldest)
+                    await crawl_board(site, spring, board)
                 except Exception:
                     logger.exception("게시판 수집 실패: %s", board.source)
 
@@ -328,7 +330,7 @@ async def crawl_periodically() -> None:
             # Spring이 꺼진 동안에는 관리자가 끈 설정을 알 수 없으므로 켜진 뒤에 읽는다
             await wait_for_spring(spring)
             settings = await asyncio.to_thread(ai.load_settings)
-            interval = timedelta(hours=int(settings.get("crawl.interval-hours", "1")))
+            interval = timedelta(hours=int(settings.get("crawl.interval-hours", "24")))
             if is_collecting(settings) and not rules_applied:
                 try:
                     await reapply_rules()
