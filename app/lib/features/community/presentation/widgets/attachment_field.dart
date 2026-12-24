@@ -44,14 +44,17 @@ class _AttachmentFieldState extends ConsumerState<AttachmentField> {
 
   /// 사진 보관함과 파일 앱이 달라 [photos]로 나눠 연다.
   Future<void> _add({required bool photos}) async {
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
     final List<PlatformFile> picked;
     try {
       picked = await FilePicker.pickFiles(
         // 여러 확장자로 거르면 한글 파일(hwp)을 고를 수 없는 기기가 있어, 고른 뒤에 거른다
         type: photos ? FileType.image : FileType.any,
-        // Android는 큰 사진을 다시 압축해 받고, iPhone은 HEIC 사진을 JPG로 받는다
-        compressionQuality: photos && defaultTargetPlatform == TargetPlatform.android ? 80 : 0,
-        darwinOptions: const DarwinOptions(assetRepresentationMode: DarwinAssetRepresentationMode.compatible),
+        // iPhone은 HEIC 사진을 JPG로 받고, Android는 큰 사진을 다시 압축해 받는다. 두 옵션은 함께 쓸 수 없다
+        compressionQuality: photos && !ios ? 80 : 0,
+        darwinOptions: ios
+            ? const DarwinOptions(assetRepresentationMode: DarwinAssetRepresentationMode.compatible)
+            : const DarwinOptions(),
       );
     } on PlatformException {
       if (mounted) showNotice(context, '파일을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
