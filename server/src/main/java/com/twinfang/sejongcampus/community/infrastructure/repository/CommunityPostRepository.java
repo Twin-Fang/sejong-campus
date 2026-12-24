@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.community.application.dto.response.BoardRespons
 import com.twinfang.sejongcampus.community.application.dto.response.PostDetailResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryResponse;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import com.twinfang.sejongcampus.community.core.BoardSpace;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -45,7 +46,7 @@ public class CommunityPostRepository {
   private final JdbcClient jdbcClient;
 
   public List<BoardResponse> findBoards(UUID memberId) {
-    return jdbcClient.sql("SELECT b.id, b.name, b.description, " + WRITABLE + " AS writable FROM community_board b WHERE NOT b.hidden ORDER BY b.sort_order")
+    return jdbcClient.sql("SELECT b.id, b.name, b.description, " + WRITABLE + " AS writable, b.space, b.topic FROM community_board b WHERE NOT b.hidden ORDER BY b.sort_order")
         .param("memberId", memberId)
         .query(BoardResponse.class)
         .list();
@@ -66,14 +67,16 @@ public class CommunityPostRepository {
         .single();
   }
 
-  // boardId, query, authorId는 비어 있으면 거르지 않는다
-  public Page<PostSummaryResponse> findPosts(UUID boardId, String query, UUID authorId, UUID viewerId, Pageable pageable) {
+  // space, boardId, query, authorId는 비어 있으면 거르지 않는다
+  public Page<PostSummaryResponse> findPosts(BoardSpace space, UUID boardId, String query, UUID authorId, UUID viewerId, Pageable pageable) {
     String where = """
         WHERE (CAST(:boardId AS uuid) IS NULL OR p.board_id = :boardId)
+          AND (CAST(:space AS text) IS NULL OR p.board_id IN (SELECT id FROM community_board WHERE space = :space))
           AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId)
           AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || p.content), lower(:query)) > 0)
           AND """ + CommunityVisibility.POST;
     List<PostSummaryResponse> posts = jdbcClient.sql(SELECT_POST + where + " ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
+        .param("space", space == null ? null : space.name())
         .param("boardId", boardId)
         .param("authorId", authorId)
         .param("query", query)
@@ -83,6 +86,7 @@ public class CommunityPostRepository {
         .query((rs, row) -> toSummary(rs))
         .list();
     long total = jdbcClient.sql("SELECT count(*) FROM community_post p " + where)
+        .param("space", space == null ? null : space.name())
         .param("boardId", boardId)
         .param("authorId", authorId)
         .param("query", query)
