@@ -19,6 +19,10 @@ class ReviewRepositoryImpl implements ReviewRepository {
   );
 
   @override
+  Future<String?> getOverview(String courseNumber) =>
+      guardRequest(() async => (await _remote.getOverview(courseNumber))['overview'] as String?);
+
+  @override
   Future<List<CourseReview>> getMine() => guardRequest(
     () async => [for (final row in await _remote.getMine()) courseReviewFromJson(row as Map<String, dynamic>)],
   );

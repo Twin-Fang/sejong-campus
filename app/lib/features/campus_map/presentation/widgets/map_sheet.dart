@@ -148,6 +148,8 @@ class _Building extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final campus = ref.watch(campusProvider);
     final notices = ref.watch(buildingNoticesProvider(name));
+    // 받지 못하면 편의시설 구역만 보이지 않는다
+    final facilities = (ref.watch(facilitiesProvider).value ?? const []).where((f) => f.building == name);
     final interests = ref.watch(meProvider).value?.interests ?? const [];
     final data = campus.value;
     final split = data?.split();
@@ -228,6 +230,21 @@ class _Building extends ConsumerWidget {
           if (rows.isEmpty && !data!.events.any((e) => e.buildings.contains(name)))
             const _Empty('이 건물에 걸린 행사나 공지가 지금은 없어요.'),
         ],
+        if (facilities.isNotEmpty) const _Heading('편의시설'),
+        for (final facility in facilities)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(facility.name, style: textTheme.bodyLarge),
+                Text(
+                  [facility.category, facility.floor, ?facility.phone].where((text) => text.isNotEmpty).join(' · '),
+                  style: textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

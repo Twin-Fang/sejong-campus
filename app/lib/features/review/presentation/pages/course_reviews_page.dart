@@ -9,6 +9,7 @@ import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/course_review.dart';
 import '../providers/review_data_providers.dart';
+import '../widgets/course_overview.dart';
 import '../widgets/more_button.dart';
 import '../widgets/review_item.dart';
 
@@ -64,6 +65,7 @@ class CourseReviewsPage extends ConsumerWidget {
       children: [
         Text(found.items.firstOrNull?.courseName ?? courseNumber, style: textTheme.headlineMedium),
         Text('$instructor 교수님', style: textTheme.bodyLarge),
+        CourseOverview(courseNumber: courseNumber),
         const SizedBox(height: AppSpace.s14),
         Text(found.total > 0 ? '강의평 ${found.total}개' : '아직 볼 수 있는 강의평이 없어요.', style: textTheme.bodyMedium),
         for (final (index, review) in found.items.indexed) ...[

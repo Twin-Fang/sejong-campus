@@ -71,6 +71,11 @@ class CourseReviewsNotifier extends PagedNotifier<CourseReview> {
   }
 }
 
+final courseOverviewProvider = FutureProvider.autoDispose.family<String?, String>((ref, courseNumber) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(reviewRepositoryProvider).getOverview(courseNumber);
+});
+
 final myReviewsProvider = FutureProvider.autoDispose<List<CourseReview>>((ref) {
   ref.watch(sessionTokenProvider);
   return ref.watch(reviewRepositoryProvider).getMine();
