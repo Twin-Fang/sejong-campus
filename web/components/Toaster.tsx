@@ -11,7 +11,7 @@ const MARK = { done: CHECK, undone: CHECK, error: "M12 6.8v6M12 16.8v.1" };
 export function Toaster() {
   const item = useSyncExternalStore(subscribeToast, currentToast, () => null);
   return (
-    <div className={s.toaster} role="status" aria-live="polite">
+    <div className={s.toaster} data-below-header={item?.belowHeader || undefined} role="status" aria-live="polite">
       {item ? (
         <div key={item.id} className={s.toast} data-kind={item.kind}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path pathLength={1} d={MARK[item.kind]} /></svg>
