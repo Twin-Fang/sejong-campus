@@ -287,6 +287,8 @@ export type ReportedReview = { id: string; courseName: string; instructor: strin
 export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
 export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
   request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
+/** 학교 교과과정에 적힌 과목 개요. 없거나 학교에서 받지 못하면 null이다. */
+export const getCourseOverview = (courseNumber: string) => request<{ overview: string | null }>("GET", `/api/course-reviews/overview?courseNumber=${encodeURIComponent(courseNumber)}`);
 export const getMyCourseReviews = () => request<CourseReview[]>("GET", "/api/course-reviews/mine");
 export const getWritableCourses = () => request<WritableCourses>("GET", "/api/course-reviews/writable");
 /** 그 학기에 그 과목을 연 교수. 학교에서 받지 못하면 비어 있고 직접 적는다. */
