@@ -1,4 +1,4 @@
-"""세종대 공지 게시판과 외부 공모전을 수집해 Spring에 넘긴다. 한 번만 실행: python -m app.crawler [출처 이름 ...]"""
+"""세종대 공지 게시판, 두드림, 행복기숙사와 외부 공모전을 수집해 Spring에 넘긴다. 한 번만 실행: python -m app.crawler [출처 이름 ...]"""
 
 import asyncio
 import itertools
@@ -7,13 +7,15 @@ import os
 import re
 import sys
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 import httpx
 from bs4 import BeautifulSoup, Tag
 
-from app import ai, contests
+from app import ai, contests, dodream, dormitory
 from app.indexer import is_collecting
 from app.notice_rules import category_of, read_period
 from app.site import BUSY_STATUS_CODES, LoginRequiredError, extract_text, fetch
@@ -127,16 +129,29 @@ async def save_notice(spring: httpx.AsyncClient, notice: dict) -> None:
     response.raise_for_status()
 
 
-async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board: Board) -> None:
+async def read_board_page(site: httpx.AsyncClient, board: Board, offset: int, size: int) -> dict[str, dict]:
+    return parse_list(await fetch(site, f"{board.url}?mode=list&articleLimit={size}&article.offset={offset}"))
+
+
+async def read_board_notice(site: httpx.AsyncClient, board: Board, article: dict) -> dict:
+    return build_notice(board, article, await fetch(site, f"{board.url}?mode=view&articleNo={article['articleNo']}"))
+
+
+async def crawl_board(
+    spring: httpx.AsyncClient,
+    source: str,
+    read_page: Callable[[int, int], Awaitable[dict[str, dict]]],
+    read_notice: Callable[[dict], Awaitable[dict]],
+) -> None:
     """최신 글부터 읽어 저장하지 않은 글만 모은다."""
     oldest = date.today() - timedelta(days=RECENT_DAYS)
-    response = await spring.get("/api/internal/notices/article-numbers", params={"source": board.source})
+    response = await spring.get("/api/internal/notices/article-numbers", params={"source": source})
     response.raise_for_status()
     saved_article_nos = set(response.json())
     seen, saved_count, login_required_count, failed_count = set(), 0, 0, 0
 
     for offset in itertools.count(0, PAGE_SIZE):
-        page = parse_list(await fetch(site, f"{board.url}?mode=list&articleLimit={PAGE_SIZE}&article.offset={offset}"))
+        page = await read_page(offset, PAGE_SIZE)
         # 고정글은 쪽마다 다시 나온다
         unseen = {
             no: article
@@ -150,22 +165,21 @@ async def crawl_board(site: httpx.AsyncClient, spring: httpx.AsyncClient, board:
         for article_no, article in unseen.items():
             if article_no in saved_article_nos:
                 continue
-            url = f"{board.url}?mode=view&articleNo={article_no}"
             try:
-                notice = build_notice(board, article, await fetch(site, url))
+                notice = await read_notice(article)
             except LoginRequiredError:
                 login_required_count += 1
                 continue
             except Exception:
                 failed_count += 1
-                logger.exception("공지 수집 실패: %s", url)
+                logger.exception("공지 수집 실패: %s %s", source, article_no)
                 continue
             # 다시 저장해도 안 되면 이 게시판을 멈춘다. 저장하지 못할 글을 학교 사이트에 헛되이 요청하지 않기 위해서다
             await save_notice(spring, notice)
             saved_count += 1
     logger.info(
         "%s: 확인 %d건, 저장 %d건, 로그인 필요 %d건, 실패 %d건",
-        board.source, len(seen), saved_count, login_required_count, failed_count,
+        source, len(seen), saved_count, login_required_count, failed_count,
     )
 
 
@@ -237,21 +251,32 @@ async def crawl(sources: list[str] | None = None) -> None:
             for board in host_boards:
                 await wait_for_spring(spring)
                 try:
-                    await crawl_board(site, spring, board)
+                    await crawl_board(
+                        spring, board.source, partial(read_board_page, site, board), partial(read_board_notice, site, board)
+                    )
                 except Exception:
                     logger.exception("게시판 수집 실패: %s", board.source)
 
-        async def crawl_contest_site(source: str) -> None:
+        async def crawl_site(source: str, job: Callable[[], Awaitable[None]]) -> None:
             await wait_for_spring(spring)
             try:
-                await contests.crawl(site, spring, source, save_notice)
+                await job()
             except Exception:
-                logger.exception("공모전 수집 실패: %s", source)
+                logger.exception("수집 실패: %s", source)
+
+        # 게시판과 화면 모양이 달라 따로 읽는 곳
+        jobs = {
+            **{source: partial(contests.crawl, site, spring, source, save_notice) for source in contests.SITES},
+            dodream.SOURCE: partial(dodream.crawl, site, spring, save_notice),
+            dormitory.SOURCE: partial(
+                crawl_board, spring, dormitory.SOURCE, partial(dormitory.read_page, site), partial(dormitory.read_notice, site)
+            ),
+        }
 
         # 사이트끼리는 나란히, 한 사이트 안에서는 간격을 지키며 차례로 읽는다
         await asyncio.gather(
             *map(crawl_host, boards_by_host.values()),
-            *(crawl_contest_site(source) for source in contests.SITES if not sources or source in sources),
+            *(crawl_site(source, job) for source, job in jobs.items() if not sources or source in sources),
         )
         if sources:
             return
@@ -271,14 +296,17 @@ async def crawl(sources: list[str] | None = None) -> None:
             logger.exception("원문을 확인할 공지를 받지 못함")
             return
         notices_by_host = defaultdict(list)
+        # 원문 확인은 게시판 화면만 읽을 줄 안다. 두드림은 robots.txt가 상세 화면을 막으므로 주소를 열면 안 된다
         for notice in response.json():
-            notices_by_host[urlsplit(notice["url"]).hostname].append(notice)
+            host = urlsplit(notice["url"]).hostname
+            if host in boards_by_host:
+                notices_by_host[host].append(notice)
         await asyncio.gather(*map(check_host, notices_by_host.values()))
 
 
 async def reapply_rules() -> None:
     """저장된 공지에 지금 규칙을 다시 적용한다. 수집은 저장된 글을 다시 읽지 않아 규칙을 고쳐도 그대로이기 때문이다."""
-    fallbacks = {board.source: board.category for board in BOARDS}
+    fallbacks = {board.source: board.category for board in BOARDS} | {dormitory.SOURCE: dormitory.CATEGORY}
     params, changed_count = {}, 0
     async with httpx.AsyncClient(
         base_url=os.environ["SPRING_BASE_URL"],
