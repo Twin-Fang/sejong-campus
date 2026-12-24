@@ -100,13 +100,14 @@ class _IntroPageState extends ConsumerState<IntroPage> {
               _fade(
                 SizedBox(
                   height: kToolbarHeight,
-                  child: Stack(
-                    alignment: Alignment.center,
+                  // 점은 가운데에 두고, 링크는 남은 자리보다 크면 줄어든다
+                  child: Row(
                     children: [
+                      const Spacer(),
                       Semantics(
                         label: '${_pages.length + 1}장 가운데 ${_index + 1}번째',
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           spacing: AppSpace.s6,
                           children: [
                             for (var i = 0; i <= _pages.length; i++)
@@ -122,14 +123,21 @@ class _IntroPageState extends ConsumerState<IntroPage> {
                           ],
                         ),
                       ),
-                      if (!_isLast)
-                        Positioned(
-                          right: AppSpace.s8,
-                          child: AppLinkButton(
-                            label: isAlarm ? '나중에 하기' : '건너뛰기',
-                            onPressed: _busy ? null : () => _show(isAlarm ? _pages.length : _alarm),
-                          ),
-                        ),
+                      Expanded(
+                        child: _isLast
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
+                                child: FittedBox(
+                                  alignment: Alignment.centerRight,
+                                  fit: BoxFit.scaleDown,
+                                  child: AppLinkButton(
+                                    label: isAlarm ? '나중에 하기' : '건너뛰기',
+                                    onPressed: _busy ? null : () => _show(isAlarm ? _pages.length : _alarm),
+                                  ),
+                                ),
+                              ),
+                      ),
                     ],
                   ),
                 ),
