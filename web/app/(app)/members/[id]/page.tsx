@@ -50,7 +50,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
       <BackLink className={`${n.back} hit`} />
       <div className={s.avatar}><Avatar code={avatar} size={112} /></div>
       <h1 className={s.name}>{name}</h1>
-      <p className={s.school}>{admissionYear}학번{major ? ` · ${major}` : ""}</p>
+      <p className={s.school}>{[admissionYear && `${admissionYear}학번`, major].filter(Boolean).join(" · ")}</p>
       {introduction.headline ? <p className={s.headline}>{introduction.headline}</p> : null}
       {links.length > 0 ? (
         <ul className={s.links}>

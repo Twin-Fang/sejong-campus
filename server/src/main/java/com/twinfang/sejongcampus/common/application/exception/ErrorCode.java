@@ -38,6 +38,7 @@ public enum ErrorCode {
   SPACE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "학술정보원에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   CANCEL_UNCONFIRMED(HttpStatus.BAD_GATEWAY, "취소됐는지 확인하지 못했어요. 다시 취소하기 전에 내 예약을 먼저 확인해 주세요."),
   LECTURE_OVERLAP(HttpStatus.CONFLICT, "시간이 겹치거나 이미 넣은 과목이 있어요. 시간표를 다시 확인해 주세요."),
+  STUDENT_ID_REQUIRED(HttpStatus.FORBIDDEN, "시간표 짜기는 학번으로 로그인하면 쓸 수 있어요."),
   TIMETABLE_LIMIT(HttpStatus.CONFLICT, "시간표는 10개까지 만들 수 있어요."),
   COURSE_NOT_TAKEN(HttpStatus.FORBIDDEN, "내가 들은 과목에만 쓸 수 있어요."),
   INVALID_INSTRUCTOR(HttpStatus.BAD_REQUEST, "교수님을 다시 골라 주세요."),

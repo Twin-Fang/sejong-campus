@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.member.application.dto.response;
 
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
+import com.twinfang.sejongcampus.member.core.AdmissionYear;
 import com.twinfang.sejongcampus.member.core.Avatar;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
@@ -35,6 +36,6 @@ public record MemberResponse(
         credit.balance(), credit.dailyReward(),
         member.getGpa(), member.getLanguage(), member.getSecondMajor(),
         member.getCommunityConsentedAt() != null, member.getIntroduction(), member.getAvatar(),
-        member.getStudentId().substring(0, 2), member.isProfileHidden());
+        AdmissionYear.of(member.getStudentId()), member.isProfileHidden());
   }
 }
