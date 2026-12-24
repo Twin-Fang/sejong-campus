@@ -120,7 +120,7 @@ class _BlockScreen extends StatelessWidget {
   }
 
   Future<void> _openStore(BuildContext context, String storeUrl) async {
-    if (await openWebLink(storeUrl) || !context.mounted) return;
+    if (await openOutsideApp(storeUrl) || !context.mounted) return;
     showNotice(context, '스토어를 열지 못했어요. 스토어에서 세종캠퍼스를 찾아 주세요.');
   }
 
