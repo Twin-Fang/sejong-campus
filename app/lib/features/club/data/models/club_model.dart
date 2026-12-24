@@ -1,3 +1,4 @@
+import '../../../auth/domain/entities/avatar.dart';
 import '../../domain/entities/club.dart';
 
 final _divisions = ClubDivision.values.asNameMap();
@@ -70,6 +71,10 @@ ClubPost _postFromJson(Map<String, dynamic> json) {
 /// 서버의 MyClubsResponse.
 MyClubs myClubsFromJson(Map<String, dynamic> json) => MyClubs(
   saved: {for (final id in json['saved'] as List) id as String},
+  joined: [
+    for (final row in (json['joined'] as List).cast<Map<String, dynamic>>())
+      (clubId: row['clubId'] as String, name: row['name'] as String),
+  ],
   managed: [
     for (final row in (json['managed'] as List).cast<Map<String, dynamic>>())
       (clubId: row['clubId'] as String, name: row['name'] as String, role: row['role'] as String),
@@ -84,6 +89,37 @@ MyClubs myClubsFromJson(Map<String, dynamic> json) => MyClubs(
       ),
   ],
   transferCode: json['transferCode'] as String,
+);
+
+/// 서버의 ClubMembersResponse.
+ClubMembers clubMembersFromJson(Map<String, dynamic> json) =>
+    (managers: _people(json['managers']), members: _people(json['members']));
+
+List<ClubPerson> _people(Object? rows) => [
+  for (final row in (rows as List).cast<Map<String, dynamic>>())
+    ClubPerson(
+      id: row['id'] as String,
+      name: row['name'] as String,
+      avatar: Avatar.of(row['avatar']),
+      role: row['role'] as String?,
+      studentId: row['studentId'] as String?,
+      mine: row['mine'] as bool,
+    ),
+];
+
+/// 서버의 ClubMemberAddedResponse.
+ClubMembersAdded clubMembersAddedFromJson(Map<String, dynamic> json) => (
+  added: (json['added'] as List).cast<String>(),
+  already: (json['already'] as List).cast<String>(),
+  unknown: (json['unknown'] as List).cast<String>(),
+);
+
+/// 서버의 ClubChatRoomResponse.
+ClubChatRoom clubChatRoomFromJson(Map<String, dynamic> json) => (
+  id: json['id'] as String,
+  name: json['name'] as String,
+  memberCount: json['memberCount'] as int,
+  chatRoomId: json['chatRoomId'] as String?,
 );
 
 String? _filled(String text) => text.isEmpty ? null : text;

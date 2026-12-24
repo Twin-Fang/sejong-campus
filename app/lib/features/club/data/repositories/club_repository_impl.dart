@@ -49,6 +49,39 @@ class ClubRepositoryImpl implements ClubRepository {
   Future<void> transfer(String id, String code) => guardRequest(() => _remote.postTransfer(id, code));
 
   @override
+  Future<ClubMembers> getMembers(String id) =>
+      guardRequest(() async => clubMembersFromJson(await _remote.getMembers(id)));
+
+  @override
+  Future<ClubMembersAdded> addMembers(String id, List<String> studentIds) =>
+      guardRequest(() async => clubMembersAddedFromJson(await _remote.postMembers(id, studentIds)));
+
+  @override
+  Future<void> removeMember(String id, String personId) => guardRequest(() => _remote.deleteMember(id, personId));
+
+  @override
+  Future<void> leave(String id) => guardRequest(() => _remote.deleteMember(id, 'me'));
+
+  @override
+  Future<List<ClubChatRoom>> getChatRooms(String id) => guardRequest(
+    () async => [for (final row in await _remote.getChatRooms(id)) clubChatRoomFromJson(row as Map<String, dynamic>)],
+  );
+
+  @override
+  Future<void> createChatRoom(String id, String name) => guardRequest(() => _remote.postChatRoom(id, name));
+
+  @override
+  Future<void> renameChatRoom(String id, String roomId, String name) =>
+      guardRequest(() => _remote.putChatRoom(id, roomId, name));
+
+  @override
+  Future<void> deleteChatRoom(String id, String roomId) => guardRequest(() => _remote.deleteChatRoom(id, roomId));
+
+  @override
+  Future<String> enterChatRoom(String id, String roomId) =>
+      guardRequest(() async => (await _remote.enterChatRoom(id, roomId))['id'] as String);
+
+  @override
   Future<String> uploadLogo(String fileName, Uint8List bytes) => _upload('CLUB_LOGO', fileName, bytes);
 
   @override

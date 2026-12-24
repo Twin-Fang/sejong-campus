@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/network/session_store.dart';
 import '../../features/chat/presentation/pages/chat_room_page.dart';
+import '../../features/club/presentation/club_chat.dart';
 import '../../features/intro/presentation/widgets/guest_view.dart';
 import '../../features/market/presentation/market_chat.dart';
 import '../member_page.dart';
@@ -13,8 +14,10 @@ List<RouteBase> chatRoutes(SessionStore session) => [
     builder: (_, state) => memberPage(
       session,
       GuestTab.chat,
-      // 다른 서비스가 채팅을 쓰면 여기에서 방의 종류(kind)로 나눈다
-      ChatRoomPage(key: state.pageKey, id: state.pathParameters['id']!, serviceOf: (_) => marketChat),
+      ChatRoomPage(key: state.pageKey, id: state.pathParameters['id']!, serviceOf: _serviceOf),
     ),
   ),
 ];
+
+/// 방의 종류(서버의 ChatRoomKind)가 딸린 서비스. 다른 서비스가 채팅을 쓰면 여기에 더한다.
+ChatService _serviceOf(String kind) => kind == 'CLUB_GROUP' ? clubChat : marketChat;

@@ -14,12 +14,10 @@ class ChatRepositoryImpl implements ChatRepository {
 
   // 서버가 한 번에 주는 가장 큰 수다
   @override
-  Future<List<ChatRoom>> getRooms() => guardRequest(
-    () async => [
-      for (final row in ((await _remote.get('', {'size': 100}))['content'] as List).cast<Map<String, dynamic>>())
-        chatRoomFromJson(row),
-    ],
-  );
+  Future<List<ChatRoom>> getRooms(ChatDomain domain) => guardRequest(() async {
+    final page = await _remote.get('', {'domain': domain.name.toUpperCase(), 'size': 100});
+    return [for (final row in (page['content'] as List).cast<Map<String, dynamic>>()) chatRoomFromJson(row)];
+  });
 
   @override
   Future<ChatRoomDetail> getRoom(String roomId) =>

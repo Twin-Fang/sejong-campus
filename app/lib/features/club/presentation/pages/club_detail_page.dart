@@ -17,6 +17,7 @@ import '../../domain/entities/club.dart';
 import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_logo.dart';
+import '../widgets/club_member_links.dart';
 import '../widgets/club_save_button.dart';
 
 const _hall = '학생회관';
@@ -28,11 +29,13 @@ class ClubDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(myClubsProvider).value;
     return BackScaffold(
       body: switch (ref.watch(clubDetailProvider(id))) {
         AsyncValue(value: final club?) => _Detail(
           club: club,
-          managed: ref.watch(myClubsProvider).value?.managed.any((it) => it.clubId == id) ?? false,
+          managed: mine?.managed.any((it) => it.clubId == id) ?? false,
+          joined: mine?.joined.any((it) => it.clubId == id) ?? false,
         ),
         AsyncValue(isLoading: true) => const SkeletonPage(
           children: [
@@ -54,10 +57,11 @@ class ClubDetailPage extends ConsumerWidget {
 }
 
 class _Detail extends StatelessWidget {
-  const _Detail({required this.club, required this.managed});
+  const _Detail({required this.club, required this.managed, required this.joined});
 
   final Club club;
   final bool managed;
+  final bool joined;
 
   @override
   Widget build(BuildContext context) {
@@ -97,8 +101,9 @@ class _Detail extends StatelessWidget {
                 const SizedBox(height: AppSpace.s14),
                 Text(keepWords(summary), style: textTheme.bodyLarge),
               ],
+              if (managed || joined) ...[const SizedBox(height: AppSpace.s14), ClubMemberLinks(clubId: basics.id)],
               if (managed) ...[
-                const SizedBox(height: AppSpace.s14),
+                const SizedBox(height: AppSpace.s8),
                 AppButton(
                   label: '동아리 관리하기',
                   neutral: true,

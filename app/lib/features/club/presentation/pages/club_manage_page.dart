@@ -16,6 +16,7 @@ import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
+import '../widgets/club_member_links.dart';
 import '../widgets/managed_club_view.dart';
 
 class ClubManagePage extends ConsumerStatefulWidget {
@@ -61,7 +62,7 @@ class _ClubManagePageState extends ConsumerState<ClubManagePage> {
     final confirmed = await showConfirmDialog(
       context,
       title: '$name 운영을 넘길까요?',
-      message: '넘기면 나는 운영진에서 빠져요. 다시 맡으려면 새 운영진에게 넘겨받아야 해요.',
+      message: '넘기면 나는 운영진에서 빠져요. 부원 명단에도 없으면 동아리 채팅방에서도 나가요. 다시 맡으려면 새 운영진에게 넘겨받아야 해요.',
       confirmLabel: '넘기기',
     );
     if (!confirmed) return;
@@ -86,6 +87,8 @@ class _ClubManagePageState extends ConsumerState<ClubManagePage> {
         Text(club.basics.name, style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s12),
         AppButton(label: '소개 고치기', neutral: true, onPressed: () => context.push('$base/introduction')),
+        const SizedBox(height: AppSpace.s8),
+        ClubMemberLinks(clubId: widget.id),
         for (final (type, title, empty, write) in const [
           (ClubPostType.recruit, '모집 글', '모집 글을 올리면 동아리 목록 맨 위에 보여요.', '모집 글 쓰기'),
           (ClubPostType.news, '소식', '공연, 전시, 행사를 알려 보세요.', '소식 쓰기'),

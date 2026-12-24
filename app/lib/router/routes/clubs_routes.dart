@@ -7,7 +7,9 @@ import '../../features/club/presentation/pages/club_apply_page.dart';
 import '../../features/club/presentation/pages/club_detail_page.dart';
 import '../../features/club/presentation/pages/club_introduction_page.dart';
 import '../../features/club/presentation/pages/club_manage_page.dart';
+import '../../features/club/presentation/pages/club_members_page.dart';
 import '../../features/club/presentation/pages/club_post_page.dart';
+import '../../features/club/presentation/pages/club_rooms_page.dart';
 import '../../features/intro/presentation/widgets/guest_view.dart';
 import '../member_page.dart';
 import '../service_shell.dart';
@@ -24,6 +26,14 @@ List<RouteBase> clubRoutes(SessionStore session) => [
   GoRoute(
     path: '/clubs/:id',
     builder: (_, state) => ClubDetailPage(id: state.pathParameters['id']!),
+  ),
+  GoRoute(
+    path: '/clubs/:id/members',
+    builder: (_, state) => memberPage(session, GuestTab.clubs, ClubMembersPage(id: state.pathParameters['id']!)),
+  ),
+  GoRoute(
+    path: '/clubs/:id/rooms',
+    builder: (_, state) => memberPage(session, GuestTab.clubs, ClubRoomsPage(id: state.pathParameters['id']!)),
   ),
   GoRoute(
     path: '/clubs/:id/manage',

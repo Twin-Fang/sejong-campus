@@ -36,6 +36,26 @@ class ClubRemoteDataSource {
   Future<void> postTransfer(String id, String code) =>
       _dio.post<void>('${_managed(id)}/transfer', data: {'code': code});
 
+  Future<Map<String, dynamic>> getMembers(String id) => _get('${_managed(id)}/members');
+
+  Future<Map<String, dynamic>> postMembers(String id, List<String> studentIds) async =>
+      (await _dio.post<Map<String, dynamic>>('${_managed(id)}/members', data: {'studentIds': studentIds})).data!;
+
+  /// [personId]가 me면 스스로 빠진다.
+  Future<void> deleteMember(String id, String personId) => _dio.delete<void>('${_managed(id)}/members/$personId');
+
+  Future<List<dynamic>> getChatRooms(String id) async => (await _dio.get<List<dynamic>>(_chatRooms(id))).data!;
+
+  Future<void> postChatRoom(String id, String name) => _dio.post<void>(_chatRooms(id), data: {'name': name});
+
+  Future<void> putChatRoom(String id, String roomId, String name) =>
+      _dio.put<void>('${_chatRooms(id)}/$roomId', data: {'name': name});
+
+  Future<void> deleteChatRoom(String id, String roomId) => _dio.delete<void>('${_chatRooms(id)}/$roomId');
+
+  Future<Map<String, dynamic>> enterChatRoom(String id, String roomId) async =>
+      (await _dio.post<Map<String, dynamic>>('${_chatRooms(id)}/$roomId/chat')).data!;
+
   Future<Map<String, dynamic>> uploadImage(String purpose, String fileName, Uint8List bytes) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/files',
@@ -45,6 +65,8 @@ class ClubRemoteDataSource {
   }
 
   String _managed(String id) => '$_mine/${Uri.encodeComponent(id)}';
+
+  String _chatRooms(String id) => '${_managed(id)}/chat-rooms';
 
   Future<Map<String, dynamic>> _get(String path) async => (await _dio.get<Map<String, dynamic>>(path)).data!;
 }

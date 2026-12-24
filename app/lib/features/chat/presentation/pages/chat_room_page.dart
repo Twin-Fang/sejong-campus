@@ -31,8 +31,8 @@ typedef ChatService = ({
   /// 채팅 목록의 주소. 지나온 화면이 없을 때 돌아갈 곳이다.
   String home,
 
-  /// 대화 위에 붙는 글 요약.
-  Widget Function(ChatRoom room) top,
+  /// 대화 위에 붙는 글 요약. 없으면 머리줄에 방의 이름표를 함께 적는다.
+  Widget Function(ChatRoom room)? top,
 
   /// 나가면 어떻게 되는지 묻는 창에 적는 글.
   String Function(WidgetRef ref, ChatRoom room) leaveMessage,
@@ -53,7 +53,11 @@ class ChatRoomPage extends ConsumerWidget {
     final peer = room?.peer == null ? null : splitName(room!.peer!);
     return BackScaffold(
       title: peer?.name ?? room?.title ?? '채팅',
-      subtitle: room == null ? null : (room.isGroup ? '${room.memberCount}명이 함께 있어요' : peer!.about),
+      subtitle: room == null
+          ? null
+          : room.isGroup
+          ? [if (service!.top == null) ?room.label, '${room.memberCount}명이 함께 있어요'].join(' · ')
+          : peer!.about,
       onBack: service == null || context.canPop() ? null : () => context.go(service.home),
       actions: [
         if (detail != null)
@@ -191,13 +195,14 @@ class _RoomState extends ConsumerState<_Room> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        widget.serviceOf(detail.room.kind).top(detail.room),
+        ?widget.serviceOf(detail.room.kind).top?.call(detail.room),
         Expanded(
           child: MessageLog(
             messages: state.messages,
             outgoing: state.outgoing,
             myId: detail.room.myParticipantId,
             isGroup: detail.room.isGroup,
+            badges: {for (final one in detail.participants) one.id: ?one.badge},
             onOlder: state.hasOlder ? () => attempt(context, notifier.loadOlder) : null,
             onResend: notifier.resend,
             onDiscard: notifier.discard,

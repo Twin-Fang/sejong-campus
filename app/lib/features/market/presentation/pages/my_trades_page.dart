@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
+import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -16,7 +17,6 @@ import '../../domain/entities/market_item.dart';
 import '../../market_providers.dart';
 import '../market_labels.dart';
 import '../providers/market_data_providers.dart';
-import '../widgets/market_empty.dart';
 import '../widgets/trade_row.dart';
 
 const _bagPath = 'M6 8.5h12l1 11.5H5ZM9 11V7.5a3 3 0 0 1 6 0V11';
@@ -117,8 +117,8 @@ class _TradesState extends ConsumerState<_Trades> {
   }
 
   Widget _empty() => _joined
-      ? const MarketEmpty(icon: _bagPath, title: '같이 사거나 먹을 글을 찾아보세요', message: '참여하거나 지원한 글을 여기에서 모아 봐요.')
-      : MarketEmpty(
+      ? const EmptyView(icon: _bagPath, title: '같이 사거나 먹을 글을 찾아보세요', message: '참여하거나 지원한 글을 여기에서 모아 봐요.')
+      : EmptyView(
           icon: _bagPath,
           title: '안 쓰는 물건부터 올려 보세요',
           message: '올린 글과 지원한 학생을 여기에서 모아 봐요.',

@@ -17,7 +17,17 @@ final managedClubProvider = FutureProvider.autoDispose.family<Club, String>((ref
   return ref.watch(clubRepositoryProvider).getManaged(id);
 });
 
-/// 저장한 동아리와 내가 운영하는 동아리. 로그인 전이면 null이고, 로그인이 바뀌면 다시 받는다.
+final clubMembersProvider = FutureProvider.autoDispose.family<ClubMembers, String>((ref, id) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(clubRepositoryProvider).getMembers(id);
+});
+
+final clubChatRoomsProvider = FutureProvider.autoDispose.family<List<ClubChatRoom>, String>((ref, id) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(clubRepositoryProvider).getChatRooms(id);
+});
+
+/// 저장한 동아리와 내가 속하거나 운영하는 동아리. 로그인 전이면 null이고, 로그인이 바뀌면 다시 받는다.
 final myClubsProvider = FutureProvider.autoDispose<MyClubs?>((ref) async {
   if (ref.watch(sessionTokenProvider) == null) return null;
   return ref.watch(clubRepositoryProvider).getMine();

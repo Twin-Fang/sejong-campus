@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/empty_view.dart';
 import '../../../router/service_shell.dart';
 import '../../chat/domain/entities/chat.dart';
 import '../../chat/presentation/pages/chat_list_page.dart';
@@ -8,11 +9,9 @@ import '../../chat/presentation/pages/chat_room_page.dart';
 import '../domain/entities/market_item.dart';
 import 'providers/market_data_providers.dart';
 import 'widgets/chat_strip.dart';
-import 'widgets/market_empty.dart';
 
 // 장터에서 채팅으로 이어지는 것은 모두 여기에 있다. 채팅은 장터를 모른다
 
-const _chatIcon = 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z';
 const marketChatPath = '/market/chat';
 
 /// 장터의 방에 더하는 것.
@@ -38,8 +37,9 @@ class MarketChatList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChatListPage(
-    empty: MarketEmpty(
-      icon: _chatIcon,
+    domain: ChatDomain.market,
+    empty: EmptyView(
+      icon: chatIconPath,
       title: '거래하면서 나눈 이야기가 여기에 모여요',
       message: '마음에 드는 물건을 찾아 말을 걸어 보세요.',
       actionLabel: '새로 올라온 글 보기',

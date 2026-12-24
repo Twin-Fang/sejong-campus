@@ -27,6 +27,7 @@ class MessageLog extends StatefulWidget {
     required this.outgoing,
     required this.myId,
     required this.isGroup,
+    required this.badges,
     required this.onOlder,
     required this.onResend,
     required this.onDiscard,
@@ -36,6 +37,9 @@ class MessageLog extends StatefulWidget {
   final List<OutgoingMessage> outgoing;
   final String myId;
   final bool isGroup;
+
+  /// 참여자 id마다의 글쓴이, 운영진 표시.
+  final Map<String, String> badges;
 
   /// 더 받을 것이 없으면 null이다.
   final VoidCallback? onOlder;
@@ -130,6 +134,7 @@ class _MessageLogState extends State<MessageLog> {
       after: index + 1 < messages.length ? messages[index + 1] : null,
       mine: message.senderId == widget.myId,
       isGroup: widget.isGroup,
+      badge: widget.badges[message.senderId],
     );
   }
 

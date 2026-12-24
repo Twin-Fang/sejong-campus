@@ -13,8 +13,9 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/club.dart';
 import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
+import '../widgets/club_member_links.dart';
 
-/// 저장한 동아리, 내가 운영하는 동아리, 넘겨받을 때 쓰는 내 코드.
+/// 내가 속한 동아리, 저장한 동아리, 내가 운영하는 동아리, 넘겨받을 때 쓰는 내 코드.
 class MyClubsPage extends ConsumerWidget {
   const MyClubsPage({super.key});
 
@@ -49,6 +50,18 @@ class MyClubsPage extends ConsumerWidget {
       // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
       padding: EdgeInsets.only(top: AppSpace.s12, bottom: AppSpace.s12 + MediaQuery.paddingOf(context).bottom),
       children: [
+        if (mine.joined.isNotEmpty) ...[
+          heading('내가 속한 동아리'),
+          for (final club in mine.joined) ...[
+            AppRow(
+              label: club.name,
+              description: clubs[club.clubId]?.activity,
+              onTap: () => context.push('/clubs/${club.clubId}'),
+            ),
+            padded(ClubMemberLinks(clubId: club.clubId)),
+          ],
+          const SizedBox(height: AppSpace.s28),
+        ],
         heading('저장한 동아리'),
         if (saved.isEmpty) note('마음에 드는 동아리를 저장해 보세요. 모집 시작과 마감을 알려 드려요.'),
         for (final club in saved)

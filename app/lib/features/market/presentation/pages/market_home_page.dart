@@ -8,6 +8,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -21,7 +22,6 @@ import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import '../providers/market_data_providers.dart';
 import '../widgets/item_rows.dart';
-import '../widgets/market_empty.dart';
 
 const _searchPath = 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5 20 20';
 const _closePath = 'M7 7l10 10M17 7L7 17';
@@ -216,7 +216,7 @@ class _HomeState extends ConsumerState<_Home> {
   }
 
   Widget _empty() => _query.isNotEmpty
-      ? MarketEmpty(
+      ? EmptyView(
           icon: _searchPath,
           title: '맞는 글을 찾지 못했어요',
           message: '다른 낱말로 찾거나 새로 올라온 글을 둘러보세요.',
@@ -226,7 +226,7 @@ class _HomeState extends ConsumerState<_Home> {
             _clear();
           },
         )
-      : MarketEmpty(icon: (_type ?? MarketType.usedGoods).icon, title: '첫 글을 올려 보세요', message: '새 글이 올라오면 여기에 보여요.');
+      : EmptyView(icon: (_type ?? MarketType.usedGoods).icon, title: '첫 글을 올려 보세요', message: '새 글이 올라오면 여기에 보여요.');
 
   Widget _categories() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,

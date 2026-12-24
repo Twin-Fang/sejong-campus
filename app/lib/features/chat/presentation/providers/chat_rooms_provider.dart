@@ -25,10 +25,15 @@ class ViewingRoomNotifier extends Notifier<String?> {
   }
 }
 
-/// 내 채팅방들. 안 읽은 수와 마지막 메시지는 서버가 세므로, 새 메시지가 오면 다시 받는다.
-final chatRoomsProvider = AsyncNotifierProvider.autoDispose<ChatRoomsNotifier, List<ChatRoom>>(ChatRoomsNotifier.new);
+/// 한 서비스의 내 채팅방들. 안 읽은 수와 마지막 메시지는 서버가 세므로, 새 메시지가 오면 다시 받는다.
+final chatRoomsProvider = AsyncNotifierProvider.autoDispose.family<ChatRoomsNotifier, List<ChatRoom>, ChatDomain>(
+  ChatRoomsNotifier.new,
+);
 
 class ChatRoomsNotifier extends AsyncNotifier<List<ChatRoom>> implements ChatListener {
+  ChatRoomsNotifier(this._domain);
+
+  final ChatDomain _domain;
   Timer? _waiting;
   int _latest = 0;
 
@@ -43,7 +48,7 @@ class ChatRoomsNotifier extends AsyncNotifier<List<ChatRoom>> implements ChatLis
       _waiting = null;
     });
     _latest++;
-    return ref.watch(chatRepositoryProvider).getRooms();
+    return ref.watch(chatRepositoryProvider).getRooms(_domain);
   }
 
   @override
@@ -60,15 +65,15 @@ class ChatRoomsNotifier extends AsyncNotifier<List<ChatRoom>> implements ChatLis
 
   Future<void> refresh() async {
     final mine = ++_latest;
-    final rooms = await ref.read(chatRepositoryProvider).getRooms();
+    final rooms = await ref.read(chatRepositoryProvider).getRooms(_domain);
     // 늦게 온 앞의 답은 버린다
     if (ref.mounted && mine == _latest) state = AsyncData(rooms);
   }
 }
 
 /// 메뉴의 점. 알림을 끈 방은 뺀다.
-final hasNewChatProvider = Provider.autoDispose<bool>((ref) {
+final hasNewChatProvider = Provider.autoDispose.family<bool, ChatDomain>((ref, domain) {
   final viewing = ref.watch(viewingRoomProvider);
-  final rooms = ref.watch(chatRoomsProvider).value ?? const [];
+  final rooms = ref.watch(chatRoomsProvider(domain)).value ?? const [];
   return rooms.any((room) => room.unreadCount > 0 && !room.muted && room.id != viewing);
 });

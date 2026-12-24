@@ -1,5 +1,6 @@
 import '../../../router/service_shell.dart';
 import '../../intro/presentation/widgets/guest_view.dart';
+import '../../chat/domain/entities/chat.dart';
 import '../../chat/presentation/providers/chat_rooms_provider.dart';
 import 'market_chat.dart';
 import 'pages/market_home_page.dart';
@@ -29,7 +30,7 @@ final marketService = Service(
       path: marketChatPath,
       page: const MarketChatList(),
       guest: GuestTab.chat,
-      isNew: hasNewChatProvider,
+      isNew: hasNewChatProvider(ChatDomain.market),
     ),
   ],
 );
