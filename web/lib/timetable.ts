@@ -3,6 +3,9 @@ import type { CurrentCourse } from "./api";
 import { localDate } from "./saves";
 import type { ScheduleRow } from "./schedule";
 
+/** 서버가 주는 학기 가운데 앞의 둘(다음 학기, 이번 학기)만 새로 짤 수 있다. 그 뒤는 시간표가 남아 있는 지난 학기다 */
+export const OPEN_TERMS = 2;
+
 export type Lesson = { name: string; day: string; start: string; end: string; room: string | null };
 export type NextClass = { label: string; lesson: Lesson; today: Lesson[] };
 
@@ -36,4 +39,11 @@ export function conflictOf(lecture: Timed, others: readonly Timed[]): string | n
   if (same) return "이미 넣은 과목이에요";
   const overlap = others.find((it) => it.key !== lecture.key && it.slots.some((a) => lecture.slots.some((b) => a.day === b.day && a.start < b.end && b.start < a.end)));
   return overlap ? `${overlap.name} 시간과 겹쳐요` : null;
+}
+
+/** 월수 09:00~10:30처럼 시간이 같은 요일을 묶는다 */
+export function timeText(slots: readonly { day: string; start: string; end: string }[]): string {
+  const days = new Map<string, string>();
+  for (const { day, start, end } of slots) days.set(`${start}~${end}`, (days.get(`${start}~${end}`) ?? "") + day);
+  return [...days].map(([time, day]) => `${day} ${time}`).join(", ") || "시간 미정";
 }

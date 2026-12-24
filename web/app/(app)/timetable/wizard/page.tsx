@@ -8,6 +8,7 @@ import { Chip } from "@/components/Chip";
 import { LoadFailed } from "@/components/state/AppStates";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import { ApiError, createTimetable, getTimetables, planTimetables, readWizardWish, searchLectures, startWizard, type Term, type WizardCondition, type WizardCourse, type WizardPlan, type WizardStart } from "@/lib/api";
+import { OPEN_TERMS } from "@/lib/timetable";
 import { toast } from "@/lib/toast";
 import { DAYS, isLunch, START, toChips, withLunch } from "@/lib/wizard";
 import s from "./wizard.module.css";
@@ -41,8 +42,9 @@ export default function WizardPage() {
     // 다음 학기가 먼저 온다. 시간표 짜기에서 고른 학기를 주소로 받는다
     getTimetables().then((found) => {
       const asked = new URLSearchParams(location.search).get("term");
-      setTerms(found.terms);
-      setTerm(found.terms.find((it) => `${it.year}-${it.code}` === asked) ?? found.terms[0]);
+      const open = found.terms.slice(0, OPEN_TERMS);
+      setTerms(open);
+      setTerm(open.find((it) => `${it.year}-${it.code}` === asked) ?? open[0]);
     }, (err) => setError(messageOf(err, LATER)));
   }, []);
   useEffect(() => {

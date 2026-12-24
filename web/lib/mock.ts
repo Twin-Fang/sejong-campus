@@ -223,7 +223,7 @@ const LECTURES = [
 let timetables: Timetable[] = [];
 export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => wait({ terms: [{ year: 2027, code: "10", name: "1학기" }, { year: 2026, code: "20", name: "2학기" }], timetables });
 export function searchLectures(query: string): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> {
-  const found = LECTURES.filter((it) => (query ? `${it.name}${it.instructor}${it.department}`.includes(query.trim()) : it.department === "소프트웨어학과"));
+  const found = LECTURES.filter((it) => (query ? `${it.name}${it.instructor}${it.department}${it.courseNumber}`.includes(query.trim()) : it.department === "소프트웨어학과"));
   return wait({ total: found.length, lectures: found, reviews: [] });
 }
 export function saveTimetable(id: string | null, { lectureKeys, ...rest }: { year: number; termCode: string; name: string; lectureKeys: string[] }): Promise<Timetable> {

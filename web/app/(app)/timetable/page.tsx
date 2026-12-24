@@ -4,16 +4,22 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
-import { Chip } from "@/components/Chip";
+import { Sheet } from "@/components/community/Sheet";
 import { Dialog } from "@/components/Dialog";
+import { Icon } from "@/components/Icon";
 import { LoadFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import { ApiError, createTimetable, deleteTimetable, getTimetables, updateTimetable, type Lecture, type Term, type Timetable } from "@/lib/api";
+import { OPEN_TERMS, timeText } from "@/lib/timetable";
 import { toast } from "@/lib/toast";
 import { LectureSearch } from "./LectureSearch";
+import { TimetablePicker } from "./TimetablePicker";
 import s from "./timetable.module.css";
 
+const TONES = 5;
+
+const toCourse = (it: Lecture) => ({ name: it.name, code: { number: it.courseNumber, section: it.section }, slots: it.slots.map((slot) => ({ ...slot, room: it.room || null })) });
 const messageOf = (err: unknown, otherwise: string) => (err instanceof ApiError ? err.message : otherwise);
 
 /** 시간표 짜기. 학기를 고르고 개설 강의를 찾아 넣는다. 넣고 뺄 때마다 바로 저장된다. */
@@ -27,10 +33,15 @@ export default function TimetablePage() {
   const [busy, setBusy] = useState(false);
   const [naming, setNaming] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [preview, setPreview] = useState<Lecture | null>(null);
+  const [viewed, setViewed] = useState<Lecture | null>(null);
   useEffect(() => {
     getTimetables().then((found) => {
       const params = new URLSearchParams(location.search);
       setAsked(params.get("q") ?? "");
+      setFinding(!!params.get("q"));
       setTerms(found.terms);
       // 마법사에서 저장하고 오면 그 학기의 그 시간표를 연다
       setTerm(found.terms.find((it) => `${it.year}-${it.code}` === params.get("term")) ?? found.terms[0]);
@@ -44,6 +55,8 @@ export default function TimetablePage() {
   const mine = all.filter((it) => it.year === term.year && it.termCode === term.code);
   const picked = mine.find((it) => it.id === pickedId) ?? mine.at(0) ?? null;
   const lectures = picked?.lectures ?? [];
+  const isPast = terms.indexOf(term) >= OPEN_TERMS;
+  const unscheduled = lectures.filter((it) => !it.slots.length);
   const credits = lectures.reduce((sum, it) => sum + it.credits, 0);
 
   async function run(action: () => Promise<void>, otherwise: string) {
@@ -57,13 +70,14 @@ export default function TimetablePage() {
       setBusy(false);
     }
   }
-  const nextName = () => {
-    const names = mine.map((it) => it.name);
+  const nextName = (of: Term) => {
+    const names = all.filter((it) => it.year === of.year && it.termCode === of.code).map((it) => it.name);
     return Array.from({ length: names.length + 1 }, (_, i) => `시간표 ${i + 1}`).find((name) => !names.includes(name))!;
   };
-  const create = (keys: string[]) => run(async () => {
-    const made = await createTimetable({ year: term.year, termCode: term.code, name: nextName(), lectureKeys: keys });
+  const create = (of: Term, keys: string[]) => run(async () => {
+    const made = await createTimetable({ year: of.year, termCode: of.code, name: nextName(of), lectureKeys: keys });
     setAll((now) => [...now, made]);
+    setTerm(of);
     setPickedId(made.id);
   }, "지금은 시간표를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.");
   const save = (it: Timetable, name: string, keys: string[]) => run(async () => {
@@ -72,7 +86,7 @@ export default function TimetablePage() {
     setNaming(null);
   }, "지금은 시간표를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
   // 아직 시간표가 없으면 첫 강의를 넣을 때 만든다
-  const add = (lecture: Lecture) => (picked ? save(picked, picked.name, [...lectures.map((it) => it.key), lecture.key]) : create([lecture.key]));
+  const add = (lecture: Lecture) => { setPreview(null); void (picked ? save(picked, picked.name, [...lectures.map((it) => it.key), lecture.key]) : create(term, [lecture.key])); };
   const drop = (lecture: Lecture) => { if (picked) void save(picked, picked.name, lectures.filter((it) => it.key !== lecture.key).map((it) => it.key)); };
   const remove = (it: Timetable) => run(async () => {
     await deleteTimetable(it.id);
@@ -85,28 +99,25 @@ export default function TimetablePage() {
     <div className={s.page}>
       <header>
         <BackLink className={`${s.back} hit`} />
-        <h1>시간표 짜기</h1>
-        <p className={s.about}>학교에 올라온 개설 강의를 찾아 넣어 보세요. 넣고 뺄 때마다 저장돼요.</p>
-        <p className={s.chips} role="group" aria-label="학기">
-          {terms.map((it) => <Chip key={`${it.year}-${it.code}`} selected={it === term} onClick={() => { setTerm(it); setPickedId(null); }}>{it.year}년 {it.name}</Chip>)}
+        <h1 className={s.hidden}>시간표 짜기</h1>
+        <p className={s.top}>
+          <button type="button" className={s.picker} aria-haspopup="dialog" onClick={() => setChoosing(true)}><small>{term.year}년 {term.name}</small><b>{picked?.name ?? "새 시간표"}<Icon name="down" /></b></button>
+          <span className={s.sum}>{lectures.length}과목 <b>{credits}학점</b></span>
         </p>
       </header>
       <section className={s.mine} aria-label="내 시간표">
-        <p className={s.chips} role="group" aria-label="시간표 고르기">
-          {mine.map((it) => <Chip key={it.id} selected={it === picked} onClick={() => setPickedId(it.id)}>{it.name}</Chip>)}
-          <Chip onClick={() => create([])}>새 시간표</Chip>
-        </p>
-        <Link className={s.wizard} href={`/timetable/wizard?term=${term.year}-${term.code}`}><b>마법사로 만들기</b><span>원하는 것을 적으면 겹치지 않는 시간표를 만들어 드려요.</span></Link>
-        <h2>{picked?.name ?? "아직 만든 시간표가 없어요"} <span>{credits}학점</span></h2>
-        <TimetableGrid courses={lectures.map((it) => ({ name: it.name, slots: it.slots.map((slot) => ({ ...slot, room: it.room || null })) }))} />
-        {picked?.missingCount ? <p className={s.warn} role="status">넣은 강의 {picked.missingCount}개가 학교 개설 강의에서 사라졌어요.</p> : null}
-        {lectures.length ? (
-          <ul className={s.list} aria-label="넣은 강의">
-            {lectures.map((it) => (
-              <li key={it.key}><span><b>{it.name}</b><small>{it.category} · {it.credits}학점 · {it.section}분반 · {it.instructor || "교수 미정"}</small></span><Button disabled={busy} onClick={() => drop(it)} aria-label={`${it.name} 빼기`}>빼기</Button></li>
-            ))}
-          </ul>
+        <TimetableGrid courses={[
+          ...lectures.map((it, i) => ({ ...toCourse(it), tone: i % TONES, onPick: () => setViewed(it) })).filter((it) => it.slots.length),
+          ...(preview?.slots.length ? [{ ...toCourse(preview), isPreview: true }] : []),
+        ]} />
+        {unscheduled.length ? (
+          <>
+            <h2>시간이 정해지지 않은 강의</h2>
+            <ul className={s.loose}>{unscheduled.map((it) => <li key={it.key}><button type="button" onClick={() => setViewed(it)}><b>{it.name}</b><small>{it.courseNumber} · {it.section}분반</small></button></li>)}</ul>
+          </>
         ) : null}
+        {lectures.length || isPast ? null : <p className={s.count}>강의를 찾아 넣어 보세요. 넣고 뺄 때마다 저장돼요.</p>}
+        {picked?.missingCount ? <p className={s.warn} role="status">넣은 강의 {picked.missingCount}개가 학교 개설 강의에서 사라졌어요.</p> : null}
         {picked ? (
           <p className={s.acts}>
             {lectures.length ? <Link href={`/registration#${picked.id}`}>이 시간표로 수강신청 연습하기</Link> : null}
@@ -114,8 +125,26 @@ export default function TimetablePage() {
             <Button variant="link" onClick={() => setRemoving(true)}>시간표 지우기</Button>
           </p>
         ) : null}
+        {isPast ? null : <Link className={s.wizard} href={`/timetable/wizard?term=${term.year}-${term.code}`}><b>마법사로 만들기</b><span>원하는 것을 적으면 겹치지 않는 시간표를 만들어 드려요.</span></Link>}
       </section>
-      <LectureSearch key={`${term.year}-${term.code}`} term={term} asked={asked} chosen={lectures} busy={busy} onAdd={add} onDrop={drop} />
+      {finding || isPast ? null : <Button variant="main" className={s.find} onClick={() => { setFinding(true); scrollTo({ top: 0 }); }}>강의 찾기</Button>}
+      {isPast ? null : <LectureSearch key={`${term.year}-${term.code}`} term={term} asked={asked} chosen={lectures} busy={busy} open={finding} onClose={() => { setFinding(false); setPreview(null); }} onPreview={setPreview} onAdd={add} onDrop={drop} />}
+      {choosing ? (
+        <TimetablePicker terms={terms} all={all} term={term} picked={picked} onClose={() => setChoosing(false)}
+          onPick={(of, id) => { setTerm(of); setPickedId(id); setChoosing(false); }} onCreate={(of) => { setChoosing(false); void create(of, []); }} />
+      ) : null}
+      {viewed ? (
+        <Sheet title={viewed.name} onClose={() => setViewed(null)} action={<Button variant="danger" disabled={busy} onClick={() => { drop(viewed); setViewed(null); }}>시간표에서 빼기</Button>}>
+          <dl className={s.detail}>
+            <dt>학수번호</dt><dd>{viewed.courseNumber}</dd>
+            <dt>분반</dt><dd>{viewed.section}</dd>
+            <dt>시간</dt><dd>{timeText(viewed.slots)}</dd>
+            <dt>강의실</dt><dd>{viewed.room || "미정"}</dd>
+            <dt>교수</dt><dd>{viewed.instructor || "미정"}</dd>
+            <dt>이수</dt><dd>{viewed.category} · {viewed.credits}학점</dd>
+          </dl>
+        </Sheet>
+      ) : null}
       {picked ? (
         <>
           <Dialog open={naming !== null} onClose={() => setNaming(null)} title="이름 바꾸기" actions={<>

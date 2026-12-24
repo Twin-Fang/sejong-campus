@@ -708,9 +708,9 @@ export const cancelSpace = (id: string) => (MOCK ? mockSpaces.cancelSpace(id) : 
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
 /** terms는 시간표를 짤 수 있는 학기이고 다음 학기부터 온다. */
 export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => (MOCK ? mock.getTimetables() : request("GET", "/api/me/timetables"));
-/** 찾는 말이 없으면 내 학과의 강의다. lectures는 앞의 50개까지만 온다. */
-export const searchLectures = (term: Term, query: string): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> =>
-  MOCK ? mock.searchLectures(query) : request("GET", `/api/me/timetables/lectures?${new URLSearchParams({ year: String(term.year), termCode: term.code, query })}`);
+/** 찾는 말이 없으면 내 학과의 강의다. lectures는 앞의 limit개까지만 온다(최대 300). */
+export const searchLectures = (term: Term, query: string, limit = 50): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> =>
+  MOCK ? mock.searchLectures(query) : request("GET", `/api/me/timetables/lectures?${new URLSearchParams({ year: String(term.year), termCode: term.code, query, limit: String(limit) })}`);
 type TimetableInput = { year: number; termCode: string; name: string; lectureKeys: string[] };
 export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
 export const updateTimetable = (id: string, input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(id, input) : request("PUT", `/api/me/timetables/${id}`, input));
