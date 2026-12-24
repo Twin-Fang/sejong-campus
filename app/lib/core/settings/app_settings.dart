@@ -6,6 +6,7 @@ import '../theme/app_haptics.dart';
 
 const _hapticsKey = 'haptics';
 const _introKey = 'intro_seen';
+const _newMenuKey = 'new_menu';
 const _avatarKey = 'avatar';
 const _opinionGoodKey = 'opinion_good';
 const _opinionImproveKey = 'opinion_improve';
@@ -18,13 +19,19 @@ final appSettingsProvider = Provider<AppSettings>((ref) => throw UnimplementedEr
 
 /// 이 기기에서 앱을 쓰는 방법. 로그인과 상관없이 기기에 남는다. 바뀌면 알린다.
 class AppSettings extends ChangeNotifier {
-  AppSettings._(this._introSeen, [this._avatar, this._opinionPrefix = (good: '', improve: '')]);
+  AppSettings._(this._introSeen, [this._avatar, this._opinionPrefix = (good: '', improve: ''), this._newMenu]);
 
   static const _storage = FlutterSecureStorage();
 
   bool _introSeen;
   String? _avatar;
   OpinionPrefix _opinionPrefix;
+
+  // 메뉴의 새 기능 안내. 없으면 말풍선과 표시, 'closed'면 표시만, 'seen'이면 아무것도 없다
+  String? _newMenu;
+
+  bool get menuTip => _newMenu == null;
+  bool get menuBadge => _newMenu != 'seen';
 
   bool get haptics => AppHaptics.enabled;
 
@@ -38,12 +45,12 @@ class AppSettings extends ChangeNotifier {
 
   static Future<AppSettings> load() async {
     try {
-      final [haptics, intro, avatar, good, improve] = await Future.wait([
-        for (final key in const [_hapticsKey, _introKey, _avatarKey, _opinionGoodKey, _opinionImproveKey])
+      final [haptics, intro, avatar, good, improve, newMenu] = await Future.wait([
+        for (final key in const [_hapticsKey, _introKey, _avatarKey, _opinionGoodKey, _opinionImproveKey, _newMenuKey])
           _storage.read(key: key),
       ]);
       AppHaptics.enabled = haptics != 'false';
-      return AppSettings._(intro == 'true', avatar, (good: good ?? '', improve: improve ?? ''));
+      return AppSettings._(intro == 'true', avatar, (good: good ?? '', improve: improve ?? ''), newMenu);
     } catch (error) {
       debugPrint('앱 설정을 읽지 못함: ${error.runtimeType}');
       return AppSettings._(false);
@@ -55,9 +62,22 @@ class AppSettings extends ChangeNotifier {
     return _save(_hapticsKey, '$enabled');
   }
 
-  Future<void> finishIntro() {
+  Future<void> finishIntro() async {
     _introSeen = true;
-    return _save(_introKey, 'true');
+    // 방금 소개를 본 새 설치에는 모든 기능이 새것이라 따로 알리지 않는다
+    await seeNewMenu();
+    await _save(_introKey, 'true');
+  }
+
+  Future<void> closeMenuTip() {
+    _newMenu = 'closed';
+    return _save(_newMenuKey, 'closed');
+  }
+
+  Future<void> seeNewMenu() async {
+    if (_newMenu == 'seen') return;
+    _newMenu = 'seen';
+    await _save(_newMenuKey, 'seen');
   }
 
   Future<void> setAvatar(String code) async {

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'features/intro/presentation/widgets/gate_zoom.dart';
 import 'features/intro/presentation/widgets/splash_overlay.dart';
 import 'core/push/push_system.dart';
 import 'core/widgets/notice_toast.dart';
@@ -97,7 +98,7 @@ class SejongCampusApp extends ConsumerWidget {
           child: NoticeHost(
             child: SplashOverlay(
               avatar: Avatar.of(settings.avatar),
-              child: AppGate(child: child!),
+              child: GateZoom(child: AppGate(child: child!)),
             ),
           ),
         ),

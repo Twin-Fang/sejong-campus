@@ -12,9 +12,11 @@ import '../core/widgets/line_icon.dart';
 import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
+import '../features/intro/presentation/widgets/gate_zoom.dart';
 import '../features/me/presentation/providers/me_open_provider.dart';
 import '../features/me/presentation/widgets/credit_coin.dart';
 import '../features/menu/presentation/widgets/menu_button.dart';
+import '../features/menu/presentation/widgets/new_menu_tip.dart';
 import '../features/notifications/presentation/widgets/notification_button.dart';
 
 const _settingsPath =
@@ -67,16 +69,22 @@ class _MainShellState extends ConsumerState<MainShell> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
             // 그림의 바탕이 흰색이라 어두운 화면에서 모서리가 각지지 않게 둥글린다
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppSize.avatarHeader * AppSize.avatarRadius),
-              child: Image.asset(
-                avatar.asset,
-                width: AppSize.avatarHeader,
-                height: AppSize.avatarHeader,
-                // 그림 바탕이 254라 흰 머리줄에서 옅은 네모로 비쳐 1만 밝힌다
-                color: const Color(0xFF010101),
-                colorBlendMode: BlendMode.plus,
-                excludeFromSemantics: true,
+            // 첫 소개에서 넘어오는 동안에는 정문 그림이 이 자리를 덮는다
+            child: ValueListenableBuilder(
+              key: homeLogoKey,
+              valueListenable: gateZoom,
+              builder: (_, from, logo) => Opacity(opacity: from == null ? 1 : 0, child: logo),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppSize.avatarHeader * AppSize.avatarRadius),
+                child: Image.asset(
+                  avatar.asset,
+                  width: AppSize.avatarHeader,
+                  height: AppSize.avatarHeader,
+                  // 그림 바탕이 254라 흰 머리줄에서 옅은 네모로 비쳐 1만 밝힌다
+                  color: const Color(0xFF010101),
+                  colorBlendMode: BlendMode.plus,
+                  excludeFromSemantics: true,
+                ),
               ),
             ),
           ),
@@ -120,7 +128,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                     onPressed: () => context.push('/settings'),
                     icon: const LineIcon(_settingsPath),
                   ),
-                const MenuButton(),
+                places[branch].path == '/' ? const NewMenuTip(child: MenuButton()) : const MenuButton(),
               ],
             ),
       body: widget.shell,

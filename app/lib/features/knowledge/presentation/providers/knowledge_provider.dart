@@ -60,6 +60,19 @@ class KnowledgeBoard {
     hubs = waiting ? const [] : hubsOf(lens, knowledge, details, today);
   }
 
+  /// 첫 소개의 예시. 서버에 묻지 않고 받은 값만으로 묶는다.
+  KnowledgeBoard.sample({
+    required this.knowledge,
+    required Lens lens,
+    required Map<String, NoticeDetail> details,
+    required this.today,
+  }) {
+    this.details.addAll(details);
+    _savedIds = null;
+    waiting = false;
+    hubs = hubsOf(lens, knowledge, this.details, today);
+  }
+
   final Knowledge knowledge;
   final DateTime today;
   final details = <String, NoticeDetail>{};

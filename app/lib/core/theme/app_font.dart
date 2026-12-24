@@ -13,8 +13,12 @@ abstract final class AppFont {
   static const s22 = 22.0;
   static const s26 = 26.0;
 
+  /// 첫 소개의 큰 영어 낱말.
+  static const s68 = 68.0;
+
   static const regular = FontWeight.w400;
   static const semibold = FontWeight.w600;
   static const bold = FontWeight.w700;
   static const extraBold = FontWeight.w800;
+  static const black = FontWeight.w900;
 }
