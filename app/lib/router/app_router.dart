@@ -30,6 +30,8 @@ import '../features/notice/presentation/pages/notice_detail_page.dart';
 import '../features/notice/presentation/pages/notice_list_page.dart';
 import '../features/notifications/presentation/pages/notification_detail_page.dart';
 import '../features/notifications/presentation/pages/notifications_page.dart';
+import '../features/reading_room/presentation/pages/reading_room_page.dart';
+import '../features/reading_room/presentation/pages/reading_rooms_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
 import '../features/search/presentation/pages/search_page.dart';
 import '../features/settings/presentation/pages/notification_domain_page.dart';
@@ -117,6 +119,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             memberPage(session, GuestTab.notifications, NotificationDetailPage(id: state.pathParameters['id']!)),
       ),
+      GoRoute(path: '/reading-rooms', builder: (_, _) => const ReadingRoomsPage()),
+      GoRoute(
+        path: '/reading-rooms/:id',
+        builder: (_, state) => ReadingRoomPage(id: int.tryParse(state.pathParameters['id']!) ?? 0),
+      ),
       GoRoute(
         path: '/classrooms',
         builder: (_, state) =>
@@ -195,8 +202,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-// 탭의 첫 화면은 움직임 없이 바뀐다. 로그인이 바뀌면 화면을 새로 만들어 앞 학생이 보던 상태를 남기지 않는다
-// [guest]가 있으면 로그인해야 쓰는 탭이고, 로그인 전에는 그 예시를 보인다
+// 탭의 첫 화면은 움직임 없이 바뀐다
 StatefulShellBranch _tab(
   SessionStore session,
   String path,
@@ -209,13 +215,7 @@ StatefulShellBranch _tab(
         path: path,
         pageBuilder: (_, state) => NoTransitionPage(
           key: state.pageKey,
-          child: ListenableBuilder(
-            listenable: session,
-            builder: (_, _) => KeyedSubtree(
-              key: ValueKey(session.token),
-              child: guest != null && !session.isLoggedIn ? GuestView(guest) : page(state),
-            ),
-          ),
+          child: tabPage(session, page(state), guest: guest),
         ),
       ),
     ],

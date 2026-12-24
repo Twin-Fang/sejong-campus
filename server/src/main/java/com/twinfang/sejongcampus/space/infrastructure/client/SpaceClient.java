@@ -4,7 +4,10 @@ import com.twinfang.sejongcampus.academic.infrastructure.client.SisSession;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.space.core.Companion;
+import com.twinfang.sejongcampus.space.core.MySeat;
 import com.twinfang.sejongcampus.space.core.MySpaces;
+import com.twinfang.sejongcampus.space.core.ReadingRoom;
+import com.twinfang.sejongcampus.space.core.ReadingRoomMap;
 import com.twinfang.sejongcampus.space.core.SpaceKind;
 import com.twinfang.sejongcampus.space.core.SpaceKind.Group;
 import com.twinfang.sejongcampus.space.core.SpaceReservation;
@@ -29,6 +32,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -87,6 +91,14 @@ public class SpaceClient {
   private static final Pattern LOUNGE_ROOM = Pattern.compile("SL\\s*0?(\\d{1,2})(?!\\d)");
   private static final Pattern CANCEL_CALL = Pattern.compile("cancelSroom\\s*\\(([^)]*)\\)");
   private static final Pattern CANCEL_FUNCTION = Pattern.compile("function\\s+cancelSroom\\s*\\(([^)]*)\\)");
+  private static final Pattern READING_ROOM = Pattern.compile(
+      "seatMap\\.php\\?param_room_no=(\\d+)[^>]*>\\s*(?:<(?!h5)[^>]*>\\s*)*<h5>\\s*(.+?)\\s+(\\d+)\\s*/\\s*(\\d+)\\s*</h5>");
+  private static final Pattern SEAT = Pattern.compile("setSeat\\('\\d+','(\\d+)'\\)");
+  // _over는 사용 중, _reserved는 고정석이다
+  private static final Pattern TAKEN_SEAT = Pattern.compile("getElementById\\('(\\d+)'\\)\\.setAttribute\\(\"class\",\\s*clsName\\+\"_\\w+\"");
+  private static final Pattern MY_SEAT = Pattern.compile("열람실\\s*([^\\s].*?)?\\s*좌석번호\\s*(\\d*)\\s*사용시간\\s*(.*?)\\s*연장\\s*횟\\s*수\\s*(\\d*)");
+  private static final Pattern PENALTY = Pattern.compile("제재기간\\s*(.*?)\\s*메인화면");
+  private static final Pattern BLOCK_COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
   private static final Pattern COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
   private static final Pattern SCRIPT = Pattern.compile("<script.*?</script>", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
   private static final Pattern TAG = Pattern.compile("<(\\w+)([^>]*)>");
@@ -94,6 +106,7 @@ public class SpaceClient {
   private static final Pattern FUNCTION = Pattern.compile("(?:on\\w+\\s*=\\s*[\"']|javascript:)[^\"']*?([A-Za-z_]\\w*)\\s*\\(");
 
   private final LibraryProperties libraryProperties;
+  private final ReadingRoomLayouts readingRoomLayouts;
   // 빈 시간은 로그인하지 않고 읽는다
   private final HttpClient guest = HttpClient.newBuilder()
       .version(HttpClient.Version.HTTP_1_1).connectTimeout(CONNECT_TIMEOUT).build();
@@ -114,6 +127,50 @@ public class SpaceClient {
       throw failure;
     }
     return cells;
+  }
+
+  public List<ReadingRoom> getReadingRooms() {
+    String page = COMMENT.matcher(get(guest, seatUrl("roomList.php"))).replaceAll("");
+    List<ReadingRoom> rooms = READING_ROOM.matcher(page).results().map(room -> {
+      int used = Integer.parseInt(room.group(3)), total = Integer.parseInt(room.group(4));
+      return new ReadingRoom(Integer.parseInt(room.group(1)), room.group(2), total, Math.max(0, total - used));
+    }).toList();
+    if (rooms.isEmpty()) {
+      throw unreadable("열람실 목록", page);
+    }
+    return rooms;
+  }
+
+  public ReadingRoomMap getReadingRoomMap(int id) {
+    ReadingRoomLayouts.Layout layout = readingRoomLayouts.find(id)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND, "열람실을 찾지 못했어요. 목록에서 다시 골라 주세요."));
+    String page = BLOCK_COMMENT.matcher(COMMENT.matcher(get(guest, seatUrl("seatMap.php?param_room_no=" + id + "&token="))).replaceAll("")).replaceAll("");
+    // 학교가 자리를 바꾸면 잰 위치가 맞지 않아 보여 주지 않는다
+    if (!numbers(SEAT, page).equals(layout.seats().stream().map(List::getFirst).collect(Collectors.toSet()))) {
+      throw unreadable("좌석 배치도", page);
+    }
+    // 제1열람실A와 B는 서로의 좌석까지 표시해 온다. 이 방에 있는 좌석만 본다
+    Set<Integer> taken = numbers(TAKEN_SEAT, page);
+    return new ReadingRoomMap(id, layout.name(), layout.width(), layout.height(), layout.seats().stream()
+        .map(seat -> new ReadingRoomMap.Seat(seat.get(0), seat.get(1), seat.get(2), !taken.contains(seat.get(0)))).toList());
+  }
+
+  public MySeat getMySeat(SisSession session) {
+    String page = COMMENT.matcher(get(session.portalClient(), seatUrl("mySeat.php?token=" + enter(session, SpaceKind.STUDY)))).replaceAll("");
+    String text = toText(SCRIPT.matcher(page.replaceAll("(?is)<style.*?</style>", "")).replaceAll(""));
+    Matcher seat = MY_SEAT.matcher(text), penalty = PENALTY.matcher(text);
+    if (!seat.find()) {
+      throw unreadable("내 좌석", page);
+    }
+    String period = penalty.find() ? penalty.group(1) : "";
+    return new MySeat(
+        seat.group(1) == null || seat.group(2).isEmpty() ? null : new MySeat.Seat(seat.group(1), Integer.parseInt(seat.group(2)),
+            seat.group(3), seat.group(4).isEmpty() ? 0 : Integer.parseInt(seat.group(4))),
+        period.matches(".*\\d.*") ? period : null);
+  }
+
+  private static Set<Integer> numbers(Pattern pattern, String page) {
+    return pattern.matcher(page).results().map(it -> Integer.parseInt(it.group(1))).collect(Collectors.toSet());
   }
 
   public MySpaces getReservations(SisSession session, String studentId) {

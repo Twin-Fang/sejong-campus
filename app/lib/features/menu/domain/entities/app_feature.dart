@@ -6,6 +6,7 @@ enum AppFeature {
   map('지도', '/map', FeatureKind.screen),
   cafeteria('교내 식당', '/cafeteria', FeatureKind.memberScreen),
   classroom('강의실 예약', '/classrooms', FeatureKind.memberScreen),
+  readingRoom('열람실', '/reading-rooms', FeatureKind.screen),
   community('게시판', '/community', FeatureKind.tab),
   clubs('동아리', '/clubs', FeatureKind.screen),
   market('책 장터', '/market', FeatureKind.memberScreen),
@@ -32,7 +33,14 @@ enum AppFeature {
 }
 
 const menuGroups = {
-  '수업': [AppFeature.timetable, AppFeature.registration, AppFeature.reviews, AppFeature.exams, AppFeature.classroom],
+  '수업': [
+    AppFeature.timetable,
+    AppFeature.registration,
+    AppFeature.reviews,
+    AppFeature.exams,
+    AppFeature.classroom,
+    AppFeature.readingRoom,
+  ],
   '커뮤니티': [AppFeature.community, AppFeature.clubs, AppFeature.market],
   '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services],
   '대학원': [AppFeature.graduate, AppFeature.labs],

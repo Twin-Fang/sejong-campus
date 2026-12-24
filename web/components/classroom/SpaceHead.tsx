@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { dayOf } from "@/lib/classrooms";
 import { SPACES } from "@/lib/spaces";
-import me from "@/components/me/me.module.css";
 import s from "./classroom.module.css";
 
-const TABS = [{ path: "/classrooms", label: "강의실" }, SPACES.STUDY, SPACES.LOUNGE];
+const TABS = [{ path: "/classrooms", label: "강의실" }, SPACES.STUDY, SPACES.LOUNGE, { path: "/classrooms/reading", label: "열람실" }];
 
-/** 공간 예약의 제목과 탭. 강의실, 스터디룸, S-Lounge가 같이 쓴다. */
+/** 공간 예약의 제목과 탭. 강의실, 스터디룸, S-Lounge, 열람실이 같이 쓴다. */
 export function SpaceHead({ path }: { path: string }) {
   return (
     <>
       <div className={s.head}><h1>언제 쓸 공간을 찾아요?</h1><Link href="/classrooms/reservations">내 예약</Link></div>
-      <nav className={`${me.tabs} ${s.kinds}`} aria-label="공간">
+      <nav className={s.kinds} aria-label="공간">
         {TABS.map((t) => <Link key={t.path} href={t.path} aria-current={t.path === path ? "page" : undefined}>{t.label}</Link>)}
       </nav>
     </>
