@@ -3,7 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/network/dio_provider.dart';
 import '../../../../core/network/student_value.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../community_providers.dart';
 import '../../domain/entities/comment.dart';
 import '../../domain/entities/community_notification.dart';
@@ -14,8 +16,8 @@ import '../../domain/repositories/community_repository.dart';
 
 // 모두 StudentValueNotifier라서 로그아웃하거나 계정이 바뀌면 앞 학생의 값을 버린다
 
-/// 글 목록 위에 있는 것: 게시판, 인기 글, 읽지 않은 알림 수.
-typedef CommunityHead = ({List<Board> boards, List<PostSummary> popular, int unread});
+/// 게시판과 읽지 않은 알림 수.
+typedef CommunityHead = ({List<Board> boards, int unread});
 
 typedef HomePosts = ({bool isPopular, List<PostSummary> posts});
 
@@ -31,16 +33,25 @@ typedef PostFilter = ({String? boardId, String query});
 final communityHeadProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<CommunityHead>, CommunityHead?>(
   () => StudentValueNotifier((ref) async {
     final repository = ref.watch(communityRepositoryProvider);
-    final [boards, popular, unread] = await Future.wait<Object>([
-      repository.getBoards(),
-      repository.getPopularPosts(),
-      repository.getUnreadCount(),
-    ]);
-    return (boards: boards as List<Board>, popular: popular as List<PostSummary>, unread: unread as int);
+    final [boards, unread] = await Future.wait<Object>([repository.getBoards(), repository.getUnreadCount()]);
+    return (boards: boards as List<Board>, unread: unread as int);
   }),
 );
 
-/// 홈에 보일 글: 인기 글, 없으면 최근 글.
+/// 읽지 않은 알림이 있는지. 이용에 동의하기 전에는 받지 않는다.
+final hasUnreadProvider = Provider.autoDispose<bool>((ref) {
+  if (!ref.watch(consentedProvider)) return false;
+  return (ref.watch(communityHeadProvider).value?.unread ?? 0) > 0;
+});
+
+/// 로그인했고 이용에 동의했는지. 로그인이 바뀌어 다시 읽는 중이면 앞 학생의 값이라 아니라고 본다.
+final consentedProvider = Provider.autoDispose<bool>((ref) {
+  if (ref.watch(sessionTokenProvider) == null) return false;
+  final me = ref.watch(meProvider);
+  return !me.isReloading && (me.value?.communityConsented ?? false);
+});
+
+/// 홈과 커뮤니티의 첫 화면에 보일 글: 인기 글, 없으면 최근 글.
 final homePostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<HomePosts>, HomePosts?>(
   () => StudentValueNotifier((ref) async {
     final repository = ref.watch(communityRepositoryProvider);

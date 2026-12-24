@@ -22,7 +22,7 @@ import '../widgets/post_row.dart';
 
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
-/// 커뮤니티의 게시판: 게시판 고르기, 인기 글, 최신 글이 차례로 있다. [searching]이면 찾기 칸이 나온다.
+/// 커뮤니티의 게시판: 게시판 고르기와 최신 글이 차례로 있다. [searching]이면 찾기 칸이 나온다.
 class CommunityFeed extends ConsumerStatefulWidget {
   const CommunityFeed({super.key, required this.searching});
 
@@ -71,7 +71,6 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       if (next.hasError && !next.isLoading) showErrorNotice(context, errorMessageOf(next.error!));
     });
     final head = ref.watch(communityHeadProvider).value;
-    final popular = head?.popular ?? const [];
     final write = Uri(path: '/community/write', queryParameters: {'board': ?(hasOwnForm(_boardId) ? null : _boardId)});
     final writable = head?.boards.where((board) => board.id == _boardId).firstOrNull?.writable ?? true;
     return RefetchOnReturn(
@@ -102,10 +101,6 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
                   _chips(head?.boards ?? const []),
                   if (!writable)
                     const Padding(padding: _side, child: MutedText('올해 입학한 학번만 글을 쓸 수 있어요. 댓글은 누구나 달 수 있어요.')),
-                  if (popular.isNotEmpty && _boardId == null && _query.isEmpty) ...[
-                    _Popular(posts: popular),
-                    const SectionGap(),
-                  ],
                 ],
               ),
               SliverPadding(padding: _side, sliver: _posts()),
@@ -126,7 +121,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
         spacing: AppSpace.s8,
         children: [
           AppChip(label: '전체', selected: _boardId == null, onTap: () => setState(() => _boardId = null)),
-          // 책 장터는 위쪽 탭에 있다
+          // 책 장터는 커뮤니티 첫 화면에서 들어간다
           for (final board in boards.where((board) => board.id != marketBoardId))
             AppChip(
               label: board.name,
@@ -172,33 +167,6 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       itemBuilder: (_, index) => index == found.items.length
           ? LoadMoreButton(label: '글 더 보기', onLoad: ref.read(provider.notifier).loadMore)
           : PostRow(post: found.items[index], showBoard: _boardId == null),
-    );
-  }
-}
-
-/// 인기 글. 순위와 제목, 좋아요 수만 한 줄씩 보인다.
-class _Popular extends StatelessWidget {
-  const _Popular({required this.posts});
-
-  final List<PostSummary> posts;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s4),
-          child: Text('인기 글', style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.extraBold)),
-        ),
-        for (final (index, post) in posts.indexed)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-            child: PostLine(post: post, trailing: '좋아요 ${post.likeCount}', rank: index + 1),
-          ),
-        const SizedBox(height: AppSpace.s14),
-      ],
     );
   }
 }

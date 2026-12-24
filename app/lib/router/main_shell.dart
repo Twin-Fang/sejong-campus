@@ -8,31 +8,31 @@ import '../core/theme/app_size.dart';
 import '../core/theme/app_space.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/back_button.dart';
+import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/line_icon.dart';
 import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
+import '../features/community/presentation/community_tab.dart';
+import '../features/community/presentation/providers/community_data_providers.dart';
 import '../features/me/presentation/providers/me_open_provider.dart';
 import '../features/me/presentation/widgets/credit_coin.dart';
 import '../features/menu/presentation/widgets/menu_button.dart';
 import '../features/notifications/presentation/widgets/notification_button.dart';
+import 'app_menu.dart';
+import 'service_shell.dart';
 
 const _settingsPath =
     'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M10.3 3h3.4l.6 2.6 1.9 1.1 2.5-.8 1.7 3-1.9 1.8v2.6l1.9 1.8-1.7 3-2.5-.8-1.9 1.1'
     '-.6 2.6h-3.4l-.6-2.6-1.9-1.1-2.5.8-1.7-3 1.9-1.8v-2.6L3.6 8.9l1.7-3 2.5.8 1.9-1.1z';
 
-/// 하단 탭의 화면들. 라우터의 갈래와 같은 순서이고, 오른쪽에 질문 단추가 따로 놓인다.
-const places = [
-  (path: '/', label: '홈', icon: 'assets/icons/home.svg'),
-  (path: '/study', label: '수업', icon: 'assets/icons/timetable.svg'),
-  (path: '/community', label: '커뮤니티', icon: 'assets/icons/community.svg'),
-  (path: '/me', label: '내 정보', icon: 'assets/icons/person.svg'),
-];
-
 /// 머리줄과 하단 탭. 로고와 공지는 홈에만 있고, 다른 탭은 화면 이름을 적는다. 탭 안에서 하위 화면을 열면 뒤로 가기와 그 이름이 온다. 남은 크레딧은 홈에, 전체 메뉴는 어디서나 보인다. 커뮤니티의 머리줄은 그 화면이 그린다.
+/// 커뮤니티에 들어가면 하단 메뉴가 커뮤니티의 것으로 바뀌고, ←로 들어오기 전 탭에 돌아간다.
 class MainShell extends ConsumerStatefulWidget {
-  const MainShell({super.key, required this.shell});
+  const MainShell({super.key, required this.uri, required this.shell});
 
+  /// 지금 탭의 주소. 위에 다른 화면을 띄워도 그대로다.
+  final Uri uri;
   final StatefulNavigationShell shell;
 
   @override
@@ -41,6 +41,23 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell> {
   bool _searching = false;
+
+  /// 커뮤니티에 들어오기 전의 갈래. 바로 연 링크면 홈이다.
+  int _before = 0;
+
+  @override
+  void didUpdateWidget(MainShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isCommunity(oldWidget) && _isCommunity(widget)) _before = oldWidget.shell.currentIndex;
+  }
+
+  bool _isCommunity(MainShell shell) => places[shell.shell.currentIndex].path == CommunityTab.home.path;
+
+  // ←, 가장자리 밀기, 기기의 뒤로 가기가 모두 이 길로 나간다
+  void _leaveCommunity() {
+    AppHaptics.select();
+    widget.shell.goBranch(_before);
+  }
 
   // 질문 화면이 열려 있는 동안 두 번 열리지 않게 한다
   Future<void> _search(Offset origin) async {
@@ -91,9 +108,11 @@ class _MainShellState extends ConsumerState<MainShell> {
     final open = places[branch].path == '/me' ? ref.watch(meOpenProvider) : null;
     final subTitle = open?.editing?.title ?? open?.view?.title;
     final headline = Theme.of(context).textTheme.headlineSmall;
-    return Scaffold(
+    final inCommunity = _isCommunity(widget);
+    final menu = menuOf(widget.uri, hasUnread: inCommunity && ref.watch(hasUnreadProvider));
+    final scaffold = Scaffold(
       extendBody: true,
-      appBar: places[branch].path == '/community'
+      appBar: inCommunity
           ? null
           : AppBar(
               leading: subTitle == null ? null : AppBackButton(onPressed: ref.read(meOpenProvider.notifier).close),
@@ -127,15 +146,33 @@ class _MainShellState extends ConsumerState<MainShell> {
       // 내 정보의 하위 화면은 아래에 버튼이 있어 메뉴를 치운다
       bottomNavigationBar: subTitle != null
           ? null
-          : AppTabBar(
-              tabs: [for (final place in places) (label: place.label, icon: place.icon)],
-              currentIndex: branch,
-              onTap: (index) {
-                AppHaptics.select();
-                widget.shell.goBranch(index, initialLocation: index == branch);
-              },
-              onSearch: _search,
+          : UncoveredMenu(
+              child: AppTabBar(
+                tabs: menu.tabs,
+                currentIndex: menu.index,
+                onTap: (index) {
+                  AppHaptics.select();
+                  if (inCommunity) {
+                    context.go(menu.tabs[index].path);
+                  } else {
+                    // 커뮤니티는 언제나 첫 화면부터 연다
+                    widget.shell.goBranch(
+                      index,
+                      initialLocation: index == branch || menu.tabs[index].path == CommunityTab.home.path,
+                    );
+                  }
+                },
+                onBack: inCommunity ? _leaveCommunity : null,
+                onSearch: _search,
+              ),
             ),
+    );
+    return PopScope(
+      canPop: !inCommunity,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leaveCommunity();
+      },
+      child: EdgeSwipeBack(enabled: inCommunity, child: scaffold),
     );
   }
 }
