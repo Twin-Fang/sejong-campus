@@ -47,7 +47,10 @@ class _LabsPageState extends ConsumerState<LabsPage> {
       title: '연구실 찾기',
       body: switch (professors) {
         AsyncValue(value: final rows?) => _body(rows),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonList(
+          header: [SkeletonFilter()],
+          row: SkeletonRow(lines: [.35, .5, .8]),
+        ),
         AsyncValue(:final error?) => MessageView.error(
           error,
           title: '연구실을 불러오지 못했어요',

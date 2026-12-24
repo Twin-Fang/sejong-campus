@@ -12,6 +12,7 @@ import { reasonOf } from "@/lib/community";
 import { toast } from "@/lib/toast";
 import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
+import { ClubRowsSkeleton } from "../ClubSkeleton";
 
 export default function MyClubsPage() {
   const [found, setFound] = useState<{ mine: MyClubs; clubs: Map<string, ClubSummary> } | null>(null), [error, setError] = useState("");
@@ -22,7 +23,7 @@ export default function MyClubsPage() {
   }, []);
   const copy = (code: string) => navigator.clipboard.writeText(code).then(() => toast("코드를 복사했어요"), () => toast("코드를 길게 눌러 복사해 주세요."));
   if (error) return <div className={s.page}><BackLink className={`${c.back} hit`} /><div className={c.none}><p>내 동아리를 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div></div>;
-  if (!found) return <div className={s.page} aria-busy="true"><BackLink className={`${c.back} hit`} /></div>;
+  if (!found) return <ClubRowsSkeleton logo />;
   const { mine, clubs } = found, saved = mine.saved.map((id) => clubs.get(id)).filter((it) => it !== undefined), waiting = mine.applications.filter((it) => it.status !== "APPROVED");
   return (
     <div className={s.page}>

@@ -254,7 +254,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
       );
     }
     final start = _start;
-    if (start == null) return const BackScaffold(title: title, body: SkeletonList());
+    if (start == null) return const BackScaffold(title: title, body: SkeletonForm());
     final result = _result;
     final plan = result == null || result.plans.isEmpty ? null : result.plans[_index];
     return BackScaffold(

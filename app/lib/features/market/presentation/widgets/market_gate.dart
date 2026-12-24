@@ -31,7 +31,7 @@ class MarketGate extends ConsumerWidget {
       title: '책 장터',
       body: seller.hasError && !seller.isLoading
           ? MessageView.error(seller.error!, onRetry: () => ref.invalidate(marketSellerProvider))
-          : const SkeletonList(),
+          : const SkeletonList(row: SkeletonRow(leading: 88, lines: [.8, .6, .3, .45])),
     );
   }
 }

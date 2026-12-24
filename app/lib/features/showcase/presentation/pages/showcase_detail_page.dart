@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/links/open_link.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
@@ -27,7 +28,7 @@ class ShowcaseDetailPage extends ConsumerWidget {
       title: '서비스 소개',
       body: switch (ref.watch(showcaseDetailProvider(id))) {
         AsyncValue(value: final showcase?) => _Detail(showcase: showcase, ad: ad),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonDetail(top: Skeleton(height: 220, radius: AppRadius.r4)),
         AsyncValue(:final error?) => MessageView.error(
           error,
           onRetry: () => ref.invalidate(showcaseDetailProvider(id)),

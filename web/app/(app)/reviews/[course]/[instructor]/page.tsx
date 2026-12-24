@@ -6,6 +6,7 @@ import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import s from "@/components/review/review.module.css";
 import { ReviewItem } from "@/components/review/ReviewItem";
+import { CourseReviewsSkeleton } from "@/components/review/ReviewSkeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { ApiError, getCourseReviews, type CourseReview } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -28,7 +29,7 @@ export default function CourseReviewsPage() {
   }, [course, instructor, version]);
 
   if (error) return <LoadFailed title="강의평을 불러오지 못했어요" desc={error} />;
-  if (!found) return <div className={s.page} aria-busy="true" />;
+  if (!found) return <CourseReviewsSkeleton />;
   async function more() {
     try {
       const { content } = await getCourseReviews(course, instructor, found!.next);

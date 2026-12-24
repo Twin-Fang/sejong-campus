@@ -6,7 +6,9 @@ import { BackLink } from "@/components/BackLink";
 import { Comments } from "@/components/community/Comments";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import c from "@/components/community/community.module.css";
+import { PostSkeleton } from "@/components/community/PostSkeleton";
 import s from "@/components/market/market.module.css";
+import { Skeleton } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, deleteMarketItem, getComments, getMarketItem, putSaleStatus, type Comment, type MarketDetail, type SaleStatus } from "@/lib/api";
 import { ago, attempt, reasonOf } from "@/lib/community";
@@ -24,7 +26,7 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
   }, [id]);
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <Missing title="책을 찾지 못했어요" />;
   if (error) return <LoadFailed title="책을 불러오지 못했어요" desc={reasonOf(error)} />;
-  if (!found) return <div className={c.post} aria-busy="true"><BackLink className={`${c.back} hit`} /></div>;
+  if (!found) return <PostSkeleton facts={4} top={<ul className={s.photos}><li><Skeleton h="100%" radius="16" /></li><li><Skeleton h="100%" radius="16" /></li></ul>} />;
   const { detail, comments } = found, { item, content, mine, images } = detail;
 
   async function change(status: SaleStatus) {

@@ -116,7 +116,9 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                               ),
                       ),
               ),
-              AsyncValue(isLoading: true) => const SkeletonList(),
+              AsyncValue(isLoading: true) => const SkeletonList(
+                row: SkeletonRow(leading: 88, lines: [.8, .6, .3, .45]),
+              ),
               AsyncValue(:final error?) => MessageView.error(
                 error,
                 onRetry: () => ref.invalidate(marketListProvider(_filter)),

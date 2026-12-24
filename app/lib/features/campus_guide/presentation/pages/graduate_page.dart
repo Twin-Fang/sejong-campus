@@ -43,7 +43,7 @@ class _GraduatePageState extends ConsumerState<GraduatePage> {
       title: '대학원',
       body: switch (schools) {
         AsyncValue(value: final rows?) => _body(rows),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonSections(),
         AsyncValue(:final error?) => MessageView.error(
           error,
           title: '대학원 정보를 불러오지 못했어요',

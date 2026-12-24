@@ -154,7 +154,7 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
                 title: '시간표를 불러오지 못했어요',
                 onRetry: () => ref.invalidate(timetablesProvider),
               )
-            : const SkeletonList(),
+            : const _Waiting(),
       );
     }
     final (:terms, :timetables) = data;
@@ -385,4 +385,22 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
   );
 
   String _codeOf(Lecture lecture) => '${lecture.courseNumber}\n${lecture.section}분반';
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => const SkeletonPage(
+    padding: EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s20),
+    children: [
+      SkeletonLine(.3),
+      SizedBox(height: AppSpace.s8),
+      SkeletonLine(.45, height: 26),
+      SizedBox(height: AppSpace.s16),
+      TimetableGrid(courses: [], marks: []),
+      SizedBox(height: AppSpace.s16),
+      Skeleton(height: 72, radius: AppRadius.r4),
+    ],
+  );
 }

@@ -153,7 +153,10 @@ class _ExamListPageState extends ConsumerState<ExamListPage> {
                       ),
                     )
                   else
-                    const SizedBox(height: 320, child: SkeletonList()),
+                    const SizedBox(
+                      height: 320,
+                      child: SkeletonList(row: SkeletonRow(lines: [.6, .5, .7], trailing: 48)),
+                    ),
                   Center(
                     child: AppLinkButton(label: '저작권 삭제 요청', arrow: true, onPressed: () => context.push('/takedown')),
                   ),

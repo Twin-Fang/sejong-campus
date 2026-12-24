@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import { Sheet } from "@/components/community/Sheet";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
+import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
@@ -51,7 +52,19 @@ export default function TimetablePage() {
   }, []);
 
   if (error) return <LoadFailed title="시간표를 불러오지 못했어요" desc={error} />;
-  if (!terms || !term) return <div className={s.page} aria-busy="true" />;
+  if (!terms || !term) return (
+    <div className={s.page} aria-busy="true">
+      <header>
+        <BackLink className={`${s.back} hit`} />
+        <p className={s.top}><span className={s.picker}><small><Skeleton w="7em" /></small><b><Skeleton w="6em" /></b></span><span className={s.sum}><Skeleton w="6em" /></span></p>
+      </header>
+      <section className={s.mine}><Waiting><TimetableGrid courses={[]} /><Skeleton h="76px" radius="16" style={{ marginTop: 16 }} /></Waiting></section>
+      <section className={s.search} style={{ height: "auto" }} inert>
+        <Skeleton h="52px" />
+        <ul className={s.courses}>{[...THREE, 3, 4, 5].map((i) => <li key={i}><div className={s.course}><span><b><Skeleton w="60%" /></b><small><Skeleton w="40%" /></small></span></div></li>)}</ul>
+      </section>
+    </div>
+  );
   const mine = all.filter((it) => it.year === term.year && it.termCode === term.code);
   const picked = mine.find((it) => it.id === pickedId) ?? mine.at(0) ?? null;
   const lectures = picked?.lectures ?? [];

@@ -29,7 +29,7 @@ class LabPage extends ConsumerWidget {
     final professor = ref.watch(professorProvider(id));
     return BackScaffold(
       body: professor.when(
-        loading: () => const SkeletonList(),
+        loading: () => const SkeletonDetail(facts: 4),
         error: (error, _) => error is AppException && error.statusCode == 404
             ? MessageView(
                 scene: SolidScene.gone,

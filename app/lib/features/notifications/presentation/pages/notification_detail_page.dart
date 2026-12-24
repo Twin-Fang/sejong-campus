@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../notice/presentation/widgets/notice_tile.dart';
 import '../../domain/entities/notification_item.dart';
 import '../providers/notifications_provider.dart';
@@ -43,7 +45,17 @@ class _NotificationDetailPageState extends ConsumerState<NotificationDetailPage>
               actionLabel: '다시 시도하기',
               onAction: () => ref.invalidate(notificationDetailProvider(widget.id)),
             )
-          : const Center(child: CircularProgressIndicator()),
+          : const SkeletonList(
+              header: [
+                SizedBox(height: AppSpace.s12),
+                SkeletonLine(.6, height: 22),
+                SizedBox(height: AppSpace.s10),
+                SkeletonLine(.9),
+                SizedBox(height: AppSpace.s10),
+                SkeletonLine(.3),
+                SizedBox(height: AppSpace.s12),
+              ],
+            ),
     );
   }
 

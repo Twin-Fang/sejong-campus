@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../domain/entities/public_profile.dart';
 import '../providers/me_provider.dart';
@@ -50,7 +51,7 @@ class PublicProfilePage extends ConsumerWidget {
               onRetry: () => ref.invalidate(publicProfileProvider(memberId)),
             );
     } else {
-      body = const Center(child: CircularProgressIndicator());
+      body = const _Waiting();
     }
     return BackScaffold(title: '프로필', body: body);
   }
@@ -97,4 +98,34 @@ class PublicProfilePage extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => const SkeletonPage(
+    padding: EdgeInsets.all(AppSpace.s16),
+    children: [
+      Center(
+        child: Skeleton(
+          width: AppSize.avatarLarge,
+          height: AppSize.avatarLarge,
+          radius: AppSize.avatarLarge * AppSize.avatarRadius,
+        ),
+      ),
+      SizedBox(height: AppSpace.s20),
+      Center(child: Skeleton(width: 120, height: 26)),
+      SizedBox(height: AppSpace.s10),
+      Center(child: Skeleton(width: 180)),
+      SizedBox(height: AppSpace.s20),
+      Center(child: Skeleton(width: 240, height: 20)),
+      SizedBox(height: AppSpace.s32),
+      SkeletonLine(.2),
+      SizedBox(height: AppSpace.s12),
+      Skeleton(),
+      SizedBox(height: AppSpace.s10),
+      SkeletonLine(.7, height: 16),
+    ],
+  );
 }

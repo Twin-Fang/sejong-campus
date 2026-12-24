@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
@@ -67,7 +68,17 @@ class _ShowcaseListPageState extends ConsumerState<ShowcaseListPage> {
             ),
           ],
         ),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonPage(
+          children: [
+            SkeletonLine(.9),
+            SkeletonFilter(hasSearch: false),
+            Skeleton(height: 220, radius: AppRadius.r4),
+            SizedBox(height: AppSpace.s12),
+            Skeleton(height: 220, radius: AppRadius.r4),
+            SizedBox(height: AppSpace.s12),
+            Skeleton(height: 220, radius: AppRadius.r4),
+          ],
+        ),
         AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(showcaseListProvider)),
         _ => const SizedBox.shrink(),
       },

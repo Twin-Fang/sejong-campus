@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { ApiError, getTimetables, searchLectures, type Lecture, type Term, type Timetable } from "@/lib/api";
 import { isGeneral, toSubjects, type Result, type Subject } from "@/lib/registration";
@@ -40,7 +41,19 @@ export default function RegistrationPage() {
   }, []);
 
   if (error) return <LoadFailed title="연습할 강의를 불러오지 못했어요" desc={error} />;
-  if (!terms) return <div className={s.page} aria-busy="true" />;
+  if (!terms) return (
+    <div className={s.page} aria-busy="true">
+      <BackLink className={`${s.back} hit`} />
+      <h1>수강신청 연습</h1>
+      <Waiting>
+        <p className={s.about}><Skeleton /><Skeleton w="40%" /></p>
+        <ol className={s.steps}>{STEPS.map((it) => <li key={it}>{it}</li>)}</ol>
+        <h2>연습할 과목</h2>
+        <p className={s.chips}><Skeleton w="88px" h="44px" /><Skeleton w="120px" h="44px" /></p>
+        <ul className={s.list}>{THREE.map((i) => <li key={i}><span><b><Skeleton w="50%" /></b><small><Skeleton w="65%" /></small></span></li>)}</ul>
+      </Waiting>
+    </div>
+  );
 
   async function pickRandom(term: Term) {
     try {
