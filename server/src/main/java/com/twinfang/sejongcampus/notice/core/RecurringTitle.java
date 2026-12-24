@@ -1,10 +1,13 @@
 package com.twinfang.sejongcampus.notice.core;
 
+import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-// 해마다 올라오는 공지를 제목으로 묶는 규칙. 맞힌 비율을 잰 docs/experiments/recurring_notice.py와 같아야 한다
+// 해마다 올라오는 공지를 제목으로 묶는 규칙. 고치면 맞힌 비율을 다시 재야 한다(#407)
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class RecurringTitle {
 
@@ -22,16 +25,38 @@ public final class RecurringTitle {
   private static final Pattern BRACKETS = Pattern.compile("\\[[^\\]]*\\]|\\([^)]*\\)|\\uFEFF");
   private static final Pattern TERM = Pattern.compile("^\\d{2,4}(학년도|년도|년)?(\\s*-?\\s*[12]\\s*학기)?\\s*");
 
+  // 이름이 같아도 이것이 다르면 다른 공지다: 유형(Ⅰ, Ⅱ), 차수, 분기, 반기, 학기
+  private static final Pattern TYPE_OR_ROUND = Pattern.compile("[Ⅰ-Ⅻ]|\\d+(?=차|분기)|[상하](?=반기)");
+  private static final Pattern SEMESTER = Pattern.compile("20\\d\\d\\s*-\\s*([12])(?!\\d)|([12])\\s*학기");
+
   // 학생이 신청할 것이 있는 글인지
   public static boolean isCall(String title) {
     return CALL.matcher(title).find() && !NOT_CALL.matcher(title).find();
   }
 
-  // 해가 달라도 같은 공지면 같은 값. 너무 짧으면 다른 공지와 섞이므로 빈 값을 준다
+  // 해가 달라도 같은 공지면 같은 값. 이름이 너무 짧으면 다른 공지와 섞이므로 빈 값을 준다
   public static String key(String title) {
+    String name = nameKey(title);
+    return name.isEmpty() ? "" : name + "|" + variant(title);
+  }
+
+  private static String nameKey(String title) {
     String text = NOISE.matcher(BRACKETS_AND_NUMBERS.matcher(title).replaceAll("")).replaceAll("");
     String key = NOT_LETTER.matcher(text).replaceAll("");
     return key.length() < MIN_KEY_LENGTH ? "" : key;
+  }
+
+  public static boolean isSameNotice(String title, String other) {
+    return isCall(title) && isCall(other) && !key(title).isEmpty() && key(title).equals(key(other));
+  }
+
+  private static String variant(String title) {
+    String typeAndRound = TYPE_OR_ROUND.matcher(title).results().map(MatchResult::group).collect(Collectors.joining());
+    Matcher semester = SEMESTER.matcher(title);
+    if (!semester.find()) {
+      return typeAndRound;
+    }
+    return typeAndRound + "-" + (semester.group(1) != null ? semester.group(1) : semester.group(2));
   }
 
   // 지난 해와 학기를 뺀 이름. 곧 올라올 공지를 지난해 것으로 읽지 않게 한다

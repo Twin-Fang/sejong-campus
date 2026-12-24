@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_haptics.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
@@ -99,6 +102,7 @@ class _FormState extends ConsumerState<_Form> {
     if (!mounted) return;
     if (!sent) return setState(() => _busy = false);
     if (widget.post != null) ref.invalidate(postThreadProvider(id!));
+    AppHaptics.success();
     // 고친 뒤에는 아래에 깔린 글로 돌아가고, 새 글은 이 화면 자리에 연다
     if (widget.post != null && context.canPop()) {
       context.pop();
@@ -113,7 +117,7 @@ class _FormState extends ConsumerState<_Form> {
     final textTheme = Theme.of(context).textTheme;
     final boards = ref.watch(boardsProvider);
     final board = boards.value?.where((board) => board.id == _boardId).firstOrNull;
-    final contentStyle = textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.6, fontWeight: FontWeight.w400);
+    final contentStyle = textTheme.bodyLarge?.copyWith(fontSize: AppFont.s16, height: 1.6, fontWeight: AppFont.regular);
     return AuthLayout(
       footer: [
         AppButton(
@@ -130,7 +134,7 @@ class _FormState extends ConsumerState<_Form> {
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
             child: Row(
-              spacing: 8,
+              spacing: AppSpace.s8,
               children: [
                 for (final board in boards ?? const <Board>[])
                   AppChip(
@@ -142,17 +146,17 @@ class _FormState extends ConsumerState<_Form> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         TextField(
           controller: _title,
           maxLength: _maxTitle,
           textInputAction: TextInputAction.next,
           onChanged: (_) => setState(() {}),
           onTapOutside: _hideKeyboard,
-          style: textTheme.headlineMedium?.copyWith(fontSize: 23),
+          style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22),
           decoration: InputDecoration(
             hintText: '제목을 적어 보세요',
-            hintStyle: textTheme.headlineMedium?.copyWith(fontSize: 23, color: colors.fgSubtle),
+            hintStyle: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22, color: colors.fgSubtle),
             counterText: '',
             enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.strokeWeak)),
             focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.fgNeutral)),
@@ -176,7 +180,7 @@ class _FormState extends ConsumerState<_Form> {
         ),
         if (widget.post == null) ...[
           const Divider(),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.s20),
           DisplayPicker(me: widget.me, selected: _display, onSelect: (display) => setState(() => _display = display)),
         ],
       ],

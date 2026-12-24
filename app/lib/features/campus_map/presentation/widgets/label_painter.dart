@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_font.dart';
 import '../../domain/entities/campus_geometry.dart';
 import 'map_colors.dart';
 import 'map_scene.dart';
@@ -33,8 +35,17 @@ class LabelPainter extends CustomPainter {
     final zoom = transform.value.getMaxScaleOnAxis();
     // 이미 글자가 놓인 자리. 겹치는 번호는 점으로 남기고 이름은 옆으로 비킨다
     final taken = <Rect>[];
-    final marks = [for (final m in scene.marks) _layoutMark(m.mark, onScreen(m.at), size)];
-    taken.addAll(marks.map((m) => m.rect));
+    final marks = <({MapMark mark, Offset at, TextPainter text, Rect rect})>[];
+    for (final m in scene.marks) {
+      final mark = _layoutMark(m.mark, onScreen(m.at), size);
+      var rect = mark.rect;
+      // 앞의 이름표와 겹치면 그 위로 올린다
+      for (final other in taken) {
+        if (rect.overlaps(other)) rect = rect.translate(0, other.top - rect.bottom - 4);
+      }
+      marks.add((mark: mark.mark, at: mark.at, text: mark.text, rect: rect));
+      taken.add(rect);
+    }
 
     int rank(MapAnchor a) => selected.contains(a.building.name)
         ? 0
@@ -87,7 +98,7 @@ class LabelPainter extends CustomPainter {
   void _number(Canvas canvas, CampusBuilding building, Offset at, bool shown) {
     final radius = shown ? 10.0 : 3.5;
     canvas
-      ..drawCircle(at, radius + 1.5, Paint()..color = Colors.white)
+      ..drawCircle(at, radius + 1.5, Paint()..color = AppColors.onSolid)
       ..drawCircle(at, radius, Paint()..color = colors.live);
     if (!shown) return;
     final number = building.number;
@@ -95,7 +106,7 @@ class LabelPainter extends CustomPainter {
       final text = TextPainter(
         text: TextSpan(
           text: '$number',
-          style: const TextStyle(fontSize: 12, height: 1, fontWeight: FontWeight.w700, color: Colors.white),
+          style: const TextStyle(fontSize: AppFont.s12, height: 1, fontWeight: AppFont.bold, color: AppColors.onSolid),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -115,12 +126,12 @@ class LabelPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
         ..strokeCap = StrokeCap.round
-        ..color = Colors.white,
+        ..color = AppColors.onSolid,
     );
   }
 
   ({MapMark mark, Offset at, TextPainter text, Rect rect}) _layoutMark(MapMark mark, Offset at, Size size) {
-    final text = _text(mark.label, TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: colors.edge));
+    final text = _text(mark.label, TextStyle(fontSize: AppFont.s13, fontWeight: AppFont.bold, color: colors.edge));
     final badge = mark.kind == MarkKind.station ? 22.0 : 0.0;
     final width = text.width + badge + 20, height = text.height + 6;
     // 끝에 걸친 역 이름은 화면 안으로 당긴다
@@ -151,7 +162,10 @@ class LabelPainter extends CustomPainter {
         ..drawCircle(centre, 9, edge)
         ..drawCircle(m.at, 5, Paint()..color = colors.building)
         ..drawCircle(m.at, 5, border..strokeWidth = 3);
-      final seven = _text('7', TextStyle(fontSize: 11, height: 1, fontWeight: FontWeight.w700, color: colors.building));
+      final seven = _text(
+        '7',
+        TextStyle(fontSize: AppFont.s11, height: 1, fontWeight: AppFont.bold, color: colors.building),
+      );
       seven.paint(canvas, centre - seven.size.center(Offset.zero));
       x += 22;
     }
@@ -159,7 +173,10 @@ class LabelPainter extends CustomPainter {
   }
 
   void _name(Canvas canvas, String name, Offset at, bool isSelected, List<Rect> taken, Size size) {
-    final style = TextStyle(fontSize: isSelected ? 16 : 14, fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700);
+    final style = TextStyle(
+      fontSize: isSelected ? AppFont.s16 : AppFont.s14,
+      fontWeight: isSelected ? AppFont.extraBold : AppFont.bold,
+    );
     final text = _text(name, style.copyWith(color: colors.edge));
     // 바탕색 테두리를 둘러 건물과 길 위에서도 읽히게 한다
     final halo = _text(

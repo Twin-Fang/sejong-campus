@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_haptics.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -23,7 +27,7 @@ Future<T?> showChoiceSheet<T>(
       final colors = context.colors;
       final textTheme = Theme.of(context).textTheme;
       return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -34,24 +38,27 @@ Future<T?> showChoiceSheet<T>(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Semantics(header: true, child: Text(title, style: textTheme.titleLarge?.copyWith(fontSize: 21))),
+                    Semantics(header: true, child: Text(keepWords(title), style: textTheme.titleLarge?.copyWith(fontSize: AppFont.s21))),
                     if (message != null) ...[
-                      const SizedBox(height: 6),
-                      Text(message, style: textTheme.bodyMedium?.copyWith(fontSize: 16)),
+                      const SizedBox(height: AppSpace.s6),
+                      Text(keepWords(message), style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16)),
                     ],
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     for (final choice in choices) ...[
                       Semantics(
                         button: true,
                         selected: selected == null ? null : choice.value == selected,
                         child: InkWell(
-                          onTap: () => Navigator.pop(context, choice.value),
+                          onTap: () {
+                            AppHaptics.select();
+                            Navigator.pop(context, choice.value);
+                          },
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 56),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              padding: const EdgeInsets.symmetric(vertical: AppSpace.s6),
                               child: Row(
-                                spacing: 12,
+                                spacing: AppSpace.s12,
                                 children: [
                                   Expanded(
                                     child: Column(
@@ -77,7 +84,7 @@ Future<T?> showChoiceSheet<T>(
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             AppButton(label: '닫기', neutral: true, onPressed: () => Navigator.pop(context)),
           ],
         ),

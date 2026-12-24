@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/links/open_link.dart';
+import '../../../../core/network/dio_provider.dart';
+import '../../../../core/settings/app_settings.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_row.dart';
+import '../../../../core/widgets/app_segment.dart';
+import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../router/locations.dart';
+import '../../../auth/auth_providers.dart';
+import '../../../auth/presentation/ask_login.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
+import '../../settings_providers.dart';
+
+// 앱 소개와 방침 사이트 (gh-pages 브랜치)
+const _siteUrl = 'https://twin-fang.github.io/sejong-campus/';
+
+/// 앱을 쓰는 방법: 화면, 진동, 알림, 계정, 앱 정보. 로그인하지 않아도 열린다.
+class SettingsPage extends ConsumerStatefulWidget {
+  const SettingsPage({super.key});
+
+  @override
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  bool _busy = false;
+
+  Future<void> _logout() async {
+    if (_busy || !await showConfirmDialog(context, title: '로그아웃할까요?', confirmLabel: '로그아웃하기') || !mounted) return;
+    var message = '로그아웃했어요';
+    setState(() => _busy = true);
+    try {
+      await ref.read(authRepositoryProvider).logout();
+    } on AppException catch (error) {
+      // 서버에 닿지 못해도 이 기기의 로그인은 지워진다. 지우지 못한 때만 알린다
+      if (error.reason == 'SESSION_NOT_CLEARED') message = error.message;
+    }
+    _done(message);
+  }
+
+  Future<void> _withdraw() async {
+    if (_busy) return;
+    final confirmed = await showConfirmDialog(
+      context,
+      title: '정말 탈퇴할까요?',
+      message:
+          '저장한 공지와 관심 분야, 프로필, 포털과 학사정보시스템, 두드림에서 받은 정보, 남은 크레딧을 모두 지워요. '
+          '지운 정보는 되돌릴 수 없어요. 가입 크레딧과 일일 보상을 받은 기록은 학번을 알아볼 수 없게 바꿔 남겨요.',
+      confirmLabel: '탈퇴하기',
+    );
+    if (!confirmed || !mounted) return;
+    var message = '탈퇴했어요';
+    setState(() => _busy = true);
+    try {
+      await ref.read(authRepositoryProvider).withdraw();
+    } catch (error) {
+      message = errorMessageOf(error);
+    }
+    _done(message);
+  }
+
+  void _done(String message) {
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showNotice(context, message);
+  }
+
+  void _openNotifications(bool loggedIn) {
+    const path = '/settings/notifications';
+    if (loggedIn) {
+      context.push(path);
+      return;
+    }
+    final router = GoRouter.of(context);
+    askLogin(
+      context,
+      title: '로그인하고 알림을 골라 보세요',
+      message: '저장한 공지의 마감이나 관심 분야 소식을 골라서 받을 수 있어요.',
+      onLoggedIn: () => router.push(path),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(appSettingsProvider);
+    final loggedIn = ref.watch(sessionTokenProvider) != null;
+    final expiresAt = ref.watch(meProvider).value?.sessionExpiresAt;
+    final version = ref.watch(appVersionProvider).value;
+    return BackScaffold(
+      title: '설정',
+      body: ListenableBuilder(
+        listenable: settings,
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.only(bottom: AppSpace.s32),
+          children: [
+            const SettingsHeading('화면'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
+              child: AppSegment(
+                options: const [(ThemeMode.system, '휴대폰 설정'), (ThemeMode.light, '밝게'), (ThemeMode.dark, '어둡게')],
+                selected: settings.themeMode,
+                onSelect: settings.setThemeMode,
+              ),
+            ),
+            AppSwitchRow(
+              label: '진동',
+              description: '누르거나 고를 때 손끝으로 알려 드려요',
+              value: settings.haptics,
+              onChanged: settings.setHaptics,
+            ),
+            const SettingsHeading('알림'),
+            AppRow(label: '받을 알림 고르기', onTap: () => _openNotifications(loggedIn)),
+            const SettingsHeading('계정'),
+            if (loggedIn) ...[
+              if (expiresAt != null) AppRow(label: '로그인 유지', value: '${_lastDay(expiresAt)}까지'),
+              AppRow(label: '로그아웃', onTap: _busy ? null : _logout),
+              AppRow(label: '탈퇴하기', onTap: _busy ? null : _withdraw),
+            ] else
+              AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
+            const SettingsHeading('앱 정보'),
+            AppRow(label: '버전', value: version),
+            AppRow(label: '개인정보처리방침', onTap: () => _openSite('privacy/')),
+            AppRow(label: '이용약관', onTap: () => _openSite('terms/')),
+            AppRow(
+              label: '오픈소스 라이선스',
+              onTap: () => showLicensePage(context: context, applicationName: '세종캠퍼스', applicationVersion: version),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSite(String path) async {
+    if (!await openWebLink('$_siteUrl$path') && mounted) showNotice(context, '페이지를 열지 못했어요');
+  }
+
+  // 로그인은 학기가 끝나는 날 0시(한국 시각)에 풀린다. 화면에는 그 전날을 적는다
+  String _lastDay(DateTime expiresAt) {
+    final day = expiresAt.toUtc().add(const Duration(hours: 9)).subtract(const Duration(days: 1));
+    return '${day.year}년 ${day.month}월 ${day.day}일';
+  }
+}
+
+class SettingsHeading extends StatelessWidget {
+  const SettingsHeading(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s4),
+    child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+  );
+}

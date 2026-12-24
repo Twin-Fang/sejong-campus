@@ -1,0 +1,48 @@
+import 'package:flutter/widgets.dart';
+
+/// 움직임의 시간과 곡선. 화면에서는 숫자를 적지 않고 여기 있는 것만 쓴다.
+abstract final class AppMotion {
+  /// 누르는 순간의 반응.
+  static const press = Duration(milliseconds: 100);
+
+  /// 색이나 아이콘이 바뀔 때.
+  static const fast = Duration(milliseconds: 180);
+
+  /// 자리나 크기가 바뀔 때.
+  static const normal = Duration(milliseconds: 300);
+
+  /// 지도처럼 화면 전체가 움직일 때.
+  static const slow = Duration(milliseconds: 500);
+
+  /// 기다리는 동안 되풀이하는 움직임의 한 바퀴.
+  static const loop = Duration(milliseconds: 1000);
+
+  /// 옮겨 간 자리를 잠깐 짚어 줄 때.
+  static const highlight = Duration(milliseconds: 1400);
+
+  /// 화면 아래 알림이 머무는 시간. 버튼이 있으면 누를 틈을 더 준다.
+  static const notice = Duration(milliseconds: 2500);
+  static const noticeWithAction = Duration(milliseconds: 5000);
+
+  /// 앱을 켤 때 로고가 그려지는 시간. 첫 화면이 자료를 받는 시간과 겹친다.
+  static const splash = Duration(milliseconds: 1000);
+
+  /// 나에게서 관심 분야가 하나씩 이어지는 시간.
+  static const connect = Duration(milliseconds: 1200);
+
+  /// 차례로 나타날 때 하나씩 늦어지는 사이와, 올라오는 거리.
+  static const stagger = Duration(milliseconds: 60);
+  static const rise = 12.0;
+
+  /// 두 번 누른 것으로 보는 사이.
+  static const doubleTap = Duration(milliseconds: 300);
+
+  // 웹(web/app/globals.css)과 같은 곡선
+  static const standard = Cubic(.4, 0, .2, 1);
+  static const enter = Cubic(.2, .7, .2, 1);
+  static const bounce = Cubic(.3, 1.4, .5, 1);
+
+  /// 기기에서 "동작 줄이기"를 켰으면 움직이지 않고 바로 바뀐다.
+  static Duration of(BuildContext context, Duration duration) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+}

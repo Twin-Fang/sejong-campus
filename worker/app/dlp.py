@@ -1,5 +1,6 @@
 """AI DLP. 학생이 적은 글이 외부 AI로 나가기 전에, 답변이 학생에게 보이기 전에 개인정보를 가린다."""
 
+import asyncio
 import json
 import logging
 import re
@@ -50,18 +51,24 @@ SCHEMA = {
     },
     "required": ["findings"],
 }
+# 한글로 읽은 숫자. 공일공 일이삼사 오륙칠팔
+SPOKEN = "[공영일이삼사오육륙칠팔구]"
 # AI 서버가 답하지 않아도 이만큼은 가린다
 RULES = {
     "RRN": r"(?<!\d)\d{6}[-. ]?[1-8]\d{6}(?!\d)",
     # 20261228 같은 날짜는 학번이 아니다
     "STUDENT_ID": r"(?<!\d)(?!(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?!\d))\d{8}(?!\d)",
-    "PHONE": r"(?<!\d)01[016789][-. ]?\d{3,4}[-. ]?\d{4}(?!\d)",
+    "PHONE": rf"(?<!\d)01[016789][-. ]?\d{{3,4}}[-. ]?\d{{4}}(?!\d)|[공영]일[공영][- ]?{SPOKEN}{{3,4}}[- ]?{SPOKEN}{{4}}",
+    # 번호만으로는 공지 번호나 학수번호와 가릴 수 없어 계좌나 은행을 말한 뒤의 번호만 본다
+    "ACCOUNT": r"(?:계좌|통장|은행|농협|뱅크)\D{0,8}(?!(?:19|20)\d\d-\d\d?-\d\d?(?!\d))(\d[\d-]{8,18}\d)(?!\d)",
     "EMAIL": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
 }
 # 쉬던 모델을 다시 올리는 데 14초까지 걸린다. 그보다 짧으면 첫 질문의 계좌번호와 변형 표기를 놓친다
 TIMEOUT_SECONDS = 20
 # 질문마다 새로 연결하지 않게 하나를 같이 쓴다
 CLIENT = httpx.Client(timeout=TIMEOUT_SECONDS)
+# 모델은 30분 동안 쓰지 않으면 AI 서버에서 내려간다. 다시 올리는 동안 첫 질문이 15초쯤 늦어진다
+WARM_SECONDS = 20 * 60
 # 모델이 숫자 한두 개를 적으면 글 전체의 같은 숫자가 가려진다
 MIN_LENGTH = 5
 
@@ -82,7 +89,11 @@ def spans(text: str, value: str) -> list[range]:
 
 
 def find_by_rule(text: str) -> list[Finding]:
-    return [(kind, match.group()) for kind, rule in RULES.items() for match in re.finditer(rule, to_half(text))]
+    return [
+        (kind, match.group(match.lastindex or 0))
+        for kind, rule in RULES.items()
+        for match in re.finditer(rule, to_half(text))
+    ]
 
 
 def find_by_ai(url: str, headers: dict[str, str], model: str, prompt: str, text: str) -> list[Finding]:
@@ -141,7 +152,16 @@ def mask_answer(texts: list[str]) -> list[str]:
     if not is_enabled(load_settings()):
         return texts
     # 답변은 공지를 옮긴 글이라 표기가 일정하다. AI로 한 번 더 확인하면 3~4초가 늘어 규칙만 쓴다
-    found = [(kind, value) for kind, value in find_by_rule("\n".join(texts)) if kind != "EMAIL"]
+    found = [(kind, value) for kind, value in find_by_rule("\n".join(texts)) if kind not in ("EMAIL", "ACCOUNT")]
     if found:
         logger.info("답변의 개인정보를 가렸습니다: %s", dict(Counter(kind for kind, _ in set(found))))
     return [hide(text, found) for text in texts]
+
+
+async def keep_warm() -> None:
+    """질문이 없는 동안에도 모델이 내려가지 않게 주기적으로 부른다."""
+    while True:
+        settings = await asyncio.to_thread(load_settings)
+        if is_enabled(settings):
+            await asyncio.to_thread(find, "안녕하세요", settings)
+        await asyncio.sleep(WARM_SECONDS)

@@ -13,6 +13,8 @@ export function PagedList<T>({ load, unit, empty, children }: { load: (page: num
   if (error) return <div role="alert"><p>{error}</p><Button variant="default" onClick={() => void reload()}>다시 시도하기</Button></div>;
   if (!data) return <p role="status">불러오고 있어요</p>;
   const { number, totalElements, totalPages } = data.page;
+  // 마지막 쪽의 것을 모두 처리해 비면 앞쪽으로 간다
+  if (!data.content.length && number > 0 && number === page) setPage(number - 1);
   if (!totalElements) return <p className={s.empty}>{empty}</p>;
   const loading = number !== page;
   return (

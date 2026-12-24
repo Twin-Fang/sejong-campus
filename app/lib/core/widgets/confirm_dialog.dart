@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../keep_words.dart';
+import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import 'app_button.dart';
@@ -24,22 +26,22 @@ Future<bool> showConfirmDialog(
           constraints: const BoxConstraints(maxWidth: 360),
           // 글자가 크면 글과 버튼이 화면보다 길어진다
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s24, AppSpace.s28, AppSpace.s24, AppSpace.s24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, textAlign: TextAlign.center, style: textTheme.titleLarge),
+                Text(keepWords(title), textAlign: TextAlign.center, style: textTheme.titleLarge),
                 if (message != null) ...[
-                  const SizedBox(height: 8),
-                  Text(message, textAlign: TextAlign.center, style: textTheme.bodyMedium),
+                  const SizedBox(height: AppSpace.s8),
+                  Text(keepWords(message), textAlign: TextAlign.center, style: textTheme.bodyMedium),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.s24),
                 Flex(
                   direction: large ? Axis.vertical : Axis.horizontal,
                   mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
                   crossAxisAlignment: large ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
-                  spacing: 8,
+                  spacing: AppSpace.s8,
                   children: [
                     for (final button in [
                       AppButton(label: '닫기', neutral: true, onPressed: () => Navigator.pop(context, false)),

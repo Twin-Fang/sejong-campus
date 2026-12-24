@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/appear.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
@@ -12,14 +15,17 @@ import '../providers/notice_list_provider.dart';
 import '../widgets/notice_tile.dart';
 
 class NoticeListPage extends ConsumerStatefulWidget {
-  const NoticeListPage({super.key});
+  const NoticeListPage({super.key, this.category});
+
+  /// 처음에 골라 둘 분야. 없으면 전체다.
+  final NoticeCategory? category;
 
   @override
   ConsumerState<NoticeListPage> createState() => _NoticeListPageState();
 }
 
 class _NoticeListPageState extends ConsumerState<NoticeListPage> {
-  NoticeCategory? _category;
+  late NoticeCategory? _category = widget.category;
 
   Future<void> _refresh() async {
     try {
@@ -44,9 +50,12 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
             child: switch (notices) {
               AsyncValue(value: final items?) => RefreshIndicator(
                 onRefresh: _refresh,
-                child: _NoticeList(key: ValueKey(_category), notices: items),
+                child: Appear(
+                  key: ValueKey(_category),
+                  child: _NoticeList(notices: items),
+                ),
               ),
-              AsyncValue(isLoading: true) => const Center(child: CircularProgressIndicator()),
+              AsyncValue(isLoading: true) => const SkeletonList(),
               AsyncValue(:final error?) => MessageView(
                 message: errorMessageOf(error),
                 actionLabel: '다시 시도하기',
@@ -71,9 +80,9 @@ class _CategoryChips extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
       child: Row(
-        spacing: 8,
+        spacing: AppSpace.s8,
         children: [
           for (final category in [null, ...NoticeCategory.values])
             AppChip(label: category?.label ?? '전체', selected: category == selected, onTap: () => onSelect(category)),
@@ -84,7 +93,7 @@ class _CategoryChips extends StatelessWidget {
 }
 
 class _NoticeList extends StatelessWidget {
-  const _NoticeList({super.key, required this.notices});
+  const _NoticeList({required this.notices});
 
   final List<Notice> notices;
 

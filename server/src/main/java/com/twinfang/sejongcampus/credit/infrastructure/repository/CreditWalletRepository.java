@@ -17,6 +17,9 @@ public interface CreditWalletRepository extends JpaRepository<CreditWallet, UUID
   @Query("select w from CreditWallet w where w.memberId = :memberId")
   Optional<CreditWallet> findForUpdate(UUID memberId);
 
+  @Query("select coalesce(sum(w.paid + w.earned), 0) from CreditWallet w")
+  long sumBalance();
+
   // 새로 만들었으면 1이다
   @Modifying
   @Query(value = "INSERT INTO credit_wallet (member_id) VALUES (:memberId) ON CONFLICT DO NOTHING", nativeQuery = true)

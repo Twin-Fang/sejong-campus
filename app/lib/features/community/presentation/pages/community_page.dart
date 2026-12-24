@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -24,14 +27,14 @@ const _searchPath = 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20
 const _closePath = 'M7 7l10 10M17 7L7 17';
 const _bellPath = 'M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5ZM10.5 20.5h3';
 const _penPath = 'M5 19l1-4L16.5 4.5l3 3L9 18Z';
-const _side = EdgeInsets.symmetric(horizontal: 20);
+const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
-/// 커뮤니티 탭. 게시판 고르기, 인기 글, 최신 글이 차례로 있다.
+/// 커뮤니티. 홈의 커뮤니티 줄에서 열고, 게시판 고르기, 인기 글, 최신 글이 차례로 있다.
 class CommunityPage extends StatelessWidget {
   const CommunityPage({super.key});
 
   @override
-  Widget build(BuildContext context) => CommunityGate(builder: (_) => const _Feed());
+  Widget build(BuildContext context) => BackScaffold(body: CommunityGate(builder: (_) => const _Feed()));
 }
 
 class _Feed extends ConsumerStatefulWidget {
@@ -90,10 +93,10 @@ class _FeedState extends ConsumerState<_Feed> {
           heroTag: null,
           onPressed: () => context.push('$write'),
           backgroundColor: context.colors.fgBrand,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onSolid,
           shape: const StadiumBorder(),
-          icon: const LineIcon(_penPath, size: 20, color: Colors.white),
-          label: const Text('글쓰기', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          icon: const LineIcon(_penPath, size: 20, color: AppColors.onSolid),
+          label: const Text('글쓰기', style: TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.bold)),
         ),
         body: RefreshIndicator(
           onRefresh: _refresh,
@@ -106,7 +109,7 @@ class _FeedState extends ConsumerState<_Feed> {
                   _header(head?.unread ?? 0),
                   if (_searching)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s4),
                       child: AppTextField(
                         hint: '제목이나 내용으로 찾아보세요',
                         controller: _input,
@@ -134,7 +137,7 @@ class _FeedState extends ConsumerState<_Feed> {
 
   Widget _header(int unread) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 10, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s10, 0),
       child: Row(
         children: [
           Expanded(
@@ -166,9 +169,9 @@ class _FeedState extends ConsumerState<_Feed> {
   Widget _chips(List<Board> boards) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s12),
       child: Row(
-        spacing: 8,
+        spacing: AppSpace.s8,
         children: [
           AppChip(label: '전체', selected: _boardId == null, onTap: () => setState(() => _boardId = null)),
           for (final board in boards)
@@ -186,16 +189,16 @@ class _FeedState extends ConsumerState<_Feed> {
     final provider = postListProvider(_filter);
     final async = ref.watch(provider);
     final Paged<PostSummary>? found = async.value;
-    final muted = Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 16);
+    final muted = Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16);
     if (found == null) {
       if (!async.hasError || async.isLoading) {
         return SliverList.list(children: const [_Loading(), _Loading(), _Loading()]);
       }
       return SliverList.list(
         children: [
-          const SizedBox(height: 32),
+          const SizedBox(height: AppSpace.s32),
           Text('글을 불러오지 못했어요\n${errorMessageOf(async.error!)}', style: muted),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           Align(
             alignment: Alignment.centerLeft,
             child: AppButton(label: '다시 시도하기', compact: true, neutral: true, onPressed: _refresh),
@@ -206,7 +209,7 @@ class _FeedState extends ConsumerState<_Feed> {
     if (found.items.isEmpty) {
       return SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s40),
           child: Text(_query.isEmpty ? '첫 글을 써 보세요.' : '맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요.', style: muted),
         ),
       );
@@ -228,43 +231,20 @@ class _Popular extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-          child: Text('인기 글', style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w800)),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s4),
+          child: Text('인기 글', style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.extraBold)),
         ),
         for (final (index, post) in posts.indexed)
-          MergeSemantics(
-            child: InkWell(
-              onTap: () => context.push('/community/${post.id}'),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    Text(
-                      '${index + 1}',
-                      style: textTheme.bodyLarge?.copyWith(color: colors.fgBrand, fontWeight: FontWeight.w800),
-                    ),
-                    Expanded(
-                      child: Text(
-                        post.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodyLarge,
-                      ),
-                    ),
-                    Text('좋아요 ${post.likeCount}', style: textTheme.bodyMedium?.copyWith(color: colors.fgSubtle)),
-                  ],
-                ),
-              ),
-            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+            child: PostLine(post: post, trailing: '좋아요 ${post.likeCount}', rank: index + 1),
           ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.s14),
       ],
     );
   }
@@ -275,10 +255,10 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 18),
+    padding: EdgeInsets.symmetric(vertical: AppSpace.s20),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 10,
+      spacing: AppSpace.s10,
       children: [Skeleton(width: 200, height: 22), Skeleton(), Skeleton(width: 140)],
     ),
   );

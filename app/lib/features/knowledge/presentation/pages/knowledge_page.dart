@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/widgets/app_segment.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
@@ -9,6 +13,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../notice/presentation/widgets/interest_rays.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/knowledge.dart';
 import '../../domain/entities/knowledge_board.dart';
@@ -117,12 +122,49 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     return RefetchOnReturn(path: '/knowledge', onReturn: _refetch, onLeave: _leave, child: body);
   }
 
-  Widget _content(Knowledge knowledge) => knowledge.notices.isEmpty ? _empty(context) : _graph(knowledge);
+  Widget _content(Knowledge knowledge) => knowledge.notices.isEmpty ? _empty(knowledge) : _graph(knowledge);
 
-  Widget _empty(BuildContext context) => MessageView(
-    message: '저장하거나 열어 본 공지가 여기에 붙어요.\n공지를 하나 저장해 보세요. 마감과 낼 서류까지 모아 드릴게요.',
-    actionLabel: '새로 올라온 공지 보기',
-    onAction: () => context.go('/'),
+  // 아직 공지가 없어도 고른 분야는 이어서 보여 준다
+  Widget _empty(Knowledge knowledge) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: ListView(
+          children: [
+            _title(),
+            const SizedBox(height: AppSpace.s24),
+            if (knowledge.groups.isNotEmpty)
+              InterestRays(
+                categories: [for (final group in knowledge.groups) group.category],
+                onPick: (category) => context.push('/notices', extra: category),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpace.s20),
+              child: Text(
+                keepWords('공지를 저장하면 여기에 이어져요.\n마감과 낼 서류까지 모아 드릴게요.'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
+              ),
+            ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+        child: AppButton(label: '새로 올라온 공지 보기', onPressed: () => context.push('/notices')),
+      ),
+    ],
+  );
+
+  Widget _title() => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('내 브레인', style: Theme.of(context).textTheme.headlineMedium),
+        Text('저장하고 열어 본 공지가 여기서 이어져요.', style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    ),
   );
 
   Widget _graph(Knowledge knowledge) {
@@ -130,9 +172,10 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _title(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: _ViewSwitch(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s8),
+          child: AppSegment(
             options: [for (final lens in Lens.values) (lens, lens.label)],
             selected: _lens,
             onSelect: (lens) => setState(() {
@@ -147,18 +190,27 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
             child: board.waiting
                 ? const MessageView(message: '찾고 있어요')
                 : ClipRect(
-                    child: KnowledgeGraph(shape: _shape, board: board, selected: _selected, onPick: _pickOnGraph),
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.of(context, AppMotion.normal),
+                      child: KnowledgeGraph(
+                        key: ValueKey((_shape, _lens)),
+                        shape: _shape,
+                        board: board,
+                        selected: _selected,
+                        onPick: _pickOnGraph,
+                      ),
+                    ),
                   ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s20),
           child: Row(
-            spacing: 12,
+            spacing: AppSpace.s12,
             children: [
               SizedBox(
                 width: 132,
-                child: _ViewSwitch(
+                child: AppSegment(
                   options: [for (final shape in Shape.values) (shape, shape.label)],
                   selected: _shape,
                   onSelect: (shape) => setState(() {
@@ -184,57 +236,5 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     } else {
       _openSheet(id);
     }
-  }
-}
-
-/// 보는 방법을 바꾸는 칸. 고른 칸은 검정으로 채운다.
-class _ViewSwitch<T> extends StatelessWidget {
-  const _ViewSwitch({required this.options, required this.selected, required this.onSelect});
-
-  final List<(T, String)> options;
-  final T selected;
-  final ValueChanged<T> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final style = Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14);
-    return Material(
-      color: colors.bgNeutralWeak,
-      shape: const StadiumBorder(),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: Row(
-          children: [
-            for (final (value, label) in options)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: value == selected,
-                  child: Material(
-                    color: value == selected ? colors.fgNeutral : Colors.transparent,
-                    shape: const StadiumBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onSelect(value),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-                        // 글자를 크게 쓰는 기기에서 잘리지 않게 칸에 맞춰 줄인다
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: style?.copyWith(color: value == selected ? colors.bgDefault : colors.fgNeutral),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }

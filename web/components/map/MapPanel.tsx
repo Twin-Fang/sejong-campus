@@ -10,6 +10,7 @@ import sk from "@/components/Skeleton.module.css";
 import { recordView, type BuildingDetail, type Cafeteria, type CampusEvent, type CampusMapData } from "@/lib/api";
 import { eventBuildings, eventStart, eventWhen, postedLabel } from "@/lib/campus";
 import { useClassNote } from "@/lib/classes";
+import { CLASSROOM_BUILDINGS } from "@/lib/classrooms";
 import { interestLabel } from "@/lib/interests";
 import { routeLabel, type Route } from "@/lib/map/route";
 import s from "@/app/(app)/map/map.module.css";
@@ -131,6 +132,10 @@ export function MapPanel({ data, cafeterias, failed, building, detail, from, rou
             <Link href="/cafeteria">{eateries.map((c) => c.name).join(" · ")}<small>{eateries[0].floor}</small><small>학기중 {eateries[0].semesterHours}</small><small>방학중 {eateries[0].vacationHours}</small></Link>
           </div>
         </> : null}
+        {CLASSROOM_BUILDINGS.includes(building) ? <>
+          <h3>강의실</h3>
+          <div className={`${s.row} ${s.eat}`}><Link href={`/classrooms?building=${encodeURIComponent(building)}`}>빈 강의실 예약하기</Link></div>
+        </> : null}
         {detail === null ? <Loading /> : null}
         {detail && "error" in detail ? <><p className={s.none} role="alert">{detail.error}</p><Button className={s.retry} onClick={onRetryDetail}>다시 시도</Button></> : null}
         {d ? <>
@@ -172,6 +177,7 @@ export function MapPanel({ data, cafeterias, failed, building, detail, from, rou
             </button>
           ))}
         </> : null}
+        <h3>강의실<Link href="/classrooms" className={s.more}>예약하기</Link></h3>
         <details className={s.all} open={allOpen} onToggle={(e) => setAllOpen(e.currentTarget.open)}>
           <summary>건물 전체 보기</summary>
           {named.map((b) => (

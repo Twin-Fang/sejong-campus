@@ -33,7 +33,7 @@ lib/
 
 - 서버가 주는 `cg_session` 쿠키 값만 `flutter_secure_storage`에 넣고, API 서버에만 보내요. 로그아웃, 탈퇴, 보호된 주소의 401에서 지워요.
 - 로그에는 요청의 메서드, 경로, 상태만 남겨요. 본문과 쿠키는 찍지 않아요.
-- 홈(`/`), 지도(`/map`), 공지 상세(`/notices/:id`)는 로그인 없이 열어요. `/search`, `/community`와 그 아래 주소, `/knowledge`, `/saved`, `/me`는 로그인 화면을 거쳐요.
+- 홈(`/`), 지도(`/map`), 공지 상세(`/notices/:id`)는 로그인 없이 열어요. `/search`, `/knowledge`, `/saved`, `/me`는 로그인 화면을 거쳐요. `/community`와 그 아래 주소는 로그인하고 이용에 동의해야 글이 보여요.
 - 새 화면의 주소는 `router/app_router.dart`에 이미 있어요. 각 기능의 페이지 파일만 채우면 돼요.
 
 ## 로그인 화면 확인하기

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'press_scale.dart';
+import '../theme/app_font.dart';
+import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 
@@ -17,19 +20,22 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        minimumSize: compact ? const Size(64, 48) : const Size.fromHeight(56),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        textStyle: compact ? textTheme.labelLarge : textTheme.titleLarge,
-        backgroundColor: neutral ? colors.bgNeutralWeak : colors.fgBrand,
-        foregroundColor: neutral ? colors.fgNeutral : Colors.white,
-        disabledBackgroundColor: colors.bgNeutralWeak,
-        disabledForegroundColor: colors.fgSubtle,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
+    return PressScale(
+      enabled: onPressed != null,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          minimumSize: compact ? const Size(64, 48) : const Size.fromHeight(56),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+          textStyle: compact ? textTheme.labelLarge : textTheme.titleLarge,
+          backgroundColor: neutral ? colors.bgNeutralWeak : colors.fgBrand,
+          foregroundColor: neutral ? colors.fgNeutral : AppColors.onSolid,
+          disabledBackgroundColor: colors.bgNeutralWeak,
+          disabledForegroundColor: colors.fgSubtle,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
+        ),
+        child: Text(label),
       ),
-      child: Text(label),
     );
   }
 }
@@ -46,12 +52,13 @@ class AppLinkButton extends StatelessWidget {
     final color = context.colors.fgSubtle;
     return TextButton(
       onPressed: onPressed,
-      style: TextButton.styleFrom(foregroundColor: color),
+      // 왼쪽에 둘 때 본문과 시작하는 곳이 같게 옆 여백을 없앤다
+      style: TextButton.styleFrom(foregroundColor: color, padding: EdgeInsets.zero),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
+          fontSize: AppFont.s15,
+          fontWeight: AppFont.semibold,
           decoration: TextDecoration.underline,
           decorationColor: color,
         ),

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
@@ -34,7 +35,7 @@ export function CreditSection({ first }: { first: Credit }) {
         <div><dt>남은 크레딧</dt><dd className={c.balance}><Icon name="coin" size={36} />{number(balance)}</dd></div>
       </dl>
       {paid ? <p className={s.sub}>받은 크레딧 {number(earned)} · 산 크레딧 {number(paid)}</p> : null}
-      <p className={s.sub}>하루에 한 번 들어오면 크레딧을 받아요. AI에게 질문할 때 써요.</p>
+      <p className={s.sub}>하루에 한 번 들어오면 크레딧을 받아요. AI에게 질문할 때 써요. <Link href="/reviews">강의평</Link>을 쓰거나 좋아요를 받아도 받을 수 있어요.</p>
       <section className={s.sec}>
         <h2>받고 쓴 내역</h2>
         {rows.length ? (

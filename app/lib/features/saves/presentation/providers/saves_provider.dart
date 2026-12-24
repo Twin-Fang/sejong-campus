@@ -6,7 +6,7 @@ import '../../../../core/network/dio_provider.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../saves_providers.dart';
 
-/// 저장한 공지. 상세, 홈, 저장한 공지 화면이 모두 이 목록 하나를 본다.
+/// 저장한 공지. 상세, 홈, 내 정보, 저장한 공지 화면이 모두 이 목록 하나를 본다.
 final savesProvider = AsyncNotifierProvider.autoDispose<SavesNotifier, List<Notice>>(SavesNotifier.new);
 
 /// 서버에 저장이나 해제가 반영될 때마다 늘어난다. 저장에 따라 달라지는 값을 다시 받을 때 듣는다.

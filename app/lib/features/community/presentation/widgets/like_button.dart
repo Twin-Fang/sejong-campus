@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_haptics.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../community_providers.dart';
@@ -29,6 +32,7 @@ class _LikeButtonState extends ConsumerState<LikeButton> {
   Future<void> _toggle() async {
     if (_busy) return;
     _busy = true;
+    AppHaptics.light();
     final next = !_on;
     setState(() => _on = next);
     final repository = ref.read(communityRepositoryProvider);
@@ -51,9 +55,9 @@ class _LikeButtonState extends ConsumerState<LikeButton> {
           foregroundColor: color,
           backgroundColor: small ? null : colors.bgNeutralWeak,
           minimumSize: const Size(0, 46),
-          padding: EdgeInsets.symmetric(horizontal: small ? 8 : 18),
+          padding: EdgeInsets.symmetric(horizontal: small ? AppSpace.s8 : AppSpace.s20),
           shape: const StadiumBorder(),
-          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: small ? 14 : 16),
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: small ? AppFont.s14 : AppFont.s16),
         ),
         icon: LineIcon(heartPath, size: small ? 17 : 22, color: color, filled: _on),
         label: Text(total == 0 ? '좋아요' : '좋아요 $total'),

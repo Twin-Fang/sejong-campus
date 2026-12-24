@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/comment.dart';
@@ -37,8 +40,8 @@ class CommentRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text('지운 댓글이에요', style: textTheme.bodyMedium?.copyWith(fontSize: 16, color: colors.fgSubtle)),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
+            child: Text('지운 댓글이에요', style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16, color: colors.fgSubtle)),
           ),
           const Divider(),
         ],
@@ -52,14 +55,14 @@ class CommentRow extends StatelessWidget {
           children: [
             Expanded(
               child: Wrap(
-                spacing: 7,
+                spacing: AppSpace.s8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(comment.author, style: textTheme.bodyLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
+                  Text(comment.author, style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s15, fontWeight: AppFont.bold)),
                   if (comment.postAuthor)
                     Text(
                       '글쓴이',
-                      style: textTheme.labelSmall?.copyWith(color: colors.fgBrand, fontWeight: FontWeight.w700),
+                      style: textTheme.labelSmall?.copyWith(color: colors.fgBrand, fontWeight: AppFont.bold),
                     ),
                   Text(ago(comment.createdAt), style: textTheme.bodyMedium?.copyWith(color: colors.fgSubtle)),
                 ],
@@ -75,10 +78,10 @@ class CommentRow extends StatelessWidget {
             ),
           ],
         ),
-        Text(comment.content, style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w400)),
+        Text(keepWords(comment.content), style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular)),
         // 버튼의 글이 댓글과 왼쪽 줄이 맞게 버튼의 안쪽 여백만큼 당긴다
         Transform.translate(
-          offset: const Offset(-8, 0),
+          offset: const Offset(-AppSpace.s8, 0),
           child: Wrap(
             children: [
               LikeButton(target: target, liked: comment.liked, count: comment.likeCount, small: true),
@@ -88,8 +91,8 @@ class CommentRow extends StatelessWidget {
                   style: TextButton.styleFrom(
                     foregroundColor: colors.fgSubtle,
                     minimumSize: const Size(0, 46),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    textStyle: textTheme.labelLarge?.copyWith(fontSize: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
+                    textStyle: textTheme.labelLarge?.copyWith(fontSize: AppFont.s14),
                   ),
                   child: const Text('답글 쓰기'),
                 ),
@@ -102,10 +105,10 @@ class CommentRow extends StatelessWidget {
     if (!isReply) return body;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 10,
+      spacing: AppSpace.s10,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 14),
+          padding: const EdgeInsets.only(top: AppSpace.s14),
           child: LineIcon(_replyPath, size: 18, color: colors.fgSubtle),
         ),
         Expanded(child: body),

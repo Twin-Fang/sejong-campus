@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../community_labels.dart';
 
@@ -26,7 +27,7 @@ class _LoadMoreButtonState extends State<LoadMoreButton> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s20),
       child: Center(
         child: AppButton(label: widget.label, neutral: true, compact: true, onPressed: _busy ? null : _load),
       ),

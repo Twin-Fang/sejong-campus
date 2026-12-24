@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -142,19 +143,19 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       children: [
         if (result == null) ...[
           const MutedText('학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요.'),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.s20),
           ..._passwordFields(),
         ] else ...[
-          if (_asking) ...[..._passwordFields(), const SizedBox(height: 24)],
+          if (_asking) ...[..._passwordFields(), const SizedBox(height: AppSpace.s24)],
           if (widget.view == MeView.time) ..._schedule(result) else ..._record(result),
         ],
         if (academic.consented) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.s24),
           const Divider(),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           if (result != null) MutedText(_receivedOn(result.fetchedAt)),
           Wrap(
-            spacing: 8,
+            spacing: AppSpace.s8,
             children: [
               if (result != null && !_asking) AppLinkButton(label: '새로 받기', onPressed: () => _ask(true)),
               AppLinkButton(label: '동의 철회하기', onPressed: _busy ? null : _withdraw),
@@ -184,13 +185,13 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
         onSubmitted: (_) => _receive(),
       ),
       if (error != null) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         Semantics(
           liveRegion: true,
           child: Text(error, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
         ),
       ],
-      const SizedBox(height: 12),
+      const SizedBox(height: AppSpace.s12),
       const MutedText('비밀번호는 성적을 받는 데만 쓰고 저장하지 않아요.'),
     ];
   }
@@ -213,11 +214,11 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
         '${term.year}년 ${term.name}${courses.isEmpty ? '' : '에 ${creditText(credits)}학점을 들어요'}',
         style: Theme.of(context).textTheme.titleLarge,
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: AppSpace.s16),
       if (courses.isEmpty) const MutedText('이번 학기에 듣는 강의가 없어요.'),
       if (courses.any((course) => course.slots.isNotEmpty)) TimetableGrid(courses: courses),
       if (unscheduled.isNotEmpty) ...[
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.s12),
         MutedText('시간이 정해지지 않은 강의: ${unscheduled.join(', ')}'),
       ],
     ];
@@ -230,16 +231,16 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
         (label: '평균 평점', value: gradeText(result.averageGrade)),
         (label: '취득 학점', value: creditText(result.earnedCredits)),
       ]),
-      const SizedBox(height: 8),
+      const SizedBox(height: AppSpace.s8),
       MutedText(
         '전공 ${creditText(result.majorCredits ?? 0)}학점, 교양 ${creditText(result.generalCredits ?? 0)}학점을 땄어요. '
         '전공 평점은 ${gradeText(result.majorAverageGrade)}점이에요.',
       ),
-      const SizedBox(height: 28),
+      const SizedBox(height: AppSpace.s28),
       GraduationProgress(graduation: result.graduation),
-      const SizedBox(height: 28),
+      const SizedBox(height: AppSpace.s28),
       Text('학기별 성적', style: textTheme.titleLarge),
-      const SizedBox(height: 4),
+      const SizedBox(height: AppSpace.s4),
       if (result.semesters.isEmpty) const MutedText('아직 성적이 나온 학기가 없어요.'),
       for (final semester in result.semesters)
         ExpansionTile(
@@ -254,10 +255,10 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
           children: [
             for (final course in semester.courses)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
                 child: MergeSemantics(
                   child: Row(
-                    spacing: 12,
+                    spacing: AppSpace.s12,
                     children: [
                       Expanded(
                         child: Column(

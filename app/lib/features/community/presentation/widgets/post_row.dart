@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/post.dart';
@@ -26,19 +29,19 @@ class PostRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 16),
-            Text(post.title, style: textTheme.titleLarge),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.s16),
+            Text(keepWords(post.title), style: textTheme.titleLarge),
+            const SizedBox(height: AppSpace.s4),
             Text(
-              post.preview,
+              keepWords(post.preview),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: textTheme.bodyMedium?.copyWith(fontSize: 15),
+              style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.s10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 10,
+              spacing: AppSpace.s10,
               children: [
                 Expanded(
                   child: Text(
@@ -50,9 +53,46 @@ class PostRow extends StatelessWidget {
                 _Count(path: _chatPath, label: '댓글', count: post.commentCount, style: meta),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.s16),
             const Divider(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 제목만 보이는 짧은 한 줄. [rank]가 있으면 앞에 순위를 붙인다.
+class PostLine extends StatelessWidget {
+  const PostLine({super.key, required this.post, required this.trailing, this.rank});
+
+  final PostSummary post;
+  final String trailing;
+  final int? rank;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => context.push('/community/${post.id}'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
+          child: Row(
+            spacing: AppSpace.s12,
+            children: [
+              if (rank case final rank?)
+                Text(
+                  '$rank',
+                  style: textTheme.bodyLarge?.copyWith(color: colors.fgBrand, fontWeight: AppFont.extraBold),
+                ),
+              Expanded(
+                child: Text(post.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
+              ),
+              Text(trailing, style: textTheme.bodyMedium?.copyWith(color: colors.fgSubtle)),
+            ],
+          ),
         ),
       ),
     );
@@ -71,7 +111,7 @@ class _Count extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 3,
+      spacing: AppSpace.s4,
       children: [
         LineIcon(path, size: 16, color: style?.color),
         Text('$count', semanticsLabel: '$label $count개', style: style),

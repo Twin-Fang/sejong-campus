@@ -16,6 +16,8 @@ import '../../domain/repositories/community_repository.dart';
 /// 글 목록 위에 있는 것: 게시판, 인기 글, 읽지 않은 알림 수.
 typedef CommunityHead = ({List<Board> boards, List<PostSummary> popular, int unread});
 
+typedef HomePosts = ({bool isPopular, List<PostSummary> posts});
+
 /// 글 하나와 그 댓글.
 typedef PostThread = ({Post post, List<Comment> comments});
 
@@ -34,6 +36,16 @@ final communityHeadProvider = AsyncNotifierProvider.autoDispose<StudentValueNoti
       repository.getUnreadCount(),
     ]);
     return (boards: boards as List<Board>, popular: popular as List<PostSummary>, unread: unread as int);
+  }),
+);
+
+/// 홈에 보일 글: 인기 글, 없으면 최근 글.
+final homePostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<HomePosts>, HomePosts?>(
+  () => StudentValueNotifier((ref) async {
+    final repository = ref.watch(communityRepositoryProvider);
+    final popular = await repository.getPopularPosts();
+    if (popular.isNotEmpty) return (isPopular: true, posts: popular);
+    return (isPopular: false, posts: (await repository.getPosts(boardId: null, query: '', page: 0, size: 3)).items);
   }),
 );
 

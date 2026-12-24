@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/links/open_link.dart';
@@ -36,10 +39,10 @@ class NoticeDetailPage extends ConsumerWidget {
     return BackScaffold(
       body: detail.when(
         loading: () => const Padding(
-          padding: EdgeInsets.all(20),
+          padding: EdgeInsets.all(AppSpace.s20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 16,
+            spacing: AppSpace.s16,
             children: [Skeleton(width: 160), Skeleton(height: 56), Skeleton(height: 56), Skeleton(height: 120)],
           ),
         ),
@@ -86,34 +89,34 @@ class _Body extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s32),
             children: [
               Row(
-                spacing: 10,
+                spacing: AppSpace.s10,
                 children: [
                   LineIcon(notice.category.iconPath, size: 28),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(notice.category.label, style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(notice.category.label, style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.bold)),
                         Text('${notice.organization} · ${monthDay(notice.postedAt)} 게시', style: textTheme.bodyMedium),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.s12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: Text(notice.title, style: textTheme.titleLarge)),
+                  Expanded(child: Text(keepWords(notice.title), style: textTheme.titleLarge)),
                   SaveButton(notice: notice),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.s24),
               _Verdict(line: verdictLine(detail, loggedIn: loggedIn)),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpace.s24),
               if (notice.applyStart != null || notice.applyEnd != null)
                 _Fact(
                   label: '신청',
@@ -156,7 +159,7 @@ class _Body extends StatelessWidget {
                 for (final group in detail.eligibility) ...[
                   if (group.program case final program?)
                     Padding(
-                      padding: const EdgeInsets.only(top: 16),
+                      padding: const EdgeInsets.only(top: AppSpace.s16),
                       child: Text(
                         group.verdict == null ? program : '$program · ${group.verdict!.label}',
                         style: textTheme.bodyLarge,
@@ -168,7 +171,7 @@ class _Body extends StatelessWidget {
               if (detail.submissions.isNotEmpty) ...[
                 const Divider(height: 40),
                 Text('제출 서류', style: textTheme.titleLarge),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpace.s8),
                 Text(detail.submissions.join(', '), style: textTheme.bodyMedium),
               ],
               if (!gone) ...[
@@ -180,7 +183,7 @@ class _Body extends StatelessWidget {
         ),
         if (!gone)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
             child: AppButton(label: '원문 보기', onPressed: () => _openOriginal(context)),
           ),
       ],
@@ -202,7 +205,7 @@ class _Verdict extends StatelessWidget {
       onTap: line.needsLogin ? () => context.push(loginLocation()) : null,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
+        spacing: AppSpace.s12,
         children: [
           LineIcon(line.iconPath, size: 28, color: color),
           Expanded(
@@ -211,7 +214,7 @@ class _Verdict extends StatelessWidget {
               children: [
                 Text(
                   line.title,
-                  style: textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w800),
+                  style: textTheme.titleLarge?.copyWith(color: color, fontWeight: AppFont.extraBold),
                 ),
                 if (line.note.isNotEmpty) Text(line.note, style: textTheme.bodyMedium),
               ],
@@ -232,7 +235,7 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

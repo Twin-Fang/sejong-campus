@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -25,10 +26,10 @@ class PendingView extends StatelessWidget {
       );
     }
     return const Padding(
-      padding: EdgeInsets.all(20),
+      padding: EdgeInsets.all(AppSpace.s20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 16,
+        spacing: AppSpace.s16,
         children: [Skeleton(width: 64), Skeleton(height: 28), Skeleton(width: 180), Skeleton(height: 96)],
       ),
     );

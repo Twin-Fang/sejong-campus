@@ -47,6 +47,14 @@ public class SuspensionRepository {
         .single();
   }
 
+  public Optional<SuspensionResponse> findCommunitySuspension(UUID memberId) {
+    return jdbcClient.sql(SELECT + "JOIN member m ON m.student_id = s.student_id "
+            + "WHERE m.id = :memberId AND s.scope = 'COMMUNITY' AND " + ACTIVE)
+        .param("memberId", memberId)
+        .query(SuspensionResponse.class)
+        .optional();
+  }
+
   public Optional<SuspensionResponse> findById(long id) {
     return jdbcClient.sql(SELECT + "WHERE s.id = :id").param("id", id).query(SuspensionResponse.class).optional();
   }

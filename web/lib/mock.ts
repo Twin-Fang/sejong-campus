@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
+import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { getAdminMe } from "./mock-admin";
 import { act } from "./mock-admin-members";
@@ -27,7 +27,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, introduction: null,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, photoUrl: null,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -95,10 +95,24 @@ export function saveIntroduction(introduction: Introduction): Promise<Me> {
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
+function storePhoto(photoUrl: string | null): Promise<Me> {
+  const me = readMe();
+  if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+  const next = { ...me, photoUrl };
+  store(next);
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
+}
+export const savePhoto = (photo: Blob): Promise<Me> => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result as string);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(photo);
+}).then(storePhoto);
+export const deletePhoto = (): Promise<Me> => storePhoto(null);
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
   if (me?.id !== memberId || !me.introduction?.published) return fail(404, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다");
-  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction });
+  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, photoUrl: me.photoUrl });
 }
 export function addInterest(code: string): Promise<Me> {
   const me = readMe();
@@ -165,9 +179,9 @@ export function getGraduationPlan(): Promise<GraduationPlan> {
 export function getNextCourses(): Promise<NextCourses> {
   const none = { schedule: null, instructor: null };
   return wait({ term: { year: 2027, code: "10", name: "1학기" }, courses: [
-    { courseNumber: "3", sections: [{ section: "001", ...none }, { section: "002", ...none }, { section: "003", ...none }] },
-    { courseNumber: "4", sections: [{ section: "001", schedule: "월수16:30-18:00", instructor: "홍길동" }, { section: "002", schedule: "화목13:30-15:00", instructor: null }, { section: "003", ...none }] },
-    { courseNumber: "6", sections: [{ section: "001", ...none }] },
+    { courseNumber: "3", sections: [{ section: "001", department: "소프트웨어학과", ...none }, { section: "002", department: "소프트웨어학과", ...none }, { section: "003", department: "소프트웨어학과", ...none }] },
+    { courseNumber: "4", sections: [{ section: "001", department: "소프트웨어학과", schedule: "월수16:30-18:00", instructor: "홍길동" }, { section: "001", department: "컴퓨터공학과", schedule: "화목13:30-15:00", instructor: null }, { section: "003", department: "소프트웨어학과", ...none }] },
+    { courseNumber: "6", sections: [{ section: "001", department: "소프트웨어학과", ...none }] },
   ] });
 }
 export function getAcademic(): Promise<Academic> {
@@ -313,6 +327,32 @@ export function getProfessors(): Promise<Professor[]> {
 export function getProfessor(id: string): Promise<Professor> {
   const found = PROFESSORS.find((p) => p.id === id);
   return found ? wait(found) : fail(404, "RESOURCE_NOT_FOUND", "연구실을 찾지 못했어요.");
+}
+
+// 지어낸 모집이다. 접수 중, 예정, 끝남, 날짜가 빈 것, 모집이 없는 곳, 아직 읽지 못한 곳을 하나씩 담는다
+const recruitment = (state: Recruitment["state"], name: string, start: number | null, end: number | null, rest: Partial<Recruitment> = {}): Recruitment =>
+  ({ name, state, applyStart: start === null ? null : day(start), applyEnd: end === null ? null : day(end), applyEndTime: null, examDate: end === null ? null : day(end + 9), resultDate: end === null ? null : day(end + 21), ...rest });
+const graduateSchool = (name: string, introduction: string, departments: string[], recruitments: Recruitment[]): GraduateSchool =>
+  ({ name, introduction, departments, recruitments, introductionUrl: "https://example.com/introduction", admissionUrl: "https://example.com/admission", checkedAt: new Date().toISOString() });
+/** 검사용(cg_mock_case=graduate-fail, graduate-closed, graduate-notices-fail) */
+export function getGraduateSchools(): Promise<GraduateSchool[]> {
+  if (testCase() === "graduate-fail") return fail(503, "UNAVAILABLE", "지금은 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  const closed = recruitment("CLOSED", "예시학년도 전기 1차", -40, -33), closedOnly = testCase() === "graduate-closed";
+  const rounds = (...rows: Recruitment[]) => (closedOnly ? [closed] : rows);
+  return wait([
+    graduateSchool("일반대학원", "예시 소개예요. 학문의 이론과 응용 방법을 연구하는 대학원입니다.", Array.from({ length: 48 }, (_, i) => `예시${i + 1}학과`), rounds(closed, recruitment("OPEN", "예시학년도 전기 3차", -2, 5))),
+    graduateSchool("경영전문대학원", "예시 소개예요. 전문경영인을 양성합니다.", ["예시 MBA(프랜차이즈 경영)", "Example Culture and Media MBA"], rounds(recruitment("OPEN", "예시학년도 전기 3차", -2, 0, { applyEndTime: "23:59" }))),
+    graduateSchool("공공정책대학원", "예시 소개예요. 실천력 강한 융합 인재를 양성합니다.", ["예시복지학과", "예시부동산학과"], rounds(recruitment("OPEN", "예시학년도 전기 3차", -2, 5, { resultDate: null }))),
+    graduateSchool("교육대학원", "예시 소개예요. 교육 전문가를 양성합니다.", ["예시상담", "예시교육(온라인과정)"], rounds(recruitment("NOT_YET", "예시학년도 후기 1차", 20, 27))),
+    graduateSchool("관광대학원", "예시 소개예요. 호텔관광 분야의 경영인을 양성합니다.", ["예시관광경영학과"], rounds(recruitment("UNKNOWN", "예시학년도 후기 1차", null, null))),
+    graduateSchool("융합예술대학원", "예시 소개예요. 예술 인재를 양성합니다.", ["예시공연학과", "예시무용학과"], []),
+    { name: "산업대학원", introduction: null, departments: [], recruitments: [], introductionUrl: null, admissionUrl: null, checkedAt: null },
+  ]);
+}
+export function getGraduateNotices(name: string): Promise<DocumentCard[]> {
+  if (testCase() === "graduate-notices-fail") return fail(503, "UNAVAILABLE", "지금은 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+  if (name === "산업대학원") return wait([]);
+  return wait([1, 2, 3].map((n) => ({ ...doc(n, `${name} 예시 공지 ${n}`, "ACADEMIC", name, null, n * 3), id: savedId(n) })));
 }
 
 export function getCampusMap(): Promise<CampusMapData> {

@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../domain/entities/academic.dart';
@@ -25,7 +27,7 @@ class GraduationProgress extends StatelessWidget {
     if (graduation == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: AppSpace.s8,
         children: [title, const MutedText('졸업 요건은 아직 받지 못했어요. 아래의 새로 받기를 눌러 주세요.')],
       );
     }
@@ -36,24 +38,24 @@ class GraduationProgress extends StatelessWidget {
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
+      spacing: AppSpace.s8,
       children: [
         title,
         const MutedText('학교의 졸업요건자가진단 결과예요. 참고용이라 실제 졸업 심사와 다를 수 있어요. 학점에는 지금 듣는 과목도 들어 있어요.'),
         for (final credit in credits) _credit(context, credit),
         if (certifications.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           Text('졸업 인증', style: textTheme.bodyLarge),
           for (final certification in certifications)
             MergeSemantics(
               child: Row(
-                spacing: 12,
+                spacing: AppSpace.s12,
                 children: [
                   Expanded(child: Text(certification.name, style: textTheme.bodyMedium)),
                   Text(
                     certification.status,
                     style: textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFont.bold,
                       color: certification.status == '합격' ? colors.fgSubtle : colors.fgBrand,
                     ),
                   ),
@@ -62,7 +64,7 @@ class GraduationProgress extends StatelessWidget {
             ),
         ],
         if (requiredGroups.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           Text('필수 과목', style: textTheme.bodyLarge),
           MutedText(
             '${unmet.isEmpty ? '필수 과목을 모두 들었어요.' : '${requiredGroups.length}개 묶음 가운데 ${unmet.length}개가 남았어요.'}'
@@ -81,15 +83,15 @@ class GraduationProgress extends StatelessWidget {
     final colors = context.colors;
     final done = credit.lacking <= 0;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
       child: MergeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 6,
+          spacing: AppSpace.s6,
           children: [
             Wrap(
               alignment: WrapAlignment.spaceBetween,
-              spacing: 12,
+              spacing: AppSpace.s12,
               children: [
                 Text(
                   '${credit.name} ${creditText(credit.earned)} / ${creditText(credit.required)}학점',
@@ -98,7 +100,7 @@ class GraduationProgress extends StatelessWidget {
                 Text(
                   done ? '다 채웠어요' : '${creditText(credit.lacking)}학점 남았어요',
                   style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.bold,
                     color: done ? colors.fgSubtle : colors.fgBrand,
                   ),
                 ),
@@ -128,15 +130,15 @@ class GraduationProgress extends StatelessWidget {
         if (course.state != CourseState.done) course.state == CourseState.taking ? '${course.name}(듣는 중)' : course.name,
     ];
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: AppSpace.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 2,
+        spacing: AppSpace.s2,
         children: [
           Text(_categories[group.category] ?? group.category, style: textTheme.bodyLarge),
           Text(
             '$summary${taking >= need ? ' · 지금 듣고 있어요' : ''}',
-            style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand, fontWeight: FontWeight.w700),
+            style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand, fontWeight: AppFont.bold),
           ),
           MutedText(names.join(', ')),
         ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
@@ -30,7 +31,7 @@ class CommunityView extends ConsumerWidget {
         title: title,
         onBack: onBack,
         footer: [AppButton(label: '커뮤니티 가기', onPressed: () => context.go('/community'))],
-        children: const [SizedBox(height: 32), MutedText('커뮤니티에 글을 쓰면 여기에 모여요.', center: true)],
+        children: const [SizedBox(height: AppSpace.s32), MutedText('커뮤니티에 글을 쓰면 여기에 모여요.', center: true)],
       );
     }
     final async = ref.watch(myActivityProvider);
@@ -78,8 +79,8 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
-        if (children.isEmpty) ...[const SizedBox(height: 8), MutedText(empty)] else ...children,
-        const SizedBox(height: 40),
+        if (children.isEmpty) ...[const SizedBox(height: AppSpace.s8), MutedText(empty)] else ...children,
+        const SizedBox(height: AppSpace.s40),
       ],
     );
   }
@@ -98,14 +99,14 @@ class _CommentLine extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.s14),
           Text(comment.content, style: textTheme.bodyLarge),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.s4),
           Text(
             '${comment.postTitle} · ${ago(comment.createdAt)}',
             style: textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.s14),
           const Divider(),
         ],
       ),
@@ -138,9 +139,9 @@ class _BlockLineState extends ConsumerState<_BlockLine> {
   Widget build(BuildContext context) {
     final block = widget.block;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
       child: Row(
-        spacing: 12,
+        spacing: AppSpace.s12,
         children: [
           Expanded(
             child: Column(

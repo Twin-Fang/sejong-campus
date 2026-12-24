@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/appear.dart';
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/back_scaffold.dart';
@@ -111,9 +115,11 @@ class _ThreadState extends ConsumerState<_Thread> {
           // ponytail: 댓글을 한 번에 다 그린다. 댓글이 수백 개인 글이 생기면 보이는 것만 그리게 바꾼다
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [_article(thread.post), const SectionGap(), _comments(thread.comments)],
+            child: Appear(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [_article(thread.post), const SectionGap(), _comments(thread.comments)],
+              ),
             ),
           ),
         ),
@@ -134,7 +140,7 @@ class _ThreadState extends ConsumerState<_Thread> {
     final textTheme = Theme.of(context).textTheme;
     final target = (kind: TargetKind.post, id: post.id);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -144,8 +150,8 @@ class _ThreadState extends ConsumerState<_Thread> {
                 child: Text(
                   post.boardName,
                   style: textTheme.bodyMedium?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontSize: AppFont.s15,
+                    fontWeight: AppFont.bold,
                     color: colors.fgBrand,
                   ),
                 ),
@@ -161,16 +167,16 @@ class _ThreadState extends ConsumerState<_Thread> {
           ),
           Semantics(
             header: true,
-            child: Text(post.title, style: textTheme.headlineMedium?.copyWith(fontSize: 24)),
+            child: Text(keepWords(post.title), style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22)),
           ),
-          const SizedBox(height: 8),
-          Text('${post.author} · ${ago(post.createdAt)}', style: textTheme.bodyMedium?.copyWith(fontSize: 15)),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.s8),
+          Text('${post.author} · ${ago(post.createdAt)}', style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15)),
+          const SizedBox(height: AppSpace.s20),
           Text(
-            post.content,
-            style: textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.65, fontWeight: FontWeight.w400),
+            keepWords(post.content),
+            style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s16, height: 1.65, fontWeight: AppFont.regular),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.s20),
           LikeButton(target: target, liked: post.liked, count: post.likeCount),
         ],
       ),
@@ -189,15 +195,15 @@ class _ThreadState extends ConsumerState<_Thread> {
       onGone: _reloadComments,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s20, AppSpace.s20, AppSpace.s24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(header: true, child: Text('댓글 $count', style: textTheme.titleLarge)),
           if (comments.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Text('첫 댓글을 남겨 보세요.', style: textTheme.bodyMedium?.copyWith(fontSize: 16)),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s32),
+              child: Text('첫 댓글을 남겨 보세요.', style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16)),
             ),
           for (final comment in comments) ...[
             row(comment),

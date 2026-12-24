@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../core/theme/app_haptics.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/widgets/notice_snack_bar.dart';
 import '../../auth/domain/entities/me.dart';
@@ -51,6 +52,7 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action) async
     await action();
     return true;
   } catch (error) {
+    AppHaptics.error();
     if (context.mounted) showNotice(context, errorMessageOf(error));
     return false;
   }

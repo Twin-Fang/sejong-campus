@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -72,13 +74,13 @@ class _CommentComposerState extends State<CommentComposer> {
     final task = widget.task;
     final isReply = task != null && !task.isEdit;
     final name = _display.nameOf(widget.me);
-    final small = textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700);
+    final small = textTheme.bodyMedium?.copyWith(fontWeight: AppFont.bold);
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.strokeWeak)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -103,9 +105,9 @@ class _CommentComposerState extends State<CommentComposer> {
                 child: InkWell(
                   onTap: _pickDisplay,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
                     child: Row(
-                      spacing: 4,
+                      spacing: AppSpace.s4,
                       children: [
                         Flexible(child: Text(name, style: small)),
                         LineIcon(_downPath, size: 18, color: colors.fgMuted),
@@ -116,7 +118,7 @@ class _CommentComposerState extends State<CommentComposer> {
               ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: 8,
+              spacing: AppSpace.s8,
               children: [
                 Expanded(child: _field(isReply)),
                 ValueListenableBuilder(
@@ -137,7 +139,7 @@ class _CommentComposerState extends State<CommentComposer> {
 
   Widget _field(bool isReply) {
     final colors = context.colors;
-    final style = Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w400);
+    final style = Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular);
     return TextField(
       controller: widget.controller,
       focusNode: widget.focusNode,
@@ -152,7 +154,7 @@ class _CommentComposerState extends State<CommentComposer> {
         isDense: true,
         filled: true,
         fillColor: colors.bgNeutralWeak,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.r3), borderSide: BorderSide.none),
       ),
     );

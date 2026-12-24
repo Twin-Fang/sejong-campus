@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { ApplyForm } from "@/components/classroom/ApplyForm";
+import s from "@/components/classroom/classroom.module.css";
+import { SchoolConnect } from "@/components/classroom/SchoolConnect";
+import { useSchool } from "@/components/classroom/useSchool";
+import { Button } from "@/components/Button";
+import { Skeleton, THREE } from "@/components/Skeleton";
+import { findClassrooms, type Classroom, type ClassroomSlot } from "@/lib/api";
+import { useClassNote } from "@/lib/classes";
+import { bookableDays, CLASSROOM_BUILDINGS, roomLabel, TIMES } from "@/lib/classrooms";
+import a from "../account.module.css";
+
+const FIRST = 6;
+
+export default function ClassroomsPage() {
+  const router = useRouter();
+  const [days] = useState(() => bookableDays());
+  const [slot, setSlot] = useState<ClassroomSlot>(() => ({ date: days[0].date, start: "18:00", end: "20:00", people: 8 }));
+  // 관심 지도에서 건물을 들고 오면(?building=군자관) 그 건물을 고른 채로 시작한다
+  const asked = useSearchParams().get("building") ?? "";
+  const [building, setBuilding] = useState(CLASSROOM_BUILDINGS.includes(asked) ? asked : ""), [all, setAll] = useState(false);
+  const [room, setRoom] = useState<Classroom | null>(null);
+  const { data, error, disconnected, loading, reload } = useSchool(() => findClassrooms(slot), JSON.stringify(slot));
+  const classNote = useClassNote()({ start: `${slot.date}T${slot.start}`, end: `${slot.date}T${slot.end}`, timeKnown: true });
+  const change = (patch: Partial<ClassroomSlot>) => { setSlot({ ...slot, ...patch }); setAll(false); };
+  // 시작을 끝보다 늦게 고르면 끝을 30분 뒤로 민다
+  const changeStart = (start: string) => change({ start, end: slot.end > start ? slot.end : TIMES[TIMES.indexOf(start) + 1] });
+
+  if (disconnected) return <SchoolConnect onConnected={reload} />;
+  if (room) return <ApplyForm room={room} slot={slot} classNote={classNote} onBack={() => { setRoom(null); reload(); }} onReserved={(r) => router.replace(`/classrooms/reservations/${r.number}/done`)} />;
+
+  const buildings = [...new Set([...(data ?? []).map((r) => r.building), ...(building ? [building] : [])])].sort();
+  const rows = (data ?? []).filter((r) => !building || r.building === building);
+  const shown = all ? rows : rows.slice(0, FIRST);
+  return (
+    <div className={a.page}>
+      <div className={s.head}><h1>언제 쓸 강의실을 찾아요?</h1><Link href="/classrooms/reservations">내 예약</Link></div>
+      <div className={s.days} role="group" aria-label="날짜">
+        {days.map((d) => (
+          <button key={d.date} type="button" aria-pressed={d.date === slot.date} aria-label={`${Number(d.date.slice(5, 7))}월 ${d.day}일 ${d.weekday}요일`} onClick={() => change({ date: d.date })}>
+            <small>{d.day === 1 ? `${Number(d.date.slice(5, 7))}월` : d.weekday}</small>{d.day}
+          </button>
+        ))}
+      </div>
+      <div className={s.when}>
+        <label className={s.select}>시작<select value={slot.start} onChange={(e) => changeStart(e.target.value)}>{TIMES.slice(0, -1).map((t) => <option key={t}>{t}</option>)}</select></label>
+        <label className={s.select}>끝<select value={slot.end} onChange={(e) => change({ end: e.target.value })}>{TIMES.filter((t) => t > slot.start).map((t) => <option key={t}>{t}</option>)}</select></label>
+        <label className={s.select}>인원<input type="number" inputMode="numeric" min={1} value={slot.people || ""} onChange={(e) => change({ people: Math.max(0, Math.trunc(Number(e.target.value))) })} /></label>
+      </div>
+      {classNote ? <p className={s.classNote}>{classNote}</p> : null}
+      <section className={a.sec}>
+        <label className={s.select}>건물<select value={building} onChange={(e) => { setBuilding(e.target.value); setAll(false); }}><option value="">모든 건물</option>{buildings.map((b) => <option key={b}>{b}</option>)}</select></label>
+        <div aria-live="polite" aria-busy={loading}>
+          {loading ? (
+            <ul className={s.rooms} inert>{THREE.map((i) => <li key={i}><div><b><Skeleton w="7em" /></b><small><Skeleton w="12em" /></small></div></li>)}</ul>
+          ) : error ? (
+            <><h2 className={s.title}>강의실을 불러오지 못했어요</h2><p className={a.none}>{error}</p><Button className={s.wide} onClick={reload}>다시 시도하기</Button></>
+          ) : rows.length === 0 ? (
+            <><h2 className={s.title}>날짜나 시간, 인원을 바꿔 보세요</h2><p className={a.none}>이 조건에 빌릴 수 있는 강의실이 없어요.</p></>
+          ) : <>
+            <h2 className={s.title}>{rows.length}곳이 비어 있어요</h2>
+            <ul className={s.rooms}>
+              {shown.map((r) => (
+                <li key={r.id}>
+                  <div><b>{roomLabel(r)}</b><small>{r.capacity}명까지 · {r.autoConfirmed ? "신청하면 바로 확정돼요" : "학교가 확인한 뒤 확정돼요"}</small>{r.remark ? <small>{r.remark}</small> : null}</div>
+                  <Button aria-label={`${roomLabel(r)} 고르기`} onClick={() => { setRoom(r); scrollTo(0, 0); }}>고르기</Button>
+                </li>
+              ))}
+            </ul>
+            {rows.length > shown.length ? <Button className={s.wide} onClick={() => setAll(true)}>{rows.length - shown.length}곳 더 보기</Button> : null}
+          </>}
+        </div>
+      </section>
+    </div>
+  );
+}

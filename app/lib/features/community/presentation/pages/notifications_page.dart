@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/appear.dart';
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -63,8 +67,9 @@ class _NotificationsState extends ConsumerState<_Notifications> {
     }
     final items = found.items;
     if (items.isEmpty) return const MessageView(message: '내 글이나 댓글에 답이 달리면 여기에 모여요.');
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+    return Appear(
+      child: ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
       children: [
         if (items.any((item) => !item.read))
           Align(
@@ -75,6 +80,7 @@ class _NotificationsState extends ConsumerState<_Notifications> {
         if (found.hasMore)
           LoadMoreButton(label: '알림 더 보기', onLoad: ref.read(notificationsProvider.notifier).loadMore),
       ],
+    ),
     );
   }
 }
@@ -96,13 +102,13 @@ class _Row extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 10,
+                spacing: AppSpace.s10,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.only(top: AppSpace.s8),
                     child: Semantics(
                       label: notification.read ? null : '읽지 않은 알림',
                       child: CircleAvatar(
@@ -114,17 +120,17 @@ class _Row extends StatelessWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 4,
+                      spacing: AppSpace.s4,
                       children: [
                         Text(
-                          '${notification.author} 님이 $what 남겼어요',
-                          style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                          keepWords('${notification.author} 님이 $what 남겼어요'),
+                          style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold),
                         ),
                         Text(
-                          notification.content,
+                          keepWords(notification.content),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w400),
+                          style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular),
                         ),
                         Text(
                           '${notification.postTitle} · ${ago(notification.createdAt)}',
