@@ -71,7 +71,6 @@ export default function RegistrationPage() {
         <ul className={s.list}>{picked.lectures.map((it) => <li key={it.key}><span><b>{it.name}</b><small>{it.category} · {it.credits}학점 · {it.section}분반</small></span></li>)}</ul>
       ) : <p className={s.note}>아직 짜 둔 시간표가 없어요. <Link href="/timetable">시간표를 짜면</Link> 그 과목으로 연습할 수 있어요.</p>}
       <p className={s.start}><Button variant="main" disabled={!picked?.lectures.length} onClick={start}>연습 시작하기</Button></p>
-      <p className={s.note}>순서와 경쟁은 올클의 수강신청 연습을 참고했어요. 실제 화면과 다를 수 있어요.</p>
     </div>
   );
 }
