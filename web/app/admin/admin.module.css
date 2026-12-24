@@ -4,6 +4,8 @@
 .where { flex: 1; font-size: var(--font-18); font-weight: 800; }
 .who { font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); }
 .side.side { gap: 16px; padding: 16px 12px; }
+/* 메뉴가 화면보다 길어도 로고는 두고 메뉴만 스크롤한다 */
+.side > nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .brand, .brand a { display: flex; align-items: center; gap: 10px; min-height: 28px; color: inherit; }
 .brand { padding: 0 8px; }
 .brand > button { margin-left: auto; }
