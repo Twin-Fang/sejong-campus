@@ -60,6 +60,9 @@ ThemeData _buildTheme() {
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
     ),
+    // 정하지 않으면 버튼과 누른 자국이 알약 모양이 된다
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: _buttonShape)),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(shape: _buttonShape)),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: colors.bgFloating, surfaceTintColor: Colors.transparent),
     dividerTheme: DividerThemeData(color: colors.strokeWeak, thickness: 1, space: 1),
     snackBarTheme: SnackBarThemeData(
@@ -73,6 +76,8 @@ ThemeData _buildTheme() {
     ),
   );
 }
+
+final _buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r3));
 
 /// 휴대폰의 위아래 시스템 막대를 화면 바탕색에 맞춘다. 없으면 Android의 아래 막대가 밝은 화면에서도 까맣다.
 final systemBarStyle = SystemUiOverlayStyle(
