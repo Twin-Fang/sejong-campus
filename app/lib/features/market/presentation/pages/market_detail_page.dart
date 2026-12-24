@@ -7,7 +7,7 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_segment.dart';
+import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -87,7 +87,7 @@ class _BodyState extends ConsumerState<_Body> {
   SaleStatus? _changing;
 
   Future<void> _change(SaleStatus status) async {
-    if (_changing != null) return;
+    if (_changing != null || status == widget.detail.item.status) return;
     final id = widget.detail.item.id;
     setState(() => _changing = status);
     final changed = await attempt(context, () => ref.read(marketRepositoryProvider).setStatus(id, status));
@@ -179,10 +179,17 @@ class _BodyState extends ConsumerState<_Body> {
         if (mine) ...[
           Text('거래 상태', style: textTheme.titleLarge),
           const SizedBox(height: AppSpace.s8),
-          AppSegment<SaleStatus>(
-            options: [for (final status in SaleStatus.values) (status, status.label)],
-            selected: _changing ?? item.status,
-            onSelect: _change,
+          Wrap(
+            spacing: AppSpace.s8,
+            runSpacing: AppSpace.s8,
+            children: [
+              for (final status in SaleStatus.values)
+                AppChip(
+                  label: status.label,
+                  selected: (_changing ?? item.status) == status,
+                  onTap: () => _change(status),
+                ),
+            ],
           ),
         ] else
           DecoratedBox(
