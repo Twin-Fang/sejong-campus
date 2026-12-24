@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T12:16:50Z",
-    "currentVersion": "0.56.0",
+    "lastUpdated": "2026-12-24T12:43:14Z",
+    "currentVersion": "0.57.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,32 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 65
+    "totalReleases": 66
   },
   "releases": [
+    {
+      "version": "0.57.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 678,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **개선**\n  * 커뮤니티와 신고, 신청 안내를 더 짧고 알기 쉽게 다듬었어요\n  * 문의 링크를 누르면 지원 페이지가 열려요",
+      "parsed_changes": {
+        "개선": {
+          "title": "개선",
+          "items": [
+            "커뮤니티와 신고, 신청 안내를 더 짧고 알기 쉽게 다듬었어요",
+            "문의 링크를 누르면 지원 페이지가 열려요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.56.0",
       "project_type": "react",
