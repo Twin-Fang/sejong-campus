@@ -3,10 +3,10 @@ enum FeatureKind { tab, screen, memberScreen }
 
 /// 전체 메뉴와 홈의 바로가기가 함께 쓰는 기능 목록. 이름은 웹의 전체 메뉴와 같다.
 enum AppFeature {
-  map('지도', '/map', FeatureKind.tab),
+  map('지도', '/map', FeatureKind.screen),
   cafeteria('교내 식당', '/cafeteria', FeatureKind.memberScreen),
   classroom('강의실 예약', '/classrooms', FeatureKind.memberScreen),
-  community('커뮤니티', '/community', FeatureKind.memberScreen),
+  community('게시판', '/community', FeatureKind.tab),
   clubs('동아리', '/clubs', FeatureKind.screen),
   market('책 장터', '/market', FeatureKind.memberScreen),
   services('세종 앱 모음', '/services', FeatureKind.screen),
@@ -17,7 +17,7 @@ enum AppFeature {
   graduate('대학원 모집', '/graduate', FeatureKind.screen),
   labs('대학원 연구실', '/graduate/labs', FeatureKind.screen),
   search('질문', '/search', FeatureKind.screen),
-  knowledge('내 브레인', '/knowledge', FeatureKind.tab),
+  knowledge('내 브레인', '/knowledge', FeatureKind.screen),
   bookmark('저장한 공지', '/saved', FeatureKind.memberScreen),
   person('내 정보', '/me', FeatureKind.tab);
 
@@ -32,30 +32,12 @@ enum AppFeature {
 }
 
 const menuGroups = {
-  '캠퍼스': [
-    AppFeature.map,
-    AppFeature.cafeteria,
-    AppFeature.classroom,
-    AppFeature.community,
-    AppFeature.clubs,
-    AppFeature.market,
-    AppFeature.services,
-  ],
-  '수업': [AppFeature.timetable, AppFeature.registration, AppFeature.reviews, AppFeature.exams],
+  '수업': [AppFeature.timetable, AppFeature.registration, AppFeature.reviews, AppFeature.exams, AppFeature.classroom],
+  '커뮤니티': [AppFeature.community, AppFeature.clubs, AppFeature.market],
+  '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services],
   '대학원': [AppFeature.graduate, AppFeature.labs],
   '마이': [AppFeature.search, AppFeature.knowledge, AppFeature.bookmark, AppFeature.person],
 };
 
-const homeShortcuts = [
-  AppFeature.cafeteria,
-  AppFeature.classroom,
-  AppFeature.timetable,
-  AppFeature.registration,
-  AppFeature.reviews,
-  AppFeature.exams,
-  AppFeature.clubs,
-  AppFeature.market,
-  AppFeature.graduate,
-  AppFeature.labs,
-  AppFeature.services,
-];
+/// 하단 탭 안에 없는 기능. 홈에 한 줄로 놓는다.
+const homeShortcuts = [AppFeature.map, AppFeature.cafeteria, AppFeature.graduate, AppFeature.labs, AppFeature.services];

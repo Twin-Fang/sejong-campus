@@ -99,7 +99,7 @@ class _MePageState extends ConsumerState<MePage> {
     if (me != null) {
       body = _body(me, open);
     } else if (async.hasError && !async.isLoading) {
-      body = MessageView.error(async.error!, onRetry: () => ref.invalidate(meProvider));
+      body = SafeArea(child: MessageView.error(async.error!, onRetry: () => ref.invalidate(meProvider)));
     } else {
       body = const Padding(
         padding: EdgeInsets.all(AppSpace.s20),
@@ -145,9 +145,9 @@ class _MePageState extends ConsumerState<MePage> {
   }
 
   Widget _summary(Me me) {
-    final calendar = ref.watch(calendarProvider);
     return ListView(
-      padding: const EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24),
+      // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
+      padding: EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24 + MediaQuery.paddingOf(context).bottom),
       children: [
         ProfileRow(me: me, onOpen: () => ref.read(meOpenProvider.notifier).view(MeView.profile)),
         const SizedBox(height: AppSpace.s12),
@@ -165,11 +165,10 @@ class _MePageState extends ConsumerState<MePage> {
           saves: ref.watch(savesProvider),
           academic: ref.watch(academicProvider),
           competency: ref.watch(competencyProvider),
-          // 학사일정을 못 읽어도 시간표로 가는 줄은 남긴다
-          calendar: calendar.hasError ? const [] : calendar.value,
           credit: ref.watch(creditProvider),
           onOpen: (view) => ref.read(meOpenProvider.notifier).view(view),
           onSaves: () => context.push('/saved'),
+          onKnowledge: () => context.push('/knowledge'),
           onCredit: () => context.push('/credit'),
         ),
       ],

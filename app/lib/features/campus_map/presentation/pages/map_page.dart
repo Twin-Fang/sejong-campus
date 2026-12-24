@@ -34,8 +34,8 @@ class _MapPageState extends ConsumerState<MapPage> {
   late final AppLifecycleListener _lifecycle;
   late bool _onMap;
 
-  // 시트 뒤에서 공지를 띄워도 주소는 /map이다
-  bool get _atMap => _router.routerDelegate.currentConfiguration.uri.path == '/map';
+  // 위에 공지를 띄우면 false다
+  bool get _atMap => _router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation == '/map';
 
   @override
   void initState() {
@@ -43,7 +43,7 @@ class _MapPageState extends ConsumerState<MapPage> {
     _router = GoRouter.of(context);
     _onMap = _atMap;
     _router.routerDelegate.addListener(_onRoute);
-    // 탭 화면은 계속 살아 있어서, 다시 볼 때 직접 새로 받는다
+    // 앱으로 돌아오면 새로 받는다
     _lifecycle = AppLifecycleListener(
       onResume: () {
         if (_atMap) _refetch();
@@ -63,11 +63,7 @@ class _MapPageState extends ConsumerState<MapPage> {
   void _onRoute() {
     if (_atMap == _onMap) return;
     _onMap = _atMap;
-    if (_onMap) {
-      _refetch();
-    } else {
-      _closeSheet();
-    }
+    if (_onMap) _refetch();
   }
 
   // 새로 받는 동안에는 앞서 받은 것이 그대로 보인다
@@ -85,12 +81,6 @@ class _MapPageState extends ConsumerState<MapPage> {
     });
   }
 
-  @override
-  void didUpdateWidget(MapPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.building != oldWidget.building) _openFromAddress();
-  }
-
   void _openFromAddress() {
     final name = widget.building;
     if (name == null || name.isEmpty) return;
@@ -98,8 +88,6 @@ class _MapPageState extends ConsumerState<MapPage> {
       if (!mounted) return;
       final geometry = await ref.read(campusGeometryProvider.future);
       if (!mounted) return;
-      // 같은 건물을 다시 가리켜도 열리게 주소에서 지운다
-      context.go('/map');
       if (geometry.buildings.any((b) => b.name == name)) await _open(name);
     });
   }

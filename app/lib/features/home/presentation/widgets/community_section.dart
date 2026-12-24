@@ -23,7 +23,7 @@ class CommunitySection extends ConsumerWidget {
     return HomeSection(
       title: '커뮤니티',
       linkLabel: consented ? '모두 보기' : '커뮤니티 가기',
-      onLink: () => context.push('/community'),
+      onLink: () => context.go('/community'),
       child: consented
           ? const _Posts()
           : me == null && (student?.isLoading ?? false)

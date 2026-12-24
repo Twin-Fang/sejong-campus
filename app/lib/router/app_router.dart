@@ -14,6 +14,7 @@ import '../core/widgets/solid_scenes.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/auth/presentation/pages/public_profile_page.dart';
+import '../features/community/presentation/pages/community_hub_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
 import '../features/classroom/presentation/pages/classrooms_page.dart';
 import '../features/classroom/presentation/pages/reservation_page.dart';
@@ -34,6 +35,7 @@ import '../features/search/presentation/pages/search_page.dart';
 import '../features/settings/presentation/pages/notification_domain_page.dart';
 import '../features/settings/presentation/pages/notification_settings_page.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
+import '../features/study/presentation/pages/study_page.dart';
 import 'main_shell.dart';
 import 'member_page.dart';
 import 'routes/campus_routes.dart';
@@ -68,12 +70,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // 하단 탭(places)과 같은 순서다
         branches: [
           _tab(session, '/', (_) => const HomePage()),
-          _tab(session, '/map', (state) => MapPage(building: state.uri.queryParameters['building'])),
-          _tab(session, '/knowledge', (_) => const KnowledgePage(), guest: GuestTab.knowledge),
+          _tab(session, '/study', (_) => const StudyPage()),
+          _tab(session, '/community', (_) => const CommunityHubPage()),
           _tab(session, '/me', (state) => MePage(edit: state.uri.queryParameters['edit']), guest: GuestTab.me),
         ],
       ),
-      // 하단 탭의 돋보기에서 물결이 퍼지며 열린다. 움직임은 화면(SearchReveal)이 그린다
+      GoRoute(
+        path: '/map',
+        builder: (_, state) => BackScaffold(
+          title: '지도',
+          body: MapPage(building: state.uri.queryParameters['building']),
+        ),
+      ),
+      GoRoute(
+        path: '/knowledge',
+        builder: (_, _) =>
+            memberPage(session, GuestTab.knowledge, const BackScaffold(title: '내 브레인', body: KnowledgePage())),
+      ),
+      // 하단 메뉴의 질문 단추에서 물결이 퍼지며 열린다. 움직임은 화면(SearchReveal)이 그린다
       GoRoute(
         path: '/search',
         pageBuilder: (context, state) => CustomTransitionPage(

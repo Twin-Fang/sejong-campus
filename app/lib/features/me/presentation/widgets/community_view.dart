@@ -25,7 +25,7 @@ class CommunityView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!me.communityConsented) {
       return DetailLayout(
-        footer: [AppButton(label: '커뮤니티 가기', onPressed: () => context.push('/community'))],
+        footer: [AppButton(label: '커뮤니티 가기', onPressed: () => context.go('/community'))],
         children: const [
           SizedBox(height: AppSpace.s32),
           MutedText('커뮤니티에 글을 쓰면 여기에 모여요.', center: true),

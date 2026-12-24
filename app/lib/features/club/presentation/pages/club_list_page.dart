@@ -30,32 +30,37 @@ enum _KindTab {
   final List<ClubKind> kinds;
 }
 
-class ClubListPage extends ConsumerStatefulWidget {
+class ClubListPage extends StatelessWidget {
   const ClubListPage({super.key});
 
   @override
-  ConsumerState<ClubListPage> createState() => _ClubListPageState();
+  Widget build(BuildContext context) => const BackScaffold(title: '동아리', body: ClubList());
 }
 
-class _ClubListPageState extends ConsumerState<ClubListPage> {
+/// 동아리 목록. 커뮤니티 탭과 동아리 화면이 함께 쓴다.
+class ClubList extends ConsumerStatefulWidget {
+  const ClubList({super.key});
+
+  @override
+  ConsumerState<ClubList> createState() => _ClubListState();
+}
+
+class _ClubListState extends ConsumerState<ClubList> {
   ClubDivision? _division;
   _KindTab _kind = _KindTab.all;
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    return BackScaffold(
-      title: '동아리',
-      body: switch (ref.watch(clubListProvider)) {
-        AsyncValue(value: final clubs?) => _content(clubs),
-        AsyncValue(isLoading: true) => const SkeletonList(
-          header: [SkeletonFilter()],
-          row: SkeletonRow(leading: 48, isRound: true, lines: [.4, .7]),
-        ),
-        AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(clubListProvider)),
-        _ => const SizedBox.shrink(),
-      },
-    );
+    return switch (ref.watch(clubListProvider)) {
+      AsyncValue(value: final clubs?) => _content(clubs),
+      AsyncValue(isLoading: true) => const SkeletonList(
+        header: [SkeletonFilter()],
+        row: SkeletonRow(leading: 48, isRound: true, lines: [.4, .7]),
+      ),
+      AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(clubListProvider)),
+      _ => const SizedBox.shrink(),
+    };
   }
 
   bool _matches(ClubSummary club) =>
@@ -75,13 +80,13 @@ class _ClubListPageState extends ConsumerState<ClubListPage> {
         ..sort((a, b) => a.recruit!.startsOn.compareTo(b.recruit!.startsOn)),
       open.isEmpty ? '모든 동아리' : '다른 동아리': shown.where((club) => club.recruit == null).toList(),
     };
-    final list = RefreshIndicator(
+    return RefreshIndicator(
       // 실패하면 보던 목록을 그대로 둔다
       onRefresh: () => ref.refresh(clubListProvider.future).then((_) {}, onError: (_) {}),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.all(AppSpace.s20),
+        padding: const EdgeInsets.all(AppSpace.s20).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
           AppTextField(
             hint: '동아리 이름이나 하는 일',
@@ -92,6 +97,12 @@ class _ClubListPageState extends ConsumerState<ClubListPage> {
             alignment: Alignment.centerLeft,
             child: AppLinkButton(label: '내 동아리', arrow: true, onPressed: () => context.push('/clubs/mine')),
           ),
+          AppLineTabs(
+            options: [for (final tab in _KindTab.values) (tab, tab.label)],
+            selected: _kind,
+            onSelect: (tab) => setState(() => _kind = tab),
+          ),
+          const SizedBox(height: AppSpace.s16),
           Wrap(
             spacing: AppSpace.s8,
             runSpacing: AppSpace.s8,
@@ -121,16 +132,6 @@ class _ClubListPageState extends ConsumerState<ClubListPage> {
             ],
         ],
       ),
-    );
-    return Column(
-      children: [
-        AppLineTabs(
-          options: [for (final tab in _KindTab.values) (tab, tab.label)],
-          selected: _kind,
-          onSelect: (tab) => setState(() => _kind = tab),
-        ),
-        Expanded(child: list),
-      ],
     );
   }
 }

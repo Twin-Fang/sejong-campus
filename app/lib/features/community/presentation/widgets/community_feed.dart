@@ -2,53 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/write_scaffold.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/paged.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
 import '../providers/community_data_providers.dart';
-import '../widgets/community_gate.dart';
 import '../widgets/load_more_button.dart';
 import '../widgets/post_row.dart';
 
-const _searchPath = 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20';
-const _closePath = 'M7 7l10 10M17 7L7 17';
-const _bellPath = 'M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5ZM10.5 20.5h3';
-const _penPath = 'M5 19l1-4L16.5 4.5l3 3L9 18Z';
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
-/// 커뮤니티. 홈의 커뮤니티 줄에서 열고, 게시판 고르기, 인기 글, 최신 글이 차례로 있다.
-class CommunityPage extends StatelessWidget {
-  const CommunityPage({super.key});
+/// 커뮤니티의 게시판: 게시판 고르기, 인기 글, 최신 글이 차례로 있다. [searching]이면 찾기 칸이 나온다.
+class CommunityFeed extends ConsumerStatefulWidget {
+  const CommunityFeed({super.key, required this.searching});
+
+  final bool searching;
 
   @override
-  Widget build(BuildContext context) => BackScaffold(body: CommunityGate(builder: (_) => const _Feed()));
+  ConsumerState<CommunityFeed> createState() => _CommunityFeedState();
 }
 
-class _Feed extends ConsumerStatefulWidget {
-  const _Feed();
-
-  @override
-  ConsumerState<_Feed> createState() => _FeedState();
-}
-
-class _FeedState extends ConsumerState<_Feed> {
+class _CommunityFeedState extends ConsumerState<CommunityFeed> {
   final _input = TextEditingController();
   String? _boardId;
   String _query = '';
-  bool _searching = false;
 
   PostFilter get _filter => (boardId: _boardId, query: _query);
 
@@ -69,13 +56,14 @@ class _FeedState extends ConsumerState<_Feed> {
     }
   }
 
-  void _toggleSearch() => setState(() {
-    _searching = !_searching;
-    if (!_searching) {
+  @override
+  void didUpdateWidget(CommunityFeed oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.searching && !widget.searching) {
       _query = '';
       _input.clear();
     }
-  });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,21 +77,9 @@ class _FeedState extends ConsumerState<_Feed> {
     return RefetchOnReturn(
       path: '/community',
       onReturn: _refresh,
-      child: Scaffold(
-        floatingActionButton: !writable
-            ? null
-            : FloatingActionButton.extended(
-                heroTag: null,
-                onPressed: () => context.push('$write'),
-                backgroundColor: context.colors.fgBrand,
-                foregroundColor: AppColors.onSolid,
-                shape: const StadiumBorder(),
-                icon: const LineIcon(_penPath, size: 20, color: AppColors.onSolid),
-                label: const Text(
-                  '글쓰기',
-                  style: TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.bold),
-                ),
-              ),
+      child: WriteScaffold(
+        label: '글쓰기',
+        onWrite: writable ? () => context.push('$write') : null,
         body: RefreshIndicator(
           onRefresh: _refresh,
           child: CustomScrollView(
@@ -112,8 +88,7 @@ class _FeedState extends ConsumerState<_Feed> {
             slivers: [
               SliverList.list(
                 children: [
-                  _header(head?.unread ?? 0),
-                  if (_searching)
+                  if (widget.searching)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s4),
                       child: AppTextField(
@@ -135,38 +110,10 @@ class _FeedState extends ConsumerState<_Feed> {
               ),
               SliverPadding(padding: _side, sliver: _posts()),
               // 글쓰기 버튼이 마지막 글을 가리지 않게 비운다
-              const SliverToBoxAdapter(child: SizedBox(height: 96)),
+              SliverToBoxAdapter(child: SizedBox(height: writeButtonSpace + MediaQuery.paddingOf(context).bottom)),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _header(int unread) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s10, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(header: true, child: Text('커뮤니티', style: Theme.of(context).textTheme.headlineMedium)),
-          ),
-          IconButton(
-            tooltip: _searching ? '검색 닫기' : '글 검색',
-            onPressed: _toggleSearch,
-            icon: LineIcon(_searching ? _closePath : _searchPath),
-          ),
-          IconButton(
-            tooltip: unread == 0 ? '알림함' : '알림함, 읽지 않은 알림 $unread개',
-            onPressed: () => context.push('/community/notifications'),
-            icon: Badge(
-              isLabelVisible: unread > 0,
-              smallSize: 9,
-              backgroundColor: context.colors.fgBrand,
-              child: const LineIcon(_bellPath),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -179,11 +126,12 @@ class _FeedState extends ConsumerState<_Feed> {
         spacing: AppSpace.s8,
         children: [
           AppChip(label: '전체', selected: _boardId == null, onTap: () => setState(() => _boardId = null)),
-          for (final board in boards)
+          // 책 장터는 위쪽 탭에 있다
+          for (final board in boards.where((board) => board.id != marketBoardId))
             AppChip(
               label: board.name,
               selected: board.id == _boardId,
-              onTap: () => board.id == marketBoardId ? context.push('/market') : setState(() => _boardId = board.id),
+              onTap: () => setState(() => _boardId = board.id),
             ),
         ],
       ),
