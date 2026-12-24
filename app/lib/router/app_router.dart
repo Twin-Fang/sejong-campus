@@ -8,6 +8,7 @@ import '../core/settings/app_settings.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/drop_motion.dart';
 import '../core/widgets/back_scaffold.dart';
+import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/late_theme.dart';
 import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
@@ -80,7 +81,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           transitionDuration: AppMotion.of(context, DropMotion.open),
           reverseTransitionDuration: AppMotion.of(context, DropMotion.close),
           transitionsBuilder: (_, _, _, child) => child,
-          child: SearchPage(origin: state.extra as Offset?),
+          child: EdgeSwipeBack(child: SearchPage(origin: state.extra as Offset?)),
         ),
       ),
       GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
@@ -126,10 +127,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login',
-        pageBuilder: (_, state) => NoTransitionPage(
-          key: state.pageKey,
-          child: LoginPage(from: state.uri.queryParameters['from'], onLoggedIn: state.extra as VoidCallback?),
-        ),
+        builder: (_, state) =>
+            LoginPage(from: state.uri.queryParameters['from'], onLoggedIn: state.extra as VoidCallback?),
       ),
       GoRoute(
         path: '/onboarding',
