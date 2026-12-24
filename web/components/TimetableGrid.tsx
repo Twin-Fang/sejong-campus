@@ -5,6 +5,9 @@ const WEEKDAYS = ["월", "화", "수", "목", "금"];
 /** code와 onPick은 시간표 짜기에서만 쓴다. tone은 과목의 색 번호, isPreview는 아직 넣지 않은 강의다 */
 type Course = { name: string; code?: { number: string; section: string }; tone?: number; isPreview?: boolean; onPick?: () => void; slots: { day: string; start: string; end: string; room: string | null }[] };
 
+// 휴대폰에서는 강의 찾기가 시간표의 아래쪽을 덮으므로 들어갈 자리가 보이게 옮긴다
+const reveal = (el: HTMLLIElement | null) => el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
 function Lesson({ course, start, end, room }: { course: Course; start: string; end: string; room: string | null }) {
   const content = (
     <>
@@ -33,7 +36,7 @@ export function TimetableGrid({ courses }: { courses: Course[] }) {
             <h3>{day}</h3>
             <ol>
               {lessons.filter((it) => it.day === day).sort((x, y) => hours(x.start) - hours(y.start)).map((it) => (
-                <li key={`${it.course.name}-${it.start}`} data-tone={it.course.tone} data-preview={it.course.isPreview || undefined} style={{ top: at(hours(it.start)), height: `calc(${at(from + hours(it.end) - hours(it.start))} - 2px)` }}>
+                <li key={`${it.course.name}-${it.start}`} data-tone={it.course.tone} data-preview={it.course.isPreview || undefined} ref={it.course.isPreview ? reveal : undefined} style={{ top: at(hours(it.start)), height: `calc(${at(from + hours(it.end) - hours(it.start))} - 2px)` }}>
                   <Lesson {...it} />
                 </li>
               ))}

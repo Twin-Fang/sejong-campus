@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 class TimetableRemoteDataSource {
   const TimetableRemoteDataSource(this._dio);
 
+  /// 분반을 과목으로 묶어 보이므로 한 번에 넉넉히 받는다(서버의 최대).
+  static const _lectureLimit = 300;
   static const _path = '/api/me/timetables';
 
   final Dio _dio;
@@ -12,7 +14,7 @@ class TimetableRemoteDataSource {
   Future<Map<String, dynamic>> searchLectures(int year, String termCode, String query) async =>
       (await _dio.get<Map<String, dynamic>>(
         '$_path/lectures',
-        queryParameters: {'year': year, 'termCode': termCode, 'query': query},
+        queryParameters: {'year': year, 'termCode': termCode, 'query': query, 'limit': _lectureLimit},
       )).data!;
 
   Future<Map<String, dynamic>> save(String? id, Map<String, dynamic> body) async {
