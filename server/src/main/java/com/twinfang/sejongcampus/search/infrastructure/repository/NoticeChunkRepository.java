@@ -8,6 +8,7 @@ import com.twinfang.sejongcampus.search.application.dto.response.UnembeddedNotic
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -107,6 +108,23 @@ public class NoticeChunkRepository {
         .param("minute", ApplyPeriod.minuteOf(now))
         .param("limit", limit)
         .query(MatchedChunk.class)
+        .list();
+  }
+
+  // 후보 중 이 공지와 뜻이 가까운 공지. 조각마다 제목이 함께 임베딩돼 있어 첫 조각끼리만 견준다
+  public List<UUID> findNearestNoticeIds(UUID noticeId, Collection<UUID> candidateIds, double maxDistance, int limit) {
+    return jdbcClient.sql("""
+            SELECT notice_id FROM (
+              SELECT c.notice_id, c.embedding <=> base.embedding AS distance
+              FROM notice_chunk c JOIN notice_chunk base ON base.notice_id = :noticeId AND base.chunk_index = 0
+              WHERE c.chunk_index = 0 AND c.notice_id IN (:candidateIds)
+            ) candidate
+            WHERE distance <= :maxDistance ORDER BY distance, notice_id LIMIT :limit""")
+        .param("noticeId", noticeId)
+        .param("candidateIds", candidateIds)
+        .param("maxDistance", maxDistance)
+        .param("limit", limit)
+        .query(UUID.class)
         .list();
   }
 }

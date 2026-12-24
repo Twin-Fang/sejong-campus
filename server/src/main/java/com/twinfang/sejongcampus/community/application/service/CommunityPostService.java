@@ -55,8 +55,8 @@ public class CommunityPostService {
   }
 
   @Transactional(readOnly = true)
-  public List<PostSummaryResponse> getPopular(UUID memberId) {
-    return postRepository.findPopular(memberId, POPULAR_COUNT);
+  public List<PostSummaryResponse> getPopular(BoardSpace space, UUID excludeId, UUID memberId) {
+    return postRepository.findPopular(space, excludeId, memberId, POPULAR_COUNT);
   }
 
   @Transactional(readOnly = true)
