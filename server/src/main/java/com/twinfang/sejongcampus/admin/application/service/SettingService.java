@@ -203,8 +203,8 @@ public class SettingService {
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
       case CHARGE_CLIENT_KEY -> value.matches("(test|live)_ck_\\w+");
       case CHARGE_SECRET_KEY -> value.matches("(test|live)_sk_\\w+");
-      case APP_REVIEW_STUDENT_ID -> value.matches("0000\\d{4}");
-      case APP_REVIEW_PASSWORD -> value.length() >= 12;
+      case APP_REVIEW_STUDENT_ID -> value.matches("\\d{8}");
+      case APP_REVIEW_PASSWORD -> value.length() >= 8;
       default -> true;
     };
   }
