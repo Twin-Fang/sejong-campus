@@ -29,7 +29,7 @@ TIMEOUT_SECONDS = 30
 PAGE_SIZE = 100
 # 이 기간에 올라온 글만 모은다
 RECENT_DAYS = 180
-CONTENT_SELECTOR = ".b-content-box, .view_cont, .board-detail-content, .board-article-body"
+CONTENT_SELECTOR = ".b-content-box, .view_cont, .board-detail-content, .board-article-body, .t_view .con"
 GONE_STATUS_CODES = {404, 410}
 # 원문을 확인하다 응답이 없거나 바쁘다는 답이 이만큼 이어지면 그 사이트는 다음 수집 때 확인한다
 STALLED_LIMIT = 3
