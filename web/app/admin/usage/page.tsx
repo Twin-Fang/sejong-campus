@@ -71,7 +71,7 @@ function Service({ title, metrics, data, children }: { title: string; metrics: M
       <h3>{chartTitle}</h3>
       <div role="img" aria-label={`${chartTitle}. ${dates.length}일 동안 ${text(total)}, 가장 많은 날은 ${text(Math.max(...daily))}. 날짜마다의 수는 아래 표에 있어요.`}>
         <BarChart h={CHART_HEIGHT} data={dates.map((date, i) => ({ day: shortDay(date), count: daily[i] }))} dataKey="day" series={[{ name: "count", label, color: "crimson.6" }]}
-          valueFormatter={text} yAxisProps={{ allowDecimals: false, width: 56 }} maxBarWidth={28} barChartProps={{ accessibilityLayer: false }} />
+          valueFormatter={text} yAxisProps={{ allowDecimals: false, width: 56 }} maxBarWidth={28} xAxisProps={{ interval: "equidistantPreserveStart" }} barChartProps={{ accessibilityLayer: false }} />
       </div>
       <details className={s.days}>
         <summary>날짜마다의 수를 표로 보기</summary>
