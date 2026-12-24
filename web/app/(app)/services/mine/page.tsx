@@ -36,7 +36,7 @@ export default function MyServicesPage() {
       <BackLink className={`${c.back} hit`} />
       <header className={c.head}>
         <h1>내 신청</h1>
-        <Link href="/services/new" className={c.write}><Icon name="pen" size={20} />서비스 알리기</Link>
+        <Link href="/services/new" className={c.write}><Icon name="pen" size={20} />내 앱 올리기</Link>
       </header>
       {error ? <div className={c.none}><p>신청을 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>
         : !found ? <p className={c.none} role="status">불러오고 있어요</p>

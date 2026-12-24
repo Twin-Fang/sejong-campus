@@ -134,7 +134,7 @@ export function MapPanel({ data, cafeterias, failed, building, detail, from, rou
         </> : null}
         {CLASSROOM_BUILDINGS.includes(building) ? <>
           <h3>강의실</h3>
-          <div className={`${s.row} ${s.eat}`}><Link href={`/classrooms?building=${encodeURIComponent(building)}`}>빈 강의실 예약하기</Link></div>
+          <div className={`${s.row} ${s.eat}`}><Link href={`/classrooms?building=${encodeURIComponent(building)}`}>강의실 예약하기</Link></div>
         </> : null}
         {detail === null ? <Loading /> : null}
         {detail && "error" in detail ? <><p className={s.none} role="alert">{detail.error}</p><Button className={s.retry} onClick={onRetryDetail}>다시 시도하기</Button></> : null}

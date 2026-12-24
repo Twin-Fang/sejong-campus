@@ -247,7 +247,7 @@ class _ClassroomLink extends ConsumerWidget {
     ).toString();
     return Align(
       alignment: Alignment.centerLeft,
-      child: AppLinkButton(label: '빈 강의실 예약하기', onPressed: () => pushAfterLogin(context, ref, location)),
+      child: AppLinkButton(label: '강의실 예약하기', onPressed: () => pushAfterLogin(context, ref, location)),
     );
   }
 }

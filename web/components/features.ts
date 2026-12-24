@@ -12,7 +12,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/community", label: "커뮤니티", icon: "chat" },
     { href: "/clubs", label: "동아리", icon: "flag" },
     { href: "/market", label: "책 장터", icon: "book" },
-    { href: "/services", label: "학생 서비스", icon: "grid" },
+    { href: "/services", label: "세종 앱 모음", icon: "grid" },
     { href: "/freshman", label: "신입생 꿀팁", icon: "flag" },
   ] },
   { title: "수업", items: [
