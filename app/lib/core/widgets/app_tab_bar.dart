@@ -152,6 +152,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                 final end = to < 0 ? start : center(widget.tabs.length, to) + (_hasBack ? _shift : 0);
                 final color = colorOf(index == _oldIndex);
                 return Positioned(
+                  key: ValueKey(_old[index].path),
                   left: start + (end - start) * moved - _button,
                   width: _button * 2,
                   bottom: _bottom,
@@ -170,11 +171,13 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                 );
               }
 
+              // 단추가 나타나거나 사라져도 칸과 방울의 상태가 옆 자리로 밀리지 않게 키를 준다
               return Stack(
                 children: [
                   // 유리에 투명도를 걸면 흐림이 깨져 단추는 크기만 바꾼다
                   if (back > 0)
                     Positioned(
+                      key: const ValueKey('back'),
                       left: _side,
                       bottom: _bottom,
                       child: _RoundButton(
@@ -186,6 +189,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                     ),
                   if (search > 0)
                     Positioned(
+                      key: const ValueKey('search'),
                       right: _side,
                       bottom: _bottom,
                       child: _RoundButton(
@@ -200,6 +204,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                       ),
                     ),
                   Positioned(
+                    key: const ValueKey('bar'),
                     left: left,
                     bottom: 0,
                     width: width,
