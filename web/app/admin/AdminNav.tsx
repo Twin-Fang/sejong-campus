@@ -25,7 +25,7 @@ export function refreshPending() {
 
 type MenuItem = { href: string; label: string; icon: IconName; /** 메뉴에 보일 건수. 여럿이면 더한다 */ pending?: (keyof AdminPending)[] };
 export const MENU: { group: string; items: MenuItem[] }[] = [
-  { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }] },
+  { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }, { href: "/admin/usage", label: "이용 현황", icon: "bars" }] },
   { group: "처리할 일", items: [
     { href: "/admin/reports", label: "신고", icon: "flag", pending: ["communityReports", "chatReports", "answerReports"] },
     { href: "/admin/course-reviews", label: "강의평 신고", icon: "flag", pending: ["courseReviewReports"] },

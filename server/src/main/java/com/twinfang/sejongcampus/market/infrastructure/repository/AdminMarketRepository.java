@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.market.infrastructure.repository;
 
+import com.twinfang.sejongcampus.admin.application.dto.response.UsageResponse.FinishedMarketPosts;
 import com.twinfang.sejongcampus.community.core.ReportReason;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.market.application.dto.response.AdminMarketDetailResponse.Participant;
@@ -68,6 +69,14 @@ public class AdminMarketRepository {
         .param("viewerId", null)
         .query((rs, row) -> toResponse(rs))
         .optional();
+  }
+
+  /** 숨기지 않은 글 가운데 지금 마감된 글을 종류마다 센다. 끝난 때를 남기지 않아 날짜로는 셀 수 없다 */
+  public List<FinishedMarketPosts> countFinished() {
+    return jdbcClient.sql("SELECT i.type, count(*) FILTER (WHERE " + MarketItemRepository.CLOSED + ") AS finished, count(*) AS total"
+            + MarketItemRepository.FROM + "WHERE NOT p.hidden GROUP BY i.type")
+        .query(FinishedMarketPosts.class)
+        .list();
   }
 
   public String findContent(UUID postId) {

@@ -975,6 +975,11 @@ export type AdminPending = Record<"communityReports" | "chatReports" | "answerRe
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
+// 서비스별 이용 현황(#760). 두 기간에 쓴 적이 없는 것은 counts에 없다. daily는 dates와 순서가 같고, previous는 바로 앞의 같은 길이 기간이다.
+export type Usage = { total: number; previous: number; daily: number[] };
+export type AdminUsage = { dates: string[]; counts: Record<string, Usage | undefined>; finishedMarketPosts: { type: MarketType; finished: number; total: number }[] };
+export const getAdminUsage = (days: number) => request<AdminUsage>("GET", `/api/admin/usage?days=${days}`);
+
 // 의심 공지(#84). 서버가 근거와 함께 알려 주고, 판단과 수정은 관리자가 한다.
 export type ReviewStatus = "OPEN" | "FIXED" | "DISMISSED";
 export type ReviewNotice = { id: string; source: string; title: string; category: string; publishedAt: string; applyStart: string | null; applyEnd: string | null; url: string };
