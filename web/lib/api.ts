@@ -1053,7 +1053,7 @@ export const getCommunityReports = (open: boolean, size: number) =>
 export const reportedFileUrl = ({ target, id }: ReportedContent | ReportedMessage, fileId: string) => `${BASE_URL}${target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
 export const handleReport = (content: ReportedContent | ReportedMessage, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
-export type ReportedMessage = Omit<ReportedContent, "target" | "boardName" | "author"> & { target: "MESSAGE"; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
+export type ReportedMessage = Omit<ReportedContent, "target" | "boardName" | "author"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>
@@ -1061,10 +1061,32 @@ export const getChatReports = (open: boolean, size: number) =>
     .then((r): Paged<ReportedMessage> => ({ ...r, content: r.content.map((it) => ({ ...it, target: "MESSAGE" })) }));
 /** 앞뒤 대화. 부를 때마다 관리 기록에 남는다 */
 export const getReportedMessageContext = (id: string) => request<{ before: ReportedMessageNearby[]; after: ReportedMessageNearby[] }>("GET", `${CHAT_REPORTS}/${id}/context`);
-/** 한 회원이 쓴 글과 댓글. 익명으로 쓴 것도 온다. 댓글이면 title은 댓글이 달린 글의 제목이다. */
-export type AdminMemberContent = Pick<ReportedContent, "target" | "id" | "boardName" | "title" | "content" | "hidden" | "createdAt"> & { display: ReportedContent["author"]["display"] };
-export const getMemberContents = (memberId: string, page: number) =>
-  request<Paged<AdminMemberContent>>("GET", `/api/admin/community/members/${encodeURIComponent(memberId)}/contents?page=${page}`);
+// 모든 채팅방(#774). 관리자는 신고되지 않은 대화도 본다. 부를 때마다 관리 기록에 남는 것은 getAdminChatRoom뿐이다
+/** members는 먼저 들어온 세 명이고 memberCount는 나간 사람까지 센다. 대화가 없었으면 lastMessageAt이 null이다 */
+export type AdminChatRoom = { id: string; kind: ChatRoomKind; targetId: string; title: string; members: string | null; memberCount: number; createdAt: string; lastMessageAt: string | null };
+/** 보낸 학생이 탈퇴했거나 NOTICE면 memberId, studentId, name이 null이다 */
+export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "type" | "content" | "files" | "createdAt"> & { memberId: string | null; studentId: string | null; name: string | null; hidden: boolean };
+export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
+/** 방이 딸린 글을 지웠으면 post가 null이다. joinedAt은 처음 들어온 때다 */
+export type AdminChatRoomDetail = {
+  room: AdminChatRoom; post: { title: string; content: string; hidden: boolean } | null; withdrawn: boolean; latest: AdminChatMessages;
+  participants: { memberId: string; studentId: string; name: string; joinedAt: string; leftAt: string | null }[];
+};
+export type AdminMemberChat = { roomId: string; kind: ChatRoomKind; title: string; joinedAt: string; leftAt: string | null; messageCount: number; lastSentAt: string | null };
+const ADMIN_CHAT = "/api/admin/chat";
+export const getAdminChatRooms = (query: string, kind: ChatRoomKind | null, page: number) =>
+  request<Paged<AdminChatRoom>>("GET", `${ADMIN_CHAT}/rooms?query=${encodeURIComponent(query)}&page=${page}${kind ? `&kind=${kind}` : ""}`);
+export const getAdminChatRoom = (id: string) => request<AdminChatRoomDetail>("GET", `${ADMIN_CHAT}/rooms/${encodeURIComponent(id)}`);
+export const getAdminChatMessages = (roomId: string, beforeSeq: number) => request<AdminChatMessages>("GET", `${ADMIN_CHAT}/rooms/${encodeURIComponent(roomId)}/messages?beforeSeq=${beforeSeq}`);
+export const adminChatPhotoUrl = (messageId: string, fileId: string) => `${BASE_URL}${ADMIN_CHAT}/messages/${messageId}/files/${fileId}/content`;
+export const getAdminMemberChats = (memberId: string, page: number) => request<Paged<AdminMemberChat>>("GET", `${ADMIN_CHAT}/members/${encodeURIComponent(memberId)}/rooms?page=${page}`);
+
+export type MemberActivityKind = "COMMUNITY" | "LIKE" | "MARKET" | "CHAT" | "REVIEW" | "EXAM" | "CLUB" | "SAVE" | "REPORT" | "CREDIT" | "PAYMENT" | "QUESTION";
+/** 학생이 한 일 하나. title은 대상, content는 학생이 쓴 글이고, roomId는 채팅일 때만 있다 */
+export type MemberActivity = { kind: MemberActivityKind; at: string; memberId: string; studentId: string; name: string; action: string; title: string; detail: string | null; content: string | null; roomId: string | null };
+/** memberId가 없으면 모든 학생이 최근 30일 동안 한 일이다 */
+export const getMemberActivities = (kind: MemberActivityKind | null, page: number, memberId?: string) =>
+  request<Paged<MemberActivity>>("GET", `${memberId ? member(memberId) : "/api/admin"}/activities?page=${page}${kind ? `&kind=${kind}` : ""}`);
 
 // AI 답변 신고 처리(#325)
 export type AnswerReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";

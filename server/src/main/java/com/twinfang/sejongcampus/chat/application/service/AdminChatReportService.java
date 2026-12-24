@@ -25,7 +25,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 채팅 신고. 대화는 사적인 내용이라 신고된 메시지를 거치지 않고 읽는 길을 두지 않고, 앞뒤 대화를 본 것도 관리 기록에 남긴다 */
+/** 채팅 신고. 신고된 메시지와 앞뒤만 다루고, 앞뒤 대화를 본 것도 관리 기록에 남긴다. 전체 대화는 AdminChatService가 준다 */
 @Service
 @RequiredArgsConstructor
 @Transactional

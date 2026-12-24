@@ -1,6 +1,5 @@
 package com.twinfang.sejongcampus.community.infrastructure.repository;
 
-import com.twinfang.sejongcampus.community.application.dto.response.MemberContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Report;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
@@ -69,29 +68,6 @@ public class CommunityReportRepository {
     long total = jdbcClient.sql("SELECT count(*) " + FROM_REPORTED).param("open", open).query(Long.class).single();
     Map<UUID, List<Report>> reports = findReports(contents.stream().map(ReportedContentResponse::id).toList());
     return new PageImpl<>(contents.stream().map(content -> content.withReports(reports.get(content.id()))).toList(), pageable, total);
-  }
-
-  // 한 회원이 쓴 글과 댓글을 최근 것부터 섞어서 준다. 지운 댓글은 내용이 없어 뺀다
-  public Page<MemberContentResponse> findByMember(UUID memberId, Pageable pageable) {
-    String contents = """
-        FROM (
-          SELECT 'POST' AS target, p.id, p.id AS post_id, p.content, p.hidden, p.created_at, p.author_display AS display
-          FROM community_post p WHERE p.member_id = :memberId
-          UNION ALL
-          SELECT 'COMMENT', c.id, c.post_id, c.content, c.hidden, c.created_at, c.author_display
-          FROM community_comment c WHERE c.member_id = :memberId AND c.deleted_at IS NULL
-        ) t JOIN community_post p ON p.id = t.post_id JOIN community_board b ON b.id = p.board_id
-        """;
-    List<MemberContentResponse> found = jdbcClient.sql("""
-            SELECT t.target, t.id, b.name AS board_name, p.title, t.content, t.hidden, t.created_at, t.display
-            """ + contents + "ORDER BY t.created_at DESC, t.id LIMIT :limit OFFSET :offset")
-        .param("memberId", memberId)
-        .param("limit", pageable.getPageSize())
-        .param("offset", pageable.getOffset())
-        .query(MemberContentResponse.class)
-        .list();
-    long total = jdbcClient.sql("SELECT count(*) " + contents).param("memberId", memberId).query(Long.class).single();
-    return new PageImpl<>(found, pageable, total);
   }
 
   public void handle(CommunityTarget target, UUID id, String adminName) {

@@ -7,8 +7,10 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminActivityRes
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberSummaryResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionResponse;
+import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.admin.application.service.AdminMemberService;
+import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
 import com.twinfang.sejongcampus.member.application.dto.response.SuspensionResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -55,6 +57,14 @@ public class AdminMemberController {
     return new PagedModel<>(adminMemberService.getMemberQuestions(id, page, size));
   }
 
+  @GetMapping("/members/{id}/activities")
+  public PagedModel<MemberActivityResponse> getMemberActivities(@PathVariable UUID id,
+      @RequestParam(required = false) MemberActivityKind kind,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(adminMemberService.getMemberActivities(id, kind, page, size));
+  }
+
   @PostMapping("/members/{id}/suspensions")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void suspend(@PathVariable UUID id, @Valid @RequestBody SuspendRequest request, @AuthenticationPrincipal Jwt jwt) {
@@ -86,6 +96,14 @@ public class AdminMemberController {
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
     return new PagedModel<>(adminMemberService.getQuestions(page, size));
+  }
+
+  @GetMapping("/activities")
+  public PagedModel<MemberActivityResponse> getActivities(
+      @RequestParam(required = false) MemberActivityKind kind,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(adminMemberService.getMemberActivities(null, kind, page, size));
   }
 
   @GetMapping("/activity")

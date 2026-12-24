@@ -48,7 +48,7 @@ public class ChatReportRepository {
 
   public Page<ReportedMessageResponse> find(boolean open, Pageable pageable) {
     List<ReportedMessageResponse> messages = jdbcClient.sql("""
-            SELECT c.id, r.kind, r.target_id, r.title, c.content, c.hidden, c.created_at, p.author_display, t.handled_at, t.handled_by,
+            SELECT c.id, c.room_id, r.kind, r.target_id, r.title, c.content, c.hidden, c.created_at, p.author_display, t.handled_at, t.handled_by,
             """ + ReportedAuthorSql.COLUMNS + FROM_REPORTED + """
             JOIN chat_message c ON c.id = t.message_id JOIN chat_room r ON r.id = c.room_id
             LEFT JOIN chat_participant p ON p.id = c.sender_id LEFT JOIN member m ON m.id = p.member_id
@@ -122,8 +122,8 @@ public class ChatReportRepository {
 
   private ReportedMessageResponse toResponse(ResultSet rs) throws SQLException {
     Timestamp handledAt = rs.getTimestamp("handled_at");
-    return new ReportedMessageResponse(rs.getObject("id", UUID.class), ChatRoomKind.valueOf(rs.getString("kind")),
-        rs.getObject("target_id", UUID.class), rs.getString("title"), rs.getString("content"), rs.getBoolean("hidden"),
+    return new ReportedMessageResponse(rs.getObject("id", UUID.class), rs.getObject("room_id", UUID.class),
+        ChatRoomKind.valueOf(rs.getString("kind")), rs.getObject("target_id", UUID.class), rs.getString("title"), rs.getString("content"), rs.getBoolean("hidden"),
         rs.getTimestamp("created_at").toInstant(), rs.getObject("author_id") == null ? null : ReportedAuthorSql.read(rs), List.of(),
         handledAt == null ? null : handledAt.toInstant(), rs.getString("handled_by"), List.of());
   }

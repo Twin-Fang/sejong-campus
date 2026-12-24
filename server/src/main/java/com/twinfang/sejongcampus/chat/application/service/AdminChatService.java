@@ -1,0 +1,78 @@
+package com.twinfang.sejongcampus.chat.application.service;
+
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessagesResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessagesResponse.Message;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomDetailResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomDetailResponse.Participant;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminMemberChatResponse;
+import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.AdminChatRepository;
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
+import com.twinfang.sejongcampus.file.application.service.FileService;
+import com.twinfang.sejongcampus.file.core.FilePurpose;
+import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 관리자는 모든 방의 대화를 볼 수 있고, 방을 열어 본 것은 관리 기록에 남긴다 */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class AdminChatService {
+
+  private static final int MESSAGE_LIMIT = 50;
+
+  private final AdminChatRepository chatRepository;
+  private final AdminActionRepository adminActionRepository;
+  private final FileService fileService;
+
+  @Transactional(readOnly = true)
+  public Page<AdminChatRoomResponse> search(String query, ChatRoomKind kind, int page, int size) {
+    return chatRepository.search(query.strip(), kind, PageRequest.of(page, size));
+  }
+
+  public AdminChatRoomDetailResponse open(UUID roomId, String adminName) {
+    AdminChatRoomResponse room = chatRepository.findRoom(roomId).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    List<Participant> participants = chatRepository.findParticipants(roomId);
+    adminActionRepository.insert(adminName, AdminActionType.CHAT_VIEW, studentIds(participants), "전체 대화 · " + room.title());
+    return new AdminChatRoomDetailResponse(room, chatRepository.findPost(room.targetId()).orElse(null), participants,
+        chatRepository.hasWithdrawn(roomId), getMessages(roomId, Long.MAX_VALUE));
+  }
+
+  @Transactional(readOnly = true)
+  public AdminChatMessagesResponse getMessages(UUID roomId, long beforeSeq) {
+    List<Message> found = chatRepository.findMessages(roomId, beforeSeq, MESSAGE_LIMIT + 1);
+    List<Message> messages = found.stream().limit(MESSAGE_LIMIT).toList().reversed();
+    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE, messages.stream().map(Message::id).toList());
+    return new AdminChatMessagesResponse(
+        messages.stream().map(message -> message.withFiles(files.getOrDefault(message.id(), List.of()))).toList(),
+        found.size() > MESSAGE_LIMIT);
+  }
+
+  @Transactional(readOnly = true)
+  public StoredFile getFile(UUID messageId, UUID fileId) {
+    return fileService.getAttached(FilePurpose.CHAT_IMAGE, messageId, fileId);
+  }
+
+  @Transactional(readOnly = true)
+  public Page<AdminMemberChatResponse> getMemberRooms(UUID memberId, int page, int size) {
+    return chatRepository.findByMember(memberId, PageRequest.of(page, size));
+  }
+
+  // 단체 방은 많게는 300명이라 한 명만 적는다
+  private String studentIds(List<Participant> participants) {
+    List<String> ids = participants.stream().map(Participant::studentId).toList();
+    return ids.size() > 2 ? "%s 외 %d명".formatted(ids.getFirst(), ids.size() - 1) : String.join(", ", ids);
+  }
+}

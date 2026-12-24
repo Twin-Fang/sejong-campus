@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { useCallback, useState } from "react";
+import { Chip } from "@/components/Chip";
+import { getMemberActivities, type MemberActivityKind } from "@/lib/api";
+import { fullTime } from "./format";
+import s from "./members.module.css";
+import { PagedList } from "./PagedList";
+
+const KINDS: [MemberActivityKind | null, string][] = [
+  [null, "전체"], ["COMMUNITY", "글과 댓글"], ["LIKE", "좋아요"], ["MARKET", "장터"], ["CHAT", "채팅"], ["REVIEW", "강의평"], ["EXAM", "족보"],
+  ["CLUB", "동아리"], ["SAVE", "저장"], ["REPORT", "신고와 차단"], ["CREDIT", "크레딧"], ["PAYMENT", "결제"], ["QUESTION", "AI 질문"],
+];
+
+/** 학생이 한 일을 최근 것부터 보인다. memberId가 없으면 모든 학생의 것이고 누가 했는지도 보인다. */
+export function ActivityList({ memberId }: { memberId?: string }) {
+  const [kind, setKind] = useState<MemberActivityKind | null>(null);
+  const load = useCallback((page: number) => getMemberActivities(kind, page, memberId), [kind, memberId]);
+  return (
+    <>
+      <div className={s.chips} role="group" aria-label="활동 종류">
+        {KINDS.map(([key, label]) => <Chip key={label} selected={kind === key} onClick={() => setKind(key)}>{label}</Chip>)}
+      </div>
+      {/* 종류가 바뀌면 새로 만들어 첫 쪽부터 보인다 */}
+      <PagedList key={kind} load={load} unit="건" empty="활동하면 여기에 보여요">
+        {(rows) => (
+          <ul className={s.list}>
+            {rows.map((x, i) => (
+              <li key={i}>
+                <p className={s.meta}>{fullTime(x.at)}{memberId ? null : <> · <Link href={`/admin/members/${x.memberId}`}>{x.studentId} {x.name}</Link></>} · {x.action}</p>
+                <strong>{x.roomId ? <Link href={`/admin/chats/${x.roomId}`}>{x.title}</Link> : x.title}</strong>
+                {x.content ? <p className={s.answer}>{x.content}</p> : null}
+                {x.detail ? <p className={s.meta}>{x.detail}</p> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </PagedList>
+    </>
+  );
+}
