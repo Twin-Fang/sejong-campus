@@ -1,18 +1,22 @@
-// 홈의 학사일정: 수집기가 쓴 public/calendar.json을 읽고 달별로 고른다.
-import type { SaveCard } from "./api";
+// 홈의 학사일정: 서버가 학교에서 받은 일정을 달별로 고른다. 받지 못하면 수집기가 쓴 public/calendar.json을 읽는다.
+import { getCampusSchedules, type SaveCard } from "./api";
 
 /** from·to는 YYYY-MM-DD. saved가 있으면 저장한 공지의 마감이다. */
 export type ScheduleRow = { title: string; from: string; to: string; saved?: SaveCard };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** 파일이 없거나 모양이 다르면 빈 목록이다. */
+const valid = (rows: unknown): ScheduleRow[] =>
+  Array.isArray(rows) ? rows.filter((x) => typeof x?.title === "string" && DATE.test(x.from) && DATE.test(x.to)) : [];
+
+/** 서버도 파일도 쓸 수 없으면 빈 목록이다. */
 async function getEvents(): Promise<ScheduleRow[]> {
+  const events = await getCampusSchedules().then(valid, (e) => { console.error("학사일정을 받지 못해 파일을 읽음", e); return []; });
+  if (events.length) return events;
   try {
     const r = await fetch("/calendar.json", { cache: "no-cache" });
     if (!r.ok) return [];
-    const { rows } = await r.json();
-    return Array.isArray(rows) ? rows.filter((x) => typeof x?.title === "string" && DATE.test(x.from) && DATE.test(x.to)) : [];
+    return valid((await r.json()).rows);
   } catch (e) {
     console.error("학사일정을 읽지 못함", e);
     return [];

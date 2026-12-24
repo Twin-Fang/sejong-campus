@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.campus.application.controller;
 
 import com.twinfang.sejongcampus.campus.application.dto.response.CampusBuildingResponse;
 import com.twinfang.sejongcampus.campus.application.dto.response.CampusEventResponse;
+import com.twinfang.sejongcampus.campus.application.dto.response.CampusScheduleResponse;
+import com.twinfang.sejongcampus.campus.application.service.CampusScheduleService;
 import com.twinfang.sejongcampus.campus.application.service.CampusService;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import java.util.List;
@@ -17,10 +19,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class CampusController {
 
   private final CampusService campusService;
+  private final CampusScheduleService campusScheduleService;
 
   @GetMapping("/events")
   public List<CampusEventResponse> getEvents() {
     return campusService.getEvents();
+  }
+
+  @GetMapping("/schedules")
+  public List<CampusScheduleResponse> getSchedules() {
+    return campusScheduleService.getSchedules();
   }
 
   @GetMapping("/buildings")

@@ -38,7 +38,7 @@ const store = (me: Me | null) => (me ? sessionStorage.setItem(KEY, JSON.stringif
 
 export function login(studentId: string, _password: string, captchaToken?: string): Promise<LoginResult> {
   const sid = studentId.trim();
-  if (!/^\d{6,10}$/.test(sid)) return fail(401, "INVALID_STUDENT_ID", "학번 8자리를 확인해 주세요.");
+  if (!sid) return fail(401, "INVALID_STUDENT_ID", "학번이나 교번을 입력해 주세요.");
   const fails = failures.get(sid) ?? 0;
   if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
   if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");

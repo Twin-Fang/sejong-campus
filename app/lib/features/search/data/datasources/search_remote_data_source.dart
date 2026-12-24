@@ -24,4 +24,15 @@ class SearchRemoteDataSource {
 
   Future<void> report(String historyId, String reason) =>
       _dio.post<void>('/api/search/history/${Uri.encodeComponent(historyId)}/report', data: {'reason': reason});
+
+  Future<void> rate(String historyId, String rating, String? reason) => _dio.put<void>(
+    '/api/search/history/${Uri.encodeComponent(historyId)}/feedback',
+    data: {'rating': rating, 'reason': reason},
+  );
+
+  Future<void> cancelRating(String historyId) =>
+      _dio.delete<void>('/api/search/history/${Uri.encodeComponent(historyId)}/feedback');
+
+  Future<void> choose(String historyId, String chosen) =>
+      _dio.put<void>('/api/search/history/${Uri.encodeComponent(historyId)}/choice', data: {'chosen': chosen});
 }
