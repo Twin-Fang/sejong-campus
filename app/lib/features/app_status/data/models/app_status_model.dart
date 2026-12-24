@@ -9,6 +9,7 @@ AppStatus appStatusFromJson(Map<String, dynamic> json, String platform) {
     minVersion: app['minVersion'] as String,
     storeUrl: app['storeUrl'] as String?,
     updateMessage: app['updateMessage'] as String,
+    schoolAppUrl: app['schoolAppUrl'] as String?,
     maintenance: maintenance['enabled'] as bool
         ? Maintenance(message: maintenance['message'] as String, endsAt: endsAt == null ? null : DateTime.parse(endsAt))
         : null,
