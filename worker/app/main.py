@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import os
 import secrets
 from collections.abc import AsyncIterator
@@ -9,12 +8,12 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from app import ai, dlp, jobs
+from app import ai, daily_log, dlp, jobs
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    logging.basicConfig(level=logging.INFO)
+    daily_log.setup()
     supervisor = asyncio.create_task(jobs.supervise())
     yield
     supervisor.cancel()

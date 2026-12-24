@@ -3,6 +3,11 @@ spring:
     name: sejong-campus
   profiles:
     default: prod
+  datasource:
+    hikari:
+      data-source-properties:
+        # DB 오류의 자세한 내용에는 저장하려던 학번 같은 값이 들어 있어 로그에 남기지 않는다
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
@@ -30,6 +35,8 @@ app:
   file:
     root-dir: /app/uploads
     public-base-url: https://api.sejong-campus.chuseok22.com/api/files
+  log:
+    root-dir: /app/logs
   web:
     allowed-origins: https://www.sejong-campus.chuseok22.com
   firebase:
@@ -49,3 +56,5 @@ app:
   file:
     root-dir: uploads
     public-base-url: http://localhost:8080/api/files
+  log:
+    root-dir: logs

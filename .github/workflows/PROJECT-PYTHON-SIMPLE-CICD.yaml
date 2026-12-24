@@ -312,6 +312,7 @@ jobs:
             SUDO cp "$CONFIG_TEMP" "$CONFIG_FILE"
             SUDO chmod 600 "$CONFIG_FILE"
             rm -f "$CONFIG_TEMP"
+            SUDO mkdir -p /volume1/project/sejong-campus/worker/logs
 
             # Container start lives in a function so a failed deploy can restore the previous image with the same options (#730)
             start_container() {
@@ -322,6 +323,8 @@ jobs:
                 --restart unless-stopped \
                 -e TZ=Asia/Seoul \
                 -v "$CONFIG_FILE:/app/.env:ro" \
+                -e LOG_DIR=/app/logs \
+                -v "/volume1/project/sejong-campus/worker/logs:/app/logs" \
                 $VOLUME_OPTS \
                 "$1"
             }
