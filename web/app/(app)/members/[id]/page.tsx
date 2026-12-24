@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Avatar } from "@/components/Avatar";
 import { ProfileReport } from "@/components/ProfileReport";
+import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, getPublicProfile, type PublicProfile } from "@/lib/api";
 import { LINK_FIELDS } from "@/lib/introduction";
@@ -30,7 +31,18 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
   }, [id]);
 
   if (error) return error.missing ? <Missing title="프로필을 찾지 못했어요" /> : <LoadFailed title="프로필을 불러오지 못했어요" desc={error.message} />;
-  if (!profile) return <div className={n.page} />;
+  if (!profile) return (
+    <div className={n.page} aria-busy="true">
+      <BackLink className={`${n.back} hit`} />
+      <Waiting>
+        <div className={s.avatar}><Skeleton w="112px" h="112px" radius="16" /></div>
+        <h1 className={s.name}><Skeleton w="5em" /></h1>
+        <p className={s.school}><Skeleton w="12em" /></p>
+        <p className={s.headline}><Skeleton w="60%" /></p>
+        <section className={s.sec}><h2><Skeleton w="5em" /></h2><p><Skeleton /><Skeleton w="70%" /></p></section>
+      </Waiting>
+    </div>
+  );
   const { name, admissionYear, major, interests, introduction, avatar } = profile;
   const links = LINK_FIELDS.flatMap(({ key, label }) => { const url = introduction[key]; return url ? [{ label, url }] : []; });
   return (

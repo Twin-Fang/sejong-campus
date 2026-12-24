@@ -5,6 +5,7 @@ import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import s from "@/components/review/review.module.css";
+import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { ApiError, getCharge, refundPayment, type Charge, type CreditProduct } from "@/lib/api";
 import { toast } from "@/lib/toast";
@@ -31,7 +32,17 @@ export default function ChargePage() {
   useEffect(() => { void load(); }, [load]);
 
   if (error) return <LoadFailed title="충전 화면을 불러오지 못했어요" desc={error} />;
-  if (!found) return <div className={s.page} aria-busy="true" />;
+  if (!found) return (
+    <div className={s.page} aria-busy="true">
+      <BackLink className={`${s.back} hit`} />
+      <h1>크레딧 충전</h1>
+      <Waiting>
+        <p className={s.about}><Skeleton w="70%" /></p>
+        <div className={c.products}>{THREE.map((i) => <Skeleton key={i} h="88px" radius="16" />)}</div>
+        <div className={c.pay}><Skeleton h="56px" radius="16" /></div>
+      </Waiting>
+    </div>
+  );
   const product = found.products.find((it) => it.code === picked) ?? found.products.find((it) => it.recommended) ?? found.products[0];
 
   async function pay() {

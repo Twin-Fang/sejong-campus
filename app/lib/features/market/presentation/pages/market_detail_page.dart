@@ -59,7 +59,10 @@ class MarketDetailPage extends ConsumerWidget {
             CommentBar(postId: id, seller: seller),
           ],
         ),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonDetail(
+          top: Skeleton(width: 240, height: 240, radius: AppRadius.r4),
+          facts: 4,
+        ),
         AsyncValue(error: AppException(statusCode: 400 || 404)) => MessageView(
           scene: SolidScene.lost,
           message: '책을 찾지 못했어요',

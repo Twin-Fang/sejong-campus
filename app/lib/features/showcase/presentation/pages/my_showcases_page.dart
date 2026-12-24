@@ -71,7 +71,7 @@ class MyShowcasesPage extends ConsumerWidget {
             ),
           ],
         ),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonList(row: SkeletonRow(lines: [.75, .5, .35])),
         AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(myShowcasesProvider)),
         _ => const SizedBox.shrink(),
       },

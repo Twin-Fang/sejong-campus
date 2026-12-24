@@ -10,6 +10,7 @@ import { AttachmentField } from "@/components/community/AttachmentField";
 import e from "@/components/exam/exam.module.css";
 import { InstructorField } from "@/components/review/InstructorField";
 import s from "@/components/review/review.module.css";
+import { CoursePickSkeleton } from "@/components/review/ReviewSkeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, createExam, getCreditRewards, getWritableCourses, type Attachment, type CreditRewards, type ExamKind, type WritableCourses } from "@/lib/api";
@@ -43,7 +44,7 @@ export default function UploadExamPage() {
   ) : null;
 
   if (error) return <LoadFailed title="들은 과목을 불러오지 못했어요" desc={error} />;
-  if (!found) return <div className={s.page} aria-busy="true" />;
+  if (!found) return <CoursePickSkeleton title="어떤 과목의 자료예요?" />;
   if (!picked) {
     return (
       <div className={s.page}>

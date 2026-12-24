@@ -21,6 +21,9 @@ abstract final class AppMotion {
   /// 기다리는 동안 되풀이하는 움직임의 한 바퀴.
   static const loop = Duration(milliseconds: 1000);
 
+  /// 스켈레톤에 빛이 한 번 지나가는 시간(SEED와 같다).
+  static const shimmer = Duration(milliseconds: 1500);
+
   /// 새로 고칠 때 빛이 화면 끝까지 번지는 시간.
   static const glow = Duration(milliseconds: 800);
 
@@ -52,6 +55,7 @@ abstract final class AppMotion {
 
   // 웹(web/app/globals.css)과 같은 곡선
   static const standard = Cubic(.4, 0, .2, 1);
+  static const easing = Cubic(.35, 0, .35, 1);
   static const enter = Cubic(.2, .7, .2, 1);
   static const bounce = Cubic(.3, 1.4, .5, 1);
 

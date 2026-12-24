@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
@@ -72,7 +73,8 @@ class _ClubManagePageState extends ConsumerState<ClubManagePage> {
   }
 
   @override
-  Widget build(BuildContext context) => ManagedClubView(id: widget.id, title: '동아리 관리', builder: _content);
+  Widget build(BuildContext context) =>
+      ManagedClubView(id: widget.id, title: '동아리 관리', waiting: const SkeletonSections(), builder: _content);
 
   Widget _content(Club club) {
     final textTheme = Theme.of(context).textTheme;

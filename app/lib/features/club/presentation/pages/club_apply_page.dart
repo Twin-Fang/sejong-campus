@@ -50,7 +50,7 @@ class _ClubApplyPageState extends ConsumerState<ClubApplyPage> {
       title: '운영진으로 신청하기',
       body: switch (ref.watch(clubListProvider)) {
         AsyncValue(value: final clubs?) => _form(clubs),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonForm(),
         AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(clubListProvider)),
         _ => const SizedBox.shrink(),
       },

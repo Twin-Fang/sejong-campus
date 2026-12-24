@@ -34,7 +34,7 @@ class MyClubsPage extends ConsumerWidget {
             ref.invalidate(clubListProvider);
           },
         ),
-        _ => const SkeletonList(),
+        _ => const SkeletonSections(),
       },
     );
   }

@@ -7,6 +7,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/classroom.dart';
@@ -37,7 +38,7 @@ class ReservationsScaffold extends ConsumerWidget {
     } else if (currentOf(async) case final rows?) {
       body = builder(rows);
     } else {
-      body = const Center(child: CircularProgressIndicator());
+      body = const SkeletonSections();
     }
     return BackScaffold(title: '내 예약', body: body);
   }

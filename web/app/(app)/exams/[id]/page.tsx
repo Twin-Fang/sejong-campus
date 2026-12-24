@@ -8,6 +8,7 @@ import { Dialog } from "@/components/Dialog";
 import e from "@/components/exam/exam.module.css";
 import { Icon } from "@/components/Icon";
 import s from "@/components/review/review.module.css";
+import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, examFileUrl, examPreviewUrl, getExam, purchaseExam, reportExam, setExamRating, setExamOnSale, type ExamDetail } from "@/lib/api";
 import { sizeLabel } from "@/lib/attachments";
@@ -27,7 +28,18 @@ export default function ExamPage() {
   useEffect(() => { void load(); }, [load]);
 
   if (error) return error.status === 404 || error.status === 400 ? <Missing title="자료를 찾지 못했어요" /> : <LoadFailed title="자료를 불러오지 못했어요" desc={error.message} />;
-  if (!found) return <div className={s.page} aria-busy="true" />;
+  if (!found) return (
+    <div className={s.page} aria-busy="true">
+      <BackLink className={`${s.back} hit`} />
+      <Waiting>
+        <h1><Skeleton w="60%" /><small><Skeleton w="13em" /></small></h1>
+        <p className={s.count}><Skeleton w="16em" /></p>
+        <p className={s.content}><Skeleton /><Skeleton w="70%" /></p>
+        <Skeleton h="320px" radius="16" style={{ marginTop: 20 }} />
+        <div className={e.buy}><Skeleton h="56px" radius="16" /></div>
+      </Waiting>
+    </div>
+  );
   const { exam } = found, readable = found.mine || found.owned;
 
   async function run(work: () => Promise<unknown>, done: string) {

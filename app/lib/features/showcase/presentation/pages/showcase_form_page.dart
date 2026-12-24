@@ -40,7 +40,7 @@ class ShowcaseFormPage extends ConsumerWidget {
           final item? => _Form(initial: item.showcase),
           null => const MessageView(scene: SolidScene.lost, message: '신청을 찾지 못했어요. 이미 지웠을 수 있어요.'),
         },
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonForm(),
         AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(myShowcasesProvider)),
         _ => const SizedBox.shrink(),
       },

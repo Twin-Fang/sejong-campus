@@ -40,15 +40,7 @@ class NoticeDetailPage extends ConsumerWidget {
     return BackScaffold(
       title: '공지',
       body: detail.when(
-        // 가로 화면처럼 낮으면 다 들어가지 않아 스크롤되게 한다
-        loading: () => const SingleChildScrollView(
-          padding: EdgeInsets.all(AppSpace.s20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpace.s16,
-            children: [Skeleton(width: 160), Skeleton(height: 56), Skeleton(height: 56), Skeleton(height: 120)],
-          ),
-        ),
+        loading: () => const SkeletonDetail(facts: 3),
         error: (error, _) {
           // 400은 주소의 공지 번호 모양이 틀린 것이라 없는 공지와 같다
           final gone = error is AppException && (error.statusCode == 404 || error.statusCode == 400);

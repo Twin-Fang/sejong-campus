@@ -111,7 +111,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
               title: '연습할 강의를 불러오지 못했어요',
               onRetry: () => ref.invalidate(timetablesProvider),
             )
-          : const SkeletonList(),
+          : const SkeletonSections(),
     );
   }
 

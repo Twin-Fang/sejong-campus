@@ -9,6 +9,7 @@ import { Comments } from "@/components/community/Comments";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import { LikeButton } from "@/components/community/LikeButton";
 import c from "@/components/community/community.module.css";
+import { PostSkeleton } from "@/components/community/PostSkeleton";
 import s from "@/components/labpost/labpost.module.css";
 import m from "@/components/market/market.module.css";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
@@ -26,7 +27,7 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string }
   }, [id]);
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <Missing title="글을 찾지 못했어요" />;
   if (error) return <LoadFailed title="글을 불러오지 못했어요" desc={reasonOf(error)} />;
-  if (!found) return <div className={c.post} aria-busy="true"><BackLink className={`${c.back} hit`} /></div>;
+  if (!found) return <PostSkeleton facts={6} />;
   const { detail: { post, content, applyMethod, mine, liked, likeCount, files }, comments } = found, lab = `${post.professorName} 교수 연구실`;
   return (
     <div className={c.post}>

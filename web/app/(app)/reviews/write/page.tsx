@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import s from "@/components/review/review.module.css";
 import { ReviewForm } from "@/components/review/ReviewForm";
+import { CoursePickSkeleton } from "@/components/review/ReviewSkeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, createCourseReview, getWritableCourses, type WritableCourses } from "@/lib/api";
@@ -21,7 +22,7 @@ export default function WriteReviewPage() {
   useEffect(() => { getWritableCourses().then(setFound, (err) => setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.")); }, []);
 
   if (error) return <LoadFailed title="들은 과목을 불러오지 못했어요" desc={error} />;
-  if (!found) return <div className={s.page} aria-busy="true" />;
+  if (!found) return <CoursePickSkeleton title="어떤 수업을 들었어요?" />;
   if (picked) {
     return (
       <div className={s.page}>

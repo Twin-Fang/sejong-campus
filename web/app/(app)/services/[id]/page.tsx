@@ -3,7 +3,9 @@
 import { use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import c from "@/components/community/community.module.css";
+import { PostSkeleton } from "@/components/community/PostSkeleton";
 import m from "@/components/market/market.module.css";
+import { Skeleton } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, getShowcase, type Showcase } from "@/lib/api";
@@ -22,7 +24,7 @@ export default function ServicePage({ params }: { params: Promise<{ id: string }
   }, [id]);
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <Missing title="서비스를 찾지 못했어요" />;
   if (error) return <LoadFailed title="서비스를 불러오지 못했어요" desc={reasonOf(error)} />;
-  if (!found) return <div className={c.post} aria-busy="true"><BackLink className={`${c.back} hit`} /></div>;
+  if (!found) return <PostSkeleton facts={1} top={<Skeleton h="auto" radius="16" style={{ aspectRatio: "4 / 3", marginTop: 12 }} />} />;
   const links = [{ href: found.webUrl, label: "웹에서 열기" }, { href: found.appUrl, label: "앱 받기" }].filter((it) => it.href);
   return (
     <div className={c.post}>

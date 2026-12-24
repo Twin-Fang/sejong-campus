@@ -8,6 +8,7 @@ class AppColors {
     required this.bgFloating,
     required this.bgNeutralWeak,
     required this.bgBrandWeak,
+    required this.skeletonLight,
     required this.strokeWeak,
     required this.fgNeutral,
     required this.fgMuted,
@@ -23,6 +24,9 @@ class AppColors {
   final Color bgFloating;
   final Color bgNeutralWeak;
   final Color bgBrandWeak;
+
+  /// 스켈레톤 위를 지나가는 빛(--seed-gradient-shimmer-neutral).
+  final Color skeletonLight;
   final Color strokeWeak;
   final Color fgNeutral;
   final Color fgMuted;
@@ -40,6 +44,7 @@ class AppColors {
     bgFloating: Color(0xFFFFFFFF),
     bgNeutralWeak: Color(0xFFF3F4F5),
     bgBrandWeak: Color(0xFFFDF0F2),
+    skeletonLight: Color(0xABFFFFFF),
     strokeWeak: Color(0x23000F33),
     fgNeutral: Color(0xFF1A1C20),
     fgMuted: Color(0xFF555D6D),

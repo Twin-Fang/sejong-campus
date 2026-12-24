@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/notification_item.dart';
 import '../open_notification.dart';
 import '../providers/notifications_provider.dart';
@@ -66,7 +67,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               actionLabel: '다시 시도하기',
               onAction: () => ref.invalidate(notificationsProvider),
             )
-          : const Center(child: CircularProgressIndicator()),
+          : const SkeletonList(row: SkeletonRow(lines: [.75, .5, .35])),
     );
   }
 
