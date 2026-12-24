@@ -48,7 +48,10 @@ class _ClubListPageState extends ConsumerState<ClubListPage> {
       title: '동아리',
       body: switch (ref.watch(clubListProvider)) {
         AsyncValue(value: final clubs?) => _content(clubs),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonList(
+          header: [SkeletonFilter()],
+          row: SkeletonRow(leading: 48, isRound: true, lines: [.4, .7]),
+        ),
         AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(clubListProvider)),
         _ => const SizedBox.shrink(),
       },

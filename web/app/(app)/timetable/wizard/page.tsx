@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { Skeleton, THREE } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import { ApiError, createTimetable, getTimetables, planTimetables, readWizardWish, searchLectures, startWizard, type Term, type WizardCondition, type WizardCourse, type WizardPlan, type WizardStart } from "@/lib/api";
@@ -58,7 +59,25 @@ export default function WizardPage() {
   }, [term]);
 
   if (error) return <LoadFailed title="시간표 마법사를 열지 못했어요" desc={error} />;
-  if (!term || !start) return <div className={s.page} aria-busy="true"><p className={s.about} role="status">들을 과목을 찾고 있어요.</p></div>;
+  if (!term || !start) return (
+    <div className={s.page} aria-busy="true">
+      <header>
+        <BackLink className={s.back} />
+        <h1>어떤 시간표를 원해요?</h1>
+        <p className={s.about} role="status">들을 과목을 찾고 있어요.</p>
+      </header>
+      <div className={s.main} inert>
+        <div className={s.wish}><Skeleton h="136px" style={{ opacity: .6 }} /></div>
+        <h2>조건</h2>
+        <p className={s.chips}>{[...THREE, 3, 4].map((i) => <Skeleton key={i} w={i % 2 ? "132px" : "108px"} h="44px" />)}</p>
+      </div>
+      <section className={s.side} inert>
+        <h2><Skeleton w="7em" /></h2>
+        <p className={s.about}><Skeleton w="85%" /></p>
+        <ul className={s.list}>{[...THREE, 3].map((i) => <li key={i}><span><b><Skeleton w="50%" /></b><small><Skeleton w="70%" /></small></span><Skeleton w="60px" h="44px" /></li>)}</ul>
+      </section>
+    </div>
+  );
 
   async function make(courses: WizardCourse[], next: WizardCondition, rest = offers) {
     setBusy("plan");

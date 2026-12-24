@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import s from "@/components/community/community.module.css";
+import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { getCommunityNotifications, readAllNotifications, readNotification, type CommunityNotification, type PageOf } from "@/lib/api";
 import { ago, attempt, reasonOf } from "@/lib/community";
@@ -27,6 +28,7 @@ export default function NotificationsPage() {
       <BackLink className={`${s.back} hit`} />
       <header><h1>알림함</h1>{rows.some((n) => !n.read) ? <Button variant="link" onClick={readAll}>모두 읽기</Button> : null}</header>
       {found && !rows.length ? <p className={s.none}>내 글이나 댓글에 답이 달리면 여기에 모여요.</p> : null}
+      {found ? null : <Waiting><ul>{[...THREE, 3, 4].map((i) => <li key={i}><a><strong><Skeleton w="65%" /></strong><p><Skeleton w="85%" /></p><small><Skeleton w="10em" /></small></a></li>)}</ul></Waiting>}
       <ul>
         {rows.map((n) => (
           <li key={n.id} data-new={n.read ? undefined : ""}>

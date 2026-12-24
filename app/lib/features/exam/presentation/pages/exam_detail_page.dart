@@ -133,7 +133,7 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
 
   Widget _waiting(AsyncValue<ExamDetail> async) {
     if (!async.hasError || async.isLoading) {
-      return const SkeletonList();
+      return const SkeletonDetail();
     }
     final error = async.error!;
     if (error is AppException && (error.statusCode == 404 || error.statusCode == 400)) {

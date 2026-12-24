@@ -7,6 +7,9 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import e from "@/components/exam/exam.module.css";
 import s from "@/components/review/review.module.css";
+import { CourseRowsSkeleton } from "@/components/review/ReviewSkeleton";
+import { Skeleton } from "@/components/Skeleton";
+import sk from "@/components/Skeleton.module.css";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getExams, type ExamKind, type ExamSummary, type ExamView } from "@/lib/api";
@@ -63,8 +66,9 @@ export default function ExamsPage() {
       <p className={`${e.views} ${e.kinds}`} role="group" aria-label="자료 종류">{KINDS.map(([key, label]) => <Chip key={key} selected={kind === key} onClick={() => setKind(kind === key ? null : key)}>{label}</Chip>)}</p>
       <Link href="/exams/upload" className={`${ui.btn} ${ui.main} ${s.go}`}>자료 올리기</Link>
       <p className={s.count} role="status">
-        {error || (!found ? "자료를 불러오고 있어요." : found.total ? `자료 ${found.total}개` : query || kind ? "맞는 자료를 찾지 못했어요. 다른 말로 찾아보세요." : VIEWS.find(([key]) => key === view)![2])}
+        {error || (!found ? <><span className={sk.status}>자료를 불러오고 있어요.</span><Skeleton w="5em" /></> : found.total ? `자료 ${found.total}개` : query || kind ? "맞는 자료를 찾지 못했어요. 다른 말로 찾아보세요." : VIEWS.find(([key]) => key === view)![2])}
       </p>
+      {!found && !error ? <CourseRowsSkeleton lines={2} tail="3em" /> : null}
       <ul className={s.list}>
         {found?.rows.map((it) => (
           <li key={it.id}>

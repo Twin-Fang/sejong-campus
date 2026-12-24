@@ -14,6 +14,7 @@ import { useMaybeMe } from "@/lib/me";
 import { md, pastDateLabel, periodLabel } from "@/lib/notice";
 import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
+import { ClubSkeleton } from "../ClubSkeleton";
 
 const HALL = "학생회관";
 
@@ -43,7 +44,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
   }, [id, signedIn]);
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <Missing title="동아리를 찾지 못했어요" />;
   if (error) return <LoadFailed title="동아리를 불러오지 못했어요" desc={reasonOf(error)} />;
-  if (!found) return <div className={s.page} aria-busy="true"><BackLink className={`${c.back} hit`} /></div>;
+  if (!found) return <ClubSkeleton />;
   const { club, mine } = found, recruits = club.posts.filter((it) => it.type === "RECRUIT"), news = club.posts.filter((it) => it.type === "NEWS");
   const live = recruits.filter((it) => it.recruitStatus !== "CLOSED"), past = recruits.filter((it) => it.recruitStatus === "CLOSED");
   const apply = live.find((it) => it.recruitStatus === "OPEN" && it.linkUrl)?.linkUrl;

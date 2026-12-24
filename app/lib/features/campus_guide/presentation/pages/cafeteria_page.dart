@@ -41,7 +41,7 @@ class CafeteriaPage extends ConsumerWidget {
             for (final cafeteria in rows) ...[const SectionGap(), _CafeteriaBlock(cafeteria)],
           ],
         ),
-        AsyncValue(isLoading: true) => const SkeletonList(),
+        AsyncValue(isLoading: true) => const SkeletonSections(),
         AsyncValue(:final error?) => MessageView.error(
           error,
           title: '식당 정보를 불러오지 못했어요',

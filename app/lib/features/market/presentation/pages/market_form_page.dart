@@ -43,7 +43,7 @@ class MarketFormPage extends ConsumerWidget {
           ? const MessageView(scene: SolidScene.lost, message: '내가 올린 책만 고칠 수 있어요')
           : found.hasError && !found.isLoading
           ? MessageView.error(found.error!, onRetry: () => ref.invalidate(marketDetailProvider(id)))
-          : const SkeletonList(),
+          : const SkeletonForm(),
     );
   }
 }

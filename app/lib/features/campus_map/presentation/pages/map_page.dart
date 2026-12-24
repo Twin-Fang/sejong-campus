@@ -9,6 +9,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../providers/campus_providers.dart';
 import '../widgets/campus_view.dart';
 import '../widgets/map_sheet.dart';
@@ -127,7 +128,7 @@ class _MapPageState extends ConsumerState<MapPage> {
     if (data == null) {
       return geometry.hasError
           ? MessageView.error(geometry.error!, onRetry: () => ref.invalidate(campusGeometryProvider))
-          : const SizedBox.expand();
+          : const Skeleton(height: double.infinity, radius: 0);
     }
 
     final now = campus.value?.split().now ?? const [];

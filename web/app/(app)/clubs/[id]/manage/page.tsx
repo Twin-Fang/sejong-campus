@@ -15,6 +15,7 @@ import { attempt } from "@/lib/community";
 import { md } from "@/lib/notice";
 import { toast } from "@/lib/toast";
 import s from "../../clubs.module.css";
+import { ClubRowsSkeleton } from "../../ClubSkeleton";
 import { ManagedClub } from "./ManagedClub";
 
 const GROUPS: { type: ClubPostType; title: string; empty: string; write: string }[] = [
@@ -89,5 +90,5 @@ function Manage({ club, setClub }: { club: Club; setClub: (club: Club) => void }
 
 export default function ManagePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <ManagedClub id={id}>{(club, setClub) => <Manage club={club} setClub={setClub} />}</ManagedClub>;
+  return <ManagedClub id={id} waiting={<ClubRowsSkeleton />}>{(club, setClub) => <Manage club={club} setClub={setClub} />}</ManagedClub>;
 }

@@ -44,7 +44,14 @@ class CourseReviewsPage extends ConsumerWidget {
           title: '강의평을 불러오지 못했어요',
           onRetry: () => ref.invalidate(courseReviewsProvider(_course)),
         ),
-        _ => const SkeletonList(),
+        _ => const SkeletonList(
+          header: [
+            SizedBox(height: AppSpace.s16),
+            SkeletonLine(.6, height: 26),
+            SizedBox(height: AppSpace.s12),
+          ],
+          row: SkeletonRow(lines: [.35, .5, 1, .8]),
+        ),
       },
     );
   }
