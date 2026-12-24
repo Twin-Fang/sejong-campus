@@ -126,6 +126,14 @@ public class NotificationRepository {
         .update();
   }
 
+  /** 알림을 누르지 않고 그 화면을 직접 열어 봤을 때, 그 화면의 알림을 읽은 것으로 한다 */
+  public void readByPath(UUID memberId, String path) {
+    jdbcClient.sql("UPDATE notification SET read_at = now() WHERE member_id = :memberId AND path = :path AND read_at IS NULL")
+        .param("memberId", memberId)
+        .param("path", path)
+        .update();
+  }
+
   public void readAll(UUID memberId) {
     jdbcClient.sql("UPDATE notification SET read_at = now() WHERE member_id = :memberId AND read_at IS NULL")
         .param("memberId", memberId)

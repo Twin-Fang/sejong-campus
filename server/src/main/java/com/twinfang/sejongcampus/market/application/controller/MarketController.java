@@ -102,6 +102,12 @@ public class MarketController {
     marketService.select(id, participantId, memberId(jwt));
   }
 
+  /** 이 글로 대화할 방을 열거나 찾는다. 중고거래는 판매자와, 심부름은 맡은 학생과의 1:1 방이고 나머지는 단체방이다 */
+  @PostMapping("/{id}/chat")
+  public CreatedResponse openChat(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    return new CreatedResponse(marketService.openChat(id, memberId(jwt)));
+  }
+
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
