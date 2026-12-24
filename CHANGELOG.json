@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-24T00:49:28Z",
-    "currentVersion": "0.50.2",
+    "lastUpdated": "2026-12-24T04:00:01Z",
+    "currentVersion": "0.51.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,44 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 59
+    "totalReleases": 60
   },
   "releases": [
+    {
+      "version": "0.51.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-24",
+      "pr_number": 614,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 학술정보원 스터디룸과 S-Lounge를 예약할 수 있어요\n  * 연구실 모집 게시판에서 연구실을 찾고 모집 글을 올릴 수 있어요\n\n* **버그 수정**\n  * 졸업 학점에 성적이 나온 과목만 더해요\n\n* **개선**\n  * 모든 화면의 푸터와 메뉴를 같은 모양으로 맞췄어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "학술정보원 스터디룸과 S-Lounge를 예약할 수 있어요",
+            "연구실 모집 게시판에서 연구실을 찾고 모집 글을 올릴 수 있어요"
+          ]
+        },
+        "버그_수정": {
+          "title": "버그 수정",
+          "items": [
+            "졸업 학점에 성적이 나온 과목만 더해요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "모든 화면의 푸터와 메뉴를 같은 모양으로 맞췄어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.50.2",
       "project_type": "react",

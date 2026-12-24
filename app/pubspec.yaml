@@ -1,7 +1,7 @@
 name: sejongcampus
 description: "세종캠퍼스 iOS, Android 앱"
 publish_to: 'none'
-version: 0.50.2+60
+version: 0.51.0+61
 
 environment:
   sdk: ^3.13.7
