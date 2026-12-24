@@ -52,7 +52,7 @@ export function IntroductionSection() {
   }
   return (
     <>
-      {me.profileHidden ? <p className={s.hidden} role="status">관리자가 프로필을 가려서 지금은 나만 볼 수 있어요. 내용을 고치면 관리자가 확인한 뒤 다시 보여 드려요.</p> : null}
+      {me.profileHidden ? <p className={s.hidden} role="status">지금은 나만 볼 수 있어요. 내용을 고치면 확인한 뒤 다시 보여 드려요.</p> : null}
       <AvatarSection />
       <form className={s.form} onSubmit={submit} noValidate>
         <div>

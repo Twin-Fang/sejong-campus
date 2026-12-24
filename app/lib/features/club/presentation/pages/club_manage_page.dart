@@ -130,7 +130,7 @@ class _ClubManagePageState extends ConsumerState<ClubManagePage> {
             recruit == null ? '${monthDay(post.createdAt)}에 올렸어요' : recruitLabel(recruit),
             style: textTheme.bodyMedium,
           ),
-          if (post.hidden) Text('관리자가 숨겨서 운영진만 볼 수 있어요.', style: textTheme.bodyMedium),
+          if (post.hidden) Text('지금은 운영진만 볼 수 있어요.', style: textTheme.bodyMedium),
           Row(
             spacing: AppSpace.s20,
             children: [

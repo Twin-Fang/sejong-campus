@@ -34,7 +34,7 @@ class DisplayPicker extends StatelessWidget {
         const SizedBox(height: AppSpace.s14),
         Text(selected.nameOf(me), style: textTheme.bodyLarge),
         const SizedBox(height: AppSpace.s4),
-        Text(keepWords('올린 뒤에는 이름 표시를 바꿀 수 없어요. 관리자는 익명으로 쓴 글도 누가 썼는지 볼 수 있어요.'), style: textTheme.bodyMedium),
+        Text(keepWords('올린 뒤에는 이름 표시를 바꿀 수 없어요.'), style: textTheme.bodyMedium),
       ],
     );
   }

@@ -61,10 +61,10 @@ class _ClubApplyPageState extends ConsumerState<ClubApplyPage> {
     final textTheme = Theme.of(context).textTheme;
     return ClubForm(
       submitLabel: '신청하기',
-      doneMessage: '신청했어요. 관리자가 확인할게요.',
+      doneMessage: '신청했어요. 확인할게요.',
       onSubmit: _send,
       children: [
-        Text(keepWords('관리자가 확인하면 동아리 소개를 고치고 모집 글과 소식을 올릴 수 있어요.'), style: textTheme.bodyMedium),
+        Text(keepWords('확인이 끝나면 동아리 소개를 고치고 모집 글과 소식을 올릴 수 있어요.'), style: textTheme.bodyMedium),
         Text('동아리', style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
         DropdownButtonFormField<String>(
           initialValue: _clubId,

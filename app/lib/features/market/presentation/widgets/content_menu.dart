@@ -88,7 +88,7 @@ class ContentMenu extends ConsumerWidget {
           options: [for (final reason in ReportReason.values) (reason, reason.label)],
         );
         if (reason == null || !context.mounted) return;
-        await run(() => repository.report(target, id, reason), '신고했어요. 관리자가 확인할게요.');
+        await run(() => repository.report(target, id, reason), '신고했어요. 확인할게요.');
       case _Action.block:
         final name = anonymous ? '익명으로 쓴' : '익명이 아닌 이름으로 쓴';
         final confirmed = await showConfirmDialog(

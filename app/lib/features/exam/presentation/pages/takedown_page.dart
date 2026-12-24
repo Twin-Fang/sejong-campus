@@ -90,7 +90,7 @@ class _TakedownPageState extends ConsumerState<TakedownPage> {
       body: _done
           ? MessageView(
               title: '요청을 받았어요',
-              message: '자료를 바로 숨겼어요. 산 학생도 더는 받을 수 없어요. 운영자가 확인한 뒤 적어 주신 이메일로 결과를 알려 드려요.',
+              message: '자료를 바로 숨겼어요. 산 학생도 더는 받을 수 없어요. 확인한 뒤 적어 주신 이메일로 결과를 알려 드려요.',
               actionLabel: '홈으로 가기',
               onAction: () => context.go('/'),
             )

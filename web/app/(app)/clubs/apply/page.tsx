@@ -23,7 +23,7 @@ function Apply() {
     if (!ready) return;
     setSending(true);
     if (await attempt(() => applyClubManager({ clubId, role: role.trim(), evidence: evidence.trim() }))) {
-      toast("신청했어요. 관리자가 확인할게요.");
+      toast("신청했어요. 확인할게요.");
       router.replace("/clubs/mine");
     } else setSending(false);
   }
@@ -31,7 +31,7 @@ function Apply() {
     <form className={`${c.form} ${m.form}`} onSubmit={send}>
       <BackLink className={`${c.back} hit`} />
       <h1>운영진으로 신청하기</h1>
-      <p className={m.tip}>관리자가 확인하면 동아리 소개를 고치고 모집 글과 소식을 올릴 수 있어요.</p>
+      <p className={m.tip}>확인이 끝나면 동아리 소개를 고치고 모집 글과 소식을 올릴 수 있어요.</p>
       <label className={ui.field}>동아리<select value={clubs.length ? clubId : ""} onChange={(e) => setClubId(e.target.value)}><option value="" disabled>동아리를 골라 주세요</option>{clubs.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}</select></label>
       <TextField label="맡은 일" placeholder="회장" maxLength={20} value={role} onChange={(e) => setRole(e.target.value)} />
       <label className={m.area}>운영진인지 확인할 수 있는 내용<textarea maxLength={500} rows={4} placeholder="동아리 공식 채널 주소처럼 확인할 수 있는 내용을 적어 주세요" value={evidence} onChange={(e) => setEvidence(e.target.value)} /></label>

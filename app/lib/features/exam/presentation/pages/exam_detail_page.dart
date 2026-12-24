@@ -95,7 +95,7 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
       ),
     );
     if (reason == null || !mounted) return;
-    await _run(() => ref.read(examRepositoryProvider).report(widget.id, reason), '신고했어요. 운영자가 확인할게요.');
+    await _run(() => ref.read(examRepositoryProvider).report(widget.id, reason), '신고했어요. 확인할게요.');
   }
 
   /// 사진은 앱에서 크게 보고, PDF는 기기에 저장해서 연다.
@@ -167,7 +167,7 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
               if (exam.hidden) ...[
                 const SizedBox(height: AppSpace.s12),
                 Text(
-                  '신고나 저작권 삭제 요청을 받아 운영자가 확인하고 있어요. 확인하는 동안에는 산 학생도 파일을 받을 수 없어요.',
+                  '신고나 저작권 삭제 요청을 받아 확인하고 있어요. 확인하는 동안에는 산 학생도 파일을 받을 수 없어요.',
                   style: textTheme.bodyMedium?.copyWith(color: colors.fgCritical),
                 ),
               ],

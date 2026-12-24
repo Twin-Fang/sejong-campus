@@ -60,7 +60,7 @@ export default function ExamPage() {
       <BackLink className={`${s.back} hit`} />
       <h1>{exam.courseName}<small>{exam.instructor} 교수님 · {exam.termName} · {kindLabel(exam.kind)}</small></h1>
       <p className={s.count}>{exam.salesCount}명이 샀어요 · 좋아요 {exam.likeCount} · 싫어요 {exam.dislikeCount} · 파일 {found.fileCount}개</p>
-      {exam.hidden ? <p className={s.hidden}>신고나 저작권 삭제 요청을 받아 운영자가 확인하고 있어요. 확인하는 동안에는 산 학생도 파일을 받을 수 없어요.</p> : null}
+      {exam.hidden ? <p className={s.hidden}>신고나 저작권 삭제 요청을 받아 확인하고 있어요. 확인하는 동안에는 산 학생도 파일을 받을 수 없어요.</p> : null}
       <p className={s.content}>{found.description}</p>
       {!readable && found.hasPreview ? (
         <div className={e.preview}>
@@ -88,7 +88,7 @@ export default function ExamPage() {
         <Button variant="danger" disabled={busy} onClick={() => void run(() => purchaseExam(exam.id), "자료를 샀어요. 바로 받을 수 있어요.")}>사기</Button>
       </>}>{found.price.toLocaleString("ko-KR")}크레딧을 써요. 산 뒤에는 마음이 바뀌어도 돌려받을 수 없어요.</Dialog>
       <Dialog open={asking === "report"} onClose={() => setAsking(null)} title="왜 신고해요?" actions={<Button onClick={() => setAsking(null)}>닫기</Button>}>
-        <span className={s.reasons}>{REASONS.map((reason) => <Button key={reason} disabled={busy} onClick={() => void run(() => reportExam(exam.id, reason), "신고했어요. 운영자가 확인할게요.")}>{reason}</Button>)}</span>
+        <span className={s.reasons}>{REASONS.map((reason) => <Button key={reason} disabled={busy} onClick={() => void run(() => reportExam(exam.id, reason), "신고했어요. 확인할게요.")}>{reason}</Button>)}</span>
       </Dialog>
     </div>
   );

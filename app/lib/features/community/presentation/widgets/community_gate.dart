@@ -73,7 +73,7 @@ class _ConsentState extends ConsumerState<_Consent> {
         for (final (title, detail) in [
           ('이름은 글마다 골라요', '익명, 반익명, 이름 공개 중에서 골라요. 반익명은 ‘${AuthorDisplay.partial.nameOf(me)}’처럼 보여요.'),
           ('전체 학번은 보여 주지 않아요', '다른 학생에게는 ‘${me.admissionYear}학번’처럼 입학 연도만 보여요.'),
-          ('관리자는 누가 썼는지 볼 수 있어요', '신고된 글을 처리할 때 익명 글도 학번과 이름을 확인해요.'),
+          ('익명은 이름을 숨기는 기능이에요', '다른 학생에게 내 이름과 학번이 보이지 않아요.'),
           ('서로 지켜 주세요', '욕설, 광고, 남의 개인정보가 있는 글은 숨기고, 되풀이하면 한동안 글을 쓸 수 없어요.'),
         ]) ...[
           const SizedBox(height: AppSpace.s16),

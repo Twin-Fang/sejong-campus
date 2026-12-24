@@ -61,7 +61,7 @@ function Manage({ club, setClub }: { club: Club; setClub: (club: Club) => void }
                     <div className={s.post}>
                       <strong>{it.title}</strong>
                       <small>{it.recruitStatus ? recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn, endsOn: it.endsOn } as ClubRecruit, today) : `${md(it.createdAt)}에 올렸어요`}</small>
-                      {it.hidden ? <small>관리자가 숨겨서 운영진만 볼 수 있어요.</small> : null}
+                      {it.hidden ? <small>지금은 운영진만 볼 수 있어요.</small> : null}
                       <div className={s.acts} style={{ marginBottom: 0 }}><Link href={`${base}/posts/${it.id}`} className={ui.btn}>고치기</Link><Button onClick={() => setDropping(it)}>지우기</Button></div>
                     </div>
                   </li>

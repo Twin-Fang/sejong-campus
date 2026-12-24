@@ -68,7 +68,7 @@ export function Comments({ postId, first }: { postId: string; first: Comment[] }
         </div>
       </form>
       {picking ? (
-        <Sheet title="댓글에 이름을 어떻게 보여 줄까요?" desc="관리자는 익명으로 쓴 댓글도 누가 썼는지 볼 수 있어요." onClose={() => setPicking(false)}>
+        <Sheet title="댓글에 이름을 어떻게 보여 줄까요?" onClose={() => setPicking(false)}>
           {DISPLAYS.map((d) => (
             <button key={d.value} type="button" aria-pressed={d.value === display} onClick={() => { setDisplay(d.value); setPicking(false); }}>
               <span>{d.label}<small>{myLabel(me, d.value)}</small></span>{d.value === display ? <Icon name="check" /> : null}

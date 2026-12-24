@@ -25,7 +25,7 @@ const VIEWS: [ExamView, string, string][] = [
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "지금은 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
 
 function stateOf(it: ExamSummary, view: ExamView): string {
-  if (it.hidden) return "운영자가 확인하고 있어요";
+  if (it.hidden) return "확인하고 있어요";
   if (view === "MINE" && !it.onSale) return "판매를 멈췄어요";
   return `${it.salesCount}명이 샀어요 · 좋아요 ${it.likeCount} · 싫어요 ${it.dislikeCount}`;
 }

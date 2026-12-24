@@ -33,7 +33,7 @@ export function ContentMenu({ target, mine, anonymous, onEdit, onGone, onDelete 
       ) : null}
       {step === "report" ? (
         <Sheet key="report" title="왜 신고해요?" desc="누가 신고했는지는 다른 학생에게 알리지 않아요." onClose={close}>
-          {REASONS.map((r) => <button key={r.value} type="button" disabled={busy} onClick={() => run(() => reportContent(target, r.value), "신고했어요. 관리자가 확인할게요.")}>{r.label}</button>)}
+          {REASONS.map((r) => <button key={r.value} type="button" disabled={busy} onClick={() => run(() => reportContent(target, r.value), "신고했어요. 확인할게요.")}>{r.label}</button>)}
         </Sheet>
       ) : null}
       {step === "block" ? (

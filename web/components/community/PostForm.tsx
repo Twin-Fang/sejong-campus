@@ -56,7 +56,7 @@ export function PostForm({ post, boardId }: { post?: Post; boardId?: string | nu
             {DISPLAYS.map((d) => <button key={d.value} type="button" aria-pressed={d.value === display} onClick={() => setDisplay(d.value)}>{d.label}</button>)}
           </div>
           <b>{myLabel(me, display)}</b>
-          <p>올린 뒤에는 이름 표시를 바꿀 수 없어요. 관리자는 익명으로 쓴 글도 누가 썼는지 볼 수 있어요.</p>
+          <p>올린 뒤에는 이름 표시를 바꿀 수 없어요.</p>
         </section>
       )}
       <div className={s.dock}><Button type="submit" variant="main" disabled={!ready}>{sending ? "올리고 있어요" : post ? "고친 글 올리기" : "올리기"}</Button></div>
