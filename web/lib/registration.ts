@@ -3,6 +3,7 @@
 import type { Lecture } from "./api";
 
 export const COUNTDOWN_SECONDS = 5;
+const OPENS_AT = 10 * 60 * 60;
 const QUEUE_BASE = 124, QUEUE_PER_SECOND = 500, SERVED_PER_SECOND = 395;
 const GENERAL_DEPARTMENT = "대양휴머니티칼리지";
 /** 교양은 여러 학과가 함께 신청해서 먼저 찬다 */
@@ -12,7 +13,8 @@ const CLOSES_JITTER = 0.25;
 export type Subject = { lecture: Lecture; closesAt: number };
 export type Outcome = "SUCCESS" | "FULL" | "WRONG_CODE" | "ALREADY";
 export type Attempt = { key: string; outcome: Outcome; startedAt: number; endedAt: number };
-export type Result = { searchedAt: number; waited: number; finishedAt: number; attempts: Attempt[] };
+/** refreshed는 재조회한 뒤 다시 접속대기한 시간이다 */
+export type Result = { searchedAt: number; waited: number; refreshed: number; finishedAt: number; attempts: Attempt[] };
 
 export const isGeneral = (lecture: Lecture) => lecture.department === GENERAL_DEPARTMENT;
 
@@ -30,6 +32,12 @@ export function queueAt(searchedAt: number): { ahead: number; seconds: number } 
   return { ahead, seconds: Math.max(1, ahead / SERVED_PER_SECOND) };
 }
 
+/** 연습용 시계. 09:59:55에서 시작해 10:00:00에 열린다. */
+export function clockText(now: number): string {
+  const time = OPENS_AT + Math.floor(now);
+  return [Math.floor(time / 3600), Math.floor(time / 60) % 60, time % 60].map((it) => String(it).padStart(2, "0")).join(":");
+}
+
 export const newCode = (random = Math.random) => String(Math.floor(1000 + random() * 9000));
 
 export function judge(subject: Subject, at: number, codeMatched: boolean, attempts: readonly Attempt[]): Outcome {
@@ -39,10 +47,11 @@ export function judge(subject: Subject, at: number, codeMatched: boolean, attemp
 }
 
 /** 다음에 무엇을 줄이면 좋을지 한 문장으로 */
-export function adviceOf({ searchedAt, attempts }: Result): string {
+export function adviceOf({ searchedAt, refreshed, attempts }: Result): string {
   const wrong = attempts.filter((it) => it.outcome === "WRONG_CODE").length, full = attempts.filter((it) => it.outcome === "FULL").length;
   if (wrong > 1) return "코드를 여러 번 틀렸어요. 조금 천천히 보고 한 번에 맞히는 편이 빨라요.";
   if (searchedAt > 1.5) return "열리자마자 검색을 누르면 앞에 서는 사람이 크게 줄어요.";
+  if (refreshed) return "신청한 뒤 재조회 창에서 취소를 누르면 기다리지 않고 다음 과목을 신청할 수 있어요.";
   if (full) return "먼저 차는 교양 과목부터 신청해 보세요.";
   const average = attempts.reduce((sum, it) => sum + it.endedAt - it.startedAt, 0) / Math.max(1, attempts.length);
   return average > 6 ? "확인 창이 뜨는 순서를 익히면 과목마다 걸리는 시간이 줄어요." : "잘했어요. 이 속도면 실제 신청도 해볼 만해요.";
