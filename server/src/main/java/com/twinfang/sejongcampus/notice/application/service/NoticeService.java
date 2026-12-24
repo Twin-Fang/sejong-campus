@@ -124,7 +124,7 @@ public class NoticeService {
     return noticeRepository.findStats();
   }
 
-  // department는 보는 학생의 학과다. 다른 학과 게시판 글을 빼고, null이면 학과 게시판 글을 모두 뺀다
+  // department는 보는 학생의 학과다. 다른 학과와 단과대학 게시판 글을 빼고, null이면 학과 게시판 글을 모두 뺀다
   @Cacheable(cacheNames = "open-notice-pages", sync = true)
   public Page<NoticeSummaryResponse> getOpenNotices(Interest category, String department, int page, int size) {
     Specification<Notice> open = openNotices(department);
@@ -151,10 +151,9 @@ public class NoticeService {
         .toList();
   }
 
-  // 다른 학과 게시판의 글인지. 학과를 모르면 학과 게시판 글은 모두 그렇다고 본다
+  // 다른 학과나 단과대학 게시판의 글인지. 학과를 모르면 학과 게시판 글은 모두 그렇다고 본다
   public boolean isOtherDepartment(String source, String department) {
-    List<String> departments = DepartmentBoards.departmentsOf(source);
-    return departments != null && (department == null || !departments.contains(department));
+    return DepartmentBoards.isHiddenFrom(source, department);
   }
 
   public NoticeDetailResponse getNotice(UUID id) {
