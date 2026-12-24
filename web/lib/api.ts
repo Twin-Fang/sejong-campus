@@ -605,6 +605,8 @@ export const readNotification = (id: string) => request("PUT", `${COMMUNITY}/not
 export const readAllNotifications = () => request("PUT", `${COMMUNITY}/notifications/read`);
 
 export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampusMap() : loadCampusMap());
+/** 학교에서 받은 학사일정. 고정 응답은 빈 목록이라 lib/schedule.ts가 저장소의 파일을 읽는다. */
+export const getCampusSchedules = (): Promise<{ title: string; from: string; to: string }[]> => (MOCK ? Promise.resolve([]) : request("GET", "/api/campus/schedules"));
 export const getCafeterias = (): Promise<Cafeteria[]> => (MOCK ? mock.getCafeterias() : request<Cafeteria[]>("GET", "/api/campus/cafeterias"));
 export const getProfessors = (): Promise<Professor[]> => (MOCK ? mock.getProfessors() : request<Professor[]>("GET", "/api/campus/professors"));
 export const getProfessor = (id: string): Promise<Professor> => (MOCK ? mock.getProfessor(id) : request<Professor>("GET", `/api/campus/professors/${encodeURIComponent(id)}`));

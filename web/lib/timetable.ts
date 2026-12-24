@@ -1,4 +1,4 @@
-// 시간표에서 다음 수업을 고른다. 방학인지는 학사일정(public/calendar.json)의 "방학 시작"과 "학기 개강"으로 안다.
+// 시간표에서 다음 수업을 고른다. 방학인지는 학사일정(lib/schedule.ts)의 "방학 시작"과 "학기 개강"으로 안다.
 import type { CurrentCourse } from "./api";
 import { localDate } from "./saves";
 import type { ScheduleRow } from "./schedule";
