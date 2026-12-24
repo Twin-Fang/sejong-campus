@@ -16,22 +16,22 @@ import s from "@/components/market/trade.module.css";
 import { Skeleton, FactsSkeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { ApiError, deleteMarketItem, getMarketItem, putSaleStatus, selectParticipant, setParticipation, type MarketDetail, type SaleStatus } from "@/lib/api";
+import { ApiError, deleteMarketItem, getMarketItem, openMarketChat, putSaleStatus, selectParticipant, setParticipation, type MarketDetail, type SaleStatus } from "@/lib/api";
 import { attempt, didAgo, reasonOf } from "@/lib/community";
-import { CATEGORIES, clock, gathered, isPast, isToday, labelOf, nameOf, priceText, seatsLabel, seatsLeft, stateOf, STATUSES, typeOf, whenLabel, won } from "@/lib/market";
-import { useMe } from "@/lib/me";
+import { CATEGORIES, gathered, isPast, labelOf, nameOf, priceText, seatsLabel, seatsLeft, stateOf, STATUSES, typeOf, won } from "@/lib/market";
 import { toast } from "@/lib/toast";
-import { chatHref } from "../service";
+import { clock, isToday, whenLabel } from "@/lib/when";
+import { MARKET_CHAT } from "../service";
 
 /** 취소를 묻는 말. 공동구매와 같이 먹기는 참여, 심부름은 지원이거나 맡은 일이다 */
 const LEAVE = {
-  join: { title: "참여를 취소할까요?", desc: "마감 전에는 다시 참여할 수 있어요.", button: "참여 취소하기", done: "참여를 취소했어요" },
+  join: { title: "참여를 취소할까요?", desc: "단체 채팅방에서도 나가요. 마감 전에는 다시 참여할 수 있어요.", button: "참여 취소하기", done: "참여를 취소했어요" },
   apply: { title: "지원을 취소할까요?", desc: "마감 전에는 다시 지원할 수 있어요.", button: "지원 취소하기", done: "지원을 취소했어요" },
   work: { title: "맡은 일을 취소할까요?", desc: "글쓴이가 다른 학생을 다시 찾아요.", button: "맡은 일 취소하기", done: "맡은 일을 취소했어요" },
 };
 
 export default function MarketItemPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params), router = useRouter(), me = useMe();
+  const { id } = use(params), router = useRouter();
   const [detail, setDetail] = useState<MarketDetail | null>(null), [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false), [leaving, setLeaving] = useState(false), [choice, setChoice] = useState<string>();
   useEffect(() => {
@@ -56,9 +56,14 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
     setBusy(false);
   }
   const change = (next: SaleStatus, done: string) => run(() => putSaleStatus(id, next), done);
+  async function openChat() {
+    setBusy(true);
+    const ok = await attempt(async () => router.push(`${MARKET_CHAT}/${(await openMarketChat(id)).id}`));
+    if (!ok) setBusy(false);
+  }
   const main = (label: string, onClick: () => void) => <Button variant="main" disabled={busy} onClick={onClick}>{label}</Button>;
   const link = (label: string, onClick: () => void) => <Button variant="link" disabled={busy} onClick={onClick}>{label}</Button>;
-  const chat = (label: string) => <Link href={chatHref(id)} className={`${ui.btn} ${ui.main}`}>{label}</Link>;
+  const chat = (label: string) => main(label, () => void openChat());
   const others = <Link href={`/market?type=${type}`} className={`${ui.btn} ${s.neutral}`}>다른 글 보기</Link>;
 
   /** 아래의 주 버튼과 그 위의 안내 */
@@ -119,7 +124,7 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
             <>
               <div className={s.when}><p><Icon name="clock" />{whenLabel(deadline!)}</p><p><Icon name="pin" />{item.place}</p></div>
               <h2 className={s.left}>{closed ? state.label : seatsLabel(left)}</h2>
-              <Seats item={item} participants={participants} authorAvatar={mine ? me.avatar : undefined} />
+              <Seats item={item} participants={participants} authorAvatar={detail.authorAvatar} />
             </>
           ) : null}
           <dl className={s.facts}>{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import ui from "@/components/ui.module.css";
-import type { AvatarCode, MarketItem, MarketType } from "@/lib/api";
+import type { MarketItem, MarketType } from "@/lib/api";
 import { ago } from "@/lib/community";
-import { CATEGORIES, clock, dayLabel, gathered, isToday, labelOf, priceText, seatsLabel, seatsLeft, stateOf, summaryOf, typeOf, untilLabel, won } from "@/lib/market";
+import { CATEGORIES, gathered, labelOf, priceText, seatsLabel, seatsLeft, stateOf, summaryOf, typeOf, untilLabel, won } from "@/lib/market";
+import { clock, dayLabel, isToday } from "@/lib/when";
 import s from "./trade.module.css";
 
 const hrefOf = (item: MarketItem) => `/market/${item.id}`;
@@ -17,10 +17,6 @@ export function Thumb({ item }: { item: MarketItem }) {
   // eslint-disable-next-line @next/next/no-img-element -- 우리 API가 준 사진이라 Next 이미지 서버를 거치지 않는다
   return <span className={s.pic}>{item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <Icon name={typeOf(item.type).icon} size={28} />}</span>;
 }
-
-/** 캐릭터. 서버가 알려 주지 않은 학생은 사람 그림이다 */
-export const Face = ({ code, size }: { code?: AvatarCode; size: number }) =>
-  code ? <Avatar code={code} size={size} /> : <span className={s.face} style={{ width: size, height: size }}><Icon name="person" size={size / 2} /></span>;
 
 /** 모인 인원. 칸이 너무 많으면 모인 만큼만 이어서 칠한다 */
 export function Bar({ item }: { item: MarketItem }) {

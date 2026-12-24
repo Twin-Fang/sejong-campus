@@ -4,7 +4,7 @@ import type { IconName } from "./Icon";
 import { isPlace } from "./Nav";
 
 /** 자기 이름과 메뉴를 가진 큰 서비스. 첫 탭의 주소 아래가 모두 이 서비스의 화면이다 */
-export type Service = { name: string; tabs: { href: string; label: string; icon: IconName }[] };
+export type Service = { name: string; tabs: { href: string; label: string; icon: IconName; /** 채팅 목록이면 새 메시지가 있을 때 점을 찍고, 이 서비스 안에서 실시간 연결을 유지한다 */ chat?: boolean }[] };
 
 const SERVICES: Service[] = [CLUBS, MARKET];
 

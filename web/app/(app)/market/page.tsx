@@ -11,19 +11,18 @@ import { ItemsSkeleton, MealDays, MixedRow, TypeItems } from "@/components/marke
 import s from "@/components/market/trade.module.css";
 import { getMarketItems, type ItemCategory, type MarketItem, type MarketType, type PageOf } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
-import { ALL_TYPES, CATEGORIES, isToday, TYPES } from "@/lib/market";
+import { ALL_TYPES, CATEGORIES, TYPES } from "@/lib/market";
+import { isToday } from "@/lib/when";
 
-const LIST_SIZE = 20, MEAL_SIZE = 100;
-/** 이른 시각부터. 마감된 글은 뒤로 보낸다 */
-const byDeadline = (a: MarketItem, b: MarketItem) => Number(a.closed) - Number(b.closed) || a.deadline!.localeCompare(b.deadline!);
+const LIST_SIZE = 20;
 const LoadFailed = ({ reason }: { reason: string }) => <div className={c.none}><p>글을 불러오지 못했어요. {reason}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>;
 
-/** 홈의 덩어리. 서버는 올린 순서로만 주므로 같이 먹기는 넉넉히 받아 이른 시각부터 고른다 */
-const SECTIONS: { type: MarketType; title: string; size: number; show: number; empty: string }[] = [
-  { type: "USED_GOODS", title: "새로 올라온 물건", size: 6, show: 6, empty: "안 쓰는 물건부터 올려 보세요." },
-  { type: "MEAL", title: "오늘 같이 먹어요", size: MEAL_SIZE, show: 3, empty: "오늘 같이 먹을 사람을 구해 보세요." },
-  { type: "GROUP_BUY", title: "같이 사면 싸요", size: 3, show: 3, empty: "여럿이 나눌 물건을 올려 보세요." },
-  { type: "ERRAND", title: "도움이 필요해요", size: 3, show: 3, empty: "도움이 필요하면 부탁해 보세요." },
+/** 홈의 덩어리. 서버가 같이 먹기는 만날 시각이 가까운 것부터, 나머지는 새 글부터 준다 */
+const SECTIONS: { type: MarketType; title: string; size: number; empty: string }[] = [
+  { type: "USED_GOODS", title: "새로 올라온 물건", size: 6, empty: "안 쓰는 물건부터 올려 보세요." },
+  { type: "MEAL", title: "오늘 같이 먹어요", size: 3, empty: "오늘 같이 먹을 사람을 구해 보세요." },
+  { type: "GROUP_BUY", title: "같이 사면 싸요", size: 3, empty: "여럿이 나눌 물건을 올려 보세요." },
+  { type: "ERRAND", title: "도움이 필요해요", size: 3, empty: "도움이 필요하면 부탁해 보세요." },
 ];
 
 function HomeSections() {
@@ -31,7 +30,7 @@ function HomeSections() {
   useEffect(() => {
     let alive = true;
     Promise.all(SECTIONS.map((it) => getMarketItems({ types: [it.type] }, 0, it.size))).then((pages) => {
-      if (alive) setFound(pages.map(({ content }, i) => (SECTIONS[i].type === "MEAL" ? content.filter((it) => isToday(it.deadline!)).sort(byDeadline) : content).slice(0, SECTIONS[i].show)));
+      if (alive) setFound(pages.map(({ content }, i) => SECTIONS[i].type === "MEAL" ? content.filter((it) => isToday(it.deadline!)) : content));
     }, (err) => { if (alive) setError(reasonOf(err)); });
     return () => { alive = false; };
   }, []);
@@ -54,16 +53,15 @@ type Shown = { type?: MarketType; category?: ItemCategory; query: string; all: b
 function Results({ type, category, query, all, onAll, onReset }: Shown & { onAll: () => void; onReset: () => void }) {
   const [found, setFound] = useState<PageOf<MarketItem> | null>(null);
   const [error, setError] = useState(""), [pages, setPages] = useState(1), [loading, setLoading] = useState(false);
-  const size = type === "MEAL" ? MEAL_SIZE : LIST_SIZE;
   useEffect(() => {
     let alive = true;
-    getMarketItems({ types: type ? [type] : ALL_TYPES, category, query, onSaleOnly: !all }, 0, size).then((page) => { if (alive) setFound(page); }, (err) => { if (alive) setError(reasonOf(err)); });
+    getMarketItems({ types: type ? [type] : ALL_TYPES, category, query, onSaleOnly: !all }, 0, LIST_SIZE).then((page) => { if (alive) setFound(page); }, (err) => { if (alive) setError(reasonOf(err)); });
     return () => { alive = false; };
-  }, [type, category, query, all, size]);
+  }, [type, category, query, all]);
   async function more() {
     setLoading(true);
     await attempt(async () => {
-      const next = await getMarketItems({ types: type ? [type] : ALL_TYPES, category, query, onSaleOnly: !all }, pages, size);
+      const next = await getMarketItems({ types: type ? [type] : ALL_TYPES, category, query, onSaleOnly: !all }, pages, LIST_SIZE);
       // 그사이 새 글이 올라오면 앞에서 본 글이 다음 쪽에 또 온다
       setFound((now) => ({ ...next, content: [...(now?.content ?? []), ...next.content.filter((it) => !now?.content.some((old) => old.id === it.id))] }));
       setPages(pages + 1);
@@ -86,8 +84,8 @@ function Results({ type, category, query, all, onAll, onReset }: Shown & { onAll
   }
   return (
     <>
-      {type === "MEAL" ? <MealDays items={[...items].sort(byDeadline)} /> : type ? <TypeItems type={type} items={items} /> : <ul className={s.lines}>{items.map((it) => <MixedRow key={it.id} item={it} />)}</ul>}
-      <div className={c.more}>{pages * size < found.page.totalElements ? <Button disabled={loading} onClick={more}>글 더 보기</Button> : null}{showAll}</div>
+      {type === "MEAL" ? <MealDays items={items} /> : type ? <TypeItems type={type} items={items} /> : <ul className={s.lines}>{items.map((it) => <MixedRow key={it.id} item={it} />)}</ul>}
+      <div className={c.more}>{pages * LIST_SIZE < found.page.totalElements ? <Button disabled={loading} onClick={more}>글 더 보기</Button> : null}{showAll}</div>
     </>
   );
 }

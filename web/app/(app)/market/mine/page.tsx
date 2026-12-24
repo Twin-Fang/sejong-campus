@@ -11,8 +11,9 @@ import s from "@/components/market/trade.module.css";
 import ui from "@/components/ui.module.css";
 import { getMyMarketItems, putSaleStatus, type MarketItem } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
-import { gathered, isPast, isToday, seatsLeft, stateOf, summaryOf, untilLabel, whenLabel } from "@/lib/market";
+import { gathered, isPast, seatsLeft, stateOf, summaryOf, untilLabel } from "@/lib/market";
 import { toast } from "@/lib/toast";
+import { isToday, whenLabel } from "@/lib/when";
 
 type Kind = "mine" | "joined";
 const TABS: { value: Kind; label: string }[] = [{ value: "mine", label: "올린 글" }, { value: "joined", label: "참여한 글" }];

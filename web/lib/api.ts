@@ -545,7 +545,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);
@@ -578,10 +578,10 @@ export type MarketItem = {
   linkUrl: string | null; capacity: number | null; participantCount: number; deadline: string | null; status: SaleStatus; closed: boolean; joined: boolean; selected: boolean;
   author: string; createdAt: string; imageUrl: string | null;
 };
-/** 참여하거나 지원한 학생. 글쓴이에게만 온다. avatar는 서버가 아직 보내지 않아 없으면 사람 그림을 보인다 */
-export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar?: AvatarCode };
+/** 참여하거나 지원한 학생. 같이 먹기는 모두에게, 나머지는 글쓴이에게만 온다 */
+export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar: AvatarCode };
 export type UploadedImage = { id: string; originalName: string; url: string };
-export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[]; participants: MarketParticipant[] };
+export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[]; participants: MarketParticipant[]; authorAvatar: AvatarCode };
 export type MarketInput = Pick<MarketItem, "type" | "category" | "title" | "course" | "price" | "condition" | "brandNew" | "place" | "linkUrl" | "capacity" | "deadline"> & { content: string; imageIds: string[]; authorDisplay?: AuthorDisplay };
 const MARKET = "/api/market/items";
 export type MarketFilter = { types: readonly MarketType[]; category?: ItemCategory; query?: string; onSaleOnly?: boolean };
@@ -597,12 +597,44 @@ export const putSaleStatus = (id: string, status: SaleStatus) => request("PUT", 
 /** 참여하거나 심부름에 지원하고, 취소한다 */
 export const setParticipation = (id: string, joined: boolean) => request(joined ? "PUT" : "DELETE", `${MARKET}/${id}/participation`);
 export const selectParticipant = (id: string, participantId: string) => request("PUT", `${MARKET}/${id}/participants/${participantId}/selection`);
+/** 이 글로 대화할 방을 열거나 찾아 그 방의 id를 준다 */
+export const openMarketChat = (id: string) => request<{ id: string }>("POST", `${MARKET}/${id}/chat`);
 export const deleteMarketItem = (id: string) => request("DELETE", `${MARKET}/${id}`);
 export const uploadMarketImage = (file: File) => {
   const form = new FormData();
   form.append("file", file);
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
+/** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
+export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP";
+/** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
+export type ChatMessage = {
+  roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
+  avatar: AvatarCode | null; content: string; files: Attachment[]; clientMessageId: string | null; createdAt: string;
+};
+/** peer는 1:1 방의 상대이고 단체 방이면 null이다. unreadCount는 100까지만 센다 */
+export type ChatRoom = {
+  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; memberCount: number;
+  myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
+};
+export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean };
+export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[] };
+const CHAT = "/api/chat/rooms";
+export const CHAT_SOCKET_URL = `${BASE_URL.replace(/^http/, "ws")}/api/chat/ws`;
+export const getChatRooms = () => request<PageOf<ChatRoom>>("GET", `${CHAT}?size=100`);
+export const getChatRoom = (id: string) => request<ChatRoomDetail>("GET", `${CHAT}/${encodeURIComponent(id)}`);
+/** 번호가 작은 것부터 온다. 범위를 주지 않으면 가장 최근 것이다 */
+export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number } = {}) =>
+  request<{ messages: ChatMessage[]; hasMore: boolean }>("GET", `${CHAT}/${encodeURIComponent(roomId)}/messages?${new URLSearchParams(Object.entries(range).map(([name, seq]) => [name, String(seq)]))}`);
+/** 다시 보낼 때 같은 clientMessageId를 쓰면 한 번만 저장한다 */
+export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[] }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
+export const chatPhotoUrl = ({ roomId, id }: ChatMessage, fileId: string) => `${BASE_URL}${CHAT}/${roomId}/messages/${id}/files/${fileId}/content`;
+export const readChat = (roomId: string, seq: number) => request("PUT", `${CHAT}/${roomId}/read`, { seq });
+export const setChatMuted = (roomId: string, muted: boolean) => request("PUT", `${CHAT}/${roomId}/muted`, { muted });
+export const setChatViewing = (roomId: string, viewing: boolean) => request(viewing ? "PUT" : "DELETE", `${CHAT}/${roomId}/viewing`);
+export const reportChatMessage = ({ roomId, id }: ChatMessage, reason: ReportReason) => request("PUT", `${CHAT}/${roomId}/messages/${id}/report`, { reason });
+export const blockChatParticipant = (roomId: string, participantId: string) => request("PUT", `${CHAT}/${roomId}/participants/${participantId}/block`);
+export const leaveChat = (roomId: string) => request("DELETE", `${CHAT}/${roomId}/participants/me`);
 /** 연구실 모집. 글은 커뮤니티 글이라 지우기, 댓글, 좋아요, 신고, 차단, 첨부 파일은 커뮤니티 것을 쓴다 */
 export type LabPostType = "RECRUIT" | "PROMOTION";
 export type LabTarget = "UNDERGRADUATE" | "MASTER" | "DOCTOR";

@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/Icon";
 import type { ItemCategory, MarketItem, MarketType, SaleStatus } from "./api";
-import { daysLeft, md } from "./notice";
+import { dayLabel, daysFromToday, whenLabel } from "./when";
 
 /** 장터 게시판. 서버의 마이그레이션이 만든 번호다 */
 export const MARKET_BOARD_ID = "5e1f0a3c-7b24-4c1d-9a60-181000000001";
@@ -25,16 +25,8 @@ export const priceText = (price: number) => (price === 0 ? "나눔" : won(price)
 /** "23학번 소리디자인학과 이**"에서 "이**" */
 export const nameOf = (author: string) => author.slice(author.lastIndexOf(" ") + 1);
 
-/** 서울 시각. "2026-12-25T18:30"이라 날짜와 시간 입력칸의 값으로도 쓴다 */
-export const seoulTime = (iso: string | number) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).replace(" ", "T").slice(0, 16);
-export const clock = (iso: string) => seoulTime(iso).slice(11);
-const daysFromToday = (iso: string, now: number) => daysLeft(seoulTime(iso), seoulTime(now).slice(0, 10));
-export const isToday = (iso: string, now = Date.now()) => daysFromToday(iso, now) === 0;
-/** "오늘", "내일", "12월 28일" */
-export const dayLabel = (iso: string, now = Date.now()) => ["오늘", "내일"][daysFromToday(iso, now)] ?? md(seoulTime(iso));
-export const whenLabel = (iso: string) => `${dayLabel(iso)} ${clock(iso)}`;
 /** 목록의 마감. 모레부터는 날짜만 적는다: "오늘 22:00까지", "12월 28일까지" */
-export const untilLabel = (iso: string) => `${[0, 1].includes(daysFromToday(iso, Date.now())) ? whenLabel(iso) : dayLabel(iso)}까지`;
+export const untilLabel = (iso: string) => `${[0, 1].includes(daysFromToday(iso)) ? whenLabel(iso) : dayLabel(iso)}까지`;
 export const isPast = (iso: string | null, now = Date.now()) => iso !== null && Date.parse(iso) <= now;
 
 const COUNTS = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];

@@ -11,6 +11,7 @@
 .top > nav a { white-space: nowrap; font-size: var(--font-16); font-weight: 600; color: inherit; text-decoration: none; }
 .top > nav a[aria-current="page"] { color: var(--seed-color-fg-brand); font-weight: 700; }
 .top > button { flex: none; margin-left: -8px; }
+.new { position: absolute; width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background: var(--seed-color-fg-brand); }
 /* 서비스 안에서는 로고 뒤에 구분선과 서비스 이름이 붙는다 */
 .brand:has(+ .service) { margin-right: 0; }
 .service { display: flex; align-items: center; gap: 16px; margin: 0 auto 0 -12px; white-space: nowrap; font-size: var(--font-18); font-weight: 800; }
@@ -44,6 +45,7 @@
   .tabs > div { flex: 1; min-width: 0; padding: 4px; }
   .tabs a { color: var(--seed-color-fg-neutral); text-decoration: none; }
   .tabs > div a { position: relative; flex: 1; min-width: 0; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--font-12); font-weight: 600; white-space: nowrap; }
+  .tabs .new { top: 7px; left: calc(50% + 10px); margin: 0; box-shadow: 0 0 0 2px var(--seed-color-bg-layer-default); }
   .tabs a[data-on], .tabs .ask { color: var(--seed-color-fg-brand); }
   .tabs a[data-on] { font-weight: 700; }
   .ask { flex: none; width: 60px; height: 60px; align-items: center; justify-content: center; }
