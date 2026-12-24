@@ -61,7 +61,13 @@ class GuestView extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+          // 하단 탭에서는 떠 있는 메뉴 위에 놓는다
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.s20,
+            AppSpace.s8,
+            AppSpace.s20,
+            AppSpace.s20 + MediaQuery.paddingOf(context).bottom,
+          ),
           child: AppButton(label: '로그인하고 시작하기', onPressed: () => context.push(loginLocation())),
         ),
       ],

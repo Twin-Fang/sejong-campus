@@ -77,7 +77,7 @@ class _CafeteriaBlock extends StatelessWidget {
                 label: '지도에서 보기',
                 arrow: true,
                 onPressed: () =>
-                    context.go(Uri(path: '/map', queryParameters: {'building': cafeteria.building}).toString()),
+                    context.push(Uri(path: '/map', queryParameters: {'building': cafeteria.building}).toString()),
               ),
             ],
           ),

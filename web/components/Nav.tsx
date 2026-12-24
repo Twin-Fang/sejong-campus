@@ -15,38 +15,45 @@ export const PLACES: { href: string; label: string; icon: IconName }[] = [
   { href: "/me", label: "내 정보", icon: "person" },
 ];
 
-/** 아래 탭. 앱의 하단 탭과 순서와 이름이 같고, 이름이 없는 것은 가운데 큰 돋보기다. 커뮤니티는 홈에서, 저장한 공지는 내 정보에서 들어간다 */
-const TABS: { href: string; label?: string; icon: IconName }[] = [
+/** 아래 메뉴. 앱의 하단 탭과 순서와 이름이 같다. 안에 든 기능의 화면(also)에서도 그 자리가 켜진다 */
+const TABS: { href: string; label: string; icon: IconName; also?: string[] }[] = [
   { href: "/", label: "홈", icon: "home" },
-  { href: "/map", label: "지도", icon: "map" },
-  { href: "/search", icon: "search" },
-  { href: "/knowledge", label: "내 브레인", icon: "knowledge" },
+  { href: "/study", label: "수업", icon: "calendar", also: ["/timetable", "/registration", "/reviews", "/exams", "/classrooms"] },
+  { href: "/community", label: "커뮤니티", icon: "chat", also: ["/clubs", "/market"] },
   { href: "/me", label: "내 정보", icon: "person" },
 ];
+const ASK = "/search";
 
 /** 그 화면 안의 자세한 화면도 같은 자리로 본다 */
 export const isPlace = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 // 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이 아래에 붙는다
 const WRITING = /^\/(community|market|graduate\/recruits)\/(?!notifications$)./;
 
-/** 휴대폰(760px 이하)의 아래 탭. */
+/** 휴대폰(760px 이하)의 아래 메뉴. 떠 있는 유리 안에서 고른 자리의 방울이 옮겨 가고, 질문은 오른쪽의 둥근 단추다. */
 export function TabBar() {
   const current = usePathname(), router = useRouter();
   if (WRITING.test(current)) return null;
+  const chosen = TABS.findIndex((t) => [t.href, ...(t.also ?? [])].some((href) => isPlace(current, href)));
   return (
     <nav className={s.tabs} aria-label="주요 화면">
-      {TABS.map((t) => (
-        <Link key={t.href} href={t.href} className={t.label ? "hit" : `hit ${s.ask}`} aria-label={t.label ? undefined : "물어보기"} aria-current={isPlace(current, t.href) ? "page" : undefined}
-          onClick={(e) => {
-            playHit(e.currentTarget);
-            if (t.label || isPlace(current, t.href)) return;
-            // 돋보기에서 질문 화면이 원으로 퍼진다
-            e.preventDefault();
-            revealFrom(e.currentTarget, () => { router.push(t.href); return drawn(t.href); });
-          }}>
-          <Icon name={t.icon} size={t.label ? 24 : 28} />{t.label}
-        </Link>
-      ))}
+      <div className={s.glass}>
+        {chosen < 0 ? null : <i className={s.drop} style={{ "--at": chosen } as React.CSSProperties} aria-hidden="true"><i key={chosen} /></i>}
+        {TABS.map((t, i) => (
+          <Link key={t.href} href={t.href} className="hit" data-on={i === chosen ? "" : undefined} aria-current={current === t.href ? "page" : undefined} onClick={(e) => playHit(e.currentTarget)}>
+            <Icon name={t.icon} size={24} />{t.label}
+          </Link>
+        ))}
+      </div>
+      <Link href={ASK} className={`hit ${s.glass} ${s.ask}`} aria-label="질문하기" aria-current={isPlace(current, ASK) ? "page" : undefined}
+        onClick={(e) => {
+          playHit(e.currentTarget);
+          if (isPlace(current, ASK)) return;
+          // 돋보기에서 질문 화면이 원으로 퍼진다
+          e.preventDefault();
+          revealFrom(e.currentTarget, () => { router.push(ASK); return drawn(ASK); });
+        }}>
+        <Icon name="search" size={28} />
+      </Link>
     </nav>
   );
 }

@@ -12,19 +12,28 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/write_scaffold.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../providers/market_data_providers.dart';
 import '../widgets/content_menu.dart';
 import '../widgets/item_tile.dart';
 
-class MarketPage extends ConsumerStatefulWidget {
+class MarketPage extends StatelessWidget {
   const MarketPage({super.key});
 
   @override
-  ConsumerState<MarketPage> createState() => _MarketPageState();
+  Widget build(BuildContext context) => const BackScaffold(title: '책 장터', body: MarketList());
 }
 
-class _MarketPageState extends ConsumerState<MarketPage> {
+/// 책 목록. 커뮤니티 탭과 책 장터 화면이 함께 쓴다.
+class MarketList extends ConsumerStatefulWidget {
+  const MarketList({super.key});
+
+  @override
+  ConsumerState<MarketList> createState() => _MarketListState();
+}
+
+class _MarketListState extends ConsumerState<MarketList> {
   MarketFilter _filter = (query: '', onSaleOnly: true);
   var _loadingMore = false;
 
@@ -50,8 +59,9 @@ class _MarketPageState extends ConsumerState<MarketPage> {
   @override
   Widget build(BuildContext context) {
     final found = ref.watch(marketListProvider(_filter));
-    return BackScaffold(
-      title: '책 장터',
+    return WriteScaffold(
+      label: '책 올리기',
+      onWrite: () => context.push('/market/write'),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -101,6 +111,8 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                         ],
                       )
                     : ListView.separated(
+                        // 올리기 버튼이 마지막 책을 가리지 않게 비운다
+                        padding: EdgeInsets.only(bottom: writeButtonSpace + MediaQuery.paddingOf(context).bottom),
                         physics: const AlwaysScrollableScrollPhysics(),
                         itemCount: value.items.length + (value.items.length < value.total ? 1 : 0),
                         separatorBuilder: (_, _) => const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
@@ -125,10 +137,6 @@ class _MarketPageState extends ConsumerState<MarketPage> {
               ),
               _ => const SizedBox.shrink(),
             },
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
-            child: AppButton(label: '책 올리기', onPressed: () => context.push('/market/write')),
           ),
         ],
       ),

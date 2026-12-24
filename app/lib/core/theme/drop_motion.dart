@@ -1,6 +1,6 @@
 import 'package:flutter/animation.dart';
 
-/// 하단 탭의 돋보기가 물방울처럼 늘어나 질문 칸이 되고 물결이 퍼지는 움직임의 때.
+/// 하단 메뉴의 질문 단추에서 물방울이 차올라 늘어나 질문 칸이 되고 물결이 퍼지는 움직임의 때.
 /// [open]과 [close] 말고는 열기 시작한 때부터 잰 초다.
 abstract final class DropMotion {
   static const open = Duration(milliseconds: 1500);
@@ -8,15 +8,9 @@ abstract final class DropMotion {
   /// 닫을 때는 연 움직임을 거꾸로, 더 빠르게 훑는다.
   static const close = Duration(milliseconds: 940);
 
-  /// 손을 뗀 방울이 출렁이다 멎는 시간.
-  static const settle = Duration(milliseconds: 900);
-
   /// 손끝에서 번지는 동그란 물결과, 두 번째 물결이 늦어지는 사이.
   static const ripple = Duration(milliseconds: 800);
   static const rippleGap = .18;
-
-  /// 하단 탭의 단추가 검색 화면의 물방울과 자리를 바꾸는 때. 전체를 1로 본 값이다.
-  static const handOver = .03;
 
   /// 눌려서 납작해지는 시간.
   static const press = .15;

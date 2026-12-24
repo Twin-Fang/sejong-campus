@@ -7,11 +7,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../notice/domain/entities/notice.dart';
-import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
 import '../../domain/entities/credit.dart';
-import '../../domain/entities/timetable.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
 import 'me_view.dart';
@@ -19,34 +17,33 @@ import 'me_view.dart';
 const _nextPath = 'M9 6l6 6-6 6';
 const _failed = '불러오지 못했어요';
 
-/// 저장한 공지, 다음 수업, 성적, 역량, 커뮤니티 활동, 관심 분야를 한 줄씩. 누르면 자세히 본다.
+/// 저장한 공지, 내 브레인, 성적, 역량, 커뮤니티 활동, 관심 분야를 한 줄씩. 누르면 자세히 본다.
 class SummaryRows extends StatelessWidget {
   const SummaryRows({
     super.key,
     required this.saves,
     required this.academic,
     required this.competency,
-    required this.calendar,
     required this.credit,
     required this.onOpen,
     required this.onSaves,
+    required this.onKnowledge,
     required this.onCredit,
   });
 
   final AsyncValue<List<Notice>> saves;
   final AsyncValue<Academic?> academic;
   final AsyncValue<Competency?> competency;
-  final List<CalendarRow>? calendar;
   final AsyncValue<Credit?> credit;
   final ValueChanged<MeView> onOpen;
   final VoidCallback onSaves;
+  final VoidCallback onKnowledge;
   final VoidCallback onCredit;
 
   @override
   Widget build(BuildContext context) {
     final record = currentOf(academic);
     final result = record?.result;
-    final calendar = this.calendar;
     final saved = saves.value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,9 +54,10 @@ class SummaryRows extends StatelessWidget {
           onTap: onSaves,
         ),
         const Divider(),
-        if (result != null && calendar != null) ...[_classRow(result, calendar), const Divider()],
+        _Line(label: '내 브레인', value: '이어진 공지 보기', onTap: onKnowledge),
+        const Divider(),
         if (result != null)
-          _Line(label: '성적과 졸업 요건', value: _gradesAnswer(result), onTap: () => onOpen(MeView.grades))
+          _Line(label: '성적과 졸업 요건', value: gradesAnswer(result), onTap: () => onOpen(MeView.grades))
         else
           _Line(
             label: '성적과 시간표',
@@ -84,27 +82,7 @@ class SummaryRows extends StatelessWidget {
     );
   }
 
-  String _gradesAnswer(AcademicResult result) {
-    final total = result.graduation?.credits.where((credit) => credit.name == '총학점').firstOrNull;
-    if (total != null) return total.lacking > 0 ? '졸업까지 ${creditText(total.lacking)}학점 남았어요' : '졸업 학점을 다 채웠어요';
-    return result.averageGrade == null ? '아직 나온 성적이 없어요' : '평균 평점은 ${gradeText(result.averageGrade)}점이에요';
-  }
-
   bool _isFailed(AsyncValue<Object?> async) => async.hasError && !async.isLoading;
-
-  Widget _classRow(AcademicResult result, List<CalendarRow> calendar) {
-    final now = seoulNow();
-    final vacation = onVacation(calendar, now);
-    final next = vacation ? null : nextClass(result.currentCourses, now);
-    void open() => onOpen(MeView.time);
-    if (next == null) {
-      return _Line(label: vacation ? '방학이에요' : '시간표', value: '${result.currentTerm.name} 수업을 볼 수 있어요', onTap: open);
-    }
-    final lesson = next.lesson;
-    final day = next.today ? '' : '${lesson.day}요일 ';
-    final value = ['$day${lesson.start}', lesson.name, ?lesson.room].join(' ');
-    return _Line(label: next.label, value: value, onTap: open);
-  }
 
   Widget _competencyRow() {
     final found = currentOf(competency);

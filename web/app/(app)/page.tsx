@@ -135,7 +135,6 @@ export default function HomePage() {
       </section>
       <Shortcuts />
       {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
-      <Link className={s.talk} href="/community"><Icon name="chat" /><span><b>커뮤니티</b>다른 학생과 이야기해 보세요</span></Link>
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
       {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} left={popped ? leftOpen : null} onView={(view) => { leftOpen = view; }} /> : null}
       {campus && home?.upcoming.length ? <UpcomingNotices rows={home.upcoming} /> : null}

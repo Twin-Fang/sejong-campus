@@ -146,7 +146,7 @@ class _Body extends StatelessWidget {
                       AppLinkButton(
                         label: '$building 지도에서 보기',
                         onPressed: () =>
-                            context.go(Uri(path: '/map', queryParameters: {'building': building}).toString()),
+                            context.push(Uri(path: '/map', queryParameters: {'building': building}).toString()),
                       ),
                   ],
                 ),
