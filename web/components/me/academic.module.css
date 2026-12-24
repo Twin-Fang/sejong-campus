@@ -40,6 +40,7 @@
 .credits strong[data-done], .rows b[data-done] { color: var(--seed-color-fg-neutral-muted); font-weight: 500; }
 .subtitle { margin: 28px 0 0; font-size: var(--font-15); font-weight: 700; }
 .rows li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font-size: var(--font-15); }
+.rows a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0 -12px 12px; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-brand); text-underline-offset: 3px; }
 .rows li + li, .groups li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
 .groups li { padding: 14px 0; }
 .groups b { display: block; font-size: var(--font-15); font-weight: 700; }

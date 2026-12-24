@@ -6,6 +6,11 @@ import a from "./academic.module.css";
 
 type Group = Graduation["requiredGroups"][number];
 const CATEGORY: Record<string, string> = { 공필: "공통교양 필수", 균필: "균형교양 필수", 기필: "학문기초 필수" };
+/** 아직 통과하지 못한 인증에서 바로 할 수 있는 일 */
+const CERTIFICATION_LINKS: Record<string, { href: string; label: string }> = {
+  고전독서: { href: "/classics", label: "시험 예약하기" },
+  소프트웨어: { href: "/classics#coding", label: "인증 방법 보기" },
+};
 /** 서버가 성적이 나온 과목까지만 세어 주는 항목. 나머지는 학교 값 그대로라 지금 듣는 과목이 섞여 있을 수 있다 */
 const GRADED_ONLY = ["전공필수", "전공선택", "총학점"];
 const count = (group: Group, ...states: string[]) => group.courses.filter((it) => states.includes(it.state)).length;
@@ -80,7 +85,10 @@ export function GraduationProgress({ graduation }: { graduation: Graduation | nu
       {certifications.length ? (
         <>
           <h3 className={a.subtitle}>졸업 인증</h3>
-          <ul className={a.rows}>{certifications.map((it) => <li key={it.name}><span>{it.name}</span><b data-done={it.status === "합격" || undefined}>{it.status}</b></li>)}</ul>
+          <ul className={a.rows}>{certifications.map((it) => {
+            const to = it.status === "합격" ? undefined : CERTIFICATION_LINKS[it.name];
+            return <li key={it.name}><span>{it.name}{to ? <Link href={to.href}>{to.label}</Link> : null}</span><b data-done={it.status === "합격" || undefined}>{it.status}</b></li>;
+          })}</ul>
         </>
       ) : null}
       {requiredGroups.length ? (
