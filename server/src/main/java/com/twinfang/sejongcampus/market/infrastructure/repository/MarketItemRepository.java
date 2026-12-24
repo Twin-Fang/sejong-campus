@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.market.core.BookCondition;
 import com.twinfang.sejongcampus.market.core.ItemCategory;
 import com.twinfang.sejongcampus.market.core.MarketType;
 import com.twinfang.sejongcampus.market.core.SaleStatus;
+import com.twinfang.sejongcampus.member.core.Avatar;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -48,7 +49,11 @@ public class MarketItemRepository {
 
   private final JdbcClient jdbcClient;
 
-  public record Detail(MarketItemSummaryResponse item, String content, boolean mine) {
+  public record Detail(MarketItemSummaryResponse item, String content, boolean mine, UUID authorId, AuthorDisplay authorDisplay) {
+  }
+
+  /** 참여하거나 지원한 학생. id는 회원이 아니라 참여의 것이다 */
+  public record Applicant(UUID id, UUID memberId, boolean selected) {
   }
 
   // category와 query가 비어 있으면 거르지 않는다. onSaleOnly면 마감된 글을 뺀다
@@ -88,7 +93,8 @@ public class MarketItemRepository {
   public Optional<Detail> findItem(UUID postId, UUID viewerId) {
     return jdbcClient.sql(SELECT + "WHERE i.post_id = :postId AND " + CommunityVisibility.POST)
         .param("postId", postId).param("viewerId", viewerId)
-        .query((rs, row) -> new Detail(toSummary(rs), rs.getString("content"), viewerId.equals(rs.getObject("member_id", UUID.class))))
+        .query((rs, row) -> new Detail(toSummary(rs), rs.getString("content"), viewerId.equals(rs.getObject("member_id", UUID.class)),
+            rs.getObject("member_id", UUID.class), AuthorDisplay.valueOf(rs.getString("author_display"))))
         .optional();
   }
 
@@ -147,29 +153,33 @@ public class MarketItemRepository {
         .update();
   }
 
-  public void leave(UUID postId, UUID memberId) {
-    jdbcClient.sql("DELETE FROM market_participant WHERE post_id = :postId AND member_id = :memberId")
+  // 참여하지 않은 학생이면 false다
+  public boolean leave(UUID postId, UUID memberId) {
+    return jdbcClient.sql("DELETE FROM market_participant WHERE post_id = :postId AND member_id = :memberId")
         .param("postId", postId).param("memberId", memberId)
-        .update();
+        .update() > 0;
   }
 
-  // 지원한 학생이 아니면 바꾸지 않고 false를 돌려준다
-  public boolean select(UUID postId, UUID participantId) {
-    return jdbcClient.sql("""
-            UPDATE market_participant SET selected = (id = :participantId)
-            WHERE post_id = :postId AND EXISTS (SELECT 1 FROM market_participant a WHERE a.id = :participantId AND a.post_id = :postId)""")
+  public List<Applicant> findApplicants(UUID postId) {
+    return jdbcClient.sql("SELECT id, member_id, selected FROM market_participant WHERE post_id = :postId")
+        .param("postId", postId)
+        .query(Applicant.class).list();
+  }
+
+  public void select(UUID postId, UUID participantId) {
+    jdbcClient.sql("UPDATE market_participant SET selected = (id = :participantId) WHERE post_id = :postId")
         .param("postId", postId).param("participantId", participantId)
-        .update() > 0;
+        .update();
   }
 
   public List<MarketParticipantResponse> findParticipants(UUID postId) {
     return jdbcClient.sql("""
-            SELECT a.id, a.selected, a.created_at, m.student_id, m.major, m.name
+            SELECT a.id, a.selected, a.created_at, m.student_id, m.major, m.name, m.avatar
             FROM market_participant a JOIN member m ON m.id = a.member_id WHERE a.post_id = :postId ORDER BY a.created_at, a.id""")
         .param("postId", postId)
         .query((rs, row) -> new MarketParticipantResponse(rs.getObject("id", UUID.class),
             AuthorDisplay.PARTIAL.label(rs.getString("student_id"), rs.getString("major"), rs.getString("name"), null),
-            rs.getBoolean("selected"), rs.getTimestamp("created_at").toInstant()))
+            Avatar.valueOf(rs.getString("avatar")), rs.getBoolean("selected"), rs.getTimestamp("created_at").toInstant()))
         .list();
   }
 

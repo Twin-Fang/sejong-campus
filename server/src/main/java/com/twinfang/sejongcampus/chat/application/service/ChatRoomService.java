@@ -32,7 +32,8 @@ import org.springframework.util.Assert;
 import org.springframework.util.DigestUtils;
 
 /**
- * 채팅방. 다른 서비스는 openDirect, createGroup, join, remove, notice로 방을 만들고 사람을 넣고 빼고 안내를 남긴다.
+ * 채팅방. 다른 서비스는 openDirect, openGroup, remove, notice로 방을 만들고 사람을 넣고 빼고 안내를 남긴다.
+ * 서비스의 글을 잠근다면 이 메서드들을 부르기 전에 잠근다. 순서가 엇갈리면 서로 기다리다 멈춘다.
  * 누구와 말할 수 있는지는 부르는 서비스가 확인한다. 회원 id로 방을 여는 API는 두지 않는다
  */
 @Service
@@ -62,37 +63,48 @@ public class ChatRoomService {
     return roomId;
   }
 
-  /** 이 대상의 단체 방을 만들고 owner를 넣는다. 이미 있으면 그 방을 준다 */
-  public UUID createGroup(ChatRoomKind kind, UUID targetId, String title, ChatEntrant owner) {
+  /** 이 대상의 단체 방에 넣는다. 방이 없으면 만들고, 이미 들어와 있으면 그대로 둔다 */
+  public UUID openGroup(ChatRoomKind kind, UUID targetId, String title, ChatEntrant entrant) {
     Assert.isTrue(!kind.isDirect(), "단체 방의 종류가 아닙니다");
     UUID roomId = roomRepository.findOrCreate(kind, targetId, "", title);
-    join(roomId, owner);
-    return roomId;
-  }
-
-  /** 단체 방에 넣는다. 이미 있으면 그대로 둔다 */
-  public void join(UUID roomId, ChatEntrant entrant) {
-    if (!roomRepository.lock(roomId)) {
-      throw notFound();
-    }
+    roomRepository.lock(roomId);
     if (roomRepository.findParticipant(roomId, entrant.memberId()).isPresent()) {
-      return;
+      return roomId;
     }
     if (roomRepository.countParticipants(roomId) >= MAX_PARTICIPANTS) {
       throw new CustomException(ErrorCode.CHAT_ROOM_FULL);
     }
     append(roomId, roomRepository.enter(roomId, entrant), ChatMessageType.JOINED, "");
+    return roomId;
+  }
+
+  /** 이 대상을 두고 한 번이라도 말이 오간 방. 1:1 방은 여러 개일 수 있다 */
+  @Transactional(readOnly = true)
+  public List<UUID> findRooms(ChatRoomKind kind, UUID targetId) {
+    return roomRepository.findRoomIds(kind, targetId);
+  }
+
+  /** 두 사람의 1:1 방. 연 적이 없으면 비어 있다 */
+  @Transactional(readOnly = true)
+  public Optional<UUID> findDirect(ChatRoomKind kind, UUID targetId, UUID first, UUID second) {
+    return roomRepository.findRoomId(kind, targetId, directKey(first, second));
   }
 
   /** 다른 서비스가 내보낼 때 부른다. 이미 방에 없으면 그대로 둔다 */
   public void remove(UUID roomId, UUID memberId) {
-    exit(roomId, memberId);
+    roomRepository.lock(roomId);
+    roomRepository.findParticipant(roomId, memberId).ifPresent(participant -> {
+      roomRepository.leave(participant.id());
+      append(roomId, participant.id(), ChatMessageType.LEFT, "");
+    });
   }
 
   /** 회원이 스스로 나갈 때 부른다. 방이 딸린 서비스가 함께 처리하게 알리고, 그쪽이 실패하면 나가지 않은 것이 된다 */
   public void leave(UUID roomId, UUID memberId) {
-    exit(roomId, memberId).ifPresent(participant ->
-        eventPublisher.publishEvent(new ChatLeft(participant.kind(), participant.targetId(), memberId)));
+    roomRepository.findParticipant(roomId, memberId).ifPresent(participant -> {
+      eventPublisher.publishEvent(new ChatLeft(participant.kind(), participant.targetId(), memberId));
+      remove(roomId, memberId);
+    });
   }
 
   /** 다른 서비스가 방에 남기는 안내. 예: 판매자가 예약 중으로 바꿨어요. 안 읽은 수에 넣지 않고 푸시하지 않는다 */
@@ -143,16 +155,6 @@ public class ChatRoomService {
   @Transactional(readOnly = true)
   public Participant requireParticipant(UUID roomId, UUID memberId) {
     return roomRepository.findParticipant(roomId, memberId).orElseThrow(this::notFound);
-  }
-
-  private Optional<Participant> exit(UUID roomId, UUID memberId) {
-    roomRepository.lock(roomId);
-    Optional<Participant> participant = roomRepository.findParticipant(roomId, memberId);
-    participant.ifPresent(found -> {
-      roomRepository.leave(found.id());
-      append(roomId, found.id(), ChatMessageType.LEFT, "");
-    });
-    return participant;
   }
 
   private void append(UUID roomId, UUID participantId, ChatMessageType type, String content) {

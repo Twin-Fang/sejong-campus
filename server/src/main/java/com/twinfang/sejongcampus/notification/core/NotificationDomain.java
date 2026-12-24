@@ -13,6 +13,7 @@ public enum NotificationDomain {
   ACTIVITY("대외활동"),
   ACADEMIC("수업과 학사일정"),
   COMMUNITY("커뮤니티"),
+  MARKET("장터"),
   CHAT("채팅"),
   CLUB("동아리"),
   APPLICATION("내 신청"),

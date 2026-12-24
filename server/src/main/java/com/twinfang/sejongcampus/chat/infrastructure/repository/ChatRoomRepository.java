@@ -53,12 +53,25 @@ public class ChatRoomRepository {
         .param("directKey", directKey)
         .param("title", title)
         .update();
+    return findRoomId(kind, targetId, directKey).orElseThrow();
+  }
+
+  public Optional<UUID> findRoomId(ChatRoomKind kind, UUID targetId, String directKey) {
     return jdbcClient.sql("SELECT id FROM chat_room WHERE kind = :kind AND target_id = :targetId AND direct_key = :directKey")
         .param("kind", kind.name())
         .param("targetId", targetId)
         .param("directKey", directKey)
         .query(UUID.class)
-        .single();
+        .optional();
+  }
+
+  /** 메시지가 있는 방. 여러 방을 차례로 잠가도 엇갈리지 않게 늘 같은 순서로 준다 */
+  public List<UUID> findRoomIds(ChatRoomKind kind, UUID targetId) {
+    return jdbcClient.sql("SELECT id FROM chat_room WHERE kind = :kind AND target_id = :targetId AND last_seq > 0 ORDER BY id")
+        .param("kind", kind.name())
+        .param("targetId", targetId)
+        .query(UUID.class)
+        .list();
   }
 
   /** 보내기, 들어오기, 나가기가 한 방에서 겹치지 않게 트랜잭션이 끝날 때까지 잠근다. 방이 없으면 false다 */

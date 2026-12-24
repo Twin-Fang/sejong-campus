@@ -39,6 +39,7 @@ public enum NotificationKind {
   UPCOMING_NOTICE(NotificationDomain.ACADEMIC, "곧 올라올 학사 공지", true),
   COMMUNITY_COMMENT(NotificationDomain.COMMUNITY, "내 글의 댓글", true),
   COMMUNITY_REPLY(NotificationDomain.COMMUNITY, "내 댓글의 답글", true),
+  MARKET_UPDATE(NotificationDomain.MARKET, "지원, 선택, 모집 완료 소식", true),
   CHAT_MESSAGE(NotificationDomain.CHAT, "새 메시지", true),
   CLUB_RECRUIT_START(NotificationDomain.CLUB, "저장한 동아리의 모집 시작", true),
   CLUB_RECRUIT_3_DAYS(NotificationDomain.CLUB, "저장한 동아리의 마감 3일 전", true),
