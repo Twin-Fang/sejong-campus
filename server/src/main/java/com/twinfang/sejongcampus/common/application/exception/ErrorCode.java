@@ -18,7 +18,7 @@ public enum ErrorCode {
   UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인한 뒤에 다시 시도해 주세요."),
   FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다"),
   COMMUNITY_CONSENT_REQUIRED(HttpStatus.FORBIDDEN, "커뮤니티 이용 규칙에 동의하면 볼 수 있어요."),
-  COMMUNITY_RESTRICTED(HttpStatus.FORBIDDEN, "이용 제한을 받아 지금은 글과 댓글을 쓸 수 없어요."),
+  COMMUNITY_RESTRICTED(HttpStatus.FORBIDDEN, "이용 제한을 받아 지금은 글, 댓글, 채팅을 쓸 수 없어요."),
   OWN_CONTENT(HttpStatus.BAD_REQUEST, "다른 학생이 쓴 글에만 할 수 있어요."),
   OWN_PROFILE(HttpStatus.BAD_REQUEST, "다른 학생의 프로필만 신고할 수 있어요."),
   FRESHMAN_BOARD_ONLY(HttpStatus.FORBIDDEN, "올해 입학한 학번만 글을 쓸 수 있는 게시판이에요."),

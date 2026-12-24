@@ -17,12 +17,12 @@ public class CommunityRestrictionService {
 
   private final SuspensionRepository suspensionRepository;
 
-  // 이용 제한을 받은 학생이 글과 댓글을 쓰거나 고치지 못하게 막는다. 읽기와 지우기에는 쓰지 않는다
+  // 이용 제한을 받은 학생이 글, 댓글, 채팅을 쓰거나 고치지 못하게 막는다. 읽기와 지우기에는 쓰지 않는다
   public void requireWritable(UUID memberId) {
     suspensionRepository.findCommunitySuspension(memberId).ifPresent(suspension -> {
       String until = suspension.endsAt() == null ? "" : UNTIL.format(suspension.endsAt()) + "까지 ";
       throw new CustomException(ErrorCode.COMMUNITY_RESTRICTED,
-          "이용 제한을 받아 " + until + "글과 댓글을 쓸 수 없어요. 읽거나 지울 수는 있어요.");
+          "이용 제한을 받아 " + until + "글, 댓글, 채팅을 쓸 수 없어요. 읽거나 쓴 글을 지울 수는 있어요.");
     });
   }
 }

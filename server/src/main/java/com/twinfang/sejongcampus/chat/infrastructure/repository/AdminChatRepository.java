@@ -60,6 +60,14 @@ public class AdminChatRepository {
     return jdbcClient.sql(SELECT_ROOM + "WHERE r.id = :roomId").param("roomId", roomId).query(AdminChatRoomResponse.class).optional();
   }
 
+  /** 글 하나에 딸린 모든 방 */
+  public List<AdminChatRoomResponse> findByTarget(UUID targetId) {
+    return jdbcClient.sql(SELECT_ROOM + "WHERE r.target_id = :targetId ORDER BY r.last_message_at DESC, r.id")
+        .param("targetId", targetId)
+        .query(AdminChatRoomResponse.class)
+        .list();
+  }
+
   /** 지금 있는 서비스의 방은 모두 커뮤니티 글에 딸려 있다 */
   public Optional<Post> findPost(UUID targetId) {
     return jdbcClient.sql("SELECT title, content, hidden FROM community_post WHERE id = :targetId")

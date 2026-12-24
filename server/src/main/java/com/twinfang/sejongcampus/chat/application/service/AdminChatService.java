@@ -42,6 +42,11 @@ public class AdminChatService {
     return chatRepository.search(query.strip(), kind, PageRequest.of(page, size));
   }
 
+  @Transactional(readOnly = true)
+  public List<AdminChatRoomResponse> getRoomsOf(UUID targetId) {
+    return chatRepository.findByTarget(targetId);
+  }
+
   public AdminChatRoomDetailResponse open(UUID roomId, String adminName) {
     AdminChatRoomResponse room = chatRepository.findRoom(roomId).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     List<Participant> participants = chatRepository.findParticipants(roomId);
