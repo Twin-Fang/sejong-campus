@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { ApiError, chooseAnswer, type AnswerFeedbackReason, type AnswerRating, type AnswerVersion, type SearchResponse } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import { Answer } from "./Answer";
 import { AnswerFeedback } from "./AnswerFeedback";
 import s from "@/app/(app)/search/search.module.css";
@@ -35,7 +35,7 @@ export function Answers({ turnId, response, historyId, saved, rating = null, fee
       await chooseAnswer(id, version);
       setChosen(version);
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 고른 답변을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 고른 답변을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }

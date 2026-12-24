@@ -3,7 +3,7 @@
 import { Badge, Button } from "@mantine/core";
 import { useState } from "react";
 import { liftSuspension, type Suspension } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { useFail } from "../useLoad";
 import { fullTime, SCOPE } from "./format";
 import s from "./members.module.css";
@@ -21,7 +21,7 @@ export function SuspensionList({ items, onLifted }: { items: Suspension[]; onLif
       onLifted();
     } catch (err) {
       const message = fail(err, "지금은 정지를 풀지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

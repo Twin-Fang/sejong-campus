@@ -6,7 +6,6 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/edge_swipe_back.dart';
@@ -54,7 +53,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   var _picked = <NoticeCategory>[];
   var _values = <ProfileField, ProfileEntry>{};
   ProfileField? _asking;
-  String? _error;
   bool _busy = false;
 
   @override
@@ -101,10 +99,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   Future<void> _finish(String careerGoal) async {
     if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    setState(() => _busy = true);
     final secondMajor = _values[ProfileField.secondMajor];
     try {
       await ref
@@ -119,11 +114,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     } catch (error) {
       if (!mounted) return;
       final expired = error is AppException && error.statusCode == 410;
-      setState(() {
-        AppHaptics.error();
-        _error = errorMessageOf(error);
-        _busy = expired;
-      });
+      AppHaptics.error();
+      showErrorNotice(context, errorMessageOf(error));
+      setState(() => _busy = expired);
       // 안내를 읽을 틈을 주고 로그인부터 다시 한다
       if (expired) Future.delayed(AppMotion.notice, _toLogin);
       return;
@@ -207,7 +200,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   Widget _goalStep(Widget header) {
     final textTheme = Theme.of(context).textTheme;
-    final error = _error;
     return AuthLayout(
       header: header,
       footer: [
@@ -225,13 +217,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         Text('적어 두면 맞는 소식을 먼저 챙겨 드려요.', style: textTheme.bodyMedium),
         const SizedBox(height: AppSpace.s24),
         AppTextField(controller: _goal, hint: '예: 백엔드 개발자', maxLength: 100, textInputAction: TextInputAction.done),
-        if (error != null) ...[
-          const SizedBox(height: AppSpace.s12),
-          Semantics(
-            liveRegion: true,
-            child: Text(error, style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
-          ),
-        ],
       ],
     );
   }

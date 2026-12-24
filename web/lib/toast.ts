@@ -1,8 +1,12 @@
 // 토스트(짧은 알림)와 스낵바(버튼이 딸린 알림). 한 번에 하나만 보이고 새 알림이 앞의 것을 밀어낸다.
 export type ToastAction = { label: string; onClick: () => void };
-export type ToastItem = { id: number; message: string; action?: ToastAction };
+/** 완료, 저장 풀기처럼 되돌린 일, 실패. 바탕색과 아이콘이 달라진다. */
+export type ToastKind = "done" | "undone" | "error";
+export type ToastItem = { id: number; message: string; kind: ToastKind; action?: ToastAction };
 
 const TOAST_MS = 2500;
+const LONG_TOAST_MS = 4000; // 까닭과 할 일을 함께 적은 두 문장짜리를 읽을 틈을 준다
+const LONG_MESSAGE = 30;
 const SNACKBAR_MS = 5000; // 버튼을 누를 틈을 준다
 
 let current: ToastItem | null = null;
@@ -16,12 +20,15 @@ function set(item: ToastItem | null) {
 }
 
 /** 알림을 띄운다. action을 주면 스낵바가 되어 더 오래 머문다. */
-export function toast(message: string, action?: ToastAction): void {
+export function toast(message: string, kind: ToastKind = "done", action?: ToastAction): void {
   clearTimeout(timer);
-  const item = { id: nextId++, message, action };
+  const item = { id: nextId++, message, kind, action };
   set(item);
-  timer = setTimeout(() => dismissToast(item.id), action ? SNACKBAR_MS : TOAST_MS);
+  timer = setTimeout(() => dismissToast(item.id), action ? SNACKBAR_MS : message.length > LONG_MESSAGE ? LONG_TOAST_MS : TOAST_MS);
 }
+
+/** 하려던 일이 되지 않았을 때의 알림. */
+export const toastError = (message: string) => toast(message, "error");
 
 export function dismissToast(id: number): void {
   if (current?.id !== id) return;

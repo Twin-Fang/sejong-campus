@@ -9,7 +9,7 @@ import { ReviewItem } from "@/components/review/ReviewItem";
 import { CourseReviewsSkeleton } from "@/components/review/ReviewSkeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { ApiError, getCourseReviews, type CourseReview } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
 
@@ -35,7 +35,7 @@ export default function CourseReviewsPage() {
       const { content } = await getCourseReviews(course, instructor, found!.next);
       setFound({ ...found!, next: found!.next + 1, rows: [...found!.rows, ...content] });
     } catch (err) {
-      toast(messageOf(err));
+      toastError(messageOf(err));
     }
   }
   return (

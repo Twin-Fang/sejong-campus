@@ -8,7 +8,7 @@ import { Dialog } from "@/components/Dialog";
 import { ApiError, logout, withdraw } from "@/lib/api";
 import { useMe } from "@/lib/me";
 import { setReturnPath } from "@/lib/returnPath";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 
 // 로그인은 학기가 끝나는 날 0시에 풀린다. 화면에는 그 전날을 적는다
 function lastDay(expiresAt: string): string {
@@ -29,7 +29,7 @@ export function AccountSection() {
       router.push("/login");
     } catch (err) {
       setLeaving(false);
-      toast(err instanceof ApiError ? err.message : failed);
+      toastError(err instanceof ApiError ? err.message : failed);
     }
   }
   return (

@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { MissionSection } from "@/components/me/MissionSection";
 import { ApiError, getCredit, type Credit } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import { ChargeLink } from "./ChargeLink";
 import c from "./credit.module.css";
 
@@ -26,7 +26,7 @@ export function CreditSection({ first }: { first: Credit }) {
     try {
       setPages([...pages, await getCredit(pages.length)]);
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }

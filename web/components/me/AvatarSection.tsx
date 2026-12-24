@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { ApiError, AVATARS, saveAvatar, type AvatarCode } from "@/lib/api";
 import { useMe, useSetMe } from "@/lib/me";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import s from "./introduction.module.css";
 
 /** 프로필 캐릭터를 고른다. 누르면 저장하기를 누르지 않아도 바로 바뀐다. */
@@ -19,7 +19,7 @@ export function AvatarSection() {
       setMe(await saveAvatar(code));
       toast("캐릭터를 바꿨어요");
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 캐릭터를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 캐릭터를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }

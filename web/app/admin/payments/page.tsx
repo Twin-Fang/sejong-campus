@@ -4,7 +4,7 @@ import { Button, Modal, Table } from "@mantine/core";
 import Link from "next/link";
 import { useState } from "react";
 import { getAdminPayments, getProductSales, refundPaymentByAdmin, type AdminPayment, type CreditProduct } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
@@ -29,7 +29,7 @@ export default function PaymentsPage() {
       toast("환불했어요");
     } catch (err) {
       const message = fail(err, "지금은 환불하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       asking.reload();
       void reloadSales();

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { ApiError, uploadAttachment, uploadedUrl, type Attachment, type FilePurpose } from "@/lib/api";
 import { ACCEPT, isImage, MAX_FILES, prepare, sizeLabel } from "@/lib/attachments";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import s from "./community.module.css";
 
 /** 사진과 파일 고르기. 고르면 바로 올리고, 글을 올릴 때 id로 붙인다. 붙이지 않은 파일은 서버가 하루 뒤에 지운다. */
@@ -14,7 +14,7 @@ export function AttachmentField({ purpose, accept = ACCEPT, files, onChange, onB
   async function add(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = [...(e.target.files ?? [])];
     e.target.value = ""; // 같은 파일을 다시 골라도 알 수 있게 비운다
-    if (files.length + picked.length > MAX_FILES) { toast(`파일은 ${MAX_FILES}개까지 붙일 수 있어요.`); return; }
+    if (files.length + picked.length > MAX_FILES) { toastError(`파일은 ${MAX_FILES}개까지 붙일 수 있어요.`); return; }
     mark(true);
     let done = files;
     try {
@@ -23,7 +23,7 @@ export function AttachmentField({ purpose, accept = ACCEPT, files, onChange, onB
         onChange(done);
       }
     } catch (err) {
-      toast(err instanceof ApiError || err instanceof Error ? err.message : "파일을 올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError || err instanceof Error ? err.message : "파일을 올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
     mark(false);
   }

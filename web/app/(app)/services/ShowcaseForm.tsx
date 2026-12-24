@@ -11,7 +11,7 @@ import { TextField } from "@/components/TextField";
 import { createShowcase, putShowcase, uploadShowcaseImage, type MyShowcase } from "@/lib/api";
 import { attempt } from "@/lib/community";
 import { CATEGORIES } from "@/lib/showcase";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { Poster } from "./Poster";
 import s from "./services.module.css";
 
@@ -30,7 +30,7 @@ export function ShowcaseForm({ mine }: { mine?: MyShowcase }) {
   const ready = !!name.trim() && !!summary.trim() && !!description.trim() && !!category && !!maker.trim() && urls.length > 0 && !badUrl && !uploading && !sending;
 
   async function pick(file: File) {
-    if (!IMAGE_TYPES.includes(file.type) || file.size > IMAGE_LIMIT) return toast("JPG, PNG, WebP 이미지를 5MB까지 올릴 수 있어요.");
+    if (!IMAGE_TYPES.includes(file.type) || file.size > IMAGE_LIMIT) return toastError("JPG, PNG, WebP 이미지를 5MB까지 올릴 수 있어요.");
     setUploading(true);
     await attempt(async () => setImage(await uploadShowcaseImage(file)));
     setUploading(false);

@@ -9,6 +9,7 @@ import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getReservations, reserveClassroom, SCHOOL_LOGIN_REQUIRED, type Classroom, type ClassroomSlot, type Reservation } from "@/lib/api";
 import { roomLabel, slotLabel } from "@/lib/classrooms";
+import { toastError } from "@/lib/toast";
 import { SchoolConnect } from "./SchoolConnect";
 import s from "./classroom.module.css";
 
@@ -23,7 +24,7 @@ const dashed = (value: string) => value.replace(/\D/g, "").replace(/^(\d{3})(\d{
 export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room: Classroom; slot: ClassroomSlot; classNote: string | null; onBack: () => void; onReserved: (r: Reservation) => void }) {
   const [purpose, setPurpose] = useState(""), [read, setRead] = useState(false);
   const [contact, setContact] = useState<Contact>(EMPTY), [editing, setEditing] = useState<boolean | null>(null); // null은 지난 예약을 읽는 중
-  const [error, setError] = useState<{ reason: string; message: string } | null>(null), [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => {
     let stale = false;
     getReservations().then((rows) => rows.reduce<Reservation | null>((last, r) => (!last || r.number > last.number ? r : last), null), () => null).then((last) => {
@@ -40,21 +41,23 @@ export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room:
     e.preventDefault();
     if (busy || !ready) return;
     const phone = dashed(contact.phone);
-    if (!contact.organization.trim() || !contact.professor.trim()) return setError({ reason: "", message: "소속 단체와 지도교수를 적어 주세요." });
-    if (!PHONE.test(phone)) return setError({ reason: "", message: "전화번호를 010-0000-0000처럼 적어 주세요." });
+    if (!contact.organization.trim() || !contact.professor.trim()) return toastError("소속 단체와 지도교수를 적어 주세요.");
+    if (!PHONE.test(phone)) return toastError("전화번호를 010-0000-0000처럼 적어 주세요.");
     setBusy(true);
-    setError(null);
+    setReason("");
     try {
       onReserved(await reserveClassroom(room.id, slot, { ...contact, purpose, phone }));
     } catch (err) {
-      setError(err instanceof ApiError ? { reason: err.reason, message: err.message } : { reason: "", message: "잠시 뒤 다시 시도해 주세요." });
+      const why = err instanceof ApiError ? err.reason : "";
+      if (why !== SCHOOL_LOGIN_REQUIRED) toastError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
+      setReason(why);
       setBusy(false);
     }
   }
 
-  if (error?.reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect onConnected={() => setError(null)} />;
+  if (reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect onConnected={() => setReason("")} />;
   // 신청이 됐는지 모를 때와 이미 찬 시간에는 같은 신청을 다시 보내지 않게 한다
-  const unconfirmed = error !== null && ["RESERVATION_UNCONFIRMED", "NO_SERVER"].includes(error.reason);
+  const unconfirmed = ["RESERVATION_UNCONFIRMED", "NO_SERVER"].includes(reason);
   return (
     <form className={a.page} noValidate onSubmit={submit}>
       <button type="button" className={s.back} onClick={onBack}><Icon name="arrow" />뒤로</button>
@@ -88,9 +91,8 @@ export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room:
           <li>신청한 뒤에는 이 화면에서 취소할 수 없어요. 취소하려면 수업과에 알려 주세요.</li>
         </ul>
         <label className={s.check}><input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />유의사항을 읽었어요</label>
-        <p className={s.error} role="alert">{error?.message}</p>
         {unconfirmed ? <Link href="/classrooms/reservations" className={`${ui.btn} ${ui.main} ${s.link}`}>내 예약 확인하기</Link>
-          : error?.reason === "CLASSROOM_TAKEN" ? <Button variant="main" onClick={onBack}>다른 강의실 고르기</Button>
+          : reason === "CLASSROOM_TAKEN" ? <Button variant="main" onClick={onBack}>다른 강의실 고르기</Button>
           : <Button type="submit" variant="main" disabled={!ready || busy}>{busy ? "신청하고 있어요" : "예약 신청하기"}</Button>}
       </section>
     </form>

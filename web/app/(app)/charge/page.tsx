@@ -8,7 +8,7 @@ import s from "@/components/review/review.module.css";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { ApiError, getCharge, refundPayment, type Charge, type CreditProduct } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { openPayment } from "@/lib/toss";
 import c from "./charge.module.css";
 
@@ -51,7 +51,7 @@ export default function ChargePage() {
       await openPayment(product.code);
     } catch (err) {
       // 결제창을 스스로 닫으면 알리지 않는다
-      if ((err as { code?: string }).code !== "USER_CANCEL") toast(err instanceof Error ? err.message : "결제창을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if ((err as { code?: string }).code !== "USER_CANCEL") toastError(err instanceof Error ? err.message : "결제창을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }
@@ -63,7 +63,7 @@ export default function ChargePage() {
       await refundPayment(refunding.id);
       toast("환불했어요. 카드사에 따라 며칠 걸릴 수 있어요.");
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 환불하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 환불하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setRefunding(null);
       setBusy(false);

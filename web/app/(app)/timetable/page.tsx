@@ -13,7 +13,7 @@ import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import { ApiError, createTimetable, deleteTimetable, getTimetables, updateTimetable, type Lecture, type Term, type Timetable } from "@/lib/api";
 import { OPEN_TERMS, timeText } from "@/lib/timetable";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import { LectureSearch } from "./LectureSearch";
 import { TimetablePicker } from "./TimetablePicker";
 import s from "./timetable.module.css";
@@ -78,7 +78,7 @@ export default function TimetablePage() {
     try {
       await action();
     } catch (err) {
-      toast(messageOf(err, otherwise));
+      toastError(messageOf(err, otherwise));
     } finally {
       setBusy(false);
     }

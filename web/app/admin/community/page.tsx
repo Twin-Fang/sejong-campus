@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import { deleteBoard, getAdminBoards, putBoardHidden, putBoardOrder, type AdminBoard } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { useFail, useLoad } from "../useLoad";
 import { BoardForm } from "./BoardForm";
 import s from "./community.module.css";
@@ -24,7 +24,7 @@ export default function BoardsPage() {
       toast(done);
     } catch (err) {
       const message = fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     }
     await reload();
     setBusy(false);

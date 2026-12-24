@@ -5,7 +5,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { ApiError, getOpenPage, recordView, type CategoryCount, type OpenPage } from "@/lib/api";
 import { openCategories, openLabel } from "@/lib/open";
 import { localDate } from "@/lib/saves";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import h from "@/app/(app)/home.module.css";
 import s from "./open.module.css";
 
@@ -30,7 +30,7 @@ export function OpenNotices({ first, categories, major, left, onView }: { first:
       setView(shown);
       onView(shown);
     } catch (err) {
-      if (turn === latest.current) toast(err instanceof ApiError ? err.message : "지금은 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (turn === latest.current) toastError(err instanceof ApiError ? err.message : "지금은 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       if (turn === latest.current) setLoading(false);
     }

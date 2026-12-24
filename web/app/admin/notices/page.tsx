@@ -6,7 +6,7 @@ import { Chip } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { ApiError, getNoticeReviews, putNoticeCorrection, putNoticeReviewStatus, type NoticeReview, type NoticeReviewPage, type ReviewStatus } from "@/lib/api";
 import { interestLabel } from "@/lib/interests";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import a from "../admin.module.css";
 import { setOpenCount, useOpenCount } from "../AdminNav";
 import { day, period, TypeLine } from "./labels";
@@ -78,7 +78,7 @@ export default function NoticeReviewsPage() {
       return true;
     } catch (err) {
       const message = fail(err);
-      if (message) toast(message);
+      if (message) toastError(message);
       return false;
     } finally {
       // 한 공지에 건이 둘일 수 있어, 고친 값을 다시 받아야 다른 건이 옛 값으로 덮지 않는다.

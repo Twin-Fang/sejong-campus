@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { deleteClubManager, getAdminClub, getClubApplications, getClubs, putClubApplicationStatus, putClubPostHidden, saveAdminClub, type AdminClub, type ClubApplicationRow, type ClubBasics, type ClubDivision, type ClubKind } from "@/lib/api";
 import { DIVISIONS, divisionLabel, KINDS, kindLabel } from "@/lib/club";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { useFail, useLoad } from "../useLoad";
@@ -29,7 +29,7 @@ export default function ClubsAdminPage() {
       return true;
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
       return false;
     } finally {
       setBusy(false);

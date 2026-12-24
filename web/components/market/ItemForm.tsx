@@ -12,7 +12,7 @@ import { createMarketItem, putMarketItem, uploadMarketImage, type AuthorDisplay,
 import { attempt, DISPLAYS, myLabel } from "@/lib/community";
 import { CONDITIONS } from "@/lib/market";
 import { useMe } from "@/lib/me";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import s from "./market.module.css";
 
 const MAX_IMAGES = 5, MAX_PRICE = 1_000_000;
@@ -32,7 +32,7 @@ export function ItemForm({ detail }: { detail?: MarketDetail }) {
 
   async function addImages(files: File[]) {
     const room = MAX_IMAGES - images.length;
-    if (files.length > room) toast(`사진은 ${MAX_IMAGES}장까지 올릴 수 있어요.`);
+    if (files.length > room) toastError(`사진은 ${MAX_IMAGES}장까지 올릴 수 있어요.`);
     setUploading(true);
     for (const file of files.slice(0, room)) {
       // 한 장이 실패해도 나머지는 올린다

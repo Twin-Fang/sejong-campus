@@ -71,7 +71,7 @@ export function Showcase() {
       <h2 style={h2}>토스트와 스낵바</h2>
       <div style={row}>
         <Button onClick={() => toast("저장했어요")}>토스트 띄우기</Button>
-        <Button onClick={() => toast("저장을 풀었어요", { label: "되돌리기", onClick: () => setPicked("되돌렸어요") })}>스낵바 띄우기</Button>
+        <Button onClick={() => toast("저장을 풀었어요", "undone", { label: "되돌리기", onClick: () => setPicked("되돌렸어요") })}>스낵바 띄우기</Button>
       </div>
 
       <h2 style={h2}>지식 그래프 (점을 누르면 이름을 알려 줘요)</h2>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { ANSWER_REASONS } from "@/lib/answerReport";
 import { getAnswerReports, putAnswerReportStatus, type AnswerReport, type AnswerReportStatus } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { ANSWER_REPORTS, setOpenCount } from "../AdminNav";
 import { fullTime } from "../members/format";
 import m from "../members/members.module.css";
@@ -28,7 +28,7 @@ function Report({ report, onChanged }: { report: AnswerReport; onChanged: () => 
       onChanged();
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

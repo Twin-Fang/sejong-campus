@@ -6,7 +6,7 @@ import { Button } from "@/components/Button";
 import { Avatar } from "@/components/Avatar";
 import { getProfileReports, handleProfileReport, type ReportedProfile } from "@/lib/api";
 import { LINK_FIELDS } from "@/lib/introduction";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { PROFILES, setOpenCount } from "../AdminNav";
 import c from "../community/community.module.css";
 import s from "../notices/review.module.css";
@@ -68,7 +68,7 @@ export function ProfileReportList({ open }: { open: boolean }) {
       toast(done);
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     }
     await reload();
     setBusy(false);

@@ -7,7 +7,7 @@ import { Turn, type TurnData } from "@/components/search/Turn";
 import { ApiError, getSaves, getSearchHistory, search } from "@/lib/api";
 import { takePendingQuestion } from "@/lib/ask";
 import { useMe, useSetMe } from "@/lib/me";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import s from "./search.module.css";
 
 const EXAMPLE = "이번 주에 마감하는 장학금 알려줘";
@@ -54,7 +54,7 @@ export default function SearchPage() {
       const past = rows.map((r, i): TurnData => ({ id: i - rows.length, question: r.question, askedAt: r.askedAt, state: "done", response: r.response, historyId: r.id, rating: r.rating, feedbackReason: r.feedbackReason, reported: r.reported }));
       setTurns((now) => [...past, ...now.filter((t) => t.id > 0)]);
       setHistoryLoaded(true);
-    }, () => toast("지난 질문을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+    }, () => toastError("지난 질문을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
     // 홈에서 물은 질문이 있으면 꺼내서 바로 묻는다
     const pending = takePendingQuestion();
     if (pending) ask(pending);

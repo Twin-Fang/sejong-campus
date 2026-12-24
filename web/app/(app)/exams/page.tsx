@@ -14,7 +14,7 @@ import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getExams, type ExamKind, type ExamSummary, type ExamView } from "@/lib/api";
 import { KINDS, kindLabel } from "@/lib/exam";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 
 const TYPING_MS = 300;
 const VIEWS: [ExamView, string, string][] = [
@@ -53,7 +53,7 @@ export default function ExamsPage() {
       const { content } = await getExams(view, query, kind, found.next);
       setFound({ ...found, next: found.next + 1, rows: [...found.rows, ...content] });
     } catch (err) {
-      toast(messageOf(err));
+      toastError(messageOf(err));
     }
   }
   return (

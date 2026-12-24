@@ -9,6 +9,7 @@ import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/press_scale.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/avatar.dart';
 import '../ask_login.dart';
 import '../providers/me_provider.dart';
@@ -43,24 +44,18 @@ class _AvatarSheet extends ConsumerStatefulWidget {
 
 class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
   Avatar? _saving;
-  String? _error;
 
   Future<void> _pick(Avatar avatar) async {
     if (_saving != null) return;
     AppHaptics.select();
-    setState(() {
-      _saving = avatar;
-      _error = null;
-    });
+    setState(() => _saving = avatar);
     try {
       await ref.read(meProvider.notifier).save((repository) => repository.saveAvatar(avatar));
     } catch (error) {
       AppHaptics.error();
       if (!mounted) return;
-      setState(() {
-        _saving = null;
-        _error = errorMessageOf(error);
-      });
+      showErrorNotice(context, errorMessageOf(error));
+      setState(() => _saving = null);
       return;
     }
     // 저장하는 사이에 창을 닫았으면 아래 화면을 닫지 않는다
@@ -69,10 +64,8 @@ class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final selected = _saving ?? ref.watch(meProvider).value?.avatar;
-    final error = _error;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),
       child: Column(
@@ -92,11 +85,6 @@ class _AvatarSheetState extends ConsumerState<_AvatarSheet> {
               );
             },
           ),
-          if (error != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(error, style: textTheme.bodyLarge?.copyWith(color: colors.fgBrand)),
-            ),
         ],
       ),
     );

@@ -3,7 +3,7 @@
 import { Button, NumberInput, Pagination, SegmentedControl, TextInput } from "@mantine/core";
 import { useEffect, useState, type FormEvent } from "react";
 import { adjustCredit, getMemberCredit, type Credit, type CreditMember } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { useFail } from "../useLoad";
 import s from "./credits.module.css";
 import { HistoryTable, number } from "./HistoryTable";
@@ -36,7 +36,7 @@ export function MemberCredit({ member }: { member: CreditMember }) {
       toast(kind === "give" ? "크레딧을 지급했어요" : "크레딧을 회수했어요");
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

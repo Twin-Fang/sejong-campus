@@ -8,13 +8,13 @@ import { ApiError, claimMission, enterMissionCode, getMe, openMissionLink, type 
 import { flyCoins } from "@/lib/flyCoins";
 import { useSetMe } from "@/lib/me";
 import { loadMissions, setMissionBoard, useMissionBoard } from "@/lib/missions";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import c from "./missions.module.css";
 
 const number = (n: number) => n.toLocaleString("ko-KR");
 const day = (iso: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" }).format(new Date(iso));
 const LATER = "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
-const fail = (err: unknown) => toast(err instanceof ApiError ? err.message : LATER);
+const fail = (err: unknown) => toastError(err instanceof ApiError ? err.message : LATER);
 
 const ICONS: Record<string, IconName> = { visit: "door", ask: "search", save: "bookmark", profile: "person", timetable: "calendar", review: "star" };
 // 아직 하지 않은 미션을 하러 갈 곳. #으로 시작하면 내 정보의 탭이다
@@ -36,7 +36,7 @@ export function MissionSection() {
       const { amount, board: next } = await claimMission(id);
       if (amount) await flyCoins(from);
       setMissionBoard(next);
-      toast(amount ? `${number(amount)} 크레딧을 받았어요.` : "이미 받았거나 끝난 미션이에요.");
+      toast(amount ? `${number(amount)} 크레딧을 받았어요.` : "이미 받았거나 끝난 미션이에요.", amount ? "done" : "undone");
       // 남은 크레딧과 받고 쓴 내역을 다시 받는다
       const me = await getMe();
       if (me) setMe(me);
@@ -57,7 +57,7 @@ export function MissionSection() {
     <>
       <Streak streak={board.streak} />
       {board.claimable ? (
-        <button type="button" className={c.all} data-claim-all disabled={busy} onClick={(e) => actions.claim(null, e.currentTarget.getBoundingClientRect())}>
+        <button type="button" className={c.all} disabled={busy} onClick={(e) => actions.claim(null, e.currentTarget.getBoundingClientRect())}>
           {number(board.claimable)} 크레딧 {readyCount > 1 ? "한 번에 " : ""}받기
         </button>
       ) : null}
@@ -139,19 +139,18 @@ function Act({ mission: { id, state, method, url }, actions, open, toggle }: { m
 
 function CodeForm({ id, reload }: { id: string; reload: () => Promise<void> }) {
   const [code, setCode] = useState("");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!code.trim()) return setError("코드를 적어 주세요.");
+    if (!code.trim()) return toastError("코드를 적어 주세요.");
     setBusy(true);
     try {
       await enterMissionCode(id, code.trim());
       toast("확인했어요. 받기를 눌러 주세요.");
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : LATER);
+      fail(err);
     } finally {
       setBusy(false);
     }
@@ -160,7 +159,6 @@ function CodeForm({ id, reload }: { id: string; reload: () => Promise<void> }) {
     <form className={c.code} onSubmit={(e) => void submit(e)}>
       <input aria-label="행사 코드" placeholder="현장에서 받은 코드" autoComplete="off" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} />
       <button type="submit" className={c.act} data-ready disabled={busy}>넣기</button>
-      {error ? <small role="alert">{error}</small> : null}
     </form>
   );
 }

@@ -9,6 +9,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/auth_providers.dart';
 import '../../../auth/domain/entities/profile.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -40,33 +41,23 @@ class KnowledgeSheet extends ConsumerStatefulWidget {
 
 class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
   late String? _selected = widget.initial;
-
-  /// 방금 한 일의 결과. 알림은 시트에 가려서 시트 안에 적는다.
-  String? _note;
   bool _busy = false;
 
   void _pick(String? id) {
-    setState(() {
-      _selected = id;
-      _note = null;
-    });
+    setState(() => _selected = id);
     widget.onPick(id);
   }
 
   Future<void> _toggleSave(KnowledgeNotice notice, bool saved) async {
-    setState(() => _note = null);
     try {
       await ref.read(savesProvider.notifier).setSaved(notice.notice, saved: !saved);
     } catch (error) {
-      if (mounted) setState(() => _note = errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 
   Future<void> _saveProfile(ProfileField field, ProfileEntry entry, KnowledgeBoard board, int count) async {
-    setState(() {
-      _busy = true;
-      _note = null;
-    });
+    setState(() => _busy = true);
     // 저장하는 동안 시트를 닫아도 그래프와 내 정보는 새 값을 따라야 한다
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -82,9 +73,9 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       ]);
       if (!mounted) return;
       _pick(null);
-      setState(() => _note = '저장했어요. $count건을 다시 확인했어요.');
+      showNotice(context, '저장했어요. $count건을 다시 확인했어요.');
     } catch (error) {
-      if (mounted) setState(() => _note = errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -139,17 +130,6 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
               children: children,
             ),
           ),
-          if (_note case final note?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s8),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  note,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand),
-                ),
-              ),
-            ),
           if (actions.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s12),
