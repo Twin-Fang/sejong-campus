@@ -7,18 +7,24 @@ import '../theme/app_haptics.dart';
 const _hapticsKey = 'haptics';
 const _introKey = 'intro_seen';
 const _avatarKey = 'avatar';
+const _opinionGoodKey = 'opinion_good';
+const _opinionImproveKey = 'opinion_improve';
+
+/// 강의의견마다 맨 앞에 넣는 문구.
+typedef OpinionPrefix = ({String good, String improve});
 
 /// main에서 저장된 값을 읽어 넣는다.
 final appSettingsProvider = Provider<AppSettings>((ref) => throw UnimplementedError('main에서 덮어쓴다'));
 
 /// 이 기기에서 앱을 쓰는 방법. 로그인과 상관없이 기기에 남는다. 바뀌면 알린다.
 class AppSettings extends ChangeNotifier {
-  AppSettings._(this._introSeen, [this._avatar]);
+  AppSettings._(this._introSeen, [this._avatar, this._opinionPrefix = (good: '', improve: '')]);
 
   static const _storage = FlutterSecureStorage();
 
   bool _introSeen;
   String? _avatar;
+  OpinionPrefix _opinionPrefix;
 
   bool get haptics => AppHaptics.enabled;
 
@@ -28,13 +34,16 @@ class AppSettings extends ChangeNotifier {
   /// 마지막으로 본 내 캐릭터 값. 시작 화면은 서버의 답을 기다릴 수 없어 이것을 쓴다.
   String? get avatar => _avatar;
 
+  OpinionPrefix get opinionPrefix => _opinionPrefix;
+
   static Future<AppSettings> load() async {
     try {
-      final [haptics, intro, avatar] = await Future.wait([
-        for (final key in const [_hapticsKey, _introKey, _avatarKey]) _storage.read(key: key),
+      final [haptics, intro, avatar, good, improve] = await Future.wait([
+        for (final key in const [_hapticsKey, _introKey, _avatarKey, _opinionGoodKey, _opinionImproveKey])
+          _storage.read(key: key),
       ]);
       AppHaptics.enabled = haptics != 'false';
-      return AppSettings._(intro == 'true', avatar);
+      return AppSettings._(intro == 'true', avatar, (good: good ?? '', improve: improve ?? ''));
     } catch (error) {
       debugPrint('앱 설정을 읽지 못함: ${error.runtimeType}');
       return AppSettings._(false);
@@ -55,6 +64,12 @@ class AppSettings extends ChangeNotifier {
     if (_avatar == code) return;
     _avatar = code;
     await _save(_avatarKey, code);
+  }
+
+  Future<void> setOpinionPrefix(OpinionPrefix prefix) async {
+    _opinionPrefix = prefix;
+    await _save(_opinionGoodKey, prefix.good);
+    await _save(_opinionImproveKey, prefix.improve);
   }
 
   // 저장하지 못해도 앱을 켜 둔 동안에는 바꾼 대로 쓴다

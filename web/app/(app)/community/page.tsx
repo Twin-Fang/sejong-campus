@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { PostRow } from "@/components/community/PostRow";
+import { CommunityTabs } from "@/components/community/CommunityTabs";
 import s from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
@@ -70,6 +71,7 @@ function Community() {
   }
   return (
     <div className={s.page}>
+      <CommunityTabs current="/community" />
       <header className={s.head}>
         <h1>커뮤니티</h1>
         <button type="button" className={s.iconButton} aria-label={searching ? "검색 닫기" : "글 검색"} aria-expanded={searching} onClick={toggleSearch}><Icon name={searching ? "no" : "search"} /></button>

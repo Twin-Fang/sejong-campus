@@ -208,6 +208,8 @@ export type SettingHistory = { id: string; value: string | null; changedAt: stri
 /** 서버가 준 오류. message는 화면에 그대로 보이는 해요체 문구다. */
 /** 교내 식당. building은 지도의 건물 이름이다. date와 meal은 날마다 바뀌는 식단에만 있다. */
 export type Cafeteria = { name: string; building: string; floor: string; semesterHours: string; vacationHours: string; menus: { date: string | null; meal: string | null; name: string; price: string }[] };
+/** 캠퍼스 편의시설. building은 지도의 건물 이름이고 category는 학교가 나눈 분류다. */
+export type Facility = { name: string; category: string; building: string; floor: string; phone: string | null; latitude: number; longitude: number };
 
 /** 대학원의 모집 하나. state는 서버가 서울 시각으로 정한다. UNKNOWN은 접수 기간을 원문에서 읽지 못한 모집이고, 읽지 못한 날짜는 null이다. */
 export type Recruitment = { name: string; state: "OPEN" | "NOT_YET" | "CLOSED" | "UNKNOWN"; applyStart: string | null; applyEnd: string | null; applyEndTime: string | null; examDate: string | null; resultDate: string | null };
@@ -288,6 +290,8 @@ export type ReportedReview = { id: string; courseName: string; instructor: strin
 export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
 export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
   request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
+/** 학교 교과과정에 적힌 과목 개요. 없거나 학교에서 받지 못하면 null이다. */
+export const getCourseOverview = (courseNumber: string) => request<{ overview: string | null }>("GET", `/api/course-reviews/overview?courseNumber=${encodeURIComponent(courseNumber)}`);
 export const getMyCourseReviews = () => request<CourseReview[]>("GET", "/api/course-reviews/mine");
 export const getWritableCourses = () => request<WritableCourses>("GET", "/api/course-reviews/writable");
 /** 그 학기에 그 과목을 연 교수. 학교에서 받지 못하면 비어 있고 직접 적는다. */
@@ -610,6 +614,7 @@ export const getCampusMap = (): Promise<CampusMapData> => (MOCK ? mock.getCampus
 /** 학교에서 받은 학사일정. 고정 응답은 빈 목록이라 lib/schedule.ts가 저장소의 파일을 읽는다. */
 export const getCampusSchedules = (): Promise<{ title: string; from: string; to: string }[]> => (MOCK ? Promise.resolve([]) : request("GET", "/api/campus/schedules"));
 export const getCafeterias = (): Promise<Cafeteria[]> => (MOCK ? mock.getCafeterias() : request<Cafeteria[]>("GET", "/api/campus/cafeterias"));
+export const getFacilities = (): Promise<Facility[]> => (MOCK ? mock.getFacilities() : request<Facility[]>("GET", "/api/campus/facilities"));
 export const getProfessors = (): Promise<Professor[]> => (MOCK ? mock.getProfessors() : request<Professor[]>("GET", "/api/campus/professors"));
 export const getProfessor = (id: string): Promise<Professor> => (MOCK ? mock.getProfessor(id) : request<Professor>("GET", `/api/campus/professors/${encodeURIComponent(id)}`));
 export const getGraduateSchools = (): Promise<GraduateSchool[]> => (MOCK ? mock.getGraduateSchools() : request<GraduateSchool[]>("GET", "/api/campus/graduate-schools"));

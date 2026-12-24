@@ -8,6 +8,7 @@ import java.util.stream.Stream;
 import kr.suhsaechan.sejongpeia.publicdata.SejongPublicData;
 import kr.suhsaechan.sejongpeia.publicdata.model.CafeteriaMenuItem;
 import kr.suhsaechan.sejongpeia.publicdata.model.CafeteriaPlace;
+import kr.suhsaechan.sejongpeia.publicdata.model.DormitoryMenuDay;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -31,12 +32,29 @@ public class CafeteriaService {
   // 빅베어는 메뉴 자료가 없어 영업시간만 안다
   private static final CafeteriaResponse BIG_BEAR = new CafeteriaResponse("빅베어레스토랑", "대양AI센터", "2층",
       "11:30~21:00, 설·추석만 휴무", "11:30~21:00, 설·추석만 휴무", List.of());
+  // 위치는 https://happydorm.sejong.ac.kr/20/2040.do, 이용시간은 https://happydorm.sejong.ac.kr/60/6050.do 의 값이다(2026-12-24 확인)
+  // 이용시간은 평일과 주말·공휴일이 같고 방학을 따로 적지 않아 학기중과 방학중에 같이 쓴다
+  private static final String DORMITORY_HOURS = "조식 08:00~09:00, 중식 11:30~13:30, 석식 17:30~19:00 (주말·공휴일 같음)";
 
   private final SejongPublicData publicData;
 
   @Cacheable(cacheNames = "cafeterias", sync = true)
   public List<CafeteriaResponse> getCafeterias() {
-    return Stream.concat(publicData.cafeteriaPlaces().stream().map(this::toResponse), Stream.of(BIG_BEAR)).toList();
+    return Stream.concat(publicData.cafeteriaPlaces().stream().map(this::toResponse),
+        Stream.of(BIG_BEAR, getDormitory())).toList();
+  }
+
+  // 식단을 받지 못하면 빈 목록이 와서 위치와 이용시간만 나간다
+  private CafeteriaResponse getDormitory() {
+    return new CafeteriaResponse("행복기숙사 식당", "새날관", "B1층", DORMITORY_HOURS, DORMITORY_HOURS,
+        publicData.dormitoryMenu().stream().flatMap(this::toMenus).toList());
+  }
+
+  // 기숙사 식단에는 가격이 없어 빈 글자로 둔다
+  private Stream<Menu> toMenus(DormitoryMenuDay day) {
+    return Stream.of(new Menu(day.getDate(), "조식", day.getBreakfast(), ""),
+            new Menu(day.getDate(), "중식", day.getLunch(), ""), new Menu(day.getDate(), "석식", day.getDinner(), ""))
+        .filter(menu -> blankToNull(menu.name()) != null);
   }
 
   private CafeteriaResponse toResponse(CafeteriaPlace place) {

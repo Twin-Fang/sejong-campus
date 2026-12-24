@@ -91,6 +91,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               const UpcomingSection(),
               if (loggedIn) const KnowledgeSection(),
               const CommunitySection(),
+              // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
+              SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ],
           ),
         ),

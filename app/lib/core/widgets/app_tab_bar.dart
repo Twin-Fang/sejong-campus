@@ -1,83 +1,72 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-import '../theme/app_font.dart';
-import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 import 'app_svg.dart';
 
 typedef AppTab = ({String label, String icon});
 
-/// 하단 탭. 가운데 한 칸은 검색 단추(SearchButton) 자리로 비워 둔다.
-class AppTabBar extends StatelessWidget {
-  const AppTabBar({super.key, required this.tabs, required this.currentIndex, required this.onTap});
+const _searchIconSize = 28.0;
 
-  /// 화면 아래 여백을 뺀 탭 줄의 높이와, 탭 줄 아래에서 검색 단추 아래까지의 거리.
-  static const height = 64.0;
-  static const searchBottom = 16.0;
+/// 화면 위에 떠 있는 유리 하단 메뉴. 고른 자리는 유리 방울이 되어 손가락을 따라 옮겨 가고, 질문은 오른쪽의 둥근 단추다.
+/// 내용이 메뉴 뒤로 지나가게 Scaffold에 extendBody를 켜고, 화면은 MediaQuery의 아래 여백만큼 끝을 비운다.
+class AppTabBar extends StatefulWidget {
+  const AppTabBar({
+    super.key,
+    required this.tabs,
+    required this.currentIndex,
+    required this.onTap,
+    required this.onSearch,
+  });
 
   final List<AppTab> tabs;
   final int currentIndex;
   final ValueChanged<int> onTap;
 
+  /// 질문 단추의 가운데 자리를 준다. 여기서 물방울이 퍼진다.
+  final ValueChanged<Offset> onSearch;
+
+  @override
+  State<AppTabBar> createState() => _AppTabBarState();
+}
+
+class _AppTabBarState extends State<AppTabBar> {
+  final _searchIcon = GlobalKey();
+
+  void _search() {
+    final box = _searchIcon.currentContext!.findRenderObject()! as RenderBox;
+    widget.onSearch(box.localToGlobal(box.size.center(Offset.zero)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Material(
-      color: colors.bgDefault,
-      shape: Border(top: BorderSide(color: colors.strokeWeak)),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: height,
-          child: Row(
-            children: [
-              for (final (index, tab) in tabs.indexed) ...[
-                if (index == tabs.length ~/ 2) const Spacer(),
-                Expanded(
-                  child: _TabItem(tab: tab, selected: index == currentIndex, onTap: () => onTap(index)),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TabItem extends StatelessWidget {
-  const _TabItem({required this.tab, required this.selected, required this.onTap});
-
-  final AppTab tab;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? context.colors.fgBrand : context.colors.fgSubtle;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        // 탭은 누르는 즉시 바뀌고 물결 효과도 남기지 않는다
-        splashFactory: NoSplash.splashFactory,
-        highlightColor: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.only(top: AppSpace.s8),
-          child: Column(
-            spacing: AppSpace.s4,
-            children: [
-              AppSvg(tab.icon, height: 24, color: color),
-              Text(
-                tab.label,
-                maxLines: 1,
-                // 다섯 칸이라 더 키우면 이름이 잘린다
-                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: color, fontWeight: selected ? AppFont.bold : AppFont.regular),
-              ),
-            ],
+    // 칸이 좁아 더 키우면 이름이 잘린다
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: GlassTabBar.minimizable(
+        tabs: [
+          for (final tab in widget.tabs)
+            GlassTab(
+              label: tab.label,
+              icon: AppSvg(tab.icon, height: 24, color: colors.fgNeutral),
+              activeIcon: AppSvg(tab.icon, height: 24, color: colors.fgBrand),
+            ),
+        ],
+        selectedIndex: widget.currentIndex,
+        onTabSelected: widget.onTap,
+        selectedIconColor: colors.fgBrand,
+        selectedLabelColor: colors.fgBrand,
+        unselectedIconColor: colors.fgNeutral,
+        unselectedLabelColor: colors.fgNeutral,
+        quality: GlassQuality.premium,
+        trailingButton: GlassTabBarTrailingButton(
+          label: '질문하기',
+          onTap: _search,
+          icon: SizedBox.square(
+            key: _searchIcon,
+            dimension: _searchIconSize,
+            child: AppSvg('assets/icons/search.svg', height: _searchIconSize, color: colors.fgBrand),
           ),
         ),
       ),

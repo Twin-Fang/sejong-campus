@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { CommunityTabs } from "@/components/community/CommunityTabs";
 import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { ItemRow } from "@/components/market/ItemRow";
@@ -57,6 +58,7 @@ function Market() {
   }
   return (
     <div className={s.page}>
+      <CommunityTabs current="/market" />
       <header className={c.head}>
         <h1>책 장터</h1>
         <Link href="/market/write" className={c.write}><Icon name="pen" size={20} />책 올리기</Link>

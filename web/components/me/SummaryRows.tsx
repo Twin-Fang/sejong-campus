@@ -28,11 +28,12 @@ export function SummaryRows({ academic, competency, schedule, credit }: { academ
     <aside className={s.side}>
       <h2>내 학교생활</h2>
       {record && schedule ? <ClassRow record={record} schedule={schedule} now={now} /> : <Row to="time" name="시간표" get={!!academic.value && !record} answer={record ? waiting : receive} />}
-      <Link className={s.line} href="/timetable"><span><strong>시간표 짜기</strong><small>개설 강의를 찾아 다음 학기를 준비해요</small></span><span /><Icon name="arrow" size={20} /></Link>
-      <Link className={s.line} href="/registration"><span><strong>수강신청 연습</strong><small>실제와 같은 순서로 미리 해 봐요</small></span><span /><Icon name="arrow" size={20} /></Link>
-      <Link className={s.line} href="/reviews"><span><strong>강의평</strong><small>수업을 들은 학생의 이야기를 보고 써요</small></span><span /><Icon name="arrow" size={20} /></Link>
-      <Link className={s.line} href="/exams"><span><strong>족보</strong><small>시험 자료를 크레딧으로 사고팔아요</small></span><span /><Icon name="arrow" size={20} /></Link>
-      <Link className={s.line} href="/market"><span><strong>책 장터</strong><small>다 쓴 책을 학생끼리 사고팔아요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Link className={`${s.line} ${s.narrow}`} href="/knowledge"><span><strong>내 브레인</strong><small>저장하고 열어 본 공지가 이어져 있어요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Link className={`${s.line} ${s.wide}`} href="/timetable"><span><strong>시간표 짜기</strong><small>개설 강의를 찾아 다음 학기를 준비해요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Link className={`${s.line} ${s.wide}`} href="/registration"><span><strong>수강신청 연습</strong><small>실제와 같은 순서로 미리 해 봐요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Link className={`${s.line} ${s.wide}`} href="/reviews"><span><strong>강의평</strong><small>수업을 들은 학생의 이야기를 보고 써요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Link className={`${s.line} ${s.wide}`} href="/exams"><span><strong>족보</strong><small>시험 자료를 크레딧으로 사고팔아요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Link className={`${s.line} ${s.wide}`} href="/market"><span><strong>책 장터</strong><small>다 쓴 책을 학생끼리 사고팔아요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Row to="grades" name="성적과 졸업 요건" get={!!academic.value && !record} answer={record ? graduationAnswer(record) : receive}
         art={record ? <GradeTrend values={record.semesters.flatMap((it) => it.averageGrade ?? []).reverse()} /> : null} />
       <Row to="finance" name="장학금과 등록금" answer="받은 장학금과 낸 돈을 학기별로 봐요" />
@@ -45,7 +46,7 @@ export function SummaryRows({ academic, competency, schedule, credit }: { academ
   );
 }
 
-function graduationAnswer({ graduation, summary }: NonNullable<Academic["result"]>): string {
+export function graduationAnswer({ graduation, summary }: NonNullable<Academic["result"]>): string {
   const total = graduation?.credits.find((it) => it.name === "총학점");
   if (total) return total.lacking > 0 ? `졸업까지 ${total.lacking}학점 남았어요` : "졸업 학점을 다 채웠어요";
   return summary.averageGrade === null ? "아직 나온 성적이 없어요" : `평균 평점은 ${summary.averageGrade.toFixed(2)}점이에요`;

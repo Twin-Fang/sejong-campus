@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { CommunityTabs } from "@/components/community/CommunityTabs";
 import c from "@/components/community/community.module.css";
 import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE } from "@/components/Skeleton";
@@ -68,6 +69,7 @@ function Clubs() {
   ].filter((it) => it.list.length) : [];
   return (
     <div className={s.page}>
+      <CommunityTabs current="/clubs" />
       <header className={c.head}>
         <h1>동아리</h1>
         <Link href="/clubs/mine" className={s.mineLink}>내 동아리</Link>

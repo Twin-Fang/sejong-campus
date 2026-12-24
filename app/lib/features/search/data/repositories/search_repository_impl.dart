@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/dio_exception_mapper.dart';
+import '../../domain/entities/answer_feedback.dart';
 import '../../domain/entities/answer_report_reason.dart';
 import '../../domain/entities/past_question.dart';
 import '../../domain/entities/search_answer.dart';
@@ -36,6 +37,27 @@ class SearchRepositoryImpl implements SearchRepository {
   Future<void> report(String historyId, AnswerReportReason reason) async {
     try {
       await _remote.report(historyId, reason.name.toUpperCase());
+    } on DioException catch (error, stackTrace) {
+      Error.throwWithStackTrace(toAppException(error), stackTrace);
+    }
+  }
+
+  @override
+  Future<void> rate(String historyId, AnswerFeedback feedback) async {
+    try {
+      final rating = feedback.rating;
+      await (rating == null
+          ? _remote.cancelRating(historyId)
+          : _remote.rate(historyId, rating.name.toUpperCase(), feedback.reason?.name.toUpperCase()));
+    } on DioException catch (error, stackTrace) {
+      Error.throwWithStackTrace(toAppException(error), stackTrace);
+    }
+  }
+
+  @override
+  Future<void> choose(String historyId, AnswerVersion version) async {
+    try {
+      await _remote.choose(historyId, version.name.toUpperCase());
     } on DioException catch (error, stackTrace) {
       Error.throwWithStackTrace(toAppException(error), stackTrace);
     }

@@ -7,8 +7,11 @@ import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/drop_motion.dart';
 
-/// 하단 탭 돋보기 단추의 반지름.
-const searchDropRadius = 29.0;
+/// 하단 메뉴의 질문 단추에 차오르는 방울의 반지름. 유리 단추(지름 62)를 채운다.
+const _dropRadius = 31.0;
+
+/// 방울 위 돋보기의 크기. 유리 단추의 그림과 같다.
+const _dropIconSize = 28.0;
 
 /// 다 펴진 질문 칸에서 돋보기의 가운데까지의 거리.
 const _iconInset = 31.5;
@@ -20,22 +23,6 @@ double _mix(double a, double b, double t) => a + (b - a) * t;
 /// 지나쳤다가 잦아드는 용수철. 물방울의 출렁임이다.
 double _spring(double t, double speed, double damping) =>
     t <= 0 ? 0 : 1 - math.exp(-damping * speed * t) * math.cos(speed * math.sqrt(1 - damping * damping) * t);
-
-/// 누르고 있는 방울. 손가락 쪽([pull])으로 늘어나고 [sway]만큼 출렁인다.
-Path beadPath(Offset center, Offset pull, double sway) {
-  final far = pull.distance, toward = pull.direction;
-  return Path()..addPolygon([
-    for (var i = 0; i < 72; i++)
-      center +
-          Offset.fromDirection(
-            i * math.pi / 36,
-            searchDropRadius -
-                far * .1 +
-                far * math.pow(math.max(0, math.cos(i * math.pi / 36 - toward)), 3) +
-                sway * math.sin(i * math.pi / 12 + far * .2),
-          ),
-  ], true);
-}
 
 /// 가장자리가 출렁이는 원. 여는 움직임의 [seconds]초 때, [delay]초 늦게 퍼지는 겹의 모습이다. [far]까지 퍼진다.
 Path pondPath(Offset center, double far, double seconds, double delay) {
@@ -107,8 +94,10 @@ class SearchDropPainter extends CustomPainter {
     final tone = _unit((s - DropMotion.tone) / DropMotion.toneLength);
     final out = _spring(s - DropMotion.spread, 12, .7), arrived = _unit(out);
     final center = Offset.lerp(origin, target.center, arrived)!;
+    // 유리 단추 안에서 방울이 차오른 뒤 흘러간다. 닫을 때는 거꾸로 줄어 유리만 남는다
+    final grown = Curves.easeOut.transform(_unit(s / DropMotion.spread));
     final press = math.sin(math.pi * _unit(s / DropMotion.press));
-    final radius = _mix(searchDropRadius, target.height / 2, arrived);
+    final radius = _mix(_dropRadius * grown, target.height / 2, arrived);
     final half = (target.width - target.height) / 2 * out + press * 4;
     final paint = Paint()..color = Color.lerp(colors.fgBrand, colors.bgNeutralWeak, tone)!;
     if (route.isCompleted) {
@@ -120,17 +109,17 @@ class SearchDropPainter extends CustomPainter {
     paintSearchIcon(
       canvas,
       Offset(_mix(origin.dx, center.dx - half - radius + _iconInset, _unit(out * 3)), center.dy),
-      _mix(searchDropRadius, 24, arrived),
-      Color.lerp(AppColors.onSolid, colors.fgNeutral, tone)!,
+      _mix(_dropIconSize, 24, arrived),
+      Color.lerp(Color.lerp(colors.fgBrand, AppColors.onSolid, grown), colors.fgNeutral, tone)!,
     );
   }
 
   Path _body(Offset center, double s, double out, double press, double radius, double half) {
-    final capHeight = radius - press * 4, capWidth = radius + press * 3;
+    final capHeight = math.max(0.0, radius - press * 4), capWidth = radius + press * 3;
     final fill = _spring(s - DropMotion.fill, 12.5, .5);
     // 가운데 목은 잘록해졌다가 차오르고, 넘친 만큼 부푼다
     final pinched = capHeight * (1 - .62 * math.sin(math.pi * _unit(out * .86 + .02)));
-    final neck = math.max(9.0, out <= 0 ? capHeight : _mix(pinched, radius, _unit(fill)) + math.max(0, fill - 1) * 26);
+    final neck = out <= 0 ? capHeight : math.max(9.0, _mix(pinched, radius, _unit(fill)) + math.max(0, fill - 1) * 26);
     final since = s - DropMotion.fill;
     final wave = since < 0
         ? 0.0

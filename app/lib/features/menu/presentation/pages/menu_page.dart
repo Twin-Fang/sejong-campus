@@ -8,7 +8,7 @@ import '../../../settings/presentation/pages/settings_page.dart';
 import '../../domain/entities/app_feature.dart';
 import '../open_feature.dart';
 
-/// 앱과 웹의 모든 기능을 네 묶음으로 보이는 전체 메뉴.
+/// 앱과 웹의 모든 기능을 묶음으로 보이는 전체 메뉴.
 class MenuPage extends ConsumerWidget {
   const MenuPage({super.key});
 

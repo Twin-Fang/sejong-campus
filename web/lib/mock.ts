@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type AvatarCode, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable, type ReviewedCourse } from "./api";
+import { ApiError, type Academic, type Activity, type AvatarCode, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type Facility, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable, type ReviewedCourse } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { getAdminMe } from "./mock-admin";
 import { act } from "./mock-admin-members";
@@ -38,7 +38,7 @@ const store = (me: Me | null) => (me ? sessionStorage.setItem(KEY, JSON.stringif
 
 export function login(studentId: string, _password: string, captchaToken?: string): Promise<LoginResult> {
   const sid = studentId.trim();
-  if (!/^\d{6,10}$/.test(sid)) return fail(401, "INVALID_STUDENT_ID", "학번 8자리를 확인해 주세요.");
+  if (!sid) return fail(401, "INVALID_STUDENT_ID", "학번이나 교번을 입력해 주세요.");
   const fails = failures.get(sid) ?? 0;
   if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
   if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");
@@ -308,6 +308,17 @@ export function getCafeterias(): Promise<Cafeteria[]> {
   return wait([
     { name: "계절밥상", building: "군자관", floor: "6층", semesterHours: "평일 10:30~18:30, 주말·공휴일 휴무", vacationHours: "평일 10:30~18:30, 주말·공휴일 휴무", menus: [menu("얼갈이된장국 · 김치제육볶음 · 온두부", "7000", "2099-01-02")] },
     { name: "나루또", building: "학생회관", floor: "B1층", semesterHours: "평일 10:30~19:00 (15:00~16:30 쉼), 주말·공휴일 휴무", vacationHours: "평일 11:00~18:30 (15:30~16:30 쉼), 주말·공휴일 휴무", menus: [menu("우삼겹 된장찌개", "5000"), menu("치킨까스", "4500")] },
+  ]);
+}
+
+// 모양을 보는 용도의 일부만. 식당 분류, 전화번호가 없는 곳, 한 건물에 여러 곳이 있는 경우를 담는다
+export function getFacilities(): Promise<Facility[]> {
+  const student = { building: "학생회관", latitude: 37.54975, longitude: 127.0752 };
+  return wait([
+    { ...student, name: "산들푸드", category: "식당", floor: "B1층", phone: "02-000-0000" },
+    { ...student, name: "CU편의점", category: "편의점 및 매점", floor: "106호", phone: null },
+    { ...student, name: "스타벅스", category: "커피전문점", floor: "1층", phone: "02-000-0000" },
+    { name: "국민은행", category: "은행", building: "김원관", floor: "1층", phone: "02-000-0000", latitude: 37.5481858, longitude: 127.0733982 },
   ]);
 }
 

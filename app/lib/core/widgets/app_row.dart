@@ -11,12 +11,13 @@ const _rowPadding = EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: App
 
 /// 이름과 값이 있는 한 줄. [onTap]이 있으면 누를 수 있고 오른쪽에 화살표가 붙는다.
 class AppRow extends StatelessWidget {
-  const AppRow({super.key, required this.label, this.icon, this.value, this.onTap});
+  const AppRow({super.key, required this.label, this.icon, this.description, this.value, this.onTap});
 
   final String label;
 
   /// 이름 앞에 놓는 그림 파일.
   final String? icon;
+  final String? description;
   final String? value;
   final VoidCallback? onTap;
 
@@ -25,6 +26,7 @@ class AppRow extends StatelessWidget {
     return _RowFrame(
       label: label,
       icon: icon,
+      description: description,
       onTap: onTap,
       children: [
         if (value case final value?) Text(value, style: Theme.of(context).textTheme.bodyMedium),

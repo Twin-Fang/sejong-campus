@@ -3,9 +3,11 @@ package com.twinfang.sejongcampus.coursereview.application.controller;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.request.CourseReviewRequest;
 import com.twinfang.sejongcampus.coursereview.application.dto.request.ReviewReportRequest;
+import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseOverviewResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseReviewResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseSummaryResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.WritableCoursesResponse;
+import com.twinfang.sejongcampus.coursereview.application.service.CourseOverviewService;
 import com.twinfang.sejongcampus.coursereview.application.service.CourseReviewService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CourseReviewController {
 
   private final CourseReviewService reviewService;
+  private final CourseOverviewService overviewService;
 
   @GetMapping("/courses")
   public PagedModel<CourseSummaryResponse> getCourses(@RequestParam(defaultValue = "") String query,
@@ -44,6 +47,11 @@ public class CourseReviewController {
   public PagedModel<CourseReviewResponse> getReviews(@AuthenticationPrincipal Jwt jwt, @RequestParam String courseNumber,
       @RequestParam String instructor, @RequestParam(defaultValue = "0") @Min(0) int page) {
     return new PagedModel<>(reviewService.getReviews(courseNumber, instructor, memberId(jwt), page));
+  }
+
+  @GetMapping("/overview")
+  public CourseOverviewResponse getOverview(@RequestParam String courseNumber) {
+    return overviewService.getOverview(courseNumber);
   }
 
   @GetMapping("/mine")

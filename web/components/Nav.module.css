@@ -26,10 +26,20 @@
   .top { height: 68px; padding: 0 20px; gap: 12px; }
   .top > nav { display: none; }
   .top > button { margin-left: 0; }
-  .tabs { display: flex; justify-content: space-around; position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; background: var(--seed-color-bg-layer-default); border-top: 1px solid var(--seed-color-stroke-neutral-weak); padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); }
-  .tabs a { flex: 1; font-size: var(--font-13); color: var(--seed-color-fg-neutral-subtle); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 12px; }
-  .tabs a[aria-current="page"] { color: var(--seed-color-fg-brand); font-weight: 700; }
-  /* 홈의 질문창이 탭 바로 위에 붙어 있어 살짝만 솟는다 */
-  .tabs .ask, .tabs .ask[aria-current="page"] { flex: none; width: 56px; height: 56px; margin-top: -6px; padding: 0; justify-content: center; border-radius: var(--seed-radius-full); background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+  /* 위에 붙는 버튼들이 이 높이(아래에서 74px)에 맞춰 놓인다. 유리 밖의 빈 곳은 뒤의 내용이 눌린다 */
+  .tabs { display: flex; gap: 8px; position: fixed; z-index: 6; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); pointer-events: none; }
+  .glass { position: relative; display: flex; pointer-events: auto; border-radius: var(--seed-radius-full); background: color-mix(in srgb, var(--seed-color-bg-layer-default) 68%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.8); backdrop-filter: blur(16px) saturate(1.8); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--seed-color-bg-layer-default) 80%, transparent), 0 0 0 .5px var(--seed-color-stroke-neutral-weak), 0 6px 24px var(--seed-color-stroke-neutral-weak); }
+  .tabs > div { flex: 1; min-width: 0; padding: 4px; }
+  .tabs a { color: var(--seed-color-fg-neutral); text-decoration: none; }
+  .tabs > div a { position: relative; flex: 1; min-width: 0; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--font-12); font-weight: 600; white-space: nowrap; }
+  .tabs a[data-on], .tabs .ask { color: var(--seed-color-fg-brand); }
+  .tabs a[data-on] { font-weight: 700; }
+  .ask { flex: none; width: 60px; height: 60px; align-items: center; justify-content: center; }
+  .drop { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); transform: translateX(calc(var(--at) * 100%)); transition: transform .55s var(--ease-bounce-strong); }
+  .drop > i { display: block; height: 100%; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-transparent-pressed); animation: stretch .5s ease-out; }
 }
-@media (max-width: 360px) { .top { padding: 0 16px; gap: 4px; } .tabs a { padding: 6px 0; } }
+/* 옮겨 가는 동안 방울이 옆으로 늘어난다 */
+@keyframes stretch { 35% { transform: scale(1.22, .86); } 70% { transform: scale(.95, 1.04); } }
+@media (prefers-reduced-motion: reduce) { .drop { transition: none; } .drop > i { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--seed-color-bg-layer-default); } }
+@media (max-width: 360px) { .top { padding: 0 16px; gap: 4px; }  }

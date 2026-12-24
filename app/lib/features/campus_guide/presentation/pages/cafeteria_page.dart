@@ -77,7 +77,7 @@ class _CafeteriaBlock extends StatelessWidget {
                 label: '지도에서 보기',
                 arrow: true,
                 onPressed: () =>
-                    context.go(Uri(path: '/map', queryParameters: {'building': cafeteria.building}).toString()),
+                    context.push(Uri(path: '/map', queryParameters: {'building': cafeteria.building}).toString()),
               ),
             ],
           ),
@@ -116,7 +116,7 @@ class _CafeteriaBlock extends StatelessWidget {
                   style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand),
                 ),
                 Text(keepWords(name), style: textTheme.bodyLarge),
-                Text(_price(price), style: textTheme.bodyMedium),
+                if (price.isNotEmpty) Text(_price(price), style: textTheme.bodyMedium),
               ],
             ),
           ),

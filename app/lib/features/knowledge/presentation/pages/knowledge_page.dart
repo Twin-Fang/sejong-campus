@@ -41,9 +41,6 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
   /// 떠 있는 바텀시트. 다른 화면으로 가면 닫는다.
   Route<void>? _sheet;
 
-  /// 탭을 떠난 동안에는 내 정보가 바뀌었을 수 있어, 돌아오면 공지 상세를 모두 다시 받는다.
-  bool _left = false;
-
   /// 다시 받지 못하면 보던 것을 둔다. 로그인이 바뀌면 화면이 새로 만들어져 비워진다.
   Knowledge? _shown;
 
@@ -69,21 +66,11 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     if (sheet != null && sheet.isActive) sheet.navigator!.removeRoute(sheet);
   }
 
-  void _leave() {
-    _left = true;
-    _closeSheet();
-  }
-
   void _refetch() {
     ref.invalidate(knowledgeProvider);
     ref.invalidate(savesProvider);
-    // 공지 상세만 보고 돌아왔으면 본 공지만 다시 받는다
-    if (_left) {
-      ref.invalidate(knowledgeDetailProvider);
-    } else if (_selected case final id?) {
-      ref.invalidate(knowledgeDetailProvider(id));
-    }
-    _left = false;
+    // 보고 돌아온 공지만 다시 받는다
+    if (_selected case final id?) ref.invalidate(knowledgeDetailProvider(id));
   }
 
   Future<void> _openSheet(String? id) async {
@@ -120,7 +107,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
       },
       loading: () => searching,
     );
-    return RefetchOnReturn(path: '/knowledge', onReturn: _refetch, onLeave: _leave, child: body);
+    return RefetchOnReturn(path: '/knowledge', onReturn: _refetch, child: body);
   }
 
   Widget _content(Knowledge knowledge) => knowledge.notices.isEmpty ? _empty(knowledge) : _graph(knowledge);

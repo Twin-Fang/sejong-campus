@@ -26,7 +26,7 @@ class KnowledgeSection extends ConsumerWidget {
     return HomeSection(
       title: '내 브레인',
       linkLabel: '크게 보기',
-      onLink: () => context.go('/knowledge'),
+      onLink: () => context.push('/knowledge'),
       child: Loadable(
         value: ref.watch(activityProvider),
         onRetry: () => retryStudent(ref, activityProvider),

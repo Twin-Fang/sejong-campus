@@ -56,6 +56,7 @@ button.slot:hover, .slot[aria-expanded="true"] { background: var(--seed-color-bg
 .class { display: block; }
 .line { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 16px; min-height: 84px; }
 .side > a { border-top: var(--thin); }
+.side > .narrow { display: none; }
 .line > svg:global(.ic) { color: var(--seed-color-fg-neutral-subtle); }
 
 /* 오늘 수업의 띠: 다음 수업만 크림슨, 세로줄은 지금 */
@@ -81,6 +82,9 @@ button.slot:hover, .slot[aria-expanded="true"] { background: var(--seed-color-bg
 
 @media (max-width: 1279px) {
   .page { display: block; max-width: 680px; }
+  /* 수업과 책 장터는 아래 메뉴의 수업과 커뮤니티에 있다 */
+  .side > .wide { display: none; }
+  .side > .narrow { display: grid; }
   .side { margin: 12px -20px 0; padding: 20px 20px 0; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
 }
 @media (max-width: 1023px) {

@@ -22,7 +22,7 @@ class EventsSection extends ConsumerWidget {
     return HomeSection(
       title: '지금 진행 중',
       linkLabel: '지도에서 보기',
-      onLink: () => context.go('/map'),
+      onLink: () => context.push('/map'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
