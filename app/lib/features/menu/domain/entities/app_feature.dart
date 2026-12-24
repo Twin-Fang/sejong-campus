@@ -9,7 +9,7 @@ enum AppFeature {
   readingRoom('열람실', '/reading-rooms', FeatureKind.screen),
   community('게시판', '/community', FeatureKind.tab),
   clubs('동아리', '/clubs', FeatureKind.screen),
-  market('책 장터', '/market', FeatureKind.memberScreen),
+  market('장터', '/market', FeatureKind.memberScreen),
   services('세종 앱 모음', '/services', FeatureKind.screen),
   timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen),
   registration('수강신청 연습', '/registration', FeatureKind.memberScreen),
@@ -52,6 +52,7 @@ const homeShortcuts = [
   AppFeature.map,
   AppFeature.cafeteria,
   AppFeature.clubs,
+  AppFeature.market,
   AppFeature.graduate,
   AppFeature.services,
 ];

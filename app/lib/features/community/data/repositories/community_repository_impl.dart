@@ -148,5 +148,6 @@ class CommunityRepositoryImpl implements CommunityRepository {
     'fileIds': draft.fileIds,
   };
 
-  String _code(Enum value) => value.name.toUpperCase();
+  // prohibitedTrade → PROHIBITED_TRADE
+  String _code(Enum value) => value.name.replaceAllMapped(RegExp('[A-Z]'), (match) => '_${match[0]}').toUpperCase();
 }

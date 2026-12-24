@@ -10,7 +10,6 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../club/presentation/pages/club_list_page.dart';
 import '../../../intro/presentation/widgets/guest_view.dart';
-import '../../../market/presentation/pages/market_page.dart';
 import '../../../menu/presentation/widgets/menu_button.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/community_feed.dart';
@@ -22,15 +21,14 @@ const _bellPath = 'M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5ZM10.5 20.5h3';
 
 enum _Part {
   boards('게시판'),
-  clubs('동아리'),
-  market('책 장터');
+  clubs('동아리');
 
   const _Part(this.label);
 
   final String label;
 }
 
-/// 하단 탭의 커뮤니티. 게시판, 동아리, 책 장터를 위쪽 탭으로 바꿔 본다. 동아리는 로그인하지 않아도 본다.
+/// 하단 탭의 커뮤니티. 게시판과 동아리를 위쪽 탭으로 바꿔 본다. 동아리는 로그인하지 않아도 본다.
 class CommunityHubPage extends ConsumerStatefulWidget {
   const CommunityHubPage({super.key});
 
@@ -85,10 +83,7 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
   Widget _body(_Part part, bool loggedIn) => switch (part) {
     _Part.clubs => const ClubList(),
     _Part.boards when !loggedIn => const GuestView(GuestTab.community),
-    _Part.market when !loggedIn => const GuestView(GuestTab.market),
     _Part.boards => CommunityGate(builder: (_) => CommunityFeed(searching: _searching)),
-    // 판매 글도 커뮤니티 글이라 같은 동의를 받는다
-    _Part.market => CommunityGate(builder: (_) => const MarketList()),
   };
 
   List<Widget> _boardActions() {

@@ -3,7 +3,7 @@ enum TargetKind { post, comment }
 
 typedef CommunityTarget = ({TargetKind kind, String id});
 
-enum ReportReason { abuse, spam, privacy, sexual, other }
+enum ReportReason { abuse, spam, privacy, sexual, prohibitedTrade, other }
 
 /// 내가 차단한 학생. 익명 글에서 차단했으면 [author]는 "익명"이다.
 class BlockedStudent {
