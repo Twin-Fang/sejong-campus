@@ -1,6 +1,9 @@
 import '../../../notice/domain/entities/notice_category.dart';
+import '../../domain/entities/avatar.dart';
+import '../../domain/entities/introduction.dart';
 import '../../domain/entities/me.dart';
 import '../../domain/entities/profile.dart';
+import '../../domain/entities/public_profile.dart';
 
 /// 서버의 MemberResponse.
 Me meFromJson(Map<String, dynamic> json) {
@@ -8,6 +11,7 @@ Me meFromJson(Map<String, dynamic> json) {
   final gpa = json['gpa'] as num?;
   final language = json['language'] as Map<String, dynamic>?;
   final secondMajor = json['secondMajor'] as Map<String, dynamic>?;
+  final introduction = json['introduction'] as Map<String, dynamic>?;
   return Me(
     id: json['id'] as String,
     name: json['name'] as String,
@@ -29,8 +33,38 @@ Me meFromJson(Map<String, dynamic> json) {
           secondMajor['kind'] == 'MINOR' ? '부전공' : '복수전공',
         ),
     },
+    communityConsented: json['communityConsented'] as bool? ?? false,
+    admissionYear: json['admissionYear'] as String? ?? '',
+    avatar: Avatar.of(json['avatar']),
+    introduction: introduction == null ? null : _introductionFromJson(introduction),
+    profileHidden: json['profileHidden'] as bool? ?? false,
   );
 }
+
+/// 서버의 PublicProfileResponse.
+PublicProfile publicProfileFromJson(Map<String, dynamic> json) => PublicProfile(
+  name: json['name'] as String,
+  admissionYear: json['admissionYear'] as String,
+  major: json['major'] as String?,
+  interests: (json['interests'] as List<dynamic>).cast<String>(),
+  introduction: _introductionFromJson(json['introduction'] as Map<String, dynamic>),
+  avatar: Avatar.of(json['avatar']),
+);
+
+/// 서버의 Introduction 모양. 넣지 않은 링크는 null이다.
+Map<String, Object?> introductionToJson(Introduction introduction) => {
+  'headline': introduction.headline,
+  'about': introduction.about,
+  for (final link in ProfileLink.values) link.name: introduction.links[link],
+  'published': introduction.published,
+};
+
+Introduction _introductionFromJson(Map<String, dynamic> json) => Introduction(
+  headline: json['headline'] as String,
+  about: json['about'] as String,
+  links: {for (final link in ProfileLink.values) link: ?json[link.name] as String?},
+  published: json['published'] as bool,
+);
 
 /// 서버의 ProfileRequest 모양. 값이 null이면 지운다.
 Map<String, Object?> profileToJson(Map<ProfileField, ProfileEntry?> profile) => {

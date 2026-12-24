@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/Button";
-import { ProfilePhoto } from "@/components/ProfilePhoto";
+import { Avatar } from "@/components/Avatar";
 import { getProfileReports, handleProfileReport, type ReportedProfile } from "@/lib/api";
 import { LINK_FIELDS } from "@/lib/introduction";
 import { toast } from "@/lib/toast";
@@ -24,7 +24,7 @@ function Profile({ profile, open, busy, run }: { profile: ReportedProfile; open:
   return (
     <article className={p.card}>
       <div className={p.head}>
-        <ProfilePhoto url={profile.photoUrl} size={96} />
+        <Avatar code={profile.avatar} size={96} />
         <div>
           <h2><Link href={`/admin/members/${memberId}`}>{profile.name}</Link></h2>
           <p className={c.meta}>{profile.studentId}{profile.major ? ` · ${profile.major}` : ""}</p>

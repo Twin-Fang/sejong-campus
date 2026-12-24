@@ -23,7 +23,7 @@ export function ReportAnswer({ historyId, reported }: { historyId: string; repor
       await reportAnswer(historyId, reason);
       setDone(true);
       setOpen(false);
-      toast("신고했어요. 관리자가 확인할게요.");
+      toast("신고했어요. 확인할게요.");
     } catch (err) {
       toast(err instanceof ApiError ? err.message : "지금은 신고하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {

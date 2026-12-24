@@ -8,8 +8,9 @@ import { Dialog } from "@/components/Dialog";
 import e from "@/components/exam/exam.module.css";
 import { Icon } from "@/components/Icon";
 import s from "@/components/review/review.module.css";
+import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { ApiError, examFileUrl, examPreviewUrl, getExam, purchaseExam, reportExam, setExamLike, setExamOnSale, type ExamDetail } from "@/lib/api";
+import { ApiError, examFileUrl, examPreviewUrl, getExam, purchaseExam, reportExam, setExamRating, setExamOnSale, type ExamDetail } from "@/lib/api";
 import { sizeLabel } from "@/lib/attachments";
 import { kindLabel } from "@/lib/exam";
 import { toast } from "@/lib/toast";
@@ -27,7 +28,18 @@ export default function ExamPage() {
   useEffect(() => { void load(); }, [load]);
 
   if (error) return error.status === 404 || error.status === 400 ? <Missing title="자료를 찾지 못했어요" /> : <LoadFailed title="자료를 불러오지 못했어요" desc={error.message} />;
-  if (!found) return <div className={s.page} aria-busy="true" />;
+  if (!found) return (
+    <div className={s.page} aria-busy="true">
+      <BackLink className={`${s.back} hit`} />
+      <Waiting>
+        <h1><Skeleton w="60%" /><small><Skeleton w="13em" /></small></h1>
+        <p className={s.count}><Skeleton w="16em" /></p>
+        <p className={s.content}><Skeleton /><Skeleton w="70%" /></p>
+        <Skeleton h="320px" radius="16" style={{ marginTop: 20 }} />
+        <div className={e.buy}><Skeleton h="56px" radius="16" /></div>
+      </Waiting>
+    </div>
+  );
   const { exam } = found, readable = found.mine || found.owned;
 
   async function run(work: () => Promise<unknown>, done: string) {
@@ -47,8 +59,8 @@ export default function ExamPage() {
     <div className={s.page}>
       <BackLink className={`${s.back} hit`} />
       <h1>{exam.courseName}<small>{exam.instructor} 교수님 · {exam.termName} · {kindLabel(exam.kind)}</small></h1>
-      <p className={s.count}>{exam.salesCount}명이 샀어요 · 좋아요 {exam.likeCount} · 파일 {found.fileCount}개</p>
-      {exam.hidden ? <p className={s.hidden}>신고나 저작권 삭제 요청을 받아 운영자가 확인하고 있어요. 확인하는 동안에는 산 학생도 파일을 받을 수 없어요.</p> : null}
+      <p className={s.count}>{exam.salesCount}명이 샀어요 · 좋아요 {exam.likeCount} · 싫어요 {exam.dislikeCount} · 파일 {found.fileCount}개</p>
+      {exam.hidden ? <p className={s.hidden}>신고나 저작권 삭제 요청을 받아 확인하고 있어요. 확인하는 동안에는 산 학생도 파일을 받을 수 없어요.</p> : null}
       <p className={s.content}>{found.description}</p>
       {!readable && found.hasPreview ? (
         <div className={e.preview}>
@@ -64,7 +76,10 @@ export default function ExamPage() {
       ) : null}
       {!readable ? <div className={e.buy}><Button variant="main" disabled={busy} onClick={() => setAsking("buy")}>{found.price.toLocaleString("ko-KR")}크레딧으로 사기</Button></div> : null}
       <p className={s.acts}>
-        {found.owned ? <Button aria-pressed={found.liked} disabled={busy} onClick={() => void run(() => setExamLike(exam.id, !found.liked), "")}>{found.liked ? "좋아요 눌렀어요" : "좋아요"} {exam.likeCount}</Button> : null}
+        {found.owned ? <>
+          <Button aria-pressed={found.liked} disabled={busy} onClick={() => void run(() => setExamRating(exam.id, "like", !found.liked), "")}>{found.liked ? "좋아요 눌렀어요" : "좋아요"} {exam.likeCount}</Button>
+          <Button aria-pressed={found.disliked} disabled={busy} onClick={() => void run(() => setExamRating(exam.id, "dislike", !found.disliked), "")}>{found.disliked ? "싫어요 눌렀어요" : "싫어요"} {exam.dislikeCount}</Button>
+        </> : null}
         {found.mine ? (exam.hidden ? null : <Button disabled={busy} onClick={() => void run(() => setExamOnSale(exam.id, !exam.onSale), exam.onSale ? "판매를 멈췄어요. 이미 산 학생은 계속 받을 수 있어요." : "다시 팔아요")}>{exam.onSale ? "판매 멈추기" : "다시 팔기"}</Button>)
           : <Button variant="link" onClick={() => setAsking("report")}>신고하기</Button>}
       </p>
@@ -73,7 +88,7 @@ export default function ExamPage() {
         <Button variant="danger" disabled={busy} onClick={() => void run(() => purchaseExam(exam.id), "자료를 샀어요. 바로 받을 수 있어요.")}>사기</Button>
       </>}>{found.price.toLocaleString("ko-KR")}크레딧을 써요. 산 뒤에는 마음이 바뀌어도 돌려받을 수 없어요.</Dialog>
       <Dialog open={asking === "report"} onClose={() => setAsking(null)} title="왜 신고해요?" actions={<Button onClick={() => setAsking(null)}>닫기</Button>}>
-        <span className={s.reasons}>{REASONS.map((reason) => <Button key={reason} disabled={busy} onClick={() => void run(() => reportExam(exam.id, reason), "신고했어요. 운영자가 확인할게요.")}>{reason}</Button>)}</span>
+        <span className={s.reasons}>{REASONS.map((reason) => <Button key={reason} disabled={busy} onClick={() => void run(() => reportExam(exam.id, reason), "신고했어요. 확인할게요.")}>{reason}</Button>)}</span>
       </Dialog>
     </div>
   );

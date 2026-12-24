@@ -6,7 +6,10 @@ import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import s from "@/components/review/review.module.css";
 import { ReviewItem } from "@/components/review/ReviewItem";
+import { CourseRowsSkeleton } from "@/components/review/ReviewSkeleton";
 import { Stars } from "@/components/review/Stars";
+import { Skeleton } from "@/components/Skeleton";
+import sk from "@/components/Skeleton.module.css";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getMyCourseReviews, searchReviewedCourses, type CourseReview, type ReviewedCourse } from "@/lib/api";
@@ -51,8 +54,9 @@ export default function ReviewsPage() {
       <TextField label="강의 찾기" type="search" placeholder="과목이나 교수 이름" value={query} onChange={(e) => setQuery(e.target.value)} />
       <Link href="/reviews/write" className={`${ui.btn} ${ui.main} ${s.go}`}>강의평 쓰기</Link>
       <p className={s.count} role="status">
-        {error || (!found ? "강의평을 불러오고 있어요." : found.total ? `강의 ${found.total}개` : found.query ? "맞는 강의평을 찾지 못했어요. 다른 말로 찾아보세요." : "들은 수업의 첫 강의평을 남겨 보세요.")}
+        {error || (!found ? <><span className={sk.status}>강의평을 불러오고 있어요.</span><Skeleton w="5em" /></> : found.total ? `강의 ${found.total}개` : found.query ? "맞는 강의평을 찾지 못했어요. 다른 말로 찾아보세요." : "들은 수업의 첫 강의평을 남겨 보세요.")}
       </p>
+      {!found && !error ? <CourseRowsSkeleton tail="6em" /> : null}
       <ul className={s.list}>
         {found?.rows.map((it) => (
           <li key={`${it.courseNumber}-${it.instructor}`}>

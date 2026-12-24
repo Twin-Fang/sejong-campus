@@ -6,7 +6,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/answer_feedback.dart';
 import '../../domain/entities/answer_report_reason.dart';
 import '../../domain/entities/search_answer.dart';
@@ -47,15 +47,17 @@ class _TurnViewState extends State<TurnView> {
     if (reason == null || !mounted) return;
     setState(() => _reporting = true);
     String message;
+    var kind = NoticeKind.done;
     try {
       await widget.onReport(reason);
       message = '신고했어요. 확인하고 고칠게요.';
     } catch (error) {
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
     if (!mounted) return;
     setState(() => _reporting = false);
-    showNotice(context, message);
+    showNotice(context, message, kind: kind);
   }
 
   Future<void> _choose(AnswerVersion version) async {

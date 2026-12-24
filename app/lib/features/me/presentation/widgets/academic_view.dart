@@ -7,13 +7,16 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
+import '../../../classroom/presentation/widgets/school_connect_view.dart';
 import '../../domain/entities/academic.dart';
 import '../providers/me_data_providers.dart';
+import 'current_grades_section.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
+import 'graduation_plan_card.dart';
 import 'graduation_progress.dart';
 import 'me_view.dart';
 import 'timetable_grid.dart';
@@ -21,10 +24,9 @@ import 'timetable_grid.dart';
 /// 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다.
 /// [view]가 time이면 시간표, grades면 성적과 졸업 요건이다.
 class AcademicView extends ConsumerStatefulWidget {
-  const AcademicView({super.key, required this.view, required this.onBack});
+  const AcademicView({super.key, required this.view});
 
   final MeView view;
-  final VoidCallback onBack;
 
   @override
   ConsumerState<AcademicView> createState() => _AcademicViewState();
@@ -36,6 +38,7 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
   bool _receiving = false;
   bool _withdrawing = false;
   bool _asking = false;
+  bool _connecting = false;
   String? _error;
 
   @override
@@ -64,6 +67,9 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     try {
       await writeValue(container, academicProvider, (repository) => repository.receiveAcademic(password));
       container.invalidate(eligibleProvider);
+      // 새로 받은 요건으로 할 일과 다음 학기 과목을 다시 받는다
+      container.invalidate(graduationPlanProvider);
+      container.invalidate(nextCoursesProvider);
     } catch (caught) {
       error = errorMessageOf(caught);
     }
@@ -106,7 +112,7 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       _withdrawing = false;
       _asking = false;
     });
-    if (error != null) showNotice(context, error);
+    if (error != null) showErrorNotice(context, error);
   }
 
   void _ask(bool asking) => setState(() {
@@ -120,17 +126,18 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     final async = ref.watch(academicProvider);
     final academic = currentOf(async);
     if (academic == null) {
-      return DetailPending(
-        title: widget.view.title,
-        onBack: widget.onBack,
-        async: async,
-        onRetry: () => ref.invalidate(academicProvider),
+      return DetailPending(async: async, onRetry: () => ref.invalidate(academicProvider));
+    }
+    if (_connecting) {
+      return SchoolConnectView(
+        onConnected: () {
+          ref.invalidate(currentGradesProvider);
+          setState(() => _connecting = false);
+        },
       );
     }
     final result = academic.result;
     final layout = DetailLayout(
-      title: widget.view.title,
-      onBack: widget.onBack,
       footer: [
         if (result == null)
           _receiveButton(academic.consented ? '성적 받기' : '동의하고 성적 받기')
@@ -237,7 +244,10 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
         '전공 평점은 ${gradeText(result.majorAverageGrade)}점이에요.',
       ),
       const SizedBox(height: AppSpace.s28),
+      if (result.graduation != null) ...[const GraduationPlanCard(), const SizedBox(height: AppSpace.s28)],
       GraduationProgress(graduation: result.graduation),
+      const SizedBox(height: AppSpace.s28),
+      CurrentGradesSection(onConnect: () => setState(() => _connecting = true)),
       const SizedBox(height: AppSpace.s28),
       Text('학기별 성적', style: textTheme.titleLarge),
       const SizedBox(height: AppSpace.s4),

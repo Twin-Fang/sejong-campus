@@ -1,2 +1,2 @@
-/** 개인정보와 탈퇴 문의를 받는 곳. 공개된 게시판이다. */
-export const CONTACT_URL = "https://github.com/Twin-Fang/sejong-campus/issues";
+/** 개인정보와 탈퇴 문의를 받는 지원 페이지. App Store의 지원 URL과 같다. */
+export const CONTACT_URL = "https://twin-fang.github.io/sejong-campus/support/";

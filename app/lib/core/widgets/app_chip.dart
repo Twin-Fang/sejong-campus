@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_haptics.dart';
+import '../theme/app_radius.dart';
 import '../theme/app_space.dart';
 import '../theme/app_colors.dart';
 
-/// 알약 모양 칩. 고르면 크림슨으로 채운다.
+/// 여럿 가운데 고르는 칩. 테두리만 두고, 고르면 옅은 크림슨 바탕에 크림슨 테두리다.
 class AppChip extends StatelessWidget {
   const AppChip({super.key, required this.label, required this.selected, required this.onTap});
 
@@ -21,8 +22,11 @@ class AppChip extends StatelessWidget {
       button: onTap != null,
       selected: selected,
       child: Material(
-        color: selected ? colors.fgBrand : colors.bgNeutralWeak,
-        shape: const StadiumBorder(),
+        color: selected ? colors.bgBrandWeak : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.r3),
+          side: BorderSide(color: selected ? colors.fgBrand : colors.strokeWeak, width: selected ? 1.5 : 1),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap == null
@@ -36,7 +40,7 @@ class AppChip extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: selected ? AppColors.onSolid : colors.fgNeutral),
+                  ?.copyWith(color: selected ? colors.fgBrand : colors.fgMuted),
             ),
           ),
         ),

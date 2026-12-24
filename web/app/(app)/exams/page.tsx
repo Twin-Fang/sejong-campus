@@ -7,6 +7,9 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import e from "@/components/exam/exam.module.css";
 import s from "@/components/review/review.module.css";
+import { CourseRowsSkeleton } from "@/components/review/ReviewSkeleton";
+import { Skeleton } from "@/components/Skeleton";
+import sk from "@/components/Skeleton.module.css";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getExams, type ExamKind, type ExamSummary, type ExamView } from "@/lib/api";
@@ -22,9 +25,9 @@ const VIEWS: [ExamView, string, string][] = [
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "지금은 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
 
 function stateOf(it: ExamSummary, view: ExamView): string {
-  if (it.hidden) return "운영자가 확인하고 있어요";
+  if (it.hidden) return "확인하고 있어요";
   if (view === "MINE" && !it.onSale) return "판매를 멈췄어요";
-  return `${it.salesCount}명이 샀어요 · 좋아요 ${it.likeCount}`;
+  return `${it.salesCount}명이 샀어요 · 좋아요 ${it.likeCount} · 싫어요 ${it.dislikeCount}`;
 }
 
 /** 족보. 과목이나 교수로 찾고, 산 자료와 올린 자료를 따로 본다. */
@@ -63,8 +66,9 @@ export default function ExamsPage() {
       <p className={`${e.views} ${e.kinds}`} role="group" aria-label="자료 종류">{KINDS.map(([key, label]) => <Chip key={key} selected={kind === key} onClick={() => setKind(kind === key ? null : key)}>{label}</Chip>)}</p>
       <Link href="/exams/upload" className={`${ui.btn} ${ui.main} ${s.go}`}>자료 올리기</Link>
       <p className={s.count} role="status">
-        {error || (!found ? "자료를 불러오고 있어요." : found.total ? `자료 ${found.total}개` : query || kind ? "맞는 자료를 찾지 못했어요. 다른 말로 찾아보세요." : VIEWS.find(([key]) => key === view)![2])}
+        {error || (!found ? <><span className={sk.status}>자료를 불러오고 있어요.</span><Skeleton w="5em" /></> : found.total ? `자료 ${found.total}개` : query || kind ? "맞는 자료를 찾지 못했어요. 다른 말로 찾아보세요." : VIEWS.find(([key]) => key === view)![2])}
       </p>
+      {!found && !error ? <CourseRowsSkeleton lines={2} tail="3em" /> : null}
       <ul className={s.list}>
         {found?.rows.map((it) => (
           <li key={it.id}>

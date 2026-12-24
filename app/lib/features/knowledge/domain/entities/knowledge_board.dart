@@ -125,7 +125,9 @@ List<Hub> hubsOf(Lens lens, Knowledge knowledge, Map<String, NoticeDetail> detai
   }
   final live = [
     for (final notice in knowledge.notices)
-      if (!isClosed(notice, today, details[notice.id])) notice,
+      // 상세를 받지 못한 공지는 조건도 서류도 알 수 없어 묶지 않는다
+      if (!lens.needsDetail || details.containsKey(notice.id))
+        if (!isClosed(notice, today, details[notice.id])) notice,
   ];
   final List<Hub> hubs;
   switch (lens) {

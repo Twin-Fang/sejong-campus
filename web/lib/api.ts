@@ -5,12 +5,21 @@ import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
 import * as mockMembers from "./mock-admin-members";
 import * as mockCredits from "./mock-credits";
+import * as mockWizard from "./mock-wizard";
+import * as mockMissions from "./mock-missions";
 import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
+import * as mockSchoolRecords from "./mock-school-records";
+import * as mockShowcases from "./mock-showcases";
+import * as mockLabs from "./mock-labs";
+import * as mockSpaces from "./mock-spaces";
 import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
+/** 프로필 캐릭터. GATE(정문)가 기본이고 그림은 public/avatars에 있다 */
+export const AVATARS = ["GATE", "S", "E", "J", "O", "N", "G"] as const;
+export type AvatarCode = (typeof AVATARS)[number];
 export type Me = {
   id: string; name: string; major: string; grade: string; enrollmentStatus: string; role: "STUDENT" | "OPERATOR";
   interests: Interest[]; careerGoal: string; sessionExpiresAt: string;
@@ -22,13 +31,12 @@ export type Me = {
   /** 입학 연도 두 자리. 커뮤니티에서 20학번처럼 보인다 */
   admissionYear: string;
   communityConsented: boolean;
-  /** 프로필 사진의 주소. 없으면 null이고, 화면에는 photoSrc로 바꿔서 쓴다 */
-  photoUrl: string | null;
+  avatar: AvatarCode;
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
 /** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리다. */
-export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; photoUrl: string | null };
+export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; avatar: AvatarCode };
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
 /** 우리 회원의 평균. values는 역량 이름마다의 평균이다. 비교할 회원이 모인 기준만 온다. */
@@ -41,7 +49,7 @@ export type Competency = {
 export type Term = { year: number; code: string; name: string };
 export type CompletedCourse = { courseNumber: string; name: string; category: string; area: string; credits: number; grade: string; gradePoint: number | null };
 export type CurrentCourse = { courseNumber: string; section: string; name: string; category: string; credits: number; slots: { day: string; start: string; end: string; professor: string | null; room: string | null }[] };
-/** 학교의 졸업요건자가진단 결과. 학점에는 지금 듣는 과목도 들어 있다. 묶음마다 courses 가운데 requiredCount개를 들어야 한다. */
+/** 학교의 졸업요건자가진단 결과. 총학점, 전공필수, 전공선택에는 성적이 나온 과목만 들어 있다. 묶음마다 courses 가운데 requiredCount개를 들어야 한다. */
 export type Graduation = {
   credits: { name: string; required: number; earned: number; lacking: number }[];
   certifications: { name: string; status: string }[];
@@ -56,6 +64,16 @@ export type Academic = {
     currentTerm: Term; currentCourses: CurrentCourse[]; graduation: Graduation | null; fetchedAt: string;
   } | null;
 };
+/** 학교에서 바로 읽은 등록금과 장학금. semesters는 최근 학기부터 온다. 등록 내역이 없는 학기는 payment가 null이다. deducted는 등록금에서 미리 뺀 장학금이고, 나눠 냈으면 billed와 paid가 다르다. */
+export type SchoolFinance = {
+  scholarshipTotal: number;
+  semesters: { term: Term; payment: { tuition: number; deducted: number; billed: number; paid: number } | null; scholarships: { name: string; source: string; method: string; amount: number; paidOn: string | null }[] }[];
+};
+/** 학교에서 바로 읽은 이번 학기 성적. 성적 조회 기간이 아니면 open이 거짓이고 courses가 비어 있다. POSTED가 아닌 과목은 grade와 score가 null이다. 점수는 100점 만점이고 weight는 총점에 들어가는 비율(%)이다. */
+export type CurrentGrades = {
+  open: boolean; term: Term | null; from: string | null; to: string | null;
+  courses: { courseNumber: string; name: string; category: string; credits: number; state: "POSTED" | "NOT_POSTED" | "EVALUATION_REQUIRED"; grade: string | null; score: number | null; items: { name: string; weight: number; score: number | null }[] }[];
+};
 /** AI가 졸업까지 남은 요건을 보고 정리한 할 일. 할 일이 없으면 steps가 비어 있다. */
 export type GraduationPlan = { headline: string; steps: { title: string; reason: string }[] };
 /** 아직 듣지 않은 필수과목 가운데 다음 학기에 열리는 것. 학교가 다음 학기 강의를 아직 올리지 않았거나 받지 못했으면 term이 null이고, 정해지지 않은 시간과 교수는 null이다. */
@@ -67,6 +85,19 @@ export type Lecture = {
 };
 /** missingCount는 저장한 뒤 개설 강의에서 사라진 강의의 수다. */
 export type Timetable = { id: string; year: number; termCode: string; name: string; lectures: Lecture[]; missingCount: number };
+/** 시간표 마법사의 조건. blocks의 day가 null이면 매일이다. avoidBackToBack만 되도록 지키고 나머지는 꼭 지킨다. */
+export type WizardCondition = {
+  freeDays: string[]; startAfter: string | null; endBefore: string | null; blocks: { day: string | null; start: string; end: string }[];
+  minCredits: number; maxCredits: number; excludeOnline: boolean; avoidBackToBack: boolean; excludeInstructors: string[];
+};
+export type WizardCourse = { courseNumber: string; name: string; credits: number; category: string; reason: string };
+/** known은 내 입학년도와 학과의 수강편람 자료가 있는지, verified는 성적으로 들은 과목을 뺐는지, scheduled는 시간이 정해진 강의가 절반을 넘는지다. price는 글로 한 번 적는 값이다. */
+export type WizardStart = { grade: number; known: boolean; verified: boolean; scheduled: boolean; price: number; required: WizardCourse[]; suggested: WizardCourse[] };
+/** plans가 비면 problems에 만들 수 없는 까닭이 있다. */
+export type WizardPlan = { lectures: Lecture[]; credits: number; title: string; description: string; firstClass: string | null; rating: number | null };
+export type WizardWish = { condition: WizardCondition; add: WizardCourse[]; remove: string[]; unsupported: string[]; credit: { balance: number } };
+/** 관리자가 올린 수강편람 자료. uploadedBy가 null이면 처음 자료다. */
+export type CurriculumStatus = { source: string; years: number[]; courseCount: number; checkCount: number; uploadedBy: string | null; uploadedAt: string | null; unmatched: string[] };
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
@@ -195,7 +226,7 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
-export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "ADMIN";
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_UPLOAD" | "EXAM_LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "CHARGE" | "CHARGE_REFUND" | "MISSION" | "STREAK" | "EVENT" | "ADMIN";
 /** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
 export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
@@ -203,6 +234,34 @@ export type MemberCreditHistoryPage = { content: { member: CreditMember; history
 /** 관리자가 크레딧을 꺼 두었으면 null이다. */
 export const getCredit = (page = 0) =>
   MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`);
+/** 크레딧을 받는 방법마다의 금액. 0이면 지금은 주지 않는다. */
+export type CreditRewards = { daily: number; review: number; like: number; likeDailyLimit: number; examUpload: number; examLike: number; examSale: number };
+export const getCreditRewards = () => (MOCK ? mockCredits.getCreditRewards() : request<CreditRewards>("GET", "/api/me/credit/rewards"));
+// 미션(#585). 상태는 서버가 정한다. method, url, endsAt은 이벤트에만 있다.
+export type MissionState = "TODO" | "READY" | "CLAIMED" | "ENDED" | "SOLD_OUT";
+export type Mission = { id: string; title: string; description: string; amount: number; state: MissionState; method: "LINK" | "CODE" | null; url: string | null; endsAt: string | null };
+export type MissionBoard = {
+  balance: number; claimable: number;
+  /** cycleDay는 30일 주기 안의 날이다 */
+  streak: { days: number; cycleDay: number; milestones: { id: string; day: number; amount: number; state: MissionState }[] };
+  daily: Mission[]; once: Mission[]; events: Mission[];
+};
+export type MissionClaim = { amount: number; board: MissionBoard };
+export const getMissions = () => (MOCK ? mockMissions.getMissions() : request<MissionBoard>("GET", "/api/me/missions"));
+/** id가 null이면 받을 수 있는 것을 모두 받는다. */
+export const claimMission = (id: string | null) =>
+  MOCK ? mockMissions.claimMission(id) : request<MissionClaim>("POST", "/api/me/missions/claims", { id });
+export const openMissionLink = (id: string) =>
+  MOCK ? mockMissions.openMissionLink(id) : request("POST", `/api/me/missions/events/${id}/open`);
+export const enterMissionCode = (id: string, code: string) =>
+  MOCK ? mockMissions.enterMissionCode(id, code) : request("POST", `/api/me/missions/events/${id}/code`, { code });
+export type MissionEventInput = { title: string; description: string; method: "LINK" | "CODE"; url: string | null; code: string | null; startsAt: string; endsAt: string; reward: number; claimLimit: number; enabled: boolean };
+/** participants는 받은 학생 수, paid는 지급한 크레딧 */
+export type AdminMissionEvent = { event: MissionEventInput & { id: string }; participants: number; paid: number };
+export const getAdminMissionEvents = () => (MOCK ? mockMissions.getAdminMissionEvents() : request<AdminMissionEvent[]>("GET", "/api/admin/missions/events"));
+export const saveAdminMissionEvent = (id: string | null, input: MissionEventInput) =>
+  MOCK ? mockMissions.saveAdminMissionEvent(id, input)
+    : request(id ? "PUT" : "POST", id ? `/api/admin/missions/events/${id}` : "/api/admin/missions/events", input);
 export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
 export const grantCreditToAll = (amount: number, reason: string) =>
   MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
@@ -241,8 +300,8 @@ export const moderateReview = (id: string, action: "HIDE" | "RESTORE" | "DISMISS
 
 // 족보(#333). 산 학생과 올린 학생에게만 files가 온다.
 export type ExamKind = "ORIGINAL" | "RESTORED" | "SUMMARY";
-export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string };
-export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[] };
+export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; dislikeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string };
+export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; disliked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[] };
 export type ExamInput = { kind: ExamKind; courseNumber: string; instructor: string; description: string; fileIds: string[] };
 export type ExamView = "ON_SALE" | "PURCHASED" | "MINE";
 export type TakedownTarget = Pick<ExamSummary, "id" | "kind" | "courseName" | "instructor" | "termName">;
@@ -256,13 +315,118 @@ export const examFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/exam
 export const createExam = (body: ExamInput) => request<{ id: string }>("POST", "/api/exams", body);
 export const setExamOnSale = (id: string, onSale: boolean) => request("PUT", `/api/exams/${id}/sale`, { onSale });
 export const purchaseExam = (id: string) => request("POST", `/api/exams/${id}/purchase`);
-export const setExamLike = (id: string, liked: boolean) => request(liked ? "PUT" : "DELETE", `/api/exams/${id}/like`);
+export const setExamRating = (id: string, rating: "like" | "dislike", on: boolean) => request(on ? "PUT" : "DELETE", `/api/exams/${id}/${rating}`);
 export const reportExam = (id: string, reason: string) => request("POST", `/api/exams/${id}/reports`, { reason });
 export const findTakedownTargets = (query: string) => request<TakedownTarget[]>("GET", `/api/exam-takedowns/materials?query=${encodeURIComponent(query)}`);
 export const requestTakedown = (body: { materialId: string; name: string; email: string; reason: string }) => request("POST", "/api/exam-takedowns", body);
 export const getAdminExams = (removed: boolean, page: number) => request<Paged<AdminExam>>("GET", `/api/admin/exams?removed=${removed}&page=${page}`);
 export const adminExamFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/exams/${id}/files/${fileId}/content`;
 export const moderateExam = (id: string, action: "HIDE" | "RESTORE" | "REMOVE") => request("PUT", `/api/admin/exams/${id}/moderation`, { action });
+
+// 학생이 만든 앱·사이트 모음(#182)
+export type ShowcaseCategory = "COURSE" | "GRADUATION" | "FACILITY" | "LIFE" | "ETC";
+export type ShowcaseStatus = "PENDING" | "APPROVED" | "REJECTED" | "HIDDEN";
+export type Showcase = {
+  id: string; name: string; summary: string; description: string; category: ShowcaseCategory; maker: string;
+  webUrl: string | null; appUrl: string | null; color: string; image: UploadedImage | null;
+};
+/** ad는 지금 보여 줄 광고 하나다. 노출·클릭은 서비스 id가 아니라 ad.id로 센다 */
+export type ShowcaseList = { ad: { id: string; showcase: Showcase } | null; showcases: Showcase[] };
+export type ShowcaseInput = Omit<Showcase, "id" | "image"> & { imageFileId: string | null };
+export type MyShowcase = { showcase: Showcase; status: ShowcaseStatus; rejectReason: string | null; createdAt: string };
+export type ShowcaseAd = { id: string; startsOn: string; endsOn: string; impressionCount: number; clickCount: number; createdBy: string };
+export type AdPeriod = Pick<ShowcaseAd, "startsOn" | "endsOn">;
+export type AdminShowcase = MyShowcase & { version: number; handledAt: string | null; handledBy: string | null; ads: ShowcaseAd[] };
+export const getShowcases = () => (MOCK ? mockShowcases.getShowcases() : request<ShowcaseList>("GET", "/api/showcases"));
+export const getShowcase = (id: string) => (MOCK ? mockShowcases.getShowcase(id) : request<Showcase>("GET", `/api/showcases/${encodeURIComponent(id)}`));
+export const addAdImpression = (adId: string) => (MOCK ? mockShowcases.addAdImpression(adId) : request("POST", `/api/showcases/ads/${adId}/impressions`));
+export const addAdClick = (adId: string) => (MOCK ? mockShowcases.addAdClick(adId) : request("POST", `/api/showcases/ads/${adId}/clicks`));
+export const getMyShowcases = () => (MOCK ? mockShowcases.getMyShowcases() : request<MyShowcase[]>("GET", "/api/me/showcases"));
+export const createShowcase = (body: ShowcaseInput) => (MOCK ? mockShowcases.createShowcase(body) : request<MyShowcase>("POST", "/api/me/showcases", body));
+export const putShowcase = (id: string, body: ShowcaseInput) => (MOCK ? mockShowcases.putShowcase(id, body) : request<MyShowcase>("PUT", `/api/me/showcases/${encodeURIComponent(id)}`, body));
+export const deleteShowcase = (id: string) => (MOCK ? mockShowcases.deleteShowcase(id) : request("DELETE", `/api/me/showcases/${id}`));
+export function uploadShowcaseImage(file: File): Promise<UploadedImage> {
+  if (MOCK) return mockShowcases.uploadShowcaseImage(file);
+  return uploadImage("SHOWCASE_IMAGE", file);
+}
+function uploadImage(purpose: string, file: File): Promise<UploadedImage> {
+  const form = new FormData();
+  form.append("purpose", purpose);
+  form.append("file", file);
+  return request<UploadedImage>("POST", "/api/files", form);
+}
+const ADMIN_SHOWCASES = "/api/admin/showcases";
+export const getAdminShowcases = (status: ShowcaseStatus, page: number): Promise<Paged<AdminShowcase>> =>
+  MOCK ? mockShowcases.getAdminShowcases(status, page) : request<Paged<AdminShowcase>>("GET", `${ADMIN_SHOWCASES}?status=${status}&page=${page}&size=20`);
+/** version은 목록에서 받은 값이다. 그사이 신청 내용이 바뀌었으면 409다 */
+export const putShowcaseStatus = (id: string, body: { status: ShowcaseStatus; rejectReason: string | null; version: number }) =>
+  MOCK ? mockShowcases.putShowcaseStatus(id, body) : request<AdminShowcase>("PUT", `${ADMIN_SHOWCASES}/${id}/status`, body);
+export const createShowcaseAd = (id: string, body: AdPeriod) => (MOCK ? mockShowcases.createShowcaseAd(id, body) : request<ShowcaseAd>("POST", `${ADMIN_SHOWCASES}/${id}/ads`, body));
+export const putShowcaseAd = (adId: string, body: AdPeriod) => (MOCK ? mockShowcases.putShowcaseAd(adId, body) : request<ShowcaseAd>("PUT", `${ADMIN_SHOWCASES}/ads/${adId}`, body));
+export const deleteShowcaseAd = (adId: string) => (MOCK ? mockShowcases.deleteShowcaseAd(adId) : request("DELETE", `${ADMIN_SHOWCASES}/ads/${adId}`));
+// 동아리 소개와 모집(#587)
+export type ClubDivision = "PERFORMANCE" | "CULTURE" | "VOLUNTEER" | "RELIGION" | "SPORTS" | "ACADEMIC";
+export type ClubKind = "CENTRAL" | "CERTIFIED" | "PROVISIONAL" | "SMALL_GROUP";
+export type RecruitStatus = "UPCOMING" | "OPEN" | "CLOSED";
+export type ClubBasics = { name: string; division: ClubDivision; kind: ClubKind; activity: string; room: string | null };
+/** endsOn이 null이면 언제든 지원할 수 있다 */
+export type ClubRecruit = { status: RecruitStatus; startsOn: string; endsOn: string | null };
+export type ClubSummary = ClubBasics & { id: string; summary: string | null; logo: UploadedImage | null; recruit: ClubRecruit | null };
+export type ClubPostType = "RECRUIT" | "NEWS";
+type ClubPostFields = { type: ClubPostType; title: string; content: string; startsOn: string | null; endsOn: string | null; target: string | null; applyMethod: string | null; linkUrl: string | null };
+/** hidden은 관리자가 숨긴 글이고 운영진과 관리자에게만 온다 */
+export type ClubPost = ClubPostFields & { id: string; recruitStatus: RecruitStatus | null; image: UploadedImage | null; hidden: boolean; createdAt: string };
+export type ClubPostInput = ClubPostFields & { imageFileId: string | null };
+type ClubIntroduction = { description: string | null; meeting: string | null; fee: string | null; channelUrl: string | null };
+export type Club = Omit<ClubSummary, "recruit"> & ClubIntroduction & { sourceUrl: string | null; checkedOn: string | null; posts: ClubPost[] };
+export type ClubIntroductionInput = ClubIntroduction & { summary: string; logoFileId: string | null };
+export type ClubApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type MyClubs = {
+  saved: string[]; managed: { clubId: string; name: string; role: string }[];
+  applications: { id: string; clubId: string; role: string; status: ClubApplicationStatus; rejectReason: string | null; createdAt: string }[];
+  /** 다른 운영진이 나에게 동아리를 넘길 때 적는 코드 */
+  transferCode: string;
+};
+const CLUBS = "/api/clubs", MY_CLUBS = "/api/me/clubs", ADMIN_CLUBS = "/api/admin/clubs";
+export const getClubs = () => request<ClubSummary[]>("GET", CLUBS);
+export const getClub = (id: string) => request<Club>("GET", `${CLUBS}/${encodeURIComponent(id)}`);
+export const getMyClubs = () => request<MyClubs>("GET", MY_CLUBS);
+export const changeClubSave = (id: string, saved: boolean) => request(saved ? "PUT" : "DELETE", `${MY_CLUBS}/saved/${id}`);
+export const applyClubManager = (body: { clubId: string; role: string; evidence: string }) => request("POST", `${MY_CLUBS}/applications`, body);
+export const getManagedClub = (id: string) => request<Club>("GET", `${MY_CLUBS}/${encodeURIComponent(id)}`);
+export const putClubIntroduction = (id: string, body: ClubIntroductionInput) => request<Club>("PUT", `${MY_CLUBS}/${id}`, body);
+/** postId가 null이면 새 글이다 */
+export const saveClubPost = (id: string, postId: string | null, body: ClubPostInput) =>
+  request<Club>(postId ? "PUT" : "POST", `${MY_CLUBS}/${id}/posts${postId ? `/${postId}` : ""}`, body);
+export const deleteClubPost = (id: string, postId: string) => request("DELETE", `${MY_CLUBS}/${id}/posts/${postId}`);
+export const transferClub = (id: string, code: string) => request("POST", `${MY_CLUBS}/${id}/transfer`, { code });
+export const uploadClubImage = (purpose: "CLUB_LOGO" | "CLUB_POST_IMAGE", file: File) => uploadImage(purpose, file);
+export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; role: string }[] };
+export type ClubApplicationRow = { id: string; clubId: string; clubName: string; studentId: string; memberName: string; major: string | null; role: string; evidence: string; createdAt: string };
+export const getAdminClub = (id: string) => request<AdminClub>("GET", `${ADMIN_CLUBS}/${id}`);
+export const saveAdminClub = (id: string | null, body: ClubBasics) => request<AdminClub>(id ? "PUT" : "POST", id ? `${ADMIN_CLUBS}/${id}` : ADMIN_CLUBS, body);
+export const getClubApplications = () => request<ClubApplicationRow[]>("GET", `${ADMIN_CLUBS}/applications`);
+export const putClubApplicationStatus = (id: string, body: { status: ClubApplicationStatus; rejectReason: string | null }) => request("PUT", `${ADMIN_CLUBS}/applications/${id}/status`, body);
+export const deleteClubManager = (id: string, memberId: string) => request("DELETE", `${ADMIN_CLUBS}/${id}/managers/${memberId}`);
+export const putClubPostHidden = (postId: string, hidden: boolean) => request("PUT", `${ADMIN_CLUBS}/posts/${postId}/hidden`, { hidden });
+// 크레딧 충전(#334). test면 시험용 키라 실제로 돈이 나가지 않는다.
+export type CreditProduct = "SMALL" | "MEDIUM" | "LARGE";
+export type PaymentStatus = "READY" | "PAID" | "REFUNDING" | "REFUNDED";
+export type Charge = {
+  enabled: boolean; test: boolean;
+  products: { code: CreditProduct; label: string; price: number; credit: number; recommended: boolean }[];
+  /** refundableAmount는 지금 환불하면 돌려받는 돈이고, 환불할 수 없으면 0이다. */
+  payments: { id: string; label: string; amount: number; credit: number; status: PaymentStatus; paidAt: string; refundableAmount: number; refundAmount: number }[];
+};
+export type AdminPayment = { id: string; memberId: string | null; name: string | null; studentId: string | null; product: CreditProduct; amount: number; credit: number; status: PaymentStatus; paidAt: string; refundAmount: number; refundCredit: number; refundBy: string | null; refundedAt: string | null };
+export type ProductSales = { product: CreditProduct; count: number; amount: number; refundAmount: number };
+export const getCharge = () => request<Charge>("GET", "/api/payments");
+export const createOrder = (product: CreditProduct) => request<{ orderId: string; amount: number; orderName: string; clientKey: string; customerKey: string }>("POST", "/api/payments/orders", { product });
+export const confirmPayment = (body: { orderId: string; paymentKey: string; amount: number }) => request("POST", "/api/payments/confirm", body);
+export const refundPayment = (id: string) => request("POST", `/api/payments/${id}/refund`);
+export const getAdminPayments = (page: number) => request<Paged<AdminPayment>>("GET", `/api/admin/payments?page=${page}`);
+export const getProductSales = () => request<ProductSales[]>("GET", "/api/admin/payments/sales");
+export const refundPaymentByAdmin = (id: string) => request("POST", `/api/admin/payments/${id}/refund`);
 
 async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -338,14 +502,14 @@ async function loadCampusMap(): Promise<CampusMapData> {
 }
 /** 커뮤니티. 작성자는 서버가 이름을 가려서 보내고, 이름을 가린 글에는 누구인지 알 수 있는 값이 오지 않는다. */
 export type AuthorDisplay = "ANONYMOUS" | "PARTIAL" | "FULL";
-export type Board = { id: string; name: string; description: string };
-export type PostSummary = { id: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string;
+export type Board = { id: string; name: string; description: string; /** 내가 글을 쓸 수 있다. 신입생 게시판은 그해에 입학한 학번만 쓴다 */ writable: boolean };
+export type PostSummary = { id: string; boardId: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string;
   fileCount: number; /** 붙인 파일 가운데 첫 사진 */ imageId: string | null;
 };
 /** 글에 붙인 파일 */
 export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number };
 /** authorProfileId는 이름을 공개하고 쓴 작성자가 프로필도 공개했을 때만 있다. */
-export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; boardId: string; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
+export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
 /** deleted면 답글만 남은 자리라 author와 content가 null이다. */
 export type Comment = {
   id: string; author: string | null; authorProfileId: string | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number;
@@ -360,7 +524,7 @@ export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 export type CommunityTarget = { kind: "posts" | "comments"; id: string };
 type PostBody = { boardId: string; title: string; content: string; fileIds: string[] };
 const COMMUNITY = "/api/community";
-export const consentCommunity = () => request("PUT", `${COMMUNITY}/consent`);
+export const consentCommunity = () => (MOCK ? mock.consentCommunity() : request("PUT", `${COMMUNITY}/consent`));
 export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
 export function getPosts(board: string | null, query: string, page: number) {
   const params = new URLSearchParams({ page: String(page) });
@@ -384,12 +548,12 @@ export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_A
 export const attachmentUrl = (postId: string, fileId: string) => `${BASE_URL}${COMMUNITY}/posts/${postId}/files/${fileId}/content`;
 /** 올렸지만 아직 글에 붙이기 전인 파일. 올린 학생만 볼 수 있다 */
 export const uploadedUrl = (fileId: string) => `${BASE_URL}/api/files/${fileId}/content`;
-export const getComments = (postId: string) => request<Comment[]>("GET", `${COMMUNITY}/posts/${encodeURIComponent(postId)}/comments`);
+export const getComments = (postId: string) => MOCK ? mockLabs.getComments(postId) : request<Comment[]>("GET", `${COMMUNITY}/posts/${encodeURIComponent(postId)}/comments`);
 export const createComment = (postId: string, body: { parentId: string | null; content: string; authorDisplay: AuthorDisplay }) =>
-  request<{ id: string }>("POST", `${COMMUNITY}/posts/${postId}/comments`, body);
+  MOCK ? mockLabs.createComment(postId, body.content) : request<{ id: string }>("POST", `${COMMUNITY}/posts/${postId}/comments`, body);
 export const putComment = (id: string, content: string) => request("PUT", `${COMMUNITY}/comments/${id}`, { content });
-export const deleteContent = ({ kind, id }: CommunityTarget) => request("DELETE", `${COMMUNITY}/${kind}/${id}`);
-export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`);
+export const deleteContent = ({ kind, id }: CommunityTarget) => (MOCK ? mockLabs.deleteContent({ kind, id }) : request("DELETE", `${COMMUNITY}/${kind}/${id}`));
+export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => (MOCK ? mockLabs.setLike({ kind, id }, liked) : request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`));
 export const reportContent = ({ kind, id }: CommunityTarget, reason: ReportReason) => request("PUT", `${COMMUNITY}/${kind}/${id}/report`, { reason });
 export const blockAuthor = ({ kind, id }: CommunityTarget) => request("PUT", `${COMMUNITY}/${kind}/${id}/block`);
 /** 책 장터. 판매 글은 커뮤니티 글이라 댓글, 신고, 차단은 커뮤니티 것을 쓴다 */
@@ -415,6 +579,24 @@ export const uploadMarketImage = (file: File) => {
   form.append("file", file);
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
+/** 연구실 모집. 글은 커뮤니티 글이라 지우기, 댓글, 좋아요, 신고, 차단, 첨부 파일은 커뮤니티 것을 쓴다 */
+export type LabPostType = "RECRUIT" | "PROMOTION";
+export type LabTarget = "UNDERGRADUATE" | "MASTER" | "DOCTOR";
+/** professorKey는 교수가 지금 목록에 없으면 null, state는 홍보 글이면 null이다. 날짜는 YYYY-MM-DD */
+export type LabPost = {
+  id: string; type: LabPostType; title: string; professorKey: string | null; professorName: string; departments: string[]; researchField: string;
+  targets: LabTarget[]; startsOn: string | null; endsOn: string | null; state: "NOT_YET" | "OPEN" | "CLOSED" | null; author: string; commentCount: number; createdAt: string;
+};
+export type LabPostDetail = { post: LabPost; content: string; applyMethod: string; mine: boolean; liked: boolean; likeCount: number; files: Attachment[] };
+/** 고칠 때 professorKey가 null이면 연구실을 그대로 둔다 */
+export type LabPostInput = Pick<LabPost, "type" | "title" | "professorKey" | "researchField" | "targets" | "startsOn" | "endsOn"> & { content: string; applyMethod: string; fileIds: string[]; authorDisplay?: AuthorDisplay };
+export type LabPostFilter = { query: string; department: string; target: LabTarget | ""; type: LabPostType | ""; professorKey: string; openOnly: boolean };
+const LAB_POSTS = "/api/lab-posts";
+export const getLabPosts = (filter: LabPostFilter, page: number) =>
+  MOCK ? mockLabs.getLabPosts(filter, page) : request<PageOf<LabPost>>("GET", `${LAB_POSTS}?${new URLSearchParams({ ...filter, openOnly: String(filter.openOnly), page: String(page) })}`);
+export const getLabPost = (id: string) => (MOCK ? mockLabs.getLabPost(id) : request<LabPostDetail>("GET", `${LAB_POSTS}/${encodeURIComponent(id)}`));
+export const createLabPost = (body: LabPostInput) => (MOCK ? mockLabs.createLabPost(body) : request<{ id: string }>("POST", LAB_POSTS, body));
+export const putLabPost = (id: string, body: LabPostInput) => (MOCK ? mockLabs.putLabPost(id, body) : request("PUT", `${LAB_POSTS}/${id}`, body));
 export const getBlocks = () => request<Block[]>("GET", `${COMMUNITY}/blocks`);
 export const deleteBlock = (id: string) => request("DELETE", `${COMMUNITY}/blocks/${id}`);
 export const getCommunityNotifications = (page: number) => request<PageOf<CommunityNotification>>("GET", `${COMMUNITY}/notifications?page=${page}`);
@@ -531,15 +713,7 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
 /** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const saveIntroduction = (introduction: Introduction) => (MOCK ? mock.saveIntroduction(introduction) : request<Me>("PUT", "/api/me/introduction", introduction));
-/** 자른 사진을 올린다. 서버가 WebP로 바꿔서 저장한다. */
-export const savePhoto = (photo: Blob): Promise<Me> => {
-  if (MOCK) return mock.savePhoto(photo);
-  const form = new FormData();
-  form.append("photo", photo, "photo.jpg");
-  return request<Me>("PUT", "/api/me/photo", form);
-};
-export const deletePhoto = () => (MOCK ? mock.deletePhoto() : request<Me>("DELETE", "/api/me/photo"));
-export const photoSrc = (url: string) => (MOCK ? url : BASE_URL + url);
+export const saveAvatar = (avatar: AvatarCode) => (MOCK ? mock.saveAvatar(avatar) : request<Me>("PUT", "/api/me/avatar", { avatar }));
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
 export const reportProfile = (memberId: string, reason: ReportReason) => request("PUT", `/api/members/${encodeURIComponent(memberId)}/report`, { reason });
@@ -549,8 +723,12 @@ export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompet
 export const getGraduationPlan = (): Promise<GraduationPlan> => (MOCK ? mock.getGraduationPlan() : request<GraduationPlan>("GET", "/api/me/academic/plan"));
 export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCourses() : request<NextCourses>("GET", "/api/me/academic/next-courses"));
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
+/** 학교 접속이 끊겼으면 SCHOOL_LOGIN_REQUIRED다. */
+export const getSchoolFinance = (): Promise<SchoolFinance> => (MOCK ? mockSchoolRecords.getSchoolFinance() : request<SchoolFinance>("GET", "/api/me/academic/finance"));
+export const getCurrentGrades = (): Promise<CurrentGrades> => (MOCK ? mockSchoolRecords.getCurrentGrades() : request<CurrentGrades>("GET", "/api/me/academic/current-grades"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
+export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));
 /** 빌릴 수 있는 강의실 하나. autoConfirmed면 신청하자마자 확정된다. remark는 학교가 적어 둔 안내다. */
 export type Classroom = { id: string; building: string; room: string; capacity: number; autoConfirmed: boolean; remark: string | null };
 /** date는 2026-12-28, start·end는 18:00꼴이다. */
@@ -568,17 +746,48 @@ export const getReservations = (): Promise<Reservation[]> =>
   MOCK ? mockClassrooms.getReservations() : request<Reservation[]>("GET", "/api/me/classrooms/reservations").then((rows) => rows.map(shapeReservation));
 export const reserveClassroom = (classroomId: string, slot: ClassroomSlot, form: ReservationForm): Promise<Reservation> =>
   MOCK ? mockClassrooms.reserveClassroom(classroomId, slot, form) : request<Reservation>("POST", "/api/me/classrooms/reservations", { classroomId, ...slot, ...form, noticeRead: true }).then(shapeReservation);
+// 학술정보원 스터디룸과 S-Lounge (#583). 빈 방은 로그인하지 않아도 본다.
+export type SpaceKind = "STUDY" | "LOUNGE";
+/** 오늘부터 일주일 뒤까지의 하루. FREE_USE는 예약 없이 쓰는 날(방학 중 S-Lounge)이다. start와 end는 여는 시간이고 OPEN일 때만 있다. */
+export type SpaceDay = { date: string; state: "OPEN" | "CLOSED" | "FREE_USE"; vacation: boolean; start: string | null; end: string | null };
+/** 예약하는 방 하나. free는 지금 신청할 수 있는 한 시간짜리 칸의 시작 시간(10:00)이다. 여는 시간 밖과 지난 시간은 들어 있지 않다. */
+export type SpaceRoom = { id: string; name: string; minPeople: number; maxPeople: number; free: string[]; /** 학교가 이 방의 화면을 주지 않아 비었는지 모른다 */ unread: boolean };
+export type Companion = { studentId: string; name: string };
+/** 본인은 companions에 넣지 않는다. 서버가 로그인한 회원의 학번과 이름으로 채운다. */
+export type SpaceRequest = { kind: SpaceKind; roomId: string; date: string; start: string; hours: 1 | 2; companions: Companion[] };
+/** 학교 내역에는 함께 쓰는 사람이 없어서 여기에도 없다. */
+/** id는 학교의 예약번호다. 취소할 수 있을 때만 온다 */
+export type SpaceReservation = { id: string | null; kind: SpaceKind; room: string; date: string; start: string; end: string; status: "RESERVED" | "USED" | "CANCELED" | "NO_SHOW"; cancelable: boolean };
+/** incomplete는 학교 화면에서 읽지 못한 예약이 있다는 뜻이다 */
+export type MySpaces = { reservations: SpaceReservation[]; incomplete: boolean };
+export const getSpaceDays = (kind: SpaceKind) => (MOCK ? mockSpaces.getSpaceDays(kind) : request<SpaceDay[]>("GET", `/api/spaces/days?kind=${kind}`));
+export const getSpaceRooms = (kind: SpaceKind, date: string) => (MOCK ? mockSpaces.getSpaceRooms(kind, date) : request<SpaceRoom[]>("GET", `/api/spaces/rooms?kind=${kind}&date=${date}`));
+export const getSpaceReservations = () => (MOCK ? mockSpaces.getSpaceReservations() : request<MySpaces>("GET", "/api/me/spaces/reservations"));
+export const reserveSpace = (body: SpaceRequest) => (MOCK ? mockSpaces.reserveSpace(body) : request<SpaceReservation>("POST", "/api/me/spaces/reservations", body));
+export const cancelSpace = (id: string) => (MOCK ? mockSpaces.cancelSpace(id) : request("DELETE", `/api/me/spaces/reservations/${encodeURIComponent(id)}`));
+
 /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
 /** terms는 시간표를 짤 수 있는 학기이고 다음 학기부터 온다. */
 export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => (MOCK ? mock.getTimetables() : request("GET", "/api/me/timetables"));
-/** 찾는 말이 없으면 내 학과의 강의다. lectures는 앞의 50개까지만 온다. */
-export const searchLectures = (term: Term, query: string): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> =>
-  MOCK ? mock.searchLectures(query) : request("GET", `/api/me/timetables/lectures?${new URLSearchParams({ year: String(term.year), termCode: term.code, query })}`);
+/** 찾는 말이 없으면 내 학과의 강의다. lectures는 앞의 limit개까지만 온다(최대 300). */
+export const searchLectures = (term: Term, query: string, limit = 50): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> =>
+  MOCK ? mock.searchLectures(query) : request("GET", `/api/me/timetables/lectures?${new URLSearchParams({ year: String(term.year), termCode: term.code, query, limit: String(limit) })}`);
 type TimetableInput = { year: number; termCode: string; name: string; lectureKeys: string[] };
 export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
 export const updateTimetable = (id: string, input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(id, input) : request("PUT", `/api/me/timetables/${id}`, input));
 export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
+export const startWizard = (term: Term): Promise<WizardStart> =>
+  MOCK ? mockWizard.start() : request("GET", `/api/me/timetables/wizard?${new URLSearchParams({ year: String(term.year), termCode: term.code })}`);
+/** 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다. */
+export const readWizardWish = (term: Term, text: string, condition: WizardCondition): Promise<WizardWish> =>
+  MOCK ? mockWizard.readWish(condition) : request("POST", "/api/me/timetables/wizard/condition", { year: term.year, termCode: term.code, text, condition });
+export const planTimetables = (term: Term, required: string[], optional: string[], condition: WizardCondition): Promise<{ plans: WizardPlan[]; problems: string[] }> =>
+  MOCK ? mockWizard.plan(condition) : request("POST", "/api/me/timetables/wizard", { year: term.year, termCode: term.code, required, optional, condition });
+export const getCurriculum = (): Promise<CurriculumStatus> => (MOCK ? mockWizard.getCurriculum() : request("GET", "/api/admin/curriculum"));
+export const getCurriculumFile = (): Promise<unknown> => (MOCK ? mockWizard.getCurriculumFile() : request("GET", "/api/admin/curriculum/file"));
+export const uploadCurriculum = (content: string): Promise<{ saved: boolean; problems: string[] }> =>
+  MOCK ? mockWizard.uploadCurriculum(content) : request("POST", "/api/admin/curriculum", { content });
 export const getActivity = (): Promise<Activity> => (MOCK ? mock.getActivity() : readActivity());
 /** 질문마다 따로 보낸다. 앞 질문과 답은 싣지 않는다. */
 export const search = (question: string) => (MOCK ? mock.search(question) : request<SearchResponse>("POST", "/api/search", { question }));
@@ -666,6 +875,9 @@ export const putAdminCampusEvent = (noticeId: string, body: CampusEventUpdate) =
 export type ServiceMessage = { id: string; title: string; body: string; sentBy: string; recipients: number; delivered: number; createdAt: string };
 export type ServiceMessages = { recipients: number; messages: ServiceMessage[] };
 export const getServiceMessages = () => (MOCK ? mockMessages.getServiceMessages() : request<ServiceMessages>("GET", "/api/admin/service-messages"));
+/** 하루 동안 한 도메인에서 보낸 앱 알림(#642). noDevice는 기기가 없어 알림함에만 남은 것, waiting은 다시 보낼 것이다 */
+export type NotificationStat = { day: string; domain: string; label: string; total: number; sent: number; noDevice: number; failed: number; waiting: number };
+export const getNotificationStats = () => request<NotificationStat[]>("GET", "/api/admin/notifications/stats");
 export const sendServiceMessage = (body: Pick<ServiceMessage, "title" | "body">) =>
   MOCK ? mockMessages.sendServiceMessage(body) : request<ServiceMessage>("POST", "/api/admin/service-messages", body);
 
@@ -717,9 +929,9 @@ export type ReportedContent = {
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
-/** 신고된 공개 프로필 하나. photoUrl은 photoSrc로 바꿔서 쓴다. */
+/** 신고된 공개 프로필 하나. */
 export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "handledAt" | "handledBy"> & {
-  memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; photoUrl: string | null;
+  memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; avatar: AvatarCode;
 };
 export const getProfileReports = (open: boolean, size: number) =>
   request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);

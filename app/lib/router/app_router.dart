@@ -8,11 +8,12 @@ import '../core/settings/app_settings.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/drop_motion.dart';
 import '../core/widgets/back_scaffold.dart';
-import '../core/widgets/late_theme.dart';
+import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
+import '../features/auth/presentation/pages/public_profile_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
 import '../features/classroom/presentation/pages/classrooms_page.dart';
 import '../features/classroom/presentation/pages/reservation_page.dart';
@@ -30,9 +31,20 @@ import '../features/notifications/presentation/pages/notification_detail_page.da
 import '../features/notifications/presentation/pages/notifications_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
 import '../features/search/presentation/pages/search_page.dart';
+import '../features/settings/presentation/pages/notification_domain_page.dart';
 import '../features/settings/presentation/pages/notification_settings_page.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
 import 'main_shell.dart';
+import 'member_page.dart';
+import 'routes/campus_routes.dart';
+import 'routes/clubs_routes.dart';
+import 'routes/community_routes.dart';
+import 'routes/exams_routes.dart';
+import 'routes/market_routes.dart';
+import 'routes/reviews_routes.dart';
+import 'routes/showcases_routes.dart';
+import 'routes/study_routes.dart';
+import 'routes/timetable_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(sessionStoreProvider);
@@ -69,11 +81,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           transitionDuration: AppMotion.of(context, DropMotion.open),
           reverseTransitionDuration: AppMotion.of(context, DropMotion.close),
           transitionsBuilder: (_, _, _, child) => child,
-          child: SearchPage(origin: state.extra as Offset?),
+          child: EdgeSwipeBack(child: SearchPage(origin: state.extra as Offset?)),
         ),
       ),
       GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
-      GoRoute(path: '/saved', builder: (_, _) => const SavedPage()),
+      GoRoute(path: '/saved', builder: (_, _) => memberPage(session, GuestTab.saved, const SavedPage())),
       GoRoute(
         path: '/notices',
         builder: (_, state) => NoticeListPage(category: state.extra as NoticeCategory?),
@@ -82,30 +94,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/notices/:id',
         builder: (_, state) => NoticeDetailPage(id: state.pathParameters['id']!),
       ),
-      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => memberPage(session, GuestTab.notifications, const NotificationsPage()),
+      ),
       GoRoute(
         path: '/notifications/:id',
-        builder: (_, state) => NotificationDetailPage(id: state.pathParameters['id']!),
+        builder: (_, state) =>
+            memberPage(session, GuestTab.notifications, NotificationDetailPage(id: state.pathParameters['id']!)),
       ),
       GoRoute(
         path: '/classrooms',
-        builder: (_, state) => ClassroomsPage(building: state.uri.queryParameters['building']),
+        builder: (_, state) =>
+            memberPage(session, GuestTab.classrooms, ClassroomsPage(building: state.uri.queryParameters['building'])),
       ),
-      GoRoute(path: '/classrooms/reservations', builder: (_, _) => const ReservationsPage()),
+      GoRoute(
+        path: '/classrooms/reservations',
+        builder: (_, _) => memberPage(session, GuestTab.classrooms, const ReservationsPage()),
+      ),
       GoRoute(
         path: '/classrooms/reservations/:number',
-        builder: (_, state) => ReservationPage(number: state.pathParameters['number']!),
+        builder: (_, state) =>
+            memberPage(session, GuestTab.classrooms, ReservationPage(number: state.pathParameters['number']!)),
       ),
       GoRoute(
         path: '/classrooms/reservations/:number/done',
-        builder: (_, state) => ReservationPage(number: state.pathParameters['number']!, justReserved: true),
+        builder: (_, state) => memberPage(
+          session,
+          GuestTab.classrooms,
+          ReservationPage(number: state.pathParameters['number']!, justReserved: true),
+        ),
       ),
       GoRoute(
         path: '/login',
-        pageBuilder: (_, state) => NoTransitionPage(
-          key: state.pageKey,
-          child: LoginPage(from: state.uri.queryParameters['from'], onLoggedIn: state.extra as VoidCallback?),
-        ),
+        builder: (_, state) =>
+            LoginPage(from: state.uri.queryParameters['from'], onLoggedIn: state.extra as VoidCallback?),
       ),
       GoRoute(
         path: '/onboarding',
@@ -118,11 +141,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      GoRoute(
+        path: '/members/:id',
+        builder: (_, state) => PublicProfilePage(memberId: state.pathParameters['id']!),
+      ),
+      ...clubRoutes(session),
+      ...examRoutes(session),
+      ...reviewRoutes(session),
+      ...marketRoutes(session),
+      ...communityRoutes(session),
+      ...timetableRoutes(session),
+      ...campusRoutes(session),
+      ...studyRoutes(session),
+      ...showcaseRoutes(session),
       GoRoute(path: '/intro', builder: (_, _) => const IntroPage()),
       GoRoute(
         path: '/settings',
         builder: (_, _) => const SettingsPage(),
-        routes: [GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsPage())],
+        routes: [
+          GoRoute(
+            path: 'notifications',
+            builder: (_, _) => memberPage(session, GuestTab.notificationSettings, const NotificationSettingsPage()),
+            routes: [
+              GoRoute(
+                path: ':domain',
+                builder: (_, state) => memberPage(
+                  session,
+                  GuestTab.notificationSettings,
+                  NotificationDomainPage(code: state.pathParameters['domain']!),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );
@@ -144,13 +195,11 @@ StatefulShellBranch _tab(
         path: path,
         pageBuilder: (_, state) => NoTransitionPage(
           key: state.pageKey,
-          child: LateTheme(
-            child: ListenableBuilder(
-              listenable: session,
-              builder: (_, _) => KeyedSubtree(
-                key: ValueKey(session.token),
-                child: guest != null && !session.isLoggedIn ? GuestView(guest) : page(state),
-              ),
+          child: ListenableBuilder(
+            listenable: session,
+            builder: (_, _) => KeyedSubtree(
+              key: ValueKey(session.token),
+              child: guest != null && !session.isLoggedIn ? GuestView(guest) : page(state),
             ),
           ),
         ),

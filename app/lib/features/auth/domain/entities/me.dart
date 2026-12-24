@@ -1,4 +1,6 @@
 import '../../../notice/domain/entities/notice_category.dart';
+import 'avatar.dart';
+import 'introduction.dart';
 import 'profile.dart';
 
 /// 로그인한 학생.
@@ -15,6 +17,11 @@ class Me {
     required this.remainingToday,
     required this.credit,
     required this.profile,
+    required this.communityConsented,
+    required this.admissionYear,
+    this.avatar = Avatar.gate,
+    this.introduction,
+    this.profileHidden = false,
   });
 
   final String id;
@@ -36,4 +43,18 @@ class Me {
 
   /// 학생이 직접 적은 값. 안 적은 항목은 들어 있지 않다.
   final Map<ProfileField, ProfileEntry> profile;
+
+  /// 커뮤니티 이용 규칙과 공개되는 항목에 동의했다.
+  final bool communityConsented;
+
+  /// 입학 연도 두 자리. 이 값이 생기기 전 버전의 서버는 주지 않아 비어 있다.
+  final String admissionYear;
+
+  final Avatar avatar;
+
+  /// 아직 꾸미지 않았으면 null이다.
+  final Introduction? introduction;
+
+  /// 관리자가 프로필을 가려서, 공개를 켜도 다른 학생에게 보이지 않는다.
+  final bool profileHidden;
 }

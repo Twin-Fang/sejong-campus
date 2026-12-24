@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { ApiError, getTimetables, searchLectures, type Lecture, type Term, type Timetable } from "@/lib/api";
 import { isGeneral, toSubjects, type Result, type Subject } from "@/lib/registration";
@@ -13,7 +14,7 @@ import { ResultView } from "./ResultView";
 import s from "./registration.module.css";
 
 const PICK_COUNT = 5, MAJOR_COUNT = 3;
-const STEPS = ["신청이 열리면 바로 검색을 눌러요", "대기 순서를 기다려요", "과목마다 신청을 누르고 코드 네 자리를 넣어요", "확인 창을 넘기고 신청 내역을 다시 조회해요"];
+const STEPS = ["59초에서 00초가 되면 바로 검색을 눌러요", "대기 순서를 기다려요", "과목마다 신청을 누르고 코드 네 자리를 넣어요", "재조회 창은 취소하고 바로 다음 과목을 신청해요"];
 type Picked = { name: string; lectures: Lecture[] };
 
 const shuffled = <T,>(items: readonly T[]) => items.map((it) => [Math.random(), it] as const).sort((a, b) => a[0] - b[0]).map(([, it]) => it);
@@ -40,7 +41,19 @@ export default function RegistrationPage() {
   }, []);
 
   if (error) return <LoadFailed title="연습할 강의를 불러오지 못했어요" desc={error} />;
-  if (!terms) return <div className={s.page} aria-busy="true" />;
+  if (!terms) return (
+    <div className={s.page} aria-busy="true">
+      <BackLink className={`${s.back} hit`} />
+      <h1>수강신청 연습</h1>
+      <Waiting>
+        <p className={s.about}><Skeleton /><Skeleton w="40%" /></p>
+        <ol className={s.steps}>{STEPS.map((it) => <li key={it}>{it}</li>)}</ol>
+        <h2>연습할 과목</h2>
+        <p className={s.chips}><Skeleton w="88px" h="44px" /><Skeleton w="120px" h="44px" /></p>
+        <ul className={s.list}>{THREE.map((i) => <li key={i}><span><b><Skeleton w="50%" /></b><small><Skeleton w="65%" /></small></span></li>)}</ul>
+      </Waiting>
+    </div>
+  );
 
   async function pickRandom(term: Term) {
     try {
@@ -71,7 +84,6 @@ export default function RegistrationPage() {
         <ul className={s.list}>{picked.lectures.map((it) => <li key={it.key}><span><b>{it.name}</b><small>{it.category} · {it.credits}학점 · {it.section}분반</small></span></li>)}</ul>
       ) : <p className={s.note}>아직 짜 둔 시간표가 없어요. <Link href="/timetable">시간표를 짜면</Link> 그 과목으로 연습할 수 있어요.</p>}
       <p className={s.start}><Button variant="main" disabled={!picked?.lectures.length} onClick={start}>연습 시작하기</Button></p>
-      <p className={s.note}>순서와 경쟁은 올클의 수강신청 연습을 참고했어요. 실제 화면과 다를 수 있어요.</p>
     </div>
   );
 }

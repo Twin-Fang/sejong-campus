@@ -11,8 +11,7 @@ abstract final class AppMotion {
   /// 자리나 크기가 바뀔 때.
   static const normal = Duration(milliseconds: 300);
 
-  /// 고른 칸이 물처럼 흘러 옮겨 갈 때와, 그래프의 점이 새 자리로 갈 때.
-  static const flow = Duration(milliseconds: 460);
+  /// 그래프의 점이 새 자리로 갈 때.
   static const move = Duration(milliseconds: 700);
 
   /// 지도처럼 화면 전체가 움직일 때.
@@ -21,21 +20,27 @@ abstract final class AppMotion {
   /// 기다리는 동안 되풀이하는 움직임의 한 바퀴.
   static const loop = Duration(milliseconds: 1000);
 
+  /// 스켈레톤에 빛이 한 번 지나가는 시간(SEED와 같다).
+  static const shimmer = Duration(milliseconds: 1500);
+
+  /// 새로 고칠 때 빛이 화면 끝까지 번지는 시간.
+  static const glow = Duration(milliseconds: 800);
+
   /// 옮겨 간 자리를 잠깐 짚어 줄 때.
   static const highlight = Duration(milliseconds: 1400);
 
-  /// 화면 아래 알림이 머무는 시간. 버튼이 있으면 누를 틈을 더 준다.
+  /// 화면 위 알림이 머무는 시간. 버튼이 있으면 누를 틈을 더 준다.
   static const notice = Duration(milliseconds: 2500);
   static const noticeWithAction = Duration(milliseconds: 5000);
 
-  /// 앱을 켤 때 로고가 그려지는 시간. 첫 화면이 자료를 받는 시간과 겹친다.
-  static const splash = Duration(milliseconds: 1000);
+  /// 앱을 켤 때 시작 화면이 떠 있는 시간. 첫 화면이 자료를 받는 시간과 겹친다.
+  static const splash = Duration(milliseconds: 2500);
+
+  /// 그중 캐릭터가 튀어 와 모이는 시간. 남는 시간은 모인 모습을 보여 준다.
+  static const splashMotion = Duration(milliseconds: 1500);
 
   /// 나에게서 관심 분야가 하나씩 이어지는 시간.
   static const connect = Duration(milliseconds: 1200);
-
-  /// 크레딧 배터리의 물이 출렁이다 멎는 시간.
-  static const slosh = Duration(milliseconds: 1800);
 
   /// 차례로 나타날 때 하나씩 늦어지는 사이와, 올라오는 거리.
   static const stagger = Duration(milliseconds: 60);
@@ -49,6 +54,7 @@ abstract final class AppMotion {
 
   // 웹(web/app/globals.css)과 같은 곡선
   static const standard = Cubic(.4, 0, .2, 1);
+  static const easing = Cubic(.35, 0, .35, 1);
   static const enter = Cubic(.2, .7, .2, 1);
   static const bounce = Cubic(.3, 1.4, .5, 1);
 

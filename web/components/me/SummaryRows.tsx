@@ -35,6 +35,7 @@ export function SummaryRows({ academic, competency, schedule, credit }: { academ
       <Link className={s.line} href="/market"><span><strong>책 장터</strong><small>다 쓴 책을 학생끼리 사고팔아요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Row to="grades" name="성적과 졸업 요건" get={!!academic.value && !record} answer={record ? graduationAnswer(record) : receive}
         art={record ? <GradeTrend values={record.semesters.flatMap((it) => it.averageGrade ?? []).reverse()} /> : null} />
+      <Row to="finance" name="장학금과 등록금" answer="받은 장학금과 낸 돈을 학기별로 봐요" />
       {scores
         ? <Row to="competency" name="역량 점수" answer={scores.ranking ? `회원 가운데 상위 ${scores.ranking.topPercent}%예요` : `${Math.round(scores.total).toLocaleString("ko-KR")}점을 모았어요`} art={<CompetencyRadar result={scores} />} />
         : <Row to="competency" name="역량 점수" get={competency.value?.consented === false} answer={competency.value ? (competency.value.consented ? "아직 받지 못했어요" : "동의하고 받기") : competency.failed ? FAILED : waiting} />}

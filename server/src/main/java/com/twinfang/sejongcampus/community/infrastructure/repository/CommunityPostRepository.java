@@ -23,6 +23,10 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CommunityPostRepository {
 
+  // 학번의 앞 두 자리가 입학 연도다
+  private static final String WRITABLE = """
+      (NOT b.freshman_only OR EXISTS (SELECT 1 FROM member m WHERE m.id = :memberId
+          AND left(m.student_id, 2) = to_char(now() AT TIME ZONE 'Asia/Seoul', 'YY')))""";
   private static final String SELECT_POST = """
       SELECT p.*, b.name AS board_name, m.student_id, m.major, m.name AS member_name,
         CASE WHEN p.author_display = 'FULL' AND m.introduction ->> 'published' = 'true' AND NOT m.profile_hidden THEN m.id END AS author_profile_id,
@@ -40,8 +44,9 @@ public class CommunityPostRepository {
 
   private final JdbcClient jdbcClient;
 
-  public List<BoardResponse> findBoards() {
-    return jdbcClient.sql("SELECT id, name, description FROM community_board WHERE NOT hidden ORDER BY sort_order")
+  public List<BoardResponse> findBoards(UUID memberId) {
+    return jdbcClient.sql("SELECT b.id, b.name, b.description, " + WRITABLE + " AS writable FROM community_board b WHERE NOT b.hidden ORDER BY b.sort_order")
+        .param("memberId", memberId)
         .query(BoardResponse.class)
         .list();
   }
@@ -49,6 +54,14 @@ public class CommunityPostRepository {
   public boolean existsBoard(UUID boardId) {
     return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_board WHERE id = :boardId AND NOT hidden)")
         .param("boardId", boardId)
+        .query(Boolean.class)
+        .single();
+  }
+
+  public boolean isWritableBoard(UUID boardId, UUID memberId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM community_board b WHERE b.id = :boardId AND " + WRITABLE + ")")
+        .param("boardId", boardId)
+        .param("memberId", memberId)
         .query(Boolean.class)
         .single();
   }
@@ -172,7 +185,7 @@ public class CommunityPostRepository {
     String content = rs.getString("content").replaceAll("\\s+", " ");
     String preview = content.codePointCount(0, content.length()) <= PREVIEW_LENGTH
         ? content : content.substring(0, content.offsetByCodePoints(0, PREVIEW_LENGTH));
-    return new PostSummaryResponse(rs.getObject("id", UUID.class), rs.getString("board_name"), rs.getString("title"),
+    return new PostSummaryResponse(rs.getObject("id", UUID.class), rs.getObject("board_id", UUID.class), rs.getString("board_name"), rs.getString("title"),
         preview, author(rs), rs.getInt("like_count"), rs.getInt("comment_count"), rs.getInt("file_count"),
         rs.getObject("image_id", UUID.class), rs.getTimestamp("created_at").toInstant());
   }

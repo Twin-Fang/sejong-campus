@@ -9,10 +9,9 @@ import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_row.dart';
-import '../../../../core/widgets/app_segment.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../router/locations.dart';
 import '../../../auth/auth_providers.dart';
 import '../../../auth/presentation/ask_login.dart';
@@ -33,14 +32,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _logout() async {
     if (_busy || !await showConfirmDialog(context, title: '로그아웃할까요?', confirmLabel: '로그아웃하기') || !mounted) return;
     var message = '로그아웃했어요';
+    var kind = NoticeKind.done;
     setState(() => _busy = true);
     try {
       await ref.read(authRepositoryProvider).logout();
     } on AppException catch (error) {
       // 서버에 닿지 못해도 이 기기의 로그인은 지워진다. 지우지 못한 때만 알린다
-      if (error.reason == 'SESSION_NOT_CLEARED') message = error.message;
+      if (error.reason == 'SESSION_NOT_CLEARED') {
+        message = error.message;
+        kind = NoticeKind.error;
+      }
     }
-    _done(message);
+    _done(message, kind);
   }
 
   Future<void> _withdraw() async {
@@ -56,19 +59,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
     if (!confirmed || !mounted) return;
     var message = '탈퇴했어요';
+    var kind = NoticeKind.done;
     setState(() => _busy = true);
     try {
       await ref.read(authRepositoryProvider).withdraw();
     } catch (error) {
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
-    _done(message);
+    _done(message, kind);
   }
 
-  void _done(String message) {
+  void _done(String message, NoticeKind kind) {
     if (!mounted) return;
     setState(() => _busy = false);
-    showNotice(context, message);
+    showNotice(context, message, kind: kind);
   }
 
   void _openNotifications(bool loggedIn) {
@@ -99,15 +104,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.only(bottom: AppSpace.s32),
           children: [
-            const SettingsHeading('화면', divided: false),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
-              child: AppSegment(
-                options: const [(ThemeMode.system, '휴대폰 설정'), (ThemeMode.light, '밝게'), (ThemeMode.dark, '어둡게')],
-                selected: settings.themeMode,
-                onSelect: settings.setThemeMode,
-              ),
-            ),
+            const SettingsHeading('앱 사용', divided: false),
             AppSwitchRow(
               label: '진동',
               description: '누르거나 고를 때 손끝으로 알려 드려요',
@@ -127,6 +124,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             AppRow(label: '버전', value: version),
             AppRow(label: '개인정보처리방침', onTap: () => openSitePage(context, privacyUrl)),
             AppRow(label: '이용약관', onTap: () => openSitePage(context, termsUrl)),
+            // 웹은 바닥줄에 둔다. 학교 계정이 없는 저작권자도 여기서 들어간다
+            AppRow(label: '저작권 삭제 요청', onTap: () => context.push('/takedown')),
             AppRow(
               label: '오픈소스 라이선스',
               onTap: () => showLicensePage(context: context, applicationName: '세종캠퍼스', applicationVersion: version),

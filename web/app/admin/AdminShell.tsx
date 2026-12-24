@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { Wordmark } from "@/components/Wordmark";
 import { getAdminMe } from "@/lib/api";
 import s from "./admin.module.css";
@@ -24,7 +23,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <Burger opened={opened} onClick={() => setOpened(!opened)} hiddenFrom="sm" size="sm" aria-label="메뉴 열기" />
         <strong className={s.where}>{title}</strong>
         {me ? <span className={s.who}>{me.username} 님</span> : null}
-        <ThemeToggle />
         <LogoutButton />
       </AppShell.Header>
       <AppShell.Navbar className={s.side}>

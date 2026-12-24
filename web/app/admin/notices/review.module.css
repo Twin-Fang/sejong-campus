@@ -28,7 +28,6 @@
 .compare dd :global(.gi) { display: inline-block; width: 24px; height: 24px; margin-right: 6px; vertical-align: -6px; }
 /* 형광펜은 질문 답변 화면과 같은 값이다 */
 .compare mark { padding: 2px 3px; margin: 0 -3px; border-radius: var(--seed-radius-r1_5); color: inherit; background: color-mix(in srgb, var(--seed-color-palette-yellow-300) 62%, transparent); }
-:global([data-seed-color-mode="dark-only"]) .compare mark { background: color-mix(in srgb, var(--seed-color-palette-yellow-600) 55%, transparent); }
 .evidence { margin: 14px 0 0; font-size: var(--font-17); line-height: 27px; overflow-wrap: anywhere; }
 .evidence span { display: block; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
 

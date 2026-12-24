@@ -7,7 +7,6 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_svg.dart';
-import '../../../../core/widgets/opens_web_icon.dart';
 import '../../domain/entities/app_feature.dart';
 import '../open_feature.dart';
 
@@ -37,7 +36,9 @@ class _ShortcutSectionState extends State<ShortcutSection> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final feature in shown.sublist(start, start + _columns)) Expanded(child: _Shortcut(feature)),
+                // 마지막 줄이 모자라면 빈 칸으로 채워 윗줄과 자리를 맞춘다
+                for (var i = start; i < start + _columns; i++)
+                  Expanded(child: i < shown.length ? _Shortcut(shown[i]) : const SizedBox.shrink()),
               ],
             ),
           if (!_showAll) AppLinkButton(label: '더 보기', onPressed: () => setState(() => _showAll = true)),
@@ -63,18 +64,7 @@ class _Shortcut extends ConsumerWidget {
           child: Column(
             spacing: AppSpace.s8,
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AppSvg(feature.icon, height: 28),
-                  if (feature.kind == FeatureKind.web)
-                    const Positioned(
-                      left: 32,
-                      top: -AppSpace.s4,
-                      child: OpensWebIcon(size: AppSpace.s14),
-                    ),
-                ],
-              ),
+              AppSvg(feature.icon, height: 28),
               Text(
                 keepWords(feature.label),
                 textAlign: TextAlign.center,

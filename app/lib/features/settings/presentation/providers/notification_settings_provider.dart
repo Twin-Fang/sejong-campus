@@ -21,16 +21,23 @@ class NotificationSettingsNotifier extends AsyncNotifier<NotificationSettings?> 
   }
 
   Future<void> setEnabled(bool enabled) =>
-      _change((settings) => settings.withEnabled(enabled), () => _repository.setEnabled(enabled));
+      _change((settings) => settings.copyWith(enabled: enabled), () => _repository.setEnabled(enabled));
 
-  Future<void> setOption(String code, bool enabled) =>
-      _change((settings) => settings.withOption(code, enabled), () => _repository.setOption(code, enabled));
+  Future<void> setDomain(String code, bool enabled) => _change(
+    (settings) => settings.withDomain(code, (domain) => domain.withEnabled(enabled)),
+    () => _repository.setDomain(code, enabled),
+  );
 
-  Future<void> setInterest(String code, bool enabled) =>
-      _change((settings) => settings.withInterest(code, enabled), () => _repository.setInterest(code, enabled));
+  Future<void> setKind(String domainCode, String code, bool enabled) => _change(
+    (settings) => settings.withDomain(domainCode, (domain) => domain.withKind(code, enabled)),
+    () => _repository.setKind(code, enabled),
+  );
+
+  Future<void> setQuiet(QuietHours quiet) =>
+      _change((settings) => settings.copyWith(quiet: quiet), () => _repository.setQuiet(quiet));
 
   Future<void> setKeywords(List<String> keywords) =>
-      _change((settings) => settings.withKeywords(keywords), () => _repository.setKeywords(keywords));
+      _change((settings) => settings.copyWith(keywords: keywords), () => _repository.setKeywords(keywords));
 
   /// 화면을 먼저 바꾸고, 서버에 반영하지 못하면 서버의 값을 다시 받고 AppException을 던진다.
   Future<void> _change(

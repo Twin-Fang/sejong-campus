@@ -10,6 +10,7 @@ import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
+import '../../domain/entities/credit.dart';
 import '../../domain/entities/timetable.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
@@ -18,7 +19,7 @@ import 'me_view.dart';
 const _nextPath = 'M9 6l6 6-6 6';
 const _failed = '불러오지 못했어요';
 
-/// 저장한 공지, 다음 수업, 성적, 역량, 관심 분야를 한 줄씩. 누르면 자세히 본다.
+/// 저장한 공지, 다음 수업, 성적, 역량, 커뮤니티 활동, 관심 분야를 한 줄씩. 누르면 자세히 본다.
 class SummaryRows extends StatelessWidget {
   const SummaryRows({
     super.key,
@@ -26,16 +27,20 @@ class SummaryRows extends StatelessWidget {
     required this.academic,
     required this.competency,
     required this.calendar,
+    required this.credit,
     required this.onOpen,
     required this.onSaves,
+    required this.onCredit,
   });
 
   final AsyncValue<List<Notice>> saves;
   final AsyncValue<Academic?> academic;
   final AsyncValue<Competency?> competency;
   final List<CalendarRow>? calendar;
+  final AsyncValue<Credit?> credit;
   final ValueChanged<MeView> onOpen;
   final VoidCallback onSaves;
+  final VoidCallback onCredit;
 
   @override
   Widget build(BuildContext context) {
@@ -63,8 +68,17 @@ class SummaryRows extends StatelessWidget {
             onTap: () => onOpen(MeView.grades),
           ),
         const Divider(),
+        _Line(label: MeView.finance.title, value: '받은 장학금과 낸 돈 보기', onTap: () => onOpen(MeView.finance)),
+        const Divider(),
         _competencyRow(),
         const Divider(),
+        _Line(label: MeView.community.title, value: '내가 쓴 글과 댓글', onTap: () => onOpen(MeView.community)),
+        const Divider(),
+        // 크레딧을 받지 못했으면 줄을 빼 둔다
+        if (currentOf(credit) case final credit?) ...[
+          _Line(label: '크레딧', value: '${commaText(credit.balance)}크레딧이 있어요', onTap: onCredit),
+          const Divider(),
+        ],
         _Line(label: MeView.account.title, value: '하고 싶은 일, 크레딧', onTap: () => onOpen(MeView.account)),
       ],
     );

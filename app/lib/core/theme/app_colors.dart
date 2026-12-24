@@ -8,6 +8,9 @@ class AppColors {
     required this.bgFloating,
     required this.bgNeutralWeak,
     required this.bgBrandWeak,
+    required this.bgPositiveWeak,
+    required this.bgCriticalWeak,
+    required this.skeletonLight,
     required this.strokeWeak,
     required this.fgNeutral,
     required this.fgMuted,
@@ -15,6 +18,9 @@ class AppColors {
     required this.fgPlaceholder,
     required this.fgBrand,
     required this.fgCritical,
+    required this.fgPositive,
+    required this.shadow,
+    required this.lessonTones,
   });
 
   final Color bgDefault;
@@ -22,6 +28,11 @@ class AppColors {
   final Color bgFloating;
   final Color bgNeutralWeak;
   final Color bgBrandWeak;
+  final Color bgPositiveWeak;
+  final Color bgCriticalWeak;
+
+  /// 스켈레톤 위를 지나가는 빛(--seed-gradient-shimmer-neutral).
+  final Color skeletonLight;
   final Color strokeWeak;
   final Color fgNeutral;
   final Color fgMuted;
@@ -29,6 +40,11 @@ class AppColors {
   final Color fgPlaceholder;
   final Color fgBrand;
   final Color fgCritical;
+  final Color fgPositive;
+  final Color shadow;
+
+  /// 시간표에서 과목을 구분하는 바탕(팔레트의 200단계). 웹의 TimetableGrid와 차례가 같다.
+  final List<Color> lessonTones;
 
   static const light = AppColors._(
     bgDefault: Color(0xFFFFFFFF),
@@ -36,6 +52,9 @@ class AppColors {
     bgFloating: Color(0xFFFFFFFF),
     bgNeutralWeak: Color(0xFFF3F4F5),
     bgBrandWeak: Color(0xFFFDF0F2),
+    bgPositiveWeak: Color(0xFFDFF6EA),
+    bgCriticalWeak: Color(0xFFFFE6E4),
+    skeletonLight: Color(0xABFFFFFF),
     strokeWeak: Color(0x23000F33),
     fgNeutral: Color(0xFF1A1C20),
     fgMuted: Color(0xFF555D6D),
@@ -43,29 +62,15 @@ class AppColors {
     fgPlaceholder: Color(0xFFB0B3BA),
     fgBrand: Color(0xFFC3002F),
     fgCritical: Color(0xFFFA342C),
-  );
-
-  static const dark = AppColors._(
-    bgDefault: Color(0xFF16171B),
-    bgBasement: Color(0xFF000000),
-    bgFloating: Color(0xFF1D2025),
-    bgNeutralWeak: Color(0xFF2B2E35),
-    bgBrandWeak: Color(0xFF2E1F22),
-    strokeWeak: Color(0x46D0DEFF),
-    fgNeutral: Color(0xFFF3F4F5),
-    fgMuted: Color(0xFFDCDEE3),
-    fgSubtle: Color(0xFFB0B3BA),
-    fgPlaceholder: Color(0xFF868B94),
-    fgBrand: Color(0xFFE2405F),
-    fgCritical: Color(0xFFFF6E60),
+    fgPositive: Color(0xFF12B76A),
+    shadow: Color(0x29000F33),
+    lessonTones: [Color(0xFFFDF0F2), Color(0xFFE2EDFC), Color(0xFFD9F6E9), Color(0xFFFDEFB9), Color(0xFFEFEAFE)],
   );
 
   /// 크림슨이나 지도의 번호처럼 진한 색 위에 얹는 글자와 아이콘.
   static const onSolid = Color(0xFFFFFFFF);
-
-  static AppColors of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
 }
 
 extension AppColorsContext on BuildContext {
-  AppColors get colors => AppColors.of(Theme.of(this).brightness);
+  AppColors get colors => AppColors.light;
 }

@@ -23,7 +23,7 @@ const _nextPath = 'M9 6l6 6-6 6';
 class HeroSection extends ConsumerWidget {
   const HeroSection({super.key, required this.onClosing, required this.onOutside});
 
-  /// 아래의 오늘 마감과 학교 밖 구역으로 내려간다.
+  /// 아래의 지금 신청과 학교 밖 구역으로 내려간다.
   final VoidCallback onClosing;
   final VoidCallback onOutside;
 

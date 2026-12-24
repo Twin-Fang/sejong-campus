@@ -102,6 +102,8 @@ public class SettingService {
   public Map<String, String> getStoredValues() {
     Map<String, String> values = new LinkedHashMap<>();
     settingRepository.findAll().forEach(setting -> SettingDefinition.findByKey(setting.getKey())
+        // 워커가 쓰지 않는 결제 키는 넘기지 않는다
+        .filter(definition -> definition != SettingDefinition.CHARGE_SECRET_KEY)
         .filter(definition -> !definition.getKey().startsWith("app."))
         .ifPresent(definition -> {
           if (definition.getType() == SettingType.SECRET) {
@@ -199,8 +201,10 @@ public class SettingService {
       case APP_IOS_STORE_URL, APP_ANDROID_STORE_URL -> value.matches("https://\\S+");
       case APP_IOS_MIN_VERSION, APP_ANDROID_MIN_VERSION -> value.matches("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
-      case APP_REVIEW_STUDENT_ID -> value.matches("0000\\d{4}");
-      case APP_REVIEW_PASSWORD -> value.length() >= 12;
+      case CHARGE_CLIENT_KEY -> value.matches("(test|live)_ck_\\w+");
+      case CHARGE_SECRET_KEY -> value.matches("(test|live)_sk_\\w+");
+      case APP_REVIEW_STUDENT_ID -> value.matches("\\d{8}");
+      case APP_REVIEW_PASSWORD -> value.length() >= 8;
       default -> true;
     };
   }

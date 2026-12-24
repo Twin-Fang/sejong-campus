@@ -1,0 +1,43 @@
+/* 세종 앱 모음. 바탕은 커뮤니티와 같고 색 포스터를 더한다(#182 시안 B) */
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 32px 72px; }
+.page h1 { margin: 0; flex: 1; font-size: clamp(26px, 3.4vw, 32px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
+.mineLink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
+.about { margin: 8px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px 16px; margin: 0; padding: 0; list-style: none; }
+.card { display: block; color: inherit; text-decoration: none; }
+.card:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.card strong { display: block; margin-top: 10px; font-size: var(--font-17); line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.card small { display: block; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+.card:focus-visible, .ad:focus-visible, .rowActs a:focus-visible, .rowActs button:focus-visible, .mineLink:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.poster { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--seed-radius-r4); padding: 16px; text-align: center; font-size: 24px; line-height: 32px; font-weight: 800; overflow-wrap: anywhere; }
+.poster[data-image] { padding: 0; }
+.poster img { display: block; width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+.ad { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 20px; align-items: center; margin: 0 0 24px; padding-bottom: 24px; border-bottom: 8px solid var(--seed-color-bg-neutral-weak); color: inherit; text-decoration: none; }
+.ad strong { display: block; margin-top: 8px; font-size: 22px; line-height: 30px; font-weight: 800; overflow-wrap: anywhere; }
+.ad p { margin: 4px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+
+.hero { margin: 12px 0 0; }
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows > li { padding: 18px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); overflow-wrap: anywhere; }
+.rows strong { display: block; margin-top: 8px; font-size: var(--font-18); line-height: 26px; }
+.rows p { margin: 4px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.rows p[data-reason] { color: var(--seed-color-fg-critical); }
+.rowActs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rowActs a { text-decoration: none; }
+
+.color { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
+.color input { width: 56px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.preview { max-width: 280px; margin-top: 12px; }
+.imageActs { display: flex; gap: 8px; margin-top: 12px; }
+
+.dock { display: grid; gap: 8px; }
+.dock a { display: block; text-align: center; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .page { padding: 8px 20px 32px; }
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .poster { font-size: var(--font-18); line-height: 26px; }
+  .ad { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* 주요 버튼은 아래 탭 바로 위에 붙는다 */
+  .dock { position: sticky; z-index: 5; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 12px 0; background: var(--seed-color-bg-layer-default); }
+}

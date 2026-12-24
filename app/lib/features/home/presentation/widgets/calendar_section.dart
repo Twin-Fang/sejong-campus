@@ -3,18 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
+import '../../../notice/presentation/widgets/category_icon.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import 'home_section.dart';
 
-/// 학사일정을 달마다 본다. 저장한 공지의 마감도 같은 목록에 보인다.
+// 먼저 보이는 건수
+const _first = 3;
+const _calendarPath = 'M5 6.5h14V20H5zM5 10.5h14M9 4v4M15 4v4';
+
+/// 학사일정. 끝나지 않은 3건을 먼저 보이고, 펼치면 달마다 본다. 저장한 공지의 마감도 같은 목록에 보인다.
 class CalendarSection extends ConsumerStatefulWidget {
   const CalendarSection({super.key});
 
@@ -24,25 +30,7 @@ class CalendarSection extends ConsumerStatefulWidget {
 
 class _CalendarSectionState extends ConsumerState<CalendarSection> {
   DateTime? _picked;
-  DateTime? _shown;
-  final _chips = ScrollController();
-  final _selected = GlobalKey();
-
-  @override
-  void dispose() {
-    _chips.dispose();
-    super.dispose();
-  }
-
-  /// 고른 달 버튼을 가운데로. 화면 전체는 움직이지 않는다.
-  void _center(DateTime month) {
-    if (month == _shown) return;
-    _shown = month;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final box = _selected.currentContext?.findRenderObject();
-      if (box != null && _chips.hasClients) _chips.position.ensureVisible(box, alignment: 0.5);
-    });
-  }
+  bool _all = false;
 
   @override
   Widget build(BuildContext context) {
@@ -56,15 +44,33 @@ class _CalendarSectionState extends ConsumerState<CalendarSection> {
         if (notice.status == NoticeStatus.current && notice.applyEnd != null)
           ScheduleRow(title: notice.title, from: notice.applyEnd!, to: notice.applyEnd!, saved: notice),
     ];
-    final months = _monthsOf(rows);
     final now = seoulNow();
     final today = DateTime(now.year, now.month, now.day);
+    // 첫 화면의 띠에 나온 공지는 되풀이하지 않는다
+    final urgent = ref.watch(urgentProvider).value?.notice.id;
+    final next = rows.where((r) => !r.to.isBefore(today) && (r.saved == null || r.saved!.id != urgent)).toList()
+      ..sort((a, b) => _turnOf(a, today).compareTo(_turnOf(b, today)));
+    if (!_all && next.isNotEmpty) {
+      return HomeSection(
+        title: '학사일정',
+        action: AppLinkButton(label: '전체 일정 보기', onPressed: () => setState(() => _all = true)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, row) in next.take(_first).indexed) ...[
+              if (index > 0) const Divider(),
+              _NextTile(row: row, today: today),
+            ],
+          ],
+        ),
+      );
+    }
+    final months = _monthsOf(rows);
     // 고르기 전이나 고른 달이 범위에서 빠지면 이번 달. 받은 범위 밖이면 가까운 끝 달
     final month = months.contains(_picked)
         ? _picked!
         : months.lastWhere((m) => !m.isAfter(today), orElse: () => months.first);
     final at = months.indexOf(month);
-    _center(month);
     final list = rows.where((r) => !_month(r.from).isAfter(month) && !_month(r.to).isBefore(month)).toList()
       ..sort((a, b) => a.from.compareTo(b.from));
     void go(int index) => setState(() => _picked = months[index]);
@@ -72,6 +78,7 @@ class _CalendarSectionState extends ConsumerState<CalendarSection> {
 
     return HomeSection(
       title: '학사일정',
+      action: next.isEmpty ? null : AppLinkButton(label: '접기', onPressed: () => setState(() => _all = false)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpace.s12,
@@ -96,25 +103,71 @@ class _CalendarSectionState extends ConsumerState<CalendarSection> {
               ),
             ],
           ),
-          SingleChildScrollView(
-            controller: _chips,
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              spacing: AppSpace.s8,
-              children: [
-                for (final (index, m) in months.indexed)
-                  AppChip(
-                    key: m == month ? _selected : null,
-                    label: '${index == 0 || m.month == 1 ? '${m.year % 100}년 ' : ''}${m.month}월',
-                    selected: m == month,
-                    onTap: () => go(index),
-                  ),
-              ],
-            ),
-          ),
           for (final row in list) _ScheduleTile(row: row, past: row.to.isBefore(today)),
           if (list.isEmpty) const SectionNote('다른 달을 눌러 일정을 살펴보세요.'),
         ],
+      ),
+    );
+  }
+}
+
+/// 진행 중이면 끝나는 날, 아직이면 시작하는 날.
+DateTime _turnOf(ScheduleRow row, DateTime today) => row.from.isAfter(today) ? row.from : row.to;
+
+String _day(DateTime d) => '${monthDay(d)} (${'월화수목금토일'[d.weekday - 1]})';
+
+String _span(ScheduleRow row) => row.from == row.to ? _day(row.from) : '${_day(row.from)} – ${_day(row.to)}';
+
+/// 다가오는 일정 한 줄: 이름, 날짜, 남은 날.
+class _NextTile extends StatelessWidget {
+  const _NextTile({required this.row, required this.today});
+
+  final ScheduleRow row;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final saved = row.saved;
+    final started = !row.from.isAfter(today);
+    final days = daysLeft(_turnOf(row, today), today);
+    final when = days == 0 ? '오늘' : (days == 1 ? '내일' : '$days일 뒤');
+    final left = Text(
+      '$when ${started ? '끝나요' : '시작해요'}',
+      style: textTheme.bodyMedium?.copyWith(
+        fontWeight: AppFont.bold,
+        color: started && days <= 3 ? context.colors.fgBrand : context.colors.fgNeutral,
+      ),
+    );
+    // 큰 글자에서는 남은 날이 이름 아래로 간다
+    final large = usesLargeText(context);
+    return InkWell(
+      onTap: saved == null ? null : () => context.push('/notices/${saved.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+        child: Row(
+          spacing: AppSpace.s12,
+          children: [
+            LineIcon(saved?.category.iconPath ?? _calendarPath),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpace.s2,
+                children: [
+                  Text(
+                    keepWords(row.title),
+                    maxLines: large ? null : 2,
+                    overflow: large ? null : TextOverflow.ellipsis,
+                    style: textTheme.bodyLarge,
+                  ),
+                  Text(saved == null ? _span(row) : '저장한 마감 · ${_span(row)}', style: textTheme.bodyMedium),
+                  if (large) left,
+                ],
+              ),
+            ),
+            if (!large) left,
+          ],
+        ),
       ),
     );
   }
@@ -130,24 +183,18 @@ class _ScheduleTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final saved = row.saved;
-    String day(DateTime d) => '${monthDay(d)} (${'월화수목금토일'[d.weekday - 1]})';
     return InkWell(
       onTap: saved == null ? null : () => context.push('/notices/${saved.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpace.s2,
         children: [
-          Text(row.from == row.to ? day(row.from) : '${day(row.from)} – ${day(row.to)}', style: textTheme.bodyMedium),
+          Text(_span(row), style: textTheme.bodyMedium),
           Text(
             keepWords(row.title),
             style: textTheme.bodyLarge?.copyWith(color: past ? context.colors.fgSubtle : null),
           ),
-          Text(
-            saved == null ? '학사일정' : '저장한 마감',
-            style: textTheme.labelSmall?.copyWith(
-              color: saved == null ? context.colors.fgSubtle : context.colors.fgBrand,
-            ),
-          ),
+          if (saved != null) Text('저장한 마감', style: textTheme.labelSmall?.copyWith(color: context.colors.fgBrand)),
         ],
       ),
     );

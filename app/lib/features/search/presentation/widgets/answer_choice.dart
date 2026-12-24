@@ -6,7 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/answer_feedback.dart';
 import '../../domain/entities/search_answer.dart';
 import 'answer_view.dart';
@@ -44,7 +44,7 @@ class _AnswerChoiceState extends State<AnswerChoice> {
       await widget.onChoose(version);
     } catch (error) {
       AppHaptics.error();
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -7,7 +7,7 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../providers/saves_provider.dart';
@@ -37,6 +37,7 @@ class SaveButton extends ConsumerWidget {
 
   Future<void> _save(ProviderContainer container, BuildContext stable, {required bool saved}) async {
     String? message;
+    var kind = saved ? NoticeKind.done : NoticeKind.undone;
     try {
       if (await container.read(savesProvider.notifier).setSaved(notice, saved: saved)) {
         message = saved ? '저장했어요' : '저장을 풀었어요';
@@ -44,18 +45,32 @@ class SaveButton extends ConsumerWidget {
     } catch (error) {
       AppHaptics.error();
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
-    if (message != null && stable.mounted) showNotice(stable, message);
+    if (message != null && stable.mounted) showNotice(stable, message, kind: kind);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saves = ref.watch(savesProvider);
     final saved = !saves.isReloading && (saves.value?.any((n) => n.id == notice.id) ?? false);
+    return BookmarkButton(saved: saved, onPressed: () => _toggle(context, ref, saved));
+  }
+}
+
+/// 책갈피 모양 버튼. 무엇을 저장하는지는 [onPressed]가 정한다.
+class BookmarkButton extends StatelessWidget {
+  const BookmarkButton({super.key, required this.saved, required this.onPressed});
+
+  final bool saved;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
     final color = saved ? context.colors.fgBrand : context.colors.fgSubtle;
     return IconButton(
       tooltip: saved ? '저장했어요. 누르면 저장을 풀어요' : '저장하기',
-      onPressed: () => _toggle(context, ref, saved),
+      onPressed: onPressed,
       icon: AnimatedSwitcher(
         duration: AppMotion.of(context, AppMotion.normal),
         switchInCurve: AppMotion.bounce,

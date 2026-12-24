@@ -11,6 +11,8 @@
 .top > nav a { white-space: nowrap; font-size: var(--font-16); font-weight: 600; color: inherit; text-decoration: none; }
 .top > nav a[aria-current="page"] { color: var(--seed-color-fg-brand); font-weight: 700; }
 .top > button { flex: none; margin-left: -8px; }
+.wallet { position: relative; flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 7px; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); font-size: var(--font-15); font-weight: 800; text-decoration: none; font-variant-numeric: tabular-nums; }
+.wallet[data-new]::after { content: ""; position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--seed-color-fg-brand); border: 2px solid var(--seed-color-bg-layer-default); }
 /* 폭이 모자라면 글자가 접히는 대신 로고가 줄어든다 */
 .login { flex: none; white-space: nowrap; font-size: var(--font-16); font-weight: 700; padding: 8px 16px; border-radius: var(--seed-radius-full); background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); text-decoration: none; }
 /* 전체 메뉴를 펴면 머리줄도 같은 바탕이 된다(홈의 맨 위에서는 비쳐 보인다) */
@@ -18,7 +20,6 @@
 .tabs { display: none; }
 /* 화면이 옆에서 들어올 때 폭이 늘면 모바일에서 화면 전환이 취소된다 */
 .page { min-height: 60vh; overflow-x: clip; }
-/* 바닥줄이 없는 화면(질문 답변, 관심 지도)은 아래 탭만큼 스스로 비운다 */
 
 @media (min-width: 761px) and (max-width: 1023px) { .top { padding: 0 24px; gap: 12px; } .top > nav { gap: 14px; } }
 @media (max-width: 760px) {

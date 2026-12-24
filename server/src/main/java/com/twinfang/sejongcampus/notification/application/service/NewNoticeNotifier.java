@@ -12,14 +12,16 @@ import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.notice.application.service.NoticeService;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
-import com.twinfang.sejongcampus.notification.core.NotificationOption;
-import com.twinfang.sejongcampus.notification.core.NotificationType;
+import com.twinfang.sejongcampus.notification.core.NotificationDomain;
+import com.twinfang.sejongcampus.notification.core.NotificationKind;
+import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.infrastructure.entity.NotificationSetting;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -45,25 +47,35 @@ class NewNoticeNotifier {
 
   void send(Member member, NotificationSetting setting, List<Notice> arrived, Map<UUID, AnalysisResult> analyses, LocalDate today) {
     List<Interest> interests = setting.interestsOr(member.getInterests());
-    List<String> keywords = setting.isOn(NotificationOption.KEYWORD)
+    List<String> keywords = setting.isOn(NotificationKind.KEYWORD)
         ? setting.getKeywords().stream().map(this::normalize).toList() : List.of();
-    AcademicStanding standing = setting.isOn(NotificationOption.ELIGIBLE_ONLY) ? academicService.getStanding(member.getId()) : null;
+    AcademicStanding standing = setting.isOn(NotificationKind.ELIGIBLE_ONLY) ? academicService.getStanding(member.getId()) : null;
     // 여러 게시판에 올라온 같은 글은 하나만 남긴다
-    List<Notice> matched = arrived.stream()
+    Map<NotificationDomain, List<Notice>> matched = arrived.stream()
         .filter(notice -> !ApplyPeriod.isClosed(notice.getApplyEnd(), notice.getApplyEndTime()))
         .filter(notice -> !noticeService.isOtherDepartment(notice.getSource(), member.getMajor()))
-        .filter(notice -> interests.contains(notice.getCategory())
-            || keywords.stream().anyMatch(normalize(notice.getTitle())::contains))
+        .filter(notice -> domainOf(notice, setting, interests, keywords).isPresent())
         .filter(notice -> standing == null || isPossible(member, standing, analyses.get(notice.getId())))
         .collect(Collectors.toMap(notice -> normalize(notice.getTitle()), Function.identity(), (first, same) -> first))
         .values().stream()
         .sorted(Comparator.comparing(Notice::getApplyEnd, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(Notice::getTitle))
-        .toList();
-    if (matched.isEmpty()) {
-      return;
+        .collect(Collectors.groupingBy(notice -> domainOf(notice, setting, interests, keywords).orElseThrow()));
+    matched.forEach((domain, notices) -> send(member.getId(), domain, notices, interests, today));
+  }
+
+  // 켜 둔 분야의 글은 그 분야의 도메인으로, 키워드로만 찾은 글은 새 공지로 알린다
+  private Optional<NotificationDomain> domainOf(Notice notice, NotificationSetting setting, List<Interest> interests, List<String> keywords) {
+    NotificationDomain domain = NotificationKind.of(notice.getCategory()).getDomain();
+    if (interests.contains(notice.getCategory()) && setting.isOn(domain)) {
+      return Optional.of(domain);
     }
-    notificationSender.send(member.getId(), NotificationType.NEW_NOTICE, "NEW_NOTICE:" + today, title(matched, interests),
-        urgent(matched, today) + summary(matched, interests), matched.stream().map(Notice::getId).toList());
+    return keywords.stream().anyMatch(normalize(notice.getTitle())::contains) ? Optional.of(NotificationDomain.NEW_NOTICE) : Optional.empty();
+  }
+
+  private void send(UUID memberId, NotificationDomain domain, List<Notice> matched, List<Interest> interests, LocalDate today) {
+    String key = (domain == NotificationDomain.NEW_NOTICE ? "NEW_NOTICE:" : "NEW_NOTICE_" + domain + ":") + today;
+    notificationSender.send(memberId, NotificationMessage.ofNotices(domain, key, title(matched, interests),
+        urgent(matched, today) + summary(matched, interests), matched.stream().map(Notice::getId).toList()));
   }
 
   // 분석하지 않았거나 확실하지 않으면 놓치지 않게 알린다

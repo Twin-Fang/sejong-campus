@@ -10,12 +10,15 @@ import '../../../notice/presentation/widgets/category_icon.dart';
 
 /// 홈의 한 구역. 굵은 선으로 앞 구역과 나누고 제목 옆에 다른 화면으로 가는 글을 둘 수 있다.
 class HomeSection extends StatelessWidget {
-  const HomeSection({super.key, required this.title, required this.child, this.linkLabel, this.onLink});
+  const HomeSection({super.key, required this.title, required this.child, this.linkLabel, this.onLink, this.action});
 
   final String title;
   final Widget child;
   final String? linkLabel;
   final VoidCallback? onLink;
+
+  /// 제목 옆에 링크 대신 두는 단추.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +39,7 @@ class HomeSection extends StatelessWidget {
               children: [
                 Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: AppFont.s21)),
                 if (label != null) AppLinkButton(label: label, onPressed: onLink, arrow: true),
+                ?action,
               ],
             ),
             child,
@@ -45,6 +49,9 @@ class HomeSection extends StatelessWidget {
     );
   }
 }
+
+/// 큰 글자를 쓰는지. 나란히 둔 것을 위아래로 놓고 제목을 자르지 않는다.
+bool usesLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
 /// 비었을 때 구역 안에 보이는 글.
 class SectionNote extends StatelessWidget {

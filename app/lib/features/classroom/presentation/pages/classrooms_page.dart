@@ -18,6 +18,7 @@ import '../widgets/slot_picker.dart';
 
 // 여섯 곳만 먼저 보이고 나머지는 "더 보기"로 편다
 const _first = 6;
+const _title = '강의실 예약';
 
 /// 날짜와 시간, 인원으로 빈 강의실을 찾고, 고르면 같은 자리에서 신청한다.
 class ClassroomsPage extends ConsumerStatefulWidget {
@@ -48,17 +49,22 @@ class _ClassroomsPageState extends ConsumerState<ClassroomsPage> {
     final room = _room;
     if (room != null) {
       return BackScaffold(
+        title: _title,
         onBack: _back,
         body: ApplyView(room: room, slot: _slot, onBack: _back),
       );
     }
     final free = ref.watch(freeClassroomsProvider(_slot));
     if (isSchoolDisconnected(free.error) && !free.isLoading) {
-      return BackScaffold(body: SchoolConnectView(onConnected: () => ref.invalidate(freeClassroomsProvider(_slot))));
+      return BackScaffold(
+        title: _title,
+        body: SchoolConnectView(onConnected: () => ref.invalidate(freeClassroomsProvider(_slot))),
+      );
     }
     final textTheme = Theme.of(context).textTheme;
     final buildings = {...?free.value?.map((r) => r.building), if (_building.isNotEmpty) _building}.toList()..sort();
     return BackScaffold(
+      title: _title,
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.only(bottom: AppSpace.s32),

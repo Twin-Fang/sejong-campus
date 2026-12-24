@@ -80,7 +80,7 @@ app/
   dev/components/             컴포넌트 모아 보기
 components/
   Button, TextField, Dialog, StepBar, Icon, Logo, Wordmark,
-  ThemeToggle, Toaster, SaveButton, Chip      공통 컴포넌트
+  Toaster, SaveButton, Chip      공통 컴포넌트
   Header, Footer, Nav(TabBar), AuthShell    화면 틀
   Composer                    질문창
   KnowledgeGraph              지식 그래프
@@ -98,10 +98,9 @@ lib/
   campus.ts, saves.ts, highlight.ts     행사 글자, 저장 목록 나누기, 날짜 형광펜
   interests.ts, profileItems.ts         분류 11개, 포털 항목 이름
   ask.ts, signupDraft.ts      화면 사이에 메모리로만 넘기는 값
-  theme.ts, toast.ts, reveal.ts         보기 전환, 알림, 원으로 퍼지는 전환
+  toast.ts, reveal.ts         알림, 원으로 퍼지는 전환
 mocks/campus-buildings.json   건물 28개의 이름, 층수, 바닥 윤곽
 public/map/                   지도 배경과 길 (© OpenStreetMap contributors)
-public/theme.js               첫 그림 전에 밝게·어둡게를 정한다
 ```
 
 - 바닥줄은 홈·저장·내 정보에만 있다. 화면을 가득 쓰는 질문 답변, 관심 지도, 내 지식에는 없다.

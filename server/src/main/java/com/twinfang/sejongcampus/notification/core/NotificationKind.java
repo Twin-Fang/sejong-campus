@@ -1,0 +1,64 @@
+package com.twinfang.sejongcampus.notification.core;
+
+import com.twinfang.sejongcampus.member.core.Interest;
+import java.util.Arrays;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+/**
+ * 켜고 끄는 알림 하나하나. 새 알림은 여기에 한 줄을 더하고 NotificationSender로 보낸다. 설정 화면은 서버가 준 목록을 그대로 그린다.
+ * interest가 있으면 켜짐을 관심 분야로 저장한다. 이름은 DB와 앱에 남으므로 바꾸지 않는다
+ */
+@Getter
+@RequiredArgsConstructor
+public enum NotificationKind {
+  SAVED_DEADLINE_3_DAYS(NotificationDomain.SAVED_NOTICE, "마감 3일 전", true),
+  SAVED_DEADLINE_1_DAY(NotificationDomain.SAVED_NOTICE, "마감 하루 전", true),
+  SAVED_DEADLINE_CHANGED(NotificationDomain.SAVED_NOTICE, "마감일이 바뀌었을 때", true),
+  NOTICE_ACADEMIC(NotificationDomain.NEW_NOTICE, Interest.ACADEMIC),
+  NOTICE_SCHOLARSHIP(NotificationDomain.NEW_NOTICE, Interest.SCHOLARSHIP),
+  NOTICE_EXTRACURRICULAR(NotificationDomain.NEW_NOTICE, Interest.EXTRACURRICULAR),
+  NOTICE_EXCHANGE(NotificationDomain.NEW_NOTICE, Interest.EXCHANGE),
+  NOTICE_INTERNSHIP(NotificationDomain.NEW_NOTICE, Interest.INTERNSHIP),
+  NOTICE_RESEARCH(NotificationDomain.NEW_NOTICE, Interest.RESEARCH),
+  NOTICE_CLUB(NotificationDomain.NEW_NOTICE, Interest.CLUB),
+  NOTICE_STARTUP(NotificationDomain.NEW_NOTICE, Interest.STARTUP),
+  NOTICE_EDUCATION(NotificationDomain.NEW_NOTICE, Interest.EDUCATION),
+  NOTICE_GENERAL(NotificationDomain.NEW_NOTICE, Interest.GENERAL),
+  KEYWORD(NotificationDomain.NEW_NOTICE, "내 키워드", true),
+  ELIGIBLE_ONLY(NotificationDomain.NEW_NOTICE, "내 조건에 맞는 것만", false),
+  NOTICE_CONTEST(NotificationDomain.CONTEST, Interest.CONTEST),
+  EXTERNAL_CONTEST(NotificationDomain.CONTEST, "학교 밖 공모전 추천", false),
+  NOTICE_ACTIVITY(NotificationDomain.ACTIVITY, Interest.ACTIVITY),
+  EXTERNAL_ACTIVITY(NotificationDomain.ACTIVITY, "학교 밖 대외활동 추천", false),
+  COURSE_REGISTRATION(NotificationDomain.ACADEMIC, "수강신청", true),
+  TUITION(NotificationDomain.ACADEMIC, "등록금", true),
+  LEAVE_AND_RETURN(NotificationDomain.ACADEMIC, "휴학·복학", true),
+  GRADE(NotificationDomain.ACADEMIC, "성적 열람", true),
+  UPCOMING_NOTICE(NotificationDomain.ACADEMIC, "곧 올라올 학사 공지", true),
+  COMMUNITY_COMMENT(NotificationDomain.COMMUNITY, "내 글의 댓글", true),
+  COMMUNITY_REPLY(NotificationDomain.COMMUNITY, "내 댓글의 답글", true),
+  CLUB_RECRUIT_START(NotificationDomain.CLUB, "저장한 동아리의 모집 시작", true),
+  CLUB_RECRUIT_3_DAYS(NotificationDomain.CLUB, "저장한 동아리의 마감 3일 전", true),
+  CLUB_RECRUIT_TODAY(NotificationDomain.CLUB, "저장한 동아리의 마감 당일", true),
+  CLUB_APPLICATION(NotificationDomain.CLUB, "운영진 신청 결과", true),
+  SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
+  SERVICE(NotificationDomain.SERVICE, "점검과 장애 안내", true);
+
+  private final NotificationDomain domain;
+  private final String label;
+  private final boolean defaultEnabled;
+  private final Interest interest;
+
+  NotificationKind(NotificationDomain domain, String label, boolean defaultEnabled) {
+    this(domain, label, defaultEnabled, null);
+  }
+
+  NotificationKind(NotificationDomain domain, Interest interest) {
+    this(domain, interest.getLabel(), false, interest);
+  }
+
+  public static NotificationKind of(Interest interest) {
+    return Arrays.stream(values()).filter(kind -> kind.interest == interest).findFirst().orElseThrow();
+  }
+}

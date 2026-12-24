@@ -1,7 +1,6 @@
 /* 질문 답변: 내가 물은 말은 오른쪽 말풍선, 답은 왼쪽에 풀어서. 시안 search-v9의 값이다. */
-.sr { max-width: 760px; margin: 0 auto; padding: 28px clamp(20px, 4vw, 48px) 0; --hl: var(--seed-color-palette-yellow-300); --hl-a: 62%; }
-/* 형광펜은 밝게 보기와 어둡게 보기가 서로 다른 스타일이다 */
-:global([data-seed-color-mode="dark-only"]) .sr { --hl: var(--seed-color-palette-yellow-600); --hl-a: 55%; }
+/* 첫 화면은 질문과 답이 다 쓰고 바닥줄은 그 아래에 온다 */
+.sr { max-width: 760px; min-height: calc(100dvh - 76px); margin: 0 auto; padding: 28px clamp(20px, 4vw, 48px) 0; --hl: var(--seed-color-palette-yellow-300); --hl-a: 62%; }
 .thread { display: flex; flex-direction: column; gap: 44px; min-height: 46vh; }
 .turn { display: flex; flex-direction: column; gap: 20px; scroll-margin-top: 92px; }
 /* 마지막 질문이 화면 위까지 올라가고 답이 그 아래에 채워지도록 자리를 비워 둔다. 머리줄 쪽 92px과 질문창 쪽 216px을 뺀 높이다 */
@@ -68,12 +67,11 @@
 button.report { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 @media (max-width: 760px) {
-  /* 질문창이 화면 아래에 붙으므로 그만큼 아래를 비운다 */
-  .sr { padding: 16px 20px 240px; }
+  .sr { min-height: calc(100dvh - 68px); padding: 16px 20px 40px; }
   .thread { gap: 40px; min-height: 0; }
   .turn { gap: 16px; scroll-margin-top: 80px; }
-  /* 위 80px과 .sr의 아래 여백 240px */
-  .turn:last-child { min-height: calc(100dvh - 320px); }
+  /* 위 80px과 .sr의 아래 여백 40px */
+  .turn:last-child { min-height: calc(100dvh - 120px); }
   .me { font-size: var(--font-17); line-height: 25px; max-width: 84%; padding: 10px 16px; }
   .steps { gap: 2px 14px; margin-bottom: 12px; }
   .ans p { font-size: var(--font-18); line-height: 28px; margin-bottom: 12px; }

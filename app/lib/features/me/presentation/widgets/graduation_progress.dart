@@ -1,25 +1,32 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../domain/entities/academic.dart';
+import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
 
 const _categories = {'공필': '공통교양 필수', '균필': '균형교양 필수', '기필': '학문기초 필수'};
 
+/// 서버가 성적이 나온 과목까지만 세어 주는 항목. 나머지는 학교 값 그대로라 지금 듣는 과목이 섞여 있을 수 있다.
+const _gradedOnly = {'전공필수', '전공선택', '총학점'};
+
 /// 졸업까지 남은 것. 학교의 졸업요건자가진단 결과라 참고용이라는 안내를 꼭 함께 보인다.
-class GraduationProgress extends StatelessWidget {
+class GraduationProgress extends ConsumerWidget {
   const GraduationProgress({super.key, required this.graduation});
 
   final Graduation? graduation;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final graduation = this.graduation;
@@ -32,16 +39,26 @@ class GraduationProgress extends StatelessWidget {
       );
     }
     final (:credits, :certifications, :requiredGroups) = graduation;
+    final unsure = [
+      for (final credit in credits)
+        if (!_gradedOnly.contains(credit.name)) credit.name,
+    ];
     final unmet = [
       for (final group in requiredGroups)
         if (_count(group, CourseState.done) < group.requiredCount) group,
     ];
+    final async = unmet.isEmpty ? null : ref.watch(nextCoursesProvider);
+    final next = async == null ? null : currentOf(async);
+    final term = next?.term;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s8,
       children: [
         title,
-        const MutedText('학교의 졸업요건자가진단 결과예요. 참고용이라 실제 졸업 심사와 다를 수 있어요. 학점에는 지금 듣는 과목도 들어 있어요.'),
+        MutedText(
+          '학교의 졸업요건자가진단 결과예요. 참고용이라 실제 졸업 심사와 다를 수 있어요. 학점에는 성적이 나온 과목만 들어 있어요.'
+          '${unsure.isEmpty ? '' : ' ${unsure.join(', ')} 학점에는 지금 듣는 과목도 들어 있을 수 있어요.'}',
+        ),
         for (final credit in credits) _credit(context, credit),
         if (certifications.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s8),
@@ -70,7 +87,13 @@ class GraduationProgress extends StatelessWidget {
             '${unmet.isEmpty ? '필수 과목을 모두 들었어요.' : '${requiredGroups.length}개 묶음 가운데 ${unmet.length}개가 남았어요.'}'
             ' 다른 과목으로 대신 인정받은 것은 빠져 있을 수 있어요.',
           ),
-          for (final group in unmet) _group(context, group),
+          if (term != null)
+            MutedText('${term.year}년 ${term.name}에 열리는 강의를 함께 보여 드려요. 강의 목록은 바뀔 수 있어요.')
+          else if (next != null)
+            const MutedText('다음 학기 강의를 볼 수 있게 되면 여기에 함께 보여 드려요.')
+          else if (async != null && async.hasError && !async.isLoading)
+            const MutedText('지금은 다음 학기 강의를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'),
+          for (final group in unmet) _group(context, group, next),
         ],
       ],
     );
@@ -119,15 +142,26 @@ class GraduationProgress extends StatelessWidget {
     );
   }
 
-  Widget _group(BuildContext context, RequiredGroup group) {
+  Widget _group(BuildContext context, RequiredGroup group, NextCourses? next) {
     final textTheme = Theme.of(context).textTheme;
     final need = group.requiredCount - _count(group, CourseState.done);
     final taking = _count(group, CourseState.taking);
     final left = taking + _count(group, CourseState.notTaken);
     final summary = left > need ? '아래에서 $need과목만 더 들으면 돼요' : '$need과목 더 필요해요';
-    final names = [
+    final remaining = [
       for (final course in group.courses)
-        if (course.state != CourseState.done) course.state == CourseState.taking ? '${course.name}(듣는 중)' : course.name,
+        if (course.state != CourseState.done) course,
+    ];
+    // 지금 듣는 과목으로 채워지는 묶음은 다음 학기에 들을 것이 없다
+    final showsOffers = next?.term != null && _count(group, CourseState.done) + taking < group.requiredCount;
+    final offered = [
+      if (showsOffers)
+        for (final course in remaining)
+          if (next!.courses.containsKey(course.courseNumber)) course,
+    ];
+    final others = [
+      for (final course in remaining)
+        if (!offered.contains(course)) course.state == CourseState.taking ? '${course.name}(듣는 중)' : course.name,
     ];
     return Padding(
       padding: const EdgeInsets.only(top: AppSpace.s8),
@@ -140,9 +174,56 @@ class GraduationProgress extends StatelessWidget {
             '$summary${taking >= need ? ' · 지금 듣고 있어요' : ''}',
             style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand, fontWeight: AppFont.bold),
           ),
-          MutedText(names.join(', ')),
+          for (final course in offered) _offer(context, course.name, next!.courses[course.courseNumber]!),
+          if (others.isNotEmpty) MutedText(showsOffers ? '아직 강의 목록에 없어요: ${others.join(', ')}' : others.join(', ')),
         ],
       ),
     );
   }
+
+  /// 다음 학기에 열리는 과목 하나. 시간이나 교수가 정해졌으면 눌러서 분반을 본다.
+  Widget _offer(BuildContext context, String name, List<OfferedSection> sections) {
+    final textTheme = Theme.of(context).textTheme;
+    final title = Text(name, style: textTheme.bodyLarge);
+    final count = Text('${sections.length}개 분반이 열려요', style: textTheme.bodyMedium);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (sections.any((section) => section.schedule != null || section.instructor != null))
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            title: title,
+            subtitle: count,
+            children: [
+              for (final section in sections)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+                  child: MutedText(
+                    '${section.section}분반 · ${section.department} · '
+                    '${section.schedule?.replaceAll(',', ', ') ?? '시간 미정'} · ${section.instructor ?? '교수 미정'}',
+                  ),
+                ),
+            ],
+          )
+        else ...[
+          title,
+          count,
+          const MutedText('시간과 교수는 아직 정해지지 않았어요.'),
+        ],
+        Semantics(
+          label: '$name 시간표에 넣기',
+          button: true,
+          excludeSemantics: true,
+          onTap: () => _addToTimetable(context, name),
+          child: AppLinkButton(label: '시간표에 넣기', arrow: true, onPressed: () => _addToTimetable(context, name)),
+        ),
+      ],
+    );
+  }
+
+  void _addToTimetable(BuildContext context, String name) =>
+      context.push(Uri(path: '/timetable', queryParameters: {'q': name}).toString());
 }

@@ -1,0 +1,21 @@
+import type { ClubApplicationStatus, ClubDivision, ClubKind, ClubRecruit } from "./api";
+import { leftLabel, md } from "./notice";
+
+export const DIVISIONS: { value: ClubDivision; label: string }[] = [
+  { value: "PERFORMANCE", label: "공연" }, { value: "CULTURE", label: "문화" }, { value: "VOLUNTEER", label: "봉사" },
+  { value: "RELIGION", label: "종교" }, { value: "SPORTS", label: "체육" }, { value: "ACADEMIC", label: "학술" },
+];
+export const KINDS: { value: ClubKind; label: string }[] = [
+  { value: "CENTRAL", label: "중앙동아리" }, { value: "CERTIFIED", label: "정인준" }, { value: "PROVISIONAL", label: "가인준" }, { value: "SMALL_GROUP", label: "소모임" },
+];
+export const divisionLabel = (division: ClubDivision) => DIVISIONS.find((it) => it.value === division)!.label;
+export const kindLabel = (kind: ClubKind) => KINDS.find((it) => it.value === kind)!.label;
+export const APPLICATION_LABELS: Record<ClubApplicationStatus, string> = { PENDING: "확인하고 있어요", APPROVED: "승인했어요", REJECTED: "돌려보냈어요" };
+
+export const seoulToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
+
+export function recruitLabel({ status, startsOn, endsOn }: ClubRecruit, today: string): string {
+  if (status === "UPCOMING") return `${md(startsOn)}부터 모집해요`;
+  if (status === "CLOSED") return "마감됐어요";
+  return endsOn ? leftLabel(endsOn, today) : "언제든 지원할 수 있어요";
+}

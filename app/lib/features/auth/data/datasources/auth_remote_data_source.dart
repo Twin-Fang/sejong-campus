@@ -28,5 +28,17 @@ class AuthRemoteDataSource {
   Future<Map<String, dynamic>> patchProfile(Map<String, Object?> body) async =>
       (await _dio.patch<Map<String, dynamic>>('/api/me/profile', data: body)).data!;
 
+  Future<Map<String, dynamic>> putAvatar(String code) async =>
+      (await _dio.put<Map<String, dynamic>>('/api/me/avatar', data: {'avatar': code})).data!;
+
+  Future<Map<String, dynamic>> putIntroduction(Map<String, Object?> body) async =>
+      (await _dio.put<Map<String, dynamic>>('/api/me/introduction', data: body)).data!;
+
+  Future<Map<String, dynamic>> getPublicProfile(String memberId) async =>
+      (await _dio.get<Map<String, dynamic>>('/api/members/${Uri.encodeComponent(memberId)}/profile')).data!;
+
+  Future<void> reportProfile(String memberId, String reason) =>
+      _dio.put<void>('/api/members/${Uri.encodeComponent(memberId)}/report', data: {'reason': reason});
+
   Future<void> deleteMe() => _dio.delete<void>('/api/me');
 }

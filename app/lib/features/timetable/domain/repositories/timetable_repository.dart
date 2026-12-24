@@ -1,0 +1,29 @@
+import '../entities/timetable.dart';
+import '../entities/wizard.dart';
+
+/// 시간표를 읽고 저장하는 약속. 실패하면 모두 AppException을 던진다.
+abstract interface class TimetableRepository {
+  Future<Timetables> getTimetables();
+
+  /// [query]가 비어 있으면 내 학과의 강의가 온다.
+  Future<LectureSearchResult> searchLectures(Term term, String query);
+
+  /// [id]가 null이면 새로 만든다. 고칠 때는 이름과 강의를 통째로 바꾼다.
+  Future<Timetable> save(String? id, {required Term term, required String name, required List<String> lectureKeys});
+
+  Future<void> delete(String id);
+
+  /// 마법사가 미리 고른 필수과목과 추천 과목.
+  Future<WizardStart> startWizard(Term term);
+
+  /// 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다.
+  Future<WizardWish> readWish(Term term, String text, WizardCondition condition);
+
+  /// [required]는 모두 넣고 [optional]은 학점이 남을 때만 넣는다. 둘 다 학수번호다.
+  Future<WizardPlans> plan(
+    Term term, {
+    required List<String> required,
+    required List<String> optional,
+    required WizardCondition condition,
+  });
+}

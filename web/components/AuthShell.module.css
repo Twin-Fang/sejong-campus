@@ -34,7 +34,7 @@
 .submit { margin-top: 36px; }
 .note { margin-top: 16px; text-align: center; font-size: var(--font-14); }
 .terms { margin-top: 4px; text-align: center; font-size: var(--font-14); word-break: keep-all; }
-.terms a { color: var(--seed-color-fg-neutral); text-decoration: underline; text-underline-offset: 3px; }
+.sub a { color: var(--seed-color-fg-neutral); text-decoration: underline; text-underline-offset: 3px; }
 .steps + h1 { margin-top: 32px; }
 /* 동의: 쓰는 곳과 그 정보를 한 줄씩 짝지어 보여 준다 */
 .uses { list-style: none; margin: 20px 0 0; padding: 0; }
@@ -69,13 +69,7 @@
 .auth:has([data-screen="done"]) .say, .auth:has([data-screen="done"]) .dots { opacity: 0; transition-delay: 0s; pointer-events: none; }
 /* 끝 화면의 출처 표기는 오른쪽 아래로 간다 */
 .auth:has([data-screen="done"]) .osm { left: auto; right: 16px; bottom: 12px; font-size: var(--font-12); }
-/* 끝 화면에서 밤 지도가 보이는 동안만 그 위의 글자를 흰색으로. 지식 그래프로 바뀌면 원래 색으로 돌아간다 */
-.panel[data-screen="done"] h1, .panel[data-screen="done"] .sub, .brand, .top button { transition: color 1s ease; }
-.auth[data-night][data-at="0"]:has([data-screen="done"]) :is(.panel h1, .panel .sub, .brand, .top button, .osm) { color: var(--seed-color-palette-static-white); }
-/* 밤 지도는 땅이 닿지 않는 위쪽도 밤 색 바탕으로 채운다. 이 겹에만 깔려서 지식 그래프로 바뀔 때 함께 사라진다 */
-.auth:has([data-screen="done"]) .layer[data-night] { background: color-mix(in srgb, var(--seed-color-palette-static-black) 89%, var(--seed-color-palette-static-white)); }
 .auth:has([data-screen="done"]) .layer::after { background: linear-gradient(to bottom, color-mix(in srgb, var(--seed-color-bg-layer-default) 90%, transparent) 0, transparent 30%); }
-.auth:has([data-screen="done"]) .layer[data-night]::after { background: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes open { to { transform: translateX(100%); } }
 @keyframes grow { from { height: min(40svh, 310px); } }

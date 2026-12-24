@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../domain/entities/campus_geometry.dart';
@@ -16,7 +17,6 @@ class LabelPainter extends CustomPainter {
   LabelPainter({
     required this.transform,
     required this.scene,
-    required this.colors,
     required this.textScaler,
     required this.live,
     required this.selected,
@@ -24,7 +24,6 @@ class LabelPainter extends CustomPainter {
 
   final TransformationController transform;
   final MapScene scene;
-  final MapColors colors;
   final TextScaler textScaler;
   final Set<String> live;
   final Set<String> selected;
@@ -83,7 +82,7 @@ class LabelPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = isSelected ? colors.edge : colors.live,
+          ..color = isSelected ? MapColors.edge : MapColors.live,
       );
       _name(canvas, name, number.at, isSelected, taken, size);
     }
@@ -99,7 +98,7 @@ class LabelPainter extends CustomPainter {
     final radius = shown ? 10.0 : 3.5;
     canvas
       ..drawCircle(at, radius + 1.5, Paint()..color = AppColors.onSolid)
-      ..drawCircle(at, radius, Paint()..color = colors.live);
+      ..drawCircle(at, radius, Paint()..color = MapColors.live);
     if (!shown) return;
     final number = building.number;
     if (number != null) {
@@ -131,12 +130,12 @@ class LabelPainter extends CustomPainter {
   }
 
   ({MapMark mark, Offset at, TextPainter text, Rect rect}) _layoutMark(MapMark mark, Offset at, Size size) {
-    final text = _text(mark.label, TextStyle(fontSize: AppFont.s13, fontWeight: AppFont.bold, color: colors.edge));
+    final text = _text(mark.label, TextStyle(fontSize: AppFont.s13, fontWeight: AppFont.bold, color: MapColors.edge));
     final badge = mark.kind == MarkKind.station ? 22.0 : 0.0;
     final width = text.width + badge + 20, height = text.height + 6;
     // 끝에 걸친 역 이름은 화면 안으로 당긴다
     final visible = at.dx >= 0 && at.dx <= size.width;
-    // 글자가 아주 커서 알약이 화면보다 넓으면 왼쪽 끝에 맞춘다
+    // 글자가 아주 커서 이름표가 화면보다 넓으면 왼쪽 끝에 맞춘다
     final left = visible
         ? (at.dx - width / 2).clamp(4.0, math.max<double>(4, size.width - width - 4))
         : at.dx - width / 2;
@@ -144,15 +143,15 @@ class LabelPainter extends CustomPainter {
   }
 
   void _mark(Canvas canvas, ({MapMark mark, Offset at, TextPainter text, Rect rect}) m) {
-    final edge = Paint()..color = colors.edge;
+    final edge = Paint()..color = MapColors.edge;
     final border = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
-      ..color = colors.edge;
-    final pill = RRect.fromRectAndRadius(m.rect, Radius.circular(m.rect.height / 2));
+      ..color = MapColors.edge;
+    final plate = RRect.fromRectAndRadius(m.rect, const Radius.circular(AppRadius.r2));
     canvas
-      ..drawRRect(pill, Paint()..color = colors.building)
-      ..drawRRect(pill, border);
+      ..drawRRect(plate, Paint()..color = MapColors.building)
+      ..drawRRect(plate, border);
     if (m.mark.kind == MarkKind.gate) canvas.drawCircle(m.at, 4, edge);
     var x = m.rect.left + 10;
     if (m.mark.kind == MarkKind.station) {
@@ -160,11 +159,11 @@ class LabelPainter extends CustomPainter {
       final centre = Offset(x + 6, m.rect.center.dy);
       canvas
         ..drawCircle(centre, 9, edge)
-        ..drawCircle(m.at, 5, Paint()..color = colors.building)
+        ..drawCircle(m.at, 5, Paint()..color = MapColors.building)
         ..drawCircle(m.at, 5, border..strokeWidth = 3);
       final seven = _text(
         '7',
-        TextStyle(fontSize: AppFont.s11, height: 1, fontWeight: AppFont.bold, color: colors.building),
+        TextStyle(fontSize: AppFont.s11, height: 1, fontWeight: AppFont.bold, color: MapColors.building),
       );
       seven.paint(canvas, centre - seven.size.center(Offset.zero));
       x += 22;
@@ -177,7 +176,7 @@ class LabelPainter extends CustomPainter {
       fontSize: isSelected ? AppFont.s16 : AppFont.s14,
       fontWeight: isSelected ? AppFont.extraBold : AppFont.bold,
     );
-    final text = _text(name, style.copyWith(color: colors.edge));
+    final text = _text(name, style.copyWith(color: MapColors.edge));
     // 바탕색 테두리를 둘러 건물과 길 위에서도 읽히게 한다
     final halo = _text(
       name,
@@ -186,7 +185,7 @@ class LabelPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 4
           ..strokeJoin = StrokeJoin.round
-          ..color = colors.base.bgDefault,
+          ..color = AppColors.light.bgDefault,
       ),
     );
     final Size(:width, :height) = text.size;

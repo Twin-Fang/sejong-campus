@@ -1,5 +1,5 @@
 # ===================================================================
-# Spring Boot CI/CD deploy (SSH + Docker)
+# Spring Boot CI/CD deploy (SSH + Docker, DSM nginx 블루그린 무중단 배포)
 # ===================================================================
 #
 # On a push to the deploy branch, builds the Docker image and
@@ -21,15 +21,16 @@
 # 🔧 Environment settings (set in the env section)
 # ===================================================================
 #
-# 🌐 Ports and container:
+# 🌐 Ports:
 # CONTAINER_INTERNAL_PORT: Spring Boot internal port (default: 8080)
-# DEPLOY_PORT: deploy port
-# CONTAINER_NAME: container name (default: PROJECT_NAME)
+# BLUE_PORT / GREEN_PORT: 번갈아 쓰는 NAS 포트
 #
-# 📦 Volume mounts:
-# ENABLE_VOLUME_MOUNT: enable volume mount (true/false)
-# VOLUME_HOST_PATH: host volume path
-# VOLUME_CONTAINER_PATH: mount path inside the container
+# 🔀 Nginx:
+# SERVICE_DOMAIN: 포트를 바꿀 server 블록의 도메인
+# NGINX_CONF: DSM이 만든 리버스 프록시 설정 파일
+# NGINX_BACKUP_DIR / NGINX_BACKUP_KEEP: 바꾸기 직전 설정을 두는 폴더와 남길 개수
+#
+# 📦 VOLUME_HOST_PATH: 설정 파일을 두는 NAS 폴더
 #
 # 🔌 SSH connection:
 # SSH_PORT: SSH port (default: 2022)
@@ -37,22 +38,13 @@
 # SSH_CONNECTION_TIMEOUT: SSH connection timeout (default: 60s)
 #
 # ⏱️ Health check:
-# HEALTHCHECK_WAIT_SECONDS: initialization wait (default: 10 seconds)
-# HEALTHCHECK_PATH: HTTP endpoint path (empty = logs only)
-# HEALTHCHECK_MAX_RETRIES: HTTP retry count (default: 5)
-# HEALTHCHECK_RETRY_INTERVAL: retry interval (default: 3 seconds)
-# HEALTHCHECK_LOG_PATTERN: fallback log search pattern
-#
-# 💡 HEALTHCHECK_PATH examples:
-#   Spring Boot (Actuator): "/actuator/health"
-#   custom: "/api/v1/health"
-#
-# 💡 HEALTHCHECK_LOG_PATTERN examples:
-#   Spring Boot: "Tomcat started on port"
+# HEALTHCHECK_PATH: HTTP endpoint path
+# HEALTHCHECK_MAX_RETRIES / HEALTHCHECK_RETRY_INTERVAL: 새 컨테이너가 켜지기를 기다리는 횟수와 간격(초)
+# STOP_TIMEOUT_SECONDS: 이전 컨테이너를 끌 때 기다리는 시간(초)
 # ===================================================================
 #
 # 🌿 Deploy per branch:
-# - deploy branch: automatic deploy (uses DEPLOY_PORT)
+# - deploy branch: automatic deploy (uses BLUE_PORT / GREEN_PORT)
 # - main branch: manual run only
 # ===================================================================
 
@@ -66,7 +58,7 @@ name: PROJECT-SPRING-SIMPLE-CICD
 on:
   push:
     branches:
-      - main  # deploy environment (uses DEPLOY_PORT)
+      - main  # deploy environment (uses BLUE_PORT / GREEN_PORT)
     paths: ['server/**']
   workflow_dispatch:  # allow manual runs
 
@@ -93,19 +85,17 @@ env:
 
   # 🌐 Port settings
   CONTAINER_INTERNAL_PORT: "8080"  # Spring Boot internal port (fixed)
-  DEPLOY_PORT: "8093"
+  BLUE_PORT: "8091"  # 8093은 Docker 안에서 잠긴 sejong-campus-blue가 잡고 있어 쓰지 않는다
+  GREEN_PORT: "8092"
 
-  # 🐳 Container name
-  # Empty = PROJECT_NAME by default (e.g. mapsy-back)
-  # Enter a custom name if you want one (e.g. "my-custom-container")
-  CONTAINER_NAME: ""
+  # 🔀 Nginx (DSM reverse proxy)
+  SERVICE_DOMAIN: "api.sejong-campus.chuseok22.com"
+  NGINX_CONF: "/etc/nginx/sites-enabled/server.ReverseProxy.conf"
+  NGINX_BACKUP_DIR: "/volume1/project/sejong-campus/nginx/backups"
+  NGINX_BACKUP_KEEP: "10"
 
-  # 📦 Volume mount settings
-  # true: enable volume mount (creates the directory if missing)
-  # false: disable volume mount (default)
-  ENABLE_VOLUME_MOUNT: "false"
+  # 📦 설정 파일을 두는 NAS 폴더
   VOLUME_HOST_PATH: "/volume1/projects/sejong-campus"
-  VOLUME_CONTAINER_PATH: "/mnt/sejong-campus"
 
   # 🔐 SSH auth method: "password" (Synology, regular servers) | "key" (AWS EC2, .pem)
   #   password → uses the SERVER_PASSWORD secret
@@ -118,11 +108,10 @@ env:
   SSH_CONNECTION_TIMEOUT: "60s"  # SSH connection timeout
 
   # ⏱️ Health check settings
-  HEALTHCHECK_WAIT_SECONDS: "10"  # container initialization wait (seconds)
-  HEALTHCHECK_PATH: "/actuator/health"  # HTTP endpoint path (empty = log pattern only)
-  HEALTHCHECK_MAX_RETRIES: "22"  # HTTP retry count (NAS에서 기동이 느려 모두 120초를 기다린다)
-  HEALTHCHECK_RETRY_INTERVAL: "5"  # retry interval (seconds)
-  HEALTHCHECK_LOG_PATTERN: "Tomcat started on port"  # fallback log search pattern
+  HEALTHCHECK_PATH: "/actuator/health"
+  HEALTHCHECK_MAX_RETRIES: "90"  # 두 서버를 함께 켜 두어 기동이 느릴 수 있어 3분까지 기다린다
+  HEALTHCHECK_RETRY_INTERVAL: "2"  # retry interval (seconds)
+  STOP_TIMEOUT_SECONDS: "70"  # 처리하던 요청을 기다리는 60초보다 길게
 
 # 도는 배포는 끝까지 두고(도중에 끊으면 서버가 내려갈 수 있다), 기다리는 배포는 마지막 하나만 남긴다
 concurrency:
@@ -295,36 +284,107 @@ jobs:
 
             # Project settings
             PROJECT_NAME="${{ env.PROJECT_NAME }}"
+            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}"
+            SERVICE_DOMAIN="${{ env.SERVICE_DOMAIN }}"
+            NGINX_CONF="${{ env.NGINX_CONF }}"
+            NGINX_BACKUP_DIR="${{ env.NGINX_BACKUP_DIR }}"
 
-            # ============================================================
-            # Port and container name settings
-            # ============================================================
-            PORT=${{ env.DEPLOY_PORT }}
+            has_container() { SUDO docker ps -a --format '{{.Names}}' | grep -qx "$1"; }
+            port_of() { if [ "$1" = "blue2" ]; then echo "${{ env.BLUE_PORT }}"; else echo "${{ env.GREEN_PORT }}"; fi; }
 
-            # Container name (PROJECT_NAME when the env var is empty)
-            if [ -z "${{ env.CONTAINER_NAME }}" ]; then
-              CONTAINER_NAME="${PROJECT_NAME}"
-              echo "ℹ️ CONTAINER_NAME is not set, using PROJECT_NAME: $CONTAINER_NAME"
-            else
-              CONTAINER_NAME="${{ env.CONTAINER_NAME }}"
-              echo "ℹ️ Using custom CONTAINER_NAME: $CONTAINER_NAME"
-            fi
+            # 같은 포트에 다른 서비스가 떠 있을 수 있어 우리 컨테이너인지도 함께 본다
+            is_healthy() { SUDO docker ps --format '{{.Names}}' | grep -qx "$PROJECT_NAME-$1" && curl -fs -o /dev/null --max-time 5 "http://localhost:$(port_of $1)${{ env.HEALTHCHECK_PATH }}"; }
+            wait_until_healthy() {
+              for i in $(seq 1 ${{ env.HEALTHCHECK_MAX_RETRIES }}); do
+                if is_healthy "$1"; then
+                  echo "✅ Health check passed: $1 (attempt $i)"
+                  return 0
+                fi
+                sleep ${{ env.HEALTHCHECK_RETRY_INTERVAL }}
+              done
+              echo "❌ Health check failed: $1"
+              return 1
+            }
 
-            echo "🚀 Deploying to the deploy environment (branch: $BRANCH)"
+            # 처리하던 요청을 끝낼 시간을 주고 끈다
+            stop_container() {
+              SUDO timeout $((${{ env.STOP_TIMEOUT_SECONDS }} + 20)) docker stop -t ${{ env.STOP_TIMEOUT_SECONDS }} "$1" >/dev/null || { echo "⚠️ $1 이 꺼지지 않습니다"; return 1; }
+            }
 
-            # Print settings
-            echo "📋 Deploy settings:"
-            echo "  - Branch: $BRANCH"
-            echo "  - Project: $PROJECT_NAME"
-            echo "  - Container name: $CONTAINER_NAME"
-            echo "  - Port: $PORT"
-            echo "  - Docker image: ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}"
+            # DSM이 만든 설정에는 다른 서비스도 함께 있다. 우리 도메인 블록에서 포트가 적힌 줄의 "줄번호 포트"만 찾는다
+            find_proxy_line() {
+              awk -v domain="$SERVICE_DOMAIN" '
+                /^[[:space:]]*server[[:space:]]*([{]|$)/ { is_ours = 0 }
+                $1 == "server_name" { for (i = 2; i <= NF; i++) { name = $i; sub(/;$/, "", name); if (name == domain) is_ours = 1 } }
+                is_ours && $1 == "proxy_pass" && $2 ~ /^http:[/][/]localhost:[0-9]+;$/ { port = $2; gsub(/[^0-9]/, "", port); print NR, port }
+              ' "$NGINX_CONF"
+            }
+
+            # restart는 DSM과 다른 서비스까지 끊으므로 쓰지 않는다. reload가 실패하면 nginx는 쓰던 설정을 그대로 쓴다
+            reload_nginx() { SUDO nginx -t && SUDO systemctl reload nginx; }
+
+            # 우리 포트 한 줄만 바꾼다. 실패하면 0이 아닌 값을 돌려주고, 3이면 nginx가 어느 쪽을 보는지 알 수 없다
+            change_port() {
+              set -- "$1" $(find_proxy_line)
+              [ $# -eq 3 ] || { echo "❌ nginx 설정에서 우리 포트를 한 줄로 찾지 못했습니다"; return 1; }
+              if [ "$1" = "$3" ]; then
+                reload_nginx || return 3
+                return 0
+              fi
+
+              BACKUP_FILE="$NGINX_BACKUP_DIR/server.ReverseProxy.conf.$(date +%Y%m%d_%H%M%S).bak"
+              SUDO mkdir -p "$NGINX_BACKUP_DIR" && SUDO cp "$NGINX_CONF" "$BACKUP_FILE" || return 1
+              echo "💾 nginx config backup: $BACKUP_FILE"
+
+              NEW_CONF=$(mktemp) || return 1
+              sed "$2s/localhost:$3;/localhost:$1;/" "$BACKUP_FILE" > "$NEW_CONF"
+              # 다른 도메인을 건드리지 않게, 바뀐 줄이 우리 한 줄뿐이고 그사이 아무도 파일을 고치지 않았을 때만 쓴다
+              if [ "$(diff "$BACKUP_FILE" "$NEW_CONF" | grep -c '^[<>]')" -ne 2 ] || ! cmp -s "$BACKUP_FILE" "$NGINX_CONF"; then
+                echo "❌ 우리 포트 한 줄만 바뀐다고 확인하지 못해 nginx 설정을 건드리지 않습니다"
+                rm -f "$NEW_CONF"
+                return 1
+              fi
+              echo "🔀 nginx: $3 → $1 (line $2)"
+              if SUDO cp "$NEW_CONF" "$NGINX_CONF" && cmp -s "$NEW_CONF" "$NGINX_CONF" && reload_nginx; then
+                rm -f "$NEW_CONF"
+                return 0
+              fi
+              rm -f "$NEW_CONF"
+              echo "↩️ Restoring the nginx config: $BACKUP_FILE"
+              SUDO cp "$BACKUP_FILE" "$NGINX_CONF" && reload_nginx && return 1
+              echo "❌ nginx 설정을 되돌리지 못했습니다. 직접 확인해야 합니다: $BACKUP_FILE"
+              return 3
+            }
+
+            # 같은 NAS에 배포하는 다른 프로젝트와 설정 파일을 동시에 고치지 않게 한 번에 하나만 들어간다
+            switch_nginx() {
+              (
+                flock -w 60 9 || { echo "❌ 다른 배포가 nginx 설정을 고치고 있어 멈춥니다"; exit 1; }
+                change_port "$1"
+              ) 9>/tmp/dsm-nginx-switch.lock
+            }
+
+            # 공유기를 거치지 않고 NAS의 nginx에 바로 물어본다
+            check_domain() {
+              for i in $(seq 1 5); do
+                if curl -fsS -o /dev/null --max-time 5 --resolve "$SERVICE_DOMAIN:443:127.0.0.1" "https://$SERVICE_DOMAIN${{ env.HEALTHCHECK_PATH }}"; then
+                  echo "✅ Domain check passed"
+                  return 0
+                fi
+                sleep 2
+              done
+              echo "❌ Domain check failed"
+              return 1
+            }
+
+            # 다른 서비스의 설정이 이미 깨져 있으면 전환도 복구도 할 수 없으므로 시작하지 않는다
+            SUDO nginx -t || { echo "❌ nginx 설정에 이미 오류가 있어 배포를 시작하지 않습니다"; exit 1; }
 
             # ============================================================
             # Pull the Docker image
             # ============================================================
-            echo "⬇️ Pulling Docker image: ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}"
-            SUDO docker pull ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}
+            echo "⬇️ Pulling Docker image: $IMAGE"
+            SUDO docker pull "$IMAGE"
 
             # ============================================================
             # 설정 파일. 이미지는 공개라 시크릿을 넣지 않고, 서버에 둔 파일을 컨테이너에 연결한다
@@ -355,179 +415,116 @@ jobs:
               echo "ℹ️ FIREBASE_SERVICE_ACCOUNT_BASE64 secret is empty, starting without the Firebase key"
             fi
 
-            # Container start lives in a function so a failed deploy can restore the previous image with the same options (#730)
-            start_container() {
-              # Bring the service back automatically after a server reboot or Docker restart (#727)
-              SUDO docker run -d \
-                -p ${PORT}:${{ env.CONTAINER_INTERNAL_PORT }} \
-                --name $CONTAINER_NAME \
-                --restart unless-stopped \
-                -e TZ=Asia/Seoul \
-                -e "SPRING_PROFILES_ACTIVE=${{ env.SPRING_PROFILE }}" \
-                -v /etc/localtime:/etc/localtime:ro \
-                -v "$CONFIG_FILE:/app/config/application-prod.yml:ro" \
-                -v "/volume1/project/sejong-campus/backend:/app/uploads" \
-                $FIREBASE_MOUNT_OPTION \
-                $VOLUME_MOUNT_OPTION \
-                "$1"
-            }
+            # ============================================================
+            # 지금 응답하는 색(blue/green) 찾기
+            # ============================================================
+            set -- $(find_proxy_line)
+            if [ $# -ne 2 ]; then
+              echo "❌ nginx 설정에서 $SERVICE_DOMAIN 의 포트를 한 줄로 찾지 못해 멈춥니다"
+              exit 1
+            fi
+            if [ "$(grep -cE "^[[:space:]]*proxy_pass[[:space:]].*:($(port_of blue2)|$(port_of green));" "$NGINX_CONF")" -gt 1 ]; then
+              echo "❌ 다른 도메인이 $(port_of blue2)이나 $(port_of green) 포트를 쓰고 있어 멈춥니다"
+              exit 1
+            fi
+            case "$2" in
+              "$(port_of blue2)") OLD_COLOR=blue2; NEW_COLOR=green ;;
+              "$(port_of green)") OLD_COLOR=green; NEW_COLOR=blue2 ;;
+              *) echo "❌ nginx가 모르는 포트($2)를 보고 있어 멈춥니다"; exit 1 ;;
+            esac
 
-            # If the swap fails, remove the failed container and restore the previous image (#730)
-            PREV_IMAGE=""
-            REPLACING=false
+            if is_healthy $NEW_COLOR; then
+              if is_healthy $OLD_COLOR; then
+                # 지난 배포가 도중에 끊겼다. nginx가 파일과 다른 쪽을 보고 있을 수 있어 파일대로 맞춘 뒤에 정리한다
+                echo "⚠️ 두 색이 모두 켜져 있어 nginx를 설정 파일대로 맞춥니다"
+                reload_nginx
+                sleep 5
+              else
+                # DSM이 설정을 다시 만들어 응답하지 않는 쪽을 보고 있다. 응답하는 쪽으로 먼저 돌려 바로 복구한다
+                echo "⚠️ nginx가 응답하지 않는 $OLD_COLOR 를 보고 있어 $NEW_COLOR 로 돌립니다"
+                switch_nginx "$(port_of $NEW_COLOR)"
+                RUNNING_COLOR=$NEW_COLOR; NEW_COLOR=$OLD_COLOR; OLD_COLOR=$RUNNING_COLOR
+              fi
+            fi
+
+            NEW_CONTAINER="$PROJECT_NAME-$NEW_COLOR"
+            OLD_CONTAINER="$PROJECT_NAME-$OLD_COLOR"
+            NEW_PORT=$(port_of $NEW_COLOR)
+            echo "🎨 $OLD_CONTAINER → $NEW_CONTAINER (port $NEW_PORT)"
+
+            # ============================================================
+            # Start the new container (the old one keeps serving)
+            # ============================================================
+            if has_container "$NEW_CONTAINER"; then
+              stop_container "$NEW_CONTAINER"
+              SUDO docker rm "$NEW_CONTAINER"
+            fi
+
+            IS_SWITCHED=false
             DEPLOY_OK=false
             rollback_on_failure() {
               status=$?
-              if [ "$REPLACING" = "true" ] && [ "$DEPLOY_OK" != "true" ]; then
-                echo "⚠️ Deploy failed: removing the failed container"
-                SUDO docker rm -f $CONTAINER_NAME >/dev/null 2>&1 || true
-                if [ -n "$PREV_IMAGE" ]; then
-                  echo "↩️ Restoring the previous version: $PREV_IMAGE"
-                  if start_container "$PREV_IMAGE"; then
-                    echo "✅ Previous version restored (this deploy is still marked as failed)"
-                  else
-                    echo "❌ Failed to restore the previous version"
-                  fi
-                else
-                  echo "ℹ️ No container was running before, so there is no version to restore"
+              if [ $status -eq 3 ]; then
+                echo "⚠️ Deploy failed: keeping both containers"
+              elif [ "$DEPLOY_OK" != "true" ]; then
+                echo "⚠️ Deploy failed: going back to $OLD_CONTAINER"
+                if [ "$IS_SWITCHED" = "true" ]; then
+                  # 이전 컨테이너가 응답하고 nginx를 되돌린 뒤에만 새 컨테이너를 지운다.
+                  # 그사이 다른 프로젝트가 고친 내용까지 되돌리지 않게 백업 파일 대신 우리 포트만 되돌린다
+                  SUDO docker start "$OLD_CONTAINER" && wait_until_healthy $OLD_COLOR && switch_nginx "$(port_of $OLD_COLOR)" || exit $status
+                  sleep 5
                 fi
+                SUDO docker logs --tail 50 "$NEW_CONTAINER" || true
+                SUDO docker rm -f "$NEW_CONTAINER" || true
               fi
               exit $status
             }
             trap rollback_on_failure EXIT
 
-            # ============================================================
-            # Clean up the existing container
-            # ============================================================
-            echo "🧹 Checking whether container $CONTAINER_NAME exists..."
+            # nginx가 한 요청을 60초까지 기다리므로, 끌 때도 처리하던 요청을 60초까지 기다린다
+            SUDO docker run -d \
+              -p $NEW_PORT:${{ env.CONTAINER_INTERNAL_PORT }} \
+              --name "$NEW_CONTAINER" \
+              --restart unless-stopped \
+              -e TZ=Asia/Seoul \
+              -e "SPRING_PROFILES_ACTIVE=${{ env.SPRING_PROFILE }}" \
+              -e SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE=60s \
+              -v /etc/localtime:/etc/localtime:ro \
+              -v "$CONFIG_FILE:/app/config/application-prod.yml:ro" \
+              -v "/volume1/project/sejong-campus/backend:/app/uploads" \
+              $FIREBASE_MOUNT_OPTION \
+              "$IMAGE"
 
-            # Check whether a container with the same name exists
-            # Remember the previous image ID (it can be restored by ID even after the tag moves to the new image)
-            PREV_IMAGE=$(SUDO docker inspect --format '{{.Image}}' $CONTAINER_NAME 2>/dev/null || true)
-            REPLACING=true
-            if SUDO docker ps -a --format '{{.Names}}' | grep -Eq "^${CONTAINER_NAME}\$"; then
-              echo "⚠️ Container $CONTAINER_NAME exists. Stopping and removing it..."
-              SUDO docker rm -f $CONTAINER_NAME
-              echo "✅ Container $CONTAINER_NAME removed."
-            else
-              echo "ℹ️ No existing container $CONTAINER_NAME."
-            fi
-
-            # ============================================================
-            # Run the new container
-            # ============================================================
-            echo "🚀 Starting new container $CONTAINER_NAME..."
-
-            # Volume mount options
-            VOLUME_MOUNT_OPTION=""
-            if [ "${{ env.ENABLE_VOLUME_MOUNT }}" == "true" ]; then
-              # Create the directory if missing
-              if [ ! -d "${{ env.VOLUME_HOST_PATH }}" ]; then
-                echo "📁 Creating volume mount directory: ${{ env.VOLUME_HOST_PATH }}"
-                SUDO mkdir -p "${{ env.VOLUME_HOST_PATH }}"
-              fi
-              VOLUME_MOUNT_OPTION="-v ${{ env.VOLUME_HOST_PATH }}:${{ env.VOLUME_CONTAINER_PATH }}"
-              echo "📦 Volume mount enabled: $VOLUME_MOUNT_OPTION"
-            else
-              echo "ℹ️ Volume mount disabled"
-            fi
-
-            # Run the Docker container
-            # - Port mapping: ${PORT}:${{ env.CONTAINER_INTERNAL_PORT }} (external:internal)
-            # - Time zone: Asia/Seoul
-            # - Spring profile: ${{ env.SPRING_PROFILE }}
-            # - Volume mount: enabled only when ENABLE_VOLUME_MOUNT=true
-            start_container ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}
+            wait_until_healthy $NEW_COLOR
 
             # ============================================================
-            # Container health check
+            # Switch nginx, then stop the old container
             # ============================================================
-            echo "⏳ Waiting for the container to start... (${{ env.HEALTHCHECK_WAIT_SECONDS }}s)"
-            sleep ${{ env.HEALTHCHECK_WAIT_SECONDS }}
+            switch_nginx "$NEW_PORT"
+            IS_SWITCHED=true
+            # 바로 물으면 아직 이전 컨테이너가 답할 수 있다
+            sleep 5
+            check_domain
 
-            # Step 1: check the container process
-            echo "🏥 Running container health check..."
-            if ! SUDO docker ps --format '{{.Names}}' | grep -Eq "^${CONTAINER_NAME}\$"; then
-              echo "❌ Container $CONTAINER_NAME process is not running"
-              SUDO docker logs --tail 50 $CONTAINER_NAME || true
-              exit 1
-            fi
-            echo "✅ Container process is running"
-
-            # Step 2: HTTP endpoint check (if configured)
-            HEALTHCHECK_SUCCESS=false
-            if [ -n "${{ env.HEALTHCHECK_PATH }}" ]; then
-              echo "🌐 Starting HTTP health check: http://localhost:${PORT}${{ env.HEALTHCHECK_PATH }}"
-
-              for i in $(seq 1 ${{ env.HEALTHCHECK_MAX_RETRIES }}); do
-                echo "  Attempt $i/${{ env.HEALTHCHECK_MAX_RETRIES }}..."
-
-                HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:${PORT}${{ env.HEALTHCHECK_PATH }} || echo "000")
-
-                if [ "$HTTP_CODE" = "200" ]; then
-                  echo "✅ HTTP health check passed (status code: $HTTP_CODE)"
-                  HEALTHCHECK_SUCCESS=true
-                  break
-                else
-                  echo "⚠️ HTTP health check failed (status code: $HTTP_CODE)"
-                  if [ $i -lt ${{ env.HEALTHCHECK_MAX_RETRIES }} ]; then
-                    echo "  Retrying in ${{ env.HEALTHCHECK_RETRY_INTERVAL }}s..."
-                    sleep ${{ env.HEALTHCHECK_RETRY_INTERVAL }}
-                  fi
-                fi
-              done
-
-              # If the HTTP check fails, fall back to log pattern matching
-              if [ "$HEALTHCHECK_SUCCESS" = "false" ]; then
-                echo "⚠️ HTTP health check failed for good, falling back to log pattern matching..."
-              fi
-            else
-              echo "ℹ️ HEALTHCHECK_PATH is not set, using log pattern matching only"
-            fi
-
-            # Step 3: log pattern matching (when HTTP fails or the HTTP check is disabled)
-            if [ "$HEALTHCHECK_SUCCESS" = "false" ]; then
-              echo "📋 Starting log pattern matching: '${{ env.HEALTHCHECK_LOG_PATTERN }}'"
-
-              if SUDO docker logs $CONTAINER_NAME 2>&1 | grep -q "${{ env.HEALTHCHECK_LOG_PATTERN }}"; then
-                echo "✅ Log pattern matched: the application started correctly"
-                HEALTHCHECK_SUCCESS=true
-              else
-                echo "❌ Log pattern not matched: could not find the application start log"
-                echo ""
-                echo "📋 Debug info:"
-                echo "  - Search pattern: ${{ env.HEALTHCHECK_LOG_PATTERN }}"
-                echo "  - Container: $CONTAINER_NAME"
-                echo "  - Image: ${{ secrets.DOCKERHUB_USERNAME }}/${PROJECT_NAME}:${BRANCH}"
-                echo "  - Port: ${PORT}:${{ env.CONTAINER_INTERNAL_PORT }}"
-                echo "  - Volume: $VOLUME_MOUNT_OPTION"
-                echo "  - Profile: ${{ env.SPRING_PROFILE }}"
-                echo ""
-                echo "📋 Container log (last 50 lines):"
-                SUDO docker logs --tail 50 $CONTAINER_NAME || true
-                exit 1
+            if has_container "$OLD_CONTAINER"; then
+              # 새 서버는 이미 확인했으므로 이전 서버가 꺼지지 않아도 배포는 끝낸다
+              if stop_container "$OLD_CONTAINER"; then
+                # 이전 컨테이너가 대신 응답한 것이 아닌지 끈 뒤에 한 번 더 확인한다
+                check_domain
+                DEPLOY_OK=true
+                # 서버 전체를 prune하면 다른 프로젝트의 이미지까지 지우므로 이전 이미지 하나만 지운다
+                OLD_IMAGE=$(SUDO docker inspect --format '{{.Image}}' "$OLD_CONTAINER")
+                SUDO docker rm "$OLD_CONTAINER"
+                SUDO docker rmi "$OLD_IMAGE" >/dev/null 2>&1 || echo "ℹ️ 다른 컨테이너가 쓰는 이미지라 남깁니다"
               fi
             fi
-
-            # Final success message
-            if [ "$HEALTHCHECK_SUCCESS" = "true" ]; then
-              echo "✅ Health check complete: container $CONTAINER_NAME is running"
-            fi
-
-            # ============================================================
-            # Confirm the deploy
-            # ============================================================
             DEPLOY_OK=true
-            echo "✅ Deploy completed successfully!"
-            echo ""
-            echo "📋 Deploy summary:"
-            echo "  🎯 Project: $PROJECT_NAME"
-            echo "  🌿 Branch: $BRANCH"
-            echo "  🐳 Container: $CONTAINER_NAME"
-            echo "  🌐 Port: $PORT"
-            echo "  ⏰ Deployed at: $(date '+%Y-%m-%d %H:%M:%S')"
-            echo ""
-            echo "🔗 URL: http://${{ secrets.SERVER_HOST }}:${PORT}"
+
+            ls -1t "$NGINX_BACKUP_DIR"/server.ReverseProxy.conf.*.bak | tail -n +$((${{ env.NGINX_BACKUP_KEEP }} + 1)) | while read -r old_backup; do
+              SUDO rm -f "$old_backup"
+            done
+
+            echo "✅ Deploy completed: $NEW_CONTAINER (port $NEW_PORT)"
 
       - name: Wait before retry
         if: steps.deploy.outcome == 'failure'
@@ -543,6 +540,6 @@ jobs:
 # 📝 How to use
 # ===================================================================
 # 1. Set GitHub Secrets (DOCKERHUB_*, SERVER_*)
-# 2. Set PROJECT_NAME and DEPLOY_PORT in the env section
+# 2. Set PROJECT_NAME, BLUE_PORT / GREEN_PORT and SERVICE_DOMAIN in the env section
 # 3. Push to the deploy branch → CI/CD runs automatically
 # ===================================================================

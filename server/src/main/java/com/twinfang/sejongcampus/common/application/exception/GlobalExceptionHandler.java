@@ -38,7 +38,8 @@ public class GlobalExceptionHandler {
     if (errorCode.getHttpStatus().is5xxServerError()) {
       log.error("서버 오류 예외: {}", errorCode, e);
     } else {
-      log.warn("요청 처리 실패: {} - {}", errorCode, e.getMessage());
+      // 학교가 보낸 거절 사유에는 함께 쓰는 학생의 학번이나 이름이 있을 수 있다
+      log.warn("요청 처리 실패: {} - {}", errorCode, errorCode == ErrorCode.SPACE_REJECTED ? errorCode.getMessage() : e.getMessage());
     }
     return toResponse(ErrorResponse.of(errorCode, e.getMessage()), errorCode);
   }

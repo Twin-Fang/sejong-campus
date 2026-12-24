@@ -1,11 +1,39 @@
+/// 켜고 끄는 알림 하나. 이름과 순서는 서버가 정해, 새 종류가 생겨도 앱을 고치지 않는다.
 typedef NotificationToggle = ({String code, String label, bool enabled});
 
-/// 서버가 정한 알림 종류와 켜짐. [groups]는 종류를 묶은 이름과 그 안의 것들이다.
+/// 알림을 묶은 도메인. 꺼도 안의 [kinds]는 고른 값을 그대로 기억한다.
+class NotificationDomain {
+  const NotificationDomain({required this.code, required this.label, required this.enabled, required this.kinds});
+
+  final String code;
+  final String label;
+  final bool enabled;
+  final List<NotificationToggle> kinds;
+
+  NotificationDomain withEnabled(bool enabled) =>
+      NotificationDomain(code: code, label: label, enabled: enabled, kinds: kinds);
+
+  NotificationDomain withKind(String kindCode, bool enabled) => NotificationDomain(
+    code: code,
+    label: label,
+    enabled: this.enabled,
+    kinds: [
+      for (final kind in kinds) kind.code == kindCode ? (code: kind.code, label: kind.label, enabled: enabled) : kind,
+    ],
+  );
+}
+
+/// 하루 안의 시각.
+typedef ClockTime = ({int hour, int minute});
+
+/// 소리 없이 받는 시간. [end]가 [start]보다 이르면 다음 날이다.
+typedef QuietHours = ({bool enabled, ClockTime start, ClockTime end});
+
 class NotificationSettings {
   const NotificationSettings({
     required this.enabled,
-    required this.groups,
-    required this.interests,
+    required this.domains,
+    required this.quiet,
     required this.keywords,
   });
 
@@ -16,31 +44,22 @@ class NotificationSettings {
   static const maxKeywordLength = 20;
 
   final bool enabled;
-  final Map<String, List<NotificationToggle>> groups;
-  final List<NotificationToggle> interests;
+  final List<NotificationDomain> domains;
+  final QuietHours quiet;
   final List<String> keywords;
 
-  NotificationSettings withEnabled(bool enabled) =>
-      NotificationSettings(enabled: enabled, groups: groups, interests: interests, keywords: keywords);
-
-  NotificationSettings withOption(String code, bool enabled) => NotificationSettings(
-    enabled: this.enabled,
-    groups: {for (final MapEntry(:key, :value) in groups.entries) key: _set(value, code, enabled)},
-    interests: interests,
-    keywords: keywords,
+  NotificationSettings copyWith({
+    bool? enabled,
+    List<NotificationDomain>? domains,
+    QuietHours? quiet,
+    List<String>? keywords,
+  }) => NotificationSettings(
+    enabled: enabled ?? this.enabled,
+    domains: domains ?? this.domains,
+    quiet: quiet ?? this.quiet,
+    keywords: keywords ?? this.keywords,
   );
 
-  NotificationSettings withInterest(String code, bool enabled) => NotificationSettings(
-    enabled: this.enabled,
-    groups: groups,
-    interests: _set(interests, code, enabled),
-    keywords: keywords,
-  );
-
-  NotificationSettings withKeywords(List<String> keywords) =>
-      NotificationSettings(enabled: enabled, groups: groups, interests: interests, keywords: keywords);
-
-  static List<NotificationToggle> _set(List<NotificationToggle> toggles, String code, bool enabled) => [
-    for (final toggle in toggles) toggle.code == code ? (code: code, label: toggle.label, enabled: enabled) : toggle,
-  ];
+  NotificationSettings withDomain(String code, NotificationDomain Function(NotificationDomain domain) change) =>
+      copyWith(domains: [for (final domain in domains) domain.code == code ? change(domain) : domain]);
 }

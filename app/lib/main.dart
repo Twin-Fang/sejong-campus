@@ -1,16 +1,24 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/intro/presentation/widgets/splash_overlay.dart';
+import 'core/push/push_system.dart';
+import 'core/widgets/notice_toast.dart';
+import 'features/notifications/presentation/providers/notifications_provider.dart';
+import 'core/app_icon/app_icon.dart';
 import 'core/settings/app_settings.dart';
 import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
 import 'core/theme/app_theme.dart';
 import 'features/app_status/presentation/widgets/app_gate.dart';
+import 'features/auth/domain/entities/avatar.dart';
+import 'features/auth/presentation/providers/me_provider.dart';
 import 'features/notifications/presentation/open_notification.dart';
 import 'router/app_router.dart';
 
@@ -25,11 +33,42 @@ Future<void> main() async {
     overrides: [sessionStoreProvider.overrideWithValue(session), appSettingsProvider.overrideWithValue(settings)],
   );
   runApp(UncontrolledProviderScope(container: container, child: const SejongCampusApp()));
+  // 고른 캐릭터를 앱 아이콘에 반영한다. 로그아웃하면 정문, 읽는 중이거나 못 읽었으면 그대로 둔다
+  final appIcon = AppIcon();
+  container.listen(meProvider, (_, me) {
+    if (me.isLoading || me.hasError) return;
+    final code = (me.value?.avatar ?? Avatar.gate).code;
+    appIcon.avatar = code;
+    unawaited(settings.setAvatar(code));
+  }, fireImmediately: true);
+  // 알림함에서 읽으면 앱 아이콘의 수도 줄인다
+  container.listen(unreadCountProvider, (_, count) {
+    if (count.value case final count?) unawaited(setAppBadge(count));
+  }, fireImmediately: true);
   // 첫 화면이 늦어지지 않게 화면을 띄운 뒤에 시작한다
   unawaited(
     container
         .read(pushDeviceProvider)
-        .start(onOpen: (data) => openNotification(container, container.read(appRouterProvider), data)),
+        .start(
+          onOpen: (data) => openNotification(container, container.read(appRouterProvider), data),
+          onReceive: (title, data) => _receive(container, title, data),
+        ),
+  );
+}
+
+/// 앱을 보고 있을 때 온 푸시. iPhone은 배너가 뜨지만 안드로이드는 아무것도 뜨지 않아 화면 안에서 알린다.
+void _receive(ProviderContainer container, String title, Map<String, dynamic> data) {
+  container.invalidate(unreadCountProvider);
+  container.invalidate(notificationsProvider);
+  final router = container.read(appRouterProvider);
+  final context = router.routerDelegate.navigatorKey.currentContext;
+  if (defaultTargetPlatform != TargetPlatform.android || title.isEmpty || context == null) return;
+  showNotice(
+    context,
+    title,
+    kind: NoticeKind.info,
+    actionLabel: '보기',
+    onAction: () => openNotification(container, router, data),
   );
 }
 
@@ -45,15 +84,19 @@ class SejongCampusApp extends ConsumerWidget {
       builder: (_, _) => MaterialApp.router(
         title: '세종캠퍼스',
         debugShowCheckedModeBanner: false,
-        theme: lightTheme,
-        darkTheme: darkTheme,
-        themeMode: settings.themeMode,
-        // 섞는 동안 뒤에 살아 있는 탭까지 매 장면 다시 그려 버벅인다
-        themeAnimationStyle: AnimationStyle.noAnimation,
+        locale: const Locale('ko'),
+        supportedLocales: const [Locale('ko')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: appTheme,
         routerConfig: router,
         builder: (context, child) => AnnotatedRegion(
-          value: systemBarStyle(context),
-          child: SplashOverlay(child: AppGate(child: child!)),
+          value: systemBarStyle,
+          child: NoticeHost(
+            child: SplashOverlay(
+              avatar: Avatar.of(settings.avatar),
+              child: AppGate(child: child!),
+            ),
+          ),
         ),
       ),
     );

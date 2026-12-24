@@ -4,6 +4,7 @@ import type { MarketItem } from "@/lib/api";
 import { ago } from "@/lib/community";
 import { CONDITIONS, labelOf, priceText, STATUSES } from "@/lib/market";
 import s from "./market.module.css";
+import ui from "@/components/ui.module.css";
 
 export function ItemRow({ item }: { item: MarketItem }) {
   return (
@@ -14,7 +15,7 @@ export function ItemRow({ item }: { item: MarketItem }) {
         <span>
           <strong>{item.title}</strong>
           <small>{[item.course, labelOf(CONDITIONS, item.condition), item.place].filter(Boolean).join(" · ")}</small>
-          <span className={s.price}>{item.status === "ON_SALE" ? null : <em>{labelOf(STATUSES, item.status)}</em>}<b>{priceText(item.price)}</b></span>
+          <span className={s.price}>{item.status === "ON_SALE" ? null : <em className={ui.state}>{labelOf(STATUSES, item.status)}</em>}<b>{priceText(item.price)}</b></span>
           <small>{item.author} · {ago(item.createdAt)}{item.commentCount ? ` · 댓글 ${item.commentCount}` : ""}</small>
         </span>
       </Link>

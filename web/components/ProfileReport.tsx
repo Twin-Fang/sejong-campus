@@ -6,7 +6,7 @@ import { attempt, REASONS } from "@/lib/community";
 import { toast } from "@/lib/toast";
 import { Button } from "./Button";
 import { Sheet } from "./community/Sheet";
-import s from "./profilePhoto.module.css";
+import s from "./avatar.module.css";
 
 /** 다른 학생의 공개 프로필을 신고한다. */
 export function ProfileReport({ memberId }: { memberId: string }) {
@@ -16,7 +16,7 @@ export function ProfileReport({ memberId }: { memberId: string }) {
     const ok = await attempt(() => reportProfile(memberId, reason));
     setBusy(false);
     setOpen(false);
-    if (ok) toast("신고했어요. 관리자가 확인할게요.");
+    if (ok) toast("신고했어요. 확인할게요.");
   }
   return (
     <div className={s.report}>

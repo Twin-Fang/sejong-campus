@@ -14,6 +14,9 @@ public class PushDeviceRepository {
 
   private final JdbcClient jdbcClient;
 
+  public record Device(String token, UUID memberId, int unread) {
+  }
+
   // 같은 기기에서 다른 학생이 로그인하면 주인을 바꾼다
   public void save(UUID memberId, String token, DevicePlatform platform) {
     jdbcClient.sql("""
@@ -35,10 +38,13 @@ public class PushDeviceRepository {
         .list();
   }
 
-  public List<String> findTokens(Collection<UUID> memberIds) {
-    return jdbcClient.sql("SELECT token FROM push_device WHERE member_id IN (:memberIds)")
+  /** unread는 그 학생이 아직 읽지 않은 알림 수로, 앱 아이콘에 보인다 */
+  public List<Device> findDevices(Collection<UUID> memberIds) {
+    return jdbcClient.sql("""
+            SELECT d.token, d.member_id, (SELECT count(*) FROM notification n WHERE n.member_id = d.member_id AND n.read_at IS NULL) AS unread
+            FROM push_device d WHERE d.member_id IN (:memberIds)""")
         .param("memberIds", memberIds)
-        .query(String.class)
+        .query(Device.class)
         .list();
   }
 

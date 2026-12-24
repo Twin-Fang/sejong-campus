@@ -48,7 +48,7 @@ export default function TakedownPage() {
     return (
       <div className={s.page}>
         <h1>요청을 받았어요</h1>
-        <p className={s.about}>자료를 바로 숨겼어요. 산 학생도 더는 받을 수 없어요. 운영자가 확인한 뒤 적어 주신 이메일로 결과를 알려 드려요.</p>
+        <p className={s.about}>자료를 바로 숨겼어요. 산 학생도 더는 받을 수 없어요. 확인한 뒤 적어 주신 이메일로 결과를 알려 드려요.</p>
       </div>
     );
   }

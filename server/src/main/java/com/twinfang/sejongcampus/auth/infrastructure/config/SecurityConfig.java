@@ -31,10 +31,12 @@ public class SecurityConfig {
       PATHS.matcher(HttpMethod.GET, "/actuator/health"),
       PATHS.matcher(HttpMethod.GET, "/api/notices/**"),
       PATHS.matcher(HttpMethod.GET, "/api/campus/**"),
+      PATHS.matcher(HttpMethod.GET, "/api/spaces/**"),
       PATHS.matcher(HttpMethod.GET, "/api/app/status"),
       PATHS.matcher(HttpMethod.GET, "/api/files/public/**"),
       PATHS.matcher("/api/exam-takedowns/**"),
       PATHS.matcher(HttpMethod.GET, "/api/showcases/**"),
+      PATHS.matcher(HttpMethod.GET, "/api/clubs/**"),
       PATHS.matcher(HttpMethod.POST, "/api/showcases/ads/**"),
       PATHS.matcher("/api/internal/**"));
 

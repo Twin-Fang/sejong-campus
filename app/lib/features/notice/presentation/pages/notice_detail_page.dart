@@ -14,7 +14,7 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/solid_scenes.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
@@ -38,15 +38,9 @@ class NoticeDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(noticeDetailProvider(id));
     return BackScaffold(
+      title: '공지',
       body: detail.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.all(AppSpace.s20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpace.s16,
-            children: [Skeleton(width: 160), Skeleton(height: 56), Skeleton(height: 56), Skeleton(height: 120)],
-          ),
-        ),
+        loading: () => const SkeletonDetail(facts: 3),
         error: (error, _) {
           // 400은 주소의 공지 번호 모양이 틀린 것이라 없는 공지와 같다
           final gone = error is AppException && (error.statusCode == 404 || error.statusCode == 400);
@@ -78,7 +72,7 @@ class _Body extends StatelessWidget {
 
   Future<void> _openOriginal(BuildContext context) async {
     if (!await openWebLink(detail.notice.url) && context.mounted) {
-      showNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      showErrorNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
   }
 
