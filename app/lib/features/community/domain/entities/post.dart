@@ -10,11 +10,14 @@ const labBoardId = '5e1f0a3c-7b24-4c1d-9a60-174000000001';
 bool hasOwnForm(String? boardId) => boardId == marketBoardId || boardId == labBoardId;
 
 class Board {
-  const Board({required this.id, required this.name, required this.description});
+  const Board({required this.id, required this.name, required this.description, required this.writable});
 
   final String id;
   final String name;
   final String description;
+
+  /// 내가 글을 쓸 수 있다. 신입생 게시판은 그해에 입학한 학번만 쓴다.
+  final bool writable;
 }
 
 /// 목록의 글 한 줄. [author]는 서버가 가려서 보낸 이름이고, 누구인지 알 수 있는 값은 오지 않는다.

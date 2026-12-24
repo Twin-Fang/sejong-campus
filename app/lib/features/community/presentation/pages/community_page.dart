@@ -85,22 +85,25 @@ class _FeedState extends ConsumerState<_Feed> {
     final head = ref.watch(communityHeadProvider).value;
     final popular = head?.popular ?? const [];
     final write = Uri(path: '/community/write', queryParameters: {'board': ?(hasOwnForm(_boardId) ? null : _boardId)});
+    final writable = head?.boards.where((board) => board.id == _boardId).firstOrNull?.writable ?? true;
     return RefetchOnReturn(
       path: '/community',
       onReturn: _refresh,
       child: Scaffold(
-        floatingActionButton: FloatingActionButton.extended(
-          heroTag: null,
-          onPressed: () => context.push('$write'),
-          backgroundColor: context.colors.fgBrand,
-          foregroundColor: AppColors.onSolid,
-          shape: const StadiumBorder(),
-          icon: const LineIcon(_penPath, size: 20, color: AppColors.onSolid),
-          label: const Text(
-            '글쓰기',
-            style: TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.bold),
-          ),
-        ),
+        floatingActionButton: !writable
+            ? null
+            : FloatingActionButton.extended(
+                heroTag: null,
+                onPressed: () => context.push('$write'),
+                backgroundColor: context.colors.fgBrand,
+                foregroundColor: AppColors.onSolid,
+                shape: const StadiumBorder(),
+                icon: const LineIcon(_penPath, size: 20, color: AppColors.onSolid),
+                label: const Text(
+                  '글쓰기',
+                  style: TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.bold),
+                ),
+              ),
         body: RefreshIndicator(
           onRefresh: _refresh,
           child: CustomScrollView(
@@ -122,6 +125,8 @@ class _FeedState extends ConsumerState<_Feed> {
                       ),
                     ),
                   _chips(head?.boards ?? const []),
+                  if (!writable)
+                    const Padding(padding: _side, child: MutedText('올해 입학한 학번만 글을 쓸 수 있어요. 댓글은 누구나 달 수 있어요.')),
                   if (popular.isNotEmpty && _boardId == null && _query.isEmpty) ...[
                     _Popular(posts: popular),
                     const SectionGap(),

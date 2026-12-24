@@ -38,8 +38,8 @@ public class CommunityPostService {
   private final FileService fileService;
 
   @Transactional(readOnly = true)
-  public List<BoardResponse> getBoards() {
-    return postRepository.findBoards();
+  public List<BoardResponse> getBoards(UUID memberId) {
+    return postRepository.findBoards(memberId);
   }
 
   @Transactional(readOnly = true)
@@ -74,12 +74,18 @@ public class CommunityPostService {
 
   public UUID createGeneral(UUID memberId, PostCreateRequest request) {
     requireGeneralBoard(request.boardId());
+    requireWritableBoard(request.boardId(), memberId);
     return create(memberId, request);
   }
 
   public void updateGeneral(UUID postId, UUID memberId, PostUpdateRequest request) {
-    requireGeneralBoard(getPost(postId, memberId).boardId());
+    UUID boardId = getPost(postId, memberId).boardId();
+    requireGeneralBoard(boardId);
     requireGeneralBoard(request.boardId());
+    // 해가 바뀌어도 전에 쓴 글은 그 게시판에서 고칠 수 있다
+    if (!boardId.equals(request.boardId())) {
+      requireWritableBoard(request.boardId(), memberId);
+    }
     update(postId, memberId, request);
   }
 
@@ -122,6 +128,13 @@ public class CommunityPostService {
   private void requireGeneralBoard(UUID boardId) {
     if (DEDICATED_BOARD_IDS.contains(boardId)) {
       throw new CustomException(ErrorCode.INVALID_REQUEST, "책 장터와 연구실 모집 글은 각 화면에서 쓰거나 고칠 수 있어요.");
+    }
+  }
+
+  private void requireWritableBoard(UUID boardId, UUID memberId) {
+    requireBoard(boardId);
+    if (!postRepository.isWritableBoard(boardId, memberId)) {
+      throw new CustomException(ErrorCode.FRESHMAN_BOARD_ONLY);
     }
   }
 

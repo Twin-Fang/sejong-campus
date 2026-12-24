@@ -145,7 +145,10 @@ class _FormState extends ConsumerState<_Form> {
             child: Row(
               spacing: AppSpace.s8,
               children: [
-                for (final board in (boards ?? const <Board>[]).where((board) => !hasOwnForm(board.id)))
+                for (final board in (boards ?? const <Board>[]).where(
+                  // 해가 바뀌어 새로 쓸 수 없어도, 전에 쓴 글은 그 게시판에서 고친다
+                  (board) => !hasOwnForm(board.id) && (board.writable || board.id == widget.post?.boardId),
+                ))
                   AppChip(
                     label: board.name,
                     selected: board.id == _boardId,

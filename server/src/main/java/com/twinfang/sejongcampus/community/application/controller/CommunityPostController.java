@@ -50,8 +50,8 @@ public class CommunityPostController {
   }
 
   @GetMapping("/boards")
-  public List<BoardResponse> getBoards() {
-    return postService.getBoards();
+  public List<BoardResponse> getBoards(@AuthenticationPrincipal Jwt jwt) {
+    return postService.getBoards(memberId(jwt));
   }
 
   @GetMapping("/posts")

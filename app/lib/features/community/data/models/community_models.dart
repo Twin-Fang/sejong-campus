@@ -20,8 +20,12 @@ List<T> listFromJson<T>(List<dynamic> rows, T Function(Map<String, dynamic> json
   for (final row in rows) item(row as Map<String, dynamic>),
 ];
 
-Board boardFromJson(Map<String, dynamic> json) =>
-    Board(id: json['id'] as String, name: json['name'] as String, description: json['description'] as String);
+Board boardFromJson(Map<String, dynamic> json) => Board(
+  id: json['id'] as String,
+  name: json['name'] as String,
+  description: json['description'] as String,
+  writable: json['writable'] as bool,
+);
 
 PostSummary postSummaryFromJson(Map<String, dynamic> json) => PostSummary(
   id: json['id'] as String,
