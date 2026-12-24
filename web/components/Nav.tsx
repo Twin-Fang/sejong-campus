@@ -20,15 +20,15 @@ export const PLACES: { href: string; label: string; icon: IconName }[] = [
 const TABS: { href: string; label: string; icon: IconName; also?: string[] }[] = [
   { href: "/", label: "홈", icon: "home" },
   { href: "/study", label: "수업", icon: "calendar", also: ["/timetable", "/registration", "/reviews", "/exams", "/classrooms"] },
-  { href: "/community", label: "커뮤니티", icon: "chat", also: ["/market"] },
+  { href: "/community", label: "커뮤니티", icon: "chat" },
   { href: "/me", label: "내 정보", icon: "person" },
 ];
 const ASK = "/search";
 
 /** 그 화면 안의 자세한 화면도 같은 자리로 본다 */
 export const isPlace = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
-// 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이 아래에 붙는다
-const WRITING = /^\/(community|market|graduate\/recruits)\/(?!notifications$)./;
+// 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이 아래에 붙는다. 장터의 내 거래와 채팅 목록은 메뉴로 오가는 화면이다
+const WRITING = /^\/(community|market|graduate\/recruits)\/(?!(notifications|mine|chat)$)./;
 
 /** 휴대폰(760px 이하)의 아래 메뉴. 떠 있는 유리 안에서 고른 자리의 방울이 옮겨 가고, 질문은 오른쪽의 둥근 단추다. 서비스 안에서는 그 서비스의 메뉴이고 질문 단추가 없다. */
 export function TabBar() {

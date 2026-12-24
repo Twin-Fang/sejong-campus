@@ -525,7 +525,7 @@ export type Comment = {
 export type MyComment = { id: string; postId: string; postTitle: string; content: string; createdAt: string };
 export type CommunityNotification = { id: string; type: "COMMENT" | "REPLY"; postId: string; postTitle: string; author: string; content: string; read: boolean; createdAt: string };
 export type Block = { id: string; author: string; createdAt: string };
-export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER";
+export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER";
 export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 /** 좋아요, 신고, 차단하는 대상 */
 export type CommunityTarget = { kind: "posts" | "comments"; id: string };
@@ -563,23 +563,40 @@ export const deleteContent = ({ kind, id }: CommunityTarget) => (MOCK ? mockLabs
 export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => (MOCK ? mockLabs.setLike({ kind, id }, liked) : request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`));
 export const reportContent = ({ kind, id }: CommunityTarget, reason: ReportReason) => request("PUT", `${COMMUNITY}/${kind}/${id}/report`, { reason });
 export const blockAuthor = ({ kind, id }: CommunityTarget) => request("PUT", `${COMMUNITY}/${kind}/${id}/block`);
-/** 책 장터. 판매 글은 커뮤니티 글이라 댓글, 신고, 차단은 커뮤니티 것을 쓴다 */
+/** 장터. 장터 글은 커뮤니티 글이라 신고와 차단은 커뮤니티 것을 쓴다 */
+export type MarketType = "USED_GOODS" | "GROUP_BUY" | "MEAL" | "ERRAND";
+export type ItemCategory = "BOOK" | "ELECTRONICS" | "LIVING" | "FASHION" | "HOBBY" | "OTHER";
 export type BookCondition = "LIKE_NEW" | "GOOD" | "USED";
 export type SaleStatus = "ON_SALE" | "RESERVED" | "SOLD";
+/**
+ * price는 가격, 1명이 낼 돈, 사례금이다. deadline은 공동구매의 마감, 같이 먹기의 만나는 시각, 심부름을 끝낼 시각이다.
+ * participantCount는 인원(capacity)이 있는 종류면 글쓴이까지 센 수, 심부름이면 지원한 학생 수다.
+ * closed는 거래를 마쳤거나 인원이 찼거나 시간이 지났거나 심부름을 맡겼다는 뜻이다. joined와 selected는 내가 참여했는지, 심부름을 맡았는지다.
+ */
 export type MarketItem = {
-  id: string; title: string; course: string; price: number; condition: BookCondition; place: string;
-  status: SaleStatus; author: string; commentCount: number; createdAt: string; imageUrl: string | null;
+  id: string; type: MarketType; category: ItemCategory | null; title: string; course: string; price: number; condition: BookCondition; brandNew: boolean; place: string;
+  linkUrl: string | null; capacity: number | null; participantCount: number; deadline: string | null; status: SaleStatus; closed: boolean; joined: boolean; selected: boolean;
+  author: string; createdAt: string; imageUrl: string | null;
 };
+/** 참여하거나 지원한 학생. 글쓴이에게만 온다. avatar는 서버가 아직 보내지 않아 없으면 사람 그림을 보인다 */
+export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar?: AvatarCode };
 export type UploadedImage = { id: string; originalName: string; url: string };
-export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[] };
-export type MarketInput = Pick<MarketItem, "title" | "course" | "price" | "condition" | "place"> & { content: string; imageIds: string[]; authorDisplay?: AuthorDisplay };
+export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[]; participants: MarketParticipant[] };
+export type MarketInput = Pick<MarketItem, "type" | "category" | "title" | "course" | "price" | "condition" | "brandNew" | "place" | "linkUrl" | "capacity" | "deadline"> & { content: string; imageIds: string[]; authorDisplay?: AuthorDisplay };
 const MARKET = "/api/market/items";
-export const getMarketItems = (query: string, onSaleOnly: boolean, page: number) =>
-  request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ query, onSaleOnly: String(onSaleOnly), page: String(page) })}`);
+export type MarketFilter = { types: readonly MarketType[]; category?: ItemCategory; query?: string; onSaleOnly?: boolean };
+/** 종류를 보내지 않으면 서버가 먼저 설치한 앱으로 보고 책만 준다 */
+export const getMarketItems = ({ types, category, query = "", onSaleOnly = true }: MarketFilter, page: number, size: number) =>
+  request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ type: types.join(","), ...(category && { category }), query, onSaleOnly: String(onSaleOnly), page: String(page), size: String(size) })}`);
+/** 내가 올린 글(mine)과 참여한 글(joined) */
+export const getMyMarketItems = (kind: "mine" | "joined") => request<PageOf<MarketItem>>("GET", `${MARKET}/${kind}?size=100`);
 export const getMarketItem = (id: string) => request<MarketDetail>("GET", `${MARKET}/${encodeURIComponent(id)}`);
 export const createMarketItem = (body: MarketInput) => request<{ id: string }>("POST", MARKET, body);
 export const putMarketItem = (id: string, body: MarketInput) => request("PUT", `${MARKET}/${id}`, body);
 export const putSaleStatus = (id: string, status: SaleStatus) => request("PUT", `${MARKET}/${id}/status`, { status });
+/** 참여하거나 심부름에 지원하고, 취소한다 */
+export const setParticipation = (id: string, joined: boolean) => request(joined ? "PUT" : "DELETE", `${MARKET}/${id}/participation`);
+export const selectParticipant = (id: string, participantId: string) => request("PUT", `${MARKET}/${id}/participants/${participantId}/selection`);
 export const deleteMarketItem = (id: string) => request("DELETE", `${MARKET}/${id}`);
 export const uploadMarketImage = (file: File) => {
   const form = new FormData();
@@ -980,7 +997,7 @@ export const deleteBoard = (id: string) => request("DELETE", `${BOARDS}/${id}`);
 export type ReportedContent = {
   target: "POST" | "COMMENT"; id: string; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
   author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
-  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
+  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER"; detail: string; createdAt: string }[];
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
 /** 신고된 공개 프로필 하나. */

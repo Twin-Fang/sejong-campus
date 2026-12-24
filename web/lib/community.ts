@@ -11,7 +11,7 @@ export const DISPLAYS: { value: AuthorDisplay; label: string }[] = [
 ];
 export const REASONS: { value: ReportReason; label: string }[] = [
   { value: "ABUSE", label: "욕설이나 비방이에요" }, { value: "SPAM", label: "광고나 도배예요" }, { value: "PRIVACY", label: "개인정보가 들어 있어요" },
-  { value: "SEXUAL", label: "음란하거나 불쾌해요" }, { value: "OTHER", label: "다른 이유가 있어요" },
+  { value: "SEXUAL", label: "음란하거나 불쾌해요" }, { value: "PROHIBITED_TRADE", label: "금지된 거래예요" }, { value: "OTHER", label: "다른 이유가 있어요" },
 ];
 
 /** 올리기 전에 보여 주는 내 이름. 실제로 올린 글의 이름은 서버가 만든다 */
@@ -28,6 +28,8 @@ export function ago(iso: string, now = Date.now()): string {
   if (minutes < 1440) return `${Math.floor(minutes / 60)}시간 전`;
   return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" }).format(new Date(iso));
 }
+/** "12분 전에 올렸어요", "방금 올렸어요" */
+export const didAgo = (iso: string, did: string) => { const when = ago(iso); return `${when}${when === "방금" ? "" : "에"} ${did}`; };
 
 export const reasonOf = (err: unknown) => (err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
 /** 요청이 실패하면 서버가 알려 준 까닭을 띄운다. 성공했는지를 돌려준다 */
