@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
@@ -33,7 +34,7 @@ class CurrentGradesSection extends ConsumerWidget {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         if (grades != null)
-          ..._courses(grades)
+          ..._courses(context, grades)
         else if (async.isLoading || !async.hasError) ...const [
           SizedBox(height: AppSpace.s4),
           Skeleton(height: 48),
@@ -56,12 +57,17 @@ class CurrentGradesSection extends ConsumerWidget {
     );
   }
 
-  List<Widget> _courses(CurrentGrades grades) {
+  List<Widget> _courses(BuildContext context, CurrentGrades grades) {
     if (!grades.open) return const [MutedText('학교가 성적 조회 기간을 열면 여기에 보여요.')];
     if (grades.courses.isEmpty) return const [MutedText('이번 학기에 듣는 강의가 없어요.')];
     final to = grades.to;
     return [
       for (final course in grades.courses) _Course(course: course),
+      if (grades.courses.any((it) => it.state == GradeState.evaluationRequired))
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppLinkButton(label: '강의평가 하러 가기', arrow: true, onPressed: () => context.push('/reviews/evaluation')),
+        ),
       const SizedBox(height: AppSpace.s4),
       MutedText('${to == null ? '' : '${to.month}월 ${to.day}일까지 볼 수 있어요. '}성적은 확정되기 전에 바뀔 수 있어요.'),
     ];
@@ -80,7 +86,7 @@ class _Course extends StatelessWidget {
     final hidden = switch (course.state) {
       GradeState.posted => null,
       GradeState.notPosted => '교수님이 아직 공개하지 않았어요',
-      GradeState.evaluationRequired => '학사정보시스템에서 강의평가와 강의의견을 내면 볼 수 있어요',
+      GradeState.evaluationRequired => '강의평가와 강의의견을 내면 볼 수 있어요',
     };
     if (hidden != null) {
       return ListTile(

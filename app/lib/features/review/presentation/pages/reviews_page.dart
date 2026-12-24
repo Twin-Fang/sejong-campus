@@ -107,7 +107,13 @@ class _ReviewsPageState extends ConsumerState<ReviewsPage> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-            child: AppButton(label: '강의평 쓰기', onPressed: () => context.push('/reviews/write')),
+            child: Column(
+              spacing: AppSpace.s8,
+              children: [
+                AppButton(label: '강의평 쓰기', onPressed: () => context.push('/reviews/write')),
+                AppButton(label: '학교 강의평가 이어서 하기', neutral: true, onPressed: () => context.push('/reviews/evaluation')),
+              ],
+            ),
           ),
         ],
       ),
