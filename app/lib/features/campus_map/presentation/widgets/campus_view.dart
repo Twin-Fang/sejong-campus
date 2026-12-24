@@ -231,7 +231,6 @@ class _CampusViewState extends State<CampusView> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final colors = MapColors.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         _size = constraints.biggest;
@@ -259,7 +258,6 @@ class _CampusViewState extends State<CampusView> with SingleTickerProviderStateM
                         painter: MapPainter(
                           geometry: widget.geometry,
                           scene: _scene,
-                          colors: colors,
                           live: widget.live,
                           selected: widget.selected,
                         ),
@@ -276,7 +274,6 @@ class _CampusViewState extends State<CampusView> with SingleTickerProviderStateM
                   painter: LabelPainter(
                     transform: _transform,
                     scene: _scene,
-                    colors: colors,
                     textScaler: MediaQuery.textScalerOf(context),
                     live: widget.live,
                     selected: widget.selected,
@@ -314,7 +311,7 @@ class _CampusViewState extends State<CampusView> with SingleTickerProviderStateM
                         // 바늘은 늘 북쪽을 가리킨다
                         child: Transform.rotate(
                           angle: -_turn,
-                          child: LineIcon(_northPath, color: colors.live),
+                          child: LineIcon(_northPath, color: MapColors.live),
                         ),
                       ),
                     ],

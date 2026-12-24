@@ -7,7 +7,6 @@ import { liveMap } from "@/lib/campus";
 import { KnowledgeGraph } from "./KnowledgeGraph";
 import { Logo } from "./Logo";
 import { CampusMap } from "./map/CampusMap";
-import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
 import s from "./AuthShell.module.css";
 
@@ -27,7 +26,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const [at, setAt] = useState(0);
   const [turns, setTurns] = useState(0); // 점을 누르면 7초를 처음부터 다시 센다
   const [campus, setCampus] = useState<{ buildings: CampusBuilding[]; now: CampusEvent[] } | null>(null);
-  const [night, setNight] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setEntered(true));
     // 건물 정보를 받지 못하면(로그인 전이라 막혔을 때도) 배경 지도만 그린다
@@ -43,14 +41,13 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const first = campus?.now[0];
 
   return (
-    <div className={entered ? `${s.auth} ${s.in}` : s.auth} data-at={at} data-night={night ? "" : undefined}>
+    <div className={entered ? `${s.auth} ${s.in}` : s.auth} data-at={at}>
       <header className={s.top}>
         <Link href="/" className={s.brand}><Logo /><Wordmark /></Link>
-        <ThemeToggle />
       </header>
       <aside className={s.show}>
-        <div className={s.layer} data-night={night ? "" : undefined} aria-hidden={at !== 0}>
-          <div className={s.mapbox}><CampusMap buildings={campus?.buildings ?? null} live={live} onNight={setNight} /></div>
+        <div className={s.layer} aria-hidden={at !== 0}>
+          <div className={s.mapbox}><CampusMap buildings={campus?.buildings ?? null} live={live} /></div>
           <div className={s.say}>
             <h2>지금 캠퍼스에서 <br />열리는 일을 봐요</h2>
             <p>{first ? `${first.building.name}에서 ${subject(first.title)} 열리고 있어요.` : "건물마다 열리는 행사와 공지를 지도에서 봐요."}</p>

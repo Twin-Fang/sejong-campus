@@ -875,6 +875,9 @@ export const putAdminCampusEvent = (noticeId: string, body: CampusEventUpdate) =
 export type ServiceMessage = { id: string; title: string; body: string; sentBy: string; recipients: number; delivered: number; createdAt: string };
 export type ServiceMessages = { recipients: number; messages: ServiceMessage[] };
 export const getServiceMessages = () => (MOCK ? mockMessages.getServiceMessages() : request<ServiceMessages>("GET", "/api/admin/service-messages"));
+/** 하루 동안 한 도메인에서 보낸 앱 알림(#642). noDevice는 기기가 없어 알림함에만 남은 것, waiting은 다시 보낼 것이다 */
+export type NotificationStat = { day: string; domain: string; label: string; total: number; sent: number; noDevice: number; failed: number; waiting: number };
+export const getNotificationStats = () => request<NotificationStat[]>("GET", "/api/admin/notifications/stats");
 export const sendServiceMessage = (body: Pick<ServiceMessage, "title" | "body">) =>
   MOCK ? mockMessages.sendServiceMessage(body) : request<ServiceMessage>("POST", "/api/admin/service-messages", body);
 

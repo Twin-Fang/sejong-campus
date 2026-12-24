@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../theme/app_theme.dart';
 import 'back_button.dart';
+import 'edge_swipe_back.dart';
 
 /// 뒤로 가기 머리줄이 있는 화면(상세, 로그인). 지나온 화면이 없으면 홈으로 간다.
 /// [onBack]을 주면 머리줄과 기기의 뒤로 가기가 모두 그 일을 한다.
@@ -25,17 +26,20 @@ class BackScaffold extends StatelessWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) back();
       },
-      child: Scaffold(
-        extendBodyBehindAppBar: overPicture,
-        appBar: AppBar(
-          backgroundColor: overPicture ? Colors.transparent : null,
-          // 투명한 머리줄은 어두운 바탕으로 보고 흰 아이콘을 그려, 화면 밝기를 따르게 한다
-          systemOverlayStyle: overPicture ? systemBarStyle(context) : null,
-          leading: AppBackButton(onPressed: back),
-          titleSpacing: 0,
-          title: title == null ? null : Text(title!, style: Theme.of(context).textTheme.headlineSmall),
+      child: EdgeSwipeBack(
+        enabled: onBack != null,
+        child: Scaffold(
+          extendBodyBehindAppBar: overPicture,
+          appBar: AppBar(
+            backgroundColor: overPicture ? Colors.transparent : null,
+            // 투명한 머리줄은 어두운 바탕으로 보고 흰 아이콘을 그려, 어두운 아이콘으로 정해 준다
+            systemOverlayStyle: overPicture ? systemBarStyle : null,
+            leading: AppBackButton(onPressed: back),
+            titleSpacing: 0,
+            title: title == null ? null : Text(title!, style: Theme.of(context).textTheme.headlineSmall),
+          ),
+          body: overPicture ? body : SafeArea(top: false, child: body),
         ),
-        body: overPicture ? body : SafeArea(top: false, child: body),
       ),
     );
   }

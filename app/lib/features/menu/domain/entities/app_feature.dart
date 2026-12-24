@@ -5,11 +5,11 @@ enum FeatureKind { tab, screen, memberScreen }
 enum AppFeature {
   map('지도', '/map', FeatureKind.tab),
   cafeteria('교내 식당', '/cafeteria', FeatureKind.memberScreen),
-  classroom('빈 강의실 예약', '/classrooms', FeatureKind.memberScreen),
+  classroom('강의실 예약', '/classrooms', FeatureKind.memberScreen),
   community('커뮤니티', '/community', FeatureKind.memberScreen),
   clubs('동아리', '/clubs', FeatureKind.screen),
   market('책 장터', '/market', FeatureKind.memberScreen),
-  services('학생 서비스', '/services', FeatureKind.screen),
+  services('세종 앱 모음', '/services', FeatureKind.screen),
   timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen),
   registration('수강신청 연습', '/registration', FeatureKind.memberScreen),
   reviews('강의평', '/reviews', FeatureKind.memberScreen),

@@ -12,11 +12,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" data-seed-color-mode="light-only" suppressHydrationWarning>
-      <head>
-        {/* eslint-disable-next-line @next/next/no-sync-scripts -- 첫 그림 전에 색을 정해야 깜박이지 않는다 */}
-        <script src="/theme.js" />
-      </head>
+    <html lang="ko" data-seed-color-mode="light-only">
       <body>
         {children}
         <Toaster />

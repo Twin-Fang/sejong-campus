@@ -33,8 +33,7 @@ import "@mantine/core/styles/Table.css";
 import "@mantine/core/styles/Tabs.css";
 import "@mantine/charts/styles.css";
 import { Badge, createTheme, MantineProvider, Modal, Switch, type CSSVariablesResolver } from "@mantine/core";
-import { useSyncExternalStore, type ReactNode } from "react";
-import { isDark, onThemeChange } from "@/lib/theme";
+import type { ReactNode } from "react";
 
 const theme = createTheme({
   fontFamily: "var(--seed-font-family)",
@@ -52,7 +51,7 @@ const theme = createTheme({
   colors: { crimson: ["#fdf0f2", "#fbe1e6", "#f7c6cf", "#f09aab", "#e2607a", "#d63055", "#c3002f", "#a60028", "#870021", "#650019"] },
 });
 
-// 바탕과 글자 색은 SEED 토큰을 따라가 밝게·어둡게 전환이 학생 화면과 같다
+// 바탕과 글자 색은 SEED 토큰을 따라가 학생 화면과 같다
 const seed = {
   "--mantine-color-body": "var(--seed-color-bg-layer-default)",
   "--mantine-color-text": "var(--seed-color-fg-neutral)",
@@ -61,9 +60,8 @@ const seed = {
   "--mantine-color-default-border": "var(--seed-color-stroke-neutral-weak)",
   "--mantine-color-error": "var(--seed-color-fg-critical)",
 };
-const resolver: CSSVariablesResolver = () => ({ variables: {}, light: seed, dark: seed });
+const resolver: CSSVariablesResolver = () => ({ variables: {}, light: seed, dark: {} });
 
 export function AdminTheme({ children }: { children: ReactNode }) {
-  const dark = useSyncExternalStore(onThemeChange, isDark, () => false);
-  return <MantineProvider theme={theme} cssVariablesResolver={resolver} forceColorScheme={dark ? "dark" : "light"}>{children}</MantineProvider>;
+  return <MantineProvider theme={theme} cssVariablesResolver={resolver} forceColorScheme="light">{children}</MantineProvider>;
 }

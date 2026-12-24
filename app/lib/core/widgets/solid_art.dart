@@ -52,7 +52,7 @@ class _SolidArtState extends State<SolidArt> with SingleTickerProviderStateMixin
     child: RepaintBoundary(
       child: CustomPaint(
         size: Size(widget.height * solidSize.aspectRatio, widget.height),
-        painter: SolidPainter(widget.scene, _seconds, SolidColors.of(Theme.of(context).brightness)),
+        painter: SolidPainter(widget.scene, _seconds, SolidColors.light),
       ),
     ),
   );

@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/intro/presentation/widgets/splash_overlay.dart';
+import 'core/push/push_system.dart';
+import 'core/widgets/notice_snack_bar.dart';
+import 'features/notifications/presentation/providers/notifications_provider.dart';
 import 'core/app_icon/app_icon.dart';
 import 'core/settings/app_settings.dart';
 import 'core/network/dio_provider.dart';
@@ -37,12 +41,29 @@ Future<void> main() async {
     appIcon.avatar = code;
     unawaited(settings.setAvatar(code));
   }, fireImmediately: true);
+  // 알림함에서 읽으면 앱 아이콘의 수도 줄인다
+  container.listen(unreadCountProvider, (_, count) {
+    if (count.value case final count?) unawaited(setAppBadge(count));
+  }, fireImmediately: true);
   // 첫 화면이 늦어지지 않게 화면을 띄운 뒤에 시작한다
   unawaited(
     container
         .read(pushDeviceProvider)
-        .start(onOpen: (data) => openNotification(container, container.read(appRouterProvider), data)),
+        .start(
+          onOpen: (data) => openNotification(container, container.read(appRouterProvider), data),
+          onReceive: (title, data) => _receive(container, title, data),
+        ),
   );
+}
+
+/// 앱을 보고 있을 때 온 푸시. iPhone은 배너가 뜨지만 안드로이드는 아무것도 뜨지 않아 화면 안에서 알린다.
+void _receive(ProviderContainer container, String title, Map<String, dynamic> data) {
+  container.invalidate(unreadCountProvider);
+  container.invalidate(notificationsProvider);
+  final router = container.read(appRouterProvider);
+  final context = router.routerDelegate.navigatorKey.currentContext;
+  if (defaultTargetPlatform != TargetPlatform.android || title.isEmpty || context == null) return;
+  showNotice(context, title, actionLabel: '보기', onAction: () => openNotification(container, router, data));
 }
 
 class SejongCampusApp extends ConsumerWidget {
@@ -60,14 +81,10 @@ class SejongCampusApp extends ConsumerWidget {
         locale: const Locale('ko'),
         supportedLocales: const [Locale('ko')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: lightTheme,
-        darkTheme: darkTheme,
-        themeMode: settings.themeMode,
-        // 섞는 동안 뒤에 살아 있는 탭까지 매 장면 다시 그려 버벅인다
-        themeAnimationStyle: AnimationStyle.noAnimation,
+        theme: appTheme,
         routerConfig: router,
         builder: (context, child) => AnnotatedRegion(
-          value: systemBarStyle(context),
+          value: systemBarStyle,
           child: SplashOverlay(
             avatar: Avatar.of(settings.avatar),
             child: AppGate(child: child!),
