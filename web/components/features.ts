@@ -41,7 +41,7 @@ const FEATURES = FEATURE_GROUPS.flatMap((g) => g.items);
 const pick = (hrefs: string[]) => hrefs.map((href) => FEATURES.find((f) => f.href === href)!);
 
 /** 휴대폰의 홈 바로가기: 아래 메뉴 안에 없는 기능. 앱과 같다 */
-export const SHORTCUTS = pick(["/map", "/cafeteria", "/graduate", "/graduate/labs", "/services"]);
+export const SHORTCUTS = pick(["/map", "/clubs", "/cafeteria", "/graduate", "/graduate/labs", "/services"]);
 /** 넓은 화면에는 아래 메뉴가 없어 더 보인다. 지도는 머리줄에 있다 */
 export const WIDE_SHORTCUTS = pick(["/cafeteria", "/classrooms", "/timetable", "/registration", "/reviews", "/exams", "/clubs", "/market", "/graduate", "/graduate/labs", "/services"]);
 
