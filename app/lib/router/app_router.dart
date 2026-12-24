@@ -31,6 +31,7 @@ import '../features/notifications/presentation/pages/notification_detail_page.da
 import '../features/notifications/presentation/pages/notifications_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
 import '../features/search/presentation/pages/search_page.dart';
+import '../features/settings/presentation/pages/notification_domain_page.dart';
 import '../features/settings/presentation/pages/notification_settings_page.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
 import 'main_shell.dart';
@@ -161,6 +162,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'notifications',
             builder: (_, _) => memberPage(session, GuestTab.notificationSettings, const NotificationSettingsPage()),
+            routes: [
+              GoRoute(
+                path: ':domain',
+                builder: (_, state) => memberPage(
+                  session,
+                  GuestTab.notificationSettings,
+                  NotificationDomainPage(code: state.pathParameters['domain']!),
+                ),
+              ),
+            ],
           ),
         ],
       ),

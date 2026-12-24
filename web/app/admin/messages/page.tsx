@@ -8,6 +8,7 @@ import { toast } from "@/lib/toast";
 import { formatTime } from "../settings/formatTime";
 import { useFail, useLoad } from "../useLoad";
 import s from "./messages.module.css";
+import { NotificationStats } from "./NotificationStats";
 
 const TITLE_MAX = 50;
 const BODY_MAX = 200;
@@ -57,6 +58,8 @@ export default function ServiceMessagesPage() {
           <Button type="submit" loading={busy} disabled={!title.trim() || !body.trim() || !data.recipients}>보내기</Button>
         </div>
       </Paper>
+      <h2 className={s.heading}>최근 2주 동안 보낸 앱 알림</h2>
+      <NotificationStats />
       <h2 className={s.heading}>보낸 공지</h2>
       {!data.messages.length ? <p>공지를 보내면 여기에 모여요</p> : (
         <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>

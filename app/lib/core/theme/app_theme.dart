@@ -23,6 +23,19 @@ ThemeData _buildTheme(Brightness brightness) {
       onSurface: colors.fgNeutral,
       error: colors.fgCritical,
     ),
+    datePickerTheme: DatePickerThemeData(backgroundColor: colors.bgFloating),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: colors.bgFloating,
+      dialBackgroundColor: colors.bgNeutralWeak,
+      hourMinuteColor: colors.bgNeutralWeak,
+      hourMinuteTextColor: colors.fgNeutral,
+      dayPeriodColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? colors.fgNeutral : colors.bgFloating,
+      ),
+      dayPeriodTextColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? colors.bgDefault : colors.fgNeutral,
+      ),
+    ),
     // 크기는 웹의 --font-12 ~ --font-18 단계를 쓴다
     textTheme: TextTheme(
       headlineMedium: TextStyle(

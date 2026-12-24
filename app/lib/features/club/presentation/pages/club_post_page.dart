@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -195,10 +194,6 @@ class _DayField extends StatelessWidget {
       lastDate: DateTime(today.year + 2, 12, 31),
       cancelText: '닫기',
       confirmText: '고르기',
-      builder: (context, child) => DatePickerTheme(
-        data: DatePickerThemeData(backgroundColor: context.colors.bgFloating),
-        child: child!,
-      ),
     );
     if (picked != null && context.mounted) onChanged(picked);
   }
