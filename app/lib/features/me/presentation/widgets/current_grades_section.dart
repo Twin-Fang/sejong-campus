@@ -127,7 +127,7 @@ class _Course extends StatelessWidget {
                 Text(score == null ? '–' : '${creditText(score)}점', style: textTheme.bodyLarge),
               ],
             ),
-            ExcludeSemantics(child: ScoreBar(value: (score ?? 0) / 100)),
+            ScoreBar(value: (score ?? 0) / 100),
           ],
         ),
       ),

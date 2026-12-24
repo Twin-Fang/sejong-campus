@@ -108,7 +108,7 @@ class _Semester extends StatelessWidget {
                 ),
             ],
           ),
-          if (covered > 0) ScoreBar(value: covered, label: '등록금 가운데 장학금으로 낸 만큼'),
+          if (covered > 0) ScoreBar(value: covered),
         ],
       ),
       children: [
