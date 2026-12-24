@@ -1,8 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
@@ -16,6 +14,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/image_viewer.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
@@ -25,7 +24,6 @@ import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/exam.dart';
 import '../../exam_providers.dart';
 import '../providers/exam_data_providers.dart';
-import '../size_label.dart';
 
 const _reasons = ['시험과 상관없는 자료예요', '파일이 열리지 않아요', '저작권에 문제가 있어요', '개인정보가 있어요'];
 const _filePath = 'M14 3H6v18h12V7zM14 3v4h4';
@@ -111,13 +109,9 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
       if (!mounted) return;
       setState(() => _opening = null);
       if (file.isImage) {
-        await Navigator.of(context, rootNavigator: true).push(
-          MaterialPageRoute<void>(
-            builder: (_) => _ImageViewer(file: file, bytes: bytes),
-          ),
-        );
+        await showImageViewer(context, (name: file.name, contentType: file.contentType, bytes: bytes));
       } else {
-        await _save(context, file, bytes);
+        await saveFile(context, (name: file.name, contentType: file.contentType, bytes: bytes));
       }
     } catch (error) {
       if (mounted) showNotice(context, errorMessageOf(error));
@@ -277,41 +271,5 @@ class _Preview extends ConsumerWidget {
         ],
       ),
     );
-  }
-}
-
-class _ImageViewer extends StatelessWidget {
-  const _ImageViewer({required this.file, required this.bytes});
-
-  final ExamFile file;
-  final Uint8List bytes;
-
-  @override
-  Widget build(BuildContext context) {
-    return BackScaffold(
-      title: file.name,
-      onBack: () => Navigator.pop(context),
-      body: Column(
-        children: [
-          Expanded(
-            child: InteractiveViewer(maxScale: 6, child: Center(child: Image.memory(bytes))),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpace.s20),
-            child: AppButton(label: '저장하기', onPressed: () => _save(context, file, bytes)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 저장할 곳은 기기의 저장 창에서 고른다.
-Future<void> _save(BuildContext context, ExamFile file, Uint8List bytes) async {
-  try {
-    final saved = await FilePicker.saveFile(fileName: file.name, bytes: bytes, mimeType: file.contentType);
-    if (saved != null && context.mounted) showNotice(context, '파일을 저장했어요');
-  } on PlatformException {
-    if (context.mounted) showNotice(context, '파일을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
   }
 }

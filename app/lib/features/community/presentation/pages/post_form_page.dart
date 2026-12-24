@@ -14,9 +14,11 @@ import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
 import '../../community_providers.dart';
+import '../../domain/entities/attachment.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
 import '../providers/community_data_providers.dart';
+import '../widgets/attachment_field.dart';
 import '../widgets/community_gate.dart';
 import '../widgets/display_picker.dart';
 import '../widgets/pending_view.dart';
@@ -72,9 +74,12 @@ class _FormState extends ConsumerState<_Form> {
   late final _content = TextEditingController(text: widget.post?.content);
   late String? _boardId = widget.post?.boardId ?? widget.boardId;
   AuthorDisplay _display = AuthorDisplay.partial;
+  late List<Attachment> _files = widget.post?.files ?? const [];
+  bool _uploading = false;
   bool _busy = false;
 
-  bool get _ready => !_busy && _boardId != null && _title.text.trim().isNotEmpty && _content.text.trim().isNotEmpty;
+  bool get _ready =>
+      !_busy && !_uploading && _boardId != null && _title.text.trim().isNotEmpty && _content.text.trim().isNotEmpty;
 
   @override
   void dispose() {
@@ -89,7 +94,12 @@ class _FormState extends ConsumerState<_Form> {
   Future<void> _send() async {
     setState(() => _busy = true);
     final repository = ref.read(communityRepositoryProvider);
-    final draft = (boardId: _boardId!, title: _title.text, content: _content.text);
+    final draft = (
+      boardId: _boardId!,
+      title: _title.text,
+      content: _content.text,
+      fileIds: [for (final file in _files) file.id],
+    );
     var id = widget.post?.id;
     final sent = await attempt(context, () async {
       if (id case final post?) {
@@ -177,6 +187,14 @@ class _FormState extends ConsumerState<_Form> {
             border: InputBorder.none,
           ),
         ),
+        const Divider(),
+        const SizedBox(height: AppSpace.s16),
+        AttachmentField(
+          files: _files,
+          onChanged: (files) => setState(() => _files = files),
+          onBusy: (busy) => setState(() => _uploading = busy),
+        ),
+        const SizedBox(height: AppSpace.s20),
         if (widget.post == null) ...[
           const Divider(),
           const SizedBox(height: AppSpace.s20),

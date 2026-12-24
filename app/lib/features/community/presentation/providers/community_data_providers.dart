@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -69,6 +70,11 @@ final notificationsProvider =
         idOf: (notification) => notification.id,
       ),
     );
+
+/// 사진의 내용. [postId]가 null이면 아직 글에 붙이지 않은, 내가 올린 사진이다.
+final attachmentImageProvider = FutureProvider.autoDispose.family<Uint8List, ({String? postId, String id})>(
+  (ref, key) => ref.watch(communityRepositoryProvider).getFile(key.postId, key.id),
+);
 
 final postThreadProvider = AsyncNotifierProvider.autoDispose.family<PostThreadNotifier, PostThread?, String>(
   PostThreadNotifier.new,

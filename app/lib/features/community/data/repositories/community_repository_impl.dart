@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import '../../../notice/data/repositories/guard_request.dart';
+import '../../domain/entities/attachment.dart';
 import '../../domain/entities/comment.dart';
 import '../../domain/entities/community_notification.dart';
 import '../../domain/entities/moderation.dart';
@@ -59,6 +62,15 @@ class CommunityRepositoryImpl implements CommunityRepository {
 
   @override
   Future<void> updatePost(String id, PostDraft draft) => guardRequest(() => _remote.put(_post(id), _body(draft)));
+
+  @override
+  Future<Attachment> uploadFile(String name, Uint8List bytes) =>
+      guardRequest(() async => attachmentFromJson(await _remote.upload(name, bytes)));
+
+  @override
+  Future<Uint8List> getFile(String? postId, String id) => guardRequest(
+    () => postId == null ? _remote.getUploaded(id) : _remote.getFile('${_post(postId)}/files/$id/content'),
+  );
 
   @override
   Future<List<Comment>> getComments(String postId) =>
@@ -133,6 +145,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
     'boardId': draft.boardId,
     'title': draft.title,
     'content': draft.content,
+    'fileIds': draft.fileIds,
   };
 
   String _code(Enum value) => value.name.toUpperCase();

@@ -1,3 +1,4 @@
+import '../../domain/entities/attachment.dart';
 import '../../domain/entities/comment.dart';
 import '../../domain/entities/community_notification.dart';
 import '../../domain/entities/moderation.dart';
@@ -31,6 +32,8 @@ PostSummary postSummaryFromJson(Map<String, dynamic> json) => PostSummary(
   author: json['author'] as String,
   likeCount: json['likeCount'] as int,
   commentCount: json['commentCount'] as int,
+  fileCount: json['fileCount'] as int,
+  imageId: json['imageId'] as String?,
   createdAt: _time(json),
 );
 
@@ -46,7 +49,15 @@ Post postFromJson(Map<String, dynamic> json) => Post(
   mine: json['mine'] as bool,
   liked: json['liked'] as bool,
   likeCount: json['likeCount'] as int,
+  files: listFromJson(json['files'] as List, attachmentFromJson),
   createdAt: _time(json),
+);
+
+Attachment attachmentFromJson(Map<String, dynamic> json) => Attachment(
+  id: json['id'] as String,
+  name: json['originalName'] as String,
+  contentType: json['contentType'] as String,
+  sizeBytes: (json['sizeBytes'] as num).toInt(),
 );
 
 Comment commentFromJson(Map<String, dynamic> json) => Comment(

@@ -8,6 +8,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
+import 'attachment_image.dart';
+import 'attachments.dart';
 
 const _chatPath = 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z';
 
@@ -32,13 +34,27 @@ class PostRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: AppSpace.s16),
-            Text(keepWords(post.title), style: textTheme.titleLarge),
-            const SizedBox(height: AppSpace.s4),
-            Text(
-              keepWords(post.preview),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpace.s12,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpace.s4,
+                    children: [
+                      Text(keepWords(post.title), style: textTheme.titleLarge),
+                      Text(
+                        keepWords(post.preview),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15),
+                      ),
+                    ],
+                  ),
+                ),
+                if (post.imageId case final id?) AttachmentThumb(postId: post.id, id: id, size: 72),
+              ],
             ),
             const SizedBox(height: AppSpace.s10),
             Row(
@@ -51,6 +67,7 @@ class PostRow extends StatelessWidget {
                     style: meta,
                   ),
                 ),
+                if (post.fileCount > 0) _Count(path: clipPath, label: '붙인 파일', count: post.fileCount, style: meta),
                 _Count(path: heartPath, label: '좋아요', count: post.likeCount, style: meta),
                 _Count(path: _chatPath, label: '댓글', count: post.commentCount, style: meta),
               ],

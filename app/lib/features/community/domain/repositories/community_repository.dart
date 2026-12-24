@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import '../entities/attachment.dart';
 import '../entities/comment.dart';
 import '../entities/community_notification.dart';
 import '../entities/moderation.dart';
@@ -24,6 +27,12 @@ abstract interface class CommunityRepository {
   Future<String> createPost(PostDraft draft, AuthorDisplay display);
 
   Future<void> updatePost(String id, PostDraft draft);
+
+  /// 글에 붙이려고 먼저 올린다. 붙이지 않은 파일은 서버가 하루 뒤에 지운다.
+  Future<Attachment> uploadFile(String name, Uint8List bytes);
+
+  /// 붙인 파일의 내용. [postId]가 null이면 내가 올린 파일이다.
+  Future<Uint8List> getFile(String? postId, String id);
 
   Future<List<Comment>> getComments(String postId);
 

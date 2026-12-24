@@ -1,3 +1,5 @@
+import 'attachment.dart';
+
 /// 글이나 댓글에 이름을 얼마나 보여 주는지.
 enum AuthorDisplay { anonymous, partial, full }
 
@@ -26,6 +28,8 @@ class PostSummary {
     required this.author,
     required this.likeCount,
     required this.commentCount,
+    required this.fileCount,
+    required this.imageId,
     required this.createdAt,
   });
 
@@ -37,6 +41,10 @@ class PostSummary {
   final String author;
   final int likeCount;
   final int commentCount;
+  final int fileCount;
+
+  /// 붙인 파일 가운데 첫 사진.
+  final String? imageId;
   final DateTime createdAt;
 }
 
@@ -53,6 +61,7 @@ class Post {
     required this.mine,
     required this.liked,
     required this.likeCount,
+    required this.files,
     required this.createdAt,
   });
 
@@ -69,8 +78,9 @@ class Post {
   final bool mine;
   final bool liked;
   final int likeCount;
+  final List<Attachment> files;
   final DateTime createdAt;
 }
 
 /// 글쓰기 화면에서 적은 것.
-typedef PostDraft = ({String boardId, String title, String content});
+typedef PostDraft = ({String boardId, String title, String content, List<String> fileIds});

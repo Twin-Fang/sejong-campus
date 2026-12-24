@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/format.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
@@ -19,7 +20,6 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/exam.dart';
 import '../../exam_providers.dart';
 import '../providers/exam_data_providers.dart';
-import '../size_label.dart';
 
 // 서버(FilePurpose.EXAM_MATERIAL)의 한도와 같다
 const _maxFiles = 5;

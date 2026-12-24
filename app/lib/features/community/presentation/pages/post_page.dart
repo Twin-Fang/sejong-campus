@@ -20,6 +20,7 @@ import '../../domain/entities/moderation.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
 import '../providers/community_data_providers.dart';
+import '../widgets/attachments.dart';
 import '../widgets/author_name.dart';
 import '../widgets/comment_composer.dart';
 import '../widgets/comment_row.dart';
@@ -198,6 +199,10 @@ class _ThreadState extends ConsumerState<_Thread> {
             keepWords(post.content),
             style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s16, height: 1.65, fontWeight: AppFont.regular),
           ),
+          if (post.files.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s20),
+            Attachments(postId: post.id, files: post.files),
+          ],
           const SizedBox(height: AppSpace.s20),
           LikeButton(target: target, liked: post.liked, count: post.likeCount),
         ],
