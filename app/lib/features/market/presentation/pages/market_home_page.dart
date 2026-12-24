@@ -77,6 +77,10 @@ class _HomeState extends ConsumerState<_Home> {
     }
   }
 
+  bool get _foundNothing =>
+      _query.isNotEmpty &&
+      _filters.every((filter) => ref.watch(marketListProvider(filter)).value?.items.isEmpty ?? false);
+
   void _select(MarketType? type) => setState(() => _type = type);
 
   // 홈의 아래쪽에서 눌러도 고른 목록의 처음부터 보인다
@@ -96,7 +100,8 @@ class _HomeState extends ConsumerState<_Home> {
   Widget build(BuildContext context) {
     return WriteScaffold(
       label: '글 올리기',
-      onWrite: () => context.push('/market/write'),
+      // 찾는 글이 없을 때는 가운데 버튼 하나만 둔다
+      onWrite: _foundNothing ? null : () => context.push('/market/write'),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: CustomScrollView(

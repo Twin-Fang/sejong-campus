@@ -38,7 +38,8 @@ class MarketDetailPage extends ConsumerWidget {
   final String id;
 
   void _leave(BuildContext context, WidgetRef ref) {
-    refreshMarket(ref, id);
+    // 사라진 글의 상세는 다시 받지 않는다
+    refreshMarket(ref);
     context.canPop() ? context.pop() : context.go('/market');
   }
 
@@ -301,7 +302,7 @@ class _DetailState extends ConsumerState<_Detail> {
                   : '${whenText(_item.deadline!)}에 만나요.',
             );
     }
-    if (_item.closed) return _button('모집을 마쳤어요', null);
+    if (_item.closed) return _button(_item.selected && _item.isSold ? '일을 마쳤어요' : '모집을 마쳤어요', null);
     return switch (_item.type) {
       MarketType.errand => _button('해볼게요', _join),
       MarketType.meal => _button('참여하기', _join, note: '참여하면 단체 채팅방에 들어가요.'),

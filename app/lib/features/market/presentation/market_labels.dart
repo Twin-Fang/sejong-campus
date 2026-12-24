@@ -30,7 +30,7 @@ extension MarketItemLabel on MarketItem {
   /// 지금 어떤 글인지. 참여한 학생에게는 내 상태가 먼저다.
   String get stateText => switch (type) {
     MarketType.usedGoods => status.label,
-    _ when selected => '내가 맡았어요',
+    _ when selected => isSold ? '일을 마쳤어요' : '내가 맡았어요',
     _ when canLeave => type == MarketType.errand ? '지원했어요' : '참여했어요',
     MarketType.errand when isAssigned => '맡을 학생을 찾았어요',
     _ when closed => '모집을 마쳤어요',

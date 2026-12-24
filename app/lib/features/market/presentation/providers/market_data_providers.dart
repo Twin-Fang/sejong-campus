@@ -65,9 +65,11 @@ final marketDetailProvider = FutureProvider.autoDispose.family<MarketDetail, Str
   return ref.watch(marketRepositoryProvider).getItem(id);
 });
 
-/// 글이 생기거나 바뀐 뒤에 그 글이 보이는 곳을 모두 다시 받는다.
-void refreshMarket(WidgetRef ref, String id) => ref
-  ..invalidate(marketListProvider)
-  ..invalidate(myMarketItemsProvider)
-  ..invalidate(joinedMarketItemsProvider)
-  ..invalidate(marketDetailProvider(id));
+/// 글이 생기거나 바뀌거나 사라진 뒤에 목록을 모두 다시 받는다. [id]를 주면 그 글의 상세도 다시 받는다.
+void refreshMarket(WidgetRef ref, [String? id]) {
+  ref
+    ..invalidate(marketListProvider)
+    ..invalidate(myMarketItemsProvider)
+    ..invalidate(joinedMarketItemsProvider);
+  if (id != null) ref.invalidate(marketDetailProvider(id));
+}

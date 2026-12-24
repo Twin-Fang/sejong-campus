@@ -153,7 +153,11 @@ class DetailBody extends StatelessWidget {
         ),
       ),
       ..._content(context),
-      DetailTip('먹은 만큼 각자 내요. ${clockText(at)}${seoulTime(at).minute == 0 ? '가' : '이'} 지나면 모집을 마쳐요.'),
+      DetailTip(
+        _item.closed
+            ? '먹은 만큼 각자 내요.'
+            : '먹은 만큼 각자 내요. ${clockText(at)}${seoulTime(at).minute == 0 ? '가' : '이'} 지나면 모집을 마쳐요.',
+      ),
     ];
   }
 
@@ -168,7 +172,7 @@ class DetailBody extends StatelessWidget {
       ('올린 학생', _author(context)),
     ]),
     ..._content(context),
-    if (!detail.mine) const DetailTip('글쓴이가 나를 고르면 1:1 채팅이 열려요. 사례금은 일을 마친 뒤 직접 받아요.'),
+    if (!detail.mine && !_item.closed) const DetailTip('글쓴이가 나를 고르면 1:1 채팅이 열려요. 사례금은 일을 마친 뒤 직접 받아요.'),
   ];
 
   List<Widget> _content(BuildContext context) => [
