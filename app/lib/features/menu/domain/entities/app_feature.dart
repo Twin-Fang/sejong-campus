@@ -39,5 +39,11 @@ const menuGroups = {
   '마이': [AppFeature.search, AppFeature.knowledge, AppFeature.bookmark, AppFeature.person],
 };
 
-/// 하단 탭 안에 없는 기능. 홈에 한 줄로 놓는다.
-const homeShortcuts = [AppFeature.map, AppFeature.cafeteria, AppFeature.graduate, AppFeature.labs, AppFeature.services];
+/// 홈에 한 줄로 놓는 기능. 대학원 연구실은 대학원 모집 화면에서 간다.
+const homeShortcuts = [
+  AppFeature.map,
+  AppFeature.cafeteria,
+  AppFeature.clubs,
+  AppFeature.graduate,
+  AppFeature.services,
+];

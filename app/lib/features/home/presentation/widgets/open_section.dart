@@ -19,9 +19,12 @@ import '../../../notice/presentation/widgets/loadable.dart';
 import '../providers/home_data_providers.dart';
 import 'home_section.dart';
 
-/// 지금 신청할 수 있어요: 마감이 가까운 3건을 먼저 보이고 나머지는 펼친다. 첫 화면의 띠에 나온 한 건은 뺀다.
+/// 지금 신청할 수 있어요: 마감이 가까운 3건을 먼저 보이고 나머지는 펼친다.
 class OpenSection extends ConsumerStatefulWidget {
-  const OpenSection({super.key});
+  const OpenSection({super.key, this.showsAllLink = true});
+
+  /// 공지 화면 안에서는 그 화면으로 가는 글을 뺀다.
+  final bool showsAllLink;
 
   @override
   ConsumerState<OpenSection> createState() => _OpenSectionState();
@@ -68,7 +71,6 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
   @override
   Widget build(BuildContext context) {
     final list = ref.watch(openListProvider);
-    final urgent = ref.watch(urgentProvider).value?.notice.id;
     return HomeSection(
       title: '지금 신청할 수 있어요',
       action: switch (list.value) {
@@ -81,24 +83,20 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Loadable(
-            value: list,
-            onRetry: () => ref.invalidate(openListProvider),
-            builder: (data) => _rows(data, urgent),
-          ),
-          Center(
-            child: AppLinkButton(label: '공지 모두 보기', arrow: true, onPressed: () => context.push('/notices')),
-          ),
+          Loadable(value: list, onRetry: () => ref.invalidate(openListProvider), builder: (data) => _rows(data)),
+          if (widget.showsAllLink)
+            Center(
+              child: AppLinkButton(label: '공지 모두 보기', arrow: true, onPressed: () => context.push('/notices')),
+            ),
         ],
       ),
     );
   }
 
-  Widget _rows(OpenList data, String? urgent) {
+  Widget _rows(OpenList data) {
     final rows = [
       for (final notice in data.page.rows)
-        // 분야를 골랐으면 띠에 나온 것도 그 분야의 목록에 둔다
-        if (!_closed(notice) && (data.category != null || notice.id != urgent)) notice,
+        if (!_closed(notice)) notice,
     ];
     final shown = _all ? rows : rows.take(_first).toList();
     final left = data.page.total - (data.page.rows.length - rows.length) - shown.length;

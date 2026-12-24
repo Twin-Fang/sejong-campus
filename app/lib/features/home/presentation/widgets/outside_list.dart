@@ -18,59 +18,56 @@ import '../providers/home_data_providers.dart';
 import '../providers/retry_student.dart';
 import 'home_section.dart';
 
-/// 학교 밖 공모전이나 대외활동 한 구역: 첫 건은 크게, 나머지는 목록.
-class OutsideSection extends ConsumerStatefulWidget {
-  const OutsideSection({super.key, required this.kind});
+/// 학교 밖 공모전이나 대외활동: 첫 건은 크게, 나머지는 목록.
+class OutsideList extends ConsumerStatefulWidget {
+  const OutsideList({super.key, required this.kind});
 
   final PickKind kind;
 
   @override
-  ConsumerState<OutsideSection> createState() => _OutsideSectionState();
+  ConsumerState<OutsideList> createState() => _OutsideListState();
 }
 
-class _OutsideSectionState extends ConsumerState<OutsideSection> {
+class _OutsideListState extends ConsumerState<OutsideList> {
   bool _more = false;
 
   @override
   Widget build(BuildContext context) {
     final kind = widget.kind;
     final provider = picksProvider(kind);
-    return HomeSection(
-      title: kind.title,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpace.s16,
-        children: [
-          SectionNote(kind.sub),
-          Loadable(
-            value: ref.watch(provider),
-            errorText: kind.failed,
-            onRetry: () => retryStudent(ref, provider),
-            loading: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpace.s12,
-              children: [SectionNote(kind.wait), const Skeleton(height: 72), const Skeleton(height: 48)],
-            ),
-            builder: (rows) {
-              if (rows.isEmpty) return SectionNote(kind.empty);
-              final rest = rows.skip(1).toList();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Pick(pick: rows.first, first: true),
-                  for (final pick in _more ? rest : rest.take(2)) ...[const Divider(), _Pick(pick: pick)],
-                  if (!_more && rest.length > 2)
-                    AppButton(
-                      label: '${rest.length - 2}개 더 보기',
-                      neutral: true,
-                      onPressed: () => setState(() => _more = true),
-                    ),
-                ],
-              );
-            },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpace.s16,
+      children: [
+        SectionNote(kind.sub),
+        Loadable(
+          value: ref.watch(provider),
+          errorText: kind.failed,
+          onRetry: () => retryStudent(ref, provider),
+          loading: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpace.s12,
+            children: [SectionNote(kind.wait), const Skeleton(height: 72), const Skeleton(height: 48)],
           ),
-        ],
-      ),
+          builder: (rows) {
+            if (rows.isEmpty) return SectionNote(kind.empty);
+            final rest = rows.skip(1).toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Pick(pick: rows.first, first: true),
+                for (final pick in _more ? rest : rest.take(2)) ...[const Divider(), _Pick(pick: pick)],
+                if (!_more && rest.length > 2)
+                  AppButton(
+                    label: '${rest.length - 2}개 더 보기',
+                    neutral: true,
+                    onPressed: () => setState(() => _more = true),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
