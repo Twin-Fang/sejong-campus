@@ -13,7 +13,7 @@ const List = ({ items, className }: { items: Feature[]; className: string }) => 
   </ul>
 );
 
-/** 바로가기: 메뉴에 없는 기능을 아이콘과 이름으로 보인다. 휴대폰은 아래 메뉴에 든 기능을 뺀 한 줄이다. */
+/** 바로가기: 메뉴에 없는 기능을 아이콘과 이름으로 보인다. 휴대폰은 아래 메뉴에 든 기능을 뺀다. */
 export function Shortcuts() {
   return (
     <section className={s.quick} aria-label="바로가기">

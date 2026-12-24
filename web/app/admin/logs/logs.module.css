@@ -1,0 +1,5 @@
+/* Mantine 부품에 바로 붙는 클래스는 두 번 적는다. 운영 빌드에서는 CSS 순서가 바뀌어 Mantine 기본값이 이길 수 있다 */
+.bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 16px 0; }
+.bar > :first-child { flex: 1 1 200px; max-width: 320px; }
+.text { max-height: 68vh; margin: 8px 0 0; padding: 16px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-layer-default); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--font-13); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.text:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); }

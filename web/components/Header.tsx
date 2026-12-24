@@ -42,7 +42,7 @@ export function Header() {
           <Link key={p.href} href={p.href} aria-current={(chosen ? p === chosen : isPlace(current, p.href)) ? "page" : undefined}>{p.label}{p.chat && newChat ? <NewDot /> : null}</Link>
         ))}
       </nav>
-      {service ? <button type="button" className={`hit ${s.leave}`} onClick={leave}><Icon name="arrow" size={18} />세종캠퍼스로 돌아가기</button> : null}
+      {service ? <button type="button" className={`hit ${s.leave}`} aria-label="세종캠퍼스로 돌아가기" onClick={leave}><Icon name="arrow" size={18} /><span>세종캠퍼스로 돌아가기</span></button> : null}
       {/* next/link는 #만 바뀌면 hashchange를 내지 않아 내 정보 안에서는 a를 쓴다 */}
       {!me ? <Link href="/login" className={s.login}>로그인</Link> : current === "/me" ? <a href="#credit" {...wallet} /> : <Link href="/me#credit" {...wallet} />}
       <AllMenu />

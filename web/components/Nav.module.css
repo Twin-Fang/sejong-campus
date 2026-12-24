@@ -17,6 +17,7 @@
 .service { display: flex; align-items: center; gap: 16px; margin: 0 auto 0 -12px; white-space: nowrap; font-size: var(--font-18); font-weight: 800; }
 .service::before { content: ""; width: 1px; height: 20px; background: var(--seed-color-stroke-neutral-weak); }
 .top > .leave { display: flex; align-items: center; gap: 6px; min-height: 40px; margin: 0; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-muted); font-size: var(--font-15); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.top > .leave:hover { color: var(--seed-color-fg-neutral); }
 .leave svg { transform: scaleX(-1); }
 .top > .close { display: none; }
 .wallet { position: relative; flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 7px; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); font-size: var(--font-15); font-weight: 800; text-decoration: none; font-variant-numeric: tabular-nums; }
@@ -29,12 +30,13 @@
 /* 화면이 옆에서 들어올 때 폭이 늘면 모바일에서 화면 전환이 취소된다 */
 .page { min-height: 60vh; overflow-x: clip; }
 
-@media (min-width: 761px) and (max-width: 1023px) { .top { padding: 0 24px; gap: 12px; } .top > nav { gap: 14px; } .service { margin-left: 4px; } .top > .leave { display: none; } }
+@media (min-width: 761px) and (max-width: 1023px) { .top { padding: 0 24px; gap: 12px; } .top > nav { gap: 14px; } .service { margin-left: 4px; } .top > .leave { justify-content: center; width: 40px; border-radius: 50%; } .leave span { display: none; } }
 @media (max-width: 760px) {
   .top { height: 68px; padding: 0 20px; gap: 12px; }
   .top > nav { display: none; }
   .top > button { margin-left: 0; }
   /* 서비스 안에서는 이름과 닫기 버튼만 둔다 */
+  .top > .leave { display: none; }
   .top[data-service] > :not(.service, .close) { display: none; }
   .service { margin-left: 0; font-size: 22px; letter-spacing: -0.02em; }
   .service::before { content: none; }

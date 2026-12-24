@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+  <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+  <springProperty name="LOG_ROOT" source="app.log.root-dir"/>
+
+  <!-- 배포하는 동안 서버 두 개가 함께 쓰므로, file을 두지 않아 이름을 바꾸는 일 없이 그날 파일에 바로 이어 쓴다 -->
+  <appender name="DAILY_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_ROOT}/backend/%d{yyyy/MM/dd}.log</fileNamePattern>
+    </rollingPolicy>
+    <encoder>
+      <pattern>${FILE_LOG_PATTERN}</pattern>
+      <charset>UTF-8</charset>
+    </encoder>
+  </appender>
+
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="DAILY_FILE"/>
+  </root>
+</configuration>

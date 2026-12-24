@@ -3,6 +3,7 @@
 import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
 import * as mockCampus from "./mock-admin-campus";
+import * as mockLogs from "./mock-admin-logs";
 import * as mockMembers from "./mock-admin-members";
 import * as mockCredits from "./mock-credits";
 import * as mockWizard from "./mock-wizard";
@@ -1009,6 +1010,13 @@ export const getAdminQuestions = (page: number, memberId?: string) =>
 export const getSuspensions = (page: number) => (MOCK ? mockMembers.getSuspensions(page) : request<Paged<Suspension>>("GET", `/api/admin/suspensions?page=${page}`));
 export const getAdminActivity = () => (MOCK ? mockMembers.getAdminActivity() : request<AdminActivity>("GET", "/api/admin/activity"));
 export const getAdminActions = (page: number) => (MOCK ? mockMembers.getAdminActions(page) : request<Paged<AdminAction>>("GET", `/api/admin/actions?page=${page}`));
+// 로그(#761). 날짜는 최근 것부터 온다. 파일이 크면 끝부분만 오고 truncated가 true다.
+export type LogSource = "BACKEND" | "WORKER" | "FRONTEND";
+export type LogFile = { date: string; size: number };
+export type LogContent = { text: string; truncated: boolean };
+export const getLogFiles = (source: LogSource) => (MOCK ? mockLogs.getLogFiles() : request<LogFile[]>("GET", `/api/admin/logs/${source}`));
+export const getLogContent = (source: LogSource, date: string) => (MOCK ? mockLogs.getLogContent(date) : request<LogContent>("GET", `/api/admin/logs/${source}/${date}`));
+export const logDownloadUrl = (source: LogSource, date: string) => `${BASE_URL}/api/admin/logs/${source}/${date}/download`;
 export const suspendMember = (id: string, body: SuspendInput) => (MOCK ? mockMembers.suspendMember(id, body) : request("POST", `${member(id)}/suspensions`, body));
 export const liftSuspension = (id: number) => (MOCK ? mockMembers.liftSuspension(id) : request("POST", `/api/admin/suspensions/${id}/lift`));
 export const withdrawMember = (id: string, studentId: string) => (MOCK ? mockMembers.withdrawMember(id, studentId) : request("POST", `${member(id)}/withdraw`, { studentId }));

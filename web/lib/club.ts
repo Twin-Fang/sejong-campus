@@ -1,4 +1,4 @@
-import type { ClubApplicationStatus, ClubDivision, ClubKind, ClubRecruit } from "./api";
+import type { ClubApplicationStatus, ClubDivision, ClubKind, ClubRecruit, ClubSummary } from "./api";
 import { leftLabel, md } from "./notice";
 
 export const DIVISIONS: { value: ClubDivision; label: string }[] = [
@@ -18,4 +18,17 @@ export function recruitLabel({ status, startsOn, endsOn }: ClubRecruit, today: s
   if (status === "UPCOMING") return `${md(startsOn)}부터 모집해요`;
   if (status === "CLOSED") return "마감됐어요";
   return endsOn ? leftLabel(endsOn, today) : "언제든 지원할 수 있어요";
+}
+
+const byDate = (pick: (club: ClubSummary) => string) => (a: ClubSummary, b: ClubSummary) => pick(a).localeCompare(pick(b));
+
+/** 모집에 따라 나눈다: 마감이 있는 모집(가까운 순), 언제든 지원, 곧 시작(가까운 순), 나머지 */
+export function byRecruit(clubs: ClubSummary[]) {
+  const open = clubs.filter((it) => it.recruit?.status === "OPEN");
+  return {
+    dated: open.filter((it) => it.recruit!.endsOn).sort(byDate((it) => it.recruit!.endsOn!)),
+    anytime: open.filter((it) => !it.recruit!.endsOn),
+    upcoming: clubs.filter((it) => it.recruit?.status === "UPCOMING").sort(byDate((it) => it.recruit!.startsOn)),
+    others: clubs.filter((it) => it.recruit?.status !== "OPEN" && it.recruit?.status !== "UPCOMING"),
+  };
 }
