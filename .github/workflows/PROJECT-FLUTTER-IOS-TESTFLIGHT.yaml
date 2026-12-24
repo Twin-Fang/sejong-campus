@@ -619,7 +619,8 @@ jobs:
           VERSION: ${{ needs.prepare-build.outputs.version }}
           # A release with a closed version fails without retrying
           MODE: release
-          IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+          # 이름을 넘기면 프로파일을 받을 수 없는 Swift 패키지에도 붙어 실패한다. Xcode 프로젝트에 적힌 대로 앱에만 붙인다
+          IOS_PROVISIONING_PROFILE_NAME: $(inherited)
           APP_IDENTIFIER: ${{ secrets.IOS_BUNDLE_ID || vars.IOS_BUNDLE_ID }}
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -674,7 +675,8 @@ jobs:
           APP_IDENTIFIER_VALUE: ${{ secrets.IOS_BUNDLE_ID || vars.IOS_BUNDLE_ID }}
           VERSION: ${{ needs.prepare-build.outputs.version }}
           MODE: release
-          IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+          # 이름을 넘기면 프로파일을 받을 수 없는 Swift 패키지에도 붙어 실패한다. Xcode 프로젝트에 적힌 대로 앱에만 붙인다
+          IOS_PROVISIONING_PROFILE_NAME: $(inherited)
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           # Retries archive again, so xcodebuild needs it too
