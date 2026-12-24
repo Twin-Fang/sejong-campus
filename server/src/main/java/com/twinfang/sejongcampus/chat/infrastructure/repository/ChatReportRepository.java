@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Report;
 import com.twinfang.sejongcampus.community.core.ReportReason;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReportedAuthorSql;
+import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -73,11 +74,14 @@ public class ChatReportRepository {
       return Map.of();
     }
     return jdbcClient.sql("""
-            SELECT message_id, reason, detail, created_at FROM chat_report
-            WHERE message_id IN (:messageIds) ORDER BY created_at DESC, id""")
+            SELECT t.message_id, t.reason, t.detail, t.created_at,
+            """ + ReporterSql.COLUMNS + "FROM chat_report t" + ReporterSql.JOIN + """
+            WHERE t.message_id IN (:messageIds) ORDER BY t.created_at DESC, t.id""")
         .param("messageIds", messageIds)
         .query((rs, row) -> Map.entry(rs.getObject("message_id", UUID.class),
-            new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant())))
+            new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant(),
+                ReporterSql.read(rs))))
+        .list()
         .stream()
         .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
   }

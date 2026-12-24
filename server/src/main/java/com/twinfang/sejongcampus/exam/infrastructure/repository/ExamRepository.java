@@ -1,8 +1,10 @@
 package com.twinfang.sejongcampus.exam.infrastructure.repository;
 
+import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.credit.core.ExamPayment;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamCreateRequest;
 import com.twinfang.sejongcampus.exam.application.dto.request.TakedownRequest;
+import com.twinfang.sejongcampus.exam.application.dto.response.AdminExamResponse.Report;
 import com.twinfang.sejongcampus.exam.application.dto.response.AdminExamResponse.Takedown;
 import com.twinfang.sejongcampus.exam.application.dto.response.ExamSummaryResponse;
 import com.twinfang.sejongcampus.exam.application.dto.response.TakedownTargetResponse;
@@ -293,10 +295,11 @@ public class ExamRepository {
         .list();
   }
 
-  public List<String> findReportReasons(UUID id) {
-    return jdbcClient.sql("SELECT reason FROM exam_report WHERE material_id = :id ORDER BY created_at")
+  public List<Report> findReports(UUID id) {
+    return jdbcClient.sql("SELECT t.reason, t.created_at," + ReporterSql.COLUMNS + "FROM exam_report t" + ReporterSql.JOIN
+            + "WHERE t.material_id = :id ORDER BY t.created_at")
         .param("id", id)
-        .query(String.class)
+        .query((rs, row) -> new Report(rs.getString("reason"), rs.getTimestamp("created_at").toInstant(), ReporterSql.read(rs)))
         .list();
   }
 }

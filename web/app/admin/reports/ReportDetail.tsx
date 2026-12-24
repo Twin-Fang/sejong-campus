@@ -13,6 +13,7 @@ import { formatTime } from "../settings/formatTime";
 import { fullTime } from "../members/format";
 import c from "../community/community.module.css";
 import { NearbyMessages } from "./NearbyMessages";
+import { ReporterLink } from "./ReporterLink";
 
 export const REASONS: Record<ReportedContent["reports"][number]["reason"], string> = {
   ABUSE: "욕설이나 비방", SEXUAL: "음란한 내용", SPAM: "광고나 도배", PRIVACY: "개인정보 노출", PROHIBITED_TRADE: "금지된 거래", OTHER: "다른 이유",
@@ -30,12 +31,12 @@ export const TargetLine = ({ report }: { report: ReportedContent | ReportedMessa
 export function ReportDetail({ report, open, busy, run }: { report: ReportedContent | ReportedMessage; open: boolean; busy: boolean; run: (work: () => Promise<unknown>, done: string) => Promise<void> }) {
   const [restricting, setRestricting] = useState(false);
   const [days, setDays] = useState<number | null>(7);
-  const { author } = report;
+  const { author } = report, marketPostId = report.target !== "MESSAGE" ? report.marketPostId : report.kind === "CLUB_GROUP" ? null : report.targetId;
   const hide = <Button variant="main" className={s.primary} disabled={busy} onClick={() => void run(() => handleReport(report, "HIDE"), "숨겼어요")}>숨기기</Button>;
   return (
     <article>
       <TargetLine report={report} />
-      <h2 className={s.heading}>{report.target === "MESSAGE" && report.kind !== "CLUB_GROUP" ? <Link href={`/market/${report.targetId}`} target="_blank">{report.title}</Link> : report.title}</h2>
+      <h2 className={s.heading}>{marketPostId ? <Link href={`/admin/market/${marketPostId}`}>{report.title}</Link> : report.title}</h2>
       <div className={s.meta}>{report.target === "POST" ? null : <span>{report.target === "COMMENT" ? "이 글에 단 댓글이에요" : "이 글에서 이어진 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span></div>
       {report.content ? <p className={c.content}>{report.content}</p> : null}
       <Attachments files={report.files} urlOf={(fileId) => reportedFileUrl(report, fileId)} />
@@ -52,7 +53,7 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
         </div> : null}
         <div>
           <dt>신고 {report.reports.length}건</dt>
-          <dd><ul>{report.reports.map((r, i) => <li key={i}>{REASONS[r.reason]}<small>{r.detail ? `${r.detail} · ` : ""}{formatTime(r.createdAt)}</small></li>)}</ul></dd>
+          <dd><ul>{report.reports.map((r, i) => <li key={i}>{REASONS[r.reason]}<small>신고한 학생 <ReporterLink reporter={r.reporter} /></small><small>{r.detail ? `${r.detail} · ` : ""}{formatTime(r.createdAt)}</small></li>)}</ul></dd>
         </div>
       </dl>
       {!open && report.handledAt ? <p className={s.done}>{report.handledBy} 님이 {formatTime(report.handledAt)}에 처리했어요. 지금은 학생에게 {report.hidden ? "보이지 않아요." : "보여요."}</p> : null}

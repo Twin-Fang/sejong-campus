@@ -195,7 +195,7 @@ public class ExamService {
       Member seller = material.sellerId() == null ? null : memberRepository.findById(material.sellerId()).orElse(null);
       return new AdminExamResponse(examRepository.getSummary(id), material.description(), material.sellerId(),
           seller == null ? null : seller.getName() + " · " + seller.getStudentId(), material.removedAt(), material.handledBy(),
-          examRepository.findTakedowns(id), examRepository.findReportReasons(id), getFiles(id));
+          examRepository.findTakedowns(id), examRepository.findReports(id), getFiles(id));
     });
   }
 

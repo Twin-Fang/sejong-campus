@@ -8,7 +8,7 @@ import { ApiError, getNoticeReviews, putNoticeCorrection, putNoticeReviewStatus,
 import { interestLabel } from "@/lib/interests";
 import { toast, toastError } from "@/lib/toast";
 import a from "../admin.module.css";
-import { setOpenCount, useOpenCount } from "../AdminNav";
+import { refreshPending, usePending } from "../AdminNav";
 import { day, period, TypeLine } from "./labels";
 import { ReviewDetail, type ReviewActions } from "./ReviewDetail";
 import s from "./review.module.css";
@@ -39,7 +39,7 @@ export default function NoticeReviewsPage() {
   const [fixed, setFixed] = useState<string[]>([]); // "건 id:공지 id". 일정 차이 건에서 이번에 고친 곳
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
-  const openCount = useOpenCount();
+  const openCount = usePending()?.noticeReviews;
 
   // 401이면 로그인으로 보내고, 아니면 화면에 보일 글을 돌려준다
   const fail = useCallback((err: unknown) => {
@@ -54,7 +54,6 @@ export default function NoticeReviewsPage() {
         if (stale) return;
         setData({ ...next, status: tab });
         setError("");
-        if (tab === "OPEN") setOpenCount(next.page.totalElements);
       },
       (err) => { if (!stale) setError(fail(err)); },
     ).finally(() => { if (!stale) setBusy(false); });
@@ -84,6 +83,7 @@ export default function NoticeReviewsPage() {
       // 한 공지에 건이 둘일 수 있어, 고친 값을 다시 받아야 다른 건이 옛 값으로 덮지 않는다.
       // 버튼은 새 목록을 받은 뒤에 풀어 옛 건을 다시 누르지 못하게 한다
       reload();
+      refreshPending();
     }
   }
 
@@ -100,7 +100,7 @@ export default function NoticeReviewsPage() {
 
   return (
     <>
-      <h1 className={a.title}>{openCount === null ? "의심 공지" : openCount ? `확인할 공지가 ${openCount}건 있어요` : "모두 확인했어요"}</h1>
+      <h1 className={a.title}>{openCount === undefined ? "의심 공지" : openCount ? `확인할 공지가 ${openCount}건 있어요` : "모두 확인했어요"}</h1>
       <div className={`${a.chips} ${s.tabs}`}>
         {TABS.map(([status, label]) => (
           <Chip key={status} selected={tab === status}

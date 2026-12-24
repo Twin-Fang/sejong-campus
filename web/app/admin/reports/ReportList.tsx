@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { getChatReports, getCommunityReports, type Paged, type ReportedContent, type ReportedMessage } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
 import a from "../admin.module.css";
-import { CHAT_REPORTS, REPORTS, setOpenCount } from "../AdminNav";
+import { refreshPending } from "../AdminNav";
 import s from "../notices/review.module.css";
 import { useFail, useLoad } from "../useLoad";
 import { ReportDetail, TargetLine } from "./ReportDetail";
@@ -14,11 +14,7 @@ const PAGE = 20;
 
 export function ReportList({ kind, open }: { kind: "COMMUNITY" | "CHAT"; open: boolean }) {
   const [size, setSize] = useState(PAGE);
-  const load = useCallback(async () => {
-    const next: Paged<ReportedContent | ReportedMessage> = await (kind === "CHAT" ? getChatReports : getCommunityReports)(open, size);
-    if (open) setOpenCount(next.page.totalElements, kind === "CHAT" ? CHAT_REPORTS : REPORTS);
-    return next;
-  }, [kind, open, size]);
+  const load = useCallback((): Promise<Paged<ReportedContent | ReportedMessage>> => (kind === "CHAT" ? getChatReports : getCommunityReports)(open, size), [kind, open, size]);
   const { data, error, reload } = useLoad(load);
   const fail = useFail();
   const [selected, setSelected] = useState<string | null>(null);
@@ -40,6 +36,7 @@ export function ReportList({ kind, open }: { kind: "COMMUNITY" | "CHAT"; open: b
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (message) toastError(message);
     }
+    refreshPending();
     await reload();
     setBusy(false);
   }

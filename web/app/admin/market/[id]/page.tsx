@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Attachments } from "@/components/community/Attachments";
-import { getAdminMarketItem, getCommunityReports, setMarketItemHidden, type AdminMarketItem, type BookCondition } from "@/lib/api";
+import { getAdminMarketItem, setMarketItemHidden, type AdminMarketItem, type BookCondition } from "@/lib/api";
 import { CATEGORIES, gathered, labelOf, priceText, stateOf, typeOf, won } from "@/lib/market";
 import { toast, toastError } from "@/lib/toast";
-import { REPORTS, setOpenCount } from "../../AdminNav";
+import { refreshPending } from "../../AdminNav";
 import { Facts } from "../../members/[id]/Facts";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";
 import { REASONS, ROOMS } from "../../reports/ReportDetail";
+import { ReporterLink } from "../../reports/ReporterLink";
 import { useFail, useLoad } from "../../useLoad";
 
 // 지금은 물건 상태를 묻지 않고 GOOD으로 저장한다. 나머지는 예전에 책을 올릴 때 고른 값이다
@@ -42,8 +43,7 @@ export default function MarketItemPage() {
     try {
       await setMarketItemHidden(id, hidden);
       toast(hidden ? "숨겼어요" : "다시 보여요");
-      // 신고도 함께 처리했으니 메뉴의 건수를 맞춘다. 못 받아도 숨긴 것은 그대로다
-      void getCommunityReports(true, 1).then((r) => setOpenCount(r.page.totalElements, REPORTS), () => {});
+      refreshPending(); // 신고도 함께 처리했으니 건수를 맞춘다
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (message) toastError(message);
@@ -87,7 +87,7 @@ export default function MarketItemPage() {
           <li key={i}>
             <strong>{REASONS[r.reason]}</strong> {r.handledAt ? null : <Badge color="orange">처리 전</Badge>}
             {r.detail ? <p>{r.detail}</p> : null}
-            <p className={s.meta}>{fullTime(r.createdAt)}에 신고{r.handledAt ? ` · ${r.handledBy} 님이 ${fullTime(r.handledAt)}에 처리했어요` : ""}</p>
+            <p className={s.meta}>신고한 학생 <ReporterLink reporter={r.reporter} /> · {fullTime(r.createdAt)}{r.handledAt ? ` · ${r.handledBy} 님이 ${fullTime(r.handledAt)}에 처리했어요` : ""}</p>
           </li>
         ))}</ul> : <p className={s.empty}>받은 신고가 없어요</p>}
       </Paper>

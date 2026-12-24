@@ -4,9 +4,9 @@ import { Badge, Button, Paper, Switch } from "@mantine/core";
 import { BarChart } from "@mantine/charts";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { getAdminCampusEvents, getAdminDashboard, getSettings, putSetting, type Setting } from "@/lib/api";
+import { getAdminCampusEvents, getAdminDashboard, getSettings, putSetting, type AdminPending, type Setting } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
-import { ANSWER_REPORTS, REPORTS, useOpenCount } from "./AdminNav";
+import { refreshPending, usePending } from "./AdminNav";
 import s from "./dashboard.module.css";
 import { formatTime } from "./settings/formatTime";
 import { settingValue } from "./settings/settingValue";
@@ -15,6 +15,12 @@ import { useFail, useLoad } from "./useLoad";
 const RECENT = 4;
 const CHART_HEIGHT = 220;
 const CHARTS = [["visitors", "접속한 학생", "접속"], ["questions", "AI 질문", "질문"], ["members", "가입", "가입"], ["notices", "게시된 공지", "공지"]] as const;
+const TODOS: [keyof AdminPending, string, string][] = [
+  ["communityReports", "커뮤니티 신고", "/admin/reports"], ["chatReports", "채팅 신고", "/admin/reports?kind=CHAT"], ["answerReports", "AI 답변 신고", "/admin/reports?kind=ANSWER"],
+  ["courseReviewReports", "강의평 신고", "/admin/course-reviews"], ["examReports", "족보 신고", "/admin/exams"], ["profileReports", "프로필 신고", "/admin/profiles"],
+  ["clubApplications", "동아리 운영진 신청", "/admin/clubs"], ["showcaseApplications", "세종 앱 모음 신청", "/admin/services"],
+  ["noticeReviews", "의심 공지", "/admin/notices"], ["eventsWithoutBuilding", "건물이 없는 행사", "/admin/campus"],
+];
 const number = (n: number | undefined) => (n === undefined ? "–" : n.toLocaleString("ko-KR"));
 
 function Stat({ label, value, note, href }: { label: string; value: string; note: string; href?: string }) {
@@ -24,19 +30,16 @@ function Stat({ label, value, note, href }: { label: string; value: string; note
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <Paper withBorder component="section" className={s.panel}><h2>{title}</h2>{children}</Paper>;
 }
-function Todo({ label, count, href }: { label: string; count: number | null | undefined; href: string }) {
-  return (
-    <li>
-      <Link href={href}>{label}<Badge color={count ? "crimson" : "gray"} variant={count ? "filled" : "light"}>{count ?? "–"}</Badge></Link>
-    </li>
-  );
+/** 처리할 것이 있는 일만 눈에 띄게 한다 */
+function Todo({ label, count, href }: { label: string; count: number | undefined; href: string }) {
+  return <li><Link href={href} data-waiting={!!count || undefined}>{label}{count ? <Badge size="lg">{number(count)}</Badge> : <span>{count ?? "–"}</span>}</Link></li>;
 }
 
 export default function DashboardPage() {
   const board = useLoad(getAdminDashboard);
   const events = useLoad(getAdminCampusEvents);
   const settings = useLoad(getSettings);
-  const reviews = useOpenCount(), reports = useOpenCount(REPORTS), answerReports = useOpenCount(ANSWER_REPORTS);
+  const pending = usePending();
   const fail = useFail();
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -77,9 +80,13 @@ export default function DashboardPage() {
       {errors.map((message) => (
         <div key={message} role="alert" className={s.error}>
           {message}
-          <Button size="compact-md" variant="default" onClick={() => { void board.reload(); void events.reload(); void settings.reload(); }}>다시 시도하기</Button>
+          <Button size="compact-md" variant="default" onClick={() => { void board.reload(); void events.reload(); void settings.reload(); refreshPending(); }}>다시 시도하기</Button>
         </div>
       ))}
+      <section className={s.work} aria-labelledby="work">
+        <h2 id="work">처리할 일</h2>
+        <ul className={s.todo}>{TODOS.map(([key, label, href]) => <Todo key={key} label={label} count={pending?.[key]} href={href} />)}</ul>
+      </section>
       <Stat label="회원" value={number(data?.memberCount)} note={`오늘 가입 ${number(data?.todayMemberCount)}명`} href="/admin/members" />
       <Stat label="오늘 접속한 학생" value={number(today?.visitors)} note={`어제 ${number(yesterday?.visitors)}명`} />
       <Stat label="오늘 AI 질문" value={number(today?.questions)} note={`어제 ${number(yesterday?.questions)}건`} href="/admin/activity" />
@@ -87,14 +94,6 @@ export default function DashboardPage() {
       <Stat label="다가오는 행사" value={number(visible?.length)} note={`지도에서 뺀 행사 ${number(events.data ? events.data.length - visible!.length : undefined)}건`} href="/admin/campus" />
       <Stat label="정지 중인 학생" value={number(data?.suspendedCount)} note="정지를 풀거나 까닭을 볼 수 있어요" href="/admin/members" />
 
-      <Panel title="처리 필요">
-        <ul className={s.todo}>
-          <Todo label="커뮤니티 신고" count={reports} href="/admin/reports" />
-          <Todo label="AI 답변 신고" count={answerReports} href="/admin/reports" />
-          <Todo label="확인할 의심 공지" count={reviews} href="/admin/notices" />
-          <Todo label="건물이 없는 지도 행사" count={visible?.filter((e) => !e.buildings.length).length} href="/admin/campus" />
-        </ul>
-      </Panel>
       <Panel title="상태">
         <dl className={s.status}>
           <div><dt>워커</dt><dd>{data ? <Badge variant="light" color={data.workerUp ? "teal" : "crimson"}>{data.workerUp ? "연결됨" : "연결 안 됨"}</Badge> : "–"}</dd></div>

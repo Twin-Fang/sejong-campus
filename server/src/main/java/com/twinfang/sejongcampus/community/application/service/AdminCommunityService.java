@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.community.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardRequest;
@@ -9,6 +11,7 @@ import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.core.ReportAction;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityBoardRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
+import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTargetRepository.Written;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTargetRepository;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.application.service.FileService;
@@ -35,6 +38,7 @@ public class AdminCommunityService {
   private final CommunityTargetRepository targetRepository;
   private final CommunityReportRepository reportRepository;
   private final FileService fileService;
+  private final AdminActionRepository adminActionRepository;
 
   @Transactional(readOnly = true)
   public List<AdminBoardResponse> getBoards() {
@@ -90,9 +94,7 @@ public class AdminCommunityService {
   }
 
   public void handleReport(CommunityTarget target, UUID id, ReportAction action, String adminName) {
-    if (targetRepository.findStudentId(target, id).isEmpty()) {
-      throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
-    }
+    Written written = targetRepository.findWritten(target, id).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     switch (action) {
       case HIDE -> targetRepository.setHidden(target, id, true);
       case RESTORE -> targetRepository.setHidden(target, id, false);
@@ -100,6 +102,9 @@ public class AdminCommunityService {
       }
     }
     reportRepository.handle(target, id, adminName);
+    // POST_HIDE, COMMENT_RESTORE, MARKET_DISMISS처럼 대상과 한 일을 이은 이름이다
+    AdminActionType type = AdminActionType.valueOf((written.marketItem() ? "MARKET" : target.name()) + "_" + action);
+    adminActionRepository.insert(adminName, type, written.studentId(), written.title());
   }
 
   @Transactional(readOnly = true)

@@ -103,6 +103,7 @@ public class ChatMessageRepository {
         .param("memberId", memberId)
         .param("roomIds", roomIds)
         .query((rs, row) -> toMessage(rs))
+        .list()
         .stream()
         .collect(Collectors.toMap(ChatMessageResponse::roomId, Function.identity()));
   }
@@ -121,6 +122,7 @@ public class ChatMessageRepository {
         .param("memberId", memberId)
         .param("roomIds", roomIds)
         .query((rs, row) -> Map.entry(rs.getObject("room_id", UUID.class), rs.getInt("unread_count")))
+        .list()
         .stream()
         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
   }

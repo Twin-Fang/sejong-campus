@@ -8,6 +8,7 @@ import { addedLines, DIVISIONS, divisionLabel, KINDS, kindLabel, studentIdsOf } 
 import { toast, toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
+import { refreshPending } from "../AdminNav";
 import { useFail, useLoad } from "../useLoad";
 
 const EMPTY: ClubBasics = { name: "", division: "PERFORMANCE", kind: "CENTRAL", activity: "", room: null };
@@ -40,6 +41,7 @@ export default function ClubsAdminPage() {
     await act(() => putClubApplicationStatus(row.id, { status: rejectReason ? "REJECTED" : "APPROVED", rejectReason }), rejectReason ? "신청을 돌려보냈어요" : "운영진으로 승인했어요");
     setRejecting(null);
     void applications.reload();
+    refreshPending();
   }
   async function save(e: FormEvent) {
     e.preventDefault();

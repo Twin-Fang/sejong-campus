@@ -9,6 +9,8 @@ import { toast, toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
+import { refreshPending } from "../AdminNav";
+import { ReporterLink } from "../reports/ReporterLink";
 import { useFail } from "../useLoad";
 
 type Action = "HIDE" | "RESTORE" | "REMOVE";
@@ -29,6 +31,7 @@ export default function ExamReportsPage() {
       toast(DONE[action]);
       setAsking(null);
       reload();
+      refreshPending();
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (message) toastError(message);
@@ -61,7 +64,7 @@ export default function ExamReportsPage() {
                     <Table.Td>{x.sellerId ? <Link href={`/admin/members/${x.sellerId}`}>{x.seller}</Link> : "탈퇴한 학생"}</Table.Td>
                     <Table.Td className={s.text}>
                       {x.takedowns.map((t, i) => <div key={i}><strong>저작권 삭제 요청</strong> {fullTime(t.createdAt)}<br />{t.name} · {t.email}<br />{t.reason}</div>)}
-                      {x.reports.map((reason, i) => <div key={i}>{reason}</div>)}
+                      {x.reports.map((r, i) => <div key={i}>{r.reason} · <ReporterLink reporter={r.reporter} /></div>)}
                     </Table.Td>
                     <Table.Td>{x.removedAt ? <>{fullTime(x.removedAt)}<br />{x.handledBy} 님이 확정했어요</> : <>{x.exam.hidden ? <p>숨겨 뒀어요</p> : null}{actions(x, reload)}</>}</Table.Td>
                   </Table.Tr>

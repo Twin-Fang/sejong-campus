@@ -1,16 +1,20 @@
 package com.twinfang.sejongcampus.coursereview.infrastructure.repository;
 
+import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.coursereview.application.dto.request.CourseReviewRequest;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseReviewResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseSummaryResponse;
+import com.twinfang.sejongcampus.coursereview.application.dto.response.ReportedReviewResponse.Report;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.ReportedReviewResponse;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -181,19 +185,33 @@ public class CourseReviewRepository {
           AND EXISTS (SELECT 1 FROM course_review_report p WHERE p.review_id = r.id AND p.handled_at IS NULL)
         """;
     List<ReportedReviewResponse> found = jdbcClient.sql("""
-            SELECT r.id, r.course_name, r.instructor, r.rating, r.content, r.created_at, r.hidden_at, r.hidden_by,
-              ARRAY(SELECT p.reason FROM course_review_report p WHERE p.review_id = r.id ORDER BY p.created_at) AS reasons
+            SELECT r.id, r.course_name, r.instructor, r.rating, r.content, r.created_at, r.hidden_at, r.hidden_by
             FROM course_review r
             """ + where + "ORDER BY r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query((rs, row) -> new ReportedReviewResponse(rs.getObject("id", UUID.class), rs.getString("course_name"),
             rs.getString("instructor"), rs.getInt("rating"), rs.getString("content"),
-            List.of((String[]) rs.getArray("reasons").getArray()), instant(rs, "created_at"), instant(rs, "hidden_at"),
+            List.of(), instant(rs, "created_at"), instant(rs, "hidden_at"),
             rs.getString("hidden_by")))
         .list();
     long total = jdbcClient.sql("SELECT count(*) FROM course_review r " + where).query(Long.class).single();
-    return new PageImpl<>(found, pageable, total);
+    Map<UUID, List<Report>> reports = findReports(found.stream().map(ReportedReviewResponse::id).toList());
+    return new PageImpl<>(found.stream().map(it -> it.withReports(reports.getOrDefault(it.id(), List.of()))).toList(), pageable, total);
+  }
+
+  private Map<UUID, List<Report>> findReports(List<UUID> ids) {
+    if (ids.isEmpty()) {
+      return Map.of();
+    }
+    return jdbcClient.sql("SELECT t.review_id, t.reason, t.created_at," + ReporterSql.COLUMNS + "FROM course_review_report t" + ReporterSql.JOIN
+            + "WHERE t.review_id IN (:ids) ORDER BY t.created_at")
+        .param("ids", ids)
+        .query((rs, row) -> Map.entry(rs.getObject("review_id", UUID.class),
+            new Report(rs.getString("reason"), instant(rs, "created_at"), ReporterSql.read(rs))))
+        .list()
+        .stream()
+        .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
   }
 
   // hiddenBy가 null이면 다시 보이게 한다

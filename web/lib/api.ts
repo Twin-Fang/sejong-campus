@@ -288,7 +288,9 @@ export type CourseReviewInput = { courseNumber: string; instructor: string; rati
 export type CourseReview = CourseReviewInput & { id: string; courseName: string; likeCount: number; liked: boolean; mine: boolean; hidden: boolean; createdAt: string };
 /** 학교에서 수강 내역을 아직 받지 않았으면 received가 false다. */
 export type WritableCourses = { received: boolean; courses: { courseNumber: string; name: string; termName: string; reviewed: boolean }[] };
-export type ReportedReview = { id: string; courseName: string; instructor: string; rating: number; content: string; reasons: string[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null };
+/** 이유를 글로 적는 신고 하나 */
+export type ReasonReport = { reason: string; createdAt: string; reporter: Reporter | null };
+export type ReportedReview = { id: string; courseName: string; instructor: string; rating: number; content: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null };
 export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
 export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
   request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
@@ -314,7 +316,7 @@ export type ExamInput = { kind: ExamKind; courseNumber: string; instructor: stri
 export type ExamView = "ON_SALE" | "PURCHASED" | "MINE";
 export type TakedownTarget = Pick<ExamSummary, "id" | "kind" | "courseName" | "instructor" | "termName">;
 /** 판매자가 탈퇴했으면 sellerId와 seller가 null이다. */
-export type AdminExam = { exam: ExamSummary; description: string; sellerId: string | null; seller: string | null; removedAt: string | null; handledBy: string | null; takedowns: { name: string; email: string; reason: string; createdAt: string }[]; reports: string[]; files: Attachment[] };
+export type AdminExam = { exam: ExamSummary; description: string; sellerId: string | null; seller: string | null; removedAt: string | null; handledBy: string | null; takedowns: { name: string; email: string; reason: string; createdAt: string }[]; reports: ReasonReport[]; files: Attachment[] };
 export const getExams = (view: ExamView, query: string, kind: ExamKind | null, page: number) =>
   request<Paged<ExamSummary>>("GET", `/api/exams?view=${view}&query=${encodeURIComponent(query)}${kind ? `&kind=${kind}` : ""}&page=${page}`);
 export const getExam = (id: string) => request<ExamDetail>("GET", `/api/exams/${encodeURIComponent(id)}`);
@@ -968,6 +970,9 @@ export type AdminDashboard = {
   memberCount: number; todayMemberCount: number; noticeCount: number; todayNoticeCount: number; suspendedCount: number;
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
+/** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
+export type AdminPending = Record<"communityReports" | "chatReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "showcaseApplications" | "eventsWithoutBuilding", number>;
+export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
 // 의심 공지(#84). 서버가 근거와 함께 알려 주고, 판단과 수정은 관리자가 한다.
@@ -1021,7 +1026,7 @@ export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" 
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
-export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS" | "MARKET_HIDE" | "MARKET_RESTORE" | "CLUB_MEMBER_ADD" | "CLUB_MEMBER_REMOVE"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
+export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | `${"POST" | "COMMENT" | "MARKET"}_${"HIDE" | "RESTORE" | "DISMISS"}` | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS" | "CLUB_MEMBER_ADD" | "CLUB_MEMBER_REMOVE"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
 export const getAdminMembers = (query: string, page: number) =>
@@ -1056,11 +1061,13 @@ export const putBoardOrder = (boardIds: string[]) => request("PUT", `${BOARDS}/o
 export const putBoardHidden = (id: string, hidden: boolean) => request("PUT", `${BOARDS}/${id}/hidden`, { hidden });
 export const deleteBoard = (id: string) => request("DELETE", `${BOARDS}/${id}`);
 
-/** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. 신고한 학생은 알 수 없다. suspended인데 suspendedUntil이 null이면 영구 정지다. */
+/** 신고한 학생. 신고한 뒤에 탈퇴했으면 null로 온다 */
+export type Reporter = { memberId: string; studentId: string; name: string };
+/** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. marketPostId는 장터 글이거나 장터 글에 단 댓글일 때만 있는 그 글의 ID다. suspended인데 suspendedUntil이 null이면 영구 정지다. */
 export type ReportedContent = {
-  target: "POST" | "COMMENT"; id: string; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
+  target: "POST" | "COMMENT"; id: string; marketPostId: string | null; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
   author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
-  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER"; detail: string; createdAt: string }[];
+  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER"; detail: string; createdAt: string; reporter: Reporter | null }[];
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
 /** 신고된 공개 프로필 하나. */
@@ -1076,7 +1083,7 @@ export const getCommunityReports = (open: boolean, size: number) =>
 export const reportedFileUrl = ({ target, id }: ReportedContent | ReportedMessage, fileId: string) => `${BASE_URL}${target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
 export const handleReport = (content: ReportedContent | ReportedMessage, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
-export type ReportedMessage = Omit<ReportedContent, "target" | "boardName" | "author"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
+export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "boardName" | "author"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>
