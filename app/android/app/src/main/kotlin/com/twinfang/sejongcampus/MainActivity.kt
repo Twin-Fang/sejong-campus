@@ -11,6 +11,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 private const val QUIET_CHANNEL = "QUIET"
+private const val SCHOOL_APP = "kr.ac.sejong.smartcampus"
 private val AVATARS = listOf("GATE", "S", "E", "J", "O", "N", "G")
 
 class MainActivity : FlutterActivity() {
@@ -29,6 +30,16 @@ class MainActivity : FlutterActivity() {
                 } else {
                     setAppIcon(avatar)
                     result.success(null)
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/school_app")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "open") {
+                    result.notImplemented()
+                } else {
+                    val launch = packageManager.getLaunchIntentForPackage(SCHOOL_APP)
+                    launch?.let(::startActivity)
+                    result.success(launch != null)
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/notifications")

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
+import '../../../../core/links/school_app.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
@@ -17,6 +18,7 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../app_status/presentation/open_attendance.dart';
 import '../../../me/domain/entities/academic.dart' show CurrentCourse;
 import '../../../me/presentation/widgets/formats.dart';
 import '../../../me/presentation/widgets/timetable_grid.dart';
@@ -98,6 +100,11 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     if (mounted) showNotice(context, '대표 시간표로 정했어요');
   });
 
+  Future<void> _attend() async {
+    if (await openAttendance(ProviderScope.containerOf(context)) || await openSchoolAppStore() || !mounted) return;
+    showErrorNotice(context, '스토어를 열지 못했어요. 스토어에서 세종대학교 통합 모바일 앱을 찾아 주세요.');
+  }
+
   // 마법사에서 저장하면 그 학기의 그 시간표를 연다
   Future<void> _openWizard(Term term) async {
     final saved = await context.push<Timetable>('/timetable/wizard?term=${term.year}-${term.code}');
@@ -162,7 +169,7 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
             : const _Waiting(),
       );
     }
-    final (:terms, :timetables) = data;
+    final (:terms, :timetables, attending: _) = data;
     final term = terms.contains(_term) ? _term! : terms.first;
     final mine = [
       for (final row in timetables)
@@ -261,6 +268,12 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s20),
       children: [
+        if (data.attending case final attending? when DateTime.now().isBefore(attending.until)) ...[
+          AppButton(label: '${attending.name} 출석하러 가기', onPressed: _attend),
+          const SizedBox(height: AppSpace.s8),
+          Text(keepWords('세종대 앱의 서비스 > 전자출결에서 할 수 있어요.'), style: textTheme.bodyMedium),
+          const SizedBox(height: AppSpace.s16),
+        ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           spacing: AppSpace.s12,

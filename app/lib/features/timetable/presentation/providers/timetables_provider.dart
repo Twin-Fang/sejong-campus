@@ -63,6 +63,6 @@ class TimetablesNotifier extends AsyncNotifier<Timetables> {
 
   void _replace(List<Timetable> Function(List<Timetable> rows) change) {
     final now = state.requireValue;
-    state = AsyncData((terms: now.terms, timetables: change(now.timetables)));
+    state = AsyncData((terms: now.terms, timetables: change(now.timetables), attending: now.attending));
   }
 }

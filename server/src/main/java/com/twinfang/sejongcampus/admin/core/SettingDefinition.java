@@ -107,6 +107,8 @@ public enum SettingDefinition {
       SettingType.TEXT, ""),
   APP_IOS_UPDATE_MESSAGE("app.ios.update-message", "앱", "iOS 업데이트 안내", "업데이트 화면에 보이는 글",
       SettingType.TEXT, Constants.UPDATE_MESSAGE),
+  APP_IOS_SCHOOL_APP_URL("app.ios.school-app-url", "앱", "아이폰의 세종대 앱을 여는 주소",
+      "수업 알림을 누르면 이 주소로 세종대 앱을 바로 열어요. 비우면 출석 버튼이 App Store를 열어요. 예: sejong://", SettingType.TEXT, ""),
   APP_ANDROID_MIN_VERSION("app.android.min-version", "앱", "Android 최소 버전",
       "이보다 낮은 앱은 업데이트해야 쓸 수 있어요. 예: 1.2.0", SettingType.TEXT, "0.0.0", List.of(), null, null,
       Constants.MIN_VERSION_WARNING),

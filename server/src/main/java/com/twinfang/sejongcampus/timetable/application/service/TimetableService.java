@@ -8,12 +8,14 @@ import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.timetable.application.dto.request.TimetableRequest;
 import com.twinfang.sejongcampus.timetable.application.dto.response.LectureSearchResponse;
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse;
+import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.Attending;
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.TimetableResponse;
 import com.twinfang.sejongcampus.timetable.core.Lecture;
 import com.twinfang.sejongcampus.timetable.infrastructure.client.LectureReader;
 import com.twinfang.sejongcampus.timetable.infrastructure.entity.Timetable;
 import com.twinfang.sejongcampus.timetable.infrastructure.repository.TimetableRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
@@ -39,6 +41,7 @@ public class TimetableService {
   private final LectureReader lectureReader;
   private final TimetableRepository timetableRepository;
   private final MemberService memberService;
+  private final ClassTimeService classTimeService;
   private final CourseReviewRepository reviewRepository;
 
   // 찾는 말이 없으면 내 학과의 강의를 보여 준다. 띄어 쓴 말은 모두 들어 있어야 한다
@@ -66,9 +69,24 @@ public class TimetableService {
     // 지난 학기는 시간표가 있는 것만 최근 학기부터 붙인다
     List<Term> terms = Stream.concat(getTerms().stream(), timetables.stream().map(this::toTerm).sorted(Comparator.reverseOrder()))
         .distinct().toList();
-    return new TimetablesResponse(terms, terms.stream()
+    List<TimetableResponse> responses = terms.stream()
         .flatMap(term -> timetables.stream().filter(timetable -> timetable.isFor(term)).map(timetable -> toResponse(timetable, term, timetables)))
-        .toList());
+        .toList();
+    return new TimetablesResponse(terms, responses, findAttending(responses, LocalDateTime.now(SEOUL)));
+  }
+
+  private Attending findAttending(List<TimetableResponse> timetables, LocalDateTime now) {
+    LocalDate today = now.toLocalDate();
+    Term term = Term.at(today);
+    if (!classTimeService.isClassDay(today)) {
+      return null;
+    }
+    return timetables.stream().filter(it -> it.main() && it.year() == term.year() && it.termCode().equals(term.code()))
+        .flatMap(it -> it.lectures().stream())
+        .flatMap(lecture -> classTimeService.findStarts(lecture, today).stream()
+            .filter(start -> classTimeService.isAttendable(start, now))
+            .map(start -> new Attending(lecture.name(), classTimeService.attendanceClosesAt(start).atZone(SEOUL).toOffsetDateTime())))
+        .findFirst().orElse(null);
   }
 
   public TimetableResponse create(UUID memberId, TimetableRequest request) {

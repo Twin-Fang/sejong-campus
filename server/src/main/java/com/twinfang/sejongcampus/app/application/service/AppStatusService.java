@@ -22,17 +22,22 @@ public class AppStatusService {
   public AppStatusResponse getStatus() {
     return new AppStatusResponse(
         platform(SettingDefinition.APP_IOS_MIN_VERSION, SettingDefinition.APP_IOS_STORE_URL,
-            SettingDefinition.APP_IOS_UPDATE_MESSAGE),
+            SettingDefinition.APP_IOS_UPDATE_MESSAGE, findUrl(SettingDefinition.APP_IOS_SCHOOL_APP_URL)),
         platform(SettingDefinition.APP_ANDROID_MIN_VERSION, SettingDefinition.APP_ANDROID_STORE_URL,
-            SettingDefinition.APP_ANDROID_UPDATE_MESSAGE),
+            SettingDefinition.APP_ANDROID_UPDATE_MESSAGE, null),
         new Maintenance(Boolean.parseBoolean(settingService.getText(SettingDefinition.APP_MAINTENANCE_ENABLED)),
             settingService.getText(SettingDefinition.APP_MAINTENANCE_MESSAGE), maintenanceEndsAt()));
   }
 
-  private Platform platform(SettingDefinition minVersion, SettingDefinition storeUrl, SettingDefinition message) {
-    String url = settingService.getText(storeUrl);
-    return new Platform(settingService.getText(minVersion), url.isEmpty() ? null : url,
-        settingService.getText(message));
+  private Platform platform(SettingDefinition minVersion, SettingDefinition storeUrl, SettingDefinition message,
+      String schoolAppUrl) {
+    return new Platform(settingService.getText(minVersion), findUrl(storeUrl),
+        settingService.getText(message), schoolAppUrl);
+  }
+
+  private String findUrl(SettingDefinition definition) {
+    String url = settingService.getText(definition);
+    return url.isEmpty() ? null : url;
   }
 
   private OffsetDateTime maintenanceEndsAt() {
