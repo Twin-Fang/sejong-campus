@@ -2,23 +2,23 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
-import { getCommunityReports } from "@/lib/api";
+import { getChatReports, getCommunityReports, type Paged, type ReportedContent, type ReportedMessage } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
 import a from "../admin.module.css";
-import { REPORTS, setOpenCount } from "../AdminNav";
+import { CHAT_REPORTS, REPORTS, setOpenCount } from "../AdminNav";
 import s from "../notices/review.module.css";
 import { useFail, useLoad } from "../useLoad";
 import { ReportDetail, TargetLine } from "./ReportDetail";
 
 const PAGE = 20;
 
-export function ReportList({ open }: { open: boolean }) {
+export function ReportList({ kind, open }: { kind: "COMMUNITY" | "CHAT"; open: boolean }) {
   const [size, setSize] = useState(PAGE);
   const load = useCallback(async () => {
-    const next = await getCommunityReports(open, size);
-    if (open) setOpenCount(next.page.totalElements, REPORTS);
+    const next: Paged<ReportedContent | ReportedMessage> = await (kind === "CHAT" ? getChatReports : getCommunityReports)(open, size);
+    if (open) setOpenCount(next.page.totalElements, kind === "CHAT" ? CHAT_REPORTS : REPORTS);
     return next;
-  }, [open, size]);
+  }, [kind, open, size]);
   const { data, error, reload } = useLoad(load);
   const fail = useFail();
   const [selected, setSelected] = useState<string | null>(null);
@@ -55,7 +55,7 @@ export function ReportList({ open }: { open: boolean }) {
             <li key={r.id}>
               <button type="button" className={s.row} aria-current={r.id === shown.id ? "true" : undefined} onClick={() => { listTop.current = window.scrollY; setSelected(r.id); }}>
                 <TargetLine report={r} />
-                <strong>{r.target === "POST" ? r.title : r.content}</strong>
+                <strong>{r.target === "POST" ? r.title : r.content || `사진 ${r.files.length}장`}</strong>
                 <span className={s.summary}>신고 {r.reports.length}건{r.hidden ? " · 숨겼어요" : ""}</span>
               </button>
             </li>

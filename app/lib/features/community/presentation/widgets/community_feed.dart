@@ -121,7 +121,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
         spacing: AppSpace.s8,
         children: [
           AppChip(label: '전체', selected: _boardId == null, onTap: () => setState(() => _boardId = null)),
-          // 책 장터는 커뮤니티 첫 화면에서 들어간다
+          // 장터는 커뮤니티 첫 화면에서 들어간다
           for (final board in boards.where((board) => board.id != marketBoardId))
             AppChip(
               label: board.name,

@@ -19,10 +19,14 @@ class PendingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (async.hasError && !async.isLoading) {
-      return MessageView(
-        message: '$failed\n${errorMessageOf(async.error!)}',
-        actionLabel: '다시 시도하기',
-        onAction: onRetry,
+      // 하단 메뉴가 떠 있는 탭에서는 버튼을 메뉴 위에 둔다
+      return Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: MessageView(
+          message: '$failed\n${errorMessageOf(async.error!)}',
+          actionLabel: '다시 시도하기',
+          onAction: onRetry,
+        ),
       );
     }
     return const Padding(

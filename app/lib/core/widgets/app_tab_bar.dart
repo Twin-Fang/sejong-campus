@@ -207,7 +207,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                       tabs: [
                         for (final (index, item) in widget.tabs.indexed)
                           GlassTab(
-                            semanticLabel: item.hasBadge ? '${item.label}, 읽지 않은 알림 있음' : item.label,
+                            semanticLabel: item.hasBadge ? '${item.label}, 새 소식 있음' : item.label,
                             icon: tab(index, colors.fgNeutral),
                             activeIcon: tab(index, colors.fgBrand),
                           ),

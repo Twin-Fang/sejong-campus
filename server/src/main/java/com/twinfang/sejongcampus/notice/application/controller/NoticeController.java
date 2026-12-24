@@ -71,4 +71,9 @@ public class NoticeController {
   public NoticeDetailResponse getNotice(@PathVariable UUID id) {
     return noticeService.getNotice(id);
   }
+
+  @GetMapping("/{id}/similar")
+  public List<NoticeSummaryResponse> getSimilarNotices(@PathVariable UUID id) {
+    return noticeService.getSimilarNotices(id);
+  }
 }

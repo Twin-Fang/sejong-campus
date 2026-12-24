@@ -1,9 +1,12 @@
+import '../../../community/domain/entities/post.dart';
 import '../../../notice/data/repositories/guard_request.dart';
-import '../../domain/entities/market_community.dart';
 import '../../domain/entities/market_item.dart';
 import '../../domain/repositories/market_repository.dart';
 import '../datasources/market_remote_data_source.dart';
 import '../models/market_models.dart';
+
+// 내 거래는 할 일이 있는 글을 위로 모으느라 한 번에 받는다. 서버가 한 번에 주는 가장 큰 수다
+const _mineSize = {'size': 100};
 
 class MarketRepositoryImpl implements MarketRepository {
   const MarketRepositoryImpl(this._remote);
@@ -11,8 +14,31 @@ class MarketRepositoryImpl implements MarketRepository {
   final MarketRemoteDataSource _remote;
 
   @override
-  Future<MarketItems> getItems({required String query, required bool onSaleOnly, required int page}) =>
-      guardRequest(() async => marketItemsFromJson(await _remote.getItems(query, onSaleOnly, page)));
+  Future<MarketItems> getItems({
+    required MarketType type,
+    required ItemCategory? category,
+    required String query,
+    required int page,
+    required int size,
+  }) => guardRequest(
+    () async => marketItemsFromJson(
+      await _remote.getItems({
+        'type': type.code,
+        'category': ?category?.code,
+        if (query.isNotEmpty) 'query': query,
+        'page': page,
+        'size': size,
+      }),
+    ),
+  );
+
+  @override
+  Future<List<MarketItem>> getMine() =>
+      guardRequest(() async => marketItemsFromJson(await _remote.getMine(_mineSize)).items);
+
+  @override
+  Future<List<MarketItem>> getJoined() =>
+      guardRequest(() async => marketItemsFromJson(await _remote.getJoined(_mineSize)).items);
 
   @override
   Future<MarketDetail> getItem(String id) => guardRequest(() async => marketDetailFromJson(await _remote.getItem(id)));
@@ -28,36 +54,21 @@ class MarketRepositoryImpl implements MarketRepository {
   Future<void> setStatus(String id, SaleStatus status) => guardRequest(() => _remote.setStatus(id, status.code));
 
   @override
+  Future<void> join(String id) => guardRequest(() => _remote.join(id));
+
+  @override
+  Future<void> leave(String id) => guardRequest(() => _remote.leave(id));
+
+  @override
+  Future<void> select(String id, String participantId) => guardRequest(() => _remote.select(id, participantId));
+
+  @override
+  Future<String> openChat(String id) => guardRequest(() async => (await _remote.openChat(id))['id'] as String);
+
+  @override
   Future<void> delete(String id) => guardRequest(() => _remote.delete(id));
 
   @override
   Future<MarketImage> uploadImage(String path, String name) =>
       guardRequest(() async => marketImageFromJson(await _remote.uploadImage(path, name)));
-
-  @override
-  Future<MarketSeller> getSeller() => guardRequest(() async => marketSellerFromJson(await _remote.getMe()));
-
-  @override
-  Future<void> consent() => guardRequest(_remote.consent);
-
-  @override
-  Future<List<MarketComment>> getComments(String postId) => guardRequest(
-    () async => [
-      for (final row in await _remote.getComments(postId)) marketCommentFromJson(row as Map<String, dynamic>),
-    ],
-  );
-
-  @override
-  Future<void> addComment(String postId, String content, AuthorDisplay display) =>
-      guardRequest(() => _remote.addComment(postId, content, display.code));
-
-  @override
-  Future<void> deleteComment(String id) => guardRequest(() => _remote.deleteComment(id));
-
-  @override
-  Future<void> report(CommunityTarget target, String id, ReportReason reason) =>
-      guardRequest(() => _remote.report(target.path, id, reason.code));
-
-  @override
-  Future<void> block(CommunityTarget target, String id) => guardRequest(() => _remote.block(target.path, id));
 }

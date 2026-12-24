@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 
 import '../core/network/session_store.dart';
@@ -24,7 +25,14 @@ class Service {
 }
 
 class ServiceTab {
-  const ServiceTab({required this.label, required this.icon, required this.path, required this.page, this.guest});
+  const ServiceTab({
+    required this.label,
+    required this.icon,
+    required this.path,
+    required this.page,
+    this.guest,
+    this.isNew,
+  });
 
   final String label;
   final String icon;
@@ -35,6 +43,9 @@ class ServiceTab {
 
   /// 있으면 로그인해야 쓰는 탭이다.
   final GuestTab? guest;
+
+  /// 새 소식이 있어 메뉴에 점을 찍을지. 서비스를 보는 동안 지켜본다.
+  final ProviderListenable<bool>? isNew;
 }
 
 /// 서비스의 탭마다 하나씩인 주소. 탭을 옮겨도 주소는 바뀌지 않아 ←를 누르면 들어오기 전 화면으로 간다.
@@ -87,6 +98,9 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
   /// 바로 뒤에 있는 본체의 메뉴. 뒤가 메뉴 없는 화면이면 null이다.
   AppMenu? _behind;
 
+  /// 커뮤니티에서 들어왔는지. 나갈 때 돌아가는 곳을 알린다.
+  bool _isFromCommunity = false;
+
   /// 이 서비스의 메뉴를 보일 때인지. 들어온 첫 순간과 나가는 동안은 뒤의 메뉴다.
   late bool _isIn;
 
@@ -99,9 +113,9 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
       _behind = menuOf(Uri.parse('/'), hasUnread: false);
       _isIn = true;
     } else {
-      if (config.matches[config.matches.length - 2] is ShellRouteMatch) {
-        _behind = menuOf(config.uri, hasUnread: ref.read(hasUnreadProvider));
-      }
+      final menu = menuOf(config.uri, hasUnread: ref.read(hasUnreadProvider));
+      _isFromCommunity = menu.hasBack;
+      if (config.matches[config.matches.length - 2] is ShellRouteMatch) _behind = menu;
       _isIn = _behind == null;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -143,7 +157,7 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
   // ←, 가장자리 밀기, 기기의 뒤로 가기가 모두 이 길로 나간다
   void _onPop(bool didPop) {
     if (!didPop) context.go('/');
-    showNotice(context, '세종캠퍼스로 돌아왔어요', betweenServices: true);
+    showNotice(context, _isFromCommunity ? '커뮤니티로 돌아왔어요' : '세종캠퍼스로 돌아왔어요', betweenServices: true);
   }
 
   @override
@@ -198,7 +212,12 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
           ? AppTabBar(
               tabs: [
                 for (final tab in widget.service.tabs)
-                  (label: tab.label, icon: tab.icon, path: tab.path, hasBadge: false),
+                  (
+                    label: tab.label,
+                    icon: tab.icon,
+                    path: tab.path,
+                    hasBadge: tab.isNew != null && ref.watch(tab.isNew!),
+                  ),
               ],
               currentIndex: _index,
               onTap: _select,

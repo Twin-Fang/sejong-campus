@@ -109,4 +109,24 @@ public class NoticeChunkRepository {
         .query(MatchedChunk.class)
         .list();
   }
+
+  // 이 공지와 뜻이 가까운 공지를 가까운 순서로 찾는다. 조각마다 제목이 함께 임베딩돼 있어 첫 조각끼리만 견준다.
+  // 마감되거나 오래된 공지가 대부분이라 거리를 재기 전에 뺀다. 나머지 목록 조건은 부르는 쪽에서 건다
+  public List<UUID> findNearNoticeIds(UUID noticeId, LocalDate today, LocalDate undatedSince, double maxDistance) {
+    return jdbcClient.sql("""
+            SELECT c.notice_id
+            FROM notice_chunk base
+            JOIN notice n ON n.id <> base.notice_id AND n.source_gone_at IS NULL
+              AND (n.apply_end >= :today OR n.apply_end IS NULL AND n.published_at >= :undatedSince)
+            JOIN notice_chunk c ON c.notice_id = n.id AND c.chunk_index = 0
+            WHERE base.notice_id = :noticeId AND base.chunk_index = 0
+              AND c.embedding <=> base.embedding <= :maxDistance
+            ORDER BY c.embedding <=> base.embedding, c.notice_id""")
+        .param("noticeId", noticeId)
+        .param("today", today)
+        .param("undatedSince", undatedSince)
+        .param("maxDistance", maxDistance)
+        .query(UUID.class)
+        .list();
+  }
 }

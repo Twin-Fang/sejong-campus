@@ -1,0 +1,88 @@
+package com.twinfang.sejongcampus.chat.application.service;
+
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
+import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageContextResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageContextResponse.Message;
+import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageResponse;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReportRepository;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReportRepository.Nearby;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReportRepository.Reported;
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Report;
+import com.twinfang.sejongcampus.community.core.ReportAction;
+import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
+import com.twinfang.sejongcampus.file.application.service.FileService;
+import com.twinfang.sejongcampus.file.core.FilePurpose;
+import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 채팅 신고. 대화는 사적인 내용이라 신고된 메시지를 거치지 않고 읽는 길을 두지 않고, 앞뒤 대화를 본 것도 관리 기록에 남긴다 */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class AdminChatReportService {
+
+  private static final int NEARBY_LIMIT = 5;
+
+  private final ChatReportRepository reportRepository;
+  private final AdminActionRepository adminActionRepository;
+  private final FileService fileService;
+
+  @Transactional(readOnly = true)
+  public Page<ReportedMessageResponse> getReports(boolean open, int page, int size) {
+    Page<ReportedMessageResponse> messages = reportRepository.find(open, PageRequest.of(page, size));
+    List<UUID> ids = messages.map(ReportedMessageResponse::id).toList();
+    Map<UUID, List<Report>> reports = reportRepository.findReports(ids);
+    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE, ids);
+    return messages.map(message -> message.with(reports.get(message.id()), files.getOrDefault(message.id(), List.of())));
+  }
+
+  public ReportedMessageContextResponse getContext(UUID messageId, String adminName) {
+    record(requireReported(messageId), AdminActionType.CHAT_VIEW, adminName);
+    return new ReportedMessageContextResponse(findNearby(messageId, true).reversed(), findNearby(messageId, false));
+  }
+
+  public void handle(UUID messageId, ReportAction action, String adminName) {
+    Reported reported = requireReported(messageId);
+    record(reported, switch (action) {
+      case HIDE -> AdminActionType.CHAT_HIDE;
+      case RESTORE -> AdminActionType.CHAT_RESTORE;
+      case DISMISS -> AdminActionType.CHAT_DISMISS;
+    }, adminName);
+    if (action != ReportAction.DISMISS) {
+      reportRepository.setHidden(messageId, action == ReportAction.HIDE);
+    }
+    reportRepository.handle(messageId, adminName);
+  }
+
+  @Transactional(readOnly = true)
+  public StoredFile getFile(UUID messageId, UUID fileId) {
+    return fileService.getAttached(FilePurpose.CHAT_IMAGE, requireReported(messageId).id(), fileId);
+  }
+
+  private List<Message> findNearby(UUID messageId, boolean before) {
+    List<Nearby> nearby = reportRepository.findNearby(messageId, before, NEARBY_LIMIT);
+    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE, nearby.stream().map(Nearby::id).toList());
+    return nearby.stream()
+        .map(it -> new Message(it.sender(), it.content(), files.getOrDefault(it.id(), List.of()).size(), it.createdAt()))
+        .toList();
+  }
+
+  // 메시지 내용은 기한 없이 남는 관리 기록에 옮기지 않는다
+  private void record(Reported reported, AdminActionType type, String adminName) {
+    adminActionRepository.insert(adminName, type, reported.studentId() == null ? "" : reported.studentId(), reported.title());
+  }
+
+  private Reported requireReported(UUID messageId) {
+    return reportRepository.findReported(messageId).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
+}

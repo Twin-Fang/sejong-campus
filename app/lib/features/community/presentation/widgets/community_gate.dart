@@ -17,9 +17,12 @@ import 'pending_view.dart';
 
 /// 커뮤니티 이용에 동의하기 전에는 어느 주소로 들어와도 동의 화면이 먼저 나온다.
 class CommunityGate extends ConsumerWidget {
-  const CommunityGate({super.key, required this.builder});
+  const CommunityGate({super.key, required this.builder, this.failed = '커뮤니티를 불러오지 못했어요'});
 
   final Widget Function(Me me) builder;
+
+  /// 내 정보를 받지 못했을 때의 제목. 장터처럼 이름이 다른 곳에서 바꾼다.
+  final String failed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +30,7 @@ class CommunityGate extends ConsumerWidget {
     // 로그인이 바뀌어 다시 읽는 중이면 앞 학생의 값이다
     final me = async.isReloading ? null : async.value;
     if (me == null) {
-      return PendingView(async: async, failed: '커뮤니티를 불러오지 못했어요', onRetry: () => ref.invalidate(meProvider));
+      return PendingView(async: async, failed: failed, onRetry: () => ref.invalidate(meProvider));
     }
     return me.communityConsented ? builder(me) : _Consent(me: me);
   }

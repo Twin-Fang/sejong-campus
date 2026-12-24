@@ -66,8 +66,10 @@ public class CommunityPostController {
   }
 
   @GetMapping("/posts/popular")
-  public List<PostSummaryResponse> getPopular(@AuthenticationPrincipal Jwt jwt) {
-    return postService.getPopular(memberId(jwt));
+  public List<PostSummaryResponse> getPopular(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(required = false) BoardSpace space,
+      @RequestParam(required = false) UUID excludeId) {
+    return postService.getPopular(space, excludeId, memberId(jwt));
   }
 
   @GetMapping("/posts/mine")

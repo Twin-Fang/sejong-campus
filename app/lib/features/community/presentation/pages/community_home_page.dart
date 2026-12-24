@@ -16,7 +16,7 @@ import '../community_tab.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/post_row.dart';
 
-/// 커뮤니티의 첫 화면. 인기 글이나 새 글을 보이고, 동아리와 책 장터로 들어가는 입구다.
+/// 커뮤니티의 첫 화면. 인기 글이나 새 글을 보이고, 동아리와 장터로 들어가는 입구다.
 class CommunityHomePage extends ConsumerWidget {
   const CommunityHomePage({super.key});
 
@@ -46,8 +46,8 @@ class CommunityHomePage extends ConsumerWidget {
           if (loggedIn)
             AppRow(
               icon: 'assets/icons/market.svg',
-              label: '책 장터',
-              description: '전공 책을 사고팔아요',
+              label: '장터',
+              description: '학생끼리 사고팔고 같이 사고 같이 먹어요',
               onTap: () => context.push('/market'),
             ),
         ],

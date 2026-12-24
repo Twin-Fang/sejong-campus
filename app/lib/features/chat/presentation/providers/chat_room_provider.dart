@@ -1,0 +1,307 @@
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/dio_provider.dart';
+import '../../chat_providers.dart';
+import '../../data/chat_socket.dart';
+import '../../domain/entities/chat.dart';
+import '../../domain/repositories/chat_repository.dart';
+import 'chat_rooms_provider.dart';
+
+// 실시간으로 뒤섞여 온 것은 곧 채워지므로 잠깐 기다렸다가 빠진 것만 받는다
+const _fillDelay = Duration(milliseconds: 300);
+
+class ChatRoomState {
+  const ChatRoomState({
+    this.detail,
+    this.error,
+    this.messages = const [],
+    this.hasOlder = false,
+    this.outgoing = const [],
+    this.rejection,
+  });
+
+  /// 처음 받기 전에는 null이다.
+  final ChatRoomDetail? detail;
+  final Object? error;
+
+  /// 번호가 작은 것부터다.
+  final List<ChatMessage> messages;
+  final bool hasOlder;
+  final List<OutgoingMessage> outgoing;
+
+  /// 서버가 방금 메시지를 거절한 까닭. 같은 까닭이 이어져도 다시 알리게 메시지마다 새 값이다.
+  final ({String message, String clientMessageId})? rejection;
+
+  ChatRoomState copyWith({
+    ChatRoomDetail? detail,
+    Object? error,
+    List<ChatMessage>? messages,
+    bool? hasOlder,
+    List<OutgoingMessage>? outgoing,
+    ({String message, String clientMessageId})? rejection,
+  }) => ChatRoomState(
+    detail: detail ?? this.detail,
+    error: error ?? this.error,
+    messages: messages ?? this.messages,
+    hasOlder: hasOlder ?? this.hasOlder,
+    outgoing: outgoing ?? this.outgoing,
+    rejection: rejection ?? this.rejection,
+  );
+}
+
+final chatRoomProvider = NotifierProvider.autoDispose.family<ChatRoomNotifier, ChatRoomState, String>(
+  ChatRoomNotifier.new,
+);
+
+/// 메시지의 사진.
+final chatPhotoProvider = FutureProvider.autoDispose.family<Uint8List, ({ChatMessage message, String photoId})>(
+  (ref, key) => ref.watch(chatRepositoryProvider).getPhoto(key.message, key.photoId),
+);
+
+/// 채팅방 하나. 처음에 최근 메시지를 받고, 그 뒤는 실시간으로 받으며 빠진 것은 번호로 이어 받는다.
+class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
+  ChatRoomNotifier(this._roomId);
+
+  final String _roomId;
+
+  /// 여기까지는 빠진 번호가 없는지 이미 확인했다. 처음 받기 전에는 null이다.
+  int? _filled;
+  int _highest = 0;
+  Timer? _filling;
+  bool _loadingOlder = false;
+  Future<void> _sending = Future.value();
+
+  /// 보내지 못한 메시지가 있으면 방을 나갔다 와도 남게 붙잡아 둔다.
+  KeepAliveLink? _unsent;
+
+  ChatRepository get _repository => ref.read(chatRepositoryProvider);
+
+  @override
+  ChatRoomState build() {
+    // 로그인이 바뀌면 앞 학생의 대화를 버린다
+    ref.watch(sessionTokenProvider);
+    final socket = ref.watch(chatSocketProvider);
+    socket?.addListener(this);
+    ref.onDispose(() {
+      socket?.removeListener(this);
+      _filling?.cancel();
+      _filling = null;
+    });
+    _filled = null;
+    _highest = 0;
+    _unsent = null;
+    Future.microtask(load);
+    return const ChatRoomState();
+  }
+
+  /// 처음 받거나, 실패한 뒤 다시 받는다.
+  Future<void> load() async {
+    if (!ref.mounted) return;
+    state = ChatRoomState(messages: state.messages, outgoing: state.outgoing);
+    try {
+      await reload();
+      // 받는 동안 온 것이 있으면 이어 받는다
+      if (ref.mounted && _highest > (_filled ?? 0)) _fillSoon();
+    } catch (error) {
+      if (ref.mounted) state = state.copyWith(error: error);
+    }
+  }
+
+  /// 최근 메시지부터 새로 채운다. 차단한 뒤에는 그 참여자의 id를 주어 이미 받은 말도 뺀다.
+  Future<void> reload({String? blockedId}) async {
+    final (detail, page) = await (_repository.getRoom(_roomId), _repository.getMessages(_roomId)).wait
+        // 화면은 묶인 오류를 모르므로 앞의 것 하나를 준다
+        .onError<ParallelWaitError<dynamic, (AsyncError?, AsyncError?)>>(
+          (error, _) => throw (error.errors.$1 ?? error.errors.$2)!.error,
+        );
+    if (!ref.mounted) return;
+    final last = page.messages.lastOrNull?.seq ?? 0;
+    final newer = state.messages.where((it) => it.seq > last && it.senderId != blockedId);
+    state = ChatRoomState(
+      detail: detail,
+      messages: _merge(page.messages, newer),
+      hasOlder: page.hasMore,
+      outgoing: state.outgoing,
+    );
+    _filled = max(_filled ?? 0, last);
+  }
+
+  /// 방의 이름과 사람만 다시 받는다. 실패하면 보던 것을 둔다.
+  Future<void> reloadDetail() async {
+    try {
+      final detail = await _repository.getRoom(_roomId);
+      if (ref.mounted) state = state.copyWith(detail: detail);
+    } on AppException catch (error) {
+      if (ref.mounted) _closeIfGone(error);
+    }
+  }
+
+  @override
+  void onMessage(ChatMessage message) {
+    if (message.roomId != _roomId) return;
+    _receive(message);
+    if (message.type == ChatMessageType.joined || message.type == ChatMessageType.left) reloadDetail().ignore();
+  }
+
+  @override
+  void onConnected() => catchUp();
+
+  /// 연결이 끊겼거나 앱이 뒤에 있던 동안의 것을 이어 받는다.
+  void catchUp() => _filled == null && state.error != null ? load() : _fillSoon();
+
+  void _receive(ChatMessage message) {
+    _highest = max(_highest, message.seq);
+    state = state.copyWith(messages: _merge(state.messages, [message]));
+    if (message.clientMessageId case final id?) {
+      _setOutgoing([...state.outgoing.where((it) => it.clientMessageId != id)]);
+    }
+    final filled = _filled;
+    if (filled == null) return;
+    if (message.seq == filled + 1) {
+      _filled = message.seq;
+    } else if (message.seq > filled) {
+      _fillSoon();
+    }
+  }
+
+  /// 빠진 번호를 한 번 이어 받는다. 차단한 사람의 번호는 받아도 비어 있으므로 그 뒤로는 다시 묻지 않는다.
+  void _fillSoon() => _filling ??= Timer(_fillDelay, () async {
+    _filling = null;
+    final filled = _filled;
+    if (filled == null) return;
+    final until = _highest;
+    try {
+      final page = await _repository.getMessages(_roomId, afterSeq: filled);
+      if (!ref.mounted) return;
+      // 오래 끊겨 많이 쌓였으면 최근 것부터 다시 보인다
+      if (page.hasMore) {
+        await reload();
+      } else if (page.messages.isNotEmpty) {
+        state = state.copyWith(messages: _merge(state.messages, page.messages));
+      }
+      _filled = [_filled ?? 0, until, page.messages.lastOrNull?.seq ?? 0].reduce(max);
+    } on AppException catch (error) {
+      // 연결이 끊긴 것이면 다시 연결될 때 또 받는다
+      if (ref.mounted) _closeIfGone(error);
+    }
+  });
+
+  // 나갔거나 내보내진 방이다
+  void _closeIfGone(AppException error) {
+    if (error.statusCode == 404) state = ChatRoomState(error: error);
+  }
+
+  Future<void> loadOlder() async {
+    final first = state.messages.firstOrNull;
+    if (_loadingOlder || !state.hasOlder || first == null) return;
+    _loadingOlder = true;
+    try {
+      final page = await _repository.getMessages(_roomId, beforeSeq: first.seq);
+      if (ref.mounted) {
+        state = state.copyWith(messages: _merge(page.messages, state.messages), hasOlder: page.hasMore);
+      }
+    } finally {
+      _loadingOlder = false;
+    }
+  }
+
+  void send(String content, [List<PickedPhoto> photos = const []]) {
+    final message = OutgoingMessage(clientMessageId: _newId(), content: content, photos: photos);
+    _setOutgoing([...state.outgoing, message]);
+    _queue(message);
+  }
+
+  void resend(OutgoingMessage message) {
+    _update(message.copyWith(failed: false));
+    _queue(message);
+  }
+
+  void discard(OutgoingMessage message) =>
+      _setOutgoing([...state.outgoing.where((it) => it.clientMessageId != message.clientMessageId)]);
+
+  // 쓴 차례대로 하나씩 보낸다
+  void _queue(OutgoingMessage message) => _sending = _sending.then((_) => _deliver(message));
+
+  Future<void> _deliver(OutgoingMessage message) async {
+    var sent = message;
+    try {
+      for (final photo in message.photos.skip(message.uploadedIds.length)) {
+        sent = sent.copyWith(uploadedIds: [...sent.uploadedIds, await _repository.uploadPhoto(photo)]);
+      }
+      final saved = await _repository.send(_roomId, sent);
+      if (ref.mounted) _receive(saved);
+    } catch (error) {
+      if (!ref.mounted) return;
+      _update(sent.copyWith(failed: true));
+      // 연결이 안 된 것은 말풍선 아래에 적는다. 서버가 거절한 것은 까닭도 알려 주고, 나간 상대일 수 있어 방을 다시 받는다
+      if (error case AppException(statusCode: final code?) when code < 500) {
+        state = state.copyWith(rejection: (message: error.message, clientMessageId: message.clientMessageId));
+        reloadDetail().ignore();
+      }
+    }
+  }
+
+  void _update(OutgoingMessage message) =>
+      _setOutgoing([for (final it in state.outgoing) it.clientMessageId == message.clientMessageId ? message : it]);
+
+  void _setOutgoing(List<OutgoingMessage> outgoing) {
+    state = state.copyWith(outgoing: outgoing);
+    if (outgoing.isEmpty) {
+      _unsent?.close();
+      _unsent = null;
+    } else {
+      _unsent ??= ref.keepAlive();
+    }
+  }
+
+  /// 읽었다고 알리지 못하면 다음 메시지가 오거나 다시 열 때 또 알린다.
+  Future<void> read(int seq) async {
+    await _repository.read(_roomId, seq);
+    if (ref.mounted) _refreshRooms();
+  }
+
+  /// 방을 나간다. 화면을 닫는 일은 부르는 쪽이 한다.
+  Future<void> leave() async {
+    await _repository.leave(_roomId);
+    if (ref.mounted) _refreshRooms();
+  }
+
+  void _refreshRooms() {
+    if (ref.exists(chatRoomsProvider)) ref.read(chatRoomsProvider.notifier).refresh().ignore();
+  }
+
+  Future<void> setMuted({required bool muted}) async {
+    await _repository.setMuted(_roomId, muted: muted);
+    await reloadDetail();
+    _refreshRooms();
+  }
+
+  Future<void> block(String participantId) async {
+    await _repository.block(_roomId, participantId);
+    await reload(blockedId: participantId);
+    _refreshRooms();
+  }
+
+  /// 두 번 온 것은 하나만 두고 번호로 줄을 세운다.
+  static List<ChatMessage> _merge(Iterable<ChatMessage> now, Iterable<ChatMessage> next) =>
+      {for (final it in now) it.id: it, for (final it in next) it.id: it}.values.toList()
+        ..sort((a, b) => a.seq.compareTo(b.seq));
+}
+
+/// 무작위 UUID(버전 4).
+String _newId() {
+  final random = Random.secure();
+  final bytes = [for (var index = 0; index < 16; index++) random.nextInt(256)];
+  bytes[6] = bytes[6] & 0x0f | 0x40;
+  bytes[8] = bytes[8] & 0x3f | 0x80;
+  final hex = [for (final byte in bytes) byte.toRadixString(16).padLeft(2, '0')].join();
+  return [
+    for (final (start, end) in const [(0, 8), (8, 12), (12, 16), (16, 20), (20, 32)]) hex.substring(start, end),
+  ].join('-');
+}

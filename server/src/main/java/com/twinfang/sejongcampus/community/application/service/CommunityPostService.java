@@ -55,8 +55,8 @@ public class CommunityPostService {
   }
 
   @Transactional(readOnly = true)
-  public List<PostSummaryResponse> getPopular(UUID memberId) {
-    return postRepository.findPopular(memberId, POPULAR_COUNT);
+  public List<PostSummaryResponse> getPopular(BoardSpace space, UUID excludeId, UUID memberId) {
+    return postRepository.findPopular(space, excludeId, memberId, POPULAR_COUNT);
   }
 
   @Transactional(readOnly = true)
@@ -128,7 +128,7 @@ public class CommunityPostService {
 
   private void requireGeneralBoard(UUID boardId) {
     if (DEDICATED_BOARD_IDS.contains(boardId)) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST, "책 장터와 연구실 모집 글은 각 화면에서 쓰거나 고칠 수 있어요.");
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "장터와 연구실 모집 글은 각 화면에서 쓰거나 고칠 수 있어요.");
     }
   }
 

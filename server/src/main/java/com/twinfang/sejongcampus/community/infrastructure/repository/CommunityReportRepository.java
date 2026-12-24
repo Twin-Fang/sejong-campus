@@ -2,9 +2,7 @@ package com.twinfang.sejongcampus.community.infrastructure.repository;
 
 import com.twinfang.sejongcampus.community.application.dto.response.MemberContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse;
-import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Author;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Report;
-import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.core.ReportReason;
 import java.sql.ResultSet;
@@ -37,8 +35,7 @@ public class CommunityReportRepository {
       JOIN community_post p ON p.id = coalesce(t.post_id, c.post_id)
       JOIN community_board b ON b.id = p.board_id
       JOIN member m ON m.id = CASE WHEN c.id IS NULL THEN p.member_id ELSE c.member_id END
-      LEFT JOIN suspension suspended ON suspended.student_id = m.student_id AND suspended.scope = 'COMMUNITY'
-        AND suspended.lifted_at IS NULL AND (suspended.ends_at IS NULL OR suspended.ends_at > now())
+      """ + ReportedAuthorSql.JOIN_SUSPENSION + """
       WHERE t.open = :open AND c.deleted_at IS NULL
       """;
 
@@ -59,12 +56,9 @@ public class CommunityReportRepository {
     List<ReportedContentResponse> contents = jdbcClient.sql("""
             SELECT t.comment_id, p.id AS post_id, b.name AS board_name, p.title, coalesce(c.content, p.content) AS content,
               coalesce(c.hidden, p.hidden) AS hidden, coalesce(c.created_at, p.created_at) AS created_at,
-              coalesce(c.author_display, p.author_display) AS author_display, m.student_id, m.name AS member_name, m.major,
-              m.id AS author_id, suspended.id IS NOT NULL AS suspended, suspended.ends_at,
-              (SELECT count(*) FROM suspension s WHERE s.student_id = m.student_id
-                AND (s.lifted_at IS NOT NULL OR s.ends_at <= now())) AS past_suspensions,
-              t.handled_at, t.handled_by
-            """ + FROM_REPORTED + """
+              coalesce(c.author_display, p.author_display) AS author_display,
+              t.handled_at, t.handled_by,
+            """ + ReportedAuthorSql.COLUMNS + FROM_REPORTED + """
             ORDER BY CASE WHEN t.open THEN t.reported_at ELSE t.handled_at END DESC, coalesce(t.comment_id, t.post_id)
             LIMIT :limit OFFSET :offset""")
         .param("open", open)
@@ -124,12 +118,9 @@ public class CommunityReportRepository {
 
   private ReportedContentResponse toResponse(ResultSet rs) throws SQLException {
     UUID commentId = rs.getObject("comment_id", UUID.class);
-    Author author = new Author(rs.getObject("author_id", UUID.class), rs.getString("student_id"), rs.getString("member_name"), rs.getString("major"),
-        AuthorDisplay.valueOf(rs.getString("author_display")), rs.getBoolean("suspended"),
-        toInstant(rs.getTimestamp("ends_at")), rs.getInt("past_suspensions"));
     return new ReportedContentResponse(commentId == null ? CommunityTarget.POST : CommunityTarget.COMMENT,
         commentId == null ? rs.getObject("post_id", UUID.class) : commentId, rs.getString("board_name"), rs.getString("title"),
-        rs.getString("content"), rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), author, List.of(),
+        rs.getString("content"), rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), ReportedAuthorSql.read(rs), List.of(),
         toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"), List.of());
   }
 

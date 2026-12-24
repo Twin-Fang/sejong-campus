@@ -526,7 +526,7 @@ export type Comment = {
 export type MyComment = { id: string; postId: string; postTitle: string; content: string; createdAt: string };
 export type CommunityNotification = { id: string; type: "COMMENT" | "REPLY"; postId: string; postTitle: string; author: string; content: string; read: boolean; createdAt: string };
 export type Block = { id: string; author: string; createdAt: string };
-export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER";
+export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER";
 export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 /** 좋아요, 신고, 차단하는 대상 */
 export type CommunityTarget = { kind: "posts" | "comments"; id: string };
@@ -546,7 +546,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);
@@ -564,29 +564,78 @@ export const deleteContent = ({ kind, id }: CommunityTarget) => (MOCK ? mockLabs
 export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => (MOCK ? mockLabs.setLike({ kind, id }, liked) : request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`));
 export const reportContent = ({ kind, id }: CommunityTarget, reason: ReportReason) => request("PUT", `${COMMUNITY}/${kind}/${id}/report`, { reason });
 export const blockAuthor = ({ kind, id }: CommunityTarget) => request("PUT", `${COMMUNITY}/${kind}/${id}/block`);
-/** 책 장터. 판매 글은 커뮤니티 글이라 댓글, 신고, 차단은 커뮤니티 것을 쓴다 */
+/** 장터. 장터 글은 커뮤니티 글이라 신고와 차단은 커뮤니티 것을 쓴다 */
+export type MarketType = "USED_GOODS" | "GROUP_BUY" | "MEAL" | "ERRAND";
+export type ItemCategory = "BOOK" | "ELECTRONICS" | "LIVING" | "FASHION" | "HOBBY" | "OTHER";
 export type BookCondition = "LIKE_NEW" | "GOOD" | "USED";
 export type SaleStatus = "ON_SALE" | "RESERVED" | "SOLD";
+/**
+ * price는 가격, 1명이 낼 돈, 사례금이다. deadline은 공동구매의 마감, 같이 먹기의 만나는 시각, 심부름을 끝낼 시각이다.
+ * participantCount는 인원(capacity)이 있는 종류면 글쓴이까지 센 수, 심부름이면 지원한 학생 수다.
+ * closed는 거래를 마쳤거나 인원이 찼거나 시간이 지났거나 심부름을 맡겼다는 뜻이다. joined와 selected는 내가 참여했는지, 심부름을 맡았는지다.
+ */
 export type MarketItem = {
-  id: string; title: string; course: string; price: number; condition: BookCondition; place: string;
-  status: SaleStatus; author: string; commentCount: number; createdAt: string; imageUrl: string | null;
+  id: string; type: MarketType; category: ItemCategory | null; title: string; course: string; price: number; condition: BookCondition; brandNew: boolean; place: string;
+  linkUrl: string | null; capacity: number | null; participantCount: number; deadline: string | null; status: SaleStatus; closed: boolean; joined: boolean; selected: boolean;
+  author: string; createdAt: string; imageUrl: string | null;
 };
+/** 참여하거나 지원한 학생. 같이 먹기는 모두에게, 나머지는 글쓴이에게만 온다 */
+export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar: AvatarCode };
 export type UploadedImage = { id: string; originalName: string; url: string };
-export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[] };
-export type MarketInput = Pick<MarketItem, "title" | "course" | "price" | "condition" | "place"> & { content: string; imageIds: string[]; authorDisplay?: AuthorDisplay };
+export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[]; participants: MarketParticipant[]; authorAvatar: AvatarCode };
+export type MarketInput = Pick<MarketItem, "type" | "category" | "title" | "course" | "price" | "condition" | "brandNew" | "place" | "linkUrl" | "capacity" | "deadline"> & { content: string; imageIds: string[]; authorDisplay?: AuthorDisplay };
 const MARKET = "/api/market/items";
-export const getMarketItems = (query: string, onSaleOnly: boolean, page: number) =>
-  request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ query, onSaleOnly: String(onSaleOnly), page: String(page) })}`);
+export type MarketFilter = { types: readonly MarketType[]; category?: ItemCategory; query?: string; onSaleOnly?: boolean };
+/** 종류를 보내지 않으면 서버가 먼저 설치한 앱으로 보고 책만 준다 */
+export const getMarketItems = ({ types, category, query = "", onSaleOnly = true }: MarketFilter, page: number, size: number) =>
+  request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ type: types.join(","), ...(category && { category }), query, onSaleOnly: String(onSaleOnly), page: String(page), size: String(size) })}`);
+/** 내가 올린 글(mine)과 참여한 글(joined) */
+export const getMyMarketItems = (kind: "mine" | "joined") => request<PageOf<MarketItem>>("GET", `${MARKET}/${kind}?size=100`);
 export const getMarketItem = (id: string) => request<MarketDetail>("GET", `${MARKET}/${encodeURIComponent(id)}`);
 export const createMarketItem = (body: MarketInput) => request<{ id: string }>("POST", MARKET, body);
 export const putMarketItem = (id: string, body: MarketInput) => request("PUT", `${MARKET}/${id}`, body);
 export const putSaleStatus = (id: string, status: SaleStatus) => request("PUT", `${MARKET}/${id}/status`, { status });
+/** 참여하거나 심부름에 지원하고, 취소한다 */
+export const setParticipation = (id: string, joined: boolean) => request(joined ? "PUT" : "DELETE", `${MARKET}/${id}/participation`);
+export const selectParticipant = (id: string, participantId: string) => request("PUT", `${MARKET}/${id}/participants/${participantId}/selection`);
+/** 이 글로 대화할 방을 열거나 찾아 그 방의 id를 준다 */
+export const openMarketChat = (id: string) => request<{ id: string }>("POST", `${MARKET}/${id}/chat`);
 export const deleteMarketItem = (id: string) => request("DELETE", `${MARKET}/${id}`);
 export const uploadMarketImage = (file: File) => {
   const form = new FormData();
   form.append("file", file);
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
+/** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
+export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP";
+/** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
+export type ChatMessage = {
+  roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
+  avatar: AvatarCode | null; content: string; files: Attachment[]; clientMessageId: string | null; createdAt: string;
+};
+/** peer는 1:1 방의 상대이고 단체 방이면 null이다. unreadCount는 100까지만 센다 */
+export type ChatRoom = {
+  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; memberCount: number;
+  myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
+};
+export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean };
+export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[] };
+const CHAT = "/api/chat/rooms";
+export const CHAT_SOCKET_URL = `${BASE_URL.replace(/^http/, "ws")}/api/chat/ws`;
+export const getChatRooms = () => request<PageOf<ChatRoom>>("GET", `${CHAT}?size=100`);
+export const getChatRoom = (id: string) => request<ChatRoomDetail>("GET", `${CHAT}/${encodeURIComponent(id)}`);
+/** 번호가 작은 것부터 온다. 범위를 주지 않으면 가장 최근 것이다 */
+export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number } = {}) =>
+  request<{ messages: ChatMessage[]; hasMore: boolean }>("GET", `${CHAT}/${encodeURIComponent(roomId)}/messages?${new URLSearchParams(Object.entries(range).map(([name, seq]) => [name, String(seq)]))}`);
+/** 다시 보낼 때 같은 clientMessageId를 쓰면 한 번만 저장한다 */
+export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[] }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
+export const chatPhotoUrl = ({ roomId, id }: ChatMessage, fileId: string) => `${BASE_URL}${CHAT}/${roomId}/messages/${id}/files/${fileId}/content`;
+export const readChat = (roomId: string, seq: number) => request("PUT", `${CHAT}/${roomId}/read`, { seq });
+export const setChatMuted = (roomId: string, muted: boolean) => request("PUT", `${CHAT}/${roomId}/muted`, { muted });
+export const setChatViewing = (roomId: string, viewing: boolean) => request(viewing ? "PUT" : "DELETE", `${CHAT}/${roomId}/viewing`);
+export const reportChatMessage = ({ roomId, id }: ChatMessage, reason: ReportReason) => request("PUT", `${CHAT}/${roomId}/messages/${id}/report`, { reason });
+export const blockChatParticipant = (roomId: string, participantId: string) => request("PUT", `${CHAT}/${roomId}/participants/${participantId}/block`);
+export const leaveChat = (roomId: string) => request("DELETE", `${CHAT}/${roomId}/participants/me`);
 /** 연구실 모집. 글은 커뮤니티 글이라 지우기, 댓글, 좋아요, 신고, 차단, 첨부 파일은 커뮤니티 것을 쓴다 */
 export type LabPostType = "RECRUIT" | "PROMOTION";
 export type LabTarget = "UNDERGRADUATE" | "MASTER" | "DOCTOR";
@@ -949,7 +998,7 @@ export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" 
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
-export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE"; studentId: string; detail: string; createdAt: string };
+export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
 export const getAdminMembers = (query: string, page: number) =>
@@ -988,7 +1037,7 @@ export const deleteBoard = (id: string) => request("DELETE", `${BOARDS}/${id}`);
 export type ReportedContent = {
   target: "POST" | "COMMENT"; id: string; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
   author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
-  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "OTHER"; detail: string; createdAt: string }[];
+  reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER"; detail: string; createdAt: string }[];
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
 /** 신고된 공개 프로필 하나. */
@@ -998,11 +1047,20 @@ export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "hand
 export const getProfileReports = (open: boolean, size: number) =>
   request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);
 export const handleProfileReport = (memberId: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/profile-reports/${memberId}`, { action });
-const reportPath = ({ target, id }: Pick<ReportedContent, "target" | "id">) => `/api/admin/community/reports/${target}/${id}`;
+const reportPath = ({ target, id }: ReportedContent | ReportedMessage) => (target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/reports/${target}/${id}`);
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
-export const reportedFileUrl = (postId: string, fileId: string) => `${BASE_URL}/api/admin/community/posts/${postId}/files/${fileId}/content`;
-export const handleReport = (content: ReportedContent, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
+export const reportedFileUrl = ({ target, id }: ReportedContent | ReportedMessage, fileId: string) => `${BASE_URL}${target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
+export const handleReport = (content: ReportedContent | ReportedMessage, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
+/** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
+export type ReportedMessage = Omit<ReportedContent, "target" | "boardName" | "author"> & { target: "MESSAGE"; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
+export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; createdAt: string };
+const CHAT_REPORTS = "/api/admin/chat/reports";
+export const getChatReports = (open: boolean, size: number) =>
+  request<Paged<Omit<ReportedMessage, "target">>>("GET", `${CHAT_REPORTS}?open=${open}&page=0&size=${size}`)
+    .then((r): Paged<ReportedMessage> => ({ ...r, content: r.content.map((it) => ({ ...it, target: "MESSAGE" })) }));
+/** 앞뒤 대화. 부를 때마다 관리 기록에 남는다 */
+export const getReportedMessageContext = (id: string) => request<{ before: ReportedMessageNearby[]; after: ReportedMessageNearby[] }>("GET", `${CHAT_REPORTS}/${id}/context`);
 /** 한 회원이 쓴 글과 댓글. 익명으로 쓴 것도 온다. 댓글이면 title은 댓글이 달린 글의 제목이다. */
 export type AdminMemberContent = Pick<ReportedContent, "target" | "id" | "boardName" | "title" | "content" | "hidden" | "createdAt"> & { display: ReportedContent["author"]["display"] };
 export const getMemberContents = (memberId: string, page: number) =>
