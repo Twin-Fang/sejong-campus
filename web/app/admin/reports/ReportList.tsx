@@ -3,7 +3,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { getCommunityReports } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import a from "../admin.module.css";
 import { REPORTS, setOpenCount } from "../AdminNav";
 import s from "../notices/review.module.css";
@@ -38,7 +38,7 @@ export function ReportList({ open }: { open: boolean }) {
       toast(done);
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     }
     await reload();
     setBusy(false);

@@ -13,6 +13,7 @@ import * as mockClassrooms from "./mock-classrooms";
 import * as mockSchoolRecords from "./mock-school-records";
 import * as mockShowcases from "./mock-showcases";
 import * as mockLabs from "./mock-labs";
+import * as mockClassics from "./mock-classics";
 import * as mockSpaces from "./mock-spaces";
 import * as mockEvaluations from "./mock-evaluations";
 import { forMajor } from "./open";
@@ -36,7 +37,7 @@ export type Me = {
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
-/** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리다. */
+/** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리고, 학번이 아닌 아이디면 빈 글자다. */
 export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; avatar: AvatarCode };
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
@@ -790,6 +791,22 @@ export const getSpaceRooms = (kind: SpaceKind, date: string) => (MOCK ? mockSpac
 export const getSpaceReservations = () => (MOCK ? mockSpaces.getSpaceReservations() : request<MySpaces>("GET", "/api/me/spaces/reservations"));
 export const reserveSpace = (body: SpaceRequest) => (MOCK ? mockSpaces.reserveSpace(body) : request<SpaceReservation>("POST", "/api/me/spaces/reservations", body));
 export const cancelSpace = (id: string) => (MOCK ? mockSpaces.cancelSpace(id) : request("DELETE", `/api/me/spaces/reservations/${encodeURIComponent(id)}`));
+
+// 고전독서 인증 현황과 검증시험 예약 (#688). 학교 접속은 connectSchool로 함께 잇는다.
+/** RETRY는 한 번 떨어져 마지막 기회가 남은 책, USED_UP은 두 번 모두 본 책이다. lastScore는 떨어진 시험의 점수다. */
+export type ClassicBook = { code: string; title: string; author: string | null; area: string; state: "NEW" | "RETRY" | "RESERVED" | "CERTIFIED" | "USED_UP"; lastScore: number | null };
+/** 시험 한 번. 학교가 신청을 막았으면 id가 없다. */
+export type ClassicExam = { id: string | null; date: string; start: string; place: string; applied: number; capacity: number };
+/** id는 학교의 예약번호다. 시험 당일에는 취소할 수 없다. */
+export type ClassicReservation = { id: string | null; title: string; date: string; start: string; end: string; place: string; cancelable: boolean };
+export type ClassicArea = { name: string; required: number; certified: number };
+export type ClassicProgress = { areas: ClassicArea[]; reservations: ClassicReservation[] };
+export const getClassicProgress = () => (MOCK ? mockClassics.getClassicProgress() : request<ClassicProgress>("GET", "/api/me/classics"));
+export const getClassicBooks = () => (MOCK ? mockClassics.getClassicBooks() : request<ClassicBook[]>("GET", "/api/me/classics/books"));
+export const getClassicExams = () => (MOCK ? mockClassics.getClassicExams() : request<ClassicExam[]>("GET", "/api/me/classics/exams"));
+export const reserveClassicExam = (body: { bookCode: string; examId: string; date: string }) =>
+  MOCK ? mockClassics.reserveClassicExam(body) : request<ClassicReservation>("POST", "/api/me/classics/reservations", body);
+export const cancelClassicExam = (id: string) => (MOCK ? mockClassics.cancelClassicExam(id) : request("DELETE", `/api/me/classics/reservations/${encodeURIComponent(id)}`));
 
 /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());

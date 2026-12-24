@@ -73,7 +73,7 @@ class PublicProfilePage extends ConsumerWidget {
         Center(child: AvatarImage(profile.avatar, size: AppSize.avatarLarge)),
         const SizedBox(height: AppSpace.s16),
         text(profile.name, textTheme.headlineMedium),
-        text(['${profile.admissionYear}학번', ?profile.major].join(' · '), textTheme.bodyMedium),
+        text([if (profile.admissionYear.isNotEmpty) '${profile.admissionYear}학번', ?profile.major].join(' · '), textTheme.bodyMedium),
         if (introduction.headline.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s12),
           text(introduction.headline, textTheme.titleLarge),

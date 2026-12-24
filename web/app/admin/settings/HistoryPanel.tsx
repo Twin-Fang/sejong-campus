@@ -4,6 +4,7 @@ import { Button } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { getSettingHistory, rollbackSetting, type Setting, type SettingHistory } from "@/lib/api";
+import { toastError } from "@/lib/toast";
 import { useFail } from "../useLoad";
 import { formatTime } from "./formatTime";
 import { settingValue } from "./settingValue";
@@ -24,11 +25,11 @@ export function HistoryPanel({ setting, onRollback }: { setting: Setting; onRoll
 
   async function rollback(id: string) {
     setPicked(null);
-    setError("");
     try {
       onRollback(await rollbackSetting(key, id));
     } catch (err) {
-      setError(fail(err, "지금은 되돌리지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+      const message = fail(err, "지금은 되돌리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (message) toastError(message);
     }
   }
   const shown = (value: string | null) => {

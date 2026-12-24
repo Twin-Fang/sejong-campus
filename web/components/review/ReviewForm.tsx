@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { ApiError, type CourseReviewInput, type ExamStyle, type Workload } from "@/lib/api";
 import { EXAMS, WORKLOADS } from "@/lib/courseReview";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import { InstructorField } from "./InstructorField";
 import s from "./review.module.css";
 
@@ -25,7 +25,7 @@ export function ReviewForm({ courseNumber, first, submitLabel, onSubmit, onCance
     try {
       await onSubmit({ courseNumber, instructor: instructor.trim(), rating, workload, exam, content: content.trim() });
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setBusy(false);
     }
   }

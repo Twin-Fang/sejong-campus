@@ -4,7 +4,7 @@ import { useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { ApiError, consentCompetency, type Competency } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import c from "./competency.module.css";
 
 const BASE_LABEL = { ALL: "전체 회원", MAJOR: "우리 학과", GRADE: "같은 학년" } as const;
@@ -21,7 +21,7 @@ export function CompetencySection({ found, failed, onChange }: { found: Competen
       await consentCompetency();
       onChange({ consented: true, result: null });
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 동의를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 동의를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }

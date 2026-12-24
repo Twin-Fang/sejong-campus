@@ -5,22 +5,22 @@ import a from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { ApiError, connectSchool } from "@/lib/api";
+import { toastError } from "@/lib/toast";
 import s from "./classroom.module.css";
 
 /** 학교 접속이 끊겼을 때 비밀번호를 다시 받는 화면. 비밀번호를 저장하지 않아서 필요하다. inline이면 이미 제목이 있는 화면 안에 넣는다. */
 export function SchoolConnect({ onConnected, inline = false }: { onConnected: () => void; inline?: boolean }) {
-  const [password, setPassword] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState(""), [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (!password) return setError("포털 비밀번호를 입력해 주세요.");
+    if (!password) return toastError("포털 비밀번호를 입력해 주세요.");
     setBusy(true);
-    setError("");
     try {
       await connectSchool(password);
       onConnected();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setPassword("");
       setBusy(false);
     }
@@ -32,7 +32,6 @@ export function SchoolConnect({ onConnected, inline = false }: { onConnected: ()
       <form className={s.form} noValidate onSubmit={submit}>
         <TextField label="포털 비밀번호" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <p className={s.hint}>비밀번호는 학생 확인에만 쓰고 저장하지 않아요.</p>
-        <p className={s.error} role="alert">{error}</p>
         <Button type="submit" variant="main" disabled={busy}>{busy ? "연결하고 있어요" : "연결하고 계속하기"}</Button>
       </form>
     </div>

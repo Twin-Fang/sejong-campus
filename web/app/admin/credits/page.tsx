@@ -4,7 +4,7 @@ import { Button, TextInput } from "@mantine/core";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { searchCreditMembers, type CreditMember } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import { useFail } from "../useLoad";
 import { AllHistories } from "./AllHistories";
 import s from "./credits.module.css";
@@ -30,7 +30,7 @@ export default function CreditsPage() {
       setPicked(null);
     } catch (err) {
       const message = fail(err);
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

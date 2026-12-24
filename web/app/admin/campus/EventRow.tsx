@@ -4,7 +4,7 @@ import { Button, MultiSelect, Switch, Table } from "@mantine/core";
 import { useState } from "react";
 import { putAdminCampusEvent, type AdminCampusEvent, type CampusEventUpdate } from "@/lib/api";
 import { ROWS } from "@/lib/buildings";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { day } from "../notices/labels";
 import { formatTime } from "../settings/formatTime";
 import { useFail } from "../useLoad";
@@ -28,7 +28,7 @@ export function EventRow({ event, onSaved }: { event: AdminCampusEvent; onSaved:
       toast(done);
     } catch (err) {
       const message = fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

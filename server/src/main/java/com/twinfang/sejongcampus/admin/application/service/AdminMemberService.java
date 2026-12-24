@@ -135,10 +135,15 @@ public class AdminMemberService {
   public boolean unlockLogin(String studentId, String admin) {
     boolean unlocked = loginAttemptLimiter.reset(studentId);
     if (unlocked) {
-      adminActionRepository.insert(admin, AdminActionType.LOGIN_UNLOCK,
-          studentId.substring(0, 2) + "****" + studentId.substring(6), "");
+      adminActionRepository.insert(admin, AdminActionType.LOGIN_UNLOCK, mask(studentId), "");
     }
     return unlocked;
+  }
+
+  // 짧은 아이디는 뒤까지 보이면 거의 드러나서 앞 두 글자만 남긴다
+  private String mask(String studentId) {
+    int length = studentId.length();
+    return studentId.substring(0, Math.min(2, length)) + "****" + (length < 8 ? "" : studentId.substring(length - 2));
   }
 
   // 학생 API의 getMember는 401을 주므로 관리자가 로그아웃되지 않게 404로 답한다

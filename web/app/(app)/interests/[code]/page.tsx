@@ -11,7 +11,7 @@ import { interestIcon, interestLabel } from "@/lib/interests";
 import { useMe, useSetMe } from "@/lib/me";
 import { agoLabel, leftLabel } from "@/lib/notice";
 import { localDate } from "@/lib/saves";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import s from "../../notice.module.css";
 
 /** 분야 모아 보기: 홈의 내 지식 그래프에서 분야를 누르면 열린다. 그 분야에서 저장하거나 열어 본 공지를 모은다. */
@@ -35,7 +35,7 @@ export default function InterestPage({ params }: { params: Promise<{ code: strin
 
   async function add() {
     try { setMe(await addInterest(code)); toast("관심 분야에 넣었어요"); }
-    catch (err) { toast(err instanceof ApiError ? err.message : "지금은 넣지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+    catch (err) { toastError(err instanceof ApiError ? err.message : "지금은 넣지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
   }
   if (!known) return <Missing title="분야를 찾지 못했어요" />;
   if (error) return <LoadFailed title="공지를 불러오지 못했어요" desc={error} />;

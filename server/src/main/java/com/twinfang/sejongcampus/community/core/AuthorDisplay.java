@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.community.core;
 
+import com.twinfang.sejongcampus.member.core.AdmissionYear;
+
 public enum AuthorDisplay {
   ANONYMOUS,
   PARTIAL,
@@ -12,6 +14,8 @@ public enum AuthorDisplay {
     }
     String shownName = this == FULL ? name : name.substring(0, name.offsetByCodePoints(0, 1)) + "**";
     String shownMajor = major == null ? "" : major + " ";
-    return studentId.substring(0, 2) + "학번 " + shownMajor + shownName;
+    String admissionYear = AdmissionYear.of(studentId);
+    String shownYear = admissionYear.isEmpty() ? "" : admissionYear + "학번 ";
+    return shownYear + shownMajor + shownName;
   }
 }

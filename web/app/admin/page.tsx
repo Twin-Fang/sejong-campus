@@ -5,7 +5,7 @@ import { BarChart } from "@mantine/charts";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { getAdminCampusEvents, getAdminDashboard, getSettings, putSetting, type Setting } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { ANSWER_REPORTS, REPORTS, useOpenCount } from "./AdminNav";
 import s from "./dashboard.module.css";
 import { formatTime } from "./settings/formatTime";
@@ -56,7 +56,7 @@ export default function DashboardPage() {
       toast(`${next.label}: ${settingValue(next)}`);
     } catch (err) {
       const message = fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setSaving(null);
     }

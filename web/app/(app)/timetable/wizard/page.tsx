@@ -10,7 +10,7 @@ import { LoadFailed } from "@/components/state/AppStates";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import { ApiError, createTimetable, getTimetables, planTimetables, readWizardWish, searchLectures, startWizard, type Term, type WizardCondition, type WizardCourse, type WizardPlan, type WizardStart } from "@/lib/api";
 import { OPEN_TERMS } from "@/lib/timetable";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { DAYS, isLunch, START, toChips, withLunch } from "@/lib/wizard";
 import s from "./wizard.module.css";
 
@@ -86,7 +86,7 @@ export default function WizardPage() {
       setPlans(found.plans); setProblems(found.problems); setAt(0);
       requestAnimationFrame(() => top.current?.focus());
     } catch (err) {
-      toast(messageOf(err, `지금은 시간표를 만들지 못했어요. ${LATER}`));
+      toastError(messageOf(err, `지금은 시간표를 만들지 못했어요. ${LATER}`));
     } finally {
       setBusy("");
     }
@@ -103,7 +103,7 @@ export default function WizardPage() {
       setCondition(wish.condition); setPicked(courses); setOffers(rest); setNotes(wish.unsupported); setText("");
       if (plans) await make(courses, wish.condition, rest);
     } catch (err) {
-      toast(messageOf(err, `지금은 글을 읽지 못했어요. ${LATER}`));
+      toastError(messageOf(err, `지금은 글을 읽지 못했어요. ${LATER}`));
     } finally {
       setBusy("");
     }
@@ -121,7 +121,7 @@ export default function WizardPage() {
       toast(`'${name}'으로 저장했어요.`);
       router.push(`/timetable?term=${term!.year}-${term!.code}&id=${saved.id}`);
     } catch (err) {
-      toast(messageOf(err, `지금은 시간표를 저장하지 못했어요. ${LATER}`));
+      toastError(messageOf(err, `지금은 시간표를 저장하지 못했어요. ${LATER}`));
       setBusy("");
     }
   }
@@ -241,7 +241,7 @@ function CourseSearch({ term, chosen, onPick }: { term: Term; chosen: WizardCour
       const { lectures } = await searchLectures(term, query);
       setFound([...new Map(lectures.map((it) => [it.courseNumber, { courseNumber: it.courseNumber, name: it.name, credits: it.credits, category: it.category, reason: `${it.category} · ${it.department}` }])).values()]);
     } catch (err) {
-      toast(messageOf(err, `지금은 과목을 찾지 못했어요. ${LATER}`));
+      toastError(messageOf(err, `지금은 과목을 찾지 못했어요. ${LATER}`));
     }
   }
   const rows = found?.filter((it) => !chosen.some((row) => row.courseNumber === it.courseNumber)).slice(0, 8);

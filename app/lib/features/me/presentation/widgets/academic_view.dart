@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
@@ -39,7 +38,6 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
   bool _withdrawing = false;
   bool _asking = false;
   bool _connecting = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -52,15 +50,9 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
   Future<void> _receive() async {
     if (_busy) return;
     final password = _password.text;
-    if (password.isEmpty) {
-      setState(() => _error = '포털 비밀번호를 입력해 주세요.');
-      return;
-    }
+    if (password.isEmpty) return showErrorNotice(context, '포털 비밀번호를 입력해 주세요.');
     _password.clear();
-    setState(() {
-      _receiving = true;
-      _error = null;
-    });
+    setState(() => _receiving = true);
     // 받는 사이에 화면을 닫아도 새 값을 받게 먼저 잡아 둔다
     final container = ProviderScope.containerOf(context);
     String? error;
@@ -76,13 +68,13 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     if (!mounted) return;
     setState(() {
       _receiving = false;
-      _error = error;
       if (error == null) {
         _asking = false;
         // 받는 동안 다시 적은 것도 남기지 않는다
         _password.clear();
       }
     });
+    if (error != null) showErrorNotice(context, error);
   }
 
   Future<void> _withdraw() async {
@@ -117,7 +109,6 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
 
   void _ask(bool asking) => setState(() {
     _asking = asking;
-    _error = null;
     _password.clear();
   });
 
@@ -179,25 +170,14 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       AppButton(label: _receiving ? '받는 중이에요' : label, onPressed: _busy ? null : _receive);
 
   List<Widget> _passwordFields() {
-    final error = _error;
     return [
       AppTextField(
         label: '포털 비밀번호',
         controller: _password,
         obscureText: true,
         textInputAction: TextInputAction.done,
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
         onSubmitted: (_) => _receive(),
       ),
-      if (error != null) ...[
-        const SizedBox(height: AppSpace.s12),
-        Semantics(
-          liveRegion: true,
-          child: Text(error, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
-        ),
-      ],
       const SizedBox(height: AppSpace.s12),
       const MutedText('비밀번호는 성적을 받는 데만 쓰고 저장하지 않아요.'),
     ];

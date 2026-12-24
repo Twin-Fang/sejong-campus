@@ -4,6 +4,7 @@ import { Badge, Button, Modal, Table } from "@mantine/core";
 import { useEffect, useState, type FormEvent } from "react";
 import { Dialog } from "@/components/Dialog";
 import { HISTORY_READY, putSetting, type Setting } from "@/lib/api";
+import { toastError } from "@/lib/toast";
 import { useFail } from "../useLoad";
 import { formatTime } from "./formatTime";
 import { HistoryPanel } from "./HistoryPanel";
@@ -25,7 +26,6 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [open, setOpen] = useState(false); // 변경 이력 창, 긴 글이면 편집 창
-  const [error, setError] = useState("");
   const dirty = draft !== initial;
   const long = type === "LONG_TEXT";
 
@@ -37,10 +37,6 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
     return () => removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  function edit(next: string) {
-    setDraft(next);
-    setError("");
-  }
   function done(next: Setting, message: string) {
     setDraft(next.value ?? "");
     onSaved(next, message);
@@ -48,11 +44,11 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
   async function save() {
     setConfirm(false);
     setBusy(true);
-    setError("");
     try {
       done(await putSetting(key, draft), "저장했어요");
     } catch (err) {
-      setError(fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+      const message = fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }
@@ -69,7 +65,6 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
     <>
       {type === "NUMBER" ? <p className={s.note}>{min}부터 {max}까지</p> : null}
       {dirty ? <p className={s.unsaved}>아직 저장 전이에요</p> : null}
-      {error ? <p className={s.bad} role="alert">{error}</p> : null}
     </>
   );
   return (
@@ -83,7 +78,7 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
           </div>
         ) : (
           <form noValidate className={s.control} onSubmit={submit}>
-            <SettingInput setting={setting} value={draft} onChange={edit} />
+            <SettingInput setting={setting} value={draft} onChange={setDraft} />
             <Button type="submit" className={dirty ? undefined : s.saveHidden} loading={busy}>저장</Button>
           </form>
         )}
@@ -97,7 +92,7 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
         {updatedAt ? <p>{formatTime(updatedAt)}<br />{updatedBy} 님</p> : null}
         {HISTORY_READY && updatedAt && !long ? <Button variant="subtle" color="gray" size="compact-sm" onClick={() => setOpen(true)}>변경 이력</Button> : null}
         {long ? (
-          <PromptEditor title={label} description={description} opened={open} onClose={() => setOpen(false)} value={draft} onChange={edit}
+          <PromptEditor title={label} description={description} opened={open} onClose={() => setOpen(false)} value={draft} onChange={setDraft}
             dirty={dirty} busy={busy} onSave={() => submit()} notes={notes} history={updatedAt ? history : null} />
         ) : (
           <Modal opened={open} onClose={() => setOpen(false)} title={`${label} 변경 이력`} classNames={{ title: s.modalTitle }} size="lg">{history}</Modal>

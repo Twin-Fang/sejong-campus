@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.member.application.dto.response;
 
+import com.twinfang.sejongcampus.member.core.AdmissionYear;
 import com.twinfang.sejongcampus.member.core.Avatar;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
@@ -12,7 +13,7 @@ public record PublicProfileResponse(
     Avatar avatar) {
 
   public static PublicProfileResponse of(Member member) {
-    return new PublicProfileResponse(member.getName(), member.getStudentId().substring(0, 2), member.getMajor(),
+    return new PublicProfileResponse(member.getName(), AdmissionYear.of(member.getStudentId()), member.getMajor(),
         member.getInterests().stream().map(Interest::getLabel).toList(), member.getIntroduction(), member.getAvatar());
   }
 }

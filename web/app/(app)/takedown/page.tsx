@@ -8,7 +8,7 @@ import s from "@/components/review/review.module.css";
 import { TextField } from "@/components/TextField";
 import { ApiError, findTakedownTargets, requestTakedown, type TakedownTarget } from "@/lib/api";
 import { kindLabel } from "@/lib/exam";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 
 const TYPING_MS = 300;
 
@@ -26,7 +26,7 @@ export default function TakedownPage() {
     if (query.trim().length < 2) return;
     let alive = true;
     const timer = setTimeout(() => {
-      findTakedownTargets(query).then((rows) => { if (alive) setFound(rows); }, (err) => { if (alive) toast(err instanceof ApiError ? err.message : "지금은 찾지 못했어요. 잠시 뒤 다시 시도해 주세요."); });
+      findTakedownTargets(query).then((rows) => { if (alive) setFound(rows); }, (err) => { if (alive) toastError(err instanceof ApiError ? err.message : "지금은 찾지 못했어요. 잠시 뒤 다시 시도해 주세요."); });
     }, TYPING_MS);
     return () => { alive = false; clearTimeout(timer); };
   }, [query]);
@@ -39,7 +39,7 @@ export default function TakedownPage() {
       await requestTakedown({ materialId: picked.id, name: name.trim(), email: email.trim(), reason: reason.trim() });
       setDone(true);
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }

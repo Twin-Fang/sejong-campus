@@ -14,7 +14,7 @@ import { useMe, useSetMe } from "@/lib/me";
 import { VERDICT_LABEL } from "@/lib/notice";
 import { entryOf, PROFILE_FIELDS, type FieldKey } from "@/lib/profileFields";
 import { localDate } from "@/lib/saves";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { SlotIcon } from "./MeArt";
 import s from "./me.module.css";
 
@@ -75,7 +75,7 @@ function EditSlot({ field: key, onClose }: { field: FieldKey; onClose: () => voi
       toast(done);
       onClose();
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setBusy(false);
     }
   }

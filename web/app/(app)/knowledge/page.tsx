@@ -12,7 +12,7 @@ import { dueText, hubsOf, isClosed, leavesOf, LENSES, type Leaf, type Lens, type
 import { useSetMe } from "@/lib/me";
 import { localDate } from "@/lib/saves";
 import { useLastSeen } from "@/lib/seen";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import m from "../map/map.module.css";
 import s from "./knowledge.module.css";
 
@@ -89,10 +89,10 @@ export default function KnowledgePage() {
     mark(saved ? "SAVED" : "VIEWED");
     try {
       await (saved ? putSave(leaf.id) : deleteSave(leaf.id));
-      toast(saved ? "저장했어요" : "저장을 풀었어요");
+      toast(saved ? "저장했어요" : "저장을 풀었어요", saved ? "done" : "undone");
     } catch (err) {
       mark(leaf.kind);
-      toast(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
   }
 

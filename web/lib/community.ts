@@ -1,7 +1,7 @@
 import { ApiError, type AuthorDisplay, type Me, type ReportReason } from "./api";
 import { LAB_BOARD_ID, RECRUITS } from "./labpost";
 import { MARKET_BOARD_ID } from "./market";
-import { toast } from "./toast";
+import { toastError } from "./toast";
 
 /** 따로 만든 화면이 있는 게시판. 글을 읽고 쓰는 곳이 커뮤니티가 아니라 이 주소다 */
 export const BOARD_HOMES: Record<string, string | undefined> = { [MARKET_BOARD_ID]: "/market", [LAB_BOARD_ID]: RECRUITS };
@@ -17,7 +17,7 @@ export const REASONS: { value: ReportReason; label: string }[] = [
 /** 올리기 전에 보여 주는 내 이름. 실제로 올린 글의 이름은 서버가 만든다 */
 export function myLabel(me: Me, display: AuthorDisplay): string {
   if (display === "ANONYMOUS") return "익명";
-  return [`${me.admissionYear}학번`, me.major, display === "FULL" ? me.name : `${[...me.name][0]}**`].filter(Boolean).join(" ");
+  return [me.admissionYear && `${me.admissionYear}학번`, me.major, display === "FULL" ? me.name : `${[...me.name][0]}**`].filter(Boolean).join(" ");
 }
 
 /** 올린 때: "방금", "5분 전", "3시간 전", "12월 20일" */
@@ -36,7 +36,7 @@ export async function attempt(action: () => Promise<unknown>): Promise<boolean> 
     await action();
     return true;
   } catch (err) {
-    toast(reasonOf(err));
+    toastError(reasonOf(err));
     return false;
   }
 }

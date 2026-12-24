@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
 import { createShowcaseAd, deleteShowcaseAd, getAdminShowcases, putShowcaseAd, putShowcaseStatus, type AdminShowcase, type ShowcaseAd, type ShowcaseStatus } from "@/lib/api";
 import { categoryLabel, STATUS_LABELS } from "@/lib/showcase";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
@@ -38,7 +38,7 @@ export default function ServicesAdminPage() {
       setDropping(null);
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       // 409처럼 실패해도 바뀐 내용을 다시 읽어 보여 준다
       reload();

@@ -18,7 +18,6 @@
 .act .weak { background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .input { margin-top: 12px; }
-.err { margin: 6px 0 0; font-size: var(--font-14); color: var(--seed-color-fg-brand); }
 
 @media (min-width: 761px) {
   .page .ctl { flex-direction: row; align-items: flex-start; }

@@ -23,10 +23,10 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CommunityPostRepository {
 
-  // 학번의 앞 두 자리가 입학 연도다
+  // 숫자 8자리인 학번만 앞 두 자리가 입학 연도다
   private static final String WRITABLE = """
       (NOT b.freshman_only OR EXISTS (SELECT 1 FROM member m WHERE m.id = :memberId
-          AND left(m.student_id, 2) = to_char(now() AT TIME ZONE 'Asia/Seoul', 'YY')))""";
+          AND m.student_id ~ '^[0-9]{8}$' AND left(m.student_id, 2) = to_char(now() AT TIME ZONE 'Asia/Seoul', 'YY')))""";
   private static final String SELECT_POST = """
       SELECT p.*, b.name AS board_name, m.student_id, m.major, m.name AS member_name,
         CASE WHEN p.author_display = 'FULL' AND m.introduction ->> 'published' = 'true' AND NOT m.profile_hidden THEN m.id END AS author_profile_id,

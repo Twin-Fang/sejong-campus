@@ -14,7 +14,7 @@ import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getMyCourseReviews, searchReviewedCourses, type CourseReview, type ReviewedCourse } from "@/lib/api";
 import { coursePath } from "@/lib/courseReview";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 
 const TYPING_MS = 300;
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "지금은 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
@@ -43,7 +43,7 @@ export default function ReviewsPage() {
       const { content } = await searchReviewedCourses(found.query, found.next);
       setFound({ ...found, next: found.next + 1, rows: [...found.rows, ...content] });
     } catch (err) {
-      toast(messageOf(err));
+      toastError(messageOf(err));
     }
   }
   return (

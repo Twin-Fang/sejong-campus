@@ -3,7 +3,7 @@
 import { Button, SegmentedControl, Table } from "@mantine/core";
 import { useCallback, useState } from "react";
 import { getReportedReviews, moderateReview } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
@@ -26,7 +26,7 @@ export default function CourseReviewReportsPage() {
       reload();
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

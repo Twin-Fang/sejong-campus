@@ -3,7 +3,7 @@
 import { Button, Group, NumberInput, Select, Stack, Switch, Table, TextInput } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { getAdminMissionEvents, saveAdminMissionEvent, type AdminMissionEvent, type MissionEventInput } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { useFail, useLoad } from "../useLoad";
 
 const KST = 9 * 60 * 60 * 1000;
@@ -31,7 +31,7 @@ export default function MissionEventsPage() {
     e.preventDefault();
     if (!editing) return;
     const { id, input } = editing;
-    if (!input.startsAt || !input.endsAt) return toast("시작하는 때와 끝나는 때를 골라 주세요.");
+    if (!input.startsAt || !input.endsAt) return toastError("시작하는 때와 끝나는 때를 골라 주세요.");
     setBusy(true);
     try {
       await saveAdminMissionEvent(id, { ...input, startsAt: toIso(input.startsAt), endsAt: toIso(input.endsAt) });
@@ -39,7 +39,7 @@ export default function MissionEventsPage() {
       setEditing(null);
       await reload();
     } catch (err) {
-      toast(fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+      toastError(fail(err, "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."));
     } finally {
       setBusy(false);
     }

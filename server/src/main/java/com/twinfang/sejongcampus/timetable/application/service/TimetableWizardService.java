@@ -15,6 +15,7 @@ import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseRe
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
+import com.twinfang.sejongcampus.member.core.AdmissionYear;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.TimetableWish;
@@ -162,7 +163,11 @@ public class TimetableWizardService {
   private Student toStudent(UUID memberId, Curriculum curriculum, Term term) {
     Member member = memberService.getMember(memberId);
     String major = Optional.ofNullable(member.getMajor()).orElse("");
-    int entryYear = 2000 + Integer.parseInt(member.getStudentId().substring(0, 2));
+    String admissionYear = AdmissionYear.of(member.getStudentId());
+    if (admissionYear.isEmpty()) {
+      throw new CustomException(ErrorCode.STUDENT_ID_REQUIRED);
+    }
+    int entryYear = 2000 + Integer.parseInt(admissionYear);
     int grade = Optional.ofNullable(member.getGrade()).map(value -> value.replaceAll("\\D", "")).filter(value -> !value.isEmpty())
         .map(Integer::parseInt).orElse(1);
     // 지금 2학기면 다음 1학기에는 학년이 하나 오른다

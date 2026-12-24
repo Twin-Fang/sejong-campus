@@ -7,7 +7,7 @@ import { Chip } from "@/components/Chip";
 import { addInterest, ApiError, type Me } from "@/lib/api";
 import { INTERESTS } from "@/lib/interests";
 import { useMaybeMe, useSetMe } from "@/lib/me";
-import { toast } from "@/lib/toast";
+import { toastError } from "@/lib/toast";
 import s from "./interestGuide.module.css";
 
 // "나중에 할게요"를 누르면 새로 고치기 전까지 다시 묻지 않는다
@@ -28,7 +28,7 @@ export function InterestGuide() {
       // 서버는 한 번에 하나씩 받는다
       for (const code of picked) next = await addInterest(code);
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setSaving(false);
     }
     if (next) setMe(next);

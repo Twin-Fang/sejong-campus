@@ -3,7 +3,7 @@
 import { Button, FileButton } from "@mantine/core";
 import { useState } from "react";
 import { getCurriculum, getCurriculumFile, uploadCurriculum } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import credits from "../credits/credits.module.css";
 import { useFail, useLoad } from "../useLoad";
 import s from "./curriculum.module.css";
@@ -21,7 +21,7 @@ export default function CurriculumPage() {
       await action();
     } catch (err) {
       const message = fail(err, otherwise);
-      if (message) toast(message);
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }

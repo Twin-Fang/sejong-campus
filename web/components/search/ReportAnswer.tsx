@@ -6,7 +6,7 @@ import { Chip } from "@/components/Chip";
 import { Dialog } from "@/components/Dialog";
 import { ANSWER_REASONS } from "@/lib/answerReport";
 import { ApiError, reportAnswer, type AnswerReportReason } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import s from "@/app/(app)/search/search.module.css";
 
 /** 답변 아래의 신고 버튼. 이유를 하나 골라야 보낼 수 있고, 신고한 답변은 다시 신고하지 않는다. */
@@ -25,7 +25,7 @@ export function ReportAnswer({ historyId, reported }: { historyId: string; repor
       setOpen(false);
       toast("신고했어요. 확인할게요.");
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "지금은 신고하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toastError(err instanceof ApiError ? err.message : "지금은 신고하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
       setBusy(false);
     }

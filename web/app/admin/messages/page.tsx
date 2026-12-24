@@ -4,7 +4,7 @@ import { Button, Paper, Table, Textarea, TextInput } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { Dialog } from "@/components/Dialog";
 import { getServiceMessages, sendServiceMessage } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { formatTime } from "../settings/formatTime";
 import { useFail, useLoad } from "../useLoad";
 import s from "./messages.module.css";
@@ -20,11 +20,9 @@ export default function ServiceMessagesPage() {
   const [body, setBody] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [sendError, setSendError] = useState("");
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    setSendError("");
     setConfirm(true);
   }
   async function send() {
@@ -37,7 +35,8 @@ export default function ServiceMessagesPage() {
       setBody("");
       toast(`학생 ${sent.recipients}명에게 보냈어요`);
     } catch (err) {
-      setSendError(fail(err, "지금은 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+      const message = fail(err, "지금은 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (message) toastError(message);
     } finally {
       setBusy(false);
     }
@@ -52,7 +51,6 @@ export default function ServiceMessagesPage() {
         <TextInput label="제목" placeholder="오늘 밤 점검해요" value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.currentTarget.value)} />
         <Textarea label="내용" placeholder="밤 11시부터 30분 동안 앱을 쓸 수 없어요." description={`${body.length}/${BODY_MAX}자`} inputWrapperOrder={["label", "input", "description", "error"]}
           value={body} maxLength={BODY_MAX} autosize minRows={3} onChange={(e) => setBody(e.currentTarget.value)} />
-        {sendError ? <p className={s.bad} role="alert">{sendError}</p> : null}
         <div className={s.acts}>
           <p>지금 보내면 학생 {data.recipients}명이 받아요</p>
           <Button type="submit" loading={busy} disabled={!title.trim() || !body.trim() || !data.recipients}>보내기</Button>

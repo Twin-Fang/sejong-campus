@@ -31,6 +31,7 @@ abstract final class AppMotion {
 
   /// 화면 위 알림이 머무는 시간. 버튼이 있으면 누를 틈을 더 준다.
   static const notice = Duration(milliseconds: 2500);
+  static const longNotice = Duration(milliseconds: 4000);
   static const noticeWithAction = Duration(milliseconds: 5000);
 
   /// 앱을 켤 때 시작 화면이 떠 있는 시간. 첫 화면이 자료를 받는 시간과 겹친다.

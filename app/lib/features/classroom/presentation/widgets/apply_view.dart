@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../classroom_providers.dart';
 import '../../domain/entities/classroom.dart';
@@ -46,7 +46,6 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
   bool _read = false;
   bool _busy = false;
   Object? _error;
-  String? _invalid;
 
   @override
   void initState() {
@@ -92,15 +91,14 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
       phone: _dashed(_phone.text),
     );
     if (form.organization.isEmpty || form.professor.isEmpty) {
-      return setState(() => _invalid = '소속 단체와 지도교수를 적어 주세요.');
+      return showErrorNotice(context, '소속 단체와 지도교수를 적어 주세요.');
     }
     if (!_phonePattern.hasMatch(form.phone)) {
-      return setState(() => _invalid = '전화번호를 010-0000-0000처럼 적어 주세요.');
+      return showErrorNotice(context, '전화번호를 010-0000-0000처럼 적어 주세요.');
     }
     setState(() {
       _busy = true;
       _error = null;
-      _invalid = null;
     });
     // 답을 기다리는 사이에 화면을 닫아도 내 예약은 새로 받게 먼저 잡아 둔다
     final container = ProviderScope.containerOf(context);
@@ -109,6 +107,7 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
       if (mounted) context.pushReplacement('/classrooms/reservations/${made.number}/done');
     } catch (error) {
       if (mounted) {
+        if (!isSchoolDisconnected(error)) showErrorNotice(context, errorMessageOf(error));
         setState(() {
           _busy = false;
           _error = error;
@@ -139,20 +138,11 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
 
   @override
   Widget build(BuildContext context) {
-    final error = _error;
-    if (isSchoolDisconnected(error)) return SchoolConnectView(onConnected: () => setState(() => _error = null));
+    if (isSchoolDisconnected(_error)) return SchoolConnectView(onConnected: () => setState(() => _error = null));
     final textTheme = Theme.of(context).textTheme;
     final slot = widget.slot;
-    final message = _invalid ?? (error == null ? null : errorMessageOf(error));
     return AuthLayout(
-      footer: [
-        if (message != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(keepWords(message), style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand)),
-          ),
-        _action(),
-      ],
+      footer: [_action()],
       children: [
         Text(keepWords('어떤 일로 써요?'), style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s8),

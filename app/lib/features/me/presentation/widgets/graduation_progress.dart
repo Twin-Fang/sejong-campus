@@ -19,6 +19,9 @@ const _categories = {'공필': '공통교양 필수', '균필': '균형교양 �
 /// 서버가 성적이 나온 과목까지만 세어 주는 항목. 나머지는 학교 값 그대로라 지금 듣는 과목이 섞여 있을 수 있다.
 const _gradedOnly = {'전공필수', '전공선택', '총학점'};
 
+/// 아직 통과하지 못한 인증에서 바로 할 수 있는 일.
+const _certificationActions = {'고전독서': '시험 예약하기', '소프트웨어': '인증 방법 보기'};
+
 /// 졸업까지 남은 것. 학교의 졸업요건자가진단 결과라 참고용이라는 안내를 꼭 함께 보인다.
 class GraduationProgress extends ConsumerWidget {
   const GraduationProgress({super.key, required this.graduation});
@@ -63,7 +66,7 @@ class GraduationProgress extends ConsumerWidget {
         if (certifications.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s8),
           Text('졸업 인증', style: textTheme.bodyLarge),
-          for (final certification in certifications)
+          for (final certification in certifications) ...[
             MergeSemantics(
               child: Row(
                 spacing: AppSpace.s12,
@@ -79,6 +82,18 @@ class GraduationProgress extends ConsumerWidget {
                 ],
               ),
             ),
+            if (_certificationActions[certification.name] case final action? when certification.status != '합격')
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Semantics(
+                  label: '${certification.name} $action',
+                  button: true,
+                  excludeSemantics: true,
+                  onTap: () => context.push('/classics'),
+                  child: AppLinkButton(label: action, arrow: true, onPressed: () => context.push('/classics')),
+                ),
+              ),
+          ],
         ],
         if (requiredGroups.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s8),
