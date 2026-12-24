@@ -68,7 +68,7 @@ public class AdminChatRepository {
         .list();
   }
 
-  /** 지금 있는 서비스의 방은 모두 커뮤니티 글에 딸려 있다 */
+  /** 장터 방이 딸린 글. 동아리 방에는 글이 없다 */
   public Optional<Post> findPost(UUID targetId) {
     return jdbcClient.sql("SELECT title, content, hidden FROM community_post WHERE id = :targetId")
         .param("targetId", targetId)

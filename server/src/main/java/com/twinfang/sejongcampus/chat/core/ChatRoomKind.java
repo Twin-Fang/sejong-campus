@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.chat.core;
 
+import java.util.Arrays;
+import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -7,8 +9,14 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum ChatRoomKind {
-  MARKET_DIRECT(true),
-  MARKET_GROUP(false);
+  MARKET_DIRECT(ChatDomain.MARKET, true),
+  MARKET_GROUP(ChatDomain.MARKET, false),
+  CLUB_GROUP(ChatDomain.CLUB, false);
 
+  private final ChatDomain domain;
   private final boolean direct;
+
+  public static List<ChatRoomKind> of(ChatDomain domain) {
+    return Arrays.stream(values()).filter(kind -> kind.domain == domain).toList();
+  }
 }

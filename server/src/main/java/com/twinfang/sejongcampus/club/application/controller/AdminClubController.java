@@ -3,8 +3,11 @@ package com.twinfang.sejongcampus.club.application.controller;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubApplicationStatusRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubBasicsRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubMembersRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubPostHiddenRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.AdminClubResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.ClubMemberAddedResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.MemberClubsResponse;
 import com.twinfang.sejongcampus.club.application.service.AdminClubService;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository.PendingApplication;
 import jakarta.validation.Valid;
@@ -52,6 +55,24 @@ public class AdminClubController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void removeManager(@PathVariable UUID id, @PathVariable UUID memberId) {
     adminClubService.removeManager(id, memberId);
+  }
+
+  @PostMapping("/{id}/members")
+  public ClubMemberAddedResponse addMembers(@PathVariable UUID id, @Valid @RequestBody ClubMembersRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    return adminClubService.addMembers(id, request.studentIds(), adminAuthService.displayName(jwt.getSubject()));
+  }
+
+  @DeleteMapping("/{id}/members/{memberId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void removeMember(@PathVariable UUID id, @PathVariable UUID memberId, @AuthenticationPrincipal Jwt jwt) {
+    adminClubService.removeMember(id, memberId, adminAuthService.displayName(jwt.getSubject()));
+  }
+
+  /** 한 학생의 소속 동아리 */
+  @GetMapping("/members/{memberId}")
+  public MemberClubsResponse getClubsOf(@PathVariable UUID memberId) {
+    return adminClubService.getClubsOf(memberId);
   }
 
   @GetMapping("/applications")

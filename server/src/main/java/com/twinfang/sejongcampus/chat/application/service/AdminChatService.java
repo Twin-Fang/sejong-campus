@@ -36,6 +36,7 @@ public class AdminChatService {
   private final AdminChatRepository chatRepository;
   private final AdminActionRepository adminActionRepository;
   private final FileService fileService;
+  private final ChatRoomService chatRoomService;
 
   @Transactional(readOnly = true)
   public Page<AdminChatRoomResponse> search(String query, ChatRoomKind kind, int page, int size) {
@@ -51,7 +52,7 @@ public class AdminChatService {
     AdminChatRoomResponse room = chatRepository.findRoom(roomId).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     List<Participant> participants = chatRepository.findParticipants(roomId);
     adminActionRepository.insert(adminName, AdminActionType.CHAT_VIEW, studentIds(participants), "전체 대화 · " + room.title());
-    return new AdminChatRoomDetailResponse(room, chatRepository.findPost(room.targetId()).orElse(null), participants,
+    return new AdminChatRoomDetailResponse(room, chatRoomService.findLabel(room.kind(), room.targetId()), chatRepository.findPost(room.targetId()).orElse(null), participants,
         chatRepository.hasWithdrawn(roomId), getMessages(roomId, Long.MAX_VALUE));
   }
 

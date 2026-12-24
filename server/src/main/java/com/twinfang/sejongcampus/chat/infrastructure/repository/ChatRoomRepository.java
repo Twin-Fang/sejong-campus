@@ -2,12 +2,18 @@ package com.twinfang.sejongcampus.chat.infrastructure.repository;
 
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatParticipantResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
+import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.chat.core.ChatEntrant;
+import com.twinfang.sejongcampus.chat.core.ChatGroup;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import com.twinfang.sejongcampus.member.core.Avatar;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +31,10 @@ public class ChatRoomRepository {
   private static final String SELECT_ROOM = """
       SELECT r.id, r.kind, r.target_id, r.title, me.id AS my_participant_id, me.muted, me.last_read_seq,
         (SELECT count(*) FROM chat_participant c WHERE c.room_id = r.id AND c.left_at IS NULL) AS member_count,
+        CASE WHEN r.direct_key = '' THEN (SELECT string_agg(shown.avatar, ',') FROM (
+          SELECT gm.avatar FROM chat_participant g JOIN member gm ON gm.id = g.member_id
+          WHERE g.room_id = r.id AND g.left_at IS NULL AND g.id <> me.id AND g.author_display <> 'ANONYMOUS'
+          ORDER BY g.created_at, g.id LIMIT 2) shown) END AS group_avatars,
         p.author_display, m.student_id, m.major, m.name AS member_name, """ + ChatSql.AVATAR + """
 
       FROM chat_participant me
@@ -72,6 +82,27 @@ public class ChatRoomRepository {
         .param("targetId", targetId)
         .query(UUID.class)
         .list();
+  }
+
+  /** 대상마다 하나인 단체 방의 지금 모습 */
+  public List<ChatGroup> findGroups(ChatRoomKind kind, Collection<UUID> targetIds, UUID memberId) {
+    return jdbcClient.sql("""
+            SELECT r.target_id, r.id AS room_id, count(p.id) AS member_count, coalesce(bool_or(p.member_id = :memberId), FALSE) AS joined
+            FROM chat_room r LEFT JOIN chat_participant p ON p.room_id = r.id AND p.left_at IS NULL
+            WHERE r.kind = :kind AND r.target_id IN (:targetIds) GROUP BY r.id""")
+        .param("memberId", memberId)
+        .param("kind", kind.name())
+        .param("targetIds", targetIds)
+        .query(ChatGroup.class)
+        .list();
+  }
+
+  public void rename(UUID roomId, String title) {
+    jdbcClient.sql("UPDATE chat_room SET title = :title WHERE id = :roomId").param("title", title).param("roomId", roomId).update();
+  }
+
+  public void leaveAll(UUID roomId) {
+    jdbcClient.sql("UPDATE chat_participant SET left_at = now() WHERE room_id = :roomId AND left_at IS NULL").param("roomId", roomId).update();
   }
 
   /** 보내기, 들어오기, 나가기가 한 방에서 겹치지 않게 트랜잭션이 끝날 때까지 잠근다. 방이 없으면 false다 */
@@ -143,18 +174,21 @@ public class ChatRoomRepository {
   }
 
   /** 말을 걸려고 열기만 한 방은 첫 메시지가 올 때까지 목록에 보이지 않는다 */
-  public Page<ChatRoomResponse> findRooms(UUID memberId, Pageable pageable) {
+  public Page<ChatRoomResponse> findRooms(UUID memberId, ChatDomain domain, Pageable pageable) {
+    List<String> kinds = ChatRoomKind.of(domain).stream().map(ChatRoomKind::name).toList();
     List<ChatRoomResponse> rooms = jdbcClient.sql(SELECT_ROOM + """
-            AND r.last_seq > me.joined_seq ORDER BY r.last_message_at DESC, r.id LIMIT :limit OFFSET :offset""")
+            AND r.kind IN (:kinds) AND r.last_seq > me.joined_seq ORDER BY r.last_message_at DESC, r.id LIMIT :limit OFFSET :offset""")
         .param("memberId", memberId)
+        .param("kinds", kinds)
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query((rs, row) -> toRoom(rs))
         .list();
     long total = jdbcClient.sql("""
             SELECT count(*) FROM chat_participant me JOIN chat_room r ON r.id = me.room_id
-            WHERE me.member_id = :memberId AND me.left_at IS NULL AND r.last_seq > me.joined_seq""")
+            WHERE me.member_id = :memberId AND me.left_at IS NULL AND r.kind IN (:kinds) AND r.last_seq > me.joined_seq""")
         .param("memberId", memberId)
+        .param("kinds", kinds)
         .query(Long.class)
         .single();
     return new PageImpl<>(rooms, pageable, total);
@@ -168,16 +202,17 @@ public class ChatRoomRepository {
         .optional();
   }
 
-  public List<ChatParticipantResponse> findParticipants(UUID roomId, UUID memberId) {
+  /** badges는 이름 옆에 붙일 회원마다의 표시다 */
+  public List<ChatParticipantResponse> findParticipants(UUID roomId, UUID memberId, Map<UUID, String> badges) {
     return jdbcClient.sql("""
-            SELECT p.id, p.author_display, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
+            SELECT p.id, p.member_id, p.author_display, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
             FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND p.left_at IS NULL
             JOIN member m ON m.id = p.member_id
             WHERE me.room_id = :roomId AND me.member_id = :memberId ORDER BY p.created_at, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
         .param("roomId", roomId)
         .param("memberId", memberId)
         .query((rs, row) -> new ChatParticipantResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs),
-            rs.getBoolean("blocked")))
+            rs.getBoolean("blocked"), badges.get(rs.getObject("member_id", UUID.class))))
         .list();
   }
 
@@ -214,8 +249,13 @@ public class ChatRoomRepository {
   private ChatRoomResponse toRoom(ResultSet rs) throws SQLException {
     ChatRoomKind kind = ChatRoomKind.valueOf(rs.getString("kind"));
     return new ChatRoomResponse(rs.getObject("id", UUID.class), kind, rs.getObject("target_id", UUID.class), rs.getString("title"),
-        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), rs.getInt("member_count"),
+        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), groupAvatars(rs), null, rs.getInt("member_count"),
         rs.getObject("my_participant_id", UUID.class),
         rs.getBoolean("muted"), rs.getLong("last_read_seq"), 0, null);
+  }
+
+  private List<Avatar> groupAvatars(ResultSet rs) throws SQLException {
+    String avatars = rs.getString("group_avatars");
+    return avatars == null ? List.of() : Arrays.stream(avatars.split(",")).map(Avatar::valueOf).toList();
   }
 }

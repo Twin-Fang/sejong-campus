@@ -1,8 +1,12 @@
 package com.twinfang.sejongcampus.club.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubApplicationStatusRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubBasicsRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.AdminClubResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.ClubMemberAddedResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.MemberClubsResponse;
 import com.twinfang.sejongcampus.club.core.ClubApplicationStatus;
 import com.twinfang.sejongcampus.club.infrastructure.entity.Club;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubApplication;
@@ -13,6 +17,7 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostReposito
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.notification.application.service.NotificationRequested;
 import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import java.util.List;
@@ -33,10 +38,15 @@ public class AdminClubService {
   private final ClubMemberRepository clubMemberRepository;
   private final ClubService clubService;
   private final ApplicationEventPublisher eventPublisher;
+  private final ClubMembershipService membershipService;
+  private final ClubChatService clubChatService;
+  private final MemberRepository memberRepository;
+  private final AdminActionRepository adminActionRepository;
 
   @Transactional(readOnly = true)
   public AdminClubResponse getClub(UUID id) {
-    return new AdminClubResponse(clubService.getClubWithHidden(id), clubMemberRepository.findManagers(id));
+    return new AdminClubResponse(clubService.getClubWithHidden(id), clubMemberRepository.findManagers(id),
+        clubMemberRepository.findMembers(id));
   }
 
   public AdminClubResponse create(ClubBasicsRequest request) {
@@ -68,9 +78,32 @@ public class AdminClubService {
   }
 
   public void removeManager(UUID clubId, UUID memberId) {
+    clubMemberRepository.lock(clubId);
     if (clubMemberRepository.removeManager(clubId, memberId) == 0) {
       throw notFound();
     }
+    clubChatService.removeOutsider(clubId, memberId);
+  }
+
+  @Transactional(readOnly = true)
+  public MemberClubsResponse getClubsOf(UUID memberId) {
+    return new MemberClubsResponse(clubMemberRepository.findJoined(memberId), clubMemberRepository.findManaged(memberId));
+  }
+
+  public ClubMemberAddedResponse addMembers(UUID clubId, List<String> studentIds, String adminName) {
+    String clubName = clubRepository.findById(clubId).orElseThrow(this::notFound).getName();
+    ClubMemberAddedResponse result = membershipService.add(clubId, studentIds);
+    result.added().forEach(studentId -> adminActionRepository.insert(adminName, AdminActionType.CLUB_MEMBER_ADD, studentId, clubName));
+    return result;
+  }
+
+  public void removeMember(UUID clubId, UUID memberId, String adminName) {
+    String clubName = clubRepository.findById(clubId).orElseThrow(this::notFound).getName();
+    String studentId = memberRepository.findById(memberId).orElseThrow(this::notFound).getStudentId();
+    if (!membershipService.remove(clubId, memberId)) {
+      throw notFound();
+    }
+    adminActionRepository.insert(adminName, AdminActionType.CLUB_MEMBER_REMOVE, studentId, clubName);
   }
 
   public void changeHidden(UUID postId, boolean hidden, String adminName) {

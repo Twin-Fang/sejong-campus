@@ -88,6 +88,7 @@ public enum ErrorCode {
   FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요."),
   MARKET_CLOSED(HttpStatus.CONFLICT, "마감된 글이에요. 다른 글을 찾아보세요."),
   CLUB_MANAGER_ONLY(HttpStatus.FORBIDDEN, "이 동아리의 운영진만 할 수 있어요."),
+  CLUB_MEMBER_ONLY(HttpStatus.FORBIDDEN, "이 동아리의 부원이 되면 볼 수 있어요."),
   CLUB_NAME_TAKEN(HttpStatus.CONFLICT, "같은 이름의 동아리가 있어요. 이름을 다시 확인해 주세요."),
   CLUB_ALREADY_MANAGER(HttpStatus.CONFLICT, "이미 이 동아리의 운영진이에요."),
   CLUB_APPLICATION_PENDING(HttpStatus.CONFLICT, "이미 신청했어요. 확인하고 있어요."),
