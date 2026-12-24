@@ -59,6 +59,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
 
   /// 바뀌기 전의 메뉴.
   List<AppTab> _old = const [];
+  int _oldIndex = 0;
 
   /// 마지막으로 그린 자리와 크기, 그리고 바뀌기 시작한 때의 것. 움직이는 도중에 또 바뀌면 거기서 이어 간다.
   late _Shape _shown;
@@ -88,6 +89,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
     super.didUpdateWidget(oldWidget);
     if (oldWidget.tabs.first.path == widget.tabs.first.path) return;
     _old = oldWidget.tabs;
+    _oldIndex = oldWidget.currentIndex;
     _from = _shown;
     _change
       ..duration = AppMotion.of(context, AppMotion.normal)
@@ -125,15 +127,47 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
               final leaving = 1 - _between(0, 90), coming = _between(90, 270);
               final moved = AppMotion.enter.transform(_change.value);
 
+              final isMoving = _change.value < 1;
+              int inNew(AppTab old) => widget.tabs.indexWhere((item) => item.path == old.path);
+              Color colorOf(bool isCurrent) => isCurrent ? colors.fgBrand : colors.fgNeutral;
+
               Widget tab(int index, Color color) {
                 final item = widget.tabs[index];
-                final cell = _Cell(tab: item, color: color);
-                if (_change.value == 1) return cell;
-                final from = _old.indexWhere((old) => old.path == item.path);
-                if (from < 0) return Opacity(opacity: coming, child: cell);
-                final to = center(widget.tabs.length, index);
-                final start = center(_old.length, from) + _from.left, end = to + (_hasBack ? _shift : 0);
-                return Transform.translate(offset: Offset(start + (end - start) * moved - (to + left), 0), child: cell);
+                // 두 메뉴에 다 있는 칸은 아래에서 따로 옮긴다
+                final isCarried = _old.any((old) => old.path == item.path);
+                return Opacity(
+                  opacity: !isMoving
+                      ? 1
+                      : isCarried
+                      ? 0
+                      : coming,
+                  child: _Cell(tab: item, color: color),
+                );
+              }
+
+              // 앞 메뉴의 칸. 새 메뉴에도 있으면 새 자리로 옮겨 가고, 없으면 제자리에서 사라진다
+              Widget oldTab(int index) {
+                final to = inNew(_old[index]);
+                final start = center(_old.length, index) + _from.left;
+                final end = to < 0 ? start : center(widget.tabs.length, to) + (_hasBack ? _shift : 0);
+                final color = colorOf(index == _oldIndex);
+                return Positioned(
+                  left: start + (end - start) * moved - _button,
+                  width: _button * 2,
+                  bottom: _bottom,
+                  height: _button,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: to < 0 ? leaving : 1,
+                      child: Center(
+                        child: _Cell(
+                          tab: _old[index],
+                          color: to < 0 ? color : Color.lerp(color, colorOf(to == widget.currentIndex), moved)!,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
               }
 
               return Stack(
@@ -183,24 +217,9 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                       quality: GlassQuality.premium,
                     ),
                   ),
-                  // 앞 메뉴의 칸은 제자리에서 사라진다
-                  if (_change.value < 1 && leaving > 0)
-                    for (final (index, old) in _old.indexed)
-                      if (!widget.tabs.any((item) => item.path == old.path))
-                        Positioned(
-                          left: center(_old.length, index) + _from.left - _button,
-                          width: _button * 2,
-                          bottom: _bottom,
-                          height: _button,
-                          child: IgnorePointer(
-                            child: Opacity(
-                              opacity: leaving,
-                              child: Center(
-                                child: _Cell(tab: old, color: colors.fgNeutral),
-                              ),
-                            ),
-                          ),
-                        ),
+                  // 고른 자리의 방울이 옮겨 가는 칸을 가리지 않게 메뉴 위에 그린다
+                  if (isMoving)
+                    for (var index = 0; index < _old.length; index++) oldTab(index),
                 ],
               );
             },
