@@ -26,7 +26,7 @@ class MyTradesPage extends StatelessWidget {
   const MyTradesPage({super.key});
 
   @override
-  Widget build(BuildContext context) => CommunityGate(builder: (_) => const _Trades());
+  Widget build(BuildContext context) => CommunityGate(failed: '장터를 불러오지 못했어요', builder: (_) => const _Trades());
 }
 
 class _Trades extends ConsumerStatefulWidget {

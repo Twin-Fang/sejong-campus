@@ -33,7 +33,7 @@ class MarketHomePage extends StatelessWidget {
 
   // 장터 글은 커뮤니티 글이라 커뮤니티 이용에 동의해야 볼 수 있다
   @override
-  Widget build(BuildContext context) => CommunityGate(builder: (_) => const _Home());
+  Widget build(BuildContext context) => CommunityGate(failed: '장터를 불러오지 못했어요', builder: (_) => const _Home());
 }
 
 class _Home extends ConsumerStatefulWidget {

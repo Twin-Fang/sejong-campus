@@ -46,6 +46,7 @@ class MarketFormPage extends StatelessWidget {
   Widget build(BuildContext context) => BackScaffold(
     title: id == null ? '글 올리기' : '글 고치기',
     body: CommunityGate(
+      failed: '장터를 불러오지 못했어요',
       builder: (me) => id == null ? _Form(me: me) : _Editor(id: id!, me: me),
     ),
   );

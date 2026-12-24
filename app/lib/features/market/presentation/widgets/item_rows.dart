@@ -76,11 +76,11 @@ class SaleCard extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (item.status != SaleStatus.onSale) StateLabel(item.status.label),
-            Text(item.priceText, style: textTheme.titleLarge),
+            Text(keepWords(item.priceText), style: textTheme.titleLarge),
           ],
         ),
         Text(
-          [if (item.brandNew) '새 제품', if (!short) ?item.category?.label, ago(item.createdAt)].join(' · '),
+          keepWords([if (item.brandNew) '새 제품', if (!short) ?item.category?.label, ago(item.createdAt)].join(' · ')),
           style: textTheme.bodyMedium,
         ),
       ],
@@ -96,7 +96,8 @@ class SaleRailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 136,
+    // 큰 글자에서도 금액이 한 줄에 들어가게 넓힌다
+    width: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5).scale(136),
     child: _Tappable(item: item, child: SaleCard(item, short: true)),
   );
 }
@@ -141,7 +142,10 @@ class _GroupRow extends StatelessWidget {
             spacing: AppSpace.s8,
             children: [
               Text(item.gatheredText, style: strong),
-              Text(untilText(deadline), style: isToday(deadline) ? strong?.copyWith(color: colors.fgBrand) : strong),
+              Text(
+                keepWords(untilText(deadline)),
+                style: isToday(deadline) ? strong?.copyWith(color: colors.fgBrand) : strong,
+              ),
             ],
           ),
         ],
@@ -225,7 +229,7 @@ class _ErrandRow extends StatelessWidget {
             children: [
               _LabeledPrice(label: '사례금', price: item.priceText),
               Text(
-                untilText(deadline),
+                keepWords(untilText(deadline)),
                 style: textTheme.bodyMedium?.copyWith(
                   fontWeight: AppFont.bold,
                   color: isToday(deadline) ? colors.fgBrand : colors.fgNeutral,
@@ -258,7 +262,7 @@ class _LabeledPrice extends StatelessWidget {
       TextSpan(
         text: '$label ',
         style: textTheme.bodyMedium,
-        children: [TextSpan(text: price, style: textTheme.headlineSmall)],
+        children: [TextSpan(text: keepWords(price), style: textTheme.headlineSmall)],
       ),
     );
   }

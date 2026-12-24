@@ -63,6 +63,7 @@ class MarketDetailPage extends ConsumerWidget {
           ),
       ],
       body: CommunityGate(
+        failed: '장터를 불러오지 못했어요',
         builder: (_) => switch (found) {
           _ when detail != null => _Detail(detail: detail),
           AsyncValue(isLoading: false, error: AppException(statusCode: 400 || 404)) => MessageView(
@@ -221,7 +222,7 @@ class _DetailState extends ConsumerState<_Detail> {
           spacing: AppSpace.s4,
           children: [
             DetailHeading(item: _item),
-            Text('사례금 ${_item.priceText} · ${whenText(_item.deadline!)}까지', style: textTheme.bodyMedium),
+            Text(keepWords('사례금 ${_item.priceText} · ${whenText(_item.deadline!)}까지'), style: textTheme.bodyMedium),
           ],
         ),
       ),

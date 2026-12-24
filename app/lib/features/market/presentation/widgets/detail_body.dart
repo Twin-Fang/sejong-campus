@@ -190,7 +190,7 @@ class DetailBody extends StatelessWidget {
       Text(keepWords(text), style: Theme.of(context).textTheme.bodyLarge);
 
   Widget _deadline(BuildContext context, DateTime at) => Text(
-    '${whenText(at)}까지',
+    keepWords('${whenText(at)}까지'),
     style: Theme.of(context).textTheme.bodyLarge
         ?.copyWith(color: isToday(at) && !_item.isOver ? context.colors.fgBrand : null),
   );
@@ -227,7 +227,7 @@ class DetailHeading extends StatelessWidget {
             TextSpan(
               text: priceLabel == null ? null : '$priceLabel ',
               style: textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
-              children: [TextSpan(text: price, style: textTheme.headlineMedium)],
+              children: [TextSpan(text: keepWords(price), style: textTheme.headlineMedium)],
             ),
           ),
       ],
