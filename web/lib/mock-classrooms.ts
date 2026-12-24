@@ -3,7 +3,7 @@
 import { ApiError, SCHOOL_LOGIN_REQUIRED, type Classroom, type ClassroomSlot, type Reservation, type ReservationForm } from "./api";
 
 const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 150));
-const isCase = (name: string) => sessionStorage.getItem("cg_mock_case") === name;
+export const isCase = (name: string) => sessionStorage.getItem("cg_mock_case") === name;
 let connected = false;
 
 const ROOMS: Classroom[] = [

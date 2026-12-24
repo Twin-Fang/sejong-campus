@@ -20,6 +20,7 @@ import '../widgets/account_view.dart';
 import '../widgets/competency_view.dart';
 import '../widgets/detail_layout.dart';
 import '../widgets/eligible_now.dart';
+import '../widgets/finance_view.dart';
 import '../widgets/introduction_view.dart';
 import '../widgets/me_view.dart';
 import '../widgets/profile_editor.dart';
@@ -132,6 +133,7 @@ class _MePageState extends ConsumerState<MePage> {
       null => _summary(me),
       MeView.profile => IntroductionView(me: me),
       MeView.time || MeView.grades => AcademicView(key: ValueKey(view), view: view),
+      MeView.finance => const FinanceView(),
       MeView.competency => const CompetencyView(),
       MeView.account => AccountView(me: me),
     };

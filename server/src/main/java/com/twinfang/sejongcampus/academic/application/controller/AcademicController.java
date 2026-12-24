@@ -6,6 +6,10 @@ import com.twinfang.sejongcampus.academic.application.dto.response.GraduationPla
 import com.twinfang.sejongcampus.academic.application.dto.response.NextCoursesResponse;
 import com.twinfang.sejongcampus.academic.application.service.AcademicService;
 import com.twinfang.sejongcampus.academic.application.service.GraduationPlanService;
+import com.twinfang.sejongcampus.academic.application.service.SchoolSessionService;
+import com.twinfang.sejongcampus.academic.core.CurrentGrades;
+import com.twinfang.sejongcampus.academic.core.SchoolFinance;
+import com.twinfang.sejongcampus.academic.infrastructure.client.SchoolRecordReader;
 import com.twinfang.sejongcampus.auth.application.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -30,6 +34,8 @@ public class AcademicController {
   private final AcademicService academicService;
   private final AuthService authService;
   private final GraduationPlanService graduationPlanService;
+  private final SchoolSessionService schoolSessionService;
+  private final SchoolRecordReader schoolRecordReader;
 
   @GetMapping
   public AcademicResponse getAcademic(@AuthenticationPrincipal Jwt jwt) {
@@ -44,6 +50,17 @@ public class AcademicController {
   @GetMapping("/next-courses")
   public NextCoursesResponse getNextCourses(@AuthenticationPrincipal Jwt jwt) {
     return academicService.getNextCourses(UUID.fromString(jwt.getSubject()));
+  }
+
+  // 금액과 이번 학기 점수는 저장하지 않고 볼 때마다 학교에서 읽는다
+  @GetMapping("/finance")
+  public SchoolFinance getFinance(@AuthenticationPrincipal Jwt jwt) {
+    return schoolSessionService.call(UUID.fromString(jwt.getSubject()), schoolRecordReader::readFinance);
+  }
+
+  @GetMapping("/current-grades")
+  public CurrentGrades getCurrentGrades(@AuthenticationPrincipal Jwt jwt) {
+    return schoolSessionService.call(UUID.fromString(jwt.getSubject()), schoolRecordReader::readCurrentGrades);
   }
 
   // 동의한 것으로 보고 지금 받아서 돌려준다
