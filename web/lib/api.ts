@@ -45,7 +45,7 @@ export type Competency = {
 export type Term = { year: number; code: string; name: string };
 export type CompletedCourse = { courseNumber: string; name: string; category: string; area: string; credits: number; grade: string; gradePoint: number | null };
 export type CurrentCourse = { courseNumber: string; section: string; name: string; category: string; credits: number; slots: { day: string; start: string; end: string; professor: string | null; room: string | null }[] };
-/** 학교의 졸업요건자가진단 결과. 학점에는 지금 듣는 과목도 들어 있다. 묶음마다 courses 가운데 requiredCount개를 들어야 한다. */
+/** 학교의 졸업요건자가진단 결과. 총학점, 전공필수, 전공선택에는 성적이 나온 과목만 들어 있다. 묶음마다 courses 가운데 requiredCount개를 들어야 한다. */
 export type Graduation = {
   credits: { name: string; required: number; earned: number; lacking: number }[];
   certifications: { name: string; status: string }[];

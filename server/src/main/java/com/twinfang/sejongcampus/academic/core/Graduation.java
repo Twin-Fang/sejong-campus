@@ -7,6 +7,10 @@ import java.util.List;
 public record Graduation(List<Credit> credits, List<Certification> certifications, List<RequiredGroup> requiredGroups) {
 
   public record Credit(String name, BigDecimal required, BigDecimal earned, BigDecimal lacking) {
+
+    public Credit withEarned(BigDecimal earned) {
+      return new Credit(name, required, earned, required.subtract(earned).max(BigDecimal.ZERO));
+    }
   }
 
   // status는 합격, 불합격, 미신청처럼 학교가 적은 글 그대로다

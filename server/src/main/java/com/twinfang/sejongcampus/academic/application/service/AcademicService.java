@@ -13,6 +13,7 @@ import com.twinfang.sejongcampus.academic.core.AcademicData;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CompletedCourse;
 import com.twinfang.sejongcampus.academic.core.AcademicData.CurrentCourse;
 import com.twinfang.sejongcampus.academic.core.AcademicStanding;
+import com.twinfang.sejongcampus.academic.core.Graduation.Credit;
 import com.twinfang.sejongcampus.academic.core.GraduationPlan;
 import com.twinfang.sejongcampus.academic.core.OfferedSection;
 import com.twinfang.sejongcampus.academic.core.Term;
@@ -27,6 +28,7 @@ import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -42,6 +44,9 @@ public class AcademicService {
 
   // 평점 평균에는 F를 넣고 P와 NP를 뺀다
   private static final Set<String> UNGRADED = Set.of("P", "NP");
+  // 졸업 요건의 항목과 수강 내역의 이수구분. 학교 표기를 확인하지 못한 전공기초와 복수전공, 연계전공은 맞추지 않는다
+  private static final Map<String, String> MAJOR_CATEGORIES = Map.of("전공필수", "전필", "전공선택", "전선");
+  private static final String TOTAL_CREDIT = "총학점";
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
   private final MemberService memberService;
@@ -136,7 +141,7 @@ public class AcademicService {
     Set<String> done = data.completedCourses().stream().filter(CompletedCourse::isEarned)
         .map(CompletedCourse::courseNumber).collect(Collectors.toSet());
     Set<String> taking = data.currentCourses().stream().map(CurrentCourse::courseNumber).collect(Collectors.toSet());
-    return new GraduationResult(data.graduation().credits(), data.graduation().certifications(),
+    return new GraduationResult(toCredits(data), data.graduation().certifications(),
         data.graduation().requiredGroups().stream()
             .map(group -> new RequiredGroup(group.category(), group.requiredCount(), group.courses().stream()
                 .map(course -> new RequiredCourse(course.courseNumber(), course.name(),
@@ -144,6 +149,28 @@ public class AcademicService {
                         : taking.contains(course.courseNumber()) ? CourseState.TAKING : CourseState.NOT_TAKEN))
                 .toList()))
             .toList());
+  }
+
+  // 학교는 지금 듣는 과목도 이수 학점에 넣어서 준다. 성적이 나온 과목까지만 남긴다
+  private List<Credit> toCredits(AcademicData data) {
+    List<CompletedCourse> graded = data.completedCourses().stream().filter(course -> !course.grade().isBlank()).toList();
+    // 재수강은 전에 딴 학점이 그대로 있어서 빼지 않는다
+    Set<String> counted = graded.stream()
+        .filter(course -> course.isEarned() || course.term().compareTo(data.currentTerm()) == 0)
+        .map(CompletedCourse::courseNumber).collect(Collectors.toSet());
+    List<CurrentCourse> ungraded = data.currentCourses().stream()
+        .filter(course -> !counted.contains(course.courseNumber())).toList();
+    return data.graduation().credits().stream().map(credit -> {
+      if (TOTAL_CREDIT.equals(credit.name())) {
+        BigDecimal earned = data.summary().earnedCredits();
+        return earned == null ? credit : credit.withEarned(earned);
+      }
+      String category = MAJOR_CATEGORIES.get(credit.name());
+      return category == null ? credit : credit.withEarned(ungraded.stream()
+          .filter(course -> category.equals(course.category()))
+          .map(CurrentCourse::credits).filter(Objects::nonNull)
+          .reduce(credit.earned(), BigDecimal::subtract).max(BigDecimal.ZERO));
+    }).toList();
   }
 
   private List<Semester> toSemesters(List<CompletedCourse> courses) {
