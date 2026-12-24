@@ -7,7 +7,6 @@ import com.twinfang.sejongcampus.community.application.dto.request.BoardRequest;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportHandleRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.AdminBoardResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
-import com.twinfang.sejongcampus.community.application.dto.response.MemberContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse;
 import com.twinfang.sejongcampus.community.application.service.AdminCommunityService;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
@@ -99,13 +98,6 @@ public class AdminCommunityController {
   @GetMapping("/posts/{id}/files/{fileId}/content")
   public ResponseEntity<Resource> getFile(@PathVariable UUID id, @PathVariable UUID fileId) {
     return fileDownload.respond(adminCommunityService.getFile(id, fileId), CacheControl.noStore());
-  }
-
-  @GetMapping("/members/{memberId}/contents")
-  public PagedModel<MemberContentResponse> getMemberContents(@PathVariable UUID memberId,
-      @RequestParam(defaultValue = "0") @Min(0) int page,
-      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(adminCommunityService.getMemberContents(memberId, page, size));
   }
 
   private String adminName(Jwt jwt) {

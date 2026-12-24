@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** 메시지를 읽고 쓰는 곳. 관리자가 신고된 메시지를 보고 숨기는 것만 ChatReportRepository에 있다 */
+/** 메시지를 읽고 쓰는 곳. 관리자가 보고 숨기는 것은 AdminChatRepository와 ChatReportRepository에 있다 */
 @Repository
 @RequiredArgsConstructor
 public class ChatMessageRepository {

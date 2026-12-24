@@ -4,7 +4,6 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.AdminBoardResponse;
-import com.twinfang.sejongcampus.community.application.dto.response.MemberContentResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.core.ReportAction;
@@ -106,11 +105,6 @@ public class AdminCommunityService {
   @Transactional(readOnly = true)
   public StoredFile getFile(UUID postId, UUID fileId) {
     return fileService.getAttached(FilePurpose.COMMUNITY_ATTACHMENT, postId, fileId);
-  }
-
-  @Transactional(readOnly = true)
-  public Page<MemberContentResponse> getMemberContents(UUID memberId, int page, int size) {
-    return reportRepository.findByMember(memberId, PageRequest.of(page, size));
   }
 
   private String topic(BoardRequest request) {
