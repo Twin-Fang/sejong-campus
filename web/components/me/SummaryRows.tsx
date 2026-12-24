@@ -33,7 +33,7 @@ export function SummaryRows({ academic, competency, schedule, credit }: { academ
       <Link className={`${s.line} ${s.wide}`} href="/registration"><span><strong>수강신청 연습</strong><small>실제와 같은 순서로 미리 해 봐요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Link className={`${s.line} ${s.wide}`} href="/reviews"><span><strong>강의평</strong><small>수업을 들은 학생의 이야기를 보고 써요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Link className={`${s.line} ${s.wide}`} href="/exams"><span><strong>족보</strong><small>시험 자료를 크레딧으로 사고팔아요</small></span><span /><Icon name="arrow" size={20} /></Link>
-      <Link className={`${s.line} ${s.wide}`} href="/market"><span><strong>책 장터</strong><small>다 쓴 책을 학생끼리 사고팔아요</small></span><span /><Icon name="arrow" size={20} /></Link>
+      <Link className={`${s.line} ${s.wide}`} href="/market"><span><strong>장터</strong><small>학생끼리 사고팔고 같이 사고 같이 먹어요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Row to="grades" name="성적과 졸업 요건" get={!!academic.value && !record} answer={record ? graduationAnswer(record) : receive}
         art={record ? <GradeTrend values={record.semesters.flatMap((it) => it.averageGrade ?? []).reverse()} /> : null} />
       <Row to="finance" name="장학금과 등록금" answer="받은 장학금과 낸 돈을 학기별로 봐요" />

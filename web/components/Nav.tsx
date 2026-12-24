@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Icon, playHit, type IconName } from "./Icon";
 import { serviceOf, serviceTab, useTabDots, type Tab } from "./service";
 import { EASE, useLeaveService } from "./ServiceMove";
+import { useNewChat } from "@/lib/chat";
 import { drawn, revealFrom } from "@/lib/reveal";
 import s from "./Nav.module.css";
 
@@ -34,12 +35,16 @@ const WRITING = /^\/(community|market|graduate\/recruits)\/./;
 /** 왼쪽의 뒤로 가기(60)와 사이(8). 서비스 안에서는 메뉴가 이만큼 오른쪽에 있다 */
 const SHIFT = 68;
 
-/** 새 소식이 있는 탭에 찍는 점 */
-export const NewDot = () => <i className={s.new} role="img" aria-label=", 새 알림이 있어요" />;
+/** 새 메시지나 알림이 있는 탭에 찍는 점 */
+export function NewDot({ tab }: { tab: Tab }) {
+  const newChat = useNewChat(), dots = useTabDots();
+  if (tab.chat ? !newChat : !dots.includes(tab.href)) return null;
+  return <i className={s.new} role="img" aria-label={tab.chat ? ", 새 메시지가 있어요" : ", 새 알림이 있어요"} />;
+}
 
 /** 휴대폰(760px 이하)의 아래 메뉴. 떠 있는 유리 안에서 고른 자리의 방울이 옮겨 간다. 본체에서는 오른쪽에 질문 단추가 있고, 서비스 안에서는 메뉴가 오른쪽으로 옮겨 가며 왼쪽에 뒤로 가기 단추가 나타난다. */
 export function TabBar() {
-  const current = usePathname(), router = useRouter(), leave = useLeaveService(), dots = useTabDots();
+  const current = usePathname(), router = useRouter(), leave = useLeaveService();
   const service = serviceOf(current), tabs: Tab[] = service?.tabs ?? TABS;
   const hidden = WRITING.test(current) && !service?.tabs.some((it) => it.href === current);
   // 메뉴가 바뀌면 앞의 칸을 그 자리에 잠깐 남겨 사라지게 한다. 메뉴가 없던 화면에서 왔으면 움직이지 않는다
@@ -73,7 +78,7 @@ export function TabBar() {
       <div ref={cells} className={s.cells} data-in={service ? "" : undefined}>
         {tabs.map((t, i) => (
           <Link key={t.href} href={t.href} className="hit" data-on={i === chosen ? "" : undefined} aria-current={current === t.href ? "page" : undefined} onClick={(e) => playHit(e.currentTarget)}>
-            <Icon name={t.icon} size={24} />{t.label}{dots.includes(t.href) ? <NewDot /> : null}
+            <Icon name={t.icon} size={24} />{t.label}<NewDot tab={t} />
           </Link>
         ))}
       </div>

@@ -7,8 +7,6 @@ export const ACTIVITY = "/community/mine";
 export const COMMUNITY: Service = {
   name: "커뮤니티",
   branch: true,
-  // 장터가 자기 메뉴를 갖기 전까지는 커뮤니티 메뉴 안에서 연다
-  also: ["/market"],
   tabs: [
     { href: "/community", label: "커뮤니티", wideLabel: "홈", icon: "chat" },
     { href: "/community/boards", label: "게시판", icon: "board", inner: true },

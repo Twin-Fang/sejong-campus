@@ -1,0 +1,108 @@
+/* 채팅. 시안 #733. 넓은 화면은 왼쪽 목록과 오른쪽 대화, 휴대폰은 하나씩이다. 화면을 꽉 채워 쓰고 안에서만 넘긴다 */
+.frame { --thin: 1px solid var(--seed-color-stroke-neutral-weak); display: grid; grid-template-columns: 360px minmax(0, 1fr); height: calc(100dvh - 76px); border-top: var(--thin); }
+:global(main):has(.frame) ~ :global(footer) { display: none; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 목록 */
+.list { min-height: 0; overflow-y: auto; border-right: var(--thin); }
+.list h1 { margin: 0; padding: 18px 24px 8px; font-size: 21px; line-height: 30px; font-weight: 800; }
+.list ul { margin: 0; padding: 0; list-style: none; }
+.list li + li { border-top: var(--thin); }
+.row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 24px; color: inherit; text-decoration: none; }
+.row:hover { background: var(--seed-color-bg-transparent-pressed); }
+.row[aria-current] { background: var(--seed-color-bg-brand-weak); }
+.text { min-width: 0; }
+.text > * { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.text strong { display: flex; align-items: center; gap: 6px; font-size: var(--font-16); line-height: 24px; }
+.text strong > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.text strong small { flex: none; font-size: var(--font-14); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
+.text strong svg { color: var(--seed-color-fg-neutral-subtle); }
+.text > span { min-height: 22px; font-size: var(--font-15); line-height: 22px; }
+.text > small { margin-top: 3px; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-muted); }
+.side { align-self: start; min-width: 36px; text-align: right; }
+.side time { display: block; font-size: var(--font-13); line-height: 24px; color: var(--seed-color-fg-neutral-subtle); white-space: nowrap; }
+.side b { display: inline-block; min-width: 22px; padding: 0 7px; border-radius: var(--seed-radius-full); background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); font-size: var(--font-13); line-height: 22px; text-align: center; }
+.empty { display: grid; justify-items: center; padding: 72px 24px; text-align: center; }
+.empty h2 { margin: 14px 0 0; font-size: var(--font-18); line-height: 26px; font-weight: 800; }
+.empty p { margin: 6px 0 18px; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.empty a { text-decoration: none; }
+
+/* 대화 */
+.room { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; }
+.nothing { display: grid; place-items: center; }
+.top { display: flex; flex: none; align-items: center; min-height: 60px; padding: 0 22px 0 32px; border-bottom: var(--thin); }
+.top h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: var(--font-18); line-height: 24px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.top h2 small { margin-left: 8px; font-size: var(--font-13); line-height: 18px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+.back { display: none; }
+.narrow { display: none; }
+.body { position: relative; display: flex; flex: 1; min-height: 0; }
+/* 보던 자리는 직접 지킨다. 브라우저마다 맞춰 주는 것이 다르다 */
+.log { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; padding: 0 32px 16px; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; }
+.log::before { content: ""; margin-top: auto; }
+.log > * { flex-shrink: 0; }
+.day, .note { align-self: center; margin: 8px 0; font-size: var(--font-13); line-height: 18px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
+.day { font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
+.line { display: flex; gap: 8px; margin: 0; }
+.line[data-starts] { margin-top: 4px; }
+.line[data-mine] { justify-content: flex-end; }
+.line > div { min-width: 0; max-width: min(520px, 82%); }
+.who { flex: none; width: 36px; }
+.name { margin: 2px 0 6px; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-muted); }
+.words { display: flex; align-items: flex-end; gap: 6px; }
+.words p { margin: 0; padding: 9px 14px; border-radius: 22px 22px 22px 8px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.words time { flex: none; font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
+.line[data-mine] .words { flex-direction: row-reverse; }
+.line[data-mine] .words p { border-radius: 22px 22px 8px; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.line[data-sending] { opacity: .6; }
+.line[data-failed] .words p { background: var(--seed-color-bg-brand-weak); color: inherit; }
+/* 크기를 정해 두어 사진을 받는 동안 대화가 밀리지 않는다 */
+.photos { display: flex; flex-wrap: wrap; gap: 6px; }
+.photos > * { display: block; width: 148px; height: 148px; overflow: hidden; border-radius: 22px 22px 22px 8px; background: var(--seed-color-bg-neutral-weak); }
+.photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photos + .words:not(:empty) { margin-top: 6px; }
+.line[data-mine] .photos { justify-content: flex-end; }
+.line[data-mine] .photos > * { border-radius: 22px 22px 8px; }
+.failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 6px; margin: 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-critical); }
+.failed button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-neutral); cursor: pointer; }
+.failed button + button { font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
+.unseen { position: absolute; left: 50%; bottom: 12px; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px 0 18px; border: 0; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-layer-default); box-shadow: 0 0 0 1px var(--seed-color-stroke-neutral-weak), 0 6px 18px rgb(0 0 0 / .16); color: inherit; font-size: var(--font-15); font-weight: 700; transform: translateX(-50%); cursor: pointer; }
+.closed { flex: none; margin: 0; padding: 18px 24px calc(22px + env(safe-area-inset-bottom)); border-top: var(--thin); font-size: var(--font-15); line-height: 22px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
+.write { display: flex; flex: none; align-items: flex-end; gap: 6px; padding: 10px 24px 20px; border-top: var(--thin); }
+.write textarea { flex: 1; min-width: 0; max-height: 140px; padding: 10px 16px; border: 0; border-radius: var(--radius-22); outline: 0; resize: none; field-sizing: content; background: var(--seed-color-bg-neutral-weak); color: inherit; font: inherit; font-size: var(--font-16); line-height: 24px; }
+.write textarea::placeholder { color: var(--seed-color-fg-neutral-subtle); }
+.write textarea:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.photo, .send { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
+.send { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.send:disabled { opacity: .45; cursor: default; }
+
+/* 메뉴의 창 */
+.choices { max-height: 50dvh; overflow-y: auto; }
+.choices button > span { min-width: 0; }
+.clip { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.switch { position: relative; flex: none; width: 52px; height: 32px; border-radius: var(--seed-radius-full); background: var(--seed-color-stroke-neutral-weak); transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--seed-color-palette-static-white); transition: transform .15s; }
+[aria-checked="true"] > .switch { background: var(--seed-color-fg-neutral); }
+[aria-checked="true"] > .switch::after { transform: translateX(20px); }
+
+.row:focus-visible, .log:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+.back:focus-visible, .photo:focus-visible, .send:focus-visible, .unseen:focus-visible, .failed button:focus-visible, .photos a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+
+@media (max-width: 1023px) { .frame { grid-template-columns: 280px minmax(0, 1fr); } .list h1 { padding-inline: 20px; } .row { padding-inline: 20px; } }
+@media (max-width: 760px) {
+  .frame { display: block; height: auto; border-top: 0; }
+  .frame[data-room] .list, .frame:not([data-room]) .room { display: none; }
+  .list { padding-bottom: calc(92px + env(safe-area-inset-bottom)); border-right: 0; }
+  /* 머리줄에 장터라고 적혀 있고 아래 메뉴에서 채팅이 켜져 있다 */
+  .list h1 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  /* 대화는 머리줄까지 덮는다 */
+  .room { position: fixed; z-index: 8; inset: 0; height: 100dvh; background: var(--seed-color-bg-layer-default); }
+  .top { min-height: 68px; padding: 0 10px; border-bottom: 0; }
+  .top h2 { padding-left: 4px; }
+  .top h2 small { display: block; overflow: hidden; margin: 0; text-overflow: ellipsis; }
+  .back { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; }
+  .wide { display: none; }
+  .narrow { display: inline; }
+  .log { padding: 0 20px 12px; }
+  .write { padding: 8px 12px calc(14px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }

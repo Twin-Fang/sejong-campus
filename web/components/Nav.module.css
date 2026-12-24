@@ -50,7 +50,7 @@
   .tabs[data-in] > .pill, .cells[data-in] { translate: 68px 0; }
   .cells > * { position: relative; flex: 1; min-width: 0; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--seed-color-fg-neutral); font-size: var(--font-12); font-weight: 600; white-space: nowrap; text-decoration: none; }
   .cells > a[data-on] { color: var(--seed-color-fg-brand); font-weight: 700; }
-  .cells .new { top: 5px; left: calc(50% + 8px); margin: 0; }
+  .cells .new { top: 5px; left: calc(50% + 8px); margin: 0; box-shadow: 0 0 0 2px var(--seed-color-bg-layer-default); }
   .gone { pointer-events: none; animation: gone 90ms linear forwards; }
   /* 나타날 때는 앞의 칸이 사라진 뒤에 커지고, 사라질 때는 바로 줄어든다 */
   .side { display: grid; place-items: center; width: 60px; padding: 0; border: 0; cursor: pointer; scale: 0; visibility: hidden; transition: scale .12s linear, visibility 0s .12s; }

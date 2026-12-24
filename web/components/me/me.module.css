@@ -82,7 +82,7 @@ button.slot:hover, .slot[aria-expanded="true"] { background: var(--seed-color-bg
 
 @media (max-width: 1279px) {
   .page { display: block; max-width: 680px; }
-  /* 수업과 책 장터는 아래 메뉴의 수업과 커뮤니티에 있다 */
+  /* 수업은 아래 메뉴의 수업에, 장터는 홈 바로가기와 전체 메뉴에 있다 */
   .side > .wide { display: none; }
   .side > .narrow { display: grid; }
   .side { margin: 12px -20px 0; padding: 20px 20px 0; border-top: 8px solid var(--seed-color-bg-neutral-weak); }

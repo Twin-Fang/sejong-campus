@@ -1,0 +1,135 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRoomDetail } from "./api";
+import { prepare } from "./attachments";
+import { listenChat, refreshRooms, setViewing } from "./chat";
+import { attempt, reasonOf } from "./community";
+import { toastError } from "./toast";
+
+/** 보내는 중이거나 보내지 못한 메시지. fileIds는 이미 올린 사진이라 다시 보낼 때 또 올리지 않는다 */
+export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; failed: boolean };
+export type ChatRoomState = ReturnType<typeof useChatRoom>;
+
+const VIEWING_MS = 20_000, FILL_DELAY_MS = 300;
+/** 받는 순서가 바뀔 수 있어 번호로 줄을 세우고, 두 번 온 것은 하나만 둔다 */
+const merge = (now: ChatMessage[], next: ChatMessage[]) => [...new Map([...now, ...next].map((it) => [it.id, it])).values()].sort((a, b) => a.seq - b.seq);
+
+function useVisible() {
+  return useSyncExternalStore((watcher) => {
+    document.addEventListener("visibilitychange", watcher);
+    return () => document.removeEventListener("visibilitychange", watcher);
+  }, () => document.visibilityState === "visible", () => true);
+}
+
+/** 채팅방 하나. 처음에 최근 메시지를 받고, 그 뒤는 실시간으로 받으며 빠진 것은 번호로 이어 받는다. 방이 바뀌면 key로 새로 그린다 */
+export function useChatRoom(roomId: string) {
+  const [detail, setDetail] = useState<ChatRoomDetail | null>(null), [error, setError] = useState<unknown>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]), [hasOlder, setHasOlder] = useState(false), [outgoing, setOutgoing] = useState<Outgoing[]>([]);
+  const visible = useVisible();
+  // filled까지는 빠진 번호가 없는지 이미 확인했다. 처음 받기 전에는 null이다
+  const filled = useRef<number | null>(null), highest = useRef(0), filling = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const loadingOlder = useRef(false), sending = useRef(Promise.resolve());
+
+  const reloadRoom = useCallback(() => getChatRoom(roomId).then(setDetail, setError), [roomId]);
+  /** 최근 메시지부터 새로 채운다. 차단한 뒤에는 그 참여자의 id를 주어 이미 받은 말도 뺀다 */
+  const reload = useCallback((blockedId?: string) => Promise.all([getChatRoom(roomId), getChatMessages(roomId)]).then(([room, page]) => {
+    const last = page.messages.at(-1)?.seq ?? 0;
+    setDetail(room);
+    setMessages((now) => merge(page.messages, now.filter((it) => it.seq > last && it.senderId !== blockedId)));
+    setHasOlder(page.hasMore);
+    filled.current = Math.max(filled.current ?? 0, last);
+  }), [roomId]);
+  /** 빠진 번호를 한 번 이어 받는다. 차단한 사람의 번호는 받아도 비어 있으므로 그 뒤로는 다시 묻지 않는다 */
+  const fillSoon = useCallback(() => {
+    filling.current ??= setTimeout(async () => {
+      filling.current = undefined;
+      if (filled.current === null) return;
+      const until = highest.current;
+      try {
+        const page = await getChatMessages(roomId, { afterSeq: filled.current });
+        if (page.hasMore) await reload(); // 오래 끊겨 많이 쌓였으면 최근 것부터 다시 보인다
+        else setMessages((now) => merge(now, page.messages));
+        filled.current = Math.max(filled.current, until, page.messages.at(-1)?.seq ?? 0);
+      } catch (err) {
+        // 연결이 끊긴 것이면 다시 연결될 때 또 받는다
+        if (err instanceof ApiError && err.status === 404) setError(err);
+      }
+    }, FILL_DELAY_MS);
+  }, [roomId, reload]);
+  const receive = useCallback((message: ChatMessage) => {
+    highest.current = Math.max(highest.current, message.seq);
+    setMessages((now) => merge(now, [message]));
+    if (message.clientMessageId) setOutgoing((now) => now.filter((it) => it.clientMessageId !== message.clientMessageId));
+    if (filled.current === null) return;
+    if (message.seq === filled.current + 1) filled.current = message.seq;
+    else if (message.seq > filled.current) fillSoon();
+  }, [fillSoon]);
+
+  useEffect(() => {
+    const stop = listenChat({
+      message: (message) => {
+        if (message.roomId !== roomId) return;
+        receive(message);
+        if (message.type === "JOINED" || message.type === "LEFT") void reloadRoom();
+      },
+      connect: fillSoon,
+    });
+    // 받는 동안 온 것이 있으면 이어 받는다
+    reload().then(() => { if (highest.current > (filled.current ?? 0)) fillSoon(); }, setError);
+    return () => { stop(); clearTimeout(filling.current); filling.current = undefined; };
+  }, [roomId, receive, reload, reloadRoom, fillSoon]);
+
+  const ready = detail !== null, last = messages.at(-1)?.seq;
+  // 보고 있는 방은 푸시를 받지 않는다. 알리지 못해도 푸시가 한 번 더 올 뿐이라 화면에는 띄우지 않는다
+  useEffect(() => {
+    if (!visible || !ready) return;
+    const tell = () => setChatViewing(roomId, true).catch(() => {});
+    void tell();
+    const timer = setInterval(tell, VIEWING_MS);
+    setViewing(roomId);
+    return () => { clearInterval(timer); setViewing(null); setChatViewing(roomId, false).catch(() => {}); };
+  }, [roomId, visible, ready]);
+  // 읽었다고 알리지 못하면 다음 메시지나 다음에 열 때 다시 알린다
+  useEffect(() => { if (visible && last) readChat(roomId, last).then(refreshRooms, () => {}); }, [roomId, visible, last]);
+
+  async function loadOlder() {
+    if (loadingOlder.current || !hasOlder) return;
+    loadingOlder.current = true;
+    await attempt(async () => {
+      const page = await getChatMessages(roomId, { beforeSeq: messages[0].seq });
+      setMessages((now) => merge(now, page.messages));
+      setHasOlder(page.hasMore);
+    });
+    loadingOlder.current = false;
+  }
+  const update = (id: string, next: Partial<Outgoing>) => setOutgoing((now) => now.map((it) => (it.clientMessageId === id ? { ...it, ...next } : it)));
+  async function deliver({ clientMessageId, content, photos, fileIds }: Outgoing) {
+    let uploaded = fileIds;
+    try {
+      for (const { file } of photos.slice(uploaded.length)) uploaded = [...uploaded, (await uploadAttachment(await prepare(file), "CHAT_IMAGE")).id];
+      receive(await sendChatMessage(roomId, { clientMessageId, content, fileIds: uploaded }));
+      photos.forEach((it) => URL.revokeObjectURL(it.url));
+    } catch (err) {
+      update(clientMessageId, { failed: true, fileIds: uploaded });
+      // 연결이 안 된 것은 말풍선 아래에 적는다. 서버가 거절한 것은 까닭도 알려 준다
+      if (!(err instanceof ApiError) || err.status < 500) toastError(err instanceof Error ? err.message : reasonOf(err));
+    }
+  }
+  /** 쓴 차례대로 하나씩 보낸다 */
+  const queue = (message: Outgoing) => { sending.current = sending.current.then(() => deliver(message)); };
+  function send(content: string, files: File[] = []) {
+    const message: Outgoing = { clientMessageId: crypto.randomUUID(), content, photos: files.map((file) => ({ file, url: URL.createObjectURL(file) })), fileIds: [], failed: false };
+    setOutgoing((now) => [...now, message]);
+    queue(message);
+  }
+  function resend(message: Outgoing) {
+    update(message.clientMessageId, { failed: false });
+    queue(message);
+  }
+  function discard(message: Outgoing) {
+    message.photos.forEach((it) => URL.revokeObjectURL(it.url));
+    setOutgoing((now) => now.filter((it) => it.clientMessageId !== message.clientMessageId));
+  }
+  return { detail, error, messages, hasOlder, outgoing, loadOlder, send, resend, discard, reload, reloadRoom };
+}

@@ -14,7 +14,7 @@ import { BOARD_HOMES, reasonOf } from "@/lib/community";
 const NEW_POSTS = 4;
 const DOORS: { href: string; label: string; about: string; icon: IconName }[] = [
   { href: "/clubs", label: "동아리", about: "모집 소식과 동아리를 둘러봐요", icon: "flag" },
-  { href: "/market", label: "책 장터", about: "다 쓴 책을 학생끼리 사고팔아요", icon: "book" },
+  { href: "/market", label: "장터", about: "학생끼리 사고팔고 같이 사고 같이 먹어요", icon: "bag" },
 ];
 
 function NewPosts({ posts }: { posts: PostSummary[] }) {
@@ -22,7 +22,7 @@ function NewPosts({ posts }: { posts: PostSummary[] }) {
   return <ul className={s.rows}>{posts.map((p) => <PostRow key={p.id} post={p} showBoard />)}</ul>;
 }
 
-/** 커뮤니티 첫 화면. 인기 글과 새 글을 보고 동아리와 책 장터로 들어간다. */
+/** 커뮤니티 첫 화면. 인기 글과 새 글을 보고 동아리와 장터로 들어간다. */
 export default function CommunityPage() {
   const [popular, setPopular] = useState<PostSummary[]>([]), [latest, setLatest] = useState<PostSummary[] | null>(null), [error, setError] = useState("");
   useEffect(() => {

@@ -14,7 +14,7 @@ import { fullTime } from "../members/format";
 import c from "../community/community.module.css";
 
 export const REASONS: Record<ReportedContent["reports"][number]["reason"], string> = {
-  ABUSE: "욕설이나 비방", SEXUAL: "음란한 내용", SPAM: "광고나 도배", PRIVACY: "개인정보 노출", OTHER: "다른 이유",
+  ABUSE: "욕설이나 비방", SEXUAL: "음란한 내용", SPAM: "광고나 도배", PRIVACY: "개인정보 노출", PROHIBITED_TRADE: "금지된 거래", OTHER: "다른 이유",
 };
 export const DISPLAYS: Record<ReportedContent["author"]["display"], string> = { ANONYMOUS: "익명으로 썼어요", PARTIAL: "이름을 가리고 썼어요", FULL: "이름을 공개하고 썼어요" };
 const DAYS = [{ value: 1, label: "1일" }, { value: 7, label: "7일" }, { value: 30, label: "30일" }, { value: null, label: "영구" }];

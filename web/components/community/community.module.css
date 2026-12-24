@@ -45,7 +45,7 @@ a.row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .popular a:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .popular small { flex: none; font-size: var(--font-14); font-weight: 400; color: var(--seed-color-fg-neutral-subtle); }
 
-/* 첫 화면. 넓으면 왼쪽에 글, 오른쪽에 동아리와 책 장터로 가는 길 */
+/* 첫 화면. 넓으면 왼쪽에 글, 오른쪽에 동아리와 장터로 가는 길 */
 .home { grid-template-rows: auto auto 1fr; }
 .home > .popular, .latest { grid-column: 1; }
 .latest { padding-top: 18px; }
