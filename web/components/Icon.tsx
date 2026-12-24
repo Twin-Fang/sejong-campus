@@ -42,6 +42,7 @@ const ICONS = {
   bars: <path d="M6 19v-6M12 19V5M18 19V9" />,
   inbox: <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />,
   list: <path d="M5 7h14M5 12h14M5 17h14" />,
+  board: <path d="M5 6h14M5 12h14M5 18h9" />,
   // 크레딧
   coin: <g data-a="hop"><path className="coin" fillRule="evenodd" d="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22ZM16.17 7.83A5.9 5.9 0 1 0 16.17 16.17A1.4 1.4 0 0 0 14.19 14.19A3.1 3.1 0 1 1 14.19 9.81A1.4 1.4 0 0 0 16.17 7.83Z" /></g>,
   // 커뮤니티

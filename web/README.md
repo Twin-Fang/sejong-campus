@@ -55,8 +55,8 @@ Next.js 16.5.3(App Router), React 19.3.1, TypeScript 5, Three.js 0.187, `@seed-d
 | `/map` | 관심 지도 | 없어도 열린다 |
 | `/search` | 질문 답변 | 필요 |
 | `/knowledge` | 내 지식 | 필요 |
-| `/community` | 커뮤니티 글 목록. 처음에는 이용 동의가 먼저 나온다 | 필요 |
-| `/community/write`, `/community/{글}`, `/community/{글}/edit`, `/community/notifications` | 글쓰기, 글 상세, 글 고치기, 알림함 | 필요 |
+| `/community`, `/community/boards`, `/community/mine` | 커뮤니티 첫 화면, 게시판 글 목록, 내 활동(알림). 처음에는 이용 동의가 먼저 나온다 | 필요 |
+| `/community/write`, `/community/{글}`, `/community/{글}/edit` | 글쓰기, 글 상세, 글 고치기 | 필요 |
 | `/saved` | 저장 (내 정보에서 연다) | 필요 |
 | `/me` | 내 정보 | 필요 |
 | `/login` | 로그인 | |
