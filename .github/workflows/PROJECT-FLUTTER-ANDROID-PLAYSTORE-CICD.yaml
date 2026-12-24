@@ -29,9 +29,8 @@ name: PROJECT-FLUTTER-ANDROID-PLAYSTORE-INTERNAL-CICD
 run-name: ${{ github.event_name == 'workflow_dispatch' && format('PLAYSTORE deploy_mode={0} closed_testing={1}', inputs.deploy_mode, inputs.promote_to_closed_testing) || github.event.head_commit.message }}
 
 on:
-  # 스토어 키를 Secret에 등록한 뒤 아래 주석을 풀면 자동으로 실행된다
-  # push:
-  #   branches: ["main"]
+  push:
+    branches: ["main"]
   workflow_dispatch:
     inputs:
       # default = no choice made here: store-deploy.json, then repo variable ANDROID_DEPLOY_MODE, then store_only (an automatic release wakes this workflow with no inputs, and GitHub fills each input's default)
@@ -284,6 +283,8 @@ jobs:
 
           # Get VERSION_CODE (a simple increasing number managed in version.yml)
           VERSION_CODE=$(./.github/scripts/version_manager.sh get-code)
+          # 비공개 테스트에 버전 코드 93999252를 이미 올려서, 그보다 커야 테스터가 업데이트를 받는다
+          VERSION_CODE=$((94000000 + VERSION_CODE))
 
           # Print the result
           echo "✅ VERSION: $VERSION"
