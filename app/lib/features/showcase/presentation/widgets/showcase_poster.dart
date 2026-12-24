@@ -78,7 +78,10 @@ class _AdBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: ShapeDecoration(color: context.colors.bgFloating, shape: const StadiumBorder()),
+    decoration: ShapeDecoration(
+      color: context.colors.bgFloating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r1)),
+    ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10, vertical: AppSpace.s2),
       child: Text('광고', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.colors.fgNeutral)),

@@ -4,7 +4,7 @@
 .school { margin: 4px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
 .headline { margin: 20px 0 0; font-size: 20px; line-height: 30px; font-weight: 700; overflow-wrap: anywhere; }
 .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
-.links a { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--seed-radius-full); font-size: var(--font-15); font-weight: 700; text-decoration: none; color: var(--seed-color-fg-neutral); background: var(--seed-color-bg-neutral-weak); }
+.links a { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--seed-radius-r3); font-size: var(--font-15); font-weight: 700; text-decoration: none; color: var(--seed-color-fg-neutral); background: var(--seed-color-bg-neutral-weak); }
 .links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .links a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 .sec { margin-top: 32px; padding-top: 28px; border-top: var(--thin); }

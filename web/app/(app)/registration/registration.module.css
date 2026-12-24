@@ -7,7 +7,6 @@
 .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; padding: 8px 4px; border: 0; background: none; cursor: pointer; font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
 .back svg { width: 18px; height: 18px; transform: scaleX(-1); }
 .about { margin: 8px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
-.badge { width: fit-content; margin: 8px 0 0; padding: 6px 12px; border-radius: var(--seed-radius-full); font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-brand); background: var(--seed-color-bg-brand-weak); }
 .steps { display: grid; gap: 12px; margin: 24px 0 0; padding: 20px; list-style: none; counter-reset: step; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); }
 .steps li { position: relative; padding-left: 36px; font-size: var(--font-16); line-height: 26px; counter-increment: step; }
 .steps li::before { content: counter(step); position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--seed-radius-full); font-size: var(--font-14); font-weight: 700; color: var(--seed-color-palette-static-white); background: var(--seed-color-fg-brand); }

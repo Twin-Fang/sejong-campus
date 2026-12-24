@@ -12,7 +12,6 @@ a.item:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .item small { display: block; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
 .price { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
 .price b { font-size: var(--font-18); line-height: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.price em { padding: 2px 8px; border-radius: var(--seed-radius-full); font-size: var(--font-13); line-height: 20px; font-style: normal; font-weight: 700; background: var(--seed-color-bg-neutral-weak); }
 .item[data-sold] :is(strong, b) { color: var(--seed-color-fg-neutral-subtle); }
 .item[data-sold] img { opacity: .5; }
 .item:focus-visible, .add:focus-visible, .uploads button:focus-visible, .photos a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }

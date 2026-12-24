@@ -9,6 +9,7 @@ import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../domain/entities/competency.dart';
 import '../providers/me_data_providers.dart';
@@ -95,7 +96,14 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
         Wrap(
           spacing: AppSpace.s8,
           runSpacing: AppSpace.s8,
-          children: [for (final average in averages) _baseButton(context, average.base, average == picked)],
+          children: [
+            for (final average in averages)
+              AppChip(
+                label: average.base.label,
+                selected: average == picked,
+                onTap: () => setState(() => _picked = average.base),
+              ),
+          ],
         ),
         const SizedBox(height: AppSpace.s8),
       ],
@@ -121,31 +129,6 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
     if (gap(short) <= 0) return '$strong모든 역량이 평균 이상이에요.';
     if (short == best && best.mine > 0) return '$strong평균까지는 ${commaText(gap(short))}점 남았어요.';
     return '$strong평균까지 가장 많이 남은 역량은 ${short.name}, ${commaText(gap(short))}점이에요.';
-  }
-
-  // 보기를 바꾸는 버튼이라 고른 것은 검정으로 채운다
-  Widget _baseButton(BuildContext context, AverageBase base, bool selected) {
-    final colors = context.colors;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? colors.fgNeutral : colors.bgNeutralWeak,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => setState(() => _picked = base),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s10),
-            child: Text(
-              base.label,
-              style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: selected ? colors.bgDefault : colors.fgNeutral),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _scoreRow(BuildContext context, CompetencyScore score, num? average, double most) {

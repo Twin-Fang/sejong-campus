@@ -5,8 +5,8 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/state_label.dart';
 import '../../domain/registration.dart';
-import 'practice_view.dart';
 import 'subject_row.dart';
 
 String _seconds(double value) => '${value.toStringAsFixed(1)}초';
@@ -42,7 +42,7 @@ class ResultView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpace.s20),
       children: [
-        const Align(alignment: Alignment.centerLeft, child: PracticeBadge('연습 결과')),
+        const Align(alignment: Alignment.centerLeft, child: StateLabel('연습 결과', active: true)),
         const SizedBox(height: AppSpace.s8),
         Text(keepWords('${subjects.length}과목 가운데 $got과목을 신청했어요'), style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s8),
