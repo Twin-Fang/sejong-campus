@@ -21,6 +21,9 @@ typedef Lecture = ({
 /// [missingCount]는 저장한 뒤 학교의 개설 강의에서 사라진 강의의 수다.
 typedef Timetable = ({String id, int year, String termCode, String name, List<Lecture> lectures, int missingCount});
 
+/// 앞의 [openTermCount]개(다음 학기, 이번 학기)만 새로 짤 수 있다. 그 뒤는 시간표가 남아 있는 지난 학기다.
+const openTermCount = 2;
+
 /// 학기는 다음 학기부터 온다.
 typedef Timetables = ({List<Term> terms, List<Timetable> timetables});
 
@@ -29,6 +32,17 @@ typedef CourseRating = ({String courseNumber, String instructor, num averageRati
 
 /// [lectures]는 앞의 일부이고 [total]은 찾은 강의 전체의 수다.
 typedef LectureSearchResult = ({int total, List<Lecture> lectures, List<CourseRating> reviews});
+
+/// 월수 09:00~10:30처럼 시간이 같은 요일을 묶는다.
+String timeText(List<LectureSlot> slots) {
+  final days = <String, String>{};
+  for (final slot in slots) {
+    final time = '${slot.start}~${slot.end}';
+    days[time] = '${days[time] ?? ''}${slot.day}';
+  }
+  if (days.isEmpty) return '시간 미정';
+  return [for (final MapEntry(key: time, value: day) in days.entries) '$day $time'].join(', ');
+}
 
 /// 넣으려는 강의와 함께 들을 수 없는 이유. 없으면 null이다. 서버도 같은 기준으로 막는다.
 String? conflictOf(Lecture lecture, List<Lecture> chosen) {
