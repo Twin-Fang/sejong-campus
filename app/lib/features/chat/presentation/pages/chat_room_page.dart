@@ -91,6 +91,7 @@ class _RoomState extends ConsumerState<_Room> {
   bool _isForeground = true;
   bool _isOnTop = false;
   Timer? _viewing;
+  Future<void> _telling = Future.value();
   int _readSeq = 0;
 
   bool get _isLooking => _isForeground && _isOnTop;
@@ -122,11 +123,9 @@ class _RoomState extends ConsumerState<_Room> {
   void _startViewing() {
     if (!mounted || !_isLooking) return;
     _viewingRoom.enter(widget.id);
-    // 알리지 못해도 푸시가 한 번 더 올 뿐이라 화면에는 띄우지 않는다
-    void tell() => _repository.setViewing(widget.id, viewing: true).ignore();
-    tell();
+    _tell(viewing: true);
     _viewing?.cancel();
-    _viewing = Timer.periodic(_viewingInterval, (_) => tell());
+    _viewing = Timer.periodic(_viewingInterval, (_) => _tell(viewing: true));
     ref.read(chatRoomProvider(widget.id).notifier).catchUp();
     _read();
   }
@@ -135,8 +134,17 @@ class _RoomState extends ConsumerState<_Room> {
     _viewing?.cancel();
     _viewing = null;
     _viewingRoom.leave(widget.id);
-    _repository.setViewing(widget.id, viewing: false).ignore();
+    _tell(viewing: false);
   }
+
+  // 나갔다가 바로 돌아왔을 때 두 요청이 뒤바뀌지 않게 차례로 보낸다. 알리지 못해도 푸시가 한 번 더 올 뿐이라 화면에는 띄우지 않는다
+  void _tell({required bool viewing}) => _telling = _telling.then((_) async {
+    try {
+      await _repository.setViewing(widget.id, viewing: viewing);
+    } on AppException {
+      return;
+    }
+  });
 
   @override
   void dispose() {

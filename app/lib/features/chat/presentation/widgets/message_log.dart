@@ -49,7 +49,10 @@ class MessageLog extends StatefulWidget {
 class _MessageLogState extends State<MessageLog> {
   static const _center = ValueKey('center');
 
-  final _scroll = ScrollController();
+  // 맨 아래의 빈자리는 기준 아래에 있어 새 메시지가 붙어도 보던 줄이 밀리지 않는다
+  static const _end = -AppSpace.s12;
+
+  final _scroll = ScrollController(initialScrollOffset: _end);
 
   /// 기준 메시지. null이면 가장 최근 것이다.
   String? _pivot;
@@ -88,7 +91,7 @@ class _MessageLogState extends State<MessageLog> {
 
   void _goToEnd() {
     _pivot = null;
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (_scroll.hasClients) _scroll.jumpTo(_end);
   }
 
   bool _onScroll(ScrollNotification notification) {
@@ -150,7 +153,7 @@ class _MessageLogState extends State<MessageLog> {
               ),
               SliverPadding(
                 key: _center,
-                padding: EdgeInsets.only(top: AppSpace.s12, bottom: newer == 0 ? AppSpace.s12 : 0),
+                padding: const EdgeInsets.only(top: AppSpace.s12),
                 sliver: SliverList.builder(itemCount: older, itemBuilder: (_, index) => _line(older - 1 - index)),
               ),
             ],

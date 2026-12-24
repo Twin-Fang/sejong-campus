@@ -141,7 +141,14 @@ class _RoomRow extends StatelessWidget {
                     last == null ? '' : roomTimeText(last.createdAt),
                     style: small?.copyWith(color: colors.fgSubtle),
                   ),
-                  Visibility.maintain(visible: room.unreadCount > 0, child: _UnreadCount(room.unreadCount)),
+                  Visibility(
+                    visible: room.unreadCount > 0,
+                    // 읽어도 시각의 자리가 움직이지 않게 한다
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: _UnreadCount(room.unreadCount),
+                  ),
                 ],
               ),
             ],

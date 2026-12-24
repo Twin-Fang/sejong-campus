@@ -52,7 +52,11 @@ class ChatSocket {
     _timer = null;
     final client = _client;
     _client = null;
-    client?.deactivate();
+    try {
+      client?.deactivate();
+    } on StompBadStateException {
+      // 이미 끊긴 연결이라 끊는다고 알릴 수 없다. 정리는 라이브러리가 이어서 한다
+    }
   }
 
   void _connect() {
