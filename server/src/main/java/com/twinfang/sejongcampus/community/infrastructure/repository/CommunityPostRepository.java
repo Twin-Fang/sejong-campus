@@ -96,13 +96,18 @@ public class CommunityPostRepository {
     return new PageImpl<>(posts, pageable, total);
   }
 
-  // 최근 7일 글 중 좋아요를 하나라도 받은 글
-  public List<PostSummaryResponse> findPopular(UUID viewerId, int limit) {
+  // 최근 7일 글 중 좋아요를 하나라도 받은 글. space와 excludeId는 비어 있으면 거르지 않는다
+  public List<PostSummaryResponse> findPopular(BoardSpace space, UUID excludeId, UUID viewerId, int limit) {
     return jdbcClient.sql("SELECT * FROM (" + SELECT_POST + """
-            WHERE p.created_at >= now() - INTERVAL '7 days' AND """ + CommunityVisibility.POST + """
+            WHERE p.created_at >= now() - INTERVAL '7 days'
+              AND (CAST(:space AS text) IS NULL OR b.space = :space)
+              AND (CAST(:excludeId AS uuid) IS NULL OR p.id <> :excludeId)
+              AND """ + CommunityVisibility.POST + """
             ) popular
             WHERE like_count > 0
             ORDER BY like_count DESC, comment_count DESC, created_at DESC LIMIT :limit""")
+        .param("space", space == null ? null : space.name())
+        .param("excludeId", excludeId)
         .param("viewerId", viewerId)
         .param("limit", limit)
         .query((rs, row) -> toSummary(rs))
