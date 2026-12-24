@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -14,21 +18,6 @@ import '../providers/club_data_providers.dart';
 import '../widgets/club_form.dart';
 import '../widgets/club_image_field.dart';
 import '../widgets/managed_club_view.dart';
-
-const _dayHint = '2027-03-02';
-
-String? _dayText(DateTime? day) => day?.toIso8601String().substring(0, 10);
-
-/// 비었으면 null이다. 없는 날짜(2월 30일)를 다음 달로 넘기지 않고 다시 적게 한다.
-DateTime? _parseDay(String text) {
-  final value = text.trim();
-  if (value.isEmpty) return null;
-  final day = DateTime.tryParse(value);
-  if (day == null || _dayText(day) != value) {
-    throw const AppException(reason: 'INVALID_REQUEST', message: '날짜를 $_dayHint처럼 적어 주세요.');
-  }
-  return day;
-}
 
 /// 모집 글과 소식 쓰기. [postId]가 new면 [type]의 새 글이고, 아니면 그 글을 고친다.
 class ClubPostPage extends StatelessWidget {
@@ -73,35 +62,24 @@ class _PostFormState extends ConsumerState<_PostForm> {
   late final _applyMethod = TextEditingController(text: widget.initial?.applyMethod);
   late final _linkUrl = TextEditingController(text: widget.initial?.linkUrl);
   late final _image = ClubImageController(widget.initial?.image);
-  late final _startsOn = TextEditingController(
-    text: _dayText(widget.initial?.startsOn ?? (_isRecruit ? seoulNow() : null)),
-  );
-  late final _endsOn = TextEditingController(text: _dayText(widget.initial?.endsOn));
+  late DateTime? _startsOn = widget.initial?.startsOn ?? (_isRecruit ? seoulNow() : null);
+  late DateTime? _endsOn = widget.initial?.endsOn;
   late bool _always = _isRecruit && widget.initial != null && widget.initial!.endsOn == null;
 
   bool get _isRecruit => widget.type == ClubPostType.recruit;
 
   @override
   void dispose() {
-    for (final controller in <ChangeNotifier>[
-      _title,
-      _content,
-      _startsOn,
-      _endsOn,
-      _target,
-      _applyMethod,
-      _linkUrl,
-      _image,
-    ]) {
+    for (final controller in <ChangeNotifier>[_title, _content, _target, _applyMethod, _linkUrl, _image]) {
       controller.dispose();
     }
     super.dispose();
   }
 
   Future<void> _send() async {
-    final startsOn = _parseDay(_startsOn.text), endsOn = _always ? null : _parseDay(_endsOn.text);
+    final endsOn = _always ? null : _endsOn;
     if (_isRecruit && !_always && endsOn == null) {
-      throw const AppException(reason: 'INVALID_REQUEST', message: '끝나는 날을 적거나 언제든 지원할 수 있게 켜 주세요.');
+      throw const AppException(reason: 'INVALID_REQUEST', message: '끝나는 날을 고르거나 언제든 지원할 수 있게 켜 주세요.');
     }
     final id = widget.club.basics.id, repository = ref.read(clubRepositoryProvider);
     final imageId = await _image.resolve((image) => repository.uploadPostImage(image.name, image.bytes));
@@ -112,7 +90,7 @@ class _PostFormState extends ConsumerState<_PostForm> {
         type: widget.type,
         title: _title.text.trim(),
         content: _content.text.trim(),
-        startsOn: startsOn,
+        startsOn: _startsOn,
         endsOn: endsOn,
         target: _target.text.trim(),
         applyMethod: _applyMethod.text.trim(),
@@ -135,25 +113,25 @@ class _PostFormState extends ConsumerState<_PostForm> {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         AppTextField(label: '제목', controller: _title, maxLength: 60),
-        AppTextField(
+        _DayField(
           label: _isRecruit ? '시작하는 날' : '열리는 날 (없어도 돼요)',
-          hint: _dayHint,
-          controller: _startsOn,
-          maxLength: 10,
-          keyboardType: TextInputType.datetime,
+          day: _startsOn,
+          onChanged: (day) => setState(() => _startsOn = day),
+          clearable: !_isRecruit,
         ),
         if (!_always)
-          AppTextField(
+          _DayField(
             label: _isRecruit ? '끝나는 날' : '끝나는 날 (없어도 돼요)',
-            hint: _dayHint,
-            controller: _endsOn,
-            maxLength: 10,
-            keyboardType: TextInputType.datetime,
+            day: _endsOn,
+            // 시작하는 날보다 앞은 고를 수 없다
+            firstDay: _startsOn,
+            onChanged: (day) => setState(() => _endsOn = day),
+            clearable: !_isRecruit,
           ),
         if (_isRecruit) ...[
           AppSwitchRow(
             label: '언제든 지원할 수 있어요',
-            description: '끄고 끝나는 날을 적으면 마감을 알려 드려요',
+            description: '끄고 끝나는 날을 고르면 마감을 알려 드려요',
             padding: EdgeInsets.zero,
             value: _always,
             onChanged: (always) => setState(() => _always = always),
@@ -185,6 +163,60 @@ class _PostFormState extends ConsumerState<_PostForm> {
           keyboardType: TextInputType.multiline,
         ),
         ClubImageField(label: '포스터', controller: _image),
+      ],
+    );
+  }
+}
+
+/// 누르면 달력이 뜨는 날짜 칸.
+class _DayField extends StatelessWidget {
+  const _DayField({
+    required this.label,
+    required this.day,
+    required this.onChanged,
+    required this.clearable,
+    this.firstDay,
+  });
+
+  final String label;
+  final DateTime? day;
+  final DateTime? firstDay;
+  final ValueChanged<DateTime?> onChanged;
+
+  /// 고른 날을 다시 비울 수 있는지.
+  final bool clearable;
+
+  Future<void> _pick(BuildContext context) async {
+    final today = seoulNow(), first = firstDay ?? DateTime(today.year - 1), day = this.day ?? today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: day.isBefore(first) ? first : day,
+      firstDate: first,
+      lastDate: DateTime(today.year + 2, 12, 31),
+      cancelText: '닫기',
+      confirmText: '고르기',
+      builder: (context, child) => DatePickerTheme(
+        data: DatePickerThemeData(backgroundColor: context.colors.bgFloating),
+        child: child!,
+      ),
+    );
+    if (picked != null && context.mounted) onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final day = this.day;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpace.s8,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
+        AppButton(label: day == null ? '날짜 고르기' : pastDateLabel(day), neutral: true, onPressed: () => _pick(context)),
+        if (clearable && day != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppLinkButton(label: '날짜 빼기', onPressed: () => onChanged(null)),
+          ),
       ],
     );
   }
