@@ -162,7 +162,7 @@ class _DetailState extends ConsumerState<_Detail> {
 
   Future<void> _withdraw() async {
     final (title, message, label, done) = switch (_item) {
-      MarketItem(selected: true) => ('맡은 일을 취소할까요?', '글쓴이가 다른 학생을 다시 찾아요.', '맡은 일 취소하기', '맡은 일을 취소했어요'),
+      MarketItem(selected: true) => ('맡은 일을 취소할까요?', '글쓴이가 다른 학생을 다시 찾아요.', '일 취소하기', '맡은 일을 취소했어요'),
       _ when _isErrand => ('지원을 취소할까요?', '마감 전에는 다시 지원할 수 있어요.', '지원 취소하기', '지원을 취소했어요'),
       _ => ('참여를 취소할까요?', '단체 채팅방에서도 나가요. 자리가 남아 있으면 마감 전에 다시 참여할 수 있어요.', '참여 취소하기', '참여를 취소했어요'),
     };
