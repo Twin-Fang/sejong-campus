@@ -1,6 +1,4 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,9 +19,7 @@ import '../../showcase_providers.dart';
 import '../providers/showcase_data_providers.dart';
 import '../widgets/color_swatches.dart';
 import '../widgets/image_field.dart';
-
-const _imageTypes = {'jpg', 'jpeg', 'png', 'webp'};
-const _maxImageBytes = 5 * 1024 * 1024;
+import '../widgets/pick_image.dart';
 
 /// 등록 신청. [id]가 있으면 내 신청을 고친다.
 class ShowcaseFormPage extends ConsumerWidget {
@@ -74,7 +70,7 @@ class _FormState extends ConsumerState<_Form> {
   /// 이미 올려 둔 파일. 새로 고른 이미지는 올린 뒤에 채워서, 다시 신청해도 한 번만 올린다.
   late String? _imageId = widget.initial?.imageId;
   late String? _imageUrl = widget.initial?.imageUrl;
-  ({String name, Uint8List bytes})? _picked;
+  PickedImage? _picked;
   bool _sending = false;
 
   @override
@@ -86,30 +82,13 @@ class _FormState extends ConsumerState<_Form> {
   }
 
   Future<void> _pickImage() async {
-    try {
-      final file = await FilePicker.pickFile(
-        type: FileType.image,
-        // iPhone의 HEIC 사진을 JPG로 받는다
-        darwinOptions: const DarwinOptions(assetRepresentationMode: DarwinAssetRepresentationMode.compatible),
-      );
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
-      if (!_imageTypes.contains(file.extension?.toLowerCase())) {
-        showNotice(context, 'JPG, PNG, WebP 이미지를 골라 주세요.');
-      } else if (bytes.length > _maxImageBytes) {
-        showNotice(context, '5MB 이하 이미지를 골라 주세요.');
-      } else {
-        setState(() {
-          _picked = (name: file.name, bytes: bytes);
-          _imageId = null;
-          _imageUrl = null;
-        });
-      }
-    } catch (error) {
-      debugPrint('이미지를 고르지 못함: ${error.runtimeType}');
-      if (mounted) showNotice(context, '이미지를 열지 못했어요. 다른 이미지를 골라 주세요.');
-    }
+    final picked = await pickImage(context);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _picked = picked;
+      _imageId = null;
+      _imageUrl = null;
+    });
   }
 
   void _removeImage() => setState(() {

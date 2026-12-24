@@ -76,6 +76,12 @@ public enum ErrorCode {
   TOO_MANY_UPLOADS(HttpStatus.TOO_MANY_REQUESTS, "하루에 올릴 수 있는 파일을 모두 올렸어요. 내일 다시 올려 주세요."),
   FILE_NOT_USABLE(HttpStatus.BAD_REQUEST, "파일을 다시 올려 주세요."),
   FILE_IN_USE(HttpStatus.CONFLICT, "글에 붙인 파일이에요. 글을 고쳐서 빼 주세요."),
+  CLUB_MANAGER_ONLY(HttpStatus.FORBIDDEN, "이 동아리의 운영진만 할 수 있어요."),
+  CLUB_NAME_TAKEN(HttpStatus.CONFLICT, "같은 이름의 동아리가 있어요. 이름을 다시 확인해 주세요."),
+  CLUB_ALREADY_MANAGER(HttpStatus.CONFLICT, "이미 이 동아리의 운영진이에요."),
+  CLUB_APPLICATION_PENDING(HttpStatus.CONFLICT, "이미 신청했어요. 관리자가 확인하고 있어요."),
+  CLUB_APPLICATION_HANDLED(HttpStatus.CONFLICT, "이미 처리한 신청이에요. 화면을 새로 고쳐 주세요."),
+  CLUB_TRANSFER_CODE_WRONG(HttpStatus.BAD_REQUEST, "코드가 달라요. 받을 사람의 코드를 다시 확인해 주세요."),
   TOO_MANY_SHOWCASES(HttpStatus.BAD_REQUEST, "서비스는 10개까지 알릴 수 있어요. 쓰지 않는 서비스를 지운 뒤 다시 시도해 주세요."),
   SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
 

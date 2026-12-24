@@ -52,10 +52,23 @@ class SaveButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final saves = ref.watch(savesProvider);
     final saved = !saves.isReloading && (saves.value?.any((n) => n.id == notice.id) ?? false);
+    return BookmarkButton(saved: saved, onPressed: () => _toggle(context, ref, saved));
+  }
+}
+
+/// 책갈피 모양 버튼. 무엇을 저장하는지는 [onPressed]가 정한다.
+class BookmarkButton extends StatelessWidget {
+  const BookmarkButton({super.key, required this.saved, required this.onPressed});
+
+  final bool saved;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
     final color = saved ? context.colors.fgBrand : context.colors.fgSubtle;
     return IconButton(
       tooltip: saved ? '저장했어요. 누르면 저장을 풀어요' : '저장하기',
-      onPressed: () => _toggle(context, ref, saved),
+      onPressed: onPressed,
       icon: AnimatedSwitcher(
         duration: AppMotion.of(context, AppMotion.normal),
         switchInCurve: AppMotion.bounce,

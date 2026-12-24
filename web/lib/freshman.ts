@@ -52,7 +52,7 @@ export const TOPICS: TipGroup[] = [
   { name: "비교과", tips: [
     { title: "두드림", text: "학점과 과제 부담 없이 참여하는 학교 프로그램을 모아 둔 곳이에요. 학번으로 로그인해요.", source: "https://do.sejong.ac.kr/ko/intro", to: { href: "/interests/EXTRACURRICULAR", label: "비교과 소식 보기" } },
     { title: "마일리지 장학금", text: "두드림 프로그램을 마치면 마일리지가 쌓이고, 많이 모은 학생은 장학금을 받아요. 금액과 인원은 해마다 달라서 원문은 2026학년도 기준이에요.", source: "https://do.sejong.ac.kr/ko/guide/notice/view/4852" },
-    { title: "중앙동아리", text: "공연, 학술, 체육, 봉사, 문화, 종교 분과가 있어요. 동아리마다 하는 일과 방 위치를 볼 수 있어요.", source: `${KOR}/unilife/clubs.do`, to: { href: "/interests/CLUB", label: "동아리 소식 보기" } },
+    { title: "중앙동아리", text: "공연, 학술, 체육, 봉사, 문화, 종교 분과가 있어요. 동아리마다 하는 일과 방 위치를 볼 수 있어요.", source: `${KOR}/unilife/clubs.do`, to: { href: "/clubs", label: "동아리 보기" } },
   ] },
   { name: "시설", tips: [
     { title: "학술정보원(도서관)", text: "자유열람실은 24시간 열려 있어요. 학부생은 책을 10권까지 14일 동안 빌려요. 신입생은 도서관 홈페이지에서 이용자교육 영상을 보고 인증해야 빌릴 수 있어요.", source: `${KOR}/unilife/library-info-center.do`, to: { href: "/classrooms", label: "빈 강의실 찾기" } },

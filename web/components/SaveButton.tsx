@@ -8,8 +8,10 @@ import { toast } from "@/lib/toast";
 import { Icon, playHit } from "./Icon";
 import s from "./ui.module.css";
 
-/** 책갈피 버튼. 누르면 바로 바뀌고, 요청이 실패하면 되돌리고 까닭을 알린다. */
-export function SaveButton({ documentId, initial }: { documentId: string; initial: boolean }) {
+const changeNotice = (id: string, saved: boolean) => (saved ? putSave(id) : deleteSave(id));
+
+/** 책갈피 버튼. 공지가 아닌 것은 change로 저장하는 법을 준다. 누르면 바로 바뀌고, 요청이 실패하면 되돌리고 까닭을 알린다. */
+export function SaveButton({ documentId, initial, change = changeNotice }: { documentId: string; initial: boolean; change?: (id: string, saved: boolean) => Promise<unknown> }) {
   const [saved, setSaved] = useState(initial);
   const router = useRouter(), me = useMaybeMe();
   async function toggle(e: React.MouseEvent<HTMLButtonElement>) {
@@ -19,7 +21,7 @@ export function SaveButton({ documentId, initial }: { documentId: string; initia
     const next = !saved;
     setSaved(next);
     try {
-      await (next ? putSave(documentId) : deleteSave(documentId));
+      await change(documentId, next);
       toast(next ? "저장했어요" : "저장을 풀었어요");
     } catch (err) {
       setSaved(!next);

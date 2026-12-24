@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations: # 달력 같은 기본 위젯의 한국어
+    sdk: flutter
   flutter_riverpod: ^3.5.0 # 상태 관리
   go_router: ^18.2.1 # 화면 이동
   dio: ^5.11.1 # 서버 통신
