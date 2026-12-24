@@ -81,7 +81,7 @@ app/
 components/
   Button, TextField, Dialog, StepBar, Icon, Logo, Wordmark,
   Toaster, SaveButton, Chip      공통 컴포넌트
-  Header, Footer, Nav(TabBar), AuthShell    화면 틀
+  Header, Footer, Nav(TabBar), ServiceMove, AuthShell    화면 틀
   Composer                    질문창
   KnowledgeGraph              지식 그래프
   knowledge/                  GraphCanvas(내 지식 그래프), KnowledgePanel
@@ -105,4 +105,5 @@ public/map/                   지도 배경과 길 (© OpenStreetMap contributor
 
 - 바닥줄은 홈·저장·내 정보에만 있다. 화면을 가득 쓰는 질문 답변, 관심 지도, 내 지식에는 없다.
 - 아래 탭은 760px 이하에서, 위쪽 메뉴는 761px 이상에서 나온다. 전체 메뉴(`AllMenu`)는 모든 폭에서 나오고, 홈 바로가기와 함께 `components/features.ts`의 목록을 쓴다.
+- 동아리처럼 자기 메뉴를 가진 서비스는 그 폴더의 `service.ts`에 이름과 메뉴를 적고 `components/service.ts`의 목록에 더한다. 머리줄과 아래 탭이 그 주소에서 바뀐다.
 - 화면 글은 모두 해요체다. 규칙은 `.claude/skills/ux-writing/SKILL.md`에 있다.

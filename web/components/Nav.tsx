@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon, playHit, type IconName } from "./Icon";
+import { serviceOf, serviceTab } from "./service";
 import { drawn, revealFrom } from "@/lib/reveal";
 import s from "./Nav.module.css";
 
@@ -19,7 +20,7 @@ export const PLACES: { href: string; label: string; icon: IconName }[] = [
 const TABS: { href: string; label: string; icon: IconName; also?: string[] }[] = [
   { href: "/", label: "홈", icon: "home" },
   { href: "/study", label: "수업", icon: "calendar", also: ["/timetable", "/registration", "/reviews", "/exams", "/classrooms"] },
-  { href: "/community", label: "커뮤니티", icon: "chat", also: ["/clubs", "/market"] },
+  { href: "/community", label: "커뮤니티", icon: "chat", also: ["/market"] },
   { href: "/me", label: "내 정보", icon: "person" },
 ];
 const ASK = "/search";
@@ -29,22 +30,23 @@ export const isPlace = (path: string, href: string) => path === href || path.sta
 // 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이 아래에 붙는다
 const WRITING = /^\/(community|market|graduate\/recruits)\/(?!notifications$)./;
 
-/** 휴대폰(760px 이하)의 아래 메뉴. 떠 있는 유리 안에서 고른 자리의 방울이 옮겨 가고, 질문은 오른쪽의 둥근 단추다. */
+/** 휴대폰(760px 이하)의 아래 메뉴. 떠 있는 유리 안에서 고른 자리의 방울이 옮겨 가고, 질문은 오른쪽의 둥근 단추다. 서비스 안에서는 그 서비스의 메뉴이고 질문 단추가 없다. */
 export function TabBar() {
   const current = usePathname(), router = useRouter();
   if (WRITING.test(current)) return null;
-  const chosen = TABS.findIndex((t) => [t.href, ...(t.also ?? [])].some((href) => isPlace(current, href)));
+  const service = serviceOf(current), tabs = service?.tabs ?? TABS;
+  const chosen = service ? serviceTab(service, current) : TABS.findIndex((t) => [t.href, ...(t.also ?? [])].some((href) => isPlace(current, href)));
   return (
-    <nav className={s.tabs} aria-label="주요 화면">
-      <div className={s.glass}>
+    <nav className={s.tabs} aria-label={service ? `${service.name} 메뉴` : "주요 화면"} data-service-menu>
+      <div key={service?.name} className={s.glass} style={{ "--count": tabs.length } as React.CSSProperties}>
         {chosen < 0 ? null : <i className={s.drop} style={{ "--at": chosen } as React.CSSProperties} aria-hidden="true"><i key={chosen} /></i>}
-        {TABS.map((t, i) => (
+        {tabs.map((t, i) => (
           <Link key={t.href} href={t.href} className="hit" data-on={i === chosen ? "" : undefined} aria-current={current === t.href ? "page" : undefined} onClick={(e) => playHit(e.currentTarget)}>
             <Icon name={t.icon} size={24} />{t.label}
           </Link>
         ))}
       </div>
-      <Link href={ASK} className={`hit ${s.glass} ${s.ask}`} aria-label="질문하기" aria-current={isPlace(current, ASK) ? "page" : undefined}
+      {service ? null : <Link href={ASK} className={`hit ${s.glass} ${s.ask}`} aria-label="질문하기" aria-current={isPlace(current, ASK) ? "page" : undefined}
         onClick={(e) => {
           playHit(e.currentTarget);
           if (isPlace(current, ASK)) return;
@@ -53,7 +55,7 @@ export function TabBar() {
           revealFrom(e.currentTarget, () => { router.push(ASK); return drawn(ASK); });
         }}>
         <Icon name="search" size={28} />
-      </Link>
+      </Link>}
     </nav>
   );
 }

@@ -130,6 +130,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- 세종대 앱이 있는지 보고 바로 열 때 필요해요 -->
+        <package android:name="kr.ac.sejong.smartcampus"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
