@@ -7,7 +7,11 @@ if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_MOCK === "1
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  // 동아리 목록이 찾기로 옮겨 가기 전의 주소. 고른 분과와 구분은 그대로 따라간다
-  redirects: async () => ["d", "k"].map((key) => ({ source: "/clubs", has: [{ type: "query" as const, key }], destination: "/clubs/find", permanent: false })),
+  // 화면을 탭으로 나누기 전의 주소. 고른 조건은 그대로 따라간다
+  redirects: async () => [
+    ...["d", "k"].map((key) => ({ source: "/clubs", has: [{ type: "query" as const, key }], destination: "/clubs/find", permanent: false })),
+    ...["board", "q"].map((key) => ({ source: "/community", has: [{ type: "query" as const, key }], destination: "/community/boards", permanent: false })),
+    { source: "/community/notifications", destination: "/community/mine", permanent: false },
+  ],
 };
 export default nextConfig;
