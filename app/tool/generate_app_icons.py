@@ -2,7 +2,7 @@
 """앱 아이콘·알림 아이콘 생성
 
 앱 아이콘: 캐릭터 그림(1024px PNG, <값>.png) > iOS PNG, Android PNG·WebP
-알림 아이콘: assets/logo.svg(웹 app/icon.svg와 같은 그림)
+알림 아이콘: assets/logo.svg
 사용법: generate_app_icons.py [캐릭터 그림 폴더]  (기본: 저장소의 docs/projectops/avatars)
 필요 도구: macOS sips, Pillow (개발 때만)
 """

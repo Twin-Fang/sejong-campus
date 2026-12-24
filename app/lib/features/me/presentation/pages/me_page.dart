@@ -70,6 +70,7 @@ class _MePageState extends ConsumerState<MePage> {
     ref.invalidate(academicProvider);
     ref.invalidate(competencyProvider);
     ref.invalidate(creditProvider);
+    ref.invalidate(missionsProvider);
     ref.invalidate(savesProvider);
   }
 

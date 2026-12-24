@@ -7,6 +7,7 @@ import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
 import '../../domain/entities/credit.dart';
 import '../../domain/entities/eligible.dart';
+import '../../domain/entities/mission.dart';
 import '../../domain/entities/timetable.dart';
 import '../../domain/repositories/me_repository.dart';
 import '../datasources/me_remote_data_source.dart';
@@ -49,6 +50,18 @@ class MeRepositoryImpl implements MeRepository {
 
   @override
   Future<Credit> getCredit(int page) => _guard(() async => creditFromJson(await _remote.getCredit(page)));
+
+  @override
+  Future<MissionBoard> getMissions() => _guard(() async => missionBoardFromJson(await _remote.getMissions()));
+
+  @override
+  Future<int> claimMission(String? id) => _guard(() async => (await _remote.claimMission(id))['amount'] as int);
+
+  @override
+  Future<void> openMissionLink(String id) => _guard(() => _remote.openMissionLink(id));
+
+  @override
+  Future<void> enterMissionCode(String id, String code) => _guard(() => _remote.enterMissionCode(id, code));
 
   @override
   Future<Competency> getCompetency() => _guard(() async => competencyFromJson(await _remote.getCompetency()));

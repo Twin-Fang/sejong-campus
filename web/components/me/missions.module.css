@@ -1,0 +1,36 @@
+/* 시안 missions-v2의 A(연속 출석) 값이다 */
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.head small { font-size: var(--font-14); font-weight: 400; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
+.note { margin: 8px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.note b { color: var(--seed-color-fg-brand); }
+
+.week { display: grid; grid-template-columns: repeat(7, 1fr); margin: 16px 0 0; padding: 0; list-style: none; isolation: isolate; }
+.week li { position: relative; display: grid; justify-items: center; gap: 6px; font-size: var(--font-13); color: var(--seed-color-fg-neutral-subtle); }
+.week li + li::before { content: ""; position: absolute; top: 16px; right: 50%; width: 100%; height: 4px; background: var(--seed-color-bg-neutral-weak); z-index: -1; }
+.week li[data-on] + li[data-on]::before { background: var(--seed-color-fg-brand); }
+.week i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--seed-color-bg-neutral-weak); font-style: normal; font-weight: 800; }
+.week li[data-on] i { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.week li[data-goal]:not([data-on]) i { box-shadow: inset 0 0 0 2px var(--seed-color-fg-brand); color: var(--seed-color-fg-brand); background: var(--seed-color-bg-layer-default); }
+.week li[data-today] { font-weight: 800; color: var(--seed-color-fg-neutral); }
+
+.all { display: block; width: 100%; margin: 20px 0 0; border: 0; border-radius: var(--seed-radius-r4); padding: 16px 18px; font: inherit; font-size: var(--font-18); font-weight: 700; cursor: pointer; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+
+.rows { margin: 8px 0 0; padding: 0; list-style: none; }
+.rows li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 12px 0; }
+.rows li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.rows li > svg { color: var(--seed-color-fg-neutral-muted); }
+.rows li[data-state="READY"] > svg { color: var(--seed-color-fg-brand); }
+.rows b { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 600; }
+.rows small { display: block; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+.rows li[data-state="CLAIMED"] b, .rows li[data-state="ENDED"] b, .rows li[data-state="SOLD_OUT"] b { color: var(--seed-color-fg-neutral-subtle); }
+.act { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 80px; min-height: 40px; border: 0; border-radius: var(--seed-radius-full); padding: 0 14px; font: inherit; font-size: var(--font-15); font-weight: 700; cursor: pointer; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); text-decoration: none; white-space: nowrap; }
+.act[data-ready] { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.done { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 80px; font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
+.code { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.code input { min-width: 0; border: 0; border-radius: var(--seed-radius-r3_5); padding: 12px 14px; font: inherit; font-size: var(--font-17); font-weight: 600; background: var(--seed-color-bg-neutral-weak); color: inherit; }
+.rows .code small { grid-column: 1 / -1; color: var(--seed-color-fg-brand); }
+
+@media (max-width: 760px) {
+  .all { position: fixed; z-index: 7; left: 16px; right: 16px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); margin: 0; }
+  :global(body):has(.all) { padding-bottom: 76px; }
+}

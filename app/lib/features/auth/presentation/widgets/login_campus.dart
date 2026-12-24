@@ -33,15 +33,15 @@ const _links = {
   '세종관': NoticeCategory.exchange,
 };
 
-/// 밤 캠퍼스가 천천히 돌고, 건물에서 올라온 선이 '나'에게 이어지는 그림. 어두운 테마 안에서 쓴다.
-class NightCampus extends ConsumerStatefulWidget {
-  const NightCampus({super.key});
+/// 캠퍼스가 천천히 돌고, 건물에서 올라온 선이 '나'에게 이어지는 그림. 어두운 화면에서는 밤 캠퍼스다.
+class LoginCampus extends ConsumerStatefulWidget {
+  const LoginCampus({super.key});
 
   @override
-  ConsumerState<NightCampus> createState() => _NightCampusState();
+  ConsumerState<LoginCampus> createState() => _LoginCampusState();
 }
 
-class _NightCampusState extends ConsumerState<NightCampus> with SingleTickerProviderStateMixin {
+class _LoginCampusState extends ConsumerState<LoginCampus> with SingleTickerProviderStateMixin {
   final _seconds = ValueNotifier(0.0);
   late final Ticker _ticker = createTicker(_tick);
   Duration _last = Duration.zero;

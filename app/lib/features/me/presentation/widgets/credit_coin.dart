@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
@@ -7,14 +8,19 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../providers/me_data_providers.dart';
+import 'detail_layout.dart';
 
 const _size = 20.0;
 const _sheetSize = 72.0;
+const _dotSize = 10.0;
 const _textScaleMost = 1.3; // 머리줄의 높이는 그대로라 글자가 더 커지면 넘친다
 
-/// 머리줄의 남은 크레딧. 로그인하기 전에는 보이지 않고, 누르면 몇 번 더 물을 수 있는지 알려 준다.
+/// 머리줄의 남은 크레딧. 로그인하기 전에는 보이지 않고, 받을 수 있는 미션 보상이 있으면 점이 붙는다.
+/// 누르면 몇 번 더 물을 수 있는지 알려 주고 미션으로 갈 수 있다.
 class CreditCoin extends ConsumerWidget {
   const CreditCoin({super.key, this.prefix = ''});
 
@@ -26,16 +32,25 @@ class CreditCoin extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final credit = me?.credit;
     if (me == null || credit == null) return const SizedBox.shrink();
+    final claimable = currentOf(ref.watch(missionsProvider))?.claimable ?? 0;
     return Semantics(
       button: true,
-      label: '남은 크레딧 ${commaText(credit)}',
+      label: '남은 크레딧 ${commaText(credit)}${claimable > 0 ? ', 받을 수 있는 보상이 있어요' : ''}',
       excludeSemantics: true,
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () {
           showAppBottomSheet<void>(
             context,
-            builder: (_) => _CreditSheet(me: me, credit: credit),
+            builder: (sheet) => _CreditSheet(
+              me: me,
+              credit: credit,
+              claimable: claimable,
+              onMissions: () {
+                Navigator.of(sheet).pop();
+                context.push('/credit');
+              },
+            ),
           );
         },
         child: ConstrainedBox(
@@ -45,7 +60,12 @@ class CreditCoin extends ConsumerWidget {
             child: Row(
               spacing: AppSpace.s6,
               children: [
-                const _Coin(size: _size),
+                Badge(
+                  isLabelVisible: claimable > 0,
+                  smallSize: _dotSize,
+                  backgroundColor: context.colors.fgBrand,
+                  child: const _Coin(size: _size),
+                ),
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: _textScaleMost,
                   child: Text(
@@ -64,10 +84,12 @@ class CreditCoin extends ConsumerWidget {
 }
 
 class _CreditSheet extends StatelessWidget {
-  const _CreditSheet({required this.me, required this.credit});
+  const _CreditSheet({required this.me, required this.credit, required this.claimable, required this.onMissions});
 
   final Me me;
   final int credit;
+  final int claimable;
+  final VoidCallback onMissions;
 
   @override
   Widget build(BuildContext context) {
@@ -89,11 +111,13 @@ class _CreditSheet extends StatelessWidget {
           Text(
             keepWords(
               '${left > 0 ? 'AI에게 ${commaText(left)}번 더 물어볼 수 있어요.' : '크레딧이 더 모이면 다시 물어볼 수 있어요.'}\n'
-              '하루에 한 번, 처음 들어오면 크레딧을 받아요.',
+              '${claimable > 0 ? '받을 수 있는 ${commaText(claimable)} 크레딧이 있어요.' : '미션을 하면 크레딧을 더 받아요.'}',
             ),
             textAlign: TextAlign.center,
             style: textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
           ),
+          const SizedBox(height: AppSpace.s24),
+          AppButton(label: claimable > 0 ? '받으러 가기' : '미션 보러 가기', onPressed: onMissions),
         ],
       ),
     );

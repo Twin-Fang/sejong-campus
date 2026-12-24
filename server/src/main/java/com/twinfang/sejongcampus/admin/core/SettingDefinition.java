@@ -68,6 +68,15 @@ public enum SettingDefinition {
   CREDIT_REVIEW_AMOUNT("credit.review-amount", "크레딧", "강의평 작성 보상", "과목마다 한 번만 줘요. 0이면 주지 않아요", 20, 0, 100_000),
   CREDIT_LIKE_AMOUNT("credit.like-amount", "크레딧", "좋아요 보상", "글, 댓글, 강의평이 좋아요를 받으면 줘요. 0이면 주지 않아요", 5, 0, 100_000),
   CREDIT_LIKE_DAILY_LIMIT("credit.like-daily-limit", "크레딧", "하루 좋아요 보상 한도", "학생 한 명이 하루에 글, 댓글, 강의평 좋아요로 받을 수 있는 크레딧. 족보 좋아요는 세지 않아요", 50, 0, 100_000),
+  CREDIT_MISSION_QUESTION_AMOUNT("credit.mission-question-amount", "크레딧", "미션: AI에게 질문하기", "하루에 한 번 받아요. 0이면 미션을 숨겨요", 5, 0, 100_000),
+  CREDIT_MISSION_SAVE_AMOUNT("credit.mission-save-amount", "크레딧", "미션: 공지 저장하기", "하루에 한 번 받아요. 0이면 미션을 숨겨요", 5, 0, 100_000),
+  CREDIT_MISSION_PROFILE_AMOUNT("credit.mission-profile-amount", "크레딧", "미션: 프로필 채우기", "학생마다 한 번만 줘요. 0이면 미션을 숨겨요", 20, 0, 100_000),
+  CREDIT_MISSION_TIMETABLE_AMOUNT("credit.mission-timetable-amount", "크레딧", "미션: 시간표 만들기", "학생마다 한 번만 줘요. 0이면 미션을 숨겨요", 20, 0, 100_000),
+  CREDIT_MISSION_REVIEW_AMOUNT("credit.mission-review-amount", "크레딧", "미션: 첫 강의평 쓰기", "강의평 작성 보상과 따로 한 번만 줘요. 0이면 미션을 숨겨요", 20, 0, 100_000),
+  CREDIT_STREAK_3_AMOUNT("credit.streak-3-amount", "크레딧", "연속 출석 3일", "30일마다 다시 받을 수 있어요. 끊겼다가 다시 채워도 줘요. 0이면 주지 않아요", 10, 0, 100_000),
+  CREDIT_STREAK_7_AMOUNT("credit.streak-7-amount", "크레딧", "연속 출석 7일", "0이면 주지 않아요", 30, 0, 100_000),
+  CREDIT_STREAK_14_AMOUNT("credit.streak-14-amount", "크레딧", "연속 출석 14일", "0이면 주지 않아요", 50, 0, 100_000),
+  CREDIT_STREAK_30_AMOUNT("credit.streak-30-amount", "크레딧", "연속 출석 30일", "0이면 주지 않아요", 100, 0, 100_000),
   CREDIT_EXAM_PRICE("credit.exam-price", "크레딧", "족보 가격", "자료 하나를 살 때 쓰는 크레딧. 이미 산 자료에는 영향이 없어요", 100, 1, 100_000),
   CREDIT_EXAM_SELLER_AMOUNT("credit.exam-seller-amount", "크레딧", "족보 판매자 적립", "자료가 팔릴 때 판매자가 받는 크레딧. 족보 가격보다 많이 주지는 않아요", 70, 0, 100_000),
   CREDIT_EXAM_UPLOAD_AMOUNT("credit.exam-upload-amount", "크레딧", "족보 올리기 보상", "과목마다 한 번만 줘요. 삭제를 확정하면 회수해요. 0이면 주지 않아요", 50, 0, 100_000),
@@ -109,9 +118,9 @@ public enum SettingDefinition {
   APP_MAINTENANCE_ENDS_AT("app.maintenance.ends-at", "앱", "점검이 끝나는 예정 시각",
       "한국 시간으로 적어요. 예: 2026-12-24 06:00. 정하지 않았으면 비워 두세요", SettingType.TEXT, ""),
   APP_REVIEW_STUDENT_ID("app.review.student-id", "앱", "심사용 계정 학번",
-      "스토어 심사자가 학교 포털 없이 로그인해요. 실제 학번과 겹치지 않게 0000으로 시작하는 8자리만 쓸 수 있어요. 비우면 꺼져요",
+      "스토어 심사자가 학교 포털 없이 로그인해요. 실제 학번과 겹치지 않는 숫자 8자리로 정해 주세요. 비우면 꺼져요",
       SettingType.TEXT, ""),
-  APP_REVIEW_PASSWORD("app.review.password", "앱", "심사용 계정 비밀번호", "12자 이상으로 정해 주세요. 심사가 끝나면 학번을 비워 주세요",
+  APP_REVIEW_PASSWORD("app.review.password", "앱", "심사용 계정 비밀번호", "8자 이상으로 정해 주세요. 심사가 끝나면 학번을 비워 주세요",
       SettingType.SECRET, null);
 
   // 열거 상수를 만들 때는 이 열거형의 static 필드를 쓸 수 없어 따로 둔다

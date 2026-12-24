@@ -30,11 +30,16 @@ public interface CreditWalletRepository extends JpaRepository<CreditWallet, UUID
   @Query(value = "INSERT INTO signup_credit_grant (student_hash) VALUES (:studentHash) ON CONFLICT DO NOTHING", nativeQuery = true)
   int recordSignupGrant(String studentHash);
 
-  // 그날 일일 보상을 처음 받는 학번이면 1이다. 동시에 불러도 한 번만 1이다
+  // 그날 처음 접속한 학번이면 1이다. 동시에 불러도 한 번만 1이다. 어제도 왔으면 이어진 날 수를 늘린다
   @Modifying
   @Query(value = """
       INSERT INTO daily_credit_grant (student_hash, granted_on) VALUES (:studentHash, :day)
-      ON CONFLICT (student_hash) DO UPDATE SET granted_on = EXCLUDED.granted_on
+      ON CONFLICT (student_hash) DO UPDATE SET granted_on = EXCLUDED.granted_on,
+          streak_days = CASE WHEN daily_credit_grant.granted_on = EXCLUDED.granted_on - 1
+              THEN daily_credit_grant.streak_days + 1 ELSE 1 END
       WHERE daily_credit_grant.granted_on < EXCLUDED.granted_on""", nativeQuery = true)
   int recordDailyGrant(String studentHash, LocalDate day);
+
+  @Query(value = "SELECT streak_days FROM daily_credit_grant WHERE student_hash = :studentHash", nativeQuery = true)
+  Optional<Integer> findStreakDays(String studentHash);
 }

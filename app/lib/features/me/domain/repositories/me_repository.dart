@@ -3,6 +3,7 @@ import '../entities/academic.dart';
 import '../entities/competency.dart';
 import '../entities/credit.dart';
 import '../entities/eligible.dart';
+import '../entities/mission.dart';
 import '../entities/timetable.dart';
 
 /// 내 정보 화면의 값. 실패하면 AppException을 던진다. 프로필, 로그아웃, 탈퇴는 AuthRepository에 있다.
@@ -26,6 +27,15 @@ abstract interface class MeRepository {
 
   /// [page]는 0부터다.
   Future<Credit> getCredit(int page);
+
+  Future<MissionBoard> getMissions();
+
+  /// [id]가 null이면 받을 수 있는 것을 모두 받는다. 받은 크레딧을 돌려준다.
+  Future<int> claimMission(String? id);
+
+  Future<void> openMissionLink(String id);
+
+  Future<void> enterMissionCode(String id, String code);
 
   Future<Competency> getCompetency();
 

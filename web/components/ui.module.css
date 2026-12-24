@@ -42,10 +42,8 @@
 .wordmark svg { display: block; width: auto; max-width: 100%; overflow: visible; }
 .wordmark path { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
 .wordmark circle { fill: var(--seed-color-fg-brand); }
-.logo { display: block; flex: none; }
-.logo rect { fill: var(--seed-color-fg-brand); }
-.logo path { fill: none; stroke: var(--seed-color-palette-static-white); stroke-width: 4.5; stroke-linecap: round; }
-.logo circle { fill: var(--seed-color-palette-static-white); }
+/* 그림 바탕이 254라 흰 화면에서 옅은 네모로 비쳐 조금 밝힌다 */
+.logo { display: block; flex: none; border-radius: 24%; filter: brightness(1.004); }
 
 /* 토스트와 스낵바: 휴대폰에서는 아래 탭 위에 뜬다 */
 .toaster { position: fixed; z-index: 20; left: 0; right: 0; bottom: 32px; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
@@ -53,6 +51,8 @@
 .toast button { flex: none; border: 0; background: none; padding: 4px 2px; cursor: pointer; color: inherit; font-size: var(--font-16); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 @media (max-width: 760px) { .toaster { bottom: calc(92px + env(safe-area-inset-bottom)); } }
+/* 크레딧 탭의 "한 번에 받기"가 화면 아래에 붙어 있으면 알림을 그 위에 띄운다 */
+@media (max-width: 760px) { body:has([data-claim-all]) .toaster { bottom: calc(160px + env(safe-area-inset-bottom)); } }
 
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }

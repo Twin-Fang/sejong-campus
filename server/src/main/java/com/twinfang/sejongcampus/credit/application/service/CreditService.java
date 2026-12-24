@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -189,6 +190,28 @@ public class CreditService {
     }
   }
 
+  // 지갑을 잠근 뒤에 once를 불러, 처음 남긴 것일 때만 준다
+  @Transactional
+  public boolean earnOnce(Member member, CreditHistoryType type, int amount, String reason, BooleanSupplier once) {
+    CreditWallet wallet = open(member);
+    if (!once.getAsBoolean()) {
+      return false;
+    }
+    earn(wallet, type, amount, reason, null);
+    return true;
+  }
+
+  // 오늘까지 이어서 접속한 날 수. visit을 먼저 불러야 오늘이 들어간다
+  @Transactional(readOnly = true)
+  public int getStreakDays(Member member) {
+    return creditWalletRepository.findStreakDays(hash("daily-credit:", member)).orElse(1);
+  }
+
+  // 미션을 받은 기록은 탈퇴하고 다시 가입해도 이어지게 학번으로 남긴다
+  public String missionClaimer(Member member) {
+    return hash("mission-claim:", member);
+  }
+
   @Transactional
   public void charge(UUID memberId, int amount, String reason) {
     change(open(findMember(memberId)), CreditHistoryType.CHARGE, amount, 0, reason, null);
@@ -294,7 +317,8 @@ public class CreditService {
 
   private int giveDailyReward(CreditWallet wallet, Member member) {
     int amount = settingService.getInt(SettingDefinition.CREDIT_DAILY_AMOUNT);
-    if (amount == 0 || creditWalletRepository.recordDailyGrant(hash("daily-credit:", member), LocalDate.now(SEOUL)) == 0) {
+    // 보상이 0이어도 연속 출석은 세어야 해서 먼저 남긴다
+    if (creditWalletRepository.recordDailyGrant(hash("daily-credit:", member), LocalDate.now(SEOUL)) == 0 || amount == 0) {
       return 0;
     }
     earn(wallet, CreditHistoryType.DAILY, amount, null, null);

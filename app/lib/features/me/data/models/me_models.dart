@@ -4,6 +4,7 @@ import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
 import '../../domain/entities/credit.dart';
 import '../../domain/entities/eligible.dart';
+import '../../domain/entities/mission.dart';
 
 List<T> _list<T>(Object? rows, T Function(Map<String, dynamic> row) map) => [
   for (final row in rows as List<dynamic>) map(row as Map<String, dynamic>),
@@ -202,3 +203,41 @@ Competency competencyFromJson(Map<String, dynamic> json) {
     ),
   );
 }
+
+MissionBoard missionBoardFromJson(Map<String, dynamic> json) {
+  final streak = json['streak'] as Map<String, dynamic>;
+  return (
+    claimable: json['claimable'] as int,
+    streakDays: streak['days'] as int,
+    cycleDay: streak['cycleDay'] as int,
+    milestones: _list(
+      streak['milestones'],
+      (row) => (day: row['day'] as int, amount: row['amount'] as int, state: _missionState(row['state'] as String)),
+    ),
+    daily: _list(json['daily'], _mission),
+    once: _list(json['once'], _mission),
+    events: _list(json['events'], _mission),
+  );
+}
+
+Mission _mission(Map<String, dynamic> row) {
+  final endsAt = row['endsAt'] as String?;
+  return (
+    id: row['id'] as String,
+    title: row['title'] as String,
+    description: row['description'] as String,
+    amount: row['amount'] as int,
+    state: _missionState(row['state'] as String),
+    method: row['method'] as String?,
+    url: row['url'] as String?,
+    endsAt: endsAt == null ? null : DateTime.parse(endsAt),
+  );
+}
+
+MissionState _missionState(String state) => switch (state) {
+  'READY' => MissionState.ready,
+  'CLAIMED' => MissionState.claimed,
+  'ENDED' => MissionState.ended,
+  'SOLD_OUT' => MissionState.soldOut,
+  _ => MissionState.todo,
+};
