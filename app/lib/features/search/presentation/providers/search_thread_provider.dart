@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../domain/entities/answer_feedback.dart';
 import '../../domain/entities/answer_report_reason.dart';
 import '../../domain/entities/search_answer.dart';
 import '../../search_providers.dart';
@@ -17,6 +18,8 @@ class SearchTurn {
     this.error,
     this.historyId,
     this.reported = false,
+    this.feedback = const AnswerFeedback(),
+    this.isChosen = false,
   });
 
   final int id;
@@ -27,11 +30,30 @@ class SearchTurn {
   final SearchAnswer? answer;
   final Object? error;
 
-  /// 신고할 때 쓰는 기록 번호. 신고할 수 없는 답이면 null이다.
+  /// 신고하고 평가할 때 쓰는 기록 번호. 기록하지 않은 답이면 null이다.
   final String? historyId;
   final bool reported;
+  final AnswerFeedback feedback;
+
+  /// 두 답 가운데 하나를 골라 [answer]에 고른 답만 남았는지.
+  final bool isChosen;
 
   bool get isLoading => answer == null && error == null;
+
+  /// 아직 고르지 않았을 때 [answer]와 견줄 두 번째 답.
+  SearchAnswer? get alternative => isChosen ? null : answer?.alternative;
+
+  SearchTurn copyWith({SearchAnswer? answer, bool? reported, AnswerFeedback? feedback, bool? isChosen}) => SearchTurn(
+    id: id,
+    question: question,
+    askedAt: askedAt,
+    answer: answer ?? this.answer,
+    error: error,
+    historyId: historyId,
+    reported: reported ?? this.reported,
+    feedback: feedback ?? this.feedback,
+    isChosen: isChosen ?? this.isChosen,
+  );
 }
 
 class SearchThread {
@@ -85,6 +107,7 @@ class SearchThreadNotifier extends Notifier<SearchThread> {
             answer: row.answer,
             historyId: row.id,
             reported: row.reported,
+            feedback: row.feedback,
           ),
       ];
       // 불러오는 동안 새로 물은 것은 지난 질문 뒤에 둔다
@@ -117,16 +140,28 @@ class SearchThreadNotifier extends Notifier<SearchThread> {
     final ref = this.ref;
     await ref.read(searchRepositoryProvider).report(turn.historyId!, reason);
     if (!ref.mounted) return;
-    _put(
-      SearchTurn(
-        id: turn.id,
-        question: turn.question,
-        askedAt: turn.askedAt,
-        answer: turn.answer,
-        historyId: turn.historyId,
-        reported: true,
-      ),
-    );
+    _change(turn.id, (now) => now.copyWith(reported: true));
+  }
+
+  /// 바로 바꿔 보여 주고, 저장하지 못하면 되돌린 뒤 AppException을 던진다.
+  Future<void> rate(SearchTurn turn, AnswerFeedback feedback) async {
+    final ref = this.ref;
+    _change(turn.id, (now) => now.copyWith(feedback: feedback));
+    try {
+      await ref.read(searchRepositoryProvider).rate(turn.historyId!, feedback);
+    } catch (_) {
+      if (ref.mounted) _change(turn.id, (now) => now.copyWith(feedback: turn.feedback));
+      rethrow;
+    }
+  }
+
+  /// 고른 답만 남긴다. 저장하지 못하면 두 답을 그대로 두고 AppException을 던진다.
+  Future<void> choose(SearchTurn turn, AnswerVersion version) async {
+    final ref = this.ref;
+    await ref.read(searchRepositoryProvider).choose(turn.historyId!, version);
+    if (!ref.mounted) return;
+    final answer = version == AnswerVersion.candidate ? turn.alternative : turn.answer;
+    _change(turn.id, (now) => now.copyWith(answer: answer, isChosen: true));
   }
 
   Future<void> _run(SearchTurn turn) async {
@@ -145,6 +180,10 @@ class SearchThreadNotifier extends Notifier<SearchThread> {
       }
     }
   }
+
+  // 서버를 기다리는 동안 바뀐 다른 값을 덮지 않게 지금 값에서 바꾼다
+  void _change(int id, SearchTurn Function(SearchTurn now) change) =>
+      _setTurns([for (final turn in state.turns) turn.id == id ? change(turn) : turn]);
 
   void _put(SearchTurn next) => _setTurns([for (final turn in state.turns) turn.id == next.id ? next : turn]);
 
