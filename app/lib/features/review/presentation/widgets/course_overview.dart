@@ -44,7 +44,7 @@ class _CourseOverviewState extends ConsumerState<CourseOverview> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpace.s4,
             children: [
-              Semantics(header: true, child: Text('과목 개요', style: textTheme.titleMedium)),
+              Semantics(header: true, child: Text('과목 개요', style: textTheme.titleLarge)),
               Text(
                 text,
                 maxLines: _open ? null : _foldedLines,
