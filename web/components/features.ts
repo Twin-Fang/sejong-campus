@@ -8,7 +8,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   { title: "캠퍼스", items: [
     { href: "/map", label: "지도", icon: "map" },
     { href: "/cafeteria", label: "교내 식당", icon: "meal" },
-    { href: "/classrooms", label: "빈 강의실 예약", icon: "door" },
+    { href: "/classrooms", label: "공간 예약", icon: "door" },
     { href: "/community", label: "커뮤니티", icon: "chat" },
     { href: "/market", label: "책 장터", icon: "book" },
     { href: "/services", label: "학생 서비스", icon: "grid" },
