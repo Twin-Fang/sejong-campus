@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** 메시지를 읽고 쓰는 유일한 곳. 저장소를 옮길 때 이 클래스만 바꾼다 */
+/** 메시지를 읽고 쓰는 곳. 관리자가 신고된 메시지를 보고 숨기는 것만 ChatReportRepository에 있다 */
 @Repository
 @RequiredArgsConstructor
 public class ChatMessageRepository {
@@ -28,8 +28,8 @@ public class ChatMessageRepository {
   private static final String JOIN_SENDER = """
       LEFT JOIN chat_participant p ON p.id = s.sender_id LEFT JOIN member m ON m.id = p.member_id
       """;
-  // me가 볼 수 있는 메시지. 들어오기 전의 것과 차단한 사람의 것은 뺀다
-  private static final String VISIBLE = "s.seq > me.joined_seq AND NOT " + ChatSql.BLOCKED;
+  // me가 볼 수 있는 메시지. 들어오기 전의 것, 관리자가 숨긴 것, 차단한 사람의 것은 뺀다
+  private static final String VISIBLE = "s.seq > me.joined_seq AND NOT s.hidden AND NOT " + ChatSql.BLOCKED;
   private static final String FROM_VISIBLE = """
       FROM chat_participant me JOIN chat_message s ON s.room_id = me.room_id
       """ + JOIN_SENDER + "WHERE me.room_id = :roomId AND me.member_id = :memberId AND me.left_at IS NULL AND " + VISIBLE;
