@@ -273,7 +273,10 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   }
 
   void _refreshRooms() {
-    if (ref.exists(chatRoomsProvider)) ref.read(chatRoomsProvider.notifier).refresh().ignore();
+    for (final domain in ChatDomain.values) {
+      final rooms = chatRoomsProvider(domain);
+      if (ref.exists(rooms)) ref.read(rooms.notifier).refresh().ignore();
+    }
   }
 
   Future<void> setMuted({required bool muted}) async {

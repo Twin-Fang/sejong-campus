@@ -5,6 +5,9 @@ import '../../../auth/domain/entities/avatar.dart';
 /// 서버의 ChatMessageType. joined와 left는 들어오고 나간 안내, notice는 방이 딸린 서비스가 남긴 안내다.
 enum ChatMessageType { message, joined, left, notice }
 
+/// 채팅 목록을 나누는 서비스. 이름은 서버의 ChatDomain과 같다.
+enum ChatDomain { market, club }
+
 class ChatPhoto {
   const ChatPhoto({required this.id, required this.name, required this.contentType});
 
@@ -56,11 +59,13 @@ class ChatRoom {
     required this.targetId,
     required this.title,
     required this.peerAvatar,
+    required this.avatars,
     required this.memberCount,
     required this.myParticipantId,
     required this.muted,
     required this.unreadCount,
     this.peer,
+    this.label,
     this.lastMessage,
   });
 
@@ -74,6 +79,12 @@ class ChatRoom {
   /// 1:1 방의 상대. 단체 방이면 null이다.
   final String? peer;
   final Avatar peerAvatar;
+
+  /// 단체 방에 있는 다른 사람. 두 명까지다.
+  final List<Avatar> avatars;
+
+  /// 장터 글의 종류나 동아리 이름. 글을 지웠으면 null이다.
+  final String? label;
   final int memberCount;
   final String myParticipantId;
   final bool muted;
@@ -86,13 +97,16 @@ class ChatRoom {
 }
 
 class ChatParticipant {
-  const ChatParticipant({required this.id, required this.name, required this.blocked});
+  const ChatParticipant({required this.id, required this.name, required this.blocked, this.badge});
 
   final String id;
   final String name;
 
   /// 내가 차단했다.
   final bool blocked;
+
+  /// 단체 방의 글쓴이나 운영진 표시.
+  final String? badge;
 }
 
 typedef ChatRoomDetail = ({ChatRoom room, List<ChatParticipant> participants});

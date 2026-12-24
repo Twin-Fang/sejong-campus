@@ -29,6 +29,7 @@ class MessageLine extends StatelessWidget {
     required this.after,
     required this.mine,
     required this.isGroup,
+    required this.badge,
   });
 
   final ChatMessage message;
@@ -39,6 +40,9 @@ class MessageLine extends StatelessWidget {
   final bool mine;
   final bool isGroup;
 
+  /// 이름 옆의 글쓴이, 운영진 표시.
+  final String? badge;
+
   @override
   Widget build(BuildContext context) {
     final before = this.before, after = this.after;
@@ -48,7 +52,7 @@ class MessageLine extends StatelessWidget {
         after == null || !_isJoined(message, after) || clockText(message.createdAt) != clockText(after.createdAt);
     final line = message.isNote
         ? _Note(message.content)
-        : _Bubbles(message: message, mine: mine, isGroup: isGroup, starts: starts, isTimed: isTimed);
+        : _Bubbles(message: message, mine: mine, isGroup: isGroup, badge: badge, starts: starts, isTimed: isTimed);
     return isNewDay
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,6 +96,7 @@ class _Bubbles extends StatelessWidget {
     required this.message,
     required this.mine,
     required this.isGroup,
+    required this.badge,
     required this.starts,
     required this.isTimed,
   });
@@ -99,6 +104,7 @@ class _Bubbles extends StatelessWidget {
   final ChatMessage message;
   final bool mine;
   final bool isGroup;
+  final String? badge;
   final bool starts;
   final bool isTimed;
 
@@ -139,7 +145,19 @@ class _Bubbles extends StatelessWidget {
                 spacing: AppSpace.s4,
                 children: [
                   if (hasFace && starts)
-                    Text(message.sender, style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted)),
+                    Text.rich(
+                      TextSpan(
+                        text: message.sender,
+                        children: [
+                          if (badge != null)
+                            TextSpan(
+                              text: '  $badge',
+                              style: TextStyle(fontWeight: AppFont.bold, color: context.colors.fgBrand),
+                            ),
+                        ],
+                      ),
+                      style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
+                    ),
                   if (photos != null) _WithTime(photos, time: text == null ? time : null, mine: mine),
                   if (text != null) _WithTime(text, time: time, mine: mine),
                 ],

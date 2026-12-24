@@ -18,28 +18,32 @@ import '../widgets/chat_face.dart';
 
 const _mutePath = 'M8 6.700A5.500 5.500 0 0 1 17.500 11v3.500M6.500 11v5.500L5 18h12M10.500 20.500h3M4.500 4.500l15 15';
 
-/// 채팅 목록. 채팅이 있는 서비스의 탭이 된다. [empty]는 비었을 때 그 서비스가 하는 안내다.
-class ChatListPage extends StatelessWidget {
-  const ChatListPage({super.key, required this.empty});
+const chatIconPath = 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z';
 
+/// [domain]의 채팅 목록. 채팅이 있는 서비스의 탭이 된다. [empty]는 비었을 때 그 서비스가 하는 안내다.
+class ChatListPage extends StatelessWidget {
+  const ChatListPage({super.key, required this.domain, required this.empty});
+
+  final ChatDomain domain;
   final Widget empty;
 
   // 채팅은 커뮤니티 이용에 동의해야 쓸 수 있다
   @override
   Widget build(BuildContext context) => CommunityGate(
     failed: '채팅을 불러오지 못했어요',
-    builder: (_) => _Rooms(empty: empty),
+    builder: (_) => _Rooms(domain: domain, empty: empty),
   );
 }
 
 class _Rooms extends ConsumerWidget {
-  const _Rooms({required this.empty});
+  const _Rooms({required this.domain, required this.empty});
 
+  final ChatDomain domain;
   final Widget empty;
 
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
     try {
-      await ref.read(chatRoomsProvider.notifier).refresh();
+      await ref.read(chatRoomsProvider(domain).notifier).refresh();
     } catch (error) {
       if (context.mounted) showErrorNotice(context, errorMessageOf(error));
     }
@@ -47,13 +51,13 @@ class _Rooms extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final found = ref.watch(chatRoomsProvider);
+    final found = ref.watch(chatRoomsProvider(domain));
     final rooms = found.isReloading ? null : found.value;
     if (rooms == null) {
       return found.hasError && !found.isLoading
           ? Padding(
               padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-              child: MessageView.error(found.error!, onRetry: () => ref.invalidate(chatRoomsProvider)),
+              child: MessageView.error(found.error!, onRetry: () => ref.invalidate(chatRoomsProvider(domain))),
             )
           : const SkeletonList(row: SkeletonRow(leading: 48, lines: [.5, .8, .4]));
     }
@@ -129,7 +133,7 @@ class _RoomRow extends StatelessWidget {
                         previewText(last),
                         textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15, color: colors.fgNeutral),
                       ),
-                    line(room.isGroup ? '단체 채팅' : room.title, small),
+                    line(room.isGroup ? room.label ?? '단체 채팅' : [?room.label, room.title].join(' · '), small),
                   ],
                 ),
               ),

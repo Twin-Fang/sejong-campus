@@ -3,10 +3,10 @@ import 'dart:typed_data';
 import '../../../community/domain/entities/moderation.dart';
 import '../entities/chat.dart';
 
-/// 채팅. 방은 장터 같은 서비스가 만들고, 여기서는 만들어진 방을 다룬다. 실패하면 AppException을 던진다.
+/// 채팅. 방은 장터나 동아리 같은 서비스가 만들고, 여기서는 만들어진 방을 다룬다. 실패하면 AppException을 던진다.
 abstract interface class ChatRepository {
-  /// 마지막 메시지가 최근인 방부터.
-  Future<List<ChatRoom>> getRooms();
+  /// 그 서비스의 방. 마지막 메시지가 최근인 방부터.
+  Future<List<ChatRoom>> getRooms(ChatDomain domain);
 
   Future<ChatRoomDetail> getRoom(String roomId);
 

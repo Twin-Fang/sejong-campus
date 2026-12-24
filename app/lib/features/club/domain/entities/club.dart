@@ -1,3 +1,5 @@
+import '../../../auth/domain/entities/avatar.dart';
+
 enum ClubDivision {
   performance('공연'),
   culture('문화'),
@@ -122,6 +124,8 @@ class Club {
   final List<ClubPost> posts;
 }
 
+typedef JoinedClub = ({String clubId, String name});
+
 typedef ManagedClub = ({String clubId, String name, String role});
 
 enum ClubApplicationStatus {
@@ -137,15 +141,58 @@ enum ClubApplicationStatus {
 typedef ClubApplication = ({String clubId, String role, ClubApplicationStatus status, String? rejectReason});
 
 class MyClubs {
-  const MyClubs({required this.saved, required this.managed, required this.applications, required this.transferCode});
+  const MyClubs({
+    required this.saved,
+    required this.joined,
+    required this.managed,
+    required this.applications,
+    required this.transferCode,
+  });
 
   final Set<String> saved;
+
+  /// 내가 부원인 동아리.
+  final List<JoinedClub> joined;
   final List<ManagedClub> managed;
   final List<ClubApplication> applications;
 
   /// 다른 운영진이 나에게 동아리를 넘길 때 적는 코드.
   final String transferCode;
 }
+
+/// 명단의 한 줄. [id]는 회원이 아니라 명단의 줄이다.
+class ClubPerson {
+  const ClubPerson({
+    required this.id,
+    required this.name,
+    required this.avatar,
+    required this.role,
+    required this.studentId,
+    required this.mine,
+  });
+
+  final String id;
+
+  /// "24학번 컴퓨터공학과 가나다" 꼴이다.
+  final String name;
+  final Avatar avatar;
+
+  /// 운영진이 맡은 일. 부원이면 null이다.
+  final String? role;
+
+  /// 운영진이 볼 때만 있다.
+  final String? studentId;
+  final bool mine;
+}
+
+/// 운영진이면서 부원인 학생은 양쪽에 모두 있다.
+typedef ClubMembers = ({List<ClubPerson> managers, List<ClubPerson> members});
+
+/// 부원으로 넣은 학번, 이미 부원인 학번, 가입하지 않은 학번.
+typedef ClubMembersAdded = ({List<String> added, List<String> already, List<String> unknown});
+
+/// 동아리의 채팅방. [chatRoomId]는 대화할 방이고, 내가 들어가 있지 않으면 null이다.
+typedef ClubChatRoom = ({String id, String name, int memberCount, String? chatRoomId});
 
 class ClubIntroductionDraft {
   const ClubIntroductionDraft({

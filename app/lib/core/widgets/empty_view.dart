@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/line_icon.dart';
+import '../keep_words.dart';
+import '../theme/app_space.dart';
+import 'app_button.dart';
+import 'line_icon.dart';
 
-/// 보여 줄 글이 없을 때. 버튼은 글 바로 아래에 둔다.
-class MarketEmpty extends StatelessWidget {
-  const MarketEmpty({
+/// 서비스의 탭에 보여 줄 것이 없을 때. 버튼은 글 바로 아래에 둔다.
+class EmptyView extends StatelessWidget {
+  const EmptyView({
     super.key,
     required this.icon,
     required this.title,

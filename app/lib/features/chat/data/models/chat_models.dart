@@ -35,6 +35,8 @@ ChatRoom chatRoomFromJson(Map<String, dynamic> json) => ChatRoom(
   title: json['title'] as String,
   peer: json['peer'] as String?,
   peerAvatar: Avatar.of(json['peerAvatar']),
+  avatars: [for (final avatar in json['avatars'] as List) Avatar.of(avatar)],
+  label: json['label'] as String?,
   memberCount: json['memberCount'] as int,
   myParticipantId: json['myParticipantId'] as String,
   muted: json['muted'] as bool,
@@ -50,7 +52,12 @@ ChatRoomDetail chatRoomDetailFromJson(Map<String, dynamic> json) => (
   room: chatRoomFromJson(json['room'] as Map<String, dynamic>),
   participants: [
     for (final row in (json['participants'] as List).cast<Map<String, dynamic>>())
-      ChatParticipant(id: row['id'] as String, name: row['name'] as String, blocked: row['blocked'] as bool),
+      ChatParticipant(
+        id: row['id'] as String,
+        name: row['name'] as String,
+        blocked: row['blocked'] as bool,
+        badge: row['badge'] as String?,
+      ),
   ],
 );
 

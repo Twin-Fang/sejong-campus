@@ -26,6 +26,28 @@ abstract interface class ClubRepository {
 
   Future<void> transfer(String id, String code);
 
+  /// 부원과 운영진만 받는다.
+  Future<ClubMembers> getMembers(String id);
+
+  Future<ClubMembersAdded> addMembers(String id, List<String> studentIds);
+
+  Future<void> removeMember(String id, String personId);
+
+  /// 스스로 부원에서 빠진다.
+  Future<void> leave(String id);
+
+  /// 부원과 운영진만 받는다.
+  Future<List<ClubChatRoom>> getChatRooms(String id);
+
+  Future<void> createChatRoom(String id, String name);
+
+  Future<void> renameChatRoom(String id, String roomId, String name);
+
+  Future<void> deleteChatRoom(String id, String roomId);
+
+  /// 들어가서 대화할 채팅방의 id를 돌려준다.
+  Future<String> enterChatRoom(String id, String roomId);
+
   /// 올린 파일의 id를 돌려준다.
   Future<String> uploadLogo(String fileName, Uint8List bytes);
 
