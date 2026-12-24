@@ -11,6 +11,7 @@ import ui from "@/components/ui.module.css";
 import { ApiError, receiveAcademic, withdrawAcademicConsent, type Academic } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import a from "./academic.module.css";
+import { CurrentGrades } from "./CurrentGrades";
 import { GraduationPlanCard } from "./GraduationPlanCard";
 import { GraduationProgress } from "./GraduationProgress";
 
@@ -107,6 +108,7 @@ function Record({ result }: { result: Result }) {
         <div><dt>취득 학점</dt><dd>{summary.earnedCredits ?? "–"}</dd></div>
       </dl>
       <p className={s.none}>전공 {summary.majorCredits ?? 0}학점, 교양 {summary.generalCredits ?? 0}학점을 땄어요. 전공 평점은 {grade(summary.majorAverageGrade)}점이에요.</p>
+      <CurrentGrades />
       <h3 className={a.subtitle}>학기별 성적</h3>
       {semesters.length ? semesters.map(({ term, averageGrade, credits, courses }) => (
         <details key={`${term.year}-${term.code}`} className={a.term}>

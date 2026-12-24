@@ -1,0 +1,74 @@
+package com.twinfang.sejongcampus.club.application.controller;
+
+import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubApplicationStatusRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubBasicsRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubPostHiddenRequest;
+import com.twinfang.sejongcampus.club.application.dto.response.AdminClubResponse;
+import com.twinfang.sejongcampus.club.application.service.AdminClubService;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository.PendingApplication;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/admin/clubs")
+@RequiredArgsConstructor
+public class AdminClubController {
+
+  private final AdminClubService adminClubService;
+  private final AdminAuthService adminAuthService;
+
+  @GetMapping("/{id}")
+  public AdminClubResponse getClub(@PathVariable UUID id) {
+    return adminClubService.getClub(id);
+  }
+
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public AdminClubResponse create(@Valid @RequestBody ClubBasicsRequest request) {
+    return adminClubService.create(request);
+  }
+
+  @PutMapping("/{id}")
+  public AdminClubResponse update(@PathVariable UUID id, @Valid @RequestBody ClubBasicsRequest request) {
+    return adminClubService.update(id, request);
+  }
+
+  @DeleteMapping("/{id}/managers/{memberId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void removeManager(@PathVariable UUID id, @PathVariable UUID memberId) {
+    adminClubService.removeManager(id, memberId);
+  }
+
+  @GetMapping("/applications")
+  public List<PendingApplication> getPending() {
+    return adminClubService.getPending();
+  }
+
+  @PutMapping("/applications/{applicationId}/status")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void handle(@PathVariable UUID applicationId, @Valid @RequestBody ClubApplicationStatusRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    adminClubService.handle(applicationId, request, adminAuthService.displayName(jwt.getSubject()));
+  }
+
+  @PutMapping("/posts/{postId}/hidden")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void changeHidden(@PathVariable UUID postId, @RequestBody ClubPostHiddenRequest request, @AuthenticationPrincipal Jwt jwt) {
+    adminClubService.changeHidden(postId, request.hidden(), adminAuthService.displayName(jwt.getSubject()));
+  }
+}

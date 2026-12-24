@@ -1,0 +1,95 @@
+"use client";
+
+import Link from "next/link";
+import { use, useEffect, useState, type ReactNode } from "react";
+import { BackLink } from "@/components/BackLink";
+import c from "@/components/community/community.module.css";
+import { SaveButton } from "@/components/SaveButton";
+import { LoadFailed, Missing } from "@/components/state/AppStates";
+import ui from "@/components/ui.module.css";
+import { ApiError, changeClubSave, getClub, getMyClubs, type Club, type ClubPost, type ClubRecruit, type MyClubs } from "@/lib/api";
+import { divisionLabel, kindLabel, recruitLabel, seoulToday } from "@/lib/club";
+import { reasonOf } from "@/lib/community";
+import { useMaybeMe } from "@/lib/me";
+import { md, pastDateLabel, periodLabel } from "@/lib/notice";
+import { ClubLogo } from "../ClubLogo";
+import s from "../clubs.module.css";
+
+const HALL = "학생회관";
+
+function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  const filled = rows.filter(([, value]) => value);
+  return filled.length ? <dl className={s.facts}>{filled.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl> : null;
+}
+
+function PostBody({ post }: { post: ClubPost }) {
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 우리 API가 준 사진이라 Next 이미지 서버를 거치지 않는다 */}
+      {post.image ? <img src={post.image.url} alt={`${post.title} 포스터`} className={s.poster} loading="lazy" /> : null}
+      {post.content ? <p className={s.text}>{post.content}</p> : null}
+      <Facts rows={[["대상", post.target], ["지원 방법", post.applyMethod]]} />
+    </>
+  );
+}
+
+export default function ClubPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params), signedIn = !!useMaybeMe();
+  const [found, setFound] = useState<{ club: Club; mine: MyClubs | null } | null>(null), [error, setError] = useState<unknown>(null), [today] = useState(seoulToday);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([getClub(id), signedIn ? getMyClubs() : null]).then(([club, mine]) => { if (alive) setFound({ club, mine }); }, (err) => { if (alive) setError(err); });
+    return () => { alive = false; };
+  }, [id, signedIn]);
+  if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <Missing title="동아리를 찾지 못했어요" />;
+  if (error) return <LoadFailed title="동아리를 불러오지 못했어요" desc={reasonOf(error)} />;
+  if (!found) return <div className={s.page} aria-busy="true"><BackLink className={`${c.back} hit`} /></div>;
+  const { club, mine } = found, recruits = club.posts.filter((it) => it.type === "RECRUIT"), news = club.posts.filter((it) => it.type === "NEWS");
+  const live = recruits.filter((it) => it.recruitStatus !== "CLOSED"), past = recruits.filter((it) => it.recruitStatus === "CLOSED");
+  const apply = live.find((it) => it.recruitStatus === "OPEN" && it.linkUrl)?.linkUrl;
+  const facts: [string, ReactNode][] = [
+    ["하는 일", club.activity], ["모임", club.meeting], ["회비", club.fee],
+    ["방", club.room ? <>{club.room}{club.room.startsWith(HALL) ? <><br /><Link href={`/map?building=${encodeURIComponent(HALL)}`}>지도에서 보기</Link></> : null}</> : null],
+    ["채널", club.channelUrl ? <a href={club.channelUrl} target="_blank" rel="noopener noreferrer">{new URL(club.channelUrl).host}</a> : null],
+  ];
+  return (
+    <div className={s.page}>
+      <div className={s.top}>
+        <BackLink className={`${c.back} hit`} />
+        <SaveButton documentId={club.id} initial={!!mine?.saved.includes(club.id)} change={changeClubSave} />
+      </div>
+      <div className={s.name}><ClubLogo name={club.name} logo={club.logo} large /><div><h1>{club.name}</h1><p>{divisionLabel(club.division)}분과 · {kindLabel(club.kind)}</p></div></div>
+      {club.summary ? <p className={s.lead}>{club.summary}</p> : null}
+      {mine?.managed.some((it) => it.clubId === id) ? <div className={s.acts}><Link href={`/clubs/${id}/manage`} className={ui.btn}>동아리 관리하기</Link></div> : null}
+      {live.map((it) => (
+        <section key={it.id} className={s.section}>
+          <h2>{it.title}</h2>
+          <p className={`${s.when} ${it.recruitStatus === "OPEN" ? s.hot : ""}`} style={{ margin: "2px 0 0" }}>
+            {recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn, endsOn: it.endsOn } as ClubRecruit, today)}{it.endsOn ? ` · ${periodLabel(it.startsOn, it.endsOn)}` : ""}
+          </p>
+          <PostBody post={it} />
+        </section>
+      ))}
+      <section className={s.section}>
+        <h2>동아리 소개</h2>
+        {club.description ? <p className={s.text}>{club.description}</p> : null}
+        <Facts rows={facts} />
+        {!club.summary && !mine?.managed.some((it) => it.clubId === id) ? <p className={s.note}>동아리가 직접 쓴 소개를 기다리고 있어요. 운영진이면 <Link href={`/clubs/apply?club=${id}`}>운영진으로 신청해</Link> 보세요.</p> : null}
+      </section>
+      {news.length ? (
+        <section className={s.section}>
+          <h2>소식</h2>
+          {news.map((it) => <details key={it.id} className={s.past}><summary>{it.title}<small>{it.startsOn ? periodLabel(it.startsOn, it.endsOn === it.startsOn ? null : it.endsOn).replace(/부터$/, "") : `${md(it.createdAt)}에 올렸어요`}</small></summary><div><PostBody post={it} />{it.linkUrl ? <p className={s.note}><a href={it.linkUrl} target="_blank" rel="noopener noreferrer">자세히 보기</a></p> : null}</div></details>)}
+        </section>
+      ) : null}
+      {past.length ? (
+        <section className={s.section}>
+          <h2>지난 모집</h2>
+          {past.map((it) => <details key={it.id} className={s.past}><summary>{it.title}<small>{it.startsOn!.slice(0, 4)}년 {periodLabel(it.startsOn, it.endsOn)}</small></summary><div><PostBody post={it} /></div></details>)}
+        </section>
+      ) : null}
+      {club.sourceUrl && club.checkedOn ? <p className={s.note}>이름, 분과, 하는 일, 방은 <a href={club.sourceUrl} target="_blank" rel="noopener noreferrer">학교 페이지</a>에서 {pastDateLabel(club.checkedOn)}에 확인했어요.</p> : null}
+      {apply ? <div className={s.dock}><a href={apply} target="_blank" rel="noopener noreferrer" className={`${ui.btn} ${ui.main}`}>지원하러 가기</a></div> : null}
+    </div>
+  );
+}

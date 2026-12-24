@@ -68,6 +68,8 @@ class SummaryRows extends StatelessWidget {
             onTap: () => onOpen(MeView.grades),
           ),
         const Divider(),
+        _Line(label: MeView.finance.title, value: '받은 장학금과 낸 돈 보기', onTap: () => onOpen(MeView.finance)),
+        const Divider(),
         _competencyRow(),
         const Divider(),
         _Line(label: MeView.community.title, value: '내가 쓴 글과 댓글', onTap: () => onOpen(MeView.community)),

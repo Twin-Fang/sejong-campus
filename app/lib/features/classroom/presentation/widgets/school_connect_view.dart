@@ -64,7 +64,7 @@ class _SchoolConnectViewState extends ConsumerState<SchoolConnectView> {
       children: [
         Text(keepWords('학교 계정을 한 번 더 확인할게요'), style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s8),
-        Text(keepWords('로그인한 지 시간이 지나 학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 예약할 수 있어요.'), style: textTheme.bodyMedium),
+        Text(keepWords('로그인한 지 시간이 지나 학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 할 수 있어요.'), style: textTheme.bodyMedium),
         const SizedBox(height: AppSpace.s32),
         AppTextField(
           label: '포털 비밀번호',

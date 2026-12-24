@@ -4,12 +4,13 @@ import type { LabPost } from "@/lib/api";
 import { ago } from "@/lib/community";
 import { recruitPeriod, RECRUITS, stateLabel, targetLabel } from "@/lib/labpost";
 import s from "./labpost.module.css";
+import ui from "@/components/ui.module.css";
 
 export function LabPostRow({ post }: { post: LabPost }) {
   return (
     <li>
       <Link href={`${RECRUITS}/${post.id}`} className={`${c.row} ${s.row}`}>
-        <em data-open={post.state === "OPEN" ? "" : undefined}>{stateLabel(post)}</em>
+        <em className={ui.state} data-on={post.state === "OPEN" ? "" : undefined}>{stateLabel(post)}</em>
         <strong>{post.title}</strong>
         <p>{post.professorName} 교수 · {post.departments.join(", ")}</p>
         {post.researchField ? <p>{post.researchField}</p> : null}

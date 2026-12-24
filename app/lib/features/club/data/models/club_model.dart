@@ -1,0 +1,114 @@
+import '../../domain/entities/club.dart';
+
+final _divisions = ClubDivision.values.asNameMap();
+final _kinds = {for (final kind in ClubKind.values) kind.code: kind};
+final _recruitStatuses = RecruitStatus.values.asNameMap();
+final _applicationStatuses = ClubApplicationStatus.values.asNameMap();
+final _postTypes = ClubPostType.values.asNameMap();
+
+DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as String);
+
+ClubImage? _image(Object? json) =>
+    json is Map<String, dynamic> ? (id: json['id'] as String, url: json['url'] as String) : null;
+
+/// 서버의 ClubSummaryResponse. ClubResponse에도 같은 칸이 있다.
+ClubSummary clubSummaryFromJson(Map<String, dynamic> json) {
+  final recruit = json['recruit'] as Map<String, dynamic>?;
+  return ClubSummary(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    division: _divisions[(json['division'] as String).toLowerCase()]!,
+    kind: _kinds[json['kind']]!,
+    activity: json['activity'] as String,
+    room: json['room'] as String?,
+    summary: json['summary'] as String?,
+    logo: _image(json['logo']),
+    recruit: recruit == null
+        ? null
+        : ClubRecruit(
+            status: _recruitStatuses[(recruit['status'] as String).toLowerCase()]!,
+            startsOn: _date(recruit['startsOn'])!,
+            endsOn: _date(recruit['endsOn']),
+          ),
+  );
+}
+
+/// 서버의 ClubResponse.
+Club clubFromJson(Map<String, dynamic> json) => Club(
+  basics: clubSummaryFromJson(json),
+  description: json['description'] as String?,
+  meeting: json['meeting'] as String?,
+  fee: json['fee'] as String?,
+  channelUrl: json['channelUrl'] as String?,
+  sourceUrl: json['sourceUrl'] as String?,
+  checkedOn: _date(json['checkedOn']),
+  posts: [for (final post in json['posts'] as List) _postFromJson(post as Map<String, dynamic>)],
+);
+
+ClubPost _postFromJson(Map<String, dynamic> json) {
+  final status = json['recruitStatus'] as String?;
+  final startsOn = _date(json['startsOn']), endsOn = _date(json['endsOn']);
+  return ClubPost(
+    id: json['id'] as String,
+    type: _postTypes[(json['type'] as String).toLowerCase()]!,
+    title: json['title'] as String,
+    content: json['content'] as String,
+    startsOn: startsOn,
+    endsOn: endsOn,
+    recruit: status == null
+        ? null
+        : ClubRecruit(status: _recruitStatuses[status.toLowerCase()]!, startsOn: startsOn!, endsOn: endsOn),
+    target: json['target'] as String?,
+    applyMethod: json['applyMethod'] as String?,
+    linkUrl: json['linkUrl'] as String?,
+    image: _image(json['image']),
+    hidden: json['hidden'] as bool,
+    createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
+  );
+}
+
+/// 서버의 MyClubsResponse.
+MyClubs myClubsFromJson(Map<String, dynamic> json) => MyClubs(
+  saved: {for (final id in json['saved'] as List) id as String},
+  managed: [
+    for (final row in (json['managed'] as List).cast<Map<String, dynamic>>())
+      (clubId: row['clubId'] as String, name: row['name'] as String, role: row['role'] as String),
+  ],
+  applications: [
+    for (final row in (json['applications'] as List).cast<Map<String, dynamic>>())
+      (
+        clubId: row['clubId'] as String,
+        role: row['role'] as String,
+        status: _applicationStatuses[(row['status'] as String).toLowerCase()]!,
+        rejectReason: row['rejectReason'] as String?,
+      ),
+  ],
+  transferCode: json['transferCode'] as String,
+);
+
+String? _filled(String text) => text.isEmpty ? null : text;
+
+String? _day(DateTime? date) => date?.toIso8601String().substring(0, 10);
+
+/// 서버의 ClubIntroductionRequest.
+Map<String, dynamic> introductionJson(ClubIntroductionDraft draft) => {
+  'summary': draft.summary,
+  'description': _filled(draft.description),
+  'meeting': _filled(draft.meeting),
+  'fee': _filled(draft.fee),
+  'channelUrl': _filled(draft.channelUrl),
+  'logoFileId': draft.logoId,
+};
+
+/// 서버의 ClubPostRequest.
+Map<String, dynamic> postJson(ClubPostDraft draft) => {
+  'type': draft.type.name.toUpperCase(),
+  'title': draft.title,
+  'content': draft.content,
+  'startsOn': _day(draft.startsOn),
+  'endsOn': _day(draft.endsOn),
+  'target': _filled(draft.target),
+  'applyMethod': _filled(draft.applyMethod),
+  'linkUrl': _filled(draft.linkUrl),
+  'imageFileId': draft.imageId,
+};

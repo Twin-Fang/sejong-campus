@@ -5,6 +5,7 @@ import '../../domain/entities/competency.dart';
 import '../../domain/entities/credit.dart';
 import '../../domain/entities/eligible.dart';
 import '../../domain/entities/mission.dart';
+import '../../domain/entities/school_record.dart';
 
 List<T> _list<T>(Object? rows, T Function(Map<String, dynamic> row) map) => [
   for (final row in rows as List<dynamic>) map(row as Map<String, dynamic>),
@@ -44,6 +45,63 @@ Academic academicFromJson(Map<String, dynamic> json) {
   final result = json['result'] as Map<String, dynamic>?;
   return Academic(consented: json['consented'] as bool, result: result == null ? null : _result(result));
 }
+
+/// 서버의 SchoolFinance.
+SchoolFinance financeFromJson(Map<String, dynamic> json) => (
+  scholarshipTotal: json['scholarshipTotal'] as int,
+  semesters: _list(json['semesters'], (row) {
+    final payment = row['payment'] as Map<String, dynamic>?;
+    return (
+      term: _term(row['term']),
+      payment: payment == null
+          ? null
+          : (
+              tuition: payment['tuition'] as int,
+              deducted: payment['deducted'] as int,
+              billed: payment['billed'] as int,
+              paid: payment['paid'] as int,
+            ),
+      scholarships: _list(
+        row['scholarships'],
+        (scholarship) => (
+          name: scholarship['name'] as String,
+          source: scholarship['source'] as String,
+          method: scholarship['method'] as String,
+          amount: scholarship['amount'] as int,
+          paidOn: _date(scholarship['paidOn']),
+        ),
+      ),
+    );
+  }),
+);
+
+/// 서버의 CurrentGrades.
+CurrentGrades currentGradesFromJson(Map<String, dynamic> json) => (
+  open: json['open'] as bool,
+  term: json['term'] == null ? null : _term(json['term']),
+  to: _date(json['to']),
+  courses: _list(
+    json['courses'],
+    (row) => (
+      name: row['name'] as String,
+      category: row['category'] as String,
+      credits: row['credits'] as num?,
+      state: switch (row['state']) {
+        'POSTED' => GradeState.posted,
+        'EVALUATION_REQUIRED' => GradeState.evaluationRequired,
+        _ => GradeState.notPosted,
+      },
+      grade: row['grade'] as String?,
+      score: row['score'] as num?,
+      items: _list(
+        row['items'],
+        (item) => (name: item['name'] as String, weight: item['weight'] as num, score: item['score'] as num?),
+      ),
+    ),
+  ),
+);
+
+DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as String);
 
 Term _term(Object? json) => (year: (json as Map<String, dynamic>)['year'] as int, name: json['name'] as String);
 

@@ -28,6 +28,11 @@ final eligibleProvider = _ofStudent((repository) => repository.getEligible());
 
 final academicProvider = _ofStudent((repository) => repository.getAcademic());
 
+/// 학교에서 바로 읽는 값. 접속이 끊겼으면 isSchoolDisconnected인 오류다.
+final financeProvider = _ofStudent((repository) => repository.getFinance());
+
+final currentGradesProvider = _ofStudent((repository) => repository.getCurrentGrades());
+
 final competencyProvider = _ofStudent((repository) => repository.getCompetency());
 
 final graduationPlanProvider = _ofStudent((repository) => repository.getGraduationPlan());

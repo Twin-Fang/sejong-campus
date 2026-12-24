@@ -1,13 +1,15 @@
 name: sejongcampus
 description: "세종캠퍼스 iOS, Android 앱"
 publish_to: 'none'
-version: 0.52.0+62
+version: 0.53.0+63
 
 environment:
   sdk: ^3.13.7
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations: # 달력 같은 기본 위젯의 한국어
     sdk: flutter
   flutter_riverpod: ^3.5.0 # 상태 관리
   go_router: ^18.2.1 # 화면 이동

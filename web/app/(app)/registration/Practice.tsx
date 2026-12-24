@@ -6,6 +6,7 @@ import { Dialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { clockText, COUNTDOWN_SECONDS, judge, newCode, queueAt, type Attempt, type Outcome, type Result, type Subject } from "@/lib/registration";
 import s from "./registration.module.css";
+import ui from "@/components/ui.module.css";
 
 const TICK_MS = 100;
 const since = (start: number) => (performance.now() - start) / 1000;
@@ -84,7 +85,7 @@ export function Practice({ subjects, onFinish, onStop }: { subjects: Subject[]; 
   const credits = subjects.filter((it) => shown.includes(it.lecture.key)).reduce((sum, it) => sum + it.lecture.credits, 0);
   return (
     <>
-      <p className={s.badge}>연습 중 · 학교에는 신청되지 않아요</p>
+      <p className={ui.state} data-on="">연습 중 · 학교에는 신청되지 않아요</p>
       <h1 className={s.clock} role="timer">{clockText(now)}</h1>
       {!search ? (
         <>

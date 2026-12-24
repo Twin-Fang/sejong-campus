@@ -10,8 +10,10 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
+import '../../../classroom/presentation/widgets/school_connect_view.dart';
 import '../../domain/entities/academic.dart';
 import '../providers/me_data_providers.dart';
+import 'current_grades_section.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
 import 'graduation_plan_card.dart';
@@ -36,6 +38,7 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
   bool _receiving = false;
   bool _withdrawing = false;
   bool _asking = false;
+  bool _connecting = false;
   String? _error;
 
   @override
@@ -124,6 +127,14 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     final academic = currentOf(async);
     if (academic == null) {
       return DetailPending(async: async, onRetry: () => ref.invalidate(academicProvider));
+    }
+    if (_connecting) {
+      return SchoolConnectView(
+        onConnected: () {
+          ref.invalidate(currentGradesProvider);
+          setState(() => _connecting = false);
+        },
+      );
     }
     final result = academic.result;
     final layout = DetailLayout(
@@ -235,6 +246,8 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       const SizedBox(height: AppSpace.s28),
       if (result.graduation != null) ...[const GraduationPlanCard(), const SizedBox(height: AppSpace.s28)],
       GraduationProgress(graduation: result.graduation),
+      const SizedBox(height: AppSpace.s28),
+      CurrentGradesSection(onConnect: () => setState(() => _connecting = true)),
       const SizedBox(height: AppSpace.s28),
       Text('학기별 성적', style: textTheme.titleLarge),
       const SizedBox(height: AppSpace.s4),

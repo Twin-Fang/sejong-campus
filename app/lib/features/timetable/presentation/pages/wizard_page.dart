@@ -234,7 +234,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
   @override
   Widget build(BuildContext context) {
     // 화면이 떠 있는 동안 시간표 목록을 버리지 않게 한다
-    final terms = ref.watch(timetablesProvider).value?.terms ?? const <Term>[];
+    final terms = ref.watch(timetablesProvider).value?.terms.take(openTermCount).toList() ?? const <Term>[];
     const title = '시간표 마법사';
     if (_error case final error?) {
       return BackScaffold(

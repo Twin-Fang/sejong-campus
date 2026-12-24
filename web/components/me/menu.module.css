@@ -1,0 +1,28 @@
+/* 내 정보의 메뉴. 시안은 이슈 #644의 B다. 넓으면 왼쪽에 모두 보이고, 좁으면 제목을 눌러 아래에서 연다 */
+.frame { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 0 40px; max-width: 1304px; margin: 0 auto; }
+.side { position: sticky; top: 92px; align-self: start; padding: 40px 0 40px 32px; }
+.side h2, .sheet h2 { margin: 0; font-size: var(--font-13); line-height: 20px; font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
+.side ul, .sheet ul { margin: 4px 0 20px; padding: 0; list-style: none; }
+.side a, .sheet a { display: flex; align-items: center; text-decoration: none; font-weight: 600; }
+.side a { min-height: 38px; padding-left: 14px; border-left: 2px solid var(--seed-color-stroke-neutral-weak); font-size: var(--font-16); color: var(--seed-color-fg-neutral-muted); }
+.side a:hover { color: var(--seed-color-fg-neutral); }
+.side a[aria-current], .sheet a[aria-current] { font-weight: 800; color: var(--seed-color-fg-brand); }
+.side a[aria-current] { border-left-color: var(--seed-color-fg-brand); }
+.side a:focus-visible, .sheet a:focus-visible, .opener:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+
+.opener { display: none; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.small { display: none; margin: 0; font-size: var(--font-17); font-weight: 700; }
+.sheet { width: 100%; max-width: 680px; max-height: 85dvh; margin: auto auto 0; padding: 24px 20px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: var(--seed-radius-r6) var(--seed-radius-r6) 0 0; background: var(--seed-color-bg-layer-floating); color: var(--seed-color-fg-neutral); }
+.sheet::backdrop { background: rgb(0 0 0 / .45); }
+.sheet[open] { animation: rise .28s cubic-bezier(.2, .8, .2, 1); }
+.sheet ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin-bottom: 12px; }
+.sheet a { min-height: 46px; font-size: var(--font-16); color: inherit; }
+@keyframes rise { from { transform: translateY(100%); } }
+
+@media (max-width: 1023px) {
+  .frame { display: block; }
+  .side, .wide { display: none; }
+  .opener { display: inline-flex; }
+  .small { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }

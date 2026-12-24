@@ -10,6 +10,7 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/state_label.dart';
 import '../../../me/presentation/widgets/formats.dart';
 import '../../../timetable/presentation/widgets/lecture_button.dart';
 import '../../domain/registration.dart';
@@ -122,7 +123,7 @@ class _PracticeViewState extends State<PracticeView> {
     return ListView(
       padding: const EdgeInsets.all(AppSpace.s20),
       children: [
-        const Align(alignment: Alignment.centerLeft, child: PracticeBadge('연습 중 · 학교에는 신청되지 않아요')),
+        const Align(alignment: Alignment.centerLeft, child: StateLabel('연습 중 · 학교에는 신청되지 않아요', active: true)),
         const SizedBox(height: AppSpace.s8),
         Text(
           clockText(now),
@@ -236,25 +237,6 @@ class _WaitBox extends StatelessWidget {
           Text(keepWords(title), textAlign: TextAlign.center, style: textTheme.titleLarge),
           for (final line in lines) Text(line, textAlign: TextAlign.center, style: textTheme.bodyLarge),
         ],
-      ),
-    );
-  }
-}
-
-/// 연습 화면임을 알리는 표시.
-class PracticeBadge extends StatelessWidget {
-  const PracticeBadge(this.label, {super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: ShapeDecoration(color: colors.bgBrandWeak, shape: const StadiumBorder()),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
-        child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.fgBrand)),
       ),
     );
   }

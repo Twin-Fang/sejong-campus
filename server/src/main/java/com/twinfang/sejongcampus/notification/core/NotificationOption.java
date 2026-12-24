@@ -14,6 +14,7 @@ public enum NotificationOption {
   ELIGIBLE_ONLY("관심 있는 소식", "내 조건에 맞는 것만", false),
   EXTERNAL_RECOMMENDATION("관심 있는 소식", "대외활동과 공모전 추천", false),
   UPCOMING_NOTICE("학교 일정", "곧 올라올 학사 공지", true),
+  CLUB_RECRUIT("동아리", "저장한 동아리의 모집", true),
   COMMUNITY_COMMENT("커뮤니티", "내 글의 댓글", true),
   COMMUNITY_REPLY("커뮤니티", "내 댓글의 답글", true),
   SERVICE("서비스 공지", "점검과 장애 안내", true);

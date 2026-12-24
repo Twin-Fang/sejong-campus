@@ -7,8 +7,8 @@ import { TextField } from "@/components/TextField";
 import { ApiError, connectSchool } from "@/lib/api";
 import s from "./classroom.module.css";
 
-/** 학교 접속이 끊겼을 때 비밀번호를 다시 받는 화면. 비밀번호를 저장하지 않아서 필요하다. */
-export function SchoolConnect({ onConnected }: { onConnected: () => void }) {
+/** 학교 접속이 끊겼을 때 비밀번호를 다시 받는 화면. 비밀번호를 저장하지 않아서 필요하다. inline이면 이미 제목이 있는 화면 안에 넣는다. */
+export function SchoolConnect({ onConnected, inline = false }: { onConnected: () => void; inline?: boolean }) {
   const [password, setPassword] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -26,9 +26,9 @@ export function SchoolConnect({ onConnected }: { onConnected: () => void }) {
     }
   }
   return (
-    <div className={a.page}>
-      <h1>학교 계정을 한 번 더 확인할게요</h1>
-      <p className={a.sub}>로그인한 지 시간이 지나 학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 예약할 수 있어요.</p>
+    <div className={inline ? undefined : a.page}>
+      {inline ? null : <h1>학교 계정을 한 번 더 확인할게요</h1>}
+      <p className={a.sub}>로그인한 지 시간이 지나 학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 할 수 있어요.</p>
       <form className={s.form} noValidate onSubmit={submit}>
         <TextField label="포털 비밀번호" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <p className={s.hint}>비밀번호는 학생 확인에만 쓰고 저장하지 않아요.</p>

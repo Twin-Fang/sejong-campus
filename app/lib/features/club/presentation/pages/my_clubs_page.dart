@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_row.dart';
+import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../domain/entities/club.dart';
+import '../club_labels.dart';
+import '../providers/club_data_providers.dart';
+
+/// 저장한 동아리, 내가 운영하는 동아리, 넘겨받을 때 쓰는 내 코드.
+class MyClubsPage extends ConsumerWidget {
+  const MyClubsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(myClubsProvider), clubs = ref.watch(clubListProvider);
+    final error = mine.error ?? clubs.error;
+    return BackScaffold(
+      title: '내 동아리',
+      body: switch ((mine.value, clubs.value)) {
+        (final mine?, final clubs?) => _content(context, mine, {for (final club in clubs) club.id: club}),
+        _ when error != null => MessageView.error(
+          error,
+          onRetry: () {
+            ref.invalidate(myClubsProvider);
+            ref.invalidate(clubListProvider);
+          },
+        ),
+        _ => const SkeletonList(),
+      },
+    );
+  }
+
+  Widget _content(BuildContext context, MyClubs mine, Map<String, ClubSummary> clubs) {
+    final textTheme = Theme.of(context).textTheme;
+    final saved = [for (final id in mine.saved) ?clubs[id]];
+    final waiting = mine.applications.where((it) => it.status != ClubApplicationStatus.approved);
+    Widget padded(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
+      child: child,
+    );
+    Widget heading(String text) => padded(Semantics(header: true, child: Text(text, style: textTheme.titleLarge)));
+    Widget note(String text) => padded(Text(keepWords(text), style: textTheme.bodyMedium));
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+      children: [
+        heading('저장한 동아리'),
+        if (saved.isEmpty) note('마음에 드는 동아리를 저장해 보세요. 모집 시작과 마감을 알려 드려요.'),
+        for (final club in saved)
+          AppRow(
+            label: club.name,
+            value: club.recruit == null ? null : recruitLabel(club.recruit!),
+            onTap: () => context.push('/clubs/${club.id}'),
+          ),
+        const SizedBox(height: AppSpace.s28),
+        heading('내가 운영하는 동아리'),
+        if (mine.managed.isEmpty) note('운영진으로 신청하면 소개를 고치고 모집 글을 올릴 수 있어요.'),
+        for (final club in mine.managed)
+          AppRow(label: club.name, value: club.role, onTap: () => context.push('/clubs/${club.clubId}/manage')),
+        for (final application in waiting) ...[
+          AppRow(label: clubs[application.clubId]?.name ?? '', value: application.status.label),
+          if (application.rejectReason case final reason?) note('이유: $reason'),
+        ],
+        padded(AppButton(label: '운영진으로 신청하기', neutral: true, onPressed: () => context.push('/clubs/apply'))),
+        const SizedBox(height: AppSpace.s28),
+        heading('내 코드'),
+        note('지금 운영진에게 알려 주면 동아리를 넘겨받을 수 있어요.'),
+        padded(Text(mine.transferCode, style: textTheme.headlineMedium)),
+        padded(
+          AppButton(
+            label: '코드 복사하기',
+            neutral: true,
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: mine.transferCode));
+              if (context.mounted) showNotice(context, '코드를 복사했어요');
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}

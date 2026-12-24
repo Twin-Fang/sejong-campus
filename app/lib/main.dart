@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/intro/presentation/widgets/splash_overlay.dart';
@@ -56,6 +57,9 @@ class SejongCampusApp extends ConsumerWidget {
       builder: (_, _) => MaterialApp.router(
         title: '세종캠퍼스',
         debugShowCheckedModeBanner: false,
+        locale: const Locale('ko'),
+        supportedLocales: const [Locale('ko')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: lightTheme,
         darkTheme: darkTheme,
         themeMode: settings.themeMode,
