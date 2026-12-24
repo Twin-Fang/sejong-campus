@@ -39,7 +39,7 @@ export default function WithdrawPage() {
       </ul>
 
       <h2>로그인할 수 없다면</h2>
-      <p><a href={CONTACT_URL} target="_blank" rel="noopener">문의 게시판</a>에 탈퇴하고 싶다고 남겨 주세요. 누구나 볼 수 있으니 학번과 이름은 적지 말아 주세요.</p>
+      <p><a href={CONTACT_URL} target="_blank" rel="noopener">지원 페이지</a>에서 탈퇴하고 싶다고 문의해 주세요.</p>
       <p>모으는 정보와 쓰는 곳은 <Link href="/privacy">개인정보처리방침</Link>에 있어요.</p>
     </article>
   );
