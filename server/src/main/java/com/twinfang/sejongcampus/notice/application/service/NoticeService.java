@@ -19,6 +19,7 @@ import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.notice.core.ExternalSources;
 import com.twinfang.sejongcampus.notice.core.PostKey;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
+import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeCategoryRepository;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.OpenNoticeSpecification;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -40,10 +41,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +59,7 @@ public class NoticeService {
   private static final int UNDATED_VISIBLE_DAYS = 30;
 
   private final NoticeRepository noticeRepository;
+  private final NoticeCategoryRepository noticeCategoryRepository;
   private final NoticeAnalysisRepository noticeAnalysisRepository;
   private final PastNoticeService pastNoticeService;
 
@@ -125,30 +127,20 @@ public class NoticeService {
   // department는 보는 학생의 학과다. 다른 학과 게시판 글을 빼고, null이면 학과 게시판 글을 모두 뺀다
   @Cacheable(cacheNames = "open-notice-pages", sync = true)
   public Page<NoticeSummaryResponse> getOpenNotices(Interest category, String department, int page, int size) {
-    List<Notice> notices = findOpenNotices(department).stream()
-        .filter(notice -> category == null || notice.getCategory() == category)
-        .toList();
-    Pageable pageable = PageRequest.of(page, size);
-    List<NoticeSummaryResponse> rows = notices.stream()
-        .skip(pageable.getOffset())
-        .limit(size)
-        .map(NoticeSummaryResponse::from)
-        .toList();
-    return new PageImpl<>(rows, pageable, notices.size());
+    Specification<Notice> open = openNotices(department);
+    Specification<Notice> condition = category == null ? open
+        : open.and((notice, query, builder) -> builder.equal(notice.get("category"), category));
+    return noticeRepository.findAll(condition, PageRequest.of(page, size, CLOSING_SOON)).map(NoticeSummaryResponse::from);
   }
 
   @Cacheable(cacheNames = "open-notices", sync = true)
   public List<NoticeSummaryResponse> getAllOpenNotices(String department) {
-    return findOpenNotices(department).stream().map(NoticeSummaryResponse::from).toList();
+    return noticeRepository.findAll(openNotices(department), CLOSING_SOON).stream().map(NoticeSummaryResponse::from).toList();
   }
 
   @Cacheable(cacheNames = "open-notice-categories", sync = true)
   public List<NoticeCategoryCountResponse> getOpenNoticeCategories(String department) {
-    return findOpenNotices(department).stream()
-        .collect(Collectors.groupingBy(Notice::getCategory, Collectors.counting()))
-        .entrySet().stream()
-        .map(entry -> new NoticeCategoryCountResponse(entry.getKey(), entry.getValue()))
-        .toList();
+    return noticeCategoryRepository.count(openNotices(department));
   }
 
   @Cacheable(cacheNames = "closing-today-notices", sync = true)
@@ -180,14 +172,12 @@ public class NoticeService {
         .collect(Collectors.toMap(NoticeAnalysis::getNoticeId, NoticeAnalysis::getResult));
   }
 
-  // 목록, 분야별 건수, 추천이 모두 이 결과를 써서 수가 서로 맞는다. 외부 공모전은 학교 공지가 묻히지 않게 뺀다
-  private List<Notice> findOpenNotices(String department) {
+  // 목록, 분야별 건수, 추천이 모두 이 조건을 써서 수가 서로 맞는다. 외부 공모전은 학교 공지가 묻히지 않게 뺀다
+  private Specification<Notice> openNotices(String department) {
     LocalDateTime now = LocalDateTime.now(SEOUL);
     Set<String> excludedSources = Stream.concat(ExternalSources.NAMES.stream(), DepartmentBoards.sourcesHiddenFrom(department).stream())
         .collect(Collectors.toSet());
-    return groupCopies(noticeRepository.findAll(OpenNoticeSpecification.of(now, undatedSince(now), excludedSources), CLOSING_SOON))
-        .map(List::getFirst)
-        .toList();
+    return OpenNoticeSpecification.of(now, undatedSince(now), excludedSources);
   }
 
   // 여러 게시판에 올라온 같은 공지끼리 묶는다. 묶음과 묶음 안의 순서는 받은 순서다
