@@ -6,7 +6,8 @@ import java.time.OffsetDateTime;
 public record AppStatusResponse(Platform ios, Platform android, Maintenance maintenance) {
 
   // 스토어 주소를 등록하지 않았으면 storeUrl은 null이다
-  public record Platform(String minVersion, String storeUrl, String updateMessage) {
+  // schoolAppUrl은 세종대 앱을 여는 주소다. 등록하지 않았거나 주소 없이 여는 안드로이드면 null이다
+  public record Platform(String minVersion, String storeUrl, String updateMessage, String schoolAppUrl) {
   }
 
   // 끝나는 시각을 정하지 않았으면 endsAt은 null이다

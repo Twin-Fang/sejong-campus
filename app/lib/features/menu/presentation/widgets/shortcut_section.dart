@@ -14,8 +14,11 @@ class ShortcutSection extends StatelessWidget {
   const ShortcutSection({super.key});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.s12, 0, AppSpace.s12, AppSpace.s24),
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.colors.bgBasement, width: 8)),
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [for (final feature in homeShortcuts) Expanded(child: _Shortcut(feature))],

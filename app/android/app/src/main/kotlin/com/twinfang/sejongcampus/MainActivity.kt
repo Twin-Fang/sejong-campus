@@ -4,13 +4,13 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 private const val QUIET_CHANNEL = "QUIET"
+private const val SCHOOL_APP = "kr.ac.sejong.smartcampus"
 private val AVATARS = listOf("GATE", "S", "E", "J", "O", "N", "G")
 
 class MainActivity : FlutterActivity() {
@@ -31,6 +31,16 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/school_app")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "open") {
+                    result.notImplemented()
+                } else {
+                    val launch = packageManager.getLaunchIntentForPackage(SCHOOL_APP)
+                    launch?.let(::startActivity)
+                    result.success(launch != null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/notifications")
             .setMethodCallHandler { call, result ->
                 val labels = call.arguments as? Map<*, *>
@@ -43,9 +53,8 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    // 이름은 서버가 보내는 채널과 같다. 채널은 안드로이드 8부터 있다
+    // 이름은 서버가 보내는 채널과 같다
     private fun setChannels(labels: Map<*, *>) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channels = labels.map { (id, name) ->
             NotificationChannel(id as String, name as String, NotificationManager.IMPORTANCE_DEFAULT)
         }

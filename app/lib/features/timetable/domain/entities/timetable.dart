@@ -33,8 +33,11 @@ typedef Timetable = ({
 /// 앞의 [openTermCount]개(다음 학기, 이번 학기)만 새로 짤 수 있다. 그 뒤는 시간표가 남아 있는 지난 학기다.
 const openTermCount = 2;
 
-/// 학기는 다음 학기부터 온다.
-typedef Timetables = ({List<Term> terms, List<Timetable> timetables});
+/// 지금 출석할 수 있는 수업. [until]부터는 출석할 수 없다.
+typedef Attending = ({String name, DateTime until});
+
+/// 학기는 다음 학기부터 온다. [attending]은 대표 시간표의 수업이고, 지금 출석할 수업이 없으면 null이다.
+typedef Timetables = ({List<Term> terms, List<Timetable> timetables, Attending? attending});
 
 /// 과목의 교수 한 명에게 달린 강의평.
 typedef CourseRating = ({String courseNumber, String instructor, num averageRating, int reviewCount});

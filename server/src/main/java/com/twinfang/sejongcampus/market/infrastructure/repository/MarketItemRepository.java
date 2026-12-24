@@ -4,11 +4,17 @@ import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityVisibility;
 import com.twinfang.sejongcampus.market.application.dto.request.MarketItemRequest;
 import com.twinfang.sejongcampus.market.application.dto.response.MarketItemSummaryResponse;
+import com.twinfang.sejongcampus.market.application.dto.response.MarketParticipantResponse;
 import com.twinfang.sejongcampus.market.core.BookCondition;
+import com.twinfang.sejongcampus.market.core.ItemCategory;
+import com.twinfang.sejongcampus.market.core.MarketType;
 import com.twinfang.sejongcampus.market.core.SaleStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -27,26 +33,54 @@ public class MarketItemRepository {
   public static final UUID BOARD_ID = UUID.fromString("5e1f0a3c-7b24-4c1d-9a60-181000000001");
 
   private static final String FROM = " FROM market_item i JOIN community_post p ON p.id = i.post_id JOIN member m ON m.id = p.member_id ";
+  // 책은 거래가 끝났을 때만 마감이다. 스케줄러 없이 읽을 때 계산한다
+  private static final String CLOSED = """
+      (i.status = 'SOLD' OR coalesce(i.deadline <= now(), FALSE)
+        OR coalesce((SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + 1 >= i.capacity, FALSE)
+        OR EXISTS (SELECT 1 FROM market_participant a WHERE a.post_id = i.post_id AND a.selected))""";
   private static final String SELECT = """
       SELECT i.*, p.title, p.content, p.member_id, p.author_display, p.created_at, m.student_id, m.major, m.name AS member_name,
-        (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + ") AS comment_count" + FROM;
+        (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + """
+      ) AS comment_count,
+        (SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + CASE WHEN i.capacity IS NULL THEN 0 ELSE 1 END AS participant_count,
+        (SELECT a.selected FROM market_participant a WHERE a.post_id = i.post_id AND a.member_id = :viewerId) AS my_selected,
+      """ + CLOSED + " AS closed" + FROM;
 
   private final JdbcClient jdbcClient;
 
   public record Detail(MarketItemSummaryResponse item, String content, boolean mine) {
   }
 
-  // query가 비어 있으면 거르지 않는다. onSaleOnly면 거래가 끝난 책을 뺀다
-  public Page<MarketItemSummaryResponse> findItems(String query, boolean onSaleOnly, UUID viewerId, Pageable pageable) {
-    String where = """
-        WHERE (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || i.course), lower(:query)) > 0)
-          AND (NOT :onSaleOnly OR i.status <> 'SOLD') AND """ + CommunityVisibility.POST;
+  // category와 query가 비어 있으면 거르지 않는다. onSaleOnly면 마감된 글을 뺀다
+  public Page<MarketItemSummaryResponse> findItems(List<MarketType> types, ItemCategory category, String query, boolean onSaleOnly,
+      UUID viewerId, Pageable pageable) {
+    Map<String, Object> params = new HashMap<>();
+    params.put("types", types.stream().map(MarketType::name).toList());
+    params.put("category", nameOf(category));
+    params.put("query", query);
+    params.put("onSaleOnly", onSaleOnly);
+    return find("""
+        i.type IN (:types) AND (CAST(:category AS text) IS NULL OR i.category = :category)
+          AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || i.course), lower(:query)) > 0)
+          AND (NOT :onSaleOnly OR NOT """ + CLOSED + ")", params, viewerId, pageable);
+  }
+
+  public Page<MarketItemSummaryResponse> findMine(UUID memberId, Pageable pageable) {
+    return find("p.member_id = :viewerId", Map.of(), memberId, pageable);
+  }
+
+  public Page<MarketItemSummaryResponse> findJoined(UUID memberId, Pageable pageable) {
+    return find("i.post_id IN (SELECT a.post_id FROM market_participant a WHERE a.member_id = :viewerId)", Map.of(), memberId, pageable);
+  }
+
+  private Page<MarketItemSummaryResponse> find(String condition, Map<String, ?> params, UUID viewerId, Pageable pageable) {
+    String where = " WHERE " + condition + " AND " + CommunityVisibility.POST;
     List<MarketItemSummaryResponse> items = jdbcClient.sql(SELECT + where + " ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
-        .param("query", query).param("onSaleOnly", onSaleOnly).param("viewerId", viewerId)
+        .params(params).param("viewerId", viewerId)
         .param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query((rs, row) -> toSummary(rs)).list();
     long total = jdbcClient.sql("SELECT count(*)" + FROM + where)
-        .param("query", query).param("onSaleOnly", onSaleOnly).param("viewerId", viewerId)
+        .params(params).param("viewerId", viewerId)
         .query(Long.class).single();
     return new PageImpl<>(items, pageable, total);
   }
@@ -60,18 +94,38 @@ public class MarketItemRepository {
 
   public void create(UUID postId, MarketItemRequest request) {
     jdbcClient.sql("""
-            INSERT INTO market_item (post_id, course, price, condition, place, status)
-            VALUES (:postId, :course, :price, :condition, :place, 'ON_SALE')""")
-        .param("postId", postId).param("course", request.course().strip()).param("price", request.price())
-        .param("condition", request.condition().name()).param("place", request.place().strip())
+            INSERT INTO market_item (post_id, type, category, course, price, condition, brand_new, place, link_url, capacity, deadline, status)
+            VALUES (:postId, :type, :category, :course, :price, :condition, coalesce(:brandNew, FALSE), :place, :linkUrl, :capacity, :deadline, 'ON_SALE')""")
+        .params(values(postId, request))
+        .param("type", (request.type() == null ? MarketType.USED_GOODS : request.type()).name())
+        .param("category", nameOf(request.type() == null ? ItemCategory.BOOK : request.category()))
         .update();
   }
 
+  // 먼저 설치한 앱은 분류와 새 제품을 모르고 보내지 않는다. 고른 상태가 어긋나지 않으면 있던 값을 둔다
   public void update(UUID postId, MarketItemRequest request) {
-    jdbcClient.sql("UPDATE market_item SET course = :course, price = :price, condition = :condition, place = :place WHERE post_id = :postId")
-        .param("postId", postId).param("course", request.course().strip()).param("price", request.price())
-        .param("condition", request.condition().name()).param("place", request.place().strip())
+    jdbcClient.sql("""
+            UPDATE market_item SET category = coalesce(:category, category), course = :course, price = :price, condition = :condition,
+              brand_new = coalesce(:brandNew, brand_new AND :condition = 'LIKE_NEW'), place = :place, link_url = :linkUrl,
+              capacity = :capacity, deadline = :deadline
+            WHERE post_id = :postId""")
+        .params(values(postId, request))
+        .param("category", nameOf(request.category()))
         .update();
+  }
+
+  private Map<String, Object> values(UUID postId, MarketItemRequest request) {
+    Map<String, Object> values = new HashMap<>();
+    values.put("postId", postId);
+    values.put("course", request.course());
+    values.put("price", request.price());
+    values.put("condition", request.condition().name());
+    values.put("brandNew", request.brandNew());
+    values.put("place", request.place().strip());
+    values.put("linkUrl", request.linkUrl());
+    values.put("capacity", request.capacity());
+    values.put("deadline", request.deadline() == null ? null : Timestamp.from(request.deadline()));
+    return values;
   }
 
   public void updateStatus(UUID postId, SaleStatus status) {
@@ -80,11 +134,60 @@ public class MarketItemRepository {
         .update();
   }
 
+  // 트랜잭션이 끝날 때까지 다른 학생의 참여가 기다린다
+  public void lock(UUID postId) {
+    jdbcClient.sql("SELECT post_id FROM market_item WHERE post_id = :postId FOR UPDATE")
+        .param("postId", postId)
+        .query(UUID.class).optional();
+  }
+
+  public void join(UUID postId, UUID memberId) {
+    jdbcClient.sql("INSERT INTO market_participant (post_id, member_id) VALUES (:postId, :memberId)")
+        .param("postId", postId).param("memberId", memberId)
+        .update();
+  }
+
+  public void leave(UUID postId, UUID memberId) {
+    jdbcClient.sql("DELETE FROM market_participant WHERE post_id = :postId AND member_id = :memberId")
+        .param("postId", postId).param("memberId", memberId)
+        .update();
+  }
+
+  // 지원한 학생이 아니면 바꾸지 않고 false를 돌려준다
+  public boolean select(UUID postId, UUID participantId) {
+    return jdbcClient.sql("""
+            UPDATE market_participant SET selected = (id = :participantId)
+            WHERE post_id = :postId AND EXISTS (SELECT 1 FROM market_participant a WHERE a.id = :participantId AND a.post_id = :postId)""")
+        .param("postId", postId).param("participantId", participantId)
+        .update() > 0;
+  }
+
+  public List<MarketParticipantResponse> findParticipants(UUID postId) {
+    return jdbcClient.sql("""
+            SELECT a.id, a.selected, a.created_at, m.student_id, m.major, m.name
+            FROM market_participant a JOIN member m ON m.id = a.member_id WHERE a.post_id = :postId ORDER BY a.created_at, a.id""")
+        .param("postId", postId)
+        .query((rs, row) -> new MarketParticipantResponse(rs.getObject("id", UUID.class),
+            AuthorDisplay.PARTIAL.label(rs.getString("student_id"), rs.getString("major"), rs.getString("name"), null),
+            rs.getBoolean("selected"), rs.getTimestamp("created_at").toInstant()))
+        .list();
+  }
+
+  private String nameOf(ItemCategory category) {
+    return category == null ? null : category.name();
+  }
+
   private MarketItemSummaryResponse toSummary(ResultSet rs) throws SQLException {
     String author = AuthorDisplay.valueOf(rs.getString("author_display"))
         .label(rs.getString("student_id"), rs.getString("major"), rs.getString("member_name"), null);
+    String category = rs.getString("category");
+    Timestamp deadline = rs.getTimestamp("deadline");
+    Boolean mySelected = rs.getObject("my_selected", Boolean.class);
     return new MarketItemSummaryResponse(rs.getObject("post_id", UUID.class), rs.getString("title"), rs.getString("course"),
         rs.getInt("price"), BookCondition.valueOf(rs.getString("condition")), rs.getString("place"),
-        SaleStatus.valueOf(rs.getString("status")), author, rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(), null);
+        SaleStatus.valueOf(rs.getString("status")), author, rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(), null,
+        MarketType.valueOf(rs.getString("type")), category == null ? null : ItemCategory.valueOf(category), rs.getBoolean("brand_new"),
+        rs.getString("link_url"), rs.getObject("capacity", Integer.class), rs.getInt("participant_count"),
+        deadline == null ? null : deadline.toInstant(), rs.getBoolean("closed"), mySelected != null, Boolean.TRUE.equals(mySelected));
   }
 }

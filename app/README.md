@@ -1,6 +1,6 @@
 # 세종캠퍼스 앱
 
-iOS와 Android용 Flutter 앱이에요.
+iOS와 Android용 Flutter 앱이에요. iOS 26, Android 13부터 설치할 수 있어요.
 
 ```bash
 flutter pub get
