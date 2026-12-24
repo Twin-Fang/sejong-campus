@@ -25,7 +25,7 @@ public enum CreditHistoryType {
   MISSION("미션 보상"),
   STREAK("연속 출석"),
   EVENT("이벤트 보상"),
-  ADMIN("운영자 조정");
+  ADMIN("크레딧 조정");
 
   private final String label;
 }

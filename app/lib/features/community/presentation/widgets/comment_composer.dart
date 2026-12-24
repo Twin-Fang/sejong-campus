@@ -51,7 +51,6 @@ class _CommentComposerState extends State<CommentComposer> {
     final picked = await showChoiceSheet(
       context,
       title: '댓글에 이름을 어떻게 보여 줄까요?',
-      message: '관리자는 익명으로 쓴 댓글도 누가 썼는지 볼 수 있어요.',
       selected: _display,
       choices: [
         for (final display in AuthorDisplay.values)

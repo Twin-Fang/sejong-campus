@@ -16,7 +16,7 @@ export function ProfileReport({ memberId }: { memberId: string }) {
     const ok = await attempt(() => reportProfile(memberId, reason));
     setBusy(false);
     setOpen(false);
-    if (ok) toast("신고했어요. 관리자가 확인할게요.");
+    if (ok) toast("신고했어요. 확인할게요.");
   }
   return (
     <div className={s.report}>

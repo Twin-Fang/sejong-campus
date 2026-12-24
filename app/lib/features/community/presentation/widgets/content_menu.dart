@@ -89,7 +89,7 @@ class ContentMenu extends ConsumerWidget {
     if (reason == null || !context.mounted) return;
     final repository = ref.read(communityRepositoryProvider);
     if (!await attempt(context, () => repository.report(target, reason)) || !context.mounted) return;
-    showNotice(context, '신고했어요. 관리자가 확인할게요.');
+    showNotice(context, '신고했어요. 확인할게요.');
   }
 
   Future<void> _block(BuildContext context, WidgetRef ref) async {

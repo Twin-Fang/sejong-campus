@@ -15,7 +15,7 @@ enum ShowcaseStatus {
   pending('승인을 기다려요'),
   approved('공개하고 있어요'),
   rejected('반려됐어요'),
-  hidden('관리자가 숨겼어요');
+  hidden('숨겨졌어요');
 
   const ShowcaseStatus(this.label);
 

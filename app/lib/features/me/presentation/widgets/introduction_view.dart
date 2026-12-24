@@ -98,7 +98,7 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> {
       children: [
         if (me.profileHidden) ...[
           Text(
-            '관리자가 프로필을 가려서 지금은 나만 볼 수 있어요. 내용을 고치면 관리자가 확인한 뒤 다시 보여 드려요.',
+            '지금은 나만 볼 수 있어요. 내용을 고치면 확인한 뒤 다시 보여 드려요.',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand),
           ),
           const SizedBox(height: AppSpace.s16),

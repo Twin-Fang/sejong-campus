@@ -126,7 +126,6 @@ class _CommentBarState extends ConsumerState<CommentBar> {
     final picked = await showOptionSheet<AuthorDisplay>(
       context,
       title: '댓글에 이름을 어떻게 보여 줄까요?',
-      message: '관리자는 익명으로 쓴 댓글도 누가 썼는지 볼 수 있어요.',
       options: [
         for (final display in AuthorDisplay.values) (display, '${display.label} · ${widget.seller.labelFor(display)}'),
       ],

@@ -31,7 +31,7 @@ class _ProfileReportState extends ConsumerState<ProfileReport> {
     var kind = NoticeKind.done;
     try {
       await ref.read(authRepositoryProvider).reportProfile(widget.memberId, reason);
-      message = '신고했어요. 관리자가 확인할게요.';
+      message = '신고했어요. 확인할게요.';
     } catch (error) {
       message = errorMessageOf(error);
       kind = NoticeKind.error;

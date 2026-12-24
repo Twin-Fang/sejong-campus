@@ -41,7 +41,7 @@ export function ShowcaseForm({ mine }: { mine?: MyShowcase }) {
     setSending(true);
     const body = { name, summary, description, category, maker, color, webUrl: webUrl.trim() || null, appUrl: appUrl.trim() || null, imageFileId: image?.id ?? null };
     if (await attempt(() => (old ? putShowcase(old.id, body) : createShowcase(body)))) {
-      toast(old ? "고친 내용을 보냈어요. 관리자가 다시 확인할게요." : "신청했어요. 관리자가 확인하면 공개해요.");
+      toast(old ? "고친 내용을 보냈어요. 다시 확인할게요." : "신청했어요. 확인하면 공개해요.");
       router.replace("/services/mine");
     } else setSending(false);
   }
@@ -49,7 +49,7 @@ export function ShowcaseForm({ mine }: { mine?: MyShowcase }) {
     <form className={`${c.form} ${m.form}`} onSubmit={send}>
       <BackLink className={`${c.back} hit`} />
       <h1>{old ? "내 앱 고치기" : "내 앱 올리기"}</h1>
-      {mine?.status === "APPROVED" ? <p className={m.tip}>고치면 관리자가 다시 확인할 때까지 목록에서 잠시 빠져요.</p> : null}
+      {mine?.status === "APPROVED" ? <p className={m.tip}>고치면 다시 확인할 때까지 목록에서 잠시 빠져요.</p> : null}
       <TextField label="서비스 이름" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
       <TextField label="한 줄 소개" maxLength={60} value={summary} onChange={(e) => setSummary(e.target.value)} />
       <label className={m.area}>자세한 소개<textarea maxLength={2000} rows={6} value={description} onChange={(e) => setDescription(e.target.value)} /></label>

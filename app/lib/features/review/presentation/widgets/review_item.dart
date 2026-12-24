@@ -70,7 +70,7 @@ class _ReviewItemState extends ConsumerState<ReviewItem> {
     if (reason == null || !mounted) return;
     await _run(() async {
       await ref.read(reviewRepositoryProvider).report(widget.review.id, reason);
-      if (mounted) showNotice(context, '신고했어요. 운영자가 확인할게요.');
+      if (mounted) showNotice(context, '신고했어요. 확인할게요.');
     });
   }
 
@@ -100,7 +100,7 @@ class _ReviewItemState extends ConsumerState<ReviewItem> {
               decoration: BoxDecoration(color: colors.bgNeutralWeak, borderRadius: BorderRadius.circular(AppRadius.r3)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
-                child: Text('신고를 확인한 운영자가 숨긴 글이에요. 다른 학생에게는 보이지 않아요.', style: textTheme.bodyMedium),
+                child: Text('신고로 숨겨진 글이에요. 다른 학생에게는 보이지 않아요.', style: textTheme.bodyMedium),
               ),
             ),
           ],
