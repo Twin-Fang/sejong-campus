@@ -33,22 +33,24 @@ public class MarketItemRepository {
   // 이 게시판은 마이그레이션이 만든다
   public static final UUID BOARD_ID = UUID.fromString("5e1f0a3c-7b24-4c1d-9a60-181000000001");
 
-  private static final String FROM = " FROM market_item i JOIN community_post p ON p.id = i.post_id JOIN member m ON m.id = p.member_id ";
+  static final String FROM = " FROM market_item i JOIN community_post p ON p.id = i.post_id JOIN member m ON m.id = p.member_id ";
   // 책은 거래가 끝났을 때만 마감이다. 스케줄러 없이 읽을 때 계산한다
-  private static final String CLOSED = """
+  static final String CLOSED = """
       (i.status = 'SOLD' OR coalesce(i.deadline <= now(), FALSE)
         OR coalesce((SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + 1 >= i.capacity, FALSE)
         OR EXISTS (SELECT 1 FROM market_participant a WHERE a.post_id = i.post_id AND a.selected))""";
-  private static final String NEWEST = "p.created_at DESC, p.id";
+  static final String NEWEST = "p.created_at DESC, p.id";
   // 같이 먹기는 만날 시각이 가까운 것부터다. 마감된 글은 뒤에 둔다
   private static final String MEETING_SOON = CLOSED + ", i.deadline, p.id";
-  private static final String SELECT = """
+  // SQL에 :viewerId가 있어야 한다. 관리자는 읽는 학생이 없어 null을 넣는다
+  static final String COLUMNS = """
       SELECT i.*, p.title, p.content, p.member_id, p.author_display, p.created_at, m.student_id, m.major, m.name AS member_name, m.avatar,
         (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + """
       ) AS comment_count,
         (SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + CASE WHEN i.capacity IS NULL THEN 0 ELSE 1 END AS participant_count,
         (SELECT a.selected FROM market_participant a WHERE a.post_id = i.post_id AND a.member_id = :viewerId) AS my_selected,
-      """ + CLOSED + " AS closed" + FROM;
+      """ + CLOSED + " AS closed";
+  private static final String SELECT = COLUMNS + FROM;
 
   private final JdbcClient jdbcClient;
 
@@ -192,7 +194,7 @@ public class MarketItemRepository {
     return category == null ? null : category.name();
   }
 
-  private MarketItemSummaryResponse toSummary(ResultSet rs) throws SQLException {
+  static MarketItemSummaryResponse toSummary(ResultSet rs) throws SQLException {
     String author = AuthorDisplay.valueOf(rs.getString("author_display"))
         .label(rs.getString("student_id"), rs.getString("major"), rs.getString("member_name"), null);
     String category = rs.getString("category");
