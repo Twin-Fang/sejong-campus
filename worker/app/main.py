@@ -53,6 +53,11 @@ class PlanRequest(BaseModel):
     document: str = Field(min_length=1)
 
 
+class TimetableWishRequest(BaseModel):
+    text: str = Field(min_length=1)
+    condition: ai.TimetableCondition
+
+
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1)
     documents: list[str] = []
@@ -92,6 +97,11 @@ def pick_postings(request: PickRequest) -> ai.Picks:
 @app.post("/graduation-plans", dependencies=[Depends(require_api_key)])
 def plan_graduation(request: PlanRequest) -> ai.GraduationPlan:
     return ai.plan_graduation(request.document)
+
+
+@app.post("/timetables/condition", dependencies=[Depends(require_api_key)])
+def read_timetable_wish(request: TimetableWishRequest) -> ai.TimetableWish:
+    return ai.read_timetable_wish(request.text, request.condition)
 
 
 @app.post("/chat", dependencies=[Depends(require_api_key)])
