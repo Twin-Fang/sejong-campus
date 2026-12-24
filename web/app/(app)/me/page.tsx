@@ -8,6 +8,7 @@ import { AccountSection } from "@/components/me/AccountSection";
 import { CompetencySection } from "@/components/me/CompetencySection";
 import { CommunitySection } from "@/components/me/CommunitySection";
 import { CreditSection } from "@/components/me/CreditSection";
+import { FinanceSection } from "@/components/me/FinanceSection";
 import { EligibleNow, type Eligible } from "@/components/me/EligibleNow";
 import { IntroductionSection } from "@/components/me/IntroductionSection";
 import { SummaryRows, type Loaded } from "@/components/me/SummaryRows";
@@ -19,6 +20,7 @@ import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 const VIEWS = {
   time: { title: "시간표", about: "이번 학기에 듣는 수업을 요일과 시간별로 보여 드려요." },
   grades: { title: "성적과 졸업 요건", about: "졸업까지 무엇이 남았고 무엇부터 하면 되는지 알려 드려요." },
+  finance: { title: "장학금과 등록금", about: "학기마다 받은 장학금과 낸 등록금을 한곳에 모아 보여 드려요." },
   competency: { title: "역량 점수", about: "두드림에서 모은 점수가 다른 회원들 가운데 어디쯤인지 보여 드려요." },
   credit: { title: "크레딧", about: "남은 크레딧과 받고 쓴 내역을 볼 수 있어요." },
   profile: { title: "프로필", about: "나를 소개하고 다른 학생에게 알려 보세요. 넣고 싶은 것만 넣어도 돼요." },
@@ -31,7 +33,7 @@ const WAITING = { value: null, failed: false };
 const onHash = (changed: () => void) => { addEventListener("hashchange", changed); return () => removeEventListener("hashchange", changed); };
 const useHash = () => useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
 
-/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 위의 탭이나 한 줄 요약을 누르면 연다(#time, #grades, #competency, #profile, #community, #account). */
+/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 위의 탭이나 한 줄 요약을 누르면 연다(#time, #grades, #finance, #competency, #profile, #community, #account). */
 export default function MePage() {
   const me = useMe(), hash = useHash();
   const [eligible, setEligible] = useState<Loaded<Eligible>>(WAITING);
@@ -97,6 +99,7 @@ export default function MePage() {
         : view === "community" ? <CommunitySection />
         : view === "credit" ? <CreditSection key={credit!.histories.content[0]?.id} first={credit!} />
         : view === "profile" ? <IntroductionSection />
+        : view === "finance" ? <FinanceSection />
         : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: false })} />
         : <AcademicSection part={view} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: false }); setAcademicChanges((n) => n + 1); }} />}
     </div>

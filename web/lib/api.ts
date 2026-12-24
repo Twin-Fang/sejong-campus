@@ -9,6 +9,7 @@ import * as mockMissions from "./mock-missions";
 import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
+import * as mockSchoolRecords from "./mock-school-records";
 import * as mockShowcases from "./mock-showcases";
 import * as mockLabs from "./mock-labs";
 import * as mockSpaces from "./mock-spaces";
@@ -61,6 +62,16 @@ export type Academic = {
     semesters: { term: Term; averageGrade: number | null; credits: number; courses: CompletedCourse[] }[];
     currentTerm: Term; currentCourses: CurrentCourse[]; graduation: Graduation | null; fetchedAt: string;
   } | null;
+};
+/** 학교에서 바로 읽은 등록금과 장학금. semesters는 최근 학기부터 온다. 등록 내역이 없는 학기는 payment가 null이다. deducted는 등록금에서 미리 뺀 장학금이고, 나눠 냈으면 billed와 paid가 다르다. */
+export type SchoolFinance = {
+  scholarshipTotal: number;
+  semesters: { term: Term; payment: { tuition: number; deducted: number; billed: number; paid: number } | null; scholarships: { name: string; source: string; method: string; amount: number; paidOn: string | null }[] }[];
+};
+/** 학교에서 바로 읽은 이번 학기 성적. 성적 조회 기간이 아니면 open이 거짓이고 courses가 비어 있다. POSTED가 아닌 과목은 grade와 score가 null이다. 점수는 100점 만점이고 weight는 총점에 들어가는 비율(%)이다. */
+export type CurrentGrades = {
+  open: boolean; term: Term | null; from: string | null; to: string | null;
+  courses: { courseNumber: string; name: string; category: string; credits: number; state: "POSTED" | "NOT_POSTED" | "EVALUATION_REQUIRED"; grade: string | null; score: number | null; items: { name: string; weight: number; score: number | null }[] }[];
 };
 /** AI가 졸업까지 남은 요건을 보고 정리한 할 일. 할 일이 없으면 steps가 비어 있다. */
 export type GraduationPlan = { headline: string; steps: { title: string; reason: string }[] };
@@ -650,6 +661,9 @@ export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompet
 export const getGraduationPlan = (): Promise<GraduationPlan> => (MOCK ? mock.getGraduationPlan() : request<GraduationPlan>("GET", "/api/me/academic/plan"));
 export const getNextCourses = (): Promise<NextCourses> => (MOCK ? mock.getNextCourses() : request<NextCourses>("GET", "/api/me/academic/next-courses"));
 export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() : request<Academic>("GET", "/api/me/academic"));
+/** 학교 접속이 끊겼으면 SCHOOL_LOGIN_REQUIRED다. */
+export const getSchoolFinance = (): Promise<SchoolFinance> => (MOCK ? mockSchoolRecords.getSchoolFinance() : request<SchoolFinance>("GET", "/api/me/academic/finance"));
+export const getCurrentGrades = (): Promise<CurrentGrades> => (MOCK ? mockSchoolRecords.getCurrentGrades() : request<CurrentGrades>("GET", "/api/me/academic/current-grades"));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
 export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));

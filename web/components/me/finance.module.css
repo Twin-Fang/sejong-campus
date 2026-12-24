@@ -1,0 +1,42 @@
+/* 장학금과 등록금, 이번 학기 성적. 줄과 막대의 모양은 성적과 졸업 요건(academic.module.css)과 같다 */
+.waiting { display: grid; gap: 16px; margin: 32px 0 0; }
+.retry { margin: 16px 0 0; }
+.title { margin: 36px 0 4px; font-size: var(--font-16); font-weight: 700; }
+.note { margin: 20px 0 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+
+.term { border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); font-variant-numeric: tabular-nums; }
+.term summary { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 16px; padding: 18px 0; cursor: pointer; list-style: none; }
+.term summary::-webkit-details-marker { display: none; }
+.term summary:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.term summary b { font-size: var(--font-17); font-weight: 700; }
+.term summary strong { grid-column: 2; font-size: var(--font-18); text-align: right; }
+.term summary strong small { margin-right: 6px; font-size: var(--font-13); font-weight: 500; color: var(--seed-color-fg-neutral-muted); }
+.term summary > span { grid-column: 1 / -1; font-size: var(--font-14); font-weight: 600; color: var(--seed-color-fg-brand); }
+/* 등록금 가운데 장학금으로 미리 뺀 만큼 */
+.term summary > i, .items i { display: block; overflow: hidden; border-radius: var(--radius-5); background: var(--seed-color-bg-neutral-weak); }
+.term summary > i { grid-column: 1 / -1; height: 10px; margin-top: 6px; }
+.term i i { display: block; height: 100%; border-radius: var(--radius-5); background: var(--seed-color-fg-brand); }
+
+.term dl { margin: 0; padding: 0 0 16px; }
+.term dl div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: var(--font-15); line-height: 22px; }
+.term dt { color: var(--seed-color-fg-neutral-muted); }
+.term dd { margin: 0; white-space: nowrap; }
+.term div[data-total] { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); font-weight: 700; }
+.term div[data-total] dt { color: inherit; }
+.term h3 { margin: 4px 0 0; font-size: var(--font-14); font-weight: 700; }
+.term ul { margin: 0; padding: 4px 0 16px; list-style: none; }
+.term li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; font-size: var(--font-15); }
+.term li b { white-space: nowrap; }
+.term small { display: block; font-size: var(--font-13); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.term summary strong small { display: inline; }
+
+/* 이번 학기 성적 */
+.course { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 0; font-size: var(--font-16); font-weight: 600; }
+.course small { font-weight: 400; }
+.course strong { font-size: var(--font-18); }
+.term summary.course { display: flex; }
+.term summary.course > span { font-size: inherit; color: inherit; }
+.items li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+.items small { display: inline; margin-left: 6px; }
+.items li > i { grid-column: 1 / -1; height: 6px; }
+@media (max-width: 760px) { .big dd { font-size: 32px; line-height: 40px; } }
