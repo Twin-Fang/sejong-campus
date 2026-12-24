@@ -171,8 +171,6 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
                   child: AppLinkButton(label: '시간표 짜기', arrow: true, onPressed: () => context.push('/timetable')),
                 ),
               ],
-              const SizedBox(height: AppSpace.s16),
-              Text(keepWords('순서와 경쟁은 올클의 수강신청 연습을 참고했어요. 실제 화면과 다를 수 있어요.'), style: textTheme.bodyMedium),
             ],
           ),
         ),
