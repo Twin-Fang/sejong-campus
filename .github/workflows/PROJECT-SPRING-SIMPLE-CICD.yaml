@@ -85,7 +85,7 @@ env:
 
   # 🌐 Port settings
   CONTAINER_INTERNAL_PORT: "8080"  # Spring Boot internal port (fixed)
-  BLUE_PORT: "8093"
+  BLUE_PORT: "8091"  # 8093은 Docker 안에서 잠긴 sejong-campus-blue가 잡고 있어 쓰지 않는다
   GREEN_PORT: "8092"
 
   # 🔀 Nginx (DSM reverse proxy)
@@ -290,7 +290,7 @@ jobs:
             NGINX_BACKUP_DIR="${{ env.NGINX_BACKUP_DIR }}"
 
             has_container() { SUDO docker ps -a --format '{{.Names}}' | grep -qx "$1"; }
-            port_of() { if [ "$1" = "blue" ]; then echo "${{ env.BLUE_PORT }}"; else echo "${{ env.GREEN_PORT }}"; fi; }
+            port_of() { if [ "$1" = "blue2" ]; then echo "${{ env.BLUE_PORT }}"; else echo "${{ env.GREEN_PORT }}"; fi; }
 
             # 같은 포트에 다른 서비스가 떠 있을 수 있어 우리 컨테이너인지도 함께 본다
             is_healthy() { SUDO docker ps --format '{{.Names}}' | grep -qx "$PROJECT_NAME-$1" && curl -fs -o /dev/null --max-time 5 "http://localhost:$(port_of $1)${{ env.HEALTHCHECK_PATH }}"; }
@@ -307,7 +307,9 @@ jobs:
             }
 
             # 처리하던 요청을 끝낼 시간을 주고 끈다
-            stop_container() { SUDO docker stop -t ${{ env.STOP_TIMEOUT_SECONDS }} "$1" >/dev/null; }
+            stop_container() {
+              SUDO timeout $((${{ env.STOP_TIMEOUT_SECONDS }} + 20)) docker stop -t ${{ env.STOP_TIMEOUT_SECONDS }} "$1" >/dev/null || { echo "⚠️ $1 이 꺼지지 않습니다"; return 1; }
+            }
 
             # DSM이 만든 설정에는 다른 서비스도 함께 있다. 우리 도메인 블록에서 포트가 적힌 줄의 "줄번호 포트"만 찾는다
             find_proxy_line() {
@@ -416,23 +418,18 @@ jobs:
             # ============================================================
             # 지금 응답하는 색(blue/green) 찾기
             # ============================================================
-            # 블루그린으로 바꾸기 전 컨테이너. 8093을 쓰고 있으므로 끄지 않고 이름만 blue로 바꾼다
-            if has_container "$PROJECT_NAME" && ! has_container "$PROJECT_NAME-blue"; then
-              SUDO docker rename "$PROJECT_NAME" "$PROJECT_NAME-blue"
-            fi
-
             set -- $(find_proxy_line)
             if [ $# -ne 2 ]; then
               echo "❌ nginx 설정에서 $SERVICE_DOMAIN 의 포트를 한 줄로 찾지 못해 멈춥니다"
               exit 1
             fi
-            if [ "$(grep -cE "^[[:space:]]*proxy_pass[[:space:]].*:($(port_of blue)|$(port_of green));" "$NGINX_CONF")" -gt 1 ]; then
-              echo "❌ 다른 도메인이 $(port_of blue)이나 $(port_of green) 포트를 쓰고 있어 멈춥니다"
+            if [ "$(grep -cE "^[[:space:]]*proxy_pass[[:space:]].*:($(port_of blue2)|$(port_of green));" "$NGINX_CONF")" -gt 1 ]; then
+              echo "❌ 다른 도메인이 $(port_of blue2)이나 $(port_of green) 포트를 쓰고 있어 멈춥니다"
               exit 1
             fi
             case "$2" in
-              "$(port_of blue)") OLD_COLOR=blue; NEW_COLOR=green ;;
-              "$(port_of green)") OLD_COLOR=green; NEW_COLOR=blue ;;
+              "$(port_of blue2)") OLD_COLOR=blue2; NEW_COLOR=green ;;
+              "$(port_of green)") OLD_COLOR=green; NEW_COLOR=blue2 ;;
               *) echo "❌ nginx가 모르는 포트($2)를 보고 있어 멈춥니다"; exit 1 ;;
             esac
 
@@ -510,14 +507,16 @@ jobs:
             check_domain
 
             if has_container "$OLD_CONTAINER"; then
-              stop_container "$OLD_CONTAINER"
-              # 이전 컨테이너가 대신 응답한 것이 아닌지 끈 뒤에 한 번 더 확인한다
-              check_domain
-              DEPLOY_OK=true
-              # 서버 전체를 prune하면 다른 프로젝트의 이미지까지 지우므로 이전 이미지 하나만 지운다
-              OLD_IMAGE=$(SUDO docker inspect --format '{{.Image}}' "$OLD_CONTAINER")
-              SUDO docker rm "$OLD_CONTAINER"
-              SUDO docker rmi "$OLD_IMAGE" >/dev/null 2>&1 || echo "ℹ️ 다른 컨테이너가 쓰는 이미지라 남깁니다"
+              # 새 서버는 이미 확인했으므로 이전 서버가 꺼지지 않아도 배포는 끝낸다
+              if stop_container "$OLD_CONTAINER"; then
+                # 이전 컨테이너가 대신 응답한 것이 아닌지 끈 뒤에 한 번 더 확인한다
+                check_domain
+                DEPLOY_OK=true
+                # 서버 전체를 prune하면 다른 프로젝트의 이미지까지 지우므로 이전 이미지 하나만 지운다
+                OLD_IMAGE=$(SUDO docker inspect --format '{{.Image}}' "$OLD_CONTAINER")
+                SUDO docker rm "$OLD_CONTAINER"
+                SUDO docker rmi "$OLD_IMAGE" >/dev/null 2>&1 || echo "ℹ️ 다른 컨테이너가 쓰는 이미지라 남깁니다"
+              fi
             fi
             DEPLOY_OK=true
 
