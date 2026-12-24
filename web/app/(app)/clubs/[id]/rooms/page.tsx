@@ -56,7 +56,7 @@ export default function ClubRoomsPage({ params }: { params: Promise<{ id: string
                   <strong>{it.name}</strong>
                   <small>{it.memberCount ? `${it.memberCount}명이 함께 있어요` : "먼저 들어가 이야기를 시작해 보세요"}</small>
                   <div className={s.acts} style={{ marginBottom: 0 }}>
-                    {it.chatRoomId ? <Link href={`${CLUB_CHAT}/${it.chatRoomId}`} className={ui.btn}>대화 보기</Link> : <Button variant="main" disabled={entering} onClick={() => void enter(it)}>들어가기</Button>}
+                    {it.chatRoomId ? <Link href={`${CLUB_CHAT}/${it.chatRoomId}`} className={ui.btn}>대화 보기</Link> : <Button disabled={entering} onClick={() => void enter(it)}>들어가기</Button>}
                     {managed ? <><Button onClick={() => { setNextName(it.name); setRenaming(it); }}>이름 바꾸기</Button><Button onClick={() => setDropping(it)}>없애기</Button></> : null}
                   </div>
                 </div>
