@@ -13,6 +13,7 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
+import '../../../../core/widgets/state_label.dart';
 import '../../domain/entities/market_community.dart';
 import '../../domain/entities/market_item.dart';
 import '../../market_providers.dart';
@@ -20,7 +21,6 @@ import '../market_labels.dart';
 import '../providers/market_data_providers.dart';
 import '../widgets/comment_section.dart';
 import '../widgets/content_menu.dart';
-import '../widgets/item_tile.dart';
 
 const _photoSize = 280.0;
 
@@ -139,7 +139,7 @@ class _BodyState extends ConsumerState<_Body> {
         ],
         Row(
           children: [
-            StatusBadge(item.status),
+            StateLabel(item.status.label, active: item.status == SaleStatus.onSale),
             const Spacer(),
             ContentMenu(
               target: CommunityTarget.post,

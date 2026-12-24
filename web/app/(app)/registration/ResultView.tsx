@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/Button";
 import { adviceOf, type Result, type Subject } from "@/lib/registration";
 import s from "./registration.module.css";
+import ui from "@/components/ui.module.css";
 
 const seconds = (value: number) => `${value.toFixed(1)}초`;
 
@@ -12,7 +13,7 @@ export function ResultView({ subjects, result, onAgain, onLeave }: { subjects: S
   const wrong = result.attempts.filter((it) => it.outcome === "WRONG_CODE").length;
   return (
     <>
-      <p className={s.badge}>연습 결과</p>
+      <p className={ui.state} data-on="">연습 결과</p>
       <h1>{subjects.length}과목 가운데 <em>{got}과목</em>을 신청했어요</h1>
       <p className={s.about}>{adviceOf(result)}</p>
       <dl className={s.nums}>

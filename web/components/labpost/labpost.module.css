@@ -4,8 +4,6 @@
 .dates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); margin-top: 20px; }
 .dates input { min-width: 0; }
 .row strong, .row p, .detail { overflow-wrap: anywhere; }
-.row em { display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: var(--seed-radius-full); font-size: var(--font-13); line-height: 20px; font-style: normal; font-weight: 700; background: var(--seed-color-bg-neutral-weak); }
-.row em[data-open] { color: var(--seed-color-fg-brand); }
 .detail dl { white-space: pre-wrap; }
 .detail dd a { color: inherit; text-underline-offset: 3px; }
 .labs { margin: 8px 0 0; padding: 0; list-style: none; }

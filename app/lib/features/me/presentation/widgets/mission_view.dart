@@ -8,6 +8,7 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -281,7 +282,7 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
                       onSubmitted: (_) => _sendCode(),
                     ),
                   ),
-                  _pill(context, '넣기', _busy ? null : _sendCode, ready: true),
+                  _rowButton(context, '넣기', _busy ? null : _sendCode, ready: true),
                 ],
               ),
               if (_error case final error?)
@@ -311,16 +312,16 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
         return Text('마감됐어요', style: done);
       case MissionState.ready:
         final claim = widget.onClaim;
-        return _pill(context, '받기', claim == null ? null : () => claim(mission.id), ready: true);
+        return _rowButton(context, '받기', claim == null ? null : () => claim(mission.id), ready: true);
       case MissionState.todo:
-        if (mission.method == 'CODE') return _pill(context, '코드 넣기', () => setState(() => _open = !_open));
-        if (mission.method == 'LINK') return _pill(context, '링크 열기', _openLink);
+        if (mission.method == 'CODE') return _rowButton(context, '코드 넣기', () => setState(() => _open = !_open));
+        if (mission.method == 'LINK') return _rowButton(context, '링크 열기', _openLink);
         final go = _go(context);
-        return go == null ? const SizedBox.shrink() : _pill(context, '하러 가기', go);
+        return go == null ? const SizedBox.shrink() : _rowButton(context, '하러 가기', go);
     }
   }
 
-  Widget _pill(BuildContext context, String label, VoidCallback? onPressed, {bool ready = false}) {
+  Widget _rowButton(BuildContext context, String label, VoidCallback? onPressed, {bool ready = false}) {
     final colors = context.colors;
     return FilledButton(
       onPressed: onPressed,
@@ -328,9 +329,9 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
         minimumSize: const Size(80, 40),
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14),
         textStyle: const TextStyle(fontSize: AppFont.s15, fontWeight: AppFont.bold),
-        backgroundColor: ready ? colors.fgBrand : colors.bgNeutralWeak,
-        foregroundColor: ready ? AppColors.onSolid : colors.fgNeutral,
-        shape: const StadiumBorder(),
+        backgroundColor: ready ? colors.bgBrandWeak : colors.bgNeutralWeak,
+        foregroundColor: ready ? colors.fgBrand : colors.fgNeutral,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r3)),
       ),
       child: Text(label),
     );

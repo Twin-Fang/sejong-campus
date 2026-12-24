@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/state_label.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 
@@ -60,7 +61,7 @@ class ItemTile extends StatelessWidget {
                   Row(
                     spacing: AppSpace.s8,
                     children: [
-                      if (item.status != SaleStatus.onSale) StatusBadge(item.status),
+                      if (item.status != SaleStatus.onSale) StateLabel(item.status.label),
                       Flexible(
                         child: Text(priceText(item.price), style: textTheme.titleLarge?.copyWith(color: titleColor)),
                       ),
@@ -82,20 +83,4 @@ class ItemTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 거래 상태 알약.
-class StatusBadge extends StatelessWidget {
-  const StatusBadge(this.status, {super.key});
-
-  final SaleStatus status;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: ShapeDecoration(color: context.colors.bgNeutralWeak, shape: const StadiumBorder()),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s2),
-      child: Text(status.label, style: Theme.of(context).textTheme.labelSmall),
-    ),
-  );
 }

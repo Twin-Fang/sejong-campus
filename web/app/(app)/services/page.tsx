@@ -14,6 +14,7 @@ import { useMaybeMe } from "@/lib/me";
 import { CATEGORIES, categoryLabel } from "@/lib/showcase";
 import { Poster } from "./Poster";
 import s from "./services.module.css";
+import ui from "@/components/ui.module.css";
 
 /** 광고 한 자리. 화면에 절반 넘게 보이면 노출을 한 번 센다. 횟수를 못 세도 화면은 그대로 쓴다 */
 function Ad({ ad: { id, showcase } }: { ad: NonNullable<ShowcaseList["ad"]> }) {
@@ -30,7 +31,7 @@ function Ad({ ad: { id, showcase } }: { ad: NonNullable<ShowcaseList["ad"]> }) {
   return (
     <Link ref={ref} href={`/services/${showcase.id}`} className={s.ad} onClick={() => { addAdClick(id).catch(() => {}); }}>
       <Poster showcase={showcase} />
-      <div><span className={s.badge}>광고</span><strong>{showcase.name}</strong><p>{showcase.summary}</p></div>
+      <div><span className={ui.state}>광고</span><strong>{showcase.name}</strong><p>{showcase.summary}</p></div>
     </Link>
   );
 }

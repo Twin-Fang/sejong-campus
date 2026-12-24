@@ -45,7 +45,7 @@ export default function MyServicesPage() {
           <ul className={s.rows}>
             {found.map((it) => (
               <li key={it.showcase.id}>
-                <span className={s.badge}>{STATUS_LABELS[it.status]}</span>
+                <span className={ui.state}>{STATUS_LABELS[it.status]}</span>
                 <strong>{it.showcase.name}</strong>
                 <p>{categoryLabel(it.showcase.category)} · {it.showcase.summary}</p>
                 {it.rejectReason ? <p data-reason>이유: {it.rejectReason}</p> : null}

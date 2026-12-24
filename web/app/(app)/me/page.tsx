@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import s from "@/components/me/me.module.css";
 import { AcademicSection } from "@/components/me/AcademicSection";
@@ -11,6 +10,8 @@ import { CreditSection } from "@/components/me/CreditSection";
 import { FinanceSection } from "@/components/me/FinanceSection";
 import { EligibleNow, type Eligible } from "@/components/me/EligibleNow";
 import { IntroductionSection } from "@/components/me/IntroductionSection";
+import { MenuSheet, SideMenu, type MenuGroup } from "@/components/me/MeMenu";
+import m from "@/components/me/menu.module.css";
 import { SummaryRows, type Loaded } from "@/components/me/SummaryRows";
 import { getAcademic, getActivity, getCompetency, getCredit, getRecommended, type Academic, type Competency, type Credit } from "@/lib/api";
 import { useMe } from "@/lib/me";
@@ -28,12 +29,18 @@ const VIEWS = {
   account: { title: "계정", about: "관심 분야와 로그인 상태를 확인하고 로그아웃할 수 있어요." },
 } as const;
 type View = keyof typeof VIEWS;
+const item = (key: View) => ({ key, href: `#${key}`, title: VIEWS[key].title });
+const GROUPS: MenuGroup[] = [
+  { name: "공지", items: [{ key: "eligible", href: "#", title: "지원할 공지" }, { key: "saved", href: "/saved", title: "저장한 공지" }] },
+  { name: "학교생활", items: [item("time"), item("grades"), item("finance"), item("competency")] },
+  { name: "나", items: [item("credit"), item("profile"), item("community"), item("account")] },
+];
 const WAITING = { value: null, failed: false };
 
 const onHash = (changed: () => void) => { addEventListener("hashchange", changed); return () => removeEventListener("hashchange", changed); };
 const useHash = () => useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
 
-/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 위의 탭이나 한 줄 요약을 누르면 연다(#time, #grades, #finance, #competency, #profile, #community, #account). */
+/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 메뉴나 한 줄 요약을 누르면 연다(#time, #grades, #finance, #competency, #profile, #community, #account). */
 export default function MePage() {
   const me = useMe(), hash = useHash();
   const [eligible, setEligible] = useState<Loaded<Eligible>>(WAITING);
@@ -69,39 +76,33 @@ export default function MePage() {
   // 자세한 화면을 열면 맨 위부터 보이고, 화면 낭독기도 제목부터 읽는다
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (view) { scrollTo(0, 0); title.current?.focus({ preventScroll: true }); } }, [view]);
-  // 좁은 화면에서 지금 보는 탭이 옆에 가려지지 않게 한다
-  const tab = useRef<HTMLAnchorElement>(null);
-  useEffect(() => { const it = tab.current; it?.parentElement?.scrollTo({ left: it.offsetLeft - 20 }); }, [view]);
-
-  const tabs = (
-    <nav className={s.tabs} aria-label="내 정보 메뉴">
-      {/* next/link는 #만 바뀌면 hashchange를 내지 않아 a를 쓴다 */}
-      <a ref={view ? undefined : tab} href="#" aria-current={view ? undefined : "page"}>지원할 공지</a>
-      <Link href="/saved">저장한 공지</Link>
-      {views.map((key) => <a key={key} ref={view === key ? tab : undefined} href={`#${key}`} aria-current={view === key ? "page" : undefined}>{VIEWS[key].title}</a>)}
-    </nav>
-  );
+  const groups: MenuGroup[] = GROUPS.map(({ name, items }) => ({ name, items: items.filter((it) => it.key !== "credit" || credit) }));
   if (!view) {
     return (
-      <div className={s.page}>
-        {tabs}
-        <EligibleNow found={eligible.value} failed={eligible.failed} asked={PROFILE_FIELDS.find((it) => it.key === hash)?.key ?? null} />
-        <SummaryRows academic={academic} competency={competency} schedule={schedule} credit={credit} />
+      <div className={m.frame}>
+        <SideMenu groups={groups} current="eligible" />
+        <div className={s.page}>
+          <MenuSheet groups={groups} current="eligible" title="지원할 공지" />
+          <EligibleNow found={eligible.value} failed={eligible.failed} asked={PROFILE_FIELDS.find((it) => it.key === hash)?.key ?? null} />
+          <SummaryRows academic={academic} competency={competency} schedule={schedule} credit={credit} />
+        </div>
       </div>
     );
   }
   return (
-    <div className={s.detail}>
-      {tabs}
-      <h1 ref={title} tabIndex={-1}>{VIEWS[view].title}</h1>
-      <p className={s.about}>{VIEWS[view].about}</p>
-      {view === "account" ? <AccountSection />
-        : view === "community" ? <CommunitySection />
-        : view === "credit" ? <CreditSection key={credit!.histories.content[0]?.id} first={credit!} />
-        : view === "profile" ? <IntroductionSection />
-        : view === "finance" ? <FinanceSection />
-        : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: false })} />
-        : <AcademicSection part={view} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: false }); setAcademicChanges((n) => n + 1); }} />}
+    <div className={m.frame}>
+      <SideMenu groups={groups} current={view} />
+      <div className={s.detail}>
+        <MenuSheet groups={groups} current={view} title={VIEWS[view].title} titleRef={title} />
+        <p className={s.about}>{VIEWS[view].about}</p>
+        {view === "account" ? <AccountSection />
+          : view === "community" ? <CommunitySection />
+          : view === "credit" ? <CreditSection key={credit!.histories.content[0]?.id} first={credit!} />
+          : view === "profile" ? <IntroductionSection />
+          : view === "finance" ? <FinanceSection />
+          : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: false })} />
+          : <AcademicSection part={view} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: false }); setAcademicChanges((n) => n + 1); }} />}
+      </div>
     </div>
   );
 }
