@@ -11,7 +11,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../router/locations.dart';
 import '../../../auth/auth_providers.dart';
 import '../../../auth/presentation/ask_login.dart';
@@ -32,14 +32,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _logout() async {
     if (_busy || !await showConfirmDialog(context, title: '로그아웃할까요?', confirmLabel: '로그아웃하기') || !mounted) return;
     var message = '로그아웃했어요';
+    var kind = NoticeKind.done;
     setState(() => _busy = true);
     try {
       await ref.read(authRepositoryProvider).logout();
     } on AppException catch (error) {
       // 서버에 닿지 못해도 이 기기의 로그인은 지워진다. 지우지 못한 때만 알린다
-      if (error.reason == 'SESSION_NOT_CLEARED') message = error.message;
+      if (error.reason == 'SESSION_NOT_CLEARED') {
+        message = error.message;
+        kind = NoticeKind.error;
+      }
     }
-    _done(message);
+    _done(message, kind);
   }
 
   Future<void> _withdraw() async {
@@ -55,19 +59,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
     if (!confirmed || !mounted) return;
     var message = '탈퇴했어요';
+    var kind = NoticeKind.done;
     setState(() => _busy = true);
     try {
       await ref.read(authRepositoryProvider).withdraw();
     } catch (error) {
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
-    _done(message);
+    _done(message, kind);
   }
 
-  void _done(String message) {
+  void _done(String message, NoticeKind kind) {
     if (!mounted) return;
     setState(() => _busy = false);
-    showNotice(context, message);
+    showNotice(context, message, kind: kind);
   }
 
   void _openNotifications(bool loggedIn) {

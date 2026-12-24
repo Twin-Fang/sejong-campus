@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../domain/entities/showcase.dart';
@@ -36,7 +36,7 @@ class MyShowcasesPage extends ConsumerWidget {
       ref.invalidate(myShowcasesProvider);
       ref.invalidate(showcaseListProvider);
     } catch (error) {
-      if (context.mounted) showNotice(context, errorMessageOf(error));
+      if (context.mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 

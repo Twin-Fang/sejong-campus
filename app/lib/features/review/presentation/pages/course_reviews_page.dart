@@ -5,7 +5,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/course_review.dart';
 import '../providers/review_data_providers.dart';
@@ -26,7 +26,7 @@ class CourseReviewsPage extends ConsumerWidget {
       ref.invalidate(courseReviewsProvider(_course));
       await ref.read(courseReviewsProvider(_course).future);
     } catch (error) {
-      if (context.mounted) showNotice(context, errorMessageOf(error));
+      if (context.mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 

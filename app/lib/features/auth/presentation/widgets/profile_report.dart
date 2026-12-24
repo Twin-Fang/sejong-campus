@@ -6,7 +6,7 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../auth_providers.dart';
 import '../../domain/entities/report_reason.dart';
 
@@ -28,15 +28,17 @@ class _ProfileReportState extends ConsumerState<ProfileReport> {
     if (reason == null || !mounted) return;
     setState(() => _busy = true);
     String message;
+    var kind = NoticeKind.done;
     try {
       await ref.read(authRepositoryProvider).reportProfile(widget.memberId, reason);
       message = '신고했어요. 관리자가 확인할게요.';
     } catch (error) {
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    showNotice(context, message);
+    showNotice(context, message, kind: kind);
   }
 
   Widget _sheet(BuildContext context) {

@@ -10,7 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/edge_swipe_back.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/solid_art.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../router/locations.dart';
@@ -149,7 +149,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ref.invalidate(meProvider);
     } catch (error) {
       debugPrint('복수전공·부전공을 저장하지 못함: ${error.runtimeType}');
-      if (mounted) showNotice(context, '복수전공·부전공은 저장하지 못했어요. 내 정보에서 다시 넣어 주세요.');
+      if (mounted) showErrorNotice(context, '복수전공·부전공은 저장하지 못했어요. 내 정보에서 다시 넣어 주세요.');
     }
   }
 

@@ -10,7 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
 import '../../domain/entities/course_review.dart';
 import '../providers/review_data_providers.dart';
@@ -49,7 +49,7 @@ class _ReviewsPageState extends ConsumerState<ReviewsPage> {
       ref.invalidate(reviewedCoursesProvider(_query));
       await ref.read(reviewedCoursesProvider(_query).future);
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 

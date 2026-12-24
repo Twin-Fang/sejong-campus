@@ -10,7 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../notice/presentation/notice_labels.dart';
@@ -39,7 +39,7 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
     try {
       await ref.read(openListProvider.notifier).load(category, more: more);
     } catch (error) {
-      if (mounted && turn == _turn) showNotice(context, errorMessageOf(error));
+      if (mounted && turn == _turn) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted && turn == _turn) setState(() => _loading = false);
   }

@@ -9,7 +9,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../club_providers.dart';
@@ -45,7 +45,7 @@ class _ClubManagePageState extends ConsumerState<ClubManagePage> {
       return true;
     } catch (error) {
       AppHaptics.error();
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
       return false;
     }
   }

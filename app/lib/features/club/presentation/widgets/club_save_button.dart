@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
 import '../../club_providers.dart';
@@ -18,6 +18,7 @@ class ClubSaveButton extends ConsumerWidget {
 
   Future<void> _change(ProviderContainer container, BuildContext page, {required bool saved}) async {
     String message;
+    var kind = saved ? NoticeKind.done : NoticeKind.undone;
     try {
       await container.read(clubRepositoryProvider).setSaved(clubId, saved: saved);
       container.invalidate(myClubsProvider);
@@ -25,8 +26,9 @@ class ClubSaveButton extends ConsumerWidget {
     } catch (error) {
       AppHaptics.error();
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
-    if (page.mounted) showNotice(page, message);
+    if (page.mounted) showNotice(page, message, kind: kind);
   }
 
   @override

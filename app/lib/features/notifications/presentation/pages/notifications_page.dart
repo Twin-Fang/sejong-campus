@@ -7,7 +7,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/notification_item.dart';
 import '../open_notification.dart';
@@ -29,7 +29,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       ref.invalidate(notificationsProvider);
       await ref.read(notificationsProvider.future);
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 
@@ -37,7 +37,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     try {
       await markRead(ProviderScope.containerOf(context), null);
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 

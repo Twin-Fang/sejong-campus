@@ -10,7 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/competency.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
@@ -43,7 +43,7 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    if (error != null) showNotice(context, error);
+    if (error != null) showErrorNotice(context, error);
   }
 
   @override

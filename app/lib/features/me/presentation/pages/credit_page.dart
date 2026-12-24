@@ -12,7 +12,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/credit.dart';
@@ -56,13 +56,15 @@ class _CreditPageState extends ConsumerState<CreditPage> {
       final amount = await ref.read(meRepositoryProvider).claimMission(id);
       if (!mounted) return;
       if (amount > 0) AppHaptics.success();
-      showNotice(context, amount > 0 ? '${commaText(amount)} 크레딧을 받았어요.' : '이미 받았거나 끝난 미션이에요.');
+      amount > 0
+          ? showNotice(context, '${commaText(amount)} 크레딧을 받았어요.')
+          : showErrorNotice(context, '이미 받았거나 끝난 미션이에요.');
       // 남은 크레딧, 내역, 머리줄, 미션을 다시 받는다
       ref.invalidate(meProvider);
       ref.invalidate(creditProvider);
       ref.invalidate(missionsProvider);
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted) setState(() => _claiming = false);
   }
@@ -81,7 +83,7 @@ class _CreditPageState extends ConsumerState<CreditPage> {
         });
       }
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted) setState(() => _busy = false);
   }

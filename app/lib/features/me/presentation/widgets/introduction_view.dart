@@ -10,7 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/domain/entities/introduction.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -51,7 +51,7 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> {
       final url = link.toUrl(_links[link]!.text);
       if (url == null) {
         AppHaptics.error();
-        showNotice(context, link.error);
+        showErrorNotice(context, link.error);
         return;
       }
       if (url.isNotEmpty) links[link] = url;
@@ -64,6 +64,7 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> {
       published: _published,
     );
     String message;
+    var kind = NoticeKind.done;
     try {
       await ref.read(meProvider.notifier).save((repository) => repository.saveIntroduction(introduction));
       AppHaptics.success();
@@ -77,10 +78,11 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> {
     } catch (error) {
       AppHaptics.error();
       message = errorMessageOf(error);
+      kind = NoticeKind.error;
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    showNotice(context, message);
+    showNotice(context, message, kind: kind);
   }
 
   @override

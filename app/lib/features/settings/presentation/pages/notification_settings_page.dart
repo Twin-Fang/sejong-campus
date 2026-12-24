@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/push/push_device.dart';
 import '../../../../core/widgets/app_row.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/notification_settings.dart';
 import '../providers/notification_settings_provider.dart';
 import '../widgets/notification_settings_view.dart';
@@ -18,7 +18,7 @@ class NotificationSettingsPage extends ConsumerWidget {
     final allowed = await ref.read(pushDeviceProvider).askPermission();
     if (!context.mounted) return;
     ref.invalidate(pushAllowedProvider);
-    if (!allowed) showNotice(context, '휴대폰 설정에서 세종캠퍼스 알림을 켜 주세요.');
+    if (!allowed) showErrorNotice(context, '휴대폰 설정에서 세종캠퍼스 알림을 켜 주세요.');
   }
 
   Future<void> _pickTime(BuildContext context, ClockTime current, Future<void> Function(ClockTime time) save) async {

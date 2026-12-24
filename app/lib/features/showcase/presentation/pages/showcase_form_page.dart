@@ -13,7 +13,7 @@ import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/showcase.dart';
 import '../../showcase_providers.dart';
 import '../providers/showcase_data_providers.dart';
@@ -127,7 +127,7 @@ class _FormState extends ConsumerState<_Form> {
     } catch (error) {
       if (!mounted) return;
       AppHaptics.error();
-      showNotice(context, errorMessageOf(error));
+      showErrorNotice(context, errorMessageOf(error));
       setState(() => _sending = false);
     }
   }

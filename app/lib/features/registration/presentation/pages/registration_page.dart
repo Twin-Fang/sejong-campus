@@ -12,7 +12,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../timetable/domain/entities/timetable.dart';
 import '../../../timetable/presentation/providers/timetables_provider.dart';
@@ -64,7 +64,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
     } on ParallelWaitError<Object?, (AsyncError?, AsyncError?)> catch (error) {
       if (mounted) {
         AppHaptics.error();
-        showNotice(context, errorMessageOf((error.errors.$1 ?? error.errors.$2)!.error));
+        showErrorNotice(context, errorMessageOf((error.errors.$1 ?? error.errors.$2)!.error));
       }
     } finally {
       if (mounted) setState(() => _picking = false);

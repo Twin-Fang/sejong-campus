@@ -13,7 +13,7 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/solid_scenes.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/notice.dart';
 import '../../domain/entities/notice_category.dart';
 import '../providers/notice_list_provider.dart';
@@ -43,7 +43,7 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
     } catch (error) {
       // 보던 목록은 그대로 두고 실패만 알린다
       if (!mounted) return;
-      showNotice(context, errorMessageOf(error));
+      showErrorNotice(context, errorMessageOf(error));
     }
   }
 

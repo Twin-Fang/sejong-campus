@@ -6,7 +6,7 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/notification_settings.dart';
 import '../providers/notification_settings_provider.dart';
@@ -18,7 +18,7 @@ Future<bool> saveNotificationChange(BuildContext context, Future<void> change) a
     return true;
   } catch (error) {
     AppHaptics.error();
-    if (context.mounted) showNotice(context, errorMessageOf(error));
+    if (context.mounted) showErrorNotice(context, errorMessageOf(error));
     return false;
   }
 }

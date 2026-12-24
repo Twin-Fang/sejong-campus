@@ -7,7 +7,7 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
-import '../../../../core/widgets/app_segment.dart';
+import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -75,7 +75,7 @@ class _ClubListPageState extends ConsumerState<ClubListPage> {
         ..sort((a, b) => a.recruit!.startsOn.compareTo(b.recruit!.startsOn)),
       open.isEmpty ? '모든 동아리' : '다른 동아리': shown.where((club) => club.recruit == null).toList(),
     };
-    return RefreshIndicator(
+    final list = RefreshIndicator(
       // 실패하면 보던 목록을 그대로 둔다
       onRefresh: () => ref.refresh(clubListProvider.future).then((_) {}, onError: (_) {}),
       child: ListView(
@@ -104,12 +104,6 @@ class _ClubListPageState extends ConsumerState<ClubListPage> {
                 ),
             ],
           ),
-          const SizedBox(height: AppSpace.s12),
-          AppSegment(
-            options: [for (final tab in _KindTab.values) (tab, tab.label)],
-            selected: _kind,
-            onSelect: (tab) => setState(() => _kind = tab),
-          ),
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.s32),
@@ -127,6 +121,16 @@ class _ClubListPageState extends ConsumerState<ClubListPage> {
             ],
         ],
       ),
+    );
+    return Column(
+      children: [
+        AppLineTabs(
+          options: [for (final tab in _KindTab.values) (tab, tab.label)],
+          selected: _kind,
+          onSelect: (tab) => setState(() => _kind = tab),
+        ),
+        Expanded(child: list),
+      ],
     );
   }
 }

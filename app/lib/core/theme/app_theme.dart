@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'app_font.dart';
 import 'app_colors.dart';
 import 'app_radius.dart';
-import 'app_space.dart';
 
 final appTheme = _buildTheme();
 
@@ -60,19 +59,15 @@ ThemeData _buildTheme() {
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
     ),
+    // 정하지 않으면 버튼과 누른 자국이 알약 모양이 된다
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: _buttonShape)),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(shape: _buttonShape)),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: colors.bgFloating, surfaceTintColor: Colors.transparent),
     dividerTheme: DividerThemeData(color: colors.strokeWeak, thickness: 1, space: 1),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      // 화면 아래의 주 버튼(높이 56)을 가리지 않게 그 위에 띄운다
-      insetPadding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s4, AppSpace.s16, 56 + AppSpace.s28),
-      backgroundColor: colors.fgNeutral,
-      contentTextStyle: TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.semibold, color: colors.bgDefault),
-      actionTextColor: colors.bgDefault,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r4)),
-    ),
   );
 }
+
+final _buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r3));
 
 /// 휴대폰의 위아래 시스템 막대를 화면 바탕색에 맞춘다. 없으면 Android의 아래 막대가 밝은 화면에서도 까맣다.
 final systemBarStyle = SystemUiOverlayStyle(

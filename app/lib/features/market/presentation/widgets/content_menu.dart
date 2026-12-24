@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/market_community.dart';
 import '../../market_providers.dart';
 import 'option_sheet.dart';
@@ -19,7 +19,7 @@ Future<bool> attempt(BuildContext context, Future<void> Function() request) asyn
     await request();
     return true;
   } catch (error) {
-    if (context.mounted) showNotice(context, errorMessageOf(error));
+    if (context.mounted) showErrorNotice(context, errorMessageOf(error));
     return false;
   }
 }

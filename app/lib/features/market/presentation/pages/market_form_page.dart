@@ -8,11 +8,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
-import '../../../../core/widgets/app_segment.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../domain/entities/market_community.dart';
@@ -101,7 +100,7 @@ class _FormState extends ConsumerState<_Form> {
 
   Future<void> _upload(List<PlatformFile> files) async {
     final room = maxMarketImages - _images.length;
-    if (files.length > room) showNotice(context, '사진은 $maxMarketImages장까지 올릴 수 있어요.');
+    if (files.length > room) showErrorNotice(context, '사진은 $maxMarketImages장까지 올릴 수 있어요.');
     setState(() => _uploading = true);
     final repository = ref.read(marketRepositoryProvider);
     for (final file in files.take(room)) {
@@ -240,12 +239,17 @@ class _FormState extends ConsumerState<_Form> {
                       children: [
                         Text('이름을 어떻게 보여 줄까요?', style: label),
                         // 만나서 거래하므로 익명은 고를 수 없다. 서버도 막는다
-                        AppSegment<AuthorDisplay>(
-                          options: [
-                            for (final display in [AuthorDisplay.partial, AuthorDisplay.full]) (display, display.label),
+                        Wrap(
+                          spacing: AppSpace.s8,
+                          runSpacing: AppSpace.s8,
+                          children: [
+                            for (final display in [AuthorDisplay.partial, AuthorDisplay.full])
+                              AppChip(
+                                label: display.label,
+                                selected: _display == display,
+                                onTap: () => setState(() => _display = display),
+                              ),
                           ],
-                          selected: _display,
-                          onSelect: (display) => setState(() => _display = display),
                         ),
                         Text(widget.seller.labelFor(_display), style: textTheme.bodyLarge),
                         Text(keepWords('만나서 거래하는 곳이라 익명으로는 올릴 수 없어요. 올린 뒤에는 바꿀 수 없어요.'), style: textTheme.bodyMedium),
