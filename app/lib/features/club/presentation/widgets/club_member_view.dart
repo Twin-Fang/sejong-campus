@@ -25,7 +25,8 @@ class ClubMemberView<T> extends ConsumerWidget {
     return BackScaffold(
       title: title,
       body: switch ((data, mine)) {
-        (AsyncValue(value: final data?), AsyncValue(value: final mine?)) => ListView(
+        // 보는 동안 부원에서 빠졌으면 앞서 받은 것을 보이지 않는다
+        (AsyncValue(value: final data?, hasError: false), AsyncValue(value: final mine?)) => ListView(
           padding: const EdgeInsets.all(AppSpace.s20),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: builder(data, mine),
