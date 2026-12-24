@@ -5,7 +5,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 
 /// 화면의 한 구역이 따로 불러오고 따로 실패하게 한다. 다시 받지 못해도 보던 값은 두고 알리기만 한다.
@@ -40,7 +40,7 @@ class _LoadableState<T> extends State<Loadable<T>> {
     final value = widget.value;
     if (!oldWidget.value.isLoading || value.isLoading || !value.hasError || !value.hasValue) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showNotice(context, widget.errorText ?? errorMessageOf(value.error!));
+      if (mounted) showErrorNotice(context, widget.errorText ?? errorMessageOf(value.error!));
     });
   }
 

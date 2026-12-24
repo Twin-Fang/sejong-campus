@@ -10,7 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../notice/presentation/widgets/interest_rays.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
@@ -101,7 +101,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
   @override
   Widget build(BuildContext context) {
     ref.listen(knowledgeProvider, (_, next) {
-      if (next.hasError && !next.isLoading && _shown != null) showNotice(context, errorMessageOf(next.error!));
+      if (next.hasError && !next.isLoading && _shown != null) showErrorNotice(context, errorMessageOf(next.error!));
     });
     final state = ref.watch(knowledgeProvider);
     const searching = MessageView(message: '찾고 있어요');

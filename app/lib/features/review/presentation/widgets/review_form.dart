@@ -10,7 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/course_review.dart';
 import '../providers/review_data_providers.dart';
 
@@ -74,7 +74,7 @@ class _ReviewFormState extends ConsumerState<ReviewForm> {
     } catch (error) {
       AppHaptics.error();
       if (!mounted) return;
-      showNotice(context, errorMessageOf(error));
+      showErrorNotice(context, errorMessageOf(error));
       setState(() => _busy = false);
     }
   }

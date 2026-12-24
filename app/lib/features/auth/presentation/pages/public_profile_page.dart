@@ -10,7 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../domain/entities/public_profile.dart';
 import '../providers/me_provider.dart';
@@ -82,7 +82,7 @@ class PublicProfilePage extends ConsumerWidget {
           AppRow(
             label: link.label,
             onTap: () async {
-              if (!await openWebLink(url) && context.mounted) showNotice(context, '페이지를 열지 못했어요');
+              if (!await openWebLink(url) && context.mounted) showErrorNotice(context, '페이지를 열지 못했어요');
             },
           ),
         if (introduction.about.isNotEmpty) ...[

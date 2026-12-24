@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../providers/market_data_providers.dart';
@@ -34,7 +34,7 @@ class _MarketPageState extends ConsumerState<MarketPage> {
       await ref.read(marketListProvider(_filter).future);
     } catch (error) {
       // 보던 목록은 그대로 두고 실패만 알린다
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 

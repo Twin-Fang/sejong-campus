@@ -7,7 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/market_item.dart';
 
 /// 글 하나에 붙일 수 있는 사진 수. 서버(FilePurpose.MARKET_IMAGE)와 같다.
@@ -50,7 +50,7 @@ class PhotoField extends StatelessWidget {
       final files = await pickMarketImages();
       if (files.isNotEmpty) onPicked(files);
     } on PlatformException {
-      if (context.mounted) showNotice(context, '사진을 가져오지 못했어요. 다시 골라 주세요.');
+      if (context.mounted) showErrorNotice(context, '사진을 가져오지 못했어요. 다시 골라 주세요.');
     }
   }
 

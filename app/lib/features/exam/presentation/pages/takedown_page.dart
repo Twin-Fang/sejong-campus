@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/exam.dart';
 import '../../exam_providers.dart';
 import '../widgets/exam_tile.dart';
@@ -58,7 +58,7 @@ class _TakedownPageState extends ConsumerState<TakedownPage> {
         // 그 사이에 글이 바뀌었으면 앞의 답은 버린다
         if (mounted && _query.text.trim() == query) setState(() => _found = rows);
       } catch (error) {
-        if (mounted) showNotice(context, errorMessageOf(error));
+        if (mounted) showErrorNotice(context, errorMessageOf(error));
       }
     });
   }
@@ -76,7 +76,7 @@ class _TakedownPageState extends ConsumerState<TakedownPage> {
           );
       if (mounted) setState(() => _done = true);
     } catch (error) {
-      if (mounted) showNotice(context, errorMessageOf(error));
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
     if (mounted) setState(() => _busy = false);
   }

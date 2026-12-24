@@ -10,7 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_segment.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/state_label.dart';
@@ -38,7 +38,7 @@ class MarketDetailPage extends ConsumerWidget {
       await ref.read(marketDetailProvider(id).future);
     } catch (error) {
       // 보던 내용은 그대로 두고 실패만 알린다
-      if (context.mounted) showNotice(context, errorMessageOf(error));
+      if (context.mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 
@@ -99,7 +99,7 @@ class _BodyState extends ConsumerState<_Body> {
         ref.invalidate(marketDetailProvider(id));
         await ref.read(marketDetailProvider(id).future);
       } catch (error) {
-        if (mounted) showNotice(context, errorMessageOf(error));
+        if (mounted) showErrorNotice(context, errorMessageOf(error));
       }
     }
     if (mounted) setState(() => _changing = null);
