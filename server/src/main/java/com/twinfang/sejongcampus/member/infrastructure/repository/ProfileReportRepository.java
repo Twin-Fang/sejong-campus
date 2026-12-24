@@ -75,6 +75,7 @@ public class ProfileReportRepository {
         .query((rs, row) -> Map.entry(rs.getObject("reported_member_id", UUID.class),
             new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant(),
                 ReporterSql.read(rs))))
+        .list()
         .stream()
         .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
   }

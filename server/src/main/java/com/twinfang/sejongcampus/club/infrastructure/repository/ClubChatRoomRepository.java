@@ -50,7 +50,7 @@ public class ClubChatRoomRepository {
   public Map<UUID, String> findClubNames(Collection<UUID> ids) {
     return jdbcClient.sql("SELECT r.id, c.name FROM club_chat_room r JOIN club c ON c.id = r.club_id WHERE r.id IN (:ids)")
         .param("ids", ids)
-        .query(ClubChatRoom.class).stream()
+        .query(ClubChatRoom.class).list().stream()
         .collect(Collectors.toMap(ClubChatRoom::id, ClubChatRoom::name));
   }
 

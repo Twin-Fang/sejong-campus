@@ -172,7 +172,7 @@ public class MarketItemRepository {
   public Map<UUID, MarketType> findTypes(Collection<UUID> postIds) {
     return jdbcClient.sql("SELECT post_id, type FROM market_item WHERE post_id IN (:postIds)")
         .param("postIds", postIds)
-        .query((rs, row) -> Map.entry(rs.getObject("post_id", UUID.class), MarketType.valueOf(rs.getString("type")))).stream()
+        .query((rs, row) -> Map.entry(rs.getObject("post_id", UUID.class), MarketType.valueOf(rs.getString("type")))).list().stream()
         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
   }
 

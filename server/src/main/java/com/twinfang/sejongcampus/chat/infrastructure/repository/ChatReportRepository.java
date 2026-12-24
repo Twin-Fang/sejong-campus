@@ -81,6 +81,7 @@ public class ChatReportRepository {
         .query((rs, row) -> Map.entry(rs.getObject("message_id", UUID.class),
             new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant(),
                 ReporterSql.read(rs))))
+        .list()
         .stream()
         .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
   }
