@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.market.infrastructure.repository;
 
+import com.twinfang.sejongcampus.community.core.ReportReason;
+import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.market.application.dto.response.AdminMarketDetailResponse.Participant;
 import com.twinfang.sejongcampus.market.application.dto.response.AdminMarketDetailResponse.Report;
 import com.twinfang.sejongcampus.market.application.dto.response.AdminMarketItemResponse;
@@ -7,6 +9,7 @@ import com.twinfang.sejongcampus.market.core.MarketType;
 import com.twinfang.sejongcampus.market.core.AdminMarketState;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,10 +85,15 @@ public class AdminMarketRepository {
 
   public List<Report> findReports(UUID postId) {
     return jdbcClient.sql("""
-            SELECT reason, detail, created_at, handled_at, handled_by FROM community_report
-            WHERE post_id = :postId ORDER BY created_at DESC, id""")
+            SELECT t.reason, t.detail, t.created_at, t.handled_at, t.handled_by,
+            """ + ReporterSql.COLUMNS + "FROM community_report t" + ReporterSql.JOIN + """
+            WHERE t.post_id = :postId ORDER BY t.created_at DESC, t.id""")
         .param("postId", postId)
-        .query(Report.class)
+        .query((rs, row) -> {
+          Timestamp handledAt = rs.getTimestamp("handled_at");
+          return new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant(),
+              handledAt == null ? null : handledAt.toInstant(), rs.getString("handled_by"), ReporterSql.read(rs));
+        })
         .list();
   }
 

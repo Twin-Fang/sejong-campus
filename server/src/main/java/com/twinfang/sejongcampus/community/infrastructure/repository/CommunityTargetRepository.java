@@ -18,6 +18,10 @@ public class CommunityTargetRepository {
   public record Author(UUID memberId, AuthorDisplay display) {
   }
 
+  /** 글이나 댓글을 쓴 학생과 그 글의 제목. marketItem은 장터 글일 때만 true이고 장터 글에 단 댓글은 false다 */
+  public record Written(String studentId, String title, boolean marketItem) {
+  }
+
   public Optional<Author> findVisibleAuthor(CommunityTarget target, UUID id, UUID viewerId) {
     String sql = switch (target) {
       case POST -> "SELECT p.member_id, p.author_display FROM community_post p WHERE p.id = :id AND " + CommunityVisibility.POST;
@@ -32,13 +36,15 @@ public class CommunityTargetRepository {
   }
 
   // 지운 댓글은 찾지 않는다
-  public Optional<String> findStudentId(CommunityTarget target, UUID id) {
+  public Optional<Written> findWritten(CommunityTarget target, UUID id) {
     String sql = switch (target) {
-      case POST -> "SELECT m.student_id FROM community_post p JOIN member m ON m.id = p.member_id WHERE p.id = :id";
-      case COMMENT -> "SELECT m.student_id FROM community_comment c JOIN member m ON m.id = c.member_id"
+      case POST -> "SELECT m.student_id, p.title, EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id) AS market_item"
+          + " FROM community_post p JOIN member m ON m.id = p.member_id WHERE p.id = :id";
+      case COMMENT -> "SELECT m.student_id, p.title, FALSE AS market_item FROM community_comment c"
+          + " JOIN community_post p ON p.id = c.post_id JOIN member m ON m.id = c.member_id"
           + " WHERE c.id = :id AND c.deleted_at IS NULL";
     };
-    return jdbcClient.sql(sql).param("id", id).query(String.class).optional();
+    return jdbcClient.sql(sql).param("id", id).query(Written.class).optional();
   }
 
   public void setHidden(CommunityTarget target, UUID id, boolean hidden) {

@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.member.infrastructure.repository;
 
 import com.twinfang.sejongcampus.community.core.ReportReason;
+import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.member.application.dto.response.ReportedProfileResponse.Report;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -67,11 +68,13 @@ public class ProfileReportRepository {
       return Map.of();
     }
     return jdbcClient.sql("""
-            SELECT reported_member_id, reason, detail, created_at FROM profile_report
-            WHERE reported_member_id IN (:reportedMemberIds) ORDER BY created_at DESC, id""")
+            SELECT t.reported_member_id, t.reason, t.detail, t.created_at,
+            """ + ReporterSql.COLUMNS + "FROM profile_report t" + ReporterSql.JOIN + """
+            WHERE t.reported_member_id IN (:reportedMemberIds) ORDER BY t.created_at DESC, t.id""")
         .param("reportedMemberIds", reportedMemberIds)
         .query((rs, row) -> Map.entry(rs.getObject("reported_member_id", UUID.class),
-            new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant())))
+            new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant(),
+                ReporterSql.read(rs))))
         .stream()
         .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
   }

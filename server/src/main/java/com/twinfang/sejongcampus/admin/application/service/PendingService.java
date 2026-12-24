@@ -1,0 +1,54 @@
+package com.twinfang.sejongcampus.admin.application.service;
+
+import com.twinfang.sejongcampus.admin.application.dto.response.PendingResponse;
+import com.twinfang.sejongcampus.campus.application.service.CampusService;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReportRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
+import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
+import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
+import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
+import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
+import com.twinfang.sejongcampus.review.application.service.NoticeReviewService;
+import com.twinfang.sejongcampus.review.core.ReviewStatus;
+import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerReportRepository;
+import com.twinfang.sejongcampus.showcase.core.ShowcaseStatus;
+import com.twinfang.sejongcampus.showcase.infrastructure.repository.ShowcaseRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 처리할 일의 건수. 화면의 목록과 어긋나지 않게 목록을 주는 조회를 그대로 불러 전체 수만 쓴다 */
+@Service
+@RequiredArgsConstructor
+public class PendingService {
+
+  private static final Pageable COUNT_ONLY = PageRequest.of(0, 1);
+
+  private final CommunityReportRepository communityReportRepository;
+  private final ChatReportRepository chatReportRepository;
+  private final AnswerReportRepository answerReportRepository;
+  private final CourseReviewRepository courseReviewRepository;
+  private final ExamRepository examRepository;
+  private final ProfileReportRepository profileReportRepository;
+  private final NoticeReviewService noticeReviewService;
+  private final ClubMemberRepository clubMemberRepository;
+  private final ShowcaseRepository showcaseRepository;
+  private final CampusService campusService;
+
+  @Transactional(readOnly = true)
+  public PendingResponse getPending() {
+    return new PendingResponse(
+        communityReportRepository.find(true, COUNT_ONLY).getTotalElements(),
+        chatReportRepository.find(true, COUNT_ONLY).getTotalElements(),
+        answerReportRepository.find(true, COUNT_ONLY).getTotalElements(),
+        courseReviewRepository.findReported(false, COUNT_ONLY).getTotalElements(),
+        examRepository.findForAdmin(false, COUNT_ONLY).getTotalElements(),
+        profileReportRepository.find(true, COUNT_ONLY).getTotalElements(),
+        noticeReviewService.getReviews(ReviewStatus.OPEN, 0, 1).getTotalElements(),
+        clubMemberRepository.findPending().size(),
+        showcaseRepository.findByStatusOrderByCreatedAtDescId(ShowcaseStatus.PENDING, COUNT_ONLY).getTotalElements(),
+        campusService.getAdminEvents().stream().filter(event -> !event.hidden() && event.buildings().isEmpty()).count());
+  }
+}

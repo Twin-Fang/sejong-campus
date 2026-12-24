@@ -32,6 +32,7 @@ public class CommunityReportRepository {
       ) t
       LEFT JOIN community_comment c ON c.id = t.comment_id
       JOIN community_post p ON p.id = coalesce(t.post_id, c.post_id)
+      LEFT JOIN market_item i ON i.post_id = p.id
       JOIN community_board b ON b.id = p.board_id
       JOIN member m ON m.id = CASE WHEN c.id IS NULL THEN p.member_id ELSE c.member_id END
       """ + ReportedAuthorSql.JOIN_SUSPENSION + """
@@ -53,7 +54,7 @@ public class CommunityReportRepository {
 
   public Page<ReportedContentResponse> find(boolean open, Pageable pageable) {
     List<ReportedContentResponse> contents = jdbcClient.sql("""
-            SELECT t.comment_id, p.id AS post_id, b.name AS board_name, p.title, coalesce(c.content, p.content) AS content,
+            SELECT t.comment_id, p.id AS post_id, i.post_id AS market_post_id, b.name AS board_name, p.title, coalesce(c.content, p.content) AS content,
               coalesce(c.hidden, p.hidden) AS hidden, coalesce(c.created_at, p.created_at) AS created_at,
               coalesce(c.author_display, p.author_display) AS author_display,
               t.handled_at, t.handled_by,
@@ -83,11 +84,13 @@ public class CommunityReportRepository {
       return Map.of();
     }
     return jdbcClient.sql("""
-            SELECT coalesce(comment_id, post_id) AS target_id, reason, detail, created_at FROM community_report
-            WHERE comment_id IN (:targetIds) OR post_id IN (:targetIds) ORDER BY created_at DESC, id""")
+            SELECT coalesce(t.comment_id, t.post_id) AS target_id, t.reason, t.detail, t.created_at,
+            """ + ReporterSql.COLUMNS + "FROM community_report t" + ReporterSql.JOIN + """
+            WHERE t.comment_id IN (:targetIds) OR t.post_id IN (:targetIds) ORDER BY t.created_at DESC, t.id""")
         .param("targetIds", targetIds)
         .query((rs, row) -> Map.entry(rs.getObject("target_id", UUID.class),
-            new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant())))
+            new Report(ReportReason.valueOf(rs.getString("reason")), rs.getString("detail"), rs.getTimestamp("created_at").toInstant(),
+                ReporterSql.read(rs))))
         .stream()
         .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
   }
@@ -95,7 +98,8 @@ public class CommunityReportRepository {
   private ReportedContentResponse toResponse(ResultSet rs) throws SQLException {
     UUID commentId = rs.getObject("comment_id", UUID.class);
     return new ReportedContentResponse(commentId == null ? CommunityTarget.POST : CommunityTarget.COMMENT,
-        commentId == null ? rs.getObject("post_id", UUID.class) : commentId, rs.getString("board_name"), rs.getString("title"),
+        commentId == null ? rs.getObject("post_id", UUID.class) : commentId, rs.getObject("market_post_id", UUID.class),
+        rs.getString("board_name"), rs.getString("title"),
         rs.getString("content"), rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), ReportedAuthorSql.read(rs), List.of(),
         toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"), List.of());
   }

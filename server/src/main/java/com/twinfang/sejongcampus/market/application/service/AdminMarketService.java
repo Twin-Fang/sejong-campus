@@ -1,7 +1,5 @@
 package com.twinfang.sejongcampus.market.application.service;
 
-import com.twinfang.sejongcampus.admin.core.AdminActionType;
-import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.chat.application.service.AdminChatService;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -31,7 +29,6 @@ public class AdminMarketService {
   private final AdminMarketRepository marketRepository;
   private final AdminCommunityService communityService;
   private final AdminChatService chatService;
-  private final AdminActionRepository adminActionRepository;
   private final FileService fileService;
 
   @Transactional(readOnly = true)
@@ -47,12 +44,10 @@ public class AdminMarketService {
         marketRepository.findParticipants(id), marketRepository.findReports(id), chatService.getRoomsOf(id));
   }
 
-  // 커뮤니티 신고를 처리할 때와 같은 일을 한다. 처리 전인 신고가 있으면 함께 처리한 것이 된다
+  // 커뮤니티 신고를 처리할 때와 같은 일을 하고 관리 기록도 거기서 남긴다. 처리 전인 신고가 있으면 함께 처리한 것이 된다
   public void setHidden(UUID id, boolean hidden, String adminName) {
-    AdminMarketItemResponse post = requireItem(id);
+    requireItem(id);
     communityService.handleReport(CommunityTarget.POST, id, hidden ? ReportAction.HIDE : ReportAction.RESTORE, adminName);
-    adminActionRepository.insert(adminName, hidden ? AdminActionType.MARKET_HIDE : AdminActionType.MARKET_RESTORE,
-        post.studentId(), post.item().title());
   }
 
   private AdminMarketItemResponse requireItem(UUID id) {

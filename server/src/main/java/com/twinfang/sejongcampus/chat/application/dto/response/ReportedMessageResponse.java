@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /**
  * 신고된 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author는 null이다.
- * 신고한 학생과 다른 참여자의 정보는 넣지 않는다
+ * 다른 참여자의 정보는 넣지 않는다
  */
 public record ReportedMessageResponse(UUID id, UUID roomId, ChatRoomKind kind, UUID targetId, String title, String content, boolean hidden,
     Instant createdAt, Author author, List<Report> reports, Instant handledAt, String handledBy, List<FileResponse> files) {

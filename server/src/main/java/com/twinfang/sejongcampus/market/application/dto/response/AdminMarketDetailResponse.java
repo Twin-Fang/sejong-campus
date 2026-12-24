@@ -1,13 +1,13 @@
 package com.twinfang.sejongcampus.market.application.dto.response;
 
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomResponse;
+import com.twinfang.sejongcampus.community.application.dto.response.Reporter;
 import com.twinfang.sejongcampus.community.core.ReportReason;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-// 신고한 학생의 정보는 커뮤니티 신고처럼 넣지 않는다
 public record AdminMarketDetailResponse(AdminMarketItemResponse post, String content, List<FileResponse> images,
     List<Participant> participants, List<Report> reports, List<AdminChatRoomResponse> rooms) {
 
@@ -16,6 +16,6 @@ public record AdminMarketDetailResponse(AdminMarketItemResponse post, String con
   }
 
   /** 처리하기 전이면 handledAt과 handledBy가 null이다 */
-  public record Report(ReportReason reason, String detail, Instant createdAt, Instant handledAt, String handledBy) {
+  public record Report(ReportReason reason, String detail, Instant createdAt, Instant handledAt, String handledBy, Reporter reporter) {
   }
 }
