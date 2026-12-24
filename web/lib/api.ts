@@ -322,8 +322,11 @@ export const putShowcase = (id: string, body: ShowcaseInput) => (MOCK ? mockShow
 export const deleteShowcase = (id: string) => (MOCK ? mockShowcases.deleteShowcase(id) : request("DELETE", `/api/me/showcases/${id}`));
 export function uploadShowcaseImage(file: File): Promise<UploadedImage> {
   if (MOCK) return mockShowcases.uploadShowcaseImage(file);
+  return uploadImage("SHOWCASE_IMAGE", file);
+}
+function uploadImage(purpose: string, file: File): Promise<UploadedImage> {
   const form = new FormData();
-  form.append("purpose", "SHOWCASE_IMAGE");
+  form.append("purpose", purpose);
   form.append("file", file);
   return request<UploadedImage>("POST", "/api/files", form);
 }
@@ -336,6 +339,51 @@ export const putShowcaseStatus = (id: string, body: { status: ShowcaseStatus; re
 export const createShowcaseAd = (id: string, body: AdPeriod) => (MOCK ? mockShowcases.createShowcaseAd(id, body) : request<ShowcaseAd>("POST", `${ADMIN_SHOWCASES}/${id}/ads`, body));
 export const putShowcaseAd = (adId: string, body: AdPeriod) => (MOCK ? mockShowcases.putShowcaseAd(adId, body) : request<ShowcaseAd>("PUT", `${ADMIN_SHOWCASES}/ads/${adId}`, body));
 export const deleteShowcaseAd = (adId: string) => (MOCK ? mockShowcases.deleteShowcaseAd(adId) : request("DELETE", `${ADMIN_SHOWCASES}/ads/${adId}`));
+// 동아리 소개와 모집(#587)
+export type ClubDivision = "PERFORMANCE" | "CULTURE" | "VOLUNTEER" | "RELIGION" | "SPORTS" | "ACADEMIC";
+export type ClubKind = "CENTRAL" | "CERTIFIED" | "PROVISIONAL" | "SMALL_GROUP";
+export type RecruitStatus = "UPCOMING" | "OPEN" | "CLOSED";
+export type ClubBasics = { name: string; division: ClubDivision; kind: ClubKind; activity: string; room: string | null };
+/** endsOn이 null이면 언제든 지원할 수 있다 */
+export type ClubRecruit = { status: RecruitStatus; startsOn: string; endsOn: string | null };
+export type ClubSummary = ClubBasics & { id: string; summary: string | null; logo: UploadedImage | null; recruit: ClubRecruit | null };
+export type ClubPostType = "RECRUIT" | "NEWS";
+type ClubPostFields = { type: ClubPostType; title: string; content: string; startsOn: string | null; endsOn: string | null; target: string | null; applyMethod: string | null; linkUrl: string | null };
+/** hidden은 관리자가 숨긴 글이고 운영진과 관리자에게만 온다 */
+export type ClubPost = ClubPostFields & { id: string; recruitStatus: RecruitStatus | null; image: UploadedImage | null; hidden: boolean; createdAt: string };
+export type ClubPostInput = ClubPostFields & { imageFileId: string | null };
+type ClubIntroduction = { description: string | null; meeting: string | null; fee: string | null; channelUrl: string | null };
+export type Club = Omit<ClubSummary, "recruit"> & ClubIntroduction & { sourceUrl: string | null; checkedOn: string | null; posts: ClubPost[] };
+export type ClubIntroductionInput = ClubIntroduction & { summary: string; logoFileId: string | null };
+export type ClubApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type MyClubs = {
+  saved: string[]; managed: { clubId: string; name: string; role: string }[];
+  applications: { id: string; clubId: string; role: string; status: ClubApplicationStatus; rejectReason: string | null; createdAt: string }[];
+  /** 다른 운영진이 나에게 동아리를 넘길 때 적는 코드 */
+  transferCode: string;
+};
+const CLUBS = "/api/clubs", MY_CLUBS = "/api/me/clubs", ADMIN_CLUBS = "/api/admin/clubs";
+export const getClubs = () => request<ClubSummary[]>("GET", CLUBS);
+export const getClub = (id: string) => request<Club>("GET", `${CLUBS}/${encodeURIComponent(id)}`);
+export const getMyClubs = () => request<MyClubs>("GET", MY_CLUBS);
+export const changeClubSave = (id: string, saved: boolean) => request(saved ? "PUT" : "DELETE", `${MY_CLUBS}/saved/${id}`);
+export const applyClubManager = (body: { clubId: string; role: string; evidence: string }) => request("POST", `${MY_CLUBS}/applications`, body);
+export const getManagedClub = (id: string) => request<Club>("GET", `${MY_CLUBS}/${encodeURIComponent(id)}`);
+export const putClubIntroduction = (id: string, body: ClubIntroductionInput) => request<Club>("PUT", `${MY_CLUBS}/${id}`, body);
+/** postId가 null이면 새 글이다 */
+export const saveClubPost = (id: string, postId: string | null, body: ClubPostInput) =>
+  request<Club>(postId ? "PUT" : "POST", `${MY_CLUBS}/${id}/posts${postId ? `/${postId}` : ""}`, body);
+export const deleteClubPost = (id: string, postId: string) => request("DELETE", `${MY_CLUBS}/${id}/posts/${postId}`);
+export const transferClub = (id: string, code: string) => request("POST", `${MY_CLUBS}/${id}/transfer`, { code });
+export const uploadClubImage = (purpose: "CLUB_LOGO" | "CLUB_POST_IMAGE", file: File) => uploadImage(purpose, file);
+export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; role: string }[] };
+export type ClubApplicationRow = { id: string; clubId: string; clubName: string; studentId: string; memberName: string; major: string | null; role: string; evidence: string; createdAt: string };
+export const getAdminClub = (id: string) => request<AdminClub>("GET", `${ADMIN_CLUBS}/${id}`);
+export const saveAdminClub = (id: string | null, body: ClubBasics) => request<AdminClub>(id ? "PUT" : "POST", id ? `${ADMIN_CLUBS}/${id}` : ADMIN_CLUBS, body);
+export const getClubApplications = () => request<ClubApplicationRow[]>("GET", `${ADMIN_CLUBS}/applications`);
+export const putClubApplicationStatus = (id: string, body: { status: ClubApplicationStatus; rejectReason: string | null }) => request("PUT", `${ADMIN_CLUBS}/applications/${id}/status`, body);
+export const deleteClubManager = (id: string, memberId: string) => request("DELETE", `${ADMIN_CLUBS}/${id}/managers/${memberId}`);
+export const putClubPostHidden = (postId: string, hidden: boolean) => request("PUT", `${ADMIN_CLUBS}/posts/${postId}/hidden`, { hidden });
 // 크레딧 충전(#334). test면 시험용 키라 실제로 돈이 나가지 않는다.
 export type CreditProduct = "SMALL" | "MEDIUM" | "LARGE";
 export type PaymentStatus = "READY" | "PAID" | "REFUNDING" | "REFUNDED";
