@@ -1,7 +1,7 @@
 // 개발용 고정 응답. 입력한 학번과 비밀번호는 어디에도 보내지 않고 저장하지 않는다.
 // 로그인했는지는 sessionStorage의 표시 하나로만 둔다(탭을 닫으면 사라진다).
 import { ROWS, shapeRow } from "./buildings";
-import { ApiError, type Academic, type Activity, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable } from "./api";
+import { ApiError, type Academic, type Activity, type AvatarCode, type BuildingDetail, type BuildingPart, type Cafeteria, type CampusEvent, type CampusMapData, type Competency, type CompetencyAverage, type ContestRecommendation, type DocumentCard, type GraduateSchool, type GraduationPlan, type HomeData, type Introduction, type NextCourses, type LoginResult, type Me, type NoticeDetail, type OpenPage, type Profile, type PublicProfile, type SaveCard, type SearchResponse, type SearchSource, type PastQuestion, type Professor, type Recommended, type Recruitment, type UpcomingNotice, type Lecture, type Term, type Timetable, type ReviewedCourse } from "./api";
 import { INTERESTS, interestLabel } from "./interests";
 import { getAdminMe } from "./mock-admin";
 import { act } from "./mock-admin-members";
@@ -27,7 +27,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, photoUrl: null,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", profileHidden: false,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -95,24 +95,22 @@ export function saveIntroduction(introduction: Introduction): Promise<Me> {
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
-function storePhoto(photoUrl: string | null): Promise<Me> {
+export function consentCommunity(): Promise<void> {
+  const me = readMe();
+  if (me) store({ ...me, communityConsented: true });
+  return wait(undefined);
+}
+export function saveAvatar(avatar: AvatarCode): Promise<Me> {
   const me = readMe();
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
-  const next = { ...me, photoUrl };
+  const next = { ...me, avatar };
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
-export const savePhoto = (photo: Blob): Promise<Me> => new Promise<string>((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(reader.result as string);
-  reader.onerror = () => reject(reader.error);
-  reader.readAsDataURL(photo);
-}).then(storePhoto);
-export const deletePhoto = (): Promise<Me> => storePhoto(null);
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
   if (me?.id !== memberId || !me.introduction?.published) return fail(404, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다");
-  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, photoUrl: me.photoUrl });
+  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, avatar: me.avatar });
 }
 export function addInterest(code: string): Promise<Me> {
   const me = readMe();
@@ -167,8 +165,11 @@ let academicReceived = false;
 export function receiveAcademic(password: string): Promise<Academic> {
   if (password === "wrong") return fail(401, "WRONG_CREDENTIALS", "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요.");
   academicReceived = true;
+  academicWithdrawn = false;
   return getAcademic();
 }
+let academicWithdrawn = false;
+export function withdrawAcademicConsent(): Promise<void> { academicWithdrawn = true; academicReceived = false; return wait(undefined); }
 export function getGraduationPlan(): Promise<GraduationPlan> {
   return wait({ headline: "전공선택과 영어 인증이 가장 많이 남아 있어요.", steps: [
     { title: "취창업과진로설계 듣기", reason: "공통교양 필수에서 이 과목 하나만 남았어요." },
@@ -185,6 +186,7 @@ export function getNextCourses(): Promise<NextCourses> {
   ] });
 }
 export function getAcademic(): Promise<Academic> {
+  if (academicWithdrawn) return wait({ consented: false, result: null });
   if (readMe()?.name === "테스트학생1" && !academicReceived) return wait({ consented: true, result: null });
   const course = (name: string, category: string, credits: number, grade: string, gradePoint: number | null) =>
     ({ courseNumber: "000000", name, category, area: "", credits, grade, gradePoint });
@@ -220,9 +222,9 @@ const LECTURES = [
 ];
 let timetables: Timetable[] = [];
 export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => wait({ terms: [{ year: 2027, code: "10", name: "1학기" }, { year: 2026, code: "20", name: "2학기" }], timetables });
-export function searchLectures(query: string): Promise<{ total: number; lectures: Lecture[] }> {
-  const found = LECTURES.filter((it) => (query ? `${it.name}${it.instructor}${it.department}`.includes(query.trim()) : it.department === "소프트웨어학과"));
-  return wait({ total: found.length, lectures: found });
+export function searchLectures(query: string): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> {
+  const found = LECTURES.filter((it) => (query ? `${it.name}${it.instructor}${it.department}${it.courseNumber}`.includes(query.trim()) : it.department === "소프트웨어학과"));
+  return wait({ total: found.length, lectures: found, reviews: [] });
 }
 export function saveTimetable(id: string | null, { lectureKeys, ...rest }: { year: number; termCode: string; name: string; lectureKeys: string[] }): Promise<Timetable> {
   const saved = { ...rest, id: id ?? `t${Date.now()}`, lectures: LECTURES.filter((it) => lectureKeys.includes(it.key)), missingCount: 0 };

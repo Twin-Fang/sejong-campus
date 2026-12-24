@@ -4,15 +4,20 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
+import com.twinfang.sejongcampus.file.infrastructure.properties.FileProperties;
 import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
+import com.twinfang.sejongcampus.member.core.Avatar;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
-import com.twinfang.sejongcampus.member.infrastructure.storage.ProfilePhotoStorage;
+import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,9 +31,10 @@ public class MemberService {
 
   private final MemberRepository memberRepository;
   private final NotificationSettingRepository notificationSettingRepository;
-  private final ProfilePhotoStorage profilePhotoStorage;
+  private final ProfileReportRepository profileReportRepository;
   private final CommunityCommentRepository communityCommentRepository;
   private final StoredFileRepository storedFileRepository;
+  private final FileProperties fileProperties;
 
   // 동의한 회원이면 포털에서 받은 값을 새로 고치고 돌려준다
   @Transactional
@@ -68,17 +74,25 @@ public class MemberService {
   }
 
   @Transactional
-  public Member updateIntroduction(UUID memberId, Introduction introduction) {
+  public Member updateAvatar(UUID memberId, Avatar avatar) {
     Member member = getMember(memberId);
-    member.updateIntroduction(introduction);
+    member.changeAvatar(avatar);
     return member;
   }
 
-  // 비공개인 회원과 없는 회원을 구분해 알리지 않는다
+  @Transactional
+  public Member updateIntroduction(UUID memberId, Introduction introduction) {
+    Member member = getMember(memberId);
+    member.updateIntroduction(introduction);
+    profileReportRepository.reopenIfHidden(memberId);
+    return member;
+  }
+
+  // 비공개이거나 관리자가 가린 회원과 없는 회원을 구분해 알리지 않는다
   @Transactional(readOnly = true)
   public Member getPublishedMember(UUID memberId) {
     return memberRepository.findById(memberId)
-        .filter(member -> member.getIntroduction() != null && member.getIntroduction().published())
+        .filter(member -> member.getIntroduction() != null && member.getIntroduction().published() && !member.isProfileHidden())
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
@@ -103,6 +117,16 @@ public class MemberService {
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
-    profilePhotoStorage.delete(memberId);
+    storedFileRepository.deleteWithdrawn(FilePurpose.MARKET_IMAGE);
+    deleteOldPhoto(memberId);
+  }
+
+  // 사진 올리기는 없앴지만 그전에 저장한 파일은 남아 있어서 탈퇴할 때 지운다
+  private void deleteOldPhoto(UUID memberId) {
+    try {
+      Files.deleteIfExists(fileProperties.rootDir().resolve("private/profile/" + memberId + ".webp"));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 }

@@ -16,6 +16,7 @@ import '../../../../core/widgets/search_drop.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../me/presentation/widgets/credit_coin.dart';
 import '../providers/search_thread_provider.dart';
 import '../widgets/composer.dart';
 import '../widgets/search_reveal.dart';
@@ -77,7 +78,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (!mounted || _settled || route == null || route.status == AnimationStatus.reverse) return;
     if (DropMotion.seconds(route.value) < DropMotion.settled) return;
     _settled = true;
-    AppHaptics.light();
     if (ref.read(sessionTokenProvider) != null) _focus.requestFocus();
   }
 
@@ -115,6 +115,17 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     _scrollToShown();
   }
 
+  /// 로그인이 풀리면 질문이 모두 비워진다. 첫 모습으로 돌아가고, 답을 받지 못한 질문은 칸에 남기고 로그인을 묻는다.
+  void _onLoggedOut(SearchThread? before) {
+    final shown = before?.turns.where((turn) => turn.id == _shown).firstOrNull;
+    if (shown == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _shown = null);
+      if (shown.answer == null) _ask(shown.question);
+    });
+  }
+
   void _scrollToShown() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final turn = _shownTurn.currentContext;
@@ -124,8 +135,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 보는 동안 지난 질문이 위에 끼어들면 보던 자리로 다시 간다
-    ref.listen(searchThreadProvider.select((thread) => thread.turns.length), (_, _) => _scrollToShown());
+    ref.listen(searchThreadProvider, (before, now) {
+      if (!ref.read(sessionStoreProvider).isLoggedIn) {
+        _onLoggedOut(before);
+      } else if (before?.turns.length != now.turns.length) {
+        // 보는 동안 지난 질문이 위에 끼어들면 보던 자리로 다시 간다
+        _scrollToShown();
+      }
+    });
     final thread = ref.watch(searchThreadProvider);
     final me = ref.watch(meProvider).value;
     final colors = context.colors;
@@ -146,8 +163,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               Rise(
                 order: 0,
                 child: Padding(
-                  padding: const EdgeInsets.only(left: AppSpace.s8),
-                  child: IconButton(tooltip: '닫기', onPressed: _close, icon: const LineIcon(_closePath)),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(tooltip: '닫기', onPressed: _close, icon: const LineIcon(_closePath)),
+                      const CreditCoin(prefix: '크레딧 '),
+                    ],
+                  ),
                 ),
               ),
               Expanded(
@@ -194,11 +217,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         spacing: AppSpace.s12,
                         children: [
                           Text('질문마다 따로 답해요', style: note),
-                          if (me != null)
-                            Text(switch (me.credit) {
-                              final credit? => '남은 크레딧 ${commaText(credit)} · 질문 ${commaText(me.remainingToday)}번',
-                              null => '남은 질문 ${commaText(me.remainingToday)}번',
-                            }, style: note),
+                          // 크레딧이 있으면 위의 동전이 알려 준다
+                          if (me != null && me.credit == null)
+                            Text('남은 질문 ${commaText(me.remainingToday)}번', style: note),
                         ],
                       ),
                     ),
@@ -223,7 +244,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       children: [
         Text(errorMessageOf(error), style: Theme.of(context).textTheme.bodyMedium),
         AppButton(
-          label: '다시 시도',
+          label: '다시 시도하기',
           neutral: true,
           onPressed: () => ref.read(searchThreadProvider.notifier).retryHistory(),
         ),
@@ -241,7 +262,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         ConstrainedBox(
           key: turn.id == _shown ? _shownTurn : ValueKey(turn.id),
           constraints: BoxConstraints(minHeight: index == thread.turns.length - 1 && viewport > 0 ? viewport : 0),
-          child: TurnView(turn: turn, onRetry: () => ref.read(searchThreadProvider.notifier).retry(turn)),
+          child: TurnView(
+            turn: turn,
+            onRetry: () {
+              AppHaptics.light();
+              ref.read(searchThreadProvider.notifier).retry(turn);
+            },
+            onReport: (reason) => ref.read(searchThreadProvider.notifier).report(turn, reason),
+          ),
         ),
     ],
   );

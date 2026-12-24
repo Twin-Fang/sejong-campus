@@ -16,6 +16,8 @@ class StudentValueNotifier<T> extends AsyncNotifier<T?> {
 
   @override
   FutureOr<T?> build() {
+    // 앞서 고친 값이 이번에 새로 받는 값을 가리지 않게 비운다
+    _written = null;
     final session = ref.watch(sessionStoreProvider);
     void reload() {
       // 다시 읽기가 실패하면 앞의 값이 남으므로, 앞 학생의 값은 먼저 버린다

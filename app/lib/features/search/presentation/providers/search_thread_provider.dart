@@ -1,13 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/theme/app_haptics.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../domain/entities/answer_report_reason.dart';
 import '../../domain/entities/search_answer.dart';
 import '../../search_providers.dart';
 
 /// 묻고 답하기 한 번. [answer]와 [error]가 모두 없으면 답을 기다리는 중이다.
 class SearchTurn {
-  const SearchTurn({required this.id, required this.question, this.askedAt, this.answer, this.error});
+  const SearchTurn({
+    required this.id,
+    required this.question,
+    this.askedAt,
+    this.answer,
+    this.error,
+    this.historyId,
+    this.reported = false,
+  });
 
   final int id;
   final String question;
@@ -16,6 +26,10 @@ class SearchTurn {
   final DateTime? askedAt;
   final SearchAnswer? answer;
   final Object? error;
+
+  /// 신고할 때 쓰는 기록 번호. 신고할 수 없는 답이면 null이다.
+  final String? historyId;
+  final bool reported;
 
   bool get isLoading => answer == null && error == null;
 }
@@ -64,7 +78,14 @@ class SearchThreadNotifier extends Notifier<SearchThread> {
       if (!ref.mounted) return;
       final past = [
         for (final row in rows)
-          SearchTurn(id: _nextId++, question: row.question, askedAt: row.askedAt, answer: row.answer),
+          SearchTurn(
+            id: _nextId++,
+            question: row.question,
+            askedAt: row.askedAt,
+            answer: row.answer,
+            historyId: row.id,
+            reported: row.reported,
+          ),
       ];
       // 불러오는 동안 새로 물은 것은 지난 질문 뒤에 둔다
       state = SearchThread(turns: [...past, ...state.turns.where((turn) => !recorded.contains(turn.id))]);
@@ -91,17 +112,36 @@ class SearchThreadNotifier extends Notifier<SearchThread> {
     _run(again);
   }
 
+  /// 신고하지 못하면 AppException을 던진다.
+  Future<void> report(SearchTurn turn, AnswerReportReason reason) async {
+    final ref = this.ref;
+    await ref.read(searchRepositoryProvider).report(turn.historyId!, reason);
+    if (!ref.mounted) return;
+    _put(
+      SearchTurn(
+        id: turn.id,
+        question: turn.question,
+        askedAt: turn.askedAt,
+        answer: turn.answer,
+        historyId: turn.historyId,
+        reported: true,
+      ),
+    );
+  }
+
   Future<void> _run(SearchTurn turn) async {
     final ref = this.ref;
     try {
       final answer = await ref.read(searchRepositoryProvider).ask(turn.question);
       if (!ref.mounted) return;
-      _put(SearchTurn(id: turn.id, question: turn.question, answer: answer));
+      _put(SearchTurn(id: turn.id, question: turn.question, answer: answer, historyId: answer.historyId));
+      AppHaptics.success();
       // 남은 질문 수를 새로 받는다
       ref.invalidate(meProvider);
     } catch (error) {
       if (ref.mounted) {
         _put(SearchTurn(id: turn.id, question: turn.question, error: error));
+        AppHaptics.error();
       }
     }
   }

@@ -7,11 +7,15 @@ import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateReq
 import com.twinfang.sejongcampus.community.application.dto.response.BoardResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.PostDetailResponse;
 import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryResponse;
+import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityPostRepository;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import com.twinfang.sejongcampus.labpost.infrastructure.repository.LabPostRepository;
+import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,9 +29,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class CommunityPostService {
 
   private static final int POPULAR_COUNT = 3;
+  // 가격이나 지원 방법처럼 따로 받는 값이 있어 전용 API로만 쓰는 게시판
+  private static final Set<UUID> DEDICATED_BOARD_IDS = Set.of(MarketItemRepository.BOARD_ID, LabPostRepository.BOARD_ID);
 
   private final CommunityPostRepository postRepository;
   private final CommunityRestrictionService restrictionService;
+  private final CommunityLikeReward likeReward;
   private final FileService fileService;
 
   @Transactional(readOnly = true)
@@ -65,6 +72,17 @@ public class CommunityPostService {
     return fileService.getAttached(FilePurpose.COMMUNITY_ATTACHMENT, postId, fileId);
   }
 
+  public UUID createGeneral(UUID memberId, PostCreateRequest request) {
+    requireGeneralBoard(request.boardId());
+    return create(memberId, request);
+  }
+
+  public void updateGeneral(UUID postId, UUID memberId, PostUpdateRequest request) {
+    requireGeneralBoard(getPost(postId, memberId).boardId());
+    requireGeneralBoard(request.boardId());
+    update(postId, memberId, request);
+  }
+
   public UUID create(UUID memberId, PostCreateRequest request) {
     restrictionService.requireWritable(memberId);
     requireBoard(request.boardId());
@@ -94,10 +112,17 @@ public class CommunityPostService {
   public void like(UUID postId, UUID memberId) {
     requirePost(postId, memberId);
     postRepository.like(postId, memberId);
+    likeReward.give(CommunityTarget.POST, postId, memberId);
   }
 
   public void unlike(UUID postId, UUID memberId) {
     postRepository.unlike(postId, memberId);
+  }
+
+  private void requireGeneralBoard(UUID boardId) {
+    if (DEDICATED_BOARD_IDS.contains(boardId)) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "책 장터와 연구실 모집 글은 각 화면에서 쓰거나 고칠 수 있어요.");
+    }
   }
 
   private void requireBoard(UUID boardId) {

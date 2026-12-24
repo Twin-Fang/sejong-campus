@@ -13,6 +13,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
@@ -37,8 +38,10 @@ class NoticeDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(noticeDetailProvider(id));
     return BackScaffold(
+      title: '공지',
       body: detail.when(
-        loading: () => const Padding(
+        // 가로 화면처럼 낮으면 다 들어가지 않아 스크롤되게 한다
+        loading: () => const SingleChildScrollView(
           padding: EdgeInsets.all(AppSpace.s20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,14 +54,16 @@ class NoticeDetailPage extends ConsumerWidget {
           final gone = error is AppException && (error.statusCode == 404 || error.statusCode == 400);
           return gone
               ? MessageView(
-                  message: '공지를 찾지 못했어요\n주소가 바뀌었을 수 있어요. 홈에서 궁금한 것을 물어보세요.',
+                  scene: SolidScene.gone,
+                  title: '공지를 찾지 못했어요',
+                  message: '주소가 바뀌었을 수 있어요. 홈에서 궁금한 것을 물어보세요.',
                   actionLabel: '홈으로 가기',
                   onAction: () => context.go('/'),
                 )
-              : MessageView(
-                  message: '공지를 불러오지 못했어요\n${errorMessageOf(error)}',
-                  actionLabel: '다시 시도하기',
-                  onAction: () => ref.invalidate(noticeDetailProvider(id)),
+              : MessageView.error(
+                  error,
+                  title: '공지를 불러오지 못했어요',
+                  onRetry: () => ref.invalidate(noticeDetailProvider(id)),
                 );
         },
         data: (detail) => _Body(detail: detail, loggedIn: ref.watch(sessionTokenProvider) != null),
@@ -173,6 +178,26 @@ class _Body extends StatelessWidget {
                 Text('제출 서류', style: textTheme.titleLarge),
                 const SizedBox(height: AppSpace.s8),
                 Text(detail.submissions.join(', '), style: textTheme.bodyMedium),
+              ],
+              if (detail.pastPosts.isNotEmpty) ...[
+                const Divider(height: 40),
+                Text('지난번에는 이때 올라왔어요', style: textTheme.titleLarge),
+                const SizedBox(height: 8),
+                for (final post in detail.pastPosts)
+                  InkWell(
+                    onTap: () => context.push('/notices/${post.id}'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 2,
+                        children: [
+                          Text(pastDateLabel(post.postedAt), style: textTheme.bodyLarge),
+                          Text(post.title, style: textTheme.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
               if (!gone) ...[
                 const Divider(height: 40),

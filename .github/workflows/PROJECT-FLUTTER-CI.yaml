@@ -49,8 +49,10 @@ on:
   pull_request:
     branches: [develop]
     types: [opened, synchronize, reopened]
+    paths: ['app/**']
   push:
     branches: [develop]
+    paths: ['app/**']
   workflow_dispatch:
     inputs:
       analyze_only:

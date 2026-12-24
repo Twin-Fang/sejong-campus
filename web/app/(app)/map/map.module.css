@@ -6,11 +6,8 @@
 .fail { position: absolute; z-index: 1; left: 372px; right: 16px; top: 45%; margin: 0; text-align: center; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
 
 .ctl { position: absolute; z-index: 3; right: 16px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.ctl div { display: flex; padding: 3px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-layer-default); border: 1px solid var(--seed-color-stroke-neutral-weak); }
-.ctl div + div { flex-direction: column; }
-.ctl button { font: inherit; font-size: var(--font-15); font-weight: 700; min-width: 40px; height: 36px; padding: 0 10px; border: 0; border-radius: 11px; background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
-.ctl button[aria-pressed="true"] { background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); }
-.ctl div + div button { font-size: 21px; font-weight: 500; line-height: 1; }
+.ctl .zoom { display: flex; flex-direction: column; padding: 3px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-layer-default); border: 1px solid var(--seed-color-stroke-neutral-weak); }
+.ctl .zoom button { font: inherit; font-size: 21px; font-weight: 500; line-height: 1; min-width: 40px; height: 36px; padding: 0 10px; border: 0; border-radius: 11px; background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
 
 .gizmo { position: absolute; z-index: 3; right: 16px; bottom: 36px; width: 84px; height: 84px; padding: 0; border-radius: 50%; border: 1px solid var(--seed-color-stroke-neutral-weak); background: var(--seed-color-bg-layer-default); cursor: grab; touch-action: none; }
 .gizmo:active { cursor: grabbing; }
@@ -54,7 +51,7 @@ button.row:hover { transform: translateX(4px); }
 .open { display: none; }
 
 @media (max-width: 760px) {
-  .mp { height: calc(100svh - 68px - 73px - env(safe-area-inset-bottom)); min-height: 420px; margin-bottom: calc(73px + env(safe-area-inset-bottom)); }
+  .mp { height: calc(100svh - 68px - 73px - env(safe-area-inset-bottom)); min-height: 420px; }
   .ctl { right: 12px; top: 8px; }
   .gizmo { right: 12px; bottom: auto; top: 150px; width: 64px; height: 64px; }
   .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 56%; border-radius: var(--seed-radius-r6) var(--seed-radius-r6) 0 0; border-width: 1px 0 0; transform: translateY(105%); visibility: hidden; transition: transform .32s cubic-bezier(.3,1.1,.4,1), visibility 0s .32s; }

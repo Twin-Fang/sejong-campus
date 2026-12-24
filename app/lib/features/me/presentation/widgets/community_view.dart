@@ -14,36 +14,32 @@ import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/providers/community_data_providers.dart';
 import '../../../community/presentation/widgets/post_row.dart';
 import 'detail_layout.dart';
-import 'me_view.dart';
 
 /// 커뮤니티 활동: 내가 쓴 글, 내 댓글, 차단한 학생.
 class CommunityView extends ConsumerWidget {
-  const CommunityView({super.key, required this.me, required this.onBack});
+  const CommunityView({super.key, required this.me});
 
   final Me me;
-  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final title = MeView.community.title;
     if (!me.communityConsented) {
       return DetailLayout(
-        title: title,
-        onBack: onBack,
-        footer: [AppButton(label: '커뮤니티 가기', onPressed: () => context.go('/community'))],
-        children: const [SizedBox(height: AppSpace.s32), MutedText('커뮤니티에 글을 쓰면 여기에 모여요.', center: true)],
+        footer: [AppButton(label: '커뮤니티 가기', onPressed: () => context.push('/community'))],
+        children: const [
+          SizedBox(height: AppSpace.s32),
+          MutedText('커뮤니티에 글을 쓰면 여기에 모여요.', center: true),
+        ],
       );
     }
     final async = ref.watch(myActivityProvider);
     final activity = currentOf(async);
     void refetch() => ref.invalidate(myActivityProvider);
-    if (activity == null) return DetailPending(title: title, onBack: onBack, async: async, onRetry: refetch);
+    if (activity == null) return DetailPending(async: async, onRetry: refetch);
     return RefetchOnReturn(
       path: '/me',
       onReturn: refetch,
       child: DetailLayout(
-        title: title,
-        onBack: onBack,
         children: [
           _Section(
             title: '내가 쓴 글',

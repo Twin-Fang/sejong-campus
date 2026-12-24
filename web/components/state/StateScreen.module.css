@@ -16,7 +16,7 @@
   .root[data-tabs] { min-height: calc(100dvh - 68px); padding-bottom: 210px; }
   .root[data-tabs] .acts { bottom: calc(74px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
   /* 탭 위에 버튼이 붙는 만큼 바닥줄 끝을 더 비운다 */
-  :global(main):has(.root[data-tabs]) ~ :global(footer) { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
+  :global(main):has(.root[data-tabs]) ~ :global(footer) { margin-bottom: 140px; }
 }
 
 /* 낮은 화면(320×568 등)에서는 그림을 줄여 설명이 버튼에 가려지지 않게 한다 */

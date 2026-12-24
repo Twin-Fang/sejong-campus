@@ -74,8 +74,7 @@ class _FormState extends ConsumerState<_Form> {
   AuthorDisplay _display = AuthorDisplay.partial;
   bool _busy = false;
 
-  bool get _ready =>
-      !_busy && _boardId != null && _title.text.trim().isNotEmpty && _content.text.trim().isNotEmpty;
+  bool get _ready => !_busy && _boardId != null && _title.text.trim().isNotEmpty && _content.text.trim().isNotEmpty;
 
   @override
   void dispose() {
@@ -136,7 +135,7 @@ class _FormState extends ConsumerState<_Form> {
             child: Row(
               spacing: AppSpace.s8,
               children: [
-                for (final board in boards ?? const <Board>[])
+                for (final board in (boards ?? const <Board>[]).where((board) => !hasOwnForm(board.id)))
                   AppChip(
                     label: board.name,
                     selected: board.id == _boardId,

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 // 둥글고 굵은 선 아이콘. data-a는 올리거나 눌렀을 때의 움직임이다(globals.css).
 const ICONS = {
+  home: <g data-a="hop"><path d="M4.5 11 12 4.5l7.5 6.5V19a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1ZM10 20v-5.5h4V20" /></g>,
   search: <g data-a="wiggle"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 20 20" /></g>,
   map: <g data-a="wiggle"><path d="M4 6.5 9 4.5l6 2 5-2v13l-5 2-6-2-5 2Z" /><path d="M9 4.5v13M15 6.5v13" /></g>,
   knowledge: <g data-a="pop"><path d="M12 12 6 6M12 12l7-5M12 12l-6 7M12 12l6 6" /><circle cx="12" cy="12" r="2.6" /></g>,
@@ -11,6 +12,14 @@ const ICONS = {
   moon: <g data-a="wiggle"><path d="M20 14.2A8 8 0 1 1 9.8 4a6.4 6.4 0 0 0 10.2 10.2Z" /></g>,
   arrow: <g data-a="nudge"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></g>,
   down: <path d="m6 9 6 6 6-6" />,
+  // 전체 메뉴와 홈 바로가기
+  meal: <g data-a="wiggle"><path d="M7 4v16M4 4v4a3 3 0 0 0 6 0V4M17 20v-6M17 14V4c-2 1-3 3.2-3 6v4Z" /></g>,
+  door: <g data-a="hop"><path d="M6.5 20V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v15M4 20h16M14 12v.1" /></g>,
+  book: <g data-a="hop"><path d="M12 7C10 5.4 7.3 5 4 5v13c3.3 0 6 .4 8 2 2-1.6 4.7-2 8-2V5c-3.3 0-6 .4-8 2ZM12 7v13" /></g>,
+  star: <g data-a="pop"><path d="m12 4 2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8Z" /></g>,
+  paper: <g data-a="hop"><path d="M7 4h7l4 4v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM9.5 12h5M9.5 16h5" /></g>,
+  cap: <g data-a="hop"><path d="m12 5 9.5 4.5L12 14 2.5 9.5ZM6.5 11.5V17c1.5 1.3 3.3 2 5.5 2s4-.7 5.5-2v-5.5" /></g>,
+  flask: <g data-a="wiggle"><path d="M9 4h6M10 4v5.5l-5 8.5a1.3 1.3 0 0 0 1.2 2h11.6a1.3 1.3 0 0 0 1.2-2l-5-8.5V4M8 15h8" /></g>,
   // 관리자 메뉴와 설정 묶음
   grid: <path d="M5 4.5h5v6H5zM14 4.5h5v4h-5zM14 12.5h5v7h-5zM5 14.5h5v5H5z" />,
   alert: <path d="M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1" />,
@@ -24,9 +33,12 @@ const ICONS = {
   inbox: <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />,
   list: <path d="M5 7h14M5 12h14M5 17h14" />,
   // 크레딧
-  coin: <g data-a="hop"><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></g>,
+  coin: <g data-a="hop"><path className="coin" fillRule="evenodd" d="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22ZM16.17 7.83A5.9 5.9 0 1 0 16.17 16.17A1.4 1.4 0 0 0 14.19 14.19A3.1 3.1 0 1 1 14.19 9.81A1.4 1.4 0 0 0 16.17 7.83Z" /></g>,
   // 커뮤니티
   heart: <g data-a="pop"><path d="M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2C19.5 15 12 19.5 12 19.5Z" /></g>,
+  // AI 답변 평가. 싫어요는 좋아요를 위아래로 뒤집은 그림이다
+  thumbUp: <g data-a="hop"><path d="M4.5 11H8v8.5H4.5ZM8 11l3.7-6.6a2.2 2.2 0 0 1 2.4 2.7L13.4 10h4.4a2 2 0 0 1 2 2.3l-.9 5.5a2 2 0 0 1-2 1.7H8" /></g>,
+  thumbDown: <g data-a="hop"><path d="M4.5 13H8V4.5H4.5ZM8 13l3.7 6.6a2.2 2.2 0 0 0 2.4-2.7L13.4 14h4.4a2 2 0 0 0 2-2.3l-.9-5.5a2 2 0 0 0-2-1.7H8" /></g>,
   clip: <path d="M18 11.5l-6.5 6.5a4 4 0 0 1-5.6-5.6l7-7a2.7 2.7 0 0 1 3.8 3.8l-6.6 6.6" />,
   pen: <path d="M5 19l1-4L16.5 4.5l3 3L9 18Z" />,
   more: <path d="M6 12v.1M12 12v.1M18 12v.1" />,

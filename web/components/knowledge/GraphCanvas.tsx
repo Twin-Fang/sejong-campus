@@ -25,10 +25,11 @@ type Props = {
   onPick: (id: string | null) => void; onZoom: (factor: number) => void;
 };
 
-/** 내 지식 그래프. 그리는 것은 React가 하고, 자리는 그린 뒤 크기를 재서 직접 옮긴다. */
+/** 내 브레인 그래프. 그리는 것은 React가 하고, 자리는 그린 뒤 크기를 재서 직접 옮긴다. */
 export function GraphCanvas({ hubs, leaves, closed, shape, zoom, selected, sheetOpen, describe, onPick, onZoom }: Props) {
   const svg = useRef<SVGSVGElement>(null), world = useRef<SVGGElement>(null);
-  const at = useRef(new Map<string, Point>()), frame = useRef(0);
+  // bend는 선이 휜 정도: 그물은 0(곧은 선), 갈래는 1
+  const at = useRef(new Map<string, Point>()), bend = useRef(shape === "col" ? 1 : 0), frame = useRef(0);
   const pan = useRef<Point>({ x: 0, y: 0 }), center = useRef<Point>({ x: 0, y: 0 });
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<string | null>(null);
@@ -70,6 +71,7 @@ export function GraphCanvas({ hubs, leaves, closed, shape, zoom, selected, sheet
     for (const id in to) if (!at.current.has(id)) at.current.set(id, { ...(at.current.get("me") ?? to.me) });
     const step = () => {
       let far = 0;
+      bend.current += ((shape === "col" ? 1 : 0) - bend.current) * (still ? 1 : 0.16);
       for (const g of nodes) {
         const p = at.current.get(g.dataset.id!)!, t = to[g.dataset.id!];
         if (!t) continue;
@@ -78,8 +80,8 @@ export function GraphCanvas({ hubs, leaves, closed, shape, zoom, selected, sheet
         g.setAttribute("transform", `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`);
       }
       for (const e of edges) {
-        const a = at.current.get(e.dataset.from!)!, b = at.current.get(e.dataset.to!)!, mid = (a.x + b.x) / 2;
-        e.setAttribute("d", shape === "col" ? `M${a.x},${a.y}C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}` : `M${a.x},${a.y}L${b.x},${b.y}`);
+        const a = at.current.get(e.dataset.from!)!, b = at.current.get(e.dataset.to!)!, mid = (a.x + b.x) / 2, my = (a.y + b.y) / 2, lean = ((b.y - a.y) / 2) * bend.current;
+        e.setAttribute("d", `M${a.x},${a.y}C${mid},${my - lean} ${mid},${my + lean} ${b.x},${b.y}`);
       }
       if (far > 0.5) frame.current = requestAnimationFrame(step);
     };
@@ -129,7 +131,7 @@ export function GraphCanvas({ hubs, leaves, closed, shape, zoom, selected, sheet
   );
 
   return (
-    <svg ref={svg} className={s.stage} role="group" aria-label="내 지식 그래프" data-shape={shape} data-tiny={tiny ? "" : undefined} data-short={size.h < 460 ? "" : undefined} onPointerDown={drag}>
+    <svg ref={svg} className={s.stage} role="group" aria-label="내 브레인 그래프" data-shape={shape} data-tiny={tiny ? "" : undefined} data-short={size.h < 460 ? "" : undefined} onPointerDown={drag}>
       {/* 크기를 재기 전에는 점이 왼쪽 위에 몰려 있어 감춘다 */}
       <g ref={world} className={s.world} visibility={size.w ? undefined : "hidden"}>
         {hubs.map((h) => edge("me", h.id, h.dash))}

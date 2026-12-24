@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -90,7 +91,12 @@ class Composer extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: AppSpace.s2),
                         child: IconButton.filled(
                           tooltip: '묻기',
-                          onPressed: enabled ? () => onAsk(question) : null,
+                          onPressed: enabled
+                              ? () {
+                                  AppHaptics.light();
+                                  onAsk(question);
+                                }
+                              : null,
                           style: IconButton.styleFrom(
                             backgroundColor: colors.fgBrand,
                             disabledBackgroundColor: colors.bgNeutralWeak,

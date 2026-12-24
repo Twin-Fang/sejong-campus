@@ -9,6 +9,7 @@ import '../../domain/entities/comment.dart';
 import '../../domain/entities/moderation.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
+import 'author_name.dart';
 import 'content_menu.dart';
 import 'like_button.dart';
 
@@ -41,7 +42,10 @@ class CommentRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
-            child: Text('지운 댓글이에요', style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16, color: colors.fgSubtle)),
+            child: Text(
+              '지운 댓글이에요',
+              style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16, color: colors.fgSubtle),
+            ),
           ),
           const Divider(),
         ],
@@ -58,7 +62,11 @@ class CommentRow extends StatelessWidget {
                 spacing: AppSpace.s8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(comment.author, style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s15, fontWeight: AppFont.bold)),
+                  AuthorName(
+                    comment.author,
+                    profileId: comment.authorProfileId,
+                    style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s15, fontWeight: AppFont.bold),
+                  ),
                   if (comment.postAuthor)
                     Text(
                       '글쓴이',

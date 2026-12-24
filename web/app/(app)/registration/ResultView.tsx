@@ -19,6 +19,7 @@ export function ResultView({ subjects, result, onAgain, onLeave }: { subjects: S
         <div><dt>전체 시간</dt><dd>{seconds(result.finishedAt)}</dd></div>
         <div><dt>검색 누르기</dt><dd>{seconds(result.searchedAt)}</dd></div>
         <div><dt>대기</dt><dd>{seconds(result.waited)}</dd></div>
+        <div><dt>재조회</dt><dd>{seconds(result.refreshed)}</dd></div>
         <div><dt>코드 틀림</dt><dd>{wrong}번</dd></div>
       </dl>
       <h2>과목별 결과</h2>

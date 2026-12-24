@@ -13,13 +13,10 @@ import '../../../../core/widgets/notice_snack_bar.dart';
 import '../../domain/entities/competency.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
-import 'me_view.dart';
 
 /// 두드림 역량 점수: 회원 사이의 순위와, 역량마다 회원 평균과의 차이. 점수는 로그인할 때 서버가 받아 둔다.
 class CompetencyView extends ConsumerStatefulWidget {
-  const CompetencyView({super.key, required this.onBack});
-
-  final VoidCallback onBack;
+  const CompetencyView({super.key});
 
   @override
   ConsumerState<CompetencyView> createState() => _CompetencyViewState();
@@ -53,17 +50,10 @@ class _CompetencyViewState extends ConsumerState<CompetencyView> {
     final async = ref.watch(competencyProvider);
     final competency = currentOf(async);
     if (competency == null) {
-      return DetailPending(
-        title: MeView.competency.title,
-        onBack: widget.onBack,
-        async: async,
-        onRetry: () => ref.invalidate(competencyProvider),
-      );
+      return DetailPending(async: async, onRetry: () => ref.invalidate(competencyProvider));
     }
     final result = competency.result;
     return DetailLayout(
-      title: MeView.competency.title,
-      onBack: widget.onBack,
       footer: [if (!competency.consented) AppButton(label: '동의하고 점수 받기', onPressed: _busy ? null : _agree)],
       children: result != null
           ? _scores(context, result)

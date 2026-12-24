@@ -49,6 +49,8 @@ a.row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .board { margin: 12px 0 0; font-size: var(--font-15); line-height: 22px; font-weight: 700; color: var(--seed-color-fg-brand); }
 .post h1 { margin: 6px 0 10px; font-size: clamp(24px, 3vw, 28px); line-height: 1.38; font-weight: 800; letter-spacing: -0.02em; }
 .author { margin: 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.profile { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.profile:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 .content { margin: 22px 0; font-size: var(--font-17); line-height: 28px; white-space: pre-wrap; }
 .like { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 10px 18px; border: 0; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-neutral-weak); color: inherit; font-size: var(--font-16); font-weight: 700; cursor: pointer; transition: transform .18s var(--ease-bounce-strong); }
 .like:active { transform: scale(.94); }
@@ -160,13 +162,13 @@ a.row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
   .page, .post, .form, .notices, .consent { padding: 8px 20px 32px; }
-  /* 바닥줄이 없어서 아래 탭과 글쓰기 버튼만큼 비운다 */
-  .page { display: block; padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
-  .notices { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .page { display: block; }
   .head { margin-right: -10px; }
   .chips { margin: 0 -20px; padding: 14px 20px 12px; }
   .popular { margin: 0 -20px; padding: 4px 20px 18px; border-bottom: var(--thick); }
   .write { position: fixed; z-index: 6; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); box-shadow: 0 6px 18px rgb(0 0 0 / .22); }
+  /* 맨 아래까지 내렸을 때 떠 있는 버튼이 바닥줄의 마지막 줄을 가리지 않게 한다 */
+  :global(main):has(.write) ~ :global(footer) { margin-bottom: 52px; }
   .comments { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
   .post { padding-bottom: 0; }
   .say { border-top: var(--thin); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }

@@ -1,17 +1,28 @@
-import 'dart:ui';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../auth/domain/entities/avatar.dart';
 
-const _logoSize = 96.0; // 휴대폰의 기본 시작 화면에 있는 네모와 같은 크기
-const _units = 64.0; // assets/logo.svg의 한 변
+const _letters = ['S', 'E', 'J', 'O', 'N', 'G'];
+const _letterSize = 66.0;
+const _letterStep = 60.0; // 그림 좌우에 여백이 있어 칸보다 좁게 놓는다
+const _width = _letterStep * 5 + _letterSize;
+const _height = 260.0;
+const _gateSize = 168.0;
+const _dropHeight = 170.0; // 글자가 처음 떨어지는 높이
 
-/// 앱을 켤 때 로고의 선이 그려지고 점이 차례로 찍힌다. 그동안 뒤에서는 첫 화면이 자료를 받는다.
+String _art(String name) => 'assets/splash/$name.webp';
+
+/// 앱을 켤 때 SEJONG 글자들이 튀어 와 한 줄로 모이고, 내가 고른 캐릭터가 한 번 더 뛴다.
+/// 정문을 골랐으면 공이 튀어 와 정문 앞에 앉는다. 그동안 뒤에서는 첫 화면이 자료를 받는다.
 class SplashOverlay extends StatefulWidget {
-  const SplashOverlay({super.key, required this.child});
+  const SplashOverlay({super.key, required this.avatar, required this.child});
 
+  final Avatar avatar;
   final Widget child;
 
   @override
@@ -23,18 +34,34 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
     ..addStatusListener((status) {
       if (status.isCompleted) setState(() {});
     });
+  bool _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_time.isCompleted || _time.isAnimating) return;
-    MediaQuery.disableAnimationsOf(context) ? _time.value = 1 : _time.forward();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _time.value = 1;
+      return;
+    }
+    // 그림이 준비되기 전에 움직이면 중간에 불쑥 나타난다
+    Future.wait([
+      for (final name in [..._letters, 'gate', 'ball']) precacheImage(AssetImage(_art(name)), context),
+    ]).whenComplete(() {
+      if (mounted) _time.forward();
+    });
   }
 
   @override
   void dispose() {
     _time.dispose();
     super.dispose();
+  }
+
+  double _part(double begin, double end) {
+    final ratio = AppMotion.splash.inMilliseconds / AppMotion.splashMotion.inMilliseconds;
+    return Interval(begin, end).transform(min(1, _time.value * ratio));
   }
 
   @override
@@ -46,11 +73,34 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
           Positioned.fill(
             child: ExcludeSemantics(
               child: FadeTransition(
-                opacity: _time.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(.82, 1)))),
+                opacity: _time.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(.94, 1)))),
                 child: ColoredBox(
                   color: context.colors.bgDefault,
-                  child: Center(
-                    child: CustomPaint(size: const Size.square(_logoSize), painter: _LogoPainter(_time)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: _width,
+                          height: _height,
+                          child: AnimatedBuilder(
+                            animation: _time,
+                            builder: (_, _) => Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                if (widget.avatar == Avatar.gate) ..._gate(),
+                                // 내가 고른 글자는 마지막에 그려 옆 글자 위로 뛴다
+                                for (final (index, letter) in _letters.indexed)
+                                  if (letter != widget.avatar.code) _letter(index, letter),
+                                for (final (index, letter) in _letters.indexed)
+                                  if (letter == widget.avatar.code) _letter(index, letter),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -59,44 +109,52 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
       ],
     );
   }
-}
 
-/// assets/logo.svg와 같은 그림을 시간에 따라 그린다.
-class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.time) : super(repaint: time);
-
-  final Animation<double> time;
-
-  static final _arc = Path()
-    ..moveTo(44.7, 19.3)
-    ..arcToPoint(const Offset(44.7, 44.7), radius: const Radius.circular(18), largeArc: true, clockwise: false);
-  static const _dots = [Offset(44.7, 19.3), Offset(25.8, 15.1), Offset(14, 32), Offset(25.8, 48.9), Offset(44.7, 44.7)];
-
-  double _part(double begin, double end, Curve curve) => Interval(begin, end, curve: curve).transform(time.value);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / _units);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, _units, _units), const Radius.circular(15)),
-      Paint()..color = AppColors.light.fgBrand,
+  Widget _letter(int index, String letter) {
+    final begin = index * .055;
+    final p = _part(begin, begin + .36);
+    // 두 번 튀며 잦아든다. 바닥에 닿는 순간에는 살짝 눌린다
+    final wave = cos(p * pi * 2.5).abs();
+    final squash = .18 * (1 - p) * pow(1 - wave, 6);
+    final jump = letter == widget.avatar.code ? sin(_part(.6, .8) * pi) : 0.0;
+    // 바깥으로 퍼진 자리에서 제자리로 모인다
+    final spread = (index - 2.5) * 90 * (1 - Curves.easeOut.transform(p));
+    return Positioned(
+      left: index * _letterStep,
+      bottom: 0,
+      child: Opacity(
+        opacity: min(1, p * 5),
+        child: Transform.translate(
+          offset: Offset(spread, -_dropHeight * (1 - p) * wave - 54 * jump),
+          child: Transform.scale(
+            scaleX: 1 + squash / 2 + .25 * jump,
+            scaleY: 1 - squash + .25 * jump,
+            alignment: Alignment.bottomCenter,
+            child: Image.asset(_art(letter), width: _letterSize, height: _letterSize),
+          ),
+        ),
+      ),
     );
-    final PathMetric line = _arc.computeMetrics().single;
-    canvas.drawPath(
-      line.extractPath(0, line.length * _part(.05, .6, AppMotion.standard)),
-      Paint()
-        ..color = AppColors.onSolid
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4.5
-        ..strokeCap = StrokeCap.round,
-    );
-    // 선이 지나간 자리마다 점이 찍힌다
-    for (final (index, dot) in _dots.indexed) {
-      final start = .05 + index * .115;
-      canvas.drawCircle(dot, 5.5 * _part(start, start + .2, AppMotion.bounce), Paint()..color = AppColors.onSolid);
-    }
   }
 
-  @override
-  bool shouldRepaint(_LogoPainter old) => false;
+  // 문과 공은 같은 크기의 그림에서 따낸 것이라, 겹쳐 놓으면 원래 자리가 된다
+  List<Widget> _gate() {
+    final rise = Curves.easeOut.transform(_part(.4, .6));
+    final roll = _part(.5, .8);
+    Widget layer(String name, Offset offset, double opacity) => Positioned(
+      left: (_width - _gateSize) / 2,
+      top: 0,
+      child: Opacity(
+        opacity: opacity,
+        child: Transform.translate(
+          offset: offset,
+          child: Image.asset(_art(name), width: _gateSize, height: _gateSize),
+        ),
+      ),
+    );
+    return [
+      layer('gate', Offset(0, 24 * (1 - rise)), rise),
+      layer('ball', Offset(-220 * (1 - roll), -60 * sin(roll * pi * 2).abs() * (1 - roll / 2)), min(1, roll * 4)),
+    ];
+  }
 }

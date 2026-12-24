@@ -66,6 +66,14 @@ NoticeDetail noticeDetailFromJson(Map<String, dynamic> json, Map<String, dynamic
         ),
     ],
     submissions: (json['submissions'] as List).cast<String>(),
+    pastPosts: [
+      for (final post in json['pastPosts'] as List)
+        PastPost(
+          id: post['id'] as String,
+          title: post['title'] as String,
+          postedAt: DateTime.parse(post['publishedAt'] as String),
+        ),
+    ],
     verdict: verdictFromCode(judged?['verdict']),
   );
 }

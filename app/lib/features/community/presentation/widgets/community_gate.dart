@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../router/locations.dart';
-import '../../../../core/widgets/message_view.dart';
 import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/network/dio_provider.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
@@ -18,7 +15,7 @@ import '../../domain/entities/post.dart';
 import '../community_labels.dart';
 import 'pending_view.dart';
 
-/// 로그인하고 커뮤니티 이용에 동의하기 전에는 어느 주소로 들어와도 로그인 안내나 동의 화면이 먼저 나온다.
+/// 커뮤니티 이용에 동의하기 전에는 어느 주소로 들어와도 동의 화면이 먼저 나온다.
 class CommunityGate extends ConsumerWidget {
   const CommunityGate({super.key, required this.builder});
 
@@ -26,22 +23,11 @@ class CommunityGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(sessionTokenProvider) == null) {
-      return MessageView(
-        message: '세종대 학생만 쓰는 커뮤니티예요\n로그인하면 글을 보고 쓸 수 있어요.',
-        actionLabel: '로그인하고 시작하기',
-        onAction: () => context.push(loginLocation()),
-      );
-    }
     final async = ref.watch(meProvider);
     // 로그인이 바뀌어 다시 읽는 중이면 앞 학생의 값이다
     final me = async.isReloading ? null : async.value;
     if (me == null) {
-      return PendingView(
-        async: async,
-        failed: '커뮤니티를 불러오지 못했어요',
-        onRetry: () => ref.invalidate(meProvider),
-      );
+      return PendingView(async: async, failed: '커뮤니티를 불러오지 못했어요', onRetry: () => ref.invalidate(meProvider));
     }
     return me.communityConsented ? builder(me) : _Consent(me: me);
   }

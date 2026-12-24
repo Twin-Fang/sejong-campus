@@ -38,7 +38,10 @@ Future<T?> showChoiceSheet<T>(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Semantics(header: true, child: Text(keepWords(title), style: textTheme.titleLarge?.copyWith(fontSize: AppFont.s21))),
+                    Semantics(
+                      header: true,
+                      child: Text(keepWords(title), style: textTheme.titleLarge?.copyWith(fontSize: AppFont.s21)),
+                    ),
                     if (message != null) ...[
                       const SizedBox(height: AppSpace.s6),
                       Text(keepWords(message), style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16)),

@@ -4,6 +4,8 @@
 .where { flex: 1; font-size: var(--font-18); font-weight: 800; }
 .who { font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); }
 .side.side { gap: 16px; padding: 16px 12px; }
+/* 메뉴가 화면보다 길어도 로고는 두고 메뉴만 스크롤한다 */
+.side > nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .brand, .brand a { display: flex; align-items: center; gap: 10px; min-height: 28px; color: inherit; }
 .brand { padding: 0 8px; }
 .brand > button { margin-left: auto; }
@@ -11,6 +13,8 @@
 .navGroup p { margin: 0 0 4px; padding: 0 12px; font-size: var(--font-13); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
 .navGroup a { min-height: 42px; border-radius: var(--seed-radius-r2_5); font-weight: 700; }
 .navGroup a span { font-size: var(--font-16); }
+/* 메뉴의 동전은 다른 아이콘과 같은 색을 따른다 */
+.navGroup :global(.ic .coin) { fill: currentColor; }
 /* 카드가 떠 보이게 본문 바탕만 한 단계 낮춘다 */
 .main.main { background: var(--seed-color-bg-layer-basement); }
 

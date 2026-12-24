@@ -10,6 +10,7 @@ import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
+import '../../domain/entities/credit.dart';
 import '../../domain/entities/timetable.dart';
 import 'detail_layout.dart';
 import 'formats.dart';
@@ -18,7 +19,7 @@ import 'me_view.dart';
 const _nextPath = 'M9 6l6 6-6 6';
 const _failed = '불러오지 못했어요';
 
-/// 저장한 공지, 다음 수업, 성적, 역량, 커뮤니티 활동, 프로필을 한 줄씩. 누르면 자세히 본다.
+/// 저장한 공지, 다음 수업, 성적, 역량, 커뮤니티 활동, 관심 분야를 한 줄씩. 누르면 자세히 본다.
 class SummaryRows extends StatelessWidget {
   const SummaryRows({
     super.key,
@@ -26,16 +27,20 @@ class SummaryRows extends StatelessWidget {
     required this.academic,
     required this.competency,
     required this.calendar,
+    required this.credit,
     required this.onOpen,
     required this.onSaves,
+    required this.onCredit,
   });
 
   final AsyncValue<List<Notice>> saves;
   final AsyncValue<Academic?> academic;
   final AsyncValue<Competency?> competency;
   final List<CalendarRow>? calendar;
+  final AsyncValue<Credit?> credit;
   final ValueChanged<MeView> onOpen;
   final VoidCallback onSaves;
+  final VoidCallback onCredit;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +59,7 @@ class SummaryRows extends StatelessWidget {
         const Divider(),
         if (result != null && calendar != null) ...[_classRow(result, calendar), const Divider()],
         if (result != null)
-          _Line(label: '성적과 졸업 요건', value: '평균 ${gradeText(result.averageGrade)}', onTap: () => onOpen(MeView.grades))
+          _Line(label: '성적과 졸업 요건', value: _gradesAnswer(result), onTap: () => onOpen(MeView.grades))
         else
           _Line(
             label: '성적과 시간표',
@@ -65,11 +70,22 @@ class SummaryRows extends StatelessWidget {
         const Divider(),
         _competencyRow(),
         const Divider(),
-        _Line(label: '커뮤니티 활동', value: '내가 쓴 글과 댓글', onTap: () => onOpen(MeView.community)),
+        _Line(label: MeView.community.title, value: '내가 쓴 글과 댓글', onTap: () => onOpen(MeView.community)),
         const Divider(),
-        _Line(label: '프로필', value: '학적, 관심 분야', onTap: () => onOpen(MeView.account)),
+        // 크레딧을 받지 못했으면 줄을 빼 둔다
+        if (currentOf(credit) case final credit?) ...[
+          _Line(label: '크레딧', value: '${commaText(credit.balance)}크레딧이 있어요', onTap: onCredit),
+          const Divider(),
+        ],
+        _Line(label: MeView.account.title, value: '하고 싶은 일, 크레딧', onTap: () => onOpen(MeView.account)),
       ],
     );
+  }
+
+  String _gradesAnswer(AcademicResult result) {
+    final total = result.graduation?.credits.where((credit) => credit.name == '총학점').firstOrNull;
+    if (total != null) return total.lacking > 0 ? '졸업까지 ${creditText(total.lacking)}학점 남았어요' : '졸업 학점을 다 채웠어요';
+    return result.averageGrade == null ? '아직 나온 성적이 없어요' : '평균 평점은 ${gradeText(result.averageGrade)}점이에요';
   }
 
   bool _isFailed(AsyncValue<Object?> async) => async.hasError && !async.isLoading;
@@ -80,7 +96,7 @@ class SummaryRows extends StatelessWidget {
     final next = vacation ? null : nextClass(result.currentCourses, now);
     void open() => onOpen(MeView.time);
     if (next == null) {
-      return _Line(label: vacation ? '방학이에요' : '시간표', value: '${result.currentTerm.name} 시간표', onTap: open);
+      return _Line(label: vacation ? '방학이에요' : '시간표', value: '${result.currentTerm.name} 수업을 볼 수 있어요', onTap: open);
     }
     final lesson = next.lesson;
     final day = next.today ? '' : '${lesson.day}요일 ';
@@ -94,7 +110,7 @@ class SummaryRows extends StatelessWidget {
     void open() => onOpen(MeView.competency);
     if (result != null) {
       final ranking = result.ranking;
-      final value = ranking == null ? '${commaText(result.total)}점' : '상위 ${ranking.topPercent}%';
+      final value = ranking == null ? '${commaText(result.total)}점을 모았어요' : '회원 가운데 상위 ${ranking.topPercent}%예요';
       return _Line(label: '역량 점수', value: value, onTap: open);
     }
     return _Line(

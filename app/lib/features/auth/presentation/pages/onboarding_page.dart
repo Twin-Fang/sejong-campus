@@ -10,6 +10,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
+import '../../../../core/widgets/solid_art.dart';
+import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../router/locations.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../notice/presentation/widgets/interest_rays.dart';
@@ -213,6 +215,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         AppLinkButton(label: '건너뛰기', onPressed: _busy ? null : () => _finish('')),
       ],
       children: [
+        const Center(child: SolidArt(SolidScene.lost, height: stepArtHeight)),
+        const SizedBox(height: AppSpace.s12),
         Text('어떤 일을 하고 싶어요?', style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s12),
         Text('적어 두면 맞는 소식을 먼저 챙겨 드려요.', style: textTheme.bodyMedium),

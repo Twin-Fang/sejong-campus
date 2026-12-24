@@ -8,6 +8,7 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_snack_bar.dart';
@@ -19,6 +20,7 @@ import '../../domain/entities/moderation.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
 import '../providers/community_data_providers.dart';
+import '../widgets/author_name.dart';
 import '../widgets/comment_composer.dart';
 import '../widgets/comment_row.dart';
 import '../widgets/community_gate.dart';
@@ -33,8 +35,11 @@ class PostPage extends StatelessWidget {
   final String id;
 
   @override
-  Widget build(BuildContext context) =>
-      BackScaffold(body: CommunityGate(builder: (me) => _Thread(id: id, me: me)));
+  Widget build(BuildContext context) => BackScaffold(
+    body: CommunityGate(
+      builder: (me) => _Thread(id: id, me: me),
+    ),
+  );
 }
 
 class _Thread extends ConsumerStatefulWidget {
@@ -65,8 +70,7 @@ class _ThreadState extends ConsumerState<_Thread> {
     _focus.requestFocus();
   }
 
-  Future<void> _reloadComments() =>
-      attempt(context, ref.read(postThreadProvider(widget.id).notifier).reloadComments);
+  Future<void> _reloadComments() => attempt(context, ref.read(postThreadProvider(widget.id).notifier).reloadComments);
 
   /// 올렸는지를 돌려준다.
   Future<bool> _send(String content, AuthorDisplay display) async {
@@ -135,10 +139,23 @@ class _ThreadState extends ConsumerState<_Thread> {
     );
   }
 
+  void _edit(Post post) {
+    switch (post.boardId) {
+      case marketBoardId:
+        context.push('/market/${post.id}/edit');
+      case labBoardId:
+        // 앱에는 아직 연구실 모집 글을 고치는 화면이 없다
+        openOnWeb(context, '/graduate/recruits/${post.id}');
+      default:
+        context.push('/community/${post.id}/edit');
+    }
+  }
+
   Widget _article(Post post) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final target = (kind: TargetKind.post, id: post.id);
+    final meta = textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15);
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
       child: Column(
@@ -160,7 +177,7 @@ class _ThreadState extends ConsumerState<_Thread> {
                 target: target,
                 mine: post.mine,
                 anonymous: post.authorDisplay == AuthorDisplay.anonymous,
-                onEdit: () => context.push('/community/${post.id}/edit'),
+                onEdit: () => _edit(post),
                 onGone: _leave,
               ),
             ],
@@ -170,7 +187,12 @@ class _ThreadState extends ConsumerState<_Thread> {
             child: Text(keepWords(post.title), style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22)),
           ),
           const SizedBox(height: AppSpace.s8),
-          Text('${post.author} · ${ago(post.createdAt)}', style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15)),
+          Wrap(
+            children: [
+              AuthorName(post.author, profileId: post.authorProfileId, style: meta),
+              Text(' · ${ago(post.createdAt)}', style: meta),
+            ],
+          ),
           const SizedBox(height: AppSpace.s20),
           Text(
             keepWords(post.content),

@@ -11,6 +11,9 @@ DateTime seoulNow() {
 
 String monthDay(DateTime date) => '${date.month}월 ${date.day}일';
 
+/// 지난 공지의 게시일: "2025년 3월 25일".
+String pastDateLabel(DateTime date) => '${date.year}년 ${monthDay(date)}';
+
 /// 오늘부터 [date]까지 남은 날.
 int daysLeft(DateTime date, [DateTime? today]) {
   final now = today ?? seoulNow();
@@ -58,4 +61,14 @@ String dueLabel(DateTime? applyEnd) {
     1 => '내일까지',
     _ => '${monthDay(applyEnd)}까지',
   };
+}
+
+/// 마감까지 몇 시간 남았는지. 지났거나 시각을 모르면 빈 글이다(없는 긴박감을 만들지 않는다).
+String closesIn(String? applyEndTime) {
+  if (applyEndTime == null) return '';
+  final [hour, minute] = applyEndTime.split(':').map(int.parse).toList();
+  final now = seoulNow();
+  final left = (DateTime(now.year, now.month, now.day, hour, minute).difference(now).inSeconds / 3600).floor();
+  if (left < 0) return '';
+  return left == 0 ? '한 시간 안에 닫혀요' : '$left시간 뒤에 닫혀요';
 }

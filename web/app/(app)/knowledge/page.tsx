@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GraphCanvas } from "@/components/knowledge/GraphCanvas";
 import { KnowledgePanel } from "@/components/knowledge/KnowledgePanel";
+import { Segment } from "@/components/Segment";
 import { ApiError, deleteSave, getActivity, getNotice, putSave, type Activity, type Me, type NoticeDetail } from "@/lib/api";
 import { interestIcon } from "@/lib/interests";
 import { dueText, hubsOf, isClosed, leavesOf, LENSES, type Leaf, type Lens, type Shape } from "@/lib/knowledge";
@@ -16,7 +17,8 @@ import m from "../map/map.module.css";
 import s from "./knowledge.module.css";
 
 const SHAPE_KEY = "cg_know_shape", OTHER_ICON = "M4 10v4h3l7 4V6l-7 4z";
-const SHAPES: { code: Shape; label: string }[] = [{ code: "net", label: "그물" }, { code: "col", label: "갈래" }];
+const SHAPES: { value: Shape; label: string }[] = [{ value: "net", label: "그물" }, { value: "col", label: "갈래" }];
+const LENS_OPTIONS = LENSES.map((l) => ({ value: l.code, label: l.label }));
 const clampZoom = (z: number) => Math.min(2.2, Math.max(0.6, z));
 
 // ponytail: 공지마다 상세를 따로 받는다. 저장이 수백 건이 되면 /api/me/activity가 조건과 서류를 함께 주게 바꾼다
@@ -110,13 +112,9 @@ export default function KnowledgePage() {
       <GraphCanvas hubs={hubs} leaves={shown} closed={closed} shape={shape} zoom={zoom} selected={selected} sheetOpen={narrow && open}
         describe={(l) => `${l.short}, ${l.kind === "SAVED" ? "저장한 공지" : "열어 본 공지"}, ${dueText(l.applyEnd, today)}`} onPick={pickOnGraph} onZoom={zoomBy} />
       <div className={`${m.ctl} ${s.ctl}`}>
-        <div className={s.lens} role="group" aria-label="모아 보는 기준">
-          {LENSES.map((l) => <button key={l.code} type="button" aria-pressed={lens === l.code} onClick={() => see(l.code)}>{l.label}</button>)}
-        </div>
-        <div className={s.shape} role="group" aria-label="그래프 모양">
-          {SHAPES.map((x) => <button key={x.code} type="button" aria-pressed={shape === x.code} onClick={() => draw(x.code)}>{x.label}</button>)}
-        </div>
-        <div className={s.zoom} role="group" aria-label="확대와 축소">
+        <Segment label="모아 보는 기준" options={LENS_OPTIONS} value={lens} onChange={see} />
+        <div className={s.shape}><Segment label="그래프 모양" options={SHAPES} value={shape} onChange={draw} /></div>
+        <div className={`${m.zoom} ${s.zoom}`} role="group" aria-label="확대와 축소">
           <button type="button" aria-label="확대" onClick={() => zoomBy(1.25)}>+</button>
           <button type="button" aria-label="축소" onClick={() => zoomBy(1 / 1.25)}>−</button>
         </div>
@@ -125,12 +123,12 @@ export default function KnowledgePage() {
       <aside className={`${m.panel} ${s.panel}`} aria-live="polite">
         <div className={m.body}>
           {failed ? (
-            <><h2>내 지식</h2><p className={m.none}>지금은 내 활동을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
+            <><h2>내 브레인</h2><p className={m.none}>지금은 내 활동을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
               <div className={s.act}><button type="button" onClick={() => void load()}>다시 시도하기</button></div></>
           ) : !activity || waiting ? (
-            <><h2>내 지식</h2><p className={m.none}>찾고 있어요</p></>
+            <><h2>내 브레인</h2><p className={m.none}>찾고 있어요</p></>
           ) : empty ? (
-            <><h2>내 지식</h2><p className={m.sub}>저장하거나 열어 본 공지가 여기에 붙어요.</p><p className={s.say}>공지를 하나 저장해 보세요. 마감과 낼 서류까지 모아 드릴게요.</p>
+            <><h2>내 브레인</h2><p className={m.sub}>저장하고 열어 본 공지가 여기서 이어져요.</p><p className={s.say}>공지를 저장하면 여기에 이어져요. 마감과 낼 서류까지 모아 드릴게요.</p>
               <div className={s.act}><Link href="/">새로 올라온 공지 보기</Link></div></>
           ) : (
             <KnowledgePanel lens={lens} hubs={hubs} leaves={leaves} selected={selected} today={today} details={details} onPick={pick} onToggleSave={toggleSave} onProfile={profileSaved} />

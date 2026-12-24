@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/dio_exception_mapper.dart';
+import '../../domain/entities/answer_report_reason.dart';
 import '../../domain/entities/past_question.dart';
 import '../../domain/entities/search_answer.dart';
 import '../../domain/repositories/search_repository.dart';
@@ -26,6 +27,15 @@ class SearchRepositoryImpl implements SearchRepository {
     try {
       final rows = await _remote.getHistory();
       return [for (final row in rows) pastQuestionFromJson(row as Map<String, dynamic>)];
+    } on DioException catch (error, stackTrace) {
+      Error.throwWithStackTrace(toAppException(error), stackTrace);
+    }
+  }
+
+  @override
+  Future<void> report(String historyId, AnswerReportReason reason) async {
+    try {
+      await _remote.report(historyId, reason.name.toUpperCase());
     } on DioException catch (error, stackTrace) {
       Error.throwWithStackTrace(toAppException(error), stackTrace);
     }

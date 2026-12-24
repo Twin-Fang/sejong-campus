@@ -1,0 +1,94 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/network/dio_provider.dart';
+import '../../domain/entities/course_review.dart';
+import '../../domain/repositories/review_repository.dart';
+import '../../review_providers.dart';
+
+/// 첫 쪽을 받고 [loadMore]로 이어 붙인다.
+abstract class PagedNotifier<T> extends AsyncNotifier<Paged<T>> {
+  bool _loadingMore = false;
+
+  Future<Paged<T>> fetch(ReviewRepository repository, int page);
+
+  @override
+  Future<Paged<T>> build() {
+    ref.watch(sessionTokenProvider);
+    return fetch(ref.watch(reviewRepositoryProvider), 0);
+  }
+
+  /// 실패하면 AppException을 던지고 보던 목록은 둔다.
+  Future<void> loadMore() async {
+    final now = state.value;
+    if (now == null || !now.hasMore || _loadingMore) return;
+    _loadingMore = true;
+    try {
+      final next = await fetch(ref.read(reviewRepositoryProvider), now.loadedPages);
+      // 받는 사이에 목록을 새로 받았으면 버린다
+      if (ref.mounted && !state.isLoading && identical(state.value, now)) state = AsyncData(now.append(next));
+    } finally {
+      _loadingMore = false;
+    }
+  }
+}
+
+/// 검색어별 강의 목록.
+final reviewedCoursesProvider = AsyncNotifierProvider.autoDispose
+    .family<ReviewedCoursesNotifier, Paged<ReviewedCourse>, String>(ReviewedCoursesNotifier.new);
+
+class ReviewedCoursesNotifier extends PagedNotifier<ReviewedCourse> {
+  ReviewedCoursesNotifier(this.query);
+
+  final String query;
+
+  @override
+  Future<Paged<ReviewedCourse>> fetch(ReviewRepository repository, int page) =>
+      repository.searchCourses(query, page: page);
+}
+
+typedef CourseKey = ({String courseNumber, String instructor});
+
+/// 한 강의의 강의평. 좋아요가 많은 글부터다.
+final courseReviewsProvider = AsyncNotifierProvider.autoDispose
+    .family<CourseReviewsNotifier, Paged<CourseReview>, CourseKey>(CourseReviewsNotifier.new);
+
+class CourseReviewsNotifier extends PagedNotifier<CourseReview> {
+  CourseReviewsNotifier(this.course);
+
+  final CourseKey course;
+
+  @override
+  Future<Paged<CourseReview>> fetch(ReviewRepository repository, int page) =>
+      repository.getReviews(course.courseNumber, course.instructor, page: page);
+
+  /// 순서가 바뀌지 않게 다시 받지 않고 그 글만 바꾼다.
+  Future<void> setLiked(String id, bool liked) async {
+    await ref.read(reviewRepositoryProvider).setLiked(id, liked: liked);
+    if (!ref.mounted) return;
+    final now = state.value;
+    if (now == null) return;
+    state = AsyncData(now.withItems([for (final it in now.items) it.id == id ? it.withLiked(liked) : it]));
+  }
+}
+
+final myReviewsProvider = FutureProvider.autoDispose<List<CourseReview>>((ref) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(reviewRepositoryProvider).getMine();
+});
+
+final writableCoursesProvider = FutureProvider.autoDispose<WritableCourses>((ref) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(reviewRepositoryProvider).getWritable();
+});
+
+final instructorsProvider = FutureProvider.autoDispose.family<List<String>, String>((ref, courseNumber) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(reviewRepositoryProvider).getInstructors(courseNumber);
+});
+
+/// 쓰거나 고치거나 지운 뒤에 다시 받는다.
+void invalidateReviews(ProviderContainer container) => container
+  ..invalidate(reviewedCoursesProvider)
+  ..invalidate(courseReviewsProvider)
+  ..invalidate(myReviewsProvider)
+  ..invalidate(writableCoursesProvider);

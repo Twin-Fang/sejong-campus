@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/network/student_value.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/repositories/me_repository.dart';
 import '../../me_providers.dart';
 
@@ -28,5 +29,19 @@ final eligibleProvider = _ofStudent((repository) => repository.getEligible());
 final academicProvider = _ofStudent((repository) => repository.getAcademic());
 
 final competencyProvider = _ofStudent((repository) => repository.getCompetency());
+
+final graduationPlanProvider = _ofStudent((repository) => repository.getGraduationPlan());
+
+final nextCoursesProvider = _ofStudent((repository) => repository.getNextCourses());
+
+/// 남은 크레딧과 내역의 첫 쪽.
+final creditProvider = _ofStudent((repository) => repository.getCredit(0));
+
+/// 오늘의 미션. 내 정보를 다시 받으면(질문해 크레딧이 줄었을 때 등) 함께 다시 받는다. 로그인하지 않았으면 null이다.
+final missionsProvider = FutureProvider.autoDispose((ref) async {
+  if (ref.watch(sessionTokenProvider) == null) return null;
+  ref.watch(meProvider.select((me) => me.value));
+  return ref.watch(meRepositoryProvider).getMissions();
+});
 
 final calendarProvider = FutureProvider.autoDispose((ref) => ref.watch(meRepositoryProvider).getCalendar());

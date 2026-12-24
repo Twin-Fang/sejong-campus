@@ -12,6 +12,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -46,6 +47,7 @@ public class SisSession {
   private final SejongSisSchoolFields schoolFields;
   private final JsonNode menus;
   private final JsonNode serviceUser;
+  private final Instant connectedAt = Instant.now();
 
   SisSession(JsonMapper jsonMapper, String studentId, String password) {
     this.jsonMapper = jsonMapper;
@@ -96,6 +98,15 @@ public class SisSession {
 
   public String studentId() {
     return runValues.userNumber();
+  }
+
+  // 포털에 로그인한 쿠키를 함께 쓰는 학교의 다른 사이트(학술정보원)에 요청할 때 쓴다
+  public HttpClient portalClient() {
+    return httpClient;
+  }
+
+  public Instant connectedAt() {
+    return connectedAt;
   }
 
   // 학생서비스 화면이 쓰는 본인 정보(이름, 소속, 신분)

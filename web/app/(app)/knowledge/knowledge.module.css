@@ -1,8 +1,5 @@
 /* 내 지식: 화면 틀(패널, 바텀시트, 줄)은 관심 지도의 것을 쓰고 다른 점만 적는다. 시안 knowledge-v3의 값이다. */
 .page { background: var(--seed-color-bg-layer-basement); }
-.page .lens button, .page .shape button { white-space: nowrap; }
-.page .shape { flex-direction: row; }
-.page .shape button { font-size: var(--font-15); font-weight: 700; line-height: inherit; }
 
 .say { margin: 16px 0 0; font-size: var(--font-18); line-height: 26px; font-weight: 800; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; font-size: var(--font-13); color: var(--seed-color-fg-neutral-muted); }
@@ -30,7 +27,6 @@
 @media (max-width: 760px) {
   .page .ctl { left: 12px; right: 12px; bottom: 16px; align-items: center; pointer-events: none; }
   .page .ctl > div { pointer-events: auto; }
-  .page .lens button, .page .shape button { padding: 0 9px; font-size: var(--font-14); }
   .page .zoom { display: none; }
   .page .shape { margin-top: auto; align-self: flex-start; }
   .page[data-view="open"] .shape { display: none; }

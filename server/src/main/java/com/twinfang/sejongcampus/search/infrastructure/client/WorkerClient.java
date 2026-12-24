@@ -6,14 +6,13 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.common.infrastructure.config.WorkerApiProperties;
 import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.timetable.core.WizardCondition;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -41,6 +40,13 @@ public class WorkerClient {
   public record Pick(int number, String reason) {
   }
 
+  // 글로 적은 바람을 시간표 조건으로 바꾼 것. unsupported는 조건으로 바꿀 수 없는 말이다
+  public record TimetableWish(WizardCondition condition, List<String> addCourses, List<String> removeCourses, List<String> unsupported) {
+  }
+
+  private record TimetableWishRequest(String text, WizardCondition condition) {
+  }
+
   private record PickRequest(String kind, String major, String careerGoal, List<String> documents) {
   }
 
@@ -62,7 +68,7 @@ public class WorkerClient {
   private record EmbeddingResponse(float[] embedding) {
   }
 
-  private record ChatRequest(String question, List<String> documents) {
+  private record ChatRequest(String question, List<String> documents, String systemPrompt) {
   }
 
   public WorkerClient(WorkerApiProperties properties) {
@@ -90,8 +96,9 @@ public class WorkerClient {
     return post("/questions/condition", new QuestionRequest(question), NoticeCondition.class);
   }
 
-  public Answer chat(String question, List<String> documents) {
-    return post("/chat", new ChatRequest(question, documents), Answer.class);
+  // systemPrompt가 null이면 워커가 저장된 답변 지침을 쓴다
+  public Answer chat(String question, List<String> documents, String systemPrompt) {
+    return post("/chat", new ChatRequest(question, documents, systemPrompt), Answer.class);
   }
 
   public List<Pick> pickPostings(String kind, String major, String careerGoal, List<String> documents) {
@@ -103,17 +110,8 @@ public class WorkerClient {
     return new GraduationPlan(document, response.headline(), response.steps());
   }
 
-  // 정사각형 WebP로 바꾼 사진
-  public byte[] convertProfilePhoto(byte[] image) {
-    try {
-      return restClient.post().uri("/images/profile").contentType(MediaType.APPLICATION_OCTET_STREAM).body(image)
-          .retrieve().requiredBody(byte[].class);
-    } catch (HttpClientErrorException.UnprocessableContent e) {
-      throw new CustomException(ErrorCode.INVALID_PHOTO);
-    } catch (RestClientException e) {
-      log.error("워커 호출 실패: /images/profile", e);
-      throw new CustomException(ErrorCode.PHOTO_UNAVAILABLE);
-    }
+  public TimetableWish readTimetableWish(String text, WizardCondition condition) {
+    return post("/timetables/condition", new TimetableWishRequest(text, condition), TimetableWish.class);
   }
 
   private <T> T post(String path, Object body, Class<T> responseType) {

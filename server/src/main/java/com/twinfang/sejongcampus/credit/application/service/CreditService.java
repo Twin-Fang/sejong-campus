@@ -8,9 +8,11 @@ import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequ
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantRequest;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditRewardResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditSummaryResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
+import com.twinfang.sejongcampus.credit.core.ExamPayment;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditWallet;
@@ -28,10 +30,16 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import lombok.RequiredArgsConstructor;
@@ -61,6 +69,17 @@ public class CreditService {
     Member member = memberRepository.findById(memberId)
         .orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
     return toResponse(open(member), page, false);
+  }
+
+  public CreditRewardResponse getRewards() {
+    return new CreditRewardResponse(settingService.getInt(SettingDefinition.CREDIT_DAILY_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_REVIEW_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_LIKE_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_LIKE_DAILY_LIMIT),
+        settingService.getInt(SettingDefinition.CREDIT_EXAM_UPLOAD_AMOUNT),
+        settingService.getInt(SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT),
+        Math.min(settingService.getInt(SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT),
+            settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE)));
   }
 
   @Transactional
@@ -155,8 +174,13 @@ public class CreditService {
   // 같은 key로는 한 번만 준다. 받을 수 없으면 조용히 넘어간다
   @Transactional
   public void reward(UUID memberId, CreditHistoryType type, String key, String reason) {
-    int amount = settingService.getInt(
-        type == CreditHistoryType.LIKE ? SettingDefinition.CREDIT_LIKE_AMOUNT : SettingDefinition.CREDIT_REVIEW_AMOUNT);
+    int amount = settingService.getInt(switch (type) {
+      case LIKE -> SettingDefinition.CREDIT_LIKE_AMOUNT;
+      case REVIEW -> SettingDefinition.CREDIT_REVIEW_AMOUNT;
+      case EXAM_UPLOAD -> SettingDefinition.CREDIT_EXAM_UPLOAD_AMOUNT;
+      case EXAM_LIKE -> SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT;
+      default -> throw new IllegalArgumentException(type.name());
+    });
     CreditWallet wallet = open(findMember(memberId));
     if (amount == 0 || type == CreditHistoryType.LIKE && isOverLikeLimit(memberId, amount)) {
       return;
@@ -164,6 +188,85 @@ public class CreditService {
     if (creditRewardRepository.record(memberId, type, key, amount)) {
       earn(wallet, type, amount, reason, null);
     }
+  }
+
+  // 지갑을 잠근 뒤에 once를 불러, 처음 남긴 것일 때만 준다
+  @Transactional
+  public boolean earnOnce(Member member, CreditHistoryType type, int amount, String reason, BooleanSupplier once) {
+    CreditWallet wallet = open(member);
+    if (!once.getAsBoolean()) {
+      return false;
+    }
+    earn(wallet, type, amount, reason, null);
+    return true;
+  }
+
+  // 오늘까지 이어서 접속한 날 수. visit을 먼저 불러야 오늘이 들어간다
+  @Transactional(readOnly = true)
+  public int getStreakDays(Member member) {
+    return creditWalletRepository.findStreakDays(hash("daily-credit:", member)).orElse(1);
+  }
+
+  // 미션을 받은 기록은 탈퇴하고 다시 가입해도 이어지게 학번으로 남긴다
+  public String missionClaimer(Member member) {
+    return hash("mission-claim:", member);
+  }
+
+  @Transactional
+  public void charge(UUID memberId, int amount, String reason) {
+    change(open(findMember(memberId)), CreditHistoryType.CHARGE, amount, 0, reason, null);
+  }
+
+  // 산 크레딧에서 최대 amount만큼 빼고 뺀 양을 돌려준다
+  @Transactional
+  public int takeCharged(UUID memberId, int amount, String reason) {
+    CreditWallet wallet = open(findMember(memberId));
+    int taken = Math.min(wallet.getPaid(), amount);
+    if (taken > 0) {
+      change(wallet, CreditHistoryType.CHARGE_REFUND, -taken, 0, reason, null);
+    }
+    return taken;
+  }
+
+  @Transactional(readOnly = true)
+  public int getChargedBalance(UUID memberId) {
+    return creditWalletRepository.findById(memberId).map(CreditWallet::getPaid).orElse(0);
+  }
+
+  // 두 지갑은 회원 번호 순서로 잠가야 서로 사고팔 때 기다리다 멈추지 않는다
+  @Transactional
+  public ExamPayment payForExam(UUID buyerId, UUID sellerId, String courseName) {
+    Map<UUID, CreditWallet> wallets = openAll(Stream.of(buyerId, sellerId));
+    int price = settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE);
+    int sellerAmount = Math.min(settingService.getInt(SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT), price);
+    CreditHistory payment = spend(wallets.get(buyerId), CreditHistoryType.EXAM_PURCHASE, price, courseName, null);
+    if (sellerAmount > 0) {
+      earn(wallets.get(sellerId), CreditHistoryType.EXAM_SALE, sellerAmount, courseName, null);
+    }
+    return new ExamPayment(buyerId, -payment.getPaidAmount(), -payment.getEarnedAmount(), sellerAmount);
+  }
+
+  // 구매자에게는 낸 그대로 돌려주고, 판매자에게서는 받은 크레딧이 남은 만큼만 회수한다. 산 크레딧은 건드리지 않는다
+  // uploadRewardKey가 있으면 올리기 보상도 함께 회수한다
+  @Transactional
+  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String uploadRewardKey) {
+    Map<UUID, CreditWallet> wallets = openAll(
+        Stream.concat(payments.stream().map(ExamPayment::buyerId), Stream.ofNullable(sellerId)));
+    payments.forEach(payment -> change(wallets.get(payment.buyerId()), CreditHistoryType.EXAM_REFUND,
+        payment.paid(), payment.earned(), courseName, null));
+    if (sellerId != null) {
+      CreditWallet seller = wallets.get(sellerId);
+      int uploadReward = uploadRewardKey == null ? 0 : creditRewardRepository.cancel(sellerId, uploadRewardKey);
+      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward, seller.getEarned());
+      if (amount > 0) {
+        change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -amount, courseName, null);
+      }
+    }
+  }
+
+  private Map<UUID, CreditWallet> openAll(Stream<UUID> memberIds) {
+    return memberIds.distinct().sorted()
+        .collect(Collectors.toMap(Function.identity(), id -> open(findMember(id)), (first, same) -> first, LinkedHashMap::new));
   }
 
   // 이미 썼으면 남은 만큼만 회수한다
@@ -214,7 +317,8 @@ public class CreditService {
 
   private int giveDailyReward(CreditWallet wallet, Member member) {
     int amount = settingService.getInt(SettingDefinition.CREDIT_DAILY_AMOUNT);
-    if (amount == 0 || creditWalletRepository.recordDailyGrant(hash("daily-credit:", member), LocalDate.now(SEOUL)) == 0) {
+    // 보상이 0이어도 연속 출석은 세어야 해서 먼저 남긴다
+    if (creditWalletRepository.recordDailyGrant(hash("daily-credit:", member), LocalDate.now(SEOUL)) == 0 || amount == 0) {
       return 0;
     }
     earn(wallet, CreditHistoryType.DAILY, amount, null, null);

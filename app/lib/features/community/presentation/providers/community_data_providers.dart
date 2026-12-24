@@ -62,15 +62,13 @@ final postListProvider = AsyncNotifierProvider.autoDispose
       ),
     );
 
-final notificationsProvider = AsyncNotifierProvider.autoDispose<
-  PagedNotifier<CommunityNotification>,
-  Paged<CommunityNotification>?
->(
-  () => PagedNotifier(
-    (repository, page, size) => repository.getNotifications(page: page, size: size),
-    idOf: (notification) => notification.id,
-  ),
-);
+final notificationsProvider =
+    AsyncNotifierProvider.autoDispose<PagedNotifier<CommunityNotification>, Paged<CommunityNotification>?>(
+      () => PagedNotifier(
+        (repository, page, size) => repository.getNotifications(page: page, size: size),
+        idOf: (notification) => notification.id,
+      ),
+    );
 
 final postThreadProvider = AsyncNotifierProvider.autoDispose.family<PostThreadNotifier, PostThread?, String>(
   PostThreadNotifier.new,
@@ -84,7 +82,11 @@ final myActivityProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifie
       repository.getMyComments(),
       repository.getBlocks(),
     ]);
-    return (posts: posts as List<PostSummary>, comments: comments as List<MyComment>, blocks: blocks as List<BlockedStudent>);
+    return (
+      posts: posts as List<PostSummary>,
+      comments: comments as List<MyComment>,
+      blocks: blocks as List<BlockedStudent>,
+    );
   }),
 );
 

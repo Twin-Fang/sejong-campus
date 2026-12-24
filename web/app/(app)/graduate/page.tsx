@@ -79,7 +79,7 @@ export default function GraduatePage() {
     <div className={`${a.page} ${s.page}`}>
       <h1>대학원</h1>
       <p className={a.sub}>대학원 홈페이지에서 AI가 뽑은 내용이에요. 지원하기 전에 원문을 꼭 확인해 주세요.</p>
-      <p className={s.labs}><Link href="/graduate/labs">대학원 연구실 찾기</Link></p>
+      <p className={s.labs}><Link href="/graduate/labs">대학원 연구실 찾기</Link><Link href="/graduate/recruits">연구실 모집 글 보기</Link></p>
 
       <section className={a.sec}>
         <h2>지금 접수하고 있어요</h2>

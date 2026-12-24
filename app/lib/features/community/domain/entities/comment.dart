@@ -2,6 +2,7 @@ class Comment {
   const Comment({
     required this.id,
     required this.author,
+    required this.authorProfileId,
     required this.postAuthor,
     required this.content,
     required this.deleted,
@@ -18,6 +19,9 @@ class Comment {
   final String author;
   final String content;
   final bool deleted;
+
+  /// 이름을 공개하고 쓴 학생이 프로필도 공개했을 때만 있다.
+  final String? authorProfileId;
 
   /// 이 글을 쓴 학생의 댓글이다.
   final bool postAuthor;

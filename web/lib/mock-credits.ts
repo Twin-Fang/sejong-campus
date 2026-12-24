@@ -1,12 +1,12 @@
 // 크레딧 API의 고정 응답. 새로 고치면 처음으로 돌아간다.
-import type { Credit, CreditHistory, CreditHistoryType, CreditMember, CreditSummary, MemberCreditHistoryPage } from "./api";
+import type { Credit, CreditHistory, CreditHistoryType, CreditMember, CreditRewards, CreditSummary, MemberCreditHistoryPage } from "./api";
 import { fail, getAdminMe, wait } from "./mock-admin";
 
 let histories: CreditHistory[] = [
   { id: "c2", label: "일일 보상", amount: 10, balance: 110, reason: null, handledBy: null, createdAt: "2026-12-23T09:01:00Z" },
   { id: "c1", label: "가입 크레딧", amount: 100, balance: 100, reason: null, handledBy: null, createdAt: "2026-12-23T09:00:00Z" },
 ];
-const LABELS: Record<CreditHistoryType, string> = { SIGNUP: "가입 크레딧", DAILY: "일일 보상", QUESTION: "AI 질문", QUESTION_REFUND: "AI 질문 돌려받음", REVIEW: "강의평 작성", REVIEW_DELETED: "강의평 삭제", LIKE: "좋아요 받음", ADMIN: "운영자 조정" };
+const LABELS: Record<CreditHistoryType, string> = { SIGNUP: "가입 크레딧", DAILY: "일일 보상", QUESTION: "AI 질문", QUESTION_REFUND: "AI 질문 돌려받음", REVIEW: "강의평 작성", REVIEW_DELETED: "강의평 삭제", LIKE: "좋아요 받음", EXAM_UPLOAD: "족보 올리기", EXAM_LIKE: "족보 좋아요 받음", EXAM_PURCHASE: "족보 구매", EXAM_SALE: "족보 판매", EXAM_REFUND: "족보 환불", EXAM_TAKE_BACK: "족보 크레딧 회수", CHARGE: "크레딧 충전", CHARGE_REFUND: "충전 환불", MISSION: "미션 보상", STREAK: "연속 출석", EVENT: "이벤트 보상", ADMIN: "운영자 조정" };
 const member: CreditMember = { id: "m1", studentId: "20990001", name: "테스트학생2", major: "컴퓨터공학과" };
 const found = (query: string) => member.studentId.startsWith(query) || member.name.startsWith(query);
 const credit = (): Credit => {
@@ -15,6 +15,12 @@ const credit = (): Credit => {
 };
 
 export const getCredit = (): Promise<Credit> => wait(credit());
+/** 미션 고정 응답이 받은 크레딧을 내역에 남긴다 */
+export function earnMock(type: CreditHistoryType, amount: number, reason: string): void {
+  histories = [{ id: `c${histories.length + 1}`, label: LABELS[type], amount, balance: histories[0].balance + amount, reason, handledBy: null, createdAt: new Date().toISOString() }, ...histories];
+}
+export const mockBalance = () => histories[0].balance;
+export const getCreditRewards = (): Promise<CreditRewards> => wait({ daily: 10, review: 20, like: 5, likeDailyLimit: 50, examUpload: 50, examLike: 30, examSale: 70 });
 export async function searchCreditMembers(query: string): Promise<CreditMember[]> {
   await getAdminMe();
   return wait(found(query) ? [member] : []);

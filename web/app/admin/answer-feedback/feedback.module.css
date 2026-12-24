@@ -1,0 +1,5 @@
+.rate { margin: 0; font-size: 32px; line-height: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.shares { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.shares li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: var(--font-15); font-variant-numeric: tabular-nums; }
+.shares li > :last-child { grid-column: 1 / -1; }
+.ratings { margin-bottom: 12px; }

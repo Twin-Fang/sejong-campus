@@ -9,8 +9,10 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
 
-const _chatPath =
-    'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z';
+const _chatPath = 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z';
+
+// 책 장터 글은 가격과 사진이 있는 장터 화면에서 연다
+String _pathOf(PostSummary post) => post.boardId == marketBoardId ? '/market/${post.id}' : '/community/${post.id}';
 
 /// 목록의 글 한 줄. 아래에 얇은 선이 있다.
 class PostRow extends StatelessWidget {
@@ -25,7 +27,7 @@ class PostRow extends StatelessWidget {
     final meta = textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle);
     return MergeSemantics(
       child: InkWell(
-        onTap: () => context.push('/community/${post.id}'),
+        onTap: () => context.push(_pathOf(post)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -76,7 +78,7 @@ class PostLine extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return MergeSemantics(
       child: InkWell(
-        onTap: () => context.push('/community/${post.id}'),
+        onTap: () => context.push(_pathOf(post)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
           child: Row(

@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.timetable.application.service;
 import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.timetable.application.dto.request.TimetableRequest;
 import com.twinfang.sejongcampus.timetable.application.dto.response.LectureSearchResponse;
@@ -32,15 +33,16 @@ import org.springframework.stereotype.Service;
 public class TimetableService {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
-  private static final int SEARCH_LIMIT = 50;
+  private static final int SEARCH_LIMIT = 300;
   private static final int TIMETABLE_LIMIT = 10;
 
   private final LectureReader lectureReader;
   private final TimetableRepository timetableRepository;
   private final MemberService memberService;
+  private final CourseReviewRepository reviewRepository;
 
   // 찾는 말이 없으면 내 학과의 강의를 보여 준다. 띄어 쓴 말은 모두 들어 있어야 한다
-  public LectureSearchResponse search(UUID memberId, int year, String termCode, String query) {
+  public LectureSearchResponse search(UUID memberId, int year, String termCode, String query, int limit) {
     String major = Objects.requireNonNullElse(memberService.getMember(memberId).getMajor(), "");
     List<String> words = Stream.of((query.isBlank() ? major : query).strip().split("\\s+")).map(this::normalize).toList();
     List<Lecture> found = getLectures(getTerm(year, termCode)).stream()
@@ -54,12 +56,16 @@ public class TimetableService {
             .thenComparing(lecture -> !lecture.department().equals(major))
             .thenComparing(Lecture::name).thenComparing(Lecture::department).thenComparing(Lecture::section))
         .toList();
-    return new LectureSearchResponse(found.size(), found.stream().limit(SEARCH_LIMIT).toList());
+    List<Lecture> shown = found.stream().limit(Math.clamp(limit, 1, SEARCH_LIMIT)).toList();
+    return new LectureSearchResponse(found.size(), shown,
+        reviewRepository.findSummaries(shown.stream().map(Lecture::courseNumber).distinct().toList()));
   }
 
   public TimetablesResponse getTimetables(UUID memberId) {
-    List<Term> terms = getTerms();
     List<Timetable> timetables = timetableRepository.findByMemberIdOrderByCreatedAt(memberId);
+    // 지난 학기는 시간표가 있는 것만 최근 학기부터 붙인다
+    List<Term> terms = Stream.concat(getTerms().stream(), timetables.stream().map(this::toTerm).sorted(Comparator.reverseOrder()))
+        .distinct().toList();
     return new TimetablesResponse(terms, terms.stream()
         .flatMap(term -> timetables.stream().filter(timetable -> timetable.isFor(term)).map(timetable -> toResponse(timetable, term)))
         .toList());
@@ -77,7 +83,7 @@ public class TimetableService {
 
   public TimetableResponse update(UUID memberId, UUID id, TimetableRequest request) {
     Timetable timetable = getTimetable(memberId, id);
-    Term term = getTerm(timetable.getYear(), timetable.getTermCode());
+    Term term = toTerm(timetable);
     checkLectures(term, request.lectureKeys(), timetable.getLectureKeys());
     timetable.update(request.name().strip(), request.lectureKeys());
     return toResponse(timetableRepository.save(timetable), term);
@@ -121,7 +127,7 @@ public class TimetableService {
   }
 
   // 학교에 연결하지 못한 것을 강의가 없는 것으로 보이지 않게 한다
-  private List<Lecture> getLectures(Term term) {
+  List<Lecture> getLectures(Term term) {
     List<Lecture> lectures = lectureReader.getLectures(term);
     if (lectures.isEmpty()) {
       throw new CustomException(ErrorCode.PORTAL_UNAVAILABLE);
@@ -134,9 +140,14 @@ public class TimetableService {
     return List.of(current.nextRegular(), current);
   }
 
-  private Term getTerm(int year, String code) {
+  Term getTerm(int year, String code) {
     return getTerms().stream().filter(term -> term.year() == year && term.code().equals(code)).findFirst()
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+  }
+
+  // 시간표는 정규 학기에만 만든다
+  private Term toTerm(Timetable timetable) {
+    return new Term(timetable.getYear(), timetable.getTermCode(), "10".equals(timetable.getTermCode()) ? "1학기" : "2학기");
   }
 
   private String normalize(String value) {

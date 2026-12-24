@@ -33,11 +33,11 @@ export function SuspensionList({ items, onLifted }: { items: Suspension[]; onLif
         <li key={x.id} className={s.row}>
           <div>
             <strong>{x.studentId} · {x.reason}</strong>
-            <p className={s.meta}>
+            <div className={s.meta}>
               <Badge size="md" variant="light" color={x.active ? "crimson" : "gray"}>{SCOPE[x.scope]}</Badge>{" "}
               {fullTime(x.createdAt)}부터 {x.endsAt ? `${fullTime(x.endsAt)}까지` : "영구"} · {x.suspendedBy} 님이 정지했어요
               {x.liftedAt ? ` · ${fullTime(x.liftedAt)}에 ${x.liftedBy} 님이 풀었어요` : x.active ? "" : " · 기간이 끝났어요"}
-            </p>
+            </div>
           </div>
           {x.active ? <Button variant="default" disabled={busy} onClick={() => void lift(x.id)}>정지 풀기</Button> : null}
         </li>

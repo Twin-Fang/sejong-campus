@@ -21,15 +21,15 @@ let reservations: Reservation[] = [
   { number: "2026000001", confirmed: true, building: "군자관", room: "106", date: "2026-10-05", start: "16:30", end: "18:30", people: 8, purpose: "동아리 스터디", organization: "코딩 동아리", professor: "김세종", phone: "010-0000-0000", ...ME },
 ];
 
-function check(): void {
+export function checkSchool(): void {
   if (isCase("school-login") && !connected) throw new ApiError(428, SCHOOL_LOGIN_REQUIRED, "학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 할 수 있어요.");
 }
 export async function connectSchool(): Promise<void> { await wait(null); connected = true; }
-export async function findClassrooms(people: number): Promise<Classroom[]> { await wait(null); check(); return ROOMS.filter((r) => r.capacity >= people); }
-export async function getReservations(): Promise<Reservation[]> { await wait(null); check(); return reservations; }
+export async function findClassrooms(people: number): Promise<Classroom[]> { await wait(null); checkSchool(); return ROOMS.filter((r) => r.capacity >= people); }
+export async function getReservations(): Promise<Reservation[]> { await wait(null); checkSchool(); return reservations; }
 export async function reserveClassroom(classroomId: string, slot: ClassroomSlot, form: ReservationForm): Promise<Reservation> {
   await wait(null);
-  check();
+  checkSchool();
   if (isCase("room-taken")) throw new ApiError(409, "CLASSROOM_TAKEN", "방금 다른 사람이 이 시간을 예약했어요. 다른 강의실을 골라 주세요.");
   const room = ROOMS.find((r) => r.id === classroomId)!;
   const made: Reservation = { number: `202600000${reservations.length + 1}`, confirmed: room.autoConfirmed, building: room.building, room: room.room, ...slot, ...form, ...ME };

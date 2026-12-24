@@ -9,15 +9,16 @@ import { toast } from "@/lib/toast";
 import h from "@/app/(app)/home.module.css";
 import s from "./open.module.css";
 
-/** 지금 신청할 수 있어요: 큰 아이콘, 남은 날, 제목 순서로 읽힌다. 분야를 누르면 그 분야만, 다시 누르면 모두 보인다. first는 모든 분야의 첫 쪽이다. */
-export function OpenNotices({ first, categories, major }: { first: OpenPage; categories: CategoryCount[]; major?: string }) {
-  const [only, setOnly] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState<OpenPage | null>(null); // 분야를 고르거나 더 받은 목록. null이면 first를 보인다
-  const [pages, setPages] = useState(1);
+/** 분야를 고르거나 더 받은 목록과 그 쪽수 */
+export type OpenView = { only: string | null; loaded: OpenPage; pages: number; major?: string };
+
+/** 지금 신청할 수 있어요: 큰 아이콘, 남은 날, 제목 순서로 읽힌다. 분야를 누르면 그 분야만, 다시 누르면 모두 보인다. first는 모든 분야의 첫 쪽이다. left는 홈을 떠날 때 펼쳐 둔 목록이다. */
+export function OpenNotices({ first, categories, major, left, onView }: { first: OpenPage; categories: CategoryCount[]; major?: string; left: OpenView | null; onView: (view: OpenView) => void }) {
+  const [view, setView] = useState(left?.major === major ? left : null); // null이면 first를 보인다
   const [loading, setLoading] = useState(false);
   const latest = useRef(0); // 분야를 빠르게 바꾸면 늦게 온 앞의 응답은 버린다
   const today = localDate();
-  const { rows, total } = loaded ?? first;
+  const { rows, total } = view?.loaded ?? first, only = view?.only ?? null;
 
   async function load(category: string | null, page: number) {
     const turn = ++latest.current;
@@ -25,9 +26,9 @@ export function OpenNotices({ first, categories, major }: { first: OpenPage; cat
     try {
       const next = await getOpenPage(page, category, major);
       if (turn !== latest.current) return;
-      setLoaded(page === 0 ? next : { ...next, rows: [...rows, ...next.rows] });
-      setPages(page + 1);
-      setOnly(category);
+      const shown = { only: category, loaded: page === 0 ? next : { ...next, rows: [...rows, ...next.rows] }, pages: page + 1, major };
+      setView(shown);
+      onView(shown);
     } catch (err) {
       if (turn === latest.current) toast(err instanceof ApiError ? err.message : "지금은 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     } finally {
@@ -58,7 +59,7 @@ export function OpenNotices({ first, categories, major }: { first: OpenPage; cat
           );
         })}
       </ul>
-      {rows.length < total ? <button type="button" className={s.more} disabled={loading} onClick={() => load(only, pages)}>{total - rows.length}개 더 보기</button> : null}
+      {rows.length < total ? <button type="button" className={s.more} disabled={loading} onClick={() => load(only, view?.pages ?? 1)}>{total - rows.length}개 더 보기</button> : null}
     </section>
   );
 }

@@ -20,8 +20,8 @@ import '../widgets/load_more_button.dart';
 import '../widgets/pending_view.dart';
 
 /// 알림함: 내 글의 댓글과 내 댓글의 답글. 누르면 그 글을 연다.
-class NotificationsPage extends StatelessWidget {
-  const NotificationsPage({super.key});
+class CommunityNotificationsPage extends StatelessWidget {
+  const CommunityNotificationsPage({super.key});
 
   @override
   Widget build(BuildContext context) => BackScaffold(
@@ -59,28 +59,24 @@ class _NotificationsState extends ConsumerState<_Notifications> {
     final async = ref.watch(notificationsProvider);
     final found = async.value;
     if (found == null) {
-      return PendingView(
-        async: async,
-        failed: '알림을 불러오지 못했어요',
-        onRetry: () => ref.invalidate(notificationsProvider),
-      );
+      return PendingView(async: async, failed: '알림을 불러오지 못했어요', onRetry: () => ref.invalidate(notificationsProvider));
     }
     final items = found.items;
     if (items.isEmpty) return const MessageView(message: '내 글이나 댓글에 답이 달리면 여기에 모여요.');
     return Appear(
       child: ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
-      children: [
-        if (items.any((item) => !item.read))
-          Align(
-            alignment: Alignment.centerRight,
-            child: AppLinkButton(label: '모두 읽기', onPressed: _readAll),
-          ),
-        for (final item in items) _Row(notification: item, onTap: () => _open(item)),
-        if (found.hasMore)
-          LoadMoreButton(label: '알림 더 보기', onLoad: ref.read(notificationsProvider.notifier).loadMore),
-      ],
-    ),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
+        children: [
+          if (items.any((item) => !item.read))
+            Align(
+              alignment: Alignment.centerRight,
+              child: AppLinkButton(label: '모두 읽기', onPressed: _readAll),
+            ),
+          for (final item in items) _Row(notification: item, onTap: () => _open(item)),
+          if (found.hasMore)
+            LoadMoreButton(label: '알림 더 보기', onLoad: ref.read(notificationsProvider.notifier).loadMore),
+        ],
+      ),
     );
   }
 }

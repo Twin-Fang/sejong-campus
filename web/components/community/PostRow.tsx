@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { attachmentUrl, type PostSummary } from "@/lib/api";
-import { ago } from "@/lib/community";
+import { ago, BOARD_HOMES } from "@/lib/community";
 import s from "./community.module.css";
 
 export function PostRow({ post, showBoard }: { post: PostSummary; showBoard: boolean }) {
   return (
     <li>
-      <Link href={`/community/${post.id}`} className={s.row}>
+      <Link href={`${BOARD_HOMES[post.boardId] ?? "/community"}/${post.id}`} className={s.row}>
         <span className={s.lead}>
           <span><strong>{post.title}</strong><p>{post.preview}</p></span>
           {/* eslint-disable-next-line @next/next/no-img-element */}

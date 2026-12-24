@@ -39,7 +39,7 @@ public class DashboardRepository {
   }
 
   private Map<LocalDate, Long> countByDay(String sql, LocalDate from) {
-    return jdbcClient.sql(sql).param("from", from).query(DailyCount.class).stream()
+    return jdbcClient.sql(sql).param("from", from).query(DailyCount.class).list().stream()
         .collect(Collectors.toMap(DailyCount::day, DailyCount::count));
   }
 }

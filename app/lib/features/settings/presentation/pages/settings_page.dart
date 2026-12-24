@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/links/open_link.dart';
+import '../../../../core/links/site_pages.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/settings/app_settings.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_segment.dart';
@@ -17,9 +18,6 @@ import '../../../auth/auth_providers.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../settings_providers.dart';
-
-// 앱 소개와 방침 사이트 (gh-pages 브랜치)
-const _siteUrl = 'https://twin-fang.github.io/sejong-campus/';
 
 /// 앱을 쓰는 방법: 화면, 진동, 알림, 계정, 앱 정보. 로그인하지 않아도 열린다.
 class SettingsPage extends ConsumerStatefulWidget {
@@ -51,8 +49,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       context,
       title: '정말 탈퇴할까요?',
       message:
-          '저장한 공지와 관심 분야, 프로필, 포털과 학사정보시스템, 두드림에서 받은 정보, 남은 크레딧을 모두 지워요. '
-          '지운 정보는 되돌릴 수 없어요. 가입 크레딧과 일일 보상을 받은 기록은 학번을 알아볼 수 없게 바꿔 남겨요.',
+          '커뮤니티에 쓴 글과 댓글, 붙인 파일, 저장한 공지와 관심 분야, 프로필, 포털과 학사정보시스템, 두드림에서 받은 정보, 남은 크레딧을 모두 지워요. '
+          '지운 정보는 되돌릴 수 없어요. 올린 족보는 이미 산 학생이 받을 수 있게 이름 없이 남겨요. '
+          '가입 크레딧과 일일 보상을 받은 기록은 학번을 알아볼 수 없게 바꿔 남기고, 이용 제한을 받은 기록은 학번과 함께 남겨요.',
       confirmLabel: '탈퇴하기',
     );
     if (!confirmed || !mounted) return;
@@ -100,7 +99,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.only(bottom: AppSpace.s32),
           children: [
-            const SettingsHeading('화면'),
+            const SettingsHeading('화면', divided: false),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
               child: AppSegment(
@@ -126,8 +125,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
             const SettingsHeading('앱 정보'),
             AppRow(label: '버전', value: version),
-            AppRow(label: '개인정보처리방침', onTap: () => _openSite('privacy/')),
-            AppRow(label: '이용약관', onTap: () => _openSite('terms/')),
+            AppRow(label: '개인정보처리방침', onTap: () => openSitePage(context, privacyUrl)),
+            AppRow(label: '이용약관', onTap: () => openSitePage(context, termsUrl)),
+            // 웹은 바닥줄에 둔다. 학교 계정이 없는 저작권자도 여기서 들어간다
+            AppRow(label: '저작권 삭제 요청', onTap: () => context.push('/takedown')),
             AppRow(
               label: '오픈소스 라이선스',
               onTap: () => showLicensePage(context: context, applicationName: '세종캠퍼스', applicationVersion: version),
@@ -138,10 +139,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  Future<void> _openSite(String path) async {
-    if (!await openWebLink('$_siteUrl$path') && mounted) showNotice(context, '페이지를 열지 못했어요');
-  }
-
   // 로그인은 학기가 끝나는 날 0시(한국 시각)에 풀린다. 화면에는 그 전날을 적는다
   String _lastDay(DateTime expiresAt) {
     final day = expiresAt.toUtc().add(const Duration(hours: 9)).subtract(const Duration(days: 1));
@@ -149,13 +146,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 }
 
+/// 설정 묶음의 이름. 홈의 구역처럼 굵은 선으로 앞 묶음과 나눈다. 화면의 첫 묶음이면 [divided]를 끈다.
 class SettingsHeading extends StatelessWidget {
-  const SettingsHeading(this.text, {super.key});
+  const SettingsHeading(this.text, {super.key, this.divided = true});
 
   final String text;
+  final bool divided;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => Container(
+    margin: EdgeInsets.only(top: divided ? AppSpace.s16 : 0),
+    decoration: divided
+        ? BoxDecoration(
+            border: Border(top: BorderSide(color: context.colors.bgBasement, width: 8)),
+          )
+        : null,
     padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s4),
     child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
   );

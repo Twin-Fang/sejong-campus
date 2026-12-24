@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_motion.dart';
 import '../../../../core/widgets/app_segment.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
@@ -18,6 +17,7 @@ import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/knowledge.dart';
 import '../../domain/entities/knowledge_board.dart';
 import '../providers/knowledge_provider.dart';
+import '../widgets/failed_notices.dart';
 import '../widgets/knowledge_graph.dart';
 import '../widgets/knowledge_sheet.dart';
 
@@ -111,11 +111,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
         if (_shown case final shown?) return _content(shown);
         // 다시 시도하는 동안에도 눌린 것을 알 수 있게 한다
         if (state.isLoading) return searching;
-        return MessageView(
-          message: errorMessageOf(error),
-          actionLabel: '다시 시도하기',
-          onAction: () => ref.invalidate(knowledgeProvider),
-        );
+        return MessageView.error(error, onRetry: () => ref.invalidate(knowledgeProvider));
       },
       loading: () => searching,
     );
@@ -131,7 +127,7 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
       Expanded(
         child: ListView(
           children: [
-            _title(),
+            _about(),
             const SizedBox(height: AppSpace.s24),
             if (knowledge.groups.isNotEmpty)
               InterestRays(
@@ -156,23 +152,18 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
     ],
   );
 
-  Widget _title() => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('내 브레인', style: Theme.of(context).textTheme.headlineMedium),
-        Text('저장하고 열어 본 공지가 여기서 이어져요.', style: Theme.of(context).textTheme.bodyMedium),
-      ],
-    ),
+  Widget _about() => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12),
+    child: Text('저장하고 열어 본 공지가 여기서 이어져요.', style: Theme.of(context).textTheme.bodyMedium),
   );
 
   Widget _graph(Knowledge knowledge) {
     final board = KnowledgeBoard.watch(ref, knowledge: knowledge, lens: _lens, needDetails: _lens.needsDetail);
+    final allFailed = board.errors.length == knowledge.notices.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _title(),
+        _about(),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s8),
           child: AppSegment(
@@ -184,22 +175,24 @@ class _KnowledgePageState extends ConsumerState<KnowledgePage> {
             }),
           ),
         ),
+        if (!board.waiting && !allFailed && board.errors.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+            child: FailedNotices(board),
+          ),
         Expanded(
           child: ColoredBox(
             color: context.colors.bgBasement,
-            child: board.waiting
+            child: board.waiting || (allFailed && board.retrying)
                 ? const MessageView(message: '찾고 있어요')
+                : allFailed
+                ? MessageView.error(
+                    board.errors.values.first,
+                    title: '공지를 불러오지 못했어요',
+                    onRetry: () => retryFailed(ref, board),
+                  )
                 : ClipRect(
-                    child: AnimatedSwitcher(
-                      duration: AppMotion.of(context, AppMotion.normal),
-                      child: KnowledgeGraph(
-                        key: ValueKey((_shape, _lens)),
-                        shape: _shape,
-                        board: board,
-                        selected: _selected,
-                        onPick: _pickOnGraph,
-                      ),
-                    ),
+                    child: KnowledgeGraph(shape: _shape, board: board, selected: _selected, onPick: _pickOnGraph),
                   ),
           ),
         ),

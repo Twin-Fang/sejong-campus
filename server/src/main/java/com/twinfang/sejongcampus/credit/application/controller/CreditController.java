@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.credit.application.controller;
 
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditRewardResponse;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
@@ -18,6 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class CreditController {
 
   private final CreditService creditService;
+
+  @GetMapping("/rewards")
+  public CreditRewardResponse getRewards() {
+    return creditService.getRewards();
+  }
 
   @GetMapping
   public CreditResponse getCredit(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "0") @Min(0) int page) {

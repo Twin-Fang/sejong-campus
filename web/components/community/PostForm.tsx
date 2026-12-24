@@ -6,7 +6,7 @@ import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { createPost, getBoards, putPost, type AuthorDisplay, type Board, type Post } from "@/lib/api";
-import { attempt, DISPLAYS, myLabel } from "@/lib/community";
+import { attempt, BOARD_HOMES, DISPLAYS, myLabel } from "@/lib/community";
 import { useMe } from "@/lib/me";
 import { AttachmentField } from "./AttachmentField";
 import s from "./community.module.css";
@@ -20,7 +20,7 @@ export function PostForm({ post, boardId }: { post?: Post; boardId?: string | nu
   const [display, setDisplay] = useState<AuthorDisplay>("PARTIAL");
   const [files, setFiles] = useState(post?.files ?? []), [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
-  useEffect(() => { void attempt(() => getBoards().then(setBoards)); }, []);
+  useEffect(() => { void attempt(() => getBoards().then((found) => setBoards(found.filter((b) => !BOARD_HOMES[b.id])))); }, []);
   const ready = board !== null && title.trim() !== "" && content.trim() !== "" && !sending && !uploading;
 
   async function send(e: React.FormEvent) {

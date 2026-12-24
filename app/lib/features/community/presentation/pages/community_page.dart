@@ -84,7 +84,7 @@ class _FeedState extends ConsumerState<_Feed> {
     });
     final head = ref.watch(communityHeadProvider).value;
     final popular = head?.popular ?? const [];
-    final write = Uri(path: '/community/write', queryParameters: {'board': ?_boardId});
+    final write = Uri(path: '/community/write', queryParameters: {'board': ?(hasOwnForm(_boardId) ? null : _boardId)});
     return RefetchOnReturn(
       path: '/community',
       onReturn: _refresh,
@@ -96,7 +96,10 @@ class _FeedState extends ConsumerState<_Feed> {
           foregroundColor: AppColors.onSolid,
           shape: const StadiumBorder(),
           icon: const LineIcon(_penPath, size: 20, color: AppColors.onSolid),
-          label: const Text('글쓰기', style: TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.bold)),
+          label: const Text(
+            '글쓰기',
+            style: TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.bold),
+          ),
         ),
         body: RefreshIndicator(
           onRefresh: _refresh,
@@ -141,10 +144,7 @@ class _FeedState extends ConsumerState<_Feed> {
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
-              header: true,
-              child: Text('커뮤니티', style: Theme.of(context).textTheme.headlineMedium),
-            ),
+            child: Semantics(header: true, child: Text('커뮤니티', style: Theme.of(context).textTheme.headlineMedium)),
           ),
           IconButton(
             tooltip: _searching ? '검색 닫기' : '글 검색',
@@ -178,7 +178,7 @@ class _FeedState extends ConsumerState<_Feed> {
             AppChip(
               label: board.name,
               selected: board.id == _boardId,
-              onTap: () => setState(() => _boardId = board.id),
+              onTap: () => board.id == marketBoardId ? context.push('/market') : setState(() => _boardId = board.id),
             ),
         ],
       ),
