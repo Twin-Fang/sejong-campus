@@ -49,11 +49,11 @@ function Services() {
   return (
     <div className={s.page}>
       <header className={c.head}>
-        <h1>학생 서비스</h1>
+        <h1>세종 앱 모음</h1>
         {me ? <Link href="/services/mine" className={s.mineLink}>내 신청</Link> : null}
-        <Link href="/services/new" className={c.write}><Icon name="pen" size={20} />서비스 알리기</Link>
+        <Link href="/services/new" className={c.write}><Icon name="pen" size={20} />내 앱 올리기</Link>
       </header>
-      <p className={s.about}>내가 만든 앱과 서비스를 세종대 학생들에게 홍보해 보세요.</p>
+      <p className={s.about}>세종대 생활에 쓸 만한 앱과 웹을 모았어요. 직접 만든 것도 올려 보세요.</p>
       <div className={c.chips} role="group" aria-label="분야 고르기">
         <Chip selected={!category} onClick={() => show()}>전체</Chip>
         {CATEGORIES.map((it) => <Chip key={it.value} selected={category === it.value} onClick={() => show(it.value)}>{it.label}</Chip>)}

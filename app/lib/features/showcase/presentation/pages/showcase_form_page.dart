@@ -30,7 +30,7 @@ class ShowcaseFormPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = this.id;
-    if (id == null) return const BackScaffold(title: '내 서비스 알리기', body: _Form());
+    if (id == null) return const BackScaffold(title: '내 앱 올리기', body: _Form());
     return BackScaffold(
       title: '신청 고치기',
       body: switch (ref.watch(myShowcasesProvider)) {
