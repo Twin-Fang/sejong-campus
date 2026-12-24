@@ -6,6 +6,8 @@ import a from "./academic.module.css";
 
 type Group = Graduation["requiredGroups"][number];
 const CATEGORY: Record<string, string> = { 공필: "공통교양 필수", 균필: "균형교양 필수", 기필: "학문기초 필수" };
+/** 서버가 성적이 나온 과목까지만 세어 주는 항목. 나머지는 학교 값 그대로라 지금 듣는 과목이 섞여 있을 수 있다 */
+const GRADED_ONLY = ["전공필수", "전공선택", "총학점"];
 const count = (group: Group, ...states: string[]) => group.courses.filter((it) => states.includes(it.state)).length;
 
 /** 묶음에서 남은 과목. 다음 학기 강의를 받았으면 열리는 과목을 먼저 보인다 */
@@ -59,11 +61,12 @@ export function GraduationProgress({ graduation }: { graduation: Graduation | nu
     );
   }
   const { credits, certifications, requiredGroups } = graduation;
+  const unsure = credits.map((it) => it.name).filter((name) => !GRADED_ONLY.includes(name));
   const unmet = requiredGroups.filter((group) => count(group, "DONE") < group.requiredCount);
   return (
     <>
       <h2 className={a.title}>졸업까지 남은 것</h2>
-      <p className={a.caution}>학교의 졸업요건자가진단 결과예요. 참고용이라 실제 졸업 심사와 다를 수 있어요. 학점에는 지금 듣는 과목도 들어 있어요.</p>
+      <p className={a.caution}>학교의 졸업요건자가진단 결과예요. 참고용이라 실제 졸업 심사와 다를 수 있어요. 학점에는 성적이 나온 과목만 들어 있어요.{unsure.length ? ` ${unsure.join(", ")} 학점에는 지금 듣는 과목도 들어 있을 수 있어요.` : ""}</p>
       <ul className={a.credits}>
         {credits.map((it) => (
           <li key={it.name}>

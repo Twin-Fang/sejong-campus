@@ -48,7 +48,7 @@ public class GraduationPlanService {
   // 외부 AI로 나가므로 남은 요건만 적는다. 이름, 학번, 평점, 과목별 성적은 넣지 않는다
   private String toDocument(GraduationResult graduation) {
     String credits = graduation.credits().stream()
-        .map(credit -> "- %s: 기준 %s학점, 지금 듣는 과목까지 %s학점, 부족 %s학점".formatted(credit.name(),
+        .map(credit -> "- %s: 기준 %s학점, 이수 %s학점, 부족 %s학점".formatted(credit.name(),
             credit.required().toPlainString(), credit.earned().toPlainString(), credit.lacking().toPlainString()))
         .collect(Collectors.joining("\n"));
     String certifications = graduation.certifications().stream()

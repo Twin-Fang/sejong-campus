@@ -16,6 +16,9 @@ import 'formats.dart';
 
 const _categories = {'공필': '공통교양 필수', '균필': '균형교양 필수', '기필': '학문기초 필수'};
 
+/// 서버가 성적이 나온 과목까지만 세어 주는 항목. 나머지는 학교 값 그대로라 지금 듣는 과목이 섞여 있을 수 있다.
+const _gradedOnly = {'전공필수', '전공선택', '총학점'};
+
 /// 졸업까지 남은 것. 학교의 졸업요건자가진단 결과라 참고용이라는 안내를 꼭 함께 보인다.
 class GraduationProgress extends ConsumerWidget {
   const GraduationProgress({super.key, required this.graduation});
@@ -36,6 +39,10 @@ class GraduationProgress extends ConsumerWidget {
       );
     }
     final (:credits, :certifications, :requiredGroups) = graduation;
+    final unsure = [
+      for (final credit in credits)
+        if (!_gradedOnly.contains(credit.name)) credit.name,
+    ];
     final unmet = [
       for (final group in requiredGroups)
         if (_count(group, CourseState.done) < group.requiredCount) group,
@@ -48,7 +55,10 @@ class GraduationProgress extends ConsumerWidget {
       spacing: AppSpace.s8,
       children: [
         title,
-        const MutedText('학교의 졸업요건자가진단 결과예요. 참고용이라 실제 졸업 심사와 다를 수 있어요. 학점에는 지금 듣는 과목도 들어 있어요.'),
+        MutedText(
+          '학교의 졸업요건자가진단 결과예요. 참고용이라 실제 졸업 심사와 다를 수 있어요. 학점에는 성적이 나온 과목만 들어 있어요.'
+          '${unsure.isEmpty ? '' : ' ${unsure.join(', ')} 학점에는 지금 듣는 과목도 들어 있을 수 있어요.'}',
+        ),
         for (final credit in credits) _credit(context, credit),
         if (certifications.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s8),
