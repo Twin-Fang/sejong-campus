@@ -6,9 +6,12 @@ import com.twinfang.sejongcampus.market.application.dto.request.SaleStatusReques
 import com.twinfang.sejongcampus.market.application.dto.response.MarketItemResponse;
 import com.twinfang.sejongcampus.market.application.dto.response.MarketItemSummaryResponse;
 import com.twinfang.sejongcampus.market.application.service.MarketService;
+import com.twinfang.sejongcampus.market.core.ItemCategory;
+import com.twinfang.sejongcampus.market.core.MarketType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
@@ -35,11 +38,27 @@ public class MarketController {
 
   @GetMapping
   public PagedModel<MarketItemSummaryResponse> getItems(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(required = false) List<MarketType> type,
+      @RequestParam(required = false) ItemCategory category,
       @RequestParam(required = false) String query,
       @RequestParam(defaultValue = "true") boolean onSaleOnly,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(marketService.getItems(query, onSaleOnly, memberId(jwt), page, size));
+    return new PagedModel<>(marketService.getItems(type, category, query, onSaleOnly, memberId(jwt), page, size));
+  }
+
+  @GetMapping("/mine")
+  public PagedModel<MarketItemSummaryResponse> getMine(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(marketService.getMine(memberId(jwt), page, size));
+  }
+
+  @GetMapping("/joined")
+  public PagedModel<MarketItemSummaryResponse> getJoined(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(marketService.getJoined(memberId(jwt), page, size));
   }
 
   @GetMapping("/{id}")
@@ -63,6 +82,24 @@ public class MarketController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void updateStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody SaleStatusRequest request) {
     marketService.updateStatus(id, memberId(jwt), request.status());
+  }
+
+  @PutMapping("/{id}/participation")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void join(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    marketService.join(id, memberId(jwt));
+  }
+
+  @DeleteMapping("/{id}/participation")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void leave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    marketService.leave(id, memberId(jwt));
+  }
+
+  @PutMapping("/{id}/participants/{participantId}/selection")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void select(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID participantId) {
+    marketService.select(id, participantId, memberId(jwt));
   }
 
   @DeleteMapping("/{id}")
