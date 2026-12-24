@@ -62,7 +62,7 @@ export default function ChatPage() {
       <div className={s.head}><h1>{room.title}</h1><span>{ROOMS[room.kind]}</span></div>
       <Paper withBorder component="section" className={s.panel}>
         <h2>연결된 장터 글</h2>
-        {post ? <><Link href={`/market/${room.targetId}`} target="_blank">{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null}<p className={s.answer}>{post.content}</p></>
+        {post ? <><Link href={`/market/${room.targetId}`} target="_blank" className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null}<p className={s.answer}>{post.content}</p></>
           : <p className={s.empty}>학생이 지웠거나 탈퇴해서 사라진 글이에요</p>}
       </Paper>
       <Paper withBorder component="section" className={s.panel}>
