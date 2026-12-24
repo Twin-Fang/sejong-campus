@@ -125,7 +125,7 @@ public class TimetableService {
   }
 
   // 학교에 연결하지 못한 것을 강의가 없는 것으로 보이지 않게 한다
-  private List<Lecture> getLectures(Term term) {
+  List<Lecture> getLectures(Term term) {
     List<Lecture> lectures = lectureReader.getLectures(term);
     if (lectures.isEmpty()) {
       throw new CustomException(ErrorCode.PORTAL_UNAVAILABLE);
@@ -138,7 +138,7 @@ public class TimetableService {
     return List.of(current.nextRegular(), current);
   }
 
-  private Term getTerm(int year, String code) {
+  Term getTerm(int year, String code) {
     return getTerms().stream().filter(term -> term.year() == year && term.code().equals(code)).findFirst()
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }

@@ -10,7 +10,7 @@ enum AppFeature {
   market('책 장터', '/market', FeatureKind.memberScreen),
   services('학생 서비스', '/services', FeatureKind.screen),
   timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen),
-  registration('수강신청 연습', '/registration', FeatureKind.web),
+  registration('수강신청 연습', '/registration', FeatureKind.memberScreen),
   reviews('강의평', '/reviews', FeatureKind.memberScreen),
   exams('족보', '/exams', FeatureKind.memberScreen),
   graduate('대학원 모집', '/graduate', FeatureKind.screen),
