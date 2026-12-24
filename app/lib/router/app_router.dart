@@ -30,6 +30,8 @@ import '../features/notice/presentation/pages/notice_detail_page.dart';
 import '../features/notice/presentation/pages/notice_list_page.dart';
 import '../features/notifications/presentation/pages/notification_detail_page.dart';
 import '../features/notifications/presentation/pages/notifications_page.dart';
+import '../features/reading_room/presentation/pages/reading_room_page.dart';
+import '../features/reading_room/presentation/pages/reading_rooms_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
 import '../features/search/presentation/pages/search_page.dart';
 import '../features/settings/presentation/pages/notification_domain_page.dart';
@@ -116,6 +118,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/notifications/:id',
         builder: (_, state) =>
             memberPage(session, GuestTab.notifications, NotificationDetailPage(id: state.pathParameters['id']!)),
+      ),
+      GoRoute(path: '/reading-rooms', builder: (_, _) => const ReadingRoomsPage()),
+      GoRoute(
+        path: '/reading-rooms/:id',
+        builder: (_, state) => ReadingRoomPage(id: int.tryParse(state.pathParameters['id']!) ?? 0),
       ),
       GoRoute(
         path: '/classrooms',
