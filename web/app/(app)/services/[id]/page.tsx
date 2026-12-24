@@ -34,7 +34,6 @@ export default function ServicePage({ params }: { params: Promise<{ id: string }
         <p className={c.author}>{found.summary}</p>
         <dl className={m.facts}><div><dt>만든 팀</dt><dd>{found.maker}</dd></div></dl>
         <p className={c.content}>{found.description}</p>
-        <p className={m.tip}>학생이 직접 만든 서비스예요. 세종캠퍼스가 만든 서비스가 아니에요.</p>
       </article>
       <div className={`${c.dock} ${s.dock}`}>
         {links.map((it, i) => <a key={it.label} href={it.href!} target="_blank" rel="noopener noreferrer" className={`${ui.btn} ${i ? "" : ui.main}`}>{it.label}</a>)}
