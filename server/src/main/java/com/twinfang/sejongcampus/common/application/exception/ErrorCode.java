@@ -94,6 +94,11 @@ public enum ErrorCode {
   CLUB_APPLICATION_HANDLED(HttpStatus.CONFLICT, "이미 처리한 신청이에요. 화면을 새로 고쳐 주세요."),
   CLUB_TRANSFER_CODE_WRONG(HttpStatus.BAD_REQUEST, "코드가 달라요. 받을 사람의 코드를 다시 확인해 주세요."),
   TOO_MANY_SHOWCASES(HttpStatus.BAD_REQUEST, "서비스는 10개까지 알릴 수 있어요. 쓰지 않는 서비스를 지운 뒤 다시 시도해 주세요."),
+  MARKET_CHAT_UNAVAILABLE(HttpStatus.FORBIDDEN, "참여하면 단체방에서 대화할 수 있어요."),
+  CHAT_PEER_LEFT(HttpStatus.CONFLICT, "상대가 대화를 나가서 메시지를 보낼 수 없어요."),
+  CHAT_BLOCKED(HttpStatus.FORBIDDEN, "지금은 이 상대에게 메시지를 보낼 수 없어요."),
+  CHAT_ROOM_FULL(HttpStatus.CONFLICT, "대화방에 300명이 모두 들어왔어요. 자리가 나면 들어올 수 있어요."),
+  CHAT_TOO_FAST(HttpStatus.TOO_MANY_REQUESTS, "메시지를 빠르게 여러 번 보냈어요. 10초 뒤에 다시 보내 주세요."),
   SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
 
   private final HttpStatus httpStatus;
