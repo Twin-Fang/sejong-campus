@@ -35,7 +35,7 @@
 .dock a { display: block; text-align: center; text-decoration: none; }
 
 @media (max-width: 760px) {
-  .page { padding: 8px 20px calc(160px + env(safe-area-inset-bottom)); }
+  .page { padding: 8px 20px 32px; }
   .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .poster { font-size: var(--font-18); line-height: 26px; }
   .ad { grid-template-columns: minmax(0, 1fr); gap: 12px; }

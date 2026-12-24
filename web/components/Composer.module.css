@@ -40,6 +40,8 @@
 .left b { font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
 @media (max-width: 760px) {
   .dock[data-variant="thread"] { position: fixed; bottom: calc(73px + env(safe-area-inset-bottom)); margin: 0; padding: 4px 20px 10px; background: var(--seed-color-bg-layer-default); box-shadow: none; }
+  /* 맨 아래까지 내렸을 때 붙어 있는 질문창이 바닥줄을 가리지 않게 한다 */
+  :global(main):has(.dock) ~ :global(footer) { margin-bottom: 140px; }
   .dock[data-variant="thread"]::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 28px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--seed-color-bg-layer-default)); }
   .dock[data-variant="thread"] .try { margin: 0 -20px 10px; padding: 0 20px; }
   .dock[data-variant="thread"] .box { padding-left: 16px; }
