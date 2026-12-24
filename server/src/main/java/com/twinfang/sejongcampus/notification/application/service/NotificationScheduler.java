@@ -6,11 +6,9 @@ import com.twinfang.sejongcampus.notice.application.dto.response.UpcomingNoticeR
 import com.twinfang.sejongcampus.notice.core.ExternalSources;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
-import com.twinfang.sejongcampus.notification.core.NotificationOption;
+import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import com.twinfang.sejongcampus.notification.infrastructure.entity.NotificationSetting;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
-import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
-import com.twinfang.sejongcampus.notification.infrastructure.repository.PushDeviceRepository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -19,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,12 +37,12 @@ public class NotificationScheduler {
   private static final int KEEP_DAYS = 30;
 
   private final NotificationRepository notificationRepository;
-  private final NotificationSettingRepository notificationSettingRepository;
-  private final PushDeviceRepository pushDeviceRepository;
+  private final NotificationSettingService notificationSettingService;
   private final MemberRepository memberRepository;
   private final NoticeRepository noticeRepository;
   private final SavedDeadlineNotifier savedDeadlineNotifier;
   private final ClubRecruitNotifier clubRecruitNotifier;
+  private final AcademicScheduleNotifier academicScheduleNotifier;
   private final NewNoticeNotifier newNoticeNotifier;
   private final ExternalRecommendationNotifier externalRecommendationNotifier;
   private final UpcomingNoticeNotifier upcomingNoticeNotifier;
@@ -57,6 +54,7 @@ public class NotificationScheduler {
       savedDeadlineNotifier.notifyClosing(today, settings);
       savedDeadlineNotifier.notifyChanged(today, today + ":MORNING", settings);
       clubRecruitNotifier.notifyRecruits(today, settings);
+      academicScheduleNotifier.notifyStarting(today, false, settings);
     });
   }
 
@@ -65,6 +63,7 @@ public class NotificationScheduler {
     LocalDate today = LocalDate.now(SEOUL);
     runOnce("EVENING:" + today, settings -> {
       savedDeadlineNotifier.notifyChanged(today, today + ":EVENING", settings);
+      academicScheduleNotifier.notifyStarting(today.plusDays(1), true, settings);
       sendNews(today, settings);
       notificationRepository.deleteOld(KEEP_DAYS);
     });
@@ -74,19 +73,10 @@ public class NotificationScheduler {
     if (notificationRepository.isFinished(key)) {
       return;
     }
-    Map<UUID, NotificationSetting> settings = findSettings();
+    Map<UUID, NotificationSetting> settings = notificationSettingService.findReachable();
     job.accept(settings);
     notificationRepository.finish(key);
     log.info("예약 알림을 보냈습니다: {} (대상 {}명)", key, settings.size());
-  }
-
-  // 앱에 기기를 등록했고 전체 알림을 끄지 않은 학생의 설정. 설정을 바꾼 적이 없으면 처음 값이다
-  private Map<UUID, NotificationSetting> findSettings() {
-    List<UUID> memberIds = pushDeviceRepository.findReachableMembers();
-    Map<UUID, NotificationSetting> stored = notificationSettingRepository.findAllById(memberIds).stream()
-        .collect(Collectors.toMap(NotificationSetting::getMemberId, Function.identity()));
-    return memberIds.stream()
-        .collect(Collectors.toMap(Function.identity(), id -> stored.getOrDefault(id, new NotificationSetting(id))));
   }
 
   private void sendNews(LocalDate today, Map<UUID, NotificationSetting> settings) {
@@ -102,10 +92,8 @@ public class NotificationScheduler {
       NotificationSetting setting = settings.get(member.getId());
       try {
         newNoticeNotifier.send(member, setting, campus, analyses, today);
-        if (!external.isEmpty() && setting.isOn(NotificationOption.EXTERNAL_RECOMMENDATION)) {
-          externalRecommendationNotifier.send(member.getId(), external, today);
-        }
-        if (!upcoming.isEmpty() && setting.isOn(NotificationOption.UPCOMING_NOTICE)) {
+        externalRecommendationNotifier.send(member.getId(), setting, external, today);
+        if (!upcoming.isEmpty() && setting.isOn(NotificationKind.UPCOMING_NOTICE)) {
           upcomingNoticeNotifier.send(member.getId(), upcoming, today);
         }
       } catch (RuntimeException e) {

@@ -7,8 +7,9 @@ import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationDetailResponse;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationResponse;
-import com.twinfang.sejongcampus.notification.core.NotificationType;
+import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository.Outgoing;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,11 +31,11 @@ public class NotificationService {
   private final NoticeRepository noticeRepository;
 
   // 같은 key로 이미 알렸으면 비어 있다
-  public Optional<UUID> create(UUID memberId, NotificationType type, String key, String title, String body, List<UUID> noticeIds) {
-    Optional<UUID> created = notificationRepository.create(memberId, type, key, title, body);
-    created.ifPresent(id -> {
-      for (int i = 0; i < noticeIds.size(); i++) {
-        notificationRepository.addNotice(id, noticeIds.get(i), i);
+  public Optional<Outgoing> create(UUID memberId, NotificationMessage message) {
+    Optional<Outgoing> created = notificationRepository.create(memberId, message);
+    created.ifPresent(notification -> {
+      for (int i = 0; i < message.noticeIds().size(); i++) {
+        notificationRepository.addNotice(notification.id(), message.noticeIds().get(i), i);
       }
     });
     return created;

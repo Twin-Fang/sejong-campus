@@ -1,39 +1,58 @@
 package com.twinfang.sejongcampus.notification.application.service;
 
-import com.twinfang.sejongcampus.common.application.exception.CustomException;
-import com.twinfang.sejongcampus.notification.core.NotificationType;
-import java.util.HashMap;
+import com.twinfang.sejongcampus.notification.application.service.PushService.PushResult;
+import com.twinfang.sejongcampus.notification.core.NotificationMessage;
+import com.twinfang.sejongcampus.notification.core.PushStatus;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository.Outgoing;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-// 알림함에 먼저 남기고 푸시를 보낸다. 푸시가 실패해도 알림함에서 볼 수 있다.
-// FCM을 기다리는 동안 DB 연결을 잡지 않도록 트랜잭션을 걸지 않는다
-@Slf4j
+/**
+ * 모든 알림이 지나는 곳. 알림함에 먼저 남기고 푸시를 보내며, 실패하면 NotificationRetrier가 다시 보낸다.
+ * 받을 학생이 이 종류를 켰는지는 부르는 쪽이 확인한다. FCM을 기다리는 동안 DB 연결을 잡지 않도록 트랜잭션을 걸지 않는다
+ */
 @Component
 @RequiredArgsConstructor
 public class NotificationSender {
 
+  private static final int MAX_ATTEMPTS = 4;
+
   private final NotificationService notificationService;
+  private final NotificationRepository notificationRepository;
   private final PushService pushService;
 
-  public void send(UUID memberId, NotificationType type, String key, String title, String body, List<UUID> noticeIds) {
-    notificationService.create(memberId, type, key, title, body, noticeIds)
-        .ifPresent(id -> push(memberId, type, title, body, id, noticeIds));
+  /** 푸시를 받은 기기 수를 돌려준다 */
+  public int send(UUID memberId, NotificationMessage message) {
+    return send(List.of(memberId), message);
   }
 
-  private void push(UUID memberId, NotificationType type, String title, String body, UUID id, List<UUID> noticeIds) {
-    Map<String, String> data = new HashMap<>(Map.of("type", type.name(), "notificationId", id.toString()));
-    if (noticeIds.size() == 1) {
-      data.put("noticeId", noticeIds.getFirst().toString());
+  public int send(Collection<UUID> memberIds, NotificationMessage message) {
+    return push(memberIds.stream().map(memberId -> notificationService.create(memberId, message)).flatMap(Optional::stream).toList());
+  }
+
+  int push(List<Outgoing> notifications) {
+    Map<UUID, PushResult> results = pushService.send(notifications);
+    notifications.forEach(notification -> {
+      PushResult result = results.get(notification.id());
+      notificationRepository.saveResult(notification.id(), toStatus(result, notification.attempts()), result.delivered());
+    });
+    return results.values().stream().mapToInt(PushResult::delivered).sum();
+  }
+
+  // 한 기기라도 받았으면 다시 보내지 않는다. 다시 보내면 받은 기기가 또 울린다
+  private PushStatus toStatus(PushResult result, int attempts) {
+    if (result.delivered() > 0) {
+      return PushStatus.SENT;
     }
-    try {
-      pushService.send(List.of(memberId), title, body, data);
-    } catch (CustomException e) {
-      log.warn("알림함에는 남겼지만 푸시를 보내지 못했습니다: {}", e.getErrorCode());
+    if (result.failed() == 0) {
+      return PushStatus.NO_DEVICE;
     }
+    return attempts < MAX_ATTEMPTS ? PushStatus.PENDING : PushStatus.FAILED;
   }
 }
