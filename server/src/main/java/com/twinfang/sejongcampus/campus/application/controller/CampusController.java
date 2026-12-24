@@ -4,6 +4,8 @@ import com.twinfang.sejongcampus.campus.application.dto.response.CampusBuildingR
 import com.twinfang.sejongcampus.campus.application.dto.response.CampusEventResponse;
 import com.twinfang.sejongcampus.campus.application.dto.response.CampusScheduleResponse;
 import com.twinfang.sejongcampus.campus.application.service.CampusScheduleService;
+import com.twinfang.sejongcampus.campus.application.dto.response.CampusFacilityResponse;
+import com.twinfang.sejongcampus.campus.application.service.CampusFacilityService;
 import com.twinfang.sejongcampus.campus.application.service.CampusService;
 import com.twinfang.sejongcampus.notice.application.dto.response.NoticeSummaryResponse;
 import java.util.List;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CampusController {
 
   private final CampusService campusService;
+  private final CampusFacilityService campusFacilityService;
   private final CampusScheduleService campusScheduleService;
 
   @GetMapping("/events")
@@ -39,5 +42,10 @@ public class CampusController {
   @GetMapping("/buildings/{name}/notices")
   public List<NoticeSummaryResponse> getBuildingNotices(@PathVariable String name) {
     return campusService.getBuildingNotices(name);
+  }
+
+  @GetMapping("/facilities")
+  public List<CampusFacilityResponse> getFacilities() {
+    return campusFacilityService.getFacilities();
   }
 }
