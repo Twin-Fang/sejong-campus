@@ -1,0 +1,61 @@
+import '../../../auth/domain/entities/avatar.dart';
+import '../../domain/entities/chat.dart';
+
+/// 서버의 ChatMessageResponse. API와 실시간 채널이 함께 쓴다.
+ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
+  roomId: json['roomId'] as String,
+  id: json['id'] as String,
+  seq: json['seq'] as int,
+  // 새로 생긴 종류는 안내로 보인다
+  type: ChatMessageType.values.firstWhere(
+    (type) => type.name.toUpperCase() == json['type'],
+    orElse: () => ChatMessageType.notice,
+  ),
+  senderId: json['senderId'] as String?,
+  sender: json['sender'] as String? ?? '',
+  avatar: Avatar.of(json['avatar']),
+  content: json['content'] as String,
+  photos: [
+    for (final file in (json['files'] as List).cast<Map<String, dynamic>>())
+      ChatPhoto(
+        id: file['id'] as String,
+        name: file['originalName'] as String,
+        contentType: file['contentType'] as String,
+      ),
+  ],
+  clientMessageId: json['clientMessageId'] as String?,
+  createdAt: DateTime.parse(json['createdAt'] as String),
+);
+
+/// 서버의 ChatRoomResponse.
+ChatRoom chatRoomFromJson(Map<String, dynamic> json) => ChatRoom(
+  id: json['id'] as String,
+  kind: json['kind'] as String,
+  targetId: json['targetId'] as String,
+  title: json['title'] as String,
+  peer: json['peer'] as String?,
+  peerAvatar: Avatar.of(json['peerAvatar']),
+  memberCount: json['memberCount'] as int,
+  myParticipantId: json['myParticipantId'] as String,
+  muted: json['muted'] as bool,
+  unreadCount: json['unreadCount'] as int,
+  lastMessage: switch (json['lastMessage']) {
+    final Map<String, dynamic> message => chatMessageFromJson(message),
+    _ => null,
+  },
+);
+
+/// 서버의 ChatRoomDetailResponse.
+ChatRoomDetail chatRoomDetailFromJson(Map<String, dynamic> json) => (
+  room: chatRoomFromJson(json['room'] as Map<String, dynamic>),
+  participants: [
+    for (final row in (json['participants'] as List).cast<Map<String, dynamic>>())
+      ChatParticipant(id: row['id'] as String, name: row['name'] as String, blocked: row['blocked'] as bool),
+  ],
+);
+
+/// 서버의 ChatMessagesResponse.
+ChatPage chatPageFromJson(Map<String, dynamic> json) => (
+  messages: [for (final row in (json['messages'] as List).cast<Map<String, dynamic>>()) chatMessageFromJson(row)],
+  hasMore: json['hasMore'] as bool,
+);

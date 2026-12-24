@@ -33,6 +33,7 @@ extension ReportReasonLabel on ReportReason {
     ReportReason.spam => '광고나 도배예요',
     ReportReason.privacy => '개인정보가 들어 있어요',
     ReportReason.sexual => '음란하거나 불쾌해요',
+    ReportReason.prohibitedTrade => '금지된 거래예요',
     ReportReason.other => '다른 이유가 있어요',
   };
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 
 import '../core/network/session_store.dart';
@@ -27,7 +29,14 @@ class Service {
 }
 
 class ServiceTab {
-  const ServiceTab({required this.label, required this.icon, required this.path, required this.page, this.guest});
+  const ServiceTab({
+    required this.label,
+    required this.icon,
+    required this.path,
+    required this.page,
+    this.guest,
+    this.isNew,
+  });
 
   final String label;
   final String icon;
@@ -38,6 +47,9 @@ class ServiceTab {
 
   /// 있으면 로그인해야 쓰는 탭이다.
   final GuestTab? guest;
+
+  /// 새 소식이 있어 메뉴에 점을 찍을지. 서비스를 보는 동안 지켜본다.
+  final ProviderListenable<bool>? isNew;
 }
 
 /// 서비스의 탭마다 하나씩인 주소. 탭을 옮겨도 주소는 바뀌지 않아 ✕를 누르면 들어오기 전 화면으로 간다.
@@ -57,7 +69,7 @@ void openServiceTab(BuildContext context, String path) =>
     context.findAncestorStateOfType<_ServiceShellState>()!._open(path);
 
 /// 서비스의 머리줄, 탭 화면, 하단 메뉴. 드나들 때 머리줄과 내용만 오르내리고 하단 메뉴는 제자리에서 바뀐다.
-class _ServiceShell extends StatefulWidget {
+class _ServiceShell extends ConsumerStatefulWidget {
   const _ServiceShell({required this.session, required this.service, required this.initialIndex});
 
   final SessionStore session;
@@ -65,10 +77,10 @@ class _ServiceShell extends StatefulWidget {
   final int initialIndex;
 
   @override
-  State<_ServiceShell> createState() => _ServiceShellState();
+  ConsumerState<_ServiceShell> createState() => _ServiceShellState();
 }
 
-class _ServiceShellState extends State<_ServiceShell> {
+class _ServiceShellState extends ConsumerState<_ServiceShell> {
   late int _index = widget.initialIndex;
 
   /// 한 번이라도 연 탭. 처음 열 때 받고, 그 뒤로는 보던 자리를 남긴다.
@@ -173,7 +185,10 @@ class _ServiceShellState extends State<_ServiceShell> {
             child: FadeTransition(
               opacity: _menuFade,
               child: AppTabBar(
-                tabs: [for (final tab in tabs) (label: tab.label, icon: tab.icon)],
+                tabs: [
+                  for (final tab in tabs)
+                    (label: tab.label, icon: tab.icon, isNew: tab.isNew != null && ref.watch(tab.isNew!)),
+                ],
                 currentIndex: _index,
                 onTap: _select,
               ),

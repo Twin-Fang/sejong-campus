@@ -41,6 +41,7 @@ import '../features/study/presentation/pages/study_page.dart';
 import 'main_shell.dart';
 import 'member_page.dart';
 import 'routes/campus_routes.dart';
+import 'routes/chat_routes.dart';
 import 'routes/clubs_routes.dart';
 import 'routes/community_routes.dart';
 import 'routes/exams_routes.dart';
@@ -170,6 +171,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...examRoutes(session),
       ...reviewRoutes(session),
       ...marketRoutes(session),
+      ...chatRoutes(session),
       ...communityRoutes(session),
       ...timetableRoutes(session),
       ...campusRoutes(session),

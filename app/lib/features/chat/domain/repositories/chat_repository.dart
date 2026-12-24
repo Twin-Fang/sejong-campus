@@ -1,0 +1,36 @@
+import 'dart:typed_data';
+
+import '../../../community/domain/entities/moderation.dart';
+import '../entities/chat.dart';
+
+/// 채팅. 방은 장터 같은 서비스가 만들고, 여기서는 만들어진 방을 다룬다. 실패하면 AppException을 던진다.
+abstract interface class ChatRepository {
+  /// 마지막 메시지가 최근인 방부터.
+  Future<List<ChatRoom>> getRooms();
+
+  Future<ChatRoomDetail> getRoom(String roomId);
+
+  /// [afterSeq]의 다음부터, 또는 [beforeSeq]의 바로 앞까지. 둘 다 없으면 가장 최근 것이다.
+  Future<ChatPage> getMessages(String roomId, {int? beforeSeq, int? afterSeq});
+
+  /// 같은 [OutgoingMessage.clientMessageId]로 다시 보내도 한 번만 저장된다.
+  Future<ChatMessage> send(String roomId, OutgoingMessage message);
+
+  /// 먼저 올리고 보낼 때 id로 붙인다.
+  Future<String> uploadPhoto(PickedPhoto photo);
+
+  Future<Uint8List> getPhoto(ChatMessage message, String photoId);
+
+  Future<void> read(String roomId, int seq);
+
+  Future<void> setMuted(String roomId, {required bool muted});
+
+  /// 방을 보고 있으면 서버가 푸시를 보내지 않는다. 보는 동안 20초마다 알린다.
+  Future<void> setViewing(String roomId, {required bool viewing});
+
+  Future<void> report(ChatMessage message, ReportReason reason);
+
+  Future<void> block(String roomId, String participantId);
+
+  Future<void> leave(String roomId);
+}

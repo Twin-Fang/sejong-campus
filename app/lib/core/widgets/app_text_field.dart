@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_font.dart';
 import '../theme/app_space.dart';
@@ -15,6 +16,9 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.textInputAction,
     this.autofillHints,
+    this.inputFormatters,
+    this.prefixIcon,
+    this.suffixIcon,
     this.maxLength,
     this.minLines,
     this.maxLines = 1,
@@ -31,6 +35,11 @@ class AppTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// 칸 안의 왼쪽과 오른쪽에 놓는 그림, 단위, 버튼.
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
   final int? maxLength;
   final int? minLines;
   final int? maxLines;
@@ -50,6 +59,7 @@ class AppTextField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       autofillHints: autofillHints,
+      inputFormatters: inputFormatters,
       maxLength: maxLength,
       minLines: minLines,
       maxLines: maxLines,
@@ -64,6 +74,8 @@ class AppTextField extends StatelessWidget {
         hintText: hint,
         hintStyle: textTheme.bodyLarge?.copyWith(color: colors.fgSubtle, fontWeight: AppFont.regular),
         counterText: '',
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
         filled: true,
         fillColor: colors.bgNeutralWeak,
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s14),

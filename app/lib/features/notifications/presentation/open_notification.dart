@@ -25,7 +25,8 @@ void openNotificationPath(ProviderContainer container, GoRouter router, String p
   final uri = Uri.parse(path);
   if (router.configuration.findMatch(uri).isError) {
     openWebPage(path).ignore();
-  } else {
+  } else if (router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation != path) {
+    // 이미 보고 있는 화면(채팅방)이면 또 쌓지 않는다
     router.push(path);
   }
   final attendUntil = int.tryParse(uri.queryParameters['attendUntil'] ?? '');
