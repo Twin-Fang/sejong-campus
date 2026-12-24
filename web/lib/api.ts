@@ -14,6 +14,7 @@ import * as mockSchoolRecords from "./mock-school-records";
 import * as mockShowcases from "./mock-showcases";
 import * as mockLabs from "./mock-labs";
 import * as mockSpaces from "./mock-spaces";
+import * as mockEvaluations from "./mock-evaluations";
 import { forMajor } from "./open";
 
 export type Interest = { code: string; label: string };
@@ -726,6 +727,23 @@ export const getAcademic = (): Promise<Academic> => (MOCK ? mock.getAcademic() :
 /** 학교 접속이 끊겼으면 SCHOOL_LOGIN_REQUIRED다. */
 export const getSchoolFinance = (): Promise<SchoolFinance> => (MOCK ? mockSchoolRecords.getSchoolFinance() : request<SchoolFinance>("GET", "/api/me/academic/finance"));
 export const getCurrentGrades = (): Promise<CurrentGrades> => (MOCK ? mockSchoolRecords.getCurrentGrades() : request<CurrentGrades>("GET", "/api/me/academic/current-grades"));
+/** 이번 학기 과목에 남은 강의평가와 강의의견. 강의평가 대상이 아니면 surveys가 비어 있고, 학교에서 의견 상태를 읽지 못했으면 opinion이 UNKNOWN이다. */
+export type EvaluationCourse = { courseNumber: string; section: string; name: string; surveys: { instructor: string; done: boolean }[]; opinion: "DONE" | "LEFT" | "UNKNOWN" };
+export type EvaluationTerm = { open: boolean; term: Term | null; from: string | null; to: string | null; courses: EvaluationCourse[] };
+/** 학교가 준 문항. 이미 끝낸 강의평가는 오지 않는다. reviewed면 내 강의평으로 초안을 만들 수 있다. */
+export type SurveyForm = { instructor: string; questions: { number: number; text: string; options: { value: string; label: string }[] }[]; written: string[] };
+export type EvaluationForm = { surveys: SurveyForm[]; reviewed: boolean };
+/** 근거가 없는 문항은 answers에 없고 의견은 빈 글자다. */
+export type EvaluationDraft = { surveys: { instructor: string; answers: { number: number; value: string }[] }[]; good: string; improve: string };
+export type OpinionInput = { good: string; improve: string; extra: string; secret: boolean; anonymous: boolean };
+const evaluationPath = (course: Pick<EvaluationCourse, "courseNumber" | "section">) => `/api/me/evaluations/${encodeURIComponent(course.courseNumber)}/${encodeURIComponent(course.section)}`;
+export const getEvaluations = (): Promise<EvaluationTerm> => (MOCK ? mockEvaluations.getEvaluations() : request<EvaluationTerm>("GET", "/api/me/evaluations"));
+export const getEvaluationForm = (course: EvaluationCourse): Promise<EvaluationForm> => (MOCK ? mockEvaluations.getEvaluationForm(course) : request<EvaluationForm>("GET", evaluationPath(course)));
+export const draftEvaluation = (course: EvaluationCourse): Promise<EvaluationDraft> => (MOCK ? mockEvaluations.draftEvaluation(course) : request<EvaluationDraft>("POST", `${evaluationPath(course)}/draft`));
+/** 학교에 실제로 등록한다. 등록한 강의평가는 고칠 수 없다. */
+export const submitSurvey = (course: EvaluationCourse, body: { instructor: string; answers: { number: number; value: string }[]; written: string[] }): Promise<void> =>
+  MOCK ? mockEvaluations.submitSurvey(course, body.instructor) : request("POST", `${evaluationPath(course)}/survey`, body);
+export const submitOpinion = (course: EvaluationCourse, body: OpinionInput): Promise<void> => (MOCK ? mockEvaluations.submitOpinion(course) : request("POST", `${evaluationPath(course)}/opinion`, body));
 /** 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. */
 export const receiveAcademic = (password: string): Promise<Academic> => (MOCK ? mock.receiveAcademic(password) : request<Academic>("POST", "/api/me/academic", { password }));
 export const withdrawAcademicConsent = (): Promise<void> => (MOCK ? mock.withdrawAcademicConsent() : request("DELETE", "/api/me/academic/consent"));

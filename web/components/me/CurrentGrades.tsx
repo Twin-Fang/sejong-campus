@@ -1,16 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { useSchool } from "@/components/classroom/useSchool";
 import { Skeleton } from "@/components/Skeleton";
+import ui from "@/components/ui.module.css";
 import { getCurrentGrades, type CurrentGrades as Grades } from "@/lib/api";
 import a from "./academic.module.css";
 import f from "./finance.module.css";
 
-const HIDDEN = { NOT_POSTED: "교수님이 아직 공개하지 않았어요", EVALUATION_REQUIRED: "학사정보시스템에서 강의평가와 강의의견을 내면 볼 수 있어요" };
+const HIDDEN = { NOT_POSTED: "교수님이 아직 공개하지 않았어요", EVALUATION_REQUIRED: "강의평가와 강의의견을 내면 볼 수 있어요" };
 const day = (date: string) => { const [, month, date_] = date.split("-").map(Number); return `${month}월 ${date_}일`; };
 
 /** 이번 학기 과목의 등급과 점수. 저장하지 않아서 열 때마다 학교에서 받고, 학교가 정한 조회 기간에만 보인다. */
@@ -32,6 +34,7 @@ export function CurrentGrades() {
         : data.courses.length ? (
           <>
             {data.courses.map((it) => <Course key={it.courseNumber} course={it} />)}
+            {data.courses.some((it) => it.state === "EVALUATION_REQUIRED") ? <p className={f.retry}><Link href="/reviews/evaluation" className={ui.btn}>강의평가 하러 가기</Link></p> : null}
             <p className={f.note}>{data.to ? `${day(data.to)}까지 볼 수 있어요. ` : ""}성적은 확정되기 전에 바뀔 수 있어요.</p>
           </>
         ) : <p className={s.none}>이번 학기에 듣는 강의가 없어요.</p>}
