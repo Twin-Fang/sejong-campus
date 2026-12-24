@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { CLUBS } from "@/app/(app)/clubs/service";
 import { COMMUNITY } from "@/app/(app)/community/service";
 import { MARKET } from "@/app/(app)/market/service";
+import type { ChatDomain } from "@/lib/api";
 import type { IconName } from "./Icon";
 import { isPlace } from "./Nav";
 
@@ -11,8 +12,8 @@ export type Tab = {
   wideLabel?: string;
   /** 어느 탭의 주소도 아닌 하위 화면(글 상세와 글쓰기)에서 켜 둘 탭. 없으면 첫 탭이다 */
   inner?: boolean;
-  /** 채팅 목록이면 새 메시지가 있을 때 점을 찍고, 이 서비스 안에서 실시간 연결을 유지한다 */
-  chat?: boolean;
+  /** 이 서비스의 채팅 목록이면 새 메시지가 있을 때 점을 찍고, 이 서비스 안에서 실시간 연결을 유지한다 */
+  chat?: ChatDomain;
 };
 
 /** 자기 이름과 메뉴를 가진 큰 서비스. 첫 탭의 주소 아래가 모두 이 서비스의 화면이다 */

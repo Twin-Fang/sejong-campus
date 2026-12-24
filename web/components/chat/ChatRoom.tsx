@@ -31,18 +31,18 @@ export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; 
     <section className={s.room} aria-label={peer ?? room.title}>
       <div className={s.top}>
         <Link href={home} className={s.back} aria-label="채팅 목록으로"><Icon name="left" /></Link>
-        {peer === null ? <h2>{room.title}<small>{room.memberCount}명이 함께 있어요</small></h2>
+        {peer === null ? <h2>{room.title}<small>{!top && room.label ? `${room.label} · ` : ""}{room.memberCount}명이 함께 있어요</small></h2>
           : <h2><span className={s.wide}>{peer}</span><span className={s.narrow}>{about ? `${name} 님` : peer}{about ? <small>{about}</small> : null}</span></h2>}
         <RoomMenu chat={chat} detail={detail} home={home} leaveDesc={leaveDesc} />
       </div>
       {top}
-      <Log chat={chat} mine={room.myParticipantId} group={peer === null} />
+      <Log chat={chat} mine={room.myParticipantId} group={peer === null} badges={new Map(participants.map((it) => [it.id, it.badge]))} />
       {closed ? <p className={s.closed}>{closed}</p> : <Write onSend={chat.send} />}
     </section>
   );
 }
 
-function Log({ chat, mine, group }: { chat: ChatRoomState; mine: string; group: boolean }) {
+function Log({ chat, mine, group, badges }: { chat: ChatRoomState; mine: string; group: boolean; /** 참여자마다의 글쓴이, 운영진 표시 */ badges: Map<string, string | null> }) {
   const { messages, outgoing, hasOlder, loadOlder } = chat;
   const box = useRef<HTMLDivElement>(null), atEnd = useRef(true), before = useRef<{ first?: string; last?: string; sent: number; height: number }>({ sent: 0, height: 0 });
   const [unseen, setUnseen] = useState(false);
@@ -77,7 +77,7 @@ function Log({ chat, mine, group }: { chat: ChatRoomState; mine: string; group: 
   return (
     <div className={s.body}>
       <div ref={box} className={s.log} role="log" aria-label="대화" tabIndex={0} onScroll={scrolled}>
-        {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} mine={mine} group={group} />)}
+        {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} mine={mine} group={group} badge={badges.get(it.senderId ?? "")} />)}
         {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
       {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>새 메시지 보기<Icon name="down" size={18} /></button> : null}
@@ -89,7 +89,7 @@ const minute = (message: ChatMessage) => seoulTime(message.createdAt);
 /** 한 사람이 이어서 한 말인지 */
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a).slice(0, 10) === minute(b).slice(0, 10);
 
-function Line({ message, before, after, mine, group }: { message: ChatMessage; before?: ChatMessage; after?: ChatMessage; mine: string; group: boolean }) {
+function Line({ message, before, after, mine, group, badge }: { message: ChatMessage; before?: ChatMessage; after?: ChatMessage; mine: string; group: boolean; badge?: string | null }) {
   const { type, content, files, sender, avatar, createdAt } = message, me = message.senderId === mine;
   const day = !before || minute(before).slice(0, 10) !== minute(message).slice(0, 10) ? <p className={s.day}>{fullDay(createdAt)}</p> : null;
   if (type !== "MESSAGE") return <>{day}<p className={s.note}>{content}</p></>;
@@ -100,7 +100,7 @@ function Line({ message, before, after, mine, group }: { message: ChatMessage; b
       <div className={s.line} data-mine={me ? "" : undefined} data-starts={starts ? "" : undefined}>
         {group && !me ? <span className={s.who}>{starts ? <Face code={avatar} size={36} /> : null}</span> : null}
         <div>
-          {me ? <span className={s.hidden}>내가 보낸 메시지</span> : group && starts ? <p className={s.name}>{sender}</p> : <span className={s.hidden}>{sender}</span>}
+          {me ? <span className={s.hidden}>내가 보낸 메시지</span> : group && starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
           {files.length ? <div className={s.photos}>{files.map((it, i) => <a key={it.id} href={chatPhotoUrl(message, it.id)} target="_blank" rel="noopener noreferrer"><img src={chatPhotoUrl(message, it.id)} alt={`보낸 사진 ${i + 1}`} /></a>)}</div> : null}
           <div className={s.words}>{content ? <p>{content}</p> : null}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}</div>
         </div>

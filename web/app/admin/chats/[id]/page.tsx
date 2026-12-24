@@ -55,14 +55,14 @@ export default function ChatPage() {
   const { data, error } = useLoad(useCallback(() => getAdminChatRoom(id), [id]));
   if (error) return <div role="alert"><p>{error}</p><Button component={Link} href="/admin/chats" variant="default">채팅 목록으로</Button></div>;
   if (!data) return <p role="status">불러오고 있어요</p>;
-  const { room, post, participants, withdrawn, latest } = data;
+  const { room, label, post, participants, withdrawn, latest } = data;
   return (
     <>
       <Link href="/admin/chats" className={s.back}>채팅 목록으로</Link>
       <div className={s.head}><h1>{room.title}</h1><span>{ROOMS[room.kind]}</span></div>
       <Paper withBorder component="section" className={s.panel}>
-        <h2>연결된 장터 글</h2>
-        {post ? <><Link href={`/market/${room.targetId}`} target="_blank" className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null}<p className={s.answer}>{post.content}</p></>
+        <h2>{room.kind === "CLUB_GROUP" ? "동아리" : "연결된 장터 글"}</h2>
+        {room.kind === "CLUB_GROUP" ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/market/${room.targetId}`} target="_blank" className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null}<p className={s.answer}>{post.content}</p></>
           : <p className={s.empty}>학생이 지웠거나 탈퇴해서 사라진 글이에요</p>}
       </Paper>
       <Paper withBorder component="section" className={s.panel}>

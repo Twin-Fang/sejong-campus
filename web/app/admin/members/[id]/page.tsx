@@ -17,6 +17,7 @@ import { AcademicPanel } from "./AcademicPanel";
 import { Facts } from "./Facts";
 import { MemberActions } from "./MemberActions";
 import { MemberChats } from "./MemberChats";
+import { MemberClubs } from "./MemberClubs";
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <Paper withBorder component="section" className={s.panel}><h2>{title}</h2>{children}</Paper>;
@@ -56,6 +57,7 @@ export default function MemberPage() {
           <Panel title="학교 정보">
             <Facts items={[["학번", m.studentId], ["이름", m.name], ["학과", m.major], ["학년", m.grade], ["학적", m.enrollmentStatus], ["가입", fullTime(m.joinedAt)]]} />
           </Panel>
+          <Panel title="소속 동아리"><MemberClubs member={m} /></Panel>
           <Panel title="학생이 적은 정보">
             <Facts items={[
               ["관심 분야", m.interests.join(", ")], ["하고 싶은 일", m.careerGoal], ["평점", m.gpa],

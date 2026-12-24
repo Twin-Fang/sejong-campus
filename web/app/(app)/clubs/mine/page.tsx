@@ -12,6 +12,7 @@ import { toast, toastError } from "@/lib/toast";
 import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
 import { ClubRowsSkeleton } from "../ClubSkeleton";
+import { MemberLinks } from "../MemberLinks";
 
 export default function MyClubsPage() {
   const [found, setFound] = useState<{ mine: MyClubs; clubs: Map<string, ClubSummary> } | null>(null), [error, setError] = useState("");
@@ -27,6 +28,21 @@ export default function MyClubsPage() {
   return (
     <div className={s.page}>
       <h1 className={s.title}>내 동아리</h1>
+      {mine.joined.length ? (
+        <section className={s.section}>
+          <h2>내가 속한 동아리</h2>
+          <ul className={s.rows}>
+            {mine.joined.map((it) => (
+              <li key={it.clubId}>
+                <div className={s.post}>
+                  <Link href={`/clubs/${it.clubId}`} className={s.club} style={{ padding: 0 }}><ClubLogo name={it.name} logo={clubs.get(it.clubId)?.logo ?? null} /><span><strong>{it.name}</strong><small>{clubs.get(it.clubId)?.activity}</small></span></Link>
+                  <MemberLinks clubId={it.clubId} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className={s.section}>
         <h2>저장한 동아리</h2>
         {saved.length ? <ul className={s.rows}>{saved.map((it) => <li key={it.id}><Link href={`/clubs/${it.id}`} className={s.club}><ClubLogo name={it.name} logo={it.logo} /><span><strong>{it.name}</strong><small>{it.activity}</small></span></Link></li>)}</ul>
