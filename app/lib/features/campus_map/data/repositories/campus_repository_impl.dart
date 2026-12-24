@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/network/dio_exception_mapper.dart';
 import '../../domain/entities/campus_event.dart';
+import '../../domain/entities/campus_facility.dart';
 import '../../domain/entities/campus_geometry.dart';
 import '../../domain/repositories/campus_repository.dart';
 import '../datasources/campus_remote_data_source.dart';
 import '../models/campus_event_model.dart';
+import '../models/campus_facility_model.dart';
 import '../models/campus_geometry_model.dart';
 
 class CampusRepositoryImpl implements CampusRepository {
@@ -42,6 +44,15 @@ class CampusRepositoryImpl implements CampusRepository {
     try {
       final rows = await _remote.getNotices(building);
       return [for (final row in rows) buildingNoticeFromJson(row as Map<String, dynamic>)];
+    } on DioException catch (error) {
+      throw toAppException(error);
+    }
+  }
+
+  @override
+  Future<List<CampusFacility>> getFacilities() async {
+    try {
+      return [for (final row in await _remote.getFacilities()) campusFacilityFromJson(row as Map<String, dynamic>)];
     } on DioException catch (error) {
       throw toAppException(error);
     }

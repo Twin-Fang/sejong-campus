@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../../core/data/calendar_asset_data_source.dart';
+import '../../../../core/data/calendar_data_source.dart';
 import '../../../notice/data/models/notice_model.dart';
 import '../../../notice/data/repositories/guard_request.dart';
 import '../../../notice/domain/entities/notice_category.dart';
@@ -13,7 +13,7 @@ class HomeRepositoryImpl implements HomeRepository {
   const HomeRepositoryImpl(this._remote, this._schedule);
 
   final HomeRemoteDataSource _remote;
-  final CalendarAssetDataSource _schedule;
+  final CalendarDataSource _schedule;
 
   @override
   Future<List<ClosingNotice>> getClosingToday() => _rows(_remote.getClosingToday, closingFromJson);

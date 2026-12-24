@@ -9,6 +9,8 @@ class CampusRemoteDataSource {
 
   Future<List<dynamic>> getBuildings() => _list('/api/campus/buildings');
 
+  Future<List<dynamic>> getFacilities() => _list('/api/campus/facilities');
+
   Future<List<dynamic>> getNotices(String building) =>
       _list('/api/campus/buildings/${Uri.encodeComponent(building)}/notices');
 

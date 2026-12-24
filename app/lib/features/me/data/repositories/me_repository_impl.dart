@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-import '../../../../core/data/calendar_asset_data_source.dart';
+import '../../../../core/data/calendar_data_source.dart';
 import '../../../../core/network/dio_exception_mapper.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/academic.dart';
@@ -18,7 +18,7 @@ class MeRepositoryImpl implements MeRepository {
   const MeRepositoryImpl(this._remote, this._calendar);
 
   final MeRemoteDataSource _remote;
-  final CalendarAssetDataSource _calendar;
+  final CalendarDataSource _calendar;
 
   @override
   Future<Eligible> getEligible() => _guard(() async {

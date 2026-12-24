@@ -13,6 +13,9 @@ class ReviewRemoteDataSource {
   Future<Map<String, dynamic>> getReviews(String courseNumber, String instructor, int page) =>
       _get(_base, {'courseNumber': courseNumber, 'instructor': instructor, 'page': page});
 
+  Future<Map<String, dynamic>> getOverview(String courseNumber) =>
+      _get('$_base/overview', {'courseNumber': courseNumber});
+
   Future<List<dynamic>> getMine() async => (await _dio.get<List<dynamic>>('$_base/mine')).data!;
 
   Future<Map<String, dynamic>> getWritable() => _get('$_base/writable');
