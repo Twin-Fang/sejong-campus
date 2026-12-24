@@ -22,5 +22,20 @@ class TimetableRemoteDataSource {
     return response.data!;
   }
 
+  Future<Map<String, dynamic>> startWizard(int year, String termCode) async => (await _dio.get<Map<String, dynamic>>(
+    '$_path/wizard',
+    queryParameters: {'year': year, 'termCode': termCode},
+  )).data!;
+
+  // AI가 글을 읽는 동안 기다린다
+  Future<Map<String, dynamic>> readWish(Map<String, dynamic> body) async => (await _dio.post<Map<String, dynamic>>(
+    '$_path/wizard/condition',
+    data: body,
+    options: Options(receiveTimeout: const Duration(seconds: 60)),
+  )).data!;
+
+  Future<Map<String, dynamic>> plan(Map<String, dynamic> body) async =>
+      (await _dio.post<Map<String, dynamic>>('$_path/wizard', data: body)).data!;
+
   Future<void> delete(String id) => _dio.delete<void>('$_path/${Uri.encodeComponent(id)}');
 }

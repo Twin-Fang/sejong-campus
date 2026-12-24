@@ -1,5 +1,6 @@
 import '../../../notice/data/repositories/guard_request.dart';
 import '../../domain/entities/timetable.dart';
+import '../../domain/entities/wizard.dart';
 import '../../domain/repositories/timetable_repository.dart';
 import '../datasources/timetable_remote_data_source.dart';
 import '../models/timetable_model.dart';
@@ -26,4 +27,38 @@ class TimetableRepositoryImpl implements TimetableRepository {
 
   @override
   Future<void> delete(String id) => guardRequest(() => _remote.delete(id));
+
+  @override
+  Future<WizardStart> startWizard(Term term) =>
+      guardRequest(() async => wizardStartFromJson(await _remote.startWizard(term.year, term.code)));
+
+  @override
+  Future<WizardWish> readWish(Term term, String text, WizardCondition condition) => guardRequest(
+    () async => wizardWishFromJson(
+      await _remote.readWish({
+        'year': term.year,
+        'termCode': term.code,
+        'text': text,
+        'condition': wizardConditionToJson(condition),
+      }),
+    ),
+  );
+
+  @override
+  Future<WizardPlans> plan(
+    Term term, {
+    required List<String> required,
+    required List<String> optional,
+    required WizardCondition condition,
+  }) => guardRequest(
+    () async => wizardPlansFromJson(
+      await _remote.plan({
+        'year': term.year,
+        'termCode': term.code,
+        'required': required,
+        'optional': optional,
+        'condition': wizardConditionToJson(condition),
+      }),
+    ),
+  );
 }

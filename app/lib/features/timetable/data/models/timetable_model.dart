@@ -1,4 +1,5 @@
 import '../../domain/entities/timetable.dart';
+import '../../domain/entities/wizard.dart';
 
 List<T> _list<T>(Object? rows, T Function(Map<String, dynamic>) convert) => [
   for (final row in rows as List<dynamic>) convert(row as Map<String, dynamic>),
@@ -50,4 +51,78 @@ LectureSearchResult lectureSearchFromJson(Map<String, dynamic> json) => (
       reviewCount: row['reviewCount'] as int,
     ),
   ),
+);
+
+WizardCourse _wizardCourse(Map<String, dynamic> json) => (
+  courseNumber: json['courseNumber'] as String,
+  name: json['name'] as String,
+  credits: json['credits'] as num,
+  reason: json['reason'] as String,
+);
+
+List<String> _strings(Object? rows) => (rows as List<dynamic>).cast<String>();
+
+/// 서버의 WizardCondition.
+Map<String, dynamic> wizardConditionToJson(WizardCondition condition) => {
+  'freeDays': condition.freeDays,
+  'startAfter': condition.startAfter,
+  'endBefore': condition.endBefore,
+  'blocks': [
+    for (final block in condition.blocks) {'day': block.day, 'start': block.start, 'end': block.end},
+  ],
+  'minCredits': condition.minCredits,
+  'maxCredits': condition.maxCredits,
+  'excludeOnline': condition.excludeOnline,
+  'avoidBackToBack': condition.avoidBackToBack,
+  'excludeInstructors': condition.excludeInstructors,
+};
+
+WizardCondition _wizardCondition(Map<String, dynamic> json) => WizardCondition(
+  freeDays: _strings(json['freeDays']),
+  startAfter: json['startAfter'] as String?,
+  endBefore: json['endBefore'] as String?,
+  blocks: _list(
+    json['blocks'],
+    (row) => (day: row['day'] as String?, start: row['start'] as String, end: row['end'] as String),
+  ),
+  minCredits: json['minCredits'] as int,
+  maxCredits: json['maxCredits'] as int,
+  excludeOnline: json['excludeOnline'] as bool,
+  avoidBackToBack: json['avoidBackToBack'] as bool,
+  excludeInstructors: _strings(json['excludeInstructors']),
+);
+
+/// 서버의 WizardResponse.
+WizardStart wizardStartFromJson(Map<String, dynamic> json) => (
+  grade: json['grade'] as int,
+  known: json['known'] as bool,
+  verified: json['verified'] as bool,
+  scheduled: json['scheduled'] as bool,
+  price: json['price'] as int,
+  required: _list(json['required'], _wizardCourse),
+  suggested: _list(json['suggested'], _wizardCourse),
+);
+
+/// 서버의 WizardConditionResponse.
+WizardWish wizardWishFromJson(Map<String, dynamic> json) => (
+  condition: _wizardCondition(json['condition'] as Map<String, dynamic>),
+  add: _list(json['add'], _wizardCourse),
+  remove: _strings(json['remove']),
+  unsupported: _strings(json['unsupported']),
+);
+
+/// 서버의 WizardPlansResponse.
+WizardPlans wizardPlansFromJson(Map<String, dynamic> json) => (
+  plans: _list(
+    json['plans'],
+    (row) => (
+      lectures: _list(row['lectures'], _lecture),
+      credits: row['credits'] as num,
+      title: row['title'] as String,
+      description: row['description'] as String,
+      firstClass: row['firstClass'] as String?,
+      rating: row['rating'] as num?,
+    ),
+  ),
+  problems: _strings(json['problems']),
 );
