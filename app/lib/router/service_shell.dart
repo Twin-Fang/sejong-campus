@@ -10,15 +10,11 @@ import '../core/theme/app_motion.dart';
 import '../core/theme/app_space.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/edge_swipe_back.dart';
-import '../core/widgets/line_icon.dart';
 import '../core/widgets/notice_toast.dart';
+import '../features/community/presentation/providers/community_data_providers.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
+import 'app_menu.dart';
 import 'member_page.dart';
-
-const _closePath = 'M7 7l10 10M17 7L7 17';
-
-// 본체 메뉴의 질문 단추(62)와 그 사이(8). 드나들 때 메뉴가 이만큼 넓어지고 좁아진다
-const _searchWidth = 70.0;
 
 /// 앱 안의 별개 앱처럼 전용 하단 메뉴를 갖는 서비스. 정의는 그 기능의 폴더에 둔다.
 class Service {
@@ -52,7 +48,7 @@ class ServiceTab {
   final ProviderListenable<bool>? isNew;
 }
 
-/// 서비스의 탭마다 하나씩인 주소. 탭을 옮겨도 주소는 바뀌지 않아 ✕를 누르면 들어오기 전 화면으로 간다.
+/// 서비스의 탭마다 하나씩인 주소. 탭을 옮겨도 주소는 바뀌지 않아 ←를 누르면 들어오기 전 화면으로 간다.
 List<RouteBase> serviceRoutes(SessionStore session, Service service) => [
   for (final (index, tab) in service.tabs.indexed)
     GoRoute(
@@ -69,6 +65,7 @@ void openServiceTab(BuildContext context, String path) =>
     context.findAncestorStateOfType<_ServiceShellState>()!._open(path);
 
 /// 서비스의 머리줄, 탭 화면, 하단 메뉴. 드나들 때 머리줄과 내용만 오르내리고 하단 메뉴는 제자리에서 바뀐다.
+/// 드나드는 동안 본체의 메뉴는 숨기고 여기 있는 메뉴 하나가 앞 메뉴에서 바뀌어, 두 메뉴가 겹쳐 보이지 않는다.
 class _ServiceShell extends ConsumerStatefulWidget {
   const _ServiceShell({required this.session, required this.service, required this.initialIndex});
 
@@ -91,22 +88,42 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
 
   late final _animation = ModalRoute.of(context)!.animation!;
   late final _move = CurvedAnimation(parent: _animation, curve: AppMotion.enter, reverseCurve: AppMotion.enter.flipped);
-  // 나올 때도 앞의 180ms에 사라져야 하단 메뉴가 본체 화면 위에 남지 않는다
-  static final _leaving = Interval(.4, 1, curve: AppMotion.enter.flipped);
   late final _fade = CurvedAnimation(
     parent: _animation,
     curve: const Interval(0, .6, curve: AppMotion.enter),
-    reverseCurve: _leaving,
+    // 나올 때도 앞의 180ms에 사라진다
+    reverseCurve: Interval(.4, 1, curve: AppMotion.enter.flipped),
   );
-  // 흐려지는 동안에는 유리가 뒤를 비추지 못해, 들어올 때는 메뉴를 처음부터 다 보인다
-  late final _menuFade = CurvedAnimation(parent: _animation, curve: const Threshold(0), reverseCurve: _leaving);
+
+  /// 바로 뒤에 있는 본체의 메뉴. 뒤가 메뉴 없는 화면이면 null이다.
+  AppMenu? _behind;
+
+  /// 커뮤니티에서 들어왔는지. 나갈 때 돌아가는 곳을 알린다.
+  bool _isFromCommunity = false;
+
+  /// 이 서비스의 메뉴를 보일 때인지. 들어온 첫 순간과 나가는 동안은 뒤의 메뉴다.
+  late bool _isIn;
 
   @override
   void initState() {
     super.initState();
+    final config = GoRouter.of(context).routerDelegate.currentConfiguration;
+    if (config.matches.length < 2) {
+      // 링크로 바로 열었으면 나갈 때 홈이 뒤에 놓인다
+      _behind = menuOf(Uri.parse('/'), hasUnread: false);
+      _isIn = true;
+    } else {
+      final menu = menuOf(config.uri, hasUnread: ref.read(hasUnreadProvider));
+      _isFromCommunity = menu.hasBack;
+      if (config.matches[config.matches.length - 2] is ShellRouteMatch) _behind = menu;
+      _isIn = _behind == null;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _animation.addStatusListener(_onStatus);
+      if (!_isIn) setState(() => _isIn = true);
       // 링크로 바로 열었으면 옮겨 온 것이 아니라 알리지 않는다
-      if (mounted && context.canPop()) {
+      if (context.canPop()) {
         showNotice(context, '${_withDirection(widget.service.name)} 이동했어요', betweenServices: true);
       }
     });
@@ -114,13 +131,17 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
 
   @override
   void dispose() {
+    _animation.removeStatusListener(_onStatus);
     _move.dispose();
     _fade.dispose();
-    _menuFade.dispose();
     for (final scroll in _scrolls) {
       scroll.dispose();
     }
     super.dispose();
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) setState(() => _isIn = false);
   }
 
   void _select(int index) {
@@ -133,10 +154,10 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
 
   void _open(String path) => _select(widget.service.tabs.indexWhere((tab) => tab.path == path));
 
-  // ✕, 가장자리 밀기, 기기의 뒤로 가기가 모두 이 길로 나간다
+  // ←, 가장자리 밀기, 기기의 뒤로 가기가 모두 이 길로 나간다
   void _onPop(bool didPop) {
     if (!didPop) context.go('/');
-    showNotice(context, '세종캠퍼스로 돌아왔어요', betweenServices: true);
+    showNotice(context, _isFromCommunity ? '커뮤니티로 돌아왔어요' : '세종캠퍼스로 돌아왔어요', betweenServices: true);
   }
 
   @override
@@ -176,26 +197,38 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
               ),
             ),
           ),
-          bottomNavigationBar: AnimatedBuilder(
-            animation: _move,
-            builder: (_, child) => Padding(
-              padding: EdgeInsets.only(right: _searchWidth * (1 - _move.value)),
-              child: child,
-            ),
-            child: FadeTransition(
-              opacity: _menuFade,
-              child: AppTabBar(
-                tabs: [
-                  for (final tab in tabs)
-                    (label: tab.label, icon: tab.icon, isNew: tab.isNew != null && ref.watch(tab.isNew!)),
-                ],
-                currentIndex: _index,
-                onTap: _select,
-              ),
-            ),
-          ),
+          bottomNavigationBar: _menu(),
         ),
       ),
+    );
+  }
+
+  Widget _menu() {
+    final behind = _isIn ? null : _behind;
+    return Visibility.maintain(
+      // 뒤에 메뉴가 없으면 나갈 때 바로 치운다
+      visible: _isIn || behind != null,
+      child: behind == null
+          ? AppTabBar(
+              tabs: [
+                for (final tab in widget.service.tabs)
+                  (
+                    label: tab.label,
+                    icon: tab.icon,
+                    path: tab.path,
+                    hasBadge: tab.isNew != null && ref.watch(tab.isNew!),
+                  ),
+              ],
+              currentIndex: _index,
+              onTap: _select,
+              onBack: () => Navigator.maybePop(context),
+            )
+          : AppTabBar(
+              tabs: behind.tabs,
+              currentIndex: behind.index,
+              onTap: (_) {},
+              onBack: behind.hasBack ? () {} : null,
+            ),
     );
   }
 
@@ -203,9 +236,6 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
     automaticallyImplyLeading: false,
     titleSpacing: AppSpace.s20,
     title: Semantics(header: true, child: Text(widget.service.name, style: Theme.of(context).textTheme.headlineSmall)),
-    actions: [
-      IconButton(tooltip: '닫기', onPressed: () => Navigator.maybePop(context), icon: const LineIcon(_closePath)),
-    ],
   );
 }
 
@@ -249,6 +279,28 @@ class _ServiceRoute extends PageRoute<void> {
       Semantics(scopesRoute: true, explicitChildNodes: true, child: (settings as _ServicePage).child);
 }
 
+/// 서비스가 덮고 있는 동안 숨는 본체의 하단 메뉴. 서비스의 메뉴가 그 자리에서 대신 바뀐다.
+class UncoveredMenu extends StatelessWidget {
+  const UncoveredMenu({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Visibility.maintain(visible: !(_Covered.maybeOf(context)?.isCovered ?? false), child: child);
+}
+
+class _Covered extends InheritedWidget {
+  const _Covered({required this.isCovered, required super.child});
+
+  final bool isCovered;
+
+  static _Covered? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_Covered>();
+
+  @override
+  bool updateShouldNotify(_Covered oldWidget) => oldWidget.isCovered != isCovered;
+}
+
 /// 서비스 뒤에 남는 화면. 조금 작아지고, 드러난 가장자리는 바탕색으로 메운다.
 class _Receding extends StatefulWidget {
   const _Receding({required this.animation, required this.child});
@@ -269,7 +321,16 @@ class _RecedingState extends State<_Receding> {
   late final _scale = _curve.drive(Tween(begin: 1.0, end: AppMotion.recede));
 
   @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_onStatus);
+  }
+
+  void _onStatus(AnimationStatus status) => setState(() {});
+
+  @override
   void dispose() {
+    widget.animation.removeStatusListener(_onStatus);
     _curve.dispose();
     super.dispose();
   }
@@ -277,6 +338,9 @@ class _RecedingState extends State<_Receding> {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: context.colors.bgDefault,
-    child: ScaleTransition(scale: _scale, alignment: Alignment.bottomCenter, child: widget.child),
+    child: _Covered(
+      isCovered: !widget.animation.isDismissed,
+      child: ScaleTransition(scale: _scale, alignment: Alignment.bottomCenter, child: widget.child),
+    ),
   );
 }

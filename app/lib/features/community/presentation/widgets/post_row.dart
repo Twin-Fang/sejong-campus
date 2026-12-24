@@ -6,6 +6,7 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../home/presentation/widgets/home_section.dart' show usesLargeText;
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
 import 'attachment_image.dart';
@@ -93,12 +94,22 @@ class PostLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    // 글자가 크면 제목이 한두 자만 남아 줄을 나눈다
+    final isLarge = usesLargeText(context);
+    final title = Text(
+      post.title,
+      maxLines: isLarge ? null : 1,
+      overflow: isLarge ? null : TextOverflow.ellipsis,
+      style: textTheme.bodyLarge,
+    );
+    final note = Text(trailing, style: textTheme.bodyMedium?.copyWith(color: colors.fgSubtle));
     return MergeSemantics(
       child: InkWell(
         onTap: () => context.push(_pathOf(post)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
           child: Row(
+            crossAxisAlignment: isLarge ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             spacing: AppSpace.s12,
             children: [
               if (rank case final rank?)
@@ -107,9 +118,9 @@ class PostLine extends StatelessWidget {
                   style: textTheme.bodyLarge?.copyWith(color: colors.fgBrand, fontWeight: AppFont.extraBold),
                 ),
               Expanded(
-                child: Text(post.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
+                child: isLarge ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, note]) : title,
               ),
-              Text(trailing, style: textTheme.bodyMedium?.copyWith(color: colors.fgSubtle)),
+              if (!isLarge) note,
             ],
           ),
         ),

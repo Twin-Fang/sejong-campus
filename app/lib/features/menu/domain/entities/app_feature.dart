@@ -7,7 +7,7 @@ enum AppFeature {
   cafeteria('교내 식당', '/cafeteria', FeatureKind.memberScreen),
   classroom('강의실 예약', '/classrooms', FeatureKind.memberScreen),
   readingRoom('열람실', '/reading-rooms', FeatureKind.screen),
-  community('게시판', '/community', FeatureKind.tab),
+  community('게시판', '/community?tab=boards', FeatureKind.tab),
   clubs('동아리', '/clubs', FeatureKind.screen),
   market('장터', '/market', FeatureKind.memberScreen),
   services('세종 앱 모음', '/services', FeatureKind.screen),
