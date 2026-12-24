@@ -9,6 +9,7 @@ import { toast, toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
+import { refreshPending } from "../AdminNav";
 import { useFail } from "../useLoad";
 
 const TABS: { value: ShowcaseStatus; label: string }[] = [
@@ -42,6 +43,7 @@ export default function ServicesAdminPage() {
     } finally {
       // 409처럼 실패해도 바뀐 내용을 다시 읽어 보여 준다
       reload();
+      refreshPending();
       setBusy(false);
     }
   }

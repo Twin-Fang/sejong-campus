@@ -7,6 +7,8 @@ import { toast, toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
+import { refreshPending } from "../AdminNav";
+import { ReporterLink } from "../reports/ReporterLink";
 import { useFail } from "../useLoad";
 
 const ACTIONS = { HIDE: ["숨기기", "강의평을 숨겼어요"], DISMISS: ["문제없음", "문제없음으로 처리했어요"], RESTORE: ["다시 보이기", "강의평을 다시 보이게 했어요"] } as const;
@@ -24,6 +26,7 @@ export default function CourseReviewReportsPage() {
       await moderateReview(id, action);
       toast(ACTIONS[action][1]);
       reload();
+      refreshPending();
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (message) toastError(message);
@@ -38,13 +41,13 @@ export default function CourseReviewReportsPage() {
         {(rows, reload) => (
           <div className={s.scroll}>
             <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
-              <Table.Thead><Table.Tr><Table.Th>강의</Table.Th><Table.Th>내용</Table.Th><Table.Th>신고한 이유</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
+              <Table.Thead><Table.Tr><Table.Th>강의</Table.Th><Table.Th>내용</Table.Th><Table.Th>신고</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {rows.map((x) => (
                   <Table.Tr key={x.id}>
                     <Table.Td>{x.courseName}<br />{x.instructor} · {x.rating}점</Table.Td>
                     <Table.Td className={s.text}>{x.content}</Table.Td>
-                    <Table.Td>{x.reasons.map((reason, i) => <div key={i}>{reason}</div>)}</Table.Td>
+                    <Table.Td>{x.reports.map((r, i) => <div key={i}>{r.reason} · <ReporterLink reporter={r.reporter} /></div>)}</Table.Td>
                     <Table.Td>
                       {(hidden ? ["RESTORE"] as const : ["HIDE", "DISMISS"] as const).map((action) => <Button key={action} size="compact-md" mr={8} variant={action === "HIDE" ? "filled" : "default"} disabled={busy} onClick={() => void act(x.id, action, reload)}>{ACTIONS[action][0]}</Button>)}
                       {x.hiddenAt ? <div>{fullTime(x.hiddenAt)} · {x.hiddenBy}</div> : null}

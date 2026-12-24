@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { ANSWER_REASONS } from "@/lib/answerReport";
 import { getAnswerReports, putAnswerReportStatus, type AnswerReport, type AnswerReportStatus } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
-import { ANSWER_REPORTS, setOpenCount } from "../AdminNav";
+import { refreshPending } from "../AdminNav";
 import { fullTime } from "../members/format";
 import m from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
@@ -26,6 +26,7 @@ function Report({ report, onChanged }: { report: AnswerReport; onChanged: () => 
       await putAnswerReportStatus(q.id, next);
       toast(DONE[next]);
       onChanged();
+      refreshPending();
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (message) toastError(message);
@@ -50,11 +51,7 @@ function Report({ report, onChanged }: { report: AnswerReport; onChanged: () => 
 }
 
 export function AnswerReportList({ open }: { open: boolean }) {
-  const load = useCallback(async (page: number) => {
-    const next = await getAnswerReports(open, page);
-    if (open) setOpenCount(next.page.totalElements, ANSWER_REPORTS);
-    return next;
-  }, [open]);
+  const load = useCallback((page: number) => getAnswerReports(open, page), [open]);
   return (
     <PagedList load={load} unit="건" empty={open ? "확인할 신고를 모두 봤어요" : "처리한 신고가 여기에 모여요"}>
       {(rows, reload) => <ul className={m.list}>{rows.map((r) => <Report key={r.question.id} report={r} onChanged={reload} />)}</ul>}

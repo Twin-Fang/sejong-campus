@@ -2,13 +2,17 @@
 
 import { Button, Table } from "@mantine/core";
 import { getAdminCampusEvents, type AdminCampusEvent } from "@/lib/api";
+import { refreshPending } from "../AdminNav";
 import { useLoad } from "../useLoad";
 import s from "./campus.module.css";
 import { EventRow } from "./EventRow";
 
 export default function CampusEventsPage() {
   const { data: events, setData, error, reload } = useLoad(getAdminCampusEvents);
-  const saved = (next: AdminCampusEvent) => setData((now) => now!.map((e) => (e.notice.id === next.notice.id ? next : e)));
+  const saved = (next: AdminCampusEvent) => {
+    setData((now) => now!.map((e) => (e.notice.id === next.notice.id ? next : e)));
+    refreshPending();
+  };
 
   return (
     <>

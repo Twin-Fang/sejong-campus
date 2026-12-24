@@ -7,10 +7,11 @@ import { Avatar } from "@/components/Avatar";
 import { getProfileReports, handleProfileReport, type ReportedProfile } from "@/lib/api";
 import { LINK_FIELDS } from "@/lib/introduction";
 import { toast, toastError } from "@/lib/toast";
-import { PROFILES, setOpenCount } from "../AdminNav";
+import { refreshPending } from "../AdminNav";
 import c from "../community/community.module.css";
 import s from "../notices/review.module.css";
 import { REASONS } from "../reports/ReportDetail";
+import { ReporterLink } from "../reports/ReporterLink";
 import { formatTime } from "../settings/formatTime";
 import { useFail, useLoad } from "../useLoad";
 import p from "./profiles.module.css";
@@ -37,7 +38,7 @@ function Profile({ profile, open, busy, run }: { profile: ReportedProfile; open:
         {links.length ? <div><dt>링크</dt><dd><ul>{links.map((l) => <li key={l.label}><a href={l.url} target="_blank" rel="noopener noreferrer nofollow">{l.url}</a></li>)}</ul></dd></div> : null}
         <div>
           <dt>신고 {reports.length}건</dt>
-          <dd><ul>{reports.map((r, i) => <li key={i}>{REASONS[r.reason]}<small>{r.detail ? `${r.detail} · ` : ""}{formatTime(r.createdAt)}</small></li>)}</ul></dd>
+          <dd><ul>{reports.map((r, i) => <li key={i}>{REASONS[r.reason]}<small>신고한 학생 <ReporterLink reporter={r.reporter} /></small><small>{r.detail ? `${r.detail} · ` : ""}{formatTime(r.createdAt)}</small></li>)}</ul></dd>
         </div>
       </dl>
       {!open && profile.handledAt ? <p className={s.done}>{profile.handledBy} 님이 {formatTime(profile.handledAt)}에 처리했어요.{hidden ? " 지금은 학생에게 보이지 않아요." : ""}</p> : null}
@@ -53,11 +54,7 @@ function Profile({ profile, open, busy, run }: { profile: ReportedProfile; open:
 
 export function ProfileReportList({ open }: { open: boolean }) {
   const [size, setSize] = useState(PAGE), [busy, setBusy] = useState(false);
-  const load = useCallback(async () => {
-    const next = await getProfileReports(open, size);
-    if (open) setOpenCount(next.page.totalElements, PROFILES);
-    return next;
-  }, [open, size]);
+  const load = useCallback(() => getProfileReports(open, size), [open, size]);
   const { data, error, reload } = useLoad(load);
   const fail = useFail();
 
@@ -70,6 +67,7 @@ export function ProfileReportList({ open }: { open: boolean }) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (message) toastError(message);
     }
+    refreshPending();
     await reload();
     setBusy(false);
   };
