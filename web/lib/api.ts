@@ -85,8 +85,8 @@ export type Lecture = {
   key: string; courseNumber: string; section: string; name: string; category: string; credits: number;
   department: string; gradeLevel: string; instructor: string; room: string; slots: { day: string; start: string; end: string }[];
 };
-/** missingCount는 저장한 뒤 개설 강의에서 사라진 강의의 수다. */
-export type Timetable = { id: string; year: number; termCode: string; name: string; lectures: Lecture[]; missingCount: number };
+/** main은 그 학기의 대표 시간표인지다. missingCount는 저장한 뒤 개설 강의에서 사라진 강의의 수다. */
+export type Timetable = { id: string; year: number; termCode: string; name: string; lectures: Lecture[]; missingCount: number; main: boolean };
 /** 시간표 마법사의 조건. blocks의 day가 null이면 매일이다. avoidBackToBack만 되도록 지키고 나머지는 꼭 지킨다. */
 export type WizardCondition = {
   freeDays: string[]; startAfter: string | null; endBefore: string | null; blocks: { day: string | null; start: string; end: string }[];
@@ -818,6 +818,7 @@ export const searchLectures = (term: Term, query: string, limit = 50): Promise<{
 type TimetableInput = { year: number; termCode: string; name: string; lectureKeys: string[] };
 export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
 export const updateTimetable = (id: string, input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(id, input) : request("PUT", `/api/me/timetables/${id}`, input));
+export const setMainTimetable = (id: string): Promise<void> => (MOCK ? mock.setMainTimetable(id) : request("PUT", `/api/me/timetables/${id}/main`));
 export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
 export const startWizard = (term: Term): Promise<WizardStart> =>
   MOCK ? mockWizard.start() : request("GET", `/api/me/timetables/wizard?${new URLSearchParams({ year: String(term.year), termCode: term.code })}`);

@@ -11,6 +11,9 @@ abstract interface class TimetableRepository {
   /// [id]가 null이면 새로 만든다. 고칠 때는 이름과 강의를 통째로 바꾼다.
   Future<Timetable> save(String? id, {required Term term, required String name, required List<String> lectureKeys});
 
+  /// 그 학기의 대표 시간표로 바꾼다.
+  Future<void> setMain(String id);
+
   Future<void> delete(String id);
 
   /// 마법사가 미리 고른 필수과목과 추천 과목.

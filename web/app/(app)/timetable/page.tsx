@@ -11,9 +11,9 @@ import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
-import { ApiError, createTimetable, deleteTimetable, getTimetables, updateTimetable, type Lecture, type Term, type Timetable } from "@/lib/api";
-import { OPEN_TERMS, timeText } from "@/lib/timetable";
-import { toastError } from "@/lib/toast";
+import { ApiError, createTimetable, deleteTimetable, getTimetables, setMainTimetable, updateTimetable, type Lecture, type Term, type Timetable } from "@/lib/api";
+import { OPEN_TERMS, timeText, withMain, withoutTimetable } from "@/lib/timetable";
+import { toast, toastError } from "@/lib/toast";
 import { LectureSearch } from "./LectureSearch";
 import { TimetablePicker } from "./TimetablePicker";
 import s from "./timetable.module.css";
@@ -101,9 +101,14 @@ export default function TimetablePage() {
   // 아직 시간표가 없으면 첫 강의를 넣을 때 만든다
   const add = (lecture: Lecture) => { setPreview(null); void (picked ? save(picked, picked.name, [...lectures.map((it) => it.key), lecture.key]) : create(term, [lecture.key])); };
   const drop = (lecture: Lecture) => { if (picked) void save(picked, picked.name, lectures.filter((it) => it.key !== lecture.key).map((it) => it.key)); };
+  const makeMain = (it: Timetable) => run(async () => {
+    await setMainTimetable(it.id);
+    setAll((now) => withMain(now, it.id));
+    toast("대표 시간표로 정했어요");
+  }, "지금은 대표 시간표를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.");
   const remove = (it: Timetable) => run(async () => {
     await deleteTimetable(it.id);
-    setAll((now) => now.filter((row) => row.id !== it.id));
+    setAll((now) => withoutTimetable(now, it.id));
     setPickedId(null);
     setRemoving(false);
   }, "지금은 시간표를 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.");
@@ -114,7 +119,7 @@ export default function TimetablePage() {
         <BackLink className={`${s.back} hit`} />
         <h1 className={s.hidden}>시간표 짜기</h1>
         <p className={s.top}>
-          <button type="button" className={s.picker} aria-haspopup="dialog" onClick={() => setChoosing(true)}><small>{term.year}년 {term.name}</small><b>{picked?.name ?? "새 시간표"}<Icon name="down" /></b></button>
+          <button type="button" className={s.picker} aria-haspopup="dialog" onClick={() => setChoosing(true)}><small>{term.year}년 {term.name}{picked?.main ? " · 대표" : ""}</small><b>{picked?.name ?? "새 시간표"}<Icon name="down" /></b></button>
           <span className={s.sum}>{lectures.length}과목 <b>{credits}학점</b></span>
         </p>
       </header>
@@ -134,6 +139,7 @@ export default function TimetablePage() {
         {picked ? (
           <p className={s.acts}>
             {lectures.length ? <Link href={`/registration#${picked.id}`}>이 시간표로 수강신청 연습하기</Link> : null}
+            {picked.main ? null : <Button variant="link" disabled={busy} onClick={() => makeMain(picked)}>대표로 정하기</Button>}
             <Button variant="link" onClick={() => setNaming(picked.name)}>이름 바꾸기</Button>
             <Button variant="link" onClick={() => setRemoving(true)}>시간표 지우기</Button>
           </p>

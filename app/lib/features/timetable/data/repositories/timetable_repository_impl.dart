@@ -26,6 +26,9 @@ class TimetableRepositoryImpl implements TimetableRepository {
       );
 
   @override
+  Future<void> setMain(String id) => guardRequest(() => _remote.setMain(id));
+
+  @override
   Future<void> delete(String id) => guardRequest(() => _remote.delete(id));
 
   @override

@@ -25,15 +25,41 @@ class TimetablesNotifier extends AsyncNotifier<Timetables> {
 
   Future<void> delete(String id) async {
     await ref.read(timetableRepositoryProvider).delete(id);
-    if (ref.mounted) {
-      _replace(
-        (rows) => [
-          for (final row in rows)
-            if (row.id != id) row,
-        ],
-      );
-    }
+    if (!ref.mounted) return;
+    final removed = state.requireValue.timetables.firstWhere((row) => row.id == id);
+    _replace((rows) {
+      final left = [
+        for (final row in rows)
+          if (row.id != id) row,
+      ];
+      // 대표를 지우면 서버처럼 그 학기에 처음 만든 시간표가 대표가 된다
+      final next = removed.main ? left.where((row) => _isSameTerm(row, removed)).firstOrNull : null;
+      return next == null ? left : _withMain(left, next);
+    });
   }
+
+  Future<void> setMain(Timetable timetable) async {
+    await ref.read(timetableRepositoryProvider).setMain(timetable.id);
+    if (ref.mounted) _replace((rows) => _withMain(rows, timetable));
+  }
+
+  bool _isSameTerm(Timetable a, Timetable b) => a.year == b.year && a.termCode == b.termCode;
+
+  List<Timetable> _withMain(List<Timetable> rows, Timetable main) => [
+    for (final row in rows)
+      if (_isSameTerm(row, main))
+        (
+          id: row.id,
+          year: row.year,
+          termCode: row.termCode,
+          name: row.name,
+          lectures: row.lectures,
+          missingCount: row.missingCount,
+          main: row.id == main.id,
+        )
+      else
+        row,
+  ];
 
   void _replace(List<Timetable> Function(List<Timetable> rows) change) {
     final now = state.requireValue;

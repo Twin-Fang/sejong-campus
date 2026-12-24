@@ -18,8 +18,17 @@ typedef Lecture = ({
   List<LectureSlot> slots,
 });
 
+/// [main]은 그 학기의 대표 시간표인지다. 수업 알림은 대표 시간표로만 온다.
 /// [missingCount]는 저장한 뒤 학교의 개설 강의에서 사라진 강의의 수다.
-typedef Timetable = ({String id, int year, String termCode, String name, List<Lecture> lectures, int missingCount});
+typedef Timetable = ({
+  String id,
+  int year,
+  String termCode,
+  String name,
+  List<Lecture> lectures,
+  int missingCount,
+  bool main,
+});
 
 /// 앞의 [openTermCount]개(다음 학기, 이번 학기)만 새로 짤 수 있다. 그 뒤는 시간표가 남아 있는 지난 학기다.
 const openTermCount = 2;
