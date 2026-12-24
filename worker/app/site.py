@@ -2,14 +2,18 @@
 
 import asyncio
 import logging
+from collections import defaultdict
+from urllib.parse import urlsplit
 
 import httpx
 from bs4 import Tag
 
 logger = logging.getLogger(__name__)
 
-# 한 사이트에는 한 번에 하나씩 이 간격으로 요청한다. 본교 등은 robots.txt에서 10초를 권하지만 전체 수집을 위해 줄였다(#48)
-CRAWL_DELAY_SECONDS = 1
+# 한 사이트에는 한 번에 하나씩 이 간격으로 요청한다. 본교와 대학원의 robots.txt가 정한 값이고, 정하지 않은 사이트도 똑같이 지킨다
+CRAWL_DELAY_SECONDS = 10
+# 공지, 교수, 대학원 수집이 같은 사이트를 동시에 읽어도 간격을 지킨다
+host_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 # 서버가 바쁘다고 하면 쉬었다가 한 번 더 요청한다
 BUSY_STATUS_CODES = {429, 503}
 BUSY_WAIT_SECONDS = 60
@@ -30,12 +34,13 @@ def extract_text(content: Tag) -> str:
 
 
 async def fetch(site: httpx.AsyncClient, url: str) -> str:
-    await asyncio.sleep(CRAWL_DELAY_SECONDS)
-    response = await site.get(url)
-    if response.status_code in BUSY_STATUS_CODES:
-        logger.warning("%d 응답이라 %d초 쉼: %s", response.status_code, BUSY_WAIT_SECONDS, url)
-        await asyncio.sleep(BUSY_WAIT_SECONDS)
+    async with host_locks[urlsplit(url).hostname]:
+        await asyncio.sleep(CRAWL_DELAY_SECONDS)
         response = await site.get(url)
+        if response.status_code in BUSY_STATUS_CODES:
+            logger.warning("%d 응답이라 %d초 쉼: %s", response.status_code, BUSY_WAIT_SECONDS, url)
+            await asyncio.sleep(BUSY_WAIT_SECONDS)
+            response = await site.get(url)
     # 학교 사이트는 로그인이 필요한 글을 auty=LOGIN이 붙은 로그인 주소로 보낸다
     if response.is_redirect and "auty=LOGIN" in response.headers["location"]:
         raise LoginRequiredError(url)
