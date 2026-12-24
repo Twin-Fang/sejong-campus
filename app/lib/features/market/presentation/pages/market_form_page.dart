@@ -124,8 +124,7 @@ class _FormState extends ConsumerState<_Form> {
     final title = _title.text.trim(), place = _place.text.trim(), content = _content.text.trim();
     final link = _link.text.trim();
     if (amount == null || amount > _maxPrice || title.isEmpty) return null;
-    if (place.isEmpty && type != MarketType.errand) return null;
-    if (content.isEmpty && type != MarketType.meal) return null;
+    if (place.isEmpty || content.isEmpty) return null;
     if (type == MarketType.usedGoods ? _category == null : _deadline == null || _isLate) return null;
     if (type == MarketType.groupBuy && link.isEmpty) return null;
     return MarketDraft(
@@ -289,7 +288,7 @@ class _FormState extends ConsumerState<_Form> {
     ?_lateError(),
     _text('어디에서 먹을까요?', _place, maxLength: 50),
     _people('몇 명이 먹을까요? (나 포함)'),
-    _description('설명 (안 적어도 돼요)'),
+    _description('설명', hint: '어디에서 만날지, 어떤 자리인지 적어 주세요'),
   ];
 
   List<Widget> _errand() => [
@@ -298,7 +297,8 @@ class _FormState extends ConsumerState<_Form> {
     FieldPair(first: _money('사례금'), second: _when('언제까지')),
     ?_priceError(),
     ?_lateError(),
-    _description('설명', hint: '어디에서 어디까지인지, 얼마나 걸리는지 적어 주세요'),
+    _text('어디에서 할까요?', _place, maxLength: 50, hint: '예: 학생회관 택배 보관함'),
+    _description('설명', hint: '해야 할 일을 자세히 적어 주세요'),
   ];
 
   Widget _photos() => Column(

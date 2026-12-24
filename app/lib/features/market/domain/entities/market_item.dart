@@ -161,6 +161,7 @@ class MarketDetail {
     required this.mine,
     required this.images,
     required this.participants,
+    required this.authorAvatar,
   });
 
   final MarketItem item;
@@ -168,8 +169,9 @@ class MarketDetail {
   final bool mine;
   final List<MarketImage> images;
 
-  /// 글쓴이가 볼 때만 들어 있다.
+  /// 글쓴이가 볼 때와 같이 먹기에만 들어 있다.
   final List<MarketParticipant> participants;
+  final Avatar authorAvatar;
 }
 
 /// 올리거나 고칠 내용. 종류에 없는 값은 비워 두면 서버가 버린다.

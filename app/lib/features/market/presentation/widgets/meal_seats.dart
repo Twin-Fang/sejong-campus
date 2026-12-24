@@ -21,12 +21,12 @@ class MealSeats extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final MarketDetail(:item, :mine, :participants) = detail;
+    final MarketDetail(:item, :participants) = detail;
     final myAvatar = ref.watch(meProvider).value?.avatar ?? Avatar.gate;
-    // 다른 학생이 볼 때 서버는 온 수만 준다. 이름과 캐릭터를 아는 자리만 채운다
+    // 참여한 학생을 주지 않는 서버에서는 이름과 캐릭터를 아는 자리만 채운다
     final seats = <_Seat>[
-      (avatar: mine ? myAvatar : Avatar.gate, name: _shortName(item.author), note: '글쓴이'),
-      if (item.joined) (avatar: myAvatar, name: '나', note: null),
+      (avatar: detail.authorAvatar, name: _shortName(item.author), note: '글쓴이'),
+      if (item.joined && participants.isEmpty) (avatar: myAvatar, name: '나', note: null),
       for (final one in participants) (avatar: one.avatar, name: _shortName(one.name), note: null),
     ];
     final cells = [

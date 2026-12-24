@@ -9,6 +9,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/state_label.dart';
+import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import 'meal_seats.dart';
@@ -168,6 +169,7 @@ class DetailBody extends StatelessWidget {
     ),
     _Facts([
       ('언제까지', _deadline(context, _item.deadline!)),
+      (_item.type.placeLabel, _text(context, _item.place)),
       ('지원', _text(context, _item.participantCount == 0 ? '첫 지원을 기다려요' : '${_item.participantCount}명이 해보겠다고 했어요')),
       ('올린 학생', _author(context)),
     ]),

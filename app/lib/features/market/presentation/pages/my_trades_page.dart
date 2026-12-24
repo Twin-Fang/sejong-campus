@@ -11,6 +11,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
+import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../../market_providers.dart';
 import '../market_labels.dart';

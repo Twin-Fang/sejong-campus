@@ -7,6 +7,7 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/state_label.dart';
 import '../../../community/presentation/community_labels.dart';
+import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import 'market_photo.dart';

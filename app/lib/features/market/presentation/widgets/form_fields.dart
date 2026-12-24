@@ -8,7 +8,6 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../notice/presentation/notice_labels.dart';
-import '../market_labels.dart';
 
 const _downPath = 'm6 9 6 6 6-6';
 const _minusPath = 'M6 12h12';

@@ -21,6 +21,7 @@ import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
+import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../../domain/repositories/market_repository.dart';
 import '../../market_providers.dart';
@@ -248,7 +249,9 @@ class _DetailState extends ConsumerState<_Detail> {
         ),
       ),
       if (!_item.isSold)
-        DetailTip(_assigned == null ? '맡기면 모집을 마치고 1:1 채팅이 열려요.' : '사례금은 일을 마친 뒤 직접 줘요. 다른 학생을 골라 바꿔 맡길 수 있어요.'),
+        DetailTip(
+          _assigned == null ? assignTip(_detail.participants.length - 1) : '사례금은 일을 마친 뒤 직접 줘요. 다른 학생을 골라 바꿔 맡길 수 있어요.',
+        ),
     ];
   }
 

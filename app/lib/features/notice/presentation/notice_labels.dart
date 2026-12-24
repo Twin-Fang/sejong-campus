@@ -20,6 +20,27 @@ int daysLeft(DateTime date, [DateTime? today]) {
   return DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
 }
 
+/// 기기의 시간대와 상관없는 서울 시각.
+DateTime seoulTime(DateTime at) {
+  final seoul = at.toUtc().add(const Duration(hours: 9));
+  return DateTime(seoul.year, seoul.month, seoul.day, seoul.hour, seoul.minute);
+}
+
+bool isToday(DateTime at) => daysLeft(seoulTime(at)) == 0;
+
+String dayText(DateTime at) => switch (daysLeft(seoulTime(at))) {
+  0 => '오늘',
+  1 => '내일',
+  _ => monthDay(seoulTime(at)),
+};
+
+String clockText(DateTime at) {
+  final seoul = seoulTime(at);
+  return '${'${seoul.hour}'.padLeft(2, '0')}:${'${seoul.minute}'.padLeft(2, '0')}';
+}
+
+String whenText(DateTime at) => '${dayText(at)} ${clockText(at)}';
+
 extension NoticeStatusLabel on NoticeStatus {
   String get label => switch (this) {
     NoticeStatus.current => '',

@@ -3,7 +3,7 @@ import '../../community/presentation/community_labels.dart';
 import '../../notice/presentation/notice_labels.dart';
 import '../domain/entities/market_item.dart';
 
-const _seatWords = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+const _countWords = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 
 extension MarketTypeLook on MarketType {
   String get icon => switch (this) {
@@ -21,7 +21,11 @@ extension MarketTypeLook on MarketType {
     MarketType.errand => '사례금을 주고 부탁해요',
   };
 
-  String get placeLabel => this == MarketType.groupBuy ? '나눌 곳' : '만날 곳';
+  String get placeLabel => switch (this) {
+    MarketType.groupBuy => '나눌 곳',
+    MarketType.errand => '장소',
+    _ => '만날 곳',
+  };
 }
 
 extension MarketItemLabel on MarketItem {
@@ -47,36 +51,22 @@ extension MarketItemLabel on MarketItem {
 /// "한 자리 남았어요".
 String seatsLeftText(int left) => switch (left) {
   <= 0 => '모두 모였어요',
-  <= 10 => '${_seatWords[left - 1]} 자리 남았어요',
+  <= 10 => '${_countWords[left - 1]} 자리 남았어요',
   _ => '$left자리 남았어요',
 };
+
+/// 맡기기 전의 안내. [others]는 고르지 않을 지원자 수다.
+String assignTip(int others) => [
+  '맡기면 1:1 채팅이 열려요.',
+  if (others > 0)
+    '다른 ${others <= _countWords.length ? '${_countWords[others - 1]} 학생' : '학생 $others명'}에게는 모집을 마쳤다고 알려요.',
+].join(' ');
 
 /// 올리거나 지원한 때: "12분 전에 올렸어요", "방금 올렸어요".
 String agoWith(DateTime at, String done) {
   final text = ago(at);
   return text == '방금' ? '$text $done' : '$text에 $done';
 }
-
-/// 기기의 시간대와 상관없는 서울 시각.
-DateTime seoulTime(DateTime at) {
-  final seoul = at.toUtc().add(const Duration(hours: 9));
-  return DateTime(seoul.year, seoul.month, seoul.day, seoul.hour, seoul.minute);
-}
-
-bool isToday(DateTime at) => daysLeft(seoulTime(at)) == 0;
-
-String dayText(DateTime at) => switch (daysLeft(seoulTime(at))) {
-  0 => '오늘',
-  1 => '내일',
-  _ => monthDay(seoulTime(at)),
-};
-
-String clockText(DateTime at) {
-  final seoul = seoulTime(at);
-  return '${'${seoul.hour}'.padLeft(2, '0')}:${'${seoul.minute}'.padLeft(2, '0')}';
-}
-
-String whenText(DateTime at) => '${dayText(at)} ${clockText(at)}';
 
 /// 목록의 마감: "오늘 22:00까지", "12월 28일까지".
 String untilText(DateTime at) {

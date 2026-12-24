@@ -49,20 +49,17 @@ MarketParticipant _participantFromJson(Map<String, dynamic> json) => MarketParti
 );
 
 /// 서버의 MarketItemResponse.
-MarketDetail marketDetailFromJson(Map<String, dynamic> json) {
-  final item = marketItemFromJson(json['item'] as Map<String, dynamic>);
-  final content = json['content'] as String;
-  return MarketDetail(
-    item: item,
-    // 설명 없이 올린 같이 먹기는 제목이 설명 자리에 들어 있다(marketDraftToJson)
-    content: item.type == MarketType.meal && content == item.title ? '' : content,
-    mine: json['mine'] as bool,
-    images: [for (final row in json['images'] as List<dynamic>) marketImageFromJson(row as Map<String, dynamic>)],
-    participants: [
-      for (final row in json['participants'] as List<dynamic>) _participantFromJson(row as Map<String, dynamic>),
-    ],
-  );
-}
+MarketDetail marketDetailFromJson(Map<String, dynamic> json) => MarketDetail(
+  item: marketItemFromJson(json['item'] as Map<String, dynamic>),
+  content: json['content'] as String,
+  mine: json['mine'] as bool,
+  images: [for (final row in json['images'] as List<dynamic>) marketImageFromJson(row as Map<String, dynamic>)],
+  participants: [
+    for (final row in json['participants'] as List<dynamic>) _participantFromJson(row as Map<String, dynamic>),
+  ],
+  // 주지 않는 서버에서는 정문이다
+  authorAvatar: Avatar.of(json['authorAvatar']),
+);
 
 /// 서버의 MarketItemRequest. [display]는 올릴 때만 보낸다.
 Map<String, Object?> marketDraftToJson(MarketDraft draft, [AuthorDisplay? display]) => {
@@ -73,10 +70,8 @@ Map<String, Object?> marketDraftToJson(MarketDraft draft, [AuthorDisplay? displa
   'price': draft.price,
   'condition': draft.condition,
   'brandNew': draft.brandNew,
-  // ponytail: 서버가 모든 종류에 장소와 설명을 요구해서, 화면에서 묻지 않는 심부름의 장소와 안 적어도 되는 같이 먹기의
-  // 설명을 채워 보낸다. 서버가 빈 값을 받으면 지운다
-  'place': draft.type == MarketType.errand ? '세종대학교' : draft.place,
-  'content': draft.type == MarketType.meal && draft.content.isEmpty ? draft.title : draft.content,
+  'place': draft.place,
+  'content': draft.content,
   'linkUrl': draft.linkUrl,
   'capacity': draft.capacity,
   'deadline': draft.deadline?.toUtc().toIso8601String(),
