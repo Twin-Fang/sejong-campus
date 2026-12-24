@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../../router/service_shell.dart';
 import '../../chat/domain/entities/chat.dart';
 import '../../chat/presentation/pages/chat_list_page.dart';
 import '../../chat/presentation/pages/chat_room_page.dart';
@@ -43,7 +43,7 @@ class MarketChatList extends StatelessWidget {
       title: '거래하면서 나눈 이야기가 여기에 모여요',
       message: '마음에 드는 물건을 찾아 말을 걸어 보세요.',
       actionLabel: '새로 올라온 글 보기',
-      onAction: () => context.pushReplacement('/market'),
+      onAction: () => openServiceTab(context, '/market'),
     ),
   );
 }

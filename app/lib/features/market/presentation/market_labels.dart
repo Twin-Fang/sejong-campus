@@ -34,10 +34,11 @@ extension MarketItemLabel on MarketItem {
   /// 지금 어떤 글인지. 참여한 학생에게는 내 상태가 먼저다.
   String get stateText => switch (type) {
     MarketType.usedGoods => status.label,
-    _ when selected => isSold ? '일을 마쳤어요' : '내가 맡았어요',
+    _ when selected => isSold ? '끝났어요' : '내가 맡았어요',
     _ when canLeave => type == MarketType.errand ? '지원했어요' : '참여했어요',
-    MarketType.errand when isAssigned => '맡을 학생을 찾았어요',
-    _ when closed => '모집을 마쳤어요',
+    MarketType.errand when isAssigned => '맡을 학생을 정했어요',
+    _ when isSold => type == MarketType.errand ? '끝났어요' : '모집을 마쳤어요',
+    _ when closed => isPast ? '마감됐어요' : '모두 모였어요',
     MarketType.errand => '도와줄 학생을 찾고 있어요',
     _ => '모집 중',
   };
@@ -50,7 +51,7 @@ extension MarketItemLabel on MarketItem {
 
 /// "한 자리 남았어요".
 String seatsLeftText(int left) => switch (left) {
-  <= 0 => '모두 모였어요',
+  <= 0 => '자리가 모두 찼어요',
   <= 10 => '${_countWords[left - 1]} 자리 남았어요',
   _ => '$left자리 남았어요',
 };

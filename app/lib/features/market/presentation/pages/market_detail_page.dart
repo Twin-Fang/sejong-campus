@@ -147,7 +147,8 @@ class _DetailState extends ConsumerState<_Detail> {
     await _run((repository) => repository.setStatus(_item.id, status), done);
   }
 
-  Future<void> _join() => _run((repository) => repository.join(_item.id), _isErrand ? '지원했어요' : '참여했어요');
+  Future<void> _join() =>
+      _run((repository) => repository.join(_item.id), _isErrand ? '지원했어요. 글쓴이가 고르면 알 수 있어요.' : '참여했어요');
 
   Future<void> _openChat() async {
     if (_busy) return;
@@ -161,8 +162,8 @@ class _DetailState extends ConsumerState<_Detail> {
 
   Future<void> _withdraw() async {
     final (title, message, label, done) = switch (_item) {
-      MarketItem(selected: true) => ('맡은 일을 그만둘까요?', '글쓴이가 다른 학생을 다시 찾아야 해요.', '그만두기', '맡은 일을 그만뒀어요'),
-      _ when _isErrand => ('지원을 취소할까요?', '글쓴이가 다른 학생을 고르기 전에는 다시 지원할 수 있어요.', '지원 취소하기', '지원을 취소했어요'),
+      MarketItem(selected: true) => ('맡은 일을 취소할까요?', '글쓴이가 다른 학생을 다시 찾아요.', '맡은 일 취소하기', '맡은 일을 취소했어요'),
+      _ when _isErrand => ('지원을 취소할까요?', '마감 전에는 다시 지원할 수 있어요.', '지원 취소하기', '지원을 취소했어요'),
       _ => ('참여를 취소할까요?', '단체 채팅방에서도 나가요. 자리가 남아 있으면 마감 전에 다시 참여할 수 있어요.', '참여 취소하기', '참여를 취소했어요'),
     };
     final confirmed = await showConfirmDialog(context, title: title, message: message, confirmLabel: label);
@@ -274,7 +275,10 @@ class _DetailState extends ConsumerState<_Detail> {
     if (_item.type == MarketType.usedGoods) return null;
     if (_item.isSold) {
       final reopens = !_item.isPast && _assigned == null;
-      return _dockOf(chat: true, action: reopens ? ('다시 모집하기', () => _setStatus(SaleStatus.onSale, '다시 모집해요')) : null);
+      return _dockOf(
+        chat: true,
+        action: reopens ? (_isErrand ? '다시 찾기' : '다시 모집하기', () => _setStatus(SaleStatus.onSale, '다시 받고 있어요')) : null,
+      );
     }
     if (picked != null && !picked.selected) {
       final name = _callName(picked);
@@ -282,7 +286,8 @@ class _DetailState extends ConsumerState<_Detail> {
         action: ('$name 님에게 맡기기', () => _run((repository) => repository.select(_item.id, picked.id), '$name 님에게 맡겼어요')),
       );
     }
-    if (_assigned != null) return _dockOf(chat: true, action: ('일 마치기', () => _setStatus(SaleStatus.sold, '일을 마쳤어요')));
+    if (_assigned != null)
+      return _dockOf(chat: true, action: ('거래 마치기', () => _setStatus(SaleStatus.sold, '거래를 마쳤어요')));
     if (_isErrand && _detail.participants.isNotEmpty) return _dockOf(action: ('맡길 학생을 골라 주세요', null));
     // 모두 모였거나 시간이 지난 공동구매는 물건을 나눈 뒤에 마친다
     if (_item.type == MarketType.groupBuy && _item.closed) {
@@ -290,7 +295,11 @@ class _DetailState extends ConsumerState<_Detail> {
     }
     return _dockOf(
       chat: true,
-      action: _item.isPast ? null : ('모집 마치기', () => _setStatus(SaleStatus.sold, '모집을 마쳤어요')),
+      action: _item.isPast
+          ? null
+          : _isErrand
+          ? ('그만 찾기', () => _setStatus(SaleStatus.sold, '그만 찾기로 했어요'))
+          : ('모집 마치기', () => _setStatus(SaleStatus.sold, '모집을 마쳤어요')),
       isQuiet: true,
     );
   }
@@ -305,7 +314,7 @@ class _DetailState extends ConsumerState<_Detail> {
     if (_item.canLeave) {
       return _dockOf(
         chat: true,
-        action: (_item.selected ? '그만두기' : (_isErrand ? '지원 취소하기' : '참여 취소하기'), _withdraw),
+        action: (_item.selected ? '맡은 일 취소하기' : (_isErrand ? '지원 취소하기' : '참여 취소하기'), _withdraw),
         isQuiet: true,
         note: switch (_item.type) {
           MarketType.errand => _item.selected ? '사례금은 일을 마친 뒤 직접 받아요.' : '글쓴이가 고르고 있어요.',
@@ -316,8 +325,8 @@ class _DetailState extends ConsumerState<_Detail> {
     }
     if (_item.closed) {
       return hasMarketChat(_detail)
-          ? _dockOf(chat: true, note: _item.selected && _item.isSold ? '일을 마쳤어요.' : '모집을 마쳤어요.')
-          : _dockOf(action: ('모집을 마쳤어요', null));
+          ? _dockOf(chat: true, note: '${_item.stateText}.')
+          : _dockOf(action: (_item.stateText, null));
     }
     return switch (_item.type) {
       MarketType.errand => _dockOf(action: ('해볼게요', _join)),

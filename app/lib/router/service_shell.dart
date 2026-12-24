@@ -64,6 +64,10 @@ List<RouteBase> serviceRoutes(SessionStore session, Service service) => [
     ),
 ];
 
+/// 지금 연 서비스에서 주소가 [path]인 탭으로 옮긴다. 서비스의 탭 화면에서만 부른다.
+void openServiceTab(BuildContext context, String path) =>
+    context.findAncestorStateOfType<_ServiceShellState>()!._open(path);
+
 /// 서비스의 머리줄, 탭 화면, 하단 메뉴. 드나들 때 머리줄과 내용만 오르내리고 하단 메뉴는 제자리에서 바뀐다.
 class _ServiceShell extends ConsumerStatefulWidget {
   const _ServiceShell({required this.session, required this.service, required this.initialIndex});
@@ -126,6 +130,8 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
       _opened.add(index);
     });
   }
+
+  void _open(String path) => _select(widget.service.tabs.indexWhere((tab) => tab.path == path));
 
   // ✕, 가장자리 밀기, 기기의 뒤로 가기가 모두 이 길로 나간다
   void _onPop(bool didPop) {

@@ -186,9 +186,9 @@ class _TradesState extends ConsumerState<_Trades> {
       MarketType.meal when item.isPast => over('${whenText(deadline!)} 약속이 지났어요'),
       MarketType.meal when item.isSold => over('모집을 마쳤어요 · ${whenText(deadline!)}'),
       MarketType.meal => waiting('${seatsLeftText(item.seatsLeft)} · ${whenText(deadline!)}'),
-      MarketType.errand when item.isSold => over('일을 마쳤어요'),
+      MarketType.errand when item.isSold => over('끝났어요'),
       MarketType.errand when item.isPast => over('마감됐어요'),
-      MarketType.errand when item.isAssigned => finish('맡겼어요 · ${untilText(deadline!)}', '일 마치기', '일을 마쳤어요'),
+      MarketType.errand when item.isAssigned => finish('맡겼어요 · ${untilText(deadline!)}', '거래 마치기', '거래를 마쳤어요'),
       MarketType.errand when item.participantCount > 0 => TradeRow(
         item: item,
         status: '${item.participantCount}명이 해보겠다고 했어요',
@@ -213,7 +213,7 @@ class _TradesState extends ConsumerState<_Trades> {
     final (status, urgent, done) = switch (item.type) {
       MarketType.meal when item.isPast => ('${whenText(deadline)} 약속이 지났어요', false, true),
       MarketType.meal => ('${whenText(deadline)}, ${item.place}에서 만나요', isToday(deadline), false),
-      MarketType.errand when item.isSold => (item.selected ? '일을 마쳤어요' : '모집을 마쳤어요', false, true),
+      MarketType.errand when item.isSold => (item.selected ? '끝났어요' : '모집을 마쳤어요', false, true),
       MarketType.errand when item.selected => ('내가 맡았어요 · ${untilText(deadline)}', true, false),
       MarketType.errand when item.closed => (item.isPast ? '마감됐어요' : '다른 학생이 맡았어요', false, true),
       MarketType.errand => ('글쓴이가 고르고 있어요', false, false),

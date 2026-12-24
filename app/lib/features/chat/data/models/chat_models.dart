@@ -17,7 +17,11 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
   content: json['content'] as String,
   photos: [
     for (final file in (json['files'] as List).cast<Map<String, dynamic>>())
-      ChatPhoto(id: file['id'] as String, name: file['name'] as String, contentType: file['contentType'] as String),
+      ChatPhoto(
+        id: file['id'] as String,
+        name: file['originalName'] as String,
+        contentType: file['contentType'] as String,
+      ),
   ],
   clientMessageId: json['clientMessageId'] as String?,
   createdAt: DateTime.parse(json['createdAt'] as String),
