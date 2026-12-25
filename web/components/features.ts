@@ -46,6 +46,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   { title: "마이", items: [
     { href: "/search", label: "질문", icon: "search", about: "공지와 기능을 물어보면 찾아 드려요", keywords: "AI 챗봇 검색 도움말" },
     { href: "/knowledge", label: "내 브레인", icon: "knowledge", about: "저장한 공지를 이어서 봐요", keywords: "지식 그래프 서류 마감" },
+    { href: "/todos", label: "할 일", icon: "todo", isNew: true, about: "날짜마다 할 일을 적고 체크해요", keywords: "투두 체크리스트 계획 플래너 습관 과제 마감 약속 응원" },
     { href: "/saved", label: "저장한 공지", icon: "bookmark", about: "저장한 공지를 마감 순서로 봐요", keywords: "북마크 책갈피 스크랩 장학금" },
     { href: "/me", label: "내 정보", icon: "person", about: "지원할 수 있는 공지와 성적을 봐요", keywords: "마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야 알림 설정 문의 비밀번호 로그아웃 탈퇴" },
   ] },
