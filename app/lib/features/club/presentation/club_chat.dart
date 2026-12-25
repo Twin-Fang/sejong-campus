@@ -13,6 +13,7 @@ final ChatService clubChat = (
   home: clubChatPath,
   top: null,
   leaveMessage: (_, _) => '지난 대화는 다시 볼 수 없어요. 동아리의 채팅방 목록에서 언제든 다시 들어올 수 있어요.',
+  onLeft: null,
 );
 
 /// 하단 메뉴의 채팅 탭.

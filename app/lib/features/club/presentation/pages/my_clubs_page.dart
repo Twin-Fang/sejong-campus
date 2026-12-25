@@ -24,7 +24,14 @@ class MyClubsPage extends ConsumerWidget {
     final mine = ref.watch(myClubsProvider), clubs = ref.watch(clubListProvider);
     final error = mine.error ?? clubs.error;
     return switch ((mine.value, clubs.value)) {
-      (final mine?, final clubs?) => _content(context, mine, {for (final club in clubs) club.id: club}),
+      (final mine?, final clubs?) => RefreshIndicator(
+        // 실패하면 보던 목록을 그대로 둔다
+        onRefresh: () {
+          ref.invalidate(clubListProvider);
+          return ref.refresh(myClubsProvider.future).then((_) {}, onError: (_) {});
+        },
+        child: _content(context, mine, {for (final club in clubs) club.id: club}),
+      ),
       _ when error != null => MessageView.error(
         error,
         onRetry: () {
@@ -47,6 +54,7 @@ class MyClubsPage extends ConsumerWidget {
     Widget heading(String text) => padded(Semantics(header: true, child: Text(text, style: textTheme.titleLarge)));
     Widget note(String text) => padded(Text(keepWords(text), style: textTheme.bodyMedium));
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
       padding: EdgeInsets.only(top: AppSpace.s12, bottom: AppSpace.s12 + MediaQuery.paddingOf(context).bottom),
       children: [

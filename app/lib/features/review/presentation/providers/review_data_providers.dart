@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/course_review.dart';
 import '../../domain/repositories/review_repository.dart';
 import '../../review_providers.dart';
@@ -91,9 +92,10 @@ final instructorsProvider = FutureProvider.autoDispose.family<List<String>, Stri
   return ref.watch(reviewRepositoryProvider).getInstructors(courseNumber);
 });
 
-/// 쓰거나 고치거나 지운 뒤에 다시 받는다.
+/// 쓰거나 고치거나 지운 뒤에 다시 받는다. 쓰거나 지우면 크레딧도 바뀐다.
 void invalidateReviews(ProviderContainer container) => container
   ..invalidate(reviewedCoursesProvider)
   ..invalidate(courseReviewsProvider)
   ..invalidate(myReviewsProvider)
-  ..invalidate(writableCoursesProvider);
+  ..invalidate(writableCoursesProvider)
+  ..invalidate(meProvider);

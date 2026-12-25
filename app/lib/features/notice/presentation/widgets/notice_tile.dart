@@ -5,6 +5,7 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/notice.dart';
+import '../notice_labels.dart';
 
 class NoticeTile extends StatelessWidget {
   const NoticeTile({super.key, required this.notice});
@@ -14,7 +15,8 @@ class NoticeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final applyEnd = notice.applyEnd;
+    final colors = context.colors;
+    final isCurrent = notice.status == NoticeStatus.current;
     return InkWell(
       onTap: () => context.push('/notices/${notice.id}'),
       child: Padding(
@@ -25,11 +27,8 @@ class NoticeTile extends StatelessWidget {
           children: [
             Text(keepWords(notice.title), maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
             Text(notice.organization, style: textTheme.bodyMedium),
-            if (applyEnd != null)
-              Text(
-                '${applyEnd.month}월 ${applyEnd.day}일까지 신청할 수 있어요',
-                style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand),
-              ),
+            if (applyLabel(notice) case final label?)
+              Text(label, style: textTheme.bodyMedium?.copyWith(color: isCurrent ? colors.fgBrand : colors.fgSubtle)),
           ],
         ),
       ),

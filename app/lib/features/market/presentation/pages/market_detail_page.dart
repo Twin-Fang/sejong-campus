@@ -128,6 +128,7 @@ class _DetailState extends ConsumerState<_Detail> {
       showNotice(context, done);
     }
     refreshMarket(ref, _item.id);
+    refreshMarketChats(ref);
     try {
       await ref.read(marketDetailProvider(_item.id).future);
     } catch (_) {

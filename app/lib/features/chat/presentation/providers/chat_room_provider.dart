@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+// 아래에서 묶인 오류를 풀 때 쓰는 것은 dart:async의 AsyncError다
+import 'package:flutter_riverpod/flutter_riverpod.dart' hide AsyncError;
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 
 import '../../../../core/errors/app_exception.dart';

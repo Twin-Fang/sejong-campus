@@ -49,6 +49,17 @@ extension NoticeStatusLabel on NoticeStatus {
   };
 }
 
+/// "1월 2일부터 신청할 수 있어요".
+String opensLabel(DateTime applyStart) => '${monthDay(applyStart)}부터 신청할 수 있어요';
+
+/// 목록에서 지금 신청할 수 있는지. 상세와 같은 말을 하고, 신청 날짜를 모르면 null이다.
+String? applyLabel(Notice notice) {
+  final Notice(:status, :applyStart, :applyEnd) = notice;
+  if (status != NoticeStatus.current) return status.label;
+  if (applyStart != null && daysLeft(applyStart) > 0) return opensLabel(applyStart);
+  return applyEnd == null ? null : '${monthDay(applyEnd)}까지 신청할 수 있어요';
+}
+
 /// "5일 남았어요", "오늘까지예요".
 String leftLabel(DateTime? applyEnd) {
   if (applyEnd == null) return '마감일은 원문에 있어요';

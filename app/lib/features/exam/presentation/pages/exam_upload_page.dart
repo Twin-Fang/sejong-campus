@@ -17,6 +17,7 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/exam.dart';
 import '../../exam_providers.dart';
 import '../providers/exam_data_providers.dart';
@@ -103,7 +104,10 @@ class _ExamUploadPageState extends ConsumerState<ExamUploadPage> {
         description: _description.text.trim(),
         fileIds: [for (final file in _files) file.id],
       ));
-      container.invalidate(examListProvider);
+      container
+        ..invalidate(examListProvider)
+        // 받은 크레딧을 머리줄에도 보인다
+        ..invalidate(meProvider);
       if (!mounted) return;
       AppHaptics.success();
       showNotice(context, '자료를 올렸어요');
