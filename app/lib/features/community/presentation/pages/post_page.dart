@@ -73,6 +73,16 @@ class _ThreadState extends ConsumerState<_Thread> {
 
   Future<void> _reloadComments() => attempt(context, ref.read(postThreadProvider(widget.id).notifier).reloadComments);
 
+  // 글쓴이의 댓글에서 차단하면 글도 볼 수 없게 된다
+  Future<void> _afterGone() async {
+    try {
+      await ref.read(postThreadProvider(widget.id).notifier).reloadComments();
+    } catch (error) {
+      if (!mounted) return;
+      error is AppException && error.statusCode == 404 ? _leave() : showErrorNotice(context, errorMessageOf(error));
+    }
+  }
+
   /// 올렸는지를 돌려준다.
   Future<bool> _send(String content, AuthorDisplay display) async {
     final repository = ref.read(communityRepositoryProvider);
@@ -219,7 +229,7 @@ class _ThreadState extends ConsumerState<_Thread> {
       isReply: isReply,
       onReply: () => _start((comment: comment, isEdit: false)),
       onEdit: () => _start((comment: comment, isEdit: true)),
-      onGone: _reloadComments,
+      onGone: _afterGone,
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s20, AppSpace.s20, AppSpace.s24),
