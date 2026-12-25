@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageRespon
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessagesResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageSaved;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
+import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Participant;
@@ -96,13 +97,16 @@ public class ChatMessageService {
     return id;
   }
 
-  /** 나간 상대라도 글에서 다시 말을 걸었으면 이 메시지부터 볼 수 있게 들어온다 */
+  /** 나간 상대라도 글에서 다시 말을 걸었으면 이 메시지부터 볼 수 있게 들어온다. 친구 방에서는 친구일 때만 보낸다 */
   private void requireReachable(Participant sender, UUID memberId) {
     Peer peer = roomRepository.findPeer(sender.id())
         .filter(found -> !found.left() || (found.recalled() && roomService.isOpen(sender.kind(), sender.targetId(), memberId)))
         .orElseThrow(() -> new CustomException(ErrorCode.CHAT_PEER_LEFT));
     if (peer.blocked()) {
       throw new CustomException(ErrorCode.CHAT_BLOCKED);
+    }
+    if (sender.kind() == ChatRoomKind.FRIEND_DIRECT && !roomService.isOpen(sender.kind(), sender.targetId(), memberId)) {
+      throw new CustomException(ErrorCode.FRIEND_ONLY);
     }
     if (peer.left()) {
       roomRepository.reenter(peer.id());

@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.member.application.dto.request.AddInterestRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.AvatarRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
+import com.twinfang.sejongcampus.member.application.dto.request.SearchableRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.core.HomeLayout;
@@ -60,6 +61,11 @@ public class MeController {
   @PutMapping("/home-layout")
   public MemberResponse updateHomeLayout(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody HomeLayout request) {
     return toResponse(memberService.updateHomeLayout(memberId(jwt), request), jwt);
+  }
+
+  @PutMapping("/searchable")
+  public MemberResponse updateSearchable(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SearchableRequest request) {
+    return toResponse(memberService.updateSearchable(memberId(jwt), request.searchable()), jwt);
   }
 
   @PostMapping("/interests")

@@ -82,6 +82,8 @@ public class NotificationSampleService {
       case CLUB_MEMBER -> new Sample(clubName(targets) + " 부원이 됐어요", "동아리에서 부원과 채팅방을 확인해 보세요.",
           targets.club().map(club -> "/clubs/" + club.id()).orElse("/clubs"));
       case CLUB_APPLICATION -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 소개를 고치고 모집 글을 올릴 수 있어요.", "/clubs/mine");
+      case FRIEND_REQUEST -> new Sample("세종이 님이 친구 요청을 보냈어요", "24학번 컴퓨터공학과", "/friends");
+      case FRIEND_ADDED -> new Sample("세종이 님과 친구가 됐어요", "24학번 컴퓨터공학과", "/friends");
       case SHOWCASE_APPLICATION -> new Sample("내 서비스 소개를 공개했어요", "이제 학생들이 볼 수 있어요.", "/services/mine");
       case SERVICE -> new Sample("오늘 밤 점검해요", "밤 11시부터 30분 동안 앱을 쓸 수 없어요.", null);
     };
