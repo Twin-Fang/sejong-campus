@@ -12,7 +12,7 @@ import '../core/theme/app_space.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/notice_toast.dart';
-import '../features/community/presentation/providers/community_data_providers.dart';
+import '../features/chat/presentation/providers/chat_rooms_provider.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
 import 'app_menu.dart';
 import 'member_page.dart';
@@ -119,10 +119,10 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
     final config = GoRouter.of(context).routerDelegate.currentConfiguration;
     if (config.matches.length < 2) {
       // 링크로 바로 열었으면 나갈 때 홈이 뒤에 놓인다
-      _behind = menuOf(Uri.parse('/'), hasUnread: false);
+      _behind = menuOf(Uri.parse('/'), hasNewChat: false);
       _isIn = true;
     } else {
-      final menu = menuOf(config.uri, hasUnread: ref.read(hasUnreadProvider));
+      final menu = menuOf(config.uri, hasNewChat: ref.read(hasUnreadChatProvider).value ?? false);
       _isFromCommunity = menu.hasBack;
       if (config.matches[config.matches.length - 2] is ShellRouteMatch) _behind = menu;
       _isIn = _behind == null;

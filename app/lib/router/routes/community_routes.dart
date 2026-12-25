@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/network/session_store.dart';
 import '../../core/theme/app_motion.dart';
-import '../../features/community/presentation/community_tab.dart';
+import '../../features/community/presentation/pages/community_activity_page.dart';
 import '../../features/community/presentation/pages/post_form_page.dart';
 import '../../features/community/presentation/pages/post_page.dart';
 import '../../features/feed/presentation/pages/feed_form_page.dart';
@@ -16,8 +16,12 @@ import '../member_page.dart';
 
 /// 커뮤니티의 하위 화면 주소. 목록은 하단 탭이다. 모두 로그인해야 쓰고, 이용 동의는 화면이 묻는다.
 List<RouteBase> communityRoutes(SessionStore session) => [
-  // 글 id보다 먼저 두어야 알림함과 글쓰기가 글로 읽히지 않는다
-  GoRoute(path: '/community/notifications', redirect: (_, _) => CommunityTab.activity.path),
+  // 글 id보다 먼저 두어야 내 활동과 글쓰기가 글로 읽히지 않는다
+  GoRoute(
+    path: '/community/activity',
+    builder: (_, _) => memberPage(session, GuestTab.community, const CommunityActivityPage()),
+  ),
+  GoRoute(path: '/community/notifications', redirect: (_, _) => '/community/activity'),
   GoRoute(
     path: '/community/write',
     builder: (_, state) {

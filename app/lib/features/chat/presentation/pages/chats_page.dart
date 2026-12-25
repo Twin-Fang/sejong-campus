@@ -8,8 +8,12 @@ import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../community/presentation/providers/community_data_providers.dart';
 import '../../../friend/friend_providers.dart';
 import '../../../friend/presentation/friend_labels.dart';
+import '../../../group_chat/group_chat_providers.dart';
+import '../../../group_chat/presentation/widgets/course_chat_row.dart';
 import '../../domain/entities/chat.dart';
 import 'chat_list_page.dart';
 
@@ -22,15 +26,63 @@ String leaveMessageOf(ChatRoom room) => switch (room.domain) {
   _ => '지난 대화는 다시 볼 수 없어요. 초대 링크를 받으면 다시 들어올 수 있어요.',
 };
 
-/// 모든 채팅. 과목, 팀, 친구 방과 장터, 동아리의 방을 함께 보인다.
-class ChatsPage extends ConsumerStatefulWidget {
+/// 모든 채팅. 과목, 팀, 친구 방과 장터, 동아리의 방을 함께 보인다. 커뮤니티의 채팅 탭과 내용이 같다.
+class ChatsPage extends StatelessWidget {
   const ChatsPage({super.key});
 
   @override
-  ConsumerState<ChatsPage> createState() => _ChatsPageState();
+  Widget build(BuildContext context) => const BackScaffold(
+    title: '채팅',
+    actions: [
+      FriendsButton(),
+      Padding(
+        padding: EdgeInsets.only(right: AppSpace.s8),
+        child: NewTeamChatButton(),
+      ),
+    ],
+    body: ChatsView(path: '/chat'),
+  );
 }
 
-class _ChatsPageState extends ConsumerState<ChatsPage> {
+/// 채팅 화면 머리줄의 친구 단추. 받은 요청이 있으면 점을 붙인다.
+class FriendsButton extends ConsumerWidget {
+  const FriendsButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasRequest = ref.watch(friendRequestsProvider).value?.received.isNotEmpty ?? false;
+    return IconButton(
+      tooltip: hasRequest ? '친구, 받은 요청이 있어요' : '친구',
+      onPressed: () => context.push('/friends'),
+      icon: Badge(
+        isLabelVisible: hasRequest,
+        smallSize: 8,
+        backgroundColor: context.colors.fgBrand,
+        child: const LineIcon(peoplePath),
+      ),
+    );
+  }
+}
+
+class NewTeamChatButton extends StatelessWidget {
+  const NewTeamChatButton({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      IconButton(tooltip: '팀 채팅방 만들기', onPressed: () => context.push('/chat/new'), icon: const LineIcon(_addPath));
+}
+
+/// 서비스별로 골라 보는 채팅 목록과 들어갈 수 있는 과목. [path]는 이 목록이 놓인 화면의 주소다.
+class ChatsView extends ConsumerStatefulWidget {
+  const ChatsView({super.key, required this.path});
+
+  final String path;
+
+  @override
+  ConsumerState<ChatsView> createState() => _ChatsViewState();
+}
+
+class _ChatsViewState extends ConsumerState<ChatsView> {
   ChatDomain? _domain;
 
   Widget _empty() {
@@ -52,30 +104,18 @@ class _ChatsPageState extends ConsumerState<ChatsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final hasRequest = ref.watch(friendRequestsProvider).value?.received.isNotEmpty ?? false;
-    return BackScaffold(
-      title: '채팅',
-      actions: [
-        IconButton(
-          tooltip: hasRequest ? '친구, 받은 요청이 있어요' : '친구',
-          onPressed: () => context.push('/friends'),
-          icon: Badge(
-            isLabelVisible: hasRequest,
-            smallSize: 8,
-            backgroundColor: context.colors.fgBrand,
-            child: const LineIcon(peoplePath),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: AppSpace.s8),
-          child: IconButton(
-            tooltip: '팀 채팅방 만들기',
-            onPressed: () => context.push('/chat/new'),
-            icon: const LineIcon(_addPath),
-          ),
-        ),
-      ],
-      body: Column(
+    final showsCourses = _domain == null || _domain == ChatDomain.course;
+    // 이용에 동의하기 전에는 목록 대신 동의 화면이 나온다
+    final courses = ref.watch(consentedProvider) ? ref.watch(courseChatsProvider) : null;
+    final hasFooter =
+        showsCourses &&
+        courses != null &&
+        (courses.hasValue ? courses.value!.any((chat) => chat.roomId == null) : courses.hasError);
+    return RefetchOnReturn(
+      path: widget.path,
+      // 과목 방에서 나왔으면 다시 들어갈 수 있는 과목이 된다
+      onReturn: () => ref.invalidate(courseChatsProvider),
+      child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
@@ -93,7 +133,11 @@ class _ChatsPageState extends ConsumerState<ChatsPage> {
             ),
           ),
           Expanded(
-            child: ChatListPage.all(only: _domain, empty: _empty()),
+            child: ChatListPage.all(
+              only: _domain,
+              empty: hasFooter && _domain == ChatDomain.course ? null : _empty(),
+              footer: hasFooter ? JoinableCourses(courses) : null,
+            ),
           ),
         ],
       ),
