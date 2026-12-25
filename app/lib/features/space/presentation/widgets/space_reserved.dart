@@ -92,5 +92,5 @@ class LibraryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      AppButton(label: label, neutral: true, onPressed: () => openOnWeb(context, libraryUrl));
+      AppButton(label: label, neutral: true, onPressed: () => openLink(context, libraryUrl));
 }
