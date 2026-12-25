@@ -75,6 +75,9 @@ class AuthRepositoryImpl implements AuthRepository {
       _guard(() async => meFromJson(await _remote.putHomeLayout(homeLayoutToJson(layout))));
 
   @override
+  Future<Me> saveSearchable(bool searchable) => _guard(() async => meFromJson(await _remote.putSearchable(searchable)));
+
+  @override
   Future<PublicProfile> getPublicProfile(String memberId) =>
       _guard(() async => publicProfileFromJson(await _remote.getPublicProfile(memberId)));
 

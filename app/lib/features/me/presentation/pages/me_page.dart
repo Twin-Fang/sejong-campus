@@ -187,6 +187,7 @@ class _MePageState extends ConsumerState<MePage> {
           onSaves: () => context.push('/saved'),
           onKnowledge: () => context.push('/knowledge'),
           onCredit: () => context.push('/credit'),
+          onFriends: () => context.push('/friends'),
         ),
       ],
     );

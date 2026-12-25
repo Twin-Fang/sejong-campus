@@ -10,9 +10,11 @@ import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/back_button.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/line_icon.dart';
+import '../core/widgets/notice_toast.dart';
 import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
+import '../features/chat/presentation/widgets/chat_button.dart';
 import '../features/community/presentation/community_tab.dart';
 import '../features/community/presentation/providers/community_data_providers.dart';
 import '../features/intro/presentation/widgets/gate_zoom.dart';
@@ -50,7 +52,13 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   void didUpdateWidget(MainShell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_isCommunity(oldWidget) && _isCommunity(widget)) _before = oldWidget.shell.currentIndex;
+    final isIn = _isCommunity(widget);
+    if (_isCommunity(oldWidget) == isIn) return;
+    if (isIn) _before = oldWidget.shell.currentIndex;
+    // 그리는 도중에는 알림을 띄울 수 없다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showNotice(context, isIn ? '커뮤니티로 이동했어요' : '세종캠퍼스로 돌아왔어요', betweenServices: true);
+    });
   }
 
   bool _isCommunity(MainShell shell) => places[shell.shell.currentIndex].path == CommunityTab.home.path;
@@ -140,7 +148,10 @@ class _MainShellState extends ConsumerState<MainShell> {
                             ),
                     ),
               actions: [
-                if (places[branch].path == '/') ...const [CreditCoin(), NotificationButton()],
+                if (places[branch].path == '/') ...const [CreditCoin(), ChatButton(), NotificationButton()]
+                // 내 정보의 하위 화면에서는 이름이 길어 자리를 비운다
+                else if (subTitle == null)
+                  const ChatButton(),
                 if (places[branch].path == '/me')
                   IconButton(
                     tooltip: '설정',

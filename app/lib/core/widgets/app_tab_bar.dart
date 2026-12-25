@@ -63,7 +63,8 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
   int _oldIndex = 0;
 
   /// 마지막으로 그린 자리와 크기, 그리고 바뀌기 시작한 때의 것. 움직이는 도중에 또 바뀌면 거기서 이어 간다.
-  late _Shape _shown;
+  /// 다른 화면에 덮여 아직 그리지 않았으면 지금 있을 자리다.
+  late _Shape _shown = _shape;
   late _Shape _from;
 
   bool get _hasBack => widget.onBack != null;

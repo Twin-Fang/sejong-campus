@@ -22,23 +22,28 @@ const chatIconPath = 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 
 
 /// [domain]의 채팅 목록. 채팅이 있는 서비스의 탭이 된다. [empty]는 비었을 때 그 서비스가 하는 안내다.
 class ChatListPage extends StatelessWidget {
-  const ChatListPage({super.key, required this.domain, required this.empty});
+  const ChatListPage({super.key, required ChatDomain this.domain, required this.empty}) : only = null;
 
-  final ChatDomain domain;
+  /// 모든 서비스의 채팅을 한곳에 모은 목록. [only]가 있으면 그 서비스의 것만 보인다.
+  const ChatListPage.all({super.key, required this.only, required this.empty}) : domain = null;
+
+  final ChatDomain? domain;
+  final ChatDomain? only;
   final Widget empty;
 
   // 채팅은 커뮤니티 이용에 동의해야 쓸 수 있다
   @override
   Widget build(BuildContext context) => CommunityGate(
     failed: '채팅을 불러오지 못했어요',
-    builder: (_) => _Rooms(domain: domain, empty: empty),
+    builder: (_) => _Rooms(domain: domain, only: only, empty: empty),
   );
 }
 
 class _Rooms extends ConsumerWidget {
-  const _Rooms({required this.domain, required this.empty});
+  const _Rooms({required this.domain, required this.only, required this.empty});
 
-  final ChatDomain domain;
+  final ChatDomain? domain;
+  final ChatDomain? only;
   final Widget empty;
 
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
@@ -52,7 +57,8 @@ class _Rooms extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final found = ref.watch(chatRoomsProvider(domain));
-    final rooms = found.isReloading ? null : found.value;
+    final received = found.isReloading ? null : found.value;
+    final rooms = only == null ? received : received?.where((room) => room.domain == only).toList();
     if (rooms == null) {
       return found.hasError && !found.isLoading
           ? Padding(
@@ -72,7 +78,7 @@ class _Rooms extends ConsumerWidget {
             SliverList.separated(
               itemCount: rooms.length,
               separatorBuilder: (_, _) => const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
-              itemBuilder: (_, index) => _RoomRow(rooms[index]),
+              itemBuilder: (_, index) => _RoomRow(rooms[index], isMixed: domain == null),
             ),
             // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
             SliverToBoxAdapter(child: SizedBox(height: AppSpace.s24 + MediaQuery.paddingOf(context).bottom)),
@@ -84,9 +90,12 @@ class _Rooms extends ConsumerWidget {
 }
 
 class _RoomRow extends StatelessWidget {
-  const _RoomRow(this.room);
+  const _RoomRow(this.room, {required this.isMixed});
 
   final ChatRoom room;
+
+  /// 여러 서비스의 방이 섞인 목록이라 어느 서비스인지도 적는다.
+  final bool isMixed;
 
   @override
   Widget build(BuildContext context) {
@@ -112,9 +121,7 @@ class _RoomRow extends StatelessWidget {
                     Row(
                       spacing: AppSpace.s6,
                       children: [
-                        Flexible(
-                          child: line(room.peer ?? room.title, textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold)),
-                        ),
+                        Flexible(child: line(roomName(room), textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold))),
                         if (room.isGroup)
                           Text(
                             '${room.memberCount}',
@@ -130,10 +137,10 @@ class _RoomRow extends StatelessWidget {
                     ),
                     if (last != null)
                       line(
-                        previewText(last),
+                        roomPreview(room, last),
                         textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15, color: colors.fgNeutral),
                       ),
-                    line(room.isGroup ? room.label ?? '단체 채팅' : [?room.label, room.title].join(' · '), small),
+                    line(isMixed ? mixedLabel(room) : roomLabel(room), small),
                   ],
                 ),
               ),

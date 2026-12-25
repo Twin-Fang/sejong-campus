@@ -38,9 +38,10 @@ Me meFromJson(Map<String, dynamic> json) {
     communityConsented: json['communityConsented'] as bool? ?? false,
     admissionYear: json['admissionYear'] as String? ?? '',
     avatar: Avatar.of(json['avatar']),
-    introduction: introduction == null ? null : _introductionFromJson(introduction),
+    introduction: introduction == null ? null : introductionFromJson(introduction),
     profileHidden: json['profileHidden'] as bool? ?? false,
     homeLayout: homeLayout == null ? null : homeLayoutFromJson(homeLayout),
+    searchable: json['searchable'] as bool? ?? true,
   );
 }
 
@@ -50,7 +51,7 @@ PublicProfile publicProfileFromJson(Map<String, dynamic> json) => PublicProfile(
   admissionYear: json['admissionYear'] as String,
   major: json['major'] as String?,
   interests: (json['interests'] as List<dynamic>).cast<String>(),
-  introduction: _introductionFromJson(json['introduction'] as Map<String, dynamic>),
+  introduction: introductionFromJson(json['introduction'] as Map<String, dynamic>),
   avatar: Avatar.of(json['avatar']),
 );
 
@@ -62,7 +63,7 @@ Map<String, Object?> introductionToJson(Introduction introduction) => {
   'published': introduction.published,
 };
 
-Introduction _introductionFromJson(Map<String, dynamic> json) => Introduction(
+Introduction introductionFromJson(Map<String, dynamic> json) => Introduction(
   headline: json['headline'] as String,
   about: json['about'] as String,
   links: {for (final link in ProfileLink.values) link: ?json[link.name] as String?},

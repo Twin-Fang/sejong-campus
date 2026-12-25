@@ -13,7 +13,6 @@ import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
-import '../features/auth/presentation/pages/public_profile_page.dart';
 import '../features/community/presentation/community_tab.dart';
 import '../features/community/presentation/pages/community_hub_page.dart';
 import '../features/campus_map/presentation/pages/map_page.dart';
@@ -21,6 +20,7 @@ import '../features/classroom/presentation/pages/classrooms_page.dart';
 import '../features/classroom/presentation/pages/reservation_page.dart';
 import '../features/classroom/presentation/pages/reservations_page.dart';
 import '../features/document/presentation/pages/document_page.dart';
+import '../features/feed/presentation/pages/member_profile_page.dart';
 import '../features/home/presentation/pages/home_edit_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/home/presentation/widgets/calendar_section.dart';
@@ -51,7 +51,9 @@ import 'routes/campus_routes.dart';
 import 'routes/chat_routes.dart';
 import 'routes/clubs_routes.dart';
 import 'routes/community_routes.dart';
+import 'routes/course_routes.dart';
 import 'routes/exams_routes.dart';
+import 'routes/friend_routes.dart';
 import 'routes/inquiry_routes.dart';
 import 'routes/market_routes.dart';
 import 'routes/reviews_routes.dart';
@@ -183,13 +185,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/members/:id',
-        builder: (_, state) => PublicProfilePage(memberId: state.pathParameters['id']!),
+        builder: (_, state) => MemberProfilePage(memberId: state.pathParameters['id']!),
       ),
       ...clubRoutes(session),
       ...examRoutes(session),
       ...reviewRoutes(session),
       ...marketRoutes(session),
       ...chatRoutes(session),
+      ...courseRoutes(session),
+      ...friendRoutes(session),
       ...communityRoutes(session),
       ...timetableRoutes(session),
       ...campusRoutes(session),

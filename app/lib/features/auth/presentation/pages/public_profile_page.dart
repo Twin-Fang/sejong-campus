@@ -3,11 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/keep_words.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -16,6 +13,7 @@ import '../../domain/entities/public_profile.dart';
 import '../providers/me_provider.dart';
 import '../widgets/avatar_image.dart';
 import '../widgets/profile_report.dart';
+import '../widgets/profile_sections.dart';
 
 /// 다른 학생에게 공개한 프로필.
 class PublicProfilePage extends ConsumerWidget {
@@ -31,7 +29,7 @@ class PublicProfilePage extends ConsumerWidget {
     if (profile != null) {
       final me = ref.watch(meProvider).value;
       // 내 프로필에는 신고를 두지 않는다
-      body = _content(context, profile, canReport: me != null && me.id != memberId);
+      body = _content(profile, canReport: me != null && me.id != memberId);
     } else if (async.hasError && !async.isLoading) {
       final error = async.error!;
       // 주소가 회원 번호 모양이 아니면 400이다
@@ -50,55 +48,29 @@ class PublicProfilePage extends ConsumerWidget {
               onRetry: () => ref.invalidate(publicProfileProvider(memberId)),
             );
     } else {
-      body = const _Waiting();
+      body = const ProfileSkeleton();
     }
     return BackScaffold(title: '프로필', body: body);
   }
 
-  Widget _content(BuildContext context, PublicProfile profile, {required bool canReport}) {
-    final textTheme = Theme.of(context).textTheme;
-    final introduction = profile.introduction;
-    Widget text(String value, TextStyle? style, {TextAlign align = TextAlign.center}) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-      child: Text(keepWords(value), textAlign: align, style: style),
-    );
-    Widget heading(String value) => Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s4),
-      child: Semantics(header: true, child: Text(value, style: textTheme.bodyMedium)),
-    );
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
-      children: [
-        Center(child: AvatarImage(profile.avatar, size: AppSize.avatarLarge)),
-        const SizedBox(height: AppSpace.s16),
-        text(profile.name, textTheme.headlineMedium),
-        text(
-          [if (profile.admissionYear.isNotEmpty) '${profile.admissionYear}학번', ?profile.major].join(' · '),
-          textTheme.bodyMedium,
-        ),
-        if (introduction.headline.isNotEmpty) ...[
-          const SizedBox(height: AppSpace.s12),
-          text(introduction.headline, textTheme.titleLarge),
-        ],
-        if (introduction.links.isNotEmpty) heading('링크'),
-        for (final MapEntry(key: link, value: url) in introduction.links.entries)
-          AppRow(label: link.label, onTap: () => openLink(context, url)),
-        if (introduction.about.isNotEmpty) ...[
-          heading('자기소개'),
-          text(introduction.about, textTheme.bodyLarge, align: TextAlign.start),
-        ],
-        if (profile.interests.isNotEmpty) ...[
-          heading('관심 분야'),
-          text(profile.interests.join(' · '), textTheme.bodyLarge, align: TextAlign.start),
-        ],
-        if (canReport) ...[const SizedBox(height: AppSpace.s24), ProfileReport(memberId: memberId)],
-      ],
-    );
-  }
+  Widget _content(PublicProfile profile, {required bool canReport}) => ListView(
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
+    children: [
+      ProfileTop(
+        avatar: AvatarImage(profile.avatar, size: AppSize.avatarLarge),
+        name: profile.name,
+        about: [if (profile.admissionYear.isNotEmpty) '${profile.admissionYear}학번', ?profile.major].join(' · '),
+        headline: profile.introduction.headline,
+      ),
+      ProfileDetails(introduction: profile.introduction, interests: profile.interests),
+      if (canReport) ...[const SizedBox(height: AppSpace.s24), ProfileReport(memberId: memberId)],
+    ],
+  );
 }
 
-class _Waiting extends StatelessWidget {
-  const _Waiting();
+/// 프로필을 불러오는 동안의 자리.
+class ProfileSkeleton extends StatelessWidget {
+  const ProfileSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) => const SkeletonPage(
