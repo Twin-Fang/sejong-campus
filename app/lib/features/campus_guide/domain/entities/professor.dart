@@ -1,4 +1,4 @@
-/// 교수와 연구실. 학과 페이지에 없는 값은 빈 문자열이고 [homepageUrl]만 null이다.
+/// 교수와 연구실. 학과 페이지에 없는 값은 빈 문자열이고 [homepageUrl]과 [phdkimUrl]만 null이다.
 class Professor {
   const Professor({
     required this.id,
@@ -10,6 +10,7 @@ class Professor {
     required this.office,
     required this.sourceUrl,
     this.homepageUrl,
+    this.phdkimUrl,
   });
 
   final String id;
@@ -21,4 +22,5 @@ class Professor {
   final String office;
   final String? homepageUrl;
   final String sourceUrl;
+  final String? phdkimUrl;
 }

@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -39,6 +40,14 @@ class MainActivity : FlutterActivity() {
                     val launch = packageManager.getLaunchIntentForPackage(SCHOOL_APP)
                     launch?.let(::startActivity)
                     result.success(launch != null)
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "name") {
+                    result.notImplemented()
+                } else {
+                    result.success("${Build.MODEL} (Android ${Build.VERSION.RELEASE})")
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/notifications")

@@ -101,7 +101,9 @@ public enum ErrorCode {
   CHAT_BLOCKED(HttpStatus.FORBIDDEN, "지금은 이 상대에게 메시지를 보낼 수 없어요."),
   CHAT_ROOM_FULL(HttpStatus.CONFLICT, "대화방에 300명이 모두 들어왔어요. 자리가 나면 들어올 수 있어요."),
   CHAT_TOO_FAST(HttpStatus.TOO_MANY_REQUESTS, "메시지를 빠르게 여러 번 보냈어요. 10초 뒤에 다시 보내 주세요."),
-  SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
+  SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요."),
+  TOO_MANY_INQUIRIES(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 문의를 모두 보냈어요. 내일 다시 보내 주세요."),
+  INQUIRY_CHANGED(HttpStatus.CONFLICT, "그사이 다른 관리자가 처리했어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
 
   private final HttpStatus httpStatus;
   private final String message;

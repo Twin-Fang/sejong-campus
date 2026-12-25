@@ -26,13 +26,13 @@ public class ProfessorRepository {
   private static final String SELECT_WITH_KEY = """
       SELECT * FROM (
         SELECT md5(source_url || ' ' || name) AS id, name, position, department, major, research_field, office,
-          homepage_url, source_url
+          homepage_url, source_url, phdkim_url
         FROM professor
       ) p
       """;
 
   public record KeyedProfessor(String id, String name, String position, String department, String major,
-      String researchField, String office, String homepageUrl, String sourceUrl) {
+      String researchField, String office, String homepageUrl, String sourceUrl, String phdkimUrl) {
   }
 
   public List<KeyedProfessor> findAll() {
@@ -61,9 +61,9 @@ public class ProfessorRepository {
   public void insert(ProfessorRequest professor) {
     jdbcClient.sql("""
             INSERT INTO professor (name, position, department, major, research_field, office, degree, homepage_url,
-              source_url, embedding)
+              source_url, phdkim_url, embedding)
             VALUES (:name, :position, :department, :major, :researchField, :office, :degree, :homepageUrl,
-              :sourceUrl, CAST(:embedding AS vector))""")
+              :sourceUrl, :phdkimUrl, CAST(:embedding AS vector))""")
         .param("name", professor.name())
         .param("position", professor.position())
         .param("department", professor.department())
@@ -73,6 +73,7 @@ public class ProfessorRepository {
         .param("degree", professor.degree())
         .param("homepageUrl", professor.homepageUrl())
         .param("sourceUrl", professor.sourceUrl())
+        .param("phdkimUrl", professor.phdkimUrl())
         .param("embedding", Arrays.toString(professor.embedding()))
         .update();
   }

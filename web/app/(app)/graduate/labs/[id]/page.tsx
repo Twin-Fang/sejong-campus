@@ -41,7 +41,7 @@ export default function LabPage({ params }: { params: Promise<{ id: string }> })
       </div>
     );
   }
-  const homepage = webUrl(found.homepageUrl), source = webUrl(found.sourceUrl);
+  const homepage = webUrl(found.homepageUrl), source = webUrl(found.sourceUrl), phdkim = webUrl(found.phdkimUrl);
   const missing = [!found.researchField && "연구분야", !found.office && "연구실 위치", !homepage && "홈페이지"].filter(Boolean);
   return (
     <div className={n.page}>
@@ -53,6 +53,7 @@ export default function LabPage({ params }: { params: Promise<{ id: string }> })
         {found.researchField ? <div><dt>연구분야</dt><dd>{found.researchField}</dd></div> : null}
         {found.office ? <div><dt>연구실 위치</dt><dd>{found.office}</dd></div> : null}
         {homepage ? <div><dt>홈페이지</dt><dd><OutLink href={homepage}>홈페이지 열기</OutLink></dd></div> : null}
+        {phdkim ? <div><dt>김박사넷</dt><dd><OutLink href={phdkim}>김박사넷에서 보기</OutLink></dd></div> : null}
         {source ? <div><dt>출처</dt><dd><OutLink href={source}>학과 교수진 페이지 보기</OutLink></dd></div> : null}
       </dl>
       {missing.length > 0 ? <p className={a.none}>{missing.join(", ")}는 학과 페이지에서 찾지 못했어요.</p> : null}

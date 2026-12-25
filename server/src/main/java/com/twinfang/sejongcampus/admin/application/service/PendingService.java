@@ -7,6 +7,8 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberReposi
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
 import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
+import com.twinfang.sejongcampus.inquiry.core.InquiryStatus;
+import com.twinfang.sejongcampus.inquiry.infrastructure.repository.InquiryRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
 import com.twinfang.sejongcampus.review.application.service.NoticeReviewService;
 import com.twinfang.sejongcampus.review.core.ReviewStatus;
@@ -26,6 +28,7 @@ public class PendingService {
 
   private static final Pageable COUNT_ONLY = PageRequest.of(0, 1);
 
+  private final InquiryRepository inquiryRepository;
   private final CommunityReportRepository communityReportRepository;
   private final ChatReportRepository chatReportRepository;
   private final AnswerReportRepository answerReportRepository;
@@ -40,6 +43,7 @@ public class PendingService {
   @Transactional(readOnly = true)
   public PendingResponse getPending() {
     return new PendingResponse(
+        inquiryRepository.countByStatusNot(InquiryStatus.DONE),
         communityReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         chatReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         answerReportRepository.find(true, COUNT_ONLY).getTotalElements(),
