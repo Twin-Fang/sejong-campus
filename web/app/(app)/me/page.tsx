@@ -15,7 +15,7 @@ import { meGroups, VIEWS, type View } from "@/components/me/views";
 import m from "@/components/me/menu.module.css";
 import { SummaryRows, type Loaded } from "@/components/me/SummaryRows";
 import { SectionFailed } from "@/components/state/AppStates";
-import { getAcademic, getActivity, getCompetency, getCredit, getRecommended, type Academic, type Competency, type Credit } from "@/lib/api";
+import { getAcademic, getActivity, getCompetency, getCredit, getRecommended, getTimetables, type Academic, type Competency, type Credit, type Timetables } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
 import { useMe } from "@/lib/me";
 import { PROFILE_FIELDS } from "@/lib/profileFields";
@@ -33,6 +33,7 @@ export default function MePage() {
   const me = useMe(), hash = useHash();
   const [eligible, setEligible] = useState<Loaded<Eligible>>(WAITING);
   const [academic, setAcademic] = useState<Loaded<Academic>>(WAITING);
+  const [timetables, setTimetables] = useState<Loaded<Timetables>>(WAITING);
   const [competency, setCompetency] = useState<Loaded<Competency>>(WAITING);
   const [schedule, setSchedule] = useState<ScheduleRow[] | null>(null);
   const [credit, setCredit] = useState<Loaded<Credit>>(WAITING);
@@ -49,6 +50,7 @@ export default function MePage() {
   useEffect(() => {
     let alive = true;
     getAcademic().then((value) => { if (alive) setAcademic({ value, failed: "" }); }, (err) => { if (alive) setAcademic(failedWith(err)); });
+    getTimetables().then((value) => { if (alive) setTimetables({ value, failed: "" }); }, (err) => { if (alive) setTimetables(failedWith(err)); });
     getCompetency().then((value) => { if (alive) setCompetency({ value, failed: "" }); }, (err) => { if (alive) setCompetency(failedWith(err)); });
     getSchedule(Promise.resolve([])).then((rows) => { if (alive) setSchedule(rows); });
     return () => { alive = false; };
@@ -69,7 +71,7 @@ export default function MePage() {
         <div className={s.page}>
           <MenuSheet groups={GROUPS} current="eligible" title="지원할 공지" />
           <EligibleNow found={eligible.value} failed={eligible.failed} asked={PROFILE_FIELDS.find((it) => it.key === hash)?.key ?? null} />
-          <SummaryRows academic={academic} competency={competency} schedule={schedule} credit={credit} />
+          <SummaryRows academic={academic} timetables={timetables} competency={competency} schedule={schedule} credit={credit} />
         </div>
       </div>
     );
@@ -86,7 +88,7 @@ export default function MePage() {
           : view === "profile" ? <IntroductionSection />
           : view === "finance" ? <FinanceSection />
           : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: "" })} />
-          : <AcademicSection part={view} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: "" }); setAcademicChanges((n) => n + 1); }} />}
+          : <AcademicSection part={view} timetables={timetables} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: "" }); setAcademicChanges((n) => n + 1); }} />}
       </div>
     </div>
   );
