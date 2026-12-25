@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BackLink } from "@/components/BackLink";
 import { ApplyForm } from "@/components/classroom/ApplyForm";
 import s from "@/components/classroom/classroom.module.css";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
@@ -64,7 +65,13 @@ function ClassroomFinder() {
   // 시작을 끝보다 늦게 고르면 끝을 30분 뒤로 민다
   const changeStart = (start: string) => change({ start, end: slot.end > start ? slot.end : TIMES[TIMES.indexOf(start) + 1] });
 
-  if (disconnected) return <SchoolConnect onConnected={reload} />;
+  if (disconnected) return (
+    <div className={a.page}>
+      <BackLink className={s.back} />
+      <SpaceHead path="/classrooms" />
+      <section className={a.sec}><h2>학교 계정을 한 번 더 확인할게요</h2><SchoolConnect inline onConnected={reload} /></section>
+    </div>
+  );
   if (room) return <ApplyForm room={room} slot={slot} classNote={classNote} onBack={() => { setRoom(null); refreshDays(); reload(); }} onReserved={(r) => router.replace(`/classrooms/reservations/${r.number}/done`)} />;
 
   const buildings = [...new Set([...(data ?? []).map((r) => r.building), ...(building ? [building] : [])])].sort();
