@@ -9,7 +9,6 @@ import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_space.dart';
 import 'app_svg.dart';
-import 'app_tab_bar.dart';
 
 const _longMessage = 30;
 const _moveIcon = 18.0;
@@ -34,14 +33,14 @@ void showNotice(
 ));
 
 /// 서비스를 드나들 때의 작은 알약. 화면이 바뀐 뒤 뜨고, 떠 있는 동안에도 뒤의 버튼이 눌린다.
-/// 들어갈 때는 머리줄 가운데에 뜨고, [isReturn]이면 머리줄에 버튼이 많아 하단 메뉴 바로 위에 뜬다.
+/// 머리줄 가운데에 뜨고, [isReturn]이면 돌아왔다고 적는다.
 void showMoveNotice(BuildContext context, {required String name, required String icon, bool isReturn = false}) =>
     context.findAncestorStateOfType<_NoticeHostState>()!._show((
       message: '${_withDirection(name)} ${isReturn ? '돌아왔어요' : '이동했어요'}',
       kind: NoticeKind.done,
       actionLabel: null,
       onAction: null,
-      move: (name: name, icon: icon, isReturn: isReturn),
+      move: (name: name, icon: icon),
     ));
 
 /// 받침이 있으면 '으로', 없거나 ㄹ이면 '로'를 붙인다.
@@ -55,7 +54,7 @@ void showErrorNotice(BuildContext context, String message) => showNotice(context
 
 typedef _Notice = ({String message, NoticeKind kind, String? actionLabel, VoidCallback? onAction, _Move? move});
 
-typedef _Move = ({String name, String icon, bool isReturn});
+typedef _Move = ({String name, String icon});
 
 /// 알림이 뜨는 자리. 화면을 옮겨도 알림이 남고 시트와 창에 가려지지 않게 Navigator 바깥에 한 번만 둔다.
 class NoticeHost extends StatefulWidget {
@@ -74,7 +73,6 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
     });
   late final _curve = CurvedAnimation(parent: _controller, curve: AppMotion.bounce, reverseCurve: AppMotion.standard);
   late final _slide = _curve.drive(Tween(begin: const Offset(0, -1.5), end: Offset.zero));
-  late final _slideUp = _curve.drive(Tween(begin: const Offset(0, 1), end: Offset.zero));
 
   _Notice? _notice;
   Timer? _timer;
@@ -148,18 +146,16 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
   }
 
   Widget _movePill(String message, _Move move) => Positioned(
-    top: move.isReturn ? null : MediaQuery.paddingOf(context).top,
-    bottom: move.isReturn ? tabBarTop(context) + AppSpace.s12 : null,
+    top: MediaQuery.paddingOf(context).top,
     left: AppSpace.s16,
     right: AppSpace.s16,
-    height: move.isReturn ? null : kToolbarHeight,
+    height: kToolbarHeight,
     child: IgnorePointer(
       child: Center(
-        heightFactor: 1,
         child: FadeTransition(
           opacity: _controller,
           child: SlideTransition(
-            position: move.isReturn ? _slideUp : _slide,
+            position: _slide,
             child: _MovePill(message: message, move: move),
           ),
         ),
@@ -193,7 +189,17 @@ class _MovePill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: AppSpace.s6,
             children: [
-              AppSvg(move.icon, height: _moveIcon, color: colors.fgBrand),
+              if (move.icon.endsWith('.svg'))
+                AppSvg(move.icon, height: _moveIcon, color: colors.fgBrand)
+              else
+                // 로고 그림의 흰 바탕이 네모로 비치지 않게 알약의 색을 곱한다
+                Image.asset(
+                  move.icon,
+                  height: _moveIcon,
+                  color: colors.bgBrandWeak,
+                  colorBlendMode: BlendMode.multiply,
+                  excludeFromSemantics: true,
+                ),
               MediaQuery.withClampedTextScaling(
                 maxScaleFactor: _moveTextScaleMost,
                 child: Text.rich(
