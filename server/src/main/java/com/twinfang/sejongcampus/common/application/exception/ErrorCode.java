@@ -107,7 +107,7 @@ public enum ErrorCode {
   TEAM_INVITE_UNAVAILABLE(HttpStatus.FORBIDDEN, "친구나 과목 채팅방에 함께 있는 학생을 부를 수 있어요. 고른 학생을 다시 확인해 주세요."),
   TEAM_INVITE_EXPIRED(HttpStatus.GONE, "지금은 쓸 수 없는 초대 링크예요. 방에 있는 학생에게 새 링크를 받아 주세요."),
   TEAM_OWNER_ONLY(HttpStatus.FORBIDDEN, "방장이 초대 링크를 바꿀 수 있어요."),
-  CHAT_TOO_FAST(HttpStatus.TOO_MANY_REQUESTS, "메시지를 빠르게 여러 번 보냈어요. 10초 뒤에 다시 보내 주세요."),
+  CHAT_TOO_FAST(HttpStatus.TOO_MANY_REQUESTS, "짧은 시간에 여러 번 보냈어요. 10초 뒤에 다시 시도해 주세요."),
   FRIEND_UNAVAILABLE(HttpStatus.NOT_FOUND, "지금은 이 학생과 친구를 맺을 수 없어요. 상대의 QR로 추가해 보세요."),
   FRIEND_REQUEST_GONE(HttpStatus.NOT_FOUND, "취소된 요청이에요. 내가 친구 요청을 보낼 수 있어요."),
   FRIEND_CODE_EXPIRED(HttpStatus.GONE, "시간이 지난 QR이에요. 친구에게 새 QR을 보여 달라고 해 주세요."),
