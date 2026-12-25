@@ -19,9 +19,12 @@ import 'member_page.dart';
 
 /// 앱 안의 별개 앱처럼 전용 하단 메뉴를 갖는 서비스. 정의는 그 기능의 폴더에 둔다.
 class Service {
-  const Service({required this.name, required this.tabs});
+  const Service({required this.name, required this.icon, required this.tabs});
 
   final String name;
+
+  /// 들어올 때 이름 옆에 보이는 그림.
+  final String icon;
   final List<ServiceTab> tabs;
 }
 
@@ -130,7 +133,7 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
       if (!_isIn) setState(() => _isIn = true);
       // 링크로 바로 열었으면 옮겨 온 것이 아니라 알리지 않는다
       if (context.canPop()) {
-        showNotice(context, '${_withDirection(widget.service.name)} 이동했어요', betweenServices: true);
+        showMoveNotice(context, name: widget.service.name, icon: widget.service.icon);
       }
     });
   }
@@ -165,7 +168,12 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
   // ←, 가장자리 밀기, 기기의 뒤로 가기가 모두 이 길로 나간다
   void _onPop(bool didPop) {
     if (!didPop) context.go('/');
-    showNotice(context, _isFromCommunity ? '커뮤니티로 돌아왔어요' : '세종캠퍼스로 돌아왔어요', betweenServices: true);
+    showMoveNotice(
+      context,
+      name: _isFromCommunity ? communityPlace.label : homeName,
+      icon: _isFromCommunity ? communityPlace.icon : homeIcon,
+      isReturn: true,
+    );
   }
 
   @override
@@ -245,12 +253,6 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
     titleSpacing: AppSpace.s20,
     title: Semantics(header: true, child: Text(widget.service.name, style: Theme.of(context).textTheme.headlineSmall)),
   );
-}
-
-/// 받침이 있으면 '으로', 없거나 ㄹ이면 '로'를 붙인다.
-String _withDirection(String name) {
-  final last = (name.runes.last - 0xAC00) % 28;
-  return '$name${last == 0 || last == 8 ? '로' : '으로'}';
 }
 
 /// 뒤 화면을 물러나게 하며 열리는 화면. CustomTransitionPage로는 뒤 화면을 움직일 수 없어 따로 둔다.
