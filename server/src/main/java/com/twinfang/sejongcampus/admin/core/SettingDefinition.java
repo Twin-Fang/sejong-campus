@@ -101,9 +101,7 @@ public enum SettingDefinition {
   MAIL_APP_PASSWORD("mail.app-password", "관리자 메일", "Gmail 앱 비밀번호",
       "구글 계정에서 2단계 인증을 켜고 만든 16자리예요. 로그인 비밀번호는 쓸 수 없어요", SettingType.SECRET, null),
   TERM_FIRST_START("term.first-start", "학기", "1학기 개강일", Constants.TERM_DATE, SettingType.TEXT, ""),
-  TERM_FIRST_END("term.first-end", "학기", "1학기 종강일", Constants.TERM_DATE, SettingType.TEXT, ""),
   TERM_SECOND_START("term.second-start", "학기", "2학기 개강일", Constants.TERM_DATE, SettingType.TEXT, ""),
-  TERM_SECOND_END("term.second-end", "학기", "2학기 종강일", Constants.TERM_DATE, SettingType.TEXT, ""),
   APP_IOS_MIN_VERSION("app.ios.min-version", "앱", "iOS 최소 버전", "이보다 낮은 앱은 업데이트해야 쓸 수 있어요. 예: 1.2.0",
       SettingType.TEXT, "0.0.0", List.of(), null, null, Constants.MIN_VERSION_WARNING),
   APP_IOS_STORE_URL("app.ios.store-url", "앱", "App Store 주소", "업데이트할 때 여는 주소. https://로 시작해요",
@@ -138,7 +136,7 @@ public enum SettingDefinition {
     private static final String MIN_VERSION_WARNING =
         "새 버전이 스토어에 공개된 뒤에 올려 주세요. 먼저 올리면 학생이 업데이트할 수 없어 앱을 쓰지 못해요.";
     private static final String TERM_DATE =
-        "수업 알림은 개강일부터 종강일까지만 보내요. 해마다 바꿔 주세요. 비우면 그 학기에는 보내지 않아요. 예: 2027-03-02";
+        "수업 알림은 개강일부터 16주 동안 보내요. 해마다 바꿔 주세요. 비우면 그 학기에는 보내지 않아요. 예: 2027-03-02";
     private static final String UPDATE_MESSAGE = "새 버전이 나왔어요. 업데이트하면 계속 쓸 수 있어요.";
   }
 
