@@ -54,19 +54,14 @@ import 'routes/showcases_routes.dart';
 import 'routes/study_routes.dart';
 import 'routes/timetable_routes.dart';
 
+const _notFoundPath = '/not-found';
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(sessionStoreProvider);
   final router = GoRouter(
     initialLocation: ref.watch(appSettingsProvider).introSeen ? '/' : '/intro',
-    errorBuilder: (context, _) => BackScaffold(
-      body: MessageView(
-        scene: SolidScene.lost,
-        title: '화면을 찾지 못했어요',
-        message: '주소를 다시 확인하거나 홈에서 시작해 보세요.',
-        actionLabel: '홈으로 가기',
-        onAction: () => context.go('/'),
-      ),
-    ),
+    // errorBuilder의 화면에서는 기기의 뒤로 가기가 듣지 않고 앱이 닫혀 따로 둔 화면으로 보낸다
+    onException: (_, _, router) => router.go(_notFoundPath),
     routes: [
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, shell) => NoTransitionPage(
@@ -181,6 +176,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...studyRoutes(session),
       ...showcaseRoutes(session),
       ...inquiryRoutes(session),
+      GoRoute(
+        path: _notFoundPath,
+        builder: (context, _) => BackScaffold(
+          body: MessageView(
+            scene: SolidScene.lost,
+            title: '화면을 찾지 못했어요',
+            message: '주소를 다시 확인하거나 홈에서 시작해 보세요.',
+            actionLabel: '홈으로 가기',
+            onAction: () => context.go('/'),
+          ),
+        ),
+      ),
       GoRoute(path: '/intro', builder: (_, _) => const IntroPage()),
       GoRoute(
         path: '/settings',
