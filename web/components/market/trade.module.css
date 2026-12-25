@@ -176,6 +176,10 @@
 .form > .hint { margin-top: -10px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .two > * { min-width: 0; }
+/* 1억 원까지 잘리지 않을 폭을 금액 칸에 먼저 주고, 모자라면 다음 줄로 내린다 */
+.two:has(.unit):not(:has([type="datetime-local"])) { display: flex; flex-wrap: wrap; }
+.two:has(.unit) > * { flex: 1 1 0; min-width: 125px; }
+.two:has(.unit) > .unit { min-width: 170px; }
 .form input[type="datetime-local"] { min-height: 52px; font-size: var(--font-16); appearance: none; }
 .unit { position: relative; }
 .unit input { padding-right: 40px; }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, SegmentedControl, Table } from "@mantine/core";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getReportedReviews, moderateReview } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
@@ -13,7 +14,7 @@ import { useFail } from "../useLoad";
 
 const ACTIONS = { HIDE: ["숨기기", "강의평을 숨겼어요"], DISMISS: ["문제없음", "문제없음으로 처리했어요"], RESTORE: ["다시 보이기", "강의평을 다시 보이게 했어요"] } as const;
 
-/** 신고된 강의평. 쓴 사람은 관리자에게도 보여 주지 않는다. */
+/** 신고된 강의평. 쓴 학생은 관리자에게만 보인다. */
 export default function CourseReviewReportsPage() {
   const fail = useFail();
   const [hidden, setHidden] = useState(false);
@@ -41,12 +42,13 @@ export default function CourseReviewReportsPage() {
         {(rows, reload) => (
           <div className={s.scroll}>
             <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
-              <Table.Thead><Table.Tr><Table.Th>강의</Table.Th><Table.Th>내용</Table.Th><Table.Th>신고</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
+              <Table.Thead><Table.Tr><Table.Th>강의</Table.Th><Table.Th>내용</Table.Th><Table.Th>글쓴이</Table.Th><Table.Th>신고</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {rows.map((x) => (
                   <Table.Tr key={x.id}>
                     <Table.Td>{x.courseName}<br />{x.instructor} · {x.rating}점</Table.Td>
                     <Table.Td className={s.text}>{x.content}</Table.Td>
+                    <Table.Td><Link href={`/admin/members/${x.memberId}`}>{x.studentId} {x.name}</Link></Table.Td>
                     <Table.Td>{x.reports.map((r, i) => <div key={i}>{r.reason} · <ReporterLink reporter={r.reporter} /></div>)}</Table.Td>
                     <Table.Td>
                       {(hidden ? ["RESTORE"] as const : ["HIDE", "DISMISS"] as const).map((action) => <Button key={action} size="compact-md" mr={8} variant={action === "HIDE" ? "filled" : "default"} disabled={busy} onClick={() => void act(x.id, action, reload)}>{ACTIONS[action][0]}</Button>)}
