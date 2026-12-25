@@ -44,6 +44,11 @@ spring:
       max-file-size: 10MB
       max-request-size: 11MB
 
+server:
+  tomcat:
+    # 첨부 머리글에 파일 이름이 들어간다. 기본값 512B는 한글 150자쯤에서 넘쳐 작은 파일도 막힌다
+    max-part-header-size: 4KB
+
 management:
   health:
     # 채팅의 실시간 전달에만 쓰므로, 연결되지 않아도 서버는 정상이다
