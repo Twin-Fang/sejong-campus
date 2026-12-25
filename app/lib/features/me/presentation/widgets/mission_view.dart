@@ -192,12 +192,7 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
   };
 
   Future<void> _openLink() async {
-    final opened = await openWebLink(widget.mission.url ?? '');
-    if (!mounted) return;
-    if (!opened) {
-      showErrorNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-      return;
-    }
+    if (!await openLink(context, widget.mission.url ?? '') || !mounted) return;
     try {
       await ref.read(meRepositoryProvider).openMissionLink(widget.mission.id);
       if (mounted) ref.invalidate(missionsProvider);

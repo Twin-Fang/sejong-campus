@@ -26,12 +26,13 @@ class OpenPage {
   final int total;
 }
 
-/// 곧 올라올 공지. [postedDates]는 지난 게시일이고 최근 것부터다. [url]은 가장 최근 글의 원문이다.
+/// 곧 올라올 공지. [postedDates]는 지난 게시일이고 최근 것부터다.
 class UpcomingNotice {
-  const UpcomingNotice({required this.name, required this.url, required this.postedDates});
+  const UpcomingNotice({required this.id, required this.name, required this.postedDates});
 
+  /// 가장 최근에 올라온 공지의 번호다.
+  final String id;
   final String name;
-  final String url;
   final List<DateTime> postedDates;
 }
 

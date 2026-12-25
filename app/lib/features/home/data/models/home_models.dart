@@ -12,8 +12,8 @@ CampusEvent eventFromJson(Map<String, dynamic> json) => CampusEvent(
 
 /// 서버의 UpcomingNoticeResponse.
 UpcomingNotice upcomingFromJson(Map<String, dynamic> json) => UpcomingNotice(
+  id: json['id'] as String,
   name: json['name'] as String,
-  url: json['url'] as String,
   postedDates: [for (final date in json['postedDates'] as List<dynamic>) DateTime.parse(date as String)],
 );
 

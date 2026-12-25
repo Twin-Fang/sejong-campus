@@ -10,7 +10,6 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
-import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../domain/entities/public_profile.dart';
@@ -73,19 +72,17 @@ class PublicProfilePage extends ConsumerWidget {
         Center(child: AvatarImage(profile.avatar, size: AppSize.avatarLarge)),
         const SizedBox(height: AppSpace.s16),
         text(profile.name, textTheme.headlineMedium),
-        text([if (profile.admissionYear.isNotEmpty) '${profile.admissionYear}학번', ?profile.major].join(' · '), textTheme.bodyMedium),
+        text(
+          [if (profile.admissionYear.isNotEmpty) '${profile.admissionYear}학번', ?profile.major].join(' · '),
+          textTheme.bodyMedium,
+        ),
         if (introduction.headline.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s12),
           text(introduction.headline, textTheme.titleLarge),
         ],
         if (introduction.links.isNotEmpty) heading('링크'),
         for (final MapEntry(key: link, value: url) in introduction.links.entries)
-          AppRow(
-            label: link.label,
-            onTap: () async {
-              if (!await openWebLink(url) && context.mounted) showErrorNotice(context, '페이지를 열지 못했어요');
-            },
-          ),
+          AppRow(label: link.label, onTap: () => openLink(context, url)),
         if (introduction.about.isNotEmpty) ...[
           heading('자기소개'),
           text(introduction.about, textTheme.bodyLarge, align: TextAlign.start),

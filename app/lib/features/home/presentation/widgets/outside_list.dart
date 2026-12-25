@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
-import '../../../notice/notice_providers.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
@@ -72,24 +70,14 @@ class _OutsideListState extends ConsumerState<OutsideList> {
   }
 }
 
-class _Pick extends ConsumerWidget {
+class _Pick extends StatelessWidget {
   const _Pick({required this.pick, this.first = false});
 
   final ContestPick pick;
   final bool first;
 
-  Future<void> _open(BuildContext context, WidgetRef ref) async {
-    final opened = await openWebLink(pick.notice.url);
-    if (!context.mounted) return;
-    if (!opened) {
-      showErrorNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-      return;
-    }
-    await ref.read(noticeRepositoryProvider).recordView(pick.notice.id);
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final notice = pick.notice;
     final end = notice.applyEnd;
@@ -121,7 +109,7 @@ class _Pick extends ConsumerWidget {
           OverflowBar(
             alignment: MainAxisAlignment.spaceBetween,
             children: [
-              AppLinkButton(label: '원문 보기 ↗', onPressed: () => _open(context, ref)),
+              AppLinkButton(label: '자세히 보기', arrow: true, onPressed: () => context.push('/notices/${notice.id}')),
               SaveButton(notice: notice),
             ],
           ),
