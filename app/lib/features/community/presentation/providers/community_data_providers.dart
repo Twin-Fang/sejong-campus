@@ -19,7 +19,8 @@ import '../../domain/repositories/community_repository.dart';
 /// 게시판과 읽지 않은 알림 수.
 typedef CommunityHead = ({List<Board> boards, int unread});
 
-typedef HomePosts = ({bool isPopular, List<PostSummary> posts});
+/// [posts]는 인기 글, 없으면 최근 글 몇 개다. [recent]는 최근 글 한 쪽으로 장터 글도 섞여 있다.
+typedef HomePosts = ({bool isPopular, List<PostSummary> posts, List<PostSummary> recent});
 
 /// 글 하나와 그 댓글.
 typedef PostThread = ({Post post, List<Comment> comments});
@@ -55,9 +56,12 @@ final consentedProvider = Provider.autoDispose<bool>((ref) {
 final homePostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<HomePosts>, HomePosts?>(
   () => StudentValueNotifier((ref) async {
     final repository = ref.watch(communityRepositoryProvider);
-    final popular = await repository.getPopularPosts();
-    if (popular.isNotEmpty) return (isPopular: true, posts: popular);
-    return (isPopular: false, posts: (await repository.getPosts(boardId: null, query: '', page: 0, size: 3)).items);
+    final [popular, recent] = await Future.wait([
+      repository.getPopularPosts(),
+      repository.getPosts(boardId: null, query: '').then((page) => page.items),
+    ]);
+    final isPopular = popular.isNotEmpty;
+    return (isPopular: isPopular, posts: isPopular ? popular : recent.take(3).toList(), recent: recent);
   }),
 );
 
@@ -81,6 +85,10 @@ final notificationsProvider =
         idOf: (notification) => notification.id,
       ),
     );
+
+final myPostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<PostSummary>>, List<PostSummary>?>(
+  () => StudentValueNotifier((ref) => ref.watch(communityRepositoryProvider).getMyPosts()),
+);
 
 /// 사진의 내용. [postId]가 null이면 아직 글에 붙이지 않은, 내가 올린 사진이다.
 final attachmentImageProvider = FutureProvider.autoDispose.family<Uint8List, ({String? postId, String id})>(

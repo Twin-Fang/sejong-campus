@@ -11,8 +11,8 @@ import '../community_tab.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/community_feed.dart';
 import '../widgets/community_gate.dart';
+import 'community_activity.dart';
 import 'community_home_page.dart';
-import 'notifications_page.dart';
 
 const _searchPath = 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20';
 const _closePath = 'M7 7l10 10M17 7L7 17';
@@ -55,9 +55,9 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
   }
 
   void _refetch() {
-    ref.invalidate(homePostsProvider);
-    ref.invalidate(communityHeadProvider);
+    refreshCommunityHome(ref);
     ref.invalidate(notificationsProvider);
+    ref.invalidate(myPostsProvider);
   }
 
   @override
@@ -102,6 +102,6 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
     CommunityTab.home => const CommunityHomePage(),
     _ when !loggedIn => const GuestView(GuestTab.community),
     CommunityTab.boards => CommunityGate(builder: (_) => CommunityFeed(searching: _searching)),
-    CommunityTab.activity => CommunityGate(builder: (_) => const CommunityNotifications()),
+    CommunityTab.activity => CommunityGate(builder: (_) => const CommunityActivity()),
   };
 }

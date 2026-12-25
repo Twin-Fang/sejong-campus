@@ -27,7 +27,6 @@ class PostRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final meta = textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle);
     return MergeSemantics(
       child: InkWell(
         onTap: () => context.push(_pathOf(post)),
@@ -58,24 +57,99 @@ class PostRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpace.s10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpace.s10,
-              children: [
-                Expanded(
-                  child: Text(
-                    [if (showBoard) post.boardName, post.author, ago(post.createdAt)].join(' · '),
-                    style: meta,
-                  ),
-                ),
-                if (post.fileCount > 0) _Count(path: clipPath, label: '붙인 파일', count: post.fileCount, style: meta),
-                _Count(path: heartPath, label: '좋아요', count: post.likeCount, style: meta),
-                _Count(path: _chatPath, label: '댓글', count: post.commentCount, style: meta),
-              ],
-            ),
+            _Meta(post: post, showBoard: showBoard),
             const SizedBox(height: AppSpace.s16),
             const Divider(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 커뮤니티 첫 화면의 맨 위에 크게 보이는 글. [label]은 왜 여기 있는지다("이번 주 인기 글").
+class PostHero extends StatelessWidget {
+  const PostHero({super.key, required this.post, required this.label});
+
+  final PostSummary post;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => context.push(_pathOf(post)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                label,
+                style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand, fontWeight: AppFont.bold),
+              ),
+              const SizedBox(height: AppSpace.s4),
+              Text(
+                keepWords(post.title),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.headlineSmall?.copyWith(fontSize: AppFont.s22, height: 1.35),
+              ),
+              const SizedBox(height: AppSpace.s6),
+              Text(
+                keepWords(post.preview),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15),
+              ),
+              const SizedBox(height: AppSpace.s10),
+              _Meta(post: post),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 제목, 게시판과 올린 때, 댓글 수만 있는 글.
+class PostBrief extends StatelessWidget {
+  const PostBrief({super.key, required this.post});
+
+  final PostSummary post;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final meta = textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle);
+    // 글자가 크면 제목이 한두 자만 남아 자르지 않는다
+    final isLarge = usesLargeText(context);
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => context.push(_pathOf(post)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+          child: Row(
+            spacing: AppSpace.s12,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isLarge ? keepWords(post.title) : post.title,
+                      maxLines: isLarge ? null : 1,
+                      overflow: isLarge ? null : TextOverflow.ellipsis,
+                      style: textTheme.bodyLarge,
+                    ),
+                    Text('${post.boardName} · ${ago(post.createdAt)}', style: meta),
+                  ],
+                ),
+              ),
+              _Count(path: _chatPath, label: '댓글', count: post.commentCount, style: meta),
+            ],
+          ),
         ),
       ),
     );
@@ -125,6 +199,31 @@ class PostLine extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 글의 아랫줄: 게시판, 쓴 사람, 올린 때와 파일, 좋아요, 댓글 수.
+class _Meta extends StatelessWidget {
+  const _Meta({required this.post, this.showBoard = true});
+
+  final PostSummary post;
+  final bool showBoard;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpace.s10,
+      children: [
+        Expanded(
+          child: Text([if (showBoard) post.boardName, post.author, ago(post.createdAt)].join(' · '), style: style),
+        ),
+        if (post.fileCount > 0) _Count(path: clipPath, label: '붙인 파일', count: post.fileCount, style: style),
+        _Count(path: heartPath, label: '좋아요', count: post.likeCount, style: style),
+        _Count(path: _chatPath, label: '댓글', count: post.commentCount, style: style),
+      ],
     );
   }
 }

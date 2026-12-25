@@ -6,58 +6,61 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_row.dart';
 import '../../../../router/locations.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../club/presentation/providers/club_data_providers.dart';
 import '../../../intro/presentation/widgets/guest_view.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
-import '../../../notice/presentation/widgets/loadable.dart';
 import '../community_tab.dart';
 import '../providers/community_data_providers.dart';
-import '../widgets/post_row.dart';
+import '../widgets/home_clubs.dart';
+import '../widgets/home_market.dart';
+import '../widgets/home_part.dart';
+import '../widgets/home_posts.dart';
 
-/// 커뮤니티의 첫 화면. 인기 글이나 새 글을 보이고, 동아리와 장터로 들어가는 입구다.
+/// 커뮤니티의 첫 화면. 글, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
+/// 글과 장터는 로그인하고 이용에 동의해야 보이고, 동아리는 언제나 보인다.
 class CommunityHomePage extends ConsumerWidget {
   const CommunityHomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
+    final consented = ref.watch(consentedProvider);
     return RefreshIndicator(
-      onRefresh: () {
-        // 하단 메뉴의 새 알림 점
-        ref.invalidate(communityHeadProvider);
-        // 실패하면 보던 글을 그대로 둔다
-        return ref.refresh(homePostsProvider.future).then((_) {}, onError: (_) {});
+      onRefresh: () async {
+        refreshCommunityHome(ref);
+        // 실패하면 보던 것을 그대로 둔다
+        await Future.wait([
+          for (final future in [
+            ref.read(clubListProvider.future),
+            if (consented) ...[ref.read(homePostsProvider.future), ref.read(communityMarketProvider.future)],
+          ])
+            future.then((_) {}, onError: (_) {}),
+        ]);
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
         padding: EdgeInsets.only(bottom: AppSpace.s20 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-            child: loggedIn ? const _Top() : const _Welcome(),
-          ),
+          if (loggedIn) const _Top() else const _Welcome(),
           const SectionGap(),
-          const SizedBox(height: AppSpace.s8),
-          AppRow(
-            icon: 'assets/icons/clubs.svg',
-            label: '동아리',
-            description: '모집 소식을 보고 마음에 드는 곳을 저장해요',
-            onTap: () => context.push('/clubs'),
-          ),
-          if (loggedIn)
-            AppRow(
-              icon: 'assets/icons/market.svg',
-              label: '장터',
-              description: '학생끼리 사고팔고 같이 사고 같이 먹어요',
-              onTap: () => context.push('/market'),
-            ),
+          CommunityClubs(guest: !loggedIn),
+          if (consented) ...const [SectionGap(), CommunityMarket()],
         ],
       ),
     );
   }
+}
+
+/// 첫 화면에 보이는 것을 모두 다시 받는다. 하단 메뉴의 새 알림 점도 바뀐다.
+void refreshCommunityHome(WidgetRef ref) {
+  ref
+    ..invalidate(homePostsProvider)
+    ..invalidate(communityHeadProvider)
+    ..invalidate(clubListProvider);
+  refreshCommunityMarket(ref);
 }
 
 class _Welcome extends StatelessWidget {
@@ -77,11 +80,11 @@ class _Top extends ConsumerWidget {
   const _Top();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Loadable(
+  Widget build(BuildContext context, WidgetRef ref) => HomePart(
     value: ref.watch(meProvider),
     onRetry: () => ref.invalidate(meProvider),
     builder: (me) => me?.communityConsented ?? false
-        ? const _Posts()
+        ? const CommunityPosts()
         : _Invite(
             title: '세종대 학생만 쓰는 커뮤니티예요',
             message: '이용 규칙에 동의하면 글을 읽고 쓸 수 있어요.',
@@ -102,45 +105,18 @@ class _Invite extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(keepWords(title), style: textTheme.headlineMedium),
-        const SizedBox(height: AppSpace.s8),
-        Text(keepWords(message), style: textTheme.bodyMedium),
-        const SizedBox(height: AppSpace.s20),
-        AppButton(label: label, onPressed: onPressed),
-      ],
-    );
-  }
-}
-
-class _Posts extends ConsumerWidget {
-  const _Posts();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Loadable(
-    value: ref.watch(homePostsProvider),
-    onRetry: () => ref.invalidate(homePostsProvider),
-    builder: (found) {
-      final textTheme = Theme.of(context).textTheme;
-      final posts = found?.posts ?? const [];
-      final isPopular = found?.isPopular ?? false;
-      return Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s28),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text(isPopular ? '인기 글' : '새 글', style: textTheme.titleLarge)),
-          const SizedBox(height: AppSpace.s4),
-          if (posts.isEmpty) Text('첫 글을 써 보세요.', style: textTheme.bodyMedium),
-          for (final (index, post) in posts.indexed)
-            PostLine(
-              post: post,
-              trailing: isPopular ? '좋아요 ${post.likeCount}' : post.boardName,
-              rank: isPopular ? index + 1 : null,
-            ),
-          AppLinkButton(label: '게시판 보기', arrow: true, onPressed: () => context.go(CommunityTab.boards.path)),
+          Text(keepWords(title), style: textTheme.headlineMedium),
+          const SizedBox(height: AppSpace.s8),
+          Text(keepWords(message), style: textTheme.bodyMedium),
+          const SizedBox(height: AppSpace.s20),
+          AppButton(label: label, onPressed: onPressed),
         ],
-      );
-    },
-  );
+      ),
+    );
+  }
 }
