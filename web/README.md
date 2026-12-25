@@ -71,6 +71,7 @@ Next.js 16.5.3(App Router), React 19.3.1, TypeScript 5, Three.js 0.187, `@seed-d
 | `/community/write`, `/community/{글}`, `/community/{글}/edit` | 글쓰기, 글 상세, 글 고치기 | 필요 |
 | `/saved` | 저장 (내 정보에서 연다) | 필요 |
 | `/me` | 내 정보 | 필요 |
+| `/notifications`, `/notifications/{알림}` | 알림함, 묶음 알림의 공지들. 머리줄의 종으로 연다 | 필요 |
 | `/login` | 로그인 | |
 | `/onboarding` | 온보딩 | |
 | `/admin/login` | 관리자 로그인 | |

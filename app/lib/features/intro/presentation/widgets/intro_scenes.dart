@@ -307,7 +307,7 @@ class JoinScene extends StatelessWidget {
         boardName: '자유',
         title: title,
         preview: preview,
-        author: '익명',
+        author: '22학번 컴퓨터공학과 익명',
         likeCount: likes,
         commentCount: comments,
         fileCount: 0,

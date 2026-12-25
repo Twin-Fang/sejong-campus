@@ -35,7 +35,7 @@ function Lead({ post, label }: { post: PostSummary; label: string }) {
   );
 }
 
-function Rows({ posts }: { posts: PostSummary[] }) {
+export function PostRows({ posts }: { posts: PostSummary[] }) {
   return (
     <ul className={h.rows}>
       {posts.map((p) => (
@@ -93,11 +93,11 @@ export function Posts() {
           {best.length > 1 ? <ol className={h.ranks} start={2}>{best.slice(1).map((p, i) => <li key={p.id}><Link href={postHref(p)}><b>{i + 2}</b><span>{p.title}</span><small>좋아요 {p.likeCount}</small></Link></li>)}</ol> : null}
         </section>
       ) : null}
-      {raised && fresh.length ? <section><Lead post={fresh[0]} label="새 글" />{rest.length ? <Rows posts={rest} /> : null}</section> : null}
+      {raised && fresh.length ? <section><Lead post={fresh[0]} label="새 글" />{rest.length ? <PostRows posts={rest} /> : null}</section> : null}
       {latest.error || (!raised && rest.length) ? (
         <section>
           <Head title="새 글" more="게시판" href="/community/boards" />
-          {latest.error ? <SectionFailed className={community.none} message={`새 글을 불러오지 못했어요. ${latest.error}`} onRetry={latest.retry} /> : <Rows posts={rest} />}
+          {latest.error ? <SectionFailed className={community.none} message={`새 글을 불러오지 못했어요. ${latest.error}`} onRetry={latest.retry} /> : <PostRows posts={rest} />}
         </section>
       ) : null}
       {latest.value && best.length + fresh.length < FEW ? <Starters /> : null}

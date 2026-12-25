@@ -2,7 +2,7 @@
 """앱 아이콘·알림 아이콘 생성
 
 앱 아이콘: 캐릭터 그림(1024px PNG, <값>.png) > iOS PNG, Android PNG·WebP
-알림 아이콘: assets/logo.svg
+알림 아이콘: 아래 NOTIFICATION_PATH. 배경색: assets/logo.svg
 사용법: generate_app_icons.py [캐릭터 그림 폴더]  (기본: 저장소의 docs/projectops/avatars)
 필요 도구: macOS sips, Pillow (개발 때만)
 """
@@ -26,18 +26,20 @@ LEGACY_ICON_PIXELS = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhd
 IOS_ART_RATIO = 0.8  # 아이콘 한 변에서 그림이 차지하는 비율 (둥근 모서리에 안 걸림)
 ADAPTIVE_PIXELS = 432  # 적응형 아이콘 108dp (xxxhdpi)
 SAFE_RADIUS_PIXELS = 33 * 4  # 원형 마스크에서 안 잘리는 반지름 33dp
+# 상태 표시줄은 색을 버리고 모양만 칠한다. 캐릭터 그림은 흰 덩어리가 되어 24dp에 맞게 단순하게 그렸다
+NOTIFICATION_PATH = (
+    "M1.2,16.2a5.8,5.8 0 1,0 11.6,0a5.8,5.8 0 1,0 -11.6,0z"  # 캐릭터
+    "M6.35,14.8a0.85,1.5 0 1,0 1.7,0a0.85,1.5 0 1,0 -1.7,0z"  # 왼쪽 눈
+    "M9.1,14.6a0.8,1.4 0 1,0 1.6,0a0.8,1.4 0 1,0 -1.6,0z"  # 오른쪽 눈
+    "M9.5,2.5H20.5L23.5,7.4H6.5z"  # 정문 지붕
+    "M8.2,8.8H21.8V11H13.2A7.4,7.4 0 0 0 8.2,8.9z"  # 정문 들보
+    "M15.2,11H17.4V20.5H14.2A7.6,7.6 0 0 0 15.2,17z"  # 왼쪽 기둥
+    "M19.4,11H21.6V20.5H19.4z"  # 오른쪽 기둥
+)
 
 
-def read_logo():
-    """logo.svg > (배경색, 선 경로, 선 굵기, 점 목록)"""
-    root = ET.parse(LOGO_PATH).getroot()
-    background = root.find(f"{SVG_NAMESPACE}rect")
-    arc = root.find(f"{SVG_NAMESPACE}path")
-    dots = [
-        tuple(float(circle.get(key)) for key in ("cx", "cy", "r"))
-        for circle in root.iter(f"{SVG_NAMESPACE}circle")
-    ]
-    return background.get("fill"), arc.get("d"), arc.get("stroke-width"), dots
+def read_brand_color():
+    return ET.parse(LOGO_PATH).getroot().find(f"{SVG_NAMESPACE}rect").get("fill")
 
 
 def read_art(avatar):
@@ -113,53 +115,24 @@ def generate_android_launcher_icons():
             square_icon(avatar, pixels).save(ANDROID_RES_DIR / f"mipmap-{density}" / f"{name}.png", optimize=True)
 
 
-def circle_path(center_x, center_y, radius):
-    diameter = 2 * radius
-    return (f"M{center_x - radius:g},{center_y:g}a{radius:g},{radius:g} 0 1,0 {diameter:g},0"
-            f"a{radius:g},{radius:g} 0 1,0 {-diameter:g},0z")
-
-
-def vector_drawable(size_dp, viewport, translate_x, translate_y):
-    """로고의 선과 점을 담은 Android 벡터: viewport 안에서 로고(64 단위)를 옮겨 놓는다"""
-    _, arc_path, arc_width, dots = read_logo()
-    lines = [
-        '<?xml version="1.0" encoding="utf-8"?>',
-        "<!-- tool/generate_app_icons.py가 assets/logo.svg에서 만든 파일 -->",
-        '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
-        f'    android:width="{size_dp}dp"',
-        f'    android:height="{size_dp}dp"',
-        f'    android:viewportWidth="{viewport:g}"',
-        f'    android:viewportHeight="{viewport:g}">',
-        f'    <group android:translateX="{translate_x:g}" android:translateY="{translate_y:g}">',
-    ]
-    dot_paths = "".join(circle_path(*dot) for dot in dots)
-    lines += [
-        f'        <path android:strokeColor="#FFFFFF" android:strokeWidth="{arc_width}"\n'
-        f'            android:strokeLineCap="round" android:pathData="{arc_path}" />',
-        f'        <path android:fillColor="#FFFFFF" android:pathData="{dot_paths}" />',
-    ]
-    lines += ["    </group>", "</vector>", ""]
-    return "\n".join(lines)
-
-
 def generate_android_images():
-    background_color, _, _, dots = read_logo()
-    drawable_dir = ANDROID_RES_DIR / "drawable"
-
-    # 알림 아이콘: 흰 도형만, 24dp 안에 도형 중심 맞춤 (여백 약 1dp)
-    left = min(x - r for x, _, r in dots)
-    right = max(x + r for x, _, r in dots)
-    top = min(y - r for _, y, r in dots)
-    bottom = max(y + r for _, y, r in dots)
-    viewport = round(max(right - left, bottom - top) * 24 / 22)
-    (drawable_dir / "ic_stat_notification.xml").write_text(vector_drawable(
-        24, viewport, viewport / 2 - (left + right) / 2, viewport / 2 - (top + bottom) / 2))
+    (ANDROID_RES_DIR / "drawable" / "ic_stat_notification.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<!-- tool/generate_app_icons.py가 만든 파일 -->\n"
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="24dp"\n'
+        '    android:height="24dp"\n'
+        '    android:viewportWidth="24"\n'
+        '    android:viewportHeight="24">\n'
+        '    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"\n'
+        f'        android:pathData="{NOTIFICATION_PATH}" />\n'
+        "</vector>\n")
 
     (ANDROID_RES_DIR / "values" / "ic_launcher_colors.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
         "<!-- tool/generate_app_icons.py가 assets/logo.svg에서 만든 파일 -->\n"
         "<resources>\n"
-        f'    <color name="ic_launcher_background">{background_color}</color>\n'
+        f'    <color name="ic_launcher_background">{read_brand_color()}</color>\n'
         "</resources>\n")
 
 

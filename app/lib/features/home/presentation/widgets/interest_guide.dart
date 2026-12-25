@@ -49,7 +49,7 @@ class _InterestGuideState extends ConsumerState<InterestGuide> {
     if (me == null || me.interests.isNotEmpty || _later) return const SizedBox.shrink();
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s24),
+      padding: const EdgeInsets.only(top: AppSpace.s24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpace.s8,

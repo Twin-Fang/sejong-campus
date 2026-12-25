@@ -27,9 +27,12 @@ export const REASONS: { value: ReportReason; label: string }[] = [
 
 /** 올리기 전에 보여 주는 내 이름. 실제로 올린 글의 이름은 서버가 만든다 */
 export function myLabel(me: Me, display: AuthorDisplay): string {
-  if (display === "ANONYMOUS") return "익명";
-  return [me.admissionYear && `${me.admissionYear}학번`, me.major, display === "FULL" ? me.name : `${[...me.name][0]}**`].filter(Boolean).join(" ");
+  const name = display === "ANONYMOUS" ? "익명" : display === "FULL" ? me.name : `${[...me.name][0]}**`;
+  return [me.admissionYear && `${me.admissionYear}학번`, me.major, name].filter(Boolean).join(" ");
 }
+
+/** 서버는 댓글의 이름 표시를 따로 주지 않아 이름으로 안다. "22학번 컴퓨터공학과 익명 3"처럼 끝난다 */
+export const isAnonymous = (author: string | null) => /(^| )익명( \d+)?$/.test(author ?? "");
 
 /** 올린 때: "방금", "5분 전", "3시간 전", "12월 20일" */
 export function ago(iso: string, now = Date.now()): string {

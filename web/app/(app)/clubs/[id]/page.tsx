@@ -7,8 +7,8 @@ import c from "@/components/community/community.module.css";
 import { SaveButton } from "@/components/SaveButton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { ApiError, changeClubSave, getClub, getMyClubs, type Club, type ClubPost, type ClubRecruit, type MyClubs } from "@/lib/api";
-import { divisionLabel, kindLabel, recruitLabel, seoulToday } from "@/lib/club";
+import { ApiError, getClub, getMyClubs, type Club, type ClubPost, type ClubRecruit, type MyClubs } from "@/lib/api";
+import { divisionLabel, kindLabel, recruitLabel, saveClub, seoulToday } from "@/lib/club";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
 import { md, pastDateLabel, periodLabel } from "@/lib/notice";
@@ -17,6 +17,7 @@ import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
 import { ClubSkeleton } from "../ClubSkeleton";
 import { MemberLinks } from "../MemberLinks";
+import { NextClubs } from "../NextClubs";
 
 const HALL = "학생회관";
 
@@ -60,7 +61,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
     <div className={s.page}>
       <div className={s.top}>
         <BackLink className={`${c.back} hit`} />
-        <SaveButton documentId={club.id} initial={!!mine?.saved.includes(club.id)} change={changeClubSave} />
+        <SaveButton documentId={club.id} initial={!!mine?.saved.includes(club.id)} change={saveClub} />
       </div>
       <div className={s.name}><ClubLogo name={club.name} logo={club.logo} large /><div><h1>{club.name}</h1><p>{divisionLabel(club.division)}분과 · {kindLabel(club.kind)}</p></div></div>
       {club.summary ? <p className={s.lead}>{club.summary}</p> : null}
@@ -93,6 +94,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
         </section>
       ) : null}
       {club.sourceUrl && club.checkedOn ? <p className={s.note}>이름, 분과, 하는 일, 방은 <a href={club.sourceUrl} target="_blank" rel="noopener noreferrer">학교 페이지</a>에서 {pastDateLabel(club.checkedOn)}에 확인했어요.</p> : null}
+      <NextClubs club={club} saved={mine?.saved ?? []} today={today} />
       {apply ? <div className={s.dock}><a href={apply} target="_blank" rel="noopener noreferrer" className={`${ui.btn} ${ui.main}`}>지원하러 가기</a></div> : null}
     </div>
   );

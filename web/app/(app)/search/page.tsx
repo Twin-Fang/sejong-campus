@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Turn, type TurnData } from "@/components/search/Turn";
 import { SectionFailed } from "@/components/state/AppStates";
 import { ApiError, getSaves, getSearchHistory, search } from "@/lib/api";
-import { takePendingQuestion } from "@/lib/ask";
+import { clearDraftQuestion, getDraftQuestion, takePendingQuestion } from "@/lib/ask";
 import { reasonOf } from "@/lib/community";
 import { useMe, useSetMe } from "@/lib/me";
 import s from "./search.module.css";
@@ -18,7 +18,7 @@ const FAILED = "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시�
 export default function SearchPage() {
   const me = useMe(), setMe = useSetMe();
   const [turns, setTurns] = useState<TurnData[]>([]);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(getDraftQuestion);
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const [exampleUsed, setExampleUsed] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
@@ -64,6 +64,9 @@ export default function SearchPage() {
     // 홈에서 물은 질문이 있으면 꺼내서 바로 묻는다
     const pending = takePendingQuestion();
     if (pending) ask(pending);
+    // 공지에서 왔으면 칸에 글이 차 있다. 다음에 열 때는 비어 있게 지운다
+    if (getDraftQuestion()) input.current?.focus();
+    clearDraftQuestion();
   }, [ask, loadHistory]);
   // 새 차례가 붙으면 그 차례로 화면을 옮긴다
   useEffect(() => {

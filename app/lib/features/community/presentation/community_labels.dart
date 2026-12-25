@@ -24,11 +24,17 @@ extension AuthorDisplayLabel on AuthorDisplay {
 
   /// 올리기 전에 보여 주는 내 이름. 실제로 올린 글의 이름은 서버가 만든다.
   String nameOf(Me me) {
-    if (this == AuthorDisplay.anonymous) return label;
-    final name = this == AuthorDisplay.full ? me.name : '${me.name.characters.first}**';
+    final name = switch (this) {
+      AuthorDisplay.anonymous => label,
+      AuthorDisplay.partial => '${me.name.characters.first}**',
+      AuthorDisplay.full => me.name,
+    };
     return [if (me.admissionYear.isNotEmpty) '${me.admissionYear}학번', ?me.major, name].join(' ');
   }
 }
+
+/// 서버는 댓글의 이름 표시를 따로 주지 않아 이름으로 안다. "22학번 컴퓨터공학과 익명 3"처럼 끝난다.
+bool isAnonymous(String author) => RegExp(r'(^| )익명( \d+)?$').hasMatch(author);
 
 extension ReportReasonLabel on ReportReason {
   String get label => switch (this) {
