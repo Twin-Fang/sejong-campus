@@ -1077,6 +1077,22 @@ export const getAdminQuestions = (page: number, memberId?: string) =>
 export const getSuspensions = (page: number) => (MOCK ? mockMembers.getSuspensions(page) : request<Paged<Suspension>>("GET", `/api/admin/suspensions?page=${page}`));
 export const getAdminActivity = () => (MOCK ? mockMembers.getAdminActivity() : request<AdminActivity>("GET", "/api/admin/activity"));
 export const getAdminActions = (page: number) => (MOCK ? mockMembers.getAdminActions(page) : request<Paged<AdminAction>>("GET", `/api/admin/actions?page=${page}`));
+// 회원의 알림(#895). 기기를 골라 종류별 테스트 푸시를 보내고 결과를 본다. path가 null이면 알림 상세를 연다.
+export type PushDevice = { id: string; platform: "IOS" | "ANDROID"; createdAt: string; updatedAt: string };
+export type NotificationSample = { code: string; domain: string; domainLabel: string; label: string; title: string; body: string; path: string | null };
+export type MemberPushInfo = {
+  devices: PushDevice[]; samples: NotificationSample[];
+  settings: {
+    enabled: boolean; keywords: string[]; quiet: { enabled: boolean; start: string; end: string };
+    domains: { code: string; label: string; enabled: boolean; kinds: { code: string; label: string; enabled: boolean }[] }[];
+  };
+};
+export type DeviceDelivery = { deviceId: string; outcome: "SENT" | "EXPIRED" | "FAILED" };
+export type SentNotification = { id: string; domain: string; title: string; body: string; path: string | null; pushStatus: string; delivered: number; read: boolean; test: boolean; createdAt: string };
+export const getAdminMemberPush = (id: string) => request<MemberPushInfo>("GET", `${member(id)}/push`);
+export const sendTestPush = (id: string, body: Pick<NotificationSample, "domain" | "title" | "body" | "path"> & { deviceIds: string[] }) =>
+  request<DeviceDelivery[]>("POST", `${member(id)}/push/test`, body);
+export const getSentNotifications = (id: string, page: number) => request<Paged<SentNotification>>("GET", `${member(id)}/notifications?page=${page}`);
 // 로그(#761). 날짜는 최근 것부터 온다. 파일이 크면 끝부분만 오고 truncated가 true다.
 export type LogSource = "BACKEND" | "WORKER" | "FRONTEND";
 export type LogFile = { date: string; size: number };

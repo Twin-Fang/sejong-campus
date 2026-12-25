@@ -1,0 +1,108 @@
+package com.twinfang.sejongcampus.notification.application.service;
+
+import com.twinfang.sejongcampus.member.core.Interest;
+import com.twinfang.sejongcampus.notification.application.dto.response.NotificationSampleResponse;
+import com.twinfang.sejongcampus.notification.core.NotificationDomain;
+import com.twinfang.sejongcampus.notification.core.NotificationKind;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSampleRepository;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSampleRepository.SampleNotice;
+import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSampleRepository.SampleTarget;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+/** 관리자가 시험으로 보낼 알림의 문구와 열 화면. 종류를 더하면 여기에도 더해야 컴파일된다 */
+@Service
+@RequiredArgsConstructor
+public class NotificationSampleService {
+
+  /** 보낼 때 출석이 끝나는 시각으로 바뀐다 */
+  static final String ATTEND_UNTIL = "{attendUntil}";
+
+  private final NotificationSampleRepository sampleRepository;
+
+  private record Sample(String title, String body, String path) {
+  }
+
+  private record Targets(Map<String, SampleNotice> notices, Optional<SampleTarget> post, Optional<SampleTarget> item,
+      Optional<SampleTarget> room, Optional<SampleTarget> club) {
+  }
+
+  public List<NotificationSampleResponse> getSamples(UUID memberId) {
+    Targets targets = new Targets(
+        sampleRepository.findNotices().stream().collect(Collectors.toMap(SampleNotice::category, Function.identity())),
+        sampleRepository.findPost(), sampleRepository.findMarketItem(), sampleRepository.findChatRoom(memberId), sampleRepository.findClub(memberId));
+    // 조건에 맞는 것만 받을지 고르는 설정이라 따로 가는 알림이 없다
+    Stream<NotificationSampleResponse> kinds = Arrays.stream(NotificationKind.values()).filter(kind -> kind != NotificationKind.ELIGIBLE_ONLY)
+        .map(kind -> {
+          Sample sample = toSample(kind, targets);
+          return new NotificationSampleResponse(kind.name(), kind.getDomain(), kind.getLabel(), sample.title(), sample.body(), sample.path());
+        });
+    // 문의 답변은 끌 수 없어 종류에 없다
+    NotificationSampleResponse inquiry = new NotificationSampleResponse("INQUIRY_ANSWER", NotificationDomain.SERVICE, "문의 답변",
+        "문의에 답변이 왔어요", "알려 주신 내용을 고쳤어요.",
+        sampleRepository.findInquiry(memberId).map(id -> "/me/inquiries/" + id).orElse("/me/inquiries"));
+    return Stream.concat(kinds, Stream.of(inquiry)).toList();
+  }
+
+  private Sample toSample(NotificationKind kind, Targets targets) {
+    return switch (kind) {
+      case SAVED_DEADLINE_3_DAYS -> notice("3일 뒤 마감돼요", "", Interest.SCHOLARSHIP, targets);
+      case SAVED_DEADLINE_1_DAY -> notice("내일 마감돼요", "", Interest.SCHOLARSHIP, targets);
+      case SAVED_DEADLINE_CHANGED -> notice("저장한 공지의 마감일이 바뀌었어요", "12월 31일까지예요. ", Interest.SCHOLARSHIP, targets);
+      case NOTICE_ACADEMIC, NOTICE_SCHOLARSHIP, NOTICE_EXTRACURRICULAR, NOTICE_EXCHANGE, NOTICE_INTERNSHIP, NOTICE_RESEARCH,
+          NOTICE_CLUB, NOTICE_STARTUP, NOTICE_EDUCATION, NOTICE_GENERAL, NOTICE_CONTEST, NOTICE_ACTIVITY ->
+          notice(kind.getLabel() + " 공지가 새로 올라왔어요", "", kind.getInterest(), targets);
+      case KEYWORD -> notice("내 키워드 공지가 새로 올라왔어요", "", Interest.GENERAL, targets);
+      case ELIGIBLE_ONLY -> throw new IllegalArgumentException("따로 보내는 알림이 없는 종류입니다: " + kind);
+      case EXTERNAL_CONTEST -> notice("나에게 맞는 공모전이 새로 올라왔어요", "", Interest.CONTEST, targets);
+      case EXTERNAL_ACTIVITY -> notice("나에게 맞는 대외활동이 새로 올라왔어요", "", Interest.ACTIVITY, targets);
+      case COURSE_REGISTRATION -> new Sample("수강신청, 내일 시작해요", "2월 10일부터 2월 14일까지예요.", null);
+      case TUITION -> new Sample("1학기 등록, 내일 시작해요", "2월 20일부터 2월 25일까지예요.", null);
+      case LEAVE_AND_RETURN -> new Sample("휴학·복학 신청, 오늘 시작해요", "2월 1일부터 2월 28일까지예요.", null);
+      case GRADE -> new Sample("성적 열람, 오늘 시작해요", "12월 26일부터 12월 30일까지예요.", null);
+      case CLASS_START -> new Sample("10분 뒤 자료구조 수업이 시작돼요", "센B201에서 09:00에 시작해요. 출석 체크를 잊지 마세요.",
+          "/timetable?attendUntil=" + ATTEND_UNTIL);
+      case UPCOMING_NOTICE -> notice("곧 올라올 수 있는 공지예요", "", Interest.ACADEMIC, targets);
+      case COMMUNITY_COMMENT -> target("익명 님이 내 글에 댓글을 남겼어요", targets.post(), "/community");
+      case COMMUNITY_REPLY -> target("익명 님이 내 댓글에 답글을 남겼어요", targets.post(), "/community");
+      case MARKET_UPDATE -> target("심부름에 지원한 학생이 있어요", targets.item(), "/market");
+      case CHAT_MESSAGE -> new Sample("세종이 님이 메시지를 보냈어요", targets.room().map(SampleTarget::title).orElse("채팅방 이름"),
+          targets.room().map(room -> "/chat/" + room.id()).orElse(null));
+      case CLUB_RECRUIT_START -> new Sample(clubName(targets) + " 모집이 오늘 시작했어요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
+      case CLUB_RECRUIT_3_DAYS -> new Sample(clubName(targets) + " 모집이 3일 뒤 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
+      case CLUB_RECRUIT_TODAY -> new Sample(clubName(targets) + " 모집이 오늘 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
+      case CLUB_MEMBER -> new Sample(clubName(targets) + " 부원이 됐어요", "동아리에서 부원과 채팅방을 확인해 보세요.",
+          targets.club().map(club -> "/clubs/" + club.id()).orElse("/clubs"));
+      case CLUB_APPLICATION -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 소개를 고치고 모집 글을 올릴 수 있어요.", "/clubs/mine");
+      case SHOWCASE_APPLICATION -> new Sample("내 서비스 소개를 공개했어요", "이제 학생들이 볼 수 있어요.", "/services/mine");
+      case SERVICE -> new Sample("오늘 밤 점검해요", "밤 11시부터 30분 동안 앱을 쓸 수 없어요.", null);
+    };
+  }
+
+  private Sample notice(String title, String prefix, Interest category, Targets targets) {
+    SampleNotice notice = targets.notices().get(category.name());
+    return notice == null ? new Sample(title, prefix + "공지 제목", "/notices")
+        : new Sample(title, prefix + shorten(notice.title()), "/notices/" + notice.id());
+  }
+
+  private Sample target(String title, Optional<SampleTarget> target, String root) {
+    return new Sample(title, target.map(SampleTarget::title).orElse("글 제목"), target.map(it -> root + "/" + it.id()).orElse(root));
+  }
+
+  private String clubName(Targets targets) {
+    return targets.club().map(SampleTarget::title).orElse("동아리");
+  }
+
+  // 테스트로 보낼 수 있는 길이에 맞춘다
+  private String shorten(String title) {
+    return title.length() > 150 ? title.substring(0, 150) + "…" : title;
+  }
+}
