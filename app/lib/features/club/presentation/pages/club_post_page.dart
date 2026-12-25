@@ -3,9 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_font.dart';
-import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -16,6 +13,7 @@ import '../../domain/entities/club.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_form.dart';
 import '../widgets/club_image_field.dart';
+import '../widgets/day_field.dart';
 import '../widgets/managed_club_view.dart';
 
 /// 모집 글과 소식 쓰기. [postId]가 new면 [type]의 새 글이고, 아니면 그 글을 고친다.
@@ -130,14 +128,14 @@ class _PostFormState extends ConsumerState<_PostForm> {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         AppTextField(label: '제목', controller: _title, maxLength: 60),
-        _DayField(
+        DayField(
           label: _isRecruit ? '시작하는 날' : '열리는 날 (없어도 돼요)',
           day: _startsOn,
           onChanged: (day) => setState(() => _startsOn = day),
           clearable: !_isRecruit,
         ),
         if (!_always)
-          _DayField(
+          DayField(
             label: _isRecruit ? '끝나는 날' : '끝나는 날 (없어도 돼요)',
             day: _endsOn,
             // 시작하는 날보다 앞은 고를 수 없다
@@ -180,56 +178,6 @@ class _PostFormState extends ConsumerState<_PostForm> {
           keyboardType: TextInputType.multiline,
         ),
         ClubImageField(label: '포스터', controller: _image),
-      ],
-    );
-  }
-}
-
-/// 누르면 달력이 뜨는 날짜 칸.
-class _DayField extends StatelessWidget {
-  const _DayField({
-    required this.label,
-    required this.day,
-    required this.onChanged,
-    required this.clearable,
-    this.firstDay,
-  });
-
-  final String label;
-  final DateTime? day;
-  final DateTime? firstDay;
-  final ValueChanged<DateTime?> onChanged;
-
-  /// 고른 날을 다시 비울 수 있는지.
-  final bool clearable;
-
-  Future<void> _pick(BuildContext context) async {
-    final today = seoulNow(), first = firstDay ?? DateTime(today.year - 1), day = this.day ?? today;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: day.isBefore(first) ? first : day,
-      firstDate: first,
-      lastDate: DateTime(today.year + 2, 12, 31),
-      cancelText: '닫기',
-      confirmText: '고르기',
-    );
-    if (picked != null && context.mounted) onChanged(picked);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final day = this.day;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpace.s8,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
-        AppButton(label: day == null ? '날짜 고르기' : pastDateLabel(day), neutral: true, onPressed: () => _pick(context)),
-        if (clearable && day != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppLinkButton(label: '날짜 빼기', onPressed: () => onChanged(null)),
-          ),
       ],
     );
   }

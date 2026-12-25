@@ -226,13 +226,7 @@ class _CodingGuide extends StatelessWidget {
         Text('SW코딩 졸업인증', style: Theme.of(context).textTheme.titleLarge),
         const MutedText('TOSC 시험에서 인공지능융합대학은 3급, 다른 단과대학은 5급까지 받으면 통과해요. 응시료는 3~5급이 10,000원, 1~2급이 15,000원이에요.'),
         const MutedText('과목으로도 인증받을 수 있어요. 인공지능융합대학은 고급C프로그래밍및실습 B0 이상, 다른 단과대학은 K-MOOC:코딩과스토리텔링이에요.'),
-        AppButton(
-          label: 'TOSC에서 접수하기',
-          neutral: true,
-          onPressed: () async {
-            if (!await openWebLink(toscUrl) && context.mounted) showErrorNotice(context, '페이지를 열지 못했어요');
-          },
-        ),
+        AppButton(label: 'TOSC에서 접수하기', neutral: true, onPressed: () => openLink(context, toscUrl)),
       ],
     );
   }
