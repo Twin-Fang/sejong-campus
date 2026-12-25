@@ -168,7 +168,7 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
   );
 }
 
-/// 옮겨 간 서비스의 그림과 색을 준 이름이 든 흰 알약. 다른 알림과 헷갈리지 않게 모양을 달리한다.
+/// 옮겨 간 서비스의 그림과 색을 준 이름이 든 연한 크림슨 알약. 다른 알림과 헷갈리지 않게 모양을 달리한다.
 class _MovePill extends StatelessWidget {
   const _MovePill({required this.message, required this.move});
 
@@ -183,7 +183,7 @@ class _MovePill extends StatelessWidget {
       liveRegion: true,
       child: DecoratedBox(
         decoration: ShapeDecoration(
-          color: colors.bgFloating,
+          color: colors.bgBrandWeak,
           shape: const StadiumBorder(),
           shadows: [BoxShadow(color: colors.shadow, blurRadius: 20, offset: const Offset(0, 4))],
         ),
