@@ -20,7 +20,8 @@ function Room({ roomId }: { roomId: string }) {
     getMarketItem(targetId).then((it) => { if (alive) setFound(it); }, () => { if (alive) setFound(null); });
     return () => { alive = false; };
   }, [targetId, news]);
-  const leaveDesc = room?.peer !== null ? "지난 대화는 다시 볼 수 없고, 상대는 메시지를 더 보낼 수 없어요."
+  const leaveDesc = room?.peer !== null ? found?.mine && found.item.type === "USED_GOODS" && found.item.status !== "SOLD" ? "지난 대화는 다시 볼 수 없어요. 상대가 글에서 다시 말을 걸면 새로 대화할 수 있어요."
+      : "지난 대화는 다시 볼 수 없고, 상대는 메시지를 더 보낼 수 없어요."
     : !found ? "지난 대화는 다시 볼 수 없어요."
     : found.mine ? "내가 올린 글은 그대로 남아요. 글에서 언제든 다시 들어올 수 있어요."
     : `${typeOf(found.item.type).label} 참여도 함께 취소해요. ${found.item.status === "SOLD" ? "모집을 마친 글이라 다시 참여할 수 없어요." : "마감 전에는 다시 참여할 수 있어요."}`;
