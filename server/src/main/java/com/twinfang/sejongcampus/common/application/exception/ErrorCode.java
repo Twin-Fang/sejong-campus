@@ -114,6 +114,7 @@ public enum ErrorCode {
   MARKET_CHAT_UNAVAILABLE(HttpStatus.FORBIDDEN, "참여하면 단체방에서 대화할 수 있어요."),
   CHAT_PEER_LEFT(HttpStatus.CONFLICT, "상대가 대화를 나가서 메시지를 보낼 수 없어요."),
   CHAT_BLOCKED(HttpStatus.FORBIDDEN, "지금은 이 상대에게 메시지를 보낼 수 없어요."),
+  CHAT_REPLY_UNAVAILABLE(HttpStatus.CONFLICT, "지금은 볼 수 없는 메시지라 답장할 수 없어요. 답장을 닫고 새로 보내 주세요."),
   CHAT_ROOM_FULL(HttpStatus.CONFLICT, "대화방에 300명이 모두 들어왔어요. 자리가 나면 들어올 수 있어요."),
   CHAT_MEMBER_LEFT(HttpStatus.CONFLICT, "방에서 나갔던 학생이 있어요. 초대 링크를 보내면 다시 들어올 수 있어요."),
   COURSE_CHAT_ONLY(HttpStatus.FORBIDDEN, "이번 학기에 듣는 과목의 채팅방에 들어갈 수 있어요."),

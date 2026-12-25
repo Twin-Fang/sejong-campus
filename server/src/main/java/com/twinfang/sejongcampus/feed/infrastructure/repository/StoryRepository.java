@@ -7,8 +7,11 @@ import com.twinfang.sejongcampus.feed.core.FeedAudience;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -36,6 +39,17 @@ public class StoryRepository {
         .param("authorId", authorId)
         .query((rs, row) -> toRow(rs, viewerId))
         .list();
+  }
+
+  /** 볼 수 있는 스토리와 그것을 올린 회원 */
+  public Map<UUID, UUID> findVisibleAuthors(Collection<UUID> ids, UUID viewerId) {
+    return jdbcClient.sql("SELECT s.id, m.id AS author_id FROM story s JOIN member m ON m.id = s.member_id WHERE s.id IN (:ids) AND " + FeedVisibility.STORY)
+        .param("ids", ids)
+        .param("viewerId", viewerId)
+        .query((rs, row) -> Map.entry(rs.getObject("id", UUID.class), rs.getObject("author_id", UUID.class)))
+        .list()
+        .stream()
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
   }
 
   public UUID create(UUID memberId, String content, FeedAudience audience) {

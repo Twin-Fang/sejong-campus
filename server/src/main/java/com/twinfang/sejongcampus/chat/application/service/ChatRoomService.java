@@ -53,6 +53,7 @@ public class ChatRoomService {
   private final ChatRoomRepository roomRepository;
   private final ChatMessageRepository messageRepository;
   private final ChatFiles chatFiles;
+  private final ChatReferences chatReferences;
   private final CommunityModerationService moderationService;
   private final NotificationRepository notificationRepository;
   private final ApplicationEventPublisher eventPublisher;
@@ -241,13 +242,13 @@ public class ChatRoomService {
   }
 
   private Map<UUID, ChatMessageResponse> findLast(UUID memberId, List<UUID> roomIds) {
-    return chatFiles.fill(messageRepository.findLast(memberId, roomIds)).stream()
+    return chatReferences.fill(chatFiles.fill(messageRepository.findLast(memberId, roomIds)), memberId).stream()
         .collect(Collectors.toMap(ChatMessageResponse::roomId, Function.identity()));
   }
 
   private ChatPinResponse findPin(UUID roomId, UUID memberId) {
     return messageRepository.findPin(roomId, memberId)
-        .map(pin -> pin.withMessage(chatFiles.fill(List.of(pin.message())).getFirst()))
+        .map(pin -> pin.withMessage(chatReferences.fill(chatFiles.fill(List.of(pin.message())), memberId).getFirst()))
         .orElse(null);
   }
 
