@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.labpost.core.LabTarget;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
@@ -36,7 +37,7 @@ public class LabPostController {
 
   @GetMapping
   public PagedModel<LabPostSummaryResponse> getPosts(@AuthenticationPrincipal Jwt jwt,
-      @RequestParam(required = false) String query,
+      @RequestParam(required = false) @Size(max = 100) String query,
       @RequestParam(required = false) String department,
       @RequestParam(required = false) LabTarget target,
       @RequestParam(required = false) LabPostType type,

@@ -45,6 +45,6 @@ public class CourseAliasIndex {
   }
 
   private String toName(CourseAliasResponse course) {
-    return String.join("", SearchText.toWords(course.courseName()));
+    return SearchText.normalize(course.courseName().replace('|', ' '));
   }
 }

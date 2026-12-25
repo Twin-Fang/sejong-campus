@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
  */
 public record SearchQuery(List<String> literals, List<String> patterns) {
 
-  // 기호만 적은 검색어는 모든 글이 아니라 아무 글과도 맞지 않아야 한다. normalize한 글에는 빈칸이 없다
-  public static final SearchQuery NOTHING = new SearchQuery(List.of(" "), List.of(" "));
+  // 기호만 적은 검색어는 모든 글이 아니라 아무 글과도 맞지 않아야 한다. normalize한 글에는 이어진 빈칸이 없다
+  public static final SearchQuery NOTHING = new SearchQuery(List.of("  "), List.of("  "));
 
   // SearchSql의 :patterns에 넣는다
   public String[] patternArray() {

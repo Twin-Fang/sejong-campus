@@ -43,14 +43,15 @@ public class CourseAliasCollector {
   public void collect() {
     List<String> names = findUnprocessedNames();
     int saved = 0;
-    try {
-      for (int start = 0; start < names.size(); start += BATCH_SIZE) {
+    for (int start = 0; start < names.size(); start += BATCH_SIZE) {
+      try {
         List<CourseAliases> courses = workerClient.createCourseAliases(names.subList(start, Math.min(names.size(), start + BATCH_SIZE)));
         aliasService.saveGenerated(courses);
         saved += courses.size();
+      } catch (CustomException e) {
+        // 한 묶음이 계속 실패해도 뒤의 과목은 채운다
+        log.warn("과목 별칭을 만들지 못해 다음에 다시 묻는다. {}번째 과목부터 {}개", start + 1, Math.min(BATCH_SIZE, names.size() - start));
       }
-    } catch (CustomException e) {
-      log.warn("과목 별칭을 만들지 못해 다음에 다시 묻는다. 남은 과목 {}개", names.size() - saved);
     }
     if (saved > 0) {
       log.info("과목 {}개의 별칭 저장", saved);
