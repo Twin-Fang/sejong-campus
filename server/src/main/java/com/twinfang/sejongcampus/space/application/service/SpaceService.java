@@ -2,7 +2,6 @@ package com.twinfang.sejongcampus.space.application.service;
 
 import com.twinfang.sejongcampus.academic.infrastructure.client.SisSession;
 import com.twinfang.sejongcampus.academic.application.service.SchoolSessionService;
-import com.twinfang.sejongcampus.academic.infrastructure.client.SisSessionStore;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
@@ -65,7 +64,6 @@ public class SpaceService {
   }
 
   private final SpaceClient spaceClient;
-  private final SisSessionStore sisSessionStore;
   private final SchoolSessionService schoolSessionService;
   private final MemberService memberService;
   // 하루치를 읽는 데 학교에 5~6번 요청한다. 같은 날을 여럿이 봐도 1분에 한 번만 읽는다
@@ -191,16 +189,16 @@ public class SpaceService {
   }
 
   private <T> T withSession(Member member, Function<SisSession, T> work) {
-    SisSession session = schoolSessionService.require(member.getStudentId());
-    try {
-      return work.apply(session);
-    } catch (SpaceClient.NotSignedInException e) {
-      if (session.connectedAt().plus(JUST_CONNECTED).isAfter(Instant.now())) {
-        log.warn("방금 이은 포털 접속으로 학술정보원에 들어가지 못했습니다");
-        throw new CustomException(ErrorCode.SPACE_UNAVAILABLE);
+    return schoolSessionService.call(member.getId(), session -> {
+      try {
+        return work.apply(session);
+      } catch (SpaceClient.NotSignedInException e) {
+        if (session.connectedAt().plus(JUST_CONNECTED).isAfter(Instant.now())) {
+          log.warn("방금 이은 포털 접속으로 학술정보원에 들어가지 못했습니다");
+          throw new CustomException(ErrorCode.SPACE_UNAVAILABLE);
+        }
+        throw new CustomException(ErrorCode.SCHOOL_LOGIN_REQUIRED);
       }
-      sisSessionStore.remove(member.getStudentId());
-      throw new CustomException(ErrorCode.SCHOOL_LOGIN_REQUIRED);
-    }
+    });
   }
 }

@@ -43,6 +43,7 @@ public class AuthService {
   private final SuspensionRepository suspensionRepository;
   private final CreditService creditService;
   private final ReviewAccount reviewAccount;
+  private final SchoolCredentialService schoolCredentialService;
 
   public PortalProfile authenticate(String studentId, String password, String address) {
     loginAttemptLimiter.check(address, studentId);
@@ -71,6 +72,7 @@ public class AuthService {
     if (reviewAccount.matches(profile.studentId())) {
       return member;
     }
+    member.ifPresent(found -> schoolCredentialService.save(found.getId(), password));
     member.filter(found -> found.getCompetencyConsentedAt() != null)
         .ifPresent(found -> saveWhenCollected(found, competencyCollector.collect(profile.studentId(), password), competencyService::save));
     member.filter(found -> academicService.isConsented(found.getId()))
@@ -78,13 +80,13 @@ public class AuthService {
     return member;
   }
 
-  // 가입할 때는 비밀번호가 없으므로 점수와 성적을 지금 받아 두고, 동의해야 저장한다
+  // 점수와 성적을 지금 받아 두고, 동의해야 비밀번호와 함께 저장한다
   public String issueSignupTicket(PortalProfile profile, String password) {
     if (reviewAccount.matches(profile.studentId())) {
-      return signupTicketStore.put(profile, CompletableFuture.completedFuture(Optional.empty()),
+      return signupTicketStore.put(profile, null, CompletableFuture.completedFuture(Optional.empty()),
           CompletableFuture.completedFuture(Optional.empty()));
     }
-    return signupTicketStore.put(profile, competencyCollector.collect(profile.studentId(), password),
+    return signupTicketStore.put(profile, password, competencyCollector.collect(profile.studentId(), password),
         academicCollector.collect(profile.studentId(), password));
   }
 
@@ -103,6 +105,9 @@ public class AuthService {
     String careerGoal = request.careerGoal() == null ? "" : request.careerGoal().strip();
     Member member = memberService.signup(
         pending.profile(), request.interests().stream().distinct().toList(), careerGoal, request.profile());
+    if (pending.password() != null) {
+      schoolCredentialService.save(member.getId(), pending.password());
+    }
     academicService.consent(member.getId());
     creditService.openWallet(member.getId());
     saveWhenCollected(member, pending.competency(), competencyService::save);
@@ -115,6 +120,7 @@ public class AuthService {
     String studentId = memberService.getMember(memberId).getStudentId();
     reviewAccount.requireSchoolAccount(studentId);
     authenticate(studentId, password, address);
+    schoolCredentialService.save(memberId, password);
     AcademicData data;
     try {
       data = academicCollector.getNow(studentId, password);
@@ -127,11 +133,12 @@ public class AuthService {
     academicService.save(memberId, data);
   }
 
-  // 끊긴 학사정보시스템 접속을 다시 만든다. 비밀번호는 이 호출에만 쓰고 저장하지 않는다
+  // 저장한 비밀번호가 없거나 학교가 거절했을 때, 비밀번호를 다시 받아 학사정보시스템에 접속한다
   public void connectSchool(UUID memberId, String password, String address) {
     String studentId = memberService.getMember(memberId).getStudentId();
     reviewAccount.requireSchoolAccount(studentId);
     authenticate(studentId, password, address);
+    schoolCredentialService.save(memberId, password);
     try {
       sisSessionStore.connect(studentId, password);
     } catch (RuntimeException e) {
