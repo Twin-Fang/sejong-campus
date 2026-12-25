@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/solid_scenes.dart';
@@ -234,6 +236,22 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     context.pushReplacement('/graduate/recruits/$id');
   }
 
+  // 연구분야는 연구실을 고르면 저절로 채워져, 고르는 칸과 함께 고칠 때만 견준다
+  bool _isChanged() {
+    final old = _old, detail = widget.detail;
+    return _title.text != (old?.title ?? '') ||
+        _applyMethod.text != (detail?.applyMethod ?? '') ||
+        _content.text != (detail?.content ?? '') ||
+        _startsOn != old?.startsOn ||
+        _endsOn != old?.endsOn ||
+        !listEquals([for (final file in _files) file.id], [for (final file in detail?.files ?? const []) file.id]) ||
+        (old != null &&
+            (_type != old.type ||
+                _lab?.id != old.professorId ||
+                _field.text != old.researchField ||
+                !setEquals(_targets, {...old.targets})));
+  }
+
   void _redraw([String? _]) => setState(() {});
 
   // 연구실을 사칭하기 어렵게 익명은 고를 수 없다. 서버도 막는다
@@ -258,73 +276,76 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         SubmitButton(busy: _sending, onPressed: isReady ? _send : null),
         const SizedBox(width: AppSpace.s16),
       ],
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpace.s20,
+      body: LeaveGuard(
+        isChanged: _isChanged,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpace.s20,
+                  children: [
+                    ChipField(
+                      label: '어떤 글이에요?',
+                      options: [for (final type in LabPostType.values) (type, type.label)],
+                      selected: _type,
+                      onSelect: (type) => setState(() => _type = type),
+                    ),
+                    LabPicker(picked: _lab, onPick: _pick, onClear: () => setState(() => _lab = null)),
+                    AppTextField(
+                      label: '연구분야 (안 적어도 돼요)',
+                      controller: _field,
+                      maxLength: _maxField,
+                      minLines: 1,
+                      maxLines: 3,
+                    ),
+                    AppTextField(label: '제목', controller: _title, maxLength: _maxTitle, onChanged: _redraw),
+                    if (_isRecruit) ..._recruitFields(),
+                    AppTextField(
+                      label: '내용',
+                      hint: _isRecruit ? '하는 일과 바라는 점을 적어 주세요' : '연구실에서 알리고 싶은 소식을 적어 주세요',
+                      controller: _content,
+                      maxLength: _maxContent,
+                      minLines: 6,
+                      maxLines: null,
+                      onChanged: _redraw,
+                    ),
+                    if (_files.isNotEmpty) AttachmentList(files: _files, onChanged: setFiles, busy: _uploading),
+                    if (missing.isNotEmpty) MutedText('아직 비어 있어요: ${missing.join(', ')}'),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
+              child: Row(
                 children: [
-                  ChipField(
-                    label: '어떤 글이에요?',
-                    options: [for (final type in LabPostType.values) (type, type.label)],
-                    selected: _type,
-                    onSelect: (type) => setState(() => _type = type),
+                  Expanded(
+                    child: AttachButtons(
+                      files: _files,
+                      onChanged: setFiles,
+                      busy: _uploading,
+                      onBusy: (busy) => setState(() => _uploading = busy),
+                    ),
                   ),
-                  LabPicker(picked: _lab, onPick: _pick, onClear: () => setState(() => _lab = null)),
-                  AppTextField(
-                    label: '연구분야 (안 적어도 돼요)',
-                    controller: _field,
-                    maxLength: _maxField,
-                    minLines: 1,
-                    maxLines: 3,
-                  ),
-                  AppTextField(label: '제목', controller: _title, maxLength: _maxTitle, onChanged: _redraw),
-                  if (_isRecruit) ..._recruitFields(),
-                  AppTextField(
-                    label: '내용',
-                    hint: _isRecruit ? '하는 일과 바라는 점을 적어 주세요' : '연구실에서 알리고 싶은 소식을 적어 주세요',
-                    controller: _content,
-                    maxLength: _maxContent,
-                    minLines: 6,
-                    maxLines: null,
-                    onChanged: _redraw,
-                  ),
-                  if (_files.isNotEmpty) AttachmentList(files: _files, onChanged: setFiles, busy: _uploading),
-                  if (missing.isNotEmpty) MutedText('아직 비어 있어요: ${missing.join(', ')}'),
+                  if (_old == null)
+                    PickButton(
+                      label: _display.label,
+                      semanticsLabel: '이름 표시 ${_display.label}',
+                      color: context.colors.fgNeutral,
+                      filled: true,
+                      onPressed: _pickDisplay,
+                    ),
                 ],
               ),
             ),
-          ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: AttachButtons(
-                    files: _files,
-                    onChanged: setFiles,
-                    busy: _uploading,
-                    onBusy: (busy) => setState(() => _uploading = busy),
-                  ),
-                ),
-                if (_old == null)
-                  PickButton(
-                    label: _display.label,
-                    semanticsLabel: '이름 표시 ${_display.label}',
-                    color: context.colors.fgNeutral,
-                    filled: true,
-                    onPressed: _pickDisplay,
-                  ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
