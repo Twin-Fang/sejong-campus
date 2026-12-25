@@ -51,20 +51,10 @@ class SlotPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s16,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-          child: Row(
-            spacing: AppSpace.s6,
-            children: [
-              for (final day in days)
-                _DayTile(
-                  day: day,
-                  selected: day == slot.date,
-                  onTap: () => onChanged((date: day, start: slot.start, end: slot.end, people: slot.people)),
-                ),
-            ],
-          ),
+        DayStrip(
+          days: [for (final day in days) (date: day, closed: false)],
+          selected: slot.date,
+          onChanged: (day) => onChanged((date: day, start: slot.start, end: slot.end, people: slot.people)),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
@@ -85,26 +75,51 @@ class SlotPicker extends StatelessWidget {
   }
 }
 
+/// 옆으로 밀어 고르는 날짜. closed인 날은 누를 수 없다.
+class DayStrip extends StatelessWidget {
+  const DayStrip({super.key, required this.days, required this.selected, required this.onChanged});
+
+  final List<({DateTime date, bool closed})> days;
+  final DateTime selected;
+  final ValueChanged<DateTime> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+    child: Row(
+      spacing: AppSpace.s6,
+      children: [
+        for (final (:date, :closed) in days)
+          _DayTile(day: date, selected: date == selected, onTap: closed ? null : () => onChanged(date)),
+      ],
+    ),
+  );
+}
+
 class _DayTile extends StatelessWidget {
   const _DayTile({required this.day, required this.selected, required this.onTap});
 
   final DateTime day;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// 쉬는 날이면 null이다.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final color = selected ? AppColors.onSolid : colors.fgNeutral;
+    final closed = onTap == null;
+    final color = selected ? AppColors.onSolid : (closed ? colors.fgSubtle : colors.fgNeutral);
     return Semantics(
       button: true,
       selected: selected,
-      label: '${day.month}월 ${day.day}일 ${weekdayLabel(day)}요일',
+      label: '${day.month}월 ${day.day}일 ${weekdayLabel(day)}요일${closed ? ', 쉬는 날' : ''}',
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: selected ? colors.fgBrand : colors.bgNeutralWeak,
+        color: selected ? colors.fgBrand : (closed ? Colors.transparent : colors.bgNeutralWeak),
         borderRadius: BorderRadius.circular(AppRadius.r4),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

@@ -41,6 +41,8 @@ import '../features/search/presentation/pages/search_page.dart';
 import '../features/settings/presentation/pages/notification_domain_page.dart';
 import '../features/settings/presentation/pages/notification_settings_page.dart';
 import '../features/settings/presentation/pages/settings_page.dart';
+import '../features/space/domain/entities/space.dart';
+import '../features/space/presentation/pages/space_page.dart';
 import '../features/study/presentation/pages/study_page.dart';
 import 'main_shell.dart';
 import 'member_page.dart';
@@ -133,8 +135,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/classrooms',
-        builder: (_, state) =>
-            memberPage(session, GuestTab.classrooms, ClassroomsPage(building: state.uri.queryParameters['building'])),
+        builder: (_, state) => ClassroomsPage(building: state.uri.queryParameters['building']),
+      ),
+      GoRoute(
+        path: '/classrooms/study',
+        builder: (_, _) => const SpacePage(key: ValueKey(SpaceKind.study), kind: SpaceKind.study),
+      ),
+      GoRoute(
+        path: '/classrooms/lounge',
+        builder: (_, _) => const SpacePage(key: ValueKey(SpaceKind.lounge), kind: SpaceKind.lounge),
       ),
       GoRoute(
         path: '/classrooms/reservations',
