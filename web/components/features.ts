@@ -7,6 +7,7 @@ export type Feature = { href: string; label: string; icon: IconName; isNew?: boo
 /** 서비스의 모든 기능. 전체 메뉴와 홈 바로가기가 이 목록을 같이 쓴다 */
 export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   { title: "수업", items: [
+    { href: "/courses", label: "내 과목", icon: "book", isNew: true },
     { href: "/timetable", label: "시간표 짜기", icon: "calendar" },
     { href: "/registration", label: "수강신청 연습", icon: "clock" },
     { href: "/reviews", label: "강의평", icon: "star" },
@@ -17,6 +18,8 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   ] },
   { title: "커뮤니티", items: [
     { href: "/community/boards", label: "게시판", icon: "chat" },
+    { href: "/chat", label: "채팅", icon: "talk", isNew: true },
+    { href: "/friends", label: "친구", icon: "people", isNew: true },
     { href: "/clubs", label: "동아리", icon: "flag" },
     { href: "/market", label: "장터", icon: "bag" },
   ] },

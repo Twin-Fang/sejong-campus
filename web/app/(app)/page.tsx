@@ -7,6 +7,7 @@ import { Composer } from "@/components/Composer";
 import { BuildingNames } from "@/components/home/BuildingNames";
 import { Calendar } from "@/components/home/Calendar";
 import { Outside, type ContestRows, type OutsideKind } from "@/components/home/Contests";
+import { CourseDeadlines } from "@/components/home/CourseDeadlines";
 import { FitNotices } from "@/components/home/FitNotices";
 import { BuildingsSkeleton, CalendarSkeleton, TodaySkeleton } from "@/components/home/HomeSkeleton";
 import { MyKnowledge } from "@/components/home/MyKnowledge";
@@ -139,6 +140,7 @@ export default function HomePage() {
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
       <Shortcuts />
+      {student ? <CourseDeadlines /> : null}
       {campus && home ? <TodayCampus events={campus.events.now} closing={home.closingToday ?? []} due={due} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
       {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} left={popped ? leftOpen : null} onView={(view) => { leftOpen = view; }} /> : null}

@@ -38,6 +38,8 @@ export type Me = {
   admissionYear: string;
   communityConsented: boolean;
   avatar: AvatarCode;
+  /** 다른 학생이 학번이나 이름으로 나를 찾을 수 있는지 */
+  searchable: boolean;
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
@@ -413,8 +415,10 @@ export const getClub = (id: string) => request<Club>("GET", `${CLUBS}/${encodeUR
 export const getMyClubs = () => request<MyClubs>("GET", MY_CLUBS);
 export const changeClubSave = (id: string, saved: boolean) => request(saved ? "PUT" : "DELETE", `${MY_CLUBS}/saved/${id}`);
 /** 동아리 모집 알림 설정을 읽는 데 쓰는 값만 적는다 */
-export type NotificationSettings = { enabled: boolean; domains: { code: string; enabled: boolean; kinds: { code: string; enabled: boolean }[] }[] };
+export type NotificationSettings = { enabled: boolean; domains: { code: string; enabled: boolean; kinds: { code: string; label: string; enabled: boolean }[] }[] };
 export const getNotificationSettings = () => request<NotificationSettings>("GET", "/api/me/notifications/settings");
+/** 보낸 것만 바뀐다 */
+export const changeNotificationSettings = (body: { enabled?: boolean; domains?: Record<string, boolean>; kinds?: Record<string, boolean> }) => request<NotificationSettings>("PATCH", "/api/me/notifications/settings", body);
 export const applyClubManager = (body: { clubId: string; role: string; evidence: string }) => request("POST", `${MY_CLUBS}/applications`, body);
 export const getManagedClub = (id: string) => request<Club>("GET", `${MY_CLUBS}/${encodeURIComponent(id)}`);
 export const putClubIntroduction = (id: string, body: ClubIntroductionInput) => request<Club>("PUT", `${MY_CLUBS}/${id}`, body);
@@ -595,7 +599,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);
@@ -626,6 +630,7 @@ export type FeedPost = { id: string; author: FeedMember; content: string; ratio:
 export type FeedPageOf = { posts: FeedPost[]; nextCursor: string | null };
 /** 지웠거나 볼 수 없는 댓글은 답글이 있을 때만 오고 author와 content가 null이다 */
 export type FeedComment = { id: string; author: FeedMember | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number; createdAt: string; replies: FeedComment[] };
+/** REQUESTED는 내가 보낸 요청, RECEIVED는 내가 받은 요청이다 */
 export type FriendRelation = "NONE" | "REQUESTED" | "RECEIVED" | "FRIEND";
 /** introduction은 프로필을 공개한 학생과 나에게만 있다 */
 export type FeedProfile = { member: FeedMember; mine: boolean; relation: FriendRelation; introduction: Introduction | null; interests: string[]; postCount: number; hasStory: boolean; storySeen: boolean };
@@ -700,11 +705,12 @@ export const uploadMarketImage = (file: File) => {
 /** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
 export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP";
 /** 채팅 목록을 나누는 서비스 */
-export type ChatDomain = "MARKET" | "CLUB";
+export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM";
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
-  avatar: AvatarCode | null; content: string; files: Attachment[]; clientMessageId: string | null; createdAt: string;
+  avatar: AvatarCode | null; /** 보낸 글에 문서 이름을 덧붙인 것이라 목록에만 쓴다. 대화에는 text와 documents를 그린다 */ content: string; text: string;
+  /** 사진 */ files: Attachment[]; documents: Attachment[]; clientMessageId: string | null; createdAt: string;
 };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
@@ -712,23 +718,99 @@ export type ChatRoom = {
   myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
 };
 export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null };
-export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[] };
+/** 고정한 공지. 바뀌면 NOTICE 메시지가 온다 */
+export type ChatPin = { message: ChatMessage; pinnedBy: string; pinnedAt: string };
+export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[]; pin: ChatPin | null };
 const CHAT = "/api/chat/rooms";
 export const CHAT_SOCKET_URL = `${BASE_URL.replace(/^http/, "ws")}/api/chat/ws`;
-export const getChatRooms = (domain: ChatDomain) => request<PageOf<ChatRoom>>("GET", `${CHAT}?domain=${domain}&size=100`);
+/** domain이 없으면 모든 서비스의 방이 온다 */
+export const getChatRooms = (domain?: ChatDomain) => request<PageOf<ChatRoom>>("GET", `${CHAT}?size=100${domain ? `&domain=${domain}` : ""}`);
+/** 모든 방의 안 읽은 메시지. 알림을 끈 방은 뺀다 */
+export const countUnreadChat = () => request<{ count: number }>("GET", `${CHAT}/unread-count`);
 export const getChatRoom = (id: string) => request<ChatRoomDetail>("GET", `${CHAT}/${encodeURIComponent(id)}`);
 /** 번호가 작은 것부터 온다. 범위를 주지 않으면 가장 최근 것이다 */
 export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number; size?: number } = {}) =>
   request<{ messages: ChatMessage[]; hasMore: boolean }>("GET", `${CHAT}/${encodeURIComponent(roomId)}/messages?${new URLSearchParams(Object.entries(range).map(([name, seq]) => [name, String(seq)]))}`);
 /** 다시 보낼 때 같은 clientMessageId를 쓰면 한 번만 저장한다 */
-export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[] }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
-export const chatPhotoUrl = ({ roomId, id }: ChatMessage, fileId: string) => `${BASE_URL}${CHAT}/${roomId}/messages/${id}/files/${fileId}/content`;
+export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[]; documentIds: string[] }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
+/** 사진과 문서를 받는 주소 */
+export const chatFileUrl = ({ roomId, id }: ChatMessage, fileId: string) => `${BASE_URL}${CHAT}/${roomId}/messages/${id}/files/${fileId}/content`;
 export const readChat = (roomId: string, seq: number) => request("PUT", `${CHAT}/${roomId}/read`, { seq });
 export const setChatMuted = (roomId: string, muted: boolean) => request("PUT", `${CHAT}/${roomId}/muted`, { muted });
 export const setChatViewing = (roomId: string, viewing: boolean) => request(viewing ? "PUT" : "DELETE", `${CHAT}/${roomId}/viewing`);
 export const reportChatMessage = ({ roomId, id }: ChatMessage, reason: ReportReason) => request("PUT", `${CHAT}/${roomId}/messages/${id}/report`, { reason });
 export const blockChatParticipant = (roomId: string, participantId: string) => request("PUT", `${CHAT}/${roomId}/participants/${participantId}/block`);
 export const leaveChat = (roomId: string) => request("DELETE", `${CHAT}/${roomId}/participants/me`);
+/** 방에 하나뿐이라 다른 메시지를 고정하면 바뀐다 */
+export const pinChatMessage = ({ roomId, id }: ChatMessage) => request("PUT", `${CHAT}/${roomId}/messages/${id}/pin`);
+export const unpinChat = (roomId: string) => request("DELETE", `${CHAT}/${roomId}/pin`);
+
+// 과목 채팅방과 팀 채팅방(#906). 돌려받는 id는 대화할 채팅방이다
+/** 이번 학기에 듣는 과목의 채팅방. roomId는 내가 들어가 있을 때만 있다 */
+export type CourseChat = { courseNumber: string; section: string; name: string; memberCount: number; roomId: string | null };
+export const getCourseChats = () => request<CourseChat[]>("GET", "/api/course-chats");
+export const enterCourseChat = ({ courseNumber, section }: CourseChat) => request<{ id: string }>("POST", "/api/course-chats", { courseNumber, section });
+/** LEFT는 이 방에서 나갔던 학생이라 초대 링크로만 다시 들어온다 */
+export type TeamCandidate = FeedMember & { state: "INVITABLE" | "JOINED" | "LEFT" };
+export type TeamCandidates = { friends: TeamCandidate[]; courses: { name: string; section: string; members: TeamCandidate[] }[] };
+export type TeamInviteLink = { code: string; path: string; /** 방장이라 링크를 바꿀 수 있다 */ renewable: boolean };
+const TEAM_CHATS = "/api/team-chats";
+export const createTeamChat = (name: string, memberIds: string[]) => request<{ id: string }>("POST", TEAM_CHATS, { name, memberIds });
+/** 방을 만들기 전이면 roomId가 없다 */
+export const getTeamCandidates = (roomId?: string) => request<TeamCandidates>("GET", `${TEAM_CHATS}/candidates${roomId ? `?roomId=${encodeURIComponent(roomId)}` : ""}`);
+export const inviteToTeam = (roomId: string, memberIds: string[]) => request("POST", `${TEAM_CHATS}/${roomId}/members`, { memberIds });
+export const getTeamInviteLink = (roomId: string) => request<TeamInviteLink>("GET", `${TEAM_CHATS}/${encodeURIComponent(roomId)}/invite-link`);
+export const renewTeamInviteLink = (roomId: string) => request<TeamInviteLink>("POST", `${TEAM_CHATS}/${roomId}/invite-link`);
+/** roomId는 이미 들어가 있을 때만 있다 */
+export const getTeamInvitation = (code: string) => request<{ name: string; memberCount: number; roomId: string | null }>("GET", `${TEAM_CHATS}/invitations/${encodeURIComponent(code)}`);
+export const joinTeam = (code: string) => request<{ id: string }>("POST", `${TEAM_CHATS}/invitations/${encodeURIComponent(code)}`);
+
+// 친구(#905). 목록, 요청, 받기는 위의 피드가 함께 쓴다
+const FRIENDS = "/api/friends";
+export const getFriendRequests = () => request<{ received: Friend[]; sent: Friend[] }>("GET", `${FRIENDS}/requests`);
+/** 학번 전체나 이름 전체가 같은 학생 */
+export const searchFriends = (keyword: string) => request<Friend[]>("POST", `${FRIENDS}/search`, { keyword });
+/** 거절, 요청 취소, 친구 끊기 */
+export const removeFriend = (memberId: string) => request("DELETE", `${FRIENDS}/${memberId}`);
+export const blockFriend = (memberId: string) => request("PUT", `${FRIENDS}/${memberId}/block`);
+export const openFriendChat = (memberId: string) => request<{ id: string }>("POST", `${FRIENDS}/${memberId}/chat`);
+export const createFriendCode = () => request<{ code: string; path: string; expiresAt: string }>("POST", `${FRIENDS}/codes`);
+export const getFriendCodeOwner = (code: string) => request<Friend>("GET", `${FRIENDS}/codes/${encodeURIComponent(code)}`);
+export const addFriendByCode = (code: string) => request<Friend>("POST", `${FRIENDS}/codes/${encodeURIComponent(code)}`);
+export const setSearchable = (searchable: boolean) => request<Me>("PUT", "/api/me/searchable", { searchable });
+
+// 집현캠퍼스의 내 과목(#902). url은 집현캠퍼스에서 여는 주소다
+/** passwordRequired면 학교가 저장한 비밀번호를 거절했다. checkedAt은 마지막으로 다 모은 때이고 아직 모으지 못했으면 null이다 */
+export type EcampusConnection = { connected: boolean; passwordRequired: boolean; collecting: boolean; connectedAt: string | null; checkedAt: string | null };
+/** courseNumber와 section이 모두 있어야 과목 채팅방과 이어진다. 시간표에서 찾지 못하면 slots가 비어 있다 */
+export type EcampusCourse = {
+  id: number; name: string; courseNumber: string | null; section: string | null; extracurricular: boolean; slots: { day: string; start: string; end: string }[]; room: string | null;
+  newNoticeCount: number; newMaterialCount: number; todoCount: number; url: string;
+};
+export type EcampusPostKind = "NOTICE" | "MATERIAL";
+/** readable이 아니면 url로 집현캠퍼스에서 연다 */
+export type EcampusPost = { id: string; courseId: number; kind: EcampusPostKind; title: string; postedOn: string | null; unread: boolean; readable: boolean; url: string };
+/** startsAt은 영상에만 있다. done은 냈거나 다 봤는지이고 집현캠퍼스가 알려 주지 않으면 null이다 */
+export type EcampusTask = { id: string; courseId: number; courseName: string; kind: "ASSIGNMENT" | "VIDEO"; title: string; startsAt: string | null; endsAt: string | null; done: boolean | null; url: string };
+/** todos는 끝내지 않은 것부터, notices와 materials는 새것부터 5개다 */
+export type EcampusCourseDetail = { course: EcampusCourse; todos: EcampusTask[]; notices: EcampusPost[]; noticeCount: number; materials: EcampusPost[]; materialCount: number };
+export type EcampusCourses = { term: { year: number; code: string; name: string }; checkedAt: string | null; courses: EcampusCourse[] };
+/** content는 줄바꿈이 든 글자이고 attachments는 파일 이름이다 */
+export type EcampusPostDetail = { post: EcampusPost; courseName: string; postedAt: string | null; content: string; attachments: string[]; hasImages: boolean };
+const ECAMPUS = "/api/ecampus";
+export const getEcampusConnection = () => request<EcampusConnection>("GET", `${ECAMPUS}/connection`);
+export const connectEcampus = () => request<EcampusConnection>("POST", `${ECAMPUS}/connection`);
+/** 모은 것을 바로 지운다 */
+export const disconnectEcampus = () => request("DELETE", `${ECAMPUS}/connection`);
+export const refreshEcampus = () => request<EcampusConnection>("POST", `${ECAMPUS}/refresh`);
+export const getEcampusCourses = () => request<EcampusCourses>("GET", `${ECAMPUS}/courses`);
+export const getEcampusDeadlines = () => request<EcampusTask[]>("GET", `${ECAMPUS}/deadlines`);
+export const getEcampusCourse = (id: string) => request<EcampusCourseDetail>("GET", `${ECAMPUS}/courses/${encodeURIComponent(id)}`);
+export const getEcampusPosts = (id: string, kind: EcampusPostKind, page: number) => request<PageOf<EcampusPost>>("GET", `${ECAMPUS}/courses/${encodeURIComponent(id)}/posts?kind=${kind}&page=${page}`);
+export const readEcampusPosts = (id: string, kind: EcampusPostKind) => request("PUT", `${ECAMPUS}/courses/${encodeURIComponent(id)}/posts/read?kind=${kind}`);
+export const getEcampusPost = (id: string) => request<EcampusPostDetail>("GET", `${ECAMPUS}/posts/${encodeURIComponent(id)}`);
+export const readEcampusPost = (id: string) => request("PUT", `${ECAMPUS}/posts/${encodeURIComponent(id)}/read`);
+
 /** 연구실 모집. 글은 커뮤니티 글이라 지우기, 댓글, 좋아요, 신고, 차단, 첨부 파일은 커뮤니티 것을 쓴다 */
 export type LabPostType = "RECRUIT" | "PROMOTION";
 export type LabTarget = "UNDERGRADUATE" | "MASTER" | "DOCTOR";

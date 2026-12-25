@@ -14,8 +14,8 @@ export const EASE = "cubic-bezier(.2, .7, .2, 1)";
 type Entry = { key: string; index: number; url: string | null };
 type NavigationApi = { currentEntry: Entry | null; entries: () => Entry[]; traverseTo: (key: string) => unknown };
 
-// 알림이 여는 /chat은 서비스의 방으로 넘겨 주기만 한다
-const isMain = (path: string) => !serviceOf(path) && !/^\/(login|onboarding|admin|chat)(\/|$)/.test(path);
+// 알림은 /chat 아래의 방 주소로 여는데, 장터와 동아리의 방이면 그 서비스로 넘겨 준다
+const isMain = (path: string) => !serviceOf(path) && !/^\/((login|onboarding|admin)(\/|$)|chat\/.)/.test(path);
 /** 본체이거나 본체의 갈래. 다른 서비스에서 나오면 여기로 돌아온다 */
 const isBase = (path: string) => isMain(path) || !!serviceOf(path)?.branch;
 
@@ -50,6 +50,9 @@ export function leaveLabel(path: string) {
 export function ServiceMove() {
   const path = usePathname(), search = useSearchParams().toString(), service = serviceOf(path);
   const last = useRef(service);
+  // 본체에서 프로필만 보고 돌아갈 때는 옮겨 다닌다고 느끼지 않아 알리지 않는다
+  const isProfileOnly = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     const here = path + (search && `?${search}`) + location.hash;
     if (isMain(path)) sessionStorage.setItem(MAIN_KEY, here);
@@ -59,16 +62,18 @@ export function ServiceMove() {
     const before = last.current;
     if (before === service) return;
     last.current = service;
+    clearTimeout(timer.current);
+    const wasProfileOnly = isProfileOnly.current;
+    isProfileOnly.current = !before && path.startsWith("/members/");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!still) document.querySelectorAll("[data-service-name], [data-service-menu] a").forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: EASE }));
     // transform을 쓰면 화면에 붙은 글쓰기 버튼까지 본문을 따라 자리가 바뀐다
     if (!still) document.querySelector("main")?.animate([{ opacity: 0, position: "relative", top: "12px" }, { opacity: 1, position: "relative", top: "0px" }], { duration: 300, easing: EASE });
     // 넓은 화면은 주소와 머리줄이 바뀐 것을 알려 준다
-    if (!matchMedia("(max-width: 760px)").matches) return;
+    if (isProfileOnly.current || (wasProfileOnly && !service) || !matchMedia("(max-width: 760px)").matches) return;
     // 다른 서비스에서 갈래로 나온 것은 돌아온 것이다
     const message = service && (!service.branch || !before) ? `${toward(service.name)} 이동했어요` : `${toward(service?.name ?? HOME)} 돌아왔어요`;
-    const timer = setTimeout(() => toastBelowHeader(message), TOAST_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [service]);
+    timer.current = setTimeout(() => toastBelowHeader(message), TOAST_DELAY_MS);
+  }, [service, path]);
   return null;
 }
