@@ -569,7 +569,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "INQUIRY_IMAGE";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);
@@ -971,7 +971,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"communityReports" | "chatReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "showcaseApplications" | "eventsWithoutBuilding", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "showcaseApplications" | "eventsWithoutBuilding", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -1151,3 +1151,22 @@ export type AnswerFeedback = { question: AdminQuestion; rating: AnswerRating; re
 export type AnswerFeedbackSummary = { likes: number; dislikes: number; reasons: Partial<Record<AnswerFeedbackReason, number>>; comparing: boolean; currentChosen: number; candidateChosen: number };
 export const getAnswerFeedbacks = (rating: AnswerRating, page: number) => request<Paged<AnswerFeedback>>("GET", `/api/admin/answer-feedbacks?rating=${rating}&page=${page}`);
 export const getAnswerFeedbackSummary = () => request<AnswerFeedbackSummary>("GET", "/api/admin/answer-feedbacks/summary");
+
+// 문의와 오류 제보(#832). environment는 오류 제보에만 있고, 화면에 보인 글자를 그대로 보낸다
+export type InquiryType = "QUESTION" | "BUG";
+export type InquiryStatus = "OPEN" | "IN_PROGRESS" | "DONE";
+export type InquiryEnvironment = { client: string | null; device: string | null; screen: string | null };
+export type Inquiry = { id: string; type: InquiryType; content: string; status: InquiryStatus; images: Attachment[]; answer: string | null; answeredAt: string | null; createdAt: string };
+export const getInquiries = (size: number) => request<Paged<Inquiry>>("GET", `/api/inquiries?size=${size}`);
+export const getInquiry = (id: string) => request<Inquiry>("GET", `/api/inquiries/${encodeURIComponent(id)}`);
+export const createInquiry = (body: { type: InquiryType; content: string; imageFileIds: string[]; environment: InquiryEnvironment | null }) => request<Inquiry>("POST", "/api/inquiries", body);
+export const inquiryImageUrl = (id: string, fileId: string) => `${BASE_URL}/api/inquiries/${id}/images/${fileId}/content`;
+export type AdminInquiry = { inquiry: Inquiry; sender: { memberId: string; studentId: string; name: string; major: string | null }; answeredBy: string | null; handledAt: string | null; handledBy: string | null; version: number } & InquiryEnvironment;
+/** 처리함은 세지 않는다. 한 건도 없는 조합은 빠진다 */
+export type InquiryCount = { type: InquiryType; status: InquiryStatus; count: number };
+export const getAdminInquiries = (type: InquiryType | null, status: InquiryStatus, size: number) =>
+  request<Paged<AdminInquiry>>("GET", `/api/admin/inquiries?status=${status}&size=${size}${type ? `&type=${type}` : ""}`);
+export const getInquiryCounts = () => request<InquiryCount[]>("GET", "/api/admin/inquiries/counts");
+export const putInquiryStatus = (id: string, status: InquiryStatus, version: number) => request<AdminInquiry>("PUT", `/api/admin/inquiries/${id}/status`, { status, version });
+export const answerInquiry = (id: string, answer: string, version: number) => request<AdminInquiry>("PUT", `/api/admin/inquiries/${id}/answer`, { answer, version });
+export const adminInquiryImageUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/inquiries/${id}/images/${fileId}/content`;

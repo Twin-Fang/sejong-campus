@@ -16,7 +16,7 @@ const RECENT = 4;
 const CHART_HEIGHT = 220;
 const CHARTS = [["visitors", "접속한 학생", "접속"], ["questions", "AI 질문", "질문"], ["members", "가입", "가입"], ["notices", "게시된 공지", "공지"]] as const;
 const TODOS: [keyof AdminPending, string, string][] = [
-  ["communityReports", "커뮤니티 신고", "/admin/reports"], ["chatReports", "채팅 신고", "/admin/reports?kind=CHAT"], ["answerReports", "AI 답변 신고", "/admin/reports?kind=ANSWER"],
+  ["inquiries", "문의", "/admin/inquiries"], ["communityReports", "커뮤니티 신고", "/admin/reports"], ["chatReports", "채팅 신고", "/admin/reports?kind=CHAT"], ["answerReports", "AI 답변 신고", "/admin/reports?kind=ANSWER"],
   ["courseReviewReports", "강의평 신고", "/admin/course-reviews"], ["examReports", "족보 신고", "/admin/exams"], ["profileReports", "프로필 신고", "/admin/profiles"],
   ["clubApplications", "동아리 운영진 신청", "/admin/clubs"], ["showcaseApplications", "세종 앱 모음 신청", "/admin/services"],
   ["noticeReviews", "의심 공지", "/admin/notices"], ["eventsWithoutBuilding", "건물이 없는 행사", "/admin/campus"],
