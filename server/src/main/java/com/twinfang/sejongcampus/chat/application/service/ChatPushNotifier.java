@@ -49,7 +49,7 @@ public class ChatPushNotifier {
     }
   }
 
-  /** 방을 보고 있거나, 방 알림이나 채팅 알림을 끈 사람에게는 보내지 않는다. 메시지 내용은 알림에 남기지 않는다 */
+  /** 방을 보고 있거나, 방 알림이나 채팅 알림을 끈 사람에게는 보내지 않는다. 알림은 방마다 하나로 묶고 메시지 내용은 남기지 않는다 */
   @RabbitListener(id = LISTENER_ID, autoStartup = "false", queuesToDeclare = @Queue(ChatPublisher.PUSH_QUEUE))
   void push(String messageId) {
     UUID id = UUID.fromString(messageId);
@@ -63,7 +63,7 @@ public class ChatPushNotifier {
     List<UUID> receivers = candidates.stream()
         .filter(memberId -> !viewers.contains(memberId) && settings.get(memberId).isOn(NotificationKind.CHAT_MESSAGE))
         .toList();
-    notificationSender.send(receivers, NotificationMessage.of(NotificationDomain.CHAT, "CHAT:" + id,
+    notificationSender.sendMerged(receivers, NotificationMessage.of(NotificationDomain.CHAT, "CHAT:" + message.roomId(),
         message.sender() + " 님이 메시지를 보냈어요", roomRepository.findTitle(message.roomId()), path(message.roomId())));
   }
 }
