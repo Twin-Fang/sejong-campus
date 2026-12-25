@@ -39,9 +39,7 @@ Future<void> main() async {
   final appIcon = AppIcon();
   container.listen(meProvider, (_, me) {
     if (me.isLoading || me.hasError) return;
-    final code = (me.value?.avatar ?? Avatar.gate).code;
-    appIcon.avatar = code;
-    unawaited(settings.setAvatar(code));
+    appIcon.avatar = (me.value?.avatar ?? Avatar.gate).code;
   }, fireImmediately: true);
   // 알림함에서 읽으면 앱 아이콘의 수도 줄인다
   container.listen(unreadCountProvider, (_, count) {
@@ -97,7 +95,6 @@ class SejongCampusApp extends ConsumerWidget {
           value: systemBarStyle,
           child: NoticeHost(
             child: SplashOverlay(
-              avatar: Avatar.of(settings.avatar),
               child: GateZoom(child: AppGate(child: child!)),
             ),
           ),

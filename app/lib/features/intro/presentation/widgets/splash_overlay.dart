@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../auth/domain/entities/avatar.dart';
 
 const _letters = ['S', 'E', 'J', 'O', 'N', 'G'];
 const _letterSize = 66.0;
@@ -17,12 +16,11 @@ const _dropHeight = 170.0; // 글자가 처음 떨어지는 높이
 
 String _art(String name) => 'assets/splash/$name.webp';
 
-/// 앱을 켤 때 SEJONG 글자들이 튀어 와 한 줄로 모이고, 내가 고른 캐릭터가 한 번 더 뛴다.
-/// 정문을 골랐으면 공이 튀어 와 정문 앞에 앉는다. 그동안 뒤에서는 첫 화면이 자료를 받는다.
+/// 앱을 켤 때 SEJONG 글자들이 튀어 와 한 줄로 모이고, 정문이 올라오면 공이 굴러와 그 앞에 앉는다.
+/// 그동안 뒤에서는 첫 화면이 자료를 받는다.
 class SplashOverlay extends StatefulWidget {
-  const SplashOverlay({super.key, required this.avatar, required this.child});
+  const SplashOverlay({super.key, required this.child});
 
-  final Avatar avatar;
   final Widget child;
 
   @override
@@ -89,12 +87,8 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
                             builder: (_, _) => Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                if (widget.avatar == Avatar.gate) ..._gate(),
-                                // 내가 고른 글자는 마지막에 그려 옆 글자 위로 뛴다
-                                for (final (index, letter) in _letters.indexed)
-                                  if (letter != widget.avatar.code) _letter(index, letter),
-                                for (final (index, letter) in _letters.indexed)
-                                  if (letter == widget.avatar.code) _letter(index, letter),
+                                ..._gate(),
+                                for (final (index, letter) in _letters.indexed) _letter(index, letter),
                               ],
                             ),
                           ),
@@ -116,7 +110,6 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
     // 두 번 튀며 잦아든다. 바닥에 닿는 순간에는 살짝 눌린다
     final wave = cos(p * pi * 2.5).abs();
     final squash = .18 * (1 - p) * pow(1 - wave, 6);
-    final jump = letter == widget.avatar.code ? sin(_part(.6, .8) * pi) : 0.0;
     // 바깥으로 퍼진 자리에서 제자리로 모인다
     final spread = (index - 2.5) * 90 * (1 - Curves.easeOut.transform(p));
     return Positioned(
@@ -125,10 +118,10 @@ class _SplashOverlayState extends State<SplashOverlay> with SingleTickerProvider
       child: Opacity(
         opacity: min(1, p * 5),
         child: Transform.translate(
-          offset: Offset(spread, -_dropHeight * (1 - p) * wave - 54 * jump),
+          offset: Offset(spread, -_dropHeight * (1 - p) * wave),
           child: Transform.scale(
-            scaleX: 1 + squash / 2 + .25 * jump,
-            scaleY: 1 - squash + .25 * jump,
+            scaleX: 1 + squash / 2,
+            scaleY: 1 - squash,
             alignment: Alignment.bottomCenter,
             child: Image.asset(_art(letter), width: _letterSize, height: _letterSize),
           ),
