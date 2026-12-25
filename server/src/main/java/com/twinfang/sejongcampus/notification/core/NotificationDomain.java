@@ -18,6 +18,7 @@ public enum NotificationDomain {
   CHAT("채팅"),
   CLUB("동아리"),
   FRIEND("친구"),
+  MEET("약속"),
   APPLICATION("내 신청"),
   SERVICE("서비스 공지");
 
