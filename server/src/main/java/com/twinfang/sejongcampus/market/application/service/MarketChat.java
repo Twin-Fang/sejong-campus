@@ -41,6 +41,11 @@ class MarketChat {
     if (detail.mine()) {
       throw new CustomException(ErrorCode.OWN_CONTENT);
     }
+    // 거래가 끝나기 전에 만든 방은 계속 열린다
+    if (detail.item().closed()
+        && chatRoomService.findDirect(ChatRoomKind.MARKET_DIRECT, detail.item().id(), memberId, detail.authorId()).isEmpty()) {
+      throw new CustomException(ErrorCode.MARKET_CLOSED);
+    }
     return openDirect(detail, participant(memberId), author(detail));
   }
 
