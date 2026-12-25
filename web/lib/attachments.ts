@@ -4,6 +4,8 @@ const MAX_EDGE = 2048;
 export const ACCEPT = ".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx";
 
 export const isImage = (file: { contentType: string }) => file.contentType.startsWith("image/");
+/** 카드에 적는 파일 종류. "계획표.pdf"는 "PDF" */
+export const extensionOf = (name: string) => name.split(".").pop()!.toUpperCase();
 export const sizeLabel = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))}KB` : `${(bytes / 1024 / 1024).toFixed(1)}MB`);
 
 /** 큰 사진은 올리기 전에 줄인다. 휴대폰 사진은 한 장이 10MB를 넘기도 한다. 움직이는 GIF와 작은 사진은 그대로 둔다 */

@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ApiError, createComment, getComments, putComment, type AuthorDisplay, type Comment } from "@/lib/api";
-import { ago, attempt, DISPLAYS, myLabel } from "@/lib/community";
+import { ago, attempt, DISPLAYS, isAnonymous, myLabel } from "@/lib/community";
 import { useKept } from "@/lib/kept";
 import { useMe } from "@/lib/me";
 import { AuthorName } from "./AuthorName";
@@ -51,7 +51,7 @@ export function Comments({ postId, first, onPostGone, children }: { postId: stri
       {isReply ? <Icon name="reply" size={18} /> : null}
       <div className={s.by}>
         <b><AuthorName name={c.author} profileId={c.authorProfileId} /></b>{c.postAuthor ? <em>글쓴이</em> : null}<small>{ago(c.createdAt)}</small>
-        <ContentMenu target={{ kind: "comments", id: c.id }} mine={c.mine} anonymous={!!c.author?.startsWith("익명")} onEdit={() => write({ edit: c })} onGone={reloadAfterGone} />
+        <ContentMenu target={{ kind: "comments", id: c.id }} mine={c.mine} anonymous={isAnonymous(c.author)} onEdit={() => write({ edit: c })} onGone={reloadAfterGone} />
       </div>
       <p>{c.content}</p>
       <div className={s.commentActs}>
