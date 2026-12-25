@@ -229,6 +229,7 @@ jobs:
         continue-on-error: true
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
         env: &deploy_env
+          BRANCH_REF: ${{ github.ref_name }}
           SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
           SSH_AUTH_METHOD: ${{ env.SSH_AUTH_METHOD }}
           WORKER_ENV_FILE: ${{ secrets.WORKER_ENV_FILE }}
@@ -240,7 +241,7 @@ jobs:
           port: ${{ env.SSH_PORT }}
           command_timeout: ${{ env.SSH_COMMAND_TIMEOUT }}
           timeout: ${{ env.SSH_CONNECTION_TIMEOUT }}
-          envs: SSH_AUTH_METHOD,SERVER_PASSWORD,WORKER_ENV_FILE
+          envs: SSH_AUTH_METHOD,SERVER_PASSWORD,WORKER_ENV_FILE,BRANCH_REF
           script: |
             set -e
 
@@ -263,7 +264,7 @@ jobs:
             echo "🔐 SSH auth method: ${SSH_AUTH_METHOD}"
 
             # Branch name passed from GitHub
-            BRANCH=${{ github.ref_name }}
+            BRANCH="${BRANCH_REF}"
 
             # Project settings
             PROJECT_NAME="${{ env.PROJECT_NAME }}"

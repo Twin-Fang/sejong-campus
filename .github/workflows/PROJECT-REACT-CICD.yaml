@@ -235,13 +235,14 @@ jobs:
         continue-on-error: true
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
         env: &deploy_env
+          BRANCH_REF: ${{ github.ref_name }}
           SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
         with: &deploy_with
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           password: ${{ secrets.SERVER_PASSWORD }}
           port: 2022
-          envs: SERVER_PASSWORD
+          envs: SERVER_PASSWORD,BRANCH_REF
           script: |
             set -e
 
@@ -254,7 +255,7 @@ jobs:
             SUDO() { echo "$PW" | sudo -S "$@"; }
 
             # Branch name passed from GitHub
-            BRANCH=${{ github.ref_name }}
+            BRANCH="${BRANCH_REF}"
 
             # Project settings
             PROJECT_NAME="${{ env.PROJECT_NAME }}"
