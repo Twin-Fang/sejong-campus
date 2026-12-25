@@ -17,7 +17,6 @@ import '../../../friend/presentation/friend_labels.dart';
 import '../../../friend/presentation/widgets/student_row.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/group_chat.dart';
-import '../../group_chat_providers.dart';
 
 const _checkPath = 'M5 12.500l4.500 4.500L19 7.500';
 const _checkSize = 26.0;
@@ -25,18 +24,24 @@ const _checkSize = 26.0;
 // 서버(TeamInviteRequest)의 한도와 같다
 const maxInvited = 49;
 
-/// 팀 채팅방에 부를 학생을 친구와 과목 채팅방에서 고른다. [footer]는 화면 아래의 버튼이다.
+enum _Source { friends, courses, teams }
+
+/// 팀 채팅방이나 약속에 부를 학생을 친구와 채팅방에서 고른다. [footer]는 화면 아래의 버튼이다.
 class PeoplePicker extends ConsumerStatefulWidget {
   const PeoplePicker({
     super.key,
-    required this.roomId,
+    required this.candidates,
+    this.hasTeams = false,
     required this.picked,
     required this.onChanged,
     required this.footer,
   });
 
-  /// 이미 만든 방이면 그 id. 있거나 나갔던 학생은 고를 수 없다.
-  final String? roomId;
+  /// 부를 수 있는 학생. 이미 있거나 나갔던 학생은 고를 수 없다.
+  final FutureProvider<Candidates> candidates;
+
+  /// 팀 채팅방에서도 고른다.
+  final bool hasTeams;
   final List<Candidate> picked;
   final ValueChanged<List<Candidate>> onChanged;
   final List<Widget> footer;
@@ -47,7 +52,7 @@ class PeoplePicker extends ConsumerStatefulWidget {
 
 class _PeoplePickerState extends ConsumerState<PeoplePicker> {
   final _keyword = TextEditingController();
-  bool _fromCourses = false;
+  _Source _source = _Source.friends;
 
   @override
   void dispose() {
@@ -66,7 +71,7 @@ class _PeoplePickerState extends ConsumerState<PeoplePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = candidatesProvider(widget.roomId);
+    final provider = widget.candidates;
     final async = ref.watch(provider);
     final found = currentOf(async);
     return Column(
@@ -75,9 +80,13 @@ class _PeoplePickerState extends ConsumerState<PeoplePicker> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
           child: AppLineTabs(
-            options: const [(false, '친구'), (true, '과목 채팅방')],
-            selected: _fromCourses,
-            onSelect: (value) => setState(() => _fromCourses = value),
+            options: [
+              (_Source.friends, '친구'),
+              (_Source.courses, '과목 채팅방'),
+              if (widget.hasTeams) (_Source.teams, '팀 채팅방'),
+            ],
+            selected: _source,
+            onSelect: (value) => setState(() => _source = value),
           ),
         ),
         Expanded(
@@ -98,7 +107,11 @@ class _PeoplePickerState extends ConsumerState<PeoplePicker> {
   Widget _list(Candidates found) {
     final textTheme = Theme.of(context).textTheme;
     final keyword = _keyword.text.trim();
-    final groups = _fromCourses ? found.courses : [(name: '', members: found.friends)];
+    final (groups, guide, linkLabel, linkPath) = switch (_source) {
+      _Source.friends => ([(name: '', members: found.friends)], '친구를 추가하면 여기에서 부를 수 있어요.', '친구 추가하기', '/friends'),
+      _Source.courses => (found.courses, '과목 채팅방에 들어가면 같은 분반 학생을 부를 수 있어요.', '내 과목 보기', '/courses'),
+      _Source.teams => (found.teams, '팀 채팅방에 함께 있는 학생을 부를 수 있어요.', '팀 채팅방 만들기', '/chat/new'),
+    };
     final shown = [
       for (final group in groups)
         (
@@ -130,23 +143,14 @@ class _PeoplePickerState extends ConsumerState<PeoplePicker> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  keepWords(
-                    !isEmpty
-                        ? '다른 이름으로 찾아보세요.'
-                        : _fromCourses
-                        ? '과목 채팅방에 들어가면 같은 분반 학생을 부를 수 있어요.'
-                        : '친구를 추가하면 여기에서 부를 수 있어요.',
-                  ),
-                  style: textTheme.bodyLarge,
-                ),
+                Text(keepWords(isEmpty ? guide : '다른 이름으로 찾아보세요.'), style: textTheme.bodyLarge),
                 if (isEmpty)
                   AppLinkButton(
-                    label: _fromCourses ? '내 과목 보기' : '친구 추가하기',
+                    label: linkLabel,
                     arrow: true,
                     onPressed: () async {
-                      await context.push(_fromCourses ? '/courses' : '/friends');
-                      ref.invalidate(candidatesProvider(widget.roomId));
+                      await context.push(linkPath);
+                      ref.invalidate(widget.candidates);
                     },
                   ),
               ],
