@@ -47,6 +47,8 @@ class _MessageComposerState extends State<MessageComposer> {
   }
 
   Future<void> _add() async {
+    // 초점이 남아 있으면 고르고 난 뒤에 키보드가 다시 올라온다
+    FocusManager.instance.primaryFocus?.unfocus();
     final isPhoto = await showChoiceSheet<bool>(
       context,
       title: '무엇을 보낼까요?',
