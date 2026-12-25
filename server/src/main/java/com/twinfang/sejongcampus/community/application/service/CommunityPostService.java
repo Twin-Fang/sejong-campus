@@ -118,8 +118,8 @@ public class CommunityPostService {
 
   public void like(UUID postId, UUID memberId) {
     requirePost(postId, memberId);
-    postRepository.like(postId, memberId);
     likeReward.give(CommunityTarget.POST, postId, memberId);
+    postRepository.like(postId, memberId);
   }
 
   public void unlike(UUID postId, UUID memberId) {

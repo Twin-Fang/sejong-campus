@@ -51,4 +51,15 @@ public class CreditRewardRepository {
         .update();
     return amount;
   }
+
+  /** key가 prefix로 시작하는 보상을 모두 cancel처럼 회수한다 */
+  public int cancelAll(UUID memberId, String prefix) {
+    return jdbcClient.sql("SELECT reward_key FROM credit_reward WHERE member_id = :memberId AND starts_with(reward_key, :prefix) AND amount > 0")
+        .param("memberId", memberId)
+        .param("prefix", prefix)
+        .query(String.class)
+        .list().stream()
+        .mapToInt(key -> cancel(memberId, key))
+        .sum();
+  }
 }

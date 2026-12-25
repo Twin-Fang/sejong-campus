@@ -247,9 +247,9 @@ public class CreditService {
   }
 
   // 구매자에게는 낸 그대로 돌려주고, 판매자에게서는 받은 크레딧이 남은 만큼만 회수한다. 산 크레딧은 건드리지 않는다
-  // uploadRewardKey가 있으면 올리기 보상도 함께 회수한다
+  // 그 자료로 받은 좋아요 보상도 함께 회수하고, uploadRewardKey가 있으면 올리기 보상도 회수한다
   @Transactional
-  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String uploadRewardKey) {
+  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String likeRewardPrefix, String uploadRewardKey) {
     Map<UUID, CreditWallet> wallets = openAll(
         Stream.concat(payments.stream().map(ExamPayment::buyerId), Stream.ofNullable(sellerId)));
     payments.forEach(payment -> change(wallets.get(payment.buyerId()), CreditHistoryType.EXAM_REFUND,
@@ -257,7 +257,8 @@ public class CreditService {
     if (sellerId != null) {
       CreditWallet seller = wallets.get(sellerId);
       int uploadReward = uploadRewardKey == null ? 0 : creditRewardRepository.cancel(sellerId, uploadRewardKey);
-      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward, seller.getEarned());
+      int likeReward = creditRewardRepository.cancelAll(sellerId, likeRewardPrefix);
+      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward + likeReward, seller.getEarned());
       if (amount > 0) {
         change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -amount, courseName, null);
       }

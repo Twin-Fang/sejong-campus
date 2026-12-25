@@ -137,8 +137,9 @@ public class ExamService {
   @Transactional
   public void like(UUID id, UUID memberId) {
     Material material = rate(id, memberId, false);
-    if (material.sellerId() != null) {
-      creditService.reward(material.sellerId(), CreditHistoryType.EXAM_LIKE, "like:exam:" + id + ":" + memberId, null);
+    // 삭제를 확정한 자료의 보상은 이미 회수했다
+    if (material.sellerId() != null && material.removedAt() == null) {
+      creditService.reward(material.sellerId(), CreditHistoryType.EXAM_LIKE, likeRewardPrefix(id) + memberId, null);
     }
   }
 
@@ -228,7 +229,7 @@ public class ExamService {
         OffsetDateTime.now().minusDays(settingService.getInt(SettingDefinition.EXAM_REFUND_DAYS)));
     // 올리기 보상은 과목마다 한 번이라, 같은 과목의 다른 자료가 남아 있으면 회수하지 않는다
     boolean keepsReward = material.sellerId() == null || examRepository.hasMaterial(material.sellerId(), material.courseNumber());
-    creditService.refundExam(material.sellerId(), refunds, material.courseName(),
+    creditService.refundExam(material.sellerId(), refunds, material.courseName(), likeRewardPrefix(material.id()),
         keepsReward ? null : uploadRewardKey(material.courseNumber()));
     if (material.sellerId() == null) {
       return;
@@ -241,6 +242,10 @@ public class ExamService {
         && !suspensionRepository.isExamSuspended(material.sellerId())) {
       suspensionRepository.insert(studentId, SuspensionScope.EXAM, "족보 삭제가 %d번 확정됐어요".formatted(removed), admin, null);
     }
+  }
+
+  private String likeRewardPrefix(UUID id) {
+    return "like:exam:" + id + ":";
   }
 
   private String uploadRewardKey(String courseNumber) {
