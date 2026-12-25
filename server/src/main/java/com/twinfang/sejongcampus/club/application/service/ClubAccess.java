@@ -16,6 +16,22 @@ class ClubAccess {
 
   private final ClubMemberRepository clubMemberRepository;
 
+  /** 동아리를 보는 사람. 관리자는 회원이 아니라 memberId가 null이고 운영진이 보는 것을 모두 본다 */
+  record Viewer(UUID memberId, boolean manager) {
+
+    static final Viewer ADMIN = new Viewer(null, true);
+  }
+
+  Viewer asMember(UUID clubId, UUID memberId) {
+    requireMember(clubId, memberId);
+    return new Viewer(memberId, isManager(clubId, memberId));
+  }
+
+  Viewer asManager(UUID clubId, UUID memberId) {
+    requireManager(clubId, memberId);
+    return new Viewer(memberId, true);
+  }
+
   boolean isManager(UUID clubId, UUID memberId) {
     return clubMemberRepository.findManagership(clubId, memberId).isPresent();
   }
