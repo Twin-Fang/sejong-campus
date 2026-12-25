@@ -2,43 +2,51 @@ import type { IconName } from "./Icon";
 import { isPlace } from "./Nav";
 
 /** isNew는 새로 메뉴에 올린 기능이다. 메뉴를 한 번 보기 전까지 표시가 붙는다 */
-export type Feature = { href: string; label: string; icon: IconName; isNew?: boolean };
+export type Feature = {
+  href: string; label: string; icon: IconName; isNew?: boolean;
+  /** 전체 메뉴에서 이름 아래에 보이는 한 줄. 서버의 FeatureGuide, 앱의 app_feature.dart와 같다 */
+  about: string;
+  /** 이름과 설명에 없지만 이 기능을 찾을 때 칠 만한 말 */
+  keywords: string;
+};
 
 /** 서비스의 모든 기능. 전체 메뉴와 홈 바로가기가 이 목록을 같이 쓴다 */
 export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   { title: "수업", items: [
-    { href: "/courses", label: "내 과목", icon: "book", isNew: true },
-    { href: "/timetable", label: "시간표 짜기", icon: "calendar" },
-    { href: "/registration", label: "수강신청 연습", icon: "clock" },
-    { href: "/reviews", label: "강의평", icon: "star" },
-    { href: "/reviews/evaluation", label: "학교 강의평가", icon: "todo", isNew: true },
-    { href: "/exams", label: "족보", icon: "paper" },
-    { href: "/classrooms", label: "공간 예약", icon: "door" },
-    { href: "/classics", label: "고전독서 시험 예약", icon: "books", isNew: true },
+    { href: "/courses", label: "내 과목", icon: "book", isNew: true, about: "과제와 영상 마감, 과목 공지를 모아 봐요", keywords: "집현캠퍼스 이러닝 숙제 수업 강의" },
+    { href: "/timetable", label: "시간표 짜기", icon: "calendar", about: "강의를 골라 시간표를 만들어요", keywords: "마법사 수업 학점 공강" },
+    { href: "/registration", label: "수강신청 연습", icon: "clock", about: "실제 화면처럼 미리 해 봐요", keywords: "수강 신청 티켓팅 매크로" },
+    { href: "/reviews", label: "강의평", icon: "star", about: "먼저 들은 학생의 평가를 봐요", keywords: "강의 평가 교수 후기 꿀강 별점" },
+    { href: "/reviews/evaluation", label: "학교 강의평가", icon: "todo", isNew: true, about: "학교 강의평가를 한 번에 끝내요", keywords: "강평 만족도 강의의견 교수" },
+    { href: "/exams", label: "족보", icon: "paper", about: "시험 자료를 보고 올려요", keywords: "기출 중간고사 기말고사 문제" },
+    { href: "/classrooms", label: "공간 예약", icon: "door", about: "빈 강의실과 스터디룸을 찾아 예약해요", keywords: "자리 라운지 S-Lounge 회의실 팀플 도서관 학술정보원" },
+    { href: "/classrooms/reading", label: "열람실", icon: "seat", about: "도서관에 빈자리가 있는지 봐요", keywords: "자리 좌석 공부 학술정보원" },
+    { href: "/classics", label: "고전독서 시험 예약", icon: "books", isNew: true, about: "책과 시간을 골라 시험을 예약해요", keywords: "졸업 인증 고특 독서" },
   ] },
   { title: "커뮤니티", items: [
-    { href: "/community/boards", label: "게시판", icon: "chat" },
-    { href: "/chat", label: "채팅", icon: "talk", isNew: true },
-    { href: "/friends", label: "친구", icon: "people", isNew: true },
-    { href: "/clubs", label: "동아리", icon: "flag" },
-    { href: "/market", label: "장터", icon: "bag" },
+    { href: "/community/boards", label: "게시판", icon: "chat", about: "세종대 학생끼리 묻고 이야기해요", keywords: "커뮤니티 글 익명 자유 새내기 댓글" },
+    { href: "/community?tab=feed", label: "피드", icon: "photo", about: "사진과 스토리를 올리고 봐요", keywords: "인스타 커뮤니티 친구" },
+    { href: "/chat", label: "채팅", icon: "talk", isNew: true, about: "친구, 팀, 과목 채팅을 모아 봐요", keywords: "대화 메시지 톡 팀플 조별 과제 채팅방" },
+    { href: "/friends", label: "친구", icon: "people", isNew: true, about: "QR이나 이름으로 친구를 추가해요", keywords: "친구 찾기 신청 큐알" },
+    { href: "/clubs", label: "동아리", icon: "flag", about: "모집 중인 동아리를 찾아봐요", keywords: "소모임 가입 부원 지원" },
+    { href: "/market", label: "장터", icon: "bag", about: "사고팔고, 같이 사고, 같이 먹어요", keywords: "중고 거래 전공책 교재 판매 공동구매 공구 심부름 나눔 알바" },
   ] },
   { title: "캠퍼스", items: [
-    { href: "/map", label: "지도", icon: "map" },
-    { href: "/cafeteria", label: "교내 식당", icon: "meal" },
-    { href: "/services", label: "세종 앱 모음", icon: "grid" },
-    { href: "/freshman", label: "신입생 꿀팁", icon: "flag" },
+    { href: "/map", label: "지도", icon: "map", about: "건물 위치와 오늘 행사를 봐요", keywords: "길 찾기 캠퍼스 관심 편의점 편의시설" },
+    { href: "/cafeteria", label: "교내 식당", icon: "meal", about: "식당 메뉴와 가격, 영업시간을 봐요", keywords: "밥 학식 점심 저녁 아침 학생회관 학관 기숙사 식단" },
+    { href: "/services", label: "세종 앱 모음", icon: "grid", about: "학교생활에 쓸 만한 앱을 모았어요", keywords: "사이트 서비스 홍보 개발" },
+    { href: "/freshman", label: "신입생 꿀팁", icon: "flag", about: "입학하고 챙길 일을 알려 줘요", keywords: "새내기 1학년 오티 입학" },
   ] },
   { title: "대학원", items: [
-    { href: "/graduate", label: "대학원 모집", icon: "cap" },
-    { href: "/graduate/labs", label: "대학원 연구실", icon: "flask" },
-    { href: "/graduate/recruits", label: "연구실 모집", icon: "list" },
+    { href: "/graduate", label: "대학원 모집", icon: "cap", about: "대학원 모집 일정을 봐요", keywords: "석사 박사 원서 접수 진학" },
+    { href: "/graduate/labs", label: "대학원 연구실", icon: "flask", about: "연구분야로 교수와 연구실을 찾아요", keywords: "랩 랩실 전공" },
+    { href: "/graduate/recruits", label: "연구실 모집", icon: "list", about: "연구생을 찾는 글을 모아 봐요", keywords: "학부연구생 랩 석사 박사 인턴" },
   ] },
   { title: "마이", items: [
-    { href: "/search", label: "질문", icon: "search" },
-    { href: "/knowledge", label: "내 브레인", icon: "knowledge" },
-    { href: "/saved", label: "저장한 공지", icon: "bookmark" },
-    { href: "/me", label: "내 정보", icon: "person" },
+    { href: "/search", label: "질문", icon: "search", about: "공지와 기능을 물어보면 찾아 드려요", keywords: "AI 챗봇 검색 도움말" },
+    { href: "/knowledge", label: "내 브레인", icon: "knowledge", about: "저장한 공지를 이어서 봐요", keywords: "지식 그래프 서류 마감" },
+    { href: "/saved", label: "저장한 공지", icon: "bookmark", about: "저장한 공지를 마감 순서로 봐요", keywords: "북마크 책갈피 스크랩 장학금" },
+    { href: "/me", label: "내 정보", icon: "person", about: "지원할 수 있는 공지와 성적을 봐요", keywords: "마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야 알림 설정 문의 로그아웃 탈퇴" },
   ] },
 ];
 

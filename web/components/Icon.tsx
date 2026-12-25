@@ -12,6 +12,7 @@ const ICONS = {
   down: <path d="m6 9 6 6 6-6" />,
   // 전체 메뉴와 홈 바로가기
   meal: <g data-a="wiggle"><path d="M7 4v16M4 4v4a3 3 0 0 0 6 0V4M17 20v-6M17 14V4c-2 1-3 3.2-3 6v4Z" /></g>,
+  seat: <path d="M7 4v9h10V4M7 13l-1.5 7M17 13l1.5 7M7 8.5h10" />,
   door: <g data-a="hop"><path d="M6.5 20V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v15M4 20h16M14 12v.1" /></g>,
   book: <g data-a="hop"><path d="M12 7C10 5.4 7.3 5 4 5v13c3.3 0 6 .4 8 2 2-1.6 4.7-2 8-2V5c-3.3 0-6 .4-8 2ZM12 7v13" /></g>,
   star: <g data-a="pop"><path d="m12 4 2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8Z" /></g>,

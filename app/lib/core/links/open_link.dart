@@ -13,6 +13,9 @@ const _webPaths = {
   '/community/boards': '/community?tab=boards',
   '/community/mine': '/community?tab=activity',
   '/classrooms/reading': '/reading-rooms',
+  '/me#grades': '/study/grades',
+  '/me#credit': '/credit',
+  '/me#account': '/settings',
 };
 
 final _feedPath = RegExp('^/community/(feed|stories)/');
@@ -40,7 +43,9 @@ Future<bool> openLink(BuildContext context, String url) async {
   final opened = isOurs
       ? openScreen(
           GoRouter.of(context),
-          '${Uri(path: uri.path.isEmpty ? '/' : uri.path, query: uri.hasQuery ? uri.query : null)}',
+          // 앱은 # 뒤를 쓰지 않는다. 바꿀 주소가 없으면 떼고 연다
+          _webPaths['${uri.path}#${uri.fragment}'] ??
+              '${Uri(path: uri.path.isEmpty ? '/' : uri.path, query: uri.hasQuery ? uri.query : null)}',
         )
       : await _open(url, uri?.scheme == 'mailto' ? LaunchMode.externalApplication : LaunchMode.inAppBrowserView);
   if (!opened && context.mounted) showErrorNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
