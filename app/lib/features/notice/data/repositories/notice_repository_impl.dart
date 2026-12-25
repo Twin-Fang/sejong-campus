@@ -14,12 +14,13 @@ class NoticeRepositoryImpl implements NoticeRepository {
   final NoticeRemoteDataSource _remote;
 
   @override
-  Future<List<Notice>> getNotices({NoticeCategory? category}) => guardRequest(
-    () async => [
-      for (final row in await _remote.getNotices(category?.name.toUpperCase()))
-        noticeFromJson(row as Map<String, dynamic>),
-    ],
-  );
+  Future<NoticePage> getNotices({NoticeCategory? category, required int page}) => guardRequest(() async {
+    final json = await _remote.getNotices(category?.name.toUpperCase(), page);
+    return (
+      items: [for (final row in json['content'] as List) noticeFromJson(row as Map<String, dynamic>)],
+      hasMore: page + 1 < ((json['page'] as Map<String, dynamic>)['totalPages'] as int),
+    );
+  });
 
   @override
   Future<NoticeDetail> getNotice(String id, {required bool loggedIn}) => guardRequest(() async {

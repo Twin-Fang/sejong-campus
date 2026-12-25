@@ -320,17 +320,23 @@ class _RecedingState extends State<_Receding> {
   );
   late final _scale = _curve.drive(Tween(begin: 1.0, end: AppMotion.recede));
 
+  // Navigator는 새 화면을 첫 장면에 그리지 않는다. 그때 숨기면 메뉴가 비므로 움직이기 시작한 뒤에 넘긴다
+  late bool _isCovered = widget.animation.value > 0;
+
   @override
   void initState() {
     super.initState();
-    widget.animation.addStatusListener(_onStatus);
+    widget.animation.addListener(_onMove);
   }
 
-  void _onStatus(AnimationStatus status) => setState(() {});
+  void _onMove() {
+    final isCovered = widget.animation.value > 0;
+    if (isCovered != _isCovered) setState(() => _isCovered = isCovered);
+  }
 
   @override
   void dispose() {
-    widget.animation.removeStatusListener(_onStatus);
+    widget.animation.removeListener(_onMove);
     _curve.dispose();
     super.dispose();
   }
@@ -339,7 +345,7 @@ class _RecedingState extends State<_Receding> {
   Widget build(BuildContext context) => ColoredBox(
     color: context.colors.bgDefault,
     child: _Covered(
-      isCovered: !widget.animation.isDismissed,
+      isCovered: _isCovered,
       child: ScaleTransition(scale: _scale, alignment: Alignment.bottomCenter, child: widget.child),
     ),
   );

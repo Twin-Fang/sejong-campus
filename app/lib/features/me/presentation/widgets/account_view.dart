@@ -30,24 +30,32 @@ class _AccountViewState extends ConsumerState<AccountView> {
   bool _busy = false;
   bool _adding = false;
 
-  Future<void> _addInterest(NoticeCategory category) async {
-    if (_busy) return;
+  Future<void> _change(NoticeCategory category, {required bool isAdding}) async {
+    if (_busy || !mounted) return;
     setState(() => _busy = true);
     final container = ProviderScope.containerOf(context);
     String message;
     var kind = NoticeKind.done;
     try {
-      await ref.read(meRepositoryProvider).addInterest(category);
+      final repository = ref.read(meRepositoryProvider);
+      await (isAdding ? repository.addInterest(category) : repository.removeInterest(category));
       container.invalidate(meProvider);
       container.invalidate(eligibleProvider);
-      message = '관심 분야에 넣었어요';
+      message = isAdding ? '관심 분야에 넣었어요' : '관심 분야에서 뺐어요';
+      if (!isAdding) kind = NoticeKind.undone;
     } catch (error) {
       message = errorMessageOf(error);
       kind = NoticeKind.error;
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    showNotice(context, message, kind: kind);
+    showNotice(
+      context,
+      message,
+      kind: kind,
+      actionLabel: kind == NoticeKind.undone ? '다시 넣기' : null,
+      onAction: () => _change(category, isAdding: true),
+    );
   }
 
   @override
@@ -83,7 +91,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
     ],
   );
 
-  // 서버에는 관심 분야를 빼는 길이 없어 넣기만 한다
+  // 하나는 남아야 해서 마지막 하나에는 빼는 버튼이 없다
   Widget _interests() {
     final picked = widget.me.interests;
     final rest = [
@@ -97,7 +105,15 @@ class _AccountViewState extends ConsumerState<AccountView> {
         Wrap(
           spacing: AppSpace.s8,
           runSpacing: AppSpace.s8,
-          children: [for (final category in picked) AppChip(label: category.label, selected: true, onTap: null)],
+          children: [
+            for (final category in picked)
+              AppChip(
+                label: category.label,
+                selected: true,
+                isRemovable: picked.length > 1,
+                onTap: picked.length > 1 ? () => _change(category, isAdding: false) : null,
+              ),
+          ],
         ),
         if (_adding && rest.isNotEmpty) ...[
           const MutedText('넣고 싶은 분야를 눌러 보세요'),
@@ -106,7 +122,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
             runSpacing: AppSpace.s8,
             children: [
               for (final category in rest)
-                AppChip(label: category.label, selected: false, onTap: () => _addInterest(category)),
+                AppChip(label: category.label, selected: false, onTap: () => _change(category, isAdding: true)),
             ],
           ),
         ] else if (rest.isNotEmpty)

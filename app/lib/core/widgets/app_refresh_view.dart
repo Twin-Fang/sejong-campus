@@ -15,13 +15,20 @@ import '../theme/app_space.dart';
 /// 손을 떼면 점 자리에서 빛이 화면 끝까지 번지고, 불러오는 동안 되풀이한다.
 /// "동작 줄이기"를 켰으면 켜진 점만 보인다.
 class AppRefreshView extends StatelessWidget {
-  const AppRefreshView({super.key, required this.onRefresh, required this.slivers});
+  const AppRefreshView({
+    super.key,
+    required this.onRefresh,
+    required this.slivers,
+    this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+  });
 
   final Future<void> Function() onRefresh;
   final List<Widget> slivers;
+  final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
 
   @override
   Widget build(BuildContext context) => CustomScrollView(
+    keyboardDismissBehavior: keyboardDismissBehavior,
     // Android에서도 끝에서 당겨져야 표시가 나온다. 내용이 짧아도 당길 수 있다
     physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
     slivers: [

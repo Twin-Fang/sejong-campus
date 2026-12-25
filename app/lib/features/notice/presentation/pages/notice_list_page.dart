@@ -13,11 +13,11 @@ import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/section_failed.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../home/presentation/widgets/open_section.dart';
 import '../../../home/presentation/widgets/upcoming_section.dart';
-import '../../domain/entities/notice.dart';
 import '../../domain/entities/notice_category.dart';
 import '../providers/notice_list_provider.dart';
 import '../widgets/category_icon.dart';
@@ -102,11 +102,11 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
         _CategoryButton(selected: _category, onTap: _pickCategory),
         Expanded(
           child: switch (notices) {
-            AsyncValue(value: final items?) => Appear(
+            AsyncValue(value: final feed?) => Appear(
               key: ValueKey(_category),
               child: AppRefreshView(
                 onRefresh: _refresh,
-                slivers: [_NoticeList(notices: items)],
+                slivers: [_NoticeList(feed: feed, category: _category)],
               ),
             ),
             AsyncValue(isLoading: true) => const SkeletonList(),
@@ -159,21 +159,76 @@ class _CategoryButton extends StatelessWidget {
 }
 
 class _NoticeList extends StatelessWidget {
-  const _NoticeList({required this.notices});
+  const _NoticeList({required this.feed, required this.category});
 
-  final List<Notice> notices;
+  final NoticeFeed feed;
+  final NoticeCategory? category;
 
   @override
   Widget build(BuildContext context) {
+    final notices = feed.items;
     if (notices.isEmpty) {
       return const SliverFillRemaining(
         child: MessageView(scene: SolidScene.gone, message: '새 공지가 올라오면 여기에 보여 드릴게요.'),
       );
     }
     return SliverList.separated(
-      itemCount: notices.length,
+      itemCount: notices.length + 1,
       separatorBuilder: (_, _) => const Divider(indent: 20, endIndent: 20),
-      itemBuilder: (_, index) => NoticeTile(notice: notices[index]),
+      itemBuilder: (_, index) => index < notices.length
+          ? NoticeTile(notice: notices[index])
+          // 쪽마다 새로 만들어 목록의 끝이 보일 때마다 다음 쪽을 받는다
+          : _ListEnd(key: ValueKey(feed.nextPage), feed: feed, category: category),
     );
   }
+}
+
+/// 목록의 끝. 남은 공지가 있으면 보일 때 이어 받고, 받지 못하면 다시 시도할 수 있다.
+class _ListEnd extends ConsumerStatefulWidget {
+  const _ListEnd({super.key, required this.feed, required this.category});
+
+  final NoticeFeed feed;
+  final NoticeCategory? category;
+
+  @override
+  ConsumerState<_ListEnd> createState() => _ListEndState();
+}
+
+class _ListEndState extends ConsumerState<_ListEnd> {
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.feed.nextPage != null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      await ref.read(noticeListProvider(widget.category).notifier).loadMore();
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    }
+  }
+
+  void _retry() {
+    setState(() => _error = null);
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+    child: switch ((widget.feed.nextPage, _error)) {
+      (null, _) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s24),
+        child: Text('공지를 모두 봤어요', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+      ),
+      (_, final error?) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
+        child: SectionFailed('공지를 더 불러오지 못했어요. ${errorMessageOf(error)}', onRetry: _retry),
+      ),
+      _ => Semantics(label: '공지를 더 불러오고 있어요', child: const SkeletonRow()),
+    },
+  );
 }

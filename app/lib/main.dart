@@ -13,7 +13,6 @@ import 'core/widgets/notice_toast.dart';
 import 'features/notifications/presentation/providers/notifications_provider.dart';
 import 'core/app_icon/app_icon.dart';
 import 'core/settings/app_settings.dart';
-import 'core/settings/fresh_install.dart';
 import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
@@ -28,7 +27,6 @@ import 'router/app_router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  await clearOnFreshInstall();
   // 첫 화면부터 로그인 여부를 알 수 있게 저장된 값을 먼저 읽는다
   final (session, settings) = await (SessionStore.load(), AppSettings.load()).wait;
   final container = ProviderContainer(

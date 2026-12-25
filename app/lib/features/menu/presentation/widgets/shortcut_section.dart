@@ -34,9 +34,13 @@ class ShortcutRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (final feature in features) Expanded(child: _Shortcut(feature))],
+    // 칸이 좁아 더 키우면 이름이 한 글자씩 끊긴다
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final feature in features) Expanded(child: _Shortcut(feature))],
+      ),
     ),
   );
 }

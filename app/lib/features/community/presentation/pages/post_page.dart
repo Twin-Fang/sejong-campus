@@ -8,6 +8,7 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -91,6 +92,15 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
     _focus.requestFocus();
   }
 
+  Future<void> _refresh() async {
+    try {
+      ref.invalidate(postThreadProvider(widget.id));
+      await ref.read(postThreadProvider(widget.id).future);
+    } catch (_) {
+      // 받지 못한 것은 build의 listen이 알린다
+    }
+  }
+
   Future<void> _reloadComments() => attempt(context, ref.read(postThreadProvider(widget.id).notifier).reloadComments);
 
   // 글쓴이의 댓글에서 차단하면 글도 볼 수 없게 된다
@@ -148,19 +158,24 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
       children: [
         Expanded(
           // ponytail: 댓글을 한 번에 다 그린다. 댓글이 수백 개인 글이 생기면 보이는 것만 그리게 바꾼다
-          child: SingleChildScrollView(
+          child: AppRefreshView(
+            onRefresh: _refresh,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Appear(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _article(thread.post),
-                  const SectionGap(),
-                  _comments(thread.comments),
-                  NextPosts((id: widget.id, boardId: thread.post.boardId, justPosted: widget.justPosted)),
-                ],
+            slivers: [
+              SliverToBoxAdapter(
+                child: Appear(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _article(thread.post),
+                      const SectionGap(),
+                      _comments(thread.comments),
+                      NextPosts((id: widget.id, boardId: thread.post.boardId, justPosted: widget.justPosted)),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
         CommentComposer(
