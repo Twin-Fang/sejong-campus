@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../domain/entities/notice.dart';
 import '../../domain/entities/notice_detail.dart';
 import '../../notice_providers.dart';
 
@@ -14,3 +15,7 @@ final noticeDetailProvider = FutureProvider.autoDispose.family<NoticeDetail, Str
   if (loggedIn) unawaited(repository.recordView(id));
   return detail;
 });
+
+final similarNoticesProvider = FutureProvider.autoDispose.family<List<Notice>, String>(
+  (ref, id) => ref.watch(noticeRepositoryProvider).getSimilar(id),
+);

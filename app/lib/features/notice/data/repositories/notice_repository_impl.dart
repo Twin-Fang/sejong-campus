@@ -28,6 +28,11 @@ class NoticeRepositoryImpl implements NoticeRepository {
     return noticeDetailFromJson(notice, await mine);
   });
 
+  @override
+  Future<List<Notice>> getSimilar(String id) => guardRequest(
+    () async => [for (final row in await _remote.getSimilar(id)) noticeFromJson(row as Map<String, dynamic>)],
+  );
+
   // 판정만 실패해도 상세는 연다
   Future<Map<String, dynamic>?> _eligibility(String id) async {
     try {

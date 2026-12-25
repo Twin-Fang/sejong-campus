@@ -24,6 +24,7 @@ import '../providers/notice_detail_provider.dart';
 import '../verdict_line.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/condition_row.dart';
+import '../widgets/next_notices.dart';
 
 const _note = '이 화면은 원문에서 뽑은 내용이에요. 지원하기 전에 원문을 꼭 확인해 주세요.';
 
@@ -63,14 +64,14 @@ class NoticeDetailPage extends ConsumerWidget {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends ConsumerWidget {
   const _Body({required this.detail, required this.loggedIn});
 
   final NoticeDetail detail;
   final bool loggedIn;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final notice = detail.notice;
     final gone = notice.status == NoticeStatus.gone;
@@ -188,6 +189,7 @@ class _Body extends StatelessWidget {
                 const Divider(height: 40),
                 Text(_note, textAlign: TextAlign.center, style: textTheme.bodyMedium),
               ],
+              NextNotices(notice: notice, similar: ref.watch(similarNoticesProvider(notice.id)).value ?? const []),
             ],
           ),
         ),

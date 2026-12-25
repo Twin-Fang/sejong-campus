@@ -103,7 +103,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           transitionDuration: AppMotion.of(context, DropMotion.open),
           reverseTransitionDuration: AppMotion.of(context, DropMotion.close),
           transitionsBuilder: (_, _, _, child) => child,
-          child: EdgeSwipeBack(child: SearchPage(origin: state.extra as Offset?)),
+          child: EdgeSwipeBack(
+            child: SearchPage(origin: state.extra as Offset?, question: state.uri.queryParameters['q']),
+          ),
         ),
       ),
       GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
