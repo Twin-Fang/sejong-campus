@@ -2,9 +2,11 @@ package com.twinfang.sejongcampus.chat.application.service;
 
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatPinResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatReadResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageSaved;
+import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatReadChanged;
 import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.chat.core.ChatEntrant;
 import com.twinfang.sejongcampus.chat.core.ChatGroup;
@@ -205,7 +207,9 @@ public class ChatRoomService {
   }
 
   public void read(UUID roomId, UUID memberId, long seq) {
-    roomRepository.read(requireParticipant(roomId, memberId).id(), seq);
+    UUID participantId = requireParticipant(roomId, memberId).id();
+    roomRepository.read(participantId, seq)
+        .ifPresent(read -> eventPublisher.publishEvent(new ChatReadChanged(new ChatReadResponse(roomId, participantId, read))));
     notificationRepository.readByPath(memberId, ChatPushNotifier.path(roomId));
   }
 

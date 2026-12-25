@@ -68,6 +68,7 @@ ChatRoomDetail chatRoomDetailFromJson(Map<String, dynamic> json) => (
         name: row['name'] as String,
         avatar: Avatar.of(row['avatar']),
         blocked: row['blocked'] as bool,
+        lastReadSeq: row['lastReadSeq'] as int,
         badge: row['badge'] as String?,
       ),
   ],
@@ -79,6 +80,10 @@ ChatRoomDetail chatRoomDetailFromJson(Map<String, dynamic> json) => (
     _ => null,
   },
 );
+
+/// 서버의 ChatReadResponse.
+ChatRead chatReadFromJson(Map<String, dynamic> json) =>
+    (roomId: json['roomId'] as String, participantId: json['participantId'] as String, seq: json['seq'] as int);
 
 /// 서버의 ChatMessagesResponse.
 ChatPage chatPageFromJson(Map<String, dynamic> json) => (

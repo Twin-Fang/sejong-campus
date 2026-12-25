@@ -731,7 +731,9 @@ export type ChatRoom = {
   id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
   myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
 };
-export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null };
+export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
+/** 실시간으로 온 읽음. 이 참여자가 seq까지 읽었다 */
+export type ChatRead = { roomId: string; participantId: string; seq: number };
 /** 고정한 공지. 바뀌면 NOTICE 메시지가 온다 */
 export type ChatPin = { message: ChatMessage; pinnedBy: string; pinnedAt: string };
 export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[]; pin: ChatPin | null };
