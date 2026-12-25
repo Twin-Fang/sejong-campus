@@ -26,6 +26,7 @@ export function MeetDone({ meet, time, onReopen }: { meet: Meet; time: MeetTime;
     <div className={s.done}>
       <p>약속 시간을 정했어요</p>
       <p className={s.when}>{dayText(time.date).replace(/ \((.)\)$/, " $1요일")} <span>{time.startTime} ~ {time.endTime}</span></p>
+      <p className={s.note}>참여한 사람의 할 일에도 넣었어요.</p>
       {able.length ? <><h2>{others.length ? `이 시간이 되는 사람 ${able.length}명` : `${able.length}명이 만나요`}</h2><People people={able} /></> : null}
       {others.length ? <><h2>시간을 확인해 주세요</h2><p className={s.note}>이 시간을 고르지 않은 사람이에요.</p><People people={others} /></> : null}
       <div className={s.finish}>
