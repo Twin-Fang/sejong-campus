@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.coursereview.application.service.CourseOverview
 import com.twinfang.sejongcampus.coursereview.application.service.CourseReviewService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +39,7 @@ public class CourseReviewController {
   private final CourseOverviewService overviewService;
 
   @GetMapping("/courses")
-  public PagedModel<CourseSummaryResponse> getCourses(@RequestParam(defaultValue = "") String query,
+  public PagedModel<CourseSummaryResponse> getCourses(@RequestParam(defaultValue = "") @Size(max = 100) String query,
       @RequestParam(defaultValue = "0") @Min(0) int page) {
     return new PagedModel<>(reviewService.getCourses(query, page));
   }

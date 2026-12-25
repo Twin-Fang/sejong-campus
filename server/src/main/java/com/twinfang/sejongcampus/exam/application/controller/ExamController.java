@@ -12,6 +12,7 @@ import com.twinfang.sejongcampus.exam.core.ExamView;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -43,7 +44,7 @@ public class ExamController {
 
   @GetMapping
   public PagedModel<ExamSummaryResponse> getExams(@AuthenticationPrincipal Jwt jwt,
-      @RequestParam(defaultValue = "ON_SALE") ExamView view, @RequestParam(defaultValue = "") String query,
+      @RequestParam(defaultValue = "ON_SALE") ExamView view, @RequestParam(defaultValue = "") @Size(max = 100) String query,
       @RequestParam(required = false) ExamKind kind, @RequestParam(defaultValue = "0") @Min(0) int page) {
     return new PagedModel<>(examService.getExams(view, memberId(jwt), query, kind, page));
   }

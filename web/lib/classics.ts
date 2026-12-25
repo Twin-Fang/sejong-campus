@@ -1,5 +1,6 @@
 // 고전독서 시험 예약 (#688). 책 찾기와 날짜 표시를 여러 화면이 같이 쓴다.
 import type { ClassicArea, ClassicBook, ClassicExam } from "./api";
+import { searchMatcher } from "./searchText";
 
 export const CLASSICS_URL = "https://classic.sejong.ac.kr/classic/reading/register-status.do";
 export const TOSC_URL = "https://tosc.sejong.ac.kr/ko/score/exam_ibt";
@@ -24,7 +25,8 @@ const initialsOf = (text: string) => [...text].map((c) => { const n = c.charCode
 export function searchBooks(books: readonly ClassicBook[], query: string): ClassicBook[] {
   const word = flatten(query), initials = /^[ㄱ-ㅎ]+$/.test(word);
   if (!word) return [];
-  return books.filter((b) => [b.title, b.author ?? ""].map(flatten).some((text) => (initials ? initialsOf(text) : text).includes(word)))
+  const matches = initials ? (...values: string[]) => values.some((text) => initialsOf(flatten(text)).includes(word)) : searchMatcher(query);
+  return books.filter((b) => matches(b.title, b.author ?? ""))
     .sort((x, y) => Number(isPickable(y)) - Number(isPickable(x)) || byTitle(x, y));
 }
 export const byTitle = (x: ClassicBook, y: ClassicBook) => x.title.localeCompare(y.title, "ko");

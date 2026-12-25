@@ -52,6 +52,16 @@ public class WorkerClient {
   public record EvaluationAnswer(int number, String value) {
   }
 
+  // 학생이 실제로 쓰는 별칭이 없는 과목은 aliases가 비어 있다
+  public record CourseAliases(String courseName, List<String> aliases) {
+  }
+
+  private record CourseAliasRequest(List<String> courseNames) {
+  }
+
+  private record CourseAliasResponse(List<CourseAliases> courses) {
+  }
+
   private record EvaluationDraftRequest(String review, List<Question> questions) {
   }
 
@@ -127,6 +137,10 @@ public class WorkerClient {
 
   public EvaluationDraft draftEvaluation(String review, List<Question> questions) {
     return post("/evaluation-drafts", new EvaluationDraftRequest(review, questions), EvaluationDraft.class);
+  }
+
+  public List<CourseAliases> createCourseAliases(List<String> courseNames) {
+    return post("/course-aliases", new CourseAliasRequest(courseNames), CourseAliasResponse.class).courses();
   }
 
   private <T> T post(String path, Object body, Class<T> responseType) {

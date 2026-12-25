@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateReq
 import com.twinfang.sejongcampus.community.application.service.CommunityPostService;
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
@@ -49,15 +50,15 @@ public class MarketService {
   private final FileService fileService;
   private final MarketChat marketChat;
   private final MarketNotifier marketNotifier;
+  private final SearchQueryService searchQueryService;
 
   // 먼저 설치한 앱은 종류를 보내지 않는다. 그 앱에는 책만 보낸다
   @Transactional(readOnly = true)
   public Page<MarketItemSummaryResponse> getItems(List<MarketType> types, ItemCategory category, String query, boolean onSaleOnly,
       UUID memberId, int page, int size) {
     boolean booksOnly = types == null || types.isEmpty();
-    String keyword = query == null || query.isBlank() ? null : query.strip();
     return withImages(marketItemRepository.findItems(booksOnly ? List.of(MarketType.USED_GOODS) : types,
-        booksOnly ? ItemCategory.BOOK : category, keyword, onSaleOnly, memberId, PageRequest.of(page, size)));
+        booksOnly ? ItemCategory.BOOK : category, searchQueryService.parse(query), onSaleOnly, memberId, PageRequest.of(page, size)));
   }
 
   @Transactional(readOnly = true)

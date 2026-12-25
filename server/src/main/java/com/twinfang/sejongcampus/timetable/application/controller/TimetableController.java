@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesRe
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.TimetableResponse;
 import com.twinfang.sejongcampus.timetable.application.service.TimetableService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -36,7 +37,7 @@ public class TimetableController {
 
   @GetMapping("/lectures")
   public LectureSearchResponse search(@AuthenticationPrincipal Jwt jwt, @RequestParam int year, @RequestParam String termCode,
-      @RequestParam(defaultValue = "") String query, @RequestParam(defaultValue = "50") int limit) {
+      @RequestParam(defaultValue = "") @Size(max = 100) String query, @RequestParam(defaultValue = "50") int limit) {
     return timetableService.search(toMemberId(jwt), year, termCode, query, limit);
   }
 

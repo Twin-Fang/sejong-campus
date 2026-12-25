@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateReq
 import com.twinfang.sejongcampus.community.application.dto.response.PostDetailResponse;
 import com.twinfang.sejongcampus.community.application.service.CommunityPostService;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.labpost.application.dto.request.LabPostRequest;
 import com.twinfang.sejongcampus.labpost.application.dto.response.LabPostResponse;
 import com.twinfang.sejongcampus.labpost.application.dto.response.LabPostSummaryResponse;
@@ -32,11 +33,12 @@ public class LabPostService {
   private final LabPostRepository labPostRepository;
   private final CommunityPostService communityPostService;
   private final ProfessorRepository professorRepository;
+  private final SearchQueryService searchQueryService;
 
   @Transactional(readOnly = true)
   public Page<LabPostSummaryResponse> getPosts(String query, String department, LabTarget target, LabPostType type,
       String professorKey, boolean openOnly, UUID memberId, int page, int size) {
-    return labPostRepository.findPosts(blankToNull(query), blankToNull(department), target, type, blankToNull(professorKey),
+    return labPostRepository.findPosts(searchQueryService.parse(query), blankToNull(department), target, type, blankToNull(professorKey),
         openOnly, memberId, PageRequest.of(page, size));
   }
 

@@ -3,6 +3,8 @@
 // 학과 이름은 바뀐다. 서버가 목록을 내려주게 되면 이 상수를 그 응답으로 바꾼다.
 // 손댄 곳: 학부 아래 전공은 "학부 이름 + 전공 이름 + 전공"으로 붙였다(누리집에는 "국제학부 > 영어데이터융합"처럼 적혀 있다).
 // 누리집에 "콘텐츠소프트웨어학과/소프트웨어학과"로 한 줄에 적힌 것은 둘로 나눴다. 대학원과 계열별 통합모집은 뺐다.
+import { normalizeSearchText, searchMatcher } from "./searchText";
+
 export type Department = { college: string; name: string };
 export const DEPARTMENTS: readonly Department[] = [
   { college: "인문과학대학", name: "국어국문학과" },
@@ -76,12 +78,12 @@ export const DEPARTMENTS: readonly Department[] = [
   { college: "대양글로벌칼리지", name: "엔터테인먼트콘텐츠학부 현대음악전공" },
 ];
 
-const squash = (text: string) => text.replace(/\s/g, "").toLowerCase();
 /** 적은 글자가 들어 있는 학과. 이름이 그 글자로 시작하는 것을 먼저 준다. 빈 글자면 빈 목록. */
 export function findDepartments(query: string, limit = 6): Department[] {
-  const q = squash(query);
+  const q = normalizeSearchText(query);
   if (!q) return [];
-  const hits = DEPARTMENTS.filter((d) => squash(d.name).includes(q));
-  const starts = (d: Department) => (squash(d.name).startsWith(q) ? 0 : 1);
+  const matches = searchMatcher(query);
+  const hits = DEPARTMENTS.filter((d) => matches(d.name));
+  const starts = (d: Department) => (normalizeSearchText(d.name).startsWith(q) ? 0 : 1);
   return [...hits].sort((a, b) => starts(a) - starts(b)).slice(0, limit);
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/search_text.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -12,7 +13,6 @@ import '../../../campus_guide/presentation/providers/campus_guide_data_providers
 import '../../../me/presentation/widgets/detail_layout.dart';
 
 const _most = 6;
-final _spaces = RegExp(r'\s+');
 
 /// 고른 연구실. 교수가 목록에서 빠진 글을 고치는 중이면 [id]가 null이다.
 typedef PickedLab = ({String? id, String name, List<String> departments});
@@ -36,11 +36,6 @@ class _LabPickerState extends ConsumerState<LabPicker> {
   void dispose() {
     _input.dispose();
     super.dispose();
-  }
-
-  bool _matches(Professor one) {
-    final text = '${one.name} ${one.departments.join(' ')}'.toLowerCase();
-    return _input.text.trim().toLowerCase().split(_spaces).every(text.contains);
   }
 
   @override
@@ -80,7 +75,12 @@ class _LabPickerState extends ConsumerState<LabPicker> {
       );
     }
     final all = professors.value;
-    final found = _input.text.trim().isEmpty || all == null ? const <Professor>[] : all.where(_matches).toList();
+    final matches = searchMatcher(_input.text);
+    final found = [
+      if (_input.text.trim().isNotEmpty)
+        for (final one in all ?? const <Professor>[])
+          if (matches([one.name, ...one.departments])) one,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

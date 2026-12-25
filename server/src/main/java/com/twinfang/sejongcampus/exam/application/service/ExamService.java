@@ -6,7 +6,9 @@ import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.common.core.SearchText;
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.coursereview.application.service.TakenCourseService;
 import com.twinfang.sejongcampus.coursereview.application.service.TakenCourseService.Taken;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
@@ -34,7 +36,6 @@ import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepo
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -51,6 +52,7 @@ public class ExamService {
   private static final int TAKEDOWNS_PER_DAY = 5;
 
   private final ExamRepository examRepository;
+  private final SearchQueryService searchQueryService;
   private final ExamPreviewMaker previewMaker;
   private final TakenCourseService takenCourseService;
   private final CommunityRestrictionService restrictionService;
@@ -62,7 +64,7 @@ public class ExamService {
   private final AdminActionRepository adminActionRepository;
 
   public Page<ExamSummaryResponse> getExams(ExamView view, UUID memberId, String query, ExamKind kind, int page) {
-    return examRepository.find(view, memberId, normalize(query), kind, PageRequest.of(page, PAGE_SIZE));
+    return examRepository.find(view, memberId, searchQueryService.parse(query), kind, PageRequest.of(page, PAGE_SIZE));
   }
 
   @Transactional(readOnly = true)
@@ -174,8 +176,8 @@ public class ExamService {
   }
 
   public List<TakedownTargetResponse> findTakedownTargets(String query) {
-    String normalized = normalize(query);
-    return normalized.length() < MIN_TAKEDOWN_QUERY ? List.of() : examRepository.findTakedownTargets(normalized, PAGE_SIZE);
+    return SearchText.normalize(query).length() < MIN_TAKEDOWN_QUERY ? List.of()
+        : examRepository.findTakedownTargets(searchQueryService.parse(query), PAGE_SIZE);
   }
 
   // 저작권자가 기다리지 않게 요청을 받으면 바로 숨기고, 관리자가 나중에 확인한다
@@ -274,9 +276,5 @@ public class ExamService {
 
   private Material find(UUID id) {
     return examRepository.findById(id).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-  }
-
-  private String normalize(String query) {
-    return query.replaceAll("\\s", "").toLowerCase(Locale.ROOT);
   }
 }

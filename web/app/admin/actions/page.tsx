@@ -6,7 +6,7 @@ import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
 
-const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPEND: "정지했어요", LIFT: "정지를 풀었어요", WITHDRAW: "탈퇴시켰어요", RESET_QUESTIONS: "질문 횟수를 초기화했어요", LOGIN_UNLOCK: "로그인 제한을 풀었어요", PUSH_TEST: "테스트 푸시를 보냈어요",
+const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPEND: "정지했어요", LIFT: "정지를 풀었어요", WITHDRAW: "탈퇴시켰어요", RESET_QUESTIONS: "질문 횟수를 초기화했어요", LOGIN_UNLOCK: "로그인 제한을 풀었어요", PUSH_TEST: "테스트 푸시를 보냈어요", ALERT_CONTACT_UPDATE: "관리자 알림 받는 사람을 바꿨어요",
   EXAM_REMOVE: "족보를 삭제했어요", EXAM_HIDE: "족보를 숨겼어요", EXAM_RESTORE: "족보를 문제없음으로 뒀어요",
   CHAT_VIEW: "채팅 대화를 봤어요", CHAT_HIDE: "채팅 메시지를 숨겼어요", CHAT_RESTORE: "채팅 메시지를 다시 보이게 했어요", CHAT_DISMISS: "채팅 신고를 문제없음으로 뒀어요",
   POST_HIDE: "커뮤니티 글을 숨겼어요", POST_RESTORE: "커뮤니티 글을 다시 보이게 했어요", POST_DISMISS: "커뮤니티 글 신고를 문제없음으로 뒀어요",
@@ -31,7 +31,7 @@ const SITE_TYPE: Record<string, string> = {
   BOARD_CREATE: "게시판을 만들었어요", BOARD_UPDATE: "게시판을 고쳤어요", BOARD_HIDE: "게시판을 숨겼어요", BOARD_RESTORE: "게시판을 다시 보이게 했어요", BOARD_REORDER: "게시판 순서를 바꿨어요", BOARD_DELETE: "게시판을 지웠어요",
   CLUB_CREATE: "동아리를 만들었어요", CLUB_UPDATE: "동아리 정보를 고쳤어요", CREDIT_GIVE_ALL: "모든 학생에게 크레딧을 줬어요",
   NOTICE_CORRECT: "공지의 분야나 신청 기간을 고쳤어요", NOTICE_REVIEW_FIXED: "의심 공지를 수정함으로 뒀어요", NOTICE_REVIEW_DISMISSED: "의심 공지를 문제없음으로 뒀어요",
-  CAMPUS_EVENT_UPDATE: "행사의 건물이나 표시를 바꿨어요", CURRICULUM_UPLOAD: "수강편람을 올렸어요", SERVICE_MESSAGE_SEND: "서비스 공지를 보냈어요",
+  CAMPUS_EVENT_UPDATE: "행사의 건물이나 표시를 바꿨어요", CURRICULUM_UPLOAD: "수강편람을 올렸어요", COURSE_ALIAS_UPDATE: "과목 별칭을 고쳤어요", SERVICE_MESSAGE_SEND: "서비스 공지를 보냈어요",
   EVENT_CREATE: "이벤트를 만들었어요", EVENT_UPDATE: "이벤트를 고쳤어요", SETTING_UPDATE: "설정을 바꿨어요", SETTING_ROLLBACK: "설정을 예전 값으로 되돌렸어요" };
 
 export default function ActionsPage() {

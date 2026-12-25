@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.coursereview.infrastructure.repository;
 
+import com.twinfang.sejongcampus.common.core.SearchQuery;
+import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.coursereview.application.dto.request.CourseReviewRequest;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseReviewResponse;
@@ -36,24 +38,24 @@ public class CourseReviewRepository {
 
   private final JdbcClient jdbcClient;
 
-  // query는 빈칸을 뺀 소문자다. 비어 있으면 최근에 강의평이 올라온 강의부터 준다
-  public Page<CourseSummaryResponse> findCourses(String query, Pageable pageable) {
+  // 검색어가 비어 있으면 최근에 강의평이 올라온 강의부터 준다
+  public Page<CourseSummaryResponse> findCourses(SearchQuery query, Pageable pageable) {
     String grouped = """
         FROM course_review WHERE hidden_at IS NULL AND deleted_at IS NULL
-          AND strpos(lower(replace(course_name || '|' || instructor || '|' || course_number, ' ', '')), :query) > 0
+          AND """ + SearchSql.matches("course_name", "instructor", "course_number") + """
         GROUP BY course_number, instructor
         """;
     List<CourseSummaryResponse> found = jdbcClient.sql("""
             SELECT course_number, max(course_name) AS course_name, instructor, round(avg(rating), 1) AS average_rating,
               count(*) AS review_count
             """ + grouped + "ORDER BY max(created_at) DESC, course_number, instructor LIMIT :limit OFFSET :offset")
-        .param("query", query)
+        .param("patterns", query.patternArray())
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query(CourseSummaryResponse.class)
         .list();
     long total = jdbcClient.sql("SELECT count(*) FROM (SELECT 1 " + grouped + ") courses")
-        .param("query", query)
+        .param("patterns", query.patternArray())
         .query(Long.class)
         .single();
     return new PageImpl<>(found, pageable, total);
