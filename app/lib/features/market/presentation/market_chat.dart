@@ -6,6 +6,7 @@ import '../../../router/service_shell.dart';
 import '../../chat/domain/entities/chat.dart';
 import '../../chat/presentation/pages/chat_list_page.dart';
 import '../../chat/presentation/pages/chat_room_page.dart';
+import '../../chat/presentation/providers/chat_rooms_provider.dart';
 import '../domain/entities/market_item.dart';
 import 'providers/market_data_providers.dart';
 import 'widgets/chat_strip.dart';
@@ -19,6 +20,7 @@ final ChatService marketChat = (
   home: marketChatPath,
   top: (room) => ChatStrip(room: room),
   leaveMessage: _leaveMessage,
+  onLeft: (ref, room) => refreshMarket(ref, room.targetId),
 );
 
 // 단체방에서 나가면 서버가 참여도 취소한다. 글쓴이는 참여자가 아니라 글이 남는다
@@ -30,6 +32,9 @@ String _leaveMessage(WidgetRef ref, ChatRoom room) {
   return '${detail.item.type.label} 참여도 함께 취소해요. '
       '${detail.item.isOver ? '모집을 마친 글이라 다시 참여할 수 없어요.' : '마감 전에는 다시 참여할 수 있어요.'}';
 }
+
+/// 참여하거나 취소하면 단체방에도 드나들게 되어 채팅 목록을 다시 받는다.
+void refreshMarketChats(WidgetRef ref) => ref.invalidate(chatRoomsProvider(ChatDomain.market));
 
 /// 하단 메뉴의 채팅 탭.
 class MarketChatList extends StatelessWidget {

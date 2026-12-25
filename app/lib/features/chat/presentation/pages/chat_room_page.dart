@@ -36,6 +36,9 @@ typedef ChatService = ({
 
   /// 나가면 어떻게 되는지 묻는 창에 적는 글.
   String Function(WidgetRef ref, ChatRoom room) leaveMessage,
+
+  /// 나간 뒤에 그 서비스가 할 일.
+  void Function(WidgetRef ref, ChatRoom room)? onLeft,
 });
 
 /// 채팅방. 알림을 누르면 여는 화면이다. [serviceOf]는 방의 종류(kind)에 맞는 서비스를 준다.
@@ -64,7 +67,10 @@ class ChatRoomPage extends ConsumerWidget {
           RoomMenu(
             detail: detail,
             leaveMessage: () => service!.leaveMessage(ref, detail.room),
-            onLeft: () => context.canPop() ? context.pop() : context.go(service!.home),
+            onLeft: () {
+              service!.onLeft?.call(ref, detail.room);
+              context.canPop() ? context.pop() : context.go(service.home);
+            },
           ),
       ],
       body: CommunityGate(
