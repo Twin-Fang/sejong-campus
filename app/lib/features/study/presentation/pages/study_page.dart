@@ -16,6 +16,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
 import '../../../me/domain/entities/academic.dart';
 import '../../../me/domain/entities/timetable.dart';
+import '../../../me/presentation/providers/current_classes_provider.dart';
 import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../../me/presentation/widgets/formats.dart';
@@ -51,6 +52,7 @@ class StudyPage extends ConsumerWidget {
       path: '/study',
       onReturn: () {
         ref.invalidate(academicProvider);
+        ref.invalidate(mainClassesProvider);
         ref.invalidate(calendarProvider);
       },
       child: ListView(
@@ -105,19 +107,24 @@ class _Today extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(academicProvider);
+    final main = ref.watch(mainClassesProvider);
     final calendar = ref.watch(calendarProvider);
     final academic = currentOf(async);
     void open() => context.push('/study/schedule');
-    if (academic == null && async.hasError && !async.isLoading) {
+    final failed = [async, main].where((it) => !it.hasValue && it.hasError && !it.isLoading).firstOrNull;
+    if (failed != null) {
       return _Notice(
         title: '수업을 불러오지 못했어요',
-        message: errorMessageOf(async.error!),
+        message: errorMessageOf(failed.error!),
         label: '다시 시도하기',
-        onPressed: () => ref.invalidate(academicProvider),
+        onPressed: () {
+          ref.invalidate(academicProvider);
+          ref.invalidate(mainClassesProvider);
+        },
       );
     }
     // 학사일정을 못 읽어도 시간표는 보인다
-    if (academic == null || (calendar.isLoading && !calendar.hasValue)) {
+    if (academic == null || !main.hasValue || (calendar.isLoading && !calendar.hasValue)) {
       return const Padding(
         padding: _side,
         child: Column(
@@ -127,8 +134,8 @@ class _Today extends ConsumerWidget {
         ),
       );
     }
-    final result = academic.result;
-    if (result == null) {
+    final classes = ref.watch(currentClassesProvider);
+    if (classes == null) {
       return _Notice(
         title: '이번 학기 수업을 여기에서 봐요',
         message: '학사정보시스템에서 시간표를 받아 오늘 수업과 강의실을 알려 드려요.',
@@ -138,23 +145,18 @@ class _Today extends ConsumerWidget {
     }
     final now = seoulNow();
     if (onVacation(calendar.value ?? const [], now)) {
-      return _Notice(
-        title: '방학이에요',
-        message: '${result.currentTerm.name} 수업을 볼 수 있어요.',
-        label: '시간표 보기',
-        onPressed: open,
-      );
+      return _Notice(title: '방학이에요', message: '${classes.term.name} 수업을 볼 수 있어요.', label: '시간표 보기', onPressed: open);
     }
-    final next = nextClass(result.currentCourses, now);
+    final next = nextClass(classes.courses, now);
     if (next == null) {
       return _Notice(
-        title: result.currentCourses.isEmpty ? '이번 학기에 듣는 강의가 없어요' : '시간이 정해진 강의가 없어요',
+        title: classes.courses.isEmpty ? '이번 학기에 듣는 강의가 없어요' : '시간이 정해진 강의가 없어요',
         message: '아래에서 시간표를 미리 짜 보세요.',
         label: '시간표 보기',
         onPressed: open,
       );
     }
-    return _Lessons(courses: result.currentCourses, now: now, next: next, onOpen: open);
+    return _Lessons(courses: classes.courses, now: now, next: next, onOpen: open);
   }
 }
 

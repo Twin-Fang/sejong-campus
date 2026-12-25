@@ -11,6 +11,7 @@ import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../../classroom/presentation/widgets/school_connect_view.dart';
 import '../../domain/entities/academic.dart';
+import '../providers/current_classes_provider.dart';
 import '../providers/me_data_providers.dart';
 import 'current_grades_section.dart';
 import 'detail_layout.dart';
@@ -128,6 +129,12 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       );
     }
     final result = academic.result;
+    CurrentClasses? classes;
+    if (widget.view == MeView.time) {
+      final main = ref.watch(mainClassesProvider);
+      if (!main.hasValue) return DetailPending(async: main, onRetry: () => ref.invalidate(mainClassesProvider));
+      classes = ref.watch(currentClassesProvider);
+    }
     final layout = DetailLayout(
       footer: [
         if (result == null)
@@ -140,12 +147,13 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       ],
       children: [
         if (result == null) ...[
+          if (classes != null) ...[..._schedule(classes), const SizedBox(height: AppSpace.s24)],
           const MutedText('학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요.'),
           const SizedBox(height: AppSpace.s20),
           ..._passwordFields(),
         ] else ...[
           if (_asking) ...[..._passwordFields(), const SizedBox(height: AppSpace.s24)],
-          if (widget.view == MeView.time) ..._schedule(result) else ..._record(result),
+          if (classes != null) ..._schedule(classes) else ..._record(result),
         ],
         if (academic.consented) ...[
           const SizedBox(height: AppSpace.s24),
@@ -188,9 +196,8 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     return '${day.month}월 ${day.day}일에 받았어요.';
   }
 
-  List<Widget> _schedule(AcademicResult result) {
-    final courses = result.currentCourses;
-    final term = result.currentTerm;
+  List<Widget> _schedule(CurrentClasses classes) {
+    final (:term, :courses) = classes;
     final credits = courses.fold<num>(0, (sum, course) => sum + (course.credits ?? 0));
     final unscheduled = [
       for (final course in courses)

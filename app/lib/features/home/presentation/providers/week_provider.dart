@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../me/domain/entities/timetable.dart';
+import '../../../me/presentation/providers/current_classes_provider.dart';
 import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/domain/entities/notice_detail.dart';
@@ -49,16 +50,17 @@ final weekProvider = Provider.autoDispose<Week>((ref) {
 
   final schedule = ref.watch(scheduleProvider);
   final academic = ref.watch(academicProvider);
+  final main = ref.watch(mainClassesProvider);
   final saves = ref.watch(savesProvider);
   final recommendations = ref.watch(recommendationsProvider);
-  final sources = <AsyncValue<Object?>>[schedule, academic, saves, recommendations];
+  final sources = <AsyncValue<Object?>>[schedule, academic, main, saves, recommendations];
 
   final now = seoulNow();
   final events = schedule.value ?? const [];
   final calendar = <CalendarRow>[
     for (final event in events) (title: event.title, from: event.from.toIso8601String().substring(0, 10)),
   ];
-  final courses = (academic.isReloading ? null : academic.value)?.result?.currentCourses ?? const [];
+  final courses = ref.watch(currentClassesProvider)?.courses ?? const [];
   final saved = [
     for (final notice in (saves.isReloading ? null : saves.value) ?? const <Notice>[])
       if (notice.status == NoticeStatus.current) notice,
