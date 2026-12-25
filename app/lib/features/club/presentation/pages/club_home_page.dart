@@ -22,14 +22,8 @@ class ClubHomePage extends ConsumerWidget {
     Widget heading(String text) => Semantics(header: true, child: Text(text, style: textTheme.titleLarge));
     return ClubsView(
       children: (clubs) {
-        final open = clubs.where((club) => club.recruit?.status == RecruitStatus.open);
-        final sections = {
-          '지금 모집해요': open.where((club) => club.recruit!.endsOn != null).toList()
-            ..sort((a, b) => a.recruit!.endsOn!.compareTo(b.recruit!.endsOn!)),
-          '언제든 지원할 수 있어요': open.where((club) => club.recruit!.endsOn == null).toList(),
-          '곧 모집을 시작해요': clubs.where((club) => club.recruit?.status == RecruitStatus.upcoming).toList()
-            ..sort((a, b) => a.recruit!.startsOn.compareTo(b.recruit!.startsOn)),
-        };
+        final (:dated, :anytime, :upcoming, others: _) = byRecruit(clubs);
+        final sections = {'지금 모집해요': dated, '언제든 지원할 수 있어요': anytime, '곧 모집을 시작해요': upcoming};
         return [
           if (sections.values.every((list) => list.isEmpty)) ...[
             Text(keepWords('모집이 시작되면 여기에 모아 드려요'), style: textTheme.bodyMedium),

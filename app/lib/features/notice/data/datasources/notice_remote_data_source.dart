@@ -18,6 +18,9 @@ class NoticeRemoteDataSource {
 
   Future<Map<String, dynamic>> getNotice(String id) => _get('/api/notices/${Uri.encodeComponent(id)}');
 
+  Future<List<dynamic>> getSimilar(String id) async =>
+      (await _dio.get<List<dynamic>>('/api/notices/${Uri.encodeComponent(id)}/similar')).data!;
+
   Future<Map<String, dynamic>> getEligibility(String id) =>
       _get('/api/me/notices/${Uri.encodeComponent(id)}/eligibility');
 

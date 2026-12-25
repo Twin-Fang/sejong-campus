@@ -20,7 +20,11 @@ List<RouteBase> communityRoutes(SessionStore session) => [
   ),
   GoRoute(
     path: '/community/:id',
-    builder: (_, state) => memberPage(session, GuestTab.community, PostPage(id: state.pathParameters['id']!)),
+    builder: (_, state) => memberPage(
+      session,
+      GuestTab.community,
+      PostPage(id: state.pathParameters['id']!, justPosted: state.extra == true),
+    ),
   ),
   GoRoute(
     path: '/community/:id/edit',
