@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.common.core.SearchQuery;
 import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityVisibility;
+import com.twinfang.sejongcampus.community.infrastructure.repository.SimilarPostSql;
 import com.twinfang.sejongcampus.market.application.dto.request.MarketItemRequest;
 import com.twinfang.sejongcampus.market.application.dto.response.MarketItemSummaryResponse;
 import com.twinfang.sejongcampus.market.application.dto.response.MarketParticipantResponse;
@@ -15,6 +16,7 @@ import com.twinfang.sejongcampus.member.core.Avatar;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -69,15 +71,34 @@ public class MarketItemRepository {
   // category와 query가 비어 있으면 거르지 않는다. onSaleOnly면 마감된 글을 뺀다
   public Page<MarketItemSummaryResponse> findItems(List<MarketType> types, ItemCategory category, SearchQuery query, boolean onSaleOnly,
       UUID viewerId, Pageable pageable) {
+    return find(condition(SearchSql.matches("p.title", "i.course")), filters(types, category, query, onSaleOnly), viewerId, pageable,
+        types.equals(List.of(MarketType.MEAL)) ? MEETING_SOON : NEWEST);
+  }
+
+  // 검색어가 글자로 든 글은 findItems가 찾으므로 뺀다. 나머지 조건은 findItems와 같다
+  public List<MarketItemSummaryResponse> findSimilar(List<MarketType> types, ItemCategory category, SearchQuery query, boolean onSaleOnly,
+      float[] embedding, UUID viewerId) {
+    return jdbcClient.sql(SELECT + SimilarPostSql.JOIN + "WHERE " + condition(" NOT" + SearchSql.matches("p.title", "i.course"))
+            + " AND" + SimilarPostSql.CONDITION + "AND " + CommunityVisibility.POST + SimilarPostSql.NEAREST)
+        .params(filters(types, category, query, onSaleOnly))
+        .param("embedding", Arrays.toString(embedding)).param("viewerId", viewerId)
+        .query((rs, row) -> toSummary(rs)).list();
+  }
+
+  private static Map<String, Object> filters(List<MarketType> types, ItemCategory category, SearchQuery query, boolean onSaleOnly) {
     Map<String, Object> params = new HashMap<>();
     params.put("types", types.stream().map(MarketType::name).toList());
     params.put("category", nameOf(category));
     params.put("patterns", query.patternArray());
     params.put("onSaleOnly", onSaleOnly);
-    return find("""
+    return params;
+  }
+
+  private static String condition(String match) {
+    return """
         i.type IN (:types) AND (CAST(:category AS text) IS NULL OR i.category = :category)
-          AND """ + SearchSql.matches("p.title", "i.course") + """
-          AND (NOT :onSaleOnly OR NOT """ + CLOSED + ")", params, viewerId, pageable, types.equals(List.of(MarketType.MEAL)) ? MEETING_SOON : NEWEST);
+          AND """ + match + """
+          AND (NOT :onSaleOnly OR NOT """ + CLOSED + ")";
   }
 
   public Page<MarketItemSummaryResponse> findMine(UUID memberId, Pageable pageable) {
@@ -210,7 +231,7 @@ public class MarketItemRepository {
         .list();
   }
 
-  private String nameOf(ItemCategory category) {
+  private static String nameOf(ItemCategory category) {
     return category == null ? null : category.name();
   }
 

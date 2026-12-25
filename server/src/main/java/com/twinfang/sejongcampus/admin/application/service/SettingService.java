@@ -13,7 +13,9 @@ import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingHistoryR
 import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.community.infrastructure.repository.PostEmbeddingRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
+import com.twinfang.sejongcampus.search.application.service.QueryEmbedder;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,6 +49,8 @@ public class SettingService {
   private final ModelClient modelClient;
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
+  private final PostEmbeddingRepository postEmbeddingRepository;
+  private final QueryEmbedder queryEmbedder;
   private final AdminActionRepository adminActionRepository;
 
   public List<SettingResponse> getSettings() {
@@ -142,10 +146,12 @@ public class SettingService {
             new SettingHistory(key, current.getValue(), current.getUpdatedAt(), current.getUpdatedBy()));
       }
     }
-    // 모델이 다르면 벡터를 비교할 수 없어 지우고 워커가 다시 만들게 한다
+    // 모델이 다르면 벡터를 비교할 수 없어 지우고 다시 만들게 한다
     if (definition == SettingDefinition.EMBEDDING_MODEL && !stored.equals(currentValue(definition))) {
       noticeChunkRepository.deleteAll();
       professorRepository.deleteAll();
+      postEmbeddingRepository.deleteAll();
+      queryEmbedder.clear();
     }
     Instant now = Instant.now();
     settingHistoryRepository.save(new SettingHistory(key, stored, now, changedBy));

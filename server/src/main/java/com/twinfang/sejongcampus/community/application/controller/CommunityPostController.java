@@ -66,6 +66,15 @@ public class CommunityPostController {
     return new PagedModel<>(postService.getPosts(space, boardId, query, memberId(jwt), page, size));
   }
 
+  // 글자로는 맞지 않지만 뜻이 비슷한 글을 가까운 순서로 준다. 입력을 멈춘 뒤에 부른다
+  @GetMapping("/posts/similar")
+  public List<PostSummaryResponse> getSimilar(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(required = false) BoardSpace space,
+      @RequestParam(required = false) UUID boardId,
+      @RequestParam @Size(max = 100) String query) {
+    return postService.getSimilar(space, boardId, query, memberId(jwt));
+  }
+
   @GetMapping("/posts/popular")
   public List<PostSummaryResponse> getPopular(@AuthenticationPrincipal Jwt jwt,
       @RequestParam(required = false) BoardSpace space,

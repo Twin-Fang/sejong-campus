@@ -48,6 +48,16 @@ public class MarketController {
     return new PagedModel<>(marketService.getItems(type, category, query, onSaleOnly, memberId(jwt), page, size));
   }
 
+  // 글자로는 맞지 않지만 뜻이 비슷한 글을 가까운 순서로 준다. 입력을 멈춘 뒤에 부른다
+  @GetMapping("/similar")
+  public List<MarketItemSummaryResponse> getSimilar(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam List<MarketType> type,
+      @RequestParam(required = false) ItemCategory category,
+      @RequestParam @Size(max = 100) String query,
+      @RequestParam(defaultValue = "true") boolean onSaleOnly) {
+    return marketService.getSimilar(type, category, query, onSaleOnly, memberId(jwt));
+  }
+
   @GetMapping("/mine")
   public PagedModel<MarketItemSummaryResponse> getMine(@AuthenticationPrincipal Jwt jwt,
       @RequestParam(defaultValue = "0") @Min(0) int page,
