@@ -8,6 +8,7 @@ import { Dialog } from "@/components/Dialog";
 import { ApiError, logout, withdraw } from "@/lib/api";
 import { useMe } from "@/lib/me";
 import { setReturnPath } from "@/lib/returnPath";
+import { markSignedOut } from "@/lib/signOut";
 import { toastError } from "@/lib/toast";
 
 // 로그인은 학기가 끝나는 날 0시에 풀린다. 화면에는 그 전날을 적는다
@@ -25,6 +26,7 @@ export function AccountSection() {
   async function leave(action: () => Promise<void>, failed: string) {
     try {
       await action();
+      markSignedOut();
       setReturnPath("/"); // 스스로 나간 것이라 다시 로그인하면 홈부터 연다
       router.push("/login");
     } catch (err) {

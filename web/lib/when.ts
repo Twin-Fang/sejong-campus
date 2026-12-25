@@ -2,6 +2,8 @@ import { daysLeft, md } from "./notice";
 
 /** 서울 시각. "2026-12-25T18:30"이라 날짜와 시간 입력칸의 값으로도 쓴다 */
 export const seoulTime = (iso: string | number) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).replace(" ", "T").slice(0, 16);
+/** 서울 날짜. 세계 표준시로 오는 createdAt은 글자를 잘라 쓰면 오전 9시 전이 하루 전이 된다 */
+export const seoulDate = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 export const clock = (iso: string) => seoulTime(iso).slice(11);
 export const daysFromToday = (iso: string, now = Date.now()) => daysLeft(seoulTime(iso), seoulTime(now).slice(0, 10));
 export const isToday = (iso: string) => daysFromToday(iso) === 0;

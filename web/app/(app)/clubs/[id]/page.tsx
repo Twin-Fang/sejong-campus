@@ -12,6 +12,7 @@ import { divisionLabel, kindLabel, recruitLabel, seoulToday } from "@/lib/club";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
 import { md, pastDateLabel, periodLabel } from "@/lib/notice";
+import { seoulDate } from "@/lib/when";
 import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
 import { ClubSkeleton } from "../ClubSkeleton";
@@ -82,7 +83,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
       {news.length ? (
         <section className={s.section}>
           <h2>소식</h2>
-          {news.map((it) => <details key={it.id} className={s.past}><summary>{it.title}<small>{it.startsOn ? periodLabel(it.startsOn, it.endsOn === it.startsOn ? null : it.endsOn).replace(/부터$/, "") : `${md(it.createdAt)}에 올렸어요`}</small></summary><div><PostBody post={it} />{it.linkUrl ? <p className={s.note}><a href={it.linkUrl} target="_blank" rel="noopener noreferrer">자세히 보기</a></p> : null}</div></details>)}
+          {news.map((it) => <details key={it.id} className={s.past}><summary>{it.title}<small>{it.startsOn ? periodLabel(it.startsOn, it.endsOn === it.startsOn ? null : it.endsOn).replace(/부터$/, "") : `${md(seoulDate(it.createdAt))}에 올렸어요`}</small></summary><div><PostBody post={it} />{it.linkUrl ? <p className={s.note}><a href={it.linkUrl} target="_blank" rel="noopener noreferrer">자세히 보기</a></p> : null}</div></details>)}
         </section>
       ) : null}
       {past.length ? (

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { getMe, type Me } from "./api";
 import { setReturnPath } from "./returnPath";
+import { reloadAfterSignOut } from "./signOut";
 import { toast } from "./toast";
 
 const MeContext = createContext<Me | null>(null);
@@ -45,6 +46,7 @@ export function MeGate({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", onVisible);
     return () => { alive = false; document.removeEventListener("visibilitychange", onVisible); };
   }, []);
+  useEffect(reloadAfterSignOut, []);
   useEffect(() => { setReturnPath(path); }, [path]);
   useEffect(() => {
     if (me !== null || open) return;
