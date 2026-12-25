@@ -114,6 +114,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             const SettingsHeading('알림'),
             AppRow(label: '받을 알림 고르기', onTap: () => _openNotifications(loggedIn)),
             const SettingsHeading('도움'),
+            AppRow(label: '앱 소개 보기', onTap: () => context.push('/intro')),
             AppRow(label: '문의하기', onTap: () => context.push('/me/inquiries/new')),
             AppRow(label: '내 문의', onTap: () => context.push('/me/inquiries')),
             const SettingsHeading('계정'),
