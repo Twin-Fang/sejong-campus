@@ -14,7 +14,7 @@ import { LoadFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getEcampusConnection, getEcampusCourses, getEcampusDeadlines, refreshEcampus, type EcampusConnection, type EcampusCourses, type EcampusTask } from "@/lib/api";
 import { attempt, didAgo, reasonOf } from "@/lib/community";
-import { COURSES, newsOf } from "@/lib/ecampus";
+import { COURSES, identityOf, newsOf } from "@/lib/ecampus";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 import { onVacation } from "@/lib/timetable";
 import { dayLabel } from "@/lib/when";
@@ -51,7 +51,7 @@ export default function CoursesPage() {
   if (!mine) {
     return <div className={s.empty}><Icon name="book" size={40} /><h1>과목 공지와 마감을 여기에서 봐요</h1><p>집현캠퍼스를 연결하면 과제와 영상 마감이 가까운 것부터 보이고, 새 공지도 알려 드려요.</p><Link href="/courses/connect" className={`${ui.btn} ${ui.danger}`}>집현캠퍼스 연결하기</Link></div>;
   }
-  const { term, checkedAt, courses, deadlines } = mine;
+  const { term, checkedAt, hiddenInfo, courses, deadlines } = mine;
   const head = <><BackLink className={`${c.back} hit`} label="수업" home="/study" /><div className={s.head}><h1>내 과목</h1><Link href="/courses/settings"><Icon name="sliders" size={20} />내 과목 설정</Link></div></>;
   if (connection.passwordRequired) {
     return (
@@ -87,8 +87,8 @@ export default function CoursesPage() {
         <section>
           <h2>과목</h2>
           <ul className={s.courses}>
-            {courses.map((it, i) => (
-              <li key={it.id} data-tone={i % TONES}><Link href={`${COURSES}/${it.id}`}><span><strong>{it.name}{it.newNoticeCount + it.newMaterialCount ? <i role="img" aria-label=", 새 소식이 있어요" /> : null}</strong><small>{newsOf(it)}</small></span><Icon name="next" size={20} /></Link></li>
+            {courses.map((it, i) => ({ it, i, about: identityOf(it, hiddenInfo), news: newsOf(it) })).map(({ it, i, about, news }) => (
+              <li key={it.id} data-tone={i % TONES}><Link href={`${COURSES}/${it.id}`}><span><strong>{it.name}{it.newNoticeCount + it.newMaterialCount ? <i role="img" aria-label=", 새 소식이 있어요" /> : null}</strong>{about ? <small>{about}</small> : null}{news ? <small data-news="">{news}</small> : null}</span><Icon name="next" size={20} /></Link></li>
             ))}
           </ul>
           <p className={s.checked}>{term.year}년 {term.name}{collecting ? " · 새 소식을 확인하고 있어요" : checkedAt ? ` · ${didAgo(checkedAt, "확인했어요")}` : ""}{collecting ? null : <button type="button" disabled={busy} onClick={() => void refresh()}>지금 확인하기</button>}</p>

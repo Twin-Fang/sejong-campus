@@ -93,7 +93,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   );
 
   Widget _picking() => PeoplePicker(
-    roomId: null,
+    candidates: candidatesProvider(null),
     picked: _picked,
     onChanged: (picked) => setState(() => _picked = picked),
     footer: [

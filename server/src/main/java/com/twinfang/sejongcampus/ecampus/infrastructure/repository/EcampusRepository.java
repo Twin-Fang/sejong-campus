@@ -1,13 +1,19 @@
 package com.twinfang.sejongcampus.ecampus.infrastructure.repository;
 
+import com.twinfang.sejongcampus.ecampus.core.CourseInfo;
 import com.twinfang.sejongcampus.ecampus.core.PostKind;
 import com.twinfang.sejongcampus.ecampus.core.TaskKind;
+import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -17,12 +23,12 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class EcampusRepository {
 
-  public record Connection(Instant connectedAt, Instant checkedAt, boolean passwordRequired) {
+  public record Connection(Instant connectedAt, Instant checkedAt, List<CourseInfo> hiddenInfo, boolean passwordRequired) {
   }
 
   /** sections는 쉼표로 이은 분반이다 */
   public record CourseRow(long id, String name, String courseNumber, String sections, boolean extracurricular, int year, String termCode,
-      int newNoticeCount, int newMaterialCount, int todoCount) {
+      int newNoticeCount, int newMaterialCount, int todoCount, List<NotificationKind> mutedKinds) {
   }
 
   public record TaskRow(UUID id, long courseId, String courseName, long moduleId, TaskKind kind, String title, Instant startsAt, Instant endsAt,
@@ -64,7 +70,7 @@ public class EcampusRepository {
 
   public Optional<Connection> findConnection(UUID memberId) {
     return jdbcClient.sql("""
-            SELECT c.connected_at, c.checked_at, c.password_required_at IS NOT NULL AND NOT EXISTS (
+            SELECT c.connected_at, c.checked_at, array_to_string(c.hidden_info, ',') AS hidden_info, c.password_required_at IS NOT NULL AND NOT EXISTS (
               SELECT 1 FROM school_credential s WHERE s.member_id = c.member_id AND s.updated_at > c.password_required_at) AS password_required
             FROM ecampus_connection c WHERE c.member_id = :memberId""")
         .param("memberId", memberId)
@@ -88,12 +94,49 @@ public class EcampusRepository {
               (SELECT count(*) FROM ecampus_post p WHERE p.course_id = c.id AND p.kind = 'NOTICE' AND %1$s) AS new_notice_count,
               (SELECT count(*) FROM ecampus_post p WHERE p.course_id = c.id AND p.kind = 'MATERIAL' AND %1$s) AS new_material_count,
               (SELECT count(*) FROM ecampus_task t LEFT JOIN ecampus_task_state s ON s.task_id = t.id AND s.member_id = e.member_id
-                WHERE t.course_id = c.id AND %2$s) AS todo_count
+                WHERE t.course_id = c.id AND %2$s) AS todo_count,
+              array_to_string(e.muted_kinds, ',') AS muted_kinds
             FROM ecampus_enrollment e JOIN ecampus_course c ON c.id = e.course_id
             WHERE e.member_id = :memberId ORDER BY c.extracurricular, c.name, c.id""".formatted(UNREAD, OPEN))
         .param("memberId", memberId)
         .query(CourseRow.class)
         .list();
+  }
+
+  /** 바꾼 뒤의 값. 연결하지 않았으면 비어 있다 */
+  public Optional<List<CourseInfo>> updateHiddenInfo(UUID memberId, Map<CourseInfo, Boolean> shown) {
+    return jdbcClient.sql("UPDATE ecampus_connection SET hidden_info = " + turnedOff("hidden_info") + " WHERE member_id = :memberId"
+            + " RETURNING array_to_string(hidden_info, ',')")
+        .param("memberId", memberId)
+        .param("changed", names(shown.keySet().stream()))
+        .param("off", names(shown.keySet().stream().filter(info -> !shown.get(info))))
+        .query(String.class)
+        .optional().map(names -> toValues(names, CourseInfo::valueOf));
+  }
+
+  /** 바꾼 뒤의 값. 듣지 않는 과목이면 비어 있다 */
+  public Optional<List<NotificationKind>> updateMutedKinds(UUID memberId, long courseId, Map<NotificationKind, Boolean> kinds) {
+    return jdbcClient.sql("UPDATE ecampus_enrollment SET muted_kinds = " + turnedOff("muted_kinds")
+            + " WHERE member_id = :memberId AND course_id = :courseId RETURNING array_to_string(muted_kinds, ',')")
+        .param("memberId", memberId)
+        .param("courseId", courseId)
+        .param("changed", names(kinds.keySet().stream()))
+        .param("off", names(kinds.keySet().stream().filter(kind -> !kinds.get(kind))))
+        .query(String.class)
+        .optional().map(names -> toValues(names, NotificationKind::valueOf));
+  }
+
+  // 앱과 웹에서 함께 바꿔도 서로 덮어쓰지 않게 보낸 것만 바꾼다
+  private static String turnedOff(String column) {
+    return "ARRAY(SELECT unnest(" + column + ") EXCEPT SELECT unnest(string_to_array(:changed, ',')) ORDER BY 1) || string_to_array(:off, ',')";
+  }
+
+  private static String names(Stream<? extends Enum<?>> values) {
+    return values.map(Enum::name).collect(Collectors.joining(","));
+  }
+
+  private static <T> List<T> toValues(String names, Function<String, T> toValue) {
+    return names.isEmpty() ? List.of() : Stream.of(names.split(",")).map(toValue).toList();
   }
 
   public List<TaskRow> findOpenTasks(UUID memberId) {

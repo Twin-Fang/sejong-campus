@@ -15,11 +15,12 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../group_chat/presentation/widgets/invitation_view.dart';
+import '../../../meet/presentation/widgets/meet_invitation_view.dart';
 import '../widgets/friend_code_view.dart';
 
 const _windowSize = 260.0;
 
-/// 친구의 QR과 팀 채팅방의 초대 QR을 찍는다.
+/// 친구의 QR과 팀 채팅방, 약속의 초대 QR을 찍는다.
 class QrScanPage extends StatefulWidget {
   const QrScanPage({super.key});
 
@@ -65,7 +66,7 @@ class _QrScanPageState extends State<QrScanPage> {
     final uri = readOurQr(text);
     if (uri == null) {
       _rejected = text;
-      showErrorNotice(context, '세종캠퍼스 QR이 아니에요. 친구나 채팅방의 QR을 찍어 주세요.');
+      showErrorNotice(context, '세종캠퍼스 QR이 아니에요. 친구, 채팅방, 약속의 QR을 찍어 주세요.');
       return;
     }
     _asking = true;
@@ -73,17 +74,23 @@ class _QrScanPageState extends State<QrScanPage> {
     final code = uri.queryParameters['code']!;
     final next = await showAppBottomSheet<String>(
       context,
-      builder: (sheet) => uri.path == '/friends/add'
-          ? FriendCodeView(
-              code: code,
-              onClose: () => Navigator.pop(sheet),
-              onAdded: () => Navigator.pop(sheet, '/friends'),
-            )
-          : InvitationView(
-              code: code,
-              onClose: () => Navigator.pop(sheet),
-              onJoined: (roomId) => Navigator.pop(sheet, '/chat/$roomId'),
-            ),
+      builder: (sheet) => switch (uri.path) {
+        '/friends/add' => FriendCodeView(
+          code: code,
+          onClose: () => Navigator.pop(sheet),
+          onAdded: () => Navigator.pop(sheet, '/friends'),
+        ),
+        '/meets/join' => MeetInvitationView(
+          code: code,
+          onClose: () => Navigator.pop(sheet),
+          onJoined: (meetId) => Navigator.pop(sheet, '/meets/$meetId'),
+        ),
+        _ => InvitationView(
+          code: code,
+          onClose: () => Navigator.pop(sheet),
+          onJoined: (roomId) => Navigator.pop(sheet, '/chat/$roomId'),
+        ),
+      },
     );
     if (!mounted) return;
     if (next != null) {
@@ -142,7 +149,7 @@ class _Frame extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
           decoration: ShapeDecoration(color: Colors.black.withValues(alpha: .55), shape: const StadiumBorder()),
           child: Text(
-            '친구나 채팅방의 QR을 맞춰 주세요',
+            '친구, 채팅방, 약속의 QR을 맞춰 주세요',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.onSolid, fontWeight: AppFont.bold),
           ),
         ),

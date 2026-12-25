@@ -5,6 +5,7 @@ import { use, useCallback } from "react";
 import { BackLink } from "@/components/BackLink";
 import { CourseRoom } from "@/components/chat/CourseRooms";
 import c from "@/components/community/community.module.css";
+import { CourseAlarm } from "@/components/course/CourseAlarm";
 import { CourseFailed } from "@/components/course/CourseFailed";
 import { CourseSkeleton } from "@/components/course/CourseSkeleton";
 import { PostRow } from "@/components/course/PostRow";
@@ -35,11 +36,11 @@ export default function CoursePage({ params }: { params: Promise<{ courseId: str
   const { courseId } = use(params), { value, failure } = useLoad(useCallback(() => getEcampusCourse(courseId), [courseId]));
   if (failure) return <CourseFailed error={failure} title="과목을 찾지 못했어요" />;
   if (!value) return <CourseSkeleton />;
-  const { course, todos, notices, noticeCount, materials, materialCount } = value, home = `${COURSES}/${courseId}`, about = aboutCourse(course);
+  const { course, hiddenInfo, todos, notices, noticeCount, materials, materialCount } = value, home = `${COURSES}/${courseId}`, about = aboutCourse(course, hiddenInfo);
   return (
     <div className={s.page}>
       <BackLink className={`${c.back} hit`} label="내 과목" home={COURSES} />
-      <h1>{course.name}</h1>
+      <div className={s.head}><h1>{course.name}</h1><CourseAlarm course={course} /></div>
       {about ? <p className={s.about}>{about}</p> : null}
       <div className={s.cols}>
         <div>

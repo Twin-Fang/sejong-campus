@@ -29,6 +29,8 @@ public class EcampusCollectRepository {
 
   /** 게시판이 아니라 과목 화면에 바로 올린 자료 */
   private static final long NO_BOARD = 0;
+  /** 이 과목에서 끈 알림이 아닌 것. 글과 할 일의 종류 앞에 COURSE_를 붙이면 알림의 종류다 */
+  private static final String NOT_MUTED = "'COURSE_' || %s.kind <> ALL (e.muted_kinds)";
   // 뒤늦게 찾은 오래된 글은 알리지 않는다
   private static final int RECENT_DAYS = 7;
 
@@ -210,13 +212,13 @@ public class EcampusCollectRepository {
     jdbcClient.sql("DELETE FROM ecampus_course c WHERE NOT EXISTS (SELECT 1 FROM ecampus_enrollment e WHERE e.course_id = c.id)").update();
   }
 
-  /** 아직 알리지 않은 글과 받을 회원. 회원이 그 과목을 처음 모으기 전에 있던 글은 뺀다 */
+  /** 아직 알리지 않은 글과 받을 회원. 회원이 그 과목을 처음 모으기 전에 있던 글과 그 과목에서 끈 알림은 뺀다 */
   public List<NewPost> findNewPosts() {
     return jdbcClient.sql("""
             SELECT e.member_id, p.id, p.course_id, c.name AS course_name, p.kind, p.title
             FROM ecampus_post p JOIN ecampus_course c ON c.id = p.course_id
               JOIN ecampus_enrollment e ON e.course_id = p.course_id AND e.ready_at < p.first_seen_at
-            WHERE NOT p.notified ORDER BY p.posted_on DESC, p.source_id DESC, e.member_id""")
+            WHERE NOT p.notified AND %s ORDER BY p.posted_on DESC, p.source_id DESC, e.member_id""".formatted(NOT_MUTED.formatted("p")))
         .query(NewPost.class)
         .list();
   }
@@ -229,7 +231,7 @@ public class EcampusCollectRepository {
     jdbcClient.sql("UPDATE ecampus_post SET notified = TRUE WHERE id IN (:postIds)").param("postIds", postIds).update();
   }
 
-  /** 그 사이에 마감이고 끝내지 않은 할 일. 비밀번호가 거절돼 지금 상태를 모르는 회원은 뺀다 */
+  /** 그 사이에 마감이고 끝내지 않은 할 일. 비밀번호가 거절돼 지금 상태를 모르는 회원과 그 과목에서 끈 알림은 뺀다 */
   public List<DueTask> findDue(Instant from, Instant until) {
     return jdbcClient.sql("""
             SELECT s.member_id, t.id, t.course_id, c.name AS course_name, t.kind, t.title, t.ends_at
@@ -237,7 +239,7 @@ public class EcampusCollectRepository {
               JOIN ecampus_enrollment e ON e.course_id = t.course_id
               JOIN ecampus_task_state s ON s.task_id = t.id AND s.member_id = e.member_id AND NOT s.done
               JOIN ecampus_connection m ON m.member_id = e.member_id AND m.password_required_at IS NULL
-            WHERE t.ends_at > :from AND t.ends_at <= :until ORDER BY t.ends_at, t.title""")
+            WHERE t.ends_at > :from AND t.ends_at <= :until AND %s ORDER BY t.ends_at, t.title""".formatted(NOT_MUTED.formatted("t")))
         .param("from", Timestamp.from(from))
         .param("until", Timestamp.from(until))
         .query(DueTask.class)

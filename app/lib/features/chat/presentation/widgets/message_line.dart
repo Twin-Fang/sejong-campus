@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
+import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
@@ -246,26 +248,60 @@ BorderRadius _bubbleShape({required bool mine}) {
   );
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble(this.text, {required this.mine, this.failed = false});
+/// 글 말풍선. 우리 약속의 초대 링크만 눌러서 열 수 있다.
+class _Bubble extends StatefulWidget {
+  // 목록에서 자리가 밀려도 다른 글의 링크를 물려받지 않게 글로 구별한다
+  _Bubble(this.text, {required this.mine, this.failed = false}) : super(key: ValueKey(text));
 
   final String text;
   final bool mine;
   final bool failed;
 
   @override
+  State<_Bubble> createState() => _BubbleState();
+}
+
+class _BubbleState extends State<_Bubble> {
+  late final _parts = [
+    for (final (:text, :path) in splitMeetInvites(widget.text))
+      (text: text, tap: path == null ? null : (TapGestureRecognizer()..onTap = () => _open(path))),
+  ];
+
+  void _open(String path) => openLink(context, path);
+
+  @override
+  void dispose() {
+    for (final part in _parts) {
+      part.tap?.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final failed = widget.failed, mine = widget.mine;
+    final color = mine && !failed ? AppColors.onSolid : colors.fgNeutral;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
       decoration: BoxDecoration(
         color: failed ? colors.bgBrandWeak : (mine ? colors.fgBrand : colors.bgNeutralWeak),
         borderRadius: _bubbleShape(mine: mine),
       ),
-      child: Text(
-        keepWords(text),
-        style: Theme.of(context).textTheme.bodyLarge
-            ?.copyWith(fontWeight: AppFont.regular, color: mine && !failed ? AppColors.onSolid : colors.fgNeutral),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            for (final (:text, :tap) in _parts)
+              tap == null
+                  ? TextSpan(text: keepWords(text))
+                  : TextSpan(
+                      text: text,
+                      recognizer: tap,
+                      style: TextStyle(decoration: TextDecoration.underline, decorationColor: color),
+                    ),
+          ],
+        ),
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular, color: color),
       ),
     );
   }

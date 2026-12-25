@@ -23,14 +23,15 @@ const _morePath = 'M6 12v.1M12 12v.1M18 12v.1';
 // 신고할 메시지는 최근 것부터 이만큼 보인다
 const _maxReportable = 20;
 
-enum _Action { people, invite, report, block, leave }
+enum _Action { people, invite, meet, report, block, leave }
 
-/// 채팅방의 점 세 개: 함께 있는 사람, 초대, 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다.
+/// 채팅방의 점 세 개: 함께 있는 사람, 초대, 약속 시간 정하기, 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다.
 class RoomMenu extends ConsumerWidget {
   const RoomMenu({
     super.key,
     required this.detail,
     required this.invitePath,
+    required this.meetPath,
     required this.leaveMessage,
     required this.onLeft,
   });
@@ -39,6 +40,9 @@ class RoomMenu extends ConsumerWidget {
 
   /// 사람을 부르는 화면. 부를 수 없는 방이면 null이다.
   final String? invitePath;
+
+  /// 약속을 만드는 화면. 만들 수 없는 방이면 null이다.
+  final String? meetPath;
 
   /// 나가면 어떻게 되는지. 방이 딸린 서비스가 정한다.
   final String Function() leaveMessage;
@@ -62,6 +66,7 @@ class RoomMenu extends ConsumerWidget {
       choices: [
         if (_room.isGroup) (value: _Action.people, label: '함께 있는 사람', detail: '${_room.memberCount}명'),
         if (invitePath != null) (value: _Action.invite, label: '초대하기', detail: null),
+        if (meetPath != null) (value: _Action.meet, label: '약속 시간 정하기', detail: null),
         if (said.isNotEmpty) (value: _Action.report, label: '신고하기', detail: null),
         if (others.isNotEmpty) (value: _Action.block, label: _room.isGroup ? '차단하기' : '이 학생 차단하기', detail: null),
         (value: _Action.leave, label: '채팅방 나가기', detail: null),
@@ -73,6 +78,8 @@ class RoomMenu extends ConsumerWidget {
         await _showPeople(context);
       case _Action.invite:
         await context.push(invitePath!);
+      case _Action.meet:
+        await context.push(meetPath!);
       case _Action.report:
         await _pickAndReport(context, ref, [...said.take(_maxReportable)]);
       case _Action.block:
