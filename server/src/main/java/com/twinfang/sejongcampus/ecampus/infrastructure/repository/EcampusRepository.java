@@ -103,6 +103,16 @@ public class EcampusRepository {
         .list();
   }
 
+  /** 끝낸 것도 함께 찾는다 */
+  public List<TaskRow> findTasksDue(UUID memberId, Instant from, Instant until) {
+    return jdbcClient.sql(TASKS + "WHERE e.member_id = :memberId AND t.ends_at >= :from AND t.ends_at < :until ORDER BY t.ends_at, t.title, t.id")
+        .param("memberId", memberId)
+        .param("from", Timestamp.from(from))
+        .param("until", Timestamp.from(until))
+        .query(TaskRow.class)
+        .list();
+  }
+
   /** 끝내지 않은 것을 마감이 가까운 순서로, 그 뒤에 끝냈거나 지난 것을 최근 순서로 */
   public List<TaskRow> findTasks(UUID memberId, long courseId) {
     return jdbcClient.sql(TASKS + """

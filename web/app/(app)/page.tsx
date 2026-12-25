@@ -14,6 +14,7 @@ import { MyKnowledge } from "@/components/home/MyKnowledge";
 import { OpenNotices, type OpenView } from "@/components/home/OpenNotices";
 import { ScrollSpy } from "@/components/home/ScrollSpy";
 import { Shortcuts } from "@/components/home/Shortcuts";
+import { TodayTodos } from "@/components/home/TodayTodos";
 import { UpcomingNotices } from "@/components/home/UpcomingNotices";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
@@ -140,7 +141,7 @@ export default function HomePage() {
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
       <Shortcuts />
-      {student ? <CourseDeadlines /> : null}
+      {student ? <><TodayTodos /><CourseDeadlines /></> : null}
       {campus && home ? <TodayCampus events={campus.events.now} closing={home.closingToday ?? []} due={due} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
       {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} left={popped ? leftOpen : null} onView={(view) => { leftOpen = view; }} /> : null}

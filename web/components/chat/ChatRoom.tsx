@@ -13,6 +13,7 @@ import { ACCEPT_DOCUMENTS, MAX_BYTES, sizeLabel } from "@/lib/attachments";
 import { noteOf, shortName } from "@/lib/chat";
 import { reasonOf } from "@/lib/community";
 import { useKept } from "@/lib/kept";
+import { MEETS } from "@/lib/meet";
 import { toastError } from "@/lib/toast";
 import type { ChatRoomState, Outgoing } from "@/lib/useChatRoom";
 import { clock, fullDay, seoulTime } from "@/lib/when";
@@ -98,6 +99,8 @@ function Log({ chat, room, pinned, participants }: { chat: ChatRoomState; room: 
 }
 
 const minute = (message: ChatMessage) => seoulTime(message.createdAt);
+/** 메시지 안의 약속 초대 링크만 누를 수 있게 한다 */
+const withMeetLinks = (text: string) => text.split(new RegExp(`(${location.origin}${MEETS}/join\\?code=[\\w-]+)`)).map((part, i) => (i % 2 ? <Link key={i} href={part.slice(location.origin.length)}>{part}</Link> : part));
 /** 한 사람이 이어서 한 말인지 */
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a).slice(0, 10) === minute(b).slice(0, 10);
 
@@ -122,7 +125,7 @@ function Line({ message, before, after, room, badge, unread, onPick }: { message
         <div onPointerDown={press} onPointerUp={stop} onPointerCancel={stop} onPointerMove={stop} onTouchEnd={release}>
           {me ? <span className={s.hidden}>내가 보낸 메시지</span> : group && starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
           {text ? files : null}
-          <div className={s.words}>{text ? <p>{text}</p> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}</span> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></div>
+          <div className={s.words}>{text ? <p>{withMeetLinks(text)}</p> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}</span> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></div>
         </div>
       </div>
     </>
