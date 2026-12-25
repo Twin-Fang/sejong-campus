@@ -15,6 +15,8 @@ const _webPaths = {
   '/classrooms/reading': '/reading-rooms',
 };
 
+final _feedPath = RegExp('^/community/(feed|stories)/');
+
 /// 우리 서비스의 주소면 앱 화면으로 가고, 바깥 주소면 앱 위에 뜨는 브라우저로 연다. 브라우저를 닫으면 보던 화면이 그대로 있다.
 /// 열지 못하면 알리고 false를 준다.
 Future<bool> openLink(BuildContext context, String url) async {
@@ -38,6 +40,13 @@ bool openScreen(GoRouter router, String path) {
   if (found.isError) return false;
   // 이미 보고 있는 화면(채팅방)이면 또 쌓지 않는다
   if (router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation == location) return true;
+  // 사진과 스토리는 커뮤니티 안의 화면이라, 바깥에서 열면 커뮤니티의 피드에 들어간 뒤에 연다
+  if (_feedPath.hasMatch(location) && router.routerDelegate.currentConfiguration.uri.path != '/community') {
+    router.go('/community?tab=feed');
+    // 옮겨 간 뒤에 쌓아야 그 위에 놓인다
+    WidgetsBinding.instance.addPostFrameCallback((_) => router.push(location));
+    return true;
+  }
   // 하단 메뉴의 탭은 위에 쌓지 않고 옮겨 간다
   found.matches.first is ShellRouteMatch ? router.go(location) : router.push(location);
   return true;

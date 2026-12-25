@@ -1,0 +1,87 @@
+import '../../../auth/data/models/me_model.dart';
+import '../../../auth/domain/entities/avatar.dart';
+import '../../../community/data/models/community_models.dart';
+import '../../domain/entities/feed_comment.dart';
+import '../../domain/entities/feed_member.dart';
+import '../../domain/entities/feed_post.dart';
+import '../../domain/entities/feed_profile.dart';
+import '../../domain/entities/story.dart';
+
+FeedMember feedMemberFromJson(Map<String, dynamic> json) => FeedMember(
+  id: json['memberId'] as String,
+  name: json['name'] as String,
+  admissionYear: json['admissionYear'] as String? ?? '',
+  major: json['major'] as String?,
+  avatar: Avatar.of(json['avatar']),
+);
+
+FeedPage feedPageFromJson(Map<String, dynamic> json) =>
+    (posts: listFromJson(json['posts'] as List, feedPostFromJson), nextCursor: json['nextCursor'] as String?);
+
+FeedPost feedPostFromJson(Map<String, dynamic> json) => FeedPost(
+  id: json['id'] as String,
+  author: feedMemberFromJson(json['author'] as Map<String, dynamic>),
+  content: json['content'] as String,
+  ratio: _byCode(FeedRatio.values, json['ratio']),
+  audience: _byCode(FeedAudience.values, json['audience']),
+  photos: listFromJson(json['photos'] as List, (photo) => photo['path'] as String),
+  mine: json['mine'] as bool,
+  liked: json['liked'] as bool,
+  saved: json['saved'] as bool,
+  likeCount: json['likeCount'] as int,
+  commentCount: json['commentCount'] as int,
+  createdAt: _time(json['createdAt']),
+);
+
+FeedComment feedCommentFromJson(Map<String, dynamic> json) => FeedComment(
+  id: json['id'] as String,
+  author: switch (json['author']) {
+    final Map<String, dynamic> author when !(json['deleted'] as bool) => feedMemberFromJson(author),
+    _ => null,
+  },
+  postAuthor: json['postAuthor'] as bool,
+  content: json['content'] as String? ?? '',
+  mine: json['mine'] as bool,
+  liked: json['liked'] as bool,
+  likeCount: json['likeCount'] as int,
+  createdAt: _time(json['createdAt']),
+  replies: listFromJson(json['replies'] as List, feedCommentFromJson),
+);
+
+StoryGroup storyGroupFromJson(Map<String, dynamic> json) => StoryGroup(
+  author: feedMemberFromJson(json['author'] as Map<String, dynamic>),
+  mine: json['mine'] as bool,
+  friend: json['friend'] as bool,
+  stories: listFromJson(
+    json['stories'] as List,
+    (story) => Story(
+      id: story['id'] as String,
+      photo: (story['photo'] as Map<String, dynamic>)['path'] as String,
+      content: story['content'] as String,
+      audience: _byCode(FeedAudience.values, story['audience']),
+      seen: story['seen'] as bool,
+      createdAt: _time(story['createdAt']),
+    ),
+  ),
+);
+
+StoryViewer storyViewerFromJson(Map<String, dynamic> json) =>
+    (member: feedMemberFromJson(json['member'] as Map<String, dynamic>), viewedAt: _time(json['viewedAt']));
+
+FeedProfile feedProfileFromJson(Map<String, dynamic> json) => FeedProfile(
+  member: feedMemberFromJson(json['member'] as Map<String, dynamic>),
+  mine: json['mine'] as bool,
+  relation: _byCode(FriendRelation.values, json['relation']),
+  introduction: switch (json['introduction']) {
+    final Map<String, dynamic> introduction => introductionFromJson(introduction),
+    _ => null,
+  },
+  interests: (json['interests'] as List).cast<String>(),
+  postCount: json['postCount'] as int,
+  hasStory: json['hasStory'] as bool,
+  storySeen: json['storySeen'] as bool,
+);
+
+T _byCode<T extends Enum>(List<T> values, Object? code) => values.byName((code! as String).toLowerCase());
+
+DateTime _time(Object? value) => DateTime.parse(value! as String);

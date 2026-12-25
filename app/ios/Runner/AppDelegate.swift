@@ -62,5 +62,20 @@ import UserNotifications
       UNUserNotificationCenter.current().setBadgeCount(count)
       result(nil)
     }
+    FlutterMethodChannel(
+      name: "sejongcampus/photo",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "toJpeg", let png = call.arguments as? FlutterStandardTypedData else {
+        return result(FlutterMethodNotImplemented)
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let jpeg = UIImage(data: png.data)?.jpegData(compressionQuality: 0.85)
+        DispatchQueue.main.async {
+          result(jpeg.map(FlutterStandardTypedData.init(bytes:))
+            ?? FlutterError(code: "TO_JPEG_FAILED", message: nil, details: nil))
+        }
+      }
+    }
   }
 }
