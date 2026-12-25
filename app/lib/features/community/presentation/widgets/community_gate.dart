@@ -17,12 +17,15 @@ import 'pending_view.dart';
 
 /// 커뮤니티 이용에 동의하기 전에는 어느 주소로 들어와도 동의 화면이 먼저 나온다.
 class CommunityGate extends ConsumerWidget {
-  const CommunityGate({super.key, required this.builder, this.failed = '커뮤니티를 불러오지 못했어요'});
+  const CommunityGate({super.key, required this.builder, this.failed = '커뮤니티를 불러오지 못했어요', this.frame});
 
   final Widget Function(Me me) builder;
 
   /// 내 정보를 받지 못했을 때의 제목. 장터처럼 이름이 다른 곳에서 바꾼다.
   final String failed;
+
+  /// [builder]가 머리줄까지 그리는 화면에서, 그 전에 보이는 화면을 감싼다.
+  final Widget Function(Widget body)? frame;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,10 +33,12 @@ class CommunityGate extends ConsumerWidget {
     // 로그인이 바뀌어 다시 읽는 중이면 앞 학생의 값이다
     final me = async.isReloading ? null : async.value;
     if (me == null) {
-      return PendingView(async: async, failed: failed, onRetry: () => ref.invalidate(meProvider));
+      return _framed(PendingView(async: async, failed: failed, onRetry: () => ref.invalidate(meProvider)));
     }
-    return me.communityConsented ? builder(me) : _Consent(me: me);
+    return me.communityConsented ? builder(me) : _framed(_Consent(me: me));
   }
+
+  Widget _framed(Widget body) => frame?.call(body) ?? body;
 }
 
 class _Consent extends ConsumerStatefulWidget {
@@ -79,7 +84,7 @@ class _ConsentState extends ConsumerState<_Consent> {
             '전체 학번은 보여 주지 않아요',
             me.admissionYear.isEmpty ? '다른 학생에게는 학과와 이름만 보여요.' : '다른 학생에게는 ‘${me.admissionYear}학번’처럼 입학 연도만 보여요.',
           ),
-          ('익명은 이름을 숨기는 기능이에요', '다른 학생에게 내 이름과 학번이 보이지 않아요.'),
+          ('익명은 이름을 숨기는 기능이에요', '다른 학생에게는 ‘${AuthorDisplay.anonymous.nameOf(me)}’처럼 보여요.'),
           ('서로 지켜 주세요', '욕설, 광고, 남의 개인정보가 있는 글은 숨기고, 되풀이하면 한동안 글을 쓸 수 없어요.'),
         ]) ...[
           const SizedBox(height: AppSpace.s16),

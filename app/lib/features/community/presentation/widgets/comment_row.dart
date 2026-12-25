@@ -7,7 +7,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/comment.dart';
 import '../../domain/entities/moderation.dart';
-import '../../domain/entities/post.dart';
 import '../community_labels.dart';
 import 'author_name.dart';
 import 'content_menu.dart';
@@ -79,8 +78,7 @@ class CommentRow extends StatelessWidget {
             ContentMenu(
               target: target,
               mine: comment.mine,
-              // 서버는 댓글의 이름 표시를 따로 주지 않는다. 다른 표시는 학번으로 시작한다
-              anonymous: comment.author.startsWith(AuthorDisplay.anonymous.label),
+              anonymous: isAnonymous(comment.author),
               onEdit: onEdit,
               onGone: onGone,
             ),
@@ -92,7 +90,13 @@ class CommentRow extends StatelessWidget {
           offset: const Offset(-AppSpace.s8, 0),
           child: Wrap(
             children: [
-              LikeButton(target: target, mine: comment.mine, liked: comment.liked, count: comment.likeCount, small: true),
+              LikeButton(
+                target: target,
+                mine: comment.mine,
+                liked: comment.liked,
+                count: comment.likeCount,
+                small: true,
+              ),
               if (!isReply)
                 TextButton(
                   onPressed: onReply,
