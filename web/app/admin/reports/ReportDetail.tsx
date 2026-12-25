@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { handleReport, reportedFileUrl, suspendMember, type ChatRoomKind, type ReportedContent, type ReportedMessage } from "@/lib/api";
 import s from "../notices/review.module.css";
 import { formatTime } from "../settings/formatTime";
+import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
 import c from "../community/community.module.css";
 import { NearbyMessages } from "./NearbyMessages";
@@ -32,12 +33,13 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
   const [restricting, setRestricting] = useState(false);
   const [days, setDays] = useState<number | null>(7);
   const { author } = report, marketPostId = report.target !== "MESSAGE" ? report.marketPostId : report.kind === "CLUB_GROUP" ? null : report.targetId;
+  const deletedAt = report.target === "MESSAGE" ? null : report.deletedAt;
   const hide = <Button variant="main" className={s.primary} disabled={busy} onClick={() => void run(() => handleReport(report, "HIDE"), "숨겼어요")}>숨기기</Button>;
   return (
     <article>
       <TargetLine report={report} />
       <h2 className={s.heading}>{marketPostId ? <Link href={`/admin/market/${marketPostId}`}>{report.title}</Link> : report.title}</h2>
-      <div className={s.meta}>{report.target === "POST" ? null : <span>{report.target === "COMMENT" ? "이 글에 단 댓글이에요" : "이 글에서 이어진 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span></div>
+      <div className={s.meta}>{report.target === "POST" ? null : <span>{report.target === "COMMENT" ? "이 글에 단 댓글이에요" : "이 글에서 이어진 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span>{deletedAt ? <span>· <Deleted at={deletedAt} /></span> : null}</div>
       {report.content ? <p className={c.content}>{report.content}</p> : null}
       <Attachments files={report.files} urlOf={(fileId) => reportedFileUrl(report, fileId)} />
       {report.target === "MESSAGE" ? <><NearbyMessages report={report} /><p className={c.meta}><Link href={`/admin/chats/${report.roomId}`}>전체 대화 보기</Link></p></> : null}
@@ -56,11 +58,11 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
           <dd><ul>{report.reports.map((r, i) => <li key={i}>{REASONS[r.reason]}<small>신고한 학생 <ReporterLink reporter={r.reporter} /></small><small>{r.detail ? `${r.detail} · ` : ""}{formatTime(r.createdAt)}</small></li>)}</ul></dd>
         </div>
       </dl>
-      {!open && report.handledAt ? <p className={s.done}>{report.handledBy} 님이 {formatTime(report.handledAt)}에 처리했어요. 지금은 학생에게 {report.hidden ? "보이지 않아요." : "보여요."}</p> : null}
+      {!open && report.handledAt ? <p className={s.done}>{report.handledBy} 님이 {formatTime(report.handledAt)}에 처리했어요. 지금은 학생에게 {report.hidden || deletedAt ? "보이지 않아요." : "보여요."}</p> : null}
       <div className={s.acts}>
-        {open ? <Button disabled={busy} onClick={() => void run(() => handleReport(report, "DISMISS"), "문제없음으로 뒀어요")}>문제없음</Button> : null}
+        {open ? <Button disabled={busy} onClick={() => void run(() => handleReport(report, "DISMISS"), deletedAt ? "신고를 확인했어요" : "문제없음으로 뒀어요")}>{deletedAt ? "신고 확인하기" : "문제없음"}</Button> : null}
         {author ? <Button disabled={busy} onClick={() => setRestricting(true)}>{author.suspended ? "제한 기한 바꾸기" : "이용 제한하기"}</Button> : null}
-        {report.hidden ? <Button disabled={busy} onClick={() => void run(() => handleReport(report, "RESTORE"), "다시 보여요")}>다시 보이기</Button> : hide}
+        {deletedAt ? null : report.hidden ? <Button disabled={busy} onClick={() => void run(() => handleReport(report, "RESTORE"), "다시 보여요")}>다시 보이기</Button> : hide}
       </div>
       {author ? <Dialog open={restricting} onClose={() => setRestricting(false)} title="언제까지 막을까요?"
         actions={<><Button onClick={() => setRestricting(false)}>닫기</Button><Button variant="danger" onClick={() => { setRestricting(false); void run(() => suspendMember(author.memberId, { scope: "COMMUNITY", days, reason: `신고된 ${TARGETS[report.target]}: ${REASONS[report.reports[0].reason]}` }), "막았어요"); }}>{days ? `${days}일 동안` : "계속"} 막기</Button></>}>

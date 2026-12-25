@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getReportedReviews, moderateReview } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
@@ -21,11 +22,11 @@ export default function CourseReviewReportsPage() {
   const [busy, setBusy] = useState(false);
   const load = useCallback((page: number) => getReportedReviews(hidden, page), [hidden]);
 
-  async function act(id: string, action: keyof typeof ACTIONS, reload: () => void) {
+  async function act(id: string, action: keyof typeof ACTIONS, deleted: boolean, reload: () => void) {
     setBusy(true);
     try {
       await moderateReview(id, action);
-      toast(ACTIONS[action][1]);
+      toast(deleted ? "신고를 확인했어요" : ACTIONS[action][1]);
       reload();
       refreshPending();
     } catch (err) {
@@ -47,11 +48,11 @@ export default function CourseReviewReportsPage() {
                 {rows.map((x) => (
                   <Table.Tr key={x.id}>
                     <Table.Td>{x.courseName}<br />{x.instructor} · {x.rating}점</Table.Td>
-                    <Table.Td className={s.text}>{x.content}</Table.Td>
+                    <Table.Td className={s.text}>{x.content}{x.deletedAt ? <div><Deleted at={x.deletedAt} /></div> : null}</Table.Td>
                     <Table.Td><Link href={`/admin/members/${x.memberId}`}>{x.studentId} {x.name}</Link></Table.Td>
                     <Table.Td>{x.reports.map((r, i) => <div key={i}>{r.reason} · <ReporterLink reporter={r.reporter} /></div>)}</Table.Td>
                     <Table.Td>
-                      {(hidden ? ["RESTORE"] as const : ["HIDE", "DISMISS"] as const).map((action) => <Button key={action} size="compact-md" mr={8} variant={action === "HIDE" ? "filled" : "default"} disabled={busy} onClick={() => void act(x.id, action, reload)}>{ACTIONS[action][0]}</Button>)}
+                      {(x.deletedAt ? hidden ? [] : ["DISMISS"] as const : hidden ? ["RESTORE"] as const : ["HIDE", "DISMISS"] as const).map((action) => <Button key={action} size="compact-md" mr={8} variant={action === "HIDE" ? "filled" : "default"} disabled={busy} onClick={() => void act(x.id, action, !!x.deletedAt, reload)}>{x.deletedAt ? "신고 확인하기" : ACTIONS[action][0]}</Button>)}
                       {x.hiddenAt ? <div>{fullTime(x.hiddenAt)} · {x.hiddenBy}</div> : null}
                     </Table.Td>
                   </Table.Tr>

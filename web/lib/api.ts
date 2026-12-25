@@ -290,7 +290,7 @@ export type CourseReview = CourseReviewInput & { id: string; courseName: string;
 export type WritableCourses = { received: boolean; courses: { courseNumber: string; name: string; termName: string; reviewed: boolean }[] };
 /** 이유를 글로 적는 신고 하나 */
 export type ReasonReport = { reason: string; createdAt: string; reporter: Reporter | null };
-export type ReportedReview = { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null };
+export type ReportedReview = { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null; deletedAt: string | null };
 export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
 export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
   request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
@@ -346,7 +346,7 @@ export type ShowcaseInput = Omit<Showcase, "id" | "image"> & { imageFileId: stri
 export type MyShowcase = { showcase: Showcase; status: ShowcaseStatus; rejectReason: string | null; createdAt: string };
 export type ShowcaseAd = { id: string; startsOn: string; endsOn: string; impressionCount: number; clickCount: number; createdBy: string };
 export type AdPeriod = Pick<ShowcaseAd, "startsOn" | "endsOn">;
-export type AdminShowcase = MyShowcase & { version: number; handledAt: string | null; handledBy: string | null; ads: ShowcaseAd[] };
+export type AdminShowcase = MyShowcase & { version: number; handledAt: string | null; handledBy: string | null; deletedAt: string | null; ads: ShowcaseAd[] };
 export const getShowcases = () => (MOCK ? mockShowcases.getShowcases() : request<ShowcaseList>("GET", "/api/showcases"));
 export const getShowcase = (id: string) => (MOCK ? mockShowcases.getShowcase(id) : request<Showcase>("GET", `/api/showcases/${encodeURIComponent(id)}`));
 export const addAdImpression = (adId: string) => (MOCK ? mockShowcases.addAdImpression(adId) : request("POST", `/api/showcases/ads/${adId}/impressions`));
@@ -366,8 +366,9 @@ function uploadImage(purpose: string, file: File): Promise<UploadedImage> {
   return request<UploadedImage>("POST", "/api/files", form);
 }
 const ADMIN_SHOWCASES = "/api/admin/showcases";
-export const getAdminShowcases = (status: ShowcaseStatus, page: number): Promise<Paged<AdminShowcase>> =>
-  MOCK ? mockShowcases.getAdminShowcases(status, page) : request<Paged<AdminShowcase>>("GET", `${ADMIN_SHOWCASES}?status=${status}&page=${page}&size=20`);
+/** DELETED는 상태와 상관없이 학생이 지운 것이다 */
+export const getAdminShowcases = (status: ShowcaseStatus | "DELETED", page: number): Promise<Paged<AdminShowcase>> =>
+  MOCK ? mockShowcases.getAdminShowcases(status, page) : request<Paged<AdminShowcase>>("GET", `${ADMIN_SHOWCASES}?${status === "DELETED" ? "deleted=true" : `status=${status}`}&page=${page}&size=20`);
 /** version은 목록에서 받은 값이다. 그사이 신청 내용이 바뀌었으면 409다 */
 export const putShowcaseStatus = (id: string, body: { status: ShowcaseStatus; rejectReason: string | null; version: number }) =>
   MOCK ? mockShowcases.putShowcaseStatus(id, body) : request<AdminShowcase>("PUT", `${ADMIN_SHOWCASES}/${id}/status`, body);
@@ -429,7 +430,7 @@ export const deleteClubChatRoom = (id: string, roomId: string) => request("DELET
 /** 들어가서 대화할 방의 id를 준다 */
 export const enterClubChatRoom = (id: string, roomId: string) => request<{ id: string }>("POST", `${MY_CLUBS}/${id}/chat-rooms/${roomId}/chat`);
 export const uploadClubImage = (purpose: "CLUB_LOGO" | "CLUB_POST_IMAGE", file: File) => uploadImage(purpose, file);
-export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; role: string }[]; members: { id: string; memberId: string; studentId: string; name: string; major: string | null; joinedAt: string }[] };
+export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; role: string }[]; members: { id: string; memberId: string; studentId: string; name: string; major: string | null; joinedAt: string }[]; deletedPosts: { post: Club["posts"][number]; deletedAt: string }[] };
 export type ClubApplicationRow = { id: string; clubId: string; clubName: string; studentId: string; memberName: string; major: string | null; role: string; evidence: string; createdAt: string };
 export const getAdminClub = (id: string) => request<AdminClub>("GET", `${ADMIN_CLUBS}/${id}`);
 export const saveAdminClub = (id: string | null, body: ClubBasics) => request<AdminClub>(id ? "PUT" : "POST", id ? `${ADMIN_CLUBS}/${id}` : ADMIN_CLUBS, body);
@@ -538,7 +539,7 @@ export type PostSummary = { id: string; boardId: string; boardName: string; titl
   fileCount: number; /** 붙인 파일 가운데 첫 사진 */ imageId: string | null;
 };
 /** 글에 붙인 파일 */
-export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number };
+export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number; url?: string | null };
 /** authorProfileId는 이름을 공개하고 쓴 작성자가 프로필도 공개했을 때만 있다. */
 export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
 /** deleted면 답글만 남은 자리라 author와 content가 null이다. */
@@ -1073,6 +1074,8 @@ export type ReportedContent = {
   target: "POST" | "COMMENT"; id: string; marketPostId: string | null; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
   author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER"; detail: string; createdAt: string; reporter: Reporter | null }[];
+  /** 학생이 지웠을 때만 있다 */
+  deletedAt: string | null;
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
 /** 신고된 공개 프로필 하나. */
@@ -1085,10 +1088,15 @@ export const handleProfileReport = (memberId: string, action: "HIDE" | "RESTORE"
 const reportPath = ({ target, id }: ReportedContent | ReportedMessage) => (target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/reports/${target}/${id}`);
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
-export const reportedFileUrl = ({ target, id }: ReportedContent | ReportedMessage, fileId: string) => `${BASE_URL}${target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
+export const reportedFileUrl = ({ target, id, files }: ReportedContent | ReportedMessage, fileId: string) => {
+  const url = files.find((file) => file.id === fileId)?.url;
+  return url ? adminFileUrl(url) : `${BASE_URL}${target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
+};
+/** 지운 글에 남긴 파일은 관리자용 경로로 온다. 나머지는 이미 전체 주소다 */
+export const adminFileUrl = (url: string) => (url.startsWith("/") ? BASE_URL + url : url);
 export const handleReport = (content: ReportedContent | ReportedMessage, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
-export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "boardName" | "author"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
+export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "boardName" | "author" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>
@@ -1102,9 +1110,9 @@ export type AdminChatRoom = { id: string; kind: ChatRoomKind; targetId: string; 
 /** 보낸 학생이 탈퇴했거나 NOTICE면 memberId, studentId, name이 null이다 */
 export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "type" | "content" | "files" | "createdAt"> & { memberId: string | null; studentId: string | null; name: string | null; hidden: boolean };
 export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
-/** 방이 딸린 글을 지웠으면 post가 null이다. joinedAt은 처음 들어온 때다 */
+/** 방이 딸린 글이 사라졌으면 post가 null이다. joinedAt은 처음 들어온 때다 */
 export type AdminChatRoomDetail = {
-  room: AdminChatRoom; /** 장터 글의 종류나 동아리 이름 */ label: string | null; post: { title: string; content: string; hidden: boolean } | null; withdrawn: boolean; latest: AdminChatMessages;
+  room: AdminChatRoom; /** 장터 글의 종류나 동아리 이름 */ label: string | null; post: { title: string; content: string; hidden: boolean; deletedAt: string | null } | null; withdrawn: boolean; latest: AdminChatMessages;
   participants: { memberId: string; studentId: string; name: string; joinedAt: string; leftAt: string | null }[];
 };
 export type AdminMemberChat = { roomId: string; kind: ChatRoomKind; title: string; joinedAt: string; leftAt: string | null; messageCount: number; lastSentAt: string | null };
@@ -1116,11 +1124,11 @@ export const getAdminChatMessages = (roomId: string, beforeSeq: number) => reque
 export const adminChatPhotoUrl = (messageId: string, fileId: string) => `${BASE_URL}${ADMIN_CHAT}/messages/${messageId}/files/${fileId}/content`;
 export const getAdminMemberChats = (memberId: string, page: number) => request<Paged<AdminMemberChat>>("GET", `${ADMIN_CHAT}/members/${encodeURIComponent(memberId)}/rooms?page=${page}`);
 
-// 모든 장터 글(#758). 숨긴 글도 온다
-/** 숨긴 글은 마감됐어도 HIDDEN이다 */
-export type AdminMarketState = "OPEN" | "CLOSED" | "HIDDEN";
+// 모든 장터 글(#758). 숨긴 글과 학생이 지운 글도 온다
+/** 숨긴 글은 마감됐어도 HIDDEN이고, 지운 글은 늘 DELETED다 */
+export type AdminMarketState = "OPEN" | "CLOSED" | "HIDDEN" | "DELETED";
 /** memberId, studentId, name, major는 글쓴이고 item.author는 학생에게 보이는 이름이다. openReportCount는 처리 전인 신고의 수다 */
-export type AdminMarketItem = { item: MarketItem & { commentCount: number }; hidden: boolean; memberId: string; studentId: string; name: string; major: string | null; reportCount: number; openReportCount: number };
+export type AdminMarketItem = { item: MarketItem & { commentCount: number }; hidden: boolean; memberId: string; studentId: string; name: string; major: string | null; reportCount: number; openReportCount: number; deletedAt: string | null };
 export type AdminMarketDetail = {
   post: AdminMarketItem; content: string; images: (Attachment & { url: string })[]; rooms: AdminChatRoom[];
   participants: { memberId: string; studentId: string; name: string; major: string | null; selected: boolean; joinedAt: string }[];
@@ -1134,11 +1142,11 @@ export const getAdminMarketItem = (id: string) => request<AdminMarketDetail>("GE
 export const setMarketItemHidden = (id: string, hidden: boolean) => request("PUT", `${ADMIN_MARKET}/${encodeURIComponent(id)}/hidden`, { hidden });
 
 export type MemberActivityKind = "COMMUNITY" | "LIKE" | "MARKET" | "CHAT" | "REVIEW" | "EXAM" | "CLUB" | "SAVE" | "REPORT" | "CREDIT" | "PAYMENT" | "QUESTION";
-/** 학생이 한 일 하나. title은 대상, content는 학생이 쓴 글이고, roomId는 채팅일 때만 있다 */
-export type MemberActivity = { kind: MemberActivityKind; at: string; memberId: string; studentId: string; name: string; action: string; title: string; detail: string | null; content: string | null; roomId: string | null };
-/** memberId가 없으면 모든 학생이 최근 30일 동안 한 일이다 */
-export const getMemberActivities = (kind: MemberActivityKind | null, page: number, memberId?: string) =>
-  request<Paged<MemberActivity>>("GET", `${memberId ? member(memberId) : "/api/admin"}/activities?page=${page}${kind ? `&kind=${kind}` : ""}`);
+/** 학생이 한 일 하나. title은 대상, content는 학생이 쓴 글이고, roomId는 채팅일 때만 있다. deletedAt, targetId, files는 학생이 지운 것에만 있다 */
+export type MemberActivity = { kind: MemberActivityKind; at: string; memberId: string; studentId: string; name: string; action: string; title: string; detail: string | null; content: string | null; roomId: string | null; deletedAt: string | null; targetId: string | null; files: (Attachment & { url: string })[] };
+/** memberId가 없으면 모든 학생이 최근 30일 동안 한 일이다. deletedOnly면 학생이 지운 것만 온다 */
+export const getMemberActivities = (kind: MemberActivityKind | null, deletedOnly: boolean, page: number, memberId?: string) =>
+  request<Paged<MemberActivity>>("GET", `${memberId ? member(memberId) : "/api/admin"}/activities?page=${page}${kind ? `&kind=${kind}` : ""}${deletedOnly ? "&deleted=true" : ""}`);
 
 // AI 답변 신고 처리(#325)
 export type AnswerReportStatus = "OPEN" | "RESOLVED" | "DISMISSED";

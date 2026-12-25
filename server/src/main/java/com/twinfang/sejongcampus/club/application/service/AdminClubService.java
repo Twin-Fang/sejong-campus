@@ -46,7 +46,7 @@ public class AdminClubService {
   @Transactional(readOnly = true)
   public AdminClubResponse getClub(UUID id) {
     return new AdminClubResponse(clubService.getClubWithHidden(id), clubMemberRepository.findManagers(id),
-        clubMemberRepository.findMembers(id));
+        clubMemberRepository.findMembers(id), clubService.getDeletedPosts(id));
   }
 
   public AdminClubResponse create(ClubBasicsRequest request) {

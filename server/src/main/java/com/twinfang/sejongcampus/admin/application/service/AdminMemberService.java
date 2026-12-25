@@ -17,6 +17,8 @@ import com.twinfang.sejongcampus.auth.application.service.LoginAttemptLimiter;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyService;
+import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
+import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.member.application.dto.response.SuspensionResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
@@ -28,7 +30,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -58,6 +62,7 @@ public class AdminMemberService {
   private final AdminMemberRepository adminMemberRepository;
   private final AdminActionRepository adminActionRepository;
   private final MemberActivityRepository memberActivityRepository;
+  private final FileService fileService;
 
   @Transactional(readOnly = true)
   public Page<AdminMemberSummaryResponse> search(String query, int page, int size) {
@@ -88,10 +93,12 @@ public class AdminMemberService {
     return found.map(history -> AdminQuestionResponse.of(history, members.get(history.getMemberId())));
   }
 
-  /** memberId가 null이면 모든 학생의 최근 활동이다 */
+  /** memberId가 null이면 모든 학생의 최근 활동이다. deletedOnly면 학생이 지운 것만 준다 */
   @Transactional(readOnly = true)
-  public Page<MemberActivityResponse> getMemberActivities(UUID memberId, MemberActivityKind kind, int page, int size) {
-    return memberActivityRepository.find(memberId, kind, PageRequest.of(page, size));
+  public Page<MemberActivityResponse> getMemberActivities(UUID memberId, MemberActivityKind kind, boolean deletedOnly, int page, int size) {
+    Page<MemberActivityResponse> found = memberActivityRepository.find(memberId, kind, deletedOnly, PageRequest.of(page, size));
+    Map<UUID, List<FileResponse>> files = fileService.findKept(found.stream().map(MemberActivityResponse::targetId).filter(Objects::nonNull).toList());
+    return found.map(activity -> activity.targetId() == null ? activity : activity.withFiles(files.getOrDefault(activity.targetId(), List.of())));
   }
 
   @Transactional(readOnly = true)

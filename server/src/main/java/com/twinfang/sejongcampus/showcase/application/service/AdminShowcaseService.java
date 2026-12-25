@@ -37,9 +37,18 @@ public class AdminShowcaseService {
   @Transactional(readOnly = true)
   public Page<AdminShowcaseResponse> getShowcases(ShowcaseStatus status, int page, int size) {
     Page<Showcase> showcases = showcaseRepository.findByStatusOrderByCreatedAtDescId(status, PageRequest.of(page, size));
+    return withImagesAndAds(showcases, showcaseImages.find(showcases.getContent()));
+  }
+
+  @Transactional(readOnly = true)
+  public Page<AdminShowcaseResponse> getDeleted(int page, int size) {
+    Page<Showcase> showcases = showcaseRepository.findDeleted(PageRequest.of(page, size));
+    return withImagesAndAds(showcases, showcaseImages.findKept(showcases.getContent()));
+  }
+
+  private Page<AdminShowcaseResponse> withImagesAndAds(Page<Showcase> showcases, Map<UUID, FileResponse> images) {
     Map<UUID, List<ShowcaseAd>> ads = adRepository.findByShowcaseIdInOrderByStartsOnDesc(showcases.map(Showcase::getId).toList())
         .stream().collect(Collectors.groupingBy(ShowcaseAd::getShowcaseId));
-    Map<UUID, FileResponse> images = showcaseImages.find(showcases.getContent());
     return showcases.map(showcase -> AdminShowcaseResponse.of(showcase, images.get(showcase.getId()),
         ads.getOrDefault(showcase.getId(), List.of())));
   }
