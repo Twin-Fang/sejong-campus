@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
@@ -34,18 +35,49 @@ class TopicNoticeList extends ConsumerWidget {
       value: ref.watch(provider),
       onRetry: () => retryStudent(ref, provider),
       builder: (found) {
-        final today = {for (final item in ref.watch(weekProvider).days.first.items) item.noticeId};
-        final rows = [
-          for (final notice in found)
-            if (!today.contains(notice.id) && !isClosedToday(notice)) notice,
-        ];
+        final rows = _notToday(ref, found);
         if (rows.isEmpty) {
-          return SectionNote(
+          if (topic == HomeTopic.open) return const SectionNote('새 공지가 올라오면 여기에 보여 드릴게요.');
+          return EmptyTopic(
             topic == HomeTopic.department ? '우리 학과에 신청할 수 있는 공지가 올라오면 여기에 보여요.' : '${topic.label} 공지가 새로 올라오면 여기에 보여요.',
           );
         }
         return _MoreRows([for (final notice in rows) OpenNoticeRow(notice, trailing: SaveButton(notice: notice))]);
       },
+    );
+  }
+}
+
+/// 첫 구역의 오늘에 나온 공지와 이미 닫힌 공지를 뺀다.
+List<Notice> _notToday(WidgetRef ref, List<Notice> notices) {
+  final today = {for (final item in ref.watch(weekProvider).days.first.items) item.noticeId};
+  return [
+    for (final notice in notices)
+      if (!today.contains(notice.id) && !isClosedToday(notice)) notice,
+  ];
+}
+
+/// 글이 없는 주제. [text]로 알리고, 홈이 비어 보이지 않게 지금 신청할 수 있는 다른 공지를 보인다.
+class EmptyTopic extends ConsumerWidget {
+  const EmptyTopic(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // 덤으로 보이는 것이라 받지 못하면 안내만 둔다
+    final others = _notToday(ref, ref.watch(topicNoticesProvider(HomeTopic.open)).value ?? const []);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionNote(text),
+        if (others.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.s24),
+          Text('지금 신청할 수 있는 다른 공지', style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold)),
+          const SizedBox(height: AppSpace.s4),
+          for (final notice in others.take(_first)) OpenNoticeRow(notice, trailing: SaveButton(notice: notice)),
+        ],
+      ],
     );
   }
 }
@@ -60,7 +92,7 @@ class LabRecruitList extends ConsumerWidget {
       value: ref.watch(labRecruitsProvider),
       onRetry: () => retryStudent(ref, labRecruitsProvider),
       builder: (rows) {
-        if (rows.isEmpty) return const SectionNote('연구실에서 모집 글을 올리면 여기에 보여요.');
+        if (rows.isEmpty) return const EmptyTopic('연구실에서 모집 글을 올리면 여기에 보여요.');
         return _MoreRows([
           for (final row in rows)
             _TextRow(

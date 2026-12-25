@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-25T05:35:58Z",
-    "currentVersion": "0.60.0",
+    "lastUpdated": "2026-12-25T06:26:38Z",
+    "currentVersion": "0.61.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,47 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 69
+    "totalReleases": 70
   },
   "releases": [
+    {
+      "version": "0.61.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-25",
+      "pr_number": 874,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 웹에서도 알림함을 보고 앱과 읽음을 맞춰요\n  * 글, 동아리, 공지, 강의평 끝에서 관련 있는 볼거리를 이어 봐요\n  * 시간표 칸에 보여 줄 내용을 직접 골라요\n\n* **개선**\n  * 시간표를 과목 색으로 보기 좋게 정리했어요\n  * 관심 분야를 고르지 않아도 홈에서 공지를 볼 수 있어요\n  * 글이 없는 주제에는 지금 신청할 수 있는 다른 공지를 보여 줘요\n\n* **문서**\n  * 개인정보처리방침에 문의와 오류 제보 정보를 넣었어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "웹에서도 알림함을 보고 앱과 읽음을 맞춰요",
+            "글, 동아리, 공지, 강의평 끝에서 관련 있는 볼거리를 이어 봐요",
+            "시간표 칸에 보여 줄 내용을 직접 골라요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "시간표를 과목 색으로 보기 좋게 정리했어요",
+            "관심 분야를 고르지 않아도 홈에서 공지를 볼 수 있어요",
+            "글이 없는 주제에는 지금 신청할 수 있는 다른 공지를 보여 줘요"
+          ]
+        },
+        "문서": {
+          "title": "문서",
+          "items": [
+            "개인정보처리방침에 문의와 오류 제보 정보를 넣었어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.60.0",
       "project_type": "react",

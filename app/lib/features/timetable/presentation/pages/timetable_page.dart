@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/links/school_app.dart';
+import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
@@ -18,7 +19,10 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_row.dart';
 import '../../../app_status/presentation/open_attendance.dart';
+import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../me/domain/entities/academic.dart' show CurrentCourse;
 import '../../../me/presentation/widgets/formats.dart';
 import '../../../me/presentation/widgets/timetable_grid.dart';
@@ -31,6 +35,14 @@ import '../widgets/timetable_picker.dart';
 
 /// 강의 찾기가 덮는 높이. 남은 위쪽에 시간표가 보인다.
 const _searchPortion = .58;
+
+const _morePath = 'M6 12v.1M12 12v.1M18 12v.1';
+const _wandPath = 'M4 20 15 9M17 3v4M15 5h4M9 4v2M8 5h2';
+const _searchPath = 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13M15.5 15.5 20 20';
+const _clockPath = 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16M12 7.5V12l3 2';
+const _nextPath = 'M9 6l6 6-6 6';
+
+enum _Action { fields, main, rename, delete }
 
 /// 시간표 짜기. 학기를 고르고 개설 강의를 찾아 넣는다. 넣고 뺄 때마다 바로 저장된다.
 class TimetablePage extends ConsumerStatefulWidget {
@@ -152,6 +164,34 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     });
   }
 
+  Future<void> _openMenu(Term term, Timetable? picked) async {
+    final action = await showChoiceSheet<_Action>(
+      context,
+      title: picked?.name ?? '새 시간표',
+      choices: [
+        (value: _Action.fields, label: '칸에 보여 줄 내용', detail: null),
+        if (picked != null) ...[
+          if (!picked.main) (value: _Action.main, label: '대표로 정하기', detail: null),
+          (value: _Action.rename, label: '이름 바꾸기', detail: null),
+          (value: _Action.delete, label: '시간표 지우기', detail: null),
+        ],
+      ],
+    );
+    if (action == null || !mounted) return;
+    switch (action) {
+      case _Action.fields:
+        await showAppBottomSheet<void>(context, builder: (_) => const _FieldsSheet());
+      case _Action.main:
+        await _setMain(picked!);
+      case _Action.rename:
+        await _rename(term, picked!);
+      case _Action.delete:
+        await _delete(picked!);
+    }
+  }
+
+  void _openSearch() => setState(() => _searching = true);
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(timetablesProvider);
@@ -202,6 +242,13 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     return BackScaffold(
       title: title,
       onBack: _searching ? () => setState(_closeSearch) : null,
+      actions: [
+        IconButton(
+          tooltip: '시간표 더 보기',
+          onPressed: _busy ? null : () => _openMenu(term, picked),
+          icon: const LineIcon(_morePath),
+        ),
+      ],
       body: LayoutBuilder(
         builder: (context, constraints) {
           // 키보드가 뜨면 남는 자리가 좁아 찾기만 보인다
@@ -232,17 +279,37 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
                     onDrop: drop,
                   ),
                 )
-              else if (!isPast)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, AppSpace.s12),
-                  child: AppButton(label: '강의 찾기', onPressed: () => setState(() => _searching = true)),
-                ),
+              else if (lectures.isNotEmpty)
+                _tools(term, picked!, isPast),
             ],
           );
         },
       ),
     );
   }
+
+  /// 아래에 붙는 도구 줄. 지난 학기는 새로 짤 수 없어 연습만 있다.
+  Widget _tools(Term term, Timetable picked, bool isPast) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.colors.strokeWeak)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s6),
+      child: Row(
+        children: [
+          if (!isPast) ...[
+            _Tool('마법사', _wandPath, onTap: _busy ? null : () => _openWizard(term)),
+            _Tool('강의 찾기', _searchPath, accent: true, onTap: _openSearch),
+          ],
+          _Tool(
+            '신청 연습',
+            _clockPath,
+            onTap: () => context.push(Uri(path: '/registration', queryParameters: {'timetable': picked.id}).toString()),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _timetable(
     BuildContext context,
@@ -265,6 +332,7 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     }
 
     final preview = _preview;
+    final settings = ref.watch(appSettingsProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s20),
       children: [
@@ -274,57 +342,66 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
           Text(keepWords('세종대 앱의 서비스 > 전자출결에서 할 수 있어요.'), style: textTheme.bodyMedium),
           const SizedBox(height: AppSpace.s16),
         ],
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: AppSpace.s12,
-          children: [
-            Expanded(
-              child: Semantics(
-                button: true,
-                child: InkWell(
-                  onTap: _busy ? null : () => _choose(data, term, picked?.id),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${term.year}년 ${term.name}${picked?.main ?? false ? ' · 대표' : ''}',
-                        style: textTheme.labelLarge?.copyWith(color: colors.fgBrand),
-                      ),
-                      Row(
-                        spacing: AppSpace.s6,
-                        children: [
-                          Flexible(child: Text(picked?.name ?? '새 시간표', style: textTheme.headlineSmall)),
-                          const LineIcon('m6 9 6 6 6-6', size: AppSpace.s20),
-                        ],
-                      ),
-                    ],
-                  ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Semantics(
+            button: true,
+            child: InkWell(
+              onTap: _busy ? null : () => _choose(data, term, picked?.id),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpace.s6,
+                  children: [
+                    Flexible(child: Text(picked?.name ?? '새 시간표', style: textTheme.headlineSmall)),
+                    const LineIcon('m6 9 6 6 6-6', size: AppSpace.s20),
+                  ],
                 ),
               ),
             ),
-            Text.rich(
+          ),
+        ),
+        Text.rich(
+          TextSpan(
+            text: '${term.year}년 ${term.name}${picked?.main ?? false ? ' · 대표' : ''} · ${lectures.length}과목 ',
+            children: [
               TextSpan(
-                text: '${lectures.length}과목 ',
-                children: [
-                  TextSpan(
-                    text: '${creditText(credits)}학점',
-                    style: TextStyle(color: colors.fgBrand),
-                  ),
-                ],
+                text: '${creditText(credits)}학점',
+                style: TextStyle(fontWeight: AppFont.bold, color: colors.fgNeutral),
               ),
-              style: textTheme.labelLarge,
+            ],
+          ),
+          style: textTheme.bodyMedium,
+        ),
+        if (lectures.isEmpty && !isPast && !_searching)
+          _Start(term: term, onWizard: _busy ? null : () => _openWizard(term), onSearch: _openSearch)
+        else ...[
+          const SizedBox(height: AppSpace.s12),
+          ListenableBuilder(
+            listenable: settings,
+            builder: (_, _) => TimetableGrid(
+              showsNow: isRunning(term.year, term.code),
+              courses: [for (final lecture in lectures) _courseOf(lecture), if (preview != null) _courseOf(preview)],
+              marks: [
+                for (final lecture in lectures)
+                  (
+                    code: _codeOf(lecture),
+                    notes: _notesOf(lecture, settings.lessonFields),
+                    isPreview: false,
+                    onTap: () => view(lecture),
+                  ),
+                if (preview != null)
+                  (
+                    code: _codeOf(preview),
+                    notes: _notesOf(preview, settings.lessonFields),
+                    isPreview: true,
+                    onTap: null,
+                  ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: AppSpace.s12),
-        TimetableGrid(
-          courses: [for (final lecture in lectures) _courseOf(lecture), if (preview != null) _courseOf(preview)],
-          marks: [
-            for (final (index, lecture) in lectures.indexed)
-              (code: _codeOf(lecture), tone: index, isPreview: false, onTap: () => view(lecture)),
-            if (preview != null) (code: _codeOf(preview), tone: 0, isPreview: true, onTap: null),
-          ],
-        ),
+          ),
+        ],
         if (unscheduled.isNotEmpty) ...[
           const SizedBox(height: AppSpace.s16),
           Text('시간이 정해지지 않은 강의', style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.bold)),
@@ -342,55 +419,12 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
             ],
           ),
         ],
-        if (lectures.isEmpty && !isPast) ...[
-          const SizedBox(height: AppSpace.s16),
-          Text(keepWords('강의를 찾아 넣어 보세요. 넣고 뺄 때마다 저장돼요.'), style: textTheme.bodyMedium),
-        ],
         if (picked != null && picked.missingCount > 0) ...[
           const SizedBox(height: AppSpace.s12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
             decoration: BoxDecoration(color: colors.bgNeutralWeak, borderRadius: BorderRadius.circular(AppRadius.r3)),
             child: Text(keepWords('넣은 강의 ${picked.missingCount}개가 학교 개설 강의에서 사라졌어요.'), style: textTheme.bodyMedium),
-          ),
-        ],
-        if (picked != null) ...[
-          const SizedBox(height: AppSpace.s8),
-          Wrap(
-            spacing: AppSpace.s16,
-            children: [
-              if (lectures.isNotEmpty)
-                AppLinkButton(
-                  label: '이 시간표로 수강신청 연습하기',
-                  arrow: true,
-                  onPressed: () =>
-                      context.push(Uri(path: '/registration', queryParameters: {'timetable': picked.id}).toString()),
-                ),
-              if (!picked.main) AppLinkButton(label: '대표로 정하기', onPressed: _busy ? null : () => _setMain(picked)),
-              AppLinkButton(label: '이름 바꾸기', onPressed: _busy ? null : () => _rename(term, picked)),
-              AppLinkButton(label: '시간표 지우기', onPressed: _busy ? null : () => _delete(picked)),
-            ],
-          ),
-        ],
-        if (!isPast) ...[
-          const SizedBox(height: AppSpace.s12),
-          Material(
-            color: colors.bgBrandWeak,
-            borderRadius: BorderRadius.circular(AppRadius.r4),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: _busy ? null : () => _openWizard(term),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpace.s16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('마법사로 만들기', style: textTheme.bodyLarge?.copyWith(color: colors.fgBrand)),
-                    Text(keepWords('원하는 것을 적으면 겹치지 않는 시간표를 만들어 드려요.'), style: textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-            ),
           ),
         ],
       ],
@@ -406,7 +440,142 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     ],
   );
 
-  String _codeOf(Lecture lecture) => '${lecture.courseNumber}\n${lecture.section}분반';
+  String _codeOf(Lecture lecture) => '${lecture.courseNumber}-${lecture.section}';
+
+  List<String> _notesOf(Lecture lecture, Set<LessonField> fields) => [
+    if (fields.contains(LessonField.room) && lecture.room.isNotEmpty) lecture.room,
+    if (fields.contains(LessonField.instructor) && lecture.instructor.isNotEmpty) lecture.instructor,
+    if (fields.contains(LessonField.code)) _codeOf(lecture),
+  ];
+}
+
+class _Tool extends StatelessWidget {
+  const _Tool(this.label, this.path, {required this.onTap, this.accent = false});
+
+  final String label;
+  final String path;
+  final VoidCallback? onTap;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = accent ? context.colors.fgBrand : context.colors.fgNeutral;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.r3),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpace.s4,
+              children: [
+                LineIcon(path, color: color),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color, fontWeight: AppFont.bold),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 아직 넣은 강의가 없을 때 무엇부터 할지 고른다.
+class _Start extends StatelessWidget {
+  const _Start({required this.term, required this.onWizard, required this.onSearch});
+
+  final Term term;
+  final VoidCallback? onWizard;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpace.s28),
+        Text(keepWords('${term.year}년 ${term.name} 시간표를 짜 볼까요?'), style: textTheme.headlineSmall),
+        const SizedBox(height: AppSpace.s6),
+        Text('넣고 뺄 때마다 저장돼요.', style: textTheme.bodyMedium),
+        const SizedBox(height: AppSpace.s16),
+        _choice(context, _wandPath, '마법사로 만들기', '원하는 것을 적으면 겹치지 않게 만들어요.', context.colors.bgBrandWeak, onWizard),
+        const SizedBox(height: AppSpace.s10),
+        _choice(context, _searchPath, '직접 강의 찾기', '과목이나 교수 이름으로 찾아 넣어요.', context.colors.bgNeutralWeak, onSearch),
+      ],
+    );
+  }
+
+  Widget _choice(BuildContext context, String icon, String title, String detail, Color color, VoidCallback? onTap) {
+    final textTheme = Theme.of(context).textTheme;
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(AppRadius.r4),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s20),
+          child: Row(
+            spacing: AppSpace.s14,
+            children: [
+              LineIcon(icon, size: 30, color: context.colors.fgBrand),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: textTheme.titleLarge),
+                    Text(keepWords(detail), style: textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+              LineIcon(_nextPath, size: AppSpace.s20, color: context.colors.fgBrand),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 칸에 과목명과 함께 보여 줄 것을 켜고 끈다. 고르는 대로 뒤의 시간표가 바뀐다.
+class _FieldsSheet extends ConsumerWidget {
+  const _FieldsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appSettingsProvider);
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+            child: Text('칸에 보여 줄 내용', style: Theme.of(context).textTheme.headlineSmall),
+          ),
+          for (final (field, label) in const [
+            (LessonField.code, '학수번호와 분반'),
+            (LessonField.room, '강의실'),
+            (LessonField.instructor, '교수'),
+          ])
+            AppSwitchRow(
+              label: label,
+              value: settings.lessonFields.contains(field),
+              onChanged: (shown) => settings.setLessonField(field, shown: shown),
+            ),
+          const SizedBox(height: AppSpace.s16),
+        ],
+      ),
+    );
+  }
 }
 
 class _Waiting extends StatelessWidget {

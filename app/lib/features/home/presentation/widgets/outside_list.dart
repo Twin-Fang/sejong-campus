@@ -15,6 +15,7 @@ import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import '../providers/retry_student.dart';
 import 'home_section.dart';
+import 'topic_lists.dart';
 
 /// 학교 밖 공모전이나 대외활동: 첫 건은 크게, 나머지는 목록.
 class OutsideList extends ConsumerStatefulWidget {
@@ -48,7 +49,7 @@ class _OutsideListState extends ConsumerState<OutsideList> {
             children: [SectionNote(kind.wait), const Skeleton(height: 72), const Skeleton(height: 48)],
           ),
           builder: (rows) {
-            if (rows.isEmpty) return SectionNote(kind.empty);
+            if (rows.isEmpty) return EmptyTopic(kind.empty);
             final rest = rows.skip(1).toList();
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

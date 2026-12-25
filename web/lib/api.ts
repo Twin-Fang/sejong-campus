@@ -1186,6 +1186,16 @@ export const getAnswerFeedbacks = (rating: AnswerRating, page: number) => reques
 export const getAnswerFeedbackSummary = () => request<AnswerFeedbackSummary>("GET", "/api/admin/answer-feedbacks/summary");
 
 // 문의와 오류 제보(#832). environment는 오류 제보에만 있고, 화면에 보인 글자를 그대로 보낸다
+// 알림함. 앱의 알림함과 같은 목록이다. path가 없고 공지가 있으면 묶음 알림이라 그 공지들을 보여 준다
+export type InboxItem = { id: string; title: string; body: string; path: string | null; read: boolean; createdAt: string; noticeCount: number };
+const INBOX = "/api/me/notifications";
+// 30일이 지나면 지워지고 하루에 몇 개만 와서 앱처럼 한 번에 받는다
+export const getInbox = () => request<PageOf<InboxItem>>("GET", `${INBOX}?size=100`);
+export const getInboxItem = (id: string) => request<{ notification: InboxItem; notices: DocumentCard[] }>("GET", `${INBOX}/${encodeURIComponent(id)}`);
+export const countInbox = () => request<{ count: number }>("GET", `${INBOX}/unread-count`);
+export const readInboxItem = (id: string) => request("PUT", `${INBOX}/${encodeURIComponent(id)}/read`);
+export const readInbox = () => request("PUT", `${INBOX}/read`);
+
 export type InquiryType = "QUESTION" | "BUG";
 export type InquiryStatus = "OPEN" | "IN_PROGRESS" | "DONE";
 export type InquiryEnvironment = { client: string | null; device: string | null; screen: string | null };

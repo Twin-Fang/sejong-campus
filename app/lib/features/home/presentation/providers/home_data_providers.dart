@@ -104,7 +104,7 @@ final picksProvider = FutureProvider.autoDispose.family<List<ContestPick>, PickK
   (ref, kind) => _forStudent(ref, const [], (_) => ref.read(homeRepositoryProvider).getPicks(kind)),
 );
 
-/// 내 소식의 한 주제에서 지금 신청할 수 있는 공지. 분야가 있는 주제와 우리 학과만 쓴다.
+/// 내 소식의 한 주제에서 지금 신청할 수 있는 공지. 분야가 있는 주제, 신청 중, 우리 학과가 쓴다.
 final topicNoticesProvider = FutureProvider.autoDispose.family<List<Notice>, HomeTopic>(
   (ref, topic) => _forStudent(ref, const [], (me) async {
     final page = await ref
@@ -123,10 +123,12 @@ final labRecruitsProvider = FutureProvider.autoDispose<List<LabRecruit>>(
   (ref) => _forStudent(ref, const [], (_) => ref.read(homeRepositoryProvider).getLabRecruits()),
 );
 
-/// 내 홈의 구성. 꾸미지 않았으면 학년과 관심 분야로 정한다. 내 정보를 처음 받는 동안에는 null이다.
+/// 내 홈의 구성. 꾸미지 않았으면 학년과 관심 분야로 정하고, 관심 분야가 없으면 기본 구성이다. 내 정보를 처음 받는 동안에는 null이다.
 final homeLayoutProvider = Provider.autoDispose<HomeLayout?>((ref) {
   final student = ref.watch(meProvider);
   if (student.isReloading || (student.isLoading && !student.hasValue)) return null;
   final me = student.value;
-  return me?.homeLayout ?? HomeLayout.recommended(HomeStage.ofGrade(me?.grade), me?.interests ?? const []);
+  if (me?.homeLayout case final layout?) return layout;
+  if (me == null || me.interests.isEmpty) return HomeLayout.basic;
+  return HomeLayout.recommended(HomeStage.ofGrade(me.grade), me.interests);
 });

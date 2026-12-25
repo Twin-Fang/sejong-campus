@@ -28,6 +28,7 @@ const _gripPath = 'M5 9h14M5 15h14';
 
 String _iconOf(HomeTopic topic) => switch (topic) {
   HomeTopic.forYou => NoticeCategory.extracurricular.iconPath,
+  HomeTopic.open => NoticeCategory.general.iconPath,
   HomeTopic.department => NoticeCategory.academic.iconPath,
   HomeTopic.freshman => NoticeCategory.startup.iconPath,
   HomeTopic.labs => NoticeCategory.research.iconPath,
