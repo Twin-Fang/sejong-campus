@@ -96,7 +96,7 @@ export default function WizardPage() {
     if (!text.trim() || busy) return;
     setBusy("wish");
     try {
-      const wish = await readWizardWish(term!, text.trim(), condition);
+      const wish = await readWizardWish(term!, text.trim(), condition, start!.price);
       const has = new Set(picked.map((it) => it.courseNumber));
       const courses = [...picked, ...wish.add.filter((it) => !has.has(it.courseNumber))].filter((it) => !wish.remove.includes(it.courseNumber));
       const rest = offers.filter((it) => !wish.remove.includes(it.courseNumber));
@@ -104,6 +104,11 @@ export default function WizardPage() {
       if (plans) await make(courses, wish.condition, rest);
     } catch (err) {
       toastError(messageOf(err, `지금은 글을 읽지 못했어요. ${LATER}`));
+      // 고른 과목과 조건은 두고 가격만 다시 받는다
+      if (err instanceof ApiError && err.reason === "CREDIT_PRICE_CHANGED") {
+        const { price } = await startWizard(term!).catch(() => start!);
+        setStart((now) => now && { ...now, price });
+      }
     } finally {
       setBusy("");
     }

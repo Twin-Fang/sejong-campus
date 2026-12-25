@@ -36,7 +36,8 @@ class ExamRemoteDataSource {
 
   Future<void> setOnSale(String id, bool onSale) => _dio.put<void>('${_path(id)}/sale', data: {'onSale': onSale});
 
-  Future<void> purchase(String id) => _dio.post<void>('${_path(id)}/purchase');
+  Future<void> purchase(String id, int price) =>
+      _dio.post<void>('${_path(id)}/purchase', queryParameters: {'price': price});
 
   Future<void> setRating(String id, String rating, bool on) =>
       on ? _dio.put<void>('${_path(id)}/$rating') : _dio.delete<void>('${_path(id)}/$rating');

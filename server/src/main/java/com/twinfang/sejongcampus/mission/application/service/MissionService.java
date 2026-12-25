@@ -173,6 +173,18 @@ public class MissionService {
         SettingDefinition.CREDIT_MISSION_TIMETABLE_AMOUNT, claimed, () -> missionRepository.hasTimetable(memberId));
     add(once, "review", "once:review", "첫 강의평 쓰기", "들은 수업을 알려 줘요",
         SettingDefinition.CREDIT_MISSION_REVIEW_AMOUNT, claimed, () -> missionRepository.hasReview(memberId));
+    add(once, "courses", "once:courses", "내 과목 연결하기", "과제와 영상 마감을 모아 봐요",
+        SettingDefinition.CREDIT_MISSION_COURSES_AMOUNT, claimed, () -> missionRepository.hasCourses(memberId));
+    add(once, "friend", "once:friend", "첫 친구 만들기", "QR이나 이름으로 추가해요",
+        SettingDefinition.CREDIT_MISSION_FRIEND_AMOUNT, claimed, () -> missionRepository.hasFriend(memberId));
+    add(once, "feed", "once:feed", "피드에 첫 소식 올리기", "사진이나 스토리를 올려요",
+        SettingDefinition.CREDIT_MISSION_FEED_AMOUNT, claimed, () -> missionRepository.hasFeed(memberId));
+    add(once, "board", "once:board", "게시판에서 첫인사하기", "글이나 댓글을 하나 남겨요",
+        SettingDefinition.CREDIT_MISSION_BOARD_AMOUNT, claimed, () -> missionRepository.hasBoardPost(memberId));
+    add(once, "chat", "once:chat", "채팅에서 첫 메시지 보내기", "친구와 이야기를 나눠요",
+        SettingDefinition.CREDIT_MISSION_CHAT_AMOUNT, claimed, () -> missionRepository.hasChat(memberId));
+    add(once, "club", "once:club", "관심 동아리 저장하기", "마음에 드는 동아리를 골라요",
+        SettingDefinition.CREDIT_MISSION_CLUB_AMOUNT, claimed, () -> missionRepository.hasSavedClub(memberId));
 
     return new Missions(streakDays, cycleDay, milestones, streak, daily, once, loadEvents(memberId, claimed));
   }

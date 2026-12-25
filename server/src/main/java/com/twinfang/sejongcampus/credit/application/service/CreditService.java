@@ -101,12 +101,18 @@ public class CreditService {
   // 답을 만들기 전에 먼저 뺀다. 그래야 동시에 물어도 잔액보다 많이 쓰지 못한다. 모자라면 비어 있다
   @Transactional
   public Optional<CreditHistory> payForQuestion(UUID memberId) {
+    return payForQuestion(memberId, null);
+  }
+
+  // shownPrice는 화면에서 안내한 가격이다. 안내하지 않았으면 null이다
+  @Transactional
+  public Optional<CreditHistory> payForQuestion(UUID memberId, Integer shownPrice) {
     Member member = memberRepository.findById(memberId)
         .orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
     CreditWallet wallet = open(member);
     // 앱을 켜 둔 채 자정을 넘긴 학생도 보상을 받고 물을 수 있게 한다
     giveDailyReward(wallet, member);
-    int price = settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE);
+    int price = getPrice(SettingDefinition.CREDIT_QUESTION_PRICE, shownPrice);
     if (wallet.balance() < price) {
       return Optional.empty();
     }
@@ -118,6 +124,17 @@ public class CreditService {
   public void refundQuestion(CreditHistory payment) {
     creditWalletRepository.findForUpdate(payment.getMemberId()).ifPresent(wallet -> change(wallet,
         CreditHistoryType.QUESTION_REFUND, -payment.getPaidAmount(), -payment.getEarnedAmount(), null, null));
+  }
+
+  // 챗봇이 답할 때 쓰는 지금 금액. 관리자가 바꾸면 다음 답부터 바뀐다
+  public String describeAmounts() {
+    CreditRewardResponse rewards = getRewards();
+    return """
+        AI 질문 한 번 %d, 시간표 마법사에서 글을 조건으로 바꾸기 한 번 %1$d, 족보 하나 사기 %d 크레딧을 쓴다. \
+        받는 크레딧은 매일 처음 들어오기 %d, 강의평 쓰기 %d, 족보 올리기 %d, 내 족보가 팔릴 때 %d, 내 족보가 좋아요를 받을 때 %d, \
+        글이나 강의평이 좋아요를 받을 때 %d(하루 %d까지)이다. 0이면 지금은 주지 않는다. 미션마다 받는 금액은 크레딧 화면에 나온다."""
+        .formatted(settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE), settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE),
+            rewards.daily(), rewards.review(), rewards.examUpload(), rewards.examSale(), rewards.examLike(), rewards.like(), rewards.likeDailyLimit());
   }
 
   @Transactional(readOnly = true)
@@ -242,9 +259,9 @@ public class CreditService {
 
   // 두 지갑은 회원 번호 순서로 잠가야 서로 사고팔 때 기다리다 멈추지 않는다
   @Transactional
-  public ExamPayment payForExam(UUID buyerId, UUID sellerId, String courseName) {
+  public ExamPayment payForExam(UUID buyerId, UUID sellerId, String courseName, Integer shownPrice) {
     Map<UUID, CreditWallet> wallets = openAll(Stream.of(buyerId, sellerId));
-    int price = settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE);
+    int price = getPrice(SettingDefinition.CREDIT_EXAM_PRICE, shownPrice);
     int sellerAmount = Math.min(settingService.getInt(SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT), price);
     CreditHistory payment = spend(wallets.get(buyerId), CreditHistoryType.EXAM_PURCHASE, price, courseName, null);
     if (sellerAmount > 0) {
@@ -285,6 +302,15 @@ public class CreditService {
     if (amount > 0) {
       spend(wallet, type, amount, reason, null);
     }
+  }
+
+  // 화면을 열어 둔 사이 관리자가 가격을 바꿨으면, 안내한 것과 다른 크레딧을 쓰지 않게 막는다
+  private int getPrice(SettingDefinition definition, Integer shownPrice) {
+    int price = settingService.getInt(definition);
+    if (shownPrice != null && shownPrice != price) {
+      throw new CustomException(ErrorCode.CREDIT_PRICE_CHANGED, "가격이 %,d크레딧으로 바뀌었어요. 확인하고 다시 눌러 주세요.".formatted(price));
+    }
+    return price;
   }
 
   private boolean isOverLikeLimit(UUID memberId, int amount) {

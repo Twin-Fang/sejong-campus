@@ -300,7 +300,8 @@ public class SearchService {
         세종캠퍼스 앱과 웹의 기능: %s
         하는 일: %s
         쓰는 법: %s
-        로그인: %s""".formatted(feature.getTitle(), feature.getSummary(), feature.getGuide(),
+        로그인: %s""".formatted(feature.getTitle(), feature.getSummary(),
+        feature == FeatureGuide.CREDIT ? feature.getGuide() + " " + creditService.describeAmounts() : feature.getGuide(),
         feature.isLoginRequired() ? "해야 쓸 수 있음(질문한 학생은 이미 로그인했음)" : "하지 않아도 볼 수 있음");
   }
 
