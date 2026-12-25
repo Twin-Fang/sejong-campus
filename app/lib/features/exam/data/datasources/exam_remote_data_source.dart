@@ -38,8 +38,8 @@ class ExamRemoteDataSource {
 
   Future<void> purchase(String id) => _dio.post<void>('${_path(id)}/purchase');
 
-  Future<void> setLike(String id, bool liked) =>
-      liked ? _dio.put<void>('${_path(id)}/like') : _dio.delete<void>('${_path(id)}/like');
+  Future<void> setRating(String id, String rating, bool on) =>
+      on ? _dio.put<void>('${_path(id)}/$rating') : _dio.delete<void>('${_path(id)}/$rating');
 
   Future<void> report(String id, String reason) => _dio.post<void>('${_path(id)}/reports', data: {'reason': reason});
 
