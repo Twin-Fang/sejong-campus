@@ -1,5 +1,9 @@
 package com.twinfang.sejongcampus.ecampus.application.controller;
 
+import com.twinfang.sejongcampus.ecampus.application.dto.request.CourseInfoRequest;
+import com.twinfang.sejongcampus.ecampus.application.dto.request.CourseNotificationRequest;
+import com.twinfang.sejongcampus.ecampus.application.dto.response.CourseInfoResponse;
+import com.twinfang.sejongcampus.ecampus.application.dto.response.CourseNotificationResponse;
 import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusConnectionResponse;
 import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusCourseDetailResponse;
 import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusCoursesResponse;
@@ -8,6 +12,7 @@ import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusPostRes
 import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusTaskResponse;
 import com.twinfang.sejongcampus.ecampus.application.service.EcampusService;
 import com.twinfang.sejongcampus.ecampus.core.PostKind;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
@@ -19,9 +24,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -62,6 +69,12 @@ public class EcampusController {
     return ecampusService.getCourses(memberId(jwt));
   }
 
+  /** 과목 이름 아래에 보일 정보. 모든 과목에 함께 쓴다 */
+  @PatchMapping("/course-info")
+  public CourseInfoResponse updateCourseInfo(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CourseInfoRequest request) {
+    return ecampusService.updateCourseInfo(memberId(jwt), request);
+  }
+
   /** 모든 과목의 끝내지 않은 과제와 영상. 마감이 가까운 순서다 */
   @GetMapping("/deadlines")
   public List<EcampusTaskResponse> getDeadlines(@AuthenticationPrincipal Jwt jwt) {
@@ -71,6 +84,13 @@ public class EcampusController {
   @GetMapping("/courses/{courseId}")
   public EcampusCourseDetailResponse getCourse(@AuthenticationPrincipal Jwt jwt, @PathVariable long courseId) {
     return ecampusService.getCourse(memberId(jwt), courseId);
+  }
+
+  /** 전체 알림 설정과 이 설정이 모두 켜져 있을 때만 알린다 */
+  @PatchMapping("/courses/{courseId}/notifications")
+  public CourseNotificationResponse updateNotifications(@AuthenticationPrincipal Jwt jwt, @PathVariable long courseId,
+      @Valid @RequestBody CourseNotificationRequest request) {
+    return ecampusService.updateNotifications(memberId(jwt), courseId, request);
   }
 
   @GetMapping("/courses/{courseId}/posts")
