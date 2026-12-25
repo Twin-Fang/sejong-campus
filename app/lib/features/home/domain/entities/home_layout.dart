@@ -47,6 +47,7 @@ const topicGroups = {
 
 /// 순서를 바꾸거나 숨길 수 있는 홈의 구역. 맨 위의 오늘은 언제나 보인다. 값의 이름이 서버에 저장된다.
 enum HomeArea {
+  courses('과목 마감', 'classics'),
   news('내 소식', 'boards'),
   shortcuts('바로가기', 'services'),
   community('커뮤니티', 'community'),

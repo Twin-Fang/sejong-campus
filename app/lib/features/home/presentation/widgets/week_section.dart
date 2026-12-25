@@ -232,6 +232,7 @@ class _ItemRow extends StatelessWidget {
     );
     final onTap = switch (item) {
       WeekItem(:final noticeId?) => () => context.push('/notices/$noticeId'),
+      WeekItem(:final courseId?) => () => context.push('/courses/$courseId'),
       WeekItem(kind: WeekItemKind.lesson) => () => context.push('/study/schedule'),
       _ => null,
     };

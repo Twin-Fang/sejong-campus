@@ -36,6 +36,9 @@ abstract interface class AuthRepository {
   /// 꾸민 홈을 저장하고 바뀐 내 정보를 돌려준다.
   Future<Me> saveHomeLayout(HomeLayout layout);
 
+  /// 다른 학생이 학번이나 이름으로 나를 찾을 수 있게 할지. 바뀐 내 정보를 돌려준다.
+  Future<Me> saveSearchable(bool searchable);
+
   /// 비공개이거나 없는 학생이면 404다.
   Future<PublicProfile> getPublicProfile(String memberId);
 

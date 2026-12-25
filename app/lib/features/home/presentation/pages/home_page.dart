@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../community/presentation/providers/community_data_providers.dart';
+import '../../../chat/presentation/providers/chat_rooms_provider.dart';
+import '../../../course/presentation/providers/course_data_providers.dart';
+import '../../../course/presentation/widgets/course_sections.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -51,6 +54,9 @@ class _HomePageState extends ConsumerState<HomePage> {
       labRecruitsProvider,
       homePostsProvider,
       unreadCountProvider,
+      hasUnreadChatProvider,
+      courseConnectionProvider,
+      courseDeadlinesProvider,
     ]) {
       ref.invalidate(provider);
     }
@@ -105,6 +111,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           KeyedSubtree(
             key: ValueKey(area),
             child: switch (area) {
+              HomeArea.courses => const CourseDueSection(),
               HomeArea.news => NewsSection(topics: layout.topics),
               HomeArea.shortcuts => ShortcutSection(features: layout.shortcuts),
               HomeArea.community => const CommunitySection(),

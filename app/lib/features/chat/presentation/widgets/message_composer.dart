@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,22 +9,23 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/pick_photos.dart';
+import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../domain/entities/chat.dart';
 
-const _photoPath =
-    'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM4.500 16l4.500-4.500 3.500 3.500 2.500-2.500 4.500 4.500M15.500 9v.1';
+const _addPath = 'M12 5v14M5 12h14';
 const _sendPath = 'M5 12h14M13 6l6 6-6 6';
 
-// 서버(ChatMessageRequest, FilePurpose.CHAT_IMAGE)의 한도와 같다
+// 서버(ChatMessageRequest, FilePurpose.CHAT_IMAGE, CHAT_FILE)의 한도와 같다
 const _maxLength = 1000;
-const _maxPhotos = 5;
-const _maxPhotoBytes = 10 * 1024 * 1024;
+const _maxFiles = 5;
+const _maxFileBytes = 10 * 1024 * 1024;
+const _documentTypes = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'hwp', 'hwpx'};
 
-/// 화면 아래의 메시지 칸. 사진은 고르면 바로 보낸다.
+/// 화면 아래의 메시지 칸. 사진과 파일은 고르면 바로 보낸다.
 class MessageComposer extends StatefulWidget {
   const MessageComposer({super.key, required this.onSend});
 
-  final void Function(String content, List<PickedPhoto> photos) onSend;
+  final void Function(String content, {List<PickedFile> photos, List<PickedFile> documents}) onSend;
 
   @override
   State<MessageComposer> createState() => _MessageComposerState();
@@ -40,28 +42,49 @@ class _MessageComposerState extends State<MessageComposer> {
   }
 
   void _send() {
-    widget.onSend(_text.text.trim(), const []);
+    widget.onSend(_text.text.trim());
     _text.clear();
   }
 
-  Future<void> _pick() async {
+  Future<void> _add() async {
+    final isPhoto = await showChoiceSheet<bool>(
+      context,
+      title: '무엇을 보낼까요?',
+      choices: const [
+        (value: true, label: '사진', detail: null),
+        (value: false, label: '파일', detail: 'PDF, 문서, 발표 자료, 표, 한글 파일'),
+      ],
+    );
+    if (isPhoto == null || !mounted) return;
     setState(() => _picking = true);
     try {
-      final files = await pickPhotos();
-      final photos = [for (final file in files.take(_maxPhotos)) (name: file.name, bytes: await file.readAsBytes())];
-      if (!mounted) return;
-      if (files.length > _maxPhotos) {
-        showErrorNotice(context, '사진은 $_maxPhotos장까지 보낼 수 있어요.');
-      } else if (photos.any((photo) => photo.bytes.length > _maxPhotoBytes)) {
-        showErrorNotice(context, '사진 하나에 10MB까지 보낼 수 있어요.');
-      } else if (photos.isNotEmpty) {
-        widget.onSend('', photos);
+      // 여러 확장자로 거르면 한글 파일(hwp)을 고를 수 없는 기기가 있어, 고른 뒤에 거른다
+      final picked = isPhoto ? await pickPhotos() : await FilePicker.pickFiles();
+      final error = _problemOf(picked, isPhoto: isPhoto);
+      if (error != null) {
+        if (mounted) showErrorNotice(context, error);
+        return;
+      }
+      final files = [for (final file in picked) (name: file.name, bytes: await file.readAsBytes())];
+      if (!mounted || files.isEmpty) return;
+      if (files.any((file) => file.bytes.length > _maxFileBytes)) {
+        showErrorNotice(context, '${isPhoto ? '사진' : '파일'} 하나에 10MB까지 보낼 수 있어요.');
+      } else {
+        isPhoto ? widget.onSend('', photos: files) : widget.onSend('', documents: files);
       }
     } on PlatformException {
-      if (mounted) showErrorNotice(context, '사진을 가져오지 못했어요. 다시 골라 주세요.');
+      if (mounted) showErrorNotice(context, '${isPhoto ? '사진을' : '파일을'} 가져오지 못했어요. 다시 골라 주세요.');
     } finally {
       if (mounted) setState(() => _picking = false);
     }
+  }
+
+  String? _problemOf(List<PlatformFile> picked, {required bool isPhoto}) {
+    if (picked.length > _maxFiles) return isPhoto ? '사진은 $_maxFiles장까지 보낼 수 있어요.' : '파일은 $_maxFiles개까지 보낼 수 있어요.';
+    if (!isPhoto && picked.any((file) => !_documentTypes.contains(file.extension?.toLowerCase()))) {
+      return 'PDF, 한글, 워드, 엑셀, 파워포인트 파일을 골라 주세요.';
+    }
+    return null;
   }
 
   @override
@@ -82,9 +105,9 @@ class _MessageComposerState extends State<MessageComposer> {
         spacing: AppSpace.s4,
         children: [
           IconButton(
-            tooltip: '사진 보내기',
-            onPressed: _picking ? null : _pick,
-            icon: LineIcon(_photoPath, color: colors.fgMuted),
+            tooltip: '사진이나 파일 보내기',
+            onPressed: _picking ? null : _add,
+            icon: LineIcon(_addPath, color: colors.fgMuted),
           ),
           Expanded(
             child: TextField(

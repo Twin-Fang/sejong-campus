@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../chat_providers.dart';
 import '../../data/chat_socket.dart';
 import '../../domain/entities/chat.dart';
@@ -25,15 +26,15 @@ class ViewingRoomNotifier extends Notifier<String?> {
   }
 }
 
-/// 한 서비스의 내 채팅방들. 안 읽은 수와 마지막 메시지는 서버가 세므로, 새 메시지가 오면 다시 받는다.
-final chatRoomsProvider = AsyncNotifierProvider.autoDispose.family<ChatRoomsNotifier, List<ChatRoom>, ChatDomain>(
+/// 한 서비스의 내 채팅방들. 열쇠가 null이면 모든 방이다. 안 읽은 수와 마지막 메시지는 서버가 세므로, 새 메시지가 오면 다시 받는다.
+final chatRoomsProvider = AsyncNotifierProvider.autoDispose.family<ChatRoomsNotifier, List<ChatRoom>, ChatDomain?>(
   ChatRoomsNotifier.new,
 );
 
 class ChatRoomsNotifier extends AsyncNotifier<List<ChatRoom>> implements ChatListener {
   ChatRoomsNotifier(this._domain);
 
-  final ChatDomain _domain;
+  final ChatDomain? _domain;
   Timer? _waiting;
   int _latest = 0;
 
@@ -70,6 +71,13 @@ class ChatRoomsNotifier extends AsyncNotifier<List<ChatRoom>> implements ChatLis
     if (ref.mounted && mine == _latest) state = AsyncData(rooms);
   }
 }
+
+/// 본체 머리줄의 점. 탭을 보는 내내 실시간 연결을 잡지 않게, 화면으로 돌아오거나 푸시가 왔을 때만 다시 받는다.
+final hasUnreadChatProvider = FutureProvider.autoDispose<bool>((ref) async {
+  // 채팅은 커뮤니티 이용에 동의해야 쓸 수 있다
+  final consented = await ref.watch(meProvider.selectAsync((me) => me?.communityConsented ?? false));
+  return consented && await ref.watch(chatRepositoryProvider).hasUnread();
+});
 
 /// 메뉴의 점. 알림을 끈 방은 뺀다.
 final hasNewChatProvider = Provider.autoDispose.family<bool, ChatDomain>((ref, domain) {

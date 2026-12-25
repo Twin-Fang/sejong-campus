@@ -15,12 +15,23 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
   sender: json['sender'] as String? ?? '',
   avatar: Avatar.of(json['avatar']),
   content: json['content'] as String,
+  // 문서를 보내기 전 버전의 서버는 주지 않는다
+  text: json['text'] as String? ?? json['content'] as String,
   photos: [
     for (final file in (json['files'] as List).cast<Map<String, dynamic>>())
       ChatPhoto(
         id: file['id'] as String,
         name: file['originalName'] as String,
         contentType: file['contentType'] as String,
+      ),
+  ],
+  documents: [
+    for (final file in (json['documents'] as List? ?? const []).cast<Map<String, dynamic>>())
+      ChatDocument(
+        id: file['id'] as String,
+        name: file['originalName'] as String,
+        contentType: file['contentType'] as String,
+        sizeBytes: file['sizeBytes'] as int,
       ),
   ],
   clientMessageId: json['clientMessageId'] as String?,
@@ -55,10 +66,18 @@ ChatRoomDetail chatRoomDetailFromJson(Map<String, dynamic> json) => (
       ChatParticipant(
         id: row['id'] as String,
         name: row['name'] as String,
+        avatar: Avatar.of(row['avatar']),
         blocked: row['blocked'] as bool,
         badge: row['badge'] as String?,
       ),
   ],
+  pin: switch (json['pin']) {
+    final Map<String, dynamic> pin => (
+      message: chatMessageFromJson(pin['message'] as Map<String, dynamic>),
+      by: pin['pinnedBy'] as String? ?? '',
+    ),
+    _ => null,
+  },
 );
 
 /// 서버의 ChatMessagesResponse.

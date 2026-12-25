@@ -15,6 +15,20 @@ const _webPaths = {
   '/classrooms/reading': '/reading-rooms',
 };
 
+/// QR과 초대 링크에 담는 우리 서비스의 주소. [path]는 서버가 준 화면의 주소다.
+String webUrl(String path) => 'https://$_ourHost$path';
+
+/// 우리 QR(친구, 팀 채팅방 초대)이면 그 화면의 주소를 준다. 다른 QR이면 null이다.
+Uri? readOurQr(String text) {
+  final uri = Uri.tryParse(text);
+  final isOurs =
+      uri != null &&
+      uri.host == _ourHost &&
+      const {'/friends/add', '/chat/join'}.contains(uri.path) &&
+      (uri.queryParameters['code'] ?? '').isNotEmpty;
+  return isOurs ? Uri(path: uri.path, queryParameters: {'code': uri.queryParameters['code']}) : null;
+}
+
 /// 우리 서비스의 주소면 앱 화면으로 가고, 바깥 주소면 앱 위에 뜨는 브라우저로 연다. 브라우저를 닫으면 보던 화면이 그대로 있다.
 /// 열지 못하면 알리고 false를 준다.
 Future<bool> openLink(BuildContext context, String url) async {

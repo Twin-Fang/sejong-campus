@@ -3,20 +3,26 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/image_viewer.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../notice/presentation/notice_labels.dart';
+import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
 import '../providers/chat_room_provider.dart';
 
 const _alertPath = 'M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1';
+const documentPath = 'M7 3.500h7l4.500 4.500V20.500H7ZM14 3.500V8h4.500M10 12.500h5.500M10 16h5.500';
 const _faceSize = 36.0;
 const _photoSize = 148.0;
 
@@ -30,6 +36,7 @@ class MessageLine extends StatelessWidget {
     required this.mine,
     required this.isGroup,
     required this.badge,
+    required this.onHold,
   });
 
   final ChatMessage message;
@@ -42,6 +49,7 @@ class MessageLine extends StatelessWidget {
 
   /// 이름 옆의 글쓴이, 운영진 표시.
   final String? badge;
+  final VoidCallback onHold;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +60,20 @@ class MessageLine extends StatelessWidget {
         after == null || !_isJoined(message, after) || clockText(message.createdAt) != clockText(after.createdAt);
     final line = message.isNote
         ? _Note(message.content)
-        : _Bubbles(message: message, mine: mine, isGroup: isGroup, badge: badge, starts: starts, isTimed: isTimed);
+        : GestureDetector(
+            onLongPress: () {
+              AppHaptics.select();
+              onHold();
+            },
+            child: _Bubbles(
+              message: message,
+              mine: mine,
+              isGroup: isGroup,
+              badge: badge,
+              starts: starts,
+              isTimed: isTimed,
+            ),
+          );
     return isNewDay
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,7 +147,11 @@ class _Bubbles extends StatelessWidget {
             alignment: mine ? WrapAlignment.end : WrapAlignment.start,
             children: [for (final photo in message.photos) _Photo(message: message, photo: photo)],
           );
-    final text = message.content.isEmpty ? null : _Bubble(message.content, mine: mine);
+    final parts = [
+      ?photos,
+      if (message.text.isNotEmpty) _Bubble(message.text, mine: mine),
+      for (final document in message.documents) _Document(message: message, document: document, mine: mine),
+    ];
     return MergeSemantics(
       child: Padding(
         padding: EdgeInsets.fromLTRB(AppSpace.s20, starts ? AppSpace.s10 : AppSpace.s4, AppSpace.s20, 0),
@@ -158,8 +183,9 @@ class _Bubbles extends StatelessWidget {
                       ),
                       style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
                     ),
-                  if (photos != null) _WithTime(photos, time: text == null ? time : null, mine: mine),
-                  if (text != null) _WithTime(text, time: time, mine: mine),
+                  // 시각은 마지막 것에만 붙인다
+                  for (final (index, part) in parts.indexed)
+                    _WithTime(part, time: index == parts.length - 1 ? time : null, mine: mine),
                 ],
               ),
             ),
@@ -191,6 +217,17 @@ class _WithTime extends StatelessWidget {
   );
 }
 
+/// 보낸 쪽의 아래 모서리만 뾰족하다.
+BorderRadius _bubbleShape({required bool mine}) {
+  const round = Radius.circular(AppRadius.bubble), tail = Radius.circular(AppRadius.r2);
+  return BorderRadius.only(
+    topLeft: round,
+    topRight: round,
+    bottomLeft: mine ? round : tail,
+    bottomRight: mine ? tail : round,
+  );
+}
+
 class _Bubble extends StatelessWidget {
   const _Bubble(this.text, {required this.mine, this.failed = false});
 
@@ -201,22 +238,96 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    const round = Radius.circular(AppRadius.bubble), tail = Radius.circular(AppRadius.r2);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
       decoration: BoxDecoration(
         color: failed ? colors.bgBrandWeak : (mine ? colors.fgBrand : colors.bgNeutralWeak),
-        borderRadius: BorderRadius.only(
-          topLeft: round,
-          topRight: round,
-          bottomLeft: mine ? round : tail,
-          bottomRight: mine ? tail : round,
-        ),
+        borderRadius: _bubbleShape(mine: mine),
       ),
       child: Text(
         keepWords(text),
         style: Theme.of(context).textTheme.bodyLarge
             ?.copyWith(fontWeight: AppFont.regular, color: mine && !failed ? AppColors.onSolid : colors.fgNeutral),
+      ),
+    );
+  }
+}
+
+/// 받은 문서. 누르면 받아서 저장할 곳을 고른다.
+class _Document extends ConsumerStatefulWidget {
+  const _Document({required this.message, required this.document, required this.mine});
+
+  final ChatMessage message;
+  final ChatDocument document;
+  final bool mine;
+
+  @override
+  ConsumerState<_Document> createState() => _DocumentState();
+}
+
+class _DocumentState extends ConsumerState<_Document> {
+  bool _busy = false;
+
+  Future<void> _save() async {
+    final document = widget.document;
+    setState(() => _busy = true);
+    try {
+      final bytes = await ref.read(chatRepositoryProvider).getFile(widget.message, document.id);
+      if (mounted) await saveFile(context, (name: document.name, contentType: document.contentType, bytes: bytes));
+    } catch (error) {
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => _DocumentFrame(
+    name: widget.document.name,
+    detail: _busy ? '받고 있어요' : '${sizeLabel(widget.document.sizeBytes)} · 눌러서 받기',
+    mine: widget.mine,
+    onTap: _busy ? null : _save,
+  );
+}
+
+class _DocumentFrame extends StatelessWidget {
+  const _DocumentFrame({required this.name, required this.detail, required this.mine, this.onTap});
+
+  final String name;
+  final String detail;
+  final bool mine;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final shape = _bubbleShape(mine: mine);
+    return Material(
+      shape: RoundedRectangleBorder(
+        borderRadius: shape,
+        side: BorderSide(color: context.colors.strokeWeak),
+      ),
+      child: InkWell(
+        borderRadius: shape,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpace.s10,
+            children: [
+              const LineIcon(documentPath),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
+                    Text(detail, style: textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -286,7 +397,7 @@ class OutgoingLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final OutgoingMessage(:content, :photos, :failed) = message;
+    final OutgoingMessage(:content, :photos, :documents, :failed) = message;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s10, AppSpace.s20, 0),
       child: Column(
@@ -309,6 +420,8 @@ class OutgoingLine extends StatelessWidget {
                       children: [for (final photo in photos) _PhotoFrame(child: _image(context, photo.bytes))],
                     ),
                   if (content.isNotEmpty) _Bubble(content, mine: true, failed: failed),
+                  for (final document in documents)
+                    _DocumentFrame(name: document.name, detail: sizeLabel(document.bytes.length), mine: true),
                 ],
               ),
             ),

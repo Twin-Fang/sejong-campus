@@ -3,9 +3,12 @@ package com.twinfang.sejongcampus
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -44,10 +47,13 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/device")
             .setMethodCallHandler { call, result ->
-                if (call.method != "name") {
-                    result.notImplemented()
-                } else {
-                    result.success("${Build.MODEL} (Android ${Build.VERSION.RELEASE})")
+                when (call.method) {
+                    "name" -> result.success("${Build.MODEL} (Android ${Build.VERSION.RELEASE})")
+                    "openSettings" -> {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/notifications")

@@ -21,6 +21,7 @@ import 'features/app_status/presentation/widgets/app_gate.dart';
 import 'features/auth/domain/entities/avatar.dart';
 import 'features/chat/presentation/providers/chat_rooms_provider.dart';
 import 'features/auth/presentation/providers/me_provider.dart';
+import 'features/friend/friend_providers.dart';
 import 'features/notifications/presentation/open_notification.dart';
 import 'router/app_router.dart';
 
@@ -60,6 +61,8 @@ Future<void> main() async {
 void _receive(ProviderContainer container, String title, Map<String, dynamic> data) {
   container.invalidate(unreadCountProvider);
   container.invalidate(notificationsProvider);
+  container.invalidate(hasUnreadChatProvider);
+  if (data['path'] == '/friends') refreshFriends(container);
   // 보고 있는 채팅방의 메시지는 화면에 이미 나온다
   if (data['path'] == '/chat/${container.read(viewingRoomProvider)}') return;
   final router = container.read(appRouterProvider);

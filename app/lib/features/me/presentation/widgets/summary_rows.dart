@@ -29,6 +29,7 @@ class SummaryRows extends StatelessWidget {
     required this.onSaves,
     required this.onKnowledge,
     required this.onCredit,
+    required this.onFriends,
   });
 
   final AsyncValue<List<Notice>> saves;
@@ -39,6 +40,7 @@ class SummaryRows extends StatelessWidget {
   final VoidCallback onSaves;
   final VoidCallback onKnowledge;
   final VoidCallback onCredit;
+  final VoidCallback onFriends;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +71,8 @@ class SummaryRows extends StatelessWidget {
         _Line(label: MeView.finance.title, value: '받은 장학금과 낸 돈 보기', onTap: () => onOpen(MeView.finance)),
         const Divider(),
         _competencyRow(),
+        const Divider(),
+        _Line(label: '친구', value: '친구와 받은 요청 보기', onTap: onFriends),
         const Divider(),
         _Line(label: MeView.community.title, value: '내가 쓴 글과 댓글', onTap: () => onOpen(MeView.community)),
         const Divider(),
