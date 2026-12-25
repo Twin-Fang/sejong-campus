@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.notice.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult;
 import com.twinfang.sejongcampus.analysis.infrastructure.entity.NoticeAnalysis;
 import com.twinfang.sejongcampus.analysis.infrastructure.repository.NoticeAnalysisRepository;
@@ -69,6 +71,7 @@ public class NoticeService {
   private final NoticeAnalysisRepository noticeAnalysisRepository;
   private final PastNoticeService pastNoticeService;
   private final NoticeChunkRepository noticeChunkRepository;
+  private final AdminActionRepository adminActionRepository;
 
   @Transactional
   public void upsertAll(List<NoticeUpsertRequest> requests) {
@@ -114,9 +117,9 @@ public class NoticeService {
   @CacheEvict(cacheNames = {"campus-events", "campus-buildings", "campus-building-notices", "open-notices",
       "open-notice-pages", "open-notice-categories", "closing-today-notices"}, allEntries = true)
   public void correct(UUID id, NoticeCorrectionRequest request, String adminName) {
-    noticeRepository.findById(id)
-        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND))
-        .correct(request, findAnalysis(id), adminName);
+    Notice notice = findNotice(id);
+    notice.correct(request, findAnalysis(id), adminName);
+    adminActionRepository.insert(adminName, AdminActionType.NOTICE_CORRECT, notice.getTitle());
   }
 
   public Page<NoticeSummaryResponse> getNotices(Interest category, int page, int size) {

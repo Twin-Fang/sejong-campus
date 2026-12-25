@@ -8,13 +8,12 @@ import com.twinfang.sejongcampus.notification.infrastructure.repository.Notifica
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * 모든 알림이 지나는 곳. 알림함에 먼저 남기고 푸시를 보내며, 실패하면 NotificationRetrier가 다시 보낸다.
+ * 모든 알림이 지나는 곳. 알림함에 먼저 남기고 기기가 있으면 푸시를 보내며, 실패하면 NotificationRetrier가 다시 보낸다.
  * 받을 학생이 이 종류를 켰는지는 부르는 쪽이 확인한다. FCM을 기다리는 동안 DB 연결을 잡지 않도록 트랜잭션을 걸지 않는다
  */
 @Component
@@ -23,7 +22,6 @@ public class NotificationSender {
 
   private static final int MAX_ATTEMPTS = 4;
 
-  private final NotificationService notificationService;
   private final NotificationRepository notificationRepository;
   private final PushService pushService;
 
@@ -33,7 +31,7 @@ public class NotificationSender {
   }
 
   public int send(Collection<UUID> memberIds, NotificationMessage message) {
-    return push(memberIds.stream().map(memberId -> notificationService.create(memberId, message)).flatMap(Optional::stream).toList());
+    return memberIds.isEmpty() ? 0 : push(notificationRepository.create(memberIds, message));
   }
 
   int push(List<Outgoing> notifications) {

@@ -16,6 +16,13 @@ export default function SettingsPage() {
   if (!settings) return <p role="status">불러오고 있어요</p>;
 
   const groups = [...new Set(settings.map((x) => x.group))];
+  // 서버도 같은 것을 막는다. 여기서는 저장을 누르기 전에 까닭을 알려 준다
+  function blocked(key: string, next: string) {
+    const find = (it: string) => settings!.find((x) => x.key === it);
+    if (key === "charge.enabled" && next === "true" && !(find("charge.client-key")?.value && find("charge.secret-key")?.configured)) return "토스페이먼츠 키 두 개를 먼저 저장하면 충전을 켤 수 있어요.";
+    if (key === "charge.client-key" && !next.trim() && find("charge.enabled")?.value === "true") return "충전을 먼저 끄면 키를 지울 수 있어요.";
+    return "";
+  }
   function saved(changed: Setting, done: string) {
     setData((now) => now!.map((x) => (x.key === changed.key ? changed : x)));
     toast(`${changed.label}: ${done}`);
@@ -39,7 +46,7 @@ export default function SettingsPage() {
         <Tabs.Panel key={group} value={group}>
           <Table className={s.table} verticalSpacing="md" horizontalSpacing="lg" withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>설정</Table.Th><Table.Th>값</Table.Th><Table.Th>상태</Table.Th></Table.Tr></Table.Thead>
-            <Table.Tbody>{settings.filter((x) => x.group === group).map((x) => <SettingRow key={x.key} setting={x} onSaved={saved} />)}</Table.Tbody>
+            <Table.Tbody>{settings.filter((x) => x.group === group).map((x) => <SettingRow key={x.key} setting={x} blocked={blocked} onSaved={saved} />)}</Table.Tbody>
           </Table>
         </Tabs.Panel>
       ))}

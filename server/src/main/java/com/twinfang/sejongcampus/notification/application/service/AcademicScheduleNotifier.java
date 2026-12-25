@@ -45,12 +45,14 @@ class AcademicScheduleNotifier {
     if (starting.isEmpty()) {
       return;
     }
-    settings.forEach((memberId, setting) -> {
-      List<Schedule> wanted = starting.stream().filter(schedule -> setting.isOn(schedule.kind())).toList();
-      if (!wanted.isEmpty()) {
-        notificationSender.send(memberId, toMessage(wanted, day, tomorrow));
-      }
-    });
+    settings.values().stream()
+        .collect(Collectors.groupingBy(setting -> starting.stream().filter(schedule -> setting.isOn(schedule.kind())).toList(),
+            Collectors.mapping(NotificationSetting::getMemberId, Collectors.toList())))
+        .forEach((wanted, memberIds) -> {
+          if (!wanted.isEmpty()) {
+            notificationSender.send(memberIds, toMessage(wanted, day, tomorrow));
+          }
+        });
   }
 
   private List<Schedule> findStarting(LocalDate day) {

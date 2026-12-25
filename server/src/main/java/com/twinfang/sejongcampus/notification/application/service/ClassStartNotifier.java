@@ -61,7 +61,7 @@ class ClassStartNotifier {
     if (starting.isEmpty()) {
       return;
     }
-    Map<UUID, NotificationSetting> settings = notificationSettingService.findReachable();
+    Map<UUID, NotificationSetting> settings = notificationSettingService.findReceivers();
     List<Timetable> mains = timetableRepository.findByYearAndTermCodeOrderByCreatedAt(term.year(), term.code()).stream()
         .collect(Collectors.groupingBy(Timetable::getMemberId)).values().stream()
         .flatMap(timetables -> Timetable.findMain(timetables).stream())

@@ -213,10 +213,14 @@ public class ExamService {
       throw new CustomException(ErrorCode.EXAM_ALREADY_REMOVED);
     }
     switch (action) {
-      case HIDE -> examRepository.hide(id);
+      case HIDE -> {
+        examRepository.hide(id);
+        record(material, admin, AdminActionType.EXAM_HIDE, material.courseName());
+      }
       case RESTORE -> {
         examRepository.restore(id, admin);
         examRepository.handleRequests(id);
+        record(material, admin, AdminActionType.EXAM_RESTORE, material.courseName());
       }
       case REMOVE -> remove(material, admin);
     }
@@ -231,12 +235,11 @@ public class ExamService {
     boolean keepsReward = material.sellerId() == null || examRepository.hasMaterial(material.sellerId(), material.courseNumber());
     creditService.refundExam(material.sellerId(), refunds, material.courseName(), likeRewardPrefix(material.id()),
         keepsReward ? null : uploadRewardKey(material.courseNumber()));
+    String studentId = record(material, admin, AdminActionType.EXAM_REMOVE,
+        "%s · %d명에게 환불".formatted(material.courseName(), refunds.size()));
     if (material.sellerId() == null) {
       return;
     }
-    String studentId = memberRepository.findById(material.sellerId()).orElseThrow().getStudentId();
-    adminActionRepository.insert(admin, AdminActionType.EXAM_REMOVE, studentId,
-        "%s · %d명에게 환불".formatted(material.courseName(), refunds.size()));
     int removed = examRepository.countRemoved(material.sellerId());
     if (removed >= settingService.getInt(SettingDefinition.EXAM_SUSPEND_COUNT)
         && !suspensionRepository.isExamSuspended(material.sellerId())) {
@@ -246,6 +249,13 @@ public class ExamService {
 
   private String likeRewardPrefix(UUID id) {
     return "like:exam:" + id + ":";
+  }
+
+  // 관리 기록을 남기고 판매자의 학번을 준다. 탈퇴했으면 비어 있다
+  private String record(Material material, String admin, AdminActionType type, String detail) {
+    String studentId = material.sellerId() == null ? "" : memberRepository.findById(material.sellerId()).orElseThrow().getStudentId();
+    adminActionRepository.insert(admin, type, studentId, detail);
+    return studentId;
   }
 
   private String uploadRewardKey(String courseNumber) {

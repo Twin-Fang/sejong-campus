@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// 앱의 알림함. 웹의 커뮤니티 알림함은 /api/community/notifications에 따로 있다
+// 알림함. 내 활동에 보이는 커뮤니티 알림은 /api/community/notifications에 따로 있다
 @RestController
 @RequestMapping("/api/me/notifications")
 @RequiredArgsConstructor

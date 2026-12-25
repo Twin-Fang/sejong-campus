@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.timetable.application.service;
 
 import com.twinfang.sejongcampus.academic.core.Term;
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.timetable.application.dto.response.CurriculumResponse;
 import com.twinfang.sejongcampus.timetable.application.dto.response.CurriculumUploadResponse;
 import com.twinfang.sejongcampus.timetable.core.Curriculum;
@@ -21,6 +23,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -35,6 +38,7 @@ public class CurriculumService {
   private final CurriculumRepository curriculumRepository;
   private final LectureReader lectureReader;
   private final ObjectMapper objectMapper;
+  private final AdminActionRepository adminActionRepository;
 
   public Curriculum getCurriculum() {
     return objectMapper.readValue(getContent(), Curriculum.class);
@@ -54,17 +58,20 @@ public class CurriculumService {
         findUnmatched(curriculum));
   }
 
+  @Transactional
   public CurriculumUploadResponse upload(String content, String uploadedBy) {
-    List<String> problems;
+    Curriculum curriculum;
     try {
-      problems = objectMapper.readValue(content, Curriculum.class).findProblems();
+      curriculum = objectMapper.readValue(content, Curriculum.class);
     } catch (JacksonException e) {
       return new CurriculumUploadResponse(false, List.of("파일을 읽지 못했어요. 지금 쓰는 파일과 모양이 같은 JSON인지 확인해 주세요."));
     }
+    List<String> problems = curriculum.findProblems();
     if (!problems.isEmpty()) {
       return new CurriculumUploadResponse(false, problems.stream().limit(PROBLEM_LIMIT).toList());
     }
     curriculumRepository.save(content, uploadedBy);
+    adminActionRepository.insert(uploadedBy, AdminActionType.CURRICULUM_UPLOAD, curriculum.source());
     return new CurriculumUploadResponse(true, List.of());
   }
 

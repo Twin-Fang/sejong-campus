@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.member.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
@@ -29,6 +31,7 @@ public class ProfileReportService {
   private final MemberService memberService;
   private final MemberRepository memberRepository;
   private final ProfileReportRepository profileReportRepository;
+  private final AdminActionRepository adminActionRepository;
 
   public void report(UUID reportedMemberId, UUID memberId, ReportRequest request) {
     if (reportedMemberId.equals(memberId)) {
@@ -59,6 +62,7 @@ public class ProfileReportService {
       }
     }
     profileReportRepository.handle(reportedMemberId, adminName);
+    adminActionRepository.insert(adminName, AdminActionType.valueOf("PROFILE_" + action), member.getStudentId(), "");
   }
 
   private void requireReported(UUID memberId) {

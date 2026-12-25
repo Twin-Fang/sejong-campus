@@ -45,28 +45,32 @@ public class AdminCommunityService {
     return boardRepository.findAll();
   }
 
-  public UUID createBoard(BoardRequest request) {
+  public UUID createBoard(BoardRequest request, String adminName) {
     try {
-      return boardRepository.create(request.name().strip(), request.description().strip(), request.space(), topic(request));
+      UUID id = boardRepository.create(request.name().strip(), request.description().strip(), request.space(), topic(request));
+      adminActionRepository.insert(adminName, AdminActionType.BOARD_CREATE, request.name().strip());
+      return id;
     } catch (DuplicateKeyException e) {
       throw new CustomException(ErrorCode.BOARD_NAME_TAKEN);
     }
   }
 
-  public void updateBoard(UUID boardId, BoardRequest request) {
+  public void updateBoard(UUID boardId, BoardRequest request, String adminName) {
     try {
       requireFound(boardRepository.update(boardId, request.name().strip(), request.description().strip(), request.space(), topic(request)));
+      adminActionRepository.insert(adminName, AdminActionType.BOARD_UPDATE, request.name().strip());
     } catch (DuplicateKeyException e) {
       throw new CustomException(ErrorCode.BOARD_NAME_TAKEN);
     }
   }
 
-  public void setBoardHidden(UUID boardId, boolean hidden) {
+  public void setBoardHidden(UUID boardId, boolean hidden, String adminName) {
     requireFound(boardRepository.setHidden(boardId, hidden));
+    adminActionRepository.insert(adminName, hidden ? AdminActionType.BOARD_HIDE : AdminActionType.BOARD_RESTORE, boardName(boardId));
   }
 
   // 다른 관리자가 그사이 게시판을 더하거나 지웠으면 순서가 꼬이지 않게 받지 않는다
-  public void reorderBoards(List<UUID> boardIds) {
+  public void reorderBoards(List<UUID> boardIds, String adminName) {
     List<UUID> current = boardRepository.findAll().stream().map(AdminBoardResponse::id).toList();
     if (boardIds.size() != current.size() || !new HashSet<>(boardIds).equals(new HashSet<>(current))) {
       throw new CustomException(ErrorCode.INVALID_REQUEST, "게시판이 그사이 바뀌었어요. 새로 고친 뒤 다시 옮겨 주세요.");
@@ -74,15 +78,18 @@ public class AdminCommunityService {
     for (int i = 0; i < boardIds.size(); i++) {
       boardRepository.setOrder(boardIds.get(i), i + 1);
     }
+    adminActionRepository.insert(adminName, AdminActionType.BOARD_REORDER, "");
   }
 
   // 글이 있으면 외래 키가 막는다. 지우는 동안 올라온 글도 놓치지 않는다
-  public void deleteBoard(UUID boardId) {
+  public void deleteBoard(UUID boardId, String adminName) {
+    String name = boardName(boardId);
     try {
       requireFound(boardRepository.delete(boardId));
     } catch (DataIntegrityViolationException e) {
       throw new CustomException(ErrorCode.BOARD_HAS_POSTS);
     }
+    adminActionRepository.insert(adminName, AdminActionType.BOARD_DELETE, name);
   }
 
   @Transactional(readOnly = true)
@@ -110,6 +117,11 @@ public class AdminCommunityService {
   @Transactional(readOnly = true)
   public StoredFile getFile(UUID postId, UUID fileId) {
     return fileService.getAttached(FilePurpose.COMMUNITY_ATTACHMENT, postId, fileId);
+  }
+
+  private String boardName(UUID boardId) {
+    return boardRepository.findAll().stream().filter(board -> board.id().equals(boardId)).findFirst()
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND)).name();
   }
 
   private String topic(BoardRequest request) {

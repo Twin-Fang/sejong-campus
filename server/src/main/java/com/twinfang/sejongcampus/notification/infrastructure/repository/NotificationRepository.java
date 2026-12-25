@@ -4,9 +4,11 @@ import com.twinfang.sejongcampus.notification.application.dto.response.Notificat
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationStatResponse;
 import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.core.PushStatus;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -24,21 +26,33 @@ public class NotificationRepository {
   public record Outgoing(UUID id, UUID memberId, String domain, String title, String body, String path, int attempts) {
   }
 
-  // 같은 key로 이미 알렸으면 비어 있다. 만든 서버가 바로 보내므로 첫 번째 시도로 적는다
-  public Optional<Outgoing> create(UUID memberId, NotificationMessage message) {
+  /**
+   * 받을 학생 모두의 알림함에 남기고, 기기가 있어 푸시를 보낼 것만 돌려준다. 같은 key로 이미 알린 학생은 건너뛴다.
+   * 만든 서버가 바로 보내므로 첫 번째 시도로 적는다
+   */
+  public List<Outgoing> create(Collection<UUID> memberIds, NotificationMessage message) {
     return jdbcClient.sql("""
-            INSERT INTO notification (member_id, domain, sent_key, title, body, path, push_status, push_attempts, pushed_at)
-            VALUES (:memberId, :domain, :key, :title, :body, :path, 'PENDING', 1, now())
-            ON CONFLICT (member_id, sent_key) DO NOTHING
-            RETURNING id, member_id, domain, title, body, path, push_attempts AS attempts""")
-        .param("memberId", memberId)
+            WITH created AS (
+              INSERT INTO notification (member_id, domain, sent_key, title, body, path, push_status, push_attempts, pushed_at)
+              SELECT m.id, :domain, :key, :title, :body, :path,
+                CASE WHEN EXISTS (SELECT 1 FROM push_device d WHERE d.member_id = m.id) THEN 'PENDING' ELSE 'NO_DEVICE' END, 1, now()
+              FROM member m WHERE m.id IN (:memberIds)
+              ON CONFLICT (member_id, sent_key) DO NOTHING
+              RETURNING *),
+            linked AS (
+              INSERT INTO notification_notice (notification_id, notice_id, position)
+              SELECT c.id, n.id, n.position - 1
+              FROM created c, unnest(string_to_array(:noticeIds, ',')::uuid[]) WITH ORDINALITY AS n (id, position))
+            SELECT id, member_id, domain, title, body, path, push_attempts AS attempts FROM created WHERE push_status = 'PENDING'""")
+        .param("memberIds", memberIds)
         .param("domain", message.domain().name())
         .param("key", message.key())
         .param("title", message.title())
         .param("body", message.body())
         .param("path", message.path())
+        .param("noticeIds", message.noticeIds().stream().map(UUID::toString).collect(Collectors.joining(",")))
         .query(Outgoing.class)
-        .optional();
+        .list();
   }
 
   /** 다시 보낼 알림을 이 서버의 것으로 잡는다. 배포하는 동안 두 서버가 함께 돌아도 한 번만 잡힌다 */
@@ -72,14 +86,6 @@ public class NotificationRepository {
         .param("days", days)
         .query(NotificationStatResponse.class)
         .list();
-  }
-
-  public void addNotice(UUID notificationId, UUID noticeId, int position) {
-    jdbcClient.sql("INSERT INTO notification_notice (notification_id, notice_id, position) VALUES (:id, :noticeId, :position)")
-        .param("id", notificationId)
-        .param("noticeId", noticeId)
-        .param("position", position)
-        .update();
   }
 
   public Page<NotificationResponse> find(UUID memberId, Pageable pageable) {
@@ -136,6 +142,20 @@ public class NotificationRepository {
 
   public void readAll(UUID memberId) {
     jdbcClient.sql("UPDATE notification SET read_at = now() WHERE member_id = :memberId AND read_at IS NULL")
+        .param("memberId", memberId)
+        .update();
+  }
+
+  /** 같은 커뮤니티 알림은 알림함과 내 활동 어느 쪽에서 읽어도 둘 다 읽은 것으로 한다 */
+  public void syncCommunityRead(UUID memberId) {
+    jdbcClient.sql("""
+            WITH same AS (
+              SELECT n.id, c.id AS community_id, coalesce(n.read_at, c.read_at) AS read_at
+              FROM community_notification c JOIN notification n ON n.member_id = c.member_id AND n.sent_key = 'COMMUNITY:' || c.id
+              WHERE c.member_id = :memberId AND (n.read_at IS NULL) <> (c.read_at IS NULL)),
+            community AS (
+              UPDATE community_notification c SET read_at = same.read_at FROM same WHERE c.id = same.community_id AND c.read_at IS NULL)
+            UPDATE notification n SET read_at = same.read_at FROM same WHERE n.id = same.id AND n.read_at IS NULL""")
         .param("memberId", memberId)
         .update();
   }

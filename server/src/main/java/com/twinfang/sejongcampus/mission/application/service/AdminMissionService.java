@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.mission.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.mission.application.dto.AdminMissionEventResponse;
@@ -10,27 +12,33 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class AdminMissionService {
 
   private final MissionEventRepository eventRepository;
+  private final AdminActionRepository adminActionRepository;
 
   public List<AdminMissionEventResponse> getEvents() {
     return eventRepository.findAll();
   }
 
+  @Transactional
   public void create(MissionEventRequest request, String createdBy) {
     validate(request);
     eventRepository.create(request, createdBy);
+    adminActionRepository.insert(createdBy, AdminActionType.EVENT_CREATE, request.title().strip());
   }
 
-  public void update(UUID id, MissionEventRequest request) {
+  @Transactional
+  public void update(UUID id, MissionEventRequest request, String adminName) {
     validate(request);
     if (!eventRepository.update(id, request)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
+    adminActionRepository.insert(adminName, AdminActionType.EVENT_UPDATE, request.title().strip());
   }
 
   // 방식에 따라 필요한 값이 달라 여기서 확인한다
