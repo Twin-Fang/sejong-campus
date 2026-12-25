@@ -12,7 +12,6 @@ import '../../domain/entities/community_notification.dart';
 import '../../domain/entities/moderation.dart';
 import '../../domain/entities/paged.dart';
 import '../../domain/entities/post.dart';
-import '../../domain/repositories/community_repository.dart';
 
 // 모두 StudentValueNotifier라서 로그아웃하거나 계정이 바뀌면 앞 학생의 값을 버린다
 
@@ -77,13 +76,9 @@ final boardsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<Li
 final postListProvider = AsyncNotifierProvider.autoDispose
     .family<PagedNotifier<PostSummary>, Paged<PostSummary>?, PostFilter>(
       (filter) => PagedNotifier(
-        (repository, page, size) => repository.getPosts(
-          space: filter.space,
-          boardId: filter.boardId,
-          query: filter.query,
-          page: page,
-          size: size,
-        ),
+        (ref, page, size) => ref
+            .read(communityRepositoryProvider)
+            .getPosts(space: filter.space, boardId: filter.boardId, query: filter.query, page: page, size: size),
         idOf: (post) => post.id,
       ),
     );
@@ -91,7 +86,7 @@ final postListProvider = AsyncNotifierProvider.autoDispose
 final notificationsProvider =
     AsyncNotifierProvider.autoDispose<PagedNotifier<CommunityNotification>, Paged<CommunityNotification>?>(
       () => PagedNotifier(
-        (repository, page, size) => repository.getNotifications(page: page, size: size),
+        (ref, page, size) => ref.read(communityRepositoryProvider).getNotifications(page: page, size: size),
         idOf: (notification) => notification.id,
       ),
     );
@@ -146,19 +141,18 @@ class PostThreadNotifier extends StudentValueNotifier<PostThread> {
 
 /// 이어 받는 목록.
 class PagedNotifier<T> extends StudentValueNotifier<Paged<T>> {
-  PagedNotifier(this._fetch, {required this._idOf})
-    : super((ref) => _fetch(ref.watch(communityRepositoryProvider), 0, pageSize));
+  PagedNotifier(this._fetch, {required this._idOf}) : super((ref) => _fetch(ref, 0, pageSize));
 
   // 서버가 한 번에 주는 가장 큰 수(100)만큼의 쪽
   static const _maxPages = 5;
 
-  final Future<Paged<T>> Function(CommunityRepository repository, int page, int size) _fetch;
+  final Future<Paged<T>> Function(Ref ref, int page, int size) _fetch;
   final String Function(T item) _idOf;
 
   Future<void> loadMore() async {
     final ref = this.ref;
     final page = state.value!.pages;
-    final next = await _fetch(ref.read(communityRepositoryProvider), page, pageSize);
+    final next = await _fetch(ref, page, pageSize);
     if (!ref.mounted) return;
     // 그사이 새 글이 올라오면 앞에서 본 것이 다음 쪽에 또 온다
     final seen = state.value!.items;
@@ -176,7 +170,7 @@ class PagedNotifier<T> extends StudentValueNotifier<Paged<T>> {
   Future<void> refresh() async {
     final ref = this.ref;
     final pages = min(state.value?.pages ?? 1, _maxPages);
-    final fresh = await _fetch(ref.read(communityRepositoryProvider), 0, pages * pageSize);
+    final fresh = await _fetch(ref, 0, pages * pageSize);
     if (ref.mounted) put(fresh);
   }
 }

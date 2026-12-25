@@ -18,6 +18,7 @@ import 'formats.dart';
 import 'graduation_plan_card.dart';
 import 'graduation_progress.dart';
 import 'me_view.dart';
+import '../../../timetable/domain/entities/timetable.dart' show isRunning;
 import 'timetable_grid.dart';
 
 /// 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다.
@@ -203,7 +204,8 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
       ),
       const SizedBox(height: AppSpace.s16),
       if (courses.isEmpty) const MutedText('이번 학기에 듣는 강의가 없어요.'),
-      if (courses.any((course) => course.slots.isNotEmpty)) TimetableGrid(courses: courses),
+      if (courses.any((course) => course.slots.isNotEmpty))
+        TimetableGrid(courses: courses, showsNow: isRunning(term.year, term.name.startsWith('1') ? '10' : '20')),
       if (unscheduled.isNotEmpty) ...[
         const SizedBox(height: AppSpace.s12),
         MutedText('시간이 정해지지 않은 강의: ${unscheduled.join(', ')}'),

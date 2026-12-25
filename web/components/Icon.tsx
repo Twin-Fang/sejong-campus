@@ -64,6 +64,7 @@ const ICONS = {
   // 비밀번호 칸: 보이면 뜬 눈, 가려지면 감은 눈
   eye: <g><path d="M3 12c2.2-4 5.2-6 9-6s6.8 2 9 6c-2.2 4-5.2 6-9 6s-6.8-2-9-6Z" /><circle cx="12" cy="12" r="2.4" /></g>,
   eyeClosed: <path d="M3 10c2.2 3.6 5.2 5.4 9 5.4s6.8-1.8 9-5.4M12 15.4V19M6.6 14l-1.9 2.8M17.4 14l1.9 2.8" />,
+  wand: <path d="M4 20 15 9M17 3v4M15 5h4M9 4v2M8 5h2" />,
   clock: <g><circle cx="12" cy="12" r="8" /><path d="M12 7.5V12l3 2" /></g>,
 } satisfies Record<string, ReactNode>;
 

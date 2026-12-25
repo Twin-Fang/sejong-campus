@@ -11,6 +11,7 @@ import { TimetableGrid } from "@/components/TimetableGrid";
 import ui from "@/components/ui.module.css";
 import { ApiError, receiveAcademic, withdrawAcademicConsent, type Academic } from "@/lib/api";
 import { toastError } from "@/lib/toast";
+import { isRunning } from "@/lib/timetable";
 import a from "./academic.module.css";
 import { CurrentGrades } from "./CurrentGrades";
 import { GraduationPlanCard } from "./GraduationPlanCard";
@@ -88,7 +89,7 @@ function Schedule({ result: { currentTerm, currentCourses } }: { result: Result 
   return (
     <>
       <p className={s.sub}>{currentTerm.year}년 {currentTerm.name}{currentCourses.length ? `에 ${currentCourses.reduce((sum, it) => sum + it.credits, 0)}학점을 들어요` : ""}</p>
-      {currentCourses.length ? <TimetableGrid courses={currentCourses} /> : <p className={s.none}>이번 학기에 듣는 강의가 없어요.</p>}
+      {currentCourses.length ? <TimetableGrid courses={currentCourses} showsNow={isRunning(currentTerm)} /> : <p className={s.none}>이번 학기에 듣는 강의가 없어요.</p>}
       <p className={a.next}><Link href="/timetable" className={`${ui.btn} ${ui.main}`}>다음 학기 시간표 짜기</Link></p>
     </>
   );

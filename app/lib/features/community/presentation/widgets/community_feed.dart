@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -81,10 +80,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       onReturn: _refresh,
       child: WriteScaffold(
         label: '글쓰기',
-        onWrite: !writable
-            ? null
-            // 앱에는 아직 연구실 모집 글을 쓰는 화면이 없다
-            : () => _boardId == labBoardId ? openOnWeb(context, '/graduate/recruits/write') : context.push('$write'),
+        onWrite: writable ? () => context.push('$write') : null,
         body: RefreshIndicator(
           onRefresh: _refresh,
           child: CustomScrollView(
@@ -155,7 +151,13 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       children: [
         AppChip(label: '전체', selected: picked == null, onTap: () => setState(() => _boardId = null)),
         for (final board in topics)
-          AppChip(label: board.topic, selected: board == picked, onTap: () => setState(() => _boardId = board.id)),
+          AppChip(
+            label: board.topic,
+            selected: board == picked,
+            // 연구실 모집은 연구실로 골라 보는 목록이 따로 있다
+            onTap: () =>
+                board.id == labBoardId ? context.push('/graduate/recruits') : setState(() => _boardId = board.id),
+          ),
       ],
     ),
   );

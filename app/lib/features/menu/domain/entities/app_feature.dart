@@ -19,6 +19,7 @@ enum AppFeature {
   classics('고전독서 시험 예약', '/classics', FeatureKind.memberScreen, isNew: true),
   graduate('대학원 모집', '/graduate', FeatureKind.screen),
   labs('대학원 연구실', '/graduate/labs', FeatureKind.screen),
+  recruits('연구실 모집', '/graduate/recruits', FeatureKind.memberScreen),
   search('질문', '/search', FeatureKind.screen),
   knowledge('내 브레인', '/knowledge', FeatureKind.screen),
   bookmark('저장한 공지', '/saved', FeatureKind.memberScreen),
@@ -50,7 +51,7 @@ const menuGroups = {
   ],
   '커뮤니티': [AppFeature.community, AppFeature.clubs, AppFeature.market],
   '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services],
-  '대학원': [AppFeature.graduate, AppFeature.labs],
+  '대학원': [AppFeature.graduate, AppFeature.labs, AppFeature.recruits],
   '마이': [AppFeature.search, AppFeature.knowledge, AppFeature.bookmark, AppFeature.person],
 };
 

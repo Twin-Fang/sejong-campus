@@ -7,7 +7,6 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/state_label.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
@@ -276,16 +275,11 @@ class _ProductLink extends StatelessWidget {
 
   final String url;
 
-  Future<void> _open(BuildContext context) async {
-    if (await openWebLink(url) || !context.mounted) return;
-    showErrorNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-  }
-
   @override
   Widget build(BuildContext context) => Semantics(
     link: true,
     child: InkWell(
-      onTap: () => _open(context),
+      onTap: () => openLink(context, url),
       child: Row(
         spacing: AppSpace.s2,
         children: [
