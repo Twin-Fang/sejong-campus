@@ -162,22 +162,25 @@ public class MarketItemRepository {
         .update();
   }
 
-  // 참여하지 않은 학생이면 false다
+  // 참여하지 않은 학생이거나 지운 글이면 false다
   public boolean leave(UUID postId, UUID memberId) {
-    return jdbcClient.sql("DELETE FROM market_participant WHERE post_id = :postId AND member_id = :memberId")
+    return jdbcClient.sql("""
+            DELETE FROM market_participant WHERE post_id = :postId AND member_id = :memberId
+              AND EXISTS (SELECT 1 FROM community_post p WHERE p.id = :postId AND p.deleted_at IS NULL)""")
         .param("postId", postId).param("memberId", memberId)
         .update() > 0;
   }
 
+  // 지운 글은 빠진다
   public Map<UUID, MarketType> findTypes(Collection<UUID> postIds) {
-    return jdbcClient.sql("SELECT post_id, type FROM market_item WHERE post_id IN (:postIds)")
+    return jdbcClient.sql("SELECT i.post_id, i.type FROM market_item i JOIN community_post p ON p.id = i.post_id WHERE i.post_id IN (:postIds) AND p.deleted_at IS NULL")
         .param("postIds", postIds)
         .query((rs, row) -> Map.entry(rs.getObject("post_id", UUID.class), MarketType.valueOf(rs.getString("type")))).list().stream()
         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
   }
 
   public Optional<UUID> findAuthorId(UUID postId) {
-    return jdbcClient.sql("SELECT member_id FROM community_post WHERE id = :postId")
+    return jdbcClient.sql("SELECT member_id FROM community_post WHERE id = :postId AND deleted_at IS NULL")
         .param("postId", postId)
         .query(UUID.class).optional();
   }

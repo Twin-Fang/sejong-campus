@@ -55,7 +55,7 @@ export function Comments({ postId, first, onPostGone }: { postId: string; first:
       </div>
       <p>{c.content}</p>
       <div className={s.commentActs}>
-        <LikeButton key={`${c.liked}${c.likeCount}`} target={{ kind: "comments", id: c.id }} liked={c.liked} count={c.likeCount} className={s.smallLike} size={17} />
+        <LikeButton key={`${c.liked}${c.likeCount}`} target={{ kind: "comments", id: c.id }} mine={c.mine} liked={c.liked} count={c.likeCount} className={s.smallLike} size={17} />
         {isReply ? null : <button type="button" onClick={() => write({ reply: c })}>답글 쓰기</button>}
       </div>
     </div>

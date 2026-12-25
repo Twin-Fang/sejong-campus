@@ -7,7 +7,6 @@ import com.twinfang.sejongcampus.notification.application.dto.response.Notificat
 import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import com.twinfang.sejongcampus.notification.infrastructure.entity.NotificationSetting;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
-import com.twinfang.sejongcampus.notification.infrastructure.repository.PushDeviceRepository;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -26,7 +25,6 @@ public class NotificationSettingService {
 
   private final MemberService memberService;
   private final NotificationSettingRepository notificationSettingRepository;
-  private final PushDeviceRepository pushDeviceRepository;
 
   @Transactional(readOnly = true)
   public NotificationSettingResponse get(UUID memberId) {
@@ -47,10 +45,10 @@ public class NotificationSettingService {
         .collect(Collectors.toMap(Function.identity(), id -> stored.getOrDefault(id, new NotificationSetting(id))));
   }
 
-  /** 앱에 기기를 등록했고 전체 알림을 끄지 않은 학생의 설정 */
+  /** 알림함에 남길 학생의 설정. 앱 기기가 없어도 받는다 */
   @Transactional(readOnly = true)
-  public Map<UUID, NotificationSetting> findReachable() {
-    return findAll(pushDeviceRepository.findReachableMembers());
+  public Map<UUID, NotificationSetting> findReceivers() {
+    return findAll(notificationSettingRepository.findReceivers());
   }
 
   // 보낸 값만 바꾼다

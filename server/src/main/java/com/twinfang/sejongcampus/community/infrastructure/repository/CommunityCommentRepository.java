@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -90,20 +91,22 @@ public class CommunityCommentRepository {
         .single();
   }
 
-  public UUID create(UUID postId, UUID memberId, CommentCreateRequest request) {
+  // 그사이 글을 지웠으면 비어 있다. 글을 잠가서 지우는 것과 동시에 쓴 댓글이 남지 않는다
+  public Optional<UUID> create(UUID postId, UUID memberId, CommentCreateRequest request) {
     if (request.authorDisplay() == AuthorDisplay.ANONYMOUS) {
       assignAnonymousNumber(postId, memberId);
     }
     return jdbcClient.sql("""
             INSERT INTO community_comment (post_id, member_id, parent_id, content, author_display)
-            VALUES (:postId, :memberId, :parentId, :content, :authorDisplay) RETURNING id""")
+            SELECT p.id, :memberId, CAST(:parentId AS uuid), :content, :authorDisplay
+            FROM community_post p WHERE p.id = :postId AND p.deleted_at IS NULL FOR SHARE RETURNING id""")
         .param("postId", postId)
         .param("memberId", memberId)
         .param("parentId", request.parentId())
         .param("content", request.content().strip())
         .param("authorDisplay", request.authorDisplay().name())
         .query(UUID.class)
-        .single();
+        .optional();
   }
 
   public boolean update(UUID commentId, UUID memberId, String content) {
@@ -118,16 +121,17 @@ public class CommunityCommentRepository {
 
   public boolean delete(UUID commentId, UUID memberId) {
     return jdbcClient.sql("""
-            UPDATE community_comment SET content = '', deleted_at = now()
+            UPDATE community_comment SET deleted_at = now()
             WHERE id = :commentId AND member_id = :memberId AND deleted_at IS NULL""")
         .param("commentId", commentId)
         .param("memberId", memberId)
         .update() > 0;
   }
 
-  // 회원을 지운 뒤에 부른다. 회원이 지워지면 댓글의 member_id가 비므로 탈퇴와 겹쳐 쓴 댓글도 빠지지 않는다
+  // 회원을 지운 뒤에 부른다. 회원이 지워지면 댓글의 member_id가 비므로 탈퇴와 겹쳐 쓴 댓글도 빠지지 않는다.
+  // 전에 지워서 내용이 남아 있던 댓글도 함께 비운다
   public void clearWithdrawn() {
-    jdbcClient.sql("UPDATE community_comment SET content = '', deleted_at = now() WHERE member_id IS NULL AND deleted_at IS NULL")
+    jdbcClient.sql("UPDATE community_comment SET content = '', deleted_at = coalesce(deleted_at, now()) WHERE member_id IS NULL AND content <> ''")
         .update();
   }
 

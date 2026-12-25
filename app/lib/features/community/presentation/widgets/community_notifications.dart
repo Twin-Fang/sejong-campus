@@ -9,28 +9,15 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../community_providers.dart';
 import '../../domain/entities/community_notification.dart';
 import '../community_labels.dart';
 import '../providers/community_data_providers.dart';
-import '../widgets/community_gate.dart';
-import '../widgets/load_more_button.dart';
-import '../widgets/pending_view.dart';
+import 'load_more_button.dart';
+import 'pending_view.dart';
 
-/// 알림함: 내 글의 댓글과 내 댓글의 답글. 누르면 그 글을 연다.
-class CommunityNotificationsPage extends StatelessWidget {
-  const CommunityNotificationsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => BackScaffold(
-    title: '알림함',
-    body: CommunityGate(builder: (_) => const CommunityNotifications()),
-  );
-}
-
-/// 알림 목록. 알림함과 커뮤니티의 내 활동 탭이 함께 쓴다.
+/// 알림 목록: 내 글의 댓글과 내 댓글의 답글. 누르면 그 글을 연다.
 class CommunityNotifications extends ConsumerStatefulWidget {
   const CommunityNotifications({super.key});
 
@@ -72,6 +59,7 @@ class _NotificationsState extends ConsumerState<CommunityNotifications> {
     if (items.isEmpty) return const MessageView(message: '내 글이나 댓글에 답이 달리면 여기에 모여요.');
     return Appear(
       child: ListView(
+        key: const PageStorageKey('notifications'),
         padding: EdgeInsets.fromLTRB(
           AppSpace.s20,
           0,

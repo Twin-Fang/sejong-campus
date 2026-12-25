@@ -40,7 +40,8 @@ public class AdminMarketService {
   public AdminMarketDetailResponse getItem(UUID id) {
     AdminMarketItemResponse post = requireItem(id);
     return new AdminMarketDetailResponse(post, marketRepository.findContent(id),
-        fileService.findByTargets(FilePurpose.MARKET_IMAGE, List.of(id)).getOrDefault(id, List.of()),
+        (post.deletedAt() == null ? fileService.findByTargets(FilePurpose.MARKET_IMAGE, List.of(id)) : fileService.findKept(List.of(id)))
+            .getOrDefault(id, List.of()),
         marketRepository.findParticipants(id), marketRepository.findReports(id), chatService.getRoomsOf(id));
   }
 

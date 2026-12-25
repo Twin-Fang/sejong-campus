@@ -51,32 +51,32 @@ public class AdminCommunityController {
 
   @PostMapping("/boards")
   @ResponseStatus(HttpStatus.CREATED)
-  public CreatedResponse createBoard(@Valid @RequestBody BoardRequest request) {
-    return new CreatedResponse(adminCommunityService.createBoard(request));
+  public CreatedResponse createBoard(@Valid @RequestBody BoardRequest request, @AuthenticationPrincipal Jwt jwt) {
+    return new CreatedResponse(adminCommunityService.createBoard(request, adminName(jwt)));
   }
 
   @PutMapping("/boards/order")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void reorderBoards(@Valid @RequestBody BoardOrderRequest request) {
-    adminCommunityService.reorderBoards(request.boardIds());
+  public void reorderBoards(@Valid @RequestBody BoardOrderRequest request, @AuthenticationPrincipal Jwt jwt) {
+    adminCommunityService.reorderBoards(request.boardIds(), adminName(jwt));
   }
 
   @PutMapping("/boards/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void updateBoard(@PathVariable UUID id, @Valid @RequestBody BoardRequest request) {
-    adminCommunityService.updateBoard(id, request);
+  public void updateBoard(@PathVariable UUID id, @Valid @RequestBody BoardRequest request, @AuthenticationPrincipal Jwt jwt) {
+    adminCommunityService.updateBoard(id, request, adminName(jwt));
   }
 
   @PutMapping("/boards/{id}/hidden")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void setBoardHidden(@PathVariable UUID id, @Valid @RequestBody BoardHiddenRequest request) {
-    adminCommunityService.setBoardHidden(id, request.hidden());
+  public void setBoardHidden(@PathVariable UUID id, @Valid @RequestBody BoardHiddenRequest request, @AuthenticationPrincipal Jwt jwt) {
+    adminCommunityService.setBoardHidden(id, request.hidden(), adminName(jwt));
   }
 
   @DeleteMapping("/boards/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void deleteBoard(@PathVariable UUID id) {
-    adminCommunityService.deleteBoard(id);
+  public void deleteBoard(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+    adminCommunityService.deleteBoard(id, adminName(jwt));
   }
 
   @GetMapping("/reports")

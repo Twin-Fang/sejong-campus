@@ -59,7 +59,7 @@ function Log({ chat, mine, group, badges }: { chat: ChatRoomState; mine: string;
       if (last !== was.last) setUnseen(true);
     }
     before.current = { first, last, sent, height: el.scrollHeight };
-  }, [first, last, sent, messages.length]);
+  }, [first, last, sent, messages]);
   // 글 요약이 늦게 붙거나, 화면 자판이 올라오거나, 보내지 못했다는 줄이 생겨 높이가 바뀌어도 맨 아래를 보고 있었으면 그대로 둔다
   const failed = outgoing.filter((it) => it.failed).length;
   useEffect(() => {

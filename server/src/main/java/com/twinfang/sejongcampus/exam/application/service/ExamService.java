@@ -137,8 +137,9 @@ public class ExamService {
   @Transactional
   public void like(UUID id, UUID memberId) {
     Material material = rate(id, memberId, false);
-    if (material.sellerId() != null) {
-      creditService.reward(material.sellerId(), CreditHistoryType.EXAM_LIKE, "like:exam:" + id + ":" + memberId, null);
+    // 삭제를 확정한 자료의 보상은 이미 회수했다
+    if (material.sellerId() != null && material.removedAt() == null) {
+      creditService.reward(material.sellerId(), CreditHistoryType.EXAM_LIKE, likeRewardPrefix(id) + memberId, null);
     }
   }
 
@@ -212,10 +213,14 @@ public class ExamService {
       throw new CustomException(ErrorCode.EXAM_ALREADY_REMOVED);
     }
     switch (action) {
-      case HIDE -> examRepository.hide(id);
+      case HIDE -> {
+        examRepository.hide(id);
+        record(material, admin, AdminActionType.EXAM_HIDE, material.courseName());
+      }
       case RESTORE -> {
         examRepository.restore(id, admin);
         examRepository.handleRequests(id);
+        record(material, admin, AdminActionType.EXAM_RESTORE, material.courseName());
       }
       case REMOVE -> remove(material, admin);
     }
@@ -228,19 +233,29 @@ public class ExamService {
         OffsetDateTime.now().minusDays(settingService.getInt(SettingDefinition.EXAM_REFUND_DAYS)));
     // 올리기 보상은 과목마다 한 번이라, 같은 과목의 다른 자료가 남아 있으면 회수하지 않는다
     boolean keepsReward = material.sellerId() == null || examRepository.hasMaterial(material.sellerId(), material.courseNumber());
-    creditService.refundExam(material.sellerId(), refunds, material.courseName(),
+    creditService.refundExam(material.sellerId(), refunds, material.courseName(), likeRewardPrefix(material.id()),
         keepsReward ? null : uploadRewardKey(material.courseNumber()));
+    String studentId = record(material, admin, AdminActionType.EXAM_REMOVE,
+        "%s · %d명에게 환불".formatted(material.courseName(), refunds.size()));
     if (material.sellerId() == null) {
       return;
     }
-    String studentId = memberRepository.findById(material.sellerId()).orElseThrow().getStudentId();
-    adminActionRepository.insert(admin, AdminActionType.EXAM_REMOVE, studentId,
-        "%s · %d명에게 환불".formatted(material.courseName(), refunds.size()));
     int removed = examRepository.countRemoved(material.sellerId());
     if (removed >= settingService.getInt(SettingDefinition.EXAM_SUSPEND_COUNT)
         && !suspensionRepository.isExamSuspended(material.sellerId())) {
       suspensionRepository.insert(studentId, SuspensionScope.EXAM, "족보 삭제가 %d번 확정됐어요".formatted(removed), admin, null);
     }
+  }
+
+  private String likeRewardPrefix(UUID id) {
+    return "like:exam:" + id + ":";
+  }
+
+  // 관리 기록을 남기고 판매자의 학번을 준다. 탈퇴했으면 비어 있다
+  private String record(Material material, String admin, AdminActionType type, String detail) {
+    String studentId = material.sellerId() == null ? "" : memberRepository.findById(material.sellerId()).orElseThrow().getStudentId();
+    adminActionRepository.insert(admin, type, studentId, detail);
+    return studentId;
   }
 
   private String uploadRewardKey(String courseNumber) {

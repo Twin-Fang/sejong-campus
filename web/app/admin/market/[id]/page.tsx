@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Attachments } from "@/components/community/Attachments";
-import { getAdminMarketItem, setMarketItemHidden, type AdminMarketItem, type BookCondition } from "@/lib/api";
+import { adminFileUrl, getAdminMarketItem, setMarketItemHidden, type AdminMarketItem, type BookCondition } from "@/lib/api";
 import { CATEGORIES, gathered, labelOf, priceText, stateOf, typeOf, won } from "@/lib/market";
 import { toast, toastError } from "@/lib/toast";
 import { refreshPending } from "../../AdminNav";
 import { Facts } from "../../members/[id]/Facts";
+import { Deleted } from "../../members/Deleted";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";
 import { REASONS, ROOMS } from "../../reports/ReportDetail";
@@ -53,19 +54,19 @@ export default function MarketItemPage() {
   }
   if (error) return <div role="alert"><p>{error}</p><Button component={Link} href="/admin/market" variant="default">장터 목록으로</Button></div>;
   if (!data) return <p role="status">불러오고 있어요</p>;
-  const { post, content, images, participants, reports, rooms } = data, { item, hidden } = post;
+  const { post, content, images, participants, reports, rooms } = data, { item, hidden, deletedAt } = post;
   return (
     <>
       <Link href="/admin/market" className={s.back}>장터 목록으로</Link>
       <div className={s.head}>
-        <h1>{item.title}</h1>{hidden ? <Badge color="crimson">숨긴 글</Badge> : null}
-        <div className={s.acts}>{hidden ? <Button variant="default" disabled={busy} onClick={() => void setHidden(false)}>다시 보이기</Button> : <Button color="crimson" disabled={busy} onClick={() => void setHidden(true)}>숨기기</Button>}</div>
+        <h1>{item.title}</h1>{hidden ? <Badge color="crimson">숨긴 글</Badge> : null}{deletedAt ? <span><Deleted at={deletedAt} /></span> : null}
+        {deletedAt ? null : <div className={s.acts}>{hidden ? <Button variant="default" disabled={busy} onClick={() => void setHidden(false)}>다시 보이기</Button> : <Button color="crimson" disabled={busy} onClick={() => void setHidden(true)}>숨기기</Button>}</div>}
       </div>
       <Paper withBorder component="section" className={s.panel}>
         <h2>글 내용</h2>
         <p className={s.answer}>{content}</p>
         {item.linkUrl ? <p><a href={item.linkUrl} target="_blank" rel="noopener noreferrer" className={s.back}>{item.linkUrl}</a></p> : null}
-        <Attachments files={images} urlOf={(fileId) => images.find((it) => it.id === fileId)!.url} />
+        <Attachments files={images} urlOf={(fileId) => adminFileUrl(images.find((it) => it.id === fileId)!.url)} />
       </Paper>
       <Paper withBorder component="section" className={s.panel}>
         <h2>글 정보</h2>

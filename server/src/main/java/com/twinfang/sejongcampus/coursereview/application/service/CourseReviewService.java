@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.coursereview.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
@@ -10,6 +12,7 @@ import com.twinfang.sejongcampus.coursereview.application.dto.response.ReportedR
 import com.twinfang.sejongcampus.coursereview.application.dto.response.WritableCoursesResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.WritableCoursesResponse.TakenCourse;
 import com.twinfang.sejongcampus.coursereview.core.ReviewModeration;
+import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository.Written;
 import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
@@ -33,6 +36,7 @@ public class CourseReviewService {
   private final TakenCourseService takenCourseService;
   private final CommunityRestrictionService restrictionService;
   private final CreditService creditService;
+  private final AdminActionRepository adminActionRepository;
 
   public Page<CourseSummaryResponse> getCourses(String query, int page) {
     return reviewRepository.findCourses(query.replaceAll("\\s", "").toLowerCase(Locale.ROOT), PageRequest.of(page, PAGE_SIZE));
@@ -116,10 +120,12 @@ public class CourseReviewService {
 
   @Transactional
   public void moderate(UUID id, ReviewModeration action, String admin) {
-    if (action != ReviewModeration.DISMISS && !reviewRepository.setHidden(id, action == ReviewModeration.HIDE ? admin : null)) {
-      throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+    Written written = reviewRepository.findWritten(id).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    if (action != ReviewModeration.DISMISS) {
+      reviewRepository.setHidden(id, action == ReviewModeration.HIDE ? admin : null);
     }
     reviewRepository.handleReports(id);
+    adminActionRepository.insert(admin, AdminActionType.valueOf("COURSE_REVIEW_" + action), written.studentId(), written.courseName());
   }
 
   private CourseReviewResponse findMine(UUID memberId, UUID id) {

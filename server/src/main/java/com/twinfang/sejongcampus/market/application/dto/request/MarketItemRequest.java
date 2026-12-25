@@ -27,7 +27,7 @@ public record MarketItemRequest(
     @NotBlank(message = "제목을 적어 주세요.") @Size(max = 100, message = "제목은 100자까지 쓸 수 있어요.") String title,
     @Size(max = 50, message = "과목은 50자까지 쓸 수 있어요.") String course,
     @NotNull(message = "금액을 적어 주세요.") @Min(value = 0, message = "금액을 다시 확인해 주세요.")
-    @Max(value = 1_000_000, message = "금액은 100만 원까지 적을 수 있어요.") Integer price,
+    @Max(value = 100_000_000, message = "금액은 1억 원까지 적을 수 있어요.") Integer price,
     @NotNull(message = "물건 상태를 골라 주세요.") BookCondition condition,
     Boolean brandNew,
     @NotBlank(message = "장소를 적어 주세요.") @Size(max = 50, message = "장소는 50자까지 쓸 수 있어요.") String place,

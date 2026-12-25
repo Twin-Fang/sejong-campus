@@ -1,7 +1,9 @@
 package com.twinfang.sejongcampus.credit.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequest;
@@ -62,6 +64,7 @@ public class CreditService {
   private final SettingService settingService;
   private final SecretKey jwtSecretKey;
   private final QuestionHistoryRepository questionHistoryRepository;
+  private final AdminActionRepository adminActionRepository;
 
   // 지갑은 처음 볼 때 만든다. 그래서 이미 가입한 회원도 가입 크레딧을 한 번 받는다
   @Transactional
@@ -155,6 +158,7 @@ public class CreditService {
   public void grantToAll(CreditGrantRequest request, String handledBy) {
     memberRepository.findByConsentedAtIsNotNullOrderById().forEach(member ->
         earn(open(member), CreditHistoryType.ADMIN, request.amount(), request.reason().strip(), handledBy));
+    adminActionRepository.insert(handledBy, AdminActionType.CREDIT_GIVE_ALL, "%d 크레딧 · %s".formatted(request.amount(), request.reason().strip()));
   }
 
   @Transactional
@@ -162,12 +166,15 @@ public class CreditService {
     if (request.amount() == 0) {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }
-    CreditWallet wallet = open(findMember(memberId));
+    Member member = findMember(memberId);
+    CreditWallet wallet = open(member);
     if (request.amount() > 0) {
       earn(wallet, CreditHistoryType.ADMIN, request.amount(), request.reason().strip(), handledBy);
     } else {
       spend(wallet, CreditHistoryType.ADMIN, -request.amount(), request.reason().strip(), handledBy);
     }
+    adminActionRepository.insert(handledBy, request.amount() > 0 ? AdminActionType.CREDIT_GIVE : AdminActionType.CREDIT_TAKE,
+        member.getStudentId(), "%d 크레딧 · %s".formatted(Math.abs(request.amount()), request.reason().strip()));
     return toResponse(wallet, 0, true);
   }
 
@@ -247,9 +254,9 @@ public class CreditService {
   }
 
   // 구매자에게는 낸 그대로 돌려주고, 판매자에게서는 받은 크레딧이 남은 만큼만 회수한다. 산 크레딧은 건드리지 않는다
-  // uploadRewardKey가 있으면 올리기 보상도 함께 회수한다
+  // 그 자료로 받은 좋아요 보상도 함께 회수하고, uploadRewardKey가 있으면 올리기 보상도 회수한다
   @Transactional
-  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String uploadRewardKey) {
+  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String likeRewardPrefix, String uploadRewardKey) {
     Map<UUID, CreditWallet> wallets = openAll(
         Stream.concat(payments.stream().map(ExamPayment::buyerId), Stream.ofNullable(sellerId)));
     payments.forEach(payment -> change(wallets.get(payment.buyerId()), CreditHistoryType.EXAM_REFUND,
@@ -257,7 +264,8 @@ public class CreditService {
     if (sellerId != null) {
       CreditWallet seller = wallets.get(sellerId);
       int uploadReward = uploadRewardKey == null ? 0 : creditRewardRepository.cancel(sellerId, uploadRewardKey);
-      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward, seller.getEarned());
+      int likeReward = creditRewardRepository.cancelAll(sellerId, likeRewardPrefix);
+      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward + likeReward, seller.getEarned());
       if (amount > 0) {
         change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -amount, courseName, null);
       }

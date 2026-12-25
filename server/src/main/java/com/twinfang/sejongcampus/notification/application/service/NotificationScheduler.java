@@ -73,7 +73,7 @@ public class NotificationScheduler {
     if (notificationRepository.isFinished(key)) {
       return;
     }
-    Map<UUID, NotificationSetting> settings = notificationSettingService.findReachable();
+    Map<UUID, NotificationSetting> settings = notificationSettingService.findReceivers();
     job.accept(settings);
     notificationRepository.finish(key);
     log.info("예약 알림을 보냈습니다: {} (대상 {}명)", key, settings.size());
@@ -88,14 +88,15 @@ public class NotificationScheduler {
     List<Notice> external = arrived.get(true);
     Map<UUID, AnalysisResult> analyses = newNoticeNotifier.findAnalyses(campus);
     List<UpcomingNoticeResponse> upcoming = upcomingNoticeNotifier.findToNotify(today);
+    if (!upcoming.isEmpty()) {
+      upcomingNoticeNotifier.send(settings.values().stream().filter(setting -> setting.isOn(NotificationKind.UPCOMING_NOTICE))
+          .map(NotificationSetting::getMemberId).toList(), upcoming, today);
+    }
     memberRepository.findAllById(settings.keySet()).forEach(member -> {
       NotificationSetting setting = settings.get(member.getId());
       try {
         newNoticeNotifier.send(member, setting, campus, analyses, today);
         externalRecommendationNotifier.send(member.getId(), setting, external, today);
-        if (!upcoming.isEmpty() && setting.isOn(NotificationKind.UPCOMING_NOTICE)) {
-          upcomingNoticeNotifier.send(member.getId(), upcoming, today);
-        }
       } catch (RuntimeException e) {
         // 한 학생에게서 난 오류로 다른 학생의 알림까지 멈추지 않게 한다
         log.error("한 학생에게 알림을 보내지 못했습니다", e);

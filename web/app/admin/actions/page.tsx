@@ -1,27 +1,44 @@
 "use client";
 
 import { Table } from "@mantine/core";
-import { getAdminActions, type AdminAction } from "@/lib/api";
+import { getAdminActions } from "@/lib/api";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
 
-const TYPE: Record<AdminAction["type"], string> = { VIEW: "회원 정보를 봤어요", SUSPEND: "정지했어요", LIFT: "정지를 풀었어요", WITHDRAW: "탈퇴시켰어요", RESET_QUESTIONS: "질문 횟수를 초기화했어요", LOGIN_UNLOCK: "로그인 제한을 풀었어요", EXAM_REMOVE: "족보를 삭제했어요",
+const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPEND: "정지했어요", LIFT: "정지를 풀었어요", WITHDRAW: "탈퇴시켰어요", RESET_QUESTIONS: "질문 횟수를 초기화했어요", LOGIN_UNLOCK: "로그인 제한을 풀었어요",
+  EXAM_REMOVE: "족보를 삭제했어요", EXAM_HIDE: "족보를 숨겼어요", EXAM_RESTORE: "족보를 문제없음으로 뒀어요",
   CHAT_VIEW: "채팅 대화를 봤어요", CHAT_HIDE: "채팅 메시지를 숨겼어요", CHAT_RESTORE: "채팅 메시지를 다시 보이게 했어요", CHAT_DISMISS: "채팅 신고를 문제없음으로 뒀어요",
   POST_HIDE: "커뮤니티 글을 숨겼어요", POST_RESTORE: "커뮤니티 글을 다시 보이게 했어요", POST_DISMISS: "커뮤니티 글 신고를 문제없음으로 뒀어요",
   COMMENT_HIDE: "댓글을 숨겼어요", COMMENT_RESTORE: "댓글을 다시 보이게 했어요", COMMENT_DISMISS: "댓글 신고를 문제없음으로 뒀어요",
   MARKET_HIDE: "장터 글을 숨겼어요", MARKET_RESTORE: "장터 글을 다시 보이게 했어요", MARKET_DISMISS: "장터 글 신고를 문제없음으로 뒀어요",
-  CLUB_MEMBER_ADD: "동아리 부원으로 넣었어요", CLUB_MEMBER_REMOVE: "동아리 부원에서 뺐어요" };
+  COURSE_REVIEW_HIDE: "강의평을 숨겼어요", COURSE_REVIEW_RESTORE: "강의평을 다시 보이게 했어요", COURSE_REVIEW_DISMISS: "강의평 신고를 문제없음으로 뒀어요",
+  PROFILE_HIDE: "프로필을 숨겼어요", PROFILE_RESTORE: "프로필을 다시 보이게 했어요", PROFILE_DISMISS: "프로필 신고를 문제없음으로 뒀어요",
+  ANSWER_REPORT_OPEN: "AI 답변 신고를 처리 전으로 돌렸어요", ANSWER_REPORT_RESOLVED: "AI 답변 신고를 처리했어요", ANSWER_REPORT_DISMISSED: "AI 답변 신고를 문제없음으로 뒀어요",
+  CREDIT_GIVE: "크레딧을 줬어요", CREDIT_TAKE: "크레딧을 회수했어요", PAYMENT_REFUND: "결제를 환불했어요",
+  CLUB_MEMBER_ADD: "동아리 부원으로 넣었어요", CLUB_MEMBER_REMOVE: "동아리 부원에서 뺐어요", CLUB_MANAGER_REMOVE: "동아리 운영진에서 뺐어요",
+  CLUB_APPLICATION_APPROVED: "동아리 운영진 신청을 승인했어요", CLUB_APPLICATION_REJECTED: "동아리 운영진 신청을 돌려보냈어요",
+  CLUB_POST_HIDE: "동아리 글을 숨겼어요", CLUB_POST_RESTORE: "동아리 글을 다시 보이게 했어요",
+  SHOWCASE_PENDING: "세종 앱 모음 신청을 처리 전으로 돌렸어요", SHOWCASE_APPROVED: "세종 앱 모음에 공개했어요", SHOWCASE_REJECTED: "세종 앱 모음 신청을 돌려보냈어요", SHOWCASE_HIDDEN: "세종 앱 모음에서 숨겼어요",
+  SHOWCASE_AD_CREATE: "세종 앱 모음 광고를 넣었어요", SHOWCASE_AD_UPDATE: "세종 앱 모음 광고 기간을 바꿨어요", SHOWCASE_AD_DELETE: "세종 앱 모음 광고를 지웠어요" };
+
+/** 학생이 없는 일 */
+const SITE_TYPE: Record<string, string> = {
+  BOARD_CREATE: "게시판을 만들었어요", BOARD_UPDATE: "게시판을 고쳤어요", BOARD_HIDE: "게시판을 숨겼어요", BOARD_RESTORE: "게시판을 다시 보이게 했어요", BOARD_REORDER: "게시판 순서를 바꿨어요", BOARD_DELETE: "게시판을 지웠어요",
+  CLUB_CREATE: "동아리를 만들었어요", CLUB_UPDATE: "동아리 정보를 고쳤어요", CREDIT_GIVE_ALL: "모든 학생에게 크레딧을 줬어요",
+  NOTICE_CORRECT: "공지의 분야나 신청 기간을 고쳤어요", NOTICE_REVIEW_FIXED: "의심 공지를 수정함으로 뒀어요", NOTICE_REVIEW_DISMISSED: "의심 공지를 문제없음으로 뒀어요",
+  CAMPUS_EVENT_UPDATE: "행사의 건물이나 표시를 바꿨어요", CURRICULUM_UPLOAD: "수강편람을 올렸어요", SERVICE_MESSAGE_SEND: "서비스 공지를 보냈어요",
+  EVENT_CREATE: "이벤트를 만들었어요", EVENT_UPDATE: "이벤트를 고쳤어요", SETTING_UPDATE: "설정을 바꿨어요", SETTING_ROLLBACK: "설정을 예전 값으로 되돌렸어요" };
 
 export default function ActionsPage() {
   return (
-    <PagedList load={getAdminActions} unit="건" empty="회원을 보거나 처리하면 여기에 남아요">
+    <PagedList load={getAdminActions} unit="건" empty="회원을 보거나 무언가를 바꾸면 여기에 남아요">
       {(rows) => (
         <div className={s.scroll}>
           <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>시각</Table.Th><Table.Th>관리자</Table.Th><Table.Th>한 일</Table.Th><Table.Th>학번</Table.Th><Table.Th>내용</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
-              {rows.map((x) => <Table.Tr key={x.id}><Table.Td>{fullTime(x.createdAt)}</Table.Td><Table.Td>{x.adminName}</Table.Td><Table.Td>{/* 다른 버전의 서버가 남긴 모르는 종류도 올 수 있다 */ TYPE[x.type] ?? "다른 일을 했어요"}</Table.Td><Table.Td>{x.studentId || "탈퇴한 학생"}</Table.Td><Table.Td className={s.text}>{x.detail || "–"}</Table.Td></Table.Tr>)}
+              {rows.map((x) => <Table.Tr key={x.id}><Table.Td>{fullTime(x.createdAt)}</Table.Td><Table.Td>{x.adminName}</Table.Td><Table.Td>{/* 다른 버전의 서버가 남긴 모르는 종류도 올 수 있다 */ TYPE[x.type] ?? SITE_TYPE[x.type] ?? "다른 일을 했어요"}</Table.Td><Table.Td>{x.studentId || (x.type in TYPE ? "탈퇴한 학생" : "–")}</Table.Td><Table.Td className={s.text}>{x.detail || "–"}</Table.Td></Table.Tr>)}
             </Table.Tbody>
           </Table>
         </div>

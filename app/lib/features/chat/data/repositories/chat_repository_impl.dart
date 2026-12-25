@@ -24,9 +24,9 @@ class ChatRepositoryImpl implements ChatRepository {
       guardRequest(() async => chatRoomDetailFromJson(await _remote.get(_room(roomId))));
 
   @override
-  Future<ChatPage> getMessages(String roomId, {int? beforeSeq, int? afterSeq}) => guardRequest(
+  Future<ChatPage> getMessages(String roomId, {int? beforeSeq, int? afterSeq, int? size}) => guardRequest(
     () async => chatPageFromJson(
-      await _remote.get('${_room(roomId)}/messages', {'beforeSeq': ?beforeSeq, 'afterSeq': ?afterSeq}),
+      await _remote.get('${_room(roomId)}/messages', {'beforeSeq': ?beforeSeq, 'afterSeq': ?afterSeq, 'size': ?size}),
     ),
   );
 

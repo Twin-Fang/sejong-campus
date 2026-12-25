@@ -54,7 +54,7 @@ public class ChatRoomService {
   private final ApplicationEventPublisher eventPublisher;
   private final List<ChatRoomOwner> owners;
 
-  /** 이 대상을 두고 두 사람이 말하는 방을 열거나 찾는다. 나갔던 opener는 다시 들어오고, 나간 peer는 그대로 둔다 */
+  /** 이 대상을 두고 두 사람이 말하는 방을 열거나 찾는다. 나갔던 opener는 다시 들어오고, 나간 peer는 그대로 둔다(recallPeer) */
   public UUID openDirect(ChatRoomKind kind, UUID targetId, String title, ChatEntrant opener, ChatEntrant peer) {
     Assert.isTrue(kind.isDirect(), "1:1 방의 종류가 아닙니다");
     Assert.isTrue(!opener.memberId().equals(peer.memberId()), "자기 자신과는 방을 열 수 없습니다");
@@ -65,6 +65,13 @@ public class ChatRoomService {
     }
     roomRepository.enterFirstTime(roomId, peer);
     return roomId;
+  }
+
+  /** 나간 상대에게 다시 말을 걸 수 있게 한다. 상대는 다음 메시지가 올 때 들어온다. 차단한 사이면 그대로 둔다 */
+  public void recallPeer(UUID roomId, UUID memberId) {
+    UUID participantId = requireParticipant(roomId, memberId).id();
+    roomRepository.findPeer(participantId).filter(peer -> peer.left() && !peer.blocked())
+        .ifPresent(peer -> roomRepository.recall(peer.id()));
   }
 
   /** 이 대상의 단체 방에 넣는다. 방이 없으면 만들고, 이미 들어와 있으면 그대로 둔다 */
@@ -99,6 +106,11 @@ public class ChatRoomService {
   @Transactional(readOnly = true)
   public String findLabel(ChatRoomKind kind, UUID targetId) {
     return owner(kind.getDomain()).findLabels(List.of(targetId)).get(targetId);
+  }
+
+  @Transactional(readOnly = true)
+  public boolean isOpen(ChatRoomKind kind, UUID targetId, UUID memberId) {
+    return owner(kind.getDomain()).isOpen(targetId, memberId);
   }
 
   /** 두 사람의 1:1 방. 연 적이 없으면 비어 있다 */
@@ -158,10 +170,11 @@ public class ChatRoomService {
   public ChatRoomDetailResponse getRoom(UUID roomId, UUID memberId) {
     ChatRoomResponse room = roomRepository.findRoom(roomId, memberId).orElseThrow(this::notFound);
     List<UUID> roomIds = List.of(roomId);
+    boolean open = room.kind().isDirect() && isOpen(room.kind(), room.targetId(), memberId);
     Map<UUID, String> badges = room.kind().isDirect() ? Map.of() : owner(room.kind().getDomain()).findBadges(room.targetId());
     return new ChatRoomDetailResponse(room.with(findLabel(room.kind(), room.targetId()),
         messageRepository.countUnread(memberId, roomIds, MAX_UNREAD).getOrDefault(roomId, 0),
-        messageRepository.findLast(memberId, roomIds).get(roomId)), roomRepository.findParticipants(roomId, memberId, badges));
+        messageRepository.findLast(memberId, roomIds).get(roomId)), roomRepository.findParticipants(roomId, memberId, open, badges));
   }
 
   public void read(UUID roomId, UUID memberId, long seq) {

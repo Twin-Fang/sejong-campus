@@ -46,7 +46,7 @@ export default function ServiceMessagesPage() {
   if (!data) return <p role="status">불러오고 있어요</p>;
   return (
     <>
-      <p className={s.lead}>점검이나 장애처럼 꼭 알려야 하는 소식을 앱 알림으로 보내요. 광고는 보낼 수 없어요.</p>
+      <p className={s.lead}>점검이나 장애처럼 꼭 알려야 하는 소식을 알림함에 남기고, 앱이 있으면 푸시도 보내요. 광고는 보낼 수 없어요.</p>
       <Paper component="form" withBorder p="lg" className={s.form} onSubmit={submit}>
         <TextInput label="제목" placeholder="오늘 밤 점검해요" value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.currentTarget.value)} />
         <Textarea label="내용" placeholder="밤 11시부터 30분 동안 앱을 쓸 수 없어요." description={`${body.length}/${BODY_MAX}자`} inputWrapperOrder={["label", "input", "description", "error"]}

@@ -229,7 +229,7 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
             Attachments(postId: post.id, files: post.files),
           ],
           const SizedBox(height: AppSpace.s20),
-          LikeButton(target: target, liked: post.liked, count: post.likeCount),
+          LikeButton(target: target, mine: post.mine, liked: post.liked, count: post.likeCount),
         ],
       ),
     );

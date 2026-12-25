@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.space.application.service;
 
 import com.twinfang.sejongcampus.academic.infrastructure.client.SisSession;
+import com.twinfang.sejongcampus.academic.application.service.SchoolSessionService;
 import com.twinfang.sejongcampus.academic.infrastructure.client.SisSessionStore;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -65,6 +66,7 @@ public class SpaceService {
 
   private final SpaceClient spaceClient;
   private final SisSessionStore sisSessionStore;
+  private final SchoolSessionService schoolSessionService;
   private final MemberService memberService;
   // 하루치를 읽는 데 학교에 5~6번 요청한다. 같은 날을 여럿이 봐도 1분에 한 번만 읽는다
   private final Map<Day, Table> tables = new ConcurrentHashMap<>();
@@ -189,8 +191,7 @@ public class SpaceService {
   }
 
   private <T> T withSession(Member member, Function<SisSession, T> work) {
-    SisSession session = sisSessionStore.find(member.getStudentId())
-        .orElseThrow(() -> new CustomException(ErrorCode.SCHOOL_LOGIN_REQUIRED));
+    SisSession session = schoolSessionService.require(member.getStudentId());
     try {
       return work.apply(session);
     } catch (SpaceClient.NotSignedInException e) {

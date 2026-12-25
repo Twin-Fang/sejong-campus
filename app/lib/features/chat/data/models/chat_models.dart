@@ -6,7 +6,7 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
   roomId: json['roomId'] as String,
   id: json['id'] as String,
   seq: json['seq'] as int,
-  // 새로 생긴 종류는 안내로 보인다
+  // 관리자가 숨긴 것(HIDDEN)과 새로 생긴 종류는 안내로 보인다
   type: ChatMessageType.values.firstWhere(
     (type) => type.name.toUpperCase() == json['type'],
     orElse: () => ChatMessageType.notice,

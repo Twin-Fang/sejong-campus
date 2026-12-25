@@ -19,8 +19,15 @@ public class ShowcaseImages {
   private final FileService fileService;
 
   public Map<UUID, FileResponse> find(List<Showcase> showcases) {
-    return fileService.findByTargets(FilePurpose.SHOWCASE_IMAGE, showcases.stream().map(Showcase::getId).toList())
-        .entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getFirst()));
+    return first(fileService.findByTargets(FilePurpose.SHOWCASE_IMAGE, showcases.stream().map(Showcase::getId).toList()));
+  }
+
+  public Map<UUID, FileResponse> findKept(List<Showcase> showcases) {
+    return first(fileService.findKept(showcases.stream().map(Showcase::getId).toList()));
+  }
+
+  private Map<UUID, FileResponse> first(Map<UUID, List<FileResponse>> files) {
+    return files.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getFirst()));
   }
 
   public FileResponse find(Showcase showcase) {
@@ -32,6 +39,6 @@ public class ShowcaseImages {
   }
 
   public void delete(Showcase showcase) {
-    fileService.deleteAll(FilePurpose.SHOWCASE_IMAGE, showcase.getId());
+    fileService.deleteAll(FilePurpose.SHOWCASE_IMAGE, showcase.getId(), true);
   }
 }

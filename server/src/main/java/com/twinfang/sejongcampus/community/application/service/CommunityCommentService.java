@@ -59,7 +59,8 @@ public class CommunityCommentService {
     if (request.parentId() != null && !commentRepository.canReply(postId, request.parentId(), memberId)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
-    UUID commentId = commentRepository.create(postId, memberId, request);
+    UUID commentId = commentRepository.create(postId, memberId, request)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     notificationRepository.create(commentId);
     eventPublisher.publishEvent(new CommentCreated(commentId));
     return commentId;
@@ -78,8 +79,8 @@ public class CommunityCommentService {
 
   public void like(UUID commentId, UUID memberId) {
     requireComment(commentId, memberId);
-    commentRepository.like(commentId, memberId);
     likeReward.give(CommunityTarget.COMMENT, commentId, memberId);
+    commentRepository.like(commentId, memberId);
   }
 
   public void unlike(UUID commentId, UUID memberId) {

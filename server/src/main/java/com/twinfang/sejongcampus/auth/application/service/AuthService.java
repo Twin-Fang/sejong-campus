@@ -113,10 +113,8 @@ public class AuthService {
   // 이미 가입한 회원이 다시 로그인하지 않고 성적을 받는다. 받은 뒤에만 동의를 남긴다
   public void receiveAcademic(UUID memberId, String password, String address) {
     String studentId = memberService.getMember(memberId).getStudentId();
+    reviewAccount.requireSchoolAccount(studentId);
     authenticate(studentId, password, address);
-    if (reviewAccount.matches(studentId)) {
-      throw new CustomException(ErrorCode.PORTAL_UNAVAILABLE);
-    }
     AcademicData data;
     try {
       data = academicCollector.getNow(studentId, password);
@@ -132,6 +130,7 @@ public class AuthService {
   // 끊긴 학사정보시스템 접속을 다시 만든다. 비밀번호는 이 호출에만 쓰고 저장하지 않는다
   public void connectSchool(UUID memberId, String password, String address) {
     String studentId = memberService.getMember(memberId).getStudentId();
+    reviewAccount.requireSchoolAccount(studentId);
     authenticate(studentId, password, address);
     try {
       sisSessionStore.connect(studentId, password);

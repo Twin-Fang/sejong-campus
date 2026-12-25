@@ -49,8 +49,8 @@ public class ChatRoomRepository {
   public record Participant(UUID id, ChatRoomKind kind, UUID targetId) {
   }
 
-  /** 1:1 방의 상대. blocked는 어느 쪽이든 차단했는지다 */
-  public record Peer(boolean left, boolean blocked) {
+  /** 1:1 방의 상대. recalled는 나간 뒤에 내가 다시 말을 걸었는지, blocked는 어느 쪽이든 차단했는지다 */
+  public record Peer(UUID id, boolean left, boolean recalled, boolean blocked) {
   }
 
   /** 같은 대상의 방이 있으면 그 방을 준다. 동시에 불러도 하나만 생긴다 */
@@ -136,7 +136,7 @@ public class ChatRoomRepository {
     return jdbcClient.sql("""
             INSERT INTO chat_participant (room_id, member_id, author_display, joined_seq, last_read_seq)
             SELECT id, :memberId, :display, last_seq, last_seq FROM chat_room WHERE id = :roomId
-            ON CONFLICT (room_id, member_id) DO UPDATE SET left_at = NULL, joined_seq = excluded.joined_seq,
+            ON CONFLICT (room_id, member_id) DO UPDATE SET left_at = NULL, recalled = FALSE, joined_seq = excluded.joined_seq,
               last_read_seq = excluded.last_read_seq
             RETURNING id""")
         .param("memberId", entrant.memberId())
@@ -157,6 +157,19 @@ public class ChatRoomRepository {
         .update();
   }
 
+  public void recall(UUID participantId) {
+    jdbcClient.sql("UPDATE chat_participant SET recalled = TRUE WHERE id = :id").param("id", participantId).update();
+  }
+
+  /** 다시 불린 상대가 들어온다. enter처럼 나가기 전의 메시지는 보여 주지 않는다 */
+  public void reenter(UUID participantId) {
+    jdbcClient.sql("""
+            UPDATE chat_participant p SET left_at = NULL, recalled = FALSE, joined_seq = r.last_seq, last_read_seq = r.last_seq
+            FROM chat_room r WHERE p.id = :id AND r.id = p.room_id""")
+        .param("id", participantId)
+        .update();
+  }
+
   public void leave(UUID participantId) {
     jdbcClient.sql("UPDATE chat_participant SET left_at = now() WHERE id = :id").param("id", participantId).update();
   }
@@ -164,7 +177,7 @@ public class ChatRoomRepository {
   /** 상대가 탈퇴했으면 비어 있다 */
   public Optional<Peer> findPeer(UUID participantId) {
     return jdbcClient.sql("""
-            SELECT p.left_at IS NOT NULL AS "left", %s OR EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = p.member_id
+            SELECT p.id, p.left_at IS NOT NULL AS "left", p.recalled, %s OR EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = p.member_id
               AND k.blocked_member_id = me.member_id AND k.anonymous = (me.author_display = 'ANONYMOUS')) AS blocked
             FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND p.id <> me.id
             WHERE me.id = :id""".formatted(ChatSql.BLOCKED))
@@ -202,15 +215,16 @@ public class ChatRoomRepository {
         .optional();
   }
 
-  /** badges는 이름 옆에 붙일 회원마다의 표시다 */
-  public List<ChatParticipantResponse> findParticipants(UUID roomId, UUID memberId, Map<UUID, String> badges) {
+  /** open이면 다시 부른 상대도 준다. 화면은 상대가 있어야 메시지를 적게 한다. badges는 이름 옆에 붙일 회원마다의 표시다 */
+  public List<ChatParticipantResponse> findParticipants(UUID roomId, UUID memberId, boolean open, Map<UUID, String> badges) {
     return jdbcClient.sql("""
             SELECT p.id, p.member_id, p.author_display, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
-            FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND p.left_at IS NULL
+            FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND (p.left_at IS NULL OR (p.recalled AND :open))
             JOIN member m ON m.id = p.member_id
             WHERE me.room_id = :roomId AND me.member_id = :memberId ORDER BY p.created_at, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
         .param("roomId", roomId)
         .param("memberId", memberId)
+        .param("open", open)
         .query((rs, row) -> new ChatParticipantResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs),
             rs.getBoolean("blocked"), badges.get(rs.getObject("member_id", UUID.class))))
         .list();

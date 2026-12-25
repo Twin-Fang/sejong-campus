@@ -46,7 +46,11 @@ class MarketChat {
         && chatRoomService.findDirect(ChatRoomKind.MARKET_DIRECT, detail.item().id(), memberId, detail.authorId()).isEmpty()) {
       throw new CustomException(ErrorCode.MARKET_CLOSED);
     }
-    return openDirect(detail, participant(memberId), author(detail));
+    UUID roomId = openDirect(detail, participant(memberId), author(detail));
+    if (!detail.item().closed()) {
+      chatRoomService.recallPeer(roomId, memberId);
+    }
+    return roomId;
   }
 
   UUID enterGroup(Detail detail, UUID memberId) {

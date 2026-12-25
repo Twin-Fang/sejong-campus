@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.community.application.dto.response.PostDetailRe
 import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryResponse;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.core.BoardSpace;
+import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -67,10 +68,11 @@ public class CommunityPostRepository {
         .single();
   }
 
-  // space, boardId, query, authorId는 비어 있으면 거르지 않는다
+  // space, boardId, query, authorId는 비어 있으면 거르지 않는다. 장터는 다른 서비스라 게시판이나 작성자를 고르지 않으면 뺀다
   public Page<PostSummaryResponse> findPosts(BoardSpace space, UUID boardId, String query, UUID authorId, UUID viewerId, Pageable pageable) {
     String where = """
         WHERE (CAST(:boardId AS uuid) IS NULL OR p.board_id = :boardId)
+          AND (CAST(:boardId AS uuid) IS NOT NULL OR CAST(:authorId AS uuid) IS NOT NULL OR p.board_id <> :marketBoardId)
           AND (CAST(:space AS text) IS NULL OR p.board_id IN (SELECT id FROM community_board WHERE space = :space))
           AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId)
           AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || p.content), lower(:query)) > 0)
@@ -78,6 +80,7 @@ public class CommunityPostRepository {
     List<PostSummaryResponse> posts = jdbcClient.sql(SELECT_POST + where + " ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
         .param("space", space == null ? null : space.name())
         .param("boardId", boardId)
+        .param("marketBoardId", MarketItemRepository.BOARD_ID)
         .param("authorId", authorId)
         .param("query", query)
         .param("viewerId", viewerId)
@@ -88,6 +91,7 @@ public class CommunityPostRepository {
     long total = jdbcClient.sql("SELECT count(*) FROM community_post p " + where)
         .param("space", space == null ? null : space.name())
         .param("boardId", boardId)
+        .param("marketBoardId", MarketItemRepository.BOARD_ID)
         .param("authorId", authorId)
         .param("query", query)
         .param("viewerId", viewerId)
@@ -96,10 +100,11 @@ public class CommunityPostRepository {
     return new PageImpl<>(posts, pageable, total);
   }
 
-  // 최근 7일 글 중 좋아요를 하나라도 받은 글. space와 excludeId는 비어 있으면 거르지 않는다
+  // 최근 7일 글 중 좋아요를 하나라도 받은 글. 장터 글은 뺀다. space와 excludeId는 비어 있으면 거르지 않는다
   public List<PostSummaryResponse> findPopular(BoardSpace space, UUID excludeId, UUID viewerId, int limit) {
     return jdbcClient.sql("SELECT * FROM (" + SELECT_POST + """
             WHERE p.created_at >= now() - INTERVAL '7 days'
+              AND p.board_id <> :marketBoardId
               AND (CAST(:space AS text) IS NULL OR b.space = :space)
               AND (CAST(:excludeId AS uuid) IS NULL OR p.id <> :excludeId)
               AND """ + CommunityVisibility.POST + """
@@ -107,6 +112,7 @@ public class CommunityPostRepository {
             WHERE like_count > 0
             ORDER BY like_count DESC, comment_count DESC, created_at DESC LIMIT :limit""")
         .param("space", space == null ? null : space.name())
+        .param("marketBoardId", MarketItemRepository.BOARD_ID)
         .param("excludeId", excludeId)
         .param("viewerId", viewerId)
         .param("limit", limit)
@@ -152,7 +158,7 @@ public class CommunityPostRepository {
   public boolean update(UUID postId, UUID memberId, PostUpdateRequest request) {
     return jdbcClient.sql("""
             UPDATE community_post SET board_id = :boardId, title = :title, content = :content
-            WHERE id = :postId AND member_id = :memberId""")
+            WHERE id = :postId AND member_id = :memberId AND deleted_at IS NULL""")
         .param("boardId", request.boardId())
         .param("title", request.title().strip())
         .param("content", request.content().strip())
@@ -162,7 +168,7 @@ public class CommunityPostRepository {
   }
 
   public boolean delete(UUID postId, UUID memberId) {
-    return jdbcClient.sql("DELETE FROM community_post WHERE id = :postId AND member_id = :memberId")
+    return jdbcClient.sql("UPDATE community_post SET deleted_at = now() WHERE id = :postId AND member_id = :memberId AND deleted_at IS NULL")
         .param("postId", postId)
         .param("memberId", memberId)
         .update() > 0;

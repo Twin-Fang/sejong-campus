@@ -41,7 +41,7 @@ public class AdminMissionController {
 
   @PutMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void update(@PathVariable UUID id, @Valid @RequestBody MissionEventRequest request) {
-    missionService.update(id, request);
+  public void update(@PathVariable UUID id, @Valid @RequestBody MissionEventRequest request, @AuthenticationPrincipal Jwt jwt) {
+    missionService.update(id, request, adminAuthService.displayName(jwt.getSubject()));
   }
 }

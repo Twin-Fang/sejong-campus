@@ -90,15 +90,27 @@ public class FileService {
     }
   }
 
-  /** 대상을 지울 때 붙어 있던 파일도 지운다 */
-  public void deleteAll(FilePurpose purpose, UUID targetId) {
-    find(purpose, targetId).forEach(StoredFile::delete);
+  /** 대상을 지울 때 붙어 있던 파일도 지운다. keep이면 관리자가 볼 수 있게 저장소에는 남긴다 */
+  public void deleteAll(FilePurpose purpose, UUID targetId, boolean keep) {
+    find(purpose, targetId).forEach(keep ? StoredFile::deleteAndKeep : StoredFile::delete);
   }
 
   @Transactional(readOnly = true)
   public Map<UUID, List<FileResponse>> findByTargets(FilePurpose purpose, Collection<UUID> targetIds) {
     return fileRepository.findByPurposeAndTargetIdInAndDeletedAtIsNullOrderBySortOrder(purpose, targetIds).stream()
         .collect(Collectors.groupingBy(StoredFile::getTargetId, Collectors.mapping(this::toResponse, Collectors.toList())));
+  }
+
+  /** 지운 글에 남긴 파일. 관리자에게만 준다 */
+  @Transactional(readOnly = true)
+  public Map<UUID, List<FileResponse>> findKept(Collection<UUID> targetIds) {
+    return fileRepository.findByTargetIdInAndKeptIsTrueAndPurgedAtIsNullOrderBySortOrder(targetIds).stream()
+        .collect(Collectors.groupingBy(StoredFile::getTargetId, Collectors.mapping(this::toResponse, Collectors.toList())));
+  }
+
+  @Transactional(readOnly = true)
+  public StoredFile getKept(UUID id) {
+    return fileRepository.findByIdAndKeptIsTrueAndPurgedAtIsNull(id).orElseThrow(this::notFound);
   }
 
   @Transactional(readOnly = true)
@@ -181,8 +193,14 @@ public class FileService {
   }
 
   private FileResponse toResponse(StoredFile file) {
-    String url = file.getPurpose().isPublic() ? StringUtils.trimTrailingCharacter(fileProperties.publicBaseUrl(), '/') + "/" + file.getStorageKey() : null;
-    return new FileResponse(file.getId(), file.getOriginalName(), file.getFileType(), file.getFileType().getContentType(), file.getSizeBytes(), url);
+    return new FileResponse(file.getId(), file.getOriginalName(), file.getFileType(), file.getFileType().getContentType(), file.getSizeBytes(), url(file));
+  }
+
+  private String url(StoredFile file) {
+    if (file.isKept()) {
+      return "/api/admin/files/" + file.getId() + "/content";
+    }
+    return file.getPurpose().isPublic() ? StringUtils.trimTrailingCharacter(fileProperties.publicBaseUrl(), '/') + "/" + file.getStorageKey() : null;
   }
 
   private CustomException notFound() {

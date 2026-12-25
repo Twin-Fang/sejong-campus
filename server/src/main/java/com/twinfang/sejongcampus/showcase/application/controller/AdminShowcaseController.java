@@ -34,12 +34,14 @@ public class AdminShowcaseController {
   private final AdminShowcaseService adminShowcaseService;
   private final AdminAuthService adminAuthService;
 
+  /** deleted면 status와 상관없이 학생이 지운 것만 준다 */
   @GetMapping
   public PagedModel<AdminShowcaseResponse> getShowcases(
       @RequestParam(defaultValue = "PENDING") ShowcaseStatus status,
+      @RequestParam(defaultValue = "false") boolean deleted,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(adminShowcaseService.getShowcases(status, page, size));
+    return new PagedModel<>(deleted ? adminShowcaseService.getDeleted(page, size) : adminShowcaseService.getShowcases(status, page, size));
   }
 
   @PutMapping("/{id}/status")
@@ -56,13 +58,14 @@ public class AdminShowcaseController {
   }
 
   @PutMapping("/ads/{adId}")
-  public AdminShowcaseResponse.Ad updateAd(@PathVariable UUID adId, @Valid @RequestBody ShowcaseAdRequest request) {
-    return adminShowcaseService.updateAd(adId, request);
+  public AdminShowcaseResponse.Ad updateAd(@PathVariable UUID adId, @Valid @RequestBody ShowcaseAdRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    return adminShowcaseService.updateAd(adId, request, adminAuthService.displayName(jwt.getSubject()));
   }
 
   @DeleteMapping("/ads/{adId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void deleteAd(@PathVariable UUID adId) {
-    adminShowcaseService.deleteAd(adId);
+  public void deleteAd(@PathVariable UUID adId, @AuthenticationPrincipal Jwt jwt) {
+    adminShowcaseService.deleteAd(adId, adminAuthService.displayName(jwt.getSubject()));
   }
 }
