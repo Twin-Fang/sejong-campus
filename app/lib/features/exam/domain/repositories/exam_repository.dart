@@ -27,7 +27,7 @@ abstract interface class ExamRepository {
 
   Future<void> purchase(String id);
 
-  Future<void> setLike(String id, bool liked);
+  Future<void> setRating(String id, ExamRating rating, bool on);
 
   Future<void> report(String id, String reason);
 
