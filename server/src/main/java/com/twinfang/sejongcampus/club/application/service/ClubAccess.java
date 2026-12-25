@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.club.application.service;
 
+import com.twinfang.sejongcampus.club.core.ClubGrade;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository.Managership;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import java.util.UUID;
@@ -15,16 +17,37 @@ class ClubAccess {
   private final ClubMemberRepository clubMemberRepository;
 
   boolean isManager(UUID clubId, UUID memberId) {
-    return clubMemberRepository.findRole(clubId, memberId).isPresent();
+    return clubMemberRepository.findManagership(clubId, memberId).isPresent();
   }
 
   boolean isMember(UUID clubId, UUID memberId) {
     return clubMemberRepository.existsMember(clubId, memberId) || isManager(clubId, memberId);
   }
 
-  /** 운영진이 맡은 일을 준다 */
-  String requireManager(UUID clubId, UUID memberId) {
-    return clubMemberRepository.findRole(clubId, memberId).orElseThrow(() -> new CustomException(ErrorCode.CLUB_MANAGER_ONLY));
+  /** 운영진이 맡은 일과 권한을 준다 */
+  Managership requireManager(UUID clubId, UUID memberId) {
+    return clubMemberRepository.findManagership(clubId, memberId).orElseThrow(() -> new CustomException(ErrorCode.CLUB_MANAGER_ONLY));
+  }
+
+  /**
+   * 운영진을 정하거나 권한을 바꾸거나 뺄 수 있는지 확인한다. next가 null이면 빼는 일이다.
+   * 부회장은 부원과 STAFF만 STAFF로 정하거나 뺄 수 있다. 회장이 자기 권한을 내려놓으려면 다른 사람을 회장으로 정해야 한다
+   */
+  void requireGradeChange(UUID clubId, UUID managerId, UUID targetId, ClubGrade next) {
+    ClubGrade mine = requireManager(clubId, managerId).grade();
+    if (mine == ClubGrade.STAFF) {
+      throw new CustomException(ErrorCode.CLUB_LEADER_ONLY);
+    }
+    if (mine == ClubGrade.PRESIDENT) {
+      if (managerId.equals(targetId) && next != ClubGrade.PRESIDENT) {
+        throw new CustomException(ErrorCode.CLUB_PRESIDENT_CANNOT_LEAVE);
+      }
+      return;
+    }
+    boolean aboveStaff = clubMemberRepository.findManagership(clubId, targetId).filter(it -> it.grade() != ClubGrade.STAFF).isPresent();
+    if (aboveStaff || (next != null && next != ClubGrade.STAFF)) {
+      throw new CustomException(ErrorCode.CLUB_PRESIDENT_ONLY);
+    }
   }
 
   void requireMember(UUID clubId, UUID memberId) {
