@@ -29,11 +29,12 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string }
   if (error) return <LoadFailed title="글을 불러오지 못했어요" desc={reasonOf(error)} />;
   if (!found) return <PostSkeleton facts={6} />;
   const { detail: { post, content, applyMethod, mine, liked, likeCount, files }, comments } = found, lab = `${post.professorName} 교수 연구실`;
+  const leave = () => router.replace(RECRUITS);
   return (
     <div className={c.post}>
       <div className={c.postTop}>
         <BackLink className={`${c.back} hit`} />
-        <ContentMenu target={{ kind: "posts", id }} mine={mine} anonymous={false} onEdit={() => router.push(`${RECRUITS}/${id}/edit`)} onGone={() => router.replace(RECRUITS)} />
+        <ContentMenu target={{ kind: "posts", id }} mine={mine} anonymous={false} onEdit={() => router.push(`${RECRUITS}/${id}/edit`)} onGone={leave} />
       </div>
       <article className={s.detail}>
         <p className={c.board}>{stateLabel(post)}</p>
@@ -55,7 +56,7 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string }
         <Attachments files={files} urlOf={(fileId) => attachmentUrl(id, fileId)} />
         <LikeButton target={{ kind: "posts", id }} liked={liked} count={likeCount} className={c.like} size={22} />
       </article>
-      <Comments postId={id} first={comments} />
+      <Comments postId={id} first={comments} onPostGone={leave} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { createComment, getComments, putComment, type AuthorDisplay, type Comment } from "@/lib/api";
+import { ApiError, createComment, getComments, putComment, type AuthorDisplay, type Comment } from "@/lib/api";
 import { ago, attempt, DISPLAYS, myLabel } from "@/lib/community";
 import { useMe } from "@/lib/me";
 import { AuthorName } from "./AuthorName";
@@ -14,8 +14,8 @@ import s from "./community.module.css";
 
 type Writing = { reply?: Comment; edit?: Comment };
 
-/** 댓글 목록과 댓글 칸. 쓰거나 지우면 목록을 다시 받는다. */
-export function Comments({ postId, first }: { postId: string; first: Comment[] }) {
+/** 댓글 목록과 댓글 칸. 쓰거나 지우면 목록을 다시 받는다. onPostGone은 글쓴이의 댓글에서 차단해 글도 볼 수 없게 됐을 때 부른다. */
+export function Comments({ postId, first, onPostGone }: { postId: string; first: Comment[]; onPostGone: () => void }) {
   const me = useMe();
   const [comments, setComments] = useState(first);
   const [writing, setWriting] = useState<Writing>({}), [text, setText] = useState("");
@@ -23,6 +23,14 @@ export function Comments({ postId, first }: { postId: string; first: Comment[] }
   const input = useRef<HTMLTextAreaElement>(null);
   const count = comments.reduce((n, c) => n + Number(!c.deleted) + c.replies.length, 0);
   const reload = () => attempt(async () => setComments(await getComments(postId)));
+  const reloadAfterGone = () => attempt(async () => {
+    try {
+      setComments(await getComments(postId));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) onPostGone();
+      else throw err;
+    }
+  });
   function write(next: Writing) {
     setWriting(next);
     setText(next.edit?.content ?? "");
@@ -42,7 +50,7 @@ export function Comments({ postId, first }: { postId: string; first: Comment[] }
       {isReply ? <Icon name="reply" size={18} /> : null}
       <div className={s.by}>
         <b><AuthorName name={c.author} profileId={c.authorProfileId} /></b>{c.postAuthor ? <em>글쓴이</em> : null}<small>{ago(c.createdAt)}</small>
-        <ContentMenu target={{ kind: "comments", id: c.id }} mine={c.mine} anonymous={!!c.author?.startsWith("익명")} onEdit={() => write({ edit: c })} onGone={reload} />
+        <ContentMenu target={{ kind: "comments", id: c.id }} mine={c.mine} anonymous={!!c.author?.startsWith("익명")} onEdit={() => write({ edit: c })} onGone={reloadAfterGone} />
       </div>
       <p>{c.content}</p>
       <div className={s.commentActs}>

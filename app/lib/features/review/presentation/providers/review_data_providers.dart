@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../timetable/presentation/providers/timetables_provider.dart';
+import '../../../timetable/timetable_providers.dart';
 import '../../domain/entities/course_review.dart';
 import '../../domain/repositories/review_repository.dart';
 import '../../review_providers.dart';
@@ -85,6 +87,18 @@ final myReviewsProvider = FutureProvider.autoDispose<List<CourseReview>>((ref) {
 final writableCoursesProvider = FutureProvider.autoDispose<WritableCourses>((ref) {
   ref.watch(sessionTokenProvider);
   return ref.watch(reviewRepositoryProvider).getWritable();
+});
+
+/// 강의평이 없어 이름을 모르는 과목의 이름. 내가 들은 과목에서 찾고, 없으면 개설 강의에서 찾는다.
+final courseNameProvider = FutureProvider.autoDispose.family<String?, String>((ref, courseNumber) async {
+  final timetables = ref.watch(timetableRepositoryProvider);
+  final taken = await ref.watch(writableCoursesProvider.future);
+  for (final course in taken.courses) {
+    if (course.courseNumber == courseNumber) return course.name;
+  }
+  final terms = (await ref.watch(timetablesProvider.future)).terms;
+  final found = await Future.wait([for (final term in terms) timetables.searchLectures(term, courseNumber)]);
+  return found.expand((it) => it.lectures).where((it) => it.courseNumber == courseNumber).firstOrNull?.name;
 });
 
 final instructorsProvider = FutureProvider.autoDispose.family<List<String>, String>((ref, courseNumber) {
