@@ -60,9 +60,10 @@ public class AdminMemberController {
   @GetMapping("/members/{id}/activities")
   public PagedModel<MemberActivityResponse> getMemberActivities(@PathVariable UUID id,
       @RequestParam(required = false) MemberActivityKind kind,
+      @RequestParam(defaultValue = "false") boolean deleted,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(adminMemberService.getMemberActivities(id, kind, page, size));
+    return new PagedModel<>(adminMemberService.getMemberActivities(id, kind, deleted, page, size));
   }
 
   @PostMapping("/members/{id}/suspensions")
@@ -101,9 +102,10 @@ public class AdminMemberController {
   @GetMapping("/activities")
   public PagedModel<MemberActivityResponse> getActivities(
       @RequestParam(required = false) MemberActivityKind kind,
+      @RequestParam(defaultValue = "false") boolean deleted,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(adminMemberService.getMemberActivities(null, kind, page, size));
+    return new PagedModel<>(adminMemberService.getMemberActivities(null, kind, deleted, page, size));
   }
 
   @GetMapping("/activity")

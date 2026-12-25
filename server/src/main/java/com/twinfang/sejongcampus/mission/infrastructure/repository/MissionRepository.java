@@ -47,7 +47,7 @@ public class MissionRepository {
   }
 
   public boolean hasReview(UUID memberId) {
-    return exists("SELECT 1 FROM course_review WHERE member_id = :memberId", memberId);
+    return exists("SELECT 1 FROM course_review WHERE member_id = :memberId AND deleted_at IS NULL", memberId);
   }
 
   private boolean exists(String query, UUID memberId) {

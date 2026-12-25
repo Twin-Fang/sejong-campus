@@ -152,7 +152,7 @@ public class CommunityPostRepository {
   public boolean update(UUID postId, UUID memberId, PostUpdateRequest request) {
     return jdbcClient.sql("""
             UPDATE community_post SET board_id = :boardId, title = :title, content = :content
-            WHERE id = :postId AND member_id = :memberId""")
+            WHERE id = :postId AND member_id = :memberId AND deleted_at IS NULL""")
         .param("boardId", request.boardId())
         .param("title", request.title().strip())
         .param("content", request.content().strip())
@@ -162,7 +162,7 @@ public class CommunityPostRepository {
   }
 
   public boolean delete(UUID postId, UUID memberId) {
-    return jdbcClient.sql("DELETE FROM community_post WHERE id = :postId AND member_id = :memberId")
+    return jdbcClient.sql("UPDATE community_post SET deleted_at = now() WHERE id = :postId AND member_id = :memberId AND deleted_at IS NULL")
         .param("postId", postId)
         .param("memberId", memberId)
         .update() > 0;

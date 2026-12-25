@@ -10,11 +10,12 @@ import java.util.List;
 import java.util.UUID;
 
 public record AdminShowcaseResponse(ShowcaseResponse showcase, ShowcaseStatus status, String rejectReason, long version,
-    Instant createdAt, Instant handledAt, String handledBy, List<Ad> ads) {
+    Instant createdAt, Instant handledAt, String handledBy, Instant deletedAt, List<Ad> ads) {
 
   public static AdminShowcaseResponse of(Showcase showcase, FileResponse image, List<ShowcaseAd> ads) {
     return new AdminShowcaseResponse(ShowcaseResponse.of(showcase, image), showcase.getStatus(),
         showcase.getRejectReason(), showcase.getVersion(), showcase.getCreatedAt(), showcase.getHandledAt(), showcase.getHandledBy(),
+        showcase.getDeletedAt(),
         ads.stream().map(Ad::from).toList());
   }
 

@@ -18,8 +18,7 @@ public class ClubImages {
   private final FileService fileService;
 
   public Map<UUID, FileResponse> find(FilePurpose purpose, List<UUID> targetIds) {
-    return fileService.findByTargets(purpose, targetIds).entrySet().stream()
-        .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getFirst()));
+    return first(fileService.findByTargets(purpose, targetIds));
   }
 
   // 앞선 운영진이 올린 사진은 내 파일이 아니라서, 그대로 두는 사진은 다시 붙이지 않는다
@@ -30,7 +29,15 @@ public class ClubImages {
     }
   }
 
-  public void delete(FilePurpose purpose, UUID targetId) {
-    fileService.deleteAll(purpose, targetId);
+  public Map<UUID, FileResponse> findKept(List<UUID> targetIds) {
+    return first(fileService.findKept(targetIds));
+  }
+
+  public void delete(FilePurpose purpose, UUID targetId, boolean keep) {
+    fileService.deleteAll(purpose, targetId, keep);
+  }
+
+  private Map<UUID, FileResponse> first(Map<UUID, List<FileResponse>> files) {
+    return files.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getFirst()));
   }
 }

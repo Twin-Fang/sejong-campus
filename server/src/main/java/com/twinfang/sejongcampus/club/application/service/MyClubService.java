@@ -102,8 +102,14 @@ public class MyClubService {
 
   public void deletePost(UUID clubId, UUID postId, UUID memberId) {
     ClubPost post = findPost(clubId, postId, memberId);
-    clubImages.delete(FilePurpose.CLUB_POST_IMAGE, postId);
-    postRepository.delete(post);
+    // 쓴 운영진이 이미 탈퇴했으면 남기지 않는다
+    boolean keep = post.getMemberId() != null;
+    clubImages.delete(FilePurpose.CLUB_POST_IMAGE, postId, keep);
+    if (keep) {
+      post.delete();
+    } else {
+      postRepository.delete(post);
+    }
   }
 
   /** 맡은 일을 받을 사람에게 넘기고 나는 운영진에서 빠진다. 부원이 아니면 동아리 채팅방에서도 나간다 */

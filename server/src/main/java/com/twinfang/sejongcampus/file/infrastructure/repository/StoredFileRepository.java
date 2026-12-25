@@ -22,12 +22,24 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
 
   List<StoredFile> findByPurposeAndTargetIdInAndDeletedAtIsNullOrderBySortOrder(FilePurpose purpose, Collection<UUID> targetIds);
 
+  List<StoredFile> findByTargetIdInAndKeptIsTrueAndPurgedAtIsNullOrderBySortOrder(Collection<UUID> targetIds);
+
+  Optional<StoredFile> findByIdAndKeptIsTrueAndPurgedAtIsNull(UUID id);
+
   long countByOwnerIdAndCreatedAtAfter(UUID ownerId, Instant after);
 
   // 회원을 지운 뒤에 부른다. 회원이 지워지면 owner_id가 비므로 탈퇴와 겹쳐 붙인 파일도 빠지지 않는다
   @Modifying
   @Query("UPDATE StoredFile file SET file.deletedAt = CURRENT_TIMESTAMP WHERE file.purpose = :purpose AND file.ownerId IS NULL AND file.deletedAt IS NULL")
   void deleteWithdrawn(FilePurpose purpose);
+
+  // 회원과 그 회원이 지운 글을 지운 뒤에 부른다. 동아리 글은 다른 운영진이 사진을 바꿨을 수 있어 글이 사라졌는지도 본다
+  @Modifying
+  @Query(value = """
+      UPDATE stored_file f SET kept = FALSE
+      WHERE f.kept AND (f.owner_id IS NULL
+        OR (f.purpose = 'CLUB_POST_IMAGE' AND NOT EXISTS (SELECT 1 FROM club_post p WHERE p.id = f.target_id)))""", nativeQuery = true)
+  void releaseWithdrawn();
 
   // 쓰지 않은 파일을 지우는 일과 겹치지 않게 잠근다
   @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -37,7 +49,7 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("""
       SELECT file FROM StoredFile file
-      WHERE file.purgedAt IS NULL AND (file.deletedAt IS NOT NULL OR (file.targetId IS NULL AND file.createdAt < :unusedBefore))
+      WHERE file.purgedAt IS NULL AND file.kept = FALSE AND (file.deletedAt IS NOT NULL OR (file.targetId IS NULL AND file.createdAt < :unusedBefore))
       ORDER BY file.createdAt
       """)
   List<StoredFile> findPurgeable(Instant unusedBefore, Limit limit);

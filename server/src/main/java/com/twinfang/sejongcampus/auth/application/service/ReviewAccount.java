@@ -22,6 +22,13 @@ public class ReviewAccount {
     return !configured.isEmpty() && configured.equals(studentId);
   }
 
+  // 심사용 계정으로 넣은 값이 진짜 학교로 가지 않게, 학교에 요청하기 전에 부른다
+  public void requireSchoolAccount(String studentId) {
+    if (matches(studentId)) {
+      throw new CustomException(ErrorCode.REVIEW_ACCOUNT);
+    }
+  }
+
   // 실제 학생의 정보를 넣지 않는다
   public PortalProfile authenticate(String studentId, String password) {
     boolean matched = settingService.getSecret(SettingDefinition.APP_REVIEW_PASSWORD)

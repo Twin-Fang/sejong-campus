@@ -10,6 +10,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 public interface ShowcaseRepository extends JpaRepository<Showcase, UUID> {
 
@@ -28,4 +30,14 @@ public interface ShowcaseRepository extends JpaRepository<Showcase, UUID> {
   Optional<Showcase> findByIdAndMemberId(UUID id, UUID memberId);
 
   int countByMemberId(UUID memberId);
+
+  // 엔티티의 조건이 지운 것을 빼므로 SQL로 찾는다
+  @Query(value = "SELECT * FROM showcase WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id",
+      countQuery = "SELECT count(*) FROM showcase WHERE deleted_at IS NOT NULL", nativeQuery = true)
+  Page<Showcase> findDeleted(Pageable pageable);
+
+  // 회원을 지운 뒤에 부른다. 지우지 않은 소개는 신청한 회원이 탈퇴해도 남긴다
+  @Modifying
+  @Query(value = "DELETE FROM showcase WHERE member_id IS NULL AND deleted_at IS NOT NULL", nativeQuery = true)
+  void purgeWithdrawn();
 }

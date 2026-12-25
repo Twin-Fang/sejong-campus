@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.club.application.service;
 
+import com.twinfang.sejongcampus.club.application.dto.response.AdminClubResponse.DeletedPost;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubPostResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubSummaryResponse;
@@ -58,6 +59,15 @@ public class ClubService {
   /** 숨긴 글까지 담은 동아리. 운영진과 관리자에게만 보여 준다 */
   public ClubResponse getClubWithHidden(UUID id) {
     return getClub(id, true);
+  }
+
+  /** 지운 글. 운영진에게도 보이지 않고 관리자에게만 보여 준다 */
+  public List<DeletedPost> getDeletedPosts(UUID id) {
+    LocalDate today = LocalDate.now(SEOUL);
+    List<ClubPost> posts = postRepository.findDeleted(id);
+    Map<UUID, FileResponse> images = clubImages.findKept(posts.stream().map(ClubPost::getId).toList());
+    return posts.stream()
+        .map(post -> new DeletedPost(ClubPostResponse.of(post, images.get(post.getId()), today), post.getDeletedAt())).toList();
   }
 
   private ClubResponse getClub(UUID id, boolean withHidden) {

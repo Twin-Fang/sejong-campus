@@ -82,7 +82,7 @@ public class ShowcaseService {
   public void delete(UUID id, UUID memberId) {
     Showcase showcase = showcaseRepository.findByIdAndMemberId(id, memberId).orElseThrow(this::notFound);
     showcaseImages.delete(showcase);
-    showcaseRepository.delete(showcase);
+    showcase.delete();
   }
 
   // 같은 기간에 광고가 여럿이면 볼 때마다 하나를 골라 고르게 보여 준다

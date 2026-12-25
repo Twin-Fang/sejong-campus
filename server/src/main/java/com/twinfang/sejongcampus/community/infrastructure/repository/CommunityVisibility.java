@@ -4,7 +4,7 @@ package com.twinfang.sejongcampus.community.infrastructure.repository;
 public final class CommunityVisibility {
 
   public static final String POST = """
-      (NOT p.hidden
+      (p.deleted_at IS NULL AND NOT p.hidden
         AND EXISTS (SELECT 1 FROM community_board visible_board WHERE visible_board.id = p.board_id AND NOT visible_board.hidden)
         AND NOT EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = :viewerId
           AND k.blocked_member_id = p.member_id AND k.anonymous = (p.author_display = 'ANONYMOUS')))""";

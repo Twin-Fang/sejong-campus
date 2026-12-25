@@ -10,13 +10,15 @@ import '../../community_providers.dart';
 import '../../domain/entities/moderation.dart';
 import '../community_labels.dart';
 
-/// 좋아요. 누르면 바로 바뀌고 요청이 실패하면 되돌린다. [small]은 댓글에 다는 작은 버튼이다.
+/// 좋아요. 누르면 바로 바뀌고 요청이 실패하면 되돌린다. 내가 쓴 것([mine])에는 누를 수 없고 수만 보인다.
+/// [small]은 댓글에 다는 작은 버튼이다.
 class LikeButton extends ConsumerStatefulWidget {
   /// 목록을 다시 받아 값이 바뀌면 화면에서 바꿔 둔 것을 버리게 받은 값을 key로 쓴다.
-  LikeButton({required this.target, required this.liked, required this.count, this.small = false})
+  LikeButton({required this.target, required this.mine, required this.liked, required this.count, this.small = false})
     : super(key: ValueKey((target, liked, count)));
 
   final CommunityTarget target;
+  final bool mine;
   final bool liked;
   final int count;
   final bool small;
@@ -50,9 +52,10 @@ class _LikeButtonState extends ConsumerState<LikeButton> {
     return Semantics(
       toggled: _on,
       child: TextButton.icon(
-        onPressed: _toggle,
+        onPressed: widget.mine ? null : _toggle,
         style: TextButton.styleFrom(
           foregroundColor: color,
+          disabledForegroundColor: color,
           backgroundColor: small ? null : colors.bgNeutralWeak,
           minimumSize: const Size(0, 46),
           padding: EdgeInsets.symmetric(horizontal: small ? AppSpace.s8 : AppSpace.s20),

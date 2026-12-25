@@ -45,7 +45,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
         <p className={s.author}><AuthorName name={post.author} profileId={post.authorProfileId} /> · {ago(post.createdAt)}</p>
         <p className={s.content}>{post.content}</p>
         <Attachments files={post.files} urlOf={(fileId) => attachmentUrl(id, fileId)} />
-        <LikeButton target={{ kind: "posts", id }} liked={post.liked} count={post.likeCount} className={s.like} size={22} />
+        <LikeButton target={{ kind: "posts", id }} mine={post.mine} liked={post.liked} count={post.likeCount} className={s.like} size={22} />
       </article>
       <Comments postId={id} first={comments} onPostGone={leave} />
     </div>

@@ -23,7 +23,7 @@ public interface CreditHistoryRepository extends JpaRepository<CreditHistory, UU
       order by h.createdAt desc, h.id desc""")
   Page<MemberHistory> search(String query, Collection<CreditHistoryType> types, Pageable pageable);
 
-  // 답을 만들지 못해 돌려준 크레딧은 지급이 아니라 덜 쓴 것으로 센다
+  // 답을 만들거나 찾지 못해 돌려준 크레딧은 지급이 아니라 덜 쓴 것으로 센다
   @Query("""
       select coalesce(sum(case when h.type <> QUESTION_REFUND and h.paidAmount + h.earnedAmount > 0
           then h.paidAmount + h.earnedAmount else 0 end), 0) as given,
