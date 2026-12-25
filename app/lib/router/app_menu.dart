@@ -9,6 +9,11 @@ const places = [
   (path: '/me', label: '내 정보', icon: 'assets/icons/person.svg'),
 ];
 
+/// 본체와 커뮤니티로 옮겨 갈 때 알리는 이름과 그림.
+const homeName = '세종캠퍼스';
+const homeIcon = 'assets/logo.svg';
+final communityPlace = places.firstWhere((place) => place.path == CommunityTab.home.path);
+
 /// 하단 메뉴의 모습. [hasBack]이면 왼쪽에 ←, 아니면 오른쪽에 질문 단추가 있다.
 typedef AppMenu = ({List<AppTab> tabs, int index, bool hasBack});
 

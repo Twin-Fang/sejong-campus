@@ -9,6 +9,7 @@ export const FEED = "/community?tab=feed";
 /** 서비스 틀에 넘기는 커뮤니티의 이름과 메뉴. 프로필(/members)도 커뮤니티의 화면이다. 본체의 아래 메뉴에서 바로 들어오는 갈래다 */
 export const COMMUNITY: Service = {
   name: "커뮤니티",
+  icon: "chat",
   branch: true,
   tabs: [
     { href: "/community", label: "커뮤니티", wideLabel: "홈", icon: "chat" },

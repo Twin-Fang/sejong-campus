@@ -57,7 +57,12 @@ class _MainShellState extends ConsumerState<MainShell> {
     if (isIn) _before = oldWidget.shell.currentIndex;
     // 그리는 도중에는 알림을 띄울 수 없다
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showNotice(context, isIn ? '커뮤니티로 이동했어요' : '세종캠퍼스로 돌아왔어요', betweenServices: true);
+      if (!mounted) return;
+      if (isIn) {
+        showMoveNotice(context, name: communityPlace.label, icon: communityPlace.icon);
+      } else {
+        showMoveNotice(context, name: homeName, icon: homeIcon, isReturn: true);
+      }
     });
   }
 
