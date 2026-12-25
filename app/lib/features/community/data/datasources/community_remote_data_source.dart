@@ -15,7 +15,8 @@ class CommunityRemoteDataSource {
   Future<Map<String, dynamic>> getOne(String path, [Map<String, Object?>? query]) async =>
       (await _dio.get<Map<String, dynamic>>('$_base$path', queryParameters: query)).data!;
 
-  Future<List<dynamic>> getList(String path) async => (await _dio.get<List<dynamic>>('$_base$path')).data!;
+  Future<List<dynamic>> getList(String path, [Map<String, Object?>? query]) async =>
+      (await _dio.get<List<dynamic>>('$_base$path', queryParameters: query)).data!;
 
   Future<Map<String, dynamic>> post(String path, Map<String, Object?> body) async =>
       (await _dio.post<Map<String, dynamic>>('$_base$path', data: body)).data!;

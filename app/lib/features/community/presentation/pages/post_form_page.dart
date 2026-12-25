@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
@@ -138,11 +139,13 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     if (!sent) return setState(() => _busy = false);
     if (widget.post != null) ref.invalidate(postThreadProvider(id!));
     AppHaptics.success();
+    final isNew = widget.post == null;
+    if (isNew) showNotice(context, '글을 올렸어요');
     // 고친 뒤에는 아래에 깔린 글로 돌아가고, 새 글은 이 화면 자리에 연다
-    if (widget.post != null && context.canPop()) {
+    if (!isNew && context.canPop()) {
       context.pop();
     } else {
-      context.pushReplacement('/community/$id');
+      context.pushReplacement('/community/$id', extra: isNew);
     }
   }
 
