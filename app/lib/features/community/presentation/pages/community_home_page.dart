@@ -27,6 +27,8 @@ class CommunityHomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
     final consented = ref.watch(consentedProvider);
+    final me = ref.watch(meProvider);
+    final isLocked = loggedIn && !me.isReloading && me.value?.communityConsented == false;
     return RefreshIndicator(
       onRefresh: () async {
         refreshCommunityHome(ref);
@@ -34,7 +36,11 @@ class CommunityHomePage extends ConsumerWidget {
         await Future.wait([
           for (final future in [
             ref.read(clubListProvider.future),
-            if (consented) ...[ref.read(homePostsProvider.future), ref.read(communityMarketProvider.future)],
+            if (consented) ...[
+              ref.read(homePostsProvider.future),
+              ref.read(recentPostsProvider.future),
+              ref.read(communityMarketProvider.future),
+            ],
           ])
             future.then((_) {}, onError: (_) {}),
         ]);
@@ -48,6 +54,7 @@ class CommunityHomePage extends ConsumerWidget {
           const SectionGap(),
           CommunityClubs(guest: !loggedIn),
           if (consented) ...const [SectionGap(), CommunityMarket()],
+          if (isLocked) ...const [SectionGap(), LockedMarket()],
         ],
       ),
     );
@@ -58,6 +65,7 @@ class CommunityHomePage extends ConsumerWidget {
 void refreshCommunityHome(WidgetRef ref) {
   ref
     ..invalidate(homePostsProvider)
+    ..invalidate(recentPostsProvider)
     ..invalidate(communityHeadProvider)
     ..invalidate(clubListProvider)
     ..invalidate(communityMarketProvider);

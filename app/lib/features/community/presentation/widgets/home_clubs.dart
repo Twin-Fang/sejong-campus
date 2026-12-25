@@ -39,6 +39,7 @@ class CommunityClubs extends ConsumerWidget {
         HomePart(
           value: async,
           onRetry: () => ref.invalidate(clubListProvider),
+          errorText: '동아리를 불러오지 못했어요',
           builder: (clubs) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

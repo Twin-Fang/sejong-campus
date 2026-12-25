@@ -48,12 +48,24 @@ class CommunityMarket extends ConsumerWidget {
       HomePart(
         value: ref.watch(communityMarketProvider),
         onRetry: () => ref.invalidate(communityMarketProvider),
+        errorText: '장터 글을 불러오지 못했어요',
         builder: (items) => HomeRail(
           spacing: AppSpace.s12,
           children: [for (final item in items) _ItemCell(item), if (items.length < _fewItems) const _AddCell()],
         ),
       ),
     ],
+  );
+}
+
+/// 이용에 동의하기 전의 장터 자리. 장터를 열면 동의 화면이 먼저 나온다.
+class LockedMarket extends StatelessWidget {
+  const LockedMarket({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.s12),
+    child: HomePartTitle(title: '장터', description: '이용 규칙에 동의하면 볼 수 있어요', onTap: () => context.push('/market')),
   );
 }
 

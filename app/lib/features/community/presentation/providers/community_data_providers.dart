@@ -19,8 +19,7 @@ import '../../domain/repositories/community_repository.dart';
 /// 게시판과 읽지 않은 알림 수.
 typedef CommunityHead = ({List<Board> boards, int unread});
 
-/// [posts]는 인기 글, 없으면 최근 글 몇 개다. [recent]는 최근 글 한 쪽으로 장터 글도 섞여 있다.
-typedef HomePosts = ({bool isPopular, List<PostSummary> posts, List<PostSummary> recent});
+typedef HomePosts = ({bool isPopular, List<PostSummary> posts});
 
 /// 글 하나와 그 댓글.
 typedef PostThread = ({Post post, List<Comment> comments});
@@ -56,14 +55,20 @@ final consentedProvider = Provider.autoDispose<bool>((ref) {
 final homePostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<HomePosts>, HomePosts?>(
   () => StudentValueNotifier((ref) async {
     final repository = ref.watch(communityRepositoryProvider);
-    final [popular, recent] = await Future.wait([
-      repository.getPopularPosts(),
-      repository.getPosts(boardId: null, query: '').then((page) => page.items),
-    ]);
-    final isPopular = popular.isNotEmpty;
-    return (isPopular: isPopular, posts: isPopular ? popular : recent.take(3).toList(), recent: recent);
+    final popular = await repository.getPopularPosts();
+    if (popular.isNotEmpty) return (isPopular: true, posts: popular);
+    return (isPopular: false, posts: (await repository.getPosts(boardId: null, query: '', page: 0, size: 3)).items);
   }),
 );
+
+/// 커뮤니티 첫 화면의 새 글. 장터 글은 장터 구역에 있어 빼고, 빼고도 남도록 넉넉히 받는다.
+final recentPostsProvider =
+    AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<PostSummary>>, List<PostSummary>?>(
+      () => StudentValueNotifier((ref) async {
+        final found = await ref.watch(communityRepositoryProvider).getPosts(boardId: null, query: '', size: 50);
+        return found.items.where((post) => post.boardId != marketBoardId).toList();
+      }),
+    );
 
 final boardsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<Board>>, List<Board>?>(
   () => StudentValueNotifier((ref) => ref.watch(communityRepositoryProvider).getBoards()),

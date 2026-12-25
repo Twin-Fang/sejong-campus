@@ -17,51 +17,63 @@ import 'post_row.dart';
 // 새 글에 보이는 수. 글이 모두 합쳐 이보다 적으면 글쓰기를 권한다
 const _recentCount = 4;
 
-/// 첫 화면의 글: 큰 글 하나, 인기 글이나 새 글, 글이 적을 때의 글쓰기 안내.
+/// 첫 화면의 글: 큰 글 하나, 인기 글이나 새 글, 글이 적을 때의 글쓰기 안내. 인기 글과 새 글은 따로 받고 따로 실패한다.
 class CommunityPosts extends ConsumerWidget {
   const CommunityPosts({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => HomePart(
-    value: ref.watch(homePostsProvider),
-    onRetry: () => ref.invalidate(homePostsProvider),
-    errorText: '글을 불러오지 못했어요',
-    builder: (found) => found == null ? const SizedBox.shrink() : _content(context, found),
-  );
-
-  Widget _content(BuildContext context, HomePosts found) {
-    // 장터 글은 아래의 장터 구역에 있다
-    bool isTalk(PostSummary post) => post.boardId != marketBoardId;
-    final popular = found.isPopular ? found.posts.where(isTalk).toList() : const <PostSummary>[];
-    final recent = found.recent.where(isTalk).toList();
-    final top = popular.isEmpty ? recent.take(1).toList() : popular;
-    final topIds = {for (final post in top) post.id};
-    final rest = recent.where((post) => !topIds.contains(post.id)).toList();
-    final isFew = top.length + rest.length < _recentCount;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final popular = ref.watch(homePostsProvider);
+    final recent = ref.watch(recentPostsProvider);
+    void retryPopular() => ref.invalidate(homePostsProvider);
+    void retryRecent() => ref.invalidate(recentPostsProvider);
+    final noPopular = popular.hasError && !popular.hasValue;
+    final noRecent = recent.hasError && !recent.hasValue;
+    // 새 글이 놓일 자리는 인기 글이 있는지에 달려 있어 둘 다 답이 온 뒤에 그린다
+    if (_isWaiting(popular) || _isWaiting(recent) || (noPopular && noRecent)) {
+      return HomePart<Object?>(
+        value: noPopular && noRecent ? popular : const AsyncLoading(),
+        onRetry: () {
+          retryPopular();
+          retryRecent();
+        },
+        errorText: '글을 불러오지 못했어요',
+        builder: (_) => const SizedBox.shrink(),
+      );
+    }
+    final found = popular.value;
+    final best = found != null && found.isPopular
+        ? found.posts.where((post) => post.boardId != marketBoardId).toList()
+        : const <PostSummary>[];
+    final bestIds = {for (final post in best) post.id};
+    final fresh = [...?recent.value?.where((post) => !bestIds.contains(post.id))];
+    // 인기 글이 없으면 새 글이 큰 자리에 온다. 받지 못한 것이면 올리지 않고 그 자리에 안내를 둔다
+    final isRaised = best.isEmpty && !noPopular;
     final parts = [
-      if (top.isNotEmpty)
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PostHero(post: top.first, label: popular.isEmpty ? '새 글' : '이번 주 인기 글'),
-            for (final (index, post) in top.indexed.skip(1))
-              Padding(
-                padding: homeSide,
-                child: PostLine(post: post, trailing: '좋아요 ${post.likeCount}', rank: index + 1),
-              ),
-            // 새 글이 큰 자리에 있으면 나머지 새 글은 제목 없이 잇는다
-            if (popular.isEmpty) _rows(rest) else const SizedBox(height: AppSpace.s12),
-          ],
-        ),
-      if (popular.isNotEmpty && rest.isNotEmpty)
+      if (!isRaised)
+        HomePart(value: popular, onRetry: retryPopular, errorText: '인기 글을 불러오지 못했어요', builder: (_) => _Best(best)),
+      if (noRecent || (!isRaised && fresh.isNotEmpty))
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             HomePartTitle(title: '새 글', onTap: () => context.go(CommunityTab.boards.path)),
-            _rows(rest),
+            HomePart(value: recent, onRetry: retryRecent, errorText: '새 글을 불러오지 못했어요', builder: (_) => _Rows(fresh)),
           ],
+        )
+      else if (isRaised && fresh.isNotEmpty)
+        HomePart(
+          value: recent,
+          onRetry: retryRecent,
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            // 나머지 새 글은 제목 없이 바로 아래에 잇는다
+            children: [
+              PostHero(post: fresh.first, label: '새 글'),
+              _Rows(fresh.skip(1)),
+            ],
+          ),
         ),
-      if (isFew) const _Start(),
+      if (!noRecent && best.length + fresh.length < _recentCount) const _Start(),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -71,7 +83,37 @@ class CommunityPosts extends ConsumerWidget {
     );
   }
 
-  Widget _rows(List<PostSummary> posts) => Padding(
+  bool _isWaiting(AsyncValue<Object?> value) => value.isReloading || (!value.hasValue && !value.hasError);
+}
+
+/// 인기 글. 1위는 크게, 나머지는 순위와 제목만 보인다.
+class _Best extends StatelessWidget {
+  const _Best(this.posts);
+
+  final List<PostSummary> posts;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PostHero(post: posts.first, label: '이번 주 인기 글'),
+      for (final (index, post) in posts.indexed.skip(1))
+        Padding(
+          padding: homeSide,
+          child: PostLine(post: post, trailing: '좋아요 ${post.likeCount}', rank: index + 1),
+        ),
+      const SizedBox(height: AppSpace.s12),
+    ],
+  );
+}
+
+class _Rows extends StatelessWidget {
+  const _Rows(this.posts);
+
+  final Iterable<PostSummary> posts;
+
+  @override
+  Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s8),
     child: Column(
       children: [
@@ -96,6 +138,7 @@ class _Start extends ConsumerWidget {
       HomePart(
         value: ref.watch(communityHeadProvider),
         onRetry: () => ref.invalidate(communityHeadProvider),
+        errorText: '게시판을 불러오지 못했어요',
         builder: (head) => Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s8),
           child: Column(

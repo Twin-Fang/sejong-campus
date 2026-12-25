@@ -19,7 +19,7 @@ class HomePart<T> extends StatelessWidget {
   final VoidCallback onRetry;
   final Widget Function(T data) builder;
 
-  /// 제목이 없는 부분에서 무엇을 받지 못했는지 알린다. 없으면 서버가 알려 준 까닭이다.
+  /// 무엇을 받지 못했는지 알리는 글. 없으면 서버가 알려 준 까닭이다.
   final String? errorText;
 
   @override
