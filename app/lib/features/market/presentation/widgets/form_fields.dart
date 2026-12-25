@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -65,24 +67,36 @@ class ChipField<T> extends StatelessWidget {
   );
 }
 
-/// 두 칸을 나란히 둔다. 글자를 크게 쓰면 위아래로 놓는다.
+/// 금액 칸과 다른 칸을 나란히 둔다. 1억 원까지 잘리지 않을 폭이 모자라거나 글자를 크게 쓰면 위아래로 놓는다.
 class FieldPair extends StatelessWidget {
-  const FieldPair({super.key, required this.first, required this.second});
+  const FieldPair({super.key, required this.money, required this.other});
 
-  final Widget first;
-  final Widget second;
+  static const _moneyWidth = 190.0;
+  static const _otherWidth = 148.0;
+
+  final Widget money;
+  final Widget other;
 
   @override
-  Widget build(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.3
-      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s20, children: [first, second])
-      : Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpace.s12,
-          children: [
-            Expanded(child: first),
-            Expanded(child: second),
-          ],
-        );
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        final room = constraints.maxWidth - AppSpace.s12;
+        final moneyWidth = max(_moneyWidth * scale, room / 2);
+        return scale > 1.3 || room - moneyWidth < _otherWidth
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s20, children: [money, other])
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpace.s12,
+                children: [
+                  SizedBox(width: moneyWidth, child: money),
+                  Expanded(child: other),
+                ],
+              );
+      },
+    );
+  }
 }
 
 /// 누르면 달력과 시계가 차례로 뜨는 칸.
