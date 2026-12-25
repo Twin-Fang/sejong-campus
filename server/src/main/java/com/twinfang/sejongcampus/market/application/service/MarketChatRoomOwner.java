@@ -37,4 +37,9 @@ class MarketChatRoomOwner implements ChatRoomOwner {
   public Map<UUID, String> findBadges(UUID targetId) {
     return marketItemRepository.findAuthorId(targetId).map(authorId -> Map.of(authorId, "글쓴이")).orElse(Map.of());
   }
+
+  @Override
+  public boolean isOpen(UUID targetId, UUID memberId) {
+    return marketItemRepository.findItem(targetId, memberId).filter(detail -> !detail.item().closed()).isPresent();
+  }
 }

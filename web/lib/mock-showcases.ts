@@ -7,7 +7,7 @@ type Row = AdminShowcase & { mine: boolean };
 const item = (id: string, name: string, summary: string, category: Showcase["category"], maker: string, color: string): Showcase =>
   ({ id, name, summary, description: `${summary}\n\n개발용 예시 소개예요.`, category, maker, webUrl: "https://example.com", appUrl: null, color, image: null });
 const row = (showcase: Showcase, status: ShowcaseStatus, mine = false, ads: ShowcaseAd[] = [], rejectReason: string | null = null): Row =>
-  ({ showcase, status, rejectReason, createdAt: "2026-12-22T10:00:00+09:00", version: 0, handledAt: null, handledBy: null, ads, mine });
+  ({ showcase, status, rejectReason, createdAt: "2026-12-22T10:00:00+09:00", version: 0, handledAt: null, handledBy: null, deletedAt: null, ads, mine });
 const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
 
 let next = 10;
@@ -73,7 +73,7 @@ export function uploadShowcaseImage(file: File): Promise<UploadedImage> {
   return wait(image);
 }
 
-export async function getAdminShowcases(status: ShowcaseStatus, page: number): Promise<Paged<AdminShowcase>> {
+export async function getAdminShowcases(status: ShowcaseStatus | "DELETED", page: number): Promise<Paged<AdminShowcase>> {
   await getAdminMe();
   const all = rows.filter((r) => r.status === status);
   return wait({ content: all.slice(page * 20, (page + 1) * 20), page: { size: 20, number: page, totalElements: all.length, totalPages: Math.ceil(all.length / 20) } });

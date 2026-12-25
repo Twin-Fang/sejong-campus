@@ -212,8 +212,9 @@ public class MarketService {
 
   public void delete(UUID id, UUID memberId) {
     MarketType type = requireMine(id, memberId).type();
-    fileService.deleteAll(FilePurpose.MARKET_IMAGE, id);
     communityPostService.delete(id, memberId);
+    // 참여하던 학생을 기다린다. 뒤에 온 학생은 지운 글을 본다
+    marketItemRepository.lock(id);
     marketChat.notice(id, type, "글쓴이가 글을 지웠어요. 대화는 이어서 할 수 있어요");
   }
 

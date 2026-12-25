@@ -189,7 +189,7 @@ public class ClubMemberRepository {
     return jdbcClient.sql("""
             SELECT s.member_id, c.name AS club_name, p.starts_on, p.ends_on
             FROM saved_club s JOIN club c ON c.id = s.club_id JOIN club_post p ON p.club_id = c.id
-            WHERE p.type = 'RECRUIT' AND p.hidden_at IS NULL AND p.starts_on <= :today
+            WHERE p.type = 'RECRUIT' AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.starts_on <= :today
               AND (p.starts_on = :today OR p.ends_on IN (:today, :closingOn))
             ORDER BY p.ends_on NULLS LAST, c.name""")
         .param("today", today).param("closingOn", closingOn)

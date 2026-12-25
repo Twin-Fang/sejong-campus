@@ -6,11 +6,12 @@ import { useCallback, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { getAdminMarketItems, type AdminMarketState, type MarketType } from "@/lib/api";
 import { stateOf, typeOf, TYPES } from "@/lib/market";
+import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
 
-const STATES: { value: AdminMarketState; label: string }[] = [{ value: "OPEN", label: "진행 중" }, { value: "CLOSED", label: "마감" }, { value: "HIDDEN", label: "숨김" }];
+const STATES: { value: AdminMarketState; label: string }[] = [{ value: "OPEN", label: "진행 중" }, { value: "CLOSED", label: "마감" }, { value: "HIDDEN", label: "숨김" }, { value: "DELETED", label: "지움" }];
 
 export default function MarketPage() {
   const [text, setText] = useState(""), [query, setQuery] = useState("");
@@ -38,10 +39,10 @@ export default function MarketPage() {
             <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
               <Table.Thead><Table.Tr>{["글", "종류", "상태", "글쓴이", "신고", "올린 때"].map((x) => <Table.Th key={x}>{x}</Table.Th>)}</Table.Tr></Table.Thead>
               <Table.Tbody>
-                {rows.map(({ item, hidden, memberId, studentId, name, reportCount, openReportCount }) => (
+                {rows.map(({ item, hidden, memberId, studentId, name, reportCount, openReportCount, deletedAt }) => (
                   <Table.Tr key={item.id}>
                     <Table.Td className={s.text}><Link href={`/admin/market/${item.id}`}>{item.title}</Link></Table.Td><Table.Td>{typeOf(item.type).label}</Table.Td>
-                    <Table.Td>{hidden ? <Badge color="crimson">숨긴 글</Badge> : stateOf(item).label}</Table.Td>
+                    <Table.Td>{deletedAt ? <Deleted at={deletedAt} /> : hidden ? <Badge color="crimson">숨긴 글</Badge> : stateOf(item).label}</Table.Td>
                     <Table.Td><Link href={`/admin/members/${memberId}`}>{studentId} {name}</Link></Table.Td>
                     <Table.Td>{reportCount ? `${reportCount}건` : "–"} {openReportCount ? <Badge color="orange">처리 전 {openReportCount}</Badge> : null}</Table.Td>
                     <Table.Td>{fullTime(item.createdAt)}</Table.Td>

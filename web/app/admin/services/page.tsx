@@ -3,17 +3,19 @@
 import { Button, Modal, SegmentedControl, Table, Textarea, TextInput } from "@mantine/core";
 import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
-import { createShowcaseAd, deleteShowcaseAd, getAdminShowcases, putShowcaseAd, putShowcaseStatus, type AdminShowcase, type ShowcaseAd, type ShowcaseStatus } from "@/lib/api";
+import { adminFileUrl, createShowcaseAd, deleteShowcaseAd, getAdminShowcases, putShowcaseAd, putShowcaseStatus, type AdminShowcase, type ShowcaseAd, type ShowcaseStatus } from "@/lib/api";
 import { categoryLabel, STATUS_LABELS } from "@/lib/showcase";
 import { toast, toastError } from "@/lib/toast";
+import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
 import { refreshPending } from "../AdminNav";
 import { useFail } from "../useLoad";
 
-const TABS: { value: ShowcaseStatus; label: string }[] = [
-  { value: "PENDING", label: "확인할 신청" }, { value: "APPROVED", label: "공개 중" }, { value: "REJECTED", label: "돌려보낸 신청" }, { value: "HIDDEN", label: "숨긴 서비스" },
+type Tab = ShowcaseStatus | "DELETED";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "PENDING", label: "확인할 신청" }, { value: "APPROVED", label: "공개 중" }, { value: "REJECTED", label: "돌려보낸 신청" }, { value: "HIDDEN", label: "숨긴 서비스" }, { value: "DELETED", label: "지운 서비스" },
 ];
 type Rejecting = { row: AdminShowcase; reload: () => void };
 /** ad가 있으면 기간을 바꾸고, 없으면 새 광고를 넣는다 */
@@ -22,7 +24,7 @@ type Advertising = { row: AdminShowcase; ad?: ShowcaseAd; reload: () => void };
 /** 세종 앱 모음의 승인, 반려, 숨기기와 광고 기간 */
 export default function ServicesAdminPage() {
   const fail = useFail();
-  const [status, setStatus] = useState<ShowcaseStatus>("PENDING");
+  const [status, setStatus] = useState<Tab>("PENDING");
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState<Rejecting | null>(null), [reason, setReason] = useState("");
   const [advertising, setAdvertising] = useState<Advertising | null>(null), [startsOn, setStartsOn] = useState(""), [endsOn, setEndsOn] = useState("");
@@ -62,8 +64,8 @@ export default function ServicesAdminPage() {
   }
   return (
     <>
-      <SegmentedControl aria-label="처리 상태" value={status} onChange={(next) => setStatus(next as ShowcaseStatus)} data={TABS} />
-      <PagedList key={status} load={load} unit="개" empty={status === "PENDING" ? "확인할 신청을 모두 봤어요" : `${STATUS_LABELS[status]} 서비스가 여기에 모여요`}>
+      <SegmentedControl aria-label="처리 상태" value={status} onChange={(next) => setStatus(next as Tab)} data={TABS} />
+      <PagedList key={status} load={load} unit="개" empty={status === "PENDING" ? "확인할 신청을 모두 봤어요" : `${status === "DELETED" ? "학생이 지운" : STATUS_LABELS[status]} 서비스가 여기에 모여요`}>
         {(rows, reload) => (
           <div className={s.scroll}>
             <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
@@ -78,31 +80,34 @@ export default function ServicesAdminPage() {
                         <details><summary>자세한 소개</summary><p style={{ whiteSpace: "pre-wrap" }}>{x.description}</p></details>
                         {x.webUrl ? <div><a href={x.webUrl} target="_blank" rel="noopener noreferrer">{x.webUrl}</a></div> : null}
                         {x.appUrl ? <div><a href={x.appUrl} target="_blank" rel="noopener noreferrer">{x.appUrl}</a></div> : null}
-                        {x.image ? <div><a href={x.image.url} target="_blank" rel="noopener noreferrer">이미지 보기</a></div> : null}
-                        {row.status === "APPROVED" ? <div><Link href={`/services/${x.id}`}>소개 화면 보기</Link></div> : null}
+                        {x.image ? <div><a href={adminFileUrl(x.image.url)} target="_blank" rel="noopener noreferrer">이미지 보기</a></div> : null}
+                        {row.status === "APPROVED" && !row.deletedAt ? <div><Link href={`/services/${x.id}`}>소개 화면 보기</Link></div> : null}
                       </Table.Td>
                       <Table.Td>
                         {fullTime(row.createdAt)} 신청
                         {row.handledAt ? <><br />{fullTime(row.handledAt)} {row.handledBy} 님이 처리</> : null}
+                        {row.deletedAt ? <><br /><Deleted at={row.deletedAt} /></> : null}
                         {row.rejectReason ? <><br />이유: {row.rejectReason}</> : null}
                       </Table.Td>
                       <Table.Td>
                         {row.ads.map((ad) => (
                           <div key={ad.id}>
                             {ad.startsOn} ~ {ad.endsOn}<br />노출 {ad.impressionCount.toLocaleString("ko-KR")} · 클릭 {ad.clickCount.toLocaleString("ko-KR")} · {ad.createdBy}<br />
-                            <Button size="compact-sm" variant="default" mr={8} mb={8} disabled={busy} onClick={() => openAd({ row, ad, reload })}>기간 바꾸기</Button>
-                            <Button size="compact-sm" variant="default" mb={8} disabled={busy} onClick={() => setDropping({ ad, reload })}>광고 지우기</Button>
+                            {row.deletedAt ? null : <>
+                              <Button size="compact-sm" variant="default" mr={8} mb={8} disabled={busy} onClick={() => openAd({ row, ad, reload })}>기간 바꾸기</Button>
+                              <Button size="compact-sm" variant="default" mb={8} disabled={busy} onClick={() => setDropping({ ad, reload })}>광고 지우기</Button>
+                            </>}
                           </div>
                         ))}
-                        {row.status === "APPROVED" ? <Button size="compact-md" variant="default" disabled={busy} onClick={() => openAd({ row, reload })}>광고 넣기</Button> : row.ads.length ? null : "-"}
+                        {row.status === "APPROVED" && !row.deletedAt ? <Button size="compact-md" variant="default" disabled={busy} onClick={() => openAd({ row, reload })}>광고 넣기</Button> : row.ads.length ? null : "-"}
                       </Table.Td>
                       <Table.Td>
-                        {row.status === "APPROVED" ? (
+                        {row.deletedAt ? "-" : row.status === "APPROVED" ? (
                           <Button size="compact-md" variant="default" disabled={busy} onClick={() => void change(row, "HIDDEN", null, "서비스를 숨겼어요", reload)}>숨기기</Button>
                         ) : (
                           <Button size="compact-md" mr={8} disabled={busy} onClick={() => void change(row, "APPROVED", null, "서비스를 공개했어요", reload)}>승인하기</Button>
                         )}
-                        {row.status === "PENDING" ? <Button size="compact-md" variant="default" disabled={busy} onClick={() => { setReason(""); setRejecting({ row, reload }); }}>돌려보내기</Button> : null}
+                        {row.status === "PENDING" && !row.deletedAt ? <Button size="compact-md" variant="default" disabled={busy} onClick={() => { setReason(""); setRejecting({ row, reload }); }}>돌려보내기</Button> : null}
                       </Table.Td>
                     </Table.Tr>
                   );

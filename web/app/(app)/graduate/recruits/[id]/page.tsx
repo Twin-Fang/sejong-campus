@@ -54,7 +54,7 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string }
         </dl>
         <p className={c.content}>{content}</p>
         <Attachments files={files} urlOf={(fileId) => attachmentUrl(id, fileId)} />
-        <LikeButton target={{ kind: "posts", id }} liked={liked} count={likeCount} className={c.like} size={22} />
+        <LikeButton target={{ kind: "posts", id }} mine={mine} liked={liked} count={likeCount} className={c.like} size={22} />
       </article>
       <Comments postId={id} first={comments} onPostGone={leave} />
     </div>

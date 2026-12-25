@@ -22,21 +22,21 @@ import org.springframework.stereotype.Repository;
 public class ChatMessageRepository {
 
   private static final String COLUMNS = """
-      SELECT s.id, s.room_id, s.seq, s.type, s.sender_id, s.content, s.client_message_id, s.created_at,
+      SELECT s.id, s.room_id, s.seq, s.type, s.sender_id, s.content, s.hidden, s.client_message_id, s.created_at,
         p.author_display, m.student_id, m.major, m.name AS member_name,
       """ + ChatSql.AVATAR + " ";
   private static final String JOIN_SENDER = """
       LEFT JOIN chat_participant p ON p.id = s.sender_id LEFT JOIN member m ON m.id = p.member_id
       """;
-  // me가 볼 수 있는 메시지. 들어오기 전의 것, 관리자가 숨긴 것, 차단한 사람의 것은 뺀다
-  private static final String VISIBLE = "s.seq > me.joined_seq AND NOT s.hidden AND NOT " + ChatSql.BLOCKED;
+  // me가 볼 수 있는 메시지. 들어오기 전의 것과 차단한 사람의 것은 뺀다. 관리자가 숨긴 것은 내용 없이 준다
+  private static final String VISIBLE = "s.seq > me.joined_seq AND NOT " + ChatSql.BLOCKED;
   private static final String FROM_VISIBLE = """
       FROM chat_participant me JOIN chat_message s ON s.room_id = me.room_id
       """ + JOIN_SENDER + "WHERE me.room_id = :roomId AND me.member_id = :memberId AND me.left_at IS NULL AND " + VISIBLE;
 
   private final JdbcClient jdbcClient;
 
-  /** 메시지를 받을 참여자. pushable은 알림을 끄지 않았고 아직 읽지 않은 다른 사람인지다 */
+  /** 메시지를 받을 참여자. pushable은 숨긴 메시지가 아니고 알림을 끄지 않았고 아직 읽지 않은 다른 사람인지다 */
   public record Receiver(UUID memberId, boolean pushable) {
   }
 
@@ -74,8 +74,9 @@ public class ChatMessageRepository {
         .single();
   }
 
+  /** 숨긴 메시지는 사진을 보거나 신고할 수 없어 찾지 않는다 */
   public Optional<ChatMessageResponse> findVisible(UUID roomId, UUID memberId, UUID id) {
-    return jdbcClient.sql(COLUMNS + FROM_VISIBLE + " AND s.id = :id")
+    return jdbcClient.sql(COLUMNS + FROM_VISIBLE + " AND NOT s.hidden AND s.id = :id")
         .param("roomId", roomId)
         .param("memberId", memberId)
         .param("id", id)
@@ -108,13 +109,13 @@ public class ChatMessageRepository {
         .collect(Collectors.toMap(ChatMessageResponse::roomId, Function.identity()));
   }
 
-  /** 방마다 안 읽은 수. 내가 쓴 것과 들어옴, 나감 안내는 세지 않는다 */
+  /** 방마다 안 읽은 수. 내가 쓴 것, 숨긴 것과 들어옴, 나감 안내는 세지 않는다 */
   public Map<UUID, Integer> countUnread(UUID memberId, Collection<UUID> roomIds, int max) {
     if (roomIds.isEmpty()) {
       return Map.of();
     }
     return jdbcClient.sql("SELECT me.room_id, (SELECT count(*) FROM (SELECT 1 FROM chat_message s " + JOIN_SENDER + """
-            WHERE s.room_id = me.room_id AND s.seq > me.last_read_seq AND s.type = 'MESSAGE' AND s.sender_id IS DISTINCT FROM me.id AND
+            WHERE s.room_id = me.room_id AND s.seq > me.last_read_seq AND s.type = 'MESSAGE' AND NOT s.hidden AND s.sender_id IS DISTINCT FROM me.id AND
             """ + VISIBLE + """
              LIMIT :max) unread) AS unread_count
             FROM chat_participant me WHERE me.member_id = :memberId AND me.room_id IN (:roomIds)""")
@@ -130,7 +131,7 @@ public class ChatMessageRepository {
   /** 지금 방에 있고 이 메시지를 볼 수 있는 사람. 연결을 유지한 채 이용이 정지된 학생은 뺀다 */
   public List<Receiver> findReceivers(UUID id) {
     return jdbcClient.sql("""
-            SELECT me.member_id, NOT me.muted AND me.last_read_seq < s.seq AND s.sender_id IS DISTINCT FROM me.id AS pushable
+            SELECT me.member_id, NOT s.hidden AND NOT me.muted AND me.last_read_seq < s.seq AND s.sender_id IS DISTINCT FROM me.id AS pushable
             FROM chat_message s JOIN chat_participant me ON me.room_id = s.room_id AND me.left_at IS NULL
             JOIN member receiver ON receiver.id = me.member_id
             """ + JOIN_SENDER + "WHERE " + VISIBLE + " AND s.id = :id " + """
@@ -163,12 +164,13 @@ public class ChatMessageRepository {
   }
 
   private ChatMessageResponse toMessage(ResultSet rs) throws SQLException {
-    ChatMessageType type = ChatMessageType.valueOf(rs.getString("type"));
+    ChatMessageType type = ChatMessageType.valueOf(rs.getBoolean("hidden") ? "HIDDEN" : rs.getString("type"));
     String sender = type == ChatMessageType.NOTICE ? null : ChatSql.label(rs);
     String content = switch (type) {
       case MESSAGE, NOTICE -> rs.getString("content");
       case JOINED -> sender + " 님이 들어왔어요";
       case LEFT -> sender + " 님이 나갔어요";
+      case HIDDEN -> "관리자가 숨긴 메시지예요";
     };
     return new ChatMessageResponse(rs.getObject("room_id", UUID.class), rs.getObject("id", UUID.class), rs.getLong("seq"), type,
         rs.getObject("sender_id", UUID.class), sender, ChatSql.avatar(rs), content, List.of(), rs.getObject("client_message_id", UUID.class),

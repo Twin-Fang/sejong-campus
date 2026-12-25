@@ -70,7 +70,7 @@ public class AdminChatRepository {
 
   /** 장터 방이 딸린 글. 동아리 방에는 글이 없다 */
   public Optional<Post> findPost(UUID targetId) {
-    return jdbcClient.sql("SELECT title, content, hidden FROM community_post WHERE id = :targetId")
+    return jdbcClient.sql("SELECT title, content, hidden, deleted_at FROM community_post WHERE id = :targetId")
         .param("targetId", targetId)
         .query(Post.class)
         .optional();

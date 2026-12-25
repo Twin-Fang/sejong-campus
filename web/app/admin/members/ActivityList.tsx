@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Chip } from "@/components/Chip";
-import { getMemberActivities, type MemberActivityKind } from "@/lib/api";
+import { Attachments } from "@/components/community/Attachments";
+import { adminFileUrl, getMemberActivities, type MemberActivityKind } from "@/lib/api";
+import { Deleted } from "./Deleted";
 import { fullTime } from "./format";
 import s from "./members.module.css";
 import { PagedList } from "./PagedList";
@@ -13,22 +15,25 @@ const KINDS: [MemberActivityKind | null, string][] = [
 
 /** 학생이 한 일을 최근 것부터 보인다. memberId가 없으면 모든 학생의 것이고 누가 했는지도 보인다. */
 export function ActivityList({ memberId }: { memberId?: string }) {
-  const [kind, setKind] = useState<MemberActivityKind | null>(null);
-  const load = useCallback((page: number) => getMemberActivities(kind, page, memberId), [kind, memberId]);
+  const [kind, setKind] = useState<MemberActivityKind | null>(null), [deletedOnly, setDeletedOnly] = useState(false);
+  const load = useCallback((page: number) => getMemberActivities(kind, deletedOnly, page, memberId), [kind, deletedOnly, memberId]);
   return (
     <>
       <div className={s.chips} role="group" aria-label="활동 종류">
         {KINDS.map(([key, label]) => <Chip key={label} selected={kind === key} onClick={() => setKind(key)}>{label}</Chip>)}
       </div>
-      {/* 종류가 바뀌면 새로 만들어 첫 쪽부터 보인다 */}
-      <PagedList key={kind} load={load} unit="건" empty="활동하면 여기에 보여요">
+      <div className={s.chips}><Chip selected={deletedOnly} onClick={() => setDeletedOnly(!deletedOnly)}>학생이 지운 것만</Chip></div>
+      {/* 찾는 조건이 바뀌면 새로 만들어 첫 쪽부터 보인다 */}
+      <PagedList key={`${kind} ${deletedOnly}`} load={load} unit="건" empty={deletedOnly ? "학생이 글을 지우면 여기에 보여요" : "활동하면 여기에 보여요"}>
         {(rows) => (
           <ul className={s.list}>
             {rows.map((x, i) => (
               <li key={i}>
                 <p className={s.meta}>{fullTime(x.at)}{memberId ? null : <> · <Link href={`/admin/members/${x.memberId}`}>{x.studentId} {x.name}</Link></>} · {x.action}</p>
-                <strong>{x.roomId ? <Link href={`/admin/chats/${x.roomId}`}>{x.title}</Link> : x.title}</strong>
+                <strong>{x.roomId ? <Link href={`/admin/chats/${x.roomId}`}>{x.title}</Link> : x.kind === "MARKET" && x.targetId ? <Link href={`/admin/market/${x.targetId}`}>{x.title}</Link> : x.title}</strong>
                 {x.content ? <p className={s.answer}>{x.content}</p> : null}
+                <Attachments files={x.files} urlOf={(fileId) => adminFileUrl(x.files.find((it) => it.id === fileId)!.url)} />
+                {x.deletedAt ? <p className={s.meta}><Deleted at={x.deletedAt} /></p> : null}
                 {x.detail ? <p className={s.meta}>{x.detail}</p> : null}
               </li>
             ))}

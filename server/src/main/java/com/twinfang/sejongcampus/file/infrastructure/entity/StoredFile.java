@@ -53,6 +53,10 @@ public class StoredFile extends BaseEntity {
 
   private Instant purgedAt;
 
+  // 지운 글에 딸려 있어 저장소에서 지우지 않는다. 관리자만 본다
+  @Column(nullable = false)
+  private boolean kept;
+
   public StoredFile(UUID ownerId, FilePurpose purpose, String storageKey, String originalName, FileType fileType, long sizeBytes, String sha256) {
     this.ownerId = ownerId;
     this.purpose = purpose;
@@ -72,6 +76,12 @@ public class StoredFile extends BaseEntity {
     if (deletedAt == null) {
       deletedAt = Instant.now();
     }
+  }
+
+  // 올린 회원이 탈퇴했으면 남기지 않는다
+  public void deleteAndKeep() {
+    delete();
+    kept = ownerId != null;
   }
 
   // 파일 이름에 개인정보가 있을 수 있어 실제로 지울 때 함께 비운다

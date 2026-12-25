@@ -95,9 +95,10 @@ public class AdminCommunityService {
   @Transactional(readOnly = true)
   public Page<ReportedContentResponse> getReports(boolean open, int page, int size) {
     Page<ReportedContentResponse> reports = reportRepository.find(open, PageRequest.of(page, size));
-    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.COMMUNITY_ATTACHMENT,
-        reports.stream().map(ReportedContentResponse::id).toList());
-    return reports.map(report -> report.withFiles(files.getOrDefault(report.id(), List.of())));
+    List<UUID> ids = reports.stream().map(ReportedContentResponse::id).toList();
+    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.COMMUNITY_ATTACHMENT, ids);
+    Map<UUID, List<FileResponse>> kept = fileService.findKept(ids);
+    return reports.map(report -> report.withFiles((report.deletedAt() == null ? files : kept).getOrDefault(report.id(), List.of())));
   }
 
   public void handleReport(CommunityTarget target, UUID id, ReportAction action, String adminName) {

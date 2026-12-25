@@ -8,7 +8,7 @@ import java.util.UUID;
 public record AdminChatRoomDetailResponse(AdminChatRoomResponse room, String label, Post post, List<Participant> participants, boolean withdrawn,
     AdminChatMessagesResponse latest) {
 
-  public record Post(String title, String content, boolean hidden) {
+  public record Post(String title, String content, boolean hidden, Instant deletedAt) {
   }
 
   /** joinedAt은 처음 들어온 때다 */

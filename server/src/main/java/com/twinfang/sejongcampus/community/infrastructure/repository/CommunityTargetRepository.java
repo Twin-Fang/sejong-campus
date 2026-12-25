@@ -35,14 +35,14 @@ public class CommunityTargetRepository {
         .optional();
   }
 
-  // 지운 댓글은 찾지 않는다
+  // 지운 글과 댓글에 온 신고도 처리할 수 있게 지운 것도 찾는다
   public Optional<Written> findWritten(CommunityTarget target, UUID id) {
     String sql = switch (target) {
       case POST -> "SELECT m.student_id, p.title, EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id) AS market_item"
           + " FROM community_post p JOIN member m ON m.id = p.member_id WHERE p.id = :id";
       case COMMENT -> "SELECT m.student_id, p.title, FALSE AS market_item FROM community_comment c"
           + " JOIN community_post p ON p.id = c.post_id JOIN member m ON m.id = c.member_id"
-          + " WHERE c.id = :id AND c.deleted_at IS NULL";
+          + " WHERE c.id = :id";
     };
     return jdbcClient.sql(sql).param("id", id).query(Written.class).optional();
   }

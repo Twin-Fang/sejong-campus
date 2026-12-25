@@ -25,8 +25,12 @@ final ChatService marketChat = (
 
 // 단체방에서 나가면 서버가 참여도 취소한다. 글쓴이는 참여자가 아니라 글이 남는다
 String _leaveMessage(WidgetRef ref, ChatRoom room) {
-  if (!room.isGroup) return '지난 대화는 다시 볼 수 없고, 상대는 메시지를 더 보낼 수 없어요.';
   final detail = ref.read(marketDetailProvider(room.targetId)).value;
+  if (!room.isGroup) {
+    return detail != null && detail.mine && detail.item.type == MarketType.usedGoods && !detail.item.isOver
+        ? '지난 대화는 다시 볼 수 없어요. 상대가 글에서 다시 말을 걸면 새로 대화할 수 있어요.'
+        : '지난 대화는 다시 볼 수 없고, 상대는 메시지를 더 보낼 수 없어요.';
+  }
   if (detail == null) return '지난 대화는 다시 볼 수 없어요.';
   if (detail.mine) return '내가 올린 글은 그대로 남아요. 글에서 언제든 다시 들어올 수 있어요.';
   return '${detail.item.type.label} 참여도 함께 취소해요. '

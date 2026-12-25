@@ -92,7 +92,7 @@ class CommentRow extends StatelessWidget {
           offset: const Offset(-AppSpace.s8, 0),
           child: Wrap(
             children: [
-              LikeButton(target: target, liked: comment.liked, count: comment.likeCount, small: true),
+              LikeButton(target: target, mine: comment.mine, liked: comment.liked, count: comment.likeCount, small: true),
               if (!isReply)
                 TextButton(
                   onPressed: onReply,

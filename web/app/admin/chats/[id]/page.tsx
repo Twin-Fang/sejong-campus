@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import { Attachments } from "@/components/community/Attachments";
 import { adminChatPhotoUrl, getAdminChatMessages, getAdminChatRoom, type AdminChatMessage, type AdminChatMessages } from "@/lib/api";
 import { toastError } from "@/lib/toast";
+import { Deleted } from "../../members/Deleted";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";
 import { ROOMS } from "../../reports/ReportDetail";
@@ -62,8 +63,8 @@ export default function ChatPage() {
       <div className={s.head}><h1>{room.title}</h1><span>{ROOMS[room.kind]}</span></div>
       <Paper withBorder component="section" className={s.panel}>
         <h2>{room.kind === "CLUB_GROUP" ? "동아리" : "연결된 장터 글"}</h2>
-        {room.kind === "CLUB_GROUP" ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/market/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null}<p className={s.answer}>{post.content}</p></>
-          : <p className={s.empty}>학생이 지웠거나 탈퇴해서 사라진 글이에요</p>}
+        {room.kind === "CLUB_GROUP" ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/market/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null} {post.deletedAt ? <Deleted at={post.deletedAt} /> : null}<p className={s.answer}>{post.content}</p></>
+          : <p className={s.empty}>학생이 탈퇴해서 사라진 글이에요</p>}
       </Paper>
       <Paper withBorder component="section" className={s.panel}>
         <h2>참여자</h2>

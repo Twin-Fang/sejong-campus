@@ -37,6 +37,10 @@ public class ChatPublisher {
   public record ChatMessageSaved(UUID messageId) {
   }
 
+  /** 관리자가 숨기거나 다시 보이게 한 메시지 */
+  public record ChatMessageChanged(UUID messageId) {
+  }
+
   @EventListener
   void changeAvailability(BrokerAvailabilityEvent event) {
     brokerAvailable = event.isBrokerAvailable();
@@ -50,11 +54,25 @@ public class ChatPublisher {
     if (!brokerAvailable) {
       return;
     }
-    ChatMessageResponse message = messageService.getSaved(saved.messageId());
-    messageRepository.findReceivers(message.id())
-        .forEach(receiver -> messagingTemplate.convertAndSend(ChatChannel.of(receiver.memberId()), message));
+    ChatMessageResponse message = deliver(saved.messageId());
     if (message.type() == ChatMessageType.MESSAGE) {
       rabbitTemplate.convertAndSend(PUSH_QUEUE, message.id().toString());
     }
+  }
+
+  // 화면은 id가 같은 메시지를 새로 온 것으로 바꾼다
+  @Async(ChatWebSocketConfig.PUBLISH_EXECUTOR)
+  @TransactionalEventListener
+  void publishChanged(ChatMessageChanged changed) {
+    if (brokerAvailable) {
+      deliver(changed.messageId());
+    }
+  }
+
+  private ChatMessageResponse deliver(UUID messageId) {
+    ChatMessageResponse message = messageService.getSaved(messageId);
+    messageRepository.findReceivers(messageId)
+        .forEach(receiver -> messagingTemplate.convertAndSend(ChatChannel.of(receiver.memberId()), message));
+    return message;
   }
 }
