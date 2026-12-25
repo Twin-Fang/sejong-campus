@@ -12,6 +12,7 @@ public enum NotificationDomain {
   CONTEST("대회와 공모전"),
   ACTIVITY("대외활동"),
   ACADEMIC("수업과 학사일정"),
+  COURSE("내 과목"),
   COMMUNITY("커뮤니티"),
   MARKET("장터"),
   CHAT("채팅"),

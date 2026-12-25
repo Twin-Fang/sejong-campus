@@ -108,6 +108,9 @@ public enum ErrorCode {
   OWN_FRIEND_CODE(HttpStatus.BAD_REQUEST, "내 QR이에요. 친구의 QR을 찍어 주세요."),
   FRIEND_ONLY(HttpStatus.FORBIDDEN, "친구가 되면 대화할 수 있어요."),
   FRIEND_SEARCH_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "짧은 시간에 많이 찾았어요. 1분 뒤에 다시 찾아 주세요."),
+  ECAMPUS_NOT_CONNECTED(HttpStatus.CONFLICT, "집현캠퍼스를 연결하면 볼 수 있어요."),
+  ECAMPUS_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "집현캠퍼스에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+  ECAMPUS_REFRESH_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "방금 확인했어요. 10분 뒤에 다시 확인할 수 있어요."),
   SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요."),
   TOO_MANY_INQUIRIES(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 문의를 모두 보냈어요. 내일 다시 보내 주세요."),
   INQUIRY_CHANGED(HttpStatus.CONFLICT, "그사이 다른 관리자가 처리했어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
