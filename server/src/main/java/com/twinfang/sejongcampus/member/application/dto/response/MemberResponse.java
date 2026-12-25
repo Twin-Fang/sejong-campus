@@ -23,7 +23,7 @@ public record MemberResponse(
     int credit, int dailyReward,
     BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented,
     Introduction introduction, Avatar avatar, String admissionYear, boolean profileHidden,
-    HomeLayout homeLayout) {
+    HomeLayout homeLayout, boolean searchable) {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -38,6 +38,7 @@ public record MemberResponse(
         credit.balance(), credit.dailyReward(),
         member.getGpa(), member.getLanguage(), member.getSecondMajor(),
         member.getCommunityConsentedAt() != null, member.getIntroduction(), member.getAvatar(),
-        AdmissionYear.of(member.getStudentId()), member.isProfileHidden(), member.getHomeLayout());
+        AdmissionYear.of(member.getStudentId()), member.isProfileHidden(), member.getHomeLayout(),
+        member.isSearchable());
   }
 }

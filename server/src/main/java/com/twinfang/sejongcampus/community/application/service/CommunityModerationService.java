@@ -4,7 +4,9 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.BlockResponse;
+import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
+import com.twinfang.sejongcampus.community.core.MemberBlocked;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityBlockRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTargetRepository;
@@ -12,6 +14,7 @@ import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTa
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +26,7 @@ public class CommunityModerationService {
   private final CommunityTargetRepository targetRepository;
   private final CommunityReportRepository reportRepository;
   private final CommunityBlockRepository blockRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   public void report(CommunityTarget target, UUID id, UUID memberId, ReportRequest request) {
     findOtherAuthor(target, id, memberId);
@@ -31,7 +35,13 @@ public class CommunityModerationService {
 
   public void block(CommunityTarget target, UUID id, UUID memberId) {
     Author author = findOtherAuthor(target, id, memberId);
-    blockRepository.create(memberId, author.memberId(), author.display());
+    block(memberId, author.memberId(), author.display());
+  }
+
+  /** 채팅과 친구처럼 상대를 이미 아는 서비스가 부른다 */
+  public void block(UUID memberId, UUID blockedMemberId, AuthorDisplay display) {
+    blockRepository.create(memberId, blockedMemberId, display);
+    eventPublisher.publishEvent(new MemberBlocked(memberId, blockedMemberId, display));
   }
 
   @Transactional(readOnly = true)

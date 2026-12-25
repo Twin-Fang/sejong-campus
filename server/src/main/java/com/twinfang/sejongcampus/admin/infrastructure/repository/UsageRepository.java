@@ -1,8 +1,8 @@
 package com.twinfang.sejongcampus.admin.infrastructure.repository;
 
-import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -15,8 +15,8 @@ import org.springframework.stereotype.Repository;
 public class UsageRepository {
 
   private static final String MARKET_POST = "EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id)";
-  private static final String CHAT_DOMAIN = "CASE WHEN r.kind IN (%s) THEN 'CLUB' ELSE 'MARKET' END".formatted(
-      ChatRoomKind.of(ChatDomain.CLUB).stream().map(kind -> "'" + kind + "'").collect(Collectors.joining(", ")));
+  private static final String CHAT_DOMAIN = Arrays.stream(ChatRoomKind.values())
+      .map(kind -> "WHEN '%s' THEN '%s'".formatted(kind, kind.getDomain())).collect(Collectors.joining(" ", "CASE r.kind ", " END"));
   private static final String CHAT_MESSAGE =
       "chat_message s JOIN chat_room r ON r.id = s.room_id LEFT JOIN chat_participant a ON a.id = s.sender_id WHERE s.type = 'MESSAGE'";
   // 화면을 채우려고 넣은 예시 강의평과 족보는 학생이 쓴 것이 아니다
