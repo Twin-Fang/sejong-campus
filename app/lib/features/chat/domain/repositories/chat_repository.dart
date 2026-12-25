@@ -11,7 +11,7 @@ abstract interface class ChatRepository {
   Future<ChatRoomDetail> getRoom(String roomId);
 
   /// [afterSeq]의 다음부터, 또는 [beforeSeq]의 바로 앞까지. 둘 다 없으면 가장 최근 것이다.
-  Future<ChatPage> getMessages(String roomId, {int? beforeSeq, int? afterSeq});
+  Future<ChatPage> getMessages(String roomId, {int? beforeSeq, int? afterSeq, int? size});
 
   /// 같은 [OutgoingMessage.clientMessageId]로 다시 보내도 한 번만 저장된다.
   Future<ChatMessage> send(String roomId, OutgoingMessage message);

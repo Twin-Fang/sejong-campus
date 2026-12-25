@@ -86,7 +86,7 @@ public class ChatMessageService {
 
   private UUID save(UUID roomId, UUID memberId, Participant sender, ChatMessageRequest request) {
     if (sender.kind().isDirect()) {
-      requireReachable(sender.id());
+      requireReachable(sender, memberId);
     }
     UUID id = messageRepository.append(roomId, sender.id(), ChatMessageType.MESSAGE, request.content().strip(), request.clientMessageId());
     if (!request.fileIds().isEmpty()) {
@@ -96,12 +96,16 @@ public class ChatMessageService {
     return id;
   }
 
-  private void requireReachable(UUID participantId) {
-    Peer peer = roomRepository.findPeer(participantId)
-        .filter(found -> !found.left())
+  /** 나간 상대라도 글에서 다시 말을 걸었으면 이 메시지부터 볼 수 있게 들어온다 */
+  private void requireReachable(Participant sender, UUID memberId) {
+    Peer peer = roomRepository.findPeer(sender.id())
+        .filter(found -> !found.left() || (found.recalled() && roomService.isOpen(sender.kind(), sender.targetId(), memberId)))
         .orElseThrow(() -> new CustomException(ErrorCode.CHAT_PEER_LEFT));
     if (peer.blocked()) {
       throw new CustomException(ErrorCode.CHAT_BLOCKED);
+    }
+    if (peer.left()) {
+      roomRepository.reenter(peer.id());
     }
   }
 
@@ -112,7 +116,7 @@ public class ChatMessageService {
 
   private List<ChatMessageResponse> withFiles(List<ChatMessageResponse> messages) {
     Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE,
-        messages.stream().map(ChatMessageResponse::id).toList());
+        messages.stream().filter(message -> message.type() == ChatMessageType.MESSAGE).map(ChatMessageResponse::id).toList());
     return messages.stream().map(message -> message.withFiles(files.getOrDefault(message.id(), List.of()))).toList();
   }
 }

@@ -11,7 +11,7 @@ import { toastError } from "./toast";
 export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; failed: boolean };
 export type ChatRoomState = ReturnType<typeof useChatRoom>;
 
-const VIEWING_MS = 20_000, FILL_DELAY_MS = 300;
+const VIEWING_MS = 20_000, FILL_DELAY_MS = 300, MAX_PAGE = 100;
 /** 받는 순서가 바뀔 수 있어 번호로 줄을 세우고, 두 번 온 것은 하나만 둔다 */
 const merge = (now: ChatMessage[], next: ChatMessage[]) => [...new Map([...now, ...next].map((it) => [it.id, it])).values()].sort((a, b) => a.seq - b.seq);
 
@@ -29,6 +29,8 @@ export function useChatRoom(roomId: string) {
   const visible = useVisible();
   // filled까지는 빠진 번호가 없는지 이미 확인했다. 처음 받기 전에는 null이다
   const filled = useRef<number | null>(null), highest = useRef(0), filling = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // 화면에 있는 메시지의 가장 작은 번호. 다시 연결되면 여기부터 다시 받아 끊긴 동안 숨기거나 다시 보인 것도 맞춘다
+  const lowest = useRef(0), recheck = useRef(false);
   const loadingOlder = useRef(false), sending = useRef(Promise.resolve());
 
   const reloadRoom = useCallback(() => getChatRoom(roomId).then(setDetail, setError), [roomId]);
@@ -45,9 +47,10 @@ export function useChatRoom(roomId: string) {
     filling.current ??= setTimeout(async () => {
       filling.current = undefined;
       if (filled.current === null) return;
-      const until = highest.current;
+      const until = highest.current, afterSeq = recheck.current && lowest.current ? lowest.current - 1 : filled.current;
+      recheck.current = false;
       try {
-        const page = await getChatMessages(roomId, { afterSeq: filled.current });
+        const page = await getChatMessages(roomId, { afterSeq, size: MAX_PAGE });
         if (page.hasMore) await reload(); // 오래 끊겨 많이 쌓였으면 최근 것부터 다시 보인다
         else setMessages((now) => merge(now, page.messages));
         filled.current = Math.max(filled.current, until, page.messages.at(-1)?.seq ?? 0);
@@ -59,7 +62,8 @@ export function useChatRoom(roomId: string) {
   }, [roomId, reload]);
   const receive = useCallback((message: ChatMessage) => {
     highest.current = Math.max(highest.current, message.seq);
-    setMessages((now) => merge(now, [message]));
+    // 아직 받지 않은 이전 메시지를 숨긴 것이면 넘긴다. 끼워 넣으면 그 사이를 받지 못한다
+    setMessages((now) => (now.length && message.seq < now[0].seq ? now : merge(now, [message])));
     if (message.clientMessageId) setOutgoing((now) => now.filter((it) => it.clientMessageId !== message.clientMessageId));
     if (filled.current === null) return;
     if (message.seq === filled.current + 1) filled.current = message.seq;
@@ -73,14 +77,15 @@ export function useChatRoom(roomId: string) {
         receive(message);
         if (message.type === "JOINED" || message.type === "LEFT") void reloadRoom();
       },
-      connect: fillSoon,
+      connect: () => { recheck.current = true; fillSoon(); },
     });
     // 받는 동안 온 것이 있으면 이어 받는다
     reload().then(() => { if (highest.current > (filled.current ?? 0)) fillSoon(); }, setError);
     return () => { stop(); clearTimeout(filling.current); filling.current = undefined; };
   }, [roomId, receive, reload, reloadRoom, fillSoon]);
 
-  const ready = detail !== null, last = messages.at(-1)?.seq;
+  const ready = detail !== null, last = messages.at(-1)?.seq, first = messages[0]?.seq ?? 0;
+  useEffect(() => { lowest.current = first; }, [first]);
   // 보고 있는 방은 푸시를 받지 않는다. 알리지 못해도 푸시가 한 번 더 올 뿐이라 화면에는 띄우지 않는다
   useEffect(() => {
     if (!visible || !ready) return;
