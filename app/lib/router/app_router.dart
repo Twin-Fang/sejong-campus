@@ -21,6 +21,7 @@ import '../features/classroom/presentation/pages/classrooms_page.dart';
 import '../features/classroom/presentation/pages/reservation_page.dart';
 import '../features/classroom/presentation/pages/reservations_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
+import '../features/inquiry/presentation/last_screen.dart';
 import '../features/intro/presentation/pages/intro_page.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
 import '../features/knowledge/presentation/pages/knowledge_page.dart';
@@ -46,6 +47,7 @@ import 'routes/chat_routes.dart';
 import 'routes/clubs_routes.dart';
 import 'routes/community_routes.dart';
 import 'routes/exams_routes.dart';
+import 'routes/inquiry_routes.dart';
 import 'routes/market_routes.dart';
 import 'routes/reviews_routes.dart';
 import 'routes/showcases_routes.dart';
@@ -178,6 +180,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...campusRoutes(session),
       ...studyRoutes(session),
       ...showcaseRoutes(session),
+      ...inquiryRoutes(session),
       GoRoute(path: '/intro', builder: (_, _) => const IntroPage()),
       GoRoute(
         path: '/settings',
@@ -201,6 +204,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  final delegate = router.routerDelegate;
+  delegate.addListener(() {
+    final path = delegate.currentConfiguration.lastOrNull?.matchedLocation;
+    if (path != null) rememberScreen(path);
+  });
   ref.onDispose(router.dispose);
   return router;
 });

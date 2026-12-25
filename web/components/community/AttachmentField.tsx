@@ -8,13 +8,16 @@ import { toastError } from "@/lib/toast";
 import s from "./attachment.module.css";
 
 const PHOTO = /^\.(jpe?g|png|gif|webp)$/;
+// 문의는 사진만 받고 GIF는 받지 않는다. 서버의 INQUIRY_IMAGE와 같다
+const PHOTOS = ".jpg,.jpeg,.png,.webp";
+type Picks = { purpose?: FilePurpose; photos?: boolean; accept?: string };
 type Files = { files: Attachment[]; onChange: (files: Attachment[]) => void };
 
-/** 사진 버튼과 파일 버튼. 고르면 바로 올리고, 글을 올릴 때 id로 붙인다. 붙이지 않은 파일은 서버가 하루 뒤에 지운다. */
-export function AttachButtons({ purpose, accept = ACCEPT, files, onChange, busy, onBusy }: Files & { purpose?: FilePurpose; accept?: string; busy: boolean; onBusy: (busy: boolean) => void }) {
+/** 사진 버튼과 파일 버튼. photos를 주면 사진만 받는다. 고르면 바로 올리고, 글을 올릴 때 id로 붙인다. 붙이지 않은 파일은 서버가 하루 뒤에 지운다. */
+export function AttachButtons({ purpose, photos = false, accept = photos ? PHOTOS : ACCEPT, files, onChange, busy, onBusy }: Files & Picks & { busy: boolean; onBusy: (busy: boolean) => void }) {
   const types = accept.split(",");
   async function add(picked: File[]) {
-    if (files.length + picked.length > MAX_FILES) { toastError(`파일은 ${MAX_FILES}개까지 붙일 수 있어요.`); return; }
+    if (files.length + picked.length > MAX_FILES) { toastError(photos ? `사진은 ${MAX_FILES}장까지 넣을 수 있어요.` : `파일은 ${MAX_FILES}개까지 붙일 수 있어요.`); return; }
     onBusy(true);
     let done = files;
     try {
@@ -31,7 +34,7 @@ export function AttachButtons({ purpose, accept = ACCEPT, files, onChange, busy,
   return (
     <div className={s.buttons}>
       <PickButton icon="photo" label="사진" accept={types.filter((it) => PHOTO.test(it)).join(",")} {...shared} />
-      <PickButton icon="clip" label="파일" accept={types.filter((it) => !PHOTO.test(it)).join(",")} {...shared} />
+      {photos ? null : <PickButton icon="clip" label="파일" accept={types.filter((it) => !PHOTO.test(it)).join(",")} {...shared} />}
       <small role="status">{busy ? "올리고 있어요" : files.length ? `${files.length}/${MAX_FILES}` : ""}</small>
     </div>
   );
@@ -70,7 +73,7 @@ export function AttachmentList({ files, onChange, busy }: Files & { busy: boolea
 }
 
 /** 입력 칸 사이에 놓는 사진과 파일 넣기. */
-export function AttachmentField({ onBusy, ...rest }: Files & { purpose?: FilePurpose; accept?: string; onBusy: (busy: boolean) => void }) {
+export function AttachmentField({ onBusy, ...rest }: Files & Picks & { onBusy: (busy: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <section className={s.field} aria-label="사진과 파일">

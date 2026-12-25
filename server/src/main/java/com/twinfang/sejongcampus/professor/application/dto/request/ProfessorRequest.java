@@ -15,5 +15,6 @@ public record ProfessorRequest(
     @NotNull String degree,
     String homepageUrl,
     @NotBlank String sourceUrl,
+    String phdkimUrl,
     @NotNull @Size(min = 768, max = 768) float[] embedding) {
 }
