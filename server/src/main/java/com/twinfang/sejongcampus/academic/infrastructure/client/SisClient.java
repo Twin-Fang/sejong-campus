@@ -8,9 +8,12 @@ import com.twinfang.sejongcampus.academic.core.AcademicData.Summary;
 import com.twinfang.sejongcampus.academic.core.Graduation;
 import com.twinfang.sejongcampus.academic.core.Term;
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,20 +36,41 @@ public class SisClient {
   public AcademicData getAcademicData(String studentId, String password, Term currentTerm) {
     // 강의실 예약이 이어서 쓰도록 접속을 닫지 않고 남긴다
     SisSession session = sisSessionStore.connect(studentId, password);
-    JsonNode grades = session.search("sug", "SugRecordQ", Map.of(
-        "YEAR", "", "SMT_CD", "", "RECORD_YN", "Y", "STUDENT_NM", "", "YEAR_SMT", ""));
-    String year = String.valueOf(currentTerm.year());
-    JsonNode courses = session.search("sue", "SueReqLesnQ", Map.of(
-        "YEAR_SMT", year + currentTerm.code(), "YEAR", year, "SMT_CD", currentTerm.code(), "SMT_CD_NM", currentTerm.name(),
-        "REQ_LOG_CD", "", "CDT", "", "CNT", ""));
+    JsonNode grades = searchGrades(session);
     return new AcademicData(
         toSummary(grades.path("dl_summary").path(0)),
         grades.path("dl_main").valueStream().map(this::toCompletedCourse).toList(),
         currentTerm,
-        courses.path("dl_main").valueStream()
-            .filter(row -> !"Y".equals(text(row, "CANCEL_YN")))
-            .map(this::toCurrentCourse).toList(),
+        searchCourses(session, currentTerm).map(this::toCurrentCourse).toList(),
         getGraduation(session));
+  }
+
+  // 성적이 있는 학기와 이번 학기. 최근 학기부터 준다
+  public List<Term> getTakenTerms(SisSession session, Term currentTerm) {
+    return Stream.concat(Stream.of(currentTerm),
+            searchGrades(session).path("dl_main").valueStream().map(this::toCompletedCourse).map(CompletedCourse::term))
+        .collect(Collectors.toCollection(() -> new TreeSet<Term>(Comparator.reverseOrder()))).stream().toList();
+  }
+
+  // 그 학기에 들은 강의의 학수번호-분반-학과 코드. 공개 개설 강의의 key와 같다
+  public List<String> getLectureKeys(SisSession session, Term term) {
+    return searchCourses(session, term)
+        .map(row -> String.join("-", text(row, "CURI_NO"), text(row, "CLASS"), text(row, "DEPT_CD")))
+        .distinct().toList();
+  }
+
+  private JsonNode searchGrades(SisSession session) {
+    return session.search("sug", "SugRecordQ", Map.of(
+        "YEAR", "", "SMT_CD", "", "RECORD_YN", "Y", "STUDENT_NM", "", "YEAR_SMT", ""));
+  }
+
+  private Stream<JsonNode> searchCourses(SisSession session, Term term) {
+    String year = String.valueOf(term.year());
+    return session.search("sue", "SueReqLesnQ", Map.of(
+            "YEAR_SMT", year + term.code(), "YEAR", year, "SMT_CD", term.code(), "SMT_CD_NM", term.name(),
+            "REQ_LOG_CD", "", "CDT", "", "CNT", ""))
+        .path("dl_main").valueStream()
+        .filter(row -> !"Y".equals(text(row, "CANCEL_YN")));
   }
 
   // 졸업생처럼 이 화면이 없는 학생도 있다. 졸업 요건을 못 받아도 성적은 쓴다

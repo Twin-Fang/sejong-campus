@@ -107,12 +107,12 @@ public class TimetableService {
 
   public TimetableResponse create(UUID memberId, TimetableRequest request) {
     Term term = getTerm(request.year(), request.termCode());
-    if (timetableRepository.countByMemberId(memberId) >= TIMETABLE_LIMIT) {
+    if (timetableRepository.countByMemberIdAndImportedFalse(memberId) >= TIMETABLE_LIMIT) {
       throw new CustomException(ErrorCode.TIMETABLE_LIMIT);
     }
     checkLectures(term, request.lectureKeys(), List.of());
     return toResponse(timetableRepository.save(
-        new Timetable(memberId, term, request.name().strip(), request.lectureKeys())), term);
+        new Timetable(memberId, term, request.name().strip(), request.lectureKeys(), false)), term);
   }
 
   public TimetableResponse update(UUID memberId, UUID id, TimetableRequest request) {
@@ -192,7 +192,7 @@ public class TimetableService {
   }
 
   // 시간표는 정규 학기에만 만든다
-  private Term toTerm(Timetable timetable) {
+  Term toTerm(Timetable timetable) {
     return new Term(timetable.getYear(), timetable.getTermCode(), "10".equals(timetable.getTermCode()) ? "1학기" : "2학기");
   }
 }
