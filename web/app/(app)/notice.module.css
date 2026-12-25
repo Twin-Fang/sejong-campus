@@ -59,8 +59,8 @@ button.verdict { cursor: pointer; }
 
 /* 넓은 화면(1024px 이상): 두 단. 왼쪽은 읽는 내용, 오른쪽은 결론과 할 일이고 내려도 따라온다 */
 @media (min-width: 1024px) {
-  .page[data-two] { max-width: 1128px; display: grid; grid-template-columns: minmax(0, 1fr) 348px; column-gap: 72px; grid-template-areas: "top side" "body side"; align-items: start; }
-  .topblock { grid-area: top; } .body { grid-area: body; }
+  .page[data-two] { max-width: 1128px; display: grid; grid-template-columns: minmax(0, 1fr) 348px; column-gap: 72px; grid-template-areas: "top side" "body side" "next next"; align-items: start; }
+  .topblock { grid-area: top; } .body { grid-area: body; } .next { grid-area: next; min-width: 0; }
   .side { grid-area: side; position: sticky; top: 112px; margin-top: 56px; padding-left: 40px; border-left: var(--thin); }
   .side .verdict { margin-top: 0; }
   .side .dl { margin-top: 24px; padding-top: 0; border-top: var(--thin); }

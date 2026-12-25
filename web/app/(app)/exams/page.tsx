@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
@@ -31,10 +32,10 @@ function stateOf(it: ExamSummary, view: ExamView): string {
   return `${it.salesCount}명이 샀어요 · 좋아요 ${it.likeCount} · 싫어요 ${it.dislikeCount}`;
 }
 
-/** 족보. 과목이나 교수로 찾고, 산 자료와 올린 자료를 따로 본다. */
-export default function ExamsPage() {
+/** 족보. 과목이나 교수로 찾고, 산 자료와 올린 자료를 따로 본다. 강의평에서 오면 q에 그 과목이 들어 있다. */
+function Exams() {
   const [view, setView] = useState<ExamView>("ON_SALE");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(useSearchParams().get("q") ?? "");
   const [kind, setKind] = useState<ExamKind | null>(null);
   const [found, setFound] = useState<{ total: number; pages: number; next: number; rows: ExamSummary[] } | null>(null);
   const [error, setError] = useState(""), [tries, setTry] = useState(0);
@@ -82,4 +83,8 @@ export default function ExamsPage() {
       {!error && found && found.next < found.pages ? <Button variant="link" onClick={() => void more()}>더 보기</Button> : null}
     </div>
   );
+}
+
+export default function ExamsPage() {
+  return <Suspense><Exams /></Suspense>;
 }
