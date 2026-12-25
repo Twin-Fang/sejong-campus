@@ -11,6 +11,7 @@ import '../../domain/entities/course_review.dart';
 import '../providers/review_data_providers.dart';
 import '../widgets/course_overview.dart';
 import '../widgets/more_button.dart';
+import '../widgets/next_courses.dart';
 import '../widgets/review_item.dart';
 
 /// 한 강의(과목과 교수)의 강의평. 좋아요가 많은 글부터 보인다.
@@ -81,6 +82,7 @@ class CourseReviewsPage extends ConsumerWidget {
           ReviewItem(key: ValueKey(review.id), review: review),
         ],
         if (found.hasMore) MoreButton(onMore: () => ref.read(courseReviewsProvider(_course).notifier).loadMore()),
+        NextCourses(_course),
       ],
     );
   }
