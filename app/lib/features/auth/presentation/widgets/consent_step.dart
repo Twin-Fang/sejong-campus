@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
-import '../../../../core/links/site_pages.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -63,7 +63,7 @@ class ConsentStep extends StatelessWidget {
             ),
           ),
         ],
-        AppLinkButton(label: '개인정보처리방침 보기', onPressed: () => openSitePage(context, privacyUrl)),
+        AppLinkButton(label: '개인정보처리방침 보기', onPressed: () => context.push('/privacy')),
       ],
     );
   }

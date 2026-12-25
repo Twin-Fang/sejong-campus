@@ -45,8 +45,8 @@ class _Detail extends StatelessWidget {
   final Showcase showcase;
   final bool ad;
 
-  Future<void> _open(BuildContext context, Future<bool> opening) async {
-    if (await opening) return;
+  Future<void> _openStore(BuildContext context, String url) async {
+    if (await openOutsideApp(url)) return;
     if (context.mounted) showErrorNotice(context, '지금은 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
   }
 
@@ -71,13 +71,9 @@ class _Detail extends StatelessWidget {
           child: Column(
             spacing: AppSpace.s8,
             children: [
-              if (webUrl != null) AppButton(label: '웹에서 열기', onPressed: () => _open(context, openWebLink(webUrl))),
+              if (webUrl != null) AppButton(label: '웹에서 열기', onPressed: () => openLink(context, webUrl)),
               if (appUrl != null)
-                AppButton(
-                  label: '앱 보러 가기',
-                  neutral: webUrl != null,
-                  onPressed: () => _open(context, openOutsideApp(appUrl)),
-                ),
+                AppButton(label: '앱 보러 가기', neutral: webUrl != null, onPressed: () => _openStore(context, appUrl)),
             ],
           ),
         ),

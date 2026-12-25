@@ -14,21 +14,15 @@ void openNotification(ProviderContainer container, GoRouter router, Map<String, 
     router.push(id == null ? '/notifications' : '/notifications/$id');
     return;
   }
-  openNotificationPath(container, router, path);
+  openNotificationPath(container, router, path, id);
   // 읽음으로 바꾸지 못해도 화면은 볼 수 있다
   if (id != null) markRead(container, id).ignore();
 }
 
-/// 앱에 있는 화면이면 앱에서, 없으면 웹에서 연다. 새 기능의 알림이 와도 앱을 다시 배포하지 않고 열 수 있다.
+/// 알림이 가리키는 화면을 연다. 이 버전의 앱에 없는 화면이면 알림 상세로, [id]도 없으면 알림함으로 간다.
 /// 수업 알림이면 출석할 수 있는 동안 세종대 앱까지 연다. 열지 못하면 시간표에 출석 단추가 있다.
-void openNotificationPath(ProviderContainer container, GoRouter router, String path) {
-  final uri = Uri.parse(path);
-  if (router.configuration.findMatch(uri).isError) {
-    openWebPage(path).ignore();
-  } else if (router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation != path) {
-    // 이미 보고 있는 화면(채팅방)이면 또 쌓지 않는다
-    router.push(path);
-  }
-  final attendUntil = int.tryParse(uri.queryParameters['attendUntil'] ?? '');
+void openNotificationPath(ProviderContainer container, GoRouter router, String path, String? id) {
+  if (!openScreen(router, path)) openScreen(router, id == null ? '/notifications' : '/notifications/$id');
+  final attendUntil = int.tryParse(Uri.parse(path).queryParameters['attendUntil'] ?? '');
   if (attendUntil != null && DateTime.now().millisecondsSinceEpoch < attendUntil) openAttendance(container).ignore();
 }

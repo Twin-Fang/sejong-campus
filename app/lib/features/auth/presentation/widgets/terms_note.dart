@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
-import '../../../../core/links/site_pages.dart';
 import '../../../../core/theme/app_colors.dart';
 
-/// 로그인하면 약관과 방침에 동의하게 된다는 안내. 밑줄 친 이름을 누르면 페이지가 열린다.
+/// 로그인하면 약관과 방침에 동의하게 된다는 안내. 밑줄 친 이름을 누르면 그 화면이 열린다.
 class TermsNote extends StatefulWidget {
   const TermsNote({super.key});
 
@@ -14,8 +14,8 @@ class TermsNote extends StatefulWidget {
 }
 
 class _TermsNoteState extends State<TermsNote> {
-  late final _terms = TapGestureRecognizer()..onTap = () => openSitePage(context, termsUrl);
-  late final _privacy = TapGestureRecognizer()..onTap = () => openSitePage(context, privacyUrl);
+  late final _terms = TapGestureRecognizer()..onTap = () => context.push('/terms');
+  late final _privacy = TapGestureRecognizer()..onTap = () => context.push('/privacy');
 
   @override
   void dispose() {

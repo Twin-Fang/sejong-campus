@@ -14,7 +14,6 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/solid_scenes.dart';
-import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
@@ -69,12 +68,6 @@ class _Body extends StatelessWidget {
 
   final NoticeDetail detail;
   final bool loggedIn;
-
-  Future<void> _openOriginal(BuildContext context) async {
-    if (!await openWebLink(detail.notice.url) && context.mounted) {
-      showErrorNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +194,7 @@ class _Body extends StatelessWidget {
         if (!gone)
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
-            child: AppButton(label: '원문 보기', onPressed: () => _openOriginal(context)),
+            child: AppButton(label: '원문 보기', onPressed: () => openLink(context, detail.notice.url)),
           ),
       ],
     );

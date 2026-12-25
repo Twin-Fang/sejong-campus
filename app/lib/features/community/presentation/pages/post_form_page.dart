@@ -6,11 +6,9 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/me.dart';
@@ -24,6 +22,7 @@ import '../widgets/attachment_field.dart';
 import '../widgets/community_gate.dart';
 import '../widgets/display_picker.dart';
 import '../widgets/pending_view.dart';
+import '../widgets/write_buttons.dart';
 
 // 서버 PostCreateRequest의 @Size와 맞춘다
 const _maxTitle = 100;
@@ -32,8 +31,6 @@ const _maxContent = 10000;
 // 관리자가 공간을 정하지 않은 게시판도 글을 쓰고 고칠 수 있어야 한다
 const _noSpace = 'NONE';
 const _groups = [...spaces, (_noSpace, '그 밖')];
-
-const _downPath = 'M6 9l6 6 6-6';
 
 String _titleOf({required bool edits}) => edits ? '글 고치기' : '글쓰기';
 
@@ -173,7 +170,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     return BackScaffold(
       title: _titleOf(edits: widget.post != null),
       actions: [
-        _SubmitButton(busy: _busy, onPressed: _ready && board != null ? _send : null),
+        SubmitButton(busy: _busy, onPressed: _ready && board != null ? _send : null),
         const SizedBox(width: AppSpace.s16),
       ],
       body: Column(
@@ -192,7 +189,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
                     loading: const SizedBox(height: 44),
                     builder: (_) => Align(
                       alignment: Alignment.centerLeft,
-                      child: _PickButton(
+                      child: PickButton(
                         label: board == null ? '어디에 올릴까요?' : _nameOf(board),
                         color: colors.fgBrand,
                         onPressed: () => _pickBoard(_groupsOf(choices, first: widget.space)),
@@ -250,7 +247,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
                   ),
                 ),
                 if (widget.post == null)
-                  _PickButton(
+                  PickButton(
                     label: _display.label,
                     semanticsLabel: '이름 표시 ${_display.label}',
                     color: colors.fgNeutral,
@@ -323,71 +320,4 @@ class _BoardSheet extends StatelessWidget {
       ),
     );
   }
-}
-
-/// 누르면 고르는 창이 올라오는 버튼. 지금 고른 것을 보여 준다.
-class _PickButton extends StatelessWidget {
-  const _PickButton({
-    required this.label,
-    required this.color,
-    required this.onPressed,
-    this.semanticsLabel,
-    this.filled = false,
-  });
-
-  final String label;
-  final String? semanticsLabel;
-  final Color color;
-  final bool filled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onPressed,
-    style: TextButton.styleFrom(
-      foregroundColor: color,
-      backgroundColor: filled ? context.colors.bgNeutralWeak : null,
-      minimumSize: const Size(0, 44),
-      padding: filled ? const EdgeInsets.symmetric(horizontal: AppSpace.s12) : EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r3)),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: AppSpace.s4,
-      children: [
-        Flexible(
-          child: Text(
-            label,
-            semanticsLabel: semanticsLabel,
-            style: const TextStyle(fontSize: AppFont.s15, fontWeight: AppFont.bold),
-          ),
-        ),
-        LineIcon(_downPath, size: 16, color: color),
-      ],
-    ),
-  );
-}
-
-/// 머리줄 오른쪽의 올리기.
-class _SubmitButton extends StatelessWidget {
-  const _SubmitButton({required this.busy, required this.onPressed});
-
-  final bool busy;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => FilledButton(
-    onPressed: onPressed,
-    style: FilledButton.styleFrom(
-      minimumSize: const Size(0, 40),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-      backgroundColor: context.colors.fgBrand,
-      foregroundColor: AppColors.onSolid,
-      disabledBackgroundColor: context.colors.bgNeutralWeak,
-      disabledForegroundColor: context.colors.fgSubtle,
-      shape: const StadiumBorder(),
-      textStyle: Theme.of(context).textTheme.labelLarge,
-    ),
-    child: Text(busy ? '올리고 있어요' : '올리기'),
-  );
 }

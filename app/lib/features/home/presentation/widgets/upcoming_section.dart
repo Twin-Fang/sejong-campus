@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_toast.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
 import 'home_section.dart';
 
-/// 곧 올라올 공지: 이번 날짜는 모르므로 지난번 게시일만 적는다. 누르면 지난 원문이 열린다.
+/// 곧 올라올 공지: 이번 날짜는 모르므로 지난번 게시일만 적는다. 누르면 지난 공지가 열린다.
 class UpcomingSection extends ConsumerWidget {
   const UpcomingSection({super.key});
 
@@ -47,17 +46,11 @@ class _UpcomingRow extends StatelessWidget {
 
   final UpcomingNotice row;
 
-  Future<void> _openOriginal(BuildContext context) async {
-    if (!await openWebLink(row.url) && context.mounted) {
-      showErrorNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return InkWell(
-      onTap: () => _openOriginal(context),
+      onTap: () => context.push('/notices/${row.id}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
