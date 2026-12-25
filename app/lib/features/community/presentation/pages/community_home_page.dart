@@ -66,7 +66,7 @@ class CommunityHomePage extends ConsumerWidget {
   }
 }
 
-/// 첫 화면에 보이는 것을 모두 다시 받는다. 하단 메뉴의 새 알림 점도 바뀐다.
+/// 첫 화면에 보이는 것을 모두 다시 받는다. 머리줄의 새 알림 점도 바뀐다.
 void refreshCommunityHome(WidgetRef ref) {
   ref
     ..invalidate(homePostsProvider)

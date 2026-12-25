@@ -14,9 +14,9 @@ import '../core/widgets/notice_toast.dart';
 import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
+import '../features/chat/presentation/providers/chat_rooms_provider.dart';
 import '../features/chat/presentation/widgets/chat_button.dart';
 import '../features/community/presentation/community_tab.dart';
-import '../features/community/presentation/providers/community_data_providers.dart';
 import '../features/intro/presentation/widgets/gate_zoom.dart';
 import '../features/me/presentation/providers/me_open_provider.dart';
 import '../features/me/presentation/widgets/credit_coin.dart';
@@ -130,7 +130,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     final subTitle = open?.editing?.title ?? open?.view?.title;
     final headline = Theme.of(context).textTheme.headlineSmall;
     final inCommunity = _isCommunity(widget);
-    final menu = menuOf(widget.uri, hasUnread: inCommunity && ref.watch(hasUnreadProvider));
+    final menu = menuOf(widget.uri, hasNewChat: inCommunity && (ref.watch(hasUnreadChatProvider).value ?? false));
     final scaffold = Scaffold(
       extendBody: true,
       appBar: inCommunity

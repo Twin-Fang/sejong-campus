@@ -18,12 +18,12 @@ final communityPlace = places.firstWhere((place) => place.path == CommunityTab.h
 typedef AppMenu = ({List<AppTab> tabs, int index, bool hasBack});
 
 /// 본체의 [uri]에서 보이는 메뉴. 커뮤니티는 자기 메뉴가 있다.
-AppMenu menuOf(Uri uri, {required bool hasUnread}) {
+AppMenu menuOf(Uri uri, {required bool hasNewChat}) {
   if (uri.path == CommunityTab.home.path) {
     return (
       tabs: [
         for (final tab in CommunityTab.values)
-          (label: tab.label, icon: tab.icon, path: tab.path, hasBadge: tab == CommunityTab.activity && hasUnread),
+          (label: tab.label, icon: tab.icon, path: tab.path, hasBadge: tab == CommunityTab.chat && hasNewChat),
       ],
       index: CommunityTab.of(uri).index,
       hasBack: true,

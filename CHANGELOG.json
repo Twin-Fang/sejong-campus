@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-25T16:54:16Z",
-    "currentVersion": "0.69.0",
+    "lastUpdated": "2026-12-25T17:26:54Z",
+    "currentVersion": "0.70.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,40 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 79
+    "totalReleases": 80
   },
   "releases": [
+    {
+      "version": "0.70.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-25",
+      "pr_number": 966,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 커뮤니티에서 채팅을 바로 열 수 있어요\n  * 채팅 목록에서 과목 채팅방에 바로 들어가요\n\n* **개선**\n  * 커뮤니티와 채팅 아이콘을 구분하기 쉽게 바꿨어요\n  * 내 활동을 커뮤니티 오른쪽 위에서 열어요\n  * 서비스를 옮길 때 나오는 알림이 더 잘 보여요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "커뮤니티에서 채팅을 바로 열 수 있어요",
+            "채팅 목록에서 과목 채팅방에 바로 들어가요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "커뮤니티와 채팅 아이콘을 구분하기 쉽게 바꿨어요",
+            "내 활동을 커뮤니티 오른쪽 위에서 열어요",
+            "서비스를 옮길 때 나오는 알림이 더 잘 보여요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.69.0",
       "project_type": "react",
