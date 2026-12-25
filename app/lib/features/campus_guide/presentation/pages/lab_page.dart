@@ -47,6 +47,7 @@ class LabPage extends ConsumerWidget {
   Widget _body(BuildContext context, Professor found) {
     final textTheme = Theme.of(context).textTheme;
     final homepage = found.homepageUrl;
+    final phdkim = found.phdkimUrl;
     final hasHomepage = homepage != null && _webUrl.hasMatch(homepage);
     final missing = [
       if (found.researchField.isEmpty) '연구분야',
@@ -67,6 +68,11 @@ class LabPage extends ConsumerWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: OutsideLink(label: '홈페이지 열기', url: homepage),
+          ),
+        if (phdkim != null && _webUrl.hasMatch(phdkim))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutsideLink(label: '김박사넷에서 보기', url: phdkim),
           ),
         if (_webUrl.hasMatch(found.sourceUrl))
           Align(

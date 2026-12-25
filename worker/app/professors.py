@@ -11,6 +11,7 @@ from bs4 import BeautifulSoup, Tag
 from app import ai
 from app.crawler import TIMEOUT_SECONDS, USER_AGENT, wait_for_spring
 from app.indexer import is_collecting
+from app.phdkim import link_professors, list_people
 from app.site import fetch
 from app.sources import DEPARTMENTS, DEPT
 
@@ -88,6 +89,16 @@ def embed_professors(professors: list[dict]) -> list[dict]:
     ]
 
 
+async def add_phdkim_links(professors: list[dict]) -> list[dict]:
+    """김박사넷을 읽지 못해도 교수 정보는 그대로 저장한다."""
+    try:
+        async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT_SECONDS) as site:
+            return link_professors(professors, await list_people(site))
+    except Exception:
+        logger.exception("김박사넷 주소 찾기 실패")
+        return professors
+
+
 def spring_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(
         base_url=os.environ["SPRING_BASE_URL"],
@@ -97,7 +108,7 @@ def spring_client() -> httpx.AsyncClient:
 
 
 async def refresh(spring: httpx.AsyncClient) -> None:
-    professors = await asyncio.to_thread(embed_professors, await collect())
+    professors = await asyncio.to_thread(embed_professors, await add_phdkim_links(await collect()))
     (await spring.put("/api/internal/professors", json=professors)).raise_for_status()
     logger.info("교수 %d명 저장", len(professors))
 

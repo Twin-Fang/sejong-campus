@@ -41,6 +41,7 @@ Professor professorFromJson(Map<String, dynamic> json) => Professor(
   researchField: json['researchField'] as String,
   office: json['office'] as String,
   homepageUrl: json['homepageUrl'] as String?,
+  phdkimUrl: json['phdkimUrl'] as String?,
   sourceUrl: json['sourceUrl'] as String,
 );
 

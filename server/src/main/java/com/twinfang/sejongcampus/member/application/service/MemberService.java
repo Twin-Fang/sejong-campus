@@ -130,6 +130,7 @@ public class MemberService {
     communityCommentRepository.clearWithdrawn();
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
     storedFileRepository.deleteWithdrawn(FilePurpose.MARKET_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.INQUIRY_IMAGE);
     // 탈퇴 전에 지워서 관리자만 보던 것도 남기지 않는다
     clubPostRepository.purgeWithdrawn();
     showcaseRepository.purgeWithdrawn();
