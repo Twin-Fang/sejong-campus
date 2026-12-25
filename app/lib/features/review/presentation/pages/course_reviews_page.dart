@@ -57,13 +57,12 @@ class CourseReviewsPage extends ConsumerWidget {
     );
   }
 
-  /// 강의평이 없으면 과목 이름이 오지 않아 들은 과목에서 찾는다.
+  /// 강의평이 없으면 과목 이름이 오지 않아 따로 찾는다.
   Widget _name(WidgetRef ref, String? reviewed, TextStyle? style) {
     if (reviewed != null) return Text(reviewed, style: style);
-    final taken = ref.watch(writableCoursesProvider);
-    if (taken.isLoading) return const SkeletonLine(.6, height: 26);
-    final course = taken.value?.courses.where((it) => it.courseNumber == courseNumber).firstOrNull;
-    return Text(course?.name ?? courseNumber, style: style);
+    final found = ref.watch(courseNameProvider(courseNumber));
+    if (found.isLoading) return const SkeletonLine(.6, height: 26);
+    return Text(found.value ?? courseNumber, style: style);
   }
 
   Widget _list(BuildContext context, WidgetRef ref, Paged<CourseReview> found) {
