@@ -354,7 +354,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       onChanged: (day) => setState(() => _startsOn = day),
     ),
     DayField(
-      label: '모집 마감일 (비우면 상시 모집이에요)',
+      label: '모집 마감일 (비우면 상시 모집)',
       day: _endsOn,
       clearable: true,
       onChanged: (day) => setState(() => _endsOn = day),

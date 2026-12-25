@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -55,6 +56,8 @@ class _LabPickerState extends ConsumerState<LabPicker> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text('연구실', style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
+                const SizedBox(height: AppSpace.s8),
                 Text('${picked.name} 교수', style: textTheme.titleLarge),
                 Text(picked.departments.join(', '), style: textTheme.bodyMedium),
               ],
