@@ -37,7 +37,6 @@ button.row:hover { transform: translateX(4px); }
 .eat { grid-template-columns: 1fr; padding: 8px 0; }
 .more { float: right; font-weight: 600; color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
 .none { font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); margin: 14px 0 0; }
-.retry { margin-top: 12px; }
 .go { margin: 10px 0 2px; }
 .go h3 { margin-top: 8px; }
 .from { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

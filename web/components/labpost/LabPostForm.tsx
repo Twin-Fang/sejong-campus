@@ -8,9 +8,11 @@ import { Chip } from "@/components/Chip";
 import { AttachmentField } from "@/components/community/AttachmentField";
 import c from "@/components/community/community.module.css";
 import m from "@/components/market/market.module.css";
+import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { createLabPost, getProfessors, putLabPost, type AuthorDisplay, type LabPostDetail, type LabPostType, type LabTarget, type Professor } from "@/lib/api";
-import { attempt, DISPLAYS, myLabel } from "@/lib/community";
+import { attempt, DISPLAYS, myLabel, reasonOf } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { RECRUITS, TARGETS, TYPES } from "@/lib/labpost";
 import { useMe } from "@/lib/me";
 import s from "./labpost.module.css";
@@ -25,23 +27,25 @@ export function LabPostForm({ detail, labId }: { detail?: LabPostDetail; labId?:
   const me = useMe(), router = useRouter(), old = detail?.post;
   const [professors, setProfessors] = useState<Professor[]>([]), [finding, setFinding] = useState("");
   // 교수가 목록에서 빠진 글은 id가 null이고, 그대로 올리면 서버가 연구실을 바꾸지 않는다
-  const [lab, setLab] = useState<Lab | null>(old ? { id: old.professorKey, name: old.professorName, departments: old.departments } : null);
-  const [type, setType] = useState<LabPostType>(old?.type ?? "RECRUIT"), [title, setTitle] = useState(old?.title ?? ""), [field, setField] = useState(old?.researchField ?? "");
-  const [targets, setTargets] = useState<LabTarget[]>(old?.targets ?? []), [startsOn, setStartsOn] = useState(old?.startsOn ?? ""), [endsOn, setEndsOn] = useState(old?.endsOn ?? "");
-  const [applyMethod, setApplyMethod] = useState(detail?.applyMethod ?? ""), [content, setContent] = useState(detail?.content ?? "");
-  const [files, setFiles] = useState(detail?.files ?? []), [display, setDisplay] = useState<AuthorDisplay>("PARTIAL");
+  const [labsError, setLabsError] = useState(""), [tries, setTries] = useState(0);
+  const [lab, setLab] = useKept<Lab | null>("lab", old ? { id: old.professorKey, name: old.professorName, departments: old.departments } : null);
+  const [type, setType] = useKept<LabPostType>("type", old?.type ?? "RECRUIT"), [title, setTitle] = useKept("title", old?.title ?? ""), [field, setField] = useKept("field", old?.researchField ?? "");
+  const [targets, setTargets] = useKept<LabTarget[]>("targets", old?.targets ?? []), [startsOn, setStartsOn] = useKept("startsOn", old?.startsOn ?? ""), [endsOn, setEndsOn] = useKept("endsOn", old?.endsOn ?? "");
+  const [applyMethod, setApplyMethod] = useKept("applyMethod", detail?.applyMethod ?? ""), [content, setContent] = useKept("content", detail?.content ?? "");
+  const [files, setFiles] = useKept("files", detail?.files ?? []), [display, setDisplay] = useKept<AuthorDisplay>("display", "PARTIAL");
   const [uploading, setUploading] = useState(false), [sending, setSending] = useState(false);
   function pick(found: Professor) {
     setLab(found);
     setField(found.researchField.slice(0, MAX_FIELD));
   }
   useEffect(() => {
-    void attempt(() => getProfessors().then((all) => {
+    getProfessors().then((all) => {
       setProfessors(all);
       const found = all.find((p) => p.id === labId);
       if (found) pick(found);
-    }));
-  }, [labId]);
+    }, (err) => setLabsError(reasonOf(err)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pick은 값을 바꾸기만 해서 그릴 때마다 새로 부를 까닭이 없다
+  }, [labId, tries]);
 
   const recruiting = type === "RECRUIT", disordered = recruiting && !!startsOn && !!endsOn && endsOn < startsOn;
   const missing = [!lab && "연구실", !title.trim() && "제목", recruiting && !targets.length && "모집 대상", recruiting && !applyMethod.trim() && "지원 방법", !content.trim() && "내용"].filter(Boolean);
@@ -76,7 +80,7 @@ export function LabPostForm({ detail, labId }: { detail?: LabPostDetail; labId?:
           <h2>연구실</h2>
           <div className={s.picked}><span>{lab.name} 교수<small>{lab.departments.join(", ")}</small></span><Button onClick={() => { setLab(null); setFinding(""); }}>다시 고르기</Button></div>
         </>
-      ) : (
+      ) : labsError ? <SectionFailed message={`연구실을 불러오지 못했어요. ${labsError}`} onRetry={() => { setLabsError(""); setTries((n) => n + 1); }} /> : (
         <>
           <TextField label="연구실" type="search" placeholder="교수 이름이나 학과로 찾아보세요" maxLength={40} autoComplete="off" value={finding} onChange={(e) => setFinding(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
           {labs.length ? <ul className={s.labs} aria-label="찾은 연구실">{labs.slice(0, SHOWN_LABS).map((p) => <li key={p.id}><button type="button" onClick={() => pick(p)}>{p.name} {p.position}<small>{p.departments.join(", ")}</small></button></li>)}</ul> : null}

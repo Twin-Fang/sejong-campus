@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useGoBack } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import ui from "@/components/ui.module.css";
+import p from "./SectionFailed.module.css";
 import { StateScreen } from "./StateScreen";
 
 const HOME = <Link href="/" className={`${ui.btn} ${ui.link}`}>홈으로 가기</Link>;
@@ -20,7 +21,7 @@ export function Missing({ title }: { title: string }) {
   );
 }
 
-/** 서버에서 받아 오지 못했다. 설명에는 서버가 알려 준 까닭을 그대로 보인다. */
+/** 화면 전체를 받아 오지 못했다. 설명에는 서버가 알려 준 까닭을 그대로 보인다. */
 export function LoadFailed({ title, desc }: { title: string; desc: string }) {
   const goBack = useGoBack();
   return (
@@ -29,5 +30,17 @@ export function LoadFailed({ title, desc }: { title: string; desc: string }) {
       main={<Button variant="main" onClick={() => location.reload()}>다시 시도하기</Button>}
       links={<><Button variant="link" onClick={goBack}>뒤로 가기</Button>{HOME}</>}
     />
+  );
+}
+
+type SectionProps = { message: string; /** 없으면 화면을 새로 연다 */ onRetry?: () => void; /** 둘레 여백과 글자 크기를 바꿀 때 쓴다 */ className?: string; /** 버튼이 자리를 가득 채운다 */ wide?: boolean };
+
+/** 화면의 한 구역만 받아 오지 못했다. 그 자리에 무엇을 왜 못 받았는지와 다시 시도하기를 보인다. */
+export function SectionFailed({ message, onRetry = () => location.reload(), className = "", wide }: SectionProps) {
+  return (
+    <div className={`${p.part} ${wide ? p.wide : ""} ${className}`} role="alert">
+      <p>{message}</p>
+      <Button onClick={onRetry}>다시 시도하기</Button>
+    </div>
   );
 }

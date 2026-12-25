@@ -44,7 +44,11 @@ class MyInquiriesPage extends ConsumerWidget {
           ],
         ),
         AsyncValue(isLoading: true) => const SkeletonList(row: SkeletonRow(lines: [.75, .5])),
-        AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(inquiriesProvider)),
+        AsyncValue(:final error?) => MessageView.error(
+          error,
+          title: '문의를 불러오지 못했어요',
+          onRetry: () => ref.invalidate(inquiriesProvider),
+        ),
         _ => const SizedBox.shrink(),
       },
     );

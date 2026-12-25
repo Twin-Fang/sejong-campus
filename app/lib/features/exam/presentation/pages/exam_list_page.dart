@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/section_failed.dart';
 import '../../domain/entities/exam.dart';
 import '../providers/exam_data_providers.dart';
 import '../widgets/exam_tile.dart';
@@ -145,11 +146,9 @@ class _ExamListPageState extends ConsumerState<ExamListPage> {
                   ] else if (async.hasError && !async.isLoading)
                     Padding(
                       padding: const EdgeInsets.all(AppSpace.s20),
-                      child: Column(
-                        children: [
-                          Text(errorMessageOf(async.error!), style: textTheme.bodyLarge),
-                          AppLinkButton(label: '다시 시도하기', onPressed: () => ref.invalidate(examListProvider(_filter))),
-                        ],
+                      child: SectionFailed(
+                        '자료를 불러오지 못했어요. ${errorMessageOf(async.error!)}',
+                        onRetry: () => ref.invalidate(examListProvider(_filter)),
                       ),
                     )
                   else

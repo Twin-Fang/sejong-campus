@@ -17,6 +17,7 @@ import { UpcomingNotices } from "@/components/home/UpcomingNotices";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
+import { SectionFailed } from "@/components/state/AppStates";
 import { campusBuildings, getActivities, getCampusMap, getContests, getHome, getSaves, SAVES_CHANGED, type CampusMapData, type HomeData } from "@/lib/api";
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
@@ -140,7 +141,9 @@ export default function HomePage() {
       {campus && home?.upcoming.length ? <UpcomingNotices rows={home.upcoming} /> : null}
       {mine ? <FitNotices rows={home.recommended} /> : null}
       {mine && student ? <Outside rows={outside} onRetry={(kind) => { setOutside((o) => ({ ...o, [kind]: null })); loadOutside(kind); }} /> : null}
-      {mine ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : null}
+      {!mine ? null : home.knowledge ? <MyKnowledge knowledge={home.knowledge} unlocks={home.unlocks} me={me} /> : (
+        <section className={s.sec} id="know"><h2>내 브레인</h2><SectionFailed className={s.none} message="저장하고 열어 본 공지를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요." /></section>
+      )}
       {campus ? <BuildingNames buildings={campus.buildings} onShow={show} /> : <BuildingsSkeleton />}
       <section className={`${s.sec} ${s.end}`} id="ask">
         <h2>더 궁금한 게 있나요?</h2>

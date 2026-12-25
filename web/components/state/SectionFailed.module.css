@@ -1,0 +1,4 @@
+/* 쓰는 화면이 className으로 자리와 글자 크기를 바꿀 수 있게 우선순위를 낮춘다 */
+:where(.part) { margin: 16px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+:where(.part p) { margin: 0 0 12px; }
+:where(.wide button) { display: block; width: 100%; }

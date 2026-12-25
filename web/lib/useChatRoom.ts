@@ -5,6 +5,7 @@ import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setC
 import { prepare } from "./attachments";
 import { listenChat, refreshRooms, setViewing } from "./chat";
 import { attempt, reasonOf } from "./community";
+import { useKept } from "./kept";
 import { toastError } from "./toast";
 
 /** 보내는 중이거나 보내지 못한 메시지. fileIds는 이미 올린 사진이라 다시 보낼 때 또 올리지 않는다 */
@@ -25,7 +26,9 @@ function useVisible() {
 /** 채팅방 하나. 처음에 최근 메시지를 받고, 그 뒤는 실시간으로 받으며 빠진 것은 번호로 이어 받는다. 방이 바뀌면 key로 새로 그린다 */
 export function useChatRoom(roomId: string) {
   const [detail, setDetail] = useState<ChatRoomDetail | null>(null), [error, setError] = useState<unknown>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]), [hasOlder, setHasOlder] = useState(false), [outgoing, setOutgoing] = useState<Outgoing[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]), [hasOlder, setHasOlder] = useState(false), [outgoing, setOutgoing] = useKept<Outgoing[]>("outgoing", []);
+  // 보내다 로그인이 풀려 남은 메시지는 다시 보내기를 누르게 한다
+  useEffect(() => { setOutgoing((now) => now.map((it) => ({ ...it, failed: true }))); }, [setOutgoing]);
   const visible = useVisible();
   // filled까지는 빠진 번호가 없는지 이미 확인했다. 처음 받기 전에는 null이다
   const filled = useRef<number | null>(null), highest = useRef(0), filling = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -68,7 +71,7 @@ export function useChatRoom(roomId: string) {
     if (filled.current === null) return;
     if (message.seq === filled.current + 1) filled.current = message.seq;
     else if (message.seq > filled.current) fillSoon();
-  }, [fillSoon]);
+  }, [fillSoon, setOutgoing]);
 
   useEffect(() => {
     const stop = listenChat({

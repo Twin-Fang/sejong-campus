@@ -9,15 +9,16 @@ import m from "@/components/market/market.module.css";
 import { TextField } from "@/components/TextField";
 import { putClubIntroduction, type Club } from "@/lib/api";
 import { attempt } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { toast } from "@/lib/toast";
 import { ImagePicker } from "../../../ImagePicker";
 import { ManagedClub } from "../ManagedClub";
 
 function IntroductionForm({ club }: { club: Club }) {
   const router = useRouter();
-  const [summary, setSummary] = useState(club.summary ?? ""), [description, setDescription] = useState(club.description ?? "");
-  const [meeting, setMeeting] = useState(club.meeting ?? ""), [fee, setFee] = useState(club.fee ?? ""), [channelUrl, setChannelUrl] = useState(club.channelUrl ?? "");
-  const [logo, setLogo] = useState(club.logo), [sending, setSending] = useState(false);
+  const [summary, setSummary] = useKept("summary", club.summary ?? ""), [description, setDescription] = useKept("description", club.description ?? "");
+  const [meeting, setMeeting] = useKept("meeting", club.meeting ?? ""), [fee, setFee] = useKept("fee", club.fee ?? ""), [channelUrl, setChannelUrl] = useKept("channelUrl", club.channelUrl ?? "");
+  const [logo, setLogo] = useKept("logo", club.logo), [sending, setSending] = useState(false);
   const link = channelUrl.trim(), badUrl = !!link && !link.startsWith("https://"), ready = !!summary.trim() && !badUrl && !sending;
   async function send(e: React.FormEvent) {
     e.preventDefault();

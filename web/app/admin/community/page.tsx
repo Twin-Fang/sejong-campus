@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import { deleteBoard, getAdminBoards, putBoardHidden, putBoardOrder, type AdminBoard } from "@/lib/api";
+import { SPACES, topicOf } from "@/lib/community";
 import { toast, toastError } from "@/lib/toast";
 import { useFail, useLoad } from "../useLoad";
 import { BoardForm } from "./BoardForm";
@@ -59,7 +60,7 @@ export default function BoardsPage() {
                     <ActionIcon variant="default" size="lg" aria-label={`${board.name} 아래로 옮기기`} disabled={busy || i === boards.length - 1} onClick={() => move(i, 1)}><Icon name="down" size={18} /></ActionIcon>
                   </div>
                 </Table.Td>
-                <Table.Td><strong className={s.name}>{board.name}</strong><p className={s.meta}>{board.description}</p></Table.Td>
+                <Table.Td><strong className={s.name}>{board.name}</strong><p className={s.meta}>{SPACES.find((it) => it.value === board.space)?.label ?? "공간 없음"}{board.space ? ` · ${topicOf(board)}` : ""}</p><p className={s.meta}>{board.description}</p></Table.Td>
                 <Table.Td>글 {board.postCount.toLocaleString()}개</Table.Td>
                 <Table.Td>
                   <Switch aria-label={`${board.name} 학생에게 보이기`} label={board.hidden ? "숨겼어요" : "보여요"} checked={!board.hidden} disabled={busy}

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
 
@@ -22,11 +21,7 @@ class PendingView extends StatelessWidget {
       // 하단 메뉴가 떠 있는 탭에서는 버튼을 메뉴 위에 둔다
       return Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        child: MessageView(
-          message: '$failed\n${errorMessageOf(async.error!)}',
-          actionLabel: '다시 시도하기',
-          onAction: onRetry,
-        ),
+        child: MessageView.error(async.error!, title: failed, onRetry: onRetry),
       );
     }
     return const Padding(

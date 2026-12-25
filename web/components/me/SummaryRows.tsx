@@ -10,7 +10,8 @@ import { nextClass, onVacation } from "@/lib/timetable";
 import { CompetencyRadar, DayRail, GradeTrend } from "./MeArt";
 import s from "./me.module.css";
 
-export type Loaded<T> = { value: T | null; failed: boolean };
+/** failed는 받지 못한 까닭이고, 실패하지 않았으면 빈 글자다 */
+export type Loaded<T> = { value: T | null; failed: string };
 const FAILED = "불러오지 못했어요";
 
 // 주소의 #이름으로 자세한 화면을 연다. next/link는 #만 바뀌면 hashchange를 내지 않아 a를 쓴다
@@ -19,7 +20,7 @@ function Row({ to, name, answer, get, art }: { to: string; name: string; answer:
 }
 
 /** 아래(넓은 화면은 오른쪽): 시간표, 성적과 졸업 요건, 역량, 계정. 기능의 이름을 크게 적고 그 답을 아래에 둔다. 누르면 자세히 본다. */
-export function SummaryRows({ academic, competency, schedule, credit }: { academic: Loaded<Academic>; competency: Loaded<Competency>; schedule: ScheduleRow[] | null; credit: Credit | null }) {
+export function SummaryRows({ academic, competency, schedule, credit }: { academic: Loaded<Academic>; competency: Loaded<Competency>; schedule: ScheduleRow[] | null; credit: Loaded<Credit> }) {
   const [now] = useState(() => new Date());
   const record = academic.value?.result, scores = competency.value?.result;
   const waiting = <Skeleton w="9em" />;
@@ -40,7 +41,7 @@ export function SummaryRows({ academic, competency, schedule, credit }: { academ
       {scores
         ? <Row to="competency" name="역량 점수" answer={scores.ranking ? `회원 가운데 상위 ${scores.ranking.topPercent}%예요` : `${Math.round(scores.total).toLocaleString("ko-KR")}점을 모았어요`} art={<CompetencyRadar result={scores} />} />
         : <Row to="competency" name="역량 점수" get={competency.value?.consented === false} answer={competency.value ? (competency.value.consented ? "아직 받지 못했어요" : "동의하고 받기") : competency.failed ? FAILED : waiting} />}
-      {credit ? <Row to="credit" name="크레딧" answer={`${credit.balance.toLocaleString("ko-KR")}크레딧이 있어요`} art={<Icon name="coin" size={28} />} /> : null}
+      <Row to="credit" name="크레딧" answer={credit.value ? `${credit.value.balance.toLocaleString("ko-KR")}크레딧이 있어요` : credit.failed ? FAILED : waiting} art={<Icon name="coin" size={28} />} />
       <Row to="account" name="계정" answer="관심 분야, 로그아웃" />
     </aside>
   );

@@ -61,6 +61,15 @@ final homePostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier
   }),
 );
 
+/// 커뮤니티 첫 화면의 새 글. 장터 글은 장터 구역에 있어 빼고, 빼고도 남도록 넉넉히 받는다.
+final recentPostsProvider =
+    AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<PostSummary>>, List<PostSummary>?>(
+      () => StudentValueNotifier((ref) async {
+        final found = await ref.watch(communityRepositoryProvider).getPosts(boardId: null, query: '', size: 50);
+        return found.items.where((post) => post.boardId != marketBoardId).toList();
+      }),
+    );
+
 final boardsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<Board>>, List<Board>?>(
   () => StudentValueNotifier((ref) => ref.watch(communityRepositoryProvider).getBoards()),
 );
@@ -81,6 +90,10 @@ final notificationsProvider =
         idOf: (notification) => notification.id,
       ),
     );
+
+final myPostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<PostSummary>>, List<PostSummary>?>(
+  () => StudentValueNotifier((ref) => ref.watch(communityRepositoryProvider).getMyPosts()),
+);
 
 /// 사진의 내용. [postId]가 null이면 아직 글에 붙이지 않은, 내가 올린 사진이다.
 final attachmentImageProvider = FutureProvider.autoDispose.family<Uint8List, ({String? postId, String id})>(

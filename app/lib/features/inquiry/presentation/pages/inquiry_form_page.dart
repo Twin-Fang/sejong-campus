@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../auth/presentation/keeps_draft.dart';
 import '../../domain/entities/inquiry.dart';
 import '../../inquiry_providers.dart';
 import '../providers/inquiry_data_providers.dart';
@@ -22,6 +23,8 @@ import '../widgets/inquiry_photo_field.dart';
 const _maxLength = 2000;
 const _later = '지금은 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.';
 
+typedef _Draft = ({InquiryType type, String content, List<UploadedPhoto> photos});
+
 /// 문의하기. 종류와 내용, 사진이 한 화면에 있고 종류를 바꿔도 적은 것이 남는다.
 class InquiryFormPage extends ConsumerStatefulWidget {
   const InquiryFormPage({super.key});
@@ -30,12 +33,25 @@ class InquiryFormPage extends ConsumerStatefulWidget {
   ConsumerState<InquiryFormPage> createState() => _InquiryFormPageState();
 }
 
-class _InquiryFormPageState extends ConsumerState<InquiryFormPage> {
+class _InquiryFormPageState extends ConsumerState<InquiryFormPage> with KeepsDraft<InquiryFormPage, _Draft> {
   final _content = TextEditingController();
   var _type = InquiryType.question;
   var _photos = <UploadedPhoto>[];
   var _uploading = false;
   var _sending = false;
+
+  @override
+  String get draftName => '문의';
+
+  @override
+  _Draft get draft => (type: _type, content: _content.text, photos: _photos);
+
+  @override
+  set draft(_Draft kept) {
+    _type = kept.type;
+    _content.text = kept.content;
+    _photos = kept.photos;
+  }
 
   @override
   void dispose() {

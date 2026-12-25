@@ -12,6 +12,7 @@ import { INQUIRIES } from "@/components/me/views";
 import { ApiError, createInquiry, type Attachment, type InquiryEnvironment, type InquiryType } from "@/lib/api";
 import { readEnvironment } from "@/lib/environment";
 import { typeLabel, TYPES } from "@/lib/inquiry";
+import { useKept } from "@/lib/kept";
 import { toast, toastError } from "@/lib/toast";
 import { GROUPS, InquiryFrame } from "../InquiryFrame";
 
@@ -21,11 +22,10 @@ const MAX_LENGTH = 2000;
 
 export default function NewInquiryPage() {
   const router = useRouter(), title = useRef<HTMLHeadingElement>(null);
-  const [type, setType] = useState<InquiryType>("QUESTION"), [content, setContent] = useState("");
-  const [files, setFiles] = useState<Attachment[]>([]), [uploading, setUploading] = useState(false), [sending, setSending] = useState(false);
-  const [environment, setEnvironment] = useState<InquiryEnvironment | null>(null);
+  const [type, setType] = useKept<InquiryType>("type", "QUESTION"), [content, setContent] = useKept("content", "");
+  const [files, setFiles] = useKept<Attachment[]>("files", []), [uploading, setUploading] = useState(false), [sending, setSending] = useState(false);
+  const [environment, setEnvironment] = useState<InquiryEnvironment | null>(() => (type === "BUG" ? readEnvironment() : null));
   const ready = content.trim() !== "" && !uploading && !sending;
-  // 브라우저 정보는 서버에서 그릴 때 알 수 없어 고른 뒤에 읽는다
   const pick = (next: InquiryType) => { setType(next); setEnvironment(next === "BUG" ? readEnvironment() : null); };
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
 

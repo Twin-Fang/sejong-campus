@@ -1,29 +1,38 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { SectionFailed } from "@/components/state/AppStates";
 import { createPost, getBoards, putPost, type AuthorDisplay, type Board, type Post } from "@/lib/api";
-import { attempt, BOARD_HOMES, DISPLAYS, myLabel } from "@/lib/community";
+import { attempt, canWrite, DISPLAYS, myLabel, SPACES, topicOf } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { useMe } from "@/lib/me";
+import { useLoad } from "@/lib/useLoad";
 import { AttachmentField } from "./AttachmentField";
 import s from "./community.module.css";
 
-/** 글쓰기와 고치기. post를 주면 고친다. 이름 표시는 올린 뒤에 바꿀 수 없어서 새 글에서만 고른다. */
-export function PostForm({ post, boardId }: { post?: Post; boardId?: string | null }) {
+// 관리자가 공간을 정하지 않은 게시판도 글을 쓰고 고칠 수 있어야 한다
+const NO_SPACE = "NONE", GROUPS = [...SPACES, { value: NO_SPACE, label: "그 밖" }];
+
+/** 글쓰기와 고치기. post를 주면 고친다. boardId와 space는 보던 게시판과 공간이다. 이름 표시는 올린 뒤에 바꿀 수 없어서 새 글에서만 고른다. */
+export function PostForm({ post, boardId, space }: { post?: Post; boardId?: string | null; space?: string | null }) {
   const me = useMe(), router = useRouter();
-  const [boards, setBoards] = useState<Board[]>([]);
-  const [board, setBoard] = useState(post?.boardId ?? boardId ?? null);
-  const [title, setTitle] = useState(post?.title ?? ""), [content, setContent] = useState(post?.content ?? "");
-  const [display, setDisplay] = useState<AuthorDisplay>("PARTIAL");
-  const [files, setFiles] = useState(post?.files ?? []), [uploading, setUploading] = useState(false);
+  const { value: boards = [], error, retry } = useLoad(getBoards);
+  const [board, setBoard] = useKept("board", post?.boardId ?? boardId ?? null);
+  const [picked, setPicked] = useKept("picked", space ?? null);
+  const [title, setTitle] = useKept("title", post?.title ?? ""), [content, setContent] = useKept("content", post?.content ?? "");
+  const [display, setDisplay] = useKept<AuthorDisplay>("display", "PARTIAL");
+  const [files, setFiles] = useKept("files", post?.files ?? []), [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
-  useEffect(() => { void attempt(() => getBoards().then((found) => setBoards(found.filter((b) => !BOARD_HOMES[b.id])))); }, []);
   // 해가 바뀌어 새로 쓸 수 없어도, 전에 쓴 글은 그 게시판에서 고친다
-  const choices = boards.filter((b) => b.writable || b.id === post?.boardId);
-  const ready = choices.some((b) => b.id === board) && title.trim() !== "" && content.trim() !== "" && !sending && !uploading;
+  const choices = boards.filter((b) => canWrite(b) || b.id === post?.boardId);
+  const groupOf = (b: Board) => b.space ?? NO_SPACE, chosen = choices.find((b) => b.id === board);
+  // 고른 게시판이 있으면 그 공간이고, 없으면 방금 누른 공간이다
+  const group = chosen ? groupOf(chosen) : picked, topics = choices.filter((b) => groupOf(b) === group);
+  const ready = !!chosen && title.trim() !== "" && content.trim() !== "" && !sending && !uploading;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -38,16 +47,24 @@ export function PostForm({ post, boardId }: { post?: Post; boardId?: string | nu
     if (ok) router.replace(`/community/${id}`);
     else setSending(false);
   }
-  const hint = boards.find((b) => b.id === board)?.description;
   return (
     <form className={s.form} onSubmit={send}>
       <BackLink className={`${s.back} hit`} />
       <h1>{post ? "글 고치기" : "글쓰기"}</h1>
-      <div className={s.chips} role="group" aria-label="게시판 고르기">
-        {choices.map((b) => <Chip key={b.id} selected={b.id === board} onClick={() => setBoard(b.id)}>{b.name}</Chip>)}
-      </div>
+      {error ? <SectionFailed className={s.none} message={`게시판을 불러오지 못했어요. ${error}`} onRetry={retry} /> : (
+        <div className={s.pick}>
+          <div className={s.chips} role="group" aria-label="공간 고르기">
+            {GROUPS.filter((g) => choices.some((b) => groupOf(b) === g.value)).map((g) => <Chip key={g.value} selected={g.value === group} onClick={() => { if (g.value !== group) { setPicked(g.value); setBoard(null); } }}>{g.label}</Chip>)}
+          </div>
+          {topics.length ? (
+            <div className={s.chips} role="group" aria-label="주제 고르기">
+              {topics.map((b) => <Chip key={b.id} selected={b === chosen} onClick={() => setBoard(b.id)}>{topicOf(b)}</Chip>)}
+            </div>
+          ) : null}
+        </div>
+      )}
       <input className={s.title} aria-label="제목" placeholder="제목을 적어 보세요" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
-      <textarea className={s.body} aria-label="내용" placeholder={hint ?? "게시판을 고르고 내용을 적어 보세요"} maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} />
+      <textarea className={s.body} aria-label="내용" placeholder={chosen?.description || "공간과 주제를 고르고 내용을 적어 보세요"} maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} />
       <AttachmentField files={files} onChange={setFiles} onBusy={setUploading} />
       {post ? null : (
         <section className={s.display}>

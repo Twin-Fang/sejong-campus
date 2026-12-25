@@ -5,7 +5,8 @@ import { Suspense } from "react";
 import { PostForm } from "@/components/community/PostForm";
 
 function Write() {
-  return <PostForm boardId={useSearchParams().get("board")} />;
+  const params = useSearchParams();
+  return <PostForm boardId={params.get("board")} space={params.get("space")} />;
 }
 export default function WritePage() {
   return <Suspense><Write /></Suspense>;

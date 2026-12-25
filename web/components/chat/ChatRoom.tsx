@@ -9,6 +9,7 @@ import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, chatPhotoUrl, type ChatMessage } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { toastError } from "@/lib/toast";
 import type { ChatRoomState, Outgoing } from "@/lib/useChatRoom";
 import { clock, fullDay, seoulTime } from "@/lib/when";
@@ -122,7 +123,7 @@ function Sending({ message: { content, photos, failed }, onResend, onDiscard }: 
 }
 
 function Write({ onSend }: { onSend: (content: string, files?: File[]) => void }) {
-  const [text, setText] = useState(""), picker = useRef<HTMLInputElement>(null), input = useRef<HTMLTextAreaElement>(null);
+  const [text, setText] = useKept("text", ""), picker = useRef<HTMLInputElement>(null), input = useRef<HTMLTextAreaElement>(null);
   function submit() {
     if (!text.trim()) return;
     onSend(text.trim());

@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../auth/presentation/keeps_draft.dart';
 import '../../domain/entities/course_review.dart';
 import '../providers/review_data_providers.dart';
 
@@ -41,7 +42,16 @@ class ReviewForm extends ConsumerStatefulWidget {
   ConsumerState<ReviewForm> createState() => _ReviewFormState();
 }
 
-class _ReviewFormState extends ConsumerState<ReviewForm> {
+typedef _Draft = ({
+  String instructorText,
+  String content,
+  String? instructor,
+  int rating,
+  Workload? workload,
+  ExamStyle? exam,
+});
+
+class _ReviewFormState extends ConsumerState<ReviewForm> with KeepsDraft<ReviewForm, _Draft> {
   late final _instructorText = TextEditingController(text: widget.first?.instructor);
   late final _content = TextEditingController(text: widget.first?.content);
   late String? _instructor = widget.first?.instructor;
@@ -49,6 +59,29 @@ class _ReviewFormState extends ConsumerState<ReviewForm> {
   late Workload? _workload = widget.first?.workload;
   late ExamStyle? _exam = widget.first?.exam;
   bool _busy = false;
+
+  @override
+  String get draftName => '강의평 ${widget.courseNumber}';
+
+  @override
+  _Draft get draft => (
+    instructorText: _instructorText.text,
+    content: _content.text,
+    instructor: _instructor,
+    rating: _rating,
+    workload: _workload,
+    exam: _exam,
+  );
+
+  @override
+  set draft(_Draft kept) {
+    _instructorText.text = kept.instructorText;
+    _content.text = kept.content;
+    _instructor = kept.instructor;
+    _rating = kept.rating;
+    _workload = kept.workload;
+    _exam = kept.exam;
+  }
 
   @override
   void dispose() {

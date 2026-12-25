@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/section_failed.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
 
@@ -58,7 +59,10 @@ class GraduationPlanCard extends ConsumerWidget {
             const SizedBox(height: AppSpace.s8),
             const MutedText('남은 학점, 졸업 인증, 필수과목 이름만 AI에 보내 정리했어요. 신청하기 전에 학과 사무실에 확인해 주세요.'),
           ] else if (failed)
-            const MutedText('지금은 할 일을 정리하지 못했어요. 남은 요건은 아래에서 볼 수 있어요.')
+            SectionFailed(
+              '지금은 할 일을 정리하지 못했어요. 남은 요건은 아래에서 볼 수 있어요.',
+              onRetry: () => ref.invalidate(graduationPlanProvider),
+            )
           else ...[
             const MutedText('AI가 남은 요건을 살펴보고 있어요.'),
             const Skeleton(height: 24),

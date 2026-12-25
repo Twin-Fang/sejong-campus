@@ -7,6 +7,7 @@ import c from "@/components/classroom/classroom.module.css";
 import type { useSchool } from "@/components/classroom/useSchool";
 import { Icon } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { StepBar } from "@/components/StepBar";
 import type { ClassicExam } from "@/lib/api";
 import { calendarOf, isOpenExam } from "@/lib/classics";
@@ -29,7 +30,7 @@ export function ExamPicker({ exams, picked, onPick, onBack, onNext }: { exams: R
       <button type="button" className={c.back} onClick={onBack}><Icon name="arrow" />뒤로</button>
       <StepBar step={2} total={3} />
       <h1 className={s.title}>언제 볼까요?</h1>
-      {exams.error ? <><p className={a.none}>{exams.error}</p><Button className={c.wide} onClick={exams.reload}>다시 시도하기</Button></>
+      {exams.error ? <SectionFailed wide message={exams.error} onRetry={exams.reload} />
         : exams.loading ? <p className={c.hint} inert><Skeleton h="280px" radius="16" /></p>
         : !open.size ? <p className={a.none}>한 달 안에 자리가 남은 시험이 없어요. 새 시험이 열리면 여기에서 예약할 수 있어요.</p> : <>
           <p className={a.sub}>색이 있는 날에 시험을 볼 수 있어요.</p>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/Button";
+import { SectionFailed } from "@/components/state/AppStates";
 import { recordView, type CampusEvent, type HomeData } from "@/lib/api";
 import { eventBuildings, eventClock, postedLabel } from "@/lib/campus";
 import { interestLabel } from "@/lib/interests";
@@ -13,12 +13,7 @@ export function TodayCampus({ events, closing, failed, onPoint }: { events: Camp
   return (
     <section className={s.sec} id="today">
       <h2>오늘의 캠퍼스<Link href="/map">지도에서 보기</Link></h2>
-      {failed ? (
-        <>
-          <p className={s.none}>오늘의 소식을 다 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</p>
-          <Button variant="link" onClick={() => location.reload()}>다시 시도하기</Button>
-        </>
-      ) : events.length + closing.length === 0 ? <p className={s.none}>오늘은 열리는 행사와 마감이 없어요. 지도에서 다가오는 행사를 볼 수 있어요.</p> : null}
+      {failed ? <SectionFailed className={s.none} message="오늘의 소식을 다 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요." /> : events.length + closing.length === 0 ? <p className={s.none}>오늘은 열리는 행사와 마감이 없어요. 지도에서 다가오는 행사를 볼 수 있어요.</p> : null}
       <div className={s.cols}>
         {events.length > 0 ? (
           <div>

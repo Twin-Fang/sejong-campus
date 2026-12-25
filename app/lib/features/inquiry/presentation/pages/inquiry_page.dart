@@ -46,7 +46,11 @@ class InquiryPage extends ConsumerWidget {
           scene: SolidScene.lost,
           message: '문의를 찾지 못했어요.',
         ),
-        AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(inquiryProvider(id))),
+        AsyncValue(:final error?) => MessageView.error(
+          error,
+          title: '문의를 불러오지 못했어요',
+          onRetry: () => ref.invalidate(inquiryProvider(id)),
+        ),
         _ => const SizedBox.shrink(),
       },
     );

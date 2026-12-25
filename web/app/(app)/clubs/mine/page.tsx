@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getClubs, getMyClubs, type ClubSummary, type MyClubs } from "@/lib/api";
 import { APPLICATION_LABELS } from "@/lib/club";
@@ -22,7 +23,7 @@ export default function MyClubsPage() {
     return () => { alive = false; };
   }, []);
   const copy = (code: string) => navigator.clipboard.writeText(code).then(() => toast("코드를 복사했어요"), () => toastError("코드를 길게 눌러 복사해 주세요."));
-  if (error) return <div className={s.page}><h1 className={s.title}>내 동아리</h1><div className={c.none}><p>내 동아리를 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div></div>;
+  if (error) return <div className={s.page}><h1 className={s.title}>내 동아리</h1><SectionFailed className={c.none} message={`내 동아리를 불러오지 못했어요. ${error}`} /></div>;
   if (!found) return <ClubRowsSkeleton mine />;
   const { mine, clubs } = found, saved = mine.saved.map((id) => clubs.get(id)).filter((it) => it !== undefined), waiting = mine.applications.filter((it) => it.status !== "APPROVED");
   return (

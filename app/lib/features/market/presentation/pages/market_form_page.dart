@@ -19,6 +19,7 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
+import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../community/domain/entities/post.dart';
 import '../../../community/presentation/community_labels.dart';
@@ -84,7 +85,23 @@ class _Form extends ConsumerStatefulWidget {
   ConsumerState<_Form> createState() => _FormState();
 }
 
-class _FormState extends ConsumerState<_Form> {
+typedef _Draft = ({
+  String title,
+  String course,
+  String link,
+  String price,
+  String place,
+  String content,
+  MarketType? type,
+  ItemCategory? category,
+  bool brandNew,
+  int capacity,
+  DateTime? deadline,
+  List<MarketImage> images,
+  AuthorDisplay display,
+});
+
+class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   late final _item = widget.detail?.item;
   late final _title = TextEditingController(text: _item?.title);
   late final _course = TextEditingController(text: _item?.course);
@@ -102,6 +119,43 @@ class _FormState extends ConsumerState<_Form> {
   var _display = AuthorDisplay.partial;
   var _uploading = false;
   var _sending = false;
+
+  @override
+  String get draftName => '장터 ${_item?.id}';
+
+  @override
+  _Draft get draft => (
+    title: _title.text,
+    course: _course.text,
+    link: _link.text,
+    price: _price.text,
+    place: _place.text,
+    content: _content.text,
+    type: _type,
+    category: _category,
+    brandNew: _brandNew,
+    capacity: _capacity,
+    deadline: _deadline,
+    images: _images,
+    display: _display,
+  );
+
+  @override
+  set draft(_Draft kept) {
+    _title.text = kept.title;
+    _course.text = kept.course;
+    _link.text = kept.link;
+    _price.text = kept.price;
+    _place.text = kept.place;
+    _content.text = kept.content;
+    _type = kept.type;
+    _category = kept.category;
+    _brandNew = kept.brandNew;
+    _capacity = kept.capacity;
+    _deadline = kept.deadline;
+    _images = kept.images;
+    _display = kept.display;
+  }
 
   @override
   void dispose() {

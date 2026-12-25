@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { useSchool } from "@/components/classroom/useSchool";
@@ -11,6 +11,7 @@ import { CourseRowsSkeleton } from "@/components/review/ReviewSkeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { draftEvaluation, getEvaluationForm, type EvaluationCourse, type EvaluationDraft, type EvaluationForm } from "@/lib/api";
 import { courseKey, loadPrefix, OPINION_MIN, opinionLength, withPrefix, type EvaluationInput } from "@/lib/evaluation";
+import { useKept } from "@/lib/kept";
 import e from "./evaluation.module.css";
 
 type Props = { course: EvaluationCourse; first?: EvaluationInput; onBack: () => void; onConfirm: (input: EvaluationInput) => void };
@@ -52,7 +53,7 @@ function start({ course, form, draft, first }: Props & Loaded): EvaluationInput 
 
 function Fields(props: Props & Loaded) {
   const { course, form, draft, onConfirm } = props;
-  const [input, setInput] = useState(() => start(props));
+  const [input, setInput] = useKept<EvaluationInput>(`${courseKey(props.course)} input`, start(props));
   const { surveys, opinion } = input;
   const setSurvey = (index: number, change: Partial<EvaluationInput["surveys"][number]>) => setInput({ ...input, surveys: surveys.map((it, i) => (i === index ? { ...it, ...change } : it)) });
   const setOpinion = (change: Partial<NonNullable<EvaluationInput["opinion"]>>) => opinion && setInput({ ...input, opinion: { ...opinion, ...change } });

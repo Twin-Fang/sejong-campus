@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { addAdClick, addAdImpression, getShowcases, type ShowcaseList } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
@@ -59,7 +59,7 @@ function Services() {
         <Chip selected={!category} onClick={() => show()}>전체</Chip>
         {CATEGORIES.map((it) => <Chip key={it.value} selected={category === it.value} onClick={() => show(it.value)}>{it.label}</Chip>)}
       </div>
-      {error ? <div className={c.none}><p>서비스를 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>
+      {error ? <SectionFailed className={c.none} message={`서비스를 불러오지 못했어요. ${error}`} />
         : !found || !shown ? <ul className={s.wall} inert>{THREE.map((i) => <li key={i}><Skeleton w="100%" h="160px" /></li>)}</ul>
         : (
           <>

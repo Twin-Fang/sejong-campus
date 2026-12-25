@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { useSchool } from "@/components/classroom/useSchool";
 import { Skeleton } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getCurrentGrades, type CurrentGrades as Grades } from "@/lib/api";
 import a from "./academic.module.css";
@@ -29,7 +30,7 @@ export function CurrentGrades() {
         </>
       ))
         : loading ? <div className={f.waiting} role="status" aria-label="학교에서 받고 있어요"><Skeleton h="48px" /><Skeleton h="48px" /></div>
-        : !data ? <><p className={s.none}>{error}</p><p className={f.retry}><Button onClick={reload}>다시 시도하기</Button></p></>
+        : !data ? <SectionFailed message={error} onRetry={reload} />
         : !data.open ? <p className={s.none}>학교가 성적 조회 기간을 열면 여기에 보여요.</p>
         : data.courses.length ? (
           <>

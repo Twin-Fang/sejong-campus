@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import type { ClubSummary } from "@/lib/api";
 import { divisionLabel, recruitLabel } from "@/lib/club";
 import { daysLeft } from "@/lib/notice";
@@ -30,7 +30,7 @@ export function ClubRow({ club, saved, save, today }: Props) {
   );
 }
 
-export const ClubsFailed = ({ reason }: { reason: string }) => <div className={c.none}><p>동아리를 불러오지 못했어요. {reason}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>;
+export const ClubsFailed = ({ reason }: { reason: string }) => <SectionFailed className={c.none} message={`동아리를 불러오지 못했어요. ${reason}`} />;
 
 export function ClubsWaiting() {
   return <Waiting><section className={s.section}><h2><Skeleton w="7em" /></h2><ul className={s.rows}>{THREE.map((i) => <li key={i}><Skeleton w="100%" h="76px" /></li>)}</ul></section></Waiting>;

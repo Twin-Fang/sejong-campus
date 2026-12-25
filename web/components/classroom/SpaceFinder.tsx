@@ -7,6 +7,7 @@ import a from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getSpaceDays, getSpaceRooms, type Companion, type SpaceDay, type SpaceKind, type SpaceReservation, type SpaceRoom } from "@/lib/api";
 import { slotLabel } from "@/lib/classrooms";
@@ -78,7 +79,7 @@ export function SpaceFinder({ kind }: { kind: SpaceKind }) {
         : open.some((d) => d.state === "OPEN") ? <DayStrip days={days.data!.map((d) => ({ date: d.date, closed: d.state === "CLOSED" }))} value={day.date} onChange={(next) => { setChosen(next); setPick(null); }} /> : null}
       <section className={`${a.sec} ${s.times}`} aria-live="polite" aria-busy={days.loading || rooms.loading}>
         {failed ? (
-          <><h2>빈 방을 불러오지 못했어요</h2><p className={a.none}>{failed.error}</p><Button className={s.wide} onClick={failed.reload}>다시 시도하기</Button></>
+          <><h2>빈 방을 불러오지 못했어요</h2><SectionFailed wide message={failed.error} onRetry={failed.reload} /></>
         ) : days.loading || rooms.loading ? (
           <div inert><h2><Skeleton w="9em" /></h2><p className={s.hint}><Skeleton w="80%" /></p>{THREE.map((i) => <p key={i} className={s.hint}><Skeleton h="44px" /></p>)}</div>
         ) : !day ? (
