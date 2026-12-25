@@ -20,6 +20,7 @@ import * as mockSpaces from "./mock-spaces";
 import * as mockEvaluations from "./mock-evaluations";
 import { forMajor } from "./open";
 import { markPosted } from "./posted";
+import { localDate } from "./saves";
 
 export type Interest = { code: string; label: string };
 /** 프로필 캐릭터. GATE(정문)가 기본이고 그림은 public/avatars에 있다 */
@@ -106,7 +107,7 @@ export type CurriculumStatus = { source: string; years: number[]; courseCount: n
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
-  status: "CURRENT" | "EXPIRED" | "GONE" | "UNCONFIRMED"; postedAt: string; applyEnd: string | null; savedAt: string;
+  status: "CURRENT" | "EXPIRED" | "GONE" | "UNCONFIRMED"; postedAt: string; applyEnd: string | null; applyEndTime?: string | null; savedAt: string;
 };
 
 export type DocumentCard = Omit<SaveCard, "savedAt">;
@@ -162,7 +163,8 @@ export type HomeData = {
   open: OpenPage & { categories: CategoryCount[] };
   /** 곧 올라올 공지. 60일 안의 것만 온다 */
   upcoming: UpcomingNotice[];
-  closingToday: (DocumentCard & { saved: boolean; mine: boolean; applyEndTime: string | null })[];
+  /** 로그인하면 앱의 홈처럼 저장했거나 지원할 수 있는 공지다. 저장한 공지나 추천을 못 받았으면 null이다 */
+  closingToday: (DocumentCard & { saved: boolean; eligible: boolean })[] | null;
   /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지. 로그인 전에는 비어 있다 */
   /** null이면 받지 못했다. 비어 있는 것과 다르다 */
   recommended: Recommended[] | null;
@@ -777,13 +779,18 @@ async function readHome(): Promise<HomeData> {
   ]);
   // 내 값 요청이 실패해도 공개 공지는 보인다
   const [saves, recommended, activity] = me
-    ? await Promise.all([getSaves().catch(() => []), readRecommended().catch(() => null), readActivity().catch(() => null)])
+    ? await Promise.all([getSaves().catch(() => null), readRecommended().catch(() => null), readActivity().catch(() => null)])
     : [[], me === null ? [] : null, null];
-  const saved = new Set(saves.map((r) => r.id));
+  const saved = new Set(saves?.map((r) => r.id)), today = localDate();
+  const isClosing = (n: DocumentCard) => n.status === "CURRENT" && n.applyEnd === today;
+  const mine = saves && recommended && [
+    ...saves.filter(isClosing).map((n) => ({ ...n, saved: true, eligible: false })),
+    ...recommended.filter((n) => isClosing(n) && n.verdict === "ELIGIBLE" && !saved.has(n.id)).map((n) => ({ ...n, saved: false, eligible: true })),
+  ];
   return {
     open,
     upcoming,
-    closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category) })),
+    closingToday: me ? mine : closing.filter((c) => forMajor(c.departments)).map(({ notice: n }) => ({ ...n, saved: false, eligible: false })),
     recommended,
     eligibleNow: activity?.eligibleNow ?? 0,
     knowledge: activity && { groups: activity.byCategory, saved: activity.saved, closingThisWeek: activity.closingThisWeek },
