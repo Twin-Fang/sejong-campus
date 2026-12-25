@@ -10,7 +10,7 @@ import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import ui from "@/components/ui.module.css";
 import { ApiError, receiveAcademic, withdrawAcademicConsent, type Academic, type Timetables } from "@/lib/api";
-import { thisTerm, type ThisTerm } from "@/lib/timetable";
+import { isRunning, thisTerm, type ThisTerm } from "@/lib/timetable";
 import { toastError } from "@/lib/toast";
 import a from "./academic.module.css";
 import { CurrentGrades } from "./CurrentGrades";
@@ -94,7 +94,7 @@ function Schedule({ current: { term, courses } }: { current: ThisTerm }) {
   return (
     <>
       <p className={s.sub}>{term.year}년 {term.name}{courses.length ? `에 ${courses.reduce((sum, it) => sum + it.credits, 0)}학점을 들어요` : ""}</p>
-      {courses.length ? <TimetableGrid courses={courses} /> : <p className={s.none}>이번 학기에 듣는 강의가 없어요.</p>}
+      {courses.length ? <TimetableGrid courses={courses} showsNow={isRunning(term)} /> : <p className={s.none}>이번 학기에 듣는 강의가 없어요.</p>}
       <p className={a.next}><Link href="/timetable" className={`${ui.btn} ${ui.main}`}>다음 학기 시간표 짜기</Link></p>
     </>
   );

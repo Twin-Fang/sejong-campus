@@ -30,13 +30,18 @@ export function thisTerm({ terms, timetables }: Timetables, school: Academic["re
   return school && { term: school.currentTerm, courses: school.currentCourses };
 }
 
+/** 지금 수업하는 학기인지. 다음 학기 시간표에 오늘을 표시하면 헷갈린다 */
+export const isRunning = (term: { year: number; code: string }, now = new Date()) =>
+  term.year === now.getFullYear() && (term.code === "10" ? now.getMonth() >= 2 && now.getMonth() <= 5 : now.getMonth() >= 8);
+
 export type Lesson = { name: string; day: string; start: string; end: string; room: string | null };
 export type NextClass = { label: string; lesson: Lesson; today: Lesson[] };
 
 /** "10:30"을 10.5로 */
 export const hours = (time: string) => { const [h, m] = time.split(":").map(Number); return h + m / 60; };
-const clock = (now: Date) => now.getHours() + now.getMinutes() / 60;
-const DAYS = "일월화수목금토";
+/** 오후 2시 30분을 14.5로 */
+export const clock = (now: Date) => now.getHours() + now.getMinutes() / 60;
+export const DAYS = "일월화수목금토";
 
 /** 오늘까지 있었던 방학 시작과 개강 가운데 나중 것이 방학 시작이면 방학이다. 일정을 못 받았으면 학기 중으로 본다. */
 export function onVacation(rows: readonly ScheduleRow[], now: Date): boolean {

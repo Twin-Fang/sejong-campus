@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
+import chat from "@/components/chat/chat.module.css";
 import { Sheet } from "@/components/community/Sheet";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
@@ -12,15 +13,13 @@ import { LoadFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import { ApiError, createTimetable, deleteTimetable, getTimetables, setMainTimetable, updateTimetable, type Lecture, type Term, type Timetable } from "@/lib/api";
-import { OPEN_TERMS, timeText, withMain, withoutTimetable } from "@/lib/timetable";
+import { LESSON_FIELDS, notesOf, useLessonFields } from "@/lib/lessonFields";
+import { isRunning, OPEN_TERMS, timeText, withMain, withoutTimetable } from "@/lib/timetable";
 import { toast, toastError } from "@/lib/toast";
 import { LectureSearch } from "./LectureSearch";
 import { TimetablePicker } from "./TimetablePicker";
 import s from "./timetable.module.css";
 
-const TONES = 5;
-
-const toCourse = (it: Lecture) => ({ name: it.name, code: { number: it.courseNumber, section: it.section }, slots: it.slots.map((slot) => ({ ...slot, room: it.room || null })) });
 const messageOf = (err: unknown, otherwise: string) => (err instanceof ApiError ? err.message : otherwise);
 
 /** 시간표 짜기. 학기를 고르고 개설 강의를 찾아 넣는다. 넣고 뺄 때마다 바로 저장된다. */
@@ -36,6 +35,8 @@ export default function TimetablePage() {
   const [removing, setRemoving] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [finding, setFinding] = useState(false);
+  const [menu, setMenu] = useState<"actions" | "fields" | null>(null);
+  const { fields, toggle } = useLessonFields();
   const [preview, setPreview] = useState<Lecture | null>(null);
   const [viewed, setViewed] = useState<Lecture | null>(null);
   useEffect(() => {
@@ -70,6 +71,10 @@ export default function TimetablePage() {
   const lectures = picked?.lectures ?? [];
   const isPast = terms.indexOf(term) >= OPEN_TERMS;
   const unscheduled = lectures.filter((it) => !it.slots.length);
+  const isEmpty = !lectures.length && !isPast;
+  const toCourse = (it: Lecture) => ({ name: it.name, notes: notesOf(it, fields), slots: it.slots.map((slot) => ({ ...slot, room: null })) });
+  const wizardHref = `/timetable/wizard?term=${term.year}-${term.code}`;
+  const find = () => { setFinding(true); scrollTo({ top: 0 }); };
   const credits = lectures.reduce((sum, it) => sum + it.credits, 0);
 
   async function run(action: () => Promise<void>, otherwise: string) {
@@ -119,13 +124,22 @@ export default function TimetablePage() {
         <BackLink className={`${s.back} hit`} />
         <h1 className={s.hidden}>시간표 짜기</h1>
         <p className={s.top}>
-          <button type="button" className={s.picker} aria-haspopup="dialog" onClick={() => setChoosing(true)}><small>{term.year}년 {term.name}{picked?.main ? " · 대표" : ""}</small><b>{picked?.name ?? "새 시간표"}<Icon name="down" /></b></button>
-          <span className={s.sum}>{lectures.length}과목 <b>{credits}학점</b></span>
+          <button type="button" className={s.picker} aria-haspopup="dialog" onClick={() => setChoosing(true)}><b>{picked?.name ?? "새 시간표"}<Icon name="down" /></b></button>
+          <button type="button" className={s.more} aria-haspopup="dialog" aria-label="시간표 더 보기" onClick={() => setMenu("actions")}><Icon name="more" /></button>
         </p>
+        <p className={s.sum}>{term.year}년 {term.name}{picked?.main ? " · 대표" : ""} · {lectures.length}과목 <b>{credits}학점</b></p>
       </header>
-      <section className={s.mine} aria-label="내 시간표">
-        <TimetableGrid courses={[
-          ...lectures.map((it, i) => ({ ...toCourse(it), tone: i % TONES, onPick: () => setViewed(it) })).filter((it) => it.slots.length),
+      <section className={s.mine} aria-label="내 시간표" data-empty={(isEmpty && !finding) || undefined}>
+        {isEmpty && !finding ? (
+          <div className={s.start}>
+            <h2>{term.year}년 {term.name} 시간표를 짜 볼까요?</h2>
+            <p>넣고 뺄 때마다 저장돼요.</p>
+            <Link href={wizardHref}><Icon name="wand" size={30} /><span><b>마법사로 만들기</b>원하는 것을 적으면 겹치지 않게 만들어요.</span><Icon name="next" size={20} /></Link>
+            <button type="button" onClick={find}><Icon name="search" size={30} /><span><b>직접 강의 찾기</b>과목이나 교수 이름으로 찾아 넣어요.</span><Icon name="next" size={20} /></button>
+          </div>
+        ) : null}
+        <TimetableGrid showsNow={isRunning(term)} courses={[
+          ...lectures.map((it) => ({ ...toCourse(it), onPick: () => setViewed(it) })).filter((it) => it.slots.length),
           ...(preview?.slots.length ? [{ ...toCourse(preview), isPreview: true }] : []),
         ]} />
         {unscheduled.length ? (
@@ -134,23 +148,36 @@ export default function TimetablePage() {
             <ul className={s.loose}>{unscheduled.map((it) => <li key={it.key}><button type="button" onClick={() => setViewed(it)}><b>{it.name}</b><small>{it.courseNumber} · {it.section}분반</small></button></li>)}</ul>
           </>
         ) : null}
-        {lectures.length || isPast ? null : <p className={s.count}>강의를 찾아 넣어 보세요. 넣고 뺄 때마다 저장돼요.</p>}
         {picked?.missingCount ? <p className={s.warn} role="status">넣은 강의 {picked.missingCount}개가 학교 개설 강의에서 사라졌어요.</p> : null}
-        {picked ? (
-          <p className={s.acts}>
-            {lectures.length ? <Link href={`/registration#${picked.id}`}>이 시간표로 수강신청 연습하기</Link> : null}
-            {picked.main ? null : <Button variant="link" disabled={busy} onClick={() => makeMain(picked)}>대표로 정하기</Button>}
-            <Button variant="link" onClick={() => setNaming(picked.name)}>이름 바꾸기</Button>
-            <Button variant="link" onClick={() => setRemoving(true)}>시간표 지우기</Button>
-          </p>
-        ) : null}
-        {isPast ? null : <Link className={s.wizard} href={`/timetable/wizard?term=${term.year}-${term.code}`}><b>마법사로 만들기</b><span>원하는 것을 적으면 겹치지 않는 시간표를 만들어 드려요.</span></Link>}
+        {finding || (isPast && !lectures.length) ? null : (
+          <nav className={s.tools} aria-label="시간표 도구">
+            {isPast ? null : <Link href={wizardHref}><Icon name="wand" />마법사</Link>}
+            {isPast ? null : <button type="button" onClick={find}><Icon name="search" />강의 찾기</button>}
+            {picked && lectures.length ? <Link href={`/registration#${picked.id}`}><Icon name="clock" />신청 연습</Link> : null}
+          </nav>
+        )}
       </section>
-      {finding || isPast ? null : <Button variant="main" className={s.find} onClick={() => { setFinding(true); scrollTo({ top: 0 }); }}>강의 찾기</Button>}
       {isPast ? null : <LectureSearch key={`${term.year}-${term.code}`} term={term} asked={asked} chosen={lectures} busy={busy} open={finding} onClose={() => { setFinding(false); setPreview(null); }} onPreview={setPreview} onAdd={add} onDrop={drop} />}
       {choosing ? (
         <TimetablePicker terms={terms} all={all} term={term} picked={picked} onClose={() => setChoosing(false)}
           onPick={(of, id) => { setTerm(of); setPickedId(id); setChoosing(false); }} onCreate={(of) => { setChoosing(false); void create(of, []); }} />
+      ) : null}
+      {menu === "actions" ? (
+        <Sheet key="actions" title={picked?.name ?? "새 시간표"} onClose={() => setMenu(null)}>
+          <button type="button" onClick={() => setMenu("fields")}>칸에 보여 줄 내용</button>
+          {picked ? (
+            <>
+              {picked.main ? null : <button type="button" disabled={busy} onClick={() => { setMenu(null); void makeMain(picked); }}>대표로 정하기</button>}
+              <button type="button" onClick={() => { setMenu(null); setNaming(picked.name); }}>이름 바꾸기</button>
+              <button type="button" onClick={() => { setMenu(null); setRemoving(true); }}>시간표 지우기</button>
+            </>
+          ) : null}
+        </Sheet>
+      ) : null}
+      {menu === "fields" ? (
+        <Sheet key="fields" title="칸에 보여 줄 내용" onClose={() => setMenu(null)}>
+          {LESSON_FIELDS.map((it) => <button key={it.value} type="button" role="switch" aria-checked={fields.includes(it.value)} onClick={() => toggle(it.value)}>{it.label}<i className={chat.switch} aria-hidden="true" /></button>)}
+        </Sheet>
       ) : null}
       {viewed ? (
         <Sheet title={viewed.name} onClose={() => setViewed(null)} action={<Button variant="danger" disabled={busy} onClick={() => { drop(viewed); setViewed(null); }}>시간표에서 빼기</Button>}>
