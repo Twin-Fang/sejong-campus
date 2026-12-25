@@ -42,7 +42,7 @@ class ClubEventNotifier {
     Reminder event = reminders.getFirst();
     String body = Stream.of(event.name(), TIME.format(event.startsAt()), event.place()).filter(Objects::nonNull).collect(Collectors.joining(" · "));
     notificationSender.send(reminders.stream().map(Reminder::memberId).toList(), NotificationMessage.of(NotificationKind.CLUB_EVENT.getDomain(),
-        "CLUB_EVENT_TOMORROW:" + event.eventId() + ":" + day, event.clubName() + " 행사가 내일이에요", body,
+        "CLUB_EVENT_TOMORROW:" + event.eventId() + ":" + day, event.hostName() + " 행사가 내일이에요", body,
         "/clubs/" + event.clubId() + "/events/" + event.eventId()));
   }
 }

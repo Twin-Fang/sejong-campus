@@ -54,7 +54,8 @@ public class ClubEventRepository {
       Boolean attending) {
   }
 
-  public record Reminder(UUID eventId, String name, String place, Instant startsAt, UUID clubId, String clubName, UUID memberId) {
+  /** clubId는 받을 사람의 동아리이고 hostName은 여는 동아리의 이름이다 */
+  public record Reminder(UUID eventId, String name, String place, Instant startsAt, UUID clubId, String hostName, UUID memberId) {
   }
 
   /** past가 거짓이면 다가오는 행사를 가까운 것부터, 참이면 지난 행사를 최근 것부터 준다. memberId는 관리자가 보면 null이다 */
@@ -123,8 +124,9 @@ public class ClubEventRepository {
   /** 이때 시작하는 행사를 알릴 사람. 답을 받는 행사는 참석하는 사람만이고, 한 사람은 행사마다 한 줄이다 */
   public List<Reminder> findReminders(Instant from, Instant until) {
     return jdbcClient.sql("""
-            SELECT DISTINCT ON (e.id, p.member_id) e.id AS event_id, e.name, e.place, e.starts_at, l.club_id, c.name AS club_name, p.member_id
-            FROM club_event e JOIN club_event_club l ON l.event_id = e.id JOIN club c ON c.id = l.club_id
+            SELECT DISTINCT ON (e.id, p.member_id) e.id AS event_id, e.name, e.place, e.starts_at, l.club_id, c.name AS host_name, p.member_id
+            FROM club_event e JOIN club_event_club h ON h.event_id = e.id AND h.status = 'HOST' JOIN club c ON c.id = h.club_id
+            JOIN club_event_club l ON l.event_id = e.id
             JOIN club_person p ON p.club_id = l.club_id
             LEFT JOIN club_event_answer a ON a.event_id = e.id AND a.member_id = p.member_id
             WHERE e.starts_at >= :from AND e.starts_at < :until AND e.canceled_at IS NULL AND l.%s AND (NOT e.answerable OR a.attending)

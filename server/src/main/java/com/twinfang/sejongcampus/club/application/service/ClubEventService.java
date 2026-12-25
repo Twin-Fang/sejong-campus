@@ -206,8 +206,9 @@ public class ClubEventService {
     }
     String title = clubMemberRepository.getClubName(clubId) + " 행사에 초대받았어요";
     String body = describe(event.name(), event.startsAt(), event.place());
+    // 거절한 동아리를 다시 초대해도 알리도록 key를 매번 새로 만든다
     invited.forEach(it -> publish(clubMemberRepository.findManagerPeople(it).stream().map(PersonRow::memberId).toList(), it, id,
-        "CLUB_EVENT_INVITE:" + id + ":" + it, title, body));
+        "CLUB_EVENT_INVITE:" + UUID.randomUUID(), title, body));
   }
 
   void removeClub(UUID clubId, UUID id, UUID invitedClubId) {
