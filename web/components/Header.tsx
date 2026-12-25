@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { useMaybeMe } from "@/lib/me";
 import { loadMissions, setMissionBoard, useMissionBoard } from "@/lib/missions";
@@ -17,9 +17,9 @@ import s from "./Nav.module.css";
 
 /** 머리줄: 로고, 메뉴(761px 이상), 로그인 전이면 "로그인"·로그인했으면 남은 크레딧, 해·달 버튼, 전체 메뉴 버튼. 휴대폰에서는 메뉴가 빠지고 아래 탭이 대신한다. 서비스 안에서는 로고 옆에 이름이 붙고 메뉴가 그 서비스의 것이 되며, 휴대폰에서는 이름만 남는다(커뮤니티처럼 본체의 갈래면 탭 이름과 전체 메뉴). */
 export function Header() {
-  const current = usePathname(), me = useMaybeMe(), board = useMissionBoard();
+  const current = usePathname(), search = useSearchParams().toString(), me = useMaybeMe(), board = useMissionBoard();
   const service = serviceOf(current), leave = useLeaveService();
-  const places: Tab[] = service?.tabs ?? PLACES, chosen = service && places[serviceTab(service, current)];
+  const places: Tab[] = service?.tabs ?? PLACES, chosen = service && places[serviceTab(service, current, search)];
   const id = me?.id, spent = me?.credit;
   // 질문하거나 공지를 저장하고 옮겨 오면 받을 수 있는 보상이 바뀐다. 점은 없어도 쓰는 데 지장이 없어 실패하면 그대로 둔다
   useEffect(() => {
