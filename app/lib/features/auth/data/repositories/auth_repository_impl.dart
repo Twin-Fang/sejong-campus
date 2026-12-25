@@ -64,6 +64,10 @@ class AuthRepositoryImpl implements AuthRepository {
       _guard(() async => meFromJson(await _remote.patchProfile(profileToJson({field: entry}))));
 
   @override
+  Future<Me> saveCareerGoal(String? goal) =>
+      _guard(() async => meFromJson(await _remote.patchProfile({'careerGoal': goal})));
+
+  @override
   Future<Me> saveAvatar(Avatar avatar) => _guard(() async => meFromJson(await _remote.putAvatar(avatar.code)));
 
   @override

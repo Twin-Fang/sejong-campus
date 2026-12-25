@@ -6,7 +6,8 @@ enum MeView {
   finance('장학금과 등록금'),
   competency('역량 점수'),
   community('커뮤니티 활동'),
-  account('학적과 관심 분야');
+  account('학적과 관심 분야'),
+  careerGoal('하고 싶은 일');
 
   const MeView(this.title);
 

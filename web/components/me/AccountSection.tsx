@@ -10,6 +10,7 @@ import { useMe } from "@/lib/me";
 import { setReturnPath } from "@/lib/returnPath";
 import { markSignedOut } from "@/lib/signOut";
 import { toastError } from "@/lib/toast";
+import { CareerGoal } from "./CareerGoal";
 
 // 로그인은 학기가 끝나는 날 0시에 풀린다. 화면에는 그 전날을 적는다
 function lastDay(expiresAt: string): string {
@@ -39,7 +40,7 @@ export function AccountSection() {
       <dl className={s.dl}>
         <div><dt>학적</dt><dd>{me.major} · {me.grade}학년 · {me.enrollmentStatus}</dd></div>
         <div><dt>관심 분야</dt><dd>{me.interests.map((i) => i.label).join(" · ")}</dd></div>
-        <div><dt>하고 싶은 일</dt><dd>{me.careerGoal || "아직 적지 않았어요"}</dd></div>
+        <div><dt>하고 싶은 일</dt><dd><CareerGoal /></dd></div>
         <div><dt>남은 크레딧</dt><dd>{me.credit.toLocaleString("ko-KR")}</dd></div>
         <div><dt>로그인</dt><dd>{lastDay(me.sessionExpiresAt)}까지 유지돼요</dd></div>
       </dl>

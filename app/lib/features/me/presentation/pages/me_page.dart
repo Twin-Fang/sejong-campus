@@ -18,6 +18,7 @@ import '../providers/me_data_providers.dart';
 import '../providers/me_open_provider.dart';
 import '../widgets/academic_view.dart';
 import '../widgets/account_view.dart';
+import '../widgets/career_goal_editor.dart';
 import '../widgets/community_view.dart';
 import '../widgets/competency_view.dart';
 import '../widgets/detail_layout.dart';
@@ -141,6 +142,7 @@ class _MePageState extends ConsumerState<MePage> {
       MeView.competency => const CompetencyView(),
       MeView.community => CommunityView(me: me),
       MeView.account => AccountView(me: me),
+      MeView.careerGoal => CareerGoalEditor(initial: me.careerGoal, onClose: _close),
     };
   }
 

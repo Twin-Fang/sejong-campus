@@ -47,7 +47,8 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
         <Attachments files={post.files} urlOf={(fileId) => attachmentUrl(id, fileId)} />
         <LikeButton target={{ kind: "posts", id }} mine={post.mine} liked={post.liked} count={post.likeCount} className={s.like} size={22} />
       </article>
-      <Comments postId={id} first={comments} onPostGone={leave} />
+      {/* 익명으로 쓴 내 글에 댓글을 달다가 이름이 드러나지 않게 글과 같은 익명으로 시작한다 */}
+      <Comments postId={id} first={comments} as={post.mine && post.authorDisplay === "ANONYMOUS" ? "ANONYMOUS" : undefined} onPostGone={leave} />
     </div>
   );
 }

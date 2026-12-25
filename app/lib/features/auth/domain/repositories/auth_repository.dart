@@ -28,6 +28,9 @@ abstract interface class AuthRepository {
   /// 직접 적는 값 하나를 고친다. [entry]가 null이면 지운다. 고친 뒤의 내 정보를 돌려준다.
   Future<Me> saveProfile(ProfileField field, ProfileEntry? entry);
 
+  /// 하고 싶은 일을 고친다. null이면 지운다.
+  Future<Me> saveCareerGoal(String? goal);
+
   /// 캐릭터를 바꾸고 바뀐 내 정보를 돌려준다.
   Future<Me> saveAvatar(Avatar avatar);
 

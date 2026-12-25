@@ -12,7 +12,9 @@ import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../me_providers.dart';
 import '../providers/me_data_providers.dart';
+import '../providers/me_open_provider.dart';
 import 'detail_layout.dart';
+import 'me_view.dart';
 
 /// 학적, 관심 분야, 하고 싶은 일, 크레딧. 로그아웃과 탈퇴는 설정에 있다.
 class AccountView extends ConsumerStatefulWidget {
@@ -59,7 +61,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
         const Divider(),
         _Item(label: '관심 분야', child: _interests()),
         const Divider(),
-        _Item(label: '하고 싶은 일', child: _value(context, me.careerGoal.isEmpty ? '아직 적지 않았어요' : me.careerGoal)),
+        _Item(label: '하고 싶은 일', child: _careerGoal(me.careerGoal)),
         if (me.credit case final credit?) ...[
           const Divider(),
           _Item(label: '남은 크레딧', child: _value(context, commaText(credit))),
@@ -69,6 +71,17 @@ class _AccountViewState extends ConsumerState<AccountView> {
   }
 
   Widget _value(BuildContext context, String text) => Text(text, style: Theme.of(context).textTheme.bodyLarge);
+
+  Widget _careerGoal(String goal) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _value(context, goal.isEmpty ? '아직 적지 않았어요' : goal),
+      AppLinkButton(
+        label: goal.isEmpty ? '적기' : '고치기',
+        onPressed: () => ref.read(meOpenProvider.notifier).view(MeView.careerGoal),
+      ),
+    ],
+  );
 
   // 서버에는 관심 분야를 빼는 길이 없어 넣기만 한다
   Widget _interests() {

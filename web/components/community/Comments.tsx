@@ -15,12 +15,12 @@ import s from "./community.module.css";
 
 type Writing = { reply?: Comment; edit?: Comment };
 
-/** 댓글 목록과 댓글 칸. 쓰거나 지우면 목록을 다시 받는다. onPostGone은 글쓴이의 댓글에서 차단해 글도 볼 수 없게 됐을 때 부른다. */
-export function Comments({ postId, first, onPostGone }: { postId: string; first: Comment[]; onPostGone: () => void }) {
+/** 댓글 목록과 댓글 칸. 쓰거나 지우면 목록을 다시 받는다. as는 처음에 골라 둘 이름 표시다. onPostGone은 글쓴이의 댓글에서 차단해 글도 볼 수 없게 됐을 때 부른다. */
+export function Comments({ postId, first, as = "PARTIAL", onPostGone }: { postId: string; first: Comment[]; as?: AuthorDisplay; onPostGone: () => void }) {
   const me = useMe();
   const [comments, setComments] = useState(first);
   const [writing, setWriting] = useKept<Writing>("writing", {}), [text, setText] = useKept("text", "");
-  const [display, setDisplay] = useKept<AuthorDisplay>("display", "PARTIAL"), [picking, setPicking] = useState(false), [sending, setSending] = useState(false);
+  const [display, setDisplay] = useKept<AuthorDisplay>("display", as), [picking, setPicking] = useState(false), [sending, setSending] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const count = comments.reduce((n, c) => n + Number(!c.deleted) + c.replies.length, 0);
   const reload = () => attempt(async () => setComments(await getComments(postId)));

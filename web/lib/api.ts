@@ -809,8 +809,8 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
     })),
   };
 }
-/** 평점, 어학 점수, 복수전공·부전공을 고친다. 고친 뒤의 내 정보를 돌려준다. */
-export const saveProfile = (patch: Partial<Profile>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
+/** 평점, 어학 점수, 복수전공·부전공, 하고 싶은 일을 고친다. null은 지운다. 고친 뒤의 내 정보를 돌려준다. */
+export const saveProfile = (patch: Partial<Profile & { careerGoal: string | null }>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const saveIntroduction = (introduction: Introduction) => (MOCK ? mock.saveIntroduction(introduction) : request<Me>("PUT", "/api/me/introduction", introduction));
 export const saveAvatar = (avatar: AvatarCode) => (MOCK ? mock.saveAvatar(avatar) : request<Me>("PUT", "/api/me/avatar", { avatar }));
 /** 공개하지 않았거나 없는 회원이면 404다. */

@@ -25,6 +25,7 @@ class CommentComposer extends StatefulWidget {
   const CommentComposer({
     super.key,
     required this.me,
+    required this.initialDisplay,
     required this.controller,
     required this.focusNode,
     required this.task,
@@ -33,6 +34,9 @@ class CommentComposer extends StatefulWidget {
   });
 
   final Me me;
+
+  /// 처음에 골라 둘 이름 표시.
+  final AuthorDisplay initialDisplay;
   final TextEditingController controller;
   final FocusNode focusNode;
   final CommentTask? task;
@@ -44,7 +48,7 @@ class CommentComposer extends StatefulWidget {
 }
 
 class _CommentComposerState extends State<CommentComposer> {
-  AuthorDisplay _display = AuthorDisplay.partial;
+  late AuthorDisplay _display = widget.initialDisplay;
   bool _busy = false;
 
   Future<void> _pickDisplay() async {

@@ -21,5 +21,6 @@ class MeOpenNotifier extends Notifier<MeOpen> {
 
   void edit(ProfileField? field) => state = (view: null, editing: field);
 
-  void close() => state = (view: null, editing: null);
+  /// 하고 싶은 일은 학적과 관심 분야에서 열어 그리로 돌아간다.
+  void close() => state = (view: state.view == MeView.careerGoal ? MeView.account : null, editing: null);
 }

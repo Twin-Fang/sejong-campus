@@ -155,6 +155,10 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
         ),
         CommentComposer(
           me: widget.me,
+          // 익명으로 쓴 내 글에 댓글을 달다가 이름이 드러나지 않게 글과 같은 익명으로 시작한다
+          initialDisplay: thread.post.mine && thread.post.authorDisplay == AuthorDisplay.anonymous
+              ? AuthorDisplay.anonymous
+              : AuthorDisplay.partial,
           controller: _input,
           focusNode: _focus,
           task: _task,
