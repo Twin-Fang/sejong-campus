@@ -63,6 +63,18 @@ import UserNotifications
       result(nil)
     }
     FlutterMethodChannel(
+      name: "sejongcampus/share",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "text", let text = call.arguments as? String else {
+        return result(FlutterMethodNotImplemented)
+      }
+      let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+      window?.rootViewController?.present(
+        UIActivityViewController(activityItems: [text], applicationActivities: nil), animated: true)
+      result(nil)
+    }
+    FlutterMethodChannel(
       name: "sejongcampus/photo",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in

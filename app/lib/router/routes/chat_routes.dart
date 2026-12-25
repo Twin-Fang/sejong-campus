@@ -45,6 +45,7 @@ final ChatService _campusChat = (
   home: '/chat',
   top: null,
   invitePath: (room) => room.kind == 'TEAM_GROUP' ? '/chat/${room.id}/invite' : null,
+  meetPath: (room) => room.kind == 'TEAM_GROUP' ? '/meets/new?room=${room.id}' : null,
   leaveMessage: (_, room) => leaveMessageOf(room),
   onLeft: null,
 );
