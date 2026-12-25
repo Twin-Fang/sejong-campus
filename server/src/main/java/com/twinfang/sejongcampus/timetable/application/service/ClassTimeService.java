@@ -43,10 +43,15 @@ public class ClassTimeService {
 
   /** 그 요일에 이 강의가 시작하는 시각. 연강은 쉬는 시간 없이 나눠 적혀 있어 첫 시간만 센다 */
   public List<LocalDateTime> findStarts(Lecture lecture, LocalDate date) {
-    String day = date.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.KOREAN);
-    List<Slot> slots = lecture.slots().stream().filter(slot -> slot.day().equals(day)).toList();
+    List<Slot> slots = findSlots(lecture, date);
     return slots.stream().filter(slot -> slots.stream().noneMatch(before -> before.end().equals(slot.start())))
         .map(slot -> date.atTime(LocalTime.parse(slot.start()))).toList();
+  }
+
+  /** 그 요일에 이 강의가 있는 시간 */
+  public List<Slot> findSlots(Lecture lecture, LocalDate date) {
+    String day = date.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.KOREAN);
+    return lecture.slots().stream().filter(slot -> slot.day().equals(day)).toList();
   }
 
   /** 이 시각부터는 출석할 수 없다 */

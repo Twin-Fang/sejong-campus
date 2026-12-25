@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusTaskResponse;
 import com.twinfang.sejongcampus.ecampus.application.service.EcampusService;
+import com.twinfang.sejongcampus.meet.application.service.MeetService;
 import com.twinfang.sejongcampus.todo.application.dto.request.TodoRequest;
 import com.twinfang.sejongcampus.todo.application.dto.response.TodoCountResponse;
 import com.twinfang.sejongcampus.todo.application.dto.response.TodoDayResponse.Category;
@@ -41,6 +42,7 @@ public class TodoService {
   private final TodoCategoryRepository categoryRepository;
   private final TodoRepository todoRepository;
   private final EcampusService ecampusService;
+  private final MeetService meetService;
 
   public TodoDayResponse getDay(UUID memberId, LocalDate day) {
     requireSupported(day);
@@ -50,7 +52,7 @@ public class TodoService {
     List<Category> categories = categoryRepository.findAll(memberId).stream()
         .map(it -> new Category(it.id(), it.name(), it.tone(), it.friendsVisible(), todos.getOrDefault(it.id(), List.of()))).toList();
     return new TodoDayResponse(day, categories, new Deadlines(ecampusService.getConnection(memberId).connected(), showDeadlines,
-        showDeadlines ? findDeadlines(memberId, day, day) : List.of()));
+        showDeadlines ? findDeadlines(memberId, day, day) : List.of()), meetService.findConfirmed(memberId, day, day));
   }
 
   /** 할 일이 없는 날도 0으로 준다. 집현캠퍼스 마감을 보기로 했으면 함께 센다 */

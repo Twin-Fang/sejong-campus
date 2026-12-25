@@ -16,12 +16,14 @@ import com.twinfang.sejongcampus.friend.application.service.FriendService;
 import com.twinfang.sejongcampus.groupchat.application.dto.response.TeamCandidatesResponse.Candidate;
 import com.twinfang.sejongcampus.groupchat.application.dto.response.TeamCandidatesResponse.CandidateState;
 import com.twinfang.sejongcampus.groupchat.application.dto.response.TeamCandidatesResponse.CourseCandidates;
+import com.twinfang.sejongcampus.groupchat.application.dto.response.TeamCandidatesResponse.TeamCandidates;
 import com.twinfang.sejongcampus.groupchat.application.dto.response.TeamCandidatesResponse;
 import com.twinfang.sejongcampus.groupchat.application.dto.response.TeamInvitationResponse;
 import com.twinfang.sejongcampus.groupchat.application.dto.response.TeamInviteLinkResponse;
 import com.twinfang.sejongcampus.groupchat.infrastructure.repository.CourseChatRoomRepository.Classmate;
 import com.twinfang.sejongcampus.groupchat.infrastructure.repository.CourseChatRoomRepository;
 import com.twinfang.sejongcampus.groupchat.infrastructure.repository.TeamChatRoomRepository.TeamChatRoom;
+import com.twinfang.sejongcampus.groupchat.infrastructure.repository.TeamChatRoomRepository.Teammate;
 import com.twinfang.sejongcampus.groupchat.infrastructure.repository.TeamChatRoomRepository;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.notification.application.service.NotificationRequested;
@@ -71,18 +73,40 @@ public class TeamChatService {
   /** roomId가 있으면 그 방에 이미 있거나 나갔던 학생인지도 준다 */
   @Transactional(readOnly = true)
   public TeamCandidatesResponse getCandidates(UUID memberId, UUID roomId) {
-    Map<UUID, CandidateState> states = roomId == null ? Map.of() : findStates(memberId, roomId);
+    return getCandidates(memberId, roomId == null ? Map.of() : findStates(memberId, roomId));
+  }
+
+  /** states는 부르려는 곳에 이미 있거나 나갔던 학생이다 */
+  @Transactional(readOnly = true)
+  public TeamCandidatesResponse getCandidates(UUID memberId, Map<UUID, CandidateState> states) {
     List<UUID> friendIds = friendService.findFriendIds(memberId);
     List<Classmate> classmates = courseChatRoomRepository.findClassmates(memberId);
-    Map<UUID, Candidate> candidates = friendService.findReachable(memberId, union(friendIds, classmates)).stream()
-        .map(member -> toCandidate(member, states.getOrDefault(member.memberId(), CandidateState.INVITABLE)))
-        .collect(Collectors.toMap(Candidate::memberId, Function.identity(), (first, same) -> first, LinkedHashMap::new));
+    Map<UUID, Candidate> candidates = findCandidates(memberId, union(friendIds, classmates), states);
     Map<UUID, List<Classmate>> courses = classmates.stream()
         .collect(Collectors.groupingBy(Classmate::courseId, LinkedHashMap::new, Collectors.toList()));
     return new TeamCandidatesResponse(pick(candidates, friendIds), courses.values().stream()
         .map(members -> new CourseCandidates(members.getFirst().courseName(), members.getFirst().section(),
             pick(candidates, members.stream().map(Classmate::memberId).toList())))
         .toList());
+  }
+
+  /** 내가 있는 팀 채팅방마다 함께 있는 학생. 약속에 부를 때 쓴다 */
+  @Transactional(readOnly = true)
+  public List<TeamCandidates> getTeammates(UUID memberId, Map<UUID, CandidateState> states) {
+    List<Teammate> teammates = teamChatRoomRepository.findTeammates(memberId);
+    Map<UUID, Candidate> candidates = findCandidates(memberId, teammates.stream().map(Teammate::memberId).collect(Collectors.toSet()), states);
+    return teammates.stream().collect(Collectors.groupingBy(Teammate::teamId, LinkedHashMap::new, Collectors.toList())).values().stream()
+        .map(members -> new TeamCandidates(members.getFirst().teamName(), pick(candidates, members.stream().map(Teammate::memberId).toList())))
+        .toList();
+  }
+
+  /** 고른 학생 가운데 약속에 부를 수 있는 학생. 친구이거나 과목이나 팀 채팅방에 함께 있어야 한다 */
+  @Transactional(readOnly = true)
+  public List<FriendResponse> findInvitable(UUID memberId, List<UUID> requested) {
+    Set<UUID> allowed = union(friendService.findFriendIds(memberId), courseChatRoomRepository.findClassmates(memberId));
+    teamChatRoomRepository.findTeammates(memberId).forEach(teammate -> allowed.add(teammate.memberId()));
+    allowed.retainAll(Set.copyOf(requested));
+    return friendService.findReachable(memberId, allowed);
   }
 
   /** 방에 있는 누구나 부른다. 한 명이라도 부를 수 없으면 아무도 부르지 않는다 */
@@ -137,6 +161,12 @@ public class TeamChatService {
             NotificationKind.TEAM_INVITED + ":" + roomId, inviter + " 님이 팀 채팅방에 불렀어요", name, ChatPushNotifier.path(roomId)));
       }
     }
+  }
+
+  private Map<UUID, Candidate> findCandidates(UUID memberId, Set<UUID> otherIds, Map<UUID, CandidateState> states) {
+    return friendService.findReachable(memberId, otherIds).stream()
+        .map(member -> toCandidate(member, states.getOrDefault(member.memberId(), CandidateState.INVITABLE)))
+        .collect(Collectors.toMap(Candidate::memberId, Function.identity(), (first, same) -> first, LinkedHashMap::new));
   }
 
   private Set<UUID> union(List<UUID> friendIds, List<Classmate> classmates) {
