@@ -33,6 +33,7 @@ class Exam {
     required this.instructor,
     required this.termName,
     this.likeCount = 0,
+    this.dislikeCount = 0,
     this.salesCount = 0,
     this.onSale = true,
     this.hidden = false,
@@ -44,6 +45,7 @@ class Exam {
   final String instructor;
   final String termName;
   final int likeCount;
+  final int dislikeCount;
   final int salesCount;
   final bool onSale;
   final bool hidden;
@@ -51,6 +53,9 @@ class Exam {
 
 /// [total]은 모든 쪽의 자료 수다.
 typedef ExamPageResult = ({List<Exam> rows, int total, int pages});
+
+/// 산 자료의 평가. 하나를 누르면 서버가 다른 하나를 푼다.
+enum ExamRating { like, dislike }
 
 class ExamFile {
   const ExamFile({required this.id, required this.name, required this.contentType, required this.sizeBytes});
@@ -71,6 +76,7 @@ class ExamDetail {
     required this.mine,
     required this.owned,
     required this.liked,
+    required this.disliked,
     required this.hasPreview,
     required this.price,
     required this.fileCount,
@@ -82,6 +88,7 @@ class ExamDetail {
   final bool mine;
   final bool owned;
   final bool liked;
+  final bool disliked;
   final bool hasPreview;
   final int price;
   final int fileCount;

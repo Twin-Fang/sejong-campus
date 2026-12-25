@@ -159,7 +159,7 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
               Text('${exam.instructor} 교수님 · ${exam.termName} · ${exam.kind.label}', style: textTheme.bodyMedium),
               const SizedBox(height: AppSpace.s8),
               Text(
-                '${exam.salesCount}명이 샀어요 · 좋아요 ${exam.likeCount} · 파일 ${detail.fileCount}개',
+                '${exam.salesCount}명이 샀어요 · 좋아요 ${exam.likeCount} · 싫어요 ${exam.dislikeCount} · 파일 ${detail.fileCount}개',
                 style: textTheme.bodyMedium,
               ),
               if (exam.hidden) ...[
@@ -194,17 +194,11 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
                   ),
               ],
               const SizedBox(height: AppSpace.s20),
-              if (detail.owned)
-                AppButton(
-                  label: '${detail.liked ? '좋아요 눌렀어요' : '좋아요'} ${exam.likeCount}',
-                  neutral: true,
-                  onPressed: _busy
-                      ? null
-                      : () {
-                          AppHaptics.light();
-                          _run(() => ref.read(examRepositoryProvider).setLike(exam.id, !detail.liked));
-                        },
-                ),
+              if (detail.owned) ...[
+                _ratingButton(exam.id, ExamRating.like, '좋아요', on: detail.liked, count: exam.likeCount),
+                const SizedBox(height: AppSpace.s8),
+                _ratingButton(exam.id, ExamRating.dislike, '싫어요', on: detail.disliked, count: exam.dislikeCount),
+              ],
               if (detail.mine && !exam.hidden)
                 AppButton(
                   label: exam.onSale ? '판매 멈추기' : '다시 팔기',
@@ -231,6 +225,17 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
       ],
     );
   }
+
+  Widget _ratingButton(String id, ExamRating rating, String label, {required bool on, required int count}) => AppButton(
+    label: '${on ? '$label 눌렀어요' : label} $count',
+    neutral: true,
+    onPressed: _busy
+        ? null
+        : () {
+            AppHaptics.light();
+            _run(() => ref.read(examRepositoryProvider).setRating(id, rating, !on));
+          },
+  );
 }
 
 /// 서버가 이미 읽을 수 없게 줄여 보낸 그림이라 흐림은 보기 좋게 하는 용도다. 받지 못하면 그리지 않는다.

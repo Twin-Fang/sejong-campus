@@ -74,7 +74,8 @@ class ExamRepositoryImpl implements ExamRepository {
   Future<void> purchase(String id, int price) => guardRequest(() => _remote.purchase(id, price));
 
   @override
-  Future<void> setLike(String id, bool liked) => guardRequest(() => _remote.setLike(id, liked));
+  Future<void> setRating(String id, ExamRating rating, bool on) =>
+      guardRequest(() => _remote.setRating(id, rating.name, on));
 
   @override
   Future<void> report(String id, String reason) => guardRequest(() => _remote.report(id, reason));

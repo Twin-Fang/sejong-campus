@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 
+import '../core/analytics/screen_analytics.dart';
 import '../core/network/session_store.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_haptics.dart';
@@ -79,6 +80,9 @@ class _ServiceShell extends ConsumerStatefulWidget {
 
 class _ServiceShellState extends ConsumerState<_ServiceShell> {
   late int _index = widget.initialIndex;
+  late final _analytics = ref.read(screenAnalyticsProvider);
+
+  String get _entry => widget.service.tabs[widget.initialIndex].path;
 
   /// 한 번이라도 연 탭. 처음 열 때 받고, 그 뒤로는 보던 자리를 남긴다.
   late final _opened = {_index};
@@ -107,6 +111,8 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
   @override
   void initState() {
     super.initState();
+    // dispose에서는 ref를 읽을 수 없어 먼저 읽어 둔다
+    _analytics;
     final config = GoRouter.of(context).routerDelegate.currentConfiguration;
     if (config.matches.length < 2) {
       // 링크로 바로 열었으면 나갈 때 홈이 뒤에 놓인다
@@ -131,6 +137,7 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
 
   @override
   void dispose() {
+    _analytics.leaveService(_entry);
     _animation.removeStatusListener(_onStatus);
     _move.dispose();
     _fade.dispose();
@@ -150,6 +157,7 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
       _index = index;
       _opened.add(index);
     });
+    _analytics.showServiceTab(_entry, widget.service.tabs[index].path);
   }
 
   void _open(String path) => _select(widget.service.tabs.indexWhere((tab) => tab.path == path));

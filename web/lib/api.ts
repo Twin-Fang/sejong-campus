@@ -934,6 +934,9 @@ async function readHome(): Promise<HomeData> {
     unlocks: activity?.unlocks ?? { gpa: 0, language: 0, secondMajor: 0 },
   };
 }
+/** 모은 공지 한 쪽. 최근에 올라온 순서고, 마감된 공지도 있다. page는 0부터, category가 null이면 모든 분야다. */
+export const getNotices = (category: string | null, page: number) =>
+  request<Paged<DocumentCard>>("GET", `/api/notices?${new URLSearchParams({ page: String(page), ...(category && { category }) })}`);
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
 export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : fetchNotice(id));
 /** 내용이 비슷하고 지금 신청할 수 있는 공지. 가까운 순서로 3개까지다. */
