@@ -23,6 +23,7 @@ import '../features/classroom/presentation/pages/reservations_page.dart';
 import '../features/document/presentation/pages/document_page.dart';
 import '../features/home/presentation/pages/home_edit_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
+import '../features/home/presentation/widgets/calendar_section.dart';
 import '../features/inquiry/presentation/last_screen.dart';
 import '../features/intro/presentation/pages/intro_page.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
@@ -107,6 +108,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
       GoRoute(path: '/home/edit', builder: (_, _) => memberPage(session, GuestTab.me, const HomeEditPage())),
+      // 홈의 학사일정 구역만 따로 보인다. 다른 화면에서 보고 돌아올 수 있다
+      GoRoute(
+        path: '/calendar',
+        builder: (_, _) => const BackScaffold(body: SingleChildScrollView(child: CalendarSection())),
+      ),
       GoRoute(path: '/saved', builder: (_, _) => memberPage(session, GuestTab.saved, const SavedPage())),
       GoRoute(
         path: '/notices',

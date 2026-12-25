@@ -11,6 +11,7 @@ enum AppFeature {
   clubs('동아리', '/clubs', FeatureKind.screen),
   market('장터', '/market', FeatureKind.memberScreen),
   services('세종 앱 모음', '/services', FeatureKind.screen),
+  freshman('신입생 꿀팁', '/freshman', FeatureKind.screen),
   timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen),
   registration('수강신청 연습', '/registration', FeatureKind.memberScreen),
   reviews('강의평', '/reviews', FeatureKind.memberScreen),
@@ -50,7 +51,7 @@ const menuGroups = {
     AppFeature.classics,
   ],
   '커뮤니티': [AppFeature.community, AppFeature.clubs, AppFeature.market],
-  '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services],
+  '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services, AppFeature.freshman],
   '대학원': [AppFeature.graduate, AppFeature.labs, AppFeature.recruits],
   '마이': [AppFeature.search, AppFeature.knowledge, AppFeature.bookmark, AppFeature.person],
 };
