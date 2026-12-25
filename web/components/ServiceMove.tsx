@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { toastBelowHeader } from "@/lib/toast";
+import { toastMove } from "@/lib/toast";
 import { serviceOf } from "./service";
 
 /** 마지막으로 본 본체 화면과, 갈래(커뮤니티)까지 포함한 화면 */
@@ -72,8 +72,9 @@ export function ServiceMove() {
     // 넓은 화면은 주소와 머리줄이 바뀐 것을 알려 준다
     if (isProfileOnly.current || (wasProfileOnly && !service) || !matchMedia("(max-width: 760px)").matches) return;
     // 다른 서비스에서 갈래로 나온 것은 돌아온 것이다
-    const message = service && (!service.branch || !before) ? `${toward(service.name)} 이동했어요` : `${toward(service?.name ?? HOME)} 돌아왔어요`;
-    timer.current = setTimeout(() => toastBelowHeader(message), TOAST_DELAY_MS);
+    const isReturn = !service || Boolean(service.branch && before), name = service?.name ?? HOME;
+    const message = `${toward(name)} ${isReturn ? "돌아왔어요" : "이동했어요"}`;
+    timer.current = setTimeout(() => toastMove(message, { name, icon: service?.icon, isReturn }), TOAST_DELAY_MS);
   }, [service, path]);
   return null;
 }
