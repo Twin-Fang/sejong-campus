@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepo
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageContextResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageContextResponse.Message;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageResponse;
+import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageChanged;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReportRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReportRepository.Nearby;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReportRepository.Reported;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,7 @@ public class AdminChatReportService {
   private final ChatReportRepository reportRepository;
   private final AdminActionRepository adminActionRepository;
   private final FileService fileService;
+  private final ApplicationEventPublisher eventPublisher;
 
   @Transactional(readOnly = true)
   public Page<ReportedMessageResponse> getReports(boolean open, int page, int size) {
@@ -60,6 +63,7 @@ public class AdminChatReportService {
     }, adminName);
     if (action != ReportAction.DISMISS) {
       reportRepository.setHidden(messageId, action == ReportAction.HIDE);
+      eventPublisher.publishEvent(new ChatMessageChanged(messageId));
     }
     reportRepository.handle(messageId, adminName);
   }
