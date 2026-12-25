@@ -14,8 +14,8 @@ export const EASE = "cubic-bezier(.2, .7, .2, 1)";
 type Entry = { key: string; index: number; url: string | null };
 type NavigationApi = { currentEntry: Entry | null; entries: () => Entry[]; traverseTo: (key: string) => unknown };
 
-// 알림이 여는 /chat은 서비스의 방으로 넘겨 주기만 한다
-const isMain = (path: string) => !serviceOf(path) && !/^\/(login|onboarding|admin|chat)(\/|$)/.test(path);
+// 알림은 /chat 아래의 방 주소로 여는데, 장터와 동아리의 방이면 그 서비스로 넘겨 준다
+const isMain = (path: string) => !serviceOf(path) && !/^\/((login|onboarding|admin)(\/|$)|chat\/.)/.test(path);
 /** 본체이거나 본체의 갈래. 다른 서비스에서 나오면 여기로 돌아온다 */
 const isBase = (path: string) => isMain(path) || !!serviceOf(path)?.branch;
 

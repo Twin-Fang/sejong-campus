@@ -1,16 +1,22 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CHAT_SOCKET_URL, getChatRooms, type ChatDomain, type ChatMessage, type ChatRoom, type ChatRoomKind } from "./api";
+import { CHAT_SOCKET_URL, countUnreadChat, getChatRooms, type ChatDomain, type ChatMessage, type ChatRoom, type ChatRoomKind } from "./api";
 import { reasonOf } from "./community";
+import { nameOf } from "./market";
 import { dayLabel, clock, isToday } from "./when";
 
-/** 방이 딸린 서비스의 채팅 목록 주소. 방은 그 아래에 있다. 친구, 과목, 팀은 목록이 생길 때까지 장터의 방 화면에서 연다 */
-export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat", FRIEND_DIRECT: "/market/chat", COURSE_GROUP: "/market/chat", TEAM_GROUP: "/market/chat" };
+/** 모든 채팅의 목록. 친구, 과목, 팀 채팅방은 그 아래에 있다 */
+export const CHAT = "/chat";
+/** 방이 딸린 서비스의 채팅 목록 주소. 방은 그 아래에 있다 */
+export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat", FRIEND_DIRECT: CHAT, COURSE_GROUP: CHAT, TEAM_GROUP: CHAT };
+export const roomHref = ({ kind, id }: Pick<ChatRoom, "kind" | "id">) => `${CHAT_HOMES[kind]}/${id}`;
+/** 이름을 모두 공개하는 채팅방에서는 "24학번 컴퓨터공학과 한세종"을 이름만으로 줄여 보인다 */
+export const shortName = (kind: ChatRoomKind, name: string) => (CHAT_HOMES[kind] === CHAT ? nameOf(name) : name);
 
 // 머리줄, 아래 메뉴, 채팅 목록이 같은 방 목록을 본다. viewing은 지금 보고 있는 방이다
-type State = { rooms: ChatRoom[] | null; error: string; viewing: string | null };
-let state: State = { rooms: null, error: "", viewing: null };
+type State = { rooms: ChatRoom[] | null; error: string; viewing: string | null; /** 모든 서비스의 안 읽은 메시지 수. 본체 머리줄의 점에 쓴다 */ unread: number };
+let state: State = { rooms: null, error: "", viewing: null, unread: 0 };
 const watchers = new Set<() => void>();
 function change(next: Partial<State>) {
   state = { ...state, ...next };
@@ -23,18 +29,24 @@ export const useNewChat = () => useChatRooms().rooms?.some((it) => it.unreadCoun
 export const setViewing = (viewing: string | null) => change({ viewing });
 
 let latest = 0;
+/** 목록에 담을 방. ALL은 모든 서비스다 */
+export type ChatScope = ChatDomain | "ALL";
 // 지금 들어와 있는 서비스. 목록과 새 메시지 점은 이 서비스의 방만 본다
-let domain: ChatDomain = "MARKET";
+let scope: ChatScope = "MARKET";
 /** 안 읽은 수와 마지막 메시지는 서버가 센다. 늦게 온 이전 응답은 버린다 */
 export async function refreshRooms(): Promise<void> {
   const mine = ++latest;
   try {
-    const { content } = await getChatRooms(domain);
+    const { content } = await getChatRooms(scope === "ALL" ? undefined : scope);
     if (mine === latest) change({ rooms: content, error: "" });
   } catch (err) {
     if (mine === latest) change({ error: reasonOf(err) });
   }
 }
+
+/** 점은 없어도 쓰는 데 지장이 없어 실패하면 그대로 둔다 */
+export const refreshUnread = () => countUnreadChat().then(({ count }) => change({ unread: count }), () => {});
+export const clearUnread = () => change({ unread: 0 });
 
 const REFRESH_DELAY_MS = 300;
 let refreshing: ReturnType<typeof setTimeout> | undefined;
@@ -50,8 +62,8 @@ export const listenChat = (listener: Listener) => { listeners.add(listener); ret
 
 const HEARTBEAT_MS = 10_000, MAX_RETRY_MS = 30_000;
 /** 실시간 연결. 모든 방의 메시지가 회원마다 하나인 채널로 온다. 돌려주는 함수를 부르면 끊는다 */
-export function connectChat(memberId: string, service: ChatDomain): () => void {
-  domain = service;
+export function connectChat(memberId: string, service: ChatScope): () => void {
+  scope = service;
   let stop = () => {}, stopped = false;
   void refreshRooms();
   void import("@stomp/stompjs").then(({ Client, ReconnectionTimeMode, TickerStrategy }) => {

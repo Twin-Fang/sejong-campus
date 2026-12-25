@@ -21,7 +21,7 @@ export function meGroups(base = ""): MenuGroup[] {
   return [
     { name: "공지", items: [{ key: "eligible", href: base || "#", title: "지원할 공지" }, { key: "saved", href: "/saved", title: "저장한 공지" }] },
     { name: "학교생활", items: [item("time"), item("grades"), item("finance"), item("competency")] },
-    { name: "나", items: [item("credit"), item("profile"), item("community"), item("account")] },
+    { name: "나", items: [item("credit"), item("profile"), { key: "friends", href: "/friends", title: "친구" }, item("community"), item("account")] },
     { name: "도움", items: [{ key: "ask", href: NEW_INQUIRY, title: "문의하기" }, { key: "inquiries", href: INQUIRIES, title: "내 문의" }] },
   ];
 }

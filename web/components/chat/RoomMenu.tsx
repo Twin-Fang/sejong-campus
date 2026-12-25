@@ -1,24 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import { Sheet } from "@/components/community/Sheet";
 import { Dialog } from "@/components/Dialog";
+import { Face } from "@/components/Face";
 import { Icon } from "@/components/Icon";
-import { blockChatParticipant, leaveChat, reportChatMessage, setChatMuted, type ChatMessage, type ChatParticipant, type ChatRoomDetail } from "@/lib/api";
+import { blockChatParticipant, leaveChat, setChatMuted, type ChatMessage, type ChatParticipant, type ChatRoomDetail } from "@/lib/api";
 import { previewOf, refreshRooms } from "@/lib/chat";
-import { attempt, REASONS } from "@/lib/community";
+import { attempt } from "@/lib/community";
 import { toast } from "@/lib/toast";
 import type { ChatRoomState } from "@/lib/useChatRoom";
 import { whenLabel } from "@/lib/when";
 import s from "./chat.module.css";
+import { ReportSheet } from "./MessageMenu";
 
 const REPORTABLE = 20;
-type Step = { name: "menu" | "messages" | "people" | "leave" } | { name: "reason"; message: ChatMessage } | { name: "block"; person: ChatParticipant };
+type Step = { name: "menu" | "members" | "messages" | "people" | "leave" } | { name: "reason"; message: ChatMessage } | { name: "block"; person: ChatParticipant };
 
-/** 채팅방의 점 세 개: 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다 */
+/** 채팅방의 점 세 개: 함께 있는 사람, 팀 채팅방에 초대하기, 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다 */
 export function RoomMenu({ chat, detail: { room, participants }, home, leaveDesc }: { chat: ChatRoomState; detail: ChatRoomDetail; home: string; leaveDesc: string }) {
   const router = useRouter(), [step, setStep] = useState<Step | null>(null), [busy, setBusy] = useState(false);
   const close = () => setStep(null), group = room.peer === null;
@@ -42,10 +45,17 @@ export function RoomMenu({ chat, detail: { room, participants }, home, leaveDesc
       <button type="button" className={c.iconButton} aria-label="채팅방 더 보기" onClick={() => setStep({ name: "menu" })}><Icon name="more" size={22} /></button>
       {step?.name === "menu" ? (
         <Sheet key="menu" title="무엇을 할까요?" onClose={close}>
+          {group ? <button type="button" onClick={() => setStep({ name: "members" })}>함께 있는 사람<small>{room.memberCount}명</small></button> : null}
+          {room.kind === "TEAM_GROUP" ? <Link href={`${home}/${room.id}/invite`}>초대하기</Link> : null}
           <button type="button" role="switch" aria-checked={!room.muted} disabled={busy} onClick={() => void mute()}>채팅 알림<i className={s.switch} aria-hidden="true" /></button>
           {said.length ? <button type="button" onClick={() => setStep({ name: "messages" })}>신고하기</button> : null}
           {others.length ? <button type="button" onClick={() => setStep(group ? { name: "people" } : { name: "block", person: others[0] })}>{group ? "차단하기" : "이 학생 차단하기"}</button> : null}
           <button type="button" onClick={() => setStep({ name: "leave" })}>채팅방 나가기</button>
+        </Sheet>
+      ) : null}
+      {step?.name === "members" ? (
+        <Sheet key="members" title={`${room.memberCount}명이 함께 있어요`} onClose={close}>
+          <ul className={s.members}>{participants.map((it) => <li key={it.id}><Face code={it.avatar} size={40} /><span>{it.name}{it.badge ? <b>{it.badge}</b> : null}{it.id === room.myParticipantId ? <small>나</small> : null}</span></li>)}</ul>
         </Sheet>
       ) : null}
       {step?.name === "messages" ? (
@@ -54,9 +64,7 @@ export function RoomMenu({ chat, detail: { room, participants }, home, leaveDesc
         </Sheet>
       ) : null}
       {step?.name === "reason" ? (
-        <Sheet key="reason" title="왜 신고해요?" desc="누가 신고했는지는 다른 학생에게 알리지 않아요." onClose={close}>
-          {REASONS.map((it) => <button key={it.value} type="button" disabled={busy} onClick={() => void run(() => reportChatMessage(step.message, it.value), "신고했어요. 확인할게요.")}>{it.label}</button>)}
-        </Sheet>
+        <ReportSheet key="reason" message={step.message} onClose={close} />
       ) : null}
       {step?.name === "people" ? (
         <Sheet key="people" title="누구를 차단할까요?" onClose={close}>

@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRoomDetail } from "./api";
 import { prepare } from "./attachments";
-import { listenChat, refreshRooms, setViewing } from "./chat";
+import { listenChat, refreshRooms, refreshUnread, setViewing } from "./chat";
 import { attempt, reasonOf } from "./community";
 import { useKept } from "./kept";
 import { toastError } from "./toast";
 
-/** 보내는 중이거나 보내지 못한 메시지. fileIds는 이미 올린 사진이라 다시 보낼 때 또 올리지 않는다 */
-export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; failed: boolean };
+/** 보내는 중이거나 보내지 못한 메시지. fileIds와 documentIds는 이미 올린 것이라 다시 보낼 때 또 올리지 않는다 */
+export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; documents: File[]; documentIds: string[]; failed: boolean };
 export type ChatRoomState = ReturnType<typeof useChatRoom>;
 
 const VIEWING_MS = 20_000, FILL_DELAY_MS = 300, MAX_PAGE = 100;
@@ -78,7 +78,8 @@ export function useChatRoom(roomId: string) {
       message: (message) => {
         if (message.roomId !== roomId) return;
         receive(message);
-        if (message.type === "JOINED" || message.type === "LEFT") void reloadRoom();
+        // NOTICE는 공지를 고정하거나 내렸을 때도 온다
+        if (message.type === "JOINED" || message.type === "LEFT" || message.type === "NOTICE") void reloadRoom();
       },
       connect: () => { recheck.current = true; fillSoon(); },
     });
@@ -99,7 +100,7 @@ export function useChatRoom(roomId: string) {
     return () => { clearInterval(timer); setViewing(null); setChatViewing(roomId, false).catch(() => {}); };
   }, [roomId, visible, ready]);
   // 읽었다고 알리지 못하면 다음 메시지나 다음에 열 때 다시 알린다
-  useEffect(() => { if (visible && last) readChat(roomId, last).then(refreshRooms, () => {}); }, [roomId, visible, last]);
+  useEffect(() => { if (visible && last) readChat(roomId, last).then(() => { void refreshRooms(); void refreshUnread(); }, () => {}); }, [roomId, visible, last]);
 
   async function loadOlder() {
     if (loadingOlder.current || !hasOlder) return;
@@ -112,22 +113,23 @@ export function useChatRoom(roomId: string) {
     loadingOlder.current = false;
   }
   const update = (id: string, next: Partial<Outgoing>) => setOutgoing((now) => now.map((it) => (it.clientMessageId === id ? { ...it, ...next } : it)));
-  async function deliver({ clientMessageId, content, photos, fileIds }: Outgoing) {
-    let uploaded = fileIds;
+  async function deliver({ clientMessageId, content, photos, fileIds, documents, documentIds }: Outgoing) {
+    let uploaded = fileIds, sentDocuments = documentIds;
     try {
       for (const { file } of photos.slice(uploaded.length)) uploaded = [...uploaded, (await uploadAttachment(await prepare(file), "CHAT_IMAGE")).id];
-      receive(await sendChatMessage(roomId, { clientMessageId, content, fileIds: uploaded }));
+      for (const file of documents.slice(sentDocuments.length)) sentDocuments = [...sentDocuments, (await uploadAttachment(file, "CHAT_FILE")).id];
+      receive(await sendChatMessage(roomId, { clientMessageId, content, fileIds: uploaded, documentIds: sentDocuments }));
       photos.forEach((it) => URL.revokeObjectURL(it.url));
     } catch (err) {
-      update(clientMessageId, { failed: true, fileIds: uploaded });
+      update(clientMessageId, { failed: true, fileIds: uploaded, documentIds: sentDocuments });
       // 연결이 안 된 것은 말풍선 아래에 적는다. 서버가 거절한 것은 까닭도 알려 준다
       if (!(err instanceof ApiError) || err.status < 500) toastError(err instanceof Error ? err.message : reasonOf(err));
     }
   }
   /** 쓴 차례대로 하나씩 보낸다 */
   const queue = (message: Outgoing) => { sending.current = sending.current.then(() => deliver(message)); };
-  function send(content: string, files: File[] = []) {
-    const message: Outgoing = { clientMessageId: crypto.randomUUID(), content, photos: files.map((file) => ({ file, url: URL.createObjectURL(file) })), fileIds: [], failed: false };
+  function send(content: string, files: File[] = [], documents: File[] = []) {
+    const message: Outgoing = { clientMessageId: crypto.randomUUID(), content, photos: files.map((file) => ({ file, url: URL.createObjectURL(file) })), fileIds: [], documents, documentIds: [], failed: false };
     setOutgoing((now) => [...now, message]);
     queue(message);
   }

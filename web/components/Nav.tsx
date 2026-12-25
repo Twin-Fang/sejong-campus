@@ -3,26 +3,31 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Icon, playHit, type IconName } from "./Icon";
+import { Icon, playHit } from "./Icon";
 import { serviceOf, serviceTab, useTabDots, type Tab } from "./service";
 import { EASE, useLeaveService } from "./ServiceMove";
 import { useNewChat } from "@/lib/chat";
 import { drawn, revealFrom } from "@/lib/reveal";
 import s from "./Nav.module.css";
 
+/** 안에 든 기능의 화면(also)에서도 켜지는 자리 */
+type Place = Tab & { also?: string[] };
+const STUDY: Place = { href: "/study", label: "수업", icon: "calendar", also: ["/courses", "/timetable", "/registration", "/reviews", "/exams", "/classrooms"] };
+
 /** 넓은 화면의 위쪽 메뉴와 바닥 메뉴 */
-export const PLACES: { href: string; label: string; icon: IconName }[] = [
+export const PLACES: Place[] = [
   { href: "/search", label: "질문", icon: "search" },
+  STUDY,
   { href: "/map", label: "지도", icon: "map" },
   { href: "/community", label: "커뮤니티", icon: "chat" },
   { href: "/knowledge", label: "내 브레인", icon: "knowledge" },
   { href: "/me", label: "내 정보", icon: "person" },
 ];
 
-/** 아래 메뉴. 앱의 하단 탭과 순서와 이름이 같다. 안에 든 기능의 화면(also)에서도 그 자리가 켜진다 */
-const TABS: (Tab & { also?: string[] })[] = [
+/** 아래 메뉴. 앱의 하단 탭과 순서와 이름이 같다 */
+const TABS: Place[] = [
   { href: "/", label: "홈", icon: "home" },
-  { href: "/study", label: "수업", icon: "calendar", also: ["/timetable", "/registration", "/reviews", "/exams", "/classrooms"] },
+  STUDY,
   { href: "/community", label: "커뮤니티", icon: "chat" },
   { href: "/me", label: "내 정보", icon: "person" },
 ];
@@ -30,8 +35,9 @@ const ASK = "/search";
 
 /** 그 화면 안의 자세한 화면도 같은 자리로 본다 */
 export const isPlace = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
+export const isInPlace = (path: string, { href, also = [] }: Place) => [href, ...also].some((it) => isPlace(path, it));
 // 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이, 시간표 짜기는 도구 줄이 아래에 붙는다. 서비스의 탭은 여기에 걸려도 메뉴를 보인다
-const WRITING = /^\/(community|market|clubs\/chat|graduate\/recruits)\/.|^\/timetable$/;
+const WRITING = /^\/(chat|community|market|clubs\/chat|graduate\/recruits)\/.|^\/timetable$/;
 /** 왼쪽의 뒤로 가기(60)와 사이(8). 서비스 안에서는 메뉴가 이만큼 오른쪽에 있다 */
 const SHIFT = 68;
 
@@ -63,7 +69,7 @@ export function TabBar() {
     });
   }, [before, tabs]);
   if (hidden) return null;
-  const chosen = service ? serviceTab(service, current) : TABS.findIndex((t) => [t.href, ...(t.also ?? [])].some((href) => isPlace(current, href)));
+  const chosen = service ? serviceTab(service, current) : TABS.findIndex((t) => isInPlace(current, t));
   return (
     <nav className={s.tabs} aria-label={service ? `${service.name} 메뉴` : "주요 화면"} data-in={service ? "" : undefined}>
       <button type="button" className={`hit ${s.glass} ${s.side} ${s.back}`} aria-label="뒤로" onClick={leave}><Icon name="arrow" size={28} /></button>
