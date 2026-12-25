@@ -111,7 +111,10 @@ class _Today extends ConsumerWidget {
     final calendar = ref.watch(calendarProvider);
     final academic = currentOf(async);
     void open() => context.push('/study/schedule');
-    final failed = [async, main].where((it) => !it.hasValue && it.hasError && !it.isLoading).firstOrNull;
+    final classes = ref.watch(currentClassesProvider);
+    bool isFailed(AsyncValue<Object?> it) => !it.hasValue && it.hasError && !it.isLoading;
+    // 대표 시간표가 있으면 학교에서 받은 것을 못 읽어도 보인다
+    final failed = isFailed(main) ? main : (classes == null && isFailed(async) ? async : null);
     if (failed != null) {
       return _Notice(
         title: '수업을 불러오지 못했어요',
@@ -124,7 +127,7 @@ class _Today extends ConsumerWidget {
       );
     }
     // 학사일정을 못 읽어도 시간표는 보인다
-    if (academic == null || !main.hasValue || (calendar.isLoading && !calendar.hasValue)) {
+    if ((academic == null && classes == null) || !main.hasValue || (calendar.isLoading && !calendar.hasValue)) {
       return const Padding(
         padding: _side,
         child: Column(
@@ -134,12 +137,11 @@ class _Today extends ConsumerWidget {
         ),
       );
     }
-    final classes = ref.watch(currentClassesProvider);
     if (classes == null) {
       return _Notice(
         title: '이번 학기 수업을 여기에서 봐요',
         message: '학사정보시스템에서 시간표를 받아 오늘 수업과 강의실을 알려 드려요.',
-        label: academic.consented ? '시간표 받기' : '동의하고 받기',
+        label: academic!.consented ? '시간표 받기' : '동의하고 받기',
         onPressed: open,
       );
     }
