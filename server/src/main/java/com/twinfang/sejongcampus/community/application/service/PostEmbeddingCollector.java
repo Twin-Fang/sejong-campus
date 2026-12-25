@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.community.application.service;
 
+import com.twinfang.sejongcampus.admin.application.service.SettingService;
+import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.community.infrastructure.repository.PostEmbeddingRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.PostEmbeddingRepository.PostText;
@@ -24,6 +26,7 @@ public class PostEmbeddingCollector {
 
   private final PostEmbeddingRepository embeddingRepository;
   private final WorkerClient workerClient;
+  private final SettingService settingService;
   private final AtomicBoolean running = new AtomicBoolean();
 
   // AI를 기다리는 동안 한 스레드를 함께 쓰는 다른 예약 작업이 밀리지 않게 따로 돈다
@@ -54,7 +57,7 @@ public class PostEmbeddingCollector {
 
   // 한 글 때문에 묶음이 실패했을 수 있어 실패한 글은 하나씩 다시 한다
   private List<PostText> findNextBatch() {
-    List<PostText> posts = embeddingRepository.findUnembedded(BATCH_SIZE);
+    List<PostText> posts = embeddingRepository.findUnembedded(settingService.getText(SettingDefinition.EMBEDDING_MODEL), BATCH_SIZE);
     return !posts.isEmpty() && posts.getFirst().failed() ? posts.subList(0, 1) : posts.stream().filter(post -> !post.failed()).toList();
   }
 
