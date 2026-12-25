@@ -41,6 +41,9 @@ class MePage extends ConsumerStatefulWidget {
 }
 
 class _MePageState extends ConsumerState<MePage> {
+  /// 첫 화면의 아래 여백.
+  double _bottom = 0;
+
   @override
   void initState() {
     super.initState();
@@ -122,7 +125,21 @@ class _MePageState extends ConsumerState<MePage> {
     );
   }
 
+  // 돌아왔을 때 보던 자리가 그대로이게 첫 화면은 자세한 화면 뒤에 숨겨 둔다
   Widget _body(Me me, MeOpen open) {
+    final detail = _detail(me, open);
+    // 자세한 화면에는 하단 메뉴가 없다. 그때 여백을 줄이면 맨 아래를 보던 자리가 밀린다
+    if (detail == null) _bottom = MediaQuery.paddingOf(context).bottom;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Offstage(offstage: detail != null, child: _summary(me)),
+        ?detail,
+      ],
+    );
+  }
+
+  Widget? _detail(Me me, MeOpen open) {
     final (:view, :editing) = open;
     if (editing != null) {
       return ProfileEditor(
@@ -134,7 +151,7 @@ class _MePageState extends ConsumerState<MePage> {
       );
     }
     return switch (view) {
-      null => _summary(me),
+      null => null,
       MeView.profile => IntroductionView(me: me),
       MeView.time || MeView.grades => AcademicView(key: ValueKey(view), view: view),
       MeView.finance => const FinanceView(),
@@ -147,7 +164,7 @@ class _MePageState extends ConsumerState<MePage> {
   Widget _summary(Me me) {
     return ListView(
       // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
-      padding: EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24 + _bottom),
       children: [
         ProfileRow(me: me, onOpen: () => ref.read(meOpenProvider.notifier).view(MeView.profile)),
         const SizedBox(height: AppSpace.s12),

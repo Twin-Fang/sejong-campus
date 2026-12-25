@@ -115,23 +115,27 @@ class EligibleNow extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border.symmetric(horizontal: BorderSide(color: colors.strokeWeak)),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: _Slot(
-                iconPath: _gradePath,
-                label: '학년',
-                value: grade == null ? '–' : '$grade학년',
-                color: colors.fgNeutral,
+      // 칸이 좁아 더 키우면 이름이 한 글자씩 끊긴다
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _Slot(
+                  iconPath: _gradePath,
+                  label: '학년',
+                  value: grade == null ? '–' : '$grade학년',
+                  color: colors.fgNeutral,
+                ),
               ),
-            ),
-            for (final field in ProfileField.values) ...[
-              const VerticalDivider(width: 1),
-              Expanded(child: _profileSlot(context, field, field == blank)),
+              for (final field in ProfileField.values) ...[
+                const VerticalDivider(width: 1),
+                Expanded(child: _profileSlot(context, field, field == blank)),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

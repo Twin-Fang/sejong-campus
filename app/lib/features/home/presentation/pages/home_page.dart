@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../me/presentation/providers/current_classes_provider.dart';
 import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
@@ -42,6 +43,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       savesProvider,
       eventsNowProvider,
       academicProvider,
+      mainClassesProvider,
       scheduleProvider,
       openListProvider,
       recommendationsProvider,

@@ -13,6 +13,9 @@ abstract interface class MeRepository {
 
   Future<void> addInterest(NoticeCategory category);
 
+  /// 마지막 하나는 뺄 수 없다.
+  Future<void> removeInterest(NoticeCategory category);
+
   Future<Academic> getAcademic();
 
   /// 포털 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. 비밀번호는 저장하지 않는다.
