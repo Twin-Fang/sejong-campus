@@ -8,3 +8,9 @@ export function takePendingQuestion(): string | null {
   pending = null;
   return question;
 }
+
+// 질문 화면을 열 때 칸에 채워 둘 글. 질문 횟수를 쓰므로 바로 묻지 않고, 학생이 보고 보낸다.
+let draft: string | null = null;
+export const getDraftQuestion = () => draft ?? "";
+export const setDraftQuestion = (question: string) => { draft = question; };
+export const clearDraftQuestion = () => { draft = null; };

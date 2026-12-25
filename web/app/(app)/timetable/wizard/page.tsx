@@ -137,6 +137,7 @@ export default function WizardPage() {
   const chips = (
     <section className={s.block} aria-labelledby="conditions">
       <h2 id="conditions">조건</h2>
+      <p className={s.about}>누르면 추가되고, 다시 누르면 빠져요.</p>
       <p className={s.chips}>
         {toChips(condition).map((it) => <button key={it.label} type="button" className={s.on} disabled={!!busy} aria-label={`${it.label} 조건 빼기`} onClick={() => change(it.without)}>{it.label}<span aria-hidden="true">×</span></button>)}
         {DAYS.filter((day) => !condition.freeDays.includes(day)).map((day) => <Chip key={day} disabled={!!busy} onClick={() => change({ ...condition, freeDays: [...condition.freeDays, day] })}>{day}요일 비우기</Chip>)}

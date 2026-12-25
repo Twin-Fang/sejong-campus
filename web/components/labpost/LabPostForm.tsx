@@ -96,7 +96,7 @@ export function LabPostForm({ detail, labId }: { detail?: LabPostDetail; labId?:
       <TextField label="제목" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
       {recruiting ? (
         <>
-          <h2>모집 대상 (여러 개 고를 수 있어요)</h2>
+          <h2>모집 대상 (복수 선택)</h2>
           <div className={m.picks} role="group" aria-label="모집 대상 고르기">{TARGETS.map(({ value, label }) => <Chip key={value} selected={targets.includes(value)} onClick={() => setTargets(targets.includes(value) ? targets.filter((it) => it !== value) : [...targets, value])}>{label}</Chip>)}</div>
           <div className={s.dates}>
             <TextField label="모집 시작일" type="date" max="9999-12-31" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />

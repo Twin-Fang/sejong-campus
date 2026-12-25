@@ -9,13 +9,14 @@ import { Comments } from "@/components/community/Comments";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import { LikeButton } from "@/components/community/LikeButton";
 import c from "@/components/community/community.module.css";
+import { NextPosts } from "@/components/community/NextPosts";
 import { PostSkeleton } from "@/components/community/PostSkeleton";
 import s from "@/components/labpost/labpost.module.css";
 import m from "@/components/market/market.module.css";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, attachmentUrl, getComments, getLabPost, type Comment, type LabPostDetail } from "@/lib/api";
 import { ago, reasonOf } from "@/lib/community";
-import { recruitPeriod, RECRUITS, stateLabel, targetLabel } from "@/lib/labpost";
+import { LAB_BOARD_ID, recruitPeriod, RECRUITS, stateLabel, targetLabel } from "@/lib/labpost";
 
 export default function RecruitPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params), router = useRouter();
@@ -56,7 +57,7 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string }
         <Attachments files={files} urlOf={(fileId) => attachmentUrl(id, fileId)} />
         <LikeButton target={{ kind: "posts", id }} mine={mine} liked={liked} count={likeCount} className={c.like} size={22} />
       </article>
-      <Comments postId={id} first={comments} onPostGone={leave} />
+      <Comments postId={id} first={comments} onPostGone={leave}><NextPosts id={id} boardId={LAB_BOARD_ID} /></Comments>
     </div>
   );
 }

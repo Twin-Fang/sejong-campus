@@ -9,7 +9,7 @@ import { daysLeft } from "@/lib/notice";
 import { ClubLogo } from "./ClubLogo";
 import s from "./clubs.module.css";
 
-type Props = { club: ClubSummary; saved: boolean; save: (id: string, next: boolean) => Promise<void>; today: string };
+type Props = { club: ClubSummary; saved: boolean; save: (id: string, next: boolean) => Promise<string | void>; today: string };
 
 /** 동아리 한 줄. 소개와 분과는 자리가 넓은 묶음(.featured)에서만 보인다. */
 export function ClubRow({ club, saved, save, today }: Props) {

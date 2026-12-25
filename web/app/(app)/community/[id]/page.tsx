@@ -9,6 +9,7 @@ import { Comments } from "@/components/community/Comments";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import { LikeButton } from "@/components/community/LikeButton";
 import s from "@/components/community/community.module.css";
+import { NextPosts } from "@/components/community/NextPosts";
 import { Skeleton } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, attachmentUrl, getComments, getPost, type Comment, type Post } from "@/lib/api";
@@ -48,7 +49,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
         <LikeButton target={{ kind: "posts", id }} mine={post.mine} liked={post.liked} count={post.likeCount} className={s.like} size={22} />
       </article>
       {/* 익명으로 쓴 내 글에 댓글을 달다가 이름이 드러나지 않게 글과 같은 익명으로 시작한다 */}
-      <Comments postId={id} first={comments} as={post.mine && post.authorDisplay === "ANONYMOUS" ? "ANONYMOUS" : undefined} onPostGone={leave} />
+      <Comments postId={id} first={comments} as={post.mine && post.authorDisplay === "ANONYMOUS" ? "ANONYMOUS" : undefined} onPostGone={leave}><NextPosts id={id} boardId={post.boardId} /></Comments>
     </div>
   );
 }
