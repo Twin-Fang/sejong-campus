@@ -121,7 +121,7 @@ public class SettingService {
     settingRepository.findAll().forEach(setting -> SettingDefinition.findByKey(setting.getKey())
         // 워커가 쓰지 않는 결제 키는 넘기지 않는다
         .filter(definition -> definition != SettingDefinition.CHARGE_SECRET_KEY)
-        .filter(definition -> !definition.getKey().startsWith("app."))
+        .filter(definition -> !definition.getKey().startsWith("app.") && !definition.getKey().startsWith("mail."))
         .ifPresent(definition -> {
           if (definition.getType() == SettingType.SECRET) {
             settingCipher.decrypt(setting.getKey(), setting.getValue())
@@ -244,6 +244,8 @@ public class SettingService {
       case APP_IOS_MIN_VERSION, APP_ANDROID_MIN_VERSION -> value.matches("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
       case TERM_FIRST_START, TERM_FIRST_END, TERM_SECOND_START, TERM_SECOND_END -> isDate(value);
+      case MAIL_SENDER -> value.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
+      case MAIL_APP_PASSWORD -> value.replace(" ", "").matches("[a-zA-Z]{16}");
       case CHARGE_CLIENT_KEY -> value.matches("(test|live)_ck_\\w+");
       case CHARGE_SECRET_KEY -> value.matches("(test|live)_sk_\\w+");
       case APP_REVIEW_STUDENT_ID -> value.matches("\\d{8}");
