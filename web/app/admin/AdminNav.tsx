@@ -48,6 +48,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     { href: "/admin/services", label: "세종 앱 모음", icon: "grid", pending: ["showcaseApplications"] },
     { href: "/admin/campus", label: "지도 행사", icon: "map", pending: ["eventsWithoutBuilding"] },
     { href: "/admin/curriculum", label: "수강편람", icon: "list" },
+    { href: "/admin/course-aliases", label: "과목 별칭", icon: "tag" },
   ] },
   { group: "운영", items: [
     { href: "/admin/messages", label: "서비스 공지", icon: "bell" },

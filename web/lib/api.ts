@@ -760,6 +760,8 @@ export const getCampusSchedules = (): Promise<{ title: string; from: string; to:
 export const getCafeterias = (): Promise<Cafeteria[]> => (MOCK ? mock.getCafeterias() : request<Cafeteria[]>("GET", "/api/campus/cafeterias"));
 export const getFacilities = (): Promise<Facility[]> => (MOCK ? mock.getFacilities() : request<Facility[]>("GET", "/api/campus/facilities"));
 export const getProfessors = (): Promise<Professor[]> => (MOCK ? mock.getProfessors() : request<Professor[]>("GET", "/api/campus/professors"));
+/** 연구분야의 뜻이 검색어와 가까운 교수의 id. 가까운 순서이고, AI가 답하지 못하면 비어 있다 */
+export const getSimilarProfessorIds = (query: string): Promise<string[]> => (MOCK ? Promise.resolve([]) : request<string[]>("GET", `/api/campus/professors/similar?query=${encodeURIComponent(query)}`));
 export const getProfessor = (id: string): Promise<Professor> => (MOCK ? mock.getProfessor(id) : request<Professor>("GET", `/api/campus/professors/${encodeURIComponent(id)}`));
 export const getGraduateSchools = (): Promise<GraduateSchool[]> => (MOCK ? mock.getGraduateSchools() : request<GraduateSchool[]>("GET", "/api/campus/graduate-schools"));
 /** 그 대학원 게시판의 최근 공지 10건 */
@@ -1161,6 +1163,12 @@ export const putBoard = (id: string, body: BoardBody) => request("PUT", `${BOARD
 export const putBoardOrder = (boardIds: string[]) => request("PUT", `${BOARDS}/order`, { boardIds });
 export const putBoardHidden = (id: string, hidden: boolean) => request("PUT", `${BOARDS}/${id}/hidden`, { hidden });
 export const deleteBoard = (id: string) => request("DELETE", `${BOARDS}/${id}`);
+
+// 과목 별칭(#914). 학생이 과목을 영어 이름이나 줄임말로 찾을 때 쓴다. edited는 관리자가 고친 과목이고 AI가 다시 바꾸지 않는다.
+export type CourseAlias = { courseName: string; aliases: string[]; edited: boolean; updatedAt: string };
+const COURSE_ALIASES = "/api/admin/course-aliases";
+export const getCourseAliases = (query: string, page: number) => request<Paged<CourseAlias>>("GET", `${COURSE_ALIASES}?query=${encodeURIComponent(query)}&page=${page}&size=20`);
+export const putCourseAliases = (courseName: string, aliases: string[]) => request("PUT", COURSE_ALIASES, { courseName, aliases });
 
 /** 신고한 학생. 신고한 뒤에 탈퇴했으면 null로 온다 */
 export type Reporter = { memberId: string; studentId: string; name: string };

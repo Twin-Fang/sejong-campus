@@ -19,6 +19,12 @@ final professorsProvider = FutureProvider.autoDispose<List<Professor>>(
   (ref) => ref.watch(campusGuideRepositoryProvider).getProfessors(),
 );
 
+/// 검색어와 뜻이 가까운 교수의 id. 못 찾았다는 안내가 오래 밀리지 않게 5초까지만 기다린다.
+final similarProfessorIdsProvider = FutureProvider.autoDispose.family<List<String>, String>(
+  (ref, query) =>
+      ref.watch(campusGuideRepositoryProvider).getSimilarProfessorIds(query).timeout(const Duration(seconds: 5)),
+);
+
 final professorProvider = FutureProvider.autoDispose.family<Professor, String>(
   (ref, id) => ref.watch(campusGuideRepositoryProvider).getProfessor(id),
 );
