@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.groupchat.infrastructure.repository;
 
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,10 @@ public class TeamChatRoomRepository {
   private final JdbcClient jdbcClient;
 
   public record TeamChatRoom(UUID id, String name, String inviteCode) {
+  }
+
+  /** 내가 있는 팀 채팅방에 지금 함께 있는 학생 */
+  public record Teammate(UUID teamId, String teamName, UUID memberId) {
   }
 
   public UUID create(String name, UUID creatorId, String inviteCode) {
@@ -46,6 +51,18 @@ public class TeamChatRoomRepository {
             WHERE r.kind = :kind AND r.target_id = :id ORDER BY p.joined_seq, p.created_at, p.id LIMIT 1""")
         .param("kind", ChatRoomKind.TEAM_GROUP.name()).param("id", id)
         .query(UUID.class).optional();
+  }
+
+  public List<Teammate> findTeammates(UUID memberId) {
+    return jdbcClient.sql("""
+            SELECT t.id AS team_id, t.name AS team_name, p.member_id
+            FROM chat_participant me JOIN chat_room r ON r.id = me.room_id AND r.kind = :kind
+            JOIN team_chat_room t ON t.id = r.target_id
+            JOIN chat_participant p ON p.room_id = r.id AND p.id <> me.id AND p.left_at IS NULL AND p.member_id IS NOT NULL
+            WHERE me.member_id = :memberId AND me.left_at IS NULL
+            ORDER BY t.created_at DESC, t.id""")
+        .param("kind", ChatRoomKind.TEAM_GROUP.name()).param("memberId", memberId)
+        .query(Teammate.class).list();
   }
 
   public void changeCode(UUID id, String inviteCode) {

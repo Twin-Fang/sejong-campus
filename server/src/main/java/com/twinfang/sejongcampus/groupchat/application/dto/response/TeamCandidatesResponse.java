@@ -10,6 +10,10 @@ public record TeamCandidatesResponse(List<Candidate> friends, List<CourseCandida
   public record CourseCandidates(String name, String section, List<Candidate> members) {
   }
 
+  /** 내가 있는 팀 채팅방 하나와 거기에 함께 있는 학생. 약속에 부를 때 쓴다 */
+  public record TeamCandidates(String name, List<Candidate> members) {
+  }
+
   public record Candidate(UUID memberId, String name, String admissionYear, String major, Avatar avatar, CandidateState state) {
   }
 

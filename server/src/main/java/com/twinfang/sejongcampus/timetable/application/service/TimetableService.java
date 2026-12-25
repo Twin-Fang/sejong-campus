@@ -14,6 +14,7 @@ import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesRe
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.Attending;
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.TimetableResponse;
 import com.twinfang.sejongcampus.timetable.core.Lecture;
+import com.twinfang.sejongcampus.timetable.core.Lecture.Slot;
 import com.twinfang.sejongcampus.timetable.infrastructure.client.LectureReader;
 import com.twinfang.sejongcampus.timetable.infrastructure.entity.Timetable;
 import com.twinfang.sejongcampus.timetable.infrastructure.repository.TimetableRepository;
@@ -103,6 +104,23 @@ public class TimetableService {
             .filter(start -> classTimeService.isAttendable(start, now))
             .map(start -> new Attending(lecture.name(), classTimeService.attendanceClosesAt(start).atZone(SEOUL).toOffsetDateTime())))
         .findFirst().orElse(null);
+  }
+
+  /** 날짜마다 대표 시간표의 수업 시간. 수업이 없는 날과 시간표가 없는 학기는 빈 목록이다 */
+  public Map<LocalDate, List<Slot>> findClasses(UUID memberId, List<LocalDate> dates) {
+    List<Timetable> mine = timetableRepository.findByMemberIdOrderByCreatedAt(memberId);
+    return dates.stream().collect(Collectors.toMap(Function.identity(), date -> findClasses(mine, date)));
+  }
+
+  private List<Slot> findClasses(List<Timetable> mine, LocalDate date) {
+    Term term = Term.at(date);
+    List<String> keys = Timetable.findMain(mine.stream().filter(it -> it.isFor(term)).toList())
+        .map(Timetable::getLectureKeys).orElse(List.of());
+    if (keys.isEmpty() || !classTimeService.isClassDay(date)) {
+      return List.of();
+    }
+    return lectureReader.getLectures(term).stream().filter(lecture -> keys.contains(lecture.key()))
+        .flatMap(lecture -> classTimeService.findSlots(lecture, date).stream()).toList();
   }
 
   public TimetableResponse create(UUID memberId, TimetableRequest request) {
