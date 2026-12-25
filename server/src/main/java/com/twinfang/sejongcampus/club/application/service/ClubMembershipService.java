@@ -3,8 +3,12 @@ package com.twinfang.sejongcampus.club.application.service;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubMemberAddedResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubMembersResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubMembersResponse.Person;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubEventRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubNoticeRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPollRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
@@ -33,6 +37,10 @@ public class ClubMembershipService {
   private final ClubAccess clubAccess;
   private final ClubMemberRepository clubMemberRepository;
   private final ClubChatService clubChatService;
+  private final ClubRosterRepository clubRosterRepository;
+  private final ClubNoticeRepository clubNoticeRepository;
+  private final ClubEventRepository clubEventRepository;
+  private final ClubPollRepository clubPollRepository;
   private final MemberRepository memberRepository;
   private final ClubRepository clubRepository;
   private final ApplicationEventPublisher eventPublisher;
@@ -92,7 +100,16 @@ public class ClubMembershipService {
   public boolean remove(UUID clubId, UUID memberId) {
     clubMemberRepository.lock(clubId);
     boolean removed = clubMemberRepository.removeMember(clubId, memberId);
-    clubChatService.removeOutsider(clubId, memberId);
+    clearOutsider(clubId, memberId);
     return removed;
+  }
+
+  /** 부원에서 빠지거나 운영진을 그만둔 뒤에 부른다. 이제 부원도 운영진도 아니면 채팅방에서 내보내고 명부, 공지, 행사, 투표에 남긴 것을 지운다 */
+  void clearOutsider(UUID clubId, UUID memberId) {
+    clubChatService.removeOutsider(clubId, memberId);
+    clubRosterRepository.deleteOutsider(clubId, memberId);
+    clubNoticeRepository.deleteOutsider(clubId, memberId);
+    clubEventRepository.deleteOutsiderAnswers(memberId);
+    clubPollRepository.deleteOutsider(clubId, memberId);
   }
 }

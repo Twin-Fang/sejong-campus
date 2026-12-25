@@ -781,6 +781,38 @@ export const renewTeamInviteLink = (roomId: string) => request<TeamInviteLink>("
 export const getTeamInvitation = (code: string) => request<{ name: string; memberCount: number; roomId: string | null }>("GET", `${TEAM_CHATS}/invitations/${encodeURIComponent(code)}`);
 export const joinTeam = (code: string) => request<{ id: string }>("POST", `${TEAM_CHATS}/invitations/${encodeURIComponent(code)}`);
 
+// 약속 시간 정하기(#956). 칸은 30분이고 시작 시각("2027-01-04T14:00")으로 가리킨다. 날짜와 시각은 한국 시간이고 끝은 24:00일 수 있다
+export type MeetTime = { date: string; startTime: string; endTime: string };
+export type MeetInput = { name: string; dates: string[]; startTime: string; endTime: string };
+/** responded는 내가 시간을 골랐는지, confirmed는 정한 시간이고 정하기 전이면 null이다 */
+export type MeetSummary = { id: string; name: string; creatorName: string; dates: string[]; participantCount: number; respondedCount: number; responded: boolean; confirmed: MeetTime | null };
+/** responded가 거짓이면 아직 고르지 않았고, 참인데 slots가 비어 있으면 되는 시간이 없다 */
+export type MeetParticipant = { memberId: string; name: string; avatar: AvatarCode; me: boolean; responded: boolean; slots: string[] };
+export type Meet = MeetInput & {
+  id: string; /** 내가 만들었다 */ creator: boolean; invitePath: string; confirmed: MeetTime | null;
+  participants: MeetParticipant[]; /** 내 수업과 겹치는 칸. 나에게만 온다 */ busySlots: string[]; recommendations: (MeetTime & { memberIds: string[] })[];
+};
+export type MeetCandidates = TeamCandidates & { teams: { name: string; members: TeamCandidate[] }[] };
+const MEETS = "/api/meets", meetPath = (id: string) => `${MEETS}/${encodeURIComponent(id)}`;
+export const getMeets = () => request<{ created: MeetSummary[]; joined: MeetSummary[] }>("GET", MEETS);
+export const getMeet = async (id: string): Promise<Meet> => {
+  const meet = await request<Meet>("GET", meetPath(id)), toMinute = (slots: string[]) => slots.map((it) => it.slice(0, 16));
+  return { ...meet, busySlots: toMinute(meet.busySlots), participants: meet.participants.map((it) => ({ ...it, slots: toMinute(it.slots) })) };
+};
+export const createMeet = (body: MeetInput) => request<{ id: string }>("POST", MEETS, body);
+export const putMeet = (id: string, body: MeetInput) => request("PUT", meetPath(id), body);
+export const deleteMeet = (id: string) => request("DELETE", meetPath(id));
+export const saveMeetSlots = (id: string, slots: string[]) => request("PUT", `${meetPath(id)}/slots`, { slots });
+export const confirmMeet = (id: string, time: MeetTime) => request("PUT", `${meetPath(id)}/confirmation`, time);
+/** 다시 정하기. 참여한 사람이 시간을 다시 고칠 수 있게 된다 */
+export const reopenMeet = (id: string) => request("DELETE", `${meetPath(id)}/confirmation`);
+export const getMeetCandidates = (id: string) => request<MeetCandidates>("GET", `${meetPath(id)}/candidates`);
+export const inviteToMeet = (id: string, memberIds: string[]) => request("POST", `${meetPath(id)}/members`, { memberIds });
+export const leaveMeet = (id: string) => request("DELETE", `${meetPath(id)}/members/me`);
+/** meetId는 이미 들어가 있을 때만 있다 */
+export const getMeetInvitation = (code: string) => request<{ name: string; creatorName: string; participantCount: number; meetId: string | null }>("GET", `${MEETS}/invitations/${encodeURIComponent(code)}`);
+export const joinMeet = (code: string) => request<{ id: string }>("POST", `${MEETS}/invitations/${encodeURIComponent(code)}`);
+
 // 친구(#905). 목록, 요청, 받기는 위의 피드가 함께 쓴다
 const FRIENDS = "/api/friends";
 export const getFriendRequests = () => request<{ received: Friend[]; sent: Friend[] }>("GET", `${FRIENDS}/requests`);

@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.club.infrastructure.repository;
 
+import com.twinfang.sejongcampus.club.core.ClubGrade;
 import com.twinfang.sejongcampus.member.core.Avatar;
+import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,18 +19,23 @@ public class ClubMemberRepository {
 
   private final JdbcClient jdbcClient;
 
-  public record Manager(UUID id, UUID memberId, String studentId, String name, String role) {
+  public record Manager(UUID id, UUID memberId, String studentId, String name, String role, ClubGrade grade) {
   }
 
-  public record ManagedClub(UUID clubId, String name, String role) {
+  /** 한 학생이 한 동아리에서 맡은 일과 권한 */
+  public record Managership(String role, ClubGrade grade) {
+  }
+
+  public record ManagedClub(UUID clubId, String name, String role, ClubGrade grade) {
   }
 
   /** 관리자가 보는 부원 */
   public record ClubMember(UUID id, UUID memberId, String studentId, String name, String major, Instant joinedAt) {
   }
 
-  /** 명단의 한 줄. role은 부원이면 null이다 */
-  public record PersonRow(UUID id, UUID memberId, String studentId, String name, String major, Avatar avatar, String role, Instant joinedAt) {
+  /** 명단의 한 줄. role과 grade는 부원이면 null이다 */
+  public record PersonRow(UUID id, UUID memberId, String studentId, String name, String major, Avatar avatar, String role, ClubGrade grade,
+      Instant joinedAt) {
   }
 
   public record JoinedClub(UUID clubId, String name) {
@@ -39,6 +46,26 @@ public class ClubMemberRepository {
   }
 
   public record SavedRecruit(UUID memberId, String clubName, LocalDate startsOn, LocalDate endsOn) {
+  }
+
+  /** 부원이나 운영진 한 사람이 읽었거나 답했는지 */
+  public record PersonState(UUID memberId, String studentId, String major, String name, Avatar avatar, boolean done) {
+  }
+
+  public String getClubName(UUID clubId) {
+    return jdbcClient.sql("SELECT name FROM club WHERE id = :clubId").param("clubId", clubId).query(String.class).single();
+  }
+
+  /** 부원이거나 운영진인 동아리를 이름 순서로 준다 */
+  public List<UUID> findClubIds(UUID memberId) {
+    return jdbcClient.sql("SELECT c.id FROM club_person p JOIN club c ON c.id = p.club_id WHERE p.member_id = :memberId ORDER BY c.name")
+        .param("memberId", memberId)
+        .query(UUID.class).list();
+  }
+
+  /** 부원과 운영진을 합친 사람 수 */
+  public int countPeople(UUID clubId) {
+    return jdbcClient.sql("SELECT count(*) FROM club_person WHERE club_id = :clubId").param("clubId", clubId).query(Integer.class).single();
   }
 
   /** 소속과 채팅방이 바뀌는 동안 같은 동아리의 다른 변경을 기다리게 한다. 동아리를 가리키는 줄을 넣는 일은 막지 않는다 */
@@ -76,7 +103,7 @@ public class ClubMemberRepository {
 
   public List<PersonRow> findPeople(UUID clubId) {
     return jdbcClient.sql("""
-            SELECT m.id, m.member_id, b.student_id, b.name, b.major, b.avatar, NULL AS role, m.created_at AS joined_at
+            SELECT m.id, m.member_id, b.student_id, b.name, b.major, b.avatar, NULL AS role, NULL AS grade, m.created_at AS joined_at
             FROM club_member m JOIN member b ON b.id = m.member_id WHERE m.club_id = :clubId ORDER BY b.student_id""")
         .param("clubId", clubId)
         .query(PersonRow.class).list();
@@ -84,7 +111,7 @@ public class ClubMemberRepository {
 
   public List<PersonRow> findManagerPeople(UUID clubId) {
     return jdbcClient.sql("""
-            SELECT m.id, m.member_id, b.student_id, b.name, b.major, b.avatar, m.role, m.created_at AS joined_at
+            SELECT m.id, m.member_id, b.student_id, b.name, b.major, b.avatar, m.role, m.grade, m.created_at AS joined_at
             FROM club_manager m JOIN member b ON b.id = m.member_id WHERE m.club_id = :clubId ORDER BY m.created_at""")
         .param("clubId", clubId)
         .query(PersonRow.class).list();
@@ -104,15 +131,24 @@ public class ClubMemberRepository {
         .update() > 0;
   }
 
-  public Optional<String> findRole(UUID clubId, UUID memberId) {
-    return jdbcClient.sql("SELECT role FROM club_manager WHERE club_id = :clubId AND member_id = :memberId")
+  /** id는 부원이나 운영진 명단의 줄이다 */
+  public Optional<UUID> findPersonId(UUID clubId, UUID id) {
+    return jdbcClient.sql("""
+            SELECT member_id FROM club_member WHERE id = :id AND club_id = :clubId
+            UNION SELECT member_id FROM club_manager WHERE id = :id AND club_id = :clubId""")
+        .param("id", id).param("clubId", clubId)
+        .query(UUID.class).optional();
+  }
+
+  public Optional<Managership> findManagership(UUID clubId, UUID memberId) {
+    return jdbcClient.sql("SELECT role, grade FROM club_manager WHERE club_id = :clubId AND member_id = :memberId")
         .param("clubId", clubId).param("memberId", memberId)
-        .query(String.class).optional();
+        .query(Managership.class).optional();
   }
 
   public List<ManagedClub> findManaged(UUID memberId) {
     return jdbcClient.sql("""
-            SELECT m.club_id, c.name, m.role FROM club_manager m JOIN club c ON c.id = m.club_id
+            SELECT m.club_id, c.name, m.role, m.grade FROM club_manager m JOIN club c ON c.id = m.club_id
             WHERE m.member_id = :memberId ORDER BY c.name""")
         .param("memberId", memberId)
         .query(ManagedClub.class).list();
@@ -120,18 +156,44 @@ public class ClubMemberRepository {
 
   public List<Manager> findManagers(UUID clubId) {
     return jdbcClient.sql("""
-            SELECT m.id, m.member_id, b.student_id, b.name, m.role FROM club_manager m JOIN member b ON b.id = m.member_id
+            SELECT m.id, m.member_id, b.student_id, b.name, m.role, m.grade FROM club_manager m JOIN member b ON b.id = m.member_id
             WHERE m.club_id = :clubId ORDER BY m.created_at""")
         .param("clubId", clubId)
         .query(Manager.class).list();
   }
 
-  public void addManager(UUID clubId, UUID memberId, String role) {
+  /** 이미 운영진이면 맡은 일과 권한을 바꾼다 */
+  public void saveManager(UUID clubId, UUID memberId, String role, ClubGrade grade) {
     jdbcClient.sql("""
-            INSERT INTO club_manager (club_id, member_id, role) VALUES (:clubId, :memberId, :role)
-            ON CONFLICT (club_id, member_id) DO NOTHING""")
-        .param("clubId", clubId).param("memberId", memberId).param("role", role)
+            INSERT INTO club_manager (club_id, member_id, role, grade) VALUES (:clubId, :memberId, :role, :grade)
+            ON CONFLICT (club_id, member_id) DO UPDATE SET role = EXCLUDED.role, grade = EXCLUDED.grade""")
+        .param("clubId", clubId).param("memberId", memberId).param("role", role).param("grade", grade.name())
         .update();
+  }
+
+  public Optional<UUID> findPresidentId(UUID clubId) {
+    return jdbcClient.sql("SELECT member_id FROM club_manager WHERE club_id = :clubId AND grade = 'PRESIDENT'")
+        .param("clubId", clubId)
+        .query(UUID.class).optional();
+  }
+
+  public Optional<String> findInviteCode(UUID clubId) {
+    return jdbcClient.sql("SELECT invite_code FROM club WHERE id = :clubId AND invite_code IS NOT NULL")
+        .param("clubId", clubId)
+        .query(String.class).optional();
+  }
+
+  /** code가 null이면 초대 링크를 끈다 */
+  public void changeInviteCode(UUID clubId, String code) {
+    jdbcClient.sql("UPDATE club SET invite_code = :code WHERE id = :clubId")
+        .param("clubId", clubId).param("code", code, Types.VARCHAR)
+        .update();
+  }
+
+  public Optional<UUID> findClubIdByInviteCode(String code) {
+    return jdbcClient.sql("SELECT id FROM club WHERE invite_code = :code")
+        .param("code", code)
+        .query(UUID.class).optional();
   }
 
   public int removeManager(UUID clubId, UUID memberId) {
