@@ -29,11 +29,15 @@ public class ClassTimeService {
 
   /** 관리자가 정한 개강일부터 종강일까지이고 공휴일이 아닌 날 */
   public boolean isClassDay(LocalDate date) {
+    return isInTerm(date) && !SpaceDay.isHoliday(date);
+  }
+
+  /** 개강일부터 종강일까지. 관리자가 정하지 않았으면 학기 중이 아닌 것으로 본다 */
+  public boolean isInTerm(LocalDate date) {
     boolean first = "10".equals(Term.at(date).code());
     Optional<LocalDate> start = settingService.getDate(first ? SettingDefinition.TERM_FIRST_START : SettingDefinition.TERM_SECOND_START);
     Optional<LocalDate> end = settingService.getDate(first ? SettingDefinition.TERM_FIRST_END : SettingDefinition.TERM_SECOND_END);
-    return start.isPresent() && end.isPresent() && !date.isBefore(start.get()) && !date.isAfter(end.get())
-        && !SpaceDay.isHoliday(date);
+    return start.isPresent() && end.isPresent() && !date.isBefore(start.get()) && !date.isAfter(end.get());
   }
 
   /** 그 요일에 이 강의가 시작하는 시각. 연강은 쉬는 시간 없이 나눠 적혀 있어 첫 시간만 센다 */
