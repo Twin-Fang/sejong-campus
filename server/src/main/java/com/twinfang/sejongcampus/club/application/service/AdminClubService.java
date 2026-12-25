@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.club.application.dto.response.MemberClubsRespon
 import com.twinfang.sejongcampus.club.core.ClubApplicationStatus;
 import com.twinfang.sejongcampus.club.infrastructure.entity.Club;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubApplication;
+import com.twinfang.sejongcampus.club.infrastructure.entity.ClubPost;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubApplicationRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository.PendingApplication;
@@ -49,14 +50,16 @@ public class AdminClubService {
         clubMemberRepository.findMembers(id));
   }
 
-  public AdminClubResponse create(ClubBasicsRequest request) {
+  public AdminClubResponse create(ClubBasicsRequest request, String adminName) {
     requireNewName(request.name(), null);
+    adminActionRepository.insert(adminName, AdminActionType.CLUB_CREATE, request.name());
     return getClub(clubRepository.saveAndFlush(new Club(request)).getId());
   }
 
-  public AdminClubResponse update(UUID id, ClubBasicsRequest request) {
+  public AdminClubResponse update(UUID id, ClubBasicsRequest request, String adminName) {
     requireNewName(request.name(), id);
     clubRepository.findById(id).orElseThrow(this::notFound).changeBasics(request);
+    adminActionRepository.insert(adminName, AdminActionType.CLUB_UPDATE, request.name());
     return getClub(id);
   }
 
@@ -74,15 +77,18 @@ public class AdminClubService {
     if (request.status() == ClubApplicationStatus.APPROVED) {
       clubMemberRepository.addManager(application.getClubId(), application.getMemberId(), application.getRole());
     }
+    adminActionRepository.insert(adminName, AdminActionType.valueOf("CLUB_APPLICATION_" + request.status()),
+        studentId(application.getMemberId()), clubName(application.getClubId()) + " · " + application.getRole());
     eventPublisher.publishEvent(toNotification(application));
   }
 
-  public void removeManager(UUID clubId, UUID memberId) {
+  public void removeManager(UUID clubId, UUID memberId, String adminName) {
     clubMemberRepository.lock(clubId);
     if (clubMemberRepository.removeManager(clubId, memberId) == 0) {
       throw notFound();
     }
     clubChatService.removeOutsider(clubId, memberId);
+    adminActionRepository.insert(adminName, AdminActionType.CLUB_MANAGER_REMOVE, studentId(memberId), clubName(clubId));
   }
 
   @Transactional(readOnly = true)
@@ -91,15 +97,15 @@ public class AdminClubService {
   }
 
   public ClubMemberAddedResponse addMembers(UUID clubId, List<String> studentIds, String adminName) {
-    String clubName = clubRepository.findById(clubId).orElseThrow(this::notFound).getName();
+    String clubName = clubName(clubId);
     ClubMemberAddedResponse result = membershipService.add(clubId, studentIds);
     result.added().forEach(studentId -> adminActionRepository.insert(adminName, AdminActionType.CLUB_MEMBER_ADD, studentId, clubName));
     return result;
   }
 
   public void removeMember(UUID clubId, UUID memberId, String adminName) {
-    String clubName = clubRepository.findById(clubId).orElseThrow(this::notFound).getName();
-    String studentId = memberRepository.findById(memberId).orElseThrow(this::notFound).getStudentId();
+    String clubName = clubName(clubId);
+    String studentId = studentId(memberId);
     if (!membershipService.remove(clubId, memberId)) {
       throw notFound();
     }
@@ -107,15 +113,26 @@ public class AdminClubService {
   }
 
   public void changeHidden(UUID postId, boolean hidden, String adminName) {
-    postRepository.findById(postId).orElseThrow(this::notFound).changeHidden(hidden, adminName);
+    ClubPost post = postRepository.findById(postId).orElseThrow(this::notFound);
+    post.changeHidden(hidden, adminName);
+    adminActionRepository.insert(adminName, hidden ? AdminActionType.CLUB_POST_HIDE : AdminActionType.CLUB_POST_RESTORE,
+        post.getMemberId() == null ? "" : studentId(post.getMemberId()), clubName(post.getClubId()) + " · " + post.getTitle());
   }
 
   private NotificationRequested toNotification(ClubApplication application) {
     boolean approved = application.getStatus() == ClubApplicationStatus.APPROVED;
-    String clubName = clubRepository.findById(application.getClubId()).orElseThrow(this::notFound).getName();
+    String clubName = clubName(application.getClubId());
     return new NotificationRequested(application.getMemberId(), NotificationKind.CLUB_APPLICATION, "CLUB_APPLICATION:" + application.getId(),
         approved ? clubName + " 운영진이 됐어요" : clubName + " 운영진 신청을 돌려보냈어요",
         approved ? "이제 소개를 고치고 모집 글을 올릴 수 있어요." : application.getRejectReason(), "/clubs/mine");
+  }
+
+  private String clubName(UUID clubId) {
+    return clubRepository.findById(clubId).orElseThrow(this::notFound).getName();
+  }
+
+  private String studentId(UUID memberId) {
+    return memberRepository.findById(memberId).orElseThrow(this::notFound).getStudentId();
   }
 
   private void requireNewName(String name, UUID id) {

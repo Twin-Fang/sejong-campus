@@ -29,6 +29,11 @@ public record Curriculum(String source, Map<String, Major> majors, Map<String, S
   public record Course(int year, int page, String category, String course, BigDecimal credits, int fromGrade, int toGrade,
       int semester, List<String> to, List<String> except, Integer pick) {
 
+    // 건축학과만 5년제다. 다른 학과나 계열이 함께 있으면 4학년까지다
+    private int lastGrade() {
+      return to.stream().allMatch("건축학과"::equals) ? 5 : 4;
+    }
+
     private boolean isFor(Major major) {
       return (to.contains(major.group()) || to.contains(major.key())) && (except == null || !except.contains(major.key()));
     }
@@ -65,6 +70,11 @@ public record Curriculum(String source, Map<String, Major> majors, Map<String, S
         || course.to() == null || course.to().isEmpty() || course.to().stream().anyMatch(Curriculum::isBlank)
         || course.semester() < 0 || course.semester() > 2 || course.fromGrade() < 1 || course.toGrade() < course.fromGrade())) {
       return List.of("과목의 이름, 이수구분, 학점, 대상, 학년과 학기를 모두 적어야 해요.");
+    }
+    List<String> wrongGrades = courses.stream().filter(course -> course.toGrade() > course.lastGrade())
+        .map(course -> "%d학년도 %s: 대상 학년은 %d학년까지 적을 수 있어요.".formatted(course.year(), course.course(), course.lastGrade())).toList();
+    if (!wrongGrades.isEmpty()) {
+      return wrongGrades;
     }
     return checks.stream().flatMap(check -> {
       Major major = majors.get(check.major());

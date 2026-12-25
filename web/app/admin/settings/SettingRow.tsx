@@ -18,7 +18,7 @@ function StateBadge({ setting }: { setting: Setting }) {
 }
 
 /** 설정 한 줄. 고친 값(draft)은 저장하기 전까지 탭을 옮기거나 편집 창을 닫아도 남는다. */
-export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (next: Setting, done: string) => void }) {
+export function SettingRow({ setting, blocked, onSaved }: { setting: Setting; /** 저장할 수 없으면 까닭 */ blocked: (key: string, next: string) => string; onSaved: (next: Setting, done: string) => void }) {
   const { key, type, label, description, value, min, max, warning, updatedAt, updatedBy } = setting;
   const initial = value ?? "";
   const fail = useFail();
@@ -27,6 +27,7 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
   const [confirm, setConfirm] = useState(false);
   const [open, setOpen] = useState(false); // 변경 이력 창, 긴 글이면 편집 창
   const dirty = draft !== initial;
+  const reason = dirty ? blocked(key, draft) : "";
   const long = type === "LONG_TEXT";
 
   // ponytail: 새로 고침과 창 닫기만 막는다. 앱 안의 링크 이동까지 막아야 하면 그때 더한다
@@ -55,7 +56,7 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
   }
   function submit(e?: FormEvent) {
     e?.preventDefault();
-    if (busy || !dirty) return;
+    if (busy || !dirty || reason) return;
     if (warning) setConfirm(true);
     else void save();
   }
@@ -64,7 +65,7 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
   const notes = (
     <>
       {type === "NUMBER" ? <p className={s.note}>{min}부터 {max}까지</p> : null}
-      {dirty ? <p className={s.unsaved}>아직 저장 전이에요</p> : null}
+      {reason ? <p className={s.bad} role="alert">{reason}</p> : dirty ? <p className={s.unsaved}>아직 저장 전이에요</p> : null}
     </>
   );
   return (
@@ -79,7 +80,7 @@ export function SettingRow({ setting, onSaved }: { setting: Setting; onSaved: (n
         ) : (
           <form noValidate className={s.control} onSubmit={submit}>
             <SettingInput setting={setting} value={draft} onChange={setDraft} />
-            <Button type="submit" className={dirty ? undefined : s.saveHidden} loading={busy}>저장</Button>
+            <Button type="submit" className={dirty ? undefined : s.saveHidden} disabled={!!reason} loading={busy}>저장</Button>
           </form>
         )}
         {long && open ? null : notes}

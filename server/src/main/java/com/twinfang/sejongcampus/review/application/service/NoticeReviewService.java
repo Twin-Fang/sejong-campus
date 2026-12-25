@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.review.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
@@ -7,6 +9,7 @@ import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeReposito
 import com.twinfang.sejongcampus.review.application.dto.response.NoticeReviewResponse;
 import com.twinfang.sejongcampus.review.application.dto.response.NoticeReviewResponse.ReviewNotice;
 import com.twinfang.sejongcampus.review.core.ReviewStatus;
+import com.twinfang.sejongcampus.review.core.ReviewType;
 import com.twinfang.sejongcampus.review.infrastructure.entity.NoticeReview;
 import com.twinfang.sejongcampus.review.infrastructure.repository.NoticeReviewRepository;
 import java.time.Instant;
@@ -33,6 +36,7 @@ public class NoticeReviewService {
   private final ReviewFinder reviewFinder;
   private final NoticeReviewRepository noticeReviewRepository;
   private final NoticeRepository noticeRepository;
+  private final AdminActionRepository adminActionRepository;
 
   public Page<NoticeReviewResponse> getReviews(ReviewStatus status, int page, int size) {
     Pageable pageable = PageRequest.of(page, size);
@@ -48,6 +52,10 @@ public class NoticeReviewService {
     List<UUID> noticeIds = review.notices().stream().map(ReviewNotice::id).toList();
     NoticeReview saved = noticeReviewRepository.save(
         new NoticeReview(id, review.type(), status, noticeIds, review.createdAt(), Instant.now(), adminName));
+    // 분야와 기간은 공지를 고칠 때 이미 기록이 남는다. 화면이 고치기와 이 처리를 한 번에 부르므로 두 줄이 되지 않게 한다
+    if (status == ReviewStatus.DISMISSED || review.type() == ReviewType.SCHEDULE_CONFLICT) {
+      adminActionRepository.insert(adminName, AdminActionType.valueOf("NOTICE_REVIEW_" + status), review.notices().getFirst().title());
+    }
     return NoticeReviewResponse.handled(saved, noticeRepository.findAllById(noticeIds));
   }
 

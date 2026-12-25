@@ -2,11 +2,13 @@ package com.twinfang.sejongcampus.admin.application.service;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.SettingHistoryResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.SettingResponse;
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.admin.core.SettingType;
 import com.twinfang.sejongcampus.admin.infrastructure.client.ModelClient;
 import com.twinfang.sejongcampus.admin.infrastructure.entity.Setting;
 import com.twinfang.sejongcampus.admin.infrastructure.entity.SettingHistory;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingHistoryRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -45,6 +47,7 @@ public class SettingService {
   private final ModelClient modelClient;
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
+  private final AdminActionRepository adminActionRepository;
 
   public List<SettingResponse> getSettings() {
     return Arrays.stream(SettingDefinition.values())
@@ -85,6 +88,7 @@ public class SettingService {
     SettingDefinition definition = find(key);
     String value = validate(definition, input.strip());
     String stored = definition.getType() == SettingType.SECRET ? settingCipher.encrypt(key, value) : value;
+    adminActionRepository.insert(changedBy, AdminActionType.SETTING_UPDATE, definition.getLabel());
     return save(definition, stored, changedBy);
   }
 
@@ -103,6 +107,7 @@ public class SettingService {
         .filter(history -> String.valueOf(history.getId()).equals(historyId))
         .findFirst()
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    adminActionRepository.insert(changedBy, AdminActionType.SETTING_ROLLBACK, definition.getLabel());
     return save(definition, target.getValue(), changedBy);
   }
 
@@ -126,6 +131,7 @@ public class SettingService {
 
   // stored가 null이면 등록하지 않은 처음 상태로 돌린다
   private SettingResponse save(SettingDefinition definition, String stored, String changedBy) {
+    requireChargeKeys(definition, stored);
     String key = definition.getKey();
     Setting current = settingRepository.findById(key).orElse(null);
     // 처음 바꿀 때는 그전 값도 남겨 처음 상태로 돌아갈 수 있게 한다
@@ -148,6 +154,18 @@ public class SettingService {
       return toResponse(definition, null);
     }
     return toResponse(definition, settingRepository.save(new Setting(key, stored, now, changedBy)));
+  }
+
+  // 키가 없으면 켜도 학생에게는 꺼진 그대로라, 켤 때와 켠 채로 키를 지울 때 막는다
+  private void requireChargeKeys(SettingDefinition definition, String stored) {
+    if (definition == SettingDefinition.CHARGE_ENABLED && Boolean.parseBoolean(stored)
+        && (getText(SettingDefinition.CHARGE_CLIENT_KEY).isEmpty() || getSecret(SettingDefinition.CHARGE_SECRET_KEY).isEmpty())) {
+      throw new CustomException(ErrorCode.INVALID_SETTING_VALUE, "토스페이먼츠 키 두 개를 먼저 저장하면 충전을 켤 수 있어요.");
+    }
+    boolean isKey = definition == SettingDefinition.CHARGE_CLIENT_KEY || definition == SettingDefinition.CHARGE_SECRET_KEY;
+    if (isKey && (stored == null || stored.isEmpty()) && Boolean.parseBoolean(getText(SettingDefinition.CHARGE_ENABLED))) {
+      throw new CustomException(ErrorCode.INVALID_SETTING_VALUE, "충전을 먼저 끄면 키를 지울 수 있어요.");
+    }
   }
 
   private SettingResponse toResponse(SettingDefinition definition, Setting stored) {

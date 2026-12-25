@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.campus.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult.Event;
 import com.twinfang.sejongcampus.analysis.core.AnalysisResult.Place;
 import com.twinfang.sejongcampus.campus.application.dto.request.CampusEventUpdateRequest;
@@ -40,6 +42,7 @@ public class CampusService {
 
   private final CampusRepository campusRepository;
   private final CampusEventOverrideRepository overrideRepository;
+  private final AdminActionRepository adminActionRepository;
 
   @Cacheable(cacheNames = "campus-events", sync = true)
   public List<CampusEventResponse> getEvents() {
@@ -67,6 +70,7 @@ public class CampusService {
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     CampusEventOverride saved = overrideRepository.save(new CampusEventOverride(
         noticeId, request.hidden(), request.buildings().stream().distinct().toList(), Instant.now(), adminName));
+    adminActionRepository.insert(adminName, AdminActionType.CAMPUS_EVENT_UPDATE, row.notice().title());
     return toAdminEvent(new AnalyzedNotice(row.notice(), row.analysis(), saved));
   }
 
