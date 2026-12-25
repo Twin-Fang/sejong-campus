@@ -188,7 +188,7 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
         onSubmitted: (_) => _receive(),
       ),
       const SizedBox(height: AppSpace.s12),
-      const MutedText('비밀번호는 성적을 받는 데만 쓰고 저장하지 않아요.'),
+      const MutedText('비밀번호는 암호화해서 보관하고, 학교에서 내 정보를 받을 때만 써요.'),
     ];
   }
 

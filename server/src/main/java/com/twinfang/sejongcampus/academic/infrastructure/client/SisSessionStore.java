@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
-// 비밀번호를 저장하지 않으므로 로그인할 때 만든 학사정보시스템 접속을 메모리에만 잠시 둔다
+// 학사정보시스템 접속은 메모리에만 잠시 둔다. 끊기면 SchoolSessionService가 다시 잇는다
 @Component
 @RequiredArgsConstructor
 public class SisSessionStore {
@@ -37,6 +37,11 @@ public class SisSessionStore {
 
   public void remove(String studentId) {
     entries.remove(studentId);
+  }
+
+  // 그사이 다시 이은 접속은 지우지 않는다
+  public void remove(String studentId, SisSession session) {
+    entries.computeIfPresent(studentId, (id, entry) -> entry.session() == session ? null : entry);
   }
 
   private boolean isExpired(Entry entry) {

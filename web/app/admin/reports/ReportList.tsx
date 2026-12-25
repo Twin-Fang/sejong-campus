@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
-import { getChatReports, getCommunityReports, type Paged, type ReportedContent, type ReportedMessage } from "@/lib/api";
+import { getChatReports, getCommunityReports, getFeedReports, type Paged, type ReportedContent, type ReportedMessage } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
 import a from "../admin.module.css";
 import { refreshPending } from "../AdminNav";
@@ -11,10 +11,11 @@ import { useFail, useLoad } from "../useLoad";
 import { ReportDetail, TargetLine } from "./ReportDetail";
 
 const PAGE = 20;
+const LOADERS = { COMMUNITY: getCommunityReports, CHAT: getChatReports, FEED: getFeedReports };
 
-export function ReportList({ kind, open }: { kind: "COMMUNITY" | "CHAT"; open: boolean }) {
+export function ReportList({ kind, open }: { kind: keyof typeof LOADERS; open: boolean }) {
   const [size, setSize] = useState(PAGE);
-  const load = useCallback((): Promise<Paged<ReportedContent | ReportedMessage>> => (kind === "CHAT" ? getChatReports : getCommunityReports)(open, size), [kind, open, size]);
+  const load = useCallback((): Promise<Paged<ReportedContent | ReportedMessage>> => LOADERS[kind](open, size), [kind, open, size]);
   const { data, error, reload } = useLoad(load);
   const fail = useFail();
   const [selected, setSelected] = useState<string | null>(null);

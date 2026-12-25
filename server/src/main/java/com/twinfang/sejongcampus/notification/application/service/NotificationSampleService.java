@@ -32,13 +32,14 @@ public class NotificationSampleService {
   }
 
   private record Targets(Map<String, SampleNotice> notices, Optional<SampleTarget> post, Optional<SampleTarget> item,
-      Optional<SampleTarget> room, Optional<SampleTarget> club) {
+      Optional<SampleTarget> room, Optional<SampleTarget> club, Optional<UUID> feedPost) {
   }
 
   public List<NotificationSampleResponse> getSamples(UUID memberId) {
     Targets targets = new Targets(
         sampleRepository.findNotices().stream().collect(Collectors.toMap(SampleNotice::category, Function.identity())),
-        sampleRepository.findPost(), sampleRepository.findMarketItem(), sampleRepository.findChatRoom(memberId), sampleRepository.findClub(memberId));
+        sampleRepository.findPost(), sampleRepository.findMarketItem(), sampleRepository.findChatRoom(memberId), sampleRepository.findClub(memberId),
+        sampleRepository.findFeedPost(memberId));
     // 조건에 맞는 것만 받을지 고르는 설정이라 따로 가는 알림이 없다
     Stream<NotificationSampleResponse> kinds = Arrays.stream(NotificationKind.values()).filter(kind -> kind != NotificationKind.ELIGIBLE_ONLY)
         .map(kind -> {
@@ -73,6 +74,9 @@ public class NotificationSampleService {
       case UPCOMING_NOTICE -> notice("곧 올라올 수 있는 공지예요", "", Interest.ACADEMIC, targets);
       case COMMUNITY_COMMENT -> target("익명 님이 내 글에 댓글을 남겼어요", targets.post(), "/community");
       case COMMUNITY_REPLY -> target("익명 님이 내 댓글에 답글을 남겼어요", targets.post(), "/community");
+      case FEED_LIKE -> new Sample("세종이 님 외 2명이 내 사진을 좋아해요", "사진을 열어 확인해 보세요.", feedPath(targets));
+      case FEED_COMMENT -> new Sample("세종이 님이 내 사진에 댓글을 남겼어요", "사진을 열어 확인해 보세요.", feedPath(targets));
+      case FEED_REPLY -> new Sample("세종이 님이 내 댓글에 답글을 남겼어요", "사진을 열어 확인해 보세요.", feedPath(targets));
       case MARKET_UPDATE -> target("심부름에 지원한 학생이 있어요", targets.item(), "/market");
       case CHAT_MESSAGE -> new Sample("세종이 님이 메시지를 보냈어요", targets.room().map(SampleTarget::title).orElse("채팅방 이름"),
           targets.room().map(room -> "/chat/" + room.id()).orElse(null));
@@ -99,6 +103,10 @@ public class NotificationSampleService {
 
   private Sample target(String title, Optional<SampleTarget> target, String root) {
     return new Sample(title, target.map(SampleTarget::title).orElse("글 제목"), target.map(it -> root + "/" + it.id()).orElse(root));
+  }
+
+  private String feedPath(Targets targets) {
+    return targets.feedPost().map(id -> "/community/feed/" + id).orElse("/community?tab=feed");
   }
 
   private String clubName(Targets targets) {

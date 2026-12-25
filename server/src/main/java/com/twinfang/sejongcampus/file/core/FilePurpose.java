@@ -20,6 +20,8 @@ public enum FilePurpose {
   CHAT_FILE("chat-file", false, EnumSet.of(FileType.PDF, FileType.DOC, FileType.DOCX, FileType.XLS, FileType.XLSX, FileType.PPT, FileType.PPTX,
       FileType.HWP, FileType.HWPX), DataSize.ofMegabytes(10), 5),
   INQUIRY_IMAGE("inquiry", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
+  FEED_IMAGE("feed", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
+  STORY_IMAGE("story", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
   EXAM_MATERIAL("exam", false, EnumSet.of(FileType.PDF, FileType.JPG, FileType.PNG), DataSize.ofMegabytes(10), 5);
 
   private final String folder;

@@ -25,7 +25,7 @@ public class FriendRepository {
         ON (f.requester_id = :viewerId AND f.addressee_id = m.id) OR (f.addressee_id = :viewerId AND f.requester_id = m.id)
       """;
   /** 새로 이어질 수 있는 학생. 익명 글에서 한 차단은 빼서, 그 글을 누가 썼는지 드러나지 않게 한다 */
-  private static final String REACHABLE = """
+  public static final String REACHABLE = """
       m.id <> :viewerId AND m.consented_at IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM suspension s WHERE s.student_id = m.student_id AND s.scope = 'SERVICE'
           AND s.lifted_at IS NULL AND (s.ends_at IS NULL OR s.ends_at > now()))
