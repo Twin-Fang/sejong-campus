@@ -218,8 +218,8 @@ export type Facility = { name: string; category: string; building: string; floor
 export type Recruitment = { name: string; state: "OPEN" | "NOT_YET" | "CLOSED" | "UNKNOWN"; applyStart: string | null; applyEnd: string | null; applyEndTime: string | null; examDate: string | null; resultDate: string | null };
 /** 대학원 하나. AI가 홈페이지 원문에서 뽑은 값이고 introduction은 원문 문장 그대로다. 아직 읽지 못한 대학원은 introduction, 주소, checkedAt이 null이다. */
 export type GraduateSchool = { name: string; introduction: string | null; departments: string[]; introductionUrl: string | null; admissionUrl: string | null; recruitments: Recruitment[]; checkedAt: string | null };
-/** 교수와 연구실. 학과 페이지에 없는 값은 빈 문자열이고 homepageUrl만 null이다. id는 다시 수집해도 같다. */
-export type Professor = { id: string; name: string; position: string; departments: string[]; major: string; researchField: string; office: string; homepageUrl: string | null; sourceUrl: string };
+/** 교수와 연구실. 학과 페이지에 없는 값은 빈 문자열이고 homepageUrl과 phdkimUrl만 null이다. id는 다시 수집해도 같다. */
+export type Professor = { id: string; name: string; position: string; departments: string[]; major: string; researchField: string; office: string; homepageUrl: string | null; sourceUrl: string; phdkimUrl: string | null };
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
