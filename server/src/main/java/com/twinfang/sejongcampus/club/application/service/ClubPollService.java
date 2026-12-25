@@ -204,7 +204,9 @@ public class ClubPollService {
           poll.createdAt(), total, poll.answered(), visible,
           rows.stream().map(it -> new Option(it.id(), it.content(), it.mine(), visible ? it.count() : null,
               voters == null ? null : voters.getOrDefault(it.id(), List.of()))).toList(),
-          viewer.manager() ? poll.remindedOn() : null, detailed && viewer.manager() ? findPeople(clubId, poll.id()) : null);
+          viewer.manager() ? poll.remindedOn() : null,
+          // 익명 투표에서 이름을 주면 보기마다 늘어난 수와 견줘 무엇을 골랐는지 알 수 있다
+          detailed && viewer.manager() && !poll.anonymous() ? findPeople(clubId, poll.id()) : null);
     }).toList();
   }
 
