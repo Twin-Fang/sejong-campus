@@ -1,8 +1,11 @@
 package com.twinfang.sejongcampus.showcase.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
+import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.showcase.application.dto.request.ShowcaseAdRequest;
 import com.twinfang.sejongcampus.showcase.application.dto.request.ShowcaseStatusRequest;
 import com.twinfang.sejongcampus.showcase.application.dto.response.AdminShowcaseResponse;
@@ -33,6 +36,8 @@ public class AdminShowcaseService {
   private final ShowcaseAdRepository adRepository;
   private final ShowcaseImages showcaseImages;
   private final ApplicationEventPublisher eventPublisher;
+  private final MemberRepository memberRepository;
+  private final AdminActionRepository adminActionRepository;
 
   @Transactional(readOnly = true)
   public Page<AdminShowcaseResponse> getShowcases(ShowcaseStatus status, int page, int size) {
@@ -60,6 +65,7 @@ public class AdminShowcaseService {
     }
     showcase.handle(request.status(), request.rejectReason(), adminName);
     showcaseRepository.flush();
+    record(adminName, AdminActionType.valueOf("SHOWCASE_" + request.status()), showcase, showcase.getName());
     notifyResult(showcase);
     return AdminShowcaseResponse.of(showcase, showcaseImages.find(showcase),
         adRepository.findByShowcaseIdInOrderByStartsOnDesc(List.of(id)));
@@ -69,17 +75,33 @@ public class AdminShowcaseService {
     if (!showcaseRepository.existsById(showcaseId)) {
       throw notFound();
     }
-    return AdminShowcaseResponse.Ad.from(adRepository.save(new ShowcaseAd(showcaseId, request.startsOn(), request.endsOn(), adminName)));
-  }
-
-  public AdminShowcaseResponse.Ad updateAd(UUID adId, ShowcaseAdRequest request) {
-    ShowcaseAd ad = adRepository.findById(adId).orElseThrow(this::notFound);
-    ad.changePeriod(request.startsOn(), request.endsOn());
+    ShowcaseAd ad = adRepository.save(new ShowcaseAd(showcaseId, request.startsOn(), request.endsOn(), adminName));
+    recordAd(adminName, AdminActionType.SHOWCASE_AD_CREATE, ad);
     return AdminShowcaseResponse.Ad.from(ad);
   }
 
-  public void deleteAd(UUID adId) {
-    adRepository.delete(adRepository.findById(adId).orElseThrow(this::notFound));
+  public AdminShowcaseResponse.Ad updateAd(UUID adId, ShowcaseAdRequest request, String adminName) {
+    ShowcaseAd ad = adRepository.findById(adId).orElseThrow(this::notFound);
+    ad.changePeriod(request.startsOn(), request.endsOn());
+    recordAd(adminName, AdminActionType.SHOWCASE_AD_UPDATE, ad);
+    return AdminShowcaseResponse.Ad.from(ad);
+  }
+
+  public void deleteAd(UUID adId, String adminName) {
+    ShowcaseAd ad = adRepository.findById(adId).orElseThrow(this::notFound);
+    adRepository.delete(ad);
+    recordAd(adminName, AdminActionType.SHOWCASE_AD_DELETE, ad);
+  }
+
+  private void recordAd(String adminName, AdminActionType type, ShowcaseAd ad) {
+    Showcase showcase = showcaseRepository.findById(ad.getShowcaseId()).orElseThrow(this::notFound);
+    record(adminName, type, showcase, "%s · %s ~ %s".formatted(showcase.getName(), ad.getStartsOn(), ad.getEndsOn()));
+  }
+
+  private void record(String adminName, AdminActionType type, Showcase showcase, String detail) {
+    String studentId = showcase.getMemberId() == null ? ""
+        : memberRepository.findById(showcase.getMemberId()).orElseThrow(this::notFound).getStudentId();
+    adminActionRepository.insert(adminName, type, studentId, detail);
   }
 
   // 숨긴 것은 관리자의 조치라 알리지 않는다. 고쳐서 다시 신청할 수 있어 버전마다 알린다

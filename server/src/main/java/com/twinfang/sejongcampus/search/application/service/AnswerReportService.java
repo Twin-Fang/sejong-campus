@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.search.application.service;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionResponse;
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
@@ -30,6 +32,7 @@ public class AnswerReportService {
   private final AnswerReportRepository answerReportRepository;
   private final QuestionHistoryRepository questionHistoryRepository;
   private final MemberRepository memberRepository;
+  private final AdminActionRepository adminActionRepository;
 
   // 다른 학생의 답변이면 있는지도 알 수 없게 없는 답변과 똑같이 답한다
   public void report(UUID memberId, UUID questionHistoryId, AnswerReportReason reason) {
@@ -59,5 +62,8 @@ public class AnswerReportService {
     if (!answerReportRepository.changeStatus(questionHistoryId, status, admin)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
+    UUID memberId = questionHistoryRepository.findById(questionHistoryId).orElseThrow().getMemberId();
+    adminActionRepository.insert(admin, AdminActionType.valueOf("ANSWER_REPORT_" + status),
+        memberRepository.findById(memberId).orElseThrow().getStudentId(), "");
   }
 }

@@ -106,6 +106,17 @@ public class CourseReviewRepository {
         .optional();
   }
 
+  /** 강의평을 쓴 학생과 과목 이름 */
+  public record Written(String studentId, String courseName) {
+  }
+
+  public Optional<Written> findWritten(UUID id) {
+    return jdbcClient.sql("SELECT m.student_id, r.course_name FROM course_review r JOIN member m ON m.id = r.member_id WHERE r.id = :id")
+        .param("id", id)
+        .query(Written.class)
+        .optional();
+  }
+
   public UUID findAuthorId(UUID id) {
     return jdbcClient.sql("SELECT member_id FROM course_review WHERE id = :id").param("id", id).query(UUID.class).single();
   }

@@ -1032,7 +1032,7 @@ export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" 
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
-export type AdminAction = { id: number; adminName: string; type: "VIEW" | "SUSPEND" | "LIFT" | "WITHDRAW" | "RESET_QUESTIONS" | "LOGIN_UNLOCK" | "EXAM_REMOVE" | `${"POST" | "COMMENT" | "MARKET"}_${"HIDE" | "RESTORE" | "DISMISS"}` | "CHAT_VIEW" | "CHAT_HIDE" | "CHAT_RESTORE" | "CHAT_DISMISS" | "CLUB_MEMBER_ADD" | "CLUB_MEMBER_REMOVE"; /** 탈퇴한 학생이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
+export type AdminAction = { id: number; adminName: string; /** 서버의 AdminActionType. 화면이 모르는 종류도 올 수 있다 */ type: string; /** 탈퇴한 학생이거나 학생이 없는 일이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
 export const getAdminMembers = (query: string, page: number) =>

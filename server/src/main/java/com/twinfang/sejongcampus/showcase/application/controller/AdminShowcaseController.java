@@ -58,13 +58,14 @@ public class AdminShowcaseController {
   }
 
   @PutMapping("/ads/{adId}")
-  public AdminShowcaseResponse.Ad updateAd(@PathVariable UUID adId, @Valid @RequestBody ShowcaseAdRequest request) {
-    return adminShowcaseService.updateAd(adId, request);
+  public AdminShowcaseResponse.Ad updateAd(@PathVariable UUID adId, @Valid @RequestBody ShowcaseAdRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    return adminShowcaseService.updateAd(adId, request, adminAuthService.displayName(jwt.getSubject()));
   }
 
   @DeleteMapping("/ads/{adId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void deleteAd(@PathVariable UUID adId) {
-    adminShowcaseService.deleteAd(adId);
+  public void deleteAd(@PathVariable UUID adId, @AuthenticationPrincipal Jwt jwt) {
+    adminShowcaseService.deleteAd(adId, adminAuthService.displayName(jwt.getSubject()));
   }
 }

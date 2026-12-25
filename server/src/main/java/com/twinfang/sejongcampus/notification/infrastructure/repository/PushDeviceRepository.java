@@ -29,15 +29,6 @@ public class PushDeviceRepository {
         .update();
   }
 
-  // 기기를 등록했고 전체 알림을 끄지 않은 학생
-  public List<UUID> findReachableMembers() {
-    return jdbcClient.sql("""
-            SELECT DISTINCT d.member_id FROM push_device d LEFT JOIN notification_setting s ON s.member_id = d.member_id
-            WHERE coalesce(s.enabled, TRUE)""")
-        .query(UUID.class)
-        .list();
-  }
-
   /** unread는 그 학생이 아직 읽지 않은 알림 수로, 앱 아이콘에 보인다 */
   public List<Device> findDevices(Collection<UUID> memberIds) {
     return jdbcClient.sql("""

@@ -42,19 +42,20 @@ public class AdminClubController {
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  public AdminClubResponse create(@Valid @RequestBody ClubBasicsRequest request) {
-    return adminClubService.create(request);
+  public AdminClubResponse create(@Valid @RequestBody ClubBasicsRequest request, @AuthenticationPrincipal Jwt jwt) {
+    return adminClubService.create(request, adminAuthService.displayName(jwt.getSubject()));
   }
 
   @PutMapping("/{id}")
-  public AdminClubResponse update(@PathVariable UUID id, @Valid @RequestBody ClubBasicsRequest request) {
-    return adminClubService.update(id, request);
+  public AdminClubResponse update(@PathVariable UUID id, @Valid @RequestBody ClubBasicsRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    return adminClubService.update(id, request, adminAuthService.displayName(jwt.getSubject()));
   }
 
   @DeleteMapping("/{id}/managers/{memberId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void removeManager(@PathVariable UUID id, @PathVariable UUID memberId) {
-    adminClubService.removeManager(id, memberId);
+  public void removeManager(@PathVariable UUID id, @PathVariable UUID memberId, @AuthenticationPrincipal Jwt jwt) {
+    adminClubService.removeManager(id, memberId, adminAuthService.displayName(jwt.getSubject()));
   }
 
   @PostMapping("/{id}/members")
