@@ -16,6 +16,7 @@ import '../../../classroom/presentation/widgets/slot_picker.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../community/presentation/widgets/load_more_button.dart';
+import '../../../community/presentation/widgets/similar_posts.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/lab_post.dart';
 import '../lab_post_labels.dart';
@@ -72,6 +73,7 @@ class _PostsState extends ConsumerState<_Posts> {
   }
 
   Future<void> _refresh() async {
+    ref.invalidate(similarLabPostsProvider);
     final list = labPostListProvider(_filter);
     // 받지 못했던 목록은 처음부터 받고, 실패는 화면이 알린다
     if (ref.read(list).value == null) {
@@ -170,11 +172,13 @@ class _PostsState extends ConsumerState<_Posts> {
     final provider = labPostListProvider(_filter);
     final async = ref.watch(provider);
     final found = async.value;
-    if (found == null) {
+    final similar = _query.isEmpty ? null : ref.watch(similarLabPostsProvider(_filter));
+    final close = similar?.found ?? const <LabPost>[];
+    if (found == null || (found.items.isEmpty && (similar?.waiting ?? false))) {
       return SliverPadding(
         padding: const EdgeInsets.all(AppSpace.s20),
         sliver: SliverList.list(
-          children: async.hasError && !async.isLoading
+          children: found == null && async.hasError && !async.isLoading
               ? [SectionFailed('글을 불러오지 못했어요. ${errorMessageOf(async.error!)}', onRetry: _refresh)]
               : const [
                   SkeletonRow(lines: [.2, .7, .5, .4]),
@@ -184,7 +188,7 @@ class _PostsState extends ConsumerState<_Posts> {
         ),
       );
     }
-    if (found.items.isEmpty) {
+    if (found.items.isEmpty && close.isEmpty) {
       return SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s40),
@@ -192,12 +196,30 @@ class _PostsState extends ConsumerState<_Posts> {
         ),
       );
     }
-    return SliverList.separated(
-      itemCount: found.items.length + (found.hasMore ? 1 : 0),
-      separatorBuilder: (_, _) => const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
-      itemBuilder: (_, index) => index == found.items.length
-          ? LoadMoreButton(label: '글 더 보기', onLoad: ref.read(provider.notifier).loadMore)
-          : LabPostRow(found.items[index]),
+    const divider = Divider(indent: AppSpace.s20, endIndent: AppSpace.s20);
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.separated(
+          itemCount: found.items.length + (found.hasMore ? 1 : 0),
+          separatorBuilder: (_, _) => divider,
+          itemBuilder: (_, index) => index == found.items.length
+              ? LoadMoreButton(label: '글 더 보기', onLoad: ref.read(provider.notifier).loadMore)
+              : LabPostRow(found.items[index]),
+        ),
+        if (close.isNotEmpty) ...[
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+            sliver: SliverToBoxAdapter(
+              child: SimilarTitle(count: close.length, alone: found.items.isEmpty),
+            ),
+          ),
+          SliverList.separated(
+            itemCount: close.length,
+            separatorBuilder: (_, _) => divider,
+            itemBuilder: (_, index) => LabPostRow(close[index]),
+          ),
+        ],
+      ],
     );
   }
 }
