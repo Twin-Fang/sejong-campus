@@ -30,8 +30,8 @@ const ASK = "/search";
 
 /** 그 화면 안의 자세한 화면도 같은 자리로 본다 */
 export const isPlace = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
-// 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이 아래에 붙는다. 서비스의 탭은 여기에 걸려도 메뉴를 보인다
-const WRITING = /^\/(community|market|clubs\/chat|graduate\/recruits)\/./;
+// 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이, 시간표 짜기는 도구 줄이 아래에 붙는다. 서비스의 탭은 여기에 걸려도 메뉴를 보인다
+const WRITING = /^\/(community|market|clubs\/chat|graduate\/recruits)\/.|^\/timetable$/;
 /** 왼쪽의 뒤로 가기(60)와 사이(8). 서비스 안에서는 메뉴가 이만큼 오른쪽에 있다 */
 const SHIFT = 68;
 

@@ -8,13 +8,13 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/me.dart';
+import '../../../lab_post/presentation/widgets/lab_facts.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../community_providers.dart';
 import '../../domain/entities/comment.dart';
@@ -185,8 +185,7 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
       case marketBoardId:
         context.push('/market/${post.id}/edit');
       case labBoardId:
-        // 앱에는 아직 연구실 모집 글을 고치는 화면이 없다
-        openOnWeb(context, '/graduate/recruits/${post.id}');
+        context.push('/graduate/recruits/${post.id}/edit');
       default:
         context.push('/community/${post.id}/edit');
     }
@@ -235,6 +234,7 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
             ],
           ),
           const SizedBox(height: AppSpace.s20),
+          if (post.boardId == labBoardId) ...[LabFacts(postId: post.id), const SizedBox(height: AppSpace.s20)],
           Text(
             keepWords(post.content),
             style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s16, height: 1.65, fontWeight: AppFont.regular),

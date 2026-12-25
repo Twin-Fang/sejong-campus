@@ -1,32 +1,33 @@
 /* 시간표: 한 시간의 높이가 같고, 강의는 시작 시각과 길이로 자리를 잡는다 */
-.table { --hour: 56px; display: flex; margin: 16px 0 0; }
+.table { --hour: var(--hour-height, 56px); display: flex; margin: 16px 0 0; }
 .table section { flex: 1; min-width: 0; }
-.table h3 { height: 32px; margin: 0; font-size: var(--font-14); font-weight: 600; line-height: 24px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
+.table h3 { display: grid; place-items: center; width: 34px; height: 30px; margin: 0 auto 8px; border-radius: var(--seed-radius-r2_5); font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.table h3[data-today] { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
 .table ol, .hours { position: relative; height: calc(var(--hour) * var(--hours)); }
-.table ol { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--seed-color-stroke-neutral-weak); background: repeating-linear-gradient(to bottom, var(--seed-color-stroke-neutral-weak) 0 1px, transparent 1px var(--hour)); }
-.table li { position: absolute; left: 2px; right: 2px; padding: 6px; overflow: hidden; border-radius: var(--seed-radius-r1); background: var(--seed-color-bg-brand-weak); }
+.table ol { margin: 0; padding: 0; list-style: none; background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--seed-color-stroke-neutral-weak) 50%, transparent) 0 1px, transparent 1px var(--hour)); }
+.table li { position: absolute; left: 2px; right: 2px; padding: 7px 4px 0 7px; overflow: hidden; border-radius: var(--seed-radius-r2); background: var(--seed-color-bg-brand-weak); color: var(--seed-color-palette-carrot-700); }
 .table li b, .table li small { display: block; font-size: var(--font-13); line-height: 17px; word-break: break-all; }
-.table li b { font-weight: 700; }
+.table li b { font-weight: 800; letter-spacing: -0.02em; }
 .table li:has(button) { padding: 0; }
-.table li button { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 3px 4px 2px; overflow: hidden; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.table li button { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 7px 4px 0 7px; overflow: hidden; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 .table li button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; border-radius: inherit; }
-.table li button b, .table li[data-preview] b { display: -webkit-box; flex: none; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 16px; }
+.table li button b, .table li[data-preview] b { display: -webkit-box; flex: none; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 16px; }
 .table li button small, .table li[data-preview] small { line-height: 15px; }
-/* 폭이 좁으면 학수번호와 분반이 두 줄이 된다. 어느 쪽도 가운데에서 끊기지 않는다 */
-.code { display: flex; flex-wrap: wrap; flex: none; column-gap: 5px; font-size: var(--font-12); line-height: 15px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
-.table li[data-tone="1"] { background: var(--seed-color-palette-blue-200); }
-.table li[data-tone="2"] { background: var(--seed-color-palette-green-200); }
-.table li[data-tone="3"] { background: var(--seed-color-palette-yellow-200); }
-.table li[data-tone="4"] { background: var(--seed-color-palette-purple-200); }
-.table li[data-preview] { padding: 1px 2px; border: 2px dashed var(--seed-color-fg-brand); background: var(--seed-color-bg-brand-weak); }
-.table li small { color: var(--seed-color-fg-neutral-muted); }
-.hours { width: 24px; flex: none; margin-top: 32px; }
+.table li[data-tone="1"] { background: var(--seed-color-palette-blue-200); color: var(--seed-color-palette-blue-800); }
+.table li[data-tone="2"] { background: var(--seed-color-palette-green-200); color: var(--seed-color-palette-green-800); }
+.table li[data-tone="3"] { background: var(--seed-color-palette-yellow-200); color: var(--seed-color-palette-yellow-800); }
+.table li[data-tone="4"] { background: var(--seed-color-palette-purple-200); color: var(--seed-color-palette-purple-800); }
+.table li[data-tone="5"] { background: var(--seed-color-palette-gray-300); color: var(--seed-color-palette-gray-800); }
+.table li[data-preview] { padding: 5px 2px 0 5px; color: var(--seed-color-fg-brand); border: 2px dashed var(--seed-color-fg-brand); background: var(--seed-color-bg-brand-weak); }
+.table li small { font-size: var(--font-12); letter-spacing: -0.02em; color: var(--seed-color-fg-neutral-muted); }
+.table .now { left: 0; right: 0; height: 2px; padding: 0; overflow: visible; border-radius: 0; background: var(--seed-color-fg-brand); }
+.now::before { content: ""; position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+.hours { width: 24px; flex: none; margin-top: 38px; }
 .hours span { position: absolute; font-size: var(--font-13); line-height: 1; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
 /* 자리로 보이는 시각을 화면 낭독기에는 글로 읽어 준다 */
 .time { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 380px) {
-  .table li { padding: 6px 3px; }
-  .table li small { font-size: var(--font-12); letter-spacing: -0.02em; }
+  .table li, .table li button { padding-left: 4px; padding-right: 2px; }
 }
 .unscheduled { margin: 16px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }

@@ -118,6 +118,20 @@ public class MemberService {
     return member;
   }
 
+  // 추천과 새 공지 알림이 관심 분야를 따르므로 하나는 남긴다
+  @Transactional
+  public Member removeInterest(UUID memberId, Interest interest) {
+    Member member = getMember(memberId);
+    if (member.getInterests().contains(interest)) {
+      if (member.getInterests().size() == 1) {
+        throw new CustomException(ErrorCode.LAST_INTEREST);
+      }
+      member.removeInterest(interest);
+      notificationSettingRepository.removeInterest(memberId, interest.name());
+    }
+    return member;
+  }
+
   @Transactional
   public void consentCommunity(UUID memberId) {
     getMember(memberId).consentCommunity();

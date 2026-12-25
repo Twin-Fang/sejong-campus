@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/links/open_link.dart';
@@ -7,7 +8,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/notice_toast.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
@@ -82,7 +82,7 @@ class EmptyTopic extends ConsumerWidget {
   }
 }
 
-/// 지금 모집하는 연구실. 글은 웹의 대학원 화면에서 연다.
+/// 지금 모집하는 연구실.
 class LabRecruitList extends ConsumerWidget {
   const LabRecruitList({super.key});
 
@@ -99,7 +99,7 @@ class LabRecruitList extends ConsumerWidget {
               title: row.title,
               detail: '${row.professor} 교수님 연구실',
               accent: row.endsOn == null ? null : leftLabel(row.endsOn),
-              onTap: () => openOnWeb(context, '/graduate/recruits/${row.id}'),
+              onTap: () => context.push('/graduate/recruits/${row.id}'),
             ),
         ]);
       },
@@ -111,15 +111,10 @@ class LabRecruitList extends ConsumerWidget {
 class FreshmanList extends StatelessWidget {
   const FreshmanList({super.key});
 
-  Future<void> _open(BuildContext context, String url) async {
-    if (await openWebLink(url) || !context.mounted) return;
-    showErrorNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-  }
-
   @override
   Widget build(BuildContext context) => _MoreRows([
     for (final tip in freshmanTips)
-      _TextRow(title: tip.title, detail: tip.text, onTap: () => _open(context, tip.source)),
+      _TextRow(title: tip.title, detail: tip.text, onTap: () => openLink(context, tip.source)),
   ]);
 }
 

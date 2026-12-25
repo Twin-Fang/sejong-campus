@@ -1,5 +1,5 @@
 // 시간표에서 다음 수업을 고른다. 방학인지는 학사일정(lib/schedule.ts)의 "방학 시작"과 "학기 개강"으로 안다.
-import type { CurrentCourse, Timetable } from "./api";
+import type { Academic, CurrentCourse, Term, Timetable, Timetables } from "./api";
 import { localDate } from "./saves";
 import type { ScheduleRow } from "./schedule";
 
@@ -21,13 +21,27 @@ export function withoutTimetable(all: Timetable[], id: string): Timetable[] {
   return next ? withMain(left, next.id) : left;
 }
 
+export type ThisTerm = { term: Term; courses: (Pick<CurrentCourse, "name" | "credits"> & { slots: { day: string; start: string; end: string; room: string | null }[] })[] };
+/** 이번 학기에 보여 줄 시간표. 대표 시간표에 강의가 있으면 그것이고, 없으면 학교에서 받은 것이다. 앱과 수업 알림도 대표를 따른다. 둘 다 없으면 null. */
+export function thisTerm({ terms, timetables }: Timetables, school: Academic["result"]): ThisTerm | null {
+  const term = terms[OPEN_TERMS - 1];
+  const main = timetables.find((it) => it.main && it.year === term.year && it.termCode === term.code);
+  if (main?.lectures.length) return { term, courses: main.lectures.map(({ name, credits, slots, room }) => ({ name, credits, slots: slots.map((slot) => ({ ...slot, room: room || null })) })) };
+  return school && { term: school.currentTerm, courses: school.currentCourses };
+}
+
+/** 지금 수업하는 학기인지. 다음 학기 시간표에 오늘을 표시하면 헷갈린다 */
+export const isRunning = (term: { year: number; code: string }, now = new Date()) =>
+  term.year === now.getFullYear() && (term.code === "10" ? now.getMonth() >= 2 && now.getMonth() <= 5 : now.getMonth() >= 8);
+
 export type Lesson = { name: string; day: string; start: string; end: string; room: string | null };
 export type NextClass = { label: string; lesson: Lesson; today: Lesson[] };
 
 /** "10:30"을 10.5로 */
 export const hours = (time: string) => { const [h, m] = time.split(":").map(Number); return h + m / 60; };
-const clock = (now: Date) => now.getHours() + now.getMinutes() / 60;
-const DAYS = "일월화수목금토";
+/** 오후 2시 30분을 14.5로 */
+export const clock = (now: Date) => now.getHours() + now.getMinutes() / 60;
+export const DAYS = "일월화수목금토";
 
 /** 오늘까지 있었던 방학 시작과 개강 가운데 나중 것이 방학 시작이면 방학이다. 일정을 못 받았으면 학기 중으로 본다. */
 export function onVacation(rows: readonly ScheduleRow[], now: Date): boolean {
@@ -37,7 +51,7 @@ export function onVacation(rows: readonly ScheduleRow[], now: Date): boolean {
 }
 
 /** 지금 듣거나 곧 들을 수업. 오늘 남은 수업이 없으면 다음 수업이 있는 날의 첫 수업이다. 시간이 정해진 강의가 없으면 null. */
-export function nextClass(courses: readonly CurrentCourse[], now: Date): NextClass | null {
+export function nextClass(courses: ThisTerm["courses"], now: Date): NextClass | null {
   const lessons = courses.flatMap((c) => c.slots.map(({ day, start, end, room }) => ({ name: c.name, day, start, end, room })));
   const on = (offset: number) => lessons.filter((it) => it.day === DAYS[(now.getDay() + offset) % 7]).sort((a, b) => hours(a.start) - hours(b.start));
   const today = on(0), left = today.find((it) => hours(it.end) > clock(now));

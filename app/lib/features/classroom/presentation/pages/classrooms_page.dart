@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
+import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../intro/presentation/widgets/guest_view.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
+import '../../../space/presentation/widgets/space_head.dart';
 import '../../domain/entities/classroom.dart';
 import '../classroom_labels.dart';
 import '../providers/classroom_data_providers.dart';
@@ -18,9 +20,8 @@ import '../widgets/slot_picker.dart';
 
 // 여섯 곳만 먼저 보이고 나머지는 "더 보기"로 편다
 const _first = 6;
-const _title = '강의실 예약';
 
-/// 날짜와 시간, 인원으로 빈 강의실을 찾고, 고르면 같은 자리에서 신청한다.
+/// 날짜와 시간, 인원으로 빈 강의실을 찾고, 고르면 같은 자리에서 신청한다. 로그인 전에는 탭 아래에서 로그인을 권한다.
 class ClassroomsPage extends ConsumerStatefulWidget {
   const ClassroomsPage({super.key, this.building});
 
@@ -46,10 +47,21 @@ class _ClassroomsPageState extends ConsumerState<ClassroomsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(sessionTokenProvider) == null) {
+      return const BackScaffold(
+        title: spaceTitle,
+        body: Column(
+          children: [
+            SpaceTabs(classroomsPath),
+            Expanded(child: GuestView(GuestTab.classrooms)),
+          ],
+        ),
+      );
+    }
     final room = _room;
     if (room != null) {
       return BackScaffold(
-        title: _title,
+        title: spaceTitle,
         onBack: _back,
         body: ApplyView(room: room, slot: _slot, onBack: _back),
       );
@@ -57,29 +69,18 @@ class _ClassroomsPageState extends ConsumerState<ClassroomsPage> {
     final free = ref.watch(freeClassroomsProvider(_slot));
     if (isSchoolDisconnected(free.error) && !free.isLoading) {
       return BackScaffold(
-        title: _title,
+        title: spaceTitle,
         body: SchoolConnectView(onConnected: () => ref.invalidate(freeClassroomsProvider(_slot))),
       );
     }
-    final textTheme = Theme.of(context).textTheme;
     final buildings = {...?free.value?.map((r) => r.building), if (_building.isNotEmpty) _building}.toList()..sort();
     return BackScaffold(
-      title: _title,
+      title: spaceTitle,
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.only(bottom: AppSpace.s32),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, 0),
-            child: Text(keepWords('언제 쓸 강의실을 찾아요?'), style: textTheme.headlineMedium),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s8),
-              child: AppLinkButton(label: '내 예약 보기', onPressed: () => context.push('/classrooms/reservations')),
-            ),
-          ),
+          const SpaceHead(classroomsPath),
           SlotPicker(
             days: _days,
             slot: _slot,

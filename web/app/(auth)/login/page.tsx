@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
@@ -11,6 +11,29 @@ import { setSignupDraft } from "@/lib/signupDraft";
 import { PRIVACY_URL, TERMS_URL } from "@/lib/sitePages";
 import { toastError } from "@/lib/toast";
 
+// 자판 위에 붙는 자동 완성 막대까지 비켜 둘 높이
+const ABOVE_KEYBOARD = 64;
+
+/** 아이폰 Safari는 자판과 그 위의 막대에 적는 칸이 반쯤 가려도 그대로 둔다. 자판이 올라오면 그만큼 아래에 여백을 두고 칸을 끌어올린다. */
+function useAboveKeyboard() {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const lift = () => {
+      const field = document.activeElement;
+      if (!form.current) return;
+      form.current.style.paddingBottom = `${Math.max(0, innerHeight - view.height)}px`;
+      if (!form.current.contains(field)) return;
+      const hidden = field!.getBoundingClientRect().bottom + ABOVE_KEYBOARD - view.offsetTop - view.height;
+      if (hidden > 0) scrollBy({ top: hidden, behavior: "smooth" });
+    };
+    view.addEventListener("resize", lift);
+    return () => view.removeEventListener("resize", lift);
+  }, []);
+  return form;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [studentId, setStudentId] = useState("");
@@ -18,7 +41,7 @@ export default function LoginPage() {
   const [needHuman, setNeedHuman] = useState(false);
   const [human, setHuman] = useState(false);
   const [busy, setBusy] = useState(false);
-  const passwordRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null), form = useAboveKeyboard();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -47,7 +70,7 @@ export default function LoginPage() {
 
   return (
     <AuthPanel screen="login">
-      <form noValidate onSubmit={submit}>
+      <form ref={form} noValidate onSubmit={submit}>
         <h1>로그인</h1>
         <p className={s.sub}>세종대 포털 계정으로 로그인해요.</p>
         <TextField className={s.field} label="학번 또는 교번" name="studentId" autoComplete="username" autoCapitalize="none" value={studentId} onChange={(e) => setStudentId(e.target.value)} />

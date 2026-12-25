@@ -185,24 +185,15 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
           ],
         },
         const SizedBox(height: AppSpace.s28),
-        Text(keepWords('쓰기 전에 알아 두세요'), style: textTheme.titleLarge),
-        const SizedBox(height: AppSpace.s8),
-        for (final note in const [
-          '학교 수업이나 중요한 행사와 겹치면 예약이 취소될 수 있어요.',
-          '방학에는 냉난방을 쓰기 어려울 수 있어요.',
-          '강의실을 쓰기 전까지 수업과에 들러 사용허가서를 작성해야 해요.',
-          '신청한 뒤에는 앱에서 취소할 수 없어요. 취소하려면 수업과에 알려 주세요.',
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.s4),
-            child: Text(keepWords('· $note'), style: textTheme.bodyMedium),
-          ),
-        CheckboxListTile(
-          value: _read,
-          onChanged: (value) => setState(() => _read = value ?? false),
-          title: Text(keepWords('유의사항을 읽었어요'), style: textTheme.bodyLarge),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
+        ReadNotes(
+          notes: const [
+            '학교 수업이나 중요한 행사와 겹치면 예약이 취소될 수 있어요.',
+            '방학에는 냉난방을 쓰기 어려울 수 있어요.',
+            '강의실을 쓰기 전까지 수업과에 들러 사용허가서를 작성해야 해요.',
+            '신청한 뒤에는 앱에서 취소할 수 없어요. 취소하려면 수업과에 알려 주세요.',
+          ],
+          read: _read,
+          onChanged: (read) => setState(() => _read = read),
         ),
       ],
     );

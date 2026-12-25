@@ -13,6 +13,7 @@ import '../../../classroom/presentation/providers/classroom_data_providers.dart'
 import '../../../classroom/presentation/widgets/school_connect_view.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
+import '../../../space/presentation/widgets/space_head.dart';
 import '../../domain/entities/reading_room.dart';
 import '../providers/reading_room_providers.dart';
 
@@ -55,12 +56,13 @@ class _ReadingRoomsPageState extends ConsumerState<ReadingRoomsPage> {
     }
     final loggedIn = ref.watch(sessionTokenProvider) != null;
     return BackScaffold(
-      title: '열람실',
+      title: spaceTitle,
       body: AppRefreshView(
         onRefresh: _refresh,
         slivers: [
           SliverList.list(
             children: [
+              const SpaceTabs(readingRoomsPath),
               if (loggedIn) ...[
                 Padding(
                   padding: const EdgeInsets.all(AppSpace.s20),

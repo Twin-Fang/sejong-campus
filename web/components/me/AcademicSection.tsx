@@ -9,19 +9,21 @@ import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import ui from "@/components/ui.module.css";
-import { ApiError, receiveAcademic, withdrawAcademicConsent, type Academic } from "@/lib/api";
+import { ApiError, receiveAcademic, withdrawAcademicConsent, type Academic, type Timetables } from "@/lib/api";
+import { isRunning, thisTerm, type ThisTerm } from "@/lib/timetable";
 import { toastError } from "@/lib/toast";
 import a from "./academic.module.css";
 import { CurrentGrades } from "./CurrentGrades";
 import { GraduationPlanCard } from "./GraduationPlanCard";
 import { GraduationProgress } from "./GraduationProgress";
+import type { Loaded } from "./SummaryRows";
 
 type Result = NonNullable<Academic["result"]>;
 
 const grade = (value: number | null) => value?.toFixed(2) ?? "–";
 
-/** 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다. part가 time이면 시간표, grades면 성적과 졸업 요건이다. */
-export function AcademicSection({ part, found, failed, onChange }: { part: "time" | "grades"; found: Academic | null; failed: string; onChange: (value: Academic) => void }) {
+/** 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다. part가 time이면 이번 학기 대표 시간표(없으면 학교 시간표), grades면 성적과 졸업 요건이다. */
+export function AcademicSection({ part, timetables, found, failed, onChange }: { part: "time" | "grades"; timetables: Loaded<Timetables>; found: Academic | null; failed: string; onChange: (value: Academic) => void }) {
   // 받는 사이에 철회하면 서버가 받은 뒤 동의를 다시 남긴다. 둘 중 하나만 하게 막는다
   const [busy, setBusy] = useState<"receive" | "withdraw" | null>(null);
   const [asking, setAsking] = useState(false);
@@ -36,9 +38,13 @@ export function AcademicSection({ part, found, failed, onChange }: { part: "time
     }
     setBusy(null);
   }
+  const current = part === "time" && timetables.value && (found || failed) ? thisTerm(timetables.value, found?.result ?? null) : null;
   return (
     <section>
-      {found?.result ? (part === "time" ? <Schedule result={found.result} /> : <Record result={found.result} />)
+      {current ? <Schedule current={current} />
+        : part === "time" && timetables.failed ? <SectionFailed message={`시간표를 불러오지 못했어요. ${timetables.failed}`} />
+        : part === "time" && !timetables.value ? null
+        : found?.result ? <Record result={found.result} />
         : found ? (
           <>
             <p className={s.none}>학사정보시스템의 내 성적과 이번 학기 시간표, 졸업 요건을 여기에서 바로 볼 수 있어요.</p>
@@ -84,11 +90,11 @@ function ReceiveForm({ label, busy, onBusy, onReceived }: { label: string; busy:
   );
 }
 
-function Schedule({ result: { currentTerm, currentCourses } }: { result: Result }) {
+function Schedule({ current: { term, courses } }: { current: ThisTerm }) {
   return (
     <>
-      <p className={s.sub}>{currentTerm.year}년 {currentTerm.name}{currentCourses.length ? `에 ${currentCourses.reduce((sum, it) => sum + it.credits, 0)}학점을 들어요` : ""}</p>
-      {currentCourses.length ? <TimetableGrid courses={currentCourses} /> : <p className={s.none}>이번 학기에 듣는 강의가 없어요.</p>}
+      <p className={s.sub}>{term.year}년 {term.name}{courses.length ? `에 ${courses.reduce((sum, it) => sum + it.credits, 0)}학점을 들어요` : ""}</p>
+      {courses.length ? <TimetableGrid courses={courses} showsNow={isRunning(term)} /> : <p className={s.none}>이번 학기에 듣는 강의가 없어요.</p>}
       <p className={a.next}><Link href="/timetable" className={`${ui.btn} ${ui.main}`}>다음 학기 시간표 짜기</Link></p>
     </>
   );

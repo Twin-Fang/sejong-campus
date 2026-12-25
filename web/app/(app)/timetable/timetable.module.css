@@ -5,20 +5,31 @@
 .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; padding: 8px 4px; border: 0; background: none; cursor: pointer; font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
 .back svg { width: 18px; height: 18px; transform: scaleX(-1); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 0; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 0; }
 .picker { min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-.picker small { display: block; font-size: var(--font-14); line-height: 20px; font-weight: 700; color: var(--seed-color-fg-brand); }
 .picker b { display: flex; align-items: center; gap: 6px; font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .picker svg { width: 20px; height: 20px; }
-.sum { flex: none; font-size: var(--font-15); line-height: 28px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); font-variant-numeric: tabular-nums; }
-.sum b { color: var(--seed-color-fg-brand); }
+.more { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: var(--seed-radius-r3); background: none; color: inherit; cursor: pointer; }
+.more:hover { background: var(--seed-color-bg-neutral-weak); }
+.sum { margin: 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); font-variant-numeric: tabular-nums; }
+.sum b { color: var(--seed-color-fg-neutral); }
+.mine { --hour-height: 66px; }
+
+/* 아직 넣은 강의가 없을 때. 넓은 화면은 강의 찾기가 옆에 있어 표를 그대로 보인다 */
+.start { display: none; }
+.start p { margin: 6px 0 18px; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.start > :is(a, button) { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 10px; padding: 20px 16px; border: 0; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); color: inherit; font-size: var(--font-14); line-height: 21px; text-align: left; text-decoration: none; cursor: pointer; }
+.start > a { background: var(--seed-color-bg-brand-weak); }
+.start svg { color: var(--seed-color-fg-brand); }
+.start span { flex: 1; color: var(--seed-color-fg-neutral-muted); }
+.start b { display: block; font-size: var(--font-17); line-height: 24px; color: var(--seed-color-fg-neutral); }
+
+/* 도구 줄. 좁은 화면에서는 아래에 붙는다 */
+.tools { display: flex; gap: 8px; margin: 16px 0 0; }
+.tools > :is(a, button) { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-neutral-weak); color: inherit; font-size: var(--font-15); font-weight: 700; text-decoration: none; cursor: pointer; }
+.tools > button { display: none; color: var(--seed-color-fg-brand); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
-.wizard { display: block; margin: 16px 0 0; padding: 14px 16px; border-radius: var(--seed-radius-r4); text-decoration: none; background: var(--seed-color-bg-brand-weak); color: var(--seed-color-fg-neutral); }
-.wizard:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.wizard:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
-.wizard b { display: block; font-size: var(--font-16); color: var(--seed-color-fg-brand); }
-.wizard span { font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
-.mine h2 { margin: 20px 0 0; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.mine h2:not(.start h2) { margin: 20px 0 0; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
 .loose { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
 .loose button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-neutral-weak); color: inherit; text-align: left; cursor: pointer; }
 .loose b { display: block; font-size: var(--font-14); line-height: 20px; }
@@ -47,9 +58,8 @@
 .sections li[data-blocked] b { color: var(--seed-color-fg-neutral-muted); }
 .sections button { padding: 10px 14px; font-size: var(--font-15); }
 .wide { width: 100%; min-height: 48px; margin-top: 12px; }
-.picker:focus-visible, .loose button:focus-visible, .filters button:focus-visible, .course:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; border-radius: var(--seed-radius-r1); }
+.picker:focus-visible, .more:focus-visible, .start > :focus-visible, .tools > :focus-visible, .loose button:focus-visible, .filters button:focus-visible, .course:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; border-radius: var(--seed-radius-r1); }
 .course:focus-visible { outline-offset: -2px; }
-.find { display: none; }
 
 /* 시간표 고르기와 강의 자세히 */
 .terms li { padding: 14px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
@@ -65,8 +75,6 @@ button.wide.wide { display: block; border: 0; text-align: center; font-size: var
 .count { margin: 14px 0 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
 .warn { margin: 12px 0 0; padding: 12px 16px; font-size: var(--font-14); line-height: 21px; border-radius: var(--seed-radius-r3_5); color: var(--seed-color-fg-neutral-muted); background: var(--seed-color-bg-neutral-weak); }
 .review { display: inline-block; padding: 4px 0; font-size: var(--font-14); line-height: 21px; font-weight: 600; color: inherit; text-underline-offset: 3px; }
-.acts a { font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-brand); text-underline-offset: 3px; }
-.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 0; }
 @media (max-width: 1023px) {
   .page { display: block; max-width: 640px; padding: 4px 20px 96px; }
   /* 좁은 화면에서는 시간표를 보면서 넣을 수 있게 아래 절반만 덮는다 */
@@ -74,12 +82,15 @@ button.wide.wide { display: block; border: 0; text-align: center; font-size: var
   .search[data-open] { transform: none; visibility: visible; }
   .page:has(.search[data-open]) { padding-bottom: 60dvh; }
   .page li[data-preview] { scroll-margin: 80px 0 calc(56dvh + 12px); }
-  .tools { padding: 8px 20px 0; }
+  .searchTools { padding: 8px 20px 0; }
   .finderHead { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: var(--font-18); }
   .filters { margin: 10px -20px 0; padding: 2px 20px; }
   .results { padding: 0 20px calc(24px + env(safe-area-inset-bottom)); }
-  .find { position: fixed; z-index: 6; left: 0; right: 0; bottom: 20px; display: block; width: min(600px, calc(100% - 40px)); margin: 0 auto; }
-  :global(main):has(.find) ~ :global(footer) { margin-bottom: 84px; }
+  .start { display: block; padding-top: 28px; }
+  .start h2 { margin: 0; font-size: 22px; line-height: 30px; font-weight: 800; }
+  .mine[data-empty] > :not(.start) { display: none; }
+  .tools { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; gap: 0; margin: 0; padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); border-top: var(--thin); background: var(--seed-color-bg-layer-default); }
+  .tools > :is(a, button) { flex: 1; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 56px; padding: 0; background: none; font-size: var(--font-13); }
+  :global(main):has(.tools) ~ :global(footer) { margin-bottom: 80px; }
 }
-@media (max-width: 760px) { .find { bottom: calc(88px + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .search, .course svg { transition: none; } }

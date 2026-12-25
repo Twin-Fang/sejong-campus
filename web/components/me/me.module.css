@@ -97,3 +97,9 @@ button.slot:hover, .slot[aria-expanded="true"] { background: var(--seed-color-bg
   .notices { margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .head em, .mine { animation: none; } }
+
+/* 계정의 관심 분야. 이름 옆의 ×를 누르면 뺀다 */
+.interests { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: -9px 0; padding: 0; list-style: none; }
+.interests li { display: flex; align-items: center; }
+.interests button { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -14px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-subtle); cursor: pointer; }
+.interests button:hover { color: var(--seed-color-fg-neutral); }

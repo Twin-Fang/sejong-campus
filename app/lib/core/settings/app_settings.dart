@@ -10,6 +10,10 @@ const _newMenuKey = 'new_menu';
 const _avatarKey = 'avatar';
 const _opinionGoodKey = 'opinion_good';
 const _opinionImproveKey = 'opinion_improve';
+const _lessonFieldsKey = 'lesson_fields';
+
+/// 시간표 칸에 과목명과 함께 보여 줄 수 있는 것.
+enum LessonField { code, room, instructor }
 
 /// 강의의견마다 맨 앞에 넣는 문구.
 typedef OpinionPrefix = ({String good, String improve});
@@ -19,13 +23,20 @@ final appSettingsProvider = Provider<AppSettings>((ref) => throw UnimplementedEr
 
 /// 이 기기에서 앱을 쓰는 방법. 로그인과 상관없이 기기에 남는다. 바뀌면 알린다.
 class AppSettings extends ChangeNotifier {
-  AppSettings._(this._introSeen, [this._avatar, this._opinionPrefix = (good: '', improve: ''), this._newMenu]);
+  AppSettings._(
+    this._introSeen, [
+    this._avatar,
+    this._opinionPrefix = (good: '', improve: ''),
+    this._newMenu,
+    this._lessonFields = const {LessonField.room},
+  ]);
 
   static const _storage = FlutterSecureStorage();
 
   bool _introSeen;
   String? _avatar;
   OpinionPrefix _opinionPrefix;
+  Set<LessonField> _lessonFields;
 
   // 메뉴의 새 기능 안내. 없으면 말풍선과 표시, 'closed'면 표시만, 'seen'이면 아무것도 없다
   String? _newMenu;
@@ -35,7 +46,7 @@ class AppSettings extends ChangeNotifier {
 
   bool get haptics => AppHaptics.enabled;
 
-  /// 첫 소개를 봤는지. 한 번 보면 다시 나오지 않는다.
+  /// 첫 소개를 봤는지. 한 번 보면 저절로는 다시 나오지 않는다.
   bool get introSeen => _introSeen;
 
   /// 마지막으로 본 내 캐릭터 값. 시작 화면은 서버의 답을 기다릴 수 없어 이것을 쓴다.
@@ -43,14 +54,36 @@ class AppSettings extends ChangeNotifier {
 
   OpinionPrefix get opinionPrefix => _opinionPrefix;
 
+  Set<LessonField> get lessonFields => _lessonFields;
+
   static Future<AppSettings> load() async {
     try {
-      final [haptics, intro, avatar, good, improve, newMenu] = await Future.wait([
-        for (final key in const [_hapticsKey, _introKey, _avatarKey, _opinionGoodKey, _opinionImproveKey, _newMenuKey])
+      final [haptics, intro, avatar, good, improve, newMenu, fields] = await Future.wait([
+        for (final key in const [
+          _hapticsKey,
+          _introKey,
+          _avatarKey,
+          _opinionGoodKey,
+          _opinionImproveKey,
+          _newMenuKey,
+          _lessonFieldsKey,
+        ])
           _storage.read(key: key),
       ]);
       AppHaptics.enabled = haptics != 'false';
-      return AppSettings._(intro == 'true', avatar, (good: good ?? '', improve: improve ?? ''), newMenu);
+      return AppSettings._(
+        intro == 'true',
+        avatar,
+        (good: good ?? '', improve: improve ?? ''),
+        newMenu,
+        {
+          if (fields == null)
+            LessonField.room
+          else
+            for (final field in LessonField.values)
+              if (fields.split(',').contains(field.name)) field,
+        },
+      );
     } catch (error) {
       debugPrint('앱 설정을 읽지 못함: ${error.runtimeType}');
       return AppSettings._(false);
@@ -63,6 +96,8 @@ class AppSettings extends ChangeNotifier {
   }
 
   Future<void> finishIntro() async {
+    // 설정에서 다시 본 때는 새 기능 안내를 그대로 둔다
+    if (_introSeen) return;
     _introSeen = true;
     // 방금 소개를 본 새 설치에는 모든 기능이 새것이라 따로 알리지 않는다
     await seeNewMenu();
@@ -90,6 +125,14 @@ class AppSettings extends ChangeNotifier {
     _opinionPrefix = prefix;
     await _save(_opinionGoodKey, prefix.good);
     await _save(_opinionImproveKey, prefix.improve);
+  }
+
+  Future<void> setLessonField(LessonField field, {required bool shown}) async {
+    _lessonFields = {
+      for (final it in LessonField.values)
+        if (it == field ? shown : _lessonFields.contains(it)) it,
+    };
+    await _save(_lessonFieldsKey, _lessonFields.map((it) => it.name).join(','));
   }
 
   // 저장하지 못해도 앱을 켜 둔 동안에는 바꾼 대로 쓴다

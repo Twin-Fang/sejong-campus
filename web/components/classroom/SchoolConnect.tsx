@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import a from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
@@ -8,8 +8,8 @@ import { ApiError, connectSchool } from "@/lib/api";
 import { toastError } from "@/lib/toast";
 import s from "./classroom.module.css";
 
-/** 학교 접속이 끊겼을 때 비밀번호를 다시 받는 화면. 비밀번호를 저장하지 않아서 필요하다. inline이면 이미 제목이 있는 화면 안에 넣는다. */
-export function SchoolConnect({ onConnected, inline = false }: { onConnected: () => void; inline?: boolean }) {
+/** 학교 접속이 끊겼을 때 비밀번호를 다시 받는 화면. 비밀번호를 저장하지 않아서 필요하다. inline이면 이미 제목이 있는 화면 안에 넣는다. head는 제목 위에 남길 뒤로 가기와 탭이다. */
+export function SchoolConnect({ onConnected, inline = false, head }: { onConnected: () => void; inline?: boolean; head?: ReactNode }) {
   const [password, setPassword] = useState(""), [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -27,6 +27,7 @@ export function SchoolConnect({ onConnected, inline = false }: { onConnected: ()
   }
   return (
     <div className={inline ? undefined : a.page}>
+      {head}
       {inline ? null : <h1>학교 계정을 한 번 더 확인할게요</h1>}
       <p className={a.sub}>로그인한 지 시간이 지나 학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 할 수 있어요.</p>
       <form className={s.form} noValidate onSubmit={submit}>
