@@ -78,6 +78,7 @@ public enum ErrorCode {
   MISSION_EVENT_CLOSED(HttpStatus.CONFLICT, "끝난 이벤트예요."),
   MISSION_CODE_WRONG(HttpStatus.BAD_REQUEST, "코드가 달라요."),
   MISSION_CODE_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "코드를 여러 번 틀렸어요. 10분 뒤에 다시 넣어 주세요."),
+  CREDIT_PRICE_CHANGED(HttpStatus.CONFLICT, "가격이 바뀌었어요. 새 가격을 확인해 주세요."),
   INSUFFICIENT_CREDIT(HttpStatus.CONFLICT, "남은 크레딧보다 많이 쓸 수 없어요."),
   EMPTY_FILE(HttpStatus.BAD_REQUEST, "내용이 있는 파일을 올려 주세요."),
   FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "파일이 너무 커요. 크기를 줄여서 다시 올려 주세요."),

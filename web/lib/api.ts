@@ -343,7 +343,8 @@ export const examPreviewUrl = (id: string) => `${BASE_URL}/api/exams/${id}/previ
 export const examFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/exams/${id}/files/${fileId}/content`;
 export const createExam = (body: ExamInput) => request<{ id: string }>("POST", "/api/exams", body);
 export const setExamOnSale = (id: string, onSale: boolean) => request("PUT", `/api/exams/${id}/sale`, { onSale });
-export const purchaseExam = (id: string) => request("POST", `/api/exams/${id}/purchase`);
+/** price는 화면에서 안내한 가격이다. 그사이 바뀌었으면 사지 않고 오류가 난다. */
+export const purchaseExam = (id: string, price: number) => request("POST", `/api/exams/${id}/purchase?price=${price}`);
 export const setExamRating = (id: string, rating: "like" | "dislike", on: boolean) => request(on ? "PUT" : "DELETE", `/api/exams/${id}/${rating}`);
 export const reportExam = (id: string, reason: string) => request("POST", `/api/exams/${id}/reports`, { reason });
 export const findTakedownTargets = (query: string) => request<TakedownTarget[]>("GET", `/api/exam-takedowns/materials?query=${encodeURIComponent(query)}`);
@@ -940,6 +941,9 @@ async function readHome(): Promise<HomeData> {
     unlocks: activity?.unlocks ?? { gpa: 0, language: 0, secondMajor: 0 },
   };
 }
+/** 모은 공지 한 쪽. 최근에 올라온 순서고, 마감된 공지도 있다. page는 0부터, category가 null이면 모든 분야다. */
+export const getNotices = (category: string | null, page: number) =>
+  request<Paged<DocumentCard>>("GET", `/api/notices?${new URLSearchParams({ page: String(page), ...(category && { category }) })}`);
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
 export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : fetchNotice(id));
 /** 내용이 비슷하고 지금 신청할 수 있는 공지. 가까운 순서로 3개까지다. */
@@ -1085,9 +1089,9 @@ export const setMainTimetable = (id: string): Promise<void> => (MOCK ? mock.setM
 export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
 export const startWizard = (term: Term): Promise<WizardStart> =>
   MOCK ? mockWizard.start() : request("GET", `/api/me/timetables/wizard?${new URLSearchParams({ year: String(term.year), termCode: term.code })}`);
-/** 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다. */
-export const readWizardWish = (term: Term, text: string, condition: WizardCondition): Promise<WizardWish> =>
-  MOCK ? mockWizard.readWish(condition) : request("POST", "/api/me/timetables/wizard/condition", { year: term.year, termCode: term.code, text, condition });
+/** 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다. price는 화면에서 안내한 가격이고, 그사이 바뀌었으면 CREDIT_PRICE_CHANGED다. */
+export const readWizardWish = (term: Term, text: string, condition: WizardCondition, price: number): Promise<WizardWish> =>
+  MOCK ? mockWizard.readWish(condition) : request("POST", "/api/me/timetables/wizard/condition", { year: term.year, termCode: term.code, text, condition, price });
 export const planTimetables = (term: Term, required: string[], optional: string[], condition: WizardCondition): Promise<{ plans: WizardPlan[]; problems: string[] }> =>
   MOCK ? mockWizard.plan(condition) : request("POST", "/api/me/timetables/wizard", { year: term.year, termCode: term.code, required, optional, condition });
 export const getCurriculum = (): Promise<CurriculumStatus> => (MOCK ? mockWizard.getCurriculum() : request("GET", "/api/admin/curriculum"));

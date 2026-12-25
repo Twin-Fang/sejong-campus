@@ -50,6 +50,7 @@ export default function ExamPage() {
       await load();
     } catch (err) {
       toastError(err instanceof ApiError ? err.message : "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      if (err instanceof ApiError && err.reason === "CREDIT_PRICE_CHANGED") await load();
     } finally {
       setAsking(null);
       setBusy(false);
@@ -85,7 +86,7 @@ export default function ExamPage() {
       </p>
       <Dialog open={asking === "buy"} onClose={() => setAsking(null)} title="이 자료를 살까요?" actions={<>
         <Button onClick={() => setAsking(null)}>닫기</Button>
-        <Button variant="danger" disabled={busy} onClick={() => void run(() => purchaseExam(exam.id), "자료를 샀어요. 바로 받을 수 있어요.")}>사기</Button>
+        <Button variant="danger" disabled={busy} onClick={() => void run(() => purchaseExam(exam.id, found.price), "자료를 샀어요. 바로 받을 수 있어요.")}>사기</Button>
       </>}>{found.price.toLocaleString("ko-KR")}크레딧을 써요. 산 뒤에는 마음이 바뀌어도 돌려받을 수 없어요.</Dialog>
       <Dialog open={asking === "report"} onClose={() => setAsking(null)} title="왜 신고해요?" actions={<Button onClick={() => setAsking(null)}>닫기</Button>}>
         <span className={s.reasons}>{REASONS.map((reason) => <Button key={reason} disabled={busy} onClick={() => void run(() => reportExam(exam.id, reason), "신고했어요. 확인할게요.")}>{reason}</Button>)}</span>

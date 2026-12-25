@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/analytics/screen_analytics.dart';
 import '../core/network/dio_provider.dart';
 import '../core/network/session_store.dart';
 import '../core/settings/app_settings.dart';
@@ -246,13 +247,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
   final delegate = router.routerDelegate;
+  final analytics = ref.watch(screenAnalyticsProvider);
   delegate.addListener(() {
     final path = delegate.currentConfiguration.lastOrNull?.matchedLocation;
     if (path != null) rememberScreen(path);
+    final shown = _shownIn(delegate.currentConfiguration);
+    if (shown != null) analytics.showRoute(_routeOf(shown), shown.uri.path);
   });
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// 맨 위에 보이는 화면의 주소. 위에 띄운 화면의 주소는 그 화면이 따로 갖는다.
+RouteMatchList? _shownIn(RouteMatchList matches) {
+  final last = matches.lastOrNull;
+  if (last == null) return null;
+  return last is ImperativeRouteMatch ? last.matches : matches;
+}
+
+/// 이용 통계에 남길 주소의 틀. 커뮤니티는 주소의 tab으로 화면이 나뉘어 함께 적는다.
+String _routeOf(RouteMatchList shown) =>
+    shown.fullPath == CommunityTab.home.path ? CommunityTab.of(shown.uri).path : shown.fullPath;
 
 // 탭의 첫 화면은 움직임 없이 바뀐다
 StatefulShellBranch _tab(

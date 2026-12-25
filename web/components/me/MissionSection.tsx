@@ -18,9 +18,9 @@ const day = (iso: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/
 const LATER = "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const fail = (err: unknown) => toastError(err instanceof ApiError ? err.message : LATER);
 
-const ICONS: Record<string, IconName> = { visit: "door", ask: "search", save: "bookmark", profile: "person", timetable: "calendar", review: "star" };
+const ICONS: Record<string, IconName> = { visit: "door", ask: "search", save: "bookmark", profile: "person", timetable: "calendar", review: "star", courses: "book", friend: "people", feed: "photo", board: "board", chat: "talk", club: "flag" };
 // 아직 하지 않은 미션을 하러 갈 곳. #으로 시작하면 내 정보의 탭이다
-const GO: Record<string, string> = { ask: "/search", save: "/#open", profile: "#profile", timetable: "#time", review: "/reviews/write" };
+const GO: Record<string, string> = { ask: "/search", save: "/#open", profile: "#profile", timetable: "#time", review: "/reviews/write", courses: "/courses", friend: "/friends", feed: "/community", board: "/community/boards", chat: "/chat", club: "/clubs" };
 
 type Actions = { busy: boolean; claim: (id: string | null, from: DOMRect) => void; reload: () => Promise<void> };
 

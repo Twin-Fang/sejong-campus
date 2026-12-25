@@ -8,14 +8,15 @@ if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_MOCK === "1
 const isDev = process.env.NODE_ENV === "development";
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || (isDev ? "http://localhost:8080" : "https://api.sejong-campus.chuseok22.com");
 const TOSS = "https://*.tosspayments.com";
+const GA = "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com";
 // 화면을 미리 만들어 두어 요청마다 바뀌는 nonce를 쓸 수 없다. 그래서 Next가 넣는 인라인 스크립트를 허용한다
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${TOSS}${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${TOSS} https://www.googletagmanager.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${API}`,
+  `img-src 'self' data: blob: ${API} ${GA}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${API} ${API.replace(/^http/, "ws")} ${TOSS}${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${API} ${API.replace(/^http/, "ws")} ${TOSS} ${GA}${isDev ? " ws:" : ""}`,
   // 채팅이 연결을 지키는 신호를 blob으로 만든 워커에서 보낸다
   "worker-src 'self' blob:",
   `frame-src ${TOSS}`,

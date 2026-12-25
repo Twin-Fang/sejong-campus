@@ -25,9 +25,10 @@ abstract interface class ExamRepository {
 
   Future<void> setOnSale(String id, bool onSale);
 
-  Future<void> purchase(String id);
+  /// [price]는 화면에서 안내한 가격이다. 그사이 바뀌었으면 사지 않고 오류가 난다.
+  Future<void> purchase(String id, int price);
 
-  Future<void> setLike(String id, bool liked);
+  Future<void> setRating(String id, ExamRating rating, bool on);
 
   Future<void> report(String id, String reason);
 
