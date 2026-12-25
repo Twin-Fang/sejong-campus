@@ -10,14 +10,19 @@ import '../../../../core/theme/app_radius.dart';
 import '../../domain/entities/academic.dart';
 import '../../domain/entities/timetable.dart';
 
+// 시간표를 짤 때는 칸에 적는 것이 많아 더 크게 그린다
 const _hourHeight = 56.0;
+const _editingHourHeight = 66.0;
+const _dayWidth = 34.0;
+const _dayHeight = 30.0;
 
-/// 시간표를 짤 때 과목마다 더하는 것. [code]는 학수번호와 분반이고, [isPreview]는 아직 넣지 않은 강의다.
-typedef LessonMark = ({String code, int tone, bool isPreview, VoidCallback? onTap});
+/// 시간표를 짤 때 과목마다 더하는 것. [code]는 학수번호와 분반, [notes]는 과목명 아래에 한 줄씩 적을 글이고,
+/// [isPreview]는 아직 넣지 않은 강의다.
+typedef LessonMark = ({String code, List<String> notes, bool isPreview, VoidCallback? onTap});
 
 /// 요일마다 한 줄인 시간표. 아홉 시부터고, 토요일과 일요일은 수업이 있을 때만 보인다.
 class TimetableGrid extends StatelessWidget {
-  const TimetableGrid({super.key, required this.courses, this.marks, this.until});
+  const TimetableGrid({super.key, required this.courses, this.marks, this.until, this.showsNow = false});
 
   final List<CurrentCourse> courses;
 
@@ -26,6 +31,9 @@ class TimetableGrid extends StatelessWidget {
 
   /// 있으면 적어도 이 시각까지 그린다. 수업을 하나씩 더해 보일 때 높이가 그대로다.
   final int? until;
+
+  /// 지금 듣는 학기면 오늘과 지금 시각을 표시한다.
+  final bool showsNow;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +54,12 @@ class TimetableGrid extends StatelessWidget {
         )
         .ceil();
     final small = Theme.of(context).textTheme.labelSmall!.copyWith(color: context.colors.fgSubtle);
-    final height = (to - from) * _hourHeight;
+    final hourHeight = marks == null ? _hourHeight : _editingHourHeight;
+    final height = (to - from) * hourHeight;
+    final now = DateTime.now();
+    final clock = now.hour + now.minute / 60;
+    final today = showsNow ? '월화수목금토일'[now.weekday - 1] : null;
+    final colors = context.colors;
     // 칸의 크기가 정해진 그림이라 글자는 조금만 키운다. 화면 낭독기는 수업마다 전부 읽는다
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
@@ -58,14 +71,14 @@ class TimetableGrid extends StatelessWidget {
               width: 22,
               child: Column(
                 children: [
-                  Text(' ', style: small),
+                  const SizedBox(height: _dayHeight + AppSpace.s8),
                   SizedBox(
                     height: height,
                     child: Stack(
                       children: [
                         for (var hour = from; hour < to; hour++)
                           Positioned(
-                            top: (hour - from) * _hourHeight,
+                            top: (hour - from) * hourHeight,
                             left: 0,
                             child: Text('$hour', style: small),
                           ),
@@ -81,20 +94,49 @@ class TimetableGrid extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(day, textAlign: TextAlign.center, style: small),
-                  Container(
-                    height: height,
-                    decoration: BoxDecoration(
-                      border: Border(left: BorderSide(color: context.colors.strokeWeak)),
+                  Center(
+                    child: Container(
+                      width: _dayWidth,
+                      height: _dayHeight,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: day == today ? colors.fgBrand : null,
+                        borderRadius: BorderRadius.circular(AppRadius.r2),
+                      ),
+                      child: Text(
+                        day,
+                        semanticsLabel: day == today ? '$day, 오늘' : null,
+                        style: small.copyWith(
+                          color: day == today ? AppColors.onSolid : colors.fgMuted,
+                          fontSize: AppFont.s14,
+                          fontWeight: AppFont.bold,
+                        ),
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: AppSpace.s8),
+                  SizedBox(
+                    height: height,
                     child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        if (marks != null)
-                          for (var hour = 0; hour < to - from; hour++)
-                            Positioned(top: hour * _hourHeight, left: 0, right: 0, child: const Divider(height: 1)),
+                        for (var hour = 0; hour < to - from; hour++)
+                          Positioned(
+                            top: hour * hourHeight,
+                            left: 0,
+                            right: 0,
+                            child: Divider(height: 1, color: colors.strokeWeak.withValues(alpha: .07)),
+                          ),
                         for (final (index, course) in courses.indexed)
                           for (final lesson in lessonsOf([course]))
-                            if (lesson.day == day) _block(context, lesson, from, marks?[index]),
+                            if (lesson.day == day) _block(context, lesson, from, hourHeight, index, marks?[index]),
+                        if (day == today && clock > from && clock < to)
+                          Positioned(
+                            top: (clock - from) * hourHeight,
+                            left: 0,
+                            right: 0,
+                            child: IgnorePointer(child: Container(height: 2, color: colors.fgBrand)),
+                          ),
                       ],
                     ),
                   ),
@@ -106,59 +148,52 @@ class TimetableGrid extends StatelessWidget {
     );
   }
 
-  Widget _block(BuildContext context, Lesson lesson, int from, LessonMark? mark) {
+  Widget _block(BuildContext context, Lesson lesson, int from, double hourHeight, int index, LessonMark? mark) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final start = hoursOf(lesson.start);
     final room = lesson.room;
+    final notes = mark?.notes ?? [?room];
+    final isPreview = mark?.isPreview ?? false;
     return Positioned(
       key: mark == null ? null : ValueKey((lesson, mark.code)),
-      top: (start - from) * _hourHeight,
-      height: max(0, (hoursOf(lesson.end) - start) * _hourHeight - 2),
-      left: 1,
-      right: 1,
+      top: (start - from) * hourHeight + 1,
+      height: max(0, (hoursOf(lesson.end) - start) * hourHeight - 3),
+      left: 2,
+      right: 2,
       child: _Revealed(
-        isOn: mark?.isPreview ?? false,
+        isOn: isPreview,
         child: Semantics(
           button: mark?.onTap != null,
           onTap: mark?.onTap,
           label:
-              '${lesson.day}요일 ${lesson.name}, ${mark == null ? '' : '${mark.code.replaceAll('\n', ' ')}, '}${lesson.start}부터 ${lesson.end}까지 ${room ?? ''}',
+              '${lesson.day}요일 ${lesson.name}, ${mark == null ? '' : '${mark.code}, '}${lesson.start}부터 ${lesson.end}까지 ${room ?? ''}',
           excludeSemantics: true,
           child: GestureDetector(
             onTap: mark?.onTap,
             child: Container(
-              padding: mark == null
-                  ? const EdgeInsets.all(AppSpace.s4)
-                  : const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s6, AppSpace.s6, AppSpace.s2, 0),
               clipBehavior: Clip.hardEdge,
               decoration: BoxDecoration(
-                color: mark == null || mark.isPreview
-                    ? colors.bgBrandWeak
-                    : colors.lessonTones[mark.tone % colors.lessonTones.length],
-                border: mark?.isPreview ?? false ? Border.all(color: colors.fgBrand, width: 2) : null,
-                borderRadius: BorderRadius.circular(AppRadius.r1),
+                color: isPreview ? colors.bgBrandWeak : colors.lessonTones[index % colors.lessonTones.length],
+                border: isPreview ? Border.all(color: colors.fgBrand, width: 2) : null,
+                borderRadius: BorderRadius.circular(AppRadius.r2),
               ),
               child: Text.rich(
                 TextSpan(
                   text: lesson.name,
                   children: [
-                    if (mark != null)
+                    for (final note in notes)
                       TextSpan(
-                        text: '\n${mark.code}',
-                        style: const TextStyle(fontWeight: AppFont.semibold),
-                      ),
-                    if (room != null)
-                      TextSpan(
-                        text: '\n$room',
-                        style: TextStyle(fontWeight: AppFont.regular, color: context.colors.fgMuted),
+                        text: '\n$note',
+                        style: TextStyle(fontWeight: AppFont.regular, color: colors.fgMuted),
                       ),
                   ],
                 ),
                 style: textTheme.labelSmall!.copyWith(
                   fontWeight: AppFont.bold,
-                  color: colors.fgNeutral,
-                  height: mark == null ? null : 1.2,
+                  color: isPreview ? colors.fgBrand : colors.lessonInks[index % colors.lessonInks.length],
+                  height: 1.25,
                 ),
               ),
             ),
