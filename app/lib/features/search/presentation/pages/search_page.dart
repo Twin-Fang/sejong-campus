@@ -28,17 +28,20 @@ const _padding = EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, Ap
 
 /// 검색 화면. 처음에는 물어볼 만한 것과 지난 질문을 보이고, 묻거나 지난 질문을 고르면 질문과 답을 보인다.
 class SearchPage extends ConsumerStatefulWidget {
-  const SearchPage({super.key, this.origin});
+  const SearchPage({super.key, this.origin, this.question});
 
   /// 물결이 퍼지기 시작하는 자리. 하단 탭의 돋보기로 열지 않았으면 없다.
   final Offset? origin;
+
+  /// 질문 칸에 미리 적어 둘 글. 보내지는 않는다.
+  final String? question;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
 }
 
 class _SearchPageState extends ConsumerState<SearchPage> {
-  final _input = TextEditingController();
+  late final _input = TextEditingController(text: widget.question);
   final _focus = FocusNode();
   final _field = GlobalKey();
   final _shownTurn = GlobalKey();

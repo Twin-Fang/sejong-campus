@@ -33,7 +33,11 @@ List<RouteBase> campusRoutes(SessionStore session) => [
   ),
   GoRoute(
     path: '/graduate/recruits/:id',
-    builder: (_, state) => memberPage(session, GuestTab.community, PostPage(id: state.pathParameters['id']!)),
+    builder: (_, state) => memberPage(
+      session,
+      GuestTab.community,
+      PostPage(id: state.pathParameters['id']!, justPosted: state.extra == true),
+    ),
   ),
   GoRoute(
     path: '/graduate/recruits/:id/edit',

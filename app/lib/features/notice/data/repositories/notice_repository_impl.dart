@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../domain/entities/notice.dart';
 import '../../domain/entities/notice_category.dart';
 import '../../domain/entities/notice_detail.dart';
 import '../../domain/repositories/notice_repository.dart';
@@ -27,6 +28,11 @@ class NoticeRepositoryImpl implements NoticeRepository {
     final notice = await _remote.getNotice(id);
     return noticeDetailFromJson(notice, await mine);
   });
+
+  @override
+  Future<List<Notice>> getSimilar(String id) => guardRequest(
+    () async => [for (final row in await _remote.getSimilar(id)) noticeFromJson(row as Map<String, dynamic>)],
+  );
 
   // 판정만 실패해도 상세는 연다
   Future<Map<String, dynamic>?> _eligibility(String id) async {

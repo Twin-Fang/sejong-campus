@@ -29,27 +29,32 @@ import '../widgets/comment_row.dart';
 import '../widgets/community_gate.dart';
 import '../widgets/content_menu.dart';
 import '../widgets/like_button.dart';
+import '../widgets/next_posts.dart';
 import '../widgets/pending_view.dart';
 
 /// 글 상세. 글과 댓글은 위에서 스크롤하고 댓글 칸은 화면 아래에 붙어 있다.
 class PostPage extends StatelessWidget {
-  const PostPage({super.key, required this.id});
+  const PostPage({super.key, required this.id, this.justPosted = false});
 
   final String id;
+
+  /// 방금 올린 글이다.
+  final bool justPosted;
 
   @override
   Widget build(BuildContext context) => BackScaffold(
     body: CommunityGate(
-      builder: (me) => _Thread(id: id, me: me),
+      builder: (me) => _Thread(id: id, me: me, justPosted: justPosted),
     ),
   );
 }
 
 class _Thread extends ConsumerStatefulWidget {
-  const _Thread({required this.id, required this.me});
+  const _Thread({required this.id, required this.me, required this.justPosted});
 
   final String id;
   final Me me;
+  final bool justPosted;
 
   @override
   ConsumerState<_Thread> createState() => _ThreadState();
@@ -161,7 +166,12 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
                 child: Appear(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_article(thread.post), const SectionGap(), _comments(thread.comments)],
+                    children: [
+                      _article(thread.post),
+                      const SectionGap(),
+                      _comments(thread.comments),
+                      NextPosts((id: widget.id, boardId: thread.post.boardId, justPosted: widget.justPosted)),
+                    ],
                   ),
                 ),
               ),

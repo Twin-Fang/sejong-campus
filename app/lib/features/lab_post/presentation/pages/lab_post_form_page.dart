@@ -231,7 +231,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         ..invalidate(labPostProvider(id!));
       if (context.canPop()) return context.pop();
     }
-    context.pushReplacement('/graduate/recruits/$id');
+    context.pushReplacement('/graduate/recruits/$id', extra: _old == null);
   }
 
   void _redraw([String? _]) => setState(() {});

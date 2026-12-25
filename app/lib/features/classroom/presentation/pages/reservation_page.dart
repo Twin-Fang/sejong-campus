@@ -47,18 +47,26 @@ class _Done extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final confirmed = reservation.confirmed;
+    final Reservation(:confirmed, :slot, :building) = reservation;
     return AuthLayout(
       footer: [AppButton(label: '내 예약 보기', onPressed: () => context.pushReplacement('/classrooms/reservations'))],
       children: [
         Text(confirmed ? '예약이 확정됐어요' : '예약을 신청했어요', style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s8),
         MutedText(confirmed ? '이제 한 가지만 더 하면 돼요.' : '학교가 확인하면 확정돼요. 그동안 할 일이 있어요.'),
-        const SizedBox(height: AppSpace.s28),
+        const SizedBox(height: AppSpace.s20),
+        Text(slotLabel(slot), style: textTheme.headlineSmall),
+        Text('${roomLabel(building, reservation.room)} · ${slot.people}명', style: textTheme.bodyLarge),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppLinkButton(
+            label: '지도에서 위치 보기',
+            arrow: true,
+            onPressed: () => context.push('${Uri(path: '/map', queryParameters: {'building': building})}'),
+          ),
+        ),
+        const SizedBox(height: AppSpace.s20),
         VisitGuide(number: reservation.number),
-        const SizedBox(height: AppSpace.s28),
-        Text(keepWords('예약 내용'), style: textTheme.titleLarge),
-        InfoRows.reservation(reservation),
       ],
     );
   }
