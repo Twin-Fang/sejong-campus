@@ -117,6 +117,10 @@ public enum ErrorCode {
   ECAMPUS_NOT_CONNECTED(HttpStatus.CONFLICT, "집현캠퍼스를 연결하면 볼 수 있어요."),
   ECAMPUS_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "집현캠퍼스에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
   ECAMPUS_REFRESH_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "방금 확인했어요. 10분 뒤에 다시 확인할 수 있어요."),
+  TODO_CATEGORY_LIMIT(HttpStatus.CONFLICT, "분류는 20개까지 만들 수 있어요. 쓰지 않는 분류를 지운 뒤 다시 만들어 주세요."),
+  LAST_TODO_CATEGORY(HttpStatus.CONFLICT, "분류는 하나 이상 있어야 해요. 다른 분류를 만든 뒤에 지워 주세요."),
+  TODO_REPEAT_DATE(HttpStatus.BAD_REQUEST, "반복은 고른 날부터 바꿀 수 있어요. 날짜를 다시 골라 주세요."),
+  TODO_FRIEND_ONLY(HttpStatus.FORBIDDEN, "친구가 되면 할 일을 볼 수 있어요."),
   SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요."),
   TOO_MANY_INQUIRIES(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 문의를 모두 보냈어요. 내일 다시 보내 주세요."),
   INQUIRY_CHANGED(HttpStatus.CONFLICT, "그사이 다른 관리자가 처리했어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");

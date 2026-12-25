@@ -56,6 +56,7 @@ public enum NotificationKind {
   CLUB_APPLICATION(NotificationDomain.CLUB, "운영진 신청 결과", true),
   FRIEND_REQUEST(NotificationDomain.FRIEND, "친구 요청을 받았을 때", true),
   FRIEND_ADDED(NotificationDomain.FRIEND, "친구가 됐을 때", true),
+  TODO_CHEER(NotificationDomain.FRIEND, "할 일을 응원받았을 때", true),
   SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
   SERVICE(NotificationDomain.SERVICE, "점검과 장애 안내", true);
 

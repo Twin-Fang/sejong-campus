@@ -106,6 +106,11 @@ public class EcampusService {
     return repository.findOpenTasks(memberId).stream().map(this::toTask).toList();
   }
 
+  /** from부터 until 전까지 마감하는 과제와 영상. 연결하지 않았으면 비어 있다 */
+  public List<EcampusTaskResponse> getTasksDue(UUID memberId, Instant from, Instant until) {
+    return repository.findTasksDue(memberId, from, until).stream().map(this::toTask).toList();
+  }
+
   public EcampusCourseDetailResponse getCourse(UUID memberId, long courseId) {
     CourseRow course = requireCourse(memberId, courseId);
     return new EcampusCourseDetailResponse(toCourse(course, findAcademic(memberId)),
