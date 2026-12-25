@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.notification.application.service;
 
 import com.twinfang.sejongcampus.notification.core.DevicePlatform;
+import com.twinfang.sejongcampus.notification.core.NotificationDomain;
 import com.twinfang.sejongcampus.notification.infrastructure.client.PushClient;
 import com.twinfang.sejongcampus.notification.infrastructure.client.PushClient.Delivery;
 import com.twinfang.sejongcampus.notification.infrastructure.client.PushClient.Outcome;
@@ -54,7 +55,8 @@ public class PushService {
     List<Push> pushes = notifications.stream()
         .flatMap(notification -> devices.getOrDefault(notification.memberId(), List.of()).stream()
             .map(device -> new Push(notification.id(), device.token(), notification.title(), notification.body(),
-                notification.domain(), settings.get(notification.memberId()).isQuietAt(now), device.unread(), toData(notification))))
+                notification.domain(), settings.get(notification.memberId()).isQuietAt(now), device.unread(),
+                toThreadId(notification), toData(notification))))
         .toList();
     List<Delivery> deliveries = pushClient.send(pushes);
     List<String> expired = deliveries.stream().filter(delivery -> delivery.outcome() == Outcome.EXPIRED).map(delivery -> delivery.push().token()).toList();
@@ -70,6 +72,10 @@ public class PushService {
 
   private int count(List<Delivery> deliveries, Outcome outcome) {
     return (int) deliveries.stream().filter(delivery -> delivery.outcome() == outcome).count();
+  }
+
+  private String toThreadId(Outgoing notification) {
+    return NotificationDomain.CHAT.name().equals(notification.domain()) ? notification.path() : null;
   }
 
   // path를 모르는 이전 앱은 noticeId로 공지를 연다

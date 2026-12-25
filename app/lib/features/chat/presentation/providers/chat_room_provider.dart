@@ -17,6 +17,9 @@ import 'chat_rooms_provider.dart';
 // 실시간으로 뒤섞여 온 것은 곧 채워지므로 잠깐 기다렸다가 빠진 것만 받는다
 const _fillDelay = Duration(milliseconds: 300);
 
+// 서버가 한 번에 주는 가장 큰 수다
+const _maxPage = 100;
+
 class ChatRoomState {
   const ChatRoomState({
     this.detail,
@@ -75,6 +78,9 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   int? _filled;
   int _highest = 0;
   Timer? _filling;
+
+  /// 다음에 이어 받을 때 화면에 있는 것도 다시 받는다.
+  bool _recheck = false;
   bool _loadingOlder = false;
   Future<void> _sending = Future.value();
 
@@ -96,6 +102,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     });
     _filled = null;
     _highest = 0;
+    _recheck = false;
     _unsent = null;
     Future.microtask(load);
     return const ChatRoomState();
@@ -153,12 +160,24 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   @override
   void onConnected() => catchUp();
 
-  /// 연결이 끊겼거나 앱이 뒤에 있던 동안의 것을 이어 받는다.
-  void catchUp() => _filled == null && state.error != null ? load() : _fillSoon();
+  /// 연결이 끊겼거나 앱이 뒤에 있던 동안의 것을 이어 받는다. 그동안 숨기거나 다시 보인 메시지와, 드나든 사람도 맞춘다.
+  void catchUp() {
+    if (_filled == null) {
+      if (state.error != null) load();
+      return;
+    }
+    _recheck = true;
+    _fillSoon();
+    reloadDetail().ignore();
+  }
 
   void _receive(ChatMessage message) {
     _highest = max(_highest, message.seq);
-    state = state.copyWith(messages: _merge(state.messages, [message]));
+    // 아직 받지 않은 이전 메시지를 숨긴 것이면 넘긴다. 끼워 넣으면 그 사이를 받지 못한다
+    final first = state.messages.firstOrNull;
+    if (first == null || message.seq >= first.seq) {
+      state = state.copyWith(messages: _merge(state.messages, [message]));
+    }
     if (message.clientMessageId case final id?) {
       _setOutgoing([...state.outgoing.where((it) => it.clientMessageId != id)]);
     }
@@ -177,8 +196,14 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     final filled = _filled;
     if (filled == null) return;
     final until = _highest;
+    final first = _recheck ? state.messages.firstOrNull : null;
+    _recheck = false;
     try {
-      final page = await _repository.getMessages(_roomId, afterSeq: filled);
+      final page = await _repository.getMessages(
+        _roomId,
+        afterSeq: first == null ? filled : first.seq - 1,
+        size: _maxPage,
+      );
       if (!ref.mounted) return;
       // 오래 끊겨 많이 쌓였으면 최근 것부터 다시 보인다
       if (page.hasMore) {

@@ -34,11 +34,18 @@ public class NotificationSender {
     return memberIds.isEmpty() ? 0 : push(notificationRepository.create(memberIds, message));
   }
 
+  /** 같은 key의 알림을 하나로 묶어 몇 개가 왔는지 세고, 올 때마다 푸시를 보낸다 */
+  public void sendMerged(Collection<UUID> memberIds, NotificationMessage message) {
+    if (!memberIds.isEmpty()) {
+      push(notificationRepository.merge(memberIds, message));
+    }
+  }
+
   int push(List<Outgoing> notifications) {
     Map<UUID, PushResult> results = pushService.send(notifications);
     notifications.forEach(notification -> {
       PushResult result = results.get(notification.id());
-      notificationRepository.saveResult(notification.id(), toStatus(result, notification.attempts()), result.delivered());
+      notificationRepository.saveResult(notification, toStatus(result, notification.attempts()), result.delivered());
     });
     return results.values().stream().mapToInt(PushResult::delivered).sum();
   }

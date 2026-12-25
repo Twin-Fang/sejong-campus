@@ -13,9 +13,9 @@ const hrefOf = (item: MarketItem) => `/market/${item.id}`;
 const faded = (item: MarketItem) => (item.closed ? "" : undefined);
 
 /** 글의 첫 사진. 없으면 종류 그림을 보인다 */
-export function Thumb({ item }: { item: MarketItem }) {
+export function Thumb({ item, icon = 28 }: { item: MarketItem; icon?: number }) {
   // eslint-disable-next-line @next/next/no-img-element -- 우리 API가 준 사진이라 Next 이미지 서버를 거치지 않는다
-  return <span className={s.pic}>{item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <Icon name={typeOf(item.type).icon} size={28} />}</span>;
+  return <span className={s.pic}>{item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <Icon name={typeOf(item.type).icon} size={icon} />}</span>;
 }
 
 /** 모인 인원. 칸이 너무 많으면 모인 만큼만 이어서 칠한다 */
