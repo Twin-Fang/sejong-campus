@@ -320,8 +320,8 @@ class _DocumentFrame extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
-                    Text(detail, style: textTheme.bodyMedium),
+                    Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
+                    Text(keepWords(detail), style: textTheme.bodyMedium),
                   ],
                 ),
               ),

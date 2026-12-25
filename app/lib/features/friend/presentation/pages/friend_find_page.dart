@@ -140,7 +140,8 @@ class _FriendFindPageState extends ConsumerState<FriendFindPage> {
               ],
             ),
           ),
-          if (me != null) ...[
+          // 키보드가 떠 있으면 찾은 학생이 보이게 치운다
+          if (me != null && MediaQuery.viewInsetsOf(context).bottom == 0) ...[
             const SectionGap(),
             const SizedBox(height: AppSpace.s8),
             AppSwitchRow(

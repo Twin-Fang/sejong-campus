@@ -60,8 +60,8 @@ class TeamInvitePage extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: AppSpace.s32),
               children: [
                 AppRow(
-                  icon: 'assets/icons/clubs.svg',
-                  label: '친구와 과목 사람 부르기',
+                  icon: 'assets/icons/person.svg',
+                  label: keepWords('친구와 과목 사람 부르기'),
                   description: '고르면 바로 들어와요',
                   onTap: () => context.push('/chat/$roomId/invite/people'),
                 ),
@@ -73,7 +73,7 @@ class TeamInvitePage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: AppSpace.s16,
                     children: [
-                      Text('QR이나 링크로 들어오기', textAlign: TextAlign.center, style: textTheme.titleLarge),
+                      Text(keepWords('QR이나 링크로 들어오기'), textAlign: TextAlign.center, style: textTheme.titleLarge),
                       Center(
                         child: link == null
                             ? const Skeleton(width: 220, height: 220)

@@ -53,7 +53,7 @@ class CourseChatRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('과목 채팅방', style: textTheme.bodyLarge),
+                Text(keepWords('과목 채팅방'), style: textTheme.bodyLarge),
                 Text(keepWords(_countText(chat)), style: textTheme.bodyMedium),
               ],
             ),

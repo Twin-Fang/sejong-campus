@@ -87,7 +87,8 @@ class _QrScanPageState extends State<QrScanPage> {
     );
     if (!mounted) return;
     if (next != null) {
-      context.pushReplacement(next);
+      // 이 화면은 친구 화면에서 열려, 친구 목록은 뒤로 가면 있다
+      next == '/friends' && context.canPop() ? context.pop() : context.pushReplacement(next);
       return;
     }
     _asking = false;

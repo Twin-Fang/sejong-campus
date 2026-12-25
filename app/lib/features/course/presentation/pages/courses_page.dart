@@ -38,6 +38,17 @@ const _slidersPath = 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6a2 2 0 1 0 0 4a2 2 0 1 0 
 // 가장 급한 것 하나와 그다음 셋을 먼저 보인다
 const _previewCount = 4;
 
+/// 화면 가운데에 놓는 안내.
+Widget _empty({
+  required String title,
+  required String message,
+  String icon = _bookPath,
+  String? label,
+  VoidCallback? onTap,
+}) => Center(
+  child: EmptyView(icon: icon, title: title, message: message, actionLabel: label, onAction: onTap),
+);
+
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
 /// 내 과목. 급한 마감이 먼저 나오고 과목은 그 아래에 있다. 집현캠퍼스를 연결하지 않았으면 연결을 안내한다.
@@ -65,12 +76,11 @@ class CoursesPage extends ConsumerWidget {
           ? _pending(async, ref)
           : connection.connected
           ? _Connected(connection)
-          : EmptyView(
-              icon: _bookPath,
+          : _empty(
               title: '과목 공지와 마감을 여기에서 봐요',
               message: '집현캠퍼스를 연결하면 과제와 영상 마감이 가까운 것부터 보이고, 새 공지도 알려 드려요.',
-              actionLabel: '집현캠퍼스 연결하기',
-              onAction: () => context.push('/courses/connect'),
+              label: '집현캠퍼스 연결하기',
+              onTap: () => context.push('/courses/connect'),
             ),
     );
   }
@@ -111,14 +121,8 @@ class _ConnectedState extends ConsumerState<_Connected> {
     final checkedAt = connection.checkedAt;
     if (checkedAt == null && !connection.passwordRequired) {
       return connection.collecting
-          ? const EmptyView(icon: _bookPath, title: '과목을 가져오고 있어요', message: '처음에는 1분쯤 걸려요. 다른 화면에 다녀와도 돼요.')
-          : EmptyView(
-              icon: _bookPath,
-              title: '과목을 다 가져오지 못했어요',
-              message: '집현캠퍼스가 잠시 답하지 않았을 수 있어요.',
-              actionLabel: '다시 가져오기',
-              onAction: _refresh,
-            );
+          ? _empty(title: '과목을 가져오고 있어요', message: '처음에는 1분쯤 걸려요. 다른 화면에 다녀와도 돼요.')
+          : _empty(title: '과목을 다 가져오지 못했어요', message: '집현캠퍼스가 잠시 답하지 않았을 수 있어요.', label: '다시 가져오기', onTap: _refresh);
     }
     if (mine.courses.isEmpty && !connection.passwordRequired) return _noCourses(mine);
     final dues = groupDues(deadlines);
@@ -188,12 +192,12 @@ class _ConnectedState extends ConsumerState<_Connected> {
   Widget _noCourses(MyCourses mine) {
     final isVacation = onVacation(ref.watch(calendarProvider).value ?? const [], seoulNow());
     final next = mine.term.startsWith('1') ? '2학기' : '1학기';
-    return EmptyView(
+    return _empty(
       icon: _calendarPath,
       title: isVacation ? '${mine.term} 수업이 끝났어요' : '이번 학기 과목을 기다리고 있어요',
       message: '${isVacation ? next : mine.term} 과목이 집현캠퍼스에 올라오면 여기에 바로 보여 드려요.',
-      actionLabel: isVacation ? '다음 학기 시간표 짜기' : null,
-      onAction: () => context.push('/timetable'),
+      label: isVacation ? '다음 학기 시간표 짜기' : null,
+      onTap: () => context.push('/timetable'),
     );
   }
 }

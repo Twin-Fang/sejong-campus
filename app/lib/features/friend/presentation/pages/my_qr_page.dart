@@ -93,7 +93,11 @@ class _MyQrPageState extends ConsumerState<MyQrPage> {
                       ? const Skeleton(width: 220, height: 220)
                       : QrCode(webUrl(code.path), label: '내 친구 추가 QR'),
                   const SizedBox(height: AppSpace.s4),
-                  Text(left > 0 ? '$left분 뒤 새 QR로 바뀌어요' : '곧 새 QR로 바뀌어요', style: textTheme.bodyMedium),
+                  Text(
+                    keepWords(left > 0 ? '$left분 뒤 새 QR로 바뀌어요' : '곧 새 QR로 바뀌어요'),
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodyMedium,
+                  ),
                 ],
               ),
             ),
