@@ -35,7 +35,7 @@ class _SpaceReservedState extends ConsumerState<SpaceReserved> {
       context,
       title: '예약을 취소할까요?',
       message: '${reservation.label}\n${reservation.time}\n함께 쓰는 사람의 예약도 취소돼요.',
-      confirmLabel: '예약 취소하기',
+      confirmLabel: '취소하기',
     );
     if (!confirmed || !mounted) return;
     setState(() => _busy = true);
