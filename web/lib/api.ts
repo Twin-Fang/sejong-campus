@@ -636,7 +636,7 @@ export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP";
 export type ChatDomain = "MARKET" | "CLUB";
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
-  roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
+  roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
   avatar: AvatarCode | null; content: string; files: Attachment[]; clientMessageId: string | null; createdAt: string;
 };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
@@ -651,7 +651,7 @@ export const CHAT_SOCKET_URL = `${BASE_URL.replace(/^http/, "ws")}/api/chat/ws`;
 export const getChatRooms = (domain: ChatDomain) => request<PageOf<ChatRoom>>("GET", `${CHAT}?domain=${domain}&size=100`);
 export const getChatRoom = (id: string) => request<ChatRoomDetail>("GET", `${CHAT}/${encodeURIComponent(id)}`);
 /** 번호가 작은 것부터 온다. 범위를 주지 않으면 가장 최근 것이다 */
-export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number } = {}) =>
+export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number; size?: number } = {}) =>
   request<{ messages: ChatMessage[]; hasMore: boolean }>("GET", `${CHAT}/${encodeURIComponent(roomId)}/messages?${new URLSearchParams(Object.entries(range).map(([name, seq]) => [name, String(seq)]))}`);
 /** 다시 보낼 때 같은 clientMessageId를 쓰면 한 번만 저장한다 */
 export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[] }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
@@ -1108,7 +1108,7 @@ export const getReportedMessageContext = (id: string) => request<{ before: Repor
 /** members는 먼저 들어온 세 명이고 memberCount는 나간 사람까지 센다. 대화가 없었으면 lastMessageAt이 null이다 */
 export type AdminChatRoom = { id: string; kind: ChatRoomKind; targetId: string; title: string; members: string | null; memberCount: number; createdAt: string; lastMessageAt: string | null };
 /** 보낸 학생이 탈퇴했거나 NOTICE면 memberId, studentId, name이 null이다 */
-export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "type" | "content" | "files" | "createdAt"> & { memberId: string | null; studentId: string | null; name: string | null; hidden: boolean };
+export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean };
 export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
 /** 방이 딸린 글이 사라졌으면 post가 null이다. joinedAt은 처음 들어온 때다 */
 export type AdminChatRoomDetail = {

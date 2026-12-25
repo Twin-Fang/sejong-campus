@@ -38,9 +38,9 @@ public class PushClient {
   // 안드로이드는 소리를 알림 채널로 정한다. 앱이 이 이름으로 소리 없는 채널을 만들어 둔다
   private static final String QUIET_CHANNEL = "QUIET";
 
-  /** channel은 도메인 이름이고, data는 알림을 눌렀을 때 앱이 열 화면을 정하는 값이다 */
+  /** channel은 도메인 이름이고, threadId는 iOS가 알림을 모아 보여 주는 단위로 없으면 null이다. data는 알림을 눌렀을 때 앱이 열 화면을 정하는 값이다 */
   public record Push(UUID notificationId, String token, String title, String body, String channel, boolean quiet, int badge,
-      Map<String, String> data) {
+      String threadId, Map<String, String> data) {
   }
 
   public enum Outcome {
@@ -93,10 +93,10 @@ public class PushClient {
     return isExpired(response.getException()) ? Outcome.EXPIRED : Outcome.FAILED;
   }
 
-  // 같은 알림을 다시 보내도 기기에는 하나만 남게 알림 id로 묶는다
+  // 같은 알림을 다시 보내도 기기에는 하나만 남게 알림 id로 묶는다. 채팅은 방마다 알림이 하나라 새 메시지가 앞의 것을 바꾼다
   private Message toMessage(Push push) {
     String id = push.notificationId().toString();
-    Aps.Builder aps = Aps.builder().setBadge(push.badge());
+    Aps.Builder aps = Aps.builder().setBadge(push.badge()).setThreadId(push.threadId());
     if (!push.quiet()) {
       aps.setSound("default");
     }

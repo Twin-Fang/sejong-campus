@@ -4,6 +4,8 @@ import com.twinfang.sejongcampus.notification.application.dto.response.Notificat
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationStatResponse;
 import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.core.PushStatus;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -22,8 +24,17 @@ public class NotificationRepository {
 
   private final JdbcClient jdbcClient;
 
+  // 읽기 전에 또 오면 수를 늘리고 맨 위로 올린다. 읽은 뒤에 오면 1개부터 다시 센다
+  private static final String MERGE = """
+      DO UPDATE SET title = excluded.title, created_at = excluded.created_at, read_at = NULL, delivered = 0,
+        push_status = excluded.push_status, push_attempts = excluded.push_attempts, pushed_at = excluded.pushed_at,
+        message_count = CASE WHEN notification.read_at IS NULL THEN notification.message_count + 1 ELSE 1 END,
+        body = CASE WHEN notification.read_at IS NULL
+          THEN excluded.body || ' · 새 메시지 ' || notification.message_count + 1 || '개' ELSE excluded.body END
+      """;
+
   /** 푸시로 보낼 알림. attempts는 이번을 합친 시도 횟수다 */
-  public record Outgoing(UUID id, UUID memberId, String domain, String title, String body, String path, int attempts) {
+  public record Outgoing(UUID id, UUID memberId, String domain, String title, String body, String path, int attempts, Instant createdAt) {
   }
 
   /**
@@ -31,19 +42,30 @@ public class NotificationRepository {
    * 만든 서버가 바로 보내므로 첫 번째 시도로 적는다
    */
   public List<Outgoing> create(Collection<UUID> memberIds, NotificationMessage message) {
+    return save(memberIds, message, "DO NOTHING");
+  }
+
+  /** create와 같지만, 같은 key로 이미 알린 학생에게는 그 알림을 새 내용으로 바꾸고 몇 번째 메시지인지 본문에 적는다 */
+  public List<Outgoing> merge(Collection<UUID> memberIds, NotificationMessage message) {
+    return save(memberIds, message, MERGE);
+  }
+
+  // 여러 스레드가 같은 학생들의 알림을 함께 바꿔도 서로 기다리다 멈추지 않게 학생 순서를 맞춘다
+  private List<Outgoing> save(Collection<UUID> memberIds, NotificationMessage message, String onConflict) {
     return jdbcClient.sql("""
             WITH created AS (
               INSERT INTO notification (member_id, domain, sent_key, title, body, path, push_status, push_attempts, pushed_at)
               SELECT m.id, :domain, :key, :title, :body, :path,
                 CASE WHEN EXISTS (SELECT 1 FROM push_device d WHERE d.member_id = m.id) THEN 'PENDING' ELSE 'NO_DEVICE' END, 1, now()
-              FROM member m WHERE m.id IN (:memberIds)
-              ON CONFLICT (member_id, sent_key) DO NOTHING
+              FROM member m WHERE m.id IN (:memberIds) ORDER BY m.id
+              ON CONFLICT (member_id, sent_key) %s
               RETURNING *),
             linked AS (
               INSERT INTO notification_notice (notification_id, notice_id, position)
               SELECT c.id, n.id, n.position - 1
               FROM created c, unnest(string_to_array(:noticeIds, ',')::uuid[]) WITH ORDINALITY AS n (id, position))
-            SELECT id, member_id, domain, title, body, path, push_attempts AS attempts FROM created WHERE push_status = 'PENDING'""")
+            SELECT id, member_id, domain, title, body, path, push_attempts AS attempts, created_at
+            FROM created WHERE push_status = 'PENDING'""".formatted(onConflict))
         .param("memberIds", memberIds)
         .param("domain", message.domain().name())
         .param("key", message.key())
@@ -62,17 +84,19 @@ public class NotificationRepository {
             WHERE id IN (SELECT id FROM notification
               WHERE push_status = 'PENDING' AND pushed_at < now() - make_interval(mins => push_attempts)
               ORDER BY pushed_at LIMIT :limit FOR UPDATE SKIP LOCKED)
-            RETURNING id, member_id, domain, title, body, path, push_attempts AS attempts""")
+            RETURNING id, member_id, domain, title, body, path, push_attempts AS attempts, created_at""")
         .param("limit", limit)
         .query(Outgoing.class)
         .list();
   }
 
-  public void saveResult(UUID id, PushStatus status, int delivered) {
-    jdbcClient.sql("UPDATE notification SET push_status = :status, delivered = :delivered WHERE id = :id")
+  /** 보내는 사이에 새 메시지가 같은 알림에 묶였으면 그 메시지의 결과를 덮지 않는다 */
+  public void saveResult(Outgoing sent, PushStatus status, int delivered) {
+    jdbcClient.sql("UPDATE notification SET push_status = :status, delivered = :delivered WHERE id = :id AND created_at = :createdAt")
         .param("status", status.name())
         .param("delivered", delivered)
-        .param("id", id)
+        .param("id", sent.id())
+        .param("createdAt", Timestamp.from(sent.createdAt()))
         .update();
   }
 

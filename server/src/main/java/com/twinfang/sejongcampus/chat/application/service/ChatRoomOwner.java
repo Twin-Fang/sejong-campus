@@ -15,4 +15,9 @@ public interface ChatRoomOwner {
 
   /** 단체 방에서 이름 옆에 표시를 붙일 회원과 그 표시. 예: 글쓴이, 운영진 */
   Map<UUID, String> findBadges(UUID targetId);
+
+  /** 이 회원이 이 대상을 두고 새로 말을 걸 수 있는지. 1:1 방에서 나간 상대를 다시 부를 때 본다 */
+  default boolean isOpen(UUID targetId, UUID memberId) {
+    return false;
+  }
 }
