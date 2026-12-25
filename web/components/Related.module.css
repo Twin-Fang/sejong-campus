@@ -1,0 +1,19 @@
+/* 화면 끝에서 관련 있는 것으로 이어 주는 구역. 시안 #746. 휴대폰에서는 굵은 선을 화면 끝까지 긋고, --bleed가 0인 화면은 본문 폭에 맞춘다 */
+.related { --thin: 1px solid var(--seed-color-stroke-neutral-weak); margin-top: 28px; padding: 20px 0 16px; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
+.related h2 { margin: 0; font-size: var(--font-18); line-height: 26px; font-weight: 700; }
+.link { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: var(--font-16); line-height: 24px; font-weight: 600; }
+.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.link svg:first-child { color: var(--seed-color-fg-brand); }
+.hot { color: var(--seed-color-fg-brand); font-weight: 700; }
+.left { flex: none; font-style: normal; font-size: var(--font-14); line-height: 20px; }
+.left:not(.hot) { color: var(--seed-color-fg-neutral-subtle); }
+@media (min-width: 761px) {
+  .related + .related { margin-top: 0; border-top: var(--thin); }
+  .columns ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; }
+}
+@media (max-width: 760px) {
+  .related { margin-inline: calc(-1 * var(--bleed, 20px)); padding-inline: var(--bleed, 20px); }
+  .related + .related { margin-top: 0; }
+  .related li:last-child { border-bottom: 0; }
+  .link svg:last-child { margin-left: auto; }
+}

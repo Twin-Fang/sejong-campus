@@ -19,6 +19,7 @@ import * as mockReadingRooms from "./mock-reading-rooms";
 import * as mockSpaces from "./mock-spaces";
 import * as mockEvaluations from "./mock-evaluations";
 import { forMajor } from "./open";
+import { markPosted } from "./posted";
 
 export type Interest = { code: string; label: string };
 /** 프로필 캐릭터. GATE(정문)가 기본이고 그림은 public/avatars에 있다 */
@@ -409,6 +410,9 @@ export const getClubs = () => request<ClubSummary[]>("GET", CLUBS);
 export const getClub = (id: string) => request<Club>("GET", `${CLUBS}/${encodeURIComponent(id)}`);
 export const getMyClubs = () => request<MyClubs>("GET", MY_CLUBS);
 export const changeClubSave = (id: string, saved: boolean) => request(saved ? "PUT" : "DELETE", `${MY_CLUBS}/saved/${id}`);
+/** 동아리 모집 알림 설정을 읽는 데 쓰는 값만 적는다 */
+export type NotificationSettings = { enabled: boolean; domains: { code: string; enabled: boolean; kinds: { code: string; enabled: boolean }[] }[] };
+export const getNotificationSettings = () => request<NotificationSettings>("GET", "/api/me/notifications/settings");
 export const applyClubManager = (body: { clubId: string; role: string; evidence: string }) => request("POST", `${MY_CLUBS}/applications`, body);
 export const getManagedClub = (id: string) => request<Club>("GET", `${MY_CLUBS}/${encodeURIComponent(id)}`);
 export const putClubIntroduction = (id: string, body: ClubIntroductionInput) => request<Club>("PUT", `${MY_CLUBS}/${id}`, body);
@@ -577,11 +581,15 @@ export function getPosts({ space, board }: PostScope, query: string, page: numbe
   if (query) params.set("query", query);
   return request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts?${params}`);
 }
-export const getPopularPosts = () => request<PostSummary[]>("GET", `${COMMUNITY}/posts/popular`);
+/** 이번 주 인기 글. space를 주면 그 공간에서, excludeId를 주면 그 글을 빼고 찾는다 */
+export function getPopularPosts({ space, excludeId }: { space?: BoardSpace; excludeId?: string } = {}) {
+  const params = new URLSearchParams({ ...(space && { space }), ...(excludeId && { excludeId }) });
+  return request<PostSummary[]>("GET", `${COMMUNITY}/posts/popular?${params}`);
+}
 export const getMyPosts = () => request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts/mine?size=100`);
 export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNITY}/comments/mine?size=100`);
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
-export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body);
+export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
 export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
@@ -691,7 +699,7 @@ const LAB_POSTS = "/api/lab-posts";
 export const getLabPosts = (filter: LabPostFilter, page: number) =>
   MOCK ? mockLabs.getLabPosts(filter, page) : request<PageOf<LabPost>>("GET", `${LAB_POSTS}?${new URLSearchParams({ ...filter, openOnly: String(filter.openOnly), page: String(page) })}`);
 export const getLabPost = (id: string) => (MOCK ? mockLabs.getLabPost(id) : request<LabPostDetail>("GET", `${LAB_POSTS}/${encodeURIComponent(id)}`));
-export const createLabPost = (body: LabPostInput) => (MOCK ? mockLabs.createLabPost(body) : request<{ id: string }>("POST", LAB_POSTS, body));
+export const createLabPost = (body: LabPostInput) => (MOCK ? mockLabs.createLabPost(body) : request<{ id: string }>("POST", LAB_POSTS, body)).then(markPosted);
 export const putLabPost = (id: string, body: LabPostInput) => (MOCK ? mockLabs.putLabPost(id, body) : request("PUT", `${LAB_POSTS}/${id}`, body));
 export const getBlocks = () => request<Block[]>("GET", `${COMMUNITY}/blocks`);
 export const deleteBlock = (id: string) => request("DELETE", `${COMMUNITY}/blocks/${id}`);
@@ -784,6 +792,8 @@ async function readHome(): Promise<HomeData> {
 }
 /** 공지 상세. 로그인 없이 열리고, 로그인 전에는 판정과 저장 여부가 비어 있다. */
 export const getNotice = (id: string): Promise<NoticeDetail> => (MOCK ? mock.getNotice(id) : fetchNotice(id));
+/** 내용이 비슷하고 지금 신청할 수 있는 공지. 가까운 순서로 3개까지다. */
+export const getSimilarNotices = (id: string) => request<DocumentCard[]>("GET", `/api/notices/${encodeURIComponent(id)}/similar`);
 
 type ServerCondition = { type: NoticeCondition["field"]; text: string; evidence: string; result?: ConditionResult; basis?: string | null };
 type ServerProgram = { program: string | null; verdict?: Verdict; conditions: ServerCondition[] };

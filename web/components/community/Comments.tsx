@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ApiError, createComment, getComments, putComment, type AuthorDisplay, type Comment } from "@/lib/api";
@@ -15,8 +15,8 @@ import s from "./community.module.css";
 
 type Writing = { reply?: Comment; edit?: Comment };
 
-/** 댓글 목록과 댓글 칸. 쓰거나 지우면 목록을 다시 받는다. onPostGone은 글쓴이의 댓글에서 차단해 글도 볼 수 없게 됐을 때 부른다. */
-export function Comments({ postId, first, onPostGone }: { postId: string; first: Comment[]; onPostGone: () => void }) {
+/** 댓글 목록과 댓글 칸. 쓰거나 지우면 목록을 다시 받는다. onPostGone은 글쓴이의 댓글에서 차단해 글도 볼 수 없게 됐을 때 부른다. children은 목록과 댓글 칸 사이에 놓는다. */
+export function Comments({ postId, first, onPostGone, children }: { postId: string; first: Comment[]; onPostGone: () => void; children?: ReactNode }) {
   const me = useMe();
   const [comments, setComments] = useState(first);
   const [writing, setWriting] = useKept<Writing>("writing", {}), [text, setText] = useKept("text", "");
@@ -68,6 +68,7 @@ export function Comments({ postId, first, onPostGone }: { postId: string; first:
         {comments.length ? <ul>{comments.map((c) => <li key={c.id}>{row(c, false)}{c.replies.length ? <ul>{c.replies.map((r) => <li key={r.id}>{row(r, true)}</li>)}</ul> : null}</li>)}</ul>
           : <p className={s.none}>첫 댓글을 남겨 보세요.</p>}
       </section>
+      {children}
       <form className={s.say} onSubmit={send}>
         {doing ? <p>{doing}<button type="button" onClick={() => write({})}>그만두기</button></p> : null}
         {writing.edit ? null : <button type="button" className={s.as} onClick={() => setPicking(true)} aria-label={`댓글에 보일 이름: ${myLabel(me, display)}. 누르면 바꿔요`}>{myLabel(me, display)}<Icon name="down" size={18} /></button>}

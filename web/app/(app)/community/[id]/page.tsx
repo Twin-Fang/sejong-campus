@@ -9,6 +9,7 @@ import { Comments } from "@/components/community/Comments";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import { LikeButton } from "@/components/community/LikeButton";
 import s from "@/components/community/community.module.css";
+import { NextPosts } from "@/components/community/NextPosts";
 import { Skeleton } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, attachmentUrl, getComments, getPost, type Comment, type Post } from "@/lib/api";
@@ -47,7 +48,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
         <Attachments files={post.files} urlOf={(fileId) => attachmentUrl(id, fileId)} />
         <LikeButton target={{ kind: "posts", id }} mine={post.mine} liked={post.liked} count={post.likeCount} className={s.like} size={22} />
       </article>
-      <Comments postId={id} first={comments} onPostGone={leave} />
+      <Comments postId={id} first={comments} onPostGone={leave}><NextPosts id={id} boardId={post.boardId} /></Comments>
     </div>
   );
 }
