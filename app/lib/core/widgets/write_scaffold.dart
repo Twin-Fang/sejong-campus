@@ -4,7 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_font.dart';
 import 'line_icon.dart';
 
-const _penPath = 'M5 19l1-4L16.5 4.5l3 3L9 18Z';
+const penPath = 'M5 19l1-4L16.5 4.5l3 3L9 18Z';
 
 /// 버튼이 목록의 끝을 가리지 않게 비워 두는 높이.
 const writeButtonSpace = 96.0;
@@ -34,7 +34,7 @@ class WriteScaffold extends StatelessWidget {
                 backgroundColor: context.colors.fgBrand,
                 foregroundColor: AppColors.onSolid,
                 shape: const StadiumBorder(),
-                icon: const LineIcon(_penPath, size: 20, color: AppColors.onSolid),
+                icon: const LineIcon(penPath, size: 20, color: AppColors.onSolid),
                 label: Text(
                   label,
                   style: const TextStyle(fontSize: AppFont.s16, fontWeight: AppFont.bold),
