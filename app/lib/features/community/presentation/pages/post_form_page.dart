@@ -28,11 +28,16 @@ import '../widgets/pending_view.dart';
 const _maxTitle = 100;
 const _maxContent = 10000;
 
-/// 글쓰기와 고치기. [postId]를 주면 고친다. [boardId]는 목록에서 보던 게시판이다.
+// 관리자가 공간을 정하지 않은 게시판도 글을 쓰고 고칠 수 있어야 한다
+const _noSpace = 'NONE';
+const _groups = [...spaces, (_noSpace, '그 밖')];
+
+/// 글쓰기와 고치기. [postId]를 주면 고친다. [space]와 [boardId]는 목록에서 보던 공간과 게시판이다.
 class PostFormPage extends ConsumerWidget {
-  const PostFormPage({super.key, this.postId, this.boardId});
+  const PostFormPage({super.key, this.postId, this.space, this.boardId});
 
   final String? postId;
+  final String? space;
   final String? boardId;
 
   @override
@@ -41,7 +46,7 @@ class PostFormPage extends ConsumerWidget {
       title: postId == null ? '글쓰기' : '글 고치기',
       body: CommunityGate(
         builder: (me) => switch (postId) {
-          null => _Form(me: me, boardId: boardId),
+          null => _Form(me: me, space: space, boardId: boardId),
           final id => _edit(ref, me, id),
         },
       ),
@@ -60,40 +65,50 @@ class PostFormPage extends ConsumerWidget {
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form({required this.me, this.post, this.boardId});
+  const _Form({required this.me, this.post, this.space, this.boardId});
 
   final Me me;
   final Post? post;
+  final String? space;
   final String? boardId;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
 }
 
-typedef _Draft = ({String title, String content, String? boardId, AuthorDisplay display, List<Attachment> files});
+typedef _Draft = ({
+  String title,
+  String content,
+  String? space,
+  String? boardId,
+  AuthorDisplay display,
+  List<Attachment> files,
+});
 
 class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   late final _title = TextEditingController(text: widget.post?.title);
   late final _content = TextEditingController(text: widget.post?.content);
+  late String? _space = widget.space;
   late String? _boardId = widget.post?.boardId ?? widget.boardId;
   AuthorDisplay _display = AuthorDisplay.partial;
   late List<Attachment> _files = widget.post?.files ?? const [];
   bool _uploading = false;
   bool _busy = false;
 
-  bool get _ready =>
-      !_busy && !_uploading && _boardId != null && _title.text.trim().isNotEmpty && _content.text.trim().isNotEmpty;
+  bool get _ready => !_busy && !_uploading && _title.text.trim().isNotEmpty && _content.text.trim().isNotEmpty;
 
   @override
   String get draftName => '글 ${widget.post?.id}';
 
   @override
-  _Draft get draft => (title: _title.text, content: _content.text, boardId: _boardId, display: _display, files: _files);
+  _Draft get draft =>
+      (title: _title.text, content: _content.text, space: _space, boardId: _boardId, display: _display, files: _files);
 
   @override
   set draft(_Draft kept) {
     _title.text = kept.title;
     _content.text = kept.content;
+    _space = kept.space;
     _boardId = kept.boardId;
     _display = kept.display;
     _files = kept.files;
@@ -138,18 +153,31 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     }
   }
 
+  Widget _chipRow(List<Widget> chips) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: Row(spacing: AppSpace.s8, children: chips),
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final boards = ref.watch(boardsProvider);
-    final board = boards.value?.where((board) => board.id == _boardId).firstOrNull;
+    // 해가 바뀌어 새로 쓸 수 없어도, 전에 쓴 글은 그 게시판에서 고친다
+    final choices = [
+      ...?boards.value?.where((board) => !hasOwnForm(board.id) && (board.writable || board.id == widget.post?.boardId)),
+    ];
+    final board = choices.where((board) => board.id == _boardId).firstOrNull;
+    // 고른 게시판이 있으면 그 공간이고, 없으면 방금 누른 공간이다
+    final group = board == null ? _space : board.space ?? _noSpace;
+    Iterable<Board> boardsIn(String group) => choices.where((board) => (board.space ?? _noSpace) == group);
     final contentStyle = textTheme.bodyLarge?.copyWith(fontSize: AppFont.s16, height: 1.6, fontWeight: AppFont.regular);
     return AuthLayout(
       footer: [
         AppButton(
           label: _busy ? '올리고 있어요' : (widget.post == null ? '올리기' : '고친 글 올리기'),
-          onPressed: _ready ? _send : null,
+          onPressed: _ready && board != null ? _send : null,
         ),
       ],
       children: [
@@ -157,23 +185,35 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
           value: boards,
           onRetry: () => ref.invalidate(boardsProvider),
           loading: const SizedBox(height: 44),
-          builder: (boards) => SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              spacing: AppSpace.s8,
-              children: [
-                for (final board in (boards ?? const <Board>[]).where(
-                  // 해가 바뀌어 새로 쓸 수 없어도, 전에 쓴 글은 그 게시판에서 고친다
-                  (board) => !hasOwnForm(board.id) && (board.writable || board.id == widget.post?.boardId),
-                ))
-                  AppChip(
-                    label: board.name,
-                    selected: board.id == _boardId,
-                    onTap: () => setState(() => _boardId = board.id),
-                  ),
-              ],
-            ),
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpace.s8,
+            children: [
+              _chipRow([
+                for (final (value, label) in _groups)
+                  if (boardsIn(value).isNotEmpty)
+                    AppChip(
+                      label: label,
+                      selected: value == group,
+                      onTap: () {
+                        if (value == group) return;
+                        setState(() {
+                          _space = value;
+                          _boardId = null;
+                        });
+                      },
+                    ),
+              ]),
+              if (group != null)
+                _chipRow([
+                  for (final topic in boardsIn(group))
+                    AppChip(
+                      label: topic.topic,
+                      selected: topic == board,
+                      onTap: () => setState(() => _boardId = topic.id),
+                    ),
+                ]),
+            ],
           ),
         ),
         const SizedBox(height: AppSpace.s8),
@@ -201,7 +241,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
           onTapOutside: _hideKeyboard,
           style: contentStyle,
           decoration: InputDecoration(
-            hintText: board == null ? '게시판을 고르고 내용을 적어 보세요' : board.description,
+            hintText: board == null || board.description.isEmpty ? '공간과 주제를 고르고 내용을 적어 보세요' : board.description,
             hintStyle: contentStyle?.copyWith(color: colors.fgSubtle),
             hintMaxLines: 3,
             counterText: '',

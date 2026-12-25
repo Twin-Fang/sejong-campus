@@ -12,6 +12,9 @@ import '../domain/entities/post.dart';
 
 const heartPath = 'M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7.5 2C19.5 15 12 19.5 12 19.5Z';
 
+/// 커뮤니티의 공간. 게시판은 이 가운데 하나에 있거나 공간이 없다.
+const spaces = [(universitySpace, '대학'), (graduateSpace, '대학원'), (freshmanSpace, '새내기')];
+
 extension AuthorDisplayLabel on AuthorDisplay {
   String get label => switch (this) {
     AuthorDisplay.anonymous => '익명',
