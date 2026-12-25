@@ -2,6 +2,7 @@
 // NEXT_PUBLIC_MOCK=1이면 서버 대신 lib/mock.ts의 고정 응답을 쓴다(개발용).
 import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
+import * as mockAlerts from "./mock-admin-alerts";
 import * as mockCampus from "./mock-admin-campus";
 import * as mockLogs from "./mock-admin-logs";
 import * as mockMembers from "./mock-admin-members";
@@ -1171,6 +1172,17 @@ export const putAdminCampusEvent = (noticeId: string, body: CampusEventUpdate) =
 // 서비스 공지(#324). recipients는 받을(받은) 학생 수, delivered는 푸시를 받은 기기 수다.
 export type ServiceMessage = { id: string; title: string; body: string; sentBy: string; recipients: number; delivered: number; createdAt: string };
 export type ServiceMessages = { recipients: number; messages: ServiceMessage[] };
+// 관리자 알림을 받는 사람. devices는 그 학번으로 로그인한 앱 기기의 수이고, 가입하지 않은 학번이면 null이다
+export type AlertContactInput = { name: string; email: string; studentId: string; mailEnabled: boolean; pushEnabled: boolean };
+export type AlertContact = AlertContactInput & { id: string; devices: number | null };
+export type AlertDelivery = { mail: "SENT" | "OFF" | "NOT_READY" | "WRONG_ACCOUNT" | "FAILED"; pushed: number };
+export const getAlertContacts = () => (MOCK ? mockAlerts.getAlertContacts() : request<{ mailReady: boolean; contacts: AlertContact[] }>("GET", "/api/admin/alert-contacts"));
+/** id가 null이면 새로 넣는다 */
+export const saveAlertContact = (id: string | null, input: AlertContactInput): Promise<void> =>
+  MOCK ? mockAlerts.saveAlertContact(id, input) : id ? request("PUT", `/api/admin/alert-contacts/${id}`, input) : request("POST", "/api/admin/alert-contacts", input);
+export const deleteAlertContact = (id: string): Promise<void> => (MOCK ? mockAlerts.deleteAlertContact(id) : request("DELETE", `/api/admin/alert-contacts/${id}`));
+export const testAlertContact = (id: string) => (MOCK ? mockAlerts.testAlertContact() : request<AlertDelivery>("POST", `/api/admin/alert-contacts/${id}/test`));
+
 export const getServiceMessages = () => (MOCK ? mockMessages.getServiceMessages() : request<ServiceMessages>("GET", "/api/admin/service-messages"));
 /** 하루 동안 한 도메인에서 보낸 앱 알림(#642). noDevice는 기기가 없어 알림함에만 남은 것, waiting은 다시 보낼 것이다 */
 export type NotificationStat = { day: string; domain: string; label: string; total: number; sent: number; noDevice: number; failed: number; waiting: number };
