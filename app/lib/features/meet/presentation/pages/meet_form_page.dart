@@ -187,6 +187,9 @@ class _MeetFormState extends ConsumerState<_MeetForm> with KeepsDraft<_MeetForm,
         onBack: isDirty || _busy ? _leave : null,
         body: AuthLayout(
           footer: [
+            // 무엇이 지워지는지 누르기 전에 늘 보이게 버튼 위에 둔다
+            if (widget.initialName.isNotEmpty && _tableChanged)
+              Text(keepWords('빠진 날짜와 시간에 고른 칸은 모두 지워져요.'), style: Theme.of(context).textTheme.bodyMedium),
             AppButton(
               label: !hasName
                   ? '약속 이름을 적어 주세요'
@@ -219,8 +222,7 @@ class _MeetFormState extends ConsumerState<_MeetForm> with KeepsDraft<_MeetForm,
   );
 
   List<Widget> _table(BuildContext context) {
-    final note = Theme.of(context).textTheme.bodyMedium;
-    final label = note?.copyWith(fontWeight: AppFont.semibold);
+    final label = Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold);
     final fields = [
       SelectField(
         label: '시작',
@@ -249,10 +251,6 @@ class _MeetFormState extends ConsumerState<_MeetForm> with KeepsDraft<_MeetForm,
         spacing: AppSpace.s8,
         children: [for (final field in fields) Expanded(child: field)],
       ),
-      if (widget.initialName.isNotEmpty && _tableChanged) ...[
-        const SizedBox(height: AppSpace.s12),
-        Text(keepWords('빠진 날짜와 시간에 고른 칸은 모두 지워져요.'), style: note),
-      ],
     ];
   }
 }

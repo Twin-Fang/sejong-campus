@@ -281,6 +281,7 @@ class _BubbleState extends State<_Bubble> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final failed = widget.failed, mine = widget.mine;
+    final color = mine && !failed ? AppColors.onSolid : colors.fgNeutral;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
       decoration: BoxDecoration(
@@ -296,12 +297,11 @@ class _BubbleState extends State<_Bubble> {
                   : TextSpan(
                       text: text,
                       recognizer: tap,
-                      style: const TextStyle(decoration: TextDecoration.underline),
+                      style: TextStyle(decoration: TextDecoration.underline, decorationColor: color),
                     ),
           ],
         ),
-        style: Theme.of(context).textTheme.bodyLarge
-            ?.copyWith(fontWeight: AppFont.regular, color: mine && !failed ? AppColors.onSolid : colors.fgNeutral),
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular, color: color),
       ),
     );
   }
