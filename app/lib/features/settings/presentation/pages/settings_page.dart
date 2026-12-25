@@ -52,7 +52,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       context,
       title: '정말 탈퇴할까요?',
       message:
-          '커뮤니티에 쓴 글과 댓글, 붙인 파일, 저장한 공지와 관심 분야, 프로필, 포털과 학사정보시스템, 두드림에서 받은 정보, 남은 크레딧을 모두 지워요. '
+          '커뮤니티에 쓴 글과 댓글, 붙인 파일, 보낸 문의, 저장한 공지와 관심 분야, 프로필, 포털과 학사정보시스템, 두드림에서 받은 정보, 남은 크레딧을 모두 지워요. '
           '지운 정보는 되돌릴 수 없어요. 올린 족보는 이미 산 학생이 받을 수 있게 이름 없이 남겨요. '
           '가입 크레딧과 일일 보상을 받은 기록은 학번을 알아볼 수 없게 바꿔 남기고, 이용 제한을 받은 기록은 학번과 함께 남겨요.',
       confirmLabel: '탈퇴하기',
@@ -113,6 +113,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
             const SettingsHeading('알림'),
             AppRow(label: '받을 알림 고르기', onTap: () => _openNotifications(loggedIn)),
+            const SettingsHeading('도움'),
+            AppRow(label: '문의하기', onTap: () => context.push('/me/inquiries/new')),
+            AppRow(label: '내 문의', onTap: () => context.push('/me/inquiries')),
             const SettingsHeading('계정'),
             if (loggedIn) ...[
               if (expiresAt != null) AppRow(label: '로그인 유지', value: '${_lastDay(expiresAt)}까지'),
