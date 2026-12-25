@@ -19,6 +19,7 @@ import '../providers/club_data_providers.dart';
 import '../widgets/club_logo.dart';
 import '../widgets/club_member_links.dart';
 import '../widgets/club_save_button.dart';
+import '../widgets/next_clubs.dart';
 
 const _hall = '학생회관';
 
@@ -56,7 +57,7 @@ class ClubDetailPage extends ConsumerWidget {
   }
 }
 
-class _Detail extends StatelessWidget {
+class _Detail extends ConsumerWidget {
   const _Detail({required this.club, required this.managed, required this.joined});
 
   final Club club;
@@ -64,7 +65,7 @@ class _Detail extends StatelessWidget {
   final bool joined;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
     final basics = club.basics, room = basics.room, channelUrl = club.channelUrl, sourceUrl = club.sourceUrl;
     final recruits = club.posts.where((post) => post.recruit != null);
@@ -160,6 +161,7 @@ class _Detail extends StatelessWidget {
                 ),
                 _Link('학교 페이지 보기', () => openLink(context, sourceUrl)),
               ],
+              NextClubs(club: basics, clubs: ref.watch(clubListProvider).value ?? const []),
             ],
           ),
         ),

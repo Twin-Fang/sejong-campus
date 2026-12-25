@@ -67,6 +67,22 @@ class ClubSummary {
   final ClubRecruit? recruit;
 }
 
+/// 모집에 따라 나눈 동아리: 마감이 있는 모집(가까운 순), 언제든 지원, 곧 시작(가까운 순), 나머지.
+({List<ClubSummary> dated, List<ClubSummary> anytime, List<ClubSummary> upcoming, List<ClubSummary> others}) byRecruit(
+  Iterable<ClubSummary> clubs,
+) {
+  List<ClubSummary> where(bool Function(ClubRecruit? recruit) matches) =>
+      clubs.where((club) => matches(club.recruit)).toList();
+  return (
+    dated: where((it) => it?.status == RecruitStatus.open && it?.endsOn != null)
+      ..sort((a, b) => a.recruit!.endsOn!.compareTo(b.recruit!.endsOn!)),
+    anytime: where((it) => it?.status == RecruitStatus.open && it?.endsOn == null),
+    upcoming: where((it) => it?.status == RecruitStatus.upcoming)
+      ..sort((a, b) => a.recruit!.startsOn.compareTo(b.recruit!.startsOn)),
+    others: where((it) => it?.status != RecruitStatus.open && it?.status != RecruitStatus.upcoming),
+  );
+}
+
 /// 모집 글이나 소식. [recruit]는 모집 글에만 있다.
 class ClubPost {
   const ClubPost({
