@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.club.application.dto.request.ClubPostRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubTransferRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.MyClubsResponse;
+import com.twinfang.sejongcampus.club.application.service.ClubManagerService;
 import com.twinfang.sejongcampus.club.application.service.MyClubService;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MyClubController {
 
   private final MyClubService myClubService;
+  private final ClubManagerService clubManagerService;
 
   @GetMapping
   public MyClubsResponse getMine(@AuthenticationPrincipal Jwt jwt) {
@@ -85,7 +87,7 @@ public class MyClubController {
   @PostMapping("/{clubId}/transfer")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void transfer(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID clubId, @Valid @RequestBody ClubTransferRequest request) {
-    myClubService.transfer(clubId, memberId(jwt), request);
+    clubManagerService.transfer(clubId, memberId(jwt), request.code());
   }
 
   private UUID memberId(Jwt jwt) {
