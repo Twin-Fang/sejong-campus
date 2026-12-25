@@ -8,7 +8,29 @@ import UserNotifications
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Flutter가 저장된 로그인을 읽기 전에 해야 한다
+    clearKeychainOnNewInstall(application)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// 키체인은 앱을 지워도 남는다. 새로 설치하고 처음 켤 때 앞서 쓰던 로그인과 설정을 비운다.
+  /// 업데이트한 학생의 로그인은 지우면 안 되므로, 한 번이라도 켠 흔적이 있거나 확인할 수 없으면 그대로 둔다.
+  private func clearKeychainOnNewInstall(_ application: UIApplication) {
+    let defaults = UserDefaults.standard
+    let openedKey = "opened"
+    // 잠긴 동안 푸시로 켜지면 기록을 읽지 못할 수 있어 다음에 켤 때 본다
+    guard application.isProtectedDataAvailable, !defaults.bool(forKey: openedKey) else { return }
+    // 이 표시가 없던 버전도 켜면 알림 패키지가 UserDefaults에, iOS가 이 폴더에 기록을 남긴다
+    let hasDefaults = !(defaults.persistentDomain(forName: Bundle.main.bundleIdentifier!) ?? [:]).isEmpty
+    let savedState = URL.libraryDirectory.appending(path: "Saved Application State")
+    if !hasDefaults && !FileManager.default.fileExists(atPath: savedState.path) {
+      // flutter_secure_storage가 쓰는 기본 이름
+      SecItemDelete([
+        kSecClass: kSecClassGenericPassword,
+        kSecAttrService: "flutter_secure_storage_service",
+      ] as CFDictionary)
+    }
+    defaults.set(true, forKey: openedKey)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
