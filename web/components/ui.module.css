@@ -39,7 +39,7 @@
 .logo { display: block; flex: none; border-radius: 24%; filter: brightness(1.004); }
 
 /* 토스트와 스낵바: 화면 위에서 내려온다 */
-.toaster { position: fixed; z-index: 20; left: 0; right: 0; top: calc(16px + env(safe-area-inset-top)); display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
+.toaster { position: fixed; z-index: 20; inset: calc(16px + env(safe-area-inset-top)) 0 auto; display: flex; justify-content: center; width: auto; margin: 0; padding: 0 16px; border: 0; overflow: visible; background: none; color: inherit; pointer-events: none; }
 /* 휴대폰 머리줄(68px) 아래 */
 .toaster[data-below-header] { top: calc(72px + env(safe-area-inset-top)); }
 /* 아래의 머리줄을 가려도 누를 수 있게 버튼만 누름을 받는다 */

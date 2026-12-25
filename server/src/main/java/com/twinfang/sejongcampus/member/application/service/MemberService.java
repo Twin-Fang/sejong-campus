@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostReposito
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedCommentRepository;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.properties.FileProperties;
 import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
@@ -36,6 +37,7 @@ public class MemberService {
   private final NotificationSettingRepository notificationSettingRepository;
   private final ProfileReportRepository profileReportRepository;
   private final CommunityCommentRepository communityCommentRepository;
+  private final FeedCommentRepository feedCommentRepository;
   private final ClubPostRepository clubPostRepository;
   private final ShowcaseRepository showcaseRepository;
   private final StoredFileRepository storedFileRepository;
@@ -149,8 +151,11 @@ public class MemberService {
     memberRepository.deleteById(memberId);
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
+    feedCommentRepository.clearWithdrawn();
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
     storedFileRepository.deleteWithdrawn(FilePurpose.MARKET_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.FEED_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.STORY_IMAGE);
     storedFileRepository.deleteWithdrawn(FilePurpose.INQUIRY_IMAGE);
     // 탈퇴 전에 지워서 관리자만 보던 것도 남기지 않는다
     clubPostRepository.purgeWithdrawn();

@@ -9,15 +9,19 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum ChatRoomKind {
-  MARKET_DIRECT(ChatDomain.MARKET, true),
-  MARKET_GROUP(ChatDomain.MARKET, false),
-  CLUB_GROUP(ChatDomain.CLUB, false),
-  FRIEND_DIRECT(ChatDomain.FRIEND, true);
+  MARKET_DIRECT(ChatDomain.MARKET, true, 2),
+  MARKET_GROUP(ChatDomain.MARKET, false, 300),
+  CLUB_GROUP(ChatDomain.CLUB, false, 300),
+  FRIEND_DIRECT(ChatDomain.FRIEND, true, 2),
+  COURSE_GROUP(ChatDomain.COURSE, false, 300),
+  TEAM_GROUP(ChatDomain.TEAM, false, 50);
 
   private final ChatDomain domain;
   private final boolean direct;
+  private final int maxParticipants;
 
+  /** domain이 null이면 모두다 */
   public static List<ChatRoomKind> of(ChatDomain domain) {
-    return Arrays.stream(values()).filter(kind -> kind.domain == domain).toList();
+    return Arrays.stream(values()).filter(kind -> domain == null || kind.domain == domain).toList();
   }
 }

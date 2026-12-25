@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
 import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.chat.core.ChatEntrant;
 import com.twinfang.sejongcampus.chat.core.ChatGroup;
+import com.twinfang.sejongcampus.chat.core.ChatMember;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.member.core.Avatar;
@@ -124,6 +125,53 @@ public class ChatRoomRepository {
         .optional();
   }
 
+  /** 들어온 적이 있는 회원 */
+  public List<ChatMember> findMembers(UUID roomId) {
+    return jdbcClient.sql("""
+            SELECT member_id, left_at IS NOT NULL AS "left" FROM chat_participant WHERE room_id = :roomId""")
+        .param("roomId", roomId)
+        .query(ChatMember.class)
+        .list();
+  }
+
+  /** 안 읽은 것이 있을 수 있는 방. 알림을 끈 방은 뺀다 */
+  public List<UUID> findUnreadRoomIds(UUID memberId) {
+    return jdbcClient.sql("""
+            SELECT r.id FROM chat_participant me JOIN chat_room r ON r.id = me.room_id
+            WHERE me.member_id = :memberId AND me.left_at IS NULL AND NOT me.muted AND r.last_seq > me.last_read_seq""")
+        .param("memberId", memberId)
+        .query(UUID.class)
+        .list();
+  }
+
+  /** 이미 고정한 메시지면 false다 */
+  public boolean pin(UUID roomId, UUID messageId, UUID participantId) {
+    return jdbcClient.sql("""
+            UPDATE chat_room SET pinned_message_id = :messageId, pinned_by = :participantId, pinned_at = now()
+            WHERE id = :roomId AND pinned_message_id IS DISTINCT FROM :messageId""")
+        .param("messageId", messageId)
+        .param("participantId", participantId)
+        .param("roomId", roomId)
+        .update() > 0;
+  }
+
+  /** 고정한 메시지가 없으면 false다 */
+  public boolean unpin(UUID roomId) {
+    return jdbcClient.sql("""
+            UPDATE chat_room SET pinned_message_id = NULL, pinned_by = NULL, pinned_at = NULL
+            WHERE id = :roomId AND pinned_message_id IS NOT NULL""")
+        .param("roomId", roomId)
+        .update() > 0;
+  }
+
+  public boolean isPinned(UUID roomId, UUID messageId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM chat_room WHERE id = :roomId AND pinned_message_id = :messageId)")
+        .param("roomId", roomId)
+        .param("messageId", messageId)
+        .query(Boolean.class)
+        .single();
+  }
+
   public int countParticipants(UUID roomId) {
     return jdbcClient.sql("SELECT count(*) FROM chat_participant WHERE room_id = :roomId AND left_at IS NULL")
         .param("roomId", roomId)
@@ -221,7 +269,7 @@ public class ChatRoomRepository {
             SELECT p.id, p.member_id, p.author_display, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
             FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND (p.left_at IS NULL OR (p.recalled AND :open))
             JOIN member m ON m.id = p.member_id
-            WHERE me.room_id = :roomId AND me.member_id = :memberId ORDER BY p.created_at, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
+            WHERE me.room_id = :roomId AND me.member_id = :memberId ORDER BY p.created_at, p.joined_seq, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
         .param("roomId", roomId)
         .param("memberId", memberId)
         .param("open", open)

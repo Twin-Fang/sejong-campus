@@ -14,12 +14,8 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
-import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
-import com.twinfang.sejongcampus.file.application.service.FileService;
-import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -35,13 +31,13 @@ public class ChatMessageService {
   private final ChatRoomRepository roomRepository;
   private final ChatMessageRepository messageRepository;
   private final CommunityRestrictionService restrictionService;
-  private final FileService fileService;
+  private final ChatFiles chatFiles;
   private final ApplicationEventPublisher eventPublisher;
 
   /** 같은 clientMessageId로 다시 보내면 처음 저장한 메시지를 돌려준다 */
   public ChatMessageResponse send(UUID roomId, UUID memberId, ChatMessageRequest request) {
-    if (request.content().isBlank() && request.fileIds().isEmpty()) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST, "메시지를 적거나 사진을 골라 주세요.");
+    if (request.content().isBlank() && request.fileIds().isEmpty() && request.documentIds().isEmpty()) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "메시지를 적거나 사진, 파일을 골라 주세요.");
     }
     restrictionService.requireWritable(memberId);
     // 잠근 뒤에 확인해야 나가기, 같은 메시지 다시 보내기와 겹치지 않는다
@@ -60,12 +56,12 @@ public class ChatMessageService {
         ? messageRepository.findBefore(roomId, memberId, beforeSeq == null ? Long.MAX_VALUE : beforeSeq, size + 1)
         : messageRepository.findAfter(roomId, memberId, afterSeq, size + 1);
     List<ChatMessageResponse> messages = found.stream().limit(size).toList();
-    return new ChatMessagesResponse(withFiles(afterSeq == null ? messages.reversed() : messages), found.size() > size);
+    return new ChatMessagesResponse(chatFiles.fill(afterSeq == null ? messages.reversed() : messages), found.size() > size);
   }
 
   @Transactional(readOnly = true)
   public StoredFile getFile(UUID roomId, UUID memberId, UUID messageId, UUID fileId) {
-    return fileService.getAttached(FilePurpose.CHAT_IMAGE, requireVisible(roomId, memberId, messageId).id(), fileId);
+    return chatFiles.get(requireVisible(roomId, memberId, messageId).id(), fileId);
   }
 
   public void report(UUID roomId, UUID memberId, UUID messageId, ReportRequest request) {
@@ -82,7 +78,7 @@ public class ChatMessageService {
   /** 저장한 메시지 하나. 누가 볼 수 있는지는 부르는 쪽이 정한다 */
   @Transactional(readOnly = true)
   public ChatMessageResponse getSaved(UUID id) {
-    return withFiles(List.of(messageRepository.find(id))).getFirst();
+    return chatFiles.fill(List.of(messageRepository.find(id))).getFirst();
   }
 
   private UUID save(UUID roomId, UUID memberId, Participant sender, ChatMessageRequest request) {
@@ -90,9 +86,7 @@ public class ChatMessageService {
       requireReachable(sender, memberId);
     }
     UUID id = messageRepository.append(roomId, sender.id(), ChatMessageType.MESSAGE, request.content().strip(), request.clientMessageId());
-    if (!request.fileIds().isEmpty()) {
-      fileService.replace(FilePurpose.CHAT_IMAGE, id, memberId, request.fileIds());
-    }
+    chatFiles.attach(id, memberId, request.fileIds(), request.documentIds());
     eventPublisher.publishEvent(new ChatMessageSaved(id));
     return id;
   }
@@ -116,11 +110,5 @@ public class ChatMessageService {
   private ChatMessageResponse requireVisible(UUID roomId, UUID memberId, UUID messageId) {
     return messageRepository.findVisible(roomId, memberId, messageId)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
-  }
-
-  private List<ChatMessageResponse> withFiles(List<ChatMessageResponse> messages) {
-    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE,
-        messages.stream().filter(message -> message.type() == ChatMessageType.MESSAGE).map(ChatMessageResponse::id).toList());
-    return messages.stream().map(message -> message.withFiles(files.getOrDefault(message.id(), List.of()))).toList();
   }
 }

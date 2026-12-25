@@ -26,6 +26,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -64,6 +65,12 @@ public class FriendService {
   @Transactional(readOnly = true)
   public List<UUID> findFriendIds(UUID memberId) {
     return friendRepository.findFriendIds(memberId);
+  }
+
+  /** 이 가운데 지금 말을 걸 수 있는 학생. 차단한 사이와 이용이 정지된 학생은 빠진다 */
+  @Transactional(readOnly = true)
+  public List<FriendResponse> findReachable(UUID memberId, Collection<UUID> otherIds) {
+    return otherIds.isEmpty() ? List.of() : friendRepository.findReachable(memberId, otherIds);
   }
 
   @Transactional(readOnly = true)

@@ -30,6 +30,10 @@ const ICONS = {
   mute: <path d="M8 6.7A5.5 5.5 0 0 1 17.5 11v3.5M6.5 11v5.5L5 18h12M10.5 20.5h3M4.5 4.5l15 15" />,
   people: <path d="M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.4a3 3 0 0 1 0 5.2M17 14.2a5.5 5.5 0 0 1 3.5 4.8" />,
   next: <path d="m9 6 6 6-6 6" />,
+  // 스토리 멈추기와 이어 보기, 사진이 여러 장인 글
+  pause: <path d="M9 6v12M15 6v12" />,
+  play: <path d="M8 5.5v13l10.5-6.5Z" />,
+  layers: <path d="M8 8h11v11H8zM5 16V5h11" />,
   // 관리자 메뉴와 설정 묶음
   grid: <path d="M5 4.5h5v6H5zM14 4.5h5v4h-5zM14 12.5h5v7h-5zM5 14.5h5v5H5z" />,
   alert: <path d="M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1" />,
