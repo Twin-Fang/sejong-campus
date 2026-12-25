@@ -16,6 +16,7 @@ import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import com.twinfang.sejongcampus.labpost.infrastructure.repository.LabPostRepository;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository;
+import com.twinfang.sejongcampus.search.application.service.SimilarSearch;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -39,6 +41,7 @@ public class CommunityPostService {
   private final CommunityLikeReward likeReward;
   private final FileService fileService;
   private final SearchQueryService searchQueryService;
+  private final SimilarSearch similarSearch;
 
   @Transactional(readOnly = true)
   public List<BoardResponse> getBoards(UUID memberId) {
@@ -48,6 +51,12 @@ public class CommunityPostService {
   @Transactional(readOnly = true)
   public Page<PostSummaryResponse> getPosts(BoardSpace space, UUID boardId, String query, UUID memberId, int page, int size) {
     return postRepository.findPosts(space, boardId, searchQueryService.parse(query), null, memberId, PageRequest.of(page, size));
+  }
+
+  // AI 서버를 기다리는 동안 DB 연결을 잡고 있지 않게 트랜잭션 없이 읽는다
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  public List<PostSummaryResponse> getSimilar(BoardSpace space, UUID boardId, String query, UUID memberId) {
+    return similarSearch.find(query, embedding -> postRepository.findSimilar(space, boardId, searchQueryService.parse(query), embedding, memberId));
   }
 
   @Transactional(readOnly = true)

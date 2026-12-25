@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../community/presentation/widgets/similar_posts.dart';
 import '../../domain/entities/market_item.dart';
 import '../../market_providers.dart';
 
@@ -50,6 +51,17 @@ class MarketListNotifier extends AsyncNotifier<MarketItems> {
       );
 }
 
+/// type이 null이면 모든 종류다.
+typedef SimilarFilter = ({MarketType? type, ItemCategory? category, String query});
+
+final similarMarketItemsProvider = FutureProvider.autoDispose.family<List<MarketItem>, SimilarFilter>((ref, filter) {
+  ref.watch(sessionTokenProvider);
+  return ref
+      .watch(marketRepositoryProvider)
+      .getSimilarItems(type: filter.type, category: filter.category, query: filter.query)
+      .timeout(similarTimeout);
+});
+
 final myMarketItemsProvider = FutureProvider.autoDispose<List<MarketItem>>((ref) {
   ref.watch(sessionTokenProvider);
   return ref.watch(marketRepositoryProvider).getMine();
@@ -69,6 +81,7 @@ final marketDetailProvider = FutureProvider.autoDispose.family<MarketDetail, Str
 void refreshMarket(WidgetRef ref, [String? id]) {
   ref
     ..invalidate(marketListProvider)
+    ..invalidate(similarMarketItemsProvider)
     ..invalidate(myMarketItemsProvider)
     ..invalidate(joinedMarketItemsProvider);
   if (id != null) ref.invalidate(marketDetailProvider(id));
