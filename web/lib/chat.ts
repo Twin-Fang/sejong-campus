@@ -97,5 +97,7 @@ export function connectChat(memberId: string, service: ChatScope): () => void {
 
 /** 목록의 때: "09:30", "어제", "12월 23일" */
 export const roomTime = (iso: string) => (isToday(iso) ? clock(iso) : dayLabel(iso));
+/** 들어오고 나간 것과 공지를 고정한 것을 알리는 말. "24학번 컴퓨터공학과 한세종 님이 들어왔어요"를 이름만으로 줄인다 */
+export const noteOf = (kind: ChatRoomKind, { content }: ChatMessage) => (CHAT_HOMES[kind] === CHAT ? content.replace(/^\d{2}학번 .*(?<= )(?=\S+ 님이 )/, "") : content);
 /** 목록의 마지막 말 */
 export const previewOf = (message: ChatMessage) => message.content || "사진을 보냈어요";

@@ -1,4 +1,4 @@
-/* 내 과목. 시안 #903의 값이다. 넓은 화면은 두 칸, 휴대폰은 한 줄로 이어지고 굵은 선(8px)으로 나눈다 */
+/* 내 과목. 마감 목록(due)은 수업 화면에도 둔다. 시안 #903의 값이다. 넓은 화면은 두 칸, 휴대폰은 한 줄로 이어지고 굵은 선(8px)으로 나눈다 */
 .page { --thin: 1px solid var(--seed-color-stroke-neutral-weak); max-width: 1104px; margin: 0 auto; padding: 28px 32px 72px; }
 .narrow { max-width: 624px; }
 .page h1 { margin: 0; font-size: clamp(26px, 3.4vw, 28px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
@@ -6,7 +6,8 @@
 .about { margin: 6px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .head a, .sub a, .sub button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-muted); font-size: var(--font-15); font-weight: 600; text-decoration: none; cursor: pointer; }
-.sub { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.sub { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sub :is(a, button) { margin-block: -7px; }
 .sub h2 { margin: 0; }
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; align-items: start; margin-top: 32px; }
 .part + .part { margin-top: 40px; }
@@ -16,17 +17,17 @@
 .checked button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* 줄 */
-.due, .rows, .courses { margin: 0; padding: 0; list-style: none; }
+.due, .rows, .courses { --thin: 1px solid var(--seed-color-stroke-neutral-weak); margin: 0; padding: 0; list-style: none; }
 .due li + li, .rows li + li { border-top: var(--thin); }
 .due li[data-lead] + li { border-top: 0; }
 :is(.due, .rows, .courses) :is(a, button), .waiting { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 12px 0; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 :is(.due, .rows, .courses) :is(a, button) > svg:last-child { color: var(--seed-color-fg-neutral-subtle); }
 :is(.due, .rows, .courses) :is(a, button) > span, .waiting > span { flex: 1; min-width: 0; }
-.page strong { display: block; font-size: var(--font-16); line-height: 24px; font-weight: 600; }
-.page small { display: block; font-size: var(--font-14); line-height: 21px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+.page strong, .due strong { display: block; font-size: var(--font-16); line-height: 24px; font-weight: 600; }
+.page small, .due small { display: block; font-size: var(--font-14); line-height: 21px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
 :is(.due, .rows, .courses) :is(a, button):hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.due b { display: flex; align-items: center; gap: 6px; font-size: var(--font-14); line-height: 21px; font-weight: 700; }
-.page [data-hot] { color: var(--seed-color-fg-brand); }
+.due li b { display: flex; align-items: center; gap: 6px; font-size: var(--font-14); line-height: 21px; font-weight: 700; }
+.due li b[data-hot], .rows [data-hot] { color: var(--seed-color-fg-brand); }
 .due li[data-lead] { background: var(--seed-color-bg-brand-weak); }
 .due li[data-lead] button { padding: 20px; }
 .due li[data-lead] button > svg { display: none; }

@@ -61,13 +61,12 @@ export function ServiceMove() {
     last.current = service;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!still) document.querySelectorAll("[data-service-name], [data-service-menu] a").forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: EASE }));
-    // 본체와 갈래 사이는 자주 누르는 탭이라 메뉴만 바뀐다
-    if ((!service || service.branch) && (!before || before.branch)) return;
     // transform을 쓰면 화면에 붙은 글쓰기 버튼까지 본문을 따라 자리가 바뀐다
     if (!still) document.querySelector("main")?.animate([{ opacity: 0, position: "relative", top: "12px" }, { opacity: 1, position: "relative", top: "0px" }], { duration: 300, easing: EASE });
     // 넓은 화면은 주소와 머리줄이 바뀐 것을 알려 준다
     if (!matchMedia("(max-width: 760px)").matches) return;
-    const message = service && !service.branch ? `${toward(service.name)} 이동했어요` : `${toward(service?.name ?? HOME)} 돌아왔어요`;
+    // 다른 서비스에서 갈래로 나온 것은 돌아온 것이다
+    const message = service && (!service.branch || !before) ? `${toward(service.name)} 이동했어요` : `${toward(service?.name ?? HOME)} 돌아왔어요`;
     const timer = setTimeout(() => toastBelowHeader(message), TOAST_DELAY_MS);
     return () => clearTimeout(timer);
   }, [service]);

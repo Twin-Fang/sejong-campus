@@ -10,7 +10,7 @@ import { Skeleton, THREE } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import type { ChatDomain, ChatRoom, ChatRoomKind } from "@/lib/api";
-import { CHAT_HOMES, previewOf, refreshRooms, roomHref, roomTime, shortName, useChatRooms } from "@/lib/chat";
+import { CHAT, CHAT_HOMES, noteOf, previewOf, refreshRooms, roomHref, roomTime, shortName, useChatRooms } from "@/lib/chat";
 import s from "./chat.module.css";
 import { CourseRooms } from "./CourseRooms";
 
@@ -26,7 +26,7 @@ const EMPTY: Record<"FRIEND" | "MARKET" | "CLUB", ReactNode> = {
 /** all은 모든 서비스가 섞인 목록이라 어느 채팅인지 함께 적는다 */
 function Row({ room, all, open }: { room: ChatRoom; all: boolean; open: boolean }) {
   const { lastMessage: last, unreadCount, kind } = room, direct = room.peer !== null, about = kind === "FRIEND_DIRECT" ? [] : [room.label, direct && room.title];
-  const said = last?.type === "MESSAGE" && last.sender && !direct && last.senderId !== room.myParticipantId && CHAT_HOMES[kind] === "/chat" ? `${shortName(kind, last.sender)}: ` : "";
+  const said = last?.type === "MESSAGE" && last.sender && !direct && last.senderId !== room.myParticipantId && CHAT_HOMES[kind] === CHAT ? `${shortName(kind, last.sender)}: ` : "";
   const unread = open ? 0 : unreadCount;
   return (
     <li>
@@ -34,7 +34,7 @@ function Row({ room, all, open }: { room: ChatRoom; all: boolean; open: boolean 
         {room.avatars.length > 1 ? <span className={s.pair}>{room.avatars.map((it, i) => <Face key={i} code={it} size={32} />)}</span> : <Face code={room.peerAvatar ?? room.avatars[0] ?? null} size={48} icon={direct ? "person" : "people"} />}
         <span className={s.text}>
           <strong><span>{room.peer === null ? room.title : shortName(kind, room.peer)}</span>{!direct ? <small aria-label={`${room.memberCount}명`}>{room.memberCount}</small> : null}{room.muted ? <><Icon name="mute" size={16} /><span className={s.hidden}>알림 꺼짐</span></> : null}</strong>
-          <span>{last ? said + previewOf(last) : null}</span>
+          <span>{!last ? null : last.type === "MESSAGE" ? said + previewOf(last) : noteOf(kind, last)}</span>
           <small>{[...(all ? [KINDS[kind]] : []), ...about].filter(Boolean).join(" · ") || "단체 채팅"}</small>
         </span>
         <span className={s.side}>{last ? <time dateTime={last.createdAt}>{roomTime(last.createdAt)}</time> : null}{unread ? <b aria-label={`읽지 않은 메시지 ${unread}개`}>{unread > 99 ? "99+" : unread}</b> : null}</span>

@@ -10,7 +10,7 @@ import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, type ChatMessage, type ChatRoom as Room } from "@/lib/api";
 import { ACCEPT_DOCUMENTS, MAX_BYTES, sizeLabel } from "@/lib/attachments";
-import { shortName } from "@/lib/chat";
+import { noteOf, shortName } from "@/lib/chat";
 import { reasonOf } from "@/lib/community";
 import { useKept } from "@/lib/kept";
 import { toastError } from "@/lib/toast";
@@ -99,25 +99,27 @@ const minute = (message: ChatMessage) => seoulTime(message.createdAt);
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a).slice(0, 10) === minute(b).slice(0, 10);
 
 function Line({ message, before, after, room, badge, onPick }: { message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; onPick: (message: ChatMessage) => void }) {
-  const { type, content, text, avatar, createdAt } = message, me = message.senderId === room.myParticipantId, group = room.peer === null, sender = message.sender && shortName(room.kind, message.sender);
+  const { type, text, avatar, createdAt } = message, me = message.senderId === room.myParticipantId, group = room.peer === null, sender = message.sender && shortName(room.kind, message.sender);
   // 손가락으로는 길게 누르고, 마우스와 키보드로는 옆의 버튼을 누른다
-  const pressing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false);
   const stop = () => clearTimeout(pressing.current);
-  const press = (e: React.PointerEvent) => { if (e.pointerType === "touch") pressing.current = setTimeout(() => onPick(message), LONG_PRESS_MS); };
+  const press = (e: React.PointerEvent) => { pressed.current = false; if (e.pointerType === "touch") pressing.current = setTimeout(() => { pressed.current = true; onPick(message); }, LONG_PRESS_MS); };
+  // 손을 뗄 때의 누름이 방금 뜬 창의 바깥을 눌러 닫지 않게 한다
+  const release = (e: React.TouchEvent) => { if (pressed.current) e.preventDefault(); };
   useEffect(() => () => clearTimeout(pressing.current), []);
   const day = !before || minute(before).slice(0, 10) !== minute(message).slice(0, 10) ? <p className={s.day}>{fullDay(createdAt)}</p> : null;
-  if (type !== "MESSAGE") return <>{day}<p className={s.note}>{content}</p></>;
+  if (type !== "MESSAGE") return <>{day}<p className={s.note}>{noteOf(room.kind, message)}</p></>;
   const starts = !joined(before, message), timed = !joined(message, after) || minute(message) !== minute(after!);
+  const files = <><Photos message={message} /><Documents message={message} /></>;
   return (
     <>
       {day}
       <div className={s.line} data-mine={me ? "" : undefined} data-starts={starts ? "" : undefined}>
         {group && !me ? <span className={s.who}>{starts ? <Face code={avatar} size={36} /> : null}</span> : null}
-        <div onPointerDown={press} onPointerUp={stop} onPointerCancel={stop} onPointerMove={stop}>
+        <div onPointerDown={press} onPointerUp={stop} onPointerCancel={stop} onPointerMove={stop} onTouchEnd={release}>
           {me ? <span className={s.hidden}>내가 보낸 메시지</span> : group && starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
-          <Photos message={message} />
-          <Documents message={message} />
-          <div className={s.words}>{text ? <p>{text}</p> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button>{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}</div>
+          {text ? files : null}
+          <div className={s.words}>{text ? <p>{text}</p> : <div>{files}</div>}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></div>
         </div>
       </div>
     </>

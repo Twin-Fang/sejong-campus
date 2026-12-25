@@ -103,7 +103,7 @@ export default function FriendsPage() {
               <section className={s.part}>
                 <h2>친구{shown.friends.length ? ` ${shown.friends.length}` : ""}</h2>
                 {shown.friends.length ? (
-                  <ul>{shown.friends.map((it) => <li key={it.memberId}><PersonRow person={it}><span className={s.acts}>
+                  <ul>{shown.friends.map((it) => <li key={it.memberId}><PersonRow person={it} linked><span className={s.acts}>
                     <button type="button" className={c.iconButton} disabled={busy} aria-label={`${it.name} 님과 대화하기`} onClick={() => void talk(it)}><Icon name="talk" /></button>
                     <button type="button" className={c.iconButton} aria-label={`${it.name} 님 더 보기`} onClick={() => { setBlocking(false); setPicked(it); }}><Icon name="more" size={22} /></button>
                   </span></PersonRow></li>)}</ul>

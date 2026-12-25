@@ -40,7 +40,7 @@ export function PeoplePicker({ roomId, picked, onChange, children }: { /** 이�
             {tab === "FRIEND" ? list(value.friends) : value.courses.map((it) => <section key={`${it.name}-${it.section}`}><h2 className={s.course}>{it.name} · {it.section}분반</h2>{list(it.members)}</section>)}
           </>
         )}
-      <div className={s.dock}>{children}</div>
+      {children ? <div className={s.dock}>{children}</div> : null}
     </>
   );
 }

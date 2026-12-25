@@ -12,6 +12,8 @@ export type Tab = {
   wideLabel?: string;
   /** 어느 탭의 주소도 아닌 하위 화면(글 상세와 글쓰기)에서 켜 둘 탭. 없으면 첫 탭이다 */
   inner?: boolean;
+  /** 이 탭에 딸린 다른 주소. 서비스의 첫 주소 밖에 있어도 이 서비스의 화면이 된다 */
+  also?: string[];
   /** 이 서비스의 채팅 목록이면 새 메시지가 있을 때 점을 찍고, 이 서비스 안에서 실시간 연결을 유지한다 */
   chat?: ChatDomain;
 };
@@ -19,18 +21,23 @@ export type Tab = {
 /** 자기 이름과 메뉴를 가진 큰 서비스. 첫 탭의 주소 아래가 모두 이 서비스의 화면이다 */
 export type Service = {
   name: string; tabs: Tab[];
-  /** 본체의 갈래. 드나들어도 토스트가 없고, 다른 서비스에서 나오면 이 서비스로도 돌아온다 */
+  /** 본체의 갈래. 다른 서비스에서 나오면 이 서비스로도 돌아온다 */
   branch?: boolean;
 };
 
 const SERVICES: Service[] = [CLUBS, MARKET, COMMUNITY];
 
 /** 그 주소가 속한 서비스. 본체의 화면이면 undefined */
-export const serviceOf = (path: string) => SERVICES.find((it) => isPlace(path, it.tabs[0].href));
+export const serviceOf = (path: string) => SERVICES.find((it) => [it.tabs[0].href, ...it.tabs.flatMap((tab) => tab.also ?? [])].some((href) => isPlace(path, href)));
 
-/** 메뉴에서 켤 자리 */
-export function serviceTab({ tabs }: Service, path: string): number {
-  const at = tabs.findIndex((it, i) => i > 0 && isPlace(path, it.href));
+function isTab({ href, also = [] }: Tab, path: string, search: string): boolean {
+  const [place, query] = href.split("?");
+  return (query ? path === place && search === query : isPlace(path, place)) || also.some((it) => isPlace(path, it));
+}
+
+/** 메뉴에서 켤 자리. search는 주소의 ? 뒤다 */
+export function serviceTab({ tabs }: Service, path: string, search: string): number {
+  const at = tabs.findIndex((it, i) => i > 0 && isTab(it, path, search));
   if (at > 0) return at;
   return path.startsWith(`${tabs[0].href}/`) ? Math.max(tabs.findIndex((it) => it.inner), 0) : 0;
 }
