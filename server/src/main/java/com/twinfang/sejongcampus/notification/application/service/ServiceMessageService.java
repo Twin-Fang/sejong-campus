@@ -36,7 +36,7 @@ public class ServiceMessageService {
   }
 
   private List<UUID> findRecipients() {
-    return notificationSettingService.findReachable().values().stream()
+    return notificationSettingService.findReceivers().values().stream()
         .filter(setting -> setting.isOn(NotificationKind.SERVICE)).map(NotificationSetting::getMemberId).toList();
   }
 }
