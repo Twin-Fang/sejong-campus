@@ -44,10 +44,10 @@ class SetupChecker {
     int year = today.getYear();
     LocalDate newYear = LocalDate.of(year + 1, 1, 1);
     return Stream.of(
-        missing(isTermSet(SettingDefinition.TERM_FIRST_START, SettingDefinition.TERM_FIRST_END, year),
-            "설정 > 학기: %d년 1학기 개강일과 종강일".formatted(year), LocalDate.of(year, 3, 1), LocalDate.of(year, 6, 30)),
-        missing(isTermSet(SettingDefinition.TERM_SECOND_START, SettingDefinition.TERM_SECOND_END, year),
-            "설정 > 학기: %d년 2학기 개강일과 종강일".formatted(year), LocalDate.of(year, 9, 1), LocalDate.of(year, 12, 31)),
+        missing(isTermSet(SettingDefinition.TERM_FIRST_START, year),
+            "설정 > 학기: %d년 1학기 개강일".formatted(year), LocalDate.of(year, 3, 1), LocalDate.of(year, 6, 30)),
+        missing(isTermSet(SettingDefinition.TERM_SECOND_START, year),
+            "설정 > 학기: %d년 2학기 개강일".formatted(year), LocalDate.of(year, 9, 1), LocalDate.of(year, 12, 31)),
         missing(isCurriculumUploaded(LocalDate.of(year, 2, 1)), "수강편람: %d년 1학기 파일".formatted(year), LocalDate.of(year, 2, 1), LocalDate.of(year, 3, 31)),
         missing(isCurriculumUploaded(LocalDate.of(year, 8, 1)), "수강편람: %d년 2학기 파일".formatted(year), LocalDate.of(year, 8, 1), LocalDate.of(year, 9, 30)),
         missing(SpaceDay.hasHolidays(year), "코드(SpaceDay): %d년 공휴일".formatted(year), LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)),
@@ -61,9 +61,8 @@ class SetupChecker {
     return ready ? Optional.empty() : Optional.of(new Setup(label, due, until));
   }
 
-  private boolean isTermSet(SettingDefinition start, SettingDefinition end, int year) {
-    Optional<LocalDate> startsOn = settingService.getDate(start), endsOn = settingService.getDate(end);
-    return startsOn.isPresent() && endsOn.isPresent() && startsOn.get().getYear() == year && endsOn.get().isAfter(startsOn.get());
+  private boolean isTermSet(SettingDefinition start, int year) {
+    return settingService.getDate(start).filter(startsOn -> startsOn.getYear() == year).isPresent();
   }
 
   private boolean isCurriculumUploaded(LocalDate due) {
