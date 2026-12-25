@@ -262,8 +262,8 @@ class _FormState extends ConsumerState<_Form> {
       onSelect: (brandNew) => setState(() => _brandNew = brandNew),
     ),
     FieldPair(
-      first: _money('가격', hint: '0이면 나눔'),
-      second: _text('만날 곳', _place, maxLength: 50),
+      money: _money('가격', hint: '0이면 나눔'),
+      other: _text('만날 곳', _place, maxLength: 50),
     ),
     ?_priceError(),
     _description('설명', hint: '언제 샀는지, 긁히거나 고장 난 곳이 있는지 적어 주세요'),
@@ -272,7 +272,7 @@ class _FormState extends ConsumerState<_Form> {
   List<Widget> _groupBuy() => [
     _text('무엇을 같이 살까요?', _title, maxLength: 100),
     _text('상품 링크', _link, maxLength: 500, hint: '판매 페이지 주소를 붙여 넣어 주세요', keyboardType: TextInputType.url),
-    FieldPair(first: _money('1명이 낼 돈'), second: _people('모을 인원 (나 포함)')),
+    FieldPair(money: _money('1명이 낼 돈'), other: _people('모을 인원 (나 포함)')),
     ?_priceError(),
     if (_amount case final amount? when amount > 0 && amount <= _maxPrice)
       Text('모두 모이면 ${commaText(amount * _capacity)}원이에요.', style: Theme.of(context).textTheme.bodyMedium),
@@ -294,8 +294,9 @@ class _FormState extends ConsumerState<_Form> {
   List<Widget> _errand() => [
     const _ForbiddenNotice(),
     _text('어떤 일을 부탁할까요?', _title, maxLength: 100),
-    FieldPair(first: _money('사례금'), second: _when('언제까지')),
+    _money('사례금'),
     ?_priceError(),
+    _when('언제까지'),
     ?_lateError(),
     _text('어디에서 할까요?', _place, maxLength: 50, hint: '예: 학생회관 택배 보관함'),
     _description('설명', hint: '해야 할 일을 자세히 적어 주세요'),
