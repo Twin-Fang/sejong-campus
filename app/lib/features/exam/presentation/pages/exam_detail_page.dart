@@ -72,11 +72,9 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
     );
     if (!ok || !mounted) return;
     final container = ProviderScope.containerOf(context);
-    await _run(() async {
-      await ref.read(examRepositoryProvider).purchase(widget.id);
-      // 남은 크레딧이 바뀌었다
-      container.invalidate(meProvider);
-    }, '자료를 샀어요. 바로 받을 수 있어요.');
+    await _run(() => ref.read(examRepositoryProvider).purchase(widget.id), '자료를 샀어요. 바로 받을 수 있어요.');
+    // 남은 크레딧이 바뀌었다. 거절됐어도 다른 기기에서 이미 샀을 수 있다
+    container.invalidate(meProvider);
   }
 
   Future<void> _report() async {
