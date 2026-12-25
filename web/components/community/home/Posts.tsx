@@ -14,7 +14,7 @@ import h from "./home.module.css";
 const NEW_POSTS = 4, FEW = 4;
 // 장터 글은 장터 구역에 나온다. 빼고도 새 글이 남도록 넉넉히 받는다
 const withoutMarket = (posts: PostSummary[]) => posts.filter((p) => p.boardId !== MARKET_BOARD_ID);
-const loadLatest = () => getPosts(null, "", 0, 50).then((page) => withoutMarket(page.content));
+const loadLatest = () => getPosts({}, "", 0, 50).then((page) => withoutMarket(page.content));
 const loadPopular = () => getPopularPosts().then(withoutMarket);
 
 function Lead({ post, label }: { post: PostSummary; label: string }) {

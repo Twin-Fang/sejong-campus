@@ -1,10 +1,18 @@
-import { ApiError, type AuthorDisplay, type Me, type ReportReason } from "./api";
+import { ApiError, type AuthorDisplay, type Board, type BoardSpace, type Me, type ReportReason } from "./api";
 import { LAB_BOARD_ID, RECRUITS } from "./labpost";
 import { MARKET_BOARD_ID } from "./market";
 import { toastError } from "./toast";
 
 /** 따로 만든 화면이 있는 게시판. 글을 읽고 쓰는 곳이 커뮤니티가 아니라 이 주소다 */
 export const BOARD_HOMES: Record<string, string | undefined> = { [MARKET_BOARD_ID]: "/market", [LAB_BOARD_ID]: RECRUITS };
+
+export const SPACES: { value: BoardSpace; label: string }[] = [
+  { value: "UNIVERSITY", label: "대학" }, { value: "GRADUATE", label: "대학원" }, { value: "FRESHMAN", label: "새내기" },
+];
+/** 공간 안에서 보일 게시판의 이름 */
+export const topicOf = (board: Pick<Board, "name" | "topic">) => board.topic ?? board.name;
+/** 커뮤니티의 글쓰기 화면에서 고를 수 있는 게시판인지 */
+export const canWrite = (board: Board) => board.writable && !BOARD_HOMES[board.id];
 
 /** 글을 읽는 주소 */
 export const postHref = ({ id, boardId }: { id: string; boardId: string }) => `${BOARD_HOMES[boardId] ?? "/community"}/${id}`;
