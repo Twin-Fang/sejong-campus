@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
@@ -46,7 +47,7 @@ class AudiencePicker extends ConsumerWidget {
                           children: [
                             Text(audience.label, style: textTheme.bodyLarge),
                             Text(
-                              audience.detail(friends),
+                              keepWords(audience.detail(friends)),
                               style: textTheme.bodyMedium?.copyWith(color: colors.fgSubtle),
                             ),
                           ],
