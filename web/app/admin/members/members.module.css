@@ -34,6 +34,6 @@
 .answer { white-space: pre-line; color: var(--seed-color-fg-neutral-muted); }
 .form { display: grid; gap: 16px; text-align: left; }
 .confirm { display: flex; justify-content: flex-end; gap: 8px; }
-.form p { margin: 0 0 6px; font-weight: 700; font-size: var(--font-15); }
+.form p:not([class]) { margin: 0 0 6px; font-weight: 700; font-size: var(--font-15); }
 
 @media (max-width: 760px) { .acts { width: 100%; margin-left: 0; } }

@@ -1,11 +1,14 @@
 package com.twinfang.sejongcampus.notification.application.service;
 
+import com.twinfang.sejongcampus.notification.application.dto.response.DeviceDeliveryResponse;
 import com.twinfang.sejongcampus.notification.application.service.PushService.PushResult;
 import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.core.PushStatus;
+import com.twinfang.sejongcampus.notification.infrastructure.client.PushClient.Outcome;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository.Outgoing;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,6 +42,17 @@ public class NotificationSender {
     if (!memberIds.isEmpty()) {
       push(notificationRepository.merge(memberIds, message));
     }
+  }
+
+  /** 고른 기기에만 한 번 보내고 다시 보내지 않는다. 기기가 하나도 없으면 알림함에만 남는다 */
+  List<DeviceDeliveryResponse> sendTest(UUID memberId, NotificationMessage message, List<UUID> deviceIds) {
+    return notificationRepository.create(List.of(memberId), message).stream().flatMap(notification -> {
+      Map<UUID, Outcome> outcomes = pushService.send(notification, deviceIds);
+      int delivered = Collections.frequency(outcomes.values(), Outcome.SENT);
+      PushStatus status = delivered > 0 ? PushStatus.SENT : outcomes.containsValue(Outcome.FAILED) ? PushStatus.FAILED : PushStatus.NO_DEVICE;
+      notificationRepository.saveResult(notification, status, delivered);
+      return outcomes.entrySet().stream().map(outcome -> new DeviceDeliveryResponse(outcome.getKey(), outcome.getValue()));
+    }).toList();
   }
 
   int push(List<Outgoing> notifications) {

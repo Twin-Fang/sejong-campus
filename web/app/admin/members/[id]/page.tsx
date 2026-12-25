@@ -18,6 +18,7 @@ import { Facts } from "./Facts";
 import { MemberActions } from "./MemberActions";
 import { MemberChats } from "./MemberChats";
 import { MemberClubs } from "./MemberClubs";
+import { MemberPush } from "./MemberPush";
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <Paper withBorder component="section" className={s.panel}><h2>{title}</h2>{children}</Paper>;
@@ -50,7 +51,7 @@ export default function MemberPage() {
       <Tabs defaultValue="info" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="info">기본 정보</Tabs.Tab><Tabs.Tab value="activity">활동</Tabs.Tab><Tabs.Tab value="chats">채팅</Tabs.Tab><Tabs.Tab value="academic">성적과 시간표</Tabs.Tab><Tabs.Tab value="questions">AI 질문</Tabs.Tab><Tabs.Tab value="credit">크레딧</Tabs.Tab>
-          <Tabs.Tab value="notices">공지</Tabs.Tab><Tabs.Tab value="suspensions">제재</Tabs.Tab>
+          <Tabs.Tab value="notices">공지</Tabs.Tab><Tabs.Tab value="push">알림</Tabs.Tab><Tabs.Tab value="suspensions">제재</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="credit"><MemberCredit member={m} /></Tabs.Panel>
         <Tabs.Panel value="info">
@@ -80,6 +81,7 @@ export default function MemberPage() {
           <Panel title={`저장한 공지 ${m.saves.length}건`}><Notices items={m.saves} verb="저장했어요" empty="공지를 저장하면 여기에 보여요" /></Panel>
           <Panel title={`열어 본 공지 ${m.views.length}건`}><Notices items={m.views} verb="열어 봤어요" empty="공지를 열어 보면 여기에 보여요" /></Panel>
         </Tabs.Panel>
+        <Tabs.Panel value="push"><MemberPush memberId={id} /></Tabs.Panel>
         <Tabs.Panel value="suspensions" pt="md">
           {m.suspensions.length ? <SuspensionList items={m.suspensions} onLifted={() => void reload()} /> : <p className={s.empty}>정지한 적이 없어요</p>}
         </Tabs.Panel>

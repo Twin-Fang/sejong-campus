@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.notification.infrastructure.repository;
 
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationResponse;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationStatResponse;
+import com.twinfang.sejongcampus.notification.application.dto.response.SentNotificationResponse;
 import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.core.PushStatus;
 import java.sql.Timestamp;
@@ -21,6 +22,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class NotificationRepository {
+
+  /** 관리자가 보낸 테스트 알림의 key는 이 글자로 시작한다 */
+  public static final String TEST_KEY = "ADMIN_TEST:";
 
   private final JdbcClient jdbcClient;
 
@@ -120,11 +124,29 @@ public class NotificationRepository {
         .param("offset", pageable.getOffset())
         .query(NotificationResponse.class)
         .list();
-    long total = jdbcClient.sql("SELECT count(*) FROM notification WHERE member_id = :memberId")
+    return new PageImpl<>(notifications, pageable, count(memberId));
+  }
+
+  private long count(UUID memberId) {
+    return jdbcClient.sql("SELECT count(*) FROM notification WHERE member_id = :memberId")
         .param("memberId", memberId)
         .query(Long.class)
         .single();
-    return new PageImpl<>(notifications, pageable, total);
+  }
+
+  /** 관리자가 보는 한 회원의 알림과 푸시 결과 */
+  public Page<SentNotificationResponse> findSent(UUID memberId, Pageable pageable) {
+    List<SentNotificationResponse> sent = jdbcClient.sql("""
+            SELECT id, domain, title, body, path, push_status, delivered, read_at IS NOT NULL AS read,
+              starts_with(sent_key, :testKey) AS test, created_at
+            FROM notification WHERE member_id = :memberId ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
+        .param("testKey", TEST_KEY)
+        .param("memberId", memberId)
+        .param("limit", pageable.getPageSize())
+        .param("offset", pageable.getOffset())
+        .query(SentNotificationResponse.class)
+        .list();
+    return new PageImpl<>(sent, pageable, count(memberId));
   }
 
   public Optional<NotificationResponse> findOne(UUID memberId, UUID id) {
