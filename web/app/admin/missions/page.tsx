@@ -4,13 +4,9 @@ import { Button, Group, NumberInput, Select, Stack, Switch, Table, TextInput } f
 import { useState, type FormEvent } from "react";
 import { getAdminMissionEvents, saveAdminMissionEvent, type AdminMissionEvent, type MissionEventInput } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { toInput, toIso, when } from "../kstInput";
 import { useFail, useLoad } from "../useLoad";
 
-const KST = 9 * 60 * 60 * 1000;
-// 입력 칸의 시각은 한국 시간이다
-const toInput = (iso: string) => (iso ? new Date(Date.parse(iso) + KST).toISOString().slice(0, 16) : "");
-const toIso = (value: string) => new Date(`${value}:00+09:00`).toISOString();
-const when = (iso: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const EMPTY: MissionEventInput = { title: "", description: "", method: "CODE", url: "", code: "", startsAt: "", endsAt: "", reward: 10, claimLimit: 100, enabled: true };
 const state = ({ event, paid }: AdminMissionEvent) => {
   const now = Date.now();

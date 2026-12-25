@@ -36,6 +36,7 @@ import '../features/notice/presentation/pages/notice_detail_page.dart';
 import '../features/notice/presentation/pages/notice_list_page.dart';
 import '../features/notifications/presentation/pages/notification_detail_page.dart';
 import '../features/notifications/presentation/pages/notifications_page.dart';
+import '../features/popup_notice/presentation/widgets/popup_notice_host.dart';
 import '../features/reading_room/presentation/pages/reading_room_page.dart';
 import '../features/reading_room/presentation/pages/reading_rooms_page.dart';
 import '../features/saves/presentation/pages/saved_page.dart';
@@ -74,7 +75,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         pageBuilder: (_, state, shell) => NoTransitionPage(
           key: state.pageKey,
-          child: MainShell(uri: state.uri, shell: shell),
+          child: PopupNoticeHost(
+            atHome: shell.currentIndex == 0,
+            child: MainShell(uri: state.uri, shell: shell),
+          ),
         ),
         // 하단 탭(places)과 같은 순서다
         branches: [

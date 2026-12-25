@@ -9,6 +9,7 @@ import * as mockMembers from "./mock-admin-members";
 import * as mockCredits from "./mock-credits";
 import * as mockWizard from "./mock-wizard";
 import * as mockMissions from "./mock-missions";
+import * as mockPopupNotices from "./mock-popup-notices";
 import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
@@ -280,6 +281,12 @@ export const getAdminMissionEvents = () => (MOCK ? mockMissions.getAdminMissionE
 export const saveAdminMissionEvent = (id: string | null, input: MissionEventInput) =>
   MOCK ? mockMissions.saveAdminMissionEvent(id, input)
     : request(id ? "PUT" : "POST", id ? `/api/admin/missions/events/${id}` : "/api/admin/missions/events", input);
+export type PopupNoticeInput = { title: string; body: string; /** https://나 앱 화면의 주소(/로 시작) */ url: string | null; startsAt: string; endsAt: string; enabled: boolean };
+export type AdminPopupNotice = PopupNoticeInput & { id: string };
+export const getAdminPopupNotices = () => (MOCK ? mockPopupNotices.getAdminPopupNotices() : request<AdminPopupNotice[]>("GET", "/api/admin/popup-notices"));
+export const saveAdminPopupNotice = (id: string | null, input: PopupNoticeInput) =>
+  MOCK ? mockPopupNotices.saveAdminPopupNotice(id, input)
+    : request(id ? "PUT" : "POST", id ? `/api/admin/popup-notices/${id}` : "/api/admin/popup-notices", { ...input, url: input.url ?? "" });
 export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
 export const grantCreditToAll = (amount: number, reason: string) =>
   MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
@@ -336,7 +343,8 @@ export const examPreviewUrl = (id: string) => `${BASE_URL}/api/exams/${id}/previ
 export const examFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/exams/${id}/files/${fileId}/content`;
 export const createExam = (body: ExamInput) => request<{ id: string }>("POST", "/api/exams", body);
 export const setExamOnSale = (id: string, onSale: boolean) => request("PUT", `/api/exams/${id}/sale`, { onSale });
-export const purchaseExam = (id: string) => request("POST", `/api/exams/${id}/purchase`);
+/** price는 화면에서 안내한 가격이다. 그사이 바뀌었으면 사지 않고 오류가 난다. */
+export const purchaseExam = (id: string, price: number) => request("POST", `/api/exams/${id}/purchase?price=${price}`);
 export const setExamRating = (id: string, rating: "like" | "dislike", on: boolean) => request(on ? "PUT" : "DELETE", `/api/exams/${id}/${rating}`);
 export const reportExam = (id: string, reason: string) => request("POST", `/api/exams/${id}/reports`, { reason });
 export const findTakedownTargets = (query: string) => request<TakedownTarget[]>("GET", `/api/exam-takedowns/materials?query=${encodeURIComponent(query)}`);
@@ -1081,9 +1089,9 @@ export const setMainTimetable = (id: string): Promise<void> => (MOCK ? mock.setM
 export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
 export const startWizard = (term: Term): Promise<WizardStart> =>
   MOCK ? mockWizard.start() : request("GET", `/api/me/timetables/wizard?${new URLSearchParams({ year: String(term.year), termCode: term.code })}`);
-/** 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다. */
-export const readWizardWish = (term: Term, text: string, condition: WizardCondition): Promise<WizardWish> =>
-  MOCK ? mockWizard.readWish(condition) : request("POST", "/api/me/timetables/wizard/condition", { year: term.year, termCode: term.code, text, condition });
+/** 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다. price는 화면에서 안내한 가격이고, 그사이 바뀌었으면 CREDIT_PRICE_CHANGED다. */
+export const readWizardWish = (term: Term, text: string, condition: WizardCondition, price: number): Promise<WizardWish> =>
+  MOCK ? mockWizard.readWish(condition) : request("POST", "/api/me/timetables/wizard/condition", { year: term.year, termCode: term.code, text, condition, price });
 export const planTimetables = (term: Term, required: string[], optional: string[], condition: WizardCondition): Promise<{ plans: WizardPlan[]; problems: string[] }> =>
   MOCK ? mockWizard.plan(condition) : request("POST", "/api/me/timetables/wizard", { year: term.year, termCode: term.code, required, optional, condition });
 export const getCurriculum = (): Promise<CurriculumStatus> => (MOCK ? mockWizard.getCurriculum() : request("GET", "/api/admin/curriculum"));

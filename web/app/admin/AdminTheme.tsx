@@ -3,6 +3,8 @@
 // baseline.css는 body 글꼴과 줄 높이를 바꿔 학생 화면까지 번지므로 빼고, 쓰는 부품의 CSS만 순서대로 불러온다
 import "@mantine/core/styles/default-css-variables.css";
 import "@mantine/core/styles/global.css";
+import "@mantine/core/styles/Group.css";
+import "@mantine/core/styles/Stack.css";
 import "@mantine/core/styles/ScrollArea.css";
 import "@mantine/core/styles/UnstyledButton.css";
 import "@mantine/core/styles/Paper.css";

@@ -114,7 +114,7 @@ public class ExamService {
 
   // 차감, 구매 기록, 판매자 적립이 모두 되거나 모두 되지 않는다
   @Transactional
-  public void purchase(UUID id, UUID memberId) {
+  public void purchase(UUID id, UUID memberId, Integer shownPrice) {
     Material material = examRepository.findForUpdate(id).filter(Material::onSale)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     if (memberId.equals(material.sellerId())) {
@@ -123,7 +123,7 @@ public class ExamService {
     if (examRepository.isOwned(id, memberId)) {
       throw new CustomException(ErrorCode.EXAM_ALREADY_OWNED);
     }
-    examRepository.createPurchase(id, creditService.payForExam(memberId, material.sellerId(), material.courseName()));
+    examRepository.createPurchase(id, creditService.payForExam(memberId, material.sellerId(), material.courseName(), shownPrice));
   }
 
   @Transactional(readOnly = true)

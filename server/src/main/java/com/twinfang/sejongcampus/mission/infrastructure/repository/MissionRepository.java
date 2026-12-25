@@ -50,6 +50,40 @@ public class MissionRepository {
     return exists("SELECT 1 FROM course_review WHERE member_id = :memberId AND deleted_at IS NULL", memberId);
   }
 
+  public boolean hasCourses(UUID memberId) {
+    return exists("SELECT 1 FROM ecampus_connection WHERE member_id = :memberId", memberId);
+  }
+
+  public boolean hasFriend(UUID memberId) {
+    return exists("SELECT 1 FROM friendship WHERE status = 'ACCEPTED' AND :memberId IN (requester_id, addressee_id)", memberId);
+  }
+
+  public boolean hasFeed(UUID memberId) {
+    return exists("""
+        SELECT 1 FROM feed_post WHERE member_id = :memberId AND deleted_at IS NULL
+        UNION ALL SELECT 1 FROM story WHERE member_id = :memberId AND deleted_at IS NULL""", memberId);
+  }
+
+  // 장터와 연구실 글도 같은 표에 있다. 장터는 공간이 없고, 연구실 글은 lab_post에도 있다
+  public boolean hasBoardPost(UUID memberId) {
+    return exists("""
+        SELECT 1 FROM community_post p JOIN community_board b ON b.id = p.board_id
+        WHERE b.space IS NOT NULL AND NOT EXISTS (SELECT 1 FROM lab_post l WHERE l.post_id = p.id)
+          AND (p.member_id = :memberId OR EXISTS (
+            SELECT 1 FROM community_comment c WHERE c.post_id = p.id AND c.member_id = :memberId AND c.deleted_at IS NULL))""",
+        memberId);
+  }
+
+  public boolean hasChat(UUID memberId) {
+    return exists("""
+        SELECT 1 FROM chat_message m JOIN chat_participant p ON p.id = m.sender_id
+        WHERE p.member_id = :memberId AND m.type = 'MESSAGE'""", memberId);
+  }
+
+  public boolean hasSavedClub(UUID memberId) {
+    return exists("SELECT 1 FROM saved_club WHERE member_id = :memberId", memberId);
+  }
+
   private boolean exists(String query, UUID memberId) {
     return jdbcClient.sql("SELECT EXISTS (" + query + ")").param("memberId", memberId).query(Boolean.class).single();
   }

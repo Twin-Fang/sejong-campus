@@ -36,12 +36,13 @@ class TimetableRepositoryImpl implements TimetableRepository {
       guardRequest(() async => wizardStartFromJson(await _remote.startWizard(term.year, term.code)));
 
   @override
-  Future<WizardWish> readWish(Term term, String text, WizardCondition condition) => guardRequest(
+  Future<WizardWish> readWish(Term term, String text, WizardCondition condition, int price) => guardRequest(
     () async => wizardWishFromJson(
       await _remote.readWish({
         'year': term.year,
         'termCode': term.code,
         'text': text,
+        'price': price,
         'condition': wizardConditionToJson(condition),
       }),
     ),
