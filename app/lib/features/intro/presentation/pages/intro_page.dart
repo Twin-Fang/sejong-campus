@@ -30,7 +30,7 @@ const _alarm = 5;
 
 const _wordHeight = 88.0;
 
-/// 처음 한 번만 보는 소개. 건너뛰어도 알림 안내는 보여 준다. 마지막 장에서 정문을 지나 홈으로 간다.
+/// 처음 켤 때 보고, 설정에서 다시 볼 수 있는 소개. 건너뛰어도 알림 안내는 보여 준다. 마지막 장에서 정문을 지나 홈으로 간다.
 class IntroPage extends ConsumerStatefulWidget {
   const IntroPage({super.key});
 
