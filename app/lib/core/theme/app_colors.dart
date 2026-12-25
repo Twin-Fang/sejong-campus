@@ -21,6 +21,7 @@ class AppColors {
     required this.fgPositive,
     required this.shadow,
     required this.lessonTones,
+    required this.lessonInks,
   });
 
   final Color bgDefault;
@@ -46,6 +47,9 @@ class AppColors {
   /// 시간표에서 과목을 구분하는 바탕(팔레트의 200단계). 웹의 TimetableGrid와 차례가 같다.
   final List<Color> lessonTones;
 
+  /// [lessonTones] 위에 쓰는 과목명(팔레트의 800단계). 차례가 같다.
+  final List<Color> lessonInks;
+
   static const light = AppColors._(
     bgDefault: Color(0xFFFFFFFF),
     bgBasement: Color(0xFFF3F4F5),
@@ -64,7 +68,22 @@ class AppColors {
     fgCritical: Color(0xFFFA342C),
     fgPositive: Color(0xFF12B76A),
     shadow: Color(0x29000F33),
-    lessonTones: [Color(0xFFFDF0F2), Color(0xFFE2EDFC), Color(0xFFD9F6E9), Color(0xFFFDEFB9), Color(0xFFEFEAFE)],
+    lessonTones: [
+      Color(0xFFFDF0F2),
+      Color(0xFFE2EDFC),
+      Color(0xFFD9F6E9),
+      Color(0xFFFDEFB9),
+      Color(0xFFEFEAFE),
+      Color(0xFFEEEFF1),
+    ],
+    lessonInks: [
+      Color(0xFFA60028),
+      Color(0xFF135FCD),
+      Color(0xFF00745F),
+      Color(0xFF755B22),
+      Color(0xFF6D50CB),
+      Color(0xFF555D6D),
+    ],
   );
 
   /// 크림슨이나 지도의 번호처럼 진한 색 위에 얹는 글자와 아이콘.
