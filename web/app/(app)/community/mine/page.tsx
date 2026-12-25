@@ -70,7 +70,7 @@ function Activity() {
   return (
     <div className={s.notices}>
       <header><h1>내 활동</h1></header>
-      <div className={s.activity} role="group" aria-label="내 활동 고르기">
+      <div className={s.tabs} role="group" aria-label="내 활동 고르기">
         <button type="button" aria-pressed={!posts} onClick={() => show(ACTIVITY)}>알림{unread ? ` ${unread}` : ""}</button>
         <button type="button" aria-pressed={posts} onClick={() => show(`${ACTIVITY}?tab=posts`)}>내가 쓴 글</button>
       </div>
