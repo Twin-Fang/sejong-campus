@@ -19,18 +19,36 @@ const _webPaths = {
   '/me#account': '/settings',
 };
 
+final _meetInvite = RegExp('${RegExp.escape(webUrl('/meets/join?code='))}[A-Za-z0-9_-]+');
 final _feedPath = RegExp('^/community/(feed|stories)/');
 
 /// QR과 초대 링크에 담는 우리 서비스의 주소. [path]는 서버가 준 화면의 주소다.
 String webUrl(String path) => 'https://$_ourHost$path';
 
-/// 우리 QR(친구, 팀 채팅방 초대)이면 그 화면의 주소를 준다. 다른 QR이면 null이다.
+/// 글에서 우리 약속의 초대 링크만 나눈다. 링크인 조각에는 앱 화면의 주소([path])가 있다.
+List<({String text, String? path})> splitMeetInvites(String text) {
+  final parts = <({String text, String? path})>[];
+  text.splitMapJoin(
+    _meetInvite,
+    onMatch: (match) {
+      parts.add((text: match[0]!, path: match[0]!.substring(webUrl('').length)));
+      return '';
+    },
+    onNonMatch: (rest) {
+      if (rest.isNotEmpty) parts.add((text: rest, path: null));
+      return '';
+    },
+  );
+  return parts;
+}
+
+/// 우리 QR(친구, 팀 채팅방과 약속의 초대)이면 그 화면의 주소를 준다. 다른 QR이면 null이다.
 Uri? readOurQr(String text) {
   final uri = Uri.tryParse(text);
   final isOurs =
       uri != null &&
       uri.host == _ourHost &&
-      const {'/friends/add', '/chat/join'}.contains(uri.path) &&
+      const {'/friends/add', '/chat/join', '/meets/join'}.contains(uri.path) &&
       (uri.queryParameters['code'] ?? '').isNotEmpty;
   return isOurs ? Uri(path: uri.path, queryParameters: {'code': uri.queryParameters['code']}) : null;
 }

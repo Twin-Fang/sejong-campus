@@ -1,9 +1,8 @@
-import '../../../auth/domain/entities/avatar.dart';
-import '../../../friend/data/models/friend_models.dart';
 import '../../../notice/data/repositories/guard_request.dart';
 import '../../domain/entities/group_chat.dart';
 import '../../domain/repositories/group_chat_repository.dart';
 import '../datasources/group_chat_remote_data_source.dart';
+import '../models/candidate_models.dart';
 
 class GroupChatRepositoryImpl implements GroupChatRepository {
   const GroupChatRepositoryImpl(this._remote);
@@ -34,16 +33,8 @@ class GroupChatRepositoryImpl implements GroupChatRepository {
       guardRequest(() async => _id(await _remote.postTeam('', {'name': name, 'memberIds': memberIds})));
 
   @override
-  Future<Candidates> getCandidates(String? roomId) => guardRequest(() async {
-    final json = await _remote.getTeam('/candidates', {'roomId': ?roomId});
-    return (
-      friends: _candidates(json['friends']),
-      courses: [
-        for (final course in (json['courses'] as List).cast<Map<String, dynamic>>())
-          (name: '${course['name']} ${course['section']}분반', members: _candidates(course['members'])),
-      ],
-    );
-  });
+  Future<Candidates> getCandidates(String? roomId) =>
+      guardRequest(() async => candidatesFromJson(await _remote.getTeam('/candidates', {'roomId': ?roomId})));
 
   @override
   Future<void> invite(String roomId, List<String> memberIds) =>
@@ -74,15 +65,4 @@ class GroupChatRepositoryImpl implements GroupChatRepository {
   String _invitation(String code) => '/invitations/${Uri.encodeComponent(code)}';
 
   InviteLink _link(Map<String, dynamic> json) => (path: json['path'] as String, renewable: json['renewable'] as bool);
-
-  List<Candidate> _candidates(Object? rows) => [
-    for (final row in (rows! as List).cast<Map<String, dynamic>>())
-      Candidate(
-        memberId: row['memberId'] as String,
-        name: row['name'] as String,
-        about: studentAbout(row),
-        avatar: Avatar.of(row['avatar']),
-        state: CandidateState.values.byName((row['state'] as String).toLowerCase()),
-      ),
-  ];
 }

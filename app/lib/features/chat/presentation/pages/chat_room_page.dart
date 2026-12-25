@@ -39,6 +39,9 @@ typedef ChatService = ({
   /// 사람을 부르는 화면의 주소. 부를 수 없는 방이면 null이다.
   String? Function(ChatRoom room) invitePath,
 
+  /// 약속을 만드는 화면의 주소. 만들 수 없는 방이면 null이다.
+  String? Function(ChatRoom room)? meetPath,
+
   /// 나가면 어떻게 되는지 묻는 창에 적는 글.
   String Function(WidgetRef ref, ChatRoom room) leaveMessage,
 
@@ -72,6 +75,7 @@ class ChatRoomPage extends ConsumerWidget {
           RoomMenu(
             detail: detail,
             invitePath: service!.invitePath(detail.room),
+            meetPath: service.meetPath?.call(detail.room),
             leaveMessage: () => service.leaveMessage(ref, detail.room),
             onLeft: () {
               service.onLeft?.call(ref, detail.room);
