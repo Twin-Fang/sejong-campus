@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -110,11 +111,13 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final deviceButtons = _deviceButtons(context);
     // 칸이 좁아 더 키우면 이름이 잘린다
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
-      child: SizedBox(
-        height: _barHeight,
+      child: Container(
+        height: _barHeight + deviceButtons,
+        padding: EdgeInsets.only(bottom: deviceButtons),
         child: LayoutBuilder(
           builder: (_, box) => AnimatedBuilder(
             animation: _change,
@@ -233,6 +236,14 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
       ),
     );
   }
+}
+
+/// 단추로 쓰는 Android 기기 메뉴의 높이. 몸짓 메뉴와 iOS의 가는 막대는 유리 메뉴와 겹쳐도 되어 0이다.
+double _deviceButtons(BuildContext context) {
+  // 몸짓 메뉴면 옆 가장자리에도 뒤로 가기 몸짓의 자리가 있다
+  final hasButtons =
+      defaultTargetPlatform == TargetPlatform.android && MediaQuery.systemGestureInsetsOf(context).left == 0;
+  return hasButtons ? MediaQuery.viewPaddingOf(context).bottom : 0;
 }
 
 /// 메뉴 한 칸의 그림과 이름.
