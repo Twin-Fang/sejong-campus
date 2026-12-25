@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
+import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_size.dart';
@@ -219,7 +220,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         if (_tab == _Tab.about)
           SliverToBoxAdapter(child: _about(profile, introduction))
         else
-          PhotoGrid(key: ValueKey(_query), query: _query, empty: _empty(profile)),
+          PhotoGrid(key: ValueKey(_query), query: _query, memberId: widget.memberId, empty: _empty(profile)),
         if (_tab == _Tab.photos && !profile.mine && profile.relation != FriendRelation.friend && profile.postCount > 0)
           SliverToBoxAdapter(
             child: Padding(
@@ -241,9 +242,8 @@ class _ProfileState extends ConsumerState<_Profile> {
     final avatar = AvatarImage(profile.member.avatar, size: AppSize.avatarLarge);
     if (!profile.hasStory) return avatar;
     final colors = context.colors;
-    void open() => context.push('/community/stories/${profile.member.id}').then((_) {
-      if (mounted) _reload();
-    });
+    final id = widget.memberId;
+    void open() => openScreen(GoRouter.of(context), '/community/stories/$id', behind: '/members/$id');
     return Semantics(
       button: true,
       label: '${profile.member.name} 님의 스토리 보기',

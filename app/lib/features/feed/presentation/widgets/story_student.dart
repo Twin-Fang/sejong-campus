@@ -144,8 +144,14 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
   /// 옆 학생의 사진은 미리 받기만 하고, 화면에 왔을 때 본 것으로 알린다.
   void _tellSeen() {
     if (!widget.active || _pauses.contains(_Pause.loading) || widget.group.mine || !_told.add(_story.id)) return;
-    final id = _story.id;
-    ref.read(feedRepositoryProvider).viewStory(id).ignore();
+    final id = _story.id, authorId = widget.group.author.id;
+    final container = ProviderScope.containerOf(context, listen: false);
+    // 프로필에서 열었으면 돌아갔을 때 캐릭터의 줄이 바뀌어 있어야 한다
+    ref
+        .read(feedRepositoryProvider)
+        .viewStory(id)
+        .then((_) => container.invalidate(feedProfileProvider(authorId)))
+        .ignore();
     Future.microtask(() {
       if (mounted) ref.read(storiesProvider.notifier).see(id);
     });

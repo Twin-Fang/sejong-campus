@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -22,9 +23,12 @@ const _delegate = SliverGridDelegateWithFixedCrossAxisCount(
 
 /// 세 칸씩 모아 보는 사진. 누르면 글이 열린다.
 class PhotoGrid extends ConsumerWidget {
-  const PhotoGrid({super.key, required this.query, required this.empty});
+  const PhotoGrid({super.key, required this.query, required this.memberId, required this.empty});
 
   final FeedQuery query;
+
+  /// 이 사진들이 놓인 프로필의 학생.
+  final String memberId;
   final Widget empty;
 
   @override
@@ -62,7 +66,7 @@ class PhotoGrid extends ConsumerWidget {
         SliverGrid.builder(
           gridDelegate: _delegate,
           itemCount: posts.length,
-          itemBuilder: (_, index) => _Cell(posts[index]),
+          itemBuilder: (_, index) => _Cell(posts[index], memberId: memberId),
         ),
         if (list.nextCursor case final cursor?)
           SliverToBoxAdapter(
@@ -74,13 +78,14 @@ class PhotoGrid extends ConsumerWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell(this.post);
+  const _Cell(this.post, {required this.memberId});
 
   final FeedPost post;
+  final String memberId;
 
   @override
   Widget build(BuildContext context) {
-    void open() => context.push('/community/feed/${post.id}');
+    void open() => openScreen(GoRouter.of(context), '/community/feed/${post.id}', behind: '/members/$memberId');
     Widget mark(String path) => DecoratedBox(
       // 밝은 사진에서도 보이게 뒤를 어둡게 번진다
       decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 10)]),
