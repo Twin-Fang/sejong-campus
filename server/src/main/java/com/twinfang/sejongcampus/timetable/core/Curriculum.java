@@ -57,12 +57,13 @@ public record Curriculum(String source, Map<String, Major> majors, Map<String, S
 
   // 정리하다 빠뜨리거나 잘못 옮긴 것을 편람의 합계로 찾는다
   public List<String> findProblems() {
-    if (Stream.of(source, majors, renamed, balanced, courses, checks).anyMatch(Objects::isNull) || courses.isEmpty() || checks.isEmpty()) {
+    if (Stream.of(source, majors, renamed, balanced, courses, checks).anyMatch(Objects::isNull) || source.isBlank()
+        || courses.isEmpty() || checks.isEmpty()) {
       return List.of("source, majors, renamed, balanced, courses, checks가 모두 있어야 해요.");
     }
-    if (courses.stream().anyMatch(course -> course.course() == null || course.category() == null || course.credits() == null
-        || course.to() == null || course.semester() < 0 || course.semester() > 2 || course.fromGrade() < 1
-        || course.toGrade() < course.fromGrade())) {
+    if (courses.stream().anyMatch(course -> isBlank(course.course()) || isBlank(course.category()) || course.credits() == null
+        || course.to() == null || course.to().isEmpty() || course.to().stream().anyMatch(Curriculum::isBlank)
+        || course.semester() < 0 || course.semester() > 2 || course.fromGrade() < 1 || course.toGrade() < course.fromGrade())) {
       return List.of("과목의 이름, 이수구분, 학점, 대상, 학년과 학기를 모두 적어야 해요.");
     }
     return checks.stream().flatMap(check -> {
@@ -74,6 +75,10 @@ public record Curriculum(String source, Map<String, Major> majors, Map<String, S
       return sum.compareTo(check.credits()) == 0 ? Stream.empty() : Stream.of("%d학년도 %s %s: 편람은 %s학점인데 과목을 더하면 %s학점이에요."
           .formatted(check.year(), check.major(), check.category(), check.credits().toPlainString(), sum.toPlainString()));
     }).toList();
+  }
+
+  private static boolean isBlank(String value) {
+    return value == null || value.isBlank();
   }
 
   private BigDecimal sumCredits(int year, Major major, String category) {
