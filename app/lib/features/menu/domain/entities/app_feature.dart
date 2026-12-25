@@ -3,34 +3,57 @@ enum FeatureKind { tab, screen, memberScreen }
 
 /// 전체 메뉴와 홈의 바로가기가 함께 쓰는 기능 목록. 이름은 웹의 전체 메뉴와 같다.
 enum AppFeature {
-  map('지도', '/map', FeatureKind.screen),
-  cafeteria('교내 식당', '/cafeteria', FeatureKind.memberScreen),
-  classroom('공간 예약', '/classrooms', FeatureKind.screen),
-  readingRoom('열람실', '/reading-rooms', FeatureKind.screen),
-  community('게시판', '/community?tab=boards', FeatureKind.tab),
-  clubs('동아리', '/clubs', FeatureKind.screen),
-  market('장터', '/market', FeatureKind.memberScreen),
-  services('세종 앱 모음', '/services', FeatureKind.screen),
-  freshman('신입생 꿀팁', '/freshman', FeatureKind.screen),
-  timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen),
-  registration('수강신청 연습', '/registration', FeatureKind.memberScreen),
-  reviews('강의평', '/reviews', FeatureKind.memberScreen),
-  evaluation('학교 강의평가', '/reviews/evaluation', FeatureKind.memberScreen, isNew: true),
-  exams('족보', '/exams', FeatureKind.memberScreen),
-  classics('고전독서 시험 예약', '/classics', FeatureKind.memberScreen, isNew: true),
-  graduate('대학원 모집', '/graduate', FeatureKind.screen),
-  labs('대학원 연구실', '/graduate/labs', FeatureKind.screen),
-  recruits('연구실 모집', '/graduate/recruits', FeatureKind.memberScreen),
-  search('질문', '/search', FeatureKind.screen),
-  knowledge('내 브레인', '/knowledge', FeatureKind.screen),
-  bookmark('저장한 공지', '/saved', FeatureKind.memberScreen),
-  person('내 정보', '/me', FeatureKind.tab);
+  courses('내 과목', '/courses', FeatureKind.memberScreen, '과제와 영상 마감, 과목 공지를 모아 봐요', '집현캠퍼스 이러닝 숙제 수업 강의', isNew: true),
+  map('지도', '/map', FeatureKind.screen, '건물 위치와 오늘 행사를 봐요', '길 찾기 캠퍼스 관심 편의점 편의시설'),
+  cafeteria('교내 식당', '/cafeteria', FeatureKind.memberScreen, '식당 메뉴와 가격, 영업시간을 봐요', '밥 학식 점심 저녁 아침 학생회관 학관 기숙사 식단'),
+  classroom('공간 예약', '/classrooms', FeatureKind.screen, '빈 강의실과 스터디룸을 찾아 예약해요', '자리 라운지 S-Lounge 회의실 팀플 도서관 학술정보원'),
+  readingRoom('열람실', '/reading-rooms', FeatureKind.screen, '도서관에 빈자리가 있는지 봐요', '자리 좌석 공부 학술정보원'),
+  community('게시판', '/community?tab=boards', FeatureKind.tab, '세종대 학생끼리 묻고 이야기해요', '커뮤니티 글 익명 자유 새내기 댓글'),
+  feed('피드', '/community?tab=feed', FeatureKind.tab, '사진과 스토리를 올리고 봐요', '인스타 커뮤니티 친구'),
+  chat('채팅', '/chat', FeatureKind.memberScreen, '친구, 팀, 과목 채팅을 모아 봐요', '대화 메시지 톡 팀플 조별 과제 채팅방', isNew: true),
+  friends('친구', '/friends', FeatureKind.memberScreen, 'QR이나 이름으로 친구를 추가해요', '친구 찾기 신청 큐알', isNew: true),
+  clubs('동아리', '/clubs', FeatureKind.screen, '모집 중인 동아리를 찾아봐요', '소모임 가입 부원 지원'),
+  market('장터', '/market', FeatureKind.memberScreen, '사고팔고, 같이 사고, 같이 먹어요', '중고 거래 전공책 교재 판매 팔기 사기 공동구매 공구 심부름 나눔 알바'),
+  services('세종 앱 모음', '/services', FeatureKind.screen, '학교생활에 쓸 만한 앱을 모았어요', '사이트 서비스 홍보 개발'),
+  freshman('신입생 꿀팁', '/freshman', FeatureKind.screen, '입학하고 챙길 일을 알려 줘요', '새내기 1학년 오티 입학'),
+  timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen, '강의를 골라 시간표를 만들어요', '마법사 만들기 수업 학점 공강'),
+  registration('수강신청 연습', '/registration', FeatureKind.memberScreen, '실제 화면처럼 미리 해 봐요', '수강 신청 티켓팅 매크로'),
+  reviews('강의평', '/reviews', FeatureKind.memberScreen, '먼저 들은 학생의 평가를 봐요', '강의 평가 교수 후기 꿀강 별점'),
+  evaluation(
+    '학교 강의평가',
+    '/reviews/evaluation',
+    FeatureKind.memberScreen,
+    '학교 강의평가를 한 번에 끝내요',
+    '강평 만족도 강의의견 교수',
+    isNew: true,
+  ),
+  exams('족보', '/exams', FeatureKind.memberScreen, '시험 자료를 보고 올려요', '기출 중간고사 기말고사 문제'),
+  classics('고전독서 시험 예약', '/classics', FeatureKind.memberScreen, '책과 시간을 골라 시험을 예약해요', '졸업 인증 고특 독서', isNew: true),
+  graduate('대학원 모집', '/graduate', FeatureKind.screen, '대학원 모집 일정을 봐요', '석사 박사 원서 접수 진학'),
+  labs('대학원 연구실', '/graduate/labs', FeatureKind.screen, '연구분야로 교수와 연구실을 찾아요', '랩 랩실 전공'),
+  recruits('연구실 모집', '/graduate/recruits', FeatureKind.memberScreen, '연구생을 찾는 글을 모아 봐요', '학부연구생 랩 석사 박사 인턴'),
+  search('질문', '/search', FeatureKind.screen, '공지와 기능을 물어보면 찾아 드려요', 'AI 챗봇 검색 도움말'),
+  knowledge('내 브레인', '/knowledge', FeatureKind.screen, '저장한 공지를 이어서 봐요', '지식 그래프 서류 마감'),
+  bookmark('저장한 공지', '/saved', FeatureKind.memberScreen, '저장한 공지를 마감 순서로 봐요', '북마크 책갈피 스크랩 장학금'),
+  person(
+    '내 정보',
+    '/me',
+    FeatureKind.tab,
+    '지원할 수 있는 공지와 성적을 봐요',
+    '마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야 알림 설정 문의 비밀번호 로그아웃 탈퇴',
+  );
 
-  const AppFeature(this.label, this.path, this.kind, {this.isNew = false});
+  const AppFeature(this.label, this.path, this.kind, this.about, this.keywords, {this.isNew = false});
 
   final String label;
   final String path;
   final FeatureKind kind;
+
+  /// 전체 메뉴에서 이름 아래에 보이는 한 줄. 서버의 FeatureGuide, 웹의 features.ts와 같다.
+  final String about;
+
+  /// 이름과 설명에 없지만 이 기능을 찾을 때 칠 만한 말.
+  final String keywords;
 
   /// 새로 메뉴에 올린 기능. 메뉴를 한 번 보기 전까지 표시가 붙는다.
   final bool isNew;
@@ -41,6 +64,7 @@ enum AppFeature {
 
 const menuGroups = {
   '수업': [
+    AppFeature.courses,
     AppFeature.timetable,
     AppFeature.registration,
     AppFeature.reviews,
@@ -50,7 +74,14 @@ const menuGroups = {
     AppFeature.readingRoom,
     AppFeature.classics,
   ],
-  '커뮤니티': [AppFeature.community, AppFeature.clubs, AppFeature.market],
+  '커뮤니티': [
+    AppFeature.community,
+    AppFeature.feed,
+    AppFeature.chat,
+    AppFeature.friends,
+    AppFeature.clubs,
+    AppFeature.market,
+  ],
   '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services, AppFeature.freshman],
   '대학원': [AppFeature.graduate, AppFeature.labs, AppFeature.recruits],
   '마이': [AppFeature.search, AppFeature.knowledge, AppFeature.bookmark, AppFeature.person],

@@ -179,7 +179,7 @@ export type HomeData = {
 };
 export type Activity = { eligibleNow: number; saved: number; closingThisWeek: number; unlocks: HomeData["unlocks"]; byCategory: (KnowledgeGroup & { saved: number; viewed: number })[] };
 
-/** 교수면 documentId와 category가 null이고 description에 학과와 연구실 위치가 온다. 공지면 description이 null이다. */
+/** 교수면 documentId와 category가 null이고 description에 학과와 연구실 위치가 온다. 공지면 description이 null이다. 교내 식당과 기능 안내는 url이 /로 시작하는 우리 화면이다. */
 export type SearchSource = { sid: string; title: string; url: string; status: SaveCard["status"] } & (
   | { documentId: string; category: string; description: null }
   | { documentId: null; category: null; description: string }
