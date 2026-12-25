@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.academic.application.service;
 
 import com.twinfang.sejongcampus.academic.infrastructure.client.SisSession;
 import com.twinfang.sejongcampus.academic.infrastructure.client.SisSessionStore;
+import com.twinfang.sejongcampus.auth.application.service.ReviewAccount;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
@@ -21,11 +22,16 @@ public class SchoolSessionService {
 
   private final SisSessionStore sisSessionStore;
   private final MemberService memberService;
+  private final ReviewAccount reviewAccount;
+
+  public SisSession require(String studentId) {
+    reviewAccount.requireSchoolAccount(studentId);
+    return sisSessionStore.find(studentId).orElseThrow(() -> new CustomException(ErrorCode.SCHOOL_LOGIN_REQUIRED));
+  }
 
   public <T> T call(UUID memberId, Function<SisSession, T> work) {
     String studentId = memberService.getMember(memberId).getStudentId();
-    SisSession session = sisSessionStore.find(studentId)
-        .orElseThrow(() -> new CustomException(ErrorCode.SCHOOL_LOGIN_REQUIRED));
+    SisSession session = require(studentId);
     try {
       return work.apply(session);
     } catch (SejongAuthException e) {
