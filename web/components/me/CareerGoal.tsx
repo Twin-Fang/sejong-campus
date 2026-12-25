@@ -32,8 +32,9 @@ export function CareerGoal() {
     else toastError("하고 싶은 일을 적어 주세요.");
   }
   if (goal === null) return <>{me.careerGoal || "아직 적지 않았어요"} <Button variant="link" onClick={() => setGoal(me.careerGoal)}>{me.careerGoal ? "고치기" : "적기"}</Button></>;
+  // .dl은 안의 div를 모두 두 칸으로 나눠서 section을 쓴다
   return (
-    <div className={s.edit}>
+    <section className={s.edit}>
       <h2>어떤 일을 하고 싶어요?</h2>
       <p>적어 두면 맞는 소식을 먼저 챙겨 드려요.</p>
       <form onSubmit={submit} noValidate>
@@ -44,6 +45,6 @@ export function CareerGoal() {
         </p>
         {me.careerGoal ? <Button variant="link" onClick={() => save(null, "적은 값을 지웠어요")}>적은 값 지우기</Button> : null}
       </form>
-    </div>
+    </section>
   );
 }
