@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 /** 동아리에서 무엇을 할 수 있는지는 모두 여기서 정한다. 운영진은 부원이 할 수 있는 일을 모두 할 수 있다 */
 @Component
 @RequiredArgsConstructor
-class ClubAccess {
+public class ClubAccess {
 
   private final ClubMemberRepository clubMemberRepository;
 
@@ -41,7 +41,7 @@ class ClubAccess {
   }
 
   /** 운영진이 맡은 일과 권한을 준다 */
-  Managership requireManager(UUID clubId, UUID memberId) {
+  public Managership requireManager(UUID clubId, UUID memberId) {
     return clubMemberRepository.findManagership(clubId, memberId).orElseThrow(() -> new CustomException(ErrorCode.CLUB_MANAGER_ONLY));
   }
 

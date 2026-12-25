@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component;
 
 /** 운영진과 관리자가 내려받는 파일 */
 @Component
-class CsvDownload {
+public class CsvDownload {
 
-  ResponseEntity<String> respond(ClubCsv file) {
+  public ResponseEntity<String> respond(ClubCsv file) {
     return ResponseEntity.ok()
         .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
         .cacheControl(CacheControl.noStore())

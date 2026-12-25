@@ -7,7 +7,7 @@ import java.util.stream.Stream;
 /** 운영진과 관리자가 내려받는 CSV 파일 */
 public record ClubCsv(String name, String content) {
 
-  static ClubCsv of(String name, List<String> header, List<List<String>> rows) {
+  public static ClubCsv of(String name, List<String> header, List<List<String>> rows) {
     // BOM이 있어야 엑셀이 한글을 깨뜨리지 않는다
     return new ClubCsv(name, Stream.concat(Stream.of(header), rows.stream()).map(ClubCsv::toLine).collect(Collectors.joining("", "\uFEFF", "")));
   }
