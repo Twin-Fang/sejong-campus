@@ -37,6 +37,9 @@ enum AppFeature {
   knowledge('내 브레인', '/knowledge', FeatureKind.screen, '저장한 공지를 이어서 봐요', '지식 그래프 서류 마감'),
   bookmark('저장한 공지', '/saved', FeatureKind.memberScreen, '저장한 공지를 마감 순서로 봐요', '북마크 책갈피 스크랩 장학금'),
   person('내 정보', '/me', FeatureKind.tab, '지원할 수 있는 공지와 성적을 봐요', '마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야'),
+
+  /// 홈을 꾸미는 화면은 앱에만 있어 웹의 전체 메뉴에는 없다.
+  homeEdit('홈 꾸미기', '/home/edit', FeatureKind.memberScreen, '볼 소식과 바로가기, 순서를 골라요', '개인화 편집 위젯 숨기기 첫 화면 구성 바꾸기'),
   settings('설정', '/settings', FeatureKind.screen, '알림, 계정, 문의를 한곳에서 봐요', '알림 설정 진동 문의 비밀번호 로그아웃 탈퇴 약관 버전 집현캠퍼스 연결');
 
   const AppFeature(this.label, this.path, this.kind, this.about, this.keywords, {this.isNew = false});
@@ -81,7 +84,14 @@ const menuGroups = {
   ],
   '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services, AppFeature.freshman],
   '대학원': [AppFeature.graduate, AppFeature.labs, AppFeature.recruits],
-  '마이': [AppFeature.search, AppFeature.knowledge, AppFeature.bookmark, AppFeature.person, AppFeature.settings],
+  '마이': [
+    AppFeature.search,
+    AppFeature.knowledge,
+    AppFeature.bookmark,
+    AppFeature.person,
+    AppFeature.homeEdit,
+    AppFeature.settings,
+  ],
 };
 
 /// 홈에 한 줄로 놓는 기능. 대학원 연구실은 대학원 모집 화면에서 간다.
