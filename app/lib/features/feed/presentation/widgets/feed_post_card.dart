@@ -165,11 +165,13 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
                     child: Transform.scale(scale: AppMotion.bounce.transform((at / .5).clamp(0, 1)), child: child),
                   );
                 },
-                child: const Center(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 40)]),
-                    child: LineIcon(heartPath, size: 120, color: AppColors.onSolid, filled: true, strokeWidth: 1),
-                  ),
+                // 밝은 사진에서도 보이게 조금 큰 어두운 하트를 뒤에 둔다
+                child: const Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    LineIcon(heartPath, size: 128, color: Color(0x40000000), filled: true, strokeWidth: 1),
+                    LineIcon(heartPath, size: 120, color: AppColors.onSolid, filled: true, strokeWidth: 1),
+                  ],
                 ),
               ),
             ),

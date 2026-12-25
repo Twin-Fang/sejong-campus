@@ -201,6 +201,8 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
               ),
               SafeArea(
                 top: false,
+                // 키보드가 떠도 사진의 자리가 바뀌지 않는다
+                maintainBottomViewPadding: true,
                 child: Padding(
                   key: _footer,
                   padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),

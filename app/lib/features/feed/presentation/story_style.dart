@@ -15,23 +15,20 @@ const storyTextStyle = TextStyle(
   shadows: [Shadow(color: Color(0x99000000), blurRadius: 12)],
 );
 
-/// 위쪽 글자가 읽히게 사진 위를 어둡게 한다.
+/// 흰 글자가 읽히게 사진의 위와 아래를 어둡게 한다.
 class StoryShade extends StatelessWidget {
   const StoryShade({super.key});
 
   @override
-  Widget build(BuildContext context) => const Positioned(
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 200,
+  Widget build(BuildContext context) => const Positioned.fill(
     child: IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0x99000000), Color(0x00000000)],
+            colors: [Color(0x99000000), Color(0x00000000), Color(0x00000000), Color(0x80000000)],
+            stops: [0, .25, .7, 1],
           ),
         ),
       ),

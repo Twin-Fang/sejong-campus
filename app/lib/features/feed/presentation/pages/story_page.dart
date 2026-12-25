@@ -143,6 +143,8 @@ class _StoriesState extends ConsumerState<_Stories> {
             onNotification: _onScroll,
             child: PageView.builder(
               controller: _pages,
+              // 옆 학생의 사진을 미리 받아 넘길 때 비어 보이지 않게 한다
+              allowImplicitScrolling: true,
               itemCount: groups.length,
               onPageChanged: (page) => setState(() => _page = page),
               itemBuilder: (_, index) => StoryStudent(
