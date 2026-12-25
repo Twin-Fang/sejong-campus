@@ -40,7 +40,7 @@ public class AdminClubService {
   private final ClubService clubService;
   private final ApplicationEventPublisher eventPublisher;
   private final ClubMembershipService membershipService;
-  private final ClubChatService clubChatService;
+  private final ClubManagerService clubManagerService;
   private final MemberRepository memberRepository;
   private final AdminActionRepository adminActionRepository;
 
@@ -75,7 +75,7 @@ public class AdminClubService {
     }
     application.handle(request.status(), request.rejectReason(), adminName);
     if (request.status() == ClubApplicationStatus.APPROVED) {
-      clubMemberRepository.addManager(application.getClubId(), application.getMemberId(), application.getRole());
+      clubManagerService.approve(application.getClubId(), application.getMemberId(), application.getRole());
     }
     adminActionRepository.insert(adminName, AdminActionType.valueOf("CLUB_APPLICATION_" + request.status()),
         studentId(application.getMemberId()), clubName(application.getClubId()) + " · " + application.getRole());
@@ -83,11 +83,7 @@ public class AdminClubService {
   }
 
   public void removeManager(UUID clubId, UUID memberId, String adminName) {
-    clubMemberRepository.lock(clubId);
-    if (clubMemberRepository.removeManager(clubId, memberId) == 0) {
-      throw notFound();
-    }
-    clubChatService.removeOutsider(clubId, memberId);
+    clubManagerService.remove(clubId, memberId);
     adminActionRepository.insert(adminName, AdminActionType.CLUB_MANAGER_REMOVE, studentId(memberId), clubName(clubId));
   }
 

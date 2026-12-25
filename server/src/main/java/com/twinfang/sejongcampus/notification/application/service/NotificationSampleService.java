@@ -91,6 +91,9 @@ public class NotificationSampleService {
       case CLUB_RECRUIT_TODAY -> new Sample(clubName(targets) + " 모집이 오늘 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
       case CLUB_MEMBER -> new Sample(clubName(targets) + " 부원이 됐어요", "동아리에서 부원과 채팅방을 확인해 보세요.",
           targets.club().map(club -> "/clubs/" + club.id()).orElse("/clubs"));
+      case CLUB_MANAGER -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 부원과 명부를 관리할 수 있어요.", "/clubs/mine");
+      case CLUB_ROSTER -> new Sample(clubName(targets) + " 명부를 확인해 주세요", "내 정보가 맞는지 보고 알려 주세요.",
+          targets.club().map(club -> "/clubs/" + club.id() + "/roster/me").orElse("/clubs/mine"));
       case CLUB_APPLICATION -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 소개를 고치고 모집 글을 올릴 수 있어요.", "/clubs/mine");
       case FRIEND_REQUEST -> new Sample("세종이 님이 친구 요청을 보냈어요", "24학번 컴퓨터공학과", "/friends");
       case FRIEND_ADDED -> new Sample("세종이 님과 친구가 됐어요", "24학번 컴퓨터공학과", "/friends");

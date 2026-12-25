@@ -74,12 +74,16 @@ public final class EligibilityJudge {
     return Outcome.of(grades.contains(mine), "내 학년 " + mine + "학년 기준");
   }
 
-  private static Outcome enrollment(String status, List<String> statuses) {
-    // 포털 값이 "재학생", "재학중"처럼 올 수 있어 앞부분으로 맞춘다
-    String mine = status == null ? null : Stream.of("졸업예정", "졸업", "수료", "휴학", "재학")
+  /** 포털 값이 "재학생", "재학중"처럼 올 수 있어 앞부분으로 맞춘다. 모르는 값이면 null이다 */
+  public static String enrollmentOf(String status) {
+    return status == null ? null : Stream.of("졸업예정", "졸업", "수료", "휴학", "재학")
         .filter(status.replace(" ", "")::startsWith)
         .findFirst()
         .orElse(null);
+  }
+
+  private static Outcome enrollment(String status, List<String> statuses) {
+    String mine = enrollmentOf(status);
     if (mine == null || statuses == null || statuses.isEmpty()) {
       return Outcome.unknown();
     }
