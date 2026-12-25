@@ -7,6 +7,7 @@ import '../../features/meet/presentation/pages/meet_invite_page.dart';
 import '../../features/meet/presentation/pages/meet_join_page.dart';
 import '../../features/meet/presentation/pages/meet_room_page.dart';
 import '../../features/meet/presentation/pages/meets_page.dart';
+import '../../features/meet/presentation/widgets/meet_gate.dart';
 import '../member_page.dart';
 
 /// 약속의 주소. /meets/:id는 서버(MeetService)가 알림에 넣는 주소이고, /meets/join은 초대 링크와 QR의 주소다.
@@ -16,7 +17,7 @@ List<RouteBase> meetRoutes(SessionStore session) => [
   GoRoute(
     path: '/meets/new',
     builder: (_, state) =>
-        memberPage(session, GuestTab.meets, MeetCreatePage(roomId: state.uri.queryParameters['room'])),
+        memberPage(session, GuestTab.meets, MeetGate(child: MeetCreatePage(roomId: state.uri.queryParameters['room']))),
   ),
   GoRoute(
     path: '/meets/join',
@@ -25,12 +26,19 @@ List<RouteBase> meetRoutes(SessionStore session) => [
   ),
   GoRoute(
     path: '/meets/:id',
-    builder: (_, state) =>
-        memberPage(session, GuestTab.meets, MeetRoomPage(key: state.pageKey, id: state.pathParameters['id']!)),
+    builder: (_, state) => memberPage(
+      session,
+      GuestTab.meets,
+      MeetGate(
+        key: state.pageKey,
+        child: MeetRoomPage(id: state.pathParameters['id']!),
+      ),
+    ),
   ),
   GoRoute(
     path: '/meets/:id/edit',
-    builder: (_, state) => memberPage(session, GuestTab.meets, MeetEditPage(id: state.pathParameters['id']!)),
+    builder: (_, state) =>
+        memberPage(session, GuestTab.meets, MeetGate(child: MeetEditPage(id: state.pathParameters['id']!))),
   ),
   GoRoute(
     path: '/meets/:id/invite',
