@@ -96,7 +96,7 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
   Widget _rows(OpenList data) {
     final rows = [
       for (final notice in data.page.rows)
-        if (!_closed(notice)) notice,
+        if (!isClosedToday(notice)) notice,
     ];
     final shown = _all ? rows : rows.take(_first).toList();
     final left = data.page.total - (data.page.rows.length - rows.length) - shown.length;
@@ -104,7 +104,7 @@ class _OpenSectionState extends ConsumerState<OpenSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (shown.isEmpty && left <= 0) const SectionNote('새 공지가 올라오면 여기에 보여 드릴게요.'),
-        for (final notice in shown) _OpenRow(notice),
+        for (final notice in shown) OpenNoticeRow(notice),
         if (left > 0) AppButton(label: '$left개 더 보기', neutral: true, onPressed: _loading ? null : () => _more(data)),
       ],
     );
@@ -118,12 +118,15 @@ const _downPath = 'M6 9l6 6 6-6';
 bool _today(Notice notice) => notice.applyEnd != null && daysLeft(notice.applyEnd!) == 0;
 
 /// 오늘 닫힌 공지. 서버의 목록은 날짜로만 걸러서 시각이 지난 것도 온다.
-bool _closed(Notice notice) => _today(notice) && notice.applyEndTime != null && closesIn(notice.applyEndTime).isEmpty;
+bool isClosedToday(Notice notice) =>
+    _today(notice) && notice.applyEndTime != null && closesIn(notice.applyEndTime).isEmpty;
 
-class _OpenRow extends StatelessWidget {
-  const _OpenRow(this.notice);
+/// 지금 신청할 수 있는 공지 한 줄: 남은 날, 제목, 올라온 곳.
+class OpenNoticeRow extends StatelessWidget {
+  const OpenNoticeRow(this.notice, {super.key, this.trailing});
 
   final Notice notice;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -133,6 +136,7 @@ class _OpenRow extends StatelessWidget {
     return HomeRow(
       notice: notice,
       onTap: () => context.push('/notices/${notice.id}'),
+      trailing: trailing,
       children: [
         Text(
           _today(notice) && notice.applyEndTime != null ? '오늘 ${notice.applyEndTime}까지' : leftLabel(end),

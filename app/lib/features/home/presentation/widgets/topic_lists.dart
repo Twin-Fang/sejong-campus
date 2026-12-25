@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/keep_words.dart';
+import '../../../../core/links/open_link.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/notice_toast.dart';
+import '../../../notice/presentation/notice_labels.dart';
+import '../../../notice/presentation/widgets/loadable.dart';
+import '../../../saves/presentation/widgets/save_button.dart';
+import '../../domain/entities/freshman_tip.dart';
+import '../../domain/entities/home_layout.dart';
+import '../providers/home_data_providers.dart';
+import '../providers/retry_student.dart';
+import '../providers/week_provider.dart';
+import 'home_section.dart';
+import 'open_section.dart';
+
+const _first = 3;
+
+/// 한 분야나 우리 학과에서 지금 신청할 수 있는 공지. 첫 구역의 오늘에 나온 공지는 뺀다.
+class TopicNoticeList extends ConsumerWidget {
+  const TopicNoticeList({super.key, required this.topic});
+
+  final HomeTopic topic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = topicNoticesProvider(topic);
+    return Loadable(
+      value: ref.watch(provider),
+      onRetry: () => retryStudent(ref, provider),
+      builder: (found) {
+        final today = {for (final item in ref.watch(weekProvider).days.first.items) item.noticeId};
+        final rows = [
+          for (final notice in found)
+            if (!today.contains(notice.id) && !isClosedToday(notice)) notice,
+        ];
+        if (rows.isEmpty) {
+          return SectionNote(
+            topic == HomeTopic.department ? '우리 학과에 신청할 수 있는 공지가 올라오면 여기에 보여요.' : '${topic.label} 공지가 새로 올라오면 여기에 보여요.',
+          );
+        }
+        return _MoreRows([for (final notice in rows) OpenNoticeRow(notice, trailing: SaveButton(notice: notice))]);
+      },
+    );
+  }
+}
+
+/// 지금 모집하는 연구실. 글은 웹의 대학원 화면에서 연다.
+class LabRecruitList extends ConsumerWidget {
+  const LabRecruitList({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Loadable(
+      value: ref.watch(labRecruitsProvider),
+      onRetry: () => retryStudent(ref, labRecruitsProvider),
+      builder: (rows) {
+        if (rows.isEmpty) return const SectionNote('연구실에서 모집 글을 올리면 여기에 보여요.');
+        return _MoreRows([
+          for (final row in rows)
+            _TextRow(
+              title: row.title,
+              detail: '${row.professor} 교수님 연구실',
+              accent: row.endsOn == null ? null : leftLabel(row.endsOn),
+              onTap: () => openOnWeb(context, '/graduate/recruits/${row.id}'),
+            ),
+        ]);
+      },
+    );
+  }
+}
+
+/// 1학년이 챙길 일. 누르면 학교의 원문을 연다.
+class FreshmanList extends StatelessWidget {
+  const FreshmanList({super.key});
+
+  Future<void> _open(BuildContext context, String url) async {
+    if (await openWebLink(url) || !context.mounted) return;
+    showErrorNotice(context, '원문을 열지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+  }
+
+  @override
+  Widget build(BuildContext context) => _MoreRows([
+    for (final tip in freshmanTips)
+      _TextRow(title: tip.title, detail: tip.text, onTap: () => _open(context, tip.source)),
+  ]);
+}
+
+/// 3줄을 먼저 보이고 나머지는 펼친다.
+class _MoreRows extends StatefulWidget {
+  const _MoreRows(this.rows);
+
+  final List<Widget> rows;
+
+  @override
+  State<_MoreRows> createState() => _MoreRowsState();
+}
+
+class _MoreRowsState extends State<_MoreRows> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = widget.rows;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ..._all ? rows : rows.take(_first),
+        if (!_all && rows.length > _first)
+          AppButton(
+            label: '${rows.length - _first}개 더 보기',
+            neutral: true,
+            onPressed: () => setState(() => _all = true),
+          ),
+      ],
+    );
+  }
+}
+
+class _TextRow extends StatelessWidget {
+  const _TextRow({required this.title, required this.detail, required this.onTap, this.accent});
+
+  final String title;
+  final String detail;
+  final String? accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpace.s2,
+          children: [
+            Text(keepWords(title), style: textTheme.bodyLarge),
+            Text(keepWords(detail), style: textTheme.bodyMedium),
+            if (accent case final accent?)
+              Text(
+                accent,
+                style: textTheme.bodyMedium?.copyWith(color: context.colors.fgBrand, fontWeight: AppFont.bold),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

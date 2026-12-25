@@ -1,0 +1,29 @@
+/* 사진과 파일 넣기. 이슈 #851에서 고른 시안 나의 값이다 */
+.buttons { display: flex; align-items: center; gap: 4px; }
+.buttons button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--seed-radius-r3); background: none; color: inherit; font-size: var(--font-15); font-weight: 700; cursor: pointer; }
+.buttons button:hover:not(:disabled) { background: var(--seed-color-bg-neutral-weak); }
+.buttons button:disabled { color: var(--seed-color-fg-neutral-subtle); cursor: default; }
+.buttons small { padding: 0 4px; font-size: var(--font-14); color: var(--seed-color-fg-neutral-subtle); }
+
+.photos { display: flex; gap: 10px; margin: 0; padding: 10px 0 4px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+.photos li { position: relative; flex: none; }
+.photos img { display: block; border-radius: var(--seed-radius-r3_5); object-fit: cover; background: var(--seed-color-bg-neutral-weak); }
+.photos button { position: absolute; top: 0; right: 0; display: grid; place-items: start end; width: 44px; height: 44px; padding: 6px; border: 0; border-radius: var(--seed-radius-r3_5); background: none; cursor: pointer; }
+.photos i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgb(0 0 0 / .55); color: var(--seed-color-palette-static-white); }
+
+.documents { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.documents li { display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 12px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); }
+.documents b { flex: none; display: grid; place-items: center; width: 40px; height: 44px; border-radius: var(--seed-radius-r2); background: var(--seed-color-palette-gray-800); color: var(--seed-color-palette-static-white); font-size: 11px; font-weight: 800; }
+.documents b[data-type="PDF"] { background: var(--seed-color-fg-brand); }
+.documents b:is([data-type="HWP"], [data-type="HWPX"]) { background: var(--seed-color-palette-blue-700); }
+.documents b:is([data-type="XLS"], [data-type="XLSX"]) { background: var(--seed-color-palette-green-700); }
+.documents span { flex: 1; min-width: 0; }
+.documents strong { display: block; overflow: hidden; font-size: var(--font-15); line-height: 22px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.documents small { display: block; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-subtle); }
+.documents button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--seed-color-fg-neutral-subtle); cursor: pointer; }
+
+.field { padding: 8px 0 12px; }
+.field .buttons { gap: 8px; }
+.field .buttons button { background: var(--seed-color-bg-neutral-weak); }
+
+.buttons button:focus-visible, .photos button:focus-visible, .documents button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }

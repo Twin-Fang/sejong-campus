@@ -1,3 +1,4 @@
+import '../../../home/data/models/home_layout_model.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/avatar.dart';
 import '../../domain/entities/introduction.dart';
@@ -12,6 +13,7 @@ Me meFromJson(Map<String, dynamic> json) {
   final language = json['language'] as Map<String, dynamic>?;
   final secondMajor = json['secondMajor'] as Map<String, dynamic>?;
   final introduction = json['introduction'] as Map<String, dynamic>?;
+  final homeLayout = json['homeLayout'] as Map<String, dynamic>?;
   return Me(
     id: json['id'] as String,
     name: json['name'] as String,
@@ -38,6 +40,7 @@ Me meFromJson(Map<String, dynamic> json) {
     avatar: Avatar.of(json['avatar']),
     introduction: introduction == null ? null : _introductionFromJson(introduction),
     profileHidden: json['profileHidden'] as bool? ?? false,
+    homeLayout: homeLayout == null ? null : homeLayoutFromJson(homeLayout),
   );
 }
 

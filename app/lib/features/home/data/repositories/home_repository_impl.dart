@@ -19,13 +19,22 @@ class HomeRepositoryImpl implements HomeRepository {
   Future<List<CampusEvent>> getCampusEvents() => _rows(_remote.getCampusEvents, eventFromJson);
 
   @override
-  Future<OpenPage> getOpenPage({required int page, NoticeCategory? category, String? department}) =>
-      guardRequest(() async {
-        final json = await _remote.getOpenPage(page, category?.name.toUpperCase(), department);
-        return OpenPage([
-          for (final row in json['content'] as List<dynamic>) noticeFromJson(row as Map<String, dynamic>),
-        ], (json['page'] as Map<String, dynamic>)['totalElements'] as int);
-      });
+  Future<OpenPage> getOpenPage({
+    required int page,
+    NoticeCategory? category,
+    String? department,
+    bool departmentOnly = false,
+  }) => guardRequest(() async {
+    final json = await _remote.getOpenPage(
+      page,
+      category?.name.toUpperCase(),
+      department,
+      departmentOnly: departmentOnly,
+    );
+    return OpenPage([
+      for (final row in json['content'] as List<dynamic>) noticeFromJson(row as Map<String, dynamic>),
+    ], (json['page'] as Map<String, dynamic>)['totalElements'] as int);
+  });
 
   @override
   Future<Map<NoticeCategory, int>> getOpenCategories(String? department) => guardRequest(
@@ -37,6 +46,9 @@ class HomeRepositoryImpl implements HomeRepository {
 
   @override
   Future<List<UpcomingNotice>> getUpcoming() => _rows(_remote.getUpcoming, upcomingFromJson);
+
+  @override
+  Future<List<LabRecruit>> getLabRecruits() => _rows(_remote.getLabRecruits, labRecruitFromJson);
 
   @override
   Future<List<Recommendation>> getRecommendations() => _rows(_remote.getRecommendations, recommendationFromJson);

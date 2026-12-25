@@ -4,7 +4,9 @@ import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../notice/presentation/notice_labels.dart';
+import '../../../notice/domain/entities/notice.dart';
 import '../../domain/entities/home_data.dart';
+import '../../domain/entities/home_layout.dart';
 import '../../home_providers.dart';
 
 /// 내 학과. 로그인하지 않았거나 내 정보를 못 읽어도 공개 공지는 보인다.
@@ -101,3 +103,30 @@ final recommendationsProvider = FutureProvider.autoDispose<List<Recommendation>>
 final picksProvider = FutureProvider.autoDispose.family<List<ContestPick>, PickKind>(
   (ref, kind) => _forStudent(ref, const [], (_) => ref.read(homeRepositoryProvider).getPicks(kind)),
 );
+
+/// 내 소식의 한 주제에서 지금 신청할 수 있는 공지. 분야가 있는 주제와 우리 학과만 쓴다.
+final topicNoticesProvider = FutureProvider.autoDispose.family<List<Notice>, HomeTopic>(
+  (ref, topic) => _forStudent(ref, const [], (me) async {
+    final page = await ref
+        .read(homeRepositoryProvider)
+        .getOpenPage(
+          page: 0,
+          category: topic.category,
+          department: me.major,
+          departmentOnly: topic == HomeTopic.department,
+        );
+    return page.rows;
+  }),
+);
+
+final labRecruitsProvider = FutureProvider.autoDispose<List<LabRecruit>>(
+  (ref) => _forStudent(ref, const [], (_) => ref.read(homeRepositoryProvider).getLabRecruits()),
+);
+
+/// 내 홈의 구성. 꾸미지 않았으면 학년과 관심 분야로 정한다. 내 정보를 처음 받는 동안에는 null이다.
+final homeLayoutProvider = Provider.autoDispose<HomeLayout?>((ref) {
+  final student = ref.watch(meProvider);
+  if (student.isReloading || (student.isLoading && !student.hasValue)) return null;
+  final me = student.value;
+  return me?.homeLayout ?? HomeLayout.recommended(HomeStage.ofGrade(me?.grade), me?.interests ?? const []);
+});
