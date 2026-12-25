@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { changeClubSave, getClubs, getMyClubs, type ClubSummary } from "@/lib/api";
-import { seoulToday } from "@/lib/club";
+import { getClubs, getMyClubs, type ClubSummary } from "@/lib/api";
+import { saveClub, seoulToday } from "@/lib/club";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
 
@@ -19,8 +19,9 @@ export function useClubs() {
     return () => { alive = false; };
   }, [signedIn]);
   async function save(id: string, next: boolean) {
-    await changeClubSave(id, next);
+    const message = await saveClub(id, next);
     setSaved((old) => (next ? [id, ...old] : old.filter((it) => it !== id)));
+    return message;
   }
   return { clubs, saved, save, error, today };
 }
