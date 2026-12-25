@@ -1,10 +1,9 @@
 package com.twinfang.sejongcampus.event.application.service;
 
-import com.twinfang.sejongcampus.club.application.service.ClubRosterService.RosterFile;
+import com.twinfang.sejongcampus.club.application.service.ClubCsv;
 import com.twinfang.sejongcampus.club.application.service.ClubTimes;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
-import com.twinfang.sejongcampus.common.core.CsvText;
 import com.twinfang.sejongcampus.event.application.dto.request.EventCheckInRequest;
 import com.twinfang.sejongcampus.event.application.dto.request.EventRequest;
 import com.twinfang.sejongcampus.event.application.dto.response.EventCheckInResponse;
@@ -28,6 +27,7 @@ import com.twinfang.sejongcampus.event.infrastructure.repository.EntryRepository
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -126,13 +126,15 @@ public class EventHostService {
     return entryRepository.findPeople(eventId, query, PageRequest.of(page, size)).map(EventPersonResponse::from);
   }
 
-  public RosterFile download(UUID eventId, UUID managerId) {
+  public ClubCsv download(UUID eventId, UUID managerId) {
     EntryEvent event = requireManaged(eventId, managerId);
-    Stream<String> lines = entryRepository.findPeople(eventId, "", PageRequest.of(0, Integer.MAX_VALUE)).stream().map(EventPersonResponse::from)
-        .map(it -> CsvText.toLine(String.valueOf(it.number()), it.name(), it.department(), it.admissionYear(), labelOf(it.state()),
-            it.receivedAt() == null ? "" : RECEIVED_AT.format(it.receivedAt())));
-    return new RosterFile("%s_신청_%s.csv".formatted(event.name(), LocalDate.now(ClubTimes.SEOUL)),
-        CsvText.toFile(Stream.concat(Stream.of(CsvText.toLine("순번", "이름", "학과", "입학 연도", "상태", "받은 때")), lines)));
+    List<List<String>> rows = entryRepository.findPeople(eventId, "", PageRequest.of(0, Integer.MAX_VALUE)).stream()
+        .map(EventPersonResponse::from)
+        .map(it -> Arrays.asList(String.valueOf(it.number()), it.name(), it.department(), it.admissionYear(), labelOf(it.state()),
+            it.receivedAt() == null ? "" : RECEIVED_AT.format(it.receivedAt())))
+        .toList();
+    return ClubCsv.of("%s_신청_%s.csv".formatted(event.name(), LocalDate.now(ClubTimes.SEOUL)),
+        List.of("순번", "이름", "학과", "입학 연도", "상태", "받은 때"), rows);
   }
 
   /** 늦은 사람의 자리와 취소해서 빈 자리를 다음 순번에게 넘긴다. 기다리는 사람이 없으면 늦은 사람도 그대로 둔다 */

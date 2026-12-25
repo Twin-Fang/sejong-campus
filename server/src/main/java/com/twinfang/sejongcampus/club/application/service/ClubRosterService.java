@@ -11,15 +11,14 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterReposi
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterRepository.RosterRow;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
-import com.twinfang.sejongcampus.common.core.CsvText;
 import com.twinfang.sejongcampus.notification.application.service.NotificationRequested;
 import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -38,9 +37,6 @@ public class ClubRosterService {
   private final ClubRosterRepository rosterRepository;
   private final ClubRepository clubRepository;
   private final ApplicationEventPublisher eventPublisher;
-
-  public record RosterFile(String name, String content) {
-  }
 
   @Transactional(readOnly = true)
   public MyClubRosterResponse getMine(UUID clubId, UUID memberId) {
@@ -68,7 +64,7 @@ public class ClubRosterService {
   }
 
   @Transactional(readOnly = true)
-  public RosterFile download(UUID clubId, UUID managerId) {
+  public ClubCsv download(UUID clubId, UUID managerId) {
     clubAccess.requireManager(clubId, managerId);
     return download(clubId);
   }
@@ -99,15 +95,15 @@ public class ClubRosterService {
     return ClubRosterResponse.of(rosterRepository.findAll(clubId), rosterRepository.findAskedOn(clubId).orElse(null));
   }
 
-  RosterFile download(UUID clubId) {
+  ClubCsv download(UUID clubId) {
     List<Entry> entries = getRoster(clubId).entries();
-    Stream<String> lines = IntStream.range(0, entries.size()).mapToObj(index -> {
+    List<List<String>> rows = IntStream.range(0, entries.size()).mapToObj(index -> {
       Entry entry = entries.get(index);
-      return CsvText.toLine(String.valueOf(index + 1), entry.track(), entry.department(), entry.studentId(), entry.name(),
+      return Arrays.asList(String.valueOf(index + 1), entry.track(), entry.department(), entry.studentId(), entry.name(),
           entry.confirmed() ? "확인" : "확인 전");
-    });
-    String content = CsvText.toFile(Stream.concat(Stream.of(CsvText.toLine("번호", "계열", "학과", "학번", "이름", "확인 여부")), lines));
-    return new RosterFile("%s_명부_%s.csv".formatted(clubName(clubId), LocalDate.now(SEOUL)), content);
+    }).toList();
+    return ClubCsv.of("%s_명부_%s.csv".formatted(clubName(clubId), LocalDate.now(SEOUL)),
+        List.of("번호", "계열", "학과", "학번", "이름", "확인 여부"), rows);
   }
 
   /** 아직 확인하지 않은 사람에게 하루 한 번 알린다. 고칠 점을 남긴 사람은 운영진이 처리할 차례라 뺀다 */

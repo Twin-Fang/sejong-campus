@@ -25,6 +25,10 @@ public interface ClubPostRepository extends JpaRepository<ClubPost, UUID> {
   @Query(value = "SELECT * FROM club_post WHERE club_id = :clubId AND deleted_at IS NOT NULL ORDER BY deleted_at DESC, id", nativeQuery = true)
   List<ClubPost> findDeleted(UUID clubId);
 
+  /** 지원자는 글을 숨기거나 지운 뒤에도 자기 지원서를 본다 */
+  @Query(value = "SELECT * FROM club_post WHERE id = :id", nativeQuery = true)
+  Optional<ClubPost> findWithDeleted(UUID id);
+
   // 회원을 지운 뒤에 부른다. 지우지 않은 글은 쓴 운영진이 탈퇴해도 남긴다
   @Modifying
   @Query(value = "DELETE FROM club_post WHERE member_id IS NULL AND deleted_at IS NOT NULL", nativeQuery = true)

@@ -1,6 +1,6 @@
 package com.twinfang.sejongcampus.event.application.controller;
 
-import com.twinfang.sejongcampus.club.application.controller.RosterDownload;
+import com.twinfang.sejongcampus.club.application.controller.CsvDownload;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
 import com.twinfang.sejongcampus.event.application.dto.request.EventCheckInRequest;
 import com.twinfang.sejongcampus.event.application.dto.request.EventRequest;
@@ -39,7 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class EventHostController {
 
   private final EventHostService eventHostService;
-  private final RosterDownload rosterDownload;
+  private final CsvDownload csvDownload;
 
   @GetMapping("/options")
   public EventOptionsResponse getOptions(@AuthenticationPrincipal Jwt jwt) {
@@ -85,7 +85,7 @@ public class EventHostController {
 
   @GetMapping("/{id}/entries/download")
   public ResponseEntity<String> download(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return rosterDownload.respond(eventHostService.download(id, memberId(jwt)));
+    return csvDownload.respond(eventHostService.download(id, memberId(jwt)));
   }
 
   /** 늦었거나 취소한 자리를 다음 순번에게 넘긴다 */

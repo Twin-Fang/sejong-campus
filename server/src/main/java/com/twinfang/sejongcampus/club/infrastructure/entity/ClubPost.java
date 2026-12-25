@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.club.infrastructure.entity;
 
 import com.twinfang.sejongcampus.club.application.dto.request.ClubPostRequest;
 import com.twinfang.sejongcampus.club.core.ClubPostType;
+import com.twinfang.sejongcampus.club.core.RecruitQuestion;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,12 +10,16 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.type.SqlTypes;
 
 /** 모집 글과 소식. 소식의 시작하는 날은 행사가 열리는 날이고 없을 수 있다 */
 // 다른 관리자가 숨기는 것과 겹쳐도 지운 표시를 덮어쓰지 않게 바뀐 칸만 저장한다
@@ -24,6 +29,9 @@ import org.hibernate.annotations.SQLRestriction;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ClubPost extends BaseEntity {
+
+  // 지원서를 모르는 옛 앱은 링크가 없는 글에서 이 문구만 보여 준다
+  private static final String IN_APP_METHOD = "세종캠퍼스에서 지원서를 받아요. 앱을 새 버전으로 바꾸거나 웹에서 열면 지원할 수 있어요.";
 
   @Column(nullable = false, updatable = false)
   private UUID clubId;
@@ -52,6 +60,10 @@ public class ClubPost extends BaseEntity {
 
   private String linkUrl;
 
+  // 세종캠퍼스로 지원서를 받지 않으면 null이다
+  @JdbcTypeCode(SqlTypes.JSON)
+  private List<RecruitQuestion> applyQuestions;
+
   private Instant hiddenAt;
 
   private String hiddenBy;
@@ -71,8 +83,28 @@ public class ClubPost extends BaseEntity {
     this.startsOn = request.startsOn();
     this.endsOn = request.endsOn();
     this.target = request.target();
-    this.applyMethod = request.applyMethod();
-    this.linkUrl = request.linkUrl();
+    if (changesForm(request)) {
+      this.applyQuestions = request.toQuestions();
+    }
+    this.applyMethod = isInApp() ? IN_APP_METHOD : request.applyMethod();
+    this.linkUrl = isInApp() ? null : request.linkUrl();
+  }
+
+  public boolean isInApp() {
+    return applyQuestions != null;
+  }
+
+  /** 지원 방법이나 질문이 달라지는지. 옛 앱처럼 지원 방법을 보내지 않으면 지금 지원서를 그대로 둔다 */
+  public boolean changesForm(ClubPostRequest request) {
+    if (request.applyType() == null) {
+      return false;
+    }
+    List<RecruitQuestion> next = request.toQuestions();
+    if (next == null || applyQuestions == null) {
+      return next != applyQuestions;
+    }
+    return next.size() != applyQuestions.size()
+        || !IntStream.range(0, next.size()).allMatch(index -> next.get(index).isSame(applyQuestions.get(index)));
   }
 
   public void delete() {

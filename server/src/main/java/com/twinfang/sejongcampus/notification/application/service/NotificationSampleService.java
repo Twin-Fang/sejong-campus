@@ -89,6 +89,8 @@ public class NotificationSampleService {
       case CLUB_RECRUIT_START -> new Sample(clubName(targets) + " 모집이 오늘 시작했어요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
       case CLUB_RECRUIT_3_DAYS -> new Sample(clubName(targets) + " 모집이 3일 뒤 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
       case CLUB_RECRUIT_TODAY -> new Sample(clubName(targets) + " 모집이 오늘 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
+      case CLUB_RECRUIT_RESULT -> new Sample(clubName(targets) + " 지원 결과가 나왔어요", "지원서를 열어 확인해 보세요.", clubPath(targets));
+      case CLUB_RECRUIT_APPLIED -> new Sample(clubName(targets) + "에 새 지원서가 왔어요", "신입 부원을 모집해요", clubPath(targets));
       case CLUB_MEMBER -> new Sample(clubName(targets) + " 부원이 됐어요", "동아리에서 부원과 채팅방을 확인해 보세요.",
           clubPath(targets));
       case CLUB_MANAGER -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 부원과 명부를 관리할 수 있어요.", "/clubs/mine");
