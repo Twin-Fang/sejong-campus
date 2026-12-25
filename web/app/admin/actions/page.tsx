@@ -19,6 +19,7 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   CLUB_MEMBER_ADD: "동아리 부원으로 넣었어요", CLUB_MEMBER_REMOVE: "동아리 부원에서 뺐어요", CLUB_MANAGER_REMOVE: "동아리 운영진에서 뺐어요",
   CLUB_APPLICATION_APPROVED: "동아리 운영진 신청을 승인했어요", CLUB_APPLICATION_REJECTED: "동아리 운영진 신청을 돌려보냈어요",
   CLUB_POST_HIDE: "동아리 글을 숨겼어요", CLUB_POST_RESTORE: "동아리 글을 다시 보이게 했어요",
+  INQUIRY_OPEN: "문의를 처리 전으로 돌렸어요", INQUIRY_IN_PROGRESS: "문의를 처리 중으로 바꿨어요", INQUIRY_DONE: "문의를 처리함으로 바꿨어요", INQUIRY_ANSWER: "문의에 답변했어요",
   SHOWCASE_PENDING: "세종 앱 모음 신청을 처리 전으로 돌렸어요", SHOWCASE_APPROVED: "세종 앱 모음에 공개했어요", SHOWCASE_REJECTED: "세종 앱 모음 신청을 돌려보냈어요", SHOWCASE_HIDDEN: "세종 앱 모음에서 숨겼어요",
   SHOWCASE_AD_CREATE: "세종 앱 모음 광고를 넣었어요", SHOWCASE_AD_UPDATE: "세종 앱 모음 광고 기간을 바꿨어요", SHOWCASE_AD_DELETE: "세종 앱 모음 광고를 지웠어요" };
 

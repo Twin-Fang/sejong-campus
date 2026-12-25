@@ -3,6 +3,7 @@ import { ChatLive } from "@/components/chat/ChatLive";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { pageClass, TabBar } from "@/components/Nav";
+import { ScreenMemory } from "@/components/ScreenMemory";
 import { ServiceMove } from "@/components/ServiceMove";
 import { MeGate } from "@/lib/me";
 
@@ -16,6 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <TabBar />
       <Suspense><ServiceMove /></Suspense>
       <ChatLive />
+      <ScreenMemory />
     </MeGate>
   );
 }

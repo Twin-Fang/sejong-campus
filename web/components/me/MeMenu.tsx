@@ -17,7 +17,7 @@ function Groups({ groups, current, onPick }: { groups: MenuGroup[]; current: str
           return (
             <li key={key}>
               {/* next/link는 #만 바뀌면 hashchange를 내지 않아 a를 쓴다 */}
-              {href.startsWith("#") ? <a href={href} aria-current={here} onClick={onPick}>{title}</a> : <Link href={href}>{title}</Link>}
+              {href.startsWith("#") ? <a href={href} aria-current={here} onClick={onPick}>{title}</a> : <Link href={href} aria-current={here} onClick={onPick}>{title}</Link>}
             </li>
           );
         })}
