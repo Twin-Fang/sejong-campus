@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.member.core.AdmissionYear;
 import com.twinfang.sejongcampus.member.core.Avatar;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -59,6 +60,14 @@ public class FriendRepository {
         .param("memberId", memberId)
         .query((rs, row) -> toResponse(rs))
         .optional();
+  }
+
+  public List<FriendResponse> findReachable(UUID viewerId, Collection<UUID> memberIds) {
+    return jdbcClient.sql(SELECT + "WHERE m.id IN (:memberIds) AND " + REACHABLE + "ORDER BY m.name, m.id")
+        .param("viewerId", viewerId)
+        .param("memberIds", memberIds)
+        .query((rs, row) -> toResponse(rs))
+        .list();
   }
 
   public List<FriendResponse> findFriends(UUID viewerId) {

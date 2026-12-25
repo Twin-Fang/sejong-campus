@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icon, playHit, type IconName } from "./Icon";
 import { serviceOf, serviceTab, useTabDots, type Tab } from "./service";
@@ -44,7 +44,7 @@ export function NewDot({ tab }: { tab: Tab }) {
 
 /** 휴대폰(760px 이하)의 아래 메뉴. 떠 있는 유리 안에서 고른 자리의 방울이 옮겨 간다. 본체에서는 오른쪽에 질문 단추가 있고, 서비스 안에서는 메뉴가 오른쪽으로 옮겨 가며 왼쪽에 뒤로 가기 단추가 나타난다. */
 export function TabBar() {
-  const current = usePathname(), router = useRouter(), leave = useLeaveService();
+  const current = usePathname(), search = useSearchParams().toString(), router = useRouter(), leave = useLeaveService();
   const service = serviceOf(current), tabs: Tab[] = service?.tabs ?? TABS;
   const hidden = WRITING.test(current) && !service?.tabs.some((it) => it.href === current);
   // 메뉴가 바뀌면 앞의 칸을 그 자리에 잠깐 남겨 사라지게 한다. 메뉴가 없던 화면에서 왔으면 움직이지 않는다
@@ -63,7 +63,7 @@ export function TabBar() {
     });
   }, [before, tabs]);
   if (hidden) return null;
-  const chosen = service ? serviceTab(service, current) : TABS.findIndex((t) => [t.href, ...(t.also ?? [])].some((href) => isPlace(current, href)));
+  const chosen = service ? serviceTab(service, current, search) : TABS.findIndex((t) => [t.href, ...(t.also ?? [])].some((href) => isPlace(current, href)));
   return (
     <nav className={s.tabs} aria-label={service ? `${service.name} 메뉴` : "주요 화면"} data-in={service ? "" : undefined}>
       <button type="button" className={`hit ${s.glass} ${s.side} ${s.back}`} aria-label="뒤로" onClick={leave}><Icon name="arrow" size={28} /></button>
@@ -77,7 +77,7 @@ export function TabBar() {
       ) : null}
       <div ref={cells} className={s.cells} data-in={service ? "" : undefined}>
         {tabs.map((t, i) => (
-          <Link key={t.href} href={t.href} className="hit" data-on={i === chosen ? "" : undefined} aria-current={current === t.href ? "page" : undefined} onClick={(e) => playHit(e.currentTarget)}>
+          <Link key={t.href} href={t.href} className="hit" data-on={i === chosen ? "" : undefined} aria-current={i === chosen && current === t.href.split("?")[0] ? "page" : undefined} onClick={(e) => playHit(e.currentTarget)}>
             <Icon name={t.icon} size={24} />{t.label}<NewDot tab={t} />
           </Link>
         ))}

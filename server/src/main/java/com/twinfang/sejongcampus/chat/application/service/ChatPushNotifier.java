@@ -36,7 +36,7 @@ public class ChatPushNotifier {
   private final NotificationSender notificationSender;
   private final RabbitListenerEndpointRegistry listenerRegistry;
 
-  static String path(UUID roomId) {
+  public static String path(UUID roomId) {
     return "/chat/" + roomId;
   }
 

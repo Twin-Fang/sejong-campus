@@ -569,9 +569,11 @@ export type Block = { id: string; author: string; createdAt: string };
 export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER";
 export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 /** 좋아요, 신고, 차단하는 대상 */
-export type CommunityTarget = { kind: "posts" | "comments"; id: string };
+export type CommunityTarget = { kind: "posts" | "comments" | "feedPosts" | "feedComments" | "stories" | "members"; id: string };
 type PostBody = { boardId: string; title: string; content: string; fileIds: string[] };
-const COMMUNITY = "/api/community";
+const COMMUNITY = "/api/community", FEED = "/api/feed", STORIES = "/api/stories";
+const TARGETS: Record<CommunityTarget["kind"], string> = { posts: `${COMMUNITY}/posts`, comments: `${COMMUNITY}/comments`, feedPosts: `${FEED}/posts`, feedComments: `${FEED}/comments`, stories: STORIES, members: `${FEED}/members` };
+const targetPath = ({ kind, id }: CommunityTarget) => `${TARGETS[kind]}/${encodeURIComponent(id)}`;
 export const consentCommunity = () => (MOCK ? mock.consentCommunity() : request("PUT", `${COMMUNITY}/consent`));
 export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
 /** 글 목록에서 볼 곳. 둘 다 없으면 전체다 */
@@ -593,7 +595,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "INQUIRY_IMAGE";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);
@@ -607,10 +609,52 @@ export const getComments = (postId: string) => MOCK ? mockLabs.getComments(postI
 export const createComment = (postId: string, body: { parentId: string | null; content: string; authorDisplay: AuthorDisplay }) =>
   MOCK ? mockLabs.createComment(postId, body.content) : request<{ id: string }>("POST", `${COMMUNITY}/posts/${postId}/comments`, body);
 export const putComment = (id: string, content: string) => request("PUT", `${COMMUNITY}/comments/${id}`, { content });
-export const deleteContent = ({ kind, id }: CommunityTarget) => (MOCK ? mockLabs.deleteContent({ kind, id }) : request("DELETE", `${COMMUNITY}/${kind}/${id}`));
-export const setLike = ({ kind, id }: CommunityTarget, liked: boolean) => (MOCK ? mockLabs.setLike({ kind, id }, liked) : request(liked ? "PUT" : "DELETE", `${COMMUNITY}/${kind}/${id}/like`));
-export const reportContent = ({ kind, id }: CommunityTarget, reason: ReportReason) => request("PUT", `${COMMUNITY}/${kind}/${id}/report`, { reason });
-export const blockAuthor = ({ kind, id }: CommunityTarget) => request("PUT", `${COMMUNITY}/${kind}/${id}/block`);
+export const deleteContent = (target: CommunityTarget) => (MOCK ? mockLabs.deleteContent(target) : request("DELETE", targetPath(target)));
+export const setLike = (target: CommunityTarget, liked: boolean) => (MOCK ? mockLabs.setLike(target, liked) : request(liked ? "PUT" : "DELETE", `${targetPath(target)}/like`));
+/** 프로필(members)은 소개를 신고하는 것이라 주소가 다르다 */
+export const reportContent = (target: CommunityTarget, reason: ReportReason) => (target.kind === "members" ? reportProfile(target.id, reason) : request("PUT", `${targetPath(target)}/report`, { reason }));
+export const blockAuthor = (target: CommunityTarget) => request("PUT", `${targetPath(target)}/block`);
+
+// 사진 피드와 24시간 스토리(#907). 이름으로만 올린다. photo.path는 볼 수 있는 학생만 받는 사진이라 로그인 쿠키로 받는다
+export type FeedMember = { memberId: string; name: string; admissionYear: string; major: string | null; avatar: AvatarCode };
+/** 차례로 4:5, 1:1, 5:4. 한 글의 사진에 똑같이 적용한다 */
+export type FeedRatio = "PORTRAIT" | "SQUARE" | "LANDSCAPE";
+export type FeedAudience = "ALL" | "FRIENDS";
+export type FeedPhoto = { id: string; path: string };
+export type FeedPost = { id: string; author: FeedMember; content: string; ratio: FeedRatio; audience: FeedAudience; photos: FeedPhoto[]; mine: boolean; liked: boolean; saved: boolean; likeCount: number; commentCount: number; createdAt: string };
+/** nextCursor를 그대로 보내면 다음 글이 온다. 더 없으면 null이다 */
+export type FeedPageOf = { posts: FeedPost[]; nextCursor: string | null };
+/** 지웠거나 볼 수 없는 댓글은 답글이 있을 때만 오고 author와 content가 null이다 */
+export type FeedComment = { id: string; author: FeedMember | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number; createdAt: string; replies: FeedComment[] };
+export type FriendRelation = "NONE" | "REQUESTED" | "RECEIVED" | "FRIEND";
+/** introduction은 프로필을 공개한 학생과 나에게만 있다 */
+export type FeedProfile = { member: FeedMember; mine: boolean; relation: FriendRelation; introduction: Introduction | null; interests: string[]; postCount: number; hasStory: boolean; storySeen: boolean };
+export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; createdAt: string; expiresAt: string };
+/** stories는 오래된 것부터다. friend면 답장할 수 있다 */
+export type StoryGroup = { author: FeedMember; mine: boolean; friend: boolean; seen: boolean; stories: Story[] };
+export type StoryViewer = { member: FeedMember; viewedAt: string };
+const feedPage = (path: string, size: number, cursor?: string | null) => request<FeedPageOf>("GET", `${FEED}${path}?${new URLSearchParams({ size: String(size), ...(cursor && { cursor }) })}`);
+export const photoUrl = ({ path }: FeedPhoto) => `${BASE_URL}${path}`;
+export const getFeedPosts = (cursor?: string | null, size = 10) => feedPage("/posts", size, cursor);
+export const getSavedFeedPosts = (cursor?: string | null) => feedPage("/posts/saved", 30, cursor);
+export const getMemberFeedPosts = (memberId: string, cursor?: string | null) => feedPage(`/members/${encodeURIComponent(memberId)}/posts`, 30, cursor);
+export const getFeedPost = (id: string) => request<FeedPost>("GET", `${FEED}/posts/${encodeURIComponent(id)}`);
+export const createFeedPost = (body: { photoIds: string[]; content: string; ratio: FeedRatio; audience: FeedAudience }) => request<{ id: string }>("POST", `${FEED}/posts`, body);
+export const putFeedPost = (id: string, body: { content: string; audience: FeedAudience }) => request("PUT", `${FEED}/posts/${id}`, body);
+export const setFeedSave = (id: string, saved: boolean) => request(saved ? "PUT" : "DELETE", `${FEED}/posts/${id}/save`);
+export const getFeedComments = (postId: string) => request<FeedComment[]>("GET", `${FEED}/posts/${encodeURIComponent(postId)}/comments`);
+export const createFeedComment = (postId: string, body: { parentId: string | null; content: string }) => request<{ id: string }>("POST", `${FEED}/posts/${postId}/comments`, body);
+export const putFeedComment = (id: string, content: string) => request("PUT", `${FEED}/comments/${id}`, { content });
+export const getFeedProfile = (memberId: string) => request<FeedProfile>("GET", `${FEED}/members/${encodeURIComponent(memberId)}`);
+export const getStories = () => request<StoryGroup[]>("GET", STORIES);
+export const createStory = (body: { photoId: string; content: string; audience: FeedAudience }) => request<{ id: string }>("POST", STORIES, body);
+export const viewStory = (id: string) => request("PUT", `${STORIES}/${id}/view`);
+export const getStoryViewers = (id: string) => request<StoryViewer[]>("GET", `${STORIES}/${id}/viewers`);
+export const replyStory = (id: string, body: { clientMessageId: string; content: string }) => request("POST", `${STORIES}/${id}/reply`, body);
+export type Friend = FeedMember & { relation: FriendRelation };
+export const getFriends = () => request<Friend[]>("GET", "/api/friends");
+export const requestFriend = (memberId: string) => request<Friend>("POST", "/api/friends/requests", { memberId });
+export const acceptFriend = (memberId: string) => request<Friend>("PUT", `/api/friends/requests/${memberId}/accept`);
 /** 장터. 장터 글은 커뮤니티 글이라 신고와 차단은 커뮤니티 것을 쓴다 */
 export type MarketType = "USED_GOODS" | "GROUP_BUY" | "MEAL" | "ERRAND";
 export type ItemCategory = "BOOK" | "ELECTRONICS" | "LIVING" | "FASHION" | "HOBBY" | "OTHER";
@@ -654,7 +698,7 @@ export const uploadMarketImage = (file: File) => {
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
 /** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
-export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP";
+export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP";
 /** 채팅 목록을 나누는 서비스 */
 export type ChatDomain = "MARKET" | "CLUB";
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
@@ -1157,7 +1201,7 @@ export const adminFileUrl = (url: string) => (url.startsWith("/") ? BASE_URL + u
 export const handleReport = (content: ReportedContent | ReportedMessage, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
 export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "boardName" | "author" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
-export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; createdAt: string };
+export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; documentCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>
   request<Paged<Omit<ReportedMessage, "target">>>("GET", `${CHAT_REPORTS}?open=${open}&page=0&size=${size}`)

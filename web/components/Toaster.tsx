@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { currentToast, dismissToast, subscribeToast } from "@/lib/toast";
 import s from "./ui.module.css";
 
@@ -10,8 +10,16 @@ const MARK = { done: CHECK, undone: CHECK, error: "M12 6.8v6M12 16.8v.1" };
 /** 알림이 뜨는 자리. 화면 맨 바깥 틀에 한 번만 둔다. 모양은 앱의 알림(notice_toast.dart)과 같다. */
 export function Toaster() {
   const item = useSyncExternalStore(subscribeToast, currentToast, () => null);
+  const ref = useRef<HTMLDivElement>(null), id = item?.id;
+  // 열려 있는 창(dialog)보다 위에 보이게 띄울 때마다 맨 위 층에 다시 올린다. popover가 없는 브라우저에서는 창 뒤에 보인다
+  useEffect(() => {
+    const el = ref.current;
+    if (!id || !el?.showPopover) return;
+    el.showPopover();
+    return () => el.hidePopover();
+  }, [id]);
   return (
-    <div className={s.toaster} data-below-header={item?.belowHeader || undefined} role="status" aria-live="polite">
+    <div ref={ref} popover="manual" className={s.toaster} data-below-header={item?.belowHeader || undefined} role="status" aria-live="polite">
       {item ? (
         <div key={item.id} className={s.toast} data-kind={item.kind}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path pathLength={1} d={MARK[item.kind]} /></svg>

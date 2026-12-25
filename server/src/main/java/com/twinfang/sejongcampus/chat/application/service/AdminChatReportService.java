@@ -14,8 +14,6 @@ import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Report;
 import com.twinfang.sejongcampus.community.core.ReportAction;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
-import com.twinfang.sejongcampus.file.application.service.FileService;
-import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +35,8 @@ public class AdminChatReportService {
 
   private final ChatReportRepository reportRepository;
   private final AdminActionRepository adminActionRepository;
-  private final FileService fileService;
+  private final ChatFiles chatFiles;
+  private final ChatPinService pinService;
   private final ApplicationEventPublisher eventPublisher;
 
   @Transactional(readOnly = true)
@@ -45,7 +44,7 @@ public class AdminChatReportService {
     Page<ReportedMessageResponse> messages = reportRepository.find(open, PageRequest.of(page, size));
     List<UUID> ids = messages.map(ReportedMessageResponse::id).toList();
     Map<UUID, List<Report>> reports = reportRepository.findReports(ids);
-    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE, ids);
+    Map<UUID, List<FileResponse>> files = chatFiles.find(ids);
     return messages.map(message -> message.with(reports.get(message.id()), files.getOrDefault(message.id(), List.of())));
   }
 
@@ -64,21 +63,29 @@ public class AdminChatReportService {
     if (action != ReportAction.DISMISS) {
       reportRepository.setHidden(messageId, action == ReportAction.HIDE);
       eventPublisher.publishEvent(new ChatMessageChanged(messageId));
+      if (action == ReportAction.HIDE) {
+        pinService.unpinHidden(messageId);
+      }
     }
     reportRepository.handle(messageId, adminName);
   }
 
   @Transactional(readOnly = true)
   public StoredFile getFile(UUID messageId, UUID fileId) {
-    return fileService.getAttached(FilePurpose.CHAT_IMAGE, requireReported(messageId).id(), fileId);
+    return chatFiles.get(requireReported(messageId).id(), fileId);
   }
 
   private List<Message> findNearby(UUID messageId, boolean before) {
     List<Nearby> nearby = reportRepository.findNearby(messageId, before, NEARBY_LIMIT);
-    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE, nearby.stream().map(Nearby::id).toList());
+    Map<UUID, List<FileResponse>> files = chatFiles.find(nearby.stream().map(Nearby::id).toList());
     return nearby.stream()
-        .map(it -> new Message(it.sender(), it.content(), files.getOrDefault(it.id(), List.of()).size(), it.createdAt()))
+        .map(it -> toMessage(it, files.getOrDefault(it.id(), List.of())))
         .toList();
+  }
+
+  private Message toMessage(Nearby nearby, List<FileResponse> files) {
+    int photoCount = (int) files.stream().filter(file -> file.fileType().isImage()).count();
+    return new Message(nearby.sender(), nearby.content(), photoCount, files.size() - photoCount, nearby.createdAt());
   }
 
   // 메시지 내용은 기한 없이 남는 관리 기록에 옮기지 않는다

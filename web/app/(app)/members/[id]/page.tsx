@@ -1,26 +1,115 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
-import { BackLink } from "@/components/BackLink";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, use, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { BackLink, useGoBack } from "@/components/BackLink";
+import { Button } from "@/components/Button";
+import c from "@/components/community/community.module.css";
+import { ContentMenu } from "@/components/community/ContentMenu";
+import { NoPhotos } from "@/components/feed/Feed";
+import { PhotoGrid } from "@/components/feed/PhotoGrid";
+import { UploadCard } from "@/components/feed/Stories";
 import { ProfileReport } from "@/components/ProfileReport";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { ApiError, getPublicProfile, type PublicProfile } from "@/lib/api";
+import ui from "@/components/ui.module.css";
+import { acceptFriend, ApiError, getFeedProfile, getMemberFeedPosts, getPublicProfile, getSavedFeedPosts, requestFriend, type FeedProfile, type FriendRelation, type Introduction } from "@/lib/api";
+import { attempt } from "@/lib/community";
+import { markGone, useOwn } from "@/lib/feed";
 import { LINK_FIELDS } from "@/lib/introduction";
 import { useMe } from "@/lib/me";
+import { toast } from "@/lib/toast";
 import n from "../../notice.module.css";
 import s from "./member.module.css";
 
-/** 다른 학생에게 공개한 프로필 */
+type Tab = "photos" | "saved" | "about";
+const RELATIONS: Record<FriendRelation, { label: string; send?: (memberId: string) => Promise<{ relation: FriendRelation }>; done?: string }> = {
+  NONE: { label: "친구 추가하기", send: requestFriend, done: "친구 요청을 보냈어요" },
+  RECEIVED: { label: "친구 요청 받기", send: acceptFriend, done: "친구가 됐어요" },
+  REQUESTED: { label: "친구 요청을 보냈어요" },
+  FRIEND: { label: "친구예요" },
+};
+
+function FriendButton({ memberId, first }: { memberId: string; first: FriendRelation }) {
+  const [relation, setRelation] = useState(first), [busy, setBusy] = useState(false), { label, send, done } = RELATIONS[relation];
+  if (!send) return <p className={s.relation}>{label}</p>;
+  async function press() {
+    setBusy(true);
+    if (await attempt(async () => setRelation((await send!(memberId)).relation))) toast(done!);
+    setBusy(false);
+  }
+  return <Button variant="danger" disabled={busy} onClick={press}>{label}</Button>;
+}
+
+function About({ introduction, interests, memberId, mine }: { introduction: Introduction | null; interests: string[]; memberId: string; mine: boolean }) {
+  const links = introduction ? LINK_FIELDS.flatMap(({ key, label }) => { const url = introduction[key]; return url ? [{ label, url }] : []; }) : [];
+  const empty = !links.length && !introduction?.about && !interests.length;
+  return (
+    <>
+      {empty ? <p className={c.none}>{mine ? "프로필을 고쳐서 나를 소개해 보세요." : "소개를 공개하면 여기에서 볼 수 있어요."}</p> : null}
+      {links.length > 0 ? (
+        <ul className={s.links}>
+          {links.map(({ label, url }) => <li key={label}><a href={url} target="_blank" rel="noopener noreferrer nofollow">{label}</a></li>)}
+        </ul>
+      ) : null}
+      {introduction?.about ? <section className={s.sec}><h2>자기소개</h2><p className={s.about}>{introduction.about}</p></section> : null}
+      {interests.length > 0 ? <section className={s.sec}><h2>관심 분야</h2><p>{interests.join(" · ")}</p></section> : null}
+      {mine || !introduction ? null : <ProfileReport memberId={memberId} />}
+    </>
+  );
+}
+
+function Profile({ profile, photos }: { profile: FeedProfile; photos: boolean }) {
+  const { member, mine, relation, introduction, interests, postCount, hasStory, storySeen } = profile, id = member.memberId;
+  const path = usePathname(), here = `/members/${id}`, asked = useOwn(path === here, useSearchParams().get("tab")), goBack = useGoBack();
+  const tabs: { value: Tab; label: string }[] = [{ value: "photos", label: `사진${postCount ? ` ${postCount}` : ""}` }, ...(mine ? [{ value: "saved" as const, label: "저장" }] : []), { value: "about", label: "소개" }];
+  const tab = tabs.find((it) => it.value === asked)?.value ?? "photos";
+  const load = useCallback((cursor?: string | null) => getMemberFeedPosts(id, cursor), [id]);
+  const face = <Avatar code={member.avatar} size={112} />;
+  return (
+    <div className={`${n.page} ${photos ? s.wide : ""}`}>
+      <div className={s.top}>
+        <BackLink className={`${n.back} hit`} />
+        {photos && !mine ? <ContentMenu target={{ kind: "members", id }} mine={false} anonymous={false} reportable={introduction !== null} onGone={() => { markGone(id); goBack(); }} /> : null}
+      </div>
+      <header className={s.head}>
+        <div className={s.avatar}>{hasStory ? <Link href={`/community/stories/${id}`} scroll={false} className={s.story} data-seen={storySeen || undefined} aria-label={mine ? "내 스토리 보기" : `${member.name} 님의 스토리 보기`} onClick={(e) => e.currentTarget.focus({ preventScroll: true })}>{face}</Link> : face}</div>
+        <div>
+          <h1 className={s.name}>{member.name}</h1>
+          <p className={s.school}>{[member.admissionYear && `${member.admissionYear}학번`, member.major].filter(Boolean).join(" · ")}</p>
+          {introduction?.headline ? <p className={s.headline}>{introduction.headline}</p> : null}
+        </div>
+        {photos ? <div className={s.acts}>{mine ? <><Link href="/me#profile" className={ui.btn}>프로필 고치기</Link><Link href="/community/upload" scroll={false} className={`${ui.btn} ${ui.danger}`}>사진 올리기</Link></> : <FriendButton memberId={id} first={relation} />}</div> : null}
+      </header>
+      {photos ? (
+        <>
+          {mine ? <UploadCard /> : null}
+          <div className={c.tabs} role="group" aria-label="프로필에서 볼 것 고르기">
+            {/* 고른 탭을 주소에 두어, 사진을 보고 뒤로 오면 보던 탭이 그대로다 */}
+            {tabs.map((it) => <button key={it.value} type="button" aria-pressed={it.value === tab} onClick={() => history.replaceState(null, "", it.value === "photos" ? here : `${here}?tab=${it.value}`)}>{it.label}</button>)}
+          </div>
+          {tab === "photos" ? <PhotoGrid load={load} empty={mine ? <NoPhotos about="올린 사진이 여기에 모여요." /> : <p className={c.none}>사진을 올리면 여기에 모여요.</p>} /> : null}
+          {tab === "saved" ? <PhotoGrid load={getSavedFeedPosts} empty={<p className={c.none}>마음에 드는 사진을 저장해 보세요. 저장한 사진은 나만 볼 수 있어요.</p>} /> : null}
+          {tab === "photos" && !mine && relation !== "FRIEND" ? <p className={s.hint}>친구가 되면 친구에게만 보인 사진도 볼 수 있어요.</p> : null}
+        </>
+      ) : null}
+      {!photos || tab === "about" ? <About introduction={introduction} interests={interests} memberId={id} mine={mine} /> : null}
+    </div>
+  );
+}
+
+/** 학생의 프로필. 커뮤니티 이용에 동의했으면 올린 사진도 모아 보고, 아니면 공개한 소개만 본다 */
 export default function MemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const me = useMe();
-  const [profile, setProfile] = useState<PublicProfile | null>(null);
+  const me = useMe(), photos = me.communityConsented;
+  const [profile, setProfile] = useState<FeedProfile | null>(null);
   const [error, setError] = useState<{ missing: boolean; message: string } | null>(null);
   useEffect(() => {
     let alive = true;
-    getPublicProfile(id).then(
+    const load = photos ? getFeedProfile(id) : getPublicProfile(id).then(({ introduction, interests, ...member }): FeedProfile => ({ member: { memberId: id, ...member }, mine: me.id === id, relation: "NONE", introduction, interests, postCount: 0, hasStory: false, storySeen: true }));
+    load.then(
       (found) => { if (alive) setProfile(found); },
       (err) => {
         // 주소가 회원 번호 모양이 아니면 400이다
@@ -28,38 +117,19 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
         if (alive) setError({ missing: known && (err.status === 404 || err.status === 400), message: known ? err.message : "잠시 뒤 다시 시도해 주세요." });
       });
     return () => { alive = false; };
-  }, [id]);
+  }, [id, me.id, photos]);
 
   if (error) return error.missing ? <Missing title="프로필을 찾지 못했어요" /> : <LoadFailed title="프로필을 불러오지 못했어요" desc={error.message} />;
   if (!profile) return (
-    <div className={n.page} aria-busy="true">
-      <BackLink className={`${n.back} hit`} />
+    <div className={`${n.page} ${photos ? s.wide : ""}`} aria-busy="true">
+      <div className={s.top}><BackLink className={`${n.back} hit`} /></div>
       <Waiting>
-        <div className={s.avatar}><Skeleton w="112px" h="112px" radius="16" /></div>
-        <h1 className={s.name}><Skeleton w="5em" /></h1>
-        <p className={s.school}><Skeleton w="12em" /></p>
-        <p className={s.headline}><Skeleton w="60%" /></p>
-        <section className={s.sec}><h2><Skeleton w="5em" /></h2><p><Skeleton /><Skeleton w="70%" /></p></section>
+        <div className={s.head}>
+          <div className={s.avatar}><Skeleton w="112px" h="112px" radius="16" /></div>
+          <div><h1 className={s.name}><Skeleton w="5em" /></h1><p className={s.school}><Skeleton w="12em" /></p></div>
+        </div>
       </Waiting>
     </div>
   );
-  const { name, admissionYear, major, interests, introduction, avatar } = profile;
-  const links = LINK_FIELDS.flatMap(({ key, label }) => { const url = introduction[key]; return url ? [{ label, url }] : []; });
-  return (
-    <div className={n.page}>
-      <BackLink className={`${n.back} hit`} />
-      <div className={s.avatar}><Avatar code={avatar} size={112} /></div>
-      <h1 className={s.name}>{name}</h1>
-      <p className={s.school}>{[admissionYear && `${admissionYear}학번`, major].filter(Boolean).join(" · ")}</p>
-      {introduction.headline ? <p className={s.headline}>{introduction.headline}</p> : null}
-      {links.length > 0 ? (
-        <ul className={s.links}>
-          {links.map(({ label, url }) => <li key={label}><a href={url} target="_blank" rel="noopener noreferrer nofollow">{label}</a></li>)}
-        </ul>
-      ) : null}
-      {introduction.about ? <section className={s.sec}><h2>자기소개</h2><p className={s.about}>{introduction.about}</p></section> : null}
-      {interests.length > 0 ? <section className={s.sec}><h2>관심 분야</h2><p>{interests.join(" · ")}</p></section> : null}
-      {me.id === id ? null : <ProfileReport memberId={id} />}
-    </div>
-  );
+  return <Suspense><Profile key={id} profile={profile} photos={photos} /></Suspense>;
 }
