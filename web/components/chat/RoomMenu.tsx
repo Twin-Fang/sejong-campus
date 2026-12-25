@@ -12,6 +12,7 @@ import { Icon } from "@/components/Icon";
 import { blockChatParticipant, leaveChat, setChatMuted, type ChatMessage, type ChatParticipant, type ChatRoomDetail } from "@/lib/api";
 import { previewOf, refreshRooms } from "@/lib/chat";
 import { attempt } from "@/lib/community";
+import { MEETS } from "@/lib/meet";
 import { toast } from "@/lib/toast";
 import type { ChatRoomState } from "@/lib/useChatRoom";
 import { whenLabel } from "@/lib/when";
@@ -21,7 +22,7 @@ import { ReportSheet } from "./MessageMenu";
 const REPORTABLE = 20;
 type Step = { name: "menu" | "members" | "messages" | "people" | "leave" } | { name: "reason"; message: ChatMessage } | { name: "block"; person: ChatParticipant };
 
-/** 채팅방의 점 세 개: 함께 있는 사람, 팀 채팅방에 초대하기, 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다 */
+/** 채팅방의 점 세 개: 함께 있는 사람, 팀 채팅방에 초대하고 약속 시간 정하기, 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다 */
 export function RoomMenu({ chat, detail: { room, participants }, home, leaveDesc }: { chat: ChatRoomState; detail: ChatRoomDetail; home: string; leaveDesc: string }) {
   const router = useRouter(), [step, setStep] = useState<Step | null>(null), [busy, setBusy] = useState(false);
   const close = () => setStep(null), group = room.peer === null;
@@ -47,6 +48,7 @@ export function RoomMenu({ chat, detail: { room, participants }, home, leaveDesc
         <Sheet key="menu" title="무엇을 할까요?" onClose={close}>
           {group ? <button type="button" onClick={() => setStep({ name: "members" })}>함께 있는 사람<small>{room.memberCount}명</small></button> : null}
           {room.kind === "TEAM_GROUP" ? <Link href={`${home}/${room.id}/invite`}>초대하기</Link> : null}
+          {room.kind === "TEAM_GROUP" ? <Link href={`${MEETS}/new?room=${room.id}`}>약속 시간 정하기</Link> : null}
           <button type="button" role="switch" aria-checked={!room.muted} disabled={busy} onClick={() => void mute()}>채팅 알림<i className={s.switch} aria-hidden="true" /></button>
           {said.length ? <button type="button" onClick={() => setStep({ name: "messages" })}>신고하기</button> : null}
           {others.length ? <button type="button" onClick={() => setStep(group ? { name: "people" } : { name: "block", person: others[0] })}>{group ? "차단하기" : "이 학생 차단하기"}</button> : null}

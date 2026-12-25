@@ -1,0 +1,147 @@
+/* 약속 시간 정하기. 시안 #955의 값이다. 760px 이하는 앱과 같은 배치다 */
+.page { --thin: 1px solid var(--seed-color-stroke-neutral-weak); max-width: 1104px; margin: 0 auto; padding: 28px 32px 72px; }
+.page h1 { margin: 0; font-size: clamp(24px, 3.4vw, 28px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
+.page h2 { margin: 0; font-size: 21px; line-height: 30px; font-weight: 800; }
+.note { margin: 12px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.head { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.head h1 { flex: 1; min-width: 0; }
+.head a, .empty a, .acts a { text-decoration: none; }
+.phone { display: none; }
+
+/* 목록 */
+.create { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.lists { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; align-items: start; margin-top: 16px; }
+.rows { margin: 8px 0 0; padding: 0; list-style: none; }
+.rows li + li { border-top: var(--thin); }
+.rows a { display: flex; align-items: center; gap: 12px; padding: 14px 0; color: inherit; text-decoration: none; }
+.rows a > span { flex: 1; min-width: 0; }
+.rows a > svg { color: var(--seed-color-fg-neutral-subtle); }
+.rows em, .rows small { display: block; font-size: var(--font-14); line-height: 21px; font-style: normal; }
+.rows em { font-weight: 700; }
+.rows em[data-todo] { color: var(--seed-color-fg-brand); }
+.rows strong { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 700; }
+.rows a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.rows small { color: var(--seed-color-fg-neutral-muted); }
+.empty { display: grid; justify-items: center; align-content: center; min-height: 60vh; padding: 32px 20px; text-align: center; }
+.empty h1 { margin: 12px 0 0; font-size: 22px; line-height: 32px; font-weight: 800; letter-spacing: -0.02em; }
+.empty p { max-width: 320px; margin: 6px 0 20px; font-size: var(--font-15); line-height: 23px; text-wrap: balance; color: var(--seed-color-fg-neutral-muted); }
+
+/* 만들기와 고치기 */
+.form { display: grid; grid-template: "name days" auto "hours days" auto "dock days" 1fr / 1fr 1fr; gap: 0 64px; align-items: start; margin-top: 16px; }
+.form > label { grid-area: name; }
+.form > .note { grid-column: 1; }
+.label { margin: 0; padding: 0; font-size: var(--font-15); line-height: 22px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
+.days { grid-area: days; }
+.month { display: flex; align-items: center; }
+.month h2 { flex: 1; }
+.month button:disabled { opacity: .3; cursor: default; }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; margin-top: 4px; text-align: center; }
+.calendar span { font-size: var(--font-13); line-height: 28px; color: var(--seed-color-fg-neutral-muted); }
+.calendar button { display: grid; place-items: center; min-width: 0; height: 46px; padding: 0; border: 0; background: none; color: inherit; font-size: var(--font-16); font-weight: 600; cursor: pointer; }
+.calendar b { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-weight: inherit; }
+.calendar button:hover:not(:disabled, [aria-pressed="true"]) b { background: var(--seed-color-bg-neutral-weak); }
+.calendar button[aria-pressed="true"] b { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.calendar button:disabled { color: var(--seed-color-fg-neutral-subtle); opacity: .5; cursor: default; }
+.calendar button:focus-visible { outline: 0; }
+.calendar button:focus-visible b { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.hours { grid-area: hours; min-width: 0; margin: 28px 0 0; padding: 0; border: 0; }
+.hours > div { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.hours select { flex: 1; min-width: 0; margin: 0; }
+.dock { grid-area: dock; margin-top: 32px; }
+
+/* 방 안: 추천 시간, 내 시간, 모두의 시간, 고른 시간 */
+.acts { display: flex; align-items: center; gap: 8px; }
+.acts > .btn { min-height: 44px; font-size: var(--font-15); }
+.room { display: grid; grid-template: "recs recs" auto "mine all" auto "save pick" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 0 56px; align-items: start; margin-top: 12px; }
+.result { display: contents; }
+.recs { grid-area: recs; display: flex; align-items: center; gap: 14px; min-width: 0; margin-bottom: 20px; }
+.recs h2 { flex: none; font-size: var(--font-15); line-height: 22px; font-weight: 700; }
+.recs > p { margin: 0; }
+.recs > div { display: flex; gap: 8px; min-width: 0; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.recs button { flex: none; min-height: 56px; padding: 7px 14px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: inherit; font-size: var(--font-15); line-height: 21px; font-weight: 700; text-align: left; white-space: nowrap; cursor: pointer; }
+.recs button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--seed-color-fg-neutral); }
+.recs button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); }
+.recs small { display: block; font-size: var(--font-13); line-height: 18px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
+.mine { grid-area: mine; }
+.all { grid-area: all; }
+.part { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.part > small, .legend { font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.legend i { display: inline-block; width: 16px; height: 16px; margin-right: 6px; border-radius: var(--seed-radius-r1); background: var(--seed-color-fg-brand); vertical-align: -3px; }
+.save { grid-area: save; margin-top: 12px; }
+.save > p { margin: 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.save > p[role="alert"] { font-weight: 600; color: var(--seed-color-fg-critical); }
+.fill { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.fill button { min-height: 44px; font-size: var(--font-15); }
+.pick { grid-area: pick; display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.pick > div { flex: 1; min-width: 0; }
+.pick p { margin: 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.pick strong { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 800; }
+.pick b { color: var(--seed-color-fg-brand); }
+.pick > button { flex: none; min-height: 48px; }
+.pick > button:disabled { background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral-subtle); cursor: default; }
+
+/* 표: 날짜가 많으면 옆으로 넘어가고, 시각은 왼쪽에 붙어 있다 */
+.scroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-left: 48px; }
+.grid { --row: 21px; display: grid; grid-template-columns: 48px repeat(var(--days), minmax(46px, 1fr)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.grid > div { display: contents; }
+.day { padding-bottom: 8px; text-align: center; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-muted); }
+.day b { display: block; font-size: var(--font-17); line-height: 23px; color: var(--seed-color-fg-neutral); }
+.time, .corner { position: sticky; left: 0; z-index: 2; background: var(--seed-color-bg-layer-default); }
+.time { height: var(--row); padding-right: 8px; text-align: right; font-size: var(--font-12); line-height: 14px; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
+.time span { position: relative; top: -7px; }
+.cell { position: relative; height: var(--row); border: solid var(--seed-color-bg-layer-default); border-width: 0 1px; background: var(--seed-color-bg-neutral-weak); cursor: pointer; }
+.cell[data-hour]::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: var(--seed-color-bg-layer-default); }
+/* 빗금의 한 칸(--hatch)이 칸 높이를 나누어떨어지게 해 이어진 수업에서 끊겨 보이지 않는다 */
+.cell[data-class], .legend .class { --line: var(--seed-color-fg-neutral-subtle); background: linear-gradient(135deg, transparent 0 7%, var(--line) 7% 16%, transparent 16% 57%, var(--line) 57% 66%, transparent 66%) 0 0 / var(--hatch, 7px) var(--hatch, 7px) var(--seed-color-bg-neutral-weak); }
+.cell[data-on] { background-color: var(--seed-color-fg-brand); }
+.cell[data-class][data-on] { --line: color-mix(in srgb, var(--seed-color-fg-brand) 60%, var(--seed-color-bg-layer-default)); background-color: var(--seed-color-fg-brand); }
+.cell[data-picked]::after { content: ""; position: absolute; z-index: 1; inset: 0 -1px; border: solid var(--seed-color-fg-neutral); border-width: 0 2.5px; pointer-events: none; }
+.cell[data-first]::after { border-top-width: 2.5px; }
+.cell[data-last]::after { border-bottom-width: 2.5px; }
+.cell:focus { outline: 0; }
+.cell:focus-visible { z-index: 1; outline: 3px solid var(--seed-color-fg-neutral); outline-offset: -1px; box-shadow: inset 0 0 0 3px var(--seed-color-bg-layer-default); }
+/* 칠하는 표의 칸에서는 손가락이 칠하기만 한다. 시각 열과 요일, 표 바깥에서는 화면이 움직인다 */
+.grid[data-paint] .cell { touch-action: none; }
+
+/* 정한 뒤 */
+.done { max-width: 720px; margin: 20px 0 0; }
+.done > p { margin: 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.when { margin: 4px 0 8px; font-size: clamp(28px, 4vw, 34px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
+.when span { color: var(--seed-color-fg-brand); white-space: nowrap; }
+.done h2 { margin-top: 32px; }
+.people { display: flex; flex-wrap: wrap; gap: 14px 16px; margin: 12px 0 0; padding: 0; list-style: none; }
+.people li { display: grid; justify-items: center; gap: 4px; width: 56px; font-size: var(--font-14); line-height: 20px; text-align: center; }
+.members { margin: 0; padding: 0; list-style: none; text-align: left; }
+.members li { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: var(--font-16); font-weight: 600; }
+.members span { flex: 1; min-width: 0; }
+.members small { flex: none; font-size: var(--font-14); font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+.finish { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 36px; }
+.finish button { min-height: 48px; }
+
+@media (max-width: 1023px) and (min-width: 761px) { .lists, .form { gap: 0 36px; } .room { gap: 0 28px; } .pick { flex-wrap: wrap; } .pick > div { flex-basis: 100%; } }
+@media (max-width: 760px) {
+  .page { padding: 8px 20px 40px; }
+  .phone { display: flex; }
+  .wide, .page [data-off] { display: none; }
+  .head .create { flex: none; padding: 11px 14px; }
+  .lists { display: block; margin-top: 0; }
+  .form { display: flex; flex-direction: column; align-items: stretch; gap: 26px; }
+  .hours { margin: 0; }
+  /* 아래 메뉴(아래에서 74px) 바로 위에 붙는다 */
+  .dock, .keep, .result { position: sticky; z-index: 3; bottom: calc(74px + env(safe-area-inset-bottom)); margin: 0 -20px; padding: 10px 20px 12px; background: var(--seed-color-bg-layer-default); }
+  .room { display: flex; flex-direction: column; align-items: stretch; margin-top: 6px; }
+  .result { display: block; }
+  .recs { gap: 10px; margin: 0 0 8px; }
+  .recs > div { margin-right: -20px; padding-right: 20px; }
+  .recs h2 { width: 2.2em; line-height: 19px; }
+  .recs button { min-height: 50px; padding: 5px 12px; }
+  .pick { display: block; margin: 0; }
+  .pick > div { max-height: 25vh; overflow-y: auto; }
+  .pick > button { width: 100%; margin-top: 8px; }
+  .grid { grid-template-columns: 44px repeat(var(--days), minmax(46px, 1fr)); }
+  .grid { --row: 18px; }
+  .grid[data-paint] { --row: 24px; --hatch: 8px; }
+  .all .part { min-height: 32px; }
+  .finish button { flex: 1; }
+}
