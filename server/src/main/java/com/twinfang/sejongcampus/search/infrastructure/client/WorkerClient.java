@@ -33,8 +33,9 @@ public class WorkerClient {
   public record Sentence(String text, List<Integer> sources) {
   }
 
-  // 공지를 신청 마감일과 분야로 골라야 하는 질문이면 isList가 true다. 정하지 않은 값은 null이다
-  public record NoticeCondition(boolean isList, LocalDate deadlineFrom, LocalDate deadlineTo, Interest category) {
+  // 공지를 신청 마감일과 분야로 골라야 하는 질문이면 isList가 true다. 정하지 않은 값은 null이다.
+  // asksFeature는 세종캠퍼스의 기능으로 할 수 있는 일을 묻는지다. 배포하는 동안 이전 워커의 답에는 없어 null일 수 있다
+  public record NoticeCondition(boolean isList, LocalDate deadlineFrom, LocalDate deadlineTo, Interest category, Boolean asksFeature) {
   }
 
   // 추천할 글의 번호(보낸 순서, 1부터)와 이 학생에게 맞는 이유
@@ -89,6 +90,16 @@ public class WorkerClient {
   private record EmbeddingResponse(float[] embedding) {
   }
 
+  // 검색에 쓸 글. 제목과 본문을 다르게 넘겨야 잘 맞는다
+  public record Document(String title, String content) {
+  }
+
+  private record DocumentsRequest(List<Document> documents) {
+  }
+
+  private record DocumentEmbeddingsResponse(List<float[]> embeddings) {
+  }
+
   private record ChatRequest(String question, List<String> documents, String systemPrompt) {
   }
 
@@ -111,6 +122,11 @@ public class WorkerClient {
 
   public float[] embed(String question) {
     return post("/embeddings/question", new QuestionRequest(question), EmbeddingResponse.class).embedding();
+  }
+
+  // 보낸 순서대로 준다
+  public List<float[]> embedDocuments(List<Document> documents) {
+    return post("/embeddings/documents", new DocumentsRequest(documents), DocumentEmbeddingsResponse.class).embeddings();
   }
 
   public NoticeCondition readCondition(String question) {

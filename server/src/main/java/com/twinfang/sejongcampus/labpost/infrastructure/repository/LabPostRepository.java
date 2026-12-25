@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.common.core.SearchQuery;
 import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityVisibility;
+import com.twinfang.sejongcampus.community.infrastructure.repository.SimilarPostSql;
 import com.twinfang.sejongcampus.labpost.application.dto.request.LabPostRequest;
 import com.twinfang.sejongcampus.labpost.application.dto.response.LabPostSummaryResponse;
 import com.twinfang.sejongcampus.labpost.core.LabPostType;
@@ -47,34 +48,55 @@ public class LabPostRepository {
         EXISTS (SELECT 1 FROM professor f WHERE md5(f.source_url || ' ' || f.name) = l.professor_key) AS professor_listed,
         (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + ") AS comment_count" + FROM;
 
+  private static final String MATCHES = SearchSql.matches("p.title", "l.research_field", "l.professor_name", "l.department");
+
   private final JdbcClient jdbcClient;
 
   // savedProfessorKey는 교수가 목록에서 빠져도 있다
   public record Detail(LabPostSummaryResponse post, String applyMethod, String savedProfessorKey) {
   }
 
-  // query, department, target, type, professorKey는 비어 있으면 거르지 않는다
-  public Page<LabPostSummaryResponse> findPosts(SearchQuery query, String department, LabTarget target, LabPostType type,
-      String professorKey, boolean openOnly, UUID viewerId, Pageable pageable) {
-    String where = "WHERE" + SearchSql.matches("p.title", "l.research_field", "l.professor_name", "l.department") + """
-          AND (CAST(:department AS text) IS NULL OR :department = ANY (string_to_array(l.department, ', ')))
-          AND (CAST(:target AS text) IS NULL OR :target = ANY (l.targets))
-          AND (CAST(:type AS text) IS NULL OR l.type = :type)
-          AND (CAST(:professorKey AS text) IS NULL OR l.professor_key = :professorKey)
-          AND (NOT :openOnly OR""" + " " + STATE + " = 'OPEN') AND " + CommunityVisibility.POST;
-    Map<String, Object> params = new HashMap<>();
-    params.put("patterns", query.patternArray());
-    params.put("department", department);
-    params.put("target", target == null ? null : target.name());
-    params.put("type", type == null ? null : type.name());
-    params.put("professorKey", professorKey);
-    params.put("openOnly", openOnly);
-    params.put("viewerId", viewerId);
+  // department, target, type, professorKey는 비어 있으면 거르지 않는다
+  public record Filter(String department, LabTarget target, LabPostType type, String professorKey, boolean openOnly) {
+  }
+
+  // query가 비어 있으면 거르지 않는다
+  public Page<LabPostSummaryResponse> findPosts(SearchQuery query, Filter filter, UUID viewerId, Pageable pageable) {
+    String where = where(MATCHES);
+    Map<String, Object> params = params(query, filter, viewerId);
     List<LabPostSummaryResponse> posts = jdbcClient.sql(SELECT + where + " ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
         .params(params).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query((rs, row) -> toSummary(rs)).list();
     long total = jdbcClient.sql("SELECT count(*)" + FROM + where).params(params).query(Long.class).single();
     return new PageImpl<>(posts, pageable, total);
+  }
+
+  // 검색어가 글자로 든 글은 findPosts가 찾으므로 뺀다. 나머지 조건은 findPosts와 같다
+  public List<LabPostSummaryResponse> findSimilar(SearchQuery query, Filter filter, float[] embedding, UUID viewerId) {
+    return jdbcClient.sql(SELECT + SimilarPostSql.JOIN + where(" NOT" + MATCHES) + " AND" + SimilarPostSql.CONDITION + SimilarPostSql.NEAREST)
+        .params(params(query, filter, viewerId)).param("embedding", Arrays.toString(embedding))
+        .query((rs, row) -> toSummary(rs)).list();
+  }
+
+  private static String where(String match) {
+    return "WHERE" + match + """
+          AND (CAST(:department AS text) IS NULL OR :department = ANY (string_to_array(l.department, ', ')))
+          AND (CAST(:target AS text) IS NULL OR :target = ANY (l.targets))
+          AND (CAST(:type AS text) IS NULL OR l.type = :type)
+          AND (CAST(:professorKey AS text) IS NULL OR l.professor_key = :professorKey)
+          AND (NOT :openOnly OR""" + " " + STATE + " = 'OPEN') AND " + CommunityVisibility.POST;
+  }
+
+  private static Map<String, Object> params(SearchQuery query, Filter filter, UUID viewerId) {
+    Map<String, Object> params = new HashMap<>();
+    params.put("patterns", query.patternArray());
+    params.put("department", filter.department());
+    params.put("target", filter.target() == null ? null : filter.target().name());
+    params.put("type", filter.type() == null ? null : filter.type().name());
+    params.put("professorKey", filter.professorKey());
+    params.put("openOnly", filter.openOnly());
+    params.put("viewerId", viewerId);
+    return params;
   }
 
   public Optional<Detail> findPost(UUID postId, UUID viewerId) {

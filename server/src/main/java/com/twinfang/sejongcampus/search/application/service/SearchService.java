@@ -19,6 +19,7 @@ import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Status;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Step;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse;
+import com.twinfang.sejongcampus.search.core.FeatureGuide;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.Answer;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient.NoticeCondition;
 import com.twinfang.sejongcampus.search.infrastructure.client.WorkerClient;
@@ -49,6 +50,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -86,18 +88,19 @@ public class SearchService {
     // 원문은 여기까지만 쓴다. 외부 AI, 검색, 질문 기록에는 가린 질문만 넘긴다
     String question = workerClient.maskQuestion(originalQuestion);
     LocalDateTime now = LocalDateTime.now(SEOUL);
-    CompletableFuture<List<MatchedChunk>> deadlineNotices =
-        CompletableFuture.supplyAsync(() -> findByDeadline(question, now));
+    CompletableFuture<NoticeCondition> condition = CompletableFuture.supplyAsync(() -> readCondition(question));
     float[] embedding = workerClient.embed(question);
     int chunkLimit = settingService.getInt(SettingDefinition.SEARCH_CHUNK_LIMIT);
     List<MatchedProfessor> professors = professorRepository.findMatched(question, embedding,
         PROFESSOR_QUESTION.matcher(question).find() ? PROFESSOR_LIMIT : 0, chunkLimit);
-    List<List<MatchedChunk>> notices = findNotices(embedding, now, chunkLimit, deadlineNotices.join());
+    List<List<MatchedChunk>> notices = findNotices(embedding, now, chunkLimit,
+        findByDeadline(condition.join(), now));
     List<CafeteriaResponse> cafeterias = findCafeterias(question);
     List<Source> sources = new ArrayList<>();
     cafeterias.forEach(cafeteria -> sources.add(toSource(sources.size() + 1, cafeteria)));
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst())));
+    // 답을 만들지 않고 목록만 줄 때는 기능이 모두 나열되지 않게 뺀다
     if (isOverDailyAnswers()) {
       return listOnly(ListReason.BUDGET, sources, memberId);
     }
@@ -106,9 +109,16 @@ public class SearchService {
       return listOnly(ListReason.DAILY_LIMIT, sources, memberId);
     }
 
+    // 공지 질문의 답이 흐려지지 않고 비용도 늘지 않게, 기능을 묻는 질문에만 기능 설명을 넣는다
+    List<FeatureGuide> features = Boolean.TRUE.equals(condition.join().asksFeature()) ? List.of(FeatureGuide.values()) : List.of();
+    features.forEach(feature -> sources.add(toSource(sources.size() + 1, feature)));
+    Set<String> featureSids = sources.subList(sources.size() - features.size(), sources.size()).stream()
+        .map(Source::sid).collect(Collectors.toSet());
+    boolean charged = true;
     try {
       List<String> documents = Stream.of(cafeterias.stream().map(this::toDocument),
-          professors.stream().map(this::toDocument), notices.stream().map(this::toDocument))
+          professors.stream().map(this::toDocument), notices.stream().map(this::toDocument),
+          features.stream().map(this::toDocument))
           .flatMap(Function.identity()).toList();
       String currentPrompt = settingService.getText(SettingDefinition.CHAT_SYSTEM_PROMPT);
       Optional<String> candidatePrompt = pickCandidatePrompt(currentPrompt);
@@ -117,29 +127,38 @@ public class SearchService {
           () -> candidatePrompt.flatMap(prompt -> chatWithCandidate(question, documents, prompt)), Thread::startVirtualThread)
           .completeOnTimeout(Optional.empty(), CANDIDATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
       Answer answer = workerClient.chat(question, documents, null);
-      CreditStatus credit = creditService.getStatus(memberId);
-      SearchResponse response = toResponse(answer, sources, credit);
-      if (response.status() == Status.ANSWERED) {
-        // 찾지 못한 답은 고를 것이 없어 둘 다 답했을 때만 비교한다
-        SearchResponse alternative = candidate.join()
-            .map(other -> toResponse(other, sources, credit))
-            .filter(other -> other.status() == Status.ANSWERED)
-            .orElse(null);
-        UUID historyId = questionHistoryRepository.save(new QuestionHistory(memberId, question, response)).getId();
-        if (alternative != null) {
-          answerComparisonRepository.save(
-              new AnswerComparison(historyId, currentPrompt, candidatePrompt.orElseThrow(), response, alternative));
-        }
-        return response.withHistory(historyId, alternative);
+      List<Source> cited = findCited(answer, sources);
+      // 찾지 못한 답은 고를 것이 없어 둘 다 답했을 때만 비교한다
+      Answer other = cited.isEmpty() ? null
+          : candidate.join().filter(found -> !findCited(found, sources).isEmpty()).orElse(null);
+      // 찾지 못했거나 우리 기능만 안내한 답에는 크레딧을 받지 않는다. 두 답변을 보여 주면 둘 다 그래야 한다
+      if (cited.isEmpty() || isFeatureOnly(answer, sources, featureSids) && (other == null || isFeatureOnly(other, sources, featureSids))) {
+        // 아래에서 실패해도 catch가 두 번 돌려주지 않게 먼저 표시한다
+        charged = false;
+        creditService.refundQuestion(payment.get());
       }
+      CreditStatus credit = creditService.getStatus(memberId);
+      SearchResponse response = toResponse(answer, sources, featureSids, credit);
+      UUID historyId = questionHistoryRepository.save(new QuestionHistory(memberId, question, response)).getId();
+      if (other == null) {
+        return response.withHistory(historyId, null);
+      }
+      SearchResponse alternative = toResponse(other, sources, featureSids, credit);
+      answerComparisonRepository.save(
+          new AnswerComparison(historyId, currentPrompt, candidatePrompt.orElseThrow(), response, alternative));
+      return response.withHistory(historyId, alternative);
     } catch (RuntimeException e) {
-      creditService.refundQuestion(payment.get());
+      if (charged) {
+        creditService.refundQuestion(payment.get());
+      }
       throw e;
     }
-    // 찾지 못한 답에는 크레딧을 받지 않는다. 위의 catch가 두 번 돌려주지 않게 밖에서 돌려준다
-    creditService.refundQuestion(payment.get());
-    SearchResponse notFound = SearchResponse.notFound(creditService.getStatus(memberId));
-    return notFound.withHistory(questionHistoryRepository.save(new QuestionHistory(memberId, question, notFound)).getId(), null);
+  }
+
+  // 출처 없는 문장이 섞이면 기능 안내로만 답했는지 알 수 없어 크레딧을 받는다
+  private boolean isFeatureOnly(Answer answer, List<Source> sources, Set<String> featureSids) {
+    return answer.sentences().stream().noneMatch(sentence -> sentence.sources().isEmpty())
+        && findCited(answer, sources).stream().allMatch(source -> featureSids.contains(source.sid()));
   }
 
   // 새 지침이 등록돼 있으면 정한 비율의 질문에만 준다
@@ -183,21 +202,32 @@ public class SearchService {
         .toList();
   }
 
-  private SearchResponse toResponse(Answer answer, List<Source> sources, CreditStatus credit) {
+  // 답이 근거로 든 자료. 답을 찾지 못했으면 비어 있다
+  private List<Source> findCited(Answer answer, List<Source> sources) {
+    if (!answer.found()) {
+      return List.of();
+    }
+    return IntStream.rangeClosed(1, sources.size())
+        .filter(number -> answer.sentences().stream().anyMatch(sentence -> sentence.sources().contains(number)))
+        .mapToObj(number -> sources.get(number - 1))
+        .toList();
+  }
+
+  private SearchResponse toResponse(Answer answer, List<Source> sources, Set<String> featureSids, CreditStatus credit) {
+    List<Source> cited = findCited(answer, sources);
+    // 출처를 댈 수 없는 답은 보여 주지 않는다
+    if (cited.isEmpty()) {
+      return SearchResponse.notFound(credit);
+    }
     List<Sentence> sentences = answer.sentences().stream()
         .map(sentence -> new Sentence(sentence.text(), sentence.sources().stream()
             .filter(number -> number >= 1 && number <= sources.size())
             .map(number -> sources.get(number - 1).sid())
             .toList()))
         .toList();
-    List<Source> cited = sources.stream()
-        .filter(source -> sentences.stream().anyMatch(sentence -> sentence.sources().contains(source.sid())))
-        .toList();
-    // 출처를 댈 수 없는 답은 보여 주지 않는다
-    if (!answer.found() || cited.isEmpty()) {
-      return SearchResponse.notFound(credit);
-    }
-    List<Step> steps = List.of(new Step("찾은 자료", sources.size()), new Step("답에 쓴 자료", cited.size()));
+    // 기능 설명은 찾은 것이 아니라 늘 모두 넣는 것이라 답에 쓴 것만 센다
+    long found = sources.stream().filter(source -> !featureSids.contains(source.sid()) || cited.contains(source)).count();
+    List<Step> steps = List.of(new Step("찾은 자료", (int) found), new Step("답에 쓴 자료", cited.size()));
     return SearchResponse.answered(sentences, answer.nextAction(), cited, steps, credit);
   }
 
@@ -210,14 +240,16 @@ public class SearchService {
     return new ArrayList<>(notices.values());
   }
 
-  // 조건을 읽지 못해도 뜻으로 찾은 공지로 답할 수 있어 질문 전체를 실패시키지 않는다
-  private List<MatchedChunk> findByDeadline(String question, LocalDateTime now) {
-    NoticeCondition condition;
+  // 조건을 읽지 못해도 뜻으로 찾은 공지로 답할 수 있어 질문 전체를 실패시키지 않는다. 기능 질문인지 모르므로 기능 설명은 넣는다
+  private NoticeCondition readCondition(String question) {
     try {
-      condition = workerClient.readCondition(question);
+      return workerClient.readCondition(question);
     } catch (CustomException e) {
-      return List.of();
+      return new NoticeCondition(false, null, null, null, true);
     }
+  }
+
+  private List<MatchedChunk> findByDeadline(NoticeCondition condition, LocalDateTime now) {
     if (!condition.isList()) {
       return List.of();
     }
@@ -256,6 +288,20 @@ public class SearchService {
   private Source toSource(int number, CafeteriaResponse cafeteria) {
     return new Source("s" + number, null, cafeteria.name(), "/cafeteria", SourceStatus.CURRENT, null,
         cafeteria.building() + " " + cafeteria.floor());
+  }
+
+  // 출처를 누르면 그 기능의 화면으로 간다
+  private Source toSource(int number, FeatureGuide feature) {
+    return new Source("s" + number, null, feature.getTitle(), feature.getPath(), SourceStatus.CURRENT, null, feature.getSummary());
+  }
+
+  private String toDocument(FeatureGuide feature) {
+    return """
+        세종캠퍼스 앱과 웹의 기능: %s
+        하는 일: %s
+        쓰는 법: %s
+        로그인: %s""".formatted(feature.getTitle(), feature.getSummary(), feature.getGuide(),
+        feature.isLoginRequired() ? "해야 쓸 수 있음(질문한 학생은 이미 로그인했음)" : "하지 않아도 볼 수 있음");
   }
 
   private String toDocument(CafeteriaResponse cafeteria) {

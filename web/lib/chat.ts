@@ -11,8 +11,10 @@ export const CHAT = "/chat";
 /** 방이 딸린 서비스의 채팅 목록 주소. 방은 그 아래에 있다 */
 export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat", FRIEND_DIRECT: CHAT, COURSE_GROUP: CHAT, TEAM_GROUP: CHAT };
 export const roomHref = ({ kind, id }: Pick<ChatRoom, "kind" | "id">) => `${CHAT_HOMES[kind]}/${id}`;
+// 서버가 탈퇴한 학생에게 붙이는 이름. 학번과 학과가 없어 줄이면 "학생"만 남는다
+const WITHDRAWN = "탈퇴한 학생";
 /** 이름을 모두 공개하는 채팅방에서는 "24학번 컴퓨터공학과 한세종"을 이름만으로 줄여 보인다 */
-export const shortName = (kind: ChatRoomKind, name: string) => (CHAT_HOMES[kind] === CHAT ? nameOf(name) : name);
+export const shortName = (kind: ChatRoomKind, name: string) => (CHAT_HOMES[kind] === CHAT && name !== WITHDRAWN ? nameOf(name) : name);
 
 // 머리줄, 아래 메뉴, 채팅 목록이 같은 방 목록을 본다. viewing은 지금 보고 있는 방이다
 type State = { rooms: ChatRoom[] | null; error: string; viewing: string | null; /** 모든 서비스의 안 읽은 메시지 수. 본체 머리줄의 점에 쓴다 */ unread: number };

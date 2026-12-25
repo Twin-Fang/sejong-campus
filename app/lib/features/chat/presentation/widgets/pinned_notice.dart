@@ -41,6 +41,7 @@ class _PinnedNoticeState extends State<PinnedNotice> {
       color: context.colors.bgNeutralWeak,
       child: Semantics(
         button: true,
+        label: '고정한 공지',
         expanded: _isOpen,
         child: InkWell(
           onTap: () => setState(() => _isOpen = !_isOpen),
@@ -66,7 +67,7 @@ class _PinnedNoticeState extends State<PinnedNotice> {
                         ),
                         if (by.isNotEmpty)
                           Text(
-                            '${isAnonymous(by) ? by : by.substring(by.lastIndexOf(' ') + 1)} 님이 고정했어요',
+                            '${isAnonymous(by) ? by : shortName(by)} 님이 고정했어요',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
