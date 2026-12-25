@@ -36,6 +36,11 @@ export function stateLabel(task: EcampusTask): string {
 }
 /** 끝냈거나 지난 것 */
 export const isOver = ({ done, endsAt }: EcampusTask) => done === true || (endsAt !== null && Date.parse(endsAt) < Date.now());
+/** 할 일 화면의 마감 시각. 날짜는 고른 날에 있어 뺀다: "오늘 23:59까지", "23:59에 마감됐어요" */
+export function dueTime(endsAt: string): { label: string; isPast: boolean } {
+  const isPast = Date.parse(endsAt) < Date.now();
+  return { isPast, label: isPast ? `${clock(endsAt)}에 마감됐어요` : `${isToday(endsAt) ? "오늘 " : ""}${clock(endsAt)}까지` };
+}
 /** 오늘 마감은 첫머리에 시각까지 있어 날짜를 되풀이하지 않는다 */
 export const aboutTask = (task: EcampusTask) => [task.courseName, TASK_KIND[task.kind], task.endsAt && !isToday(task.endsAt) ? fullTime(task.endsAt) : null].filter(Boolean).join(" · ");
 

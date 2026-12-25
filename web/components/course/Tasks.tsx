@@ -11,7 +11,7 @@ import s from "./course.module.css";
 const FIRST = 4;
 
 /** 과제나 영상을 누르면 나오는 창. 제출과 시청은 집현캠퍼스에서 한다 */
-function TaskSheet({ tasks, onClose }: { tasks: EcampusTask[]; onClose: () => void }) {
+export function TaskSheet({ tasks, onClose }: { tasks: EcampusTask[]; onClose: () => void }) {
   const [first] = tasks, many = tasks.length > 1;
   const link = (it: EcampusTask, label: React.ReactNode, className?: string) => <a key={it.id} href={it.url} target="_blank" rel="noopener noreferrer" className={className} onClick={onClose}>{label}</a>;
   return (
