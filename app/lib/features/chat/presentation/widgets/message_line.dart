@@ -60,18 +60,21 @@ class MessageLine extends StatelessWidget {
         after == null || !_isJoined(message, after) || clockText(message.createdAt) != clockText(after.createdAt);
     final line = message.isNote
         ? _Note(message.content)
-        : GestureDetector(
-            onLongPress: () {
-              AppHaptics.select();
-              onHold();
-            },
-            child: _Bubbles(
-              message: message,
-              mine: mine,
-              isGroup: isGroup,
-              badge: badge,
-              starts: starts,
-              isTimed: isTimed,
+        // 화면 낭독기가 메시지를 읽는 자리에서 길게 누를 수 있게 하나로 묶는다
+        : MergeSemantics(
+            child: GestureDetector(
+              onLongPress: () {
+                AppHaptics.select();
+                onHold();
+              },
+              child: _Bubbles(
+                message: message,
+                mine: mine,
+                isGroup: isGroup,
+                badge: badge,
+                starts: starts,
+                isTimed: isTimed,
+              ),
             ),
           );
     return isNewDay
@@ -152,45 +155,43 @@ class _Bubbles extends StatelessWidget {
       if (message.text.isNotEmpty) _Bubble(message.text, mine: mine),
       for (final document in message.documents) _Document(message: message, document: document, mine: mine),
     ];
-    return MergeSemantics(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(AppSpace.s20, starts ? AppSpace.s10 : AppSpace.s4, AppSpace.s20, 0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpace.s8,
-          children: [
-            if (hasFace)
-              SizedBox(
-                width: _faceSize,
-                child: starts ? AvatarImage(message.avatar, size: _faceSize) : null,
-              ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                spacing: AppSpace.s4,
-                children: [
-                  if (hasFace && starts)
-                    Text.rich(
-                      TextSpan(
-                        text: message.sender,
-                        children: [
-                          if (badge != null)
-                            TextSpan(
-                              text: '  $badge',
-                              style: TextStyle(fontWeight: AppFont.bold, color: context.colors.fgBrand),
-                            ),
-                        ],
-                      ),
-                      style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
-                    ),
-                  // 시각은 마지막 것에만 붙인다
-                  for (final (index, part) in parts.indexed)
-                    _WithTime(part, time: index == parts.length - 1 ? time : null, mine: mine),
-                ],
-              ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(AppSpace.s20, starts ? AppSpace.s10 : AppSpace.s4, AppSpace.s20, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpace.s8,
+        children: [
+          if (hasFace)
+            SizedBox(
+              width: _faceSize,
+              child: starts ? AvatarImage(message.avatar, size: _faceSize) : null,
             ),
-          ],
-        ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              spacing: AppSpace.s4,
+              children: [
+                if (hasFace && starts)
+                  Text.rich(
+                    TextSpan(
+                      text: message.sender,
+                      children: [
+                        if (badge != null)
+                          TextSpan(
+                            text: '  $badge',
+                            style: TextStyle(fontWeight: AppFont.bold, color: context.colors.fgBrand),
+                          ),
+                      ],
+                    ),
+                    style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
+                  ),
+                // 시각은 마지막 것에만 붙인다
+                for (final (index, part) in parts.indexed)
+                  _WithTime(part, time: index == parts.length - 1 ? time : null, mine: mine),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

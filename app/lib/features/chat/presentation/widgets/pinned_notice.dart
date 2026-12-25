@@ -41,6 +41,7 @@ class _PinnedNoticeState extends State<PinnedNotice> {
       color: context.colors.bgNeutralWeak,
       child: Semantics(
         button: true,
+        label: '고정한 공지',
         expanded: _isOpen,
         child: InkWell(
           onTap: () => setState(() => _isOpen = !_isOpen),
