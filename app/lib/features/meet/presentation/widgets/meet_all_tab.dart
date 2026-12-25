@@ -122,7 +122,7 @@ class _MeetAllTabState extends ConsumerState<MeetAllTab> {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s10, AppSpace.s20, AppSpace.s6),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s10, AppSpace.s20, 0),
           sliver: SliverToBoxAdapter(
             child: Text(
               '$total명 참여 · ${people.where((one) => one.responded).length}명이 골랐어요',

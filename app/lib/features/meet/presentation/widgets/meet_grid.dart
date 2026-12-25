@@ -61,7 +61,7 @@ class MeetGrid extends StatefulWidget {
 
 class _MeetGridState extends State<MeetGrid> {
   final _head = ScrollController(), _body = ScrollController();
-  final _canvas = GlobalKey();
+  final _canvas = GlobalKey(), _dayRow = GlobalKey();
   double _column = _minColumn;
   MeetCell? _from, _to;
 
@@ -109,14 +109,40 @@ class _MeetGridState extends State<MeetGrid> {
   }
 
   void _revealPicked(Duration duration) => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (_pickedRect case final rect? when mounted) _reveal(rect, duration);
+    if (!mounted) return;
+    if (_pickedRect case final rect?) _reveal(rect, duration);
   });
 
-  void _reveal(Rect rect, Duration duration) => _canvas.currentContext?.findRenderObject()?.showOnScreen(
-    rect: rect,
-    duration: duration,
-    curve: AppMotion.standard,
-  );
+  /// 표의 [rect]가 보이게 위아래와 옆으로 넘긴다. 위에 붙은 요일 줄에 가리지 않게 직접 잰다.
+  void _reveal(Rect rect, Duration duration) {
+    final page = Scrollable.of(context);
+    final viewport = page.context.findRenderObject()! as RenderBox;
+    final canvas = _canvas.currentContext!.findRenderObject()! as RenderBox;
+    final days = _dayRow.currentContext!.findRenderObject()! as RenderBox;
+    final at = canvas.localToGlobal(rect.topLeft, ancestor: viewport) & rect.size;
+    _show(page.position, at.top, at.bottom, days.size.height, viewport.size.height, duration);
+    _show(
+      _body.position,
+      rect.left - _body.offset,
+      rect.right - _body.offset,
+      0,
+      _body.position.viewportDimension,
+      duration,
+    );
+  }
+
+  /// [start]에서 [end]까지가 [from]과 [to] 사이에 들어오는 만큼만 넘긴다. 다 들어가지 않으면 앞을 보인다.
+  void _show(ScrollPosition position, double start, double end, double from, double to, Duration duration) {
+    final by = start < from || end - start > to - from
+        ? start - from
+        : end > to
+        ? end - to
+        : 0.0;
+    if (by == 0) return;
+    final target = (position.pixels + by).clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (duration == Duration.zero) return position.jumpTo(target);
+    position.animateTo(target, duration: duration, curve: AppMotion.standard);
+  }
 
   /// 표를 벗어난 손가락은 보이는 끝 칸을 가리킨다.
   MeetCell _cellAt(Offset at) {
@@ -182,8 +208,9 @@ class _MeetGridState extends State<MeetGrid> {
     final textTheme = Theme.of(context).textTheme;
     final dates = widget.table.dates;
     return Container(
+      key: _dayRow,
       color: context.colors.bgDefault,
-      padding: const EdgeInsets.only(left: AppSpace.s20 + _timeWidth),
+      padding: const EdgeInsets.only(left: AppSpace.s20 + _timeWidth, top: AppSpace.s6),
       child: _sideways(
         _head,
         MediaQuery.withClampedTextScaling(

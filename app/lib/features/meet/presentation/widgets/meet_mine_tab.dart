@@ -66,7 +66,7 @@ class MeetMineTab extends StatelessWidget {
                   ],
                 ),
                 top: AppSpace.s16,
-                bottom: AppSpace.s12,
+                bottom: AppSpace.s6,
               ),
               MeetGrid(
                 table: meet.table,
