@@ -7,7 +7,6 @@ import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterEditRequ
 import com.twinfang.sejongcampus.club.application.dto.response.ClubInviteResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterAskedResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterResponse;
-import com.twinfang.sejongcampus.club.application.service.ClubRosterService.RosterFile;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -59,7 +58,7 @@ public class AdminClubManagementService {
     return clubRosterService.getRoster(clubId);
   }
 
-  public RosterFile downloadRoster(UUID clubId, String adminName) {
+  public ClubCsv downloadRoster(UUID clubId, String adminName) {
     adminActionRepository.insert(adminName, AdminActionType.CLUB_ROSTER_DOWNLOAD, clubName(clubId));
     return clubRosterService.download(clubId);
   }

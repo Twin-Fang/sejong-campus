@@ -32,7 +32,7 @@ public class AdminClubManagementController {
 
   private final AdminClubManagementService managementService;
   private final AdminAuthService adminAuthService;
-  private final RosterDownload rosterDownload;
+  private final CsvDownload csvDownload;
 
   @PutMapping("/managers/{memberId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -64,7 +64,7 @@ public class AdminClubManagementController {
 
   @GetMapping("/roster/download")
   public ResponseEntity<String> downloadRoster(@PathVariable UUID clubId, @AuthenticationPrincipal Jwt jwt) {
-    return rosterDownload.respond(managementService.downloadRoster(clubId, adminName(jwt)));
+    return csvDownload.respond(managementService.downloadRoster(clubId, adminName(jwt)));
   }
 
   @PostMapping("/roster/ask")
