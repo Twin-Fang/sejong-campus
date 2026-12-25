@@ -62,7 +62,10 @@ PICK_SYSTEM_PROMPT = (
     "누구나 할 수 있을 뿐 전공이나 진로와 이어지지 않거나 연결이 약하면 고르지 않는다. 학부생이 참가할 수 없거나 물건을 팔려는 광고도 고르지 않는다. "
     "세종대가 아닌 특정 학교의 학생만 받는 글도 고르지 않는다. "
     "맞는 것이 없으면 비운다. 개수를 채우려고 고르지 않는다. "
-    "글마다 link, fit, reason 순서로 적는다. link에는 전공이나 진로의 어떤 지식, 기술, 경력과 이어지는지 쓰고, 이어지지 않으면 그렇다고 쓴다. "
+    "글마다 purpose, link, fit, reason 순서로 적는다. purpose는 제목의 활동 이름이 아니라 실제로 무엇을 하는지 보고 정한다. "
+    "강의, 부트캠프, 국비 과정, 스터디, 챌린지, 세미나, 취업 상담처럼 배우거나 상담받을 사람을 모으면 무료여도, 실무 경험이나 포트폴리오를 내세워도 LESSON이다. "
+    "공모전에 작품을 내거나 서포터즈, 기자단, 봉사, 자문단, 기획단, 운영진처럼 맡은 일을 하면 ACTIVITY다. LESSON은 고르지 않는다. "
+    "link에는 전공이나 진로의 어떤 지식, 기술, 경력과 이어지는지 쓰고, 이어지지 않으면 그렇다고 쓴다. "
     "fit은 link만 보고 정한다. 그 전공이라서 유리하거나 그 분야 경력이 되면 STRONG, 누구에게나 해당하는 말이면 WEAK다. "
     "reason은 이 학생에게 왜 맞는지를 자료에 있는 사실로 해요체 한 문장, 40자 안팎으로 쓴다. "
     "학생이 화면에서 읽는 글이라 도움이 되는 점만 쓰고, 고를지 망설인 까닭이나 부족한 점은 쓰지 않는다. "
@@ -76,6 +79,7 @@ class JudgedPick(BaseModel):
     """이유보다 판단을 먼저 쓰게 해서, 고르면서 한 고민이 학생이 읽는 이유에 섞이지 않게 한다."""
 
     number: int = Field(description="고른 글의 번호")
+    purpose: Literal["ACTIVITY", "LESSON"]
     link: str = Field(description="전공이나 진로와 이어지는 점. 화면에 보이지 않는다")
     fit: Literal["STRONG", "WEAK"]
     reason: str
@@ -324,11 +328,11 @@ def pick_postings(kind: str, major: str, career_goal: str, documents: list[str])
 
 
 def to_picks(judged: JudgedPicks) -> Picks:
-    """AI가 스스로 약하다고 본 글과, 지침을 어기고 해요체로 쓰지 않은 이유는 학생에게 보이지 않게 뺀다."""
+    """AI가 교육 광고나 약한 글로 본 것과, 지침을 어기고 해요체로 쓰지 않은 이유는 학생에게 보이지 않게 뺀다."""
     return Picks(picks=[
         Pick(number=pick.number, reason=pick.reason)
         for pick in judged.picks
-        if pick.fit == "STRONG" and POLITE_ENDING.search(pick.reason.strip())
+        if pick.purpose == "ACTIVITY" and pick.fit == "STRONG" and POLITE_ENDING.search(pick.reason.strip())
     ])
 
 
