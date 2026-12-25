@@ -42,7 +42,6 @@ class _NewsSectionState extends ConsumerState<NewsSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const InterestGuide(),
           if (topics.length > 1) ...[
             AppLineTabs<HomeTopic>(
               options: [for (final topic in topics) (topic, topic.label)],
@@ -62,7 +61,10 @@ class _NewsSectionState extends ConsumerState<NewsSection> {
               _ => TopicNoticeList(topic: topic),
             },
           ),
-          if (topic == HomeTopic.forYou || topic == HomeTopic.department || topic.category != null)
+          if (topic == HomeTopic.forYou ||
+              topic == HomeTopic.open ||
+              topic == HomeTopic.department ||
+              topic.category != null)
             Center(
               child: AppLinkButton(
                 label: '공지 모두 보기',
@@ -70,6 +72,8 @@ class _NewsSectionState extends ConsumerState<NewsSection> {
                 onPressed: () => context.push('/notices', extra: topic.category),
               ),
             ),
+          // 공지가 첫 화면에서 밀려나지 않게 고르기는 목록 아래에 둔다
+          const InterestGuide(),
         ],
       ),
     );
