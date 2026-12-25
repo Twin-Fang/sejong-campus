@@ -10,8 +10,8 @@ import { Icon } from "./Icon";
 import s from "./AllMenu.module.css";
 import ui from "./ui.module.css";
 
-// 새 기능 안내. 없으면 말풍선과 표시, "closed"면 표시만, "seen"이면 아무것도 없다
-const KEY = "new-menu", CHANGED = "new-menu-change";
+// 새 기능 안내. 새 기능을 올리면 KEY의 숫자를 올려 다시 보이게 한다. 없으면 말풍선과 표시, "closed"면 표시만, "seen"이면 아무것도 없다
+const KEY = "new-menu-2", CHANGED = "new-menu-change";
 const subscribe = (on: () => void) => {
   addEventListener(CHANGED, on);
   addEventListener("storage", on);
@@ -50,7 +50,7 @@ export function AllMenu() {
         {groups.length ? null : (
           <div className={s.none} role="status">
             <h3>맞는 기능을 찾지 못했어요</h3>
-            <p>다른 낱말로 찾거나 질문해 보세요. 기능 안내는 크레딧을 쓰지 않아요.</p>
+            <p>다른 낱말로 찾거나 질문해 보세요. 기능 안내만 받으면 크레딧을 돌려드려요.</p>
             <Link href="/search" className={ui.btn} onClick={() => setDraftQuestion(query.trim())}>적은 말로 질문하기</Link>
           </div>
         )}

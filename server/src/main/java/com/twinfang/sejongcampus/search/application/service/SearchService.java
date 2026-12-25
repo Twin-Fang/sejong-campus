@@ -110,7 +110,7 @@ public class SearchService {
     }
 
     // 공지 질문의 답이 흐려지지 않고 비용도 늘지 않게, 기능을 묻는 질문에만 기능 설명을 넣는다
-    List<FeatureGuide> features = condition.join().asksFeature() ? List.of(FeatureGuide.values()) : List.of();
+    List<FeatureGuide> features = Boolean.TRUE.equals(condition.join().asksFeature()) ? List.of(FeatureGuide.values()) : List.of();
     features.forEach(feature -> sources.add(toSource(sources.size() + 1, feature)));
     Set<String> featureSids = sources.subList(sources.size() - features.size(), sources.size()).stream()
         .map(Source::sid).collect(Collectors.toSet());
@@ -132,8 +132,7 @@ public class SearchService {
       Answer other = cited.isEmpty() ? null
           : candidate.join().filter(found -> !findCited(found, sources).isEmpty()).orElse(null);
       // 찾지 못했거나 우리 기능만 안내한 답에는 크레딧을 받지 않는다. 두 답변을 보여 주면 둘 다 그래야 한다
-      if (Stream.concat(cited.stream(), other == null ? Stream.empty() : findCited(other, sources).stream())
-          .allMatch(source -> featureSids.contains(source.sid()))) {
+      if (cited.isEmpty() || isFeatureOnly(answer, sources, featureSids) && (other == null || isFeatureOnly(other, sources, featureSids))) {
         // 아래에서 실패해도 catch가 두 번 돌려주지 않게 먼저 표시한다
         charged = false;
         creditService.refundQuestion(payment.get());
@@ -154,6 +153,12 @@ public class SearchService {
       }
       throw e;
     }
+  }
+
+  // 출처 없는 문장이 섞이면 기능 안내로만 답했는지 알 수 없어 크레딧을 받는다
+  private boolean isFeatureOnly(Answer answer, List<Source> sources, Set<String> featureSids) {
+    return answer.sentences().stream().noneMatch(sentence -> sentence.sources().isEmpty())
+        && findCited(answer, sources).stream().allMatch(source -> featureSids.contains(source.sid()));
   }
 
   // 새 지침이 등록돼 있으면 정한 비율의 질문에만 준다

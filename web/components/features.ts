@@ -14,7 +14,7 @@ export type Feature = {
 export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   { title: "수업", items: [
     { href: "/courses", label: "내 과목", icon: "book", isNew: true, about: "과제와 영상 마감, 과목 공지를 모아 봐요", keywords: "집현캠퍼스 이러닝 숙제 수업 강의" },
-    { href: "/timetable", label: "시간표 짜기", icon: "calendar", about: "강의를 골라 시간표를 만들어요", keywords: "마법사 수업 학점 공강" },
+    { href: "/timetable", label: "시간표 짜기", icon: "calendar", about: "강의를 골라 시간표를 만들어요", keywords: "마법사 만들기 수업 학점 공강" },
     { href: "/registration", label: "수강신청 연습", icon: "clock", about: "실제 화면처럼 미리 해 봐요", keywords: "수강 신청 티켓팅 매크로" },
     { href: "/reviews", label: "강의평", icon: "star", about: "먼저 들은 학생의 평가를 봐요", keywords: "강의 평가 교수 후기 꿀강 별점" },
     { href: "/reviews/evaluation", label: "학교 강의평가", icon: "todo", isNew: true, about: "학교 강의평가를 한 번에 끝내요", keywords: "강평 만족도 강의의견 교수" },
@@ -29,7 +29,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/chat", label: "채팅", icon: "talk", isNew: true, about: "친구, 팀, 과목 채팅을 모아 봐요", keywords: "대화 메시지 톡 팀플 조별 과제 채팅방" },
     { href: "/friends", label: "친구", icon: "people", isNew: true, about: "QR이나 이름으로 친구를 추가해요", keywords: "친구 찾기 신청 큐알" },
     { href: "/clubs", label: "동아리", icon: "flag", about: "모집 중인 동아리를 찾아봐요", keywords: "소모임 가입 부원 지원" },
-    { href: "/market", label: "장터", icon: "bag", about: "사고팔고, 같이 사고, 같이 먹어요", keywords: "중고 거래 전공책 교재 판매 공동구매 공구 심부름 나눔 알바" },
+    { href: "/market", label: "장터", icon: "bag", about: "사고팔고, 같이 사고, 같이 먹어요", keywords: "중고 거래 전공책 교재 판매 팔기 사기 공동구매 공구 심부름 나눔 알바" },
   ] },
   { title: "캠퍼스", items: [
     { href: "/map", label: "지도", icon: "map", about: "건물 위치와 오늘 행사를 봐요", keywords: "길 찾기 캠퍼스 관심 편의점 편의시설" },
@@ -46,7 +46,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/search", label: "질문", icon: "search", about: "공지와 기능을 물어보면 찾아 드려요", keywords: "AI 챗봇 검색 도움말" },
     { href: "/knowledge", label: "내 브레인", icon: "knowledge", about: "저장한 공지를 이어서 봐요", keywords: "지식 그래프 서류 마감" },
     { href: "/saved", label: "저장한 공지", icon: "bookmark", about: "저장한 공지를 마감 순서로 봐요", keywords: "북마크 책갈피 스크랩 장학금" },
-    { href: "/me", label: "내 정보", icon: "person", about: "지원할 수 있는 공지와 성적을 봐요", keywords: "마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야 알림 설정 문의 로그아웃 탈퇴" },
+    { href: "/me", label: "내 정보", icon: "person", about: "지원할 수 있는 공지와 성적을 봐요", keywords: "마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야 알림 설정 문의 비밀번호 로그아웃 탈퇴" },
   ] },
 ];
 

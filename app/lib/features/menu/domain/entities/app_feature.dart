@@ -13,10 +13,10 @@ enum AppFeature {
   chat('채팅', '/chat', FeatureKind.memberScreen, '친구, 팀, 과목 채팅을 모아 봐요', '대화 메시지 톡 팀플 조별 과제 채팅방', isNew: true),
   friends('친구', '/friends', FeatureKind.memberScreen, 'QR이나 이름으로 친구를 추가해요', '친구 찾기 신청 큐알', isNew: true),
   clubs('동아리', '/clubs', FeatureKind.screen, '모집 중인 동아리를 찾아봐요', '소모임 가입 부원 지원'),
-  market('장터', '/market', FeatureKind.memberScreen, '사고팔고, 같이 사고, 같이 먹어요', '중고 거래 전공책 교재 판매 공동구매 공구 심부름 나눔 알바'),
+  market('장터', '/market', FeatureKind.memberScreen, '사고팔고, 같이 사고, 같이 먹어요', '중고 거래 전공책 교재 판매 팔기 사기 공동구매 공구 심부름 나눔 알바'),
   services('세종 앱 모음', '/services', FeatureKind.screen, '학교생활에 쓸 만한 앱을 모았어요', '사이트 서비스 홍보 개발'),
   freshman('신입생 꿀팁', '/freshman', FeatureKind.screen, '입학하고 챙길 일을 알려 줘요', '새내기 1학년 오티 입학'),
-  timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen, '강의를 골라 시간표를 만들어요', '마법사 수업 학점 공강'),
+  timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen, '강의를 골라 시간표를 만들어요', '마법사 만들기 수업 학점 공강'),
   registration('수강신청 연습', '/registration', FeatureKind.memberScreen, '실제 화면처럼 미리 해 봐요', '수강 신청 티켓팅 매크로'),
   reviews('강의평', '/reviews', FeatureKind.memberScreen, '먼저 들은 학생의 평가를 봐요', '강의 평가 교수 후기 꿀강 별점'),
   evaluation(
@@ -40,7 +40,7 @@ enum AppFeature {
     '/me',
     FeatureKind.tab,
     '지원할 수 있는 공지와 성적을 봐요',
-    '마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야 알림 설정 문의 로그아웃 탈퇴',
+    '마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야 알림 설정 문의 비밀번호 로그아웃 탈퇴',
   );
 
   const AppFeature(this.label, this.path, this.kind, this.about, this.keywords, {this.isNew = false});

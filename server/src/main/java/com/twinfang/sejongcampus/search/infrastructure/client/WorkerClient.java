@@ -34,8 +34,8 @@ public class WorkerClient {
   }
 
   // 공지를 신청 마감일과 분야로 골라야 하는 질문이면 isList가 true다. 정하지 않은 값은 null이다.
-  // asksFeature는 세종캠퍼스의 기능으로 할 수 있는 일을 묻는지다
-  public record NoticeCondition(boolean isList, LocalDate deadlineFrom, LocalDate deadlineTo, Interest category, boolean asksFeature) {
+  // asksFeature는 세종캠퍼스의 기능으로 할 수 있는 일을 묻는지다. 배포하는 동안 이전 워커의 답에는 없어 null일 수 있다
+  public record NoticeCondition(boolean isList, LocalDate deadlineFrom, LocalDate deadlineTo, Interest category, Boolean asksFeature) {
   }
 
   // 추천할 글의 번호(보낸 순서, 1부터)와 이 학생에게 맞는 이유

@@ -67,7 +67,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                 children: [
                   Text('맞는 기능을 찾지 못했어요', textAlign: TextAlign.center, style: textTheme.titleLarge),
                   Text(
-                    keepWords('다른 낱말로 찾거나 질문해 보세요. 기능 안내는 크레딧을 쓰지 않아요.'),
+                    keepWords('다른 낱말로 찾거나 질문해 보세요. 기능 안내만 받으면 크레딧을 돌려드려요.'),
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium,
                   ),
