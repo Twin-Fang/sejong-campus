@@ -152,7 +152,7 @@ public class TimetableWizardService {
         .collect(Collectors.toMap(review -> review.courseNumber() + review.instructor(), review -> review.averageRating().doubleValue(), (a, b) -> a));
     List<List<Lecture>> plans = newPlanner(request.condition(), ratings).plan(required, optional);
     return plans.isEmpty()
-        ? new WizardPlansResponse(List.of(), findProblems(List.copyOf(names.values()), required, request.condition(), ratings))
+        ? new WizardPlansResponse(List.of(), findProblems(List.copyOf(names.values()), required, optional, request.condition(), ratings))
         : new WizardPlansResponse(plans.stream().map(plan -> toPlan(plan, ratings)).toList(), List.of());
   }
 
@@ -316,7 +316,8 @@ public class TimetableWizardService {
   }
 
   // 과목 하나가 문제인지, 조건 하나가 문제인지, 과목끼리 겹치는지 차례로 찾는다
-  private List<String> findProblems(List<String> names, List<List<Lecture>> required, WizardCondition condition, Map<String, Double> ratings) {
+  private List<String> findProblems(List<String> names, List<List<Lecture>> required, List<List<Lecture>> optional,
+      WizardCondition condition, Map<String, Double> ratings) {
     if (required.isEmpty()) {
       return List.of("넣을 과목을 하나 이상 골라 주세요. 남는 학점을 추천 과목으로 채울 수도 있어요.");
     }
@@ -331,26 +332,33 @@ public class TimetableWizardService {
     if (!problems.isEmpty()) {
       return problems;
     }
+    String shortage = "고른 과목만으로는 %d학점을 채울 수 없어요. 과목을 더하거나 학점을 낮춰 주세요.".formatted(condition.minCredits());
     if (newPlanner(condition, ratings).isPossible(required)) {
-      return List.of("고른 과목만으로는 %d학점을 채울 수 없어요. 과목을 더하거나 학점을 낮춰 주세요.".formatted(condition.minCredits()));
+      return List.of(shortage);
     }
     BigDecimal credits = required.stream().map(sections -> sections.getFirst().credits()).reduce(BigDecimal.ZERO, BigDecimal::add);
     if (credits.compareTo(BigDecimal.valueOf(condition.maxCredits())) > 0) {
       return List.of("고른 과목이 %s학점이라 %d학점을 넘어요. 과목을 빼거나 학점을 높여 주세요.".formatted(credits.toPlainString(), condition.maxCredits()));
     }
+    // 안내마다 그대로 했을 때 최소 학점까지 채우는지. 겹치지 않게 넣을 수도 없으면 안내하지 않는다
+    Map<String, Boolean> hints = new LinkedHashMap<>();
     condition.relaxEach().stream().filter(relaxed -> newPlanner(relaxed.condition(), ratings).isPossible(required))
-        .forEach(relaxed -> problems.add("'%s' 조건을 빼면 만들 수 있어요.".formatted(relaxed.label())));
-    if (!problems.isEmpty()) {
-      return problems;
-    }
-    for (int i = 0; i < names.size(); i++) {
-      List<List<Lecture>> others = new ArrayList<>(required);
-      others.remove(i);
-      if (newPlanner(condition, ratings).isPossible(others)) {
-        problems.add("%s 과목을 빼면 만들 수 있어요.".formatted(names.get(i)));
+        .forEach(relaxed -> hints.put("'%s' 조건을 빼면 만들 수 있어요.".formatted(relaxed.label()),
+            !newPlanner(relaxed.condition(), ratings).plan(required, optional).isEmpty()));
+    if (hints.isEmpty()) {
+      for (int i = 0; i < names.size(); i++) {
+        List<List<Lecture>> others = new ArrayList<>(required);
+        others.remove(i);
+        if (newPlanner(condition, ratings).isPossible(others)) {
+          hints.put("%s 과목을 빼면 만들 수 있어요.".formatted(names.get(i)), !newPlanner(condition, ratings).plan(others, optional).isEmpty());
+        }
       }
     }
-    return problems.isEmpty() ? List.of("고른 과목과 조건을 함께 지킬 수 없어요. 조건을 두 개 이상 빼 보세요.") : problems;
+    if (hints.isEmpty()) {
+      return List.of("고른 과목과 조건을 함께 지킬 수 없어요. 조건을 두 개 이상 빼 보세요.");
+    }
+    return hints.containsValue(true) ? hints.keySet().stream().filter(hints::get).toList()
+        : Stream.concat(hints.keySet().stream(), Stream.of(shortage)).toList();
   }
 
   private Plan toPlan(List<Lecture> plan, Map<String, Double> ratings) {
