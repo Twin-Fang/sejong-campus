@@ -77,6 +77,9 @@ app:
   chat:
     # RabbitMQ STOMP 플러그인의 포트. 나머지 접속 정보는 spring.rabbitmq를 함께 쓴다
     stomp-port: 61613
+  # 끊긴 학교 접속을 다시 잇는 비밀번호를 암호화하는 키(base64로 적은 32바이트). 비어 있으면 비밀번호를 저장하지 않고, 접속이 끊길 때마다 다시 묻는다
+  school-credential:
+    key:
   web:
     allowed-origins: https://www.sejong-campus.chuseok22.com
   firebase:

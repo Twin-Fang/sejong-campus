@@ -10,7 +10,7 @@ import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../classroom_providers.dart';
 
-/// 학교 접속이 끊겼을 때 비밀번호를 다시 받는 화면. 비밀번호를 저장하지 않아서 필요하다.
+/// 학교 접속이 끊겼을 때 비밀번호를 다시 받는 화면. 저장한 비밀번호가 없거나 학교가 거절했을 때 나온다.
 class SchoolConnectView extends ConsumerStatefulWidget {
   const SchoolConnectView({super.key, required this.onConnected});
 
@@ -52,12 +52,12 @@ class _SchoolConnectViewState extends ConsumerState<SchoolConnectView> {
     return AuthLayout(
       footer: [
         AppButton(label: _busy ? '연결하고 있어요' : '연결하고 계속하기', onPressed: _busy ? null : _submit),
-        Text(keepWords('비밀번호는 학생 확인에만 쓰고 저장하지 않아요.'), textAlign: TextAlign.center, style: textTheme.bodyMedium),
+        Text(keepWords('비밀번호는 암호화해서 보관하고, 학교에서 내 정보를 받을 때만 써요.'), textAlign: TextAlign.center, style: textTheme.bodyMedium),
       ],
       children: [
         Text(keepWords('학교 계정을 한 번 더 확인할게요'), style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s8),
-        Text(keepWords('로그인한 지 시간이 지나 학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 할 수 있어요.'), style: textTheme.bodyMedium),
+        Text(keepWords('학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 할 수 있어요.'), style: textTheme.bodyMedium),
         const SizedBox(height: AppSpace.s32),
         AppTextField(
           label: '포털 비밀번호',
