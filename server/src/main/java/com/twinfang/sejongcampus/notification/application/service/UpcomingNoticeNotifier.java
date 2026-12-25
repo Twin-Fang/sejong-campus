@@ -29,12 +29,12 @@ class UpcomingNoticeNotifier {
   }
 
   // 올해 날짜는 단정하지 않고 지난 기록만 말한다
-  void send(UUID memberId, List<UpcomingNoticeResponse> upcoming, LocalDate today) {
+  void send(List<UUID> memberIds, List<UpcomingNoticeResponse> upcoming, LocalDate today) {
     UpcomingNoticeResponse first = upcoming.getFirst();
     String body = upcoming.size() == 1
         ? "%s, 작년에는 %s에 올라왔어요.".formatted(first.name(), first.postedDates().getFirst().format(DAY))
         : "작년 이맘때 올라온 공지 %d개를 미리 확인해 보세요.".formatted(upcoming.size());
-    notificationSender.send(memberId, NotificationMessage.ofNotices(NotificationDomain.ACADEMIC, "UPCOMING_NOTICE:" + today,
+    notificationSender.send(memberIds, NotificationMessage.ofNotices(NotificationDomain.ACADEMIC, "UPCOMING_NOTICE:" + today,
         "곧 올라올 수 있는 공지예요", body, upcoming.stream().map(UpcomingNoticeResponse::id).toList()));
   }
 }

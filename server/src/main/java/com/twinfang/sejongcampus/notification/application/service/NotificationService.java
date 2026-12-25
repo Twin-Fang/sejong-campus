@@ -7,12 +7,9 @@ import com.twinfang.sejongcampus.notice.infrastructure.entity.Notice;
 import com.twinfang.sejongcampus.notice.infrastructure.repository.NoticeRepository;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationDetailResponse;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationResponse;
-import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
-import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository.Outgoing;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -29,17 +26,6 @@ public class NotificationService {
 
   private final NotificationRepository notificationRepository;
   private final NoticeRepository noticeRepository;
-
-  // 같은 key로 이미 알렸으면 비어 있다
-  public Optional<Outgoing> create(UUID memberId, NotificationMessage message) {
-    Optional<Outgoing> created = notificationRepository.create(memberId, message);
-    created.ifPresent(notification -> {
-      for (int i = 0; i < message.noticeIds().size(); i++) {
-        notificationRepository.addNotice(notification.id(), message.noticeIds().get(i), i);
-      }
-    });
-    return created;
-  }
 
   @Transactional(readOnly = true)
   public Page<NotificationResponse> getNotifications(UUID memberId, int page, int size) {
@@ -64,9 +50,11 @@ public class NotificationService {
 
   public void read(UUID memberId, UUID id) {
     notificationRepository.read(memberId, id);
+    notificationRepository.syncCommunityRead(memberId);
   }
 
   public void readAll(UUID memberId) {
     notificationRepository.readAll(memberId);
+    notificationRepository.syncCommunityRead(memberId);
   }
 }
