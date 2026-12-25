@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.community.infrastructure.repository;
 
+import com.twinfang.sejongcampus.common.core.SearchQuery;
+import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.application.dto.request.PostCreateRequest;
 import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.BoardResponse;
@@ -69,20 +71,19 @@ public class CommunityPostRepository {
   }
 
   // space, boardId, query, authorId는 비어 있으면 거르지 않는다. 장터는 다른 서비스라 게시판이나 작성자를 고르지 않으면 뺀다
-  public Page<PostSummaryResponse> findPosts(BoardSpace space, UUID boardId, String query, UUID authorId, UUID viewerId, Pageable pageable) {
+  public Page<PostSummaryResponse> findPosts(BoardSpace space, UUID boardId, SearchQuery query, UUID authorId, UUID viewerId, Pageable pageable) {
     String where = """
         WHERE (CAST(:boardId AS uuid) IS NULL OR p.board_id = :boardId)
           AND (CAST(:boardId AS uuid) IS NOT NULL OR CAST(:authorId AS uuid) IS NOT NULL OR p.board_id <> :marketBoardId)
           AND (CAST(:space AS text) IS NULL OR p.board_id IN (SELECT id FROM community_board WHERE space = :space))
           AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId)
-          AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || p.content), lower(:query)) > 0)
-          AND """ + CommunityVisibility.POST;
+          AND """ + SearchSql.matches("p.title", "p.content") + "AND " + CommunityVisibility.POST;
     List<PostSummaryResponse> posts = jdbcClient.sql(SELECT_POST + where + " ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
         .param("space", space == null ? null : space.name())
         .param("boardId", boardId)
         .param("marketBoardId", MarketItemRepository.BOARD_ID)
         .param("authorId", authorId)
-        .param("query", query)
+        .param("patterns", query.patternArray())
         .param("viewerId", viewerId)
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
@@ -93,7 +94,7 @@ public class CommunityPostRepository {
         .param("boardId", boardId)
         .param("marketBoardId", MarketItemRepository.BOARD_ID)
         .param("authorId", authorId)
-        .param("query", query)
+        .param("patterns", query.patternArray())
         .param("viewerId", viewerId)
         .query(Long.class)
         .single();

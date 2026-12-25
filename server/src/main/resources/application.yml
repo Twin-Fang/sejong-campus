@@ -15,7 +15,7 @@ spring:
   cache:
     # Redis가 있어도 캐시는 서버 메모리에 둔다
     type: caffeine
-    cache-names: campus-events, campus-buildings, campus-building-notices, campus-facilities, campus-schedules, open-notices, open-notice-pages, open-notice-categories, closing-today-notices, upcoming-notices, cafeterias, offered-courses, lectures
+    cache-names: campus-events, campus-buildings, campus-building-notices, campus-facilities, campus-schedules, open-notices, open-notice-pages, open-notice-categories, closing-today-notices, upcoming-notices, cafeterias, offered-courses, lectures, course-aliases, similar-professors
     caffeine:
       spec: maximumSize=500,expireAfterWrite=10m
   jackson:

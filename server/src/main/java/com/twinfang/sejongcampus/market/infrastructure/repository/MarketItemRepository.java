@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.market.infrastructure.repository;
 
+import com.twinfang.sejongcampus.common.core.SearchQuery;
+import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityVisibility;
 import com.twinfang.sejongcampus.market.application.dto.request.MarketItemRequest;
@@ -65,16 +67,16 @@ public class MarketItemRepository {
   }
 
   // category와 query가 비어 있으면 거르지 않는다. onSaleOnly면 마감된 글을 뺀다
-  public Page<MarketItemSummaryResponse> findItems(List<MarketType> types, ItemCategory category, String query, boolean onSaleOnly,
+  public Page<MarketItemSummaryResponse> findItems(List<MarketType> types, ItemCategory category, SearchQuery query, boolean onSaleOnly,
       UUID viewerId, Pageable pageable) {
     Map<String, Object> params = new HashMap<>();
     params.put("types", types.stream().map(MarketType::name).toList());
     params.put("category", nameOf(category));
-    params.put("query", query);
+    params.put("patterns", query.patternArray());
     params.put("onSaleOnly", onSaleOnly);
     return find("""
         i.type IN (:types) AND (CAST(:category AS text) IS NULL OR i.category = :category)
-          AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || i.course), lower(:query)) > 0)
+          AND """ + SearchSql.matches("p.title", "i.course") + """
           AND (NOT :onSaleOnly OR NOT """ + CLOSED + ")", params, viewerId, pageable, types.equals(List.of(MarketType.MEAL)) ? MEETING_SOON : NEWEST);
   }
 

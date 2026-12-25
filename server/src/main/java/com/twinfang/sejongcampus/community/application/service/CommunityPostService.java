@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryR
 import com.twinfang.sejongcampus.community.core.BoardSpace;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityPostRepository;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
@@ -37,6 +38,7 @@ public class CommunityPostService {
   private final CommunityRestrictionService restrictionService;
   private final CommunityLikeReward likeReward;
   private final FileService fileService;
+  private final SearchQueryService searchQueryService;
 
   @Transactional(readOnly = true)
   public List<BoardResponse> getBoards(UUID memberId) {
@@ -45,13 +47,12 @@ public class CommunityPostService {
 
   @Transactional(readOnly = true)
   public Page<PostSummaryResponse> getPosts(BoardSpace space, UUID boardId, String query, UUID memberId, int page, int size) {
-    String keyword = query == null || query.isBlank() ? null : query.strip();
-    return postRepository.findPosts(space, boardId, keyword, null, memberId, PageRequest.of(page, size));
+    return postRepository.findPosts(space, boardId, searchQueryService.parse(query), null, memberId, PageRequest.of(page, size));
   }
 
   @Transactional(readOnly = true)
   public Page<PostSummaryResponse> getMyPosts(UUID memberId, int page, int size) {
-    return postRepository.findPosts(null, null, null, memberId, memberId, PageRequest.of(page, size));
+    return postRepository.findPosts(null, null, searchQueryService.parse(null), memberId, memberId, PageRequest.of(page, size));
   }
 
   @Transactional(readOnly = true)

@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.exam.application.dto.response.TakedownTargetRes
 import com.twinfang.sejongcampus.exam.application.service.ExamService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,7 +26,7 @@ public class TakedownController {
   private final ExamService examService;
 
   @GetMapping("/materials")
-  public List<TakedownTargetResponse> findTargets(@RequestParam String query) {
+  public List<TakedownTargetResponse> findTargets(@RequestParam @Size(max = 100) String query) {
     return examService.findTakedownTargets(query);
   }
 
