@@ -40,7 +40,7 @@ VerdictLine verdictLine(NoticeDetail detail, {required bool loggedIn}) {
     return const VerdictLine(unknownIcon, '지금은 지원할 수 있는지 확인하지 못했어요', note: '아래 조건을 원문과 함께 확인해 주세요', off: true);
   }
   final start = notice.applyStart;
-  final later = applyState == ApplyState.notYet && start != null ? '${monthDay(start)}부터 신청할 수 있어요' : '';
+  final later = applyState == ApplyState.notYet && start != null ? opensLabel(start) : '';
   String join(String note) => [note, later].where((s) => s.isNotEmpty).join(' · ');
   switch (verdict) {
     case Verdict.notEligible:
