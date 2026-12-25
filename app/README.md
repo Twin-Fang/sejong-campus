@@ -64,7 +64,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:<포트>
 
 ## 앱 아이콘과 시작 화면
 
-원본은 `assets/logo.svg` 하나예요. 로고가 바뀌면 다시 만들어요(macOS, Pillow 필요).
+앱 아이콘은 캐릭터 그림, 알림 아이콘은 스크립트의 `NOTIFICATION_PATH`, 대표색은 `assets/logo.svg`로 만들어요. 바뀌면 다시 만들어요(macOS, Pillow 필요).
 
 ```bash
 python3 tool/generate_app_icons.py

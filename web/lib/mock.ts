@@ -327,10 +327,10 @@ export function getFacilities(): Promise<Facility[]> {
 
 // 지어낸 교수다. 값이 빠진 경우, 긴 연구분야, http가 아닌 홈페이지, "더 보기"가 나올 만큼의 수를 담는다
 const professor = (id: string, name: string, departments: string[], researchField: string, rest: Partial<Professor> = {}): Professor =>
-  ({ id, name, position: "교수", departments, major: "", researchField, office: "대양AI센터 000호", homepageUrl: "https://example.com/lab", sourceUrl: "https://example.com/professor", ...rest });
+  ({ id, name, position: "교수", departments, major: "", researchField, office: "대양AI센터 000호", homepageUrl: "https://example.com/lab", sourceUrl: "https://example.com/professor", phdkimUrl: "https://example.com/phdkim", ...rest });
 const PROFESSORS: Professor[] = [
   professor("p1", "홍길동", ["컴퓨터공학과", "인공지능데이터사이언스학과"], "인공지능, 컴퓨터 비전", { major: "인공지능" }),
-  professor("p2", "김예시", ["건축공학과"], "", { position: "조교수", office: "", homepageUrl: null }),
+  professor("p2", "김예시", ["건축공학과"], "", { position: "조교수", office: "", homepageUrl: null, phdkimUrl: null }),
   professor("p3", "이보기", ["우주항공시스템공학부 지능형드론융합전공"], Array.from({ length: 12 }, (_, i) => `자율비행 제어와 경로 계획 ${i + 1}`).join(", ") + ", Reinforcement-Learning-Based-Multi-Agent-Navigation", { position: "부교수" }),
   professor("p4", "박견본", ["호텔관광외식경영학부 호텔관광경영학전공"], "관광 데이터 분석", { homepageUrl: "javascript:alert(1)" }),
   ...Array.from({ length: 22 }, (_, i) => professor(`s${i + 1}`, `가상${i + 1}`, ["국어국문학과"], "한국 현대문학")),
