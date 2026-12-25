@@ -34,6 +34,9 @@ class AuthRemoteDataSource {
   Future<Map<String, dynamic>> putIntroduction(Map<String, Object?> body) async =>
       (await _dio.put<Map<String, dynamic>>('/api/me/introduction', data: body)).data!;
 
+  Future<Map<String, dynamic>> putHomeLayout(Map<String, Object?> body) async =>
+      (await _dio.put<Map<String, dynamic>>('/api/me/home-layout', data: body)).data!;
+
   Future<Map<String, dynamic>> getPublicProfile(String memberId) async =>
       (await _dio.get<Map<String, dynamic>>('/api/members/${Uri.encodeComponent(memberId)}/profile')).data!;
 

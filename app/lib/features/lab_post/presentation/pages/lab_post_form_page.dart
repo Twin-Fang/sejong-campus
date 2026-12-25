@@ -3,11 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
@@ -25,8 +23,9 @@ import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/providers/community_data_providers.dart';
 import '../../../community/presentation/widgets/attachment_field.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
+import '../../../community/presentation/widgets/display_picker.dart';
 import '../../../community/presentation/widgets/pending_view.dart';
-import '../../../market/presentation/widgets/bottom_dock.dart';
+import '../../../community/presentation/widgets/write_buttons.dart';
 import '../../../market/presentation/widgets/form_fields.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/lab_post.dart';
@@ -41,6 +40,8 @@ const _maxField = 200;
 const _maxApplyMethod = 500;
 const _maxContent = 10000;
 
+String _titleOf({required bool edits}) => edits ? '연구실 글 고치기' : '연구실 글쓰기';
+
 /// 연구실 모집 글쓰기와 고치기. [postId]를 주면 고친다. [labId]를 주면 그 연구실을 고른 채로 시작한다.
 class LabPostFormPage extends ConsumerWidget {
   const LabPostFormPage({super.key, this.postId, this.labId});
@@ -48,16 +49,19 @@ class LabPostFormPage extends ConsumerWidget {
   final String? postId;
   final String? labId;
 
+  Widget _frame(Widget body) => BackScaffold(
+    title: _titleOf(edits: postId != null),
+    body: body,
+  );
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => BackScaffold(
-    title: postId == null ? '연구실 글쓰기' : '연구실 글 고치기',
-    body: CommunityGate(
-      failed: '연구실 모집을 불러오지 못했어요',
-      builder: (me) => switch (postId) {
-        null => _Form(me: me, labId: labId),
-        final id => _edit(ref, me, id),
-      },
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => CommunityGate(
+    failed: '연구실 모집을 불러오지 못했어요',
+    frame: _frame,
+    builder: (me) => switch (postId) {
+      null => _Form(me: me, labId: labId),
+      final id => _edit(ref, me, id),
+    },
   );
 
   Widget _edit(WidgetRef ref, Me me, String id) {
@@ -66,13 +70,13 @@ class LabPostFormPage extends ConsumerWidget {
     final detail = async.value;
     if (detail == null) {
       if (async.error case AppException(statusCode: 404 || 400) when !async.isLoading) {
-        return const MessageView(scene: SolidScene.lost, title: '글을 찾지 못했어요', message: '지웠거나 볼 수 없는 글이에요.');
+        return _frame(const MessageView(scene: SolidScene.lost, title: '글을 찾지 못했어요', message: '지웠거나 볼 수 없는 글이에요.'));
       }
-      return PendingView(async: async, failed: '글을 불러오지 못했어요', onRetry: () => ref.invalidate(provider));
+      return _frame(PendingView(async: async, failed: '글을 불러오지 못했어요', onRetry: () => ref.invalidate(provider)));
     }
     return detail.mine
         ? _Form(me: me, detail: detail)
-        : const MessageView(scene: SolidScene.lost, message: '내가 쓴 글만 고칠 수 있어요');
+        : _frame(const MessageView(scene: SolidScene.lost, message: '내가 쓴 글만 고칠 수 있어요'));
   }
 }
 
@@ -232,69 +236,102 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
 
   void _redraw([String? _]) => setState(() {});
 
+  // 연구실을 사칭하기 어렵게 익명은 고를 수 없다. 서버도 막는다
+  Future<void> _pickDisplay() async {
+    final picked = await pickDisplay(
+      context,
+      me: widget.me,
+      selected: _display,
+      choices: const [AuthorDisplay.partial, AuthorDisplay.full],
+    );
+    if (picked != null && mounted) setState(() => _display = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final missing = _missing;
     final isReady = missing.isEmpty && !_isDisordered && !_uploading && !_sending;
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpace.s20,
+    void setFiles(List<Attachment> files) => setState(() => _files = files);
+    return BackScaffold(
+      title: _titleOf(edits: _old != null),
+      actions: [
+        SubmitButton(busy: _sending, onPressed: isReady ? _send : null),
+        const SizedBox(width: AppSpace.s16),
+      ],
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpace.s20,
+                children: [
+                  ChipField(
+                    label: '어떤 글이에요?',
+                    options: [for (final type in LabPostType.values) (type, type.label)],
+                    selected: _type,
+                    onSelect: (type) => setState(() => _type = type),
+                  ),
+                  LabPicker(picked: _lab, onPick: _pick, onClear: () => setState(() => _lab = null)),
+                  AppTextField(
+                    label: '연구분야 (안 적어도 돼요)',
+                    controller: _field,
+                    maxLength: _maxField,
+                    minLines: 1,
+                    maxLines: 3,
+                  ),
+                  AppTextField(label: '제목', controller: _title, maxLength: _maxTitle, onChanged: _redraw),
+                  if (_isRecruit) ..._recruitFields(),
+                  AppTextField(
+                    label: '내용',
+                    hint: _isRecruit ? '하는 일과 바라는 점을 적어 주세요' : '연구실에서 알리고 싶은 소식을 적어 주세요',
+                    controller: _content,
+                    maxLength: _maxContent,
+                    minLines: 6,
+                    maxLines: null,
+                    onChanged: _redraw,
+                  ),
+                  if (_files.isNotEmpty) AttachmentList(files: _files, onChanged: setFiles, busy: _uploading),
+                  if (missing.isNotEmpty) MutedText('아직 비어 있어요: ${missing.join(', ')}'),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
+            child: Row(
               children: [
-                ChipField(
-                  label: '어떤 글이에요?',
-                  options: [for (final type in LabPostType.values) (type, type.label)],
-                  selected: _type,
-                  onSelect: (type) => setState(() => _type = type),
+                Expanded(
+                  child: AttachButtons(
+                    files: _files,
+                    onChanged: setFiles,
+                    busy: _uploading,
+                    onBusy: (busy) => setState(() => _uploading = busy),
+                  ),
                 ),
-                LabPicker(picked: _lab, onPick: _pick, onClear: () => setState(() => _lab = null)),
-                AppTextField(
-                  label: '연구분야 (안 적어도 돼요)',
-                  controller: _field,
-                  maxLength: _maxField,
-                  maxLines: 3,
-                  minLines: 1,
-                ),
-                AppTextField(label: '제목', controller: _title, maxLength: _maxTitle, onChanged: _redraw),
-                if (_isRecruit) ..._recruitFields(),
-                AppTextField(
-                  label: '내용',
-                  hint: _isRecruit ? '하는 일과 바라는 점을 적어 주세요' : '연구실에서 알리고 싶은 소식을 적어 주세요',
-                  controller: _content,
-                  maxLength: _maxContent,
-                  minLines: 6,
-                  maxLines: null,
-                  onChanged: _redraw,
-                ),
-                AttachmentField(
-                  files: _files,
-                  onChanged: (files) => setState(() => _files = files),
-                  onBusy: (busy) => setState(() => _uploading = busy),
-                ),
-                if (_old == null) _nameField(),
+                if (_old == null)
+                  PickButton(
+                    label: _display.label,
+                    semanticsLabel: '이름 표시 ${_display.label}',
+                    color: context.colors.fgNeutral,
+                    filled: true,
+                    onPressed: _pickDisplay,
+                  ),
               ],
             ),
           ),
-        ),
-        BottomDock(
-          note: missing.isEmpty ? null : '아직 비어 있어요: ${missing.join(', ')}',
-          child: AppButton(
-            label: _sending ? '올리고 있어요' : (_old == null ? '올리기' : '고친 내용 올리기'),
-            onPressed: isReady ? _send : null,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   List<Widget> _recruitFields() => [
     LabeledField(
-      label: '모집 대상 (여러 개 고를 수 있어요)',
+      label: '모집 대상 (복수 선택)',
       child: Wrap(
         spacing: AppSpace.s8,
         runSpacing: AppSpace.s8,
@@ -344,25 +381,4 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       ],
     ),
   ];
-
-  Widget _nameField() {
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // 연구실을 사칭하기 어렵게 익명은 고를 수 없다. 서버도 막는다
-        ChipField(
-          label: '이름을 어떻게 보여 줄까요?',
-          options: [
-            for (final display in [AuthorDisplay.partial, AuthorDisplay.full]) (display, display.label),
-          ],
-          selected: _display,
-          onSelect: (display) => setState(() => _display = display),
-        ),
-        const SizedBox(height: AppSpace.s10),
-        Text(_display.nameOf(widget.me), style: textTheme.bodyLarge),
-        Text(keepWords('누가 올렸는지 알 수 있게 익명으로는 올릴 수 없어요. 올린 뒤에는 바꿀 수 없어요.'), style: textTheme.bodyMedium),
-      ],
-    );
-  }
 }

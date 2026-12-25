@@ -27,3 +27,14 @@ Recommendation recommendationFromJson(Map<String, dynamic> json) => Recommendati
 /// 서버의 ExternalRecommendationResponse.
 ContestPick pickFromJson(Map<String, dynamic> json) =>
     ContestPick(notice: noticeFromJson(json['notice'] as Map<String, dynamic>), why: json['why'] as String);
+
+/// 서버의 LabPostSummaryResponse.
+LabRecruit labRecruitFromJson(Map<String, dynamic> json) {
+  final endsOn = json['endsOn'] as String?;
+  return LabRecruit(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    professor: json['professorName'] as String,
+    endsOn: endsOn == null ? null : DateTime.parse(endsOn),
+  );
+}

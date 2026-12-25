@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.member.application.dto.response;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.member.core.AdmissionYear;
 import com.twinfang.sejongcampus.member.core.Avatar;
+import com.twinfang.sejongcampus.member.core.HomeLayout;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.Language;
@@ -21,7 +22,8 @@ public record MemberResponse(
     List<InterestResponse> interests, String careerGoal, OffsetDateTime sessionExpiresAt, int remainingToday,
     int credit, int dailyReward,
     BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented,
-    Introduction introduction, Avatar avatar, String admissionYear, boolean profileHidden) {
+    Introduction introduction, Avatar avatar, String admissionYear, boolean profileHidden,
+    HomeLayout homeLayout) {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -36,6 +38,6 @@ public record MemberResponse(
         credit.balance(), credit.dailyReward(),
         member.getGpa(), member.getLanguage(), member.getSecondMajor(),
         member.getCommunityConsentedAt() != null, member.getIntroduction(), member.getAvatar(),
-        AdmissionYear.of(member.getStudentId()), member.isProfileHidden());
+        AdmissionYear.of(member.getStudentId()), member.isProfileHidden(), member.getHomeLayout());
   }
 }

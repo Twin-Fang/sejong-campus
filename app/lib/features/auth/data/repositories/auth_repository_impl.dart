@@ -4,6 +4,8 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/dio_exception_mapper.dart';
 import '../../../../core/network/session_store.dart';
 import '../../../../core/push/push_device.dart';
+import '../../../home/data/models/home_layout_model.dart';
+import '../../../home/domain/entities/home_layout.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../domain/entities/avatar.dart';
 import '../../domain/entities/introduction.dart';
@@ -67,6 +69,10 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Me> saveIntroduction(Introduction introduction) =>
       _guard(() async => meFromJson(await _remote.putIntroduction(introductionToJson(introduction))));
+
+  @override
+  Future<Me> saveHomeLayout(HomeLayout layout) =>
+      _guard(() async => meFromJson(await _remote.putHomeLayout(homeLayoutToJson(layout))));
 
   @override
   Future<PublicProfile> getPublicProfile(String memberId) =>

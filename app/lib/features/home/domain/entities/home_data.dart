@@ -53,6 +53,16 @@ class ContestPick {
   final String why;
 }
 
+/// 지금 모집하는 연구실 글 하나.
+class LabRecruit {
+  const LabRecruit({required this.id, required this.title, required this.professor, required this.endsOn});
+
+  final String id;
+  final String title;
+  final String professor;
+  final DateTime? endsOn;
+}
+
 enum PickKind {
   contest(
     label: '공모전',

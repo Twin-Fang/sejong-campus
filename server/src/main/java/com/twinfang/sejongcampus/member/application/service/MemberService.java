@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.file.infrastructure.properties.FileProperties;
 import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Avatar;
+import com.twinfang.sejongcampus.member.core.HomeLayout;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
@@ -89,6 +90,13 @@ public class MemberService {
     Member member = getMember(memberId);
     member.updateIntroduction(introduction);
     profileReportRepository.reopenIfHidden(memberId);
+    return member;
+  }
+
+  @Transactional
+  public Member updateHomeLayout(UUID memberId, HomeLayout homeLayout) {
+    Member member = getMember(memberId);
+    member.updateHomeLayout(homeLayout);
     return member;
   }
 
