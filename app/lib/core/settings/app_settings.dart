@@ -14,6 +14,7 @@ const _lessonFieldsKey = 'lesson_fields';
 const _feedFriendsKey = 'feed_friends_only';
 const _storyFriendsKey = 'story_friends_only';
 const _hiddenPopupsKey = 'hidden_popups';
+const _usageStatsKey = 'usage_stats';
 
 /// 시간표 칸에 과목명과 함께 보여 줄 수 있는 것.
 enum LessonField { code, room, instructor }
@@ -34,6 +35,7 @@ class AppSettings extends ChangeNotifier {
     this._feedFriendsOnly = false,
     this._storyFriendsOnly = false,
     this._hiddenPopups = const {},
+    this._usageStats = true,
   ]);
 
   static const _storage = FlutterSecureStorage();
@@ -44,6 +46,7 @@ class AppSettings extends ChangeNotifier {
   bool _feedFriendsOnly;
   bool _storyFriendsOnly;
   Set<String> _hiddenPopups;
+  bool _usageStats;
 
   // 메뉴의 새 기능 안내. 없으면 말풍선과 표시, 'closed'면 표시만, 'seen'이면 아무것도 없다
   String? _newMenu;
@@ -66,6 +69,9 @@ class AppSettings extends ChangeNotifier {
   /// 다시 보지 않기로 한 팝업 공지인지.
   bool isPopupHidden(String id) => _hiddenPopups.contains(id);
 
+  /// 본 화면을 이용 통계로 보낼지. 끄기 전에는 보낸다.
+  bool get usageStats => _usageStats;
+
   static Future<AppSettings> load() async {
     try {
       final [
@@ -78,6 +84,7 @@ class AppSettings extends ChangeNotifier {
         feedFriends,
         storyFriends,
         hiddenPopups,
+        usageStats,
       ] = await Future.wait([
         for (final key in const [
           _hapticsKey,
@@ -89,6 +96,7 @@ class AppSettings extends ChangeNotifier {
           _feedFriendsKey,
           _storyFriendsKey,
           _hiddenPopupsKey,
+          _usageStatsKey,
         ])
           _storage.read(key: key),
       ]);
@@ -107,6 +115,7 @@ class AppSettings extends ChangeNotifier {
         feedFriends == 'true',
         storyFriends == 'true',
         {...?hiddenPopups?.split(',')},
+        usageStats != 'false',
       );
     } catch (error) {
       debugPrint('앱 설정을 읽지 못함: ${error.runtimeType}');
@@ -161,6 +170,11 @@ class AppSettings extends ChangeNotifier {
   Future<void> hidePopup(String id) {
     _hiddenPopups = {..._hiddenPopups, id};
     return _save(_hiddenPopupsKey, _hiddenPopups.join(','));
+  }
+
+  Future<void> setUsageStats(bool enabled) {
+    _usageStats = enabled;
+    return _save(_usageStatsKey, '$enabled');
   }
 
   // 저장하지 못해도 앱을 켜 둔 동안에는 바꾼 대로 쓴다

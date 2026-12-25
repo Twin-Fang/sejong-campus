@@ -3,14 +3,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../firebase_app.dart';
+import '../settings/app_settings.dart';
 
-final screenAnalyticsProvider = Provider<ScreenAnalytics>((ref) => ScreenAnalytics(ref.watch(firebaseAppProvider)));
+final screenAnalyticsProvider = Provider<ScreenAnalytics>(
+  (ref) => ScreenAnalytics(ref.watch(firebaseAppProvider), ref.watch(appSettingsProvider)),
+);
 
 /// 본 화면의 이름을 GA4에 남긴다. 이름은 `/clubs/:id` 같은 주소의 틀이고, 번호와 검색어는 보내지 않는다.
 class ScreenAnalytics {
-  ScreenAnalytics(this._firebase);
+  ScreenAnalytics(this._firebase, this._settings) {
+    // 앱을 다시 설치하면 iOS에는 우리 설정만 남고 Firebase의 것은 켜진 채라 다시 맞춘다
+    if (!_settings.usageStats) _setCollection(false);
+  }
 
   final Future<void> _firebase;
+  final AppSettings _settings;
 
   /// 서비스를 연 주소마다 지금 보고 있는 탭. 탭을 옮겨도 주소가 바뀌지 않아 따로 기억한다.
   final _serviceTabs = <String, String>{};
@@ -29,15 +36,28 @@ class ScreenAnalytics {
 
   void leaveService(String entry) => _serviceTabs.remove(entry);
 
+  /// 이용 통계를 보낼지 바꾼다. 끄면 머문 시간처럼 Firebase가 스스로 남기는 것도 멈춘다.
+  Future<void> setEnabled(bool enabled) async {
+    await _settings.setUsageStats(enabled);
+    await _setCollection(enabled);
+  }
+
+  Future<void> _setCollection(bool enabled) =>
+      _try(() => FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(enabled));
+
   Future<void> _log(String name, String path) async {
     // 개발하면서 연 화면은 통계에 넣지 않는다
-    if (!kReleaseMode || (name, path) == _last) return;
+    if (!kReleaseMode || !_settings.usageStats || (name, path) == _last) return;
     _last = (name, path);
+    await _try(() => FirebaseAnalytics.instance.logScreenView(screenName: name));
+  }
+
+  Future<void> _try(Future<void> Function() action) async {
     try {
       await _firebase;
-      await FirebaseAnalytics.instance.logScreenView(screenName: name);
+      await action();
     } catch (error) {
-      debugPrint('이용 통계를 남기지 못함: ${error.runtimeType}');
+      debugPrint('이용 통계를 다루지 못함: ${error.runtimeType}');
     }
   }
 }
