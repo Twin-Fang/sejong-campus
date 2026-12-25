@@ -9,13 +9,13 @@ import { ApiError, getGraduateNotices, getGraduateSchools, type DocumentCard, ty
 import { postedLabel } from "@/lib/campus";
 import { leftLabel, md, periodLabel } from "@/lib/notice";
 import { localDate } from "@/lib/saves";
+import { seoulDate } from "@/lib/when";
 import a from "../account.module.css";
 import s from "./graduate.module.css";
 
 const SHOWN_DEPARTMENTS = 6;
 const ASK = "원문에서 확인해 주세요";
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
-const seoulDate = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
 type Round = { school: GraduateSchool; round: Recruitment };
 

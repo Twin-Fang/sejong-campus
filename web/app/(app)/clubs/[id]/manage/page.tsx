@@ -14,6 +14,7 @@ import { recruitLabel, seoulToday } from "@/lib/club";
 import { attempt } from "@/lib/community";
 import { md } from "@/lib/notice";
 import { toast } from "@/lib/toast";
+import { seoulDate } from "@/lib/when";
 import s from "../../clubs.module.css";
 import { ClubRowsSkeleton } from "../../ClubSkeleton";
 import { MemberLinks } from "../../MemberLinks";
@@ -62,7 +63,7 @@ function Manage({ club, setClub }: { club: Club; setClub: (club: Club) => void }
                   <li key={it.id}>
                     <div className={s.post}>
                       <strong>{it.title}</strong>
-                      <small>{it.recruitStatus ? recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn, endsOn: it.endsOn } as ClubRecruit, today) : `${md(it.createdAt)}에 올렸어요`}</small>
+                      <small>{it.recruitStatus ? recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn, endsOn: it.endsOn } as ClubRecruit, today) : `${md(seoulDate(it.createdAt))}에 올렸어요`}</small>
                       {it.hidden ? <small>지금은 운영진만 볼 수 있어요.</small> : null}
                       <div className={s.acts} style={{ marginBottom: 0 }}><Link href={`${base}/posts/${it.id}`} className={ui.btn}>고치기</Link><Button onClick={() => setDropping(it)}>지우기</Button></div>
                     </div>
