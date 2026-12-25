@@ -40,7 +40,7 @@ export function Stories() {
   const groups = liveStories(value ?? []), mine = groups.find((it) => it.mine), sending = upload?.to === "story" && !upload.failed;
   const open = (e: React.MouseEvent<HTMLAnchorElement>) => e.currentTarget.focus({ preventScroll: true }); // Safari는 누른 링크에 초점을 주지 않아 닫은 뒤 돌아올 자리를 모른다
   return (
-    <section className={s.strip} aria-label="스토리">
+    <section className={s.strip} data-strip aria-label="스토리">
       {error ? <SectionFailed className={s.stripFailed} message={`스토리를 불러오지 못했어요. ${error}`} onRetry={retry} /> : (
         <ul>
           <li>

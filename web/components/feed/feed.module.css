@@ -50,7 +50,7 @@
 .me small { font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
 
 /* 스토리 줄 */
-.strip { grid-column: 1 / -1; min-width: 0; padding-top: 20px; }
+.strip { grid-column: 1 / -1; grid-row: 2; min-width: 0; padding-top: 20px; }
 .strip > ul { display: flex; gap: 8px; margin: 0 -4px; padding: 4px 0 20px; overflow-x: auto; scrollbar-width: none; list-style: none; }
 .strip > ul::-webkit-scrollbar { display: none; }
 .strip li { flex: none; width: 76px; }
@@ -128,13 +128,13 @@
 .first b { display: block; font-size: var(--font-18); line-height: 28px; color: var(--seed-color-fg-neutral); }
 .side .say { position: static; margin: 0; padding: 4px 0 20px; border: 0; }
 .alone { max-width: 1024px; margin: 0 auto; padding: 16px 32px 72px; }
-.alone .detail { height: min(700px, 100dvh - 180px); min-height: 480px; margin-top: 8px; overflow: hidden; border-radius: 24px; box-shadow: inset 0 0 0 1px var(--seed-color-stroke-neutral-weak); }
+.alone .detail { height: min(700px, 100dvh - 180px); min-height: 480px; margin-top: 8px; overflow: hidden; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: 24px; }
 
 /* 스토리 보기 */
 .storyOver { width: 100vw; height: 100dvh; background: var(--seed-color-palette-gray-1000); color: var(--seed-color-palette-static-white); }
 .stage { display: flex; align-items: center; justify-content: center; gap: 120px; height: 100%; padding: 24px 0; }
-.story { flex: none; display: flex; flex-direction: column; gap: 16px; height: 100%; max-height: 860px; }
-.frame { position: relative; flex: 1; min-height: 0; aspect-ratio: 9 / 16; border-radius: 16px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.story { flex: none; display: flex; flex-direction: column; gap: 16px; --height: calc(min(100dvh - 48px, 860px) - 64px); width: calc(var(--height) * 9 / 16); }
+.frame { position: relative; height: var(--height); border-radius: 16px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .frame > :is(.photo, .noPhoto) { position: absolute; inset: 0; border-radius: inherit; background: var(--seed-color-palette-gray-900); }
 .top { position: absolute; z-index: 2; inset: 0 0 auto; padding: 16px 12px 64px; border-radius: 16px 16px 0 0; background: linear-gradient(rgb(26 28 32 / .6), transparent); pointer-events: none; }
 .top :is(button, dialog) { pointer-events: auto; }
@@ -208,7 +208,7 @@ p.viewers { font-weight: 400; cursor: default; }
 .edit::placeholder { color: var(--seed-color-fg-neutral-subtle); }
 .edit:focus-visible { box-shadow: 0 2px 0 -1px var(--seed-color-fg-neutral); }
 .note { margin: 0; padding: 10px 0; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
-.audience > b { font-size: var(--font-16); line-height: 24px; font-weight: 700; }
+.audience > b { display: block; margin-top: 8px; font-size: var(--font-16); line-height: 24px; font-weight: 700; }
 .audience button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); background: none; color: inherit; font-size: var(--font-16); line-height: 24px; font-weight: 600; text-align: left; cursor: pointer; }
 .audience span { flex: 1; }
 .audience small { display: block; font-size: var(--font-14); line-height: 20px; font-weight: 400; color: var(--seed-color-fg-neutral-subtle); }
@@ -249,7 +249,7 @@ p.viewers { font-weight: 400; cursor: default; }
   .box > * { height: auto; }
   .box > :last-child { flex: 1; }
   .alone { padding: 8px 20px 0; }
-  .detail, .alone .detail { display: flex; flex-direction: column; height: auto; min-height: 0; margin: 0; overflow: visible; border-radius: 0; box-shadow: none; }
+  .detail, .alone .detail { display: flex; flex-direction: column; height: auto; min-height: 0; margin: 0; overflow: visible; border: 0; border-radius: 0; }
   .side { display: contents; }
   .side > header, .side > .by { order: -1; }
   .detail .photos { height: auto; margin: 0 -20px; aspect-ratio: var(--ratio); }
@@ -259,8 +259,8 @@ p.viewers { font-weight: 400; cursor: default; }
   .side .say { order: 4; position: sticky; margin: 0 -20px; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
 
   .stage { gap: 0; padding: 0; }
-  .story { width: 100%; max-height: none; gap: 0; }
-  .frame { aspect-ratio: auto; border-radius: 0 0 16px 16px; }
+  .story { width: 100%; height: 100%; gap: 0; }
+  .frame { flex: 1; height: auto; min-height: 0; border-radius: 0 0 16px 16px; }
   .top { padding-top: calc(16px + env(safe-area-inset-top)); padding-right: 56px; border-radius: 0; }
   .bars { margin-right: -44px; }
   .storyOver .close { top: calc(29px + env(safe-area-inset-top)); right: 8px; width: 44px; height: 44px; }

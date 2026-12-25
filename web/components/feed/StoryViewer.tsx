@@ -56,7 +56,7 @@ function Viewers({ id, onToggle }: { id: string; onToggle: (open: boolean) => vo
   const { value } = useLoad(useCallback(() => getStoryViewers(id), [id])), [open, setOpen] = useState(false);
   const toggle = (next: boolean) => { setOpen(next); onToggle(next); };
   if (!value) return null;
-  if (!value.length) return <p className={s.viewers}>친구가 보면 여기에서 알려 드려요</p>;
+  if (!value.length) return <p className={s.viewers}>본 사람이 여기에 모여요</p>;
   return (
     <>
       <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => toggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} size={28} />)}</span>{value.length}명이 봤어요</button>

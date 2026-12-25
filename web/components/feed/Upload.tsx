@@ -121,11 +121,11 @@ export function Upload() {
               {photos.length < MAX ? <li><button type="button" aria-label="사진 더 고르기" onClick={choose}><Icon name="plus" /></button></li> : null}
             </ul>
           ) : null}
-          {story ? <p className={s.note}>24시간 동안만 보여요.{photos.length > 1 ? " 지금 보이는 사진 한 장만 올려요." : ""}</p> : (
+          {story ? <p className={s.note}>24시간 동안만 보여요.{photos.length > 1 ? " 지금 보이는 사진 한 장만 올려요." : ""}</p> : photos.length ? (
             <div className={`${c.tabs} ${s.ratios}`} role="group" aria-label="사진 비율">
               {RATIOS.map((it) => <button key={it.value} type="button" aria-pressed={it.value === ratio} onClick={() => setRatio(it.value)}>{it.label}</button>)}
             </div>
-          )}
+          ) : null}
           {story ? <textarea key="story" className={s.edit} aria-label="한마디" placeholder="한마디를 적어 보세요" maxLength={100} rows={2} value={say} onChange={(e) => setSay(e.target.value)} />
             : <textarea key="feed" className={s.edit} aria-label="글" placeholder="어떤 사진인지 적어 보세요" maxLength={2000} rows={3} value={text} onChange={(e) => setText(e.target.value)} />}
           <AudiencePicker value={audience} onChange={setAudience} />
