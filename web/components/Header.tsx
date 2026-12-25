@@ -9,6 +9,7 @@ import { AllMenu } from "./AllMenu";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { isPlace, NewDot, PLACES } from "./Nav";
+import { NotificationBell } from "./notifications/NotificationBell";
 import { serviceOf, serviceTab, type Tab } from "./service";
 import { leaveLabel, useLeaveService } from "./ServiceMove";
 import { Wordmark } from "./Wordmark";
@@ -44,6 +45,7 @@ export function Header() {
       {service ? <button type="button" className={`hit ${s.leave}`} aria-label={leaveLabel(current)} onClick={leave}><Icon name="arrow" size={18} /><span>{leaveLabel(current)}</span></button> : null}
       {/* next/link는 #만 바뀌면 hashchange를 내지 않아 내 정보 안에서는 a를 쓴다 */}
       {!me ? <Link href="/login" className={s.login}>로그인</Link> : current === "/me" ? <a href="#credit" {...wallet} /> : <Link href="/me#credit" {...wallet} />}
+      <NotificationBell />
       <AllMenu />
     </header>
   );

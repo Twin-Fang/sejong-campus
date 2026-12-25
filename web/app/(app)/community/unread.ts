@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { setTabDot } from "@/components/service";
 import { getUnreadCount, readAllNotifications, readNotification } from "@/lib/api";
 import { attempt } from "@/lib/community";
+import { countUnreadInbox } from "@/lib/inbox";
 import { ACTIVITY } from "./service";
 
 // 읽지 않은 커뮤니티 알림의 수. 메뉴의 점과 내 활동의 탭이 같은 수를 쓴다
@@ -24,6 +25,9 @@ export const countUnread = () => reading.then(getUnreadCount).then(({ count }) =
 export function markRead(id: string): void { reading = readNotification(id).catch(() => {}); }
 export async function markAllRead(): Promise<boolean> {
   const ok = await attempt(readAllNotifications);
-  if (ok) setUnread(0);
+  if (ok) {
+    setUnread(0);
+    void countUnreadInbox(); // 서버가 알림함의 커뮤니티 알림도 읽은 것으로 바꾼다
+  }
   return ok;
 }
