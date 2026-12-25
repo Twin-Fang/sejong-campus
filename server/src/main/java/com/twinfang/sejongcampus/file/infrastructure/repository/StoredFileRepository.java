@@ -33,6 +33,11 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
   @Query("UPDATE StoredFile file SET file.deletedAt = CURRENT_TIMESTAMP WHERE file.purpose = :purpose AND file.ownerId IS NULL AND file.deletedAt IS NULL")
   void deleteWithdrawn(FilePurpose purpose);
 
+  // 관리자가 지운 것의 파일. 학생이 먼저 지워 남겨 둔 파일도 저장소에서 지우게 한다
+  @Modifying
+  @Query("UPDATE StoredFile file SET file.kept = FALSE, file.deletedAt = coalesce(file.deletedAt, CURRENT_TIMESTAMP) WHERE file.targetId = :targetId")
+  void deleteForGood(UUID targetId);
+
   // 회원과 그 회원이 지운 글을 지운 뒤에 부른다. 동아리 글은 다른 운영진이 사진을 바꿨을 수 있어 글이 사라졌는지도 본다
   @Modifying
   @Query(value = """

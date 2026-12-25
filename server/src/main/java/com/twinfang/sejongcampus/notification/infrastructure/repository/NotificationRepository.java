@@ -37,6 +37,17 @@ public class NotificationRepository {
           THEN excluded.body || ' · 새 메시지 ' || notification.message_count + 1 || '개' ELSE excluded.body END
       """;
 
+  // 읽지 않은 알림은 글만 바꾸고, 읽은 뒤에 내용이 달라졌을 때만 새 알림처럼 다시 보낸다
+  private static final String REPLACE = """
+      DO UPDATE SET title = excluded.title, body = excluded.body, read_at = NULL,
+        created_at = CASE WHEN notification.read_at IS NULL THEN notification.created_at ELSE excluded.created_at END,
+        delivered = CASE WHEN notification.read_at IS NULL THEN notification.delivered ELSE 0 END,
+        push_status = CASE WHEN notification.read_at IS NULL THEN notification.push_status ELSE excluded.push_status END,
+        push_attempts = CASE WHEN notification.read_at IS NULL THEN notification.push_attempts ELSE excluded.push_attempts END,
+        pushed_at = CASE WHEN notification.read_at IS NULL THEN notification.pushed_at ELSE excluded.pushed_at END
+      WHERE notification.title <> excluded.title
+      """;
+
   /** 푸시로 보낼 알림. attempts는 이번을 합친 시도 횟수다 */
   public record Outgoing(UUID id, UUID memberId, String domain, String title, String body, String path, int attempts, Instant createdAt) {
   }
@@ -52,6 +63,11 @@ public class NotificationRepository {
   /** create와 같지만, 같은 key로 이미 알린 학생에게는 그 알림을 새 내용으로 바꾸고 몇 번째 메시지인지 본문에 적는다 */
   public List<Outgoing> merge(Collection<UUID> memberIds, NotificationMessage message) {
     return save(memberIds, message, MERGE);
+  }
+
+  /** create와 같지만, 같은 key로 이미 알린 학생에게는 그 알림의 내용을 바꾼다 */
+  public List<Outgoing> replace(Collection<UUID> memberIds, NotificationMessage message) {
+    return save(memberIds, message, REPLACE);
   }
 
   // 여러 스레드가 같은 학생들의 알림을 함께 바꿔도 서로 기다리다 멈추지 않게 학생 순서를 맞춘다

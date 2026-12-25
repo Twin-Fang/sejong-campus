@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberReposi
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
 import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedReportRepository;
 import com.twinfang.sejongcampus.inquiry.core.InquiryStatus;
 import com.twinfang.sejongcampus.inquiry.infrastructure.repository.InquiryRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
@@ -31,6 +32,7 @@ public class PendingService {
   private final InquiryRepository inquiryRepository;
   private final CommunityReportRepository communityReportRepository;
   private final ChatReportRepository chatReportRepository;
+  private final FeedReportRepository feedReportRepository;
   private final AnswerReportRepository answerReportRepository;
   private final CourseReviewRepository courseReviewRepository;
   private final ExamRepository examRepository;
@@ -46,6 +48,7 @@ public class PendingService {
         inquiryRepository.countByStatusNot(InquiryStatus.DONE),
         communityReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         chatReportRepository.find(true, COUNT_ONLY).getTotalElements(),
+        feedReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         answerReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         courseReviewRepository.findReported(false, COUNT_ONLY).getTotalElements(),
         examRepository.findForAdmin(false, COUNT_ONLY).getTotalElements(),
