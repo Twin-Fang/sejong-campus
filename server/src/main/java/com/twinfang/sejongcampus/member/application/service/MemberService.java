@@ -118,6 +118,7 @@ public class MemberService {
     communityCommentRepository.clearWithdrawn();
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
     storedFileRepository.deleteWithdrawn(FilePurpose.MARKET_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.INQUIRY_IMAGE);
     deleteOldPhoto(memberId);
   }
 
