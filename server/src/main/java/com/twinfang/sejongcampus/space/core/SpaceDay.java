@@ -35,8 +35,17 @@ public record SpaceDay(
     return HOLIDAYS.contains(date);
   }
 
+  /** 그해의 공휴일을 적어 두었는지 */
+  public static boolean hasHolidays(int year) {
+    return HOLIDAYS.stream().anyMatch(date -> date.getYear() == year);
+  }
+
+  public static boolean isVacation(LocalDate date) {
+    return VACATIONS.stream().anyMatch(it -> !date.isBefore(it.from()) && !date.isAfter(it.to()));
+  }
+
   public static SpaceDay of(SpaceKind kind, LocalDate date) {
-    boolean vacation = VACATIONS.stream().anyMatch(it -> !date.isBefore(it.from()) && !date.isAfter(it.to()));
+    boolean vacation = isVacation(date);
     boolean saturday = date.getDayOfWeek() == DayOfWeek.SATURDAY;
     if (date.getDayOfWeek() == DayOfWeek.SUNDAY || HOLIDAYS.contains(date) || (vacation && saturday)) {
       return new SpaceDay(date, State.CLOSED, vacation, null, null);

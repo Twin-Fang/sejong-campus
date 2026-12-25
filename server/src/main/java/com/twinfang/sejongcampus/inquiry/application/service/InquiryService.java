@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import com.twinfang.sejongcampus.inquiry.application.dto.request.InquiryRequest;
 import com.twinfang.sejongcampus.inquiry.application.dto.response.InquiryResponse;
+import com.twinfang.sejongcampus.inquiry.core.InquiryType;
 import com.twinfang.sejongcampus.inquiry.infrastructure.entity.Inquiry;
 import com.twinfang.sejongcampus.inquiry.infrastructure.repository.InquiryRepository;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
@@ -16,6 +17,7 @@ import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +37,7 @@ public class InquiryService {
   private final InquiryRepository inquiryRepository;
   private final InquiryImages inquiryImages;
   private final NotificationRepository notificationRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   public InquiryResponse create(UUID memberId, InquiryRequest request) {
     inquiryRepository.lockMember(memberId).orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
@@ -48,6 +51,9 @@ public class InquiryService {
     }
     Inquiry inquiry = inquiryRepository.save(new Inquiry(memberId, request));
     inquiryImages.attach(inquiry, request.imageFileIds());
+    if (request.type() == InquiryType.BUG) {
+      eventPublisher.publishEvent(new BugReported());
+    }
     return inquiryImages.withImages(inquiry);
   }
 
