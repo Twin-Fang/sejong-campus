@@ -27,7 +27,7 @@ final marketService = Service(
     ),
     ServiceTab(
       label: '채팅',
-      icon: 'assets/icons/community.svg',
+      icon: 'assets/icons/chat.svg',
       path: marketChatPath,
       page: const MarketChatList(),
       guest: GuestTab.chat,

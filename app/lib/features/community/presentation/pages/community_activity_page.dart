@@ -4,21 +4,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/appear.dart';
+import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/refetch_on_return.dart';
 import '../providers/community_data_providers.dart';
+import '../widgets/community_gate.dart';
 import '../widgets/community_notifications.dart';
 import '../widgets/pending_view.dart';
 import '../widgets/post_row.dart';
 
 /// 커뮤니티의 내 활동: 알림과 내가 쓴 글.
-class CommunityActivity extends ConsumerStatefulWidget {
-  const CommunityActivity({super.key});
+class CommunityActivityPage extends ConsumerWidget {
+  const CommunityActivityPage({super.key});
 
   @override
-  ConsumerState<CommunityActivity> createState() => _CommunityActivityState();
+  Widget build(BuildContext context, WidgetRef ref) => RefetchOnReturn(
+    path: '/community/activity',
+    onReturn: () {
+      ref.invalidate(communityHeadProvider);
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(myPostsProvider);
+    },
+    child: BackScaffold(
+      title: '내 활동',
+      body: CommunityGate(builder: (_) => const _Activity()),
+    ),
+  );
 }
 
-class _CommunityActivityState extends ConsumerState<CommunityActivity> {
+class _Activity extends ConsumerStatefulWidget {
+  const _Activity();
+
+  @override
+  ConsumerState<_Activity> createState() => _ActivityState();
+}
+
+class _ActivityState extends ConsumerState<_Activity> {
   bool _showsPosts = false;
 
   @override
@@ -57,13 +78,7 @@ class _MyPosts extends ConsumerWidget {
     return Appear(
       child: ListView.builder(
         key: const PageStorageKey('my-posts'),
-        padding: EdgeInsets.fromLTRB(
-          AppSpace.s20,
-          0,
-          AppSpace.s20,
-          // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
-          AppSpace.s24 + MediaQuery.paddingOf(context).bottom,
-        ),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
         itemCount: posts.length,
         itemBuilder: (_, index) => PostRow(post: posts[index]),
       ),
