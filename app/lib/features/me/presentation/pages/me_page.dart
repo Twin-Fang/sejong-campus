@@ -41,6 +41,9 @@ class MePage extends ConsumerStatefulWidget {
 }
 
 class _MePageState extends ConsumerState<MePage> {
+  // 자세한 화면을 여는 동안 첫 화면이 사라져 보던 자리를 따로 남긴다
+  final _bucket = PageStorageBucket();
+
   @override
   void initState() {
     super.initState();
@@ -134,7 +137,7 @@ class _MePageState extends ConsumerState<MePage> {
       );
     }
     return switch (view) {
-      null => _summary(me),
+      null => PageStorage(bucket: _bucket, child: _summary(me)),
       MeView.profile => IntroductionView(me: me),
       MeView.time || MeView.grades => AcademicView(key: ValueKey(view), view: view),
       MeView.finance => const FinanceView(),
@@ -146,6 +149,7 @@ class _MePageState extends ConsumerState<MePage> {
 
   Widget _summary(Me me) {
     return ListView(
+      key: const PageStorageKey('summary'),
       // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
       padding: EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24 + MediaQuery.paddingOf(context).bottom),
       children: [
