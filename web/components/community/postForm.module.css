@@ -1,0 +1,26 @@
+/* 글쓰기. 이슈 #851에서 고른 시안 나: 고르는 것은 한 줄로 접고 넣는 버튼은 아래에 붙인다 */
+.form { display: flex; flex-direction: column; min-height: calc(100dvh - 76px); padding-bottom: 0; }
+.head { position: sticky; top: 76px; z-index: 5; display: flex; align-items: center; gap: 8px; min-height: 60px; margin-left: -12px; background: var(--seed-color-bg-layer-default); }
+.form .head h1 { flex: 1; margin: 0; font-size: var(--font-18); line-height: 26px; letter-spacing: 0; }
+.head button[type="submit"] { min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--seed-radius-full); background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); font-size: var(--font-16); font-weight: 700; cursor: pointer; }
+.head button[type="submit"]:disabled { background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral-subtle); cursor: default; }
+.where { align-self: flex-start; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-brand); font-size: var(--font-16); font-weight: 700; cursor: pointer; }
+.form .title { padding: 4px 0 8px; border: 0; }
+.form .body { min-height: 160px; padding: 4px 0 12px; }
+.tools { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: auto 0 0 -12px; padding: 8px 0 20px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); background: var(--seed-color-bg-layer-default); }
+.who { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-neutral-weak); color: inherit; font-size: var(--font-15); font-weight: 700; cursor: pointer; }
+.attached { padding-bottom: 16px; }
+
+.topics h3 { margin: 16px 0 8px; font-size: var(--font-14); line-height: 20px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.topics div { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 창 안의 버튼은 한 줄을 다 쓰는 모양이라 칩으로 되돌린다 */
+.topics div button { width: auto; min-height: 44px; padding: 10px 16px; border: 0; font-size: var(--font-16); font-weight: 700; }
+.topics div button[aria-pressed="false"] { color: var(--seed-color-fg-neutral-muted); }
+
+.where:focus-visible, .who:focus-visible, .head button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  .form { min-height: calc(100dvh - 68px); padding-bottom: 0; }
+  .head { top: 68px; }
+  .tools { margin: auto -20px 0; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); }
+}

@@ -6,13 +6,14 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_button.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/me.dart';
-import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
 import '../../community_providers.dart';
 import '../../domain/entities/attachment.dart';
@@ -32,6 +33,10 @@ const _maxContent = 10000;
 const _noSpace = 'NONE';
 const _groups = [...spaces, (_noSpace, '그 밖')];
 
+const _downPath = 'M6 9l6 6 6-6';
+
+String _titleOf({required bool edits}) => edits ? '글 고치기' : '글쓰기';
+
 /// 글쓰기와 고치기. [postId]를 주면 고친다. [space]와 [boardId]는 목록에서 보던 공간과 게시판이다.
 class PostFormPage extends ConsumerWidget {
   const PostFormPage({super.key, this.postId, this.space, this.boardId});
@@ -40,27 +45,28 @@ class PostFormPage extends ConsumerWidget {
   final String? space;
   final String? boardId;
 
+  Widget _frame(Widget body) => BackScaffold(
+    title: _titleOf(edits: postId != null),
+    body: body,
+  );
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return BackScaffold(
-      title: postId == null ? '글쓰기' : '글 고치기',
-      body: CommunityGate(
-        builder: (me) => switch (postId) {
-          null => _Form(me: me, space: space, boardId: boardId),
-          final id => _edit(ref, me, id),
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => CommunityGate(
+    frame: _frame,
+    builder: (me) => switch (postId) {
+      null => _Form(me: me, space: space, boardId: boardId),
+      final id => _edit(ref, me, id),
+    },
+  );
 
   Widget _edit(WidgetRef ref, Me me, String id) {
     final provider = postThreadProvider(id);
     final async = ref.watch(provider);
     final post = async.value?.post;
     if (post == null) {
-      return PendingView(async: async, failed: '글을 불러오지 못했어요', onRetry: () => ref.invalidate(provider));
+      return _frame(PendingView(async: async, failed: '글을 불러오지 못했어요', onRetry: () => ref.invalidate(provider)));
     }
-    return post.mine ? _Form(me: me, post: post) : const MessageView(message: '내가 쓴 글만 고칠 수 있어요');
+    return post.mine ? _Form(me: me, post: post) : _frame(const MessageView(message: '내가 쓴 글만 고칠 수 있어요'));
   }
 }
 
@@ -76,19 +82,11 @@ class _Form extends ConsumerStatefulWidget {
   ConsumerState<_Form> createState() => _FormState();
 }
 
-typedef _Draft = ({
-  String title,
-  String content,
-  String? space,
-  String? boardId,
-  AuthorDisplay display,
-  List<Attachment> files,
-});
+typedef _Draft = ({String title, String content, String? boardId, AuthorDisplay display, List<Attachment> files});
 
 class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   late final _title = TextEditingController(text: widget.post?.title);
   late final _content = TextEditingController(text: widget.post?.content);
-  late String? _space = widget.space;
   late String? _boardId = widget.post?.boardId ?? widget.boardId;
   AuthorDisplay _display = AuthorDisplay.partial;
   late List<Attachment> _files = widget.post?.files ?? const [];
@@ -101,14 +99,12 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   String get draftName => '글 ${widget.post?.id}';
 
   @override
-  _Draft get draft =>
-      (title: _title.text, content: _content.text, space: _space, boardId: _boardId, display: _display, files: _files);
+  _Draft get draft => (title: _title.text, content: _content.text, boardId: _boardId, display: _display, files: _files);
 
   @override
   set draft(_Draft kept) {
     _title.text = kept.title;
     _content.text = kept.content;
-    _space = kept.space;
     _boardId = kept.boardId;
     _display = kept.display;
     _files = kept.files;
@@ -153,11 +149,15 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     }
   }
 
-  Widget _chipRow(List<Widget> chips) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    child: Row(spacing: AppSpace.s8, children: chips),
-  );
+  Future<void> _pickBoard(List<(String, List<Board>)> groups) async {
+    final picked = await showAppBottomSheet<String>(context, builder: (_) => _BoardSheet(groups, selected: _boardId));
+    if (picked != null && mounted) setState(() => _boardId = picked);
+  }
+
+  Future<void> _pickDisplay() async {
+    final picked = await pickDisplay(context, me: widget.me, selected: _display);
+    if (picked != null && mounted) setState(() => _display = picked);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -169,100 +169,225 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       ...?boards.value?.where((board) => !hasOwnForm(board.id) && (board.writable || board.id == widget.post?.boardId)),
     ];
     final board = choices.where((board) => board.id == _boardId).firstOrNull;
-    // 고른 게시판이 있으면 그 공간이고, 없으면 방금 누른 공간이다
-    final group = board == null ? _space : board.space ?? _noSpace;
-    Iterable<Board> boardsIn(String group) => choices.where((board) => (board.space ?? _noSpace) == group);
     final contentStyle = textTheme.bodyLarge?.copyWith(fontSize: AppFont.s16, height: 1.6, fontWeight: AppFont.regular);
-    return AuthLayout(
-      footer: [
-        AppButton(
-          label: _busy ? '올리고 있어요' : (widget.post == null ? '올리기' : '고친 글 올리기'),
-          onPressed: _ready && board != null ? _send : null,
-        ),
+    return BackScaffold(
+      title: _titleOf(edits: widget.post != null),
+      actions: [
+        _SubmitButton(busy: _busy, onPressed: _ready && board != null ? _send : null),
+        const SizedBox(width: AppSpace.s16),
       ],
-      children: [
-        Loadable(
-          value: boards,
-          onRetry: () => ref.invalidate(boardsProvider),
-          errorText: '게시판을 불러오지 못했어요',
-          loading: const SizedBox(height: 44),
-          builder: (_) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: AppSpace.s8,
-            children: [
-              _chipRow([
-                for (final (value, label) in _groups)
-                  if (boardsIn(value).isNotEmpty)
-                    AppChip(
-                      label: label,
-                      selected: value == group,
-                      onTap: () {
-                        if (value == group) return;
-                        setState(() {
-                          _space = value;
-                          _boardId = null;
-                        });
-                      },
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Loadable(
+                    value: boards,
+                    onRetry: () => ref.invalidate(boardsProvider),
+                    errorText: '게시판을 불러오지 못했어요',
+                    loading: const SizedBox(height: 44),
+                    builder: (_) => Align(
+                      alignment: Alignment.centerLeft,
+                      child: _PickButton(
+                        label: board == null ? '어디에 올릴까요?' : _nameOf(board),
+                        color: colors.fgBrand,
+                        onPressed: () => _pickBoard(_groupsOf(choices, first: widget.space)),
+                      ),
                     ),
-              ]),
-              if (group != null)
-                _chipRow([
-                  for (final topic in boardsIn(group))
-                    AppChip(
-                      label: topic.topic,
-                      selected: topic == board,
-                      onTap: () => setState(() => _boardId = topic.id),
+                  ),
+                  TextField(
+                    controller: _title,
+                    maxLength: _maxTitle,
+                    textInputAction: TextInputAction.next,
+                    onChanged: (_) => setState(() {}),
+                    onTapOutside: _hideKeyboard,
+                    style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22),
+                    decoration: InputDecoration(
+                      hintText: '제목을 적어 보세요',
+                      hintStyle: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22, color: colors.fgSubtle),
+                      counterText: '',
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
                     ),
-                ]),
-            ],
+                  ),
+                  TextField(
+                    controller: _content,
+                    maxLength: _maxContent,
+                    minLines: 6,
+                    maxLines: null,
+                    onChanged: (_) => setState(() {}),
+                    onTapOutside: _hideKeyboard,
+                    style: contentStyle,
+                    decoration: InputDecoration(
+                      hintText: board == null || board.description.isEmpty ? '내용을 적어 보세요' : board.description,
+                      hintStyle: contentStyle?.copyWith(color: colors.fgSubtle),
+                      hintMaxLines: 3,
+                      counterText: '',
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+                    ),
+                  ),
+                  AttachmentList(files: _files, onChanged: (files) => setState(() => _files = files), busy: _uploading),
+                ],
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpace.s8),
-        TextField(
-          controller: _title,
-          maxLength: _maxTitle,
-          textInputAction: TextInputAction.next,
-          onChanged: (_) => setState(() {}),
-          onTapOutside: _hideKeyboard,
-          style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22),
-          decoration: InputDecoration(
-            hintText: '제목을 적어 보세요',
-            hintStyle: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22, color: colors.fgSubtle),
-            counterText: '',
-            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.strokeWeak)),
-            focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: colors.fgNeutral)),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: AttachButtons(
+                    files: _files,
+                    onChanged: (files) => setState(() => _files = files),
+                    busy: _uploading,
+                    onBusy: (busy) => setState(() => _uploading = busy),
+                  ),
+                ),
+                if (widget.post == null)
+                  _PickButton(
+                    label: _display.label,
+                    semanticsLabel: '이름 표시 ${_display.label}',
+                    color: colors.fgNeutral,
+                    filled: true,
+                    onPressed: _pickDisplay,
+                  ),
+              ],
+            ),
           ),
-        ),
-        TextField(
-          controller: _content,
-          maxLength: _maxContent,
-          minLines: 8,
-          maxLines: null,
-          onChanged: (_) => setState(() {}),
-          onTapOutside: _hideKeyboard,
-          style: contentStyle,
-          decoration: InputDecoration(
-            hintText: board == null || board.description.isEmpty ? '공간과 주제를 고르고 내용을 적어 보세요' : board.description,
-            hintStyle: contentStyle?.copyWith(color: colors.fgSubtle),
-            hintMaxLines: 3,
-            counterText: '',
-            border: InputBorder.none,
-          ),
-        ),
-        const Divider(),
-        const SizedBox(height: AppSpace.s16),
-        AttachmentField(
-          files: _files,
-          onChanged: (files) => setState(() => _files = files),
-          onBusy: (busy) => setState(() => _uploading = busy),
-        ),
-        const SizedBox(height: AppSpace.s20),
-        if (widget.post == null) ...[
-          const Divider(),
-          const SizedBox(height: AppSpace.s20),
-          DisplayPicker(me: widget.me, selected: _display, onSelect: (display) => setState(() => _display = display)),
         ],
-      ],
+      ),
     );
   }
+}
+
+String _groupOf(Board board) => board.space ?? _noSpace;
+
+/// "대학 · 자유". 공간을 정하지 않은 게시판은 이름만 적는다.
+String _nameOf(Board board) => [
+  for (final (value, label) in spaces)
+    if (value == board.space) label,
+  board.topic,
+].join(' · ');
+
+/// 공간마다 묶은 게시판. 보던 공간([first])을 맨 위에 둔다.
+List<(String, List<Board>)> _groupsOf(List<Board> boards, {String? first}) => [
+  for (final (value, label) in [
+    ..._groups.where((group) => group.$1 == first),
+    ..._groups.where((group) => group.$1 != first),
+  ])
+    if (boards.any((board) => _groupOf(board) == value))
+      (label, [...boards.where((board) => _groupOf(board) == value)]),
+];
+
+/// 글 올릴 게시판을 고르는 창. 고른 게시판의 id를 돌려준다.
+class _BoardSheet extends StatelessWidget {
+  const _BoardSheet(this.groups, {required this.selected});
+
+  final List<(String, List<Board>)> groups;
+  final String? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('어디에 올릴까요?', style: textTheme.headlineSmall),
+          for (final (label, boards) in groups) ...[
+            const SizedBox(height: AppSpace.s16),
+            Text(label, style: textTheme.bodyMedium),
+            const SizedBox(height: AppSpace.s8),
+            Wrap(
+              spacing: AppSpace.s8,
+              runSpacing: AppSpace.s8,
+              children: [
+                for (final board in boards)
+                  AppChip(
+                    label: board.topic,
+                    selected: board.id == selected,
+                    onTap: () => Navigator.pop(context, board.id),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 누르면 고르는 창이 올라오는 버튼. 지금 고른 것을 보여 준다.
+class _PickButton extends StatelessWidget {
+  const _PickButton({
+    required this.label,
+    required this.color,
+    required this.onPressed,
+    this.semanticsLabel,
+    this.filled = false,
+  });
+
+  final String label;
+  final String? semanticsLabel;
+  final Color color;
+  final bool filled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      foregroundColor: color,
+      backgroundColor: filled ? context.colors.bgNeutralWeak : null,
+      minimumSize: const Size(0, 44),
+      padding: filled ? const EdgeInsets.symmetric(horizontal: AppSpace.s12) : EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r3)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpace.s4,
+      children: [
+        Flexible(
+          child: Text(
+            label,
+            semanticsLabel: semanticsLabel,
+            style: const TextStyle(fontSize: AppFont.s15, fontWeight: AppFont.bold),
+          ),
+        ),
+        LineIcon(_downPath, size: 16, color: color),
+      ],
+    ),
+  );
+}
+
+/// 머리줄 오른쪽의 올리기.
+class _SubmitButton extends StatelessWidget {
+  const _SubmitButton({required this.busy, required this.onPressed});
+
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: onPressed,
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(0, 40),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+      backgroundColor: context.colors.fgBrand,
+      foregroundColor: AppColors.onSolid,
+      disabledBackgroundColor: context.colors.bgNeutralWeak,
+      disabledForegroundColor: context.colors.fgSubtle,
+      shape: const StadiumBorder(),
+      textStyle: Theme.of(context).textTheme.labelLarge,
+    ),
+    child: Text(busy ? '올리고 있어요' : '올리기'),
+  );
 }

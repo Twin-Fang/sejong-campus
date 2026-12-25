@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../community_providers.dart';
@@ -20,10 +22,16 @@ const _maxFiles = 5;
 const _maxBytes = 10 * 1024 * 1024;
 const _photoTypes = {'jpg', 'jpeg', 'png', 'gif', 'webp'};
 const _documentTypes = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'hwp', 'hwpx'};
-const _removePath = 'M6 6l12 12M18 6L6 18';
+const _removePath = 'M7 7l10 10M17 7L7 17';
+const _photoPath =
+    'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5M15.5 9v.1';
+const _thumbSize = 104.0;
+// 웹과 같은 SEED 팔레트의 blue-700, green-700
+const _hangulColor = Color(0xFF217CF9);
+const _excelColor = Color(0xFF079171);
 
-/// 사진과 파일 고르기. 고르면 바로 올리고, 글을 올릴 때 id로 붙인다.
-class AttachmentField extends ConsumerStatefulWidget {
+/// 입력 칸 사이에 놓는 사진과 파일 넣기.
+class AttachmentField extends StatefulWidget {
   const AttachmentField({super.key, required this.files, required this.onChanged, required this.onBusy});
 
   final List<Attachment> files;
@@ -31,17 +39,50 @@ class AttachmentField extends ConsumerStatefulWidget {
   final ValueChanged<bool> onBusy;
 
   @override
-  ConsumerState<AttachmentField> createState() => _AttachmentFieldState();
+  State<AttachmentField> createState() => _AttachmentFieldState();
 }
 
-class _AttachmentFieldState extends ConsumerState<AttachmentField> {
+class _AttachmentFieldState extends State<AttachmentField> {
   bool _busy = false;
 
-  void _mark(bool busy) {
-    setState(() => _busy = busy);
-    widget.onBusy(busy);
-  }
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AttachButtons(
+        files: widget.files,
+        onChanged: widget.onChanged,
+        busy: _busy,
+        onBusy: (busy) {
+          setState(() => _busy = busy);
+          widget.onBusy(busy);
+        },
+      ),
+      AttachmentList(files: widget.files, onChanged: widget.onChanged, busy: _busy),
+    ],
+  );
+}
 
+/// 사진 버튼과 파일 버튼. 고르면 바로 올리고, 글을 올릴 때 id로 붙인다.
+class AttachButtons extends ConsumerStatefulWidget {
+  const AttachButtons({
+    super.key,
+    required this.files,
+    required this.onChanged,
+    required this.busy,
+    required this.onBusy,
+  });
+
+  final List<Attachment> files;
+  final ValueChanged<List<Attachment>> onChanged;
+  final bool busy;
+  final ValueChanged<bool> onBusy;
+
+  @override
+  ConsumerState<AttachButtons> createState() => _AttachButtonsState();
+}
+
+class _AttachButtonsState extends ConsumerState<AttachButtons> {
   /// 사진 보관함과 파일 앱이 달라 [photos]로 나눠 연다.
   Future<void> _add({required bool photos}) async {
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
@@ -64,7 +105,7 @@ class _AttachmentFieldState extends ConsumerState<AttachmentField> {
     if (widget.files.length + picked.length > _maxFiles) {
       return showErrorNotice(context, '파일은 $_maxFiles개까지 붙일 수 있어요.');
     }
-    _mark(true);
+    widget.onBusy(true);
     try {
       var done = widget.files;
       for (final file in picked) {
@@ -86,60 +127,155 @@ class _AttachmentFieldState extends ConsumerState<AttachmentField> {
     } catch (error) {
       if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
-    if (mounted) _mark(false);
+    if (mounted) widget.onBusy(false);
+  }
+
+  Widget _button(String label, String path, {required bool photos}) {
+    final open = !widget.busy && widget.files.length < _maxFiles;
+    return TextButton.icon(
+      onPressed: open ? () => _add(photos: photos) : null,
+      style: TextButton.styleFrom(
+        foregroundColor: context.colors.fgNeutral,
+        disabledForegroundColor: context.colors.fgSubtle,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r3)),
+      ),
+      icon: LineIcon(path, size: 22, color: open ? context.colors.fgNeutral : context.colors.fgSubtle),
+      label: Text(
+        label,
+        semanticsLabel: '$label 넣기',
+        style: const TextStyle(fontSize: AppFont.s15, fontWeight: AppFont.bold),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final files = widget.files;
-    final open = !_busy && files.length < _maxFiles;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final count = widget.files.length;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpace.s4,
       children: [
-        Wrap(
-          spacing: AppSpace.s8,
-          runSpacing: AppSpace.s8,
-          children: [
-            AppButton(label: '사진 넣기', neutral: true, compact: true, onPressed: open ? () => _add(photos: true) : null),
-            AppButton(label: '파일 넣기', neutral: true, compact: true, onPressed: open ? () => _add(photos: false) : null),
-          ],
-        ),
-        const SizedBox(height: AppSpace.s8),
-        Text(_busy ? '올리고 있어요' : '${files.length}/$_maxFiles개 · 하나에 10MB까지', style: textTheme.bodyMedium),
+        _button('사진', _photoPath, photos: true),
+        _button('파일', clipPath, photos: false),
+        if (widget.busy || count > 0)
+          Text(widget.busy ? '올리고 있어요' : '$count/$_maxFiles', style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    );
+  }
+}
+
+/// 넣은 사진은 타일로, 파일은 카드로 보여 준다.
+class AttachmentList extends StatelessWidget {
+  const AttachmentList({super.key, required this.files, required this.onChanged, required this.busy});
+
+  final List<Attachment> files;
+  final ValueChanged<List<Attachment>> onChanged;
+  final bool busy;
+
+  VoidCallback? _remove(Attachment file) => busy
+      ? null
+      : () => onChanged([
+          for (final it in files)
+            if (it.id != file.id) it,
+        ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = files.where((file) => file.isImage);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (photos.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.only(top: AppSpace.s10),
+            child: Row(spacing: AppSpace.s10, children: [for (final file in photos) _photo(file)]),
+          ),
         for (final file in files)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpace.s12),
-            child: Row(
-              spacing: AppSpace.s12,
+          if (!file.isImage) _document(context, file),
+      ],
+    );
+  }
+
+  Widget _photo(Attachment file) => Stack(
+    children: [
+      Semantics(
+        image: true,
+        label: file.name,
+        child: AttachmentThumb(postId: null, id: file.id, size: _thumbSize),
+      ),
+      Positioned(
+        top: 0,
+        right: 0,
+        child: IconButton(
+          tooltip: '${file.name} 빼기',
+          onPressed: _remove(file),
+          icon: Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+            child: const LineIcon(_removePath, size: 14, color: AppColors.onSolid),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _document(BuildContext context, Attachment file) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final type = file.name.split('.').last.toUpperCase();
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpace.s8),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s12, AppSpace.s10, AppSpace.s4, AppSpace.s10),
+      decoration: BoxDecoration(color: colors.bgNeutralWeak, borderRadius: BorderRadius.circular(AppRadius.r3)),
+      child: Row(
+        spacing: AppSpace.s12,
+        children: [
+          ExcludeSemantics(
+            child: Container(
+              width: 40,
+              height: 44,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(AppSpace.s2),
+              decoration: BoxDecoration(
+                color: switch (type) {
+                  'PDF' => colors.fgBrand,
+                  'HWP' || 'HWPX' => _hangulColor,
+                  'XLS' || 'XLSX' => _excelColor,
+                  _ => colors.fgMuted,
+                },
+                borderRadius: BorderRadius.circular(AppRadius.r2),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  type,
+                  style: textTheme.labelSmall?.copyWith(color: AppColors.onSolid, fontWeight: AppFont.bold),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (file.isImage)
-                  AttachmentThumb(postId: null, id: file.id, size: 48)
-                else
-                  const SizedBox.square(dimension: 48, child: Center(child: LineIcon(clipPath))),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
-                      Text(sizeLabel(file.sizeBytes), style: textTheme.bodyMedium),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: '${file.name} 빼기',
-                  onPressed: _busy
-                      ? null
-                      : () => widget.onChanged([
-                          for (final it in files)
-                            if (it.id != file.id) it,
-                        ]),
-                  icon: const LineIcon(_removePath, size: 20),
-                ),
+                Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
+                Text(sizeLabel(file.sizeBytes), style: textTheme.bodyMedium),
               ],
             ),
           ),
-      ],
+          IconButton(
+            tooltip: '${file.name} 빼기',
+            onPressed: _remove(file),
+            icon: LineIcon(_removePath, size: 20, color: colors.fgSubtle),
+          ),
+        ],
+      ),
     );
   }
 }
