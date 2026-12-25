@@ -52,10 +52,13 @@ class Reservation {
   final String department;
 
   /// [now]는 서울 시각이다.
-  bool isOver(DateTime now) {
-    final [hour, minute] = slot.end.split(':').map(int.parse).toList();
-    return !DateTime(slot.date.year, slot.date.month, slot.date.day, hour, minute).isAfter(now);
-  }
+  bool isOver(DateTime now) => isSlotOver(slot.date, slot.end, now);
+}
+
+/// [date]의 [end](18:00)가 지났는지. [now]는 서울 시각이다.
+bool isSlotOver(DateTime date, String end, DateTime now) {
+  final [hour, minute] = end.split(':').map(int.parse).toList();
+  return !DateTime(date.year, date.month, date.day, hour, minute).isAfter(now);
 }
 
 /// 지도에 있는 건물 가운데 강의실을 빌려주는 곳. 웹의 lib/classrooms.ts와 같다.

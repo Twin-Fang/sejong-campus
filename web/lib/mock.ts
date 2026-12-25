@@ -121,6 +121,13 @@ export function addInterest(code: string): Promise<Me> {
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }
+export function removeInterest(code: string): Promise<Me> {
+  const me = readMe();
+  if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
+  const next = { ...me, interests: me.interests.filter((i) => i.code !== code) };
+  store(next);
+  return wait({ ...next, remainingToday: remaining, credit: remaining });
+}
 // 방금 가입한 학생은 동의 전의 화면을, 다른 학생은 점수가 있는 화면을 본다
 let competencyConsented = false;
 type OutsideRow = [title: string, source: string, organization: string, why: string, end: number | null];

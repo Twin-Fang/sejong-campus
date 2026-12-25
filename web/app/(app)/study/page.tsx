@@ -6,11 +6,11 @@ import { Icon, type IconName } from "@/components/Icon";
 import { graduationAnswer } from "@/components/me/SummaryRows";
 import { Skeleton } from "@/components/Skeleton";
 import ui from "@/components/ui.module.css";
-import { getAcademic, type Academic } from "@/lib/api";
+import { getAcademic, getTimetables, type Academic, type Timetables } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
-import { nextClass, onVacation } from "@/lib/timetable";
+import { nextClass, onVacation, thisTerm, type ThisTerm } from "@/lib/timetable";
 import s from "./study.module.css";
 
 const TOOLS: { title: string; items: { href: string; label: string; about: string; icon: IconName }[] }[] = [
@@ -25,18 +25,16 @@ const TOOLS: { title: string; items: { href: string; label: string; about: strin
   ] },
 ];
 
-type Result = NonNullable<Academic["result"]>;
-
 /** 보여 줄 수업이 없을 때의 까닭과 할 일 */
 function Notice({ title, about, href, label }: { title: string; about: string; href: string; label: string }) {
   return <section className={s.today}><h1>{title}</h1><p>{about}</p><Link href={href} className={`${ui.btn} ${ui.main}`}>{label}</Link></section>;
 }
 
-function Lessons({ result, schedule }: { result: Result; schedule: ScheduleRow[] }) {
+function Lessons({ current: { term, courses }, schedule }: { current: ThisTerm; schedule: ScheduleRow[] }) {
   const [now] = useState(() => new Date());
-  if (onVacation(schedule, now)) return <Notice title="방학이에요" about={`${result.currentTerm.name} 수업을 볼 수 있어요.`} href="/me#time" label="시간표 보기" />;
-  const next = nextClass(result.currentCourses, now);
-  if (!next) return <Notice title={result.currentCourses.length ? "시간이 정해진 강의가 없어요" : "이번 학기에 듣는 강의가 없어요"} about="아래에서 시간표를 미리 짜 보세요." href="/me#time" label="시간표 보기" />;
+  if (onVacation(schedule, now)) return <Notice title="방학이에요" about={`${term.name} 수업을 볼 수 있어요.`} href="/me#time" label="시간표 보기" />;
+  const next = nextClass(courses, now);
+  if (!next) return <Notice title={courses.length ? "시간이 정해진 강의가 없어요" : "이번 학기에 듣는 강의가 없어요"} about="아래에서 시간표를 미리 짜 보세요." href="/me#time" label="시간표 보기" />;
   const { label, lesson, today } = next, isToday = today.includes(lesson);
   const rows = isToday ? today : [...today, lesson];
   const mark = isToday ? (label === "다음 수업" ? label : "지금") : `${lesson.day}요일`;
@@ -59,21 +57,21 @@ function Lessons({ result, schedule }: { result: Result; schedule: ScheduleRow[]
 /** 수업. 오늘 수업이 먼저 나오고, 수업에 쓰는 기능과 졸업까지 남은 학점이 이어진다. 앱의 수업 탭과 같다. */
 export default function StudyPage() {
   const signedIn = !!useMaybeMe();
-  const [academic, setAcademic] = useState<Academic | null>(null), [schedule, setSchedule] = useState<ScheduleRow[] | null>(null), [error, setError] = useState("");
+  const [academic, setAcademic] = useState<Academic | null>(null), [timetables, setTimetables] = useState<Timetables | null>(null), [schedule, setSchedule] = useState<ScheduleRow[] | null>(null), [error, setError] = useState("");
   useEffect(() => {
     if (!signedIn) return;
     let alive = true;
-    getAcademic().then((value) => { if (alive) setAcademic(value); }, (err) => { if (alive) setError(reasonOf(err)); });
+    Promise.all([getAcademic(), getTimetables()]).then(([record, mine]) => { if (alive) { setAcademic(record); setTimetables(mine); } }, (err) => { if (alive) setError(reasonOf(err)); });
     getSchedule(Promise.resolve([])).then((rows) => { if (alive) setSchedule(rows); });
     return () => { alive = false; };
   }, [signedIn]);
-  const result = academic?.result;
+  const result = academic?.result, current = academic && timetables && thisTerm(timetables, academic.result);
   return (
     <div className={s.page}>
       {!signedIn ? <Notice title="로그인하면 오늘 수업을 볼 수 있어요" about="시간과 강의실을 바로 알려 드려요." href="/login" label="로그인하기" />
         : error ? <section className={s.today}><h1>수업을 불러오지 못했어요</h1><p>{error}</p><button type="button" className={`${ui.btn} ${ui.main}`} onClick={() => location.reload()}>다시 시도하기</button></section>
         : !academic || !schedule ? <section className={s.today} inert><h1><Skeleton w="60%" /></h1><p><Skeleton w="80%" /></p><p><Skeleton w="70%" /></p></section>
-        : result ? <Lessons result={result} schedule={schedule} />
+        : current ? <Lessons current={current} schedule={schedule} />
         : <Notice title="이번 학기 수업을 여기에서 봐요" about="학사정보시스템에서 시간표를 받아 오늘 수업과 강의실을 알려 드려요." href="/me#time" label={academic.consented ? "시간표 받기" : "동의하고 받기"} />}
       {TOOLS.map((group) => (
         <section key={group.title} className={s.tools}>

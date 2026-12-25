@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
-import type { Academic, Competency, Credit } from "@/lib/api";
+import type { Academic, Competency, Credit, Timetables } from "@/lib/api";
 import type { ScheduleRow } from "@/lib/schedule";
-import { nextClass, onVacation } from "@/lib/timetable";
+import { nextClass, onVacation, thisTerm, type ThisTerm } from "@/lib/timetable";
 import { CompetencyRadar, DayRail, GradeTrend } from "./MeArt";
 import s from "./me.module.css";
 
@@ -20,15 +20,16 @@ function Row({ to, name, answer, get, art }: { to: string; name: string; answer:
 }
 
 /** 아래(넓은 화면은 오른쪽): 시간표, 성적과 졸업 요건, 역량, 계정. 기능의 이름을 크게 적고 그 답을 아래에 둔다. 누르면 자세히 본다. */
-export function SummaryRows({ academic, competency, schedule, credit }: { academic: Loaded<Academic>; competency: Loaded<Competency>; schedule: ScheduleRow[] | null; credit: Loaded<Credit> }) {
+export function SummaryRows({ academic, timetables, competency, schedule, credit }: { academic: Loaded<Academic>; timetables: Loaded<Timetables>; competency: Loaded<Competency>; schedule: ScheduleRow[] | null; credit: Loaded<Credit> }) {
   const [now] = useState(() => new Date());
   const record = academic.value?.result, scores = competency.value?.result;
+  const current = timetables.value && (academic.value || academic.failed) ? thisTerm(timetables.value, record ?? null) : null;
   const waiting = <Skeleton w="9em" />;
   const receive = academic.value ? "비밀번호를 확인하고 받기" : academic.failed ? FAILED : waiting;
   return (
     <aside className={s.side}>
       <h2>내 학교생활</h2>
-      {record && schedule ? <ClassRow record={record} schedule={schedule} now={now} /> : <Row to="time" name="시간표" get={!!academic.value && !record} answer={record ? waiting : receive} />}
+      {current && schedule ? <ClassRow current={current} schedule={schedule} now={now} /> : <Row to="time" name="시간표" get={!!timetables.value && !!academic.value && !current} answer={timetables.failed ? FAILED : current || !timetables.value ? waiting : receive} />}
       <Link className={`${s.line} ${s.narrow}`} href="/knowledge"><span><strong>내 브레인</strong><small>저장하고 열어 본 공지가 이어져 있어요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Link className={`${s.line} ${s.wide}`} href="/timetable"><span><strong>시간표 짜기</strong><small>개설 강의를 찾아 다음 학기를 준비해요</small></span><span /><Icon name="arrow" size={20} /></Link>
       <Link className={`${s.line} ${s.wide}`} href="/registration"><span><strong>수강신청 연습</strong><small>실제와 같은 순서로 미리 해 봐요</small></span><span /><Icon name="arrow" size={20} /></Link>
@@ -53,9 +54,9 @@ export function graduationAnswer({ graduation, summary }: NonNullable<Academic["
   return summary.averageGrade === null ? "아직 나온 성적이 없어요" : `평균 평점은 ${summary.averageGrade.toFixed(2)}점이에요`;
 }
 
-function ClassRow({ record, schedule, now }: { record: NonNullable<Academic["result"]>; schedule: ScheduleRow[]; now: Date }) {
-  const next = onVacation(schedule, now) ? null : nextClass(record.currentCourses, now);
-  if (!next) return <Row to="time" name="시간표" answer={onVacation(schedule, now) ? `방학이에요. ${record.currentTerm.name} 수업을 볼 수 있어요` : `${record.currentTerm.name} 수업을 볼 수 있어요`} />;
+function ClassRow({ current: { term, courses }, schedule, now }: { current: ThisTerm; schedule: ScheduleRow[]; now: Date }) {
+  const next = onVacation(schedule, now) ? null : nextClass(courses, now);
+  if (!next) return <Row to="time" name="시간표" answer={onVacation(schedule, now) ? `방학이에요. ${term.name} 수업을 볼 수 있어요` : `${term.name} 수업을 볼 수 있어요`} />;
   const { label, lesson, today } = next, isToday = today.includes(lesson);
   return (
     <a className={s.class} href="#time">

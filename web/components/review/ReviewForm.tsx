@@ -17,11 +17,19 @@ export function ReviewForm({ courseNumber, first, submitLabel, onSubmit, onCance
   const [workload, setWorkload] = useKept<Workload | null>(`${courseNumber} workload`, first?.workload ?? null);
   const [exam, setExam] = useKept<ExamStyle | null>(`${courseNumber} exam`, first?.exam ?? null);
   const [content, setContent] = useKept(`${courseNumber} content`, first?.content ?? "");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [tried, setTried] = useState(false);
+  const field = (filled: unknown) => ({ "data-missing": filled ? undefined : "" });
+  const why = (filled: unknown, message: string) => (tried && !filled ? <p className={s.missing} role="alert">{message}</p> : null);
 
-  async function submit(e: FormEvent) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!rating || !workload || !exam) return;
+    const missing = e.currentTarget.querySelector("[data-missing]");
+    if (missing || !rating || !workload || !exam) {
+      setTried(true);
+      missing?.scrollIntoView({ block: "center", behavior: "smooth" });
+      missing?.querySelector<HTMLElement>("button, input, select, textarea")?.focus({ preventScroll: true });
+      return;
+    }
     setBusy(true);
     try {
       await onSubmit({ courseNumber, instructor: instructor.trim(), rating, workload, exam, content: content.trim() });
@@ -30,20 +38,26 @@ export function ReviewForm({ courseNumber, first, submitLabel, onSubmit, onCance
       setBusy(false);
     }
   }
-  const ready = instructor.trim() && rating && workload && exam && content.trim();
   return (
-    <form className={s.form} onSubmit={(e) => void submit(e)}>
-      <InstructorField courseNumber={courseNumber} value={instructor} onChange={setInstructor} />
-      <fieldset>
+    <form className={s.form} noValidate onSubmit={(e) => void submit(e)}>
+      <div {...field(instructor.trim())}>
+        <InstructorField courseNumber={courseNumber} value={instructor} onChange={setInstructor} />
+        {why(instructor.trim(), "교수님을 알려 주세요.")}
+      </div>
+      <fieldset {...field(rating)}>
         <legend>수업은 어땠어요?</legend>
         <p className={s.rate}>
           {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={`${n}점`} aria-pressed={rating === n} data-on={n <= rating ? "" : undefined} onClick={() => setRating(n)}>★</button>)}
         </p>
+        {why(rating, "별점을 골라 주세요.")}
       </fieldset>
-      <fieldset><legend>과제</legend><p>{WORKLOADS.map(([key, label]) => <Chip key={key} selected={workload === key} onClick={() => setWorkload(key)}>{label}</Chip>)}</p></fieldset>
-      <fieldset><legend>시험</legend><p>{EXAMS.map(([key, label]) => <Chip key={key} selected={exam === key} onClick={() => setExam(key)}>{label}</Chip>)}</p></fieldset>
-      <label className={s.text}>어떤 수업이었어요?<textarea rows={5} maxLength={500} value={content} onChange={(e) => setContent(e.target.value)} /><small>{content.length} / 500</small></label>
-      <Button variant="main" type="submit" disabled={!ready || busy}>{submitLabel}</Button>
+      <fieldset {...field(workload)}><legend>과제</legend><p>{WORKLOADS.map(([key, label]) => <Chip key={key} selected={workload === key} onClick={() => setWorkload(key)}>{label}</Chip>)}</p>{why(workload, "과제가 얼마나 많았는지 골라 주세요.")}</fieldset>
+      <fieldset {...field(exam)}><legend>시험</legend><p>{EXAMS.map(([key, label]) => <Chip key={key} selected={exam === key} onClick={() => setExam(key)}>{label}</Chip>)}</p>{why(exam, "시험을 몇 번 봤는지 골라 주세요.")}</fieldset>
+      <div {...field(content.trim())}>
+        <label className={s.text}>어떤 수업이었어요?<textarea rows={5} maxLength={500} value={content} onChange={(e) => setContent(e.target.value)} /><small>{content.length} / 500</small></label>
+        {why(content.trim(), "어떤 수업이었는지 적어 주세요.")}
+      </div>
+      <Button variant="main" type="submit" disabled={busy}>{submitLabel}</Button>
       <Button variant="link" onClick={onCancel}>닫기</Button>
     </form>
   );
