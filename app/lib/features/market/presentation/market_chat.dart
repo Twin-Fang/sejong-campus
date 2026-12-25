@@ -19,6 +19,7 @@ const marketChatPath = '/market/chat';
 final ChatService marketChat = (
   home: marketChatPath,
   top: (room) => ChatStrip(room: room),
+  invitePath: (_) => null,
   leaveMessage: _leaveMessage,
   onLeft: (ref, room) => refreshMarket(ref, room.targetId),
 );

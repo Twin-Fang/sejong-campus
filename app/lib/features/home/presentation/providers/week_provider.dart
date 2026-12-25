@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../course/domain/entities/course.dart';
+import '../../../course/presentation/course_labels.dart';
+import '../../../course/presentation/providers/course_data_providers.dart';
 import '../../../me/domain/entities/timetable.dart';
 import '../../../me/presentation/providers/current_classes_provider.dart';
 import '../../../me/presentation/providers/me_data_providers.dart';
@@ -16,7 +19,7 @@ const weekLength = 7;
 
 enum WeekItemKind { lesson, deadline, schedule }
 
-/// 하루의 일 하나. [time]은 "13:30"이나 "마감"이고, [noticeId]가 있으면 공지로 간다.
+/// 하루의 일 하나. [time]은 "13:30"이나 "마감"이고, [noticeId]가 있으면 공지로, [courseId]가 있으면 과목으로 간다.
 class WeekItem {
   const WeekItem({
     required this.kind,
@@ -25,6 +28,7 @@ class WeekItem {
     required this.detail,
     this.badge = '',
     this.noticeId,
+    this.courseId,
     this.isPast = false,
   });
 
@@ -34,6 +38,7 @@ class WeekItem {
   final String detail;
   final String badge;
   final String? noticeId;
+  final int? courseId;
   final bool isPast;
 }
 
@@ -53,7 +58,8 @@ final weekProvider = Provider.autoDispose<Week>((ref) {
   final main = ref.watch(mainClassesProvider);
   final saves = ref.watch(savesProvider);
   final recommendations = ref.watch(recommendationsProvider);
-  final sources = <AsyncValue<Object?>>[schedule, academic, main, saves, recommendations];
+  final tasks = ref.watch(courseDeadlinesProvider);
+  final sources = <AsyncValue<Object?>>[schedule, academic, main, saves, recommendations, tasks];
 
   final now = seoulNow();
   final events = schedule.value ?? const [];
@@ -72,6 +78,8 @@ final weekProvider = Provider.autoDispose<Week>((ref) {
       if (row.verdict == Verdict.eligible && !savedIds.contains(row.notice.id)) row.notice as Notice,
   ];
 
+  final dues = groupDues((tasks.isReloading ? null : tasks.value) ?? const []);
+
   WeekDay dayAt(int offset) {
     final date = DateTime(now.year, now.month, now.day + offset);
     final day = weekdayNames[date.weekday % 7];
@@ -85,6 +93,16 @@ final weekProvider = Provider.autoDispose<Week>((ref) {
           if (_isOn(notice.applyEnd, date)) _deadlineItem(notice, '저장한 공지', isToday: offset == 0),
         for (final notice in eligible)
           if (_isOn(notice.applyEnd, date)) _deadlineItem(notice, '지원할 수 있어요', isToday: offset == 0),
+        for (final due in dues)
+          if (_isOn(seoulTime(due.endsAt), date))
+            WeekItem(
+              kind: WeekItemKind.deadline,
+              time: clockText(due.endsAt),
+              title: dueTitle(due),
+              detail: due.task.courseName,
+              badge: leftLabel(seoulTime(due.endsAt)),
+              courseId: due.task.courseId,
+            ),
         for (final event in events)
           if (_isOn(event.to, date) && event.title.contains('신청'))
             WeekItem(

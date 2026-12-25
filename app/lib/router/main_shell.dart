@@ -14,6 +14,7 @@ import '../core/widgets/notice_toast.dart';
 import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
+import '../features/chat/presentation/widgets/chat_button.dart';
 import '../features/community/presentation/community_tab.dart';
 import '../features/community/presentation/providers/community_data_providers.dart';
 import '../features/intro/presentation/widgets/gate_zoom.dart';
@@ -147,7 +148,10 @@ class _MainShellState extends ConsumerState<MainShell> {
                             ),
                     ),
               actions: [
-                if (places[branch].path == '/') ...const [CreditCoin(), NotificationButton()],
+                if (places[branch].path == '/') ...const [CreditCoin(), ChatButton(), NotificationButton()]
+                // 내 정보의 하위 화면에서는 이름이 길어 자리를 비운다
+                else if (subTitle == null)
+                  const ChatButton(),
                 if (places[branch].path == '/me')
                   IconButton(
                     tooltip: '설정',

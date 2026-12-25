@@ -1,31 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
-import '../../../community/domain/entities/moderation.dart';
+import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../notice/presentation/notice_labels.dart';
-import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
 import '../providers/chat_room_provider.dart';
+import 'message_menu.dart';
 
 const _morePath = 'M6 12v.1M12 12v.1M18 12v.1';
 
 // 신고할 메시지는 최근 것부터 이만큼 보인다
 const _maxReportable = 20;
 
-enum _Action { report, block, leave }
+enum _Action { people, invite, report, block, leave }
 
-/// 채팅방의 점 세 개: 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다.
+/// 채팅방의 점 세 개: 함께 있는 사람, 초대, 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다.
 class RoomMenu extends ConsumerWidget {
-  const RoomMenu({super.key, required this.detail, required this.leaveMessage, required this.onLeft});
+  const RoomMenu({
+    super.key,
+    required this.detail,
+    required this.invitePath,
+    required this.leaveMessage,
+    required this.onLeft,
+  });
 
   final ChatRoomDetail detail;
+
+  /// 사람을 부르는 화면. 부를 수 없는 방이면 null이다.
+  final String? invitePath;
 
   /// 나가면 어떻게 되는지. 방이 딸린 서비스가 정한다.
   final String Function() leaveMessage;
@@ -47,6 +60,8 @@ class RoomMenu extends ConsumerWidget {
       title: '무엇을 할까요?',
       leading: _MuteRow(roomId: _room.id),
       choices: [
+        if (_room.isGroup) (value: _Action.people, label: '함께 있는 사람', detail: '${_room.memberCount}명'),
+        if (invitePath != null) (value: _Action.invite, label: '초대하기', detail: null),
         if (said.isNotEmpty) (value: _Action.report, label: '신고하기', detail: null),
         if (others.isNotEmpty) (value: _Action.block, label: _room.isGroup ? '차단하기' : '이 학생 차단하기', detail: null),
         (value: _Action.leave, label: '채팅방 나가기', detail: null),
@@ -54,8 +69,12 @@ class RoomMenu extends ConsumerWidget {
     );
     if (action == null || !context.mounted) return;
     switch (action) {
+      case _Action.people:
+        await _showPeople(context);
+      case _Action.invite:
+        await context.push(invitePath!);
       case _Action.report:
-        await _report(context, ref, [...said.take(_maxReportable)]);
+        await _pickAndReport(context, ref, [...said.take(_maxReportable)]);
       case _Action.block:
         await _block(context, ref, others);
       case _Action.leave:
@@ -63,7 +82,47 @@ class RoomMenu extends ConsumerWidget {
     }
   }
 
-  Future<void> _report(BuildContext context, WidgetRef ref, List<ChatMessage> said) async {
+  Future<void> _showPeople(BuildContext context) => showAppBottomSheet<void>(
+    context,
+    builder: (context) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s8),
+          child: Text('함께 있는 사람 ${_room.memberCount}', style: Theme.of(context).textTheme.titleLarge),
+        ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final one in detail.participants)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
+                  child: Row(
+                    spacing: AppSpace.s12,
+                    children: [
+                      AvatarImage(one.avatar, size: 44),
+                      Expanded(child: Text(one.name, style: Theme.of(context).textTheme.bodyLarge)),
+                      Text(
+                        [?one.badge, if (one.id == _room.myParticipantId) '나', if (one.blocked) '차단했어요'].join(' · '),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s16),
+          child: AppButton(label: '닫기', neutral: true, onPressed: () => Navigator.pop(context)),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _pickAndReport(BuildContext context, WidgetRef ref, List<ChatMessage> said) async {
     final message = await showChoiceSheet(
       context,
       title: '어떤 메시지를 신고할까요?',
@@ -76,16 +135,7 @@ class RoomMenu extends ConsumerWidget {
           ),
       ],
     );
-    if (message == null || !context.mounted) return;
-    final reason = await showChoiceSheet(
-      context,
-      title: '왜 신고해요?',
-      message: '누가 신고했는지는 다른 학생에게 알리지 않아요.',
-      choices: [for (final reason in ReportReason.values) (value: reason, label: reason.label, detail: null)],
-    );
-    if (reason == null || !context.mounted) return;
-    final sent = await attempt(context, () => ref.read(chatRepositoryProvider).report(message, reason));
-    if (sent && context.mounted) showNotice(context, '신고했어요. 확인할게요.');
+    if (message != null && context.mounted) await reportMessage(context, ref, message);
   }
 
   Future<void> _block(BuildContext context, WidgetRef ref, List<ChatParticipant> others) async {

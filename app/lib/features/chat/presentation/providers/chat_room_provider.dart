@@ -66,7 +66,7 @@ final chatRoomProvider = NotifierProvider.autoDispose.family<ChatRoomNotifier, C
 
 /// 메시지의 사진.
 final chatPhotoProvider = FutureProvider.autoDispose.family<Uint8List, ({ChatMessage message, String photoId})>(
-  (ref, key) => ref.watch(chatRepositoryProvider).getPhoto(key.message, key.photoId),
+  (ref, key) => ref.watch(chatRepositoryProvider).getFile(key.message, key.photoId),
 );
 
 /// 채팅방 하나. 처음에 최근 메시지를 받고, 그 뒤는 실시간으로 받으며 빠진 것은 번호로 이어 받는다.
@@ -155,7 +155,8 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   void onMessage(ChatMessage message) {
     if (message.roomId != _roomId) return;
     _receive(message);
-    if (message.type == ChatMessageType.joined || message.type == ChatMessageType.left) reloadDetail().ignore();
+    // 안내가 오면 드나든 사람이나 고정한 공지가 바뀐 것이다
+    if (message.isNote) reloadDetail().ignore();
   }
 
   @override
@@ -238,8 +239,8 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     }
   }
 
-  void send(String content, [List<PickedPhoto> photos = const []]) {
-    final message = OutgoingMessage(clientMessageId: newId(), content: content, photos: photos);
+  void send(String content, {List<PickedFile> photos = const [], List<PickedFile> documents = const []}) {
+    final message = OutgoingMessage(clientMessageId: newId(), content: content, photos: photos, documents: documents);
     _setOutgoing([...state.outgoing, message]);
     _queue(message);
   }
@@ -258,8 +259,12 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   Future<void> _deliver(OutgoingMessage message) async {
     var sent = message;
     try {
-      for (final photo in message.photos.skip(message.uploadedIds.length)) {
-        sent = sent.copyWith(uploadedIds: [...sent.uploadedIds, await _repository.uploadPhoto(photo)]);
+      final uploads = [
+        for (final photo in message.photos) () => _repository.uploadPhoto(photo),
+        for (final document in message.documents) () => _repository.uploadDocument(document),
+      ];
+      for (final upload in uploads.skip(message.uploadedIds.length)) {
+        sent = sent.copyWith(uploadedIds: [...sent.uploadedIds, await upload()]);
       }
       final saved = await _repository.send(_roomId, sent);
       if (ref.mounted) _receive(saved);
@@ -300,10 +305,22 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   }
 
   void _refreshRooms() {
-    for (final domain in ChatDomain.values) {
+    for (final domain in [null, ...ChatDomain.values]) {
       final rooms = chatRoomsProvider(domain);
       if (ref.exists(rooms)) ref.read(rooms.notifier).refresh().ignore();
     }
+    ref.invalidate(hasUnreadChatProvider);
+  }
+
+  /// 공지로 고정한다. 바뀐 공지와 안내를 이어 받는다.
+  Future<void> pin(ChatMessage message) async {
+    await _repository.pin(message);
+    if (ref.mounted) catchUp();
+  }
+
+  Future<void> unpin() async {
+    await _repository.unpin(_roomId);
+    if (ref.mounted) catchUp();
   }
 
   Future<void> setMuted({required bool muted}) async {

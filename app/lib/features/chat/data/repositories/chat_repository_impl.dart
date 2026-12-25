@@ -14,10 +14,13 @@ class ChatRepositoryImpl implements ChatRepository {
 
   // 서버가 한 번에 주는 가장 큰 수다
   @override
-  Future<List<ChatRoom>> getRooms(ChatDomain domain) => guardRequest(() async {
-    final page = await _remote.get('', {'domain': domain.name.toUpperCase(), 'size': 100});
+  Future<List<ChatRoom>> getRooms(ChatDomain? domain) => guardRequest(() async {
+    final page = await _remote.get('', {'domain': ?domain?.name.toUpperCase(), 'size': 100});
     return [for (final row in (page['content'] as List).cast<Map<String, dynamic>>()) chatRoomFromJson(row)];
   });
+
+  @override
+  Future<bool> hasUnread() => guardRequest(() async => ((await _remote.get('/unread-count'))['count'] as int) > 0);
 
   @override
   Future<ChatRoomDetail> getRoom(String roomId) =>
@@ -36,18 +39,30 @@ class ChatRepositoryImpl implements ChatRepository {
       await _remote.post('${_room(roomId)}/messages', {
         'clientMessageId': message.clientMessageId,
         'content': message.content,
-        'fileIds': message.uploadedIds,
+        'fileIds': [...message.uploadedIds.take(message.photos.length)],
+        'documentIds': [...message.uploadedIds.skip(message.photos.length)],
       }),
     ),
   );
 
   @override
-  Future<String> uploadPhoto(PickedPhoto photo) =>
-      guardRequest(() async => (await _remote.upload(photo.name, photo.bytes))['id'] as String);
+  Future<String> uploadPhoto(PickedFile photo) => _upload('CHAT_IMAGE', photo);
 
   @override
-  Future<Uint8List> getPhoto(ChatMessage message, String photoId) =>
-      guardRequest(() => _remote.getFile('${_message(message)}/files/$photoId/content'));
+  Future<String> uploadDocument(PickedFile document) => _upload('CHAT_FILE', document);
+
+  Future<String> _upload(String purpose, PickedFile file) =>
+      guardRequest(() async => (await _remote.upload(purpose, file.name, file.bytes))['id'] as String);
+
+  @override
+  Future<Uint8List> getFile(ChatMessage message, String fileId) =>
+      guardRequest(() => _remote.getFile('${_message(message)}/files/$fileId/content'));
+
+  @override
+  Future<void> pin(ChatMessage message) => guardRequest(() => _remote.put('${_message(message)}/pin'));
+
+  @override
+  Future<void> unpin(String roomId) => guardRequest(() => _remote.delete('${_room(roomId)}/pin'));
 
   @override
   Future<void> read(String roomId, int seq) => guardRequest(() => _remote.put('${_room(roomId)}/read', {'seq': seq}));

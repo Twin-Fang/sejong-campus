@@ -6,7 +6,7 @@ import '../../../auth/domain/entities/avatar.dart';
 enum ChatMessageType { message, joined, left, notice }
 
 /// 채팅 목록을 나누는 서비스. 이름은 서버의 ChatDomain과 같다.
-enum ChatDomain { market, club }
+enum ChatDomain { market, club, friend, course, team }
 
 class ChatPhoto {
   const ChatPhoto({required this.id, required this.name, required this.contentType});
@@ -14,6 +14,15 @@ class ChatPhoto {
   final String id;
   final String name;
   final String contentType;
+}
+
+class ChatDocument {
+  const ChatDocument({required this.id, required this.name, required this.contentType, required this.sizeBytes});
+
+  final String id;
+  final String name;
+  final String contentType;
+  final int sizeBytes;
 }
 
 class ChatMessage {
@@ -25,7 +34,9 @@ class ChatMessage {
     required this.sender,
     required this.avatar,
     required this.content,
+    required this.text,
     required this.photos,
+    required this.documents,
     required this.createdAt,
     this.senderId,
     this.clientMessageId,
@@ -42,8 +53,14 @@ class ChatMessage {
   final String? senderId;
   final String sender;
   final Avatar avatar;
+
+  /// 목록과 안내에 적는 글. 문서를 보냈으면 그 이름이 들어 있다.
   final String content;
+
+  /// 보낸 그대로의 글. 말풍선에는 이것을 적고 문서는 따로 그린다.
+  final String text;
   final List<ChatPhoto> photos;
+  final List<ChatDocument> documents;
 
   /// 보낸 기기가 메시지마다 만든 값. 보내는 중이던 것과 같은 메시지인지 안다.
   final String? clientMessageId;
@@ -94,13 +111,23 @@ class ChatRoom {
   final ChatMessage? lastMessage;
 
   bool get isGroup => peer == null;
+
+  /// 이 버전의 앱이 모르는 종류면 null이다.
+  ChatDomain? get domain => ChatDomain.values.asNameMap()[kind.split('_').first.toLowerCase()];
 }
 
 class ChatParticipant {
-  const ChatParticipant({required this.id, required this.name, required this.blocked, this.badge});
+  const ChatParticipant({
+    required this.id,
+    required this.name,
+    required this.avatar,
+    required this.blocked,
+    this.badge,
+  });
 
   final String id;
   final String name;
+  final Avatar avatar;
 
   /// 내가 차단했다.
   final bool blocked;
@@ -109,28 +136,34 @@ class ChatParticipant {
   final String? badge;
 }
 
-typedef ChatRoomDetail = ({ChatRoom room, List<ChatParticipant> participants});
+/// 방에 고정한 공지. [by]는 고정한 사람의 이름이다.
+typedef ChatPin = ({ChatMessage message, String by});
+
+typedef ChatRoomDetail = ({ChatRoom room, List<ChatParticipant> participants, ChatPin? pin});
 
 /// 번호가 작은 것부터다.
 typedef ChatPage = ({List<ChatMessage> messages, bool hasMore});
 
-typedef PickedPhoto = ({String name, Uint8List bytes});
+/// 보내려고 고른 사진이나 문서.
+typedef PickedFile = ({String name, Uint8List bytes});
 
 /// 보내는 중이거나 보내지 못한 내 메시지.
 class OutgoingMessage {
   const OutgoingMessage({
     required this.clientMessageId,
     required this.content,
-    required this.photos,
+    this.photos = const [],
+    this.documents = const [],
     this.uploadedIds = const [],
     this.failed = false,
   });
 
   final String clientMessageId;
   final String content;
-  final List<PickedPhoto> photos;
+  final List<PickedFile> photos;
+  final List<PickedFile> documents;
 
-  /// 이미 올린 사진. 다시 보낼 때 또 올리지 않는다.
+  /// 이미 올린 것. 사진, 문서 차례다. 다시 보낼 때 또 올리지 않는다.
   final List<String> uploadedIds;
   final bool failed;
 
@@ -138,6 +171,7 @@ class OutgoingMessage {
     clientMessageId: clientMessageId,
     content: content,
     photos: photos,
+    documents: documents,
     uploadedIds: uploadedIds ?? this.uploadedIds,
     failed: failed ?? this.failed,
   );

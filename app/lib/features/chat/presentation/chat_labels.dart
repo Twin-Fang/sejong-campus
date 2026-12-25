@@ -16,7 +16,7 @@ String chatDayText(DateTime at) {
   return '${monthDay(seoul)} ${_weekdays[seoul.weekday - 1]}요일';
 }
 
-/// 목록의 마지막 말.
+/// 메시지 하나를 한 줄로 줄인 것.
 String previewText(ChatMessage message) => message.content.isEmpty ? '사진을 보냈어요' : message.content;
 
 /// "23학번 소리디자인학과 이**"를 "이** 님"과 "23학번 소리디자인학과"로 나눈다.
@@ -24,3 +24,29 @@ String previewText(ChatMessage message) => message.content.isEmpty ? '사진을 
   final at = peer.lastIndexOf(' ');
   return at < 0 ? (name: peer, about: null) : (name: '${peer.substring(at + 1)} 님', about: peer.substring(0, at));
 }
+
+/// 목록과 머리줄의 방 이름. 친구 방은 서로 이름을 알아 학번과 학과를 뺀다.
+String roomName(ChatRoom room) => switch (room.peer) {
+  null => room.title,
+  final peer when room.domain == ChatDomain.friend => peer.substring(peer.lastIndexOf(' ') + 1),
+  final peer => peer,
+};
+
+/// 목록의 마지막 말. 이름을 밝히는 과목과 팀 방에서는 누가 한 말인지도 적는다.
+String roomPreview(ChatRoom room, ChatMessage last) =>
+    !last.isNote && room.isGroup && const {ChatDomain.course, ChatDomain.team}.contains(room.domain)
+    ? '${last.sender.substring(last.sender.lastIndexOf(' ') + 1)}: ${previewText(last)}'
+    : previewText(last);
+
+/// 한 서비스의 목록에서 방 아래에 적는 글.
+String roomLabel(ChatRoom room) => room.isGroup ? room.label ?? '단체 채팅' : [?room.label, room.title].join(' · ');
+
+/// 여러 서비스가 섞인 목록에서 방 아래에 적는 글.
+String mixedLabel(ChatRoom room) => switch (room.domain) {
+  ChatDomain.friend => '친구',
+  ChatDomain.team => '팀 채팅',
+  ChatDomain.course => ['과목 채팅', ?room.label].join(' · '),
+  ChatDomain.market => ['장터', ?room.label, if (!room.isGroup) room.title].join(' · '),
+  ChatDomain.club => ['동아리', ?room.label].join(' · '),
+  null => roomLabel(room),
+};

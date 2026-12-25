@@ -24,6 +24,7 @@ class Me {
     this.introduction,
     this.profileHidden = false,
     this.homeLayout,
+    this.searchable = true,
   });
 
   final String id;
@@ -62,4 +63,7 @@ class Me {
 
   /// 아직 홈을 꾸미지 않았으면 null이다.
   final HomeLayout? homeLayout;
+
+  /// 다른 학생이 학번이나 이름으로 나를 찾을 수 있다.
+  final bool searchable;
 }

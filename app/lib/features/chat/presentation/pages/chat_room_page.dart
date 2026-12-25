@@ -22,6 +22,8 @@ import '../providers/chat_room_provider.dart';
 import '../providers/chat_rooms_provider.dart';
 import '../widgets/message_composer.dart';
 import '../widgets/message_log.dart';
+import '../widgets/message_menu.dart';
+import '../widgets/pinned_notice.dart';
 import '../widgets/room_menu.dart';
 
 const _viewingInterval = Duration(seconds: 20);
@@ -33,6 +35,9 @@ typedef ChatService = ({
 
   /// 대화 위에 붙는 글 요약. 없으면 머리줄에 방의 이름표를 함께 적는다.
   Widget Function(ChatRoom room)? top,
+
+  /// 사람을 부르는 화면의 주소. 부를 수 없는 방이면 null이다.
+  String? Function(ChatRoom room) invitePath,
 
   /// 나가면 어떻게 되는지 묻는 창에 적는 글.
   String Function(WidgetRef ref, ChatRoom room) leaveMessage,
@@ -66,9 +71,10 @@ class ChatRoomPage extends ConsumerWidget {
         if (detail != null)
           RoomMenu(
             detail: detail,
-            leaveMessage: () => service!.leaveMessage(ref, detail.room),
+            invitePath: service!.invitePath(detail.room),
+            leaveMessage: () => service.leaveMessage(ref, detail.room),
             onLeft: () {
-              service!.onLeft?.call(ref, detail.room);
+              service.onLeft?.call(ref, detail.room);
               context.canPop() ? context.pop() : context.go(service.home);
             },
           ),
@@ -202,6 +208,7 @@ class _RoomState extends ConsumerState<_Room> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ?widget.serviceOf(detail.room.kind).top?.call(detail.room),
+        if (detail.pin case final pin?) PinnedNotice(pin: pin, onUnpin: () => attempt(context, notifier.unpin)),
         Expanded(
           child: MessageLog(
             messages: state.messages,
@@ -212,6 +219,7 @@ class _RoomState extends ConsumerState<_Room> {
             onOlder: state.hasOlder ? () => attempt(context, notifier.loadOlder) : null,
             onResend: notifier.resend,
             onDiscard: notifier.discard,
+            onHold: (message) => showMessageMenu(context, ref, detail, message),
           ),
         ),
         if (closed == null) MessageComposer(onSend: notifier.send) else _Closed(closed),

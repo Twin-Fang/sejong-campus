@@ -31,6 +31,7 @@ class MessageLog extends StatefulWidget {
     required this.onOlder,
     required this.onResend,
     required this.onDiscard,
+    required this.onHold,
   });
 
   final List<ChatMessage> messages;
@@ -45,6 +46,9 @@ class MessageLog extends StatefulWidget {
   final VoidCallback? onOlder;
   final ValueChanged<OutgoingMessage> onResend;
   final ValueChanged<OutgoingMessage> onDiscard;
+
+  /// 메시지를 길게 눌렀다.
+  final ValueChanged<ChatMessage> onHold;
 
   @override
   State<MessageLog> createState() => _MessageLogState();
@@ -135,6 +139,7 @@ class _MessageLogState extends State<MessageLog> {
       mine: message.senderId == widget.myId,
       isGroup: widget.isGroup,
       badge: widget.badges[message.senderId],
+      onHold: () => widget.onHold(message),
     );
   }
 

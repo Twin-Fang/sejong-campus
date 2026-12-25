@@ -70,6 +70,8 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>친구나 채팅방의 QR을 찍을 때 카메라를 써요.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>올릴 사진을 고를 때 사진 보관함을 써요.</string>
 </dict>
