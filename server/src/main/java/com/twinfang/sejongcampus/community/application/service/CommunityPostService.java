@@ -113,7 +113,8 @@ public class CommunityPostService {
   public void delete(UUID postId, UUID memberId) {
     requirePost(postId, memberId);
     requireMine(postRepository.delete(postId, memberId));
-    fileService.deleteAll(FilePurpose.COMMUNITY_ATTACHMENT, postId);
+    fileService.deleteAll(FilePurpose.COMMUNITY_ATTACHMENT, postId, true);
+    fileService.deleteAll(FilePurpose.MARKET_IMAGE, postId, true);
   }
 
   public void like(UUID postId, UUID memberId) {

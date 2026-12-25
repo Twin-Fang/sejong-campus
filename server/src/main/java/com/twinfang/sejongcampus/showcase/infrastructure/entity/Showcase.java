@@ -14,7 +14,9 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.SQLRestriction;
 
+@SQLRestriction("deleted_at IS NULL")
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -56,6 +58,8 @@ public class Showcase extends BaseEntity {
 
   private String handledBy;
 
+  private Instant deletedAt;
+
   // 관리자가 본 뒤에 신청 내용이 바뀌면 승인되지 않게 한다
   @Version
   private long version;
@@ -76,6 +80,10 @@ public class Showcase extends BaseEntity {
     this.color = request.color();
     this.status = ShowcaseStatus.PENDING;
     this.rejectReason = null;
+  }
+
+  public void delete() {
+    this.deletedAt = Instant.now();
   }
 
   public void handle(ShowcaseStatus status, String rejectReason, String adminName) {

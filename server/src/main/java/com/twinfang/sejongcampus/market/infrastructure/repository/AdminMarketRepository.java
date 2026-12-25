@@ -23,20 +23,20 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** 관리자가 보는 모든 장터 글. 학생에게 숨긴 글도 가리지 않는다 */
+/** 관리자가 보는 모든 장터 글. 학생에게 숨긴 글과 학생이 지운 글도 가리지 않는다 */
 @Repository
 @RequiredArgsConstructor
 public class AdminMarketRepository {
 
   private static final String SELECT = MarketItemRepository.COLUMNS + """
-      , p.hidden,
+      , p.hidden, p.deleted_at,
         (SELECT count(*) FROM community_report t WHERE t.post_id = p.id) AS report_count,
         (SELECT count(*) FROM community_report t WHERE t.post_id = p.id AND t.handled_at IS NULL) AS open_report_count
       """ + MarketItemRepository.FROM;
   // strpos는 빈 검색어를 모두 맞는 것으로 본다
   private static final String MATCHED = """
       WHERE (CAST(:type AS varchar) IS NULL OR i.type = :type)
-        AND (CAST(:state AS varchar) IS NULL OR :state = CASE WHEN p.hidden THEN 'HIDDEN' WHEN """ + " " + MarketItemRepository.CLOSED + """
+        AND (CAST(:state AS varchar) IS NULL OR :state = CASE WHEN p.deleted_at IS NOT NULL THEN 'DELETED' WHEN p.hidden THEN 'HIDDEN' WHEN """ + " " + MarketItemRepository.CLOSED + """
        THEN 'CLOSED' ELSE 'OPEN' END)
         AND (NOT :prohibitedOnly OR EXISTS (SELECT 1 FROM community_report t WHERE t.post_id = p.id AND t.reason = 'PROHIBITED_TRADE'))
         AND (strpos(lower(p.title), lower(:query)) > 0 OR strpos(lower(p.content), lower(:query)) > 0
@@ -71,10 +71,10 @@ public class AdminMarketRepository {
         .optional();
   }
 
-  /** 숨기지 않은 글 가운데 지금 마감된 글을 종류마다 센다. 끝난 때를 남기지 않아 날짜로는 셀 수 없다 */
+  /** 숨기거나 지우지 않은 글 가운데 지금 마감된 글을 종류마다 센다. 끝난 때를 남기지 않아 날짜로는 셀 수 없다 */
   public List<FinishedMarketPosts> countFinished() {
     return jdbcClient.sql("SELECT i.type, count(*) FILTER (WHERE " + MarketItemRepository.CLOSED + ") AS finished, count(*) AS total"
-            + MarketItemRepository.FROM + "WHERE NOT p.hidden GROUP BY i.type")
+            + MarketItemRepository.FROM + "WHERE NOT p.hidden AND p.deleted_at IS NULL GROUP BY i.type")
         .query(FinishedMarketPosts.class)
         .list();
   }
@@ -107,7 +107,9 @@ public class AdminMarketRepository {
   }
 
   private AdminMarketItemResponse toResponse(ResultSet rs) throws SQLException {
+    Timestamp deletedAt = rs.getTimestamp("deleted_at");
     return new AdminMarketItemResponse(MarketItemRepository.toSummary(rs), rs.getBoolean("hidden"), rs.getObject("member_id", UUID.class),
-        rs.getString("student_id"), rs.getString("member_name"), rs.getString("major"), rs.getInt("report_count"), rs.getInt("open_report_count"));
+        rs.getString("student_id"), rs.getString("member_name"), rs.getString("major"), rs.getInt("report_count"), rs.getInt("open_report_count"),
+        deletedAt == null ? null : deletedAt.toInstant());
   }
 }

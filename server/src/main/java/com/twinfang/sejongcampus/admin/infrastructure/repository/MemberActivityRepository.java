@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -37,12 +38,15 @@ public class MemberActivityRepository {
   private static final List<Source> SOURCES = List.of(
       new Source(MemberActivityKind.COMMUNITY, "p.created_at", "p.member_id", "'글을 썼어요'", "p.title",
           "concat_ws(' · ', b.name, " + DISPLAY.formatted("p") + ")", "p.content",
-          "community_post p JOIN community_board b ON b.id = p.board_id WHERE NOT EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id)"),
+          "community_post p JOIN community_board b ON b.id = p.board_id WHERE NOT EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id)")
+          .deletable("p.deleted_at", "p.id"),
       new Source(MemberActivityKind.COMMUNITY, "c.created_at", "c.member_id", "'댓글을 썼어요'", "p.title",
-          "concat_ws(' · ', b.name, " + DISPLAY.formatted("c") + ", CASE WHEN c.deleted_at IS NOT NULL THEN '지운 댓글이에요' END)", "c.content",
-          "community_comment c JOIN community_post p ON p.id = c.post_id JOIN community_board b ON b.id = p.board_id WHERE true"),
-      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'세종 앱 모음에 올렸어요'", "t.name", "t.summary", "NULL",
-          "showcase t WHERE true"),
+          "concat_ws(' · ', b.name, " + DISPLAY.formatted("c") + ")", "c.content",
+          "community_comment c JOIN community_post p ON p.id = c.post_id JOIN community_board b ON b.id = p.board_id WHERE true")
+          .deletable("c.deleted_at", "c.id"),
+      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'세종 앱 모음에 올렸어요'", "t.name", "t.summary", "t.description",
+          "showcase t WHERE true")
+          .deletable("t.deleted_at", "t.id"),
       new Source(MemberActivityKind.LIKE, "t.created_at", "t.member_id", "'글을 좋아해요'", "p.title", "b.name", "NULL",
           "community_post_like t JOIN community_post p ON p.id = t.post_id JOIN community_board b ON b.id = p.board_id WHERE true"),
       new Source(MemberActivityKind.LIKE, "t.created_at", "t.member_id", "'댓글을 좋아해요'", "p.title", "b.name", "NULL",
@@ -50,7 +54,8 @@ public class MemberActivityRepository {
               + " JOIN community_board b ON b.id = p.board_id WHERE true"),
       new Source(MemberActivityKind.MARKET, "p.created_at", "p.member_id", "'장터에 글을 올렸어요'", "p.title",
           "concat_ws(' · ', " + MARKET_TYPE + ", " + DISPLAY.formatted("p") + ")", "p.content",
-          "market_item i JOIN community_post p ON p.id = i.post_id WHERE true"),
+          "market_item i JOIN community_post p ON p.id = i.post_id WHERE true")
+          .deletable("p.deleted_at", "p.id"),
       new Source(MemberActivityKind.MARKET, "t.created_at", "t.member_id",
           "CASE i.type WHEN 'ERRAND' THEN '심부름에 지원했어요' ELSE '참여했어요' END", "p.title",
           "concat_ws(' · ', " + MARKET_TYPE + ", CASE WHEN t.selected THEN '맡기로 했어요' END)", "NULL",
@@ -64,7 +69,8 @@ public class MemberActivityRepository {
           "chat_message s JOIN chat_participant p ON p.id = s.sender_id JOIN chat_room r ON r.id = s.room_id WHERE s.type IN ('JOINED', 'LEFT')"),
       new Source(MemberActivityKind.REVIEW, "t.created_at", "t.member_id", "'강의평을 썼어요'", "t.course_name",
           "concat_ws(' · ', t.instructor, t.rating || '점', CASE WHEN t.hidden_at IS NOT NULL THEN '숨겼어요' END)", "t.content",
-          "course_review t WHERE true"),
+          "course_review t WHERE true")
+          .deletable("t.deleted_at", "t.id"),
       new Source(MemberActivityKind.EXAM, "t.created_at", "t.seller_id", "'족보를 올렸어요'", "t.course_name",
           "concat_ws(' · ', t.instructor, t.term_name, CASE WHEN t.removed_at IS NOT NULL THEN '삭제했어요'"
               + " WHEN t.hidden_at IS NOT NULL THEN '숨겼어요' END)", "t.description", "exam_material t WHERE true"),
@@ -79,7 +85,8 @@ public class MemberActivityRepository {
           "t.evidence", "club_application t JOIN club c ON c.id = t.club_id WHERE true"),
       new Source(MemberActivityKind.CLUB, "t.created_at", "t.member_id", "'동아리 글을 썼어요'", "t.title",
           "concat_ws(' · ', c.name, CASE WHEN t.hidden_at IS NOT NULL THEN '숨겼어요' END)", "t.content",
-          "club_post t JOIN club c ON c.id = t.club_id WHERE true"),
+          "club_post t JOIN club c ON c.id = t.club_id WHERE true")
+          .deletable("t.deleted_at", "t.id"),
       new Source(MemberActivityKind.SAVE, "t.created_at", "t.member_id", "'동아리를 저장했어요'", "c.name", "NULL", "NULL",
           "saved_club t JOIN club c ON c.id = t.club_id WHERE true"),
       new Source(MemberActivityKind.SAVE, "t.saved_at", "t.member_id", "'공지를 저장했어요'", "n.title", "NULL", "NULL",
@@ -122,41 +129,66 @@ public class MemberActivityRepository {
 
   // from에는 조건을 이어 붙일 수 있게 늘 WHERE가 있다
   private record Source(MemberActivityKind kind, String at, String member, String action, String title, String detail, String content,
-      String room, String from) {
+      String room, String from, String deletedAt, String targetId) {
 
     Source(MemberActivityKind kind, String at, String member, String action, String title, String detail, String content, String from) {
       this(kind, at, member, action, title, detail, content, "NULL", from);
     }
 
+    Source(MemberActivityKind kind, String at, String member, String action, String title, String detail, String content, String room,
+        String from) {
+      this(kind, at, member, action, title, detail, content, room, from, "NULL", "NULL");
+    }
+
+    /** 학생이 지워도 남는 것. targetId는 남긴 사진과 파일을 찾는 id다 */
+    Source deletable(String deletedAt, String targetId) {
+      return new Source(kind, at, member, action, title, detail, content, room, from, deletedAt, targetId);
+    }
+
+    boolean isDeletable() {
+      return !deletedAt.equals("NULL");
+    }
+
+    // 지운 것만 볼 때는 한 때가 아니라 지운 때로 좁히고 늘어놓는다
+    private String time(boolean deletedOnly) {
+      return deletedOnly ? deletedAt : at;
+    }
+
     // 탈퇴한 학생이 남긴 것은 누가 했는지 알 수 없어 뺀다
-    String matched(boolean ofMember) {
-      return "FROM " + from + (ofMember ? " AND " + member + " = :memberId"
-          : " AND " + member + " IS NOT NULL AND " + at + " > now() - make_interval(days => :days)");
+    String matched(boolean ofMember, boolean deletedOnly) {
+      return "FROM " + from + (deletedOnly ? " AND " + deletedAt + " IS NOT NULL" : "") + (ofMember ? " AND " + member + " = :memberId"
+          : " AND " + member + " IS NOT NULL AND " + time(deletedOnly) + " > now() - make_interval(days => :days)");
     }
 
-    String select(boolean ofMember) {
-      return "(SELECT '%s' AS kind, %s AS at, %s AS member_id, %s AS action, %s AS title, %s AS detail, %s AS content, CAST(%s AS uuid) AS room_id "
-          .formatted(kind, at, member, action, title, detail, content, room) + matched(ofMember) + " ORDER BY " + at + " DESC LIMIT :needed)";
+    String select(boolean ofMember, boolean deletedOnly) {
+      return "(SELECT '%s' AS kind, %s AS at, %s AS member_id, %s AS action, %s AS title, %s AS detail, %s AS content, CAST(%s AS uuid) AS room_id,"
+          .concat(" CAST(%s AS timestamptz) AS deleted_at, CASE WHEN CAST(%s AS timestamptz) IS NOT NULL THEN CAST(%s AS uuid) END AS target_id ")
+          .formatted(kind, at, member, action, title, detail, content, room, deletedAt, deletedAt, targetId)
+          + matched(ofMember, deletedOnly) + " ORDER BY " + time(deletedOnly) + " DESC LIMIT :needed)";
     }
 
-    String count(boolean ofMember) {
-      return "(SELECT count(*) " + matched(ofMember) + ")";
+    String count(boolean ofMember, boolean deletedOnly) {
+      return "(SELECT count(*) " + matched(ofMember, deletedOnly) + ")";
     }
   }
 
-  /** memberId가 null이면 모든 학생의 최근 활동, kind가 null이면 모든 종류다 */
-  public Page<MemberActivityResponse> find(UUID memberId, MemberActivityKind kind, Pageable pageable) {
+  /** memberId가 null이면 모든 학생의 최근 활동, kind가 null이면 모든 종류다. deletedOnly면 학생이 지운 것만 최근에 지운 것부터 준다 */
+  public Page<MemberActivityResponse> find(UUID memberId, MemberActivityKind kind, boolean deletedOnly, Pageable pageable) {
     boolean ofMember = memberId != null;
-    List<Source> sources = SOURCES.stream().filter(source -> kind == null || source.kind() == kind).toList();
-    List<MemberActivityResponse> found = narrow(sources.stream().map(source -> source.select(ofMember)).collect(Collectors.joining(" UNION ALL ",
+    List<Source> sources = SOURCES.stream()
+        .filter(source -> (kind == null || source.kind() == kind) && (!deletedOnly || source.isDeletable())).toList();
+    if (sources.isEmpty()) {
+      return Page.empty(pageable);
+    }
+    List<MemberActivityResponse> found = narrow(sources.stream().map(source -> source.select(ofMember, deletedOnly)).collect(Collectors.joining(" UNION ALL ",
             "SELECT t.*, m.student_id, m.name FROM (",
-            ") t JOIN member m ON m.id = t.member_id ORDER BY t.at DESC, t.kind, t.action, t.title LIMIT :limit OFFSET :offset")), memberId)
+            ") t JOIN member m ON m.id = t.member_id ORDER BY " + (deletedOnly ? "t.deleted_at" : "t.at") + " DESC, t.kind, t.action, t.title LIMIT :limit OFFSET :offset")), memberId)
         .param("needed", pageable.getOffset() + pageable.getPageSize())
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query((rs, row) -> toActivity(rs))
         .list();
-    long total = narrow(sources.stream().map(source -> source.count(ofMember)).collect(Collectors.joining(" + ", "SELECT ", "")), memberId)
+    long total = narrow(sources.stream().map(source -> source.count(ofMember, deletedOnly)).collect(Collectors.joining(" + ", "SELECT ", "")), memberId)
         .query(Long.class)
         .single();
     return new PageImpl<>(found, pageable, total);
@@ -170,8 +202,10 @@ public class MemberActivityRepository {
   private MemberActivityResponse toActivity(ResultSet rs) throws SQLException {
     MemberActivityKind kind = MemberActivityKind.valueOf(rs.getString("kind"));
     String title = rs.getString("title");
+    Timestamp deletedAt = rs.getTimestamp("deleted_at");
     return new MemberActivityResponse(kind, rs.getTimestamp("at").toInstant(), rs.getObject("member_id", UUID.class), rs.getString("student_id"),
         rs.getString("name"), rs.getString("action"), kind == MemberActivityKind.CREDIT ? CreditHistoryType.valueOf(title).getLabel() : title,
-        rs.getString("detail"), rs.getString("content"), rs.getObject("room_id", UUID.class));
+        rs.getString("detail"), rs.getString("content"), rs.getObject("room_id", UUID.class),
+        deletedAt == null ? null : deletedAt.toInstant(), rs.getObject("target_id", UUID.class), List.of());
   }
 }

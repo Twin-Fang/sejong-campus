@@ -3,9 +3,10 @@
 import { Button, Modal, NativeSelect, Table, Textarea, TextInput } from "@mantine/core";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { addAdminClubMembers, deleteClubManager, getAdminClub, getClubApplications, getClubs, putClubApplicationStatus, putClubPostHidden, removeAdminClubMember, saveAdminClub, type AdminClub, type ClubApplicationRow, type ClubBasics, type ClubDivision, type ClubKind, type ClubMemberAdded } from "@/lib/api";
+import { addAdminClubMembers, adminFileUrl, deleteClubManager, getAdminClub, getClubApplications, getClubs, putClubApplicationStatus, putClubPostHidden, removeAdminClubMember, saveAdminClub, type AdminClub, type ClubApplicationRow, type ClubBasics, type ClubDivision, type ClubKind, type ClubMemberAdded } from "@/lib/api";
 import { addedLines, DIVISIONS, divisionLabel, KINDS, kindLabel, studentIdsOf } from "@/lib/club";
 import { toast, toastError } from "@/lib/toast";
+import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { refreshPending } from "../AdminNav";
@@ -142,6 +143,18 @@ export default function ClubsAdminPage() {
               {opened.club.posts.map((it) => <li key={it.id} className={s.row}><span>{it.type === "RECRUIT" ? "모집" : "소식"} · {it.title}<br /><small className={s.answer}>{it.content}</small></span><Button size="compact-md" variant="default" disabled={busy} onClick={() => void changeOpened(() => putClubPostHidden(it.id, !it.hidden), it.hidden ? "글을 다시 보여요" : "글을 숨겼어요")}>{it.hidden ? "다시 보이기" : "숨기기"}</Button></li>)}
               {opened.club.posts.length ? null : <li>운영진이 글을 올리면 여기에 보여요</li>}
             </ul>
+            {opened.deletedPosts.length ? <>
+              <strong>지운 글 {opened.deletedPosts.length}개</strong>
+              <ul className={s.list}>
+                {opened.deletedPosts.map(({ post, deletedAt }) => (
+                  <li key={post.id}>
+                    {post.type === "RECRUIT" ? "모집" : "소식"} · {post.title}<br /><small className={s.answer}>{post.content}</small>
+                    {post.image ? <div><a href={adminFileUrl(post.image.url)} target="_blank" rel="noopener noreferrer">이미지 보기</a></div> : null}
+                    <p className={s.meta}><Deleted at={deletedAt} /></p>
+                  </li>
+                ))}
+              </ul>
+            </> : null}
           </>
         ) : null}
       </Modal>

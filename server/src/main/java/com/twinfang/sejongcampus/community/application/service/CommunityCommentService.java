@@ -59,7 +59,8 @@ public class CommunityCommentService {
     if (request.parentId() != null && !commentRepository.canReply(postId, request.parentId(), memberId)) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
-    UUID commentId = commentRepository.create(postId, memberId, request);
+    UUID commentId = commentRepository.create(postId, memberId, request)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     notificationRepository.create(commentId);
     eventPublisher.publishEvent(new CommentCreated(commentId));
     return commentId;

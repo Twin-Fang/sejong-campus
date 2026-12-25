@@ -23,7 +23,7 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CommunityReportRepository {
 
-  // 신고를 글이나 댓글마다 묶는다. 처리 전인 신고가 하나라도 있으면 처리 전이다. 지운 댓글은 빠진다
+  // 신고를 글이나 댓글마다 묶는다. 처리 전인 신고가 하나라도 있으면 처리 전이다. 지울 때 내용을 비우던 때의 댓글은 볼 것이 없어 빠진다
   private static final String FROM_REPORTED = """
       FROM (
         SELECT post_id, comment_id, bool_or(handled_at IS NULL) AS open, max(created_at) AS reported_at,
@@ -36,7 +36,7 @@ public class CommunityReportRepository {
       JOIN community_board b ON b.id = p.board_id
       JOIN member m ON m.id = CASE WHEN c.id IS NULL THEN p.member_id ELSE c.member_id END
       """ + ReportedAuthorSql.JOIN_SUSPENSION + """
-      WHERE t.open = :open AND c.deleted_at IS NULL
+      WHERE t.open = :open AND (c.deleted_at IS NULL OR c.content <> '')
       """;
 
   private final JdbcClient jdbcClient;
@@ -56,6 +56,7 @@ public class CommunityReportRepository {
     List<ReportedContentResponse> contents = jdbcClient.sql("""
             SELECT t.comment_id, p.id AS post_id, i.post_id AS market_post_id, b.name AS board_name, p.title, coalesce(c.content, p.content) AS content,
               coalesce(c.hidden, p.hidden) AS hidden, coalesce(c.created_at, p.created_at) AS created_at,
+              CASE WHEN c.id IS NULL THEN p.deleted_at ELSE c.deleted_at END AS deleted_at,
               coalesce(c.author_display, p.author_display) AS author_display,
               t.handled_at, t.handled_by,
             """ + ReportedAuthorSql.COLUMNS + FROM_REPORTED + """
@@ -102,7 +103,8 @@ public class CommunityReportRepository {
         commentId == null ? rs.getObject("post_id", UUID.class) : commentId, rs.getObject("market_post_id", UUID.class),
         rs.getString("board_name"), rs.getString("title"),
         rs.getString("content"), rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), ReportedAuthorSql.read(rs), List.of(),
-        toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"), List.of());
+        toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"), List.of(),
+        toInstant(rs.getTimestamp("deleted_at")));
   }
 
   private Instant toInstant(Timestamp timestamp) {
