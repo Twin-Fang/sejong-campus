@@ -17,6 +17,8 @@ public enum FilePurpose {
   MARKET_IMAGE("market", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 5),
   COMMUNITY_ATTACHMENT("community", false, EnumSet.allOf(FileType.class), DataSize.ofMegabytes(10), 5),
   CHAT_IMAGE("chat", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
+  CHAT_FILE("chat-file", false, EnumSet.of(FileType.PDF, FileType.DOC, FileType.DOCX, FileType.XLS, FileType.XLSX, FileType.PPT, FileType.PPTX,
+      FileType.HWP, FileType.HWPX), DataSize.ofMegabytes(10), 5),
   INQUIRY_IMAGE("inquiry", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
   FEED_IMAGE("feed", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
   STORY_IMAGE("story", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),

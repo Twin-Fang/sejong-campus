@@ -72,6 +72,10 @@ public class NotificationSampleService {
       case CLASS_START -> new Sample("10분 뒤 자료구조 수업이 시작돼요", "센B201에서 09:00에 시작해요. 출석 체크를 잊지 마세요.",
           "/timetable?attendUntil=" + ATTEND_UNTIL);
       case UPCOMING_NOTICE -> notice("곧 올라올 수 있는 공지예요", "", Interest.ACADEMIC, targets);
+      case COURSE_NOTICE -> new Sample("자료구조에 새 공지가 올라왔어요", "기말고사 범위와 시험장 안내", "/courses");
+      case COURSE_MATERIAL -> new Sample("자료구조에 새 자료가 올라왔어요", "13주차 강의자료", "/courses");
+      case COURSE_ASSIGNMENT -> new Sample("내일까지 낼 과제가 있어요", "자료구조 · 연습문제 5 · 12월 6일 (일) 23:59까지", "/courses");
+      case COURSE_VIDEO -> new Sample("내일까지 볼 영상이 2개 있어요", "자료구조 · 12월 6일 (일) 23:59까지", "/courses");
       case COMMUNITY_COMMENT -> target("익명 님이 내 글에 댓글을 남겼어요", targets.post(), "/community");
       case COMMUNITY_REPLY -> target("익명 님이 내 댓글에 답글을 남겼어요", targets.post(), "/community");
       case FEED_LIKE -> new Sample("세종이 님 외 2명이 내 사진을 좋아해요", "사진을 열어 확인해 보세요.", feedPath(targets));
@@ -79,6 +83,8 @@ public class NotificationSampleService {
       case FEED_REPLY -> new Sample("세종이 님이 내 댓글에 답글을 남겼어요", "사진을 열어 확인해 보세요.", feedPath(targets));
       case MARKET_UPDATE -> target("심부름에 지원한 학생이 있어요", targets.item(), "/market");
       case CHAT_MESSAGE -> new Sample("세종이 님이 메시지를 보냈어요", targets.room().map(SampleTarget::title).orElse("채팅방 이름"),
+          targets.room().map(room -> "/chat/" + room.id()).orElse(null));
+      case TEAM_INVITED -> new Sample("세종이 님이 팀 채팅방에 불렀어요", targets.room().map(SampleTarget::title).orElse("채팅방 이름"),
           targets.room().map(room -> "/chat/" + room.id()).orElse(null));
       case CLUB_RECRUIT_START -> new Sample(clubName(targets) + " 모집이 오늘 시작했어요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
       case CLUB_RECRUIT_3_DAYS -> new Sample(clubName(targets) + " 모집이 3일 뒤 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");

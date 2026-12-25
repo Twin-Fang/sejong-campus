@@ -4,5 +4,7 @@ package com.twinfang.sejongcampus.chat.core;
 public enum ChatDomain {
   MARKET,
   CLUB,
-  FRIEND
+  FRIEND,
+  COURSE,
+  TEAM
 }

@@ -13,8 +13,6 @@ import com.twinfang.sejongcampus.chat.infrastructure.repository.AdminChatReposit
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
-import com.twinfang.sejongcampus.file.application.service.FileService;
-import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +33,7 @@ public class AdminChatService {
 
   private final AdminChatRepository chatRepository;
   private final AdminActionRepository adminActionRepository;
-  private final FileService fileService;
+  private final ChatFiles chatFiles;
   private final ChatRoomService chatRoomService;
 
   @Transactional(readOnly = true)
@@ -60,7 +58,7 @@ public class AdminChatService {
   public AdminChatMessagesResponse getMessages(UUID roomId, long beforeSeq) {
     List<Message> found = chatRepository.findMessages(roomId, beforeSeq, MESSAGE_LIMIT + 1);
     List<Message> messages = found.stream().limit(MESSAGE_LIMIT).toList().reversed();
-    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE, messages.stream().map(Message::id).toList());
+    Map<UUID, List<FileResponse>> files = chatFiles.find(messages.stream().map(Message::id).toList());
     return new AdminChatMessagesResponse(
         messages.stream().map(message -> message.withFiles(files.getOrDefault(message.id(), List.of()))).toList(),
         found.size() > MESSAGE_LIMIT);
@@ -68,7 +66,7 @@ public class AdminChatService {
 
   @Transactional(readOnly = true)
   public StoredFile getFile(UUID messageId, UUID fileId) {
-    return fileService.getAttached(FilePurpose.CHAT_IMAGE, messageId, fileId);
+    return chatFiles.get(messageId, fileId);
   }
 
   @Transactional(readOnly = true)

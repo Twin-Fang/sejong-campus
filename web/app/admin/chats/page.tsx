@@ -10,7 +10,7 @@ import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
 import { ROOMS } from "../reports/ReportDetail";
 
-const KINDS: [ChatRoomKind | null, string][] = [[null, "전체"], ["MARKET_DIRECT", "장터 1:1"], ["MARKET_GROUP", "장터 단체"], ["CLUB_GROUP", "동아리"]];
+const KINDS: [ChatRoomKind | null, string][] = [[null, "전체"], ["MARKET_DIRECT", "장터 1:1"], ["MARKET_GROUP", "장터 단체"], ["CLUB_GROUP", "동아리"], ["FRIEND_DIRECT", "친구"], ["COURSE_GROUP", "과목"], ["TEAM_GROUP", "팀"]];
 
 export default function ChatsPage() {
   const [text, setText] = useState(""), [query, setQuery] = useState(""), [kind, setKind] = useState<ChatRoomKind | null>(null);
