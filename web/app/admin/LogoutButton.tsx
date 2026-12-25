@@ -4,6 +4,7 @@ import { Button } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminLogout, ApiError } from "@/lib/api";
+import { markSignedOut } from "@/lib/signOut";
 import { toastError } from "@/lib/toast";
 
 export function LogoutButton() {
@@ -13,10 +14,14 @@ export function LogoutButton() {
     setBusy(true);
     try {
       await adminLogout();
+      markSignedOut();
       router.replace("/admin/login");
     } catch (err) {
       // 이미 로그인이 풀렸으면 그대로 내보낸다
-      if (err instanceof ApiError && err.status === 401) return router.replace("/admin/login");
+      if (err instanceof ApiError && err.status === 401) {
+        markSignedOut();
+        return router.replace("/admin/login");
+      }
       toastError(err instanceof ApiError ? err.message : "지금은 로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       setBusy(false);
     }
