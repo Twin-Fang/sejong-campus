@@ -1085,6 +1085,8 @@ export const searchLectures = (term: Term, query: string, limit = 50): Promise<{
 type TimetableInput = { year: number; termCode: string; name: string; lectureKeys: string[] };
 export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
 export const updateTimetable = (id: string, input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(id, input) : request("PUT", `/api/me/timetables/${id}`, input));
+/** 학교의 수강 내역에서 들은 정규 학기를 모두 가져온다. 이미 가져온 학기는 건너뛴다. 학교 접속이 끊겼으면 SCHOOL_LOGIN_REQUIRED다. */
+export const importTimetables = (): Promise<Timetables> => (MOCK ? mock.importTimetables() : request("POST", "/api/me/timetables/import"));
 export const setMainTimetable = (id: string): Promise<void> => (MOCK ? mock.setMainTimetable(id) : request("PUT", `/api/me/timetables/${id}/main`));
 export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
 export const startWizard = (term: Term): Promise<WizardStart> =>

@@ -6,8 +6,8 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../domain/entities/timetable.dart';
 
-/// 고른 학기와 시간표. [isNew]이면 그 학기에 새 시간표를 만든다. [id]가 null이면 아직 시간표가 없는 학기다.
-typedef TimetablePick = ({Term term, String? id, bool isNew});
+/// 고른 학기와 시간표. [isNew]이면 그 학기에 새 시간표를 만들고, [isImport]이면 학교에서 들은 시간표를 가져온다. [id]가 null이면 아직 시간표가 없는 학기다.
+typedef TimetablePick = ({Term term, String? id, bool isNew, bool isImport});
 
 /// 학기와 시간표를 함께 고른다. 지난 학기는 접어 두어 학기가 쌓여도 길어지지 않는다. 닫으면 null이다.
 Future<TimetablePick?> showTimetablePicker(BuildContext context, Timetables data, Term term, String? pickedId) =>
@@ -27,7 +27,8 @@ class _TimetablePicker extends StatefulWidget {
 class _TimetablePickerState extends State<_TimetablePicker> {
   late bool _showsPast = widget.data.terms.indexOf(widget.term) >= openTermCount;
 
-  void _pick(Term term, String? id, {bool isNew = false}) => Navigator.pop(context, (term: term, id: id, isNew: isNew));
+  void _pick(Term term, String? id, {bool isNew = false, bool isImport = false}) =>
+      Navigator.pop(context, (term: term, id: id, isNew: isNew, isImport: isImport));
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +52,14 @@ class _TimetablePickerState extends State<_TimetablePicker> {
                 onPressed: () => setState(() => _showsPast = true),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s12),
+            child: AppButton(
+              label: '지난 시간표 가져오기',
+              neutral: true,
+              onPressed: () => _pick(widget.term, widget.pickedId, isImport: true),
+            ),
+          ),
         ],
       ),
     );

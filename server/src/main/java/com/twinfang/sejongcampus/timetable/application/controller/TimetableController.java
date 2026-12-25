@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.timetable.application.dto.request.TimetableRequ
 import com.twinfang.sejongcampus.timetable.application.dto.response.LectureSearchResponse;
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse;
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.TimetableResponse;
+import com.twinfang.sejongcampus.timetable.application.service.TimetableImportService;
 import com.twinfang.sejongcampus.timetable.application.service.TimetableService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TimetableController {
 
   private final TimetableService timetableService;
+  private final TimetableImportService timetableImportService;
 
   @GetMapping
   public TimetablesResponse getTimetables(@AuthenticationPrincipal Jwt jwt) {
@@ -45,6 +47,12 @@ public class TimetableController {
   @ResponseStatus(HttpStatus.CREATED)
   public TimetableResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TimetableRequest request) {
     return timetableService.create(toMemberId(jwt), request);
+  }
+
+  // 학교 접속이 끊기면 SCHOOL_LOGIN_REQUIRED로 답한다
+  @PostMapping("/import")
+  public TimetablesResponse importTaken(@AuthenticationPrincipal Jwt jwt) {
+    return timetableImportService.importTaken(toMemberId(jwt));
   }
 
   @PutMapping("/{id}")

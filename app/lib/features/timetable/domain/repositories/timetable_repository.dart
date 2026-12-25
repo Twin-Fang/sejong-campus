@@ -11,6 +11,10 @@ abstract interface class TimetableRepository {
   /// [id]가 null이면 새로 만든다. 고칠 때는 이름과 강의를 통째로 바꾼다.
   Future<Timetable> save(String? id, {required Term term, required String name, required List<String> lectureKeys});
 
+  /// 학교의 수강 내역에서 들은 정규 학기를 모두 가져온다. 이미 가져온 학기는 건너뛴다.
+  /// 까닭이 SCHOOL_LOGIN_REQUIRED면 학교 접속을 이은 뒤 다시 부른다.
+  Future<Timetables> importTaken();
+
   /// 그 학기의 대표 시간표로 바꾼다.
   Future<void> setMain(String id);
 

@@ -26,6 +26,9 @@ class TimetableRepositoryImpl implements TimetableRepository {
       );
 
   @override
+  Future<Timetables> importTaken() => guardRequest(() async => timetablesFromJson(await _remote.importTaken()));
+
+  @override
   Future<void> setMain(String id) => guardRequest(() => _remote.setMain(id));
 
   @override
