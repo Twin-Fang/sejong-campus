@@ -116,8 +116,7 @@ export function noticeDetail(noticeId: string, me: Me | null, ctx: Ctx): NoticeD
   return row ? detail(row, me, ctx) : null;
 }
 export function closingToday(me: Me | null, ctx: Ctx): HomeData["closingToday"] {
-  const mine = new Set(me?.interests.map((i) => i.code));
-  return CLOSING_TODAY.map((x) => detail(ROWS.find((r) => r.id === x)!, me, ctx)).map((n) => ({ ...card(n), saved: n.saved, mine: me !== null && (mine.has(n.category) || n.category === "INTERNSHIP"), applyEndTime: n.applyEndTime }));
+  return CLOSING_TODAY.map((x) => detail(ROWS.find((r) => r.id === x)!, me, ctx)).map((n) => ({ ...card(n), saved: n.saved, eligible: n.verdict === "ELIGIBLE", applyEndTime: n.applyEndTime })).filter((n) => me === null || n.saved || n.eligible);
 }
 export function recommended(me: Me, ctx: Ctx): Recommended[] {
   const mine = new Set(me.interests.map((i) => i.code));

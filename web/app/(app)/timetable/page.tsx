@@ -67,7 +67,7 @@ export default function TimetablePage() {
     </div>
   );
   const mine = all.filter((it) => it.year === term.year && it.termCode === term.code);
-  const picked = mine.find((it) => it.id === pickedId) ?? mine.at(0) ?? null;
+  const picked = mine.find((it) => it.id === pickedId) ?? mine.find((it) => it.main) ?? null;
   const lectures = picked?.lectures ?? [];
   const isPast = terms.indexOf(term) >= OPEN_TERMS;
   const unscheduled = lectures.filter((it) => !it.slots.length);

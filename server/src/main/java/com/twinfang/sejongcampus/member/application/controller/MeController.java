@@ -8,6 +8,7 @@ import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.core.HomeLayout;
+import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import jakarta.validation.Valid;
@@ -20,6 +21,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -63,6 +65,11 @@ public class MeController {
   @PostMapping("/interests")
   public MemberResponse addInterest(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AddInterestRequest request) {
     return toResponse(memberService.addInterest(memberId(jwt), request.code()), jwt);
+  }
+
+  @DeleteMapping("/interests/{code}")
+  public MemberResponse removeInterest(@AuthenticationPrincipal Jwt jwt, @PathVariable Interest code) {
+    return toResponse(memberService.removeInterest(memberId(jwt), code), jwt);
   }
 
   @DeleteMapping

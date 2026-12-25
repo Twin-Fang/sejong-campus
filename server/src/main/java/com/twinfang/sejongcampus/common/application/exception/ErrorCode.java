@@ -21,6 +21,7 @@ public enum ErrorCode {
   COMMUNITY_RESTRICTED(HttpStatus.FORBIDDEN, "이용 제한을 받아 지금은 글, 댓글, 채팅을 쓸 수 없어요."),
   OWN_CONTENT(HttpStatus.BAD_REQUEST, "다른 학생이 쓴 글에만 할 수 있어요."),
   OWN_PROFILE(HttpStatus.BAD_REQUEST, "다른 학생의 프로필만 신고할 수 있어요."),
+  LAST_INTEREST(HttpStatus.CONFLICT, "관심 분야는 하나 이상 있어야 해요. 다른 분야를 넣은 뒤에 빼 주세요."),
   FRESHMAN_BOARD_ONLY(HttpStatus.FORBIDDEN, "올해 입학한 학번만 글을 쓸 수 있는 게시판이에요."),
   BOARD_NAME_TAKEN(HttpStatus.CONFLICT, "같은 이름의 게시판이 있어요. 다른 이름을 적어 주세요."),
   BOARD_HAS_POSTS(HttpStatus.CONFLICT, "글이 있는 게시판은 지울 수 없어요. 대신 숨길 수 있어요."),
