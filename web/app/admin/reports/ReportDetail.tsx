@@ -23,7 +23,9 @@ export const DISPLAYS: Record<ReportedContent["author"]["display"], string> = { 
 const DAYS = [{ value: 1, label: "1일" }, { value: 7, label: "7일" }, { value: 30, label: "30일" }, { value: null, label: "영구" }];
 
 const TARGETS = { POST: "글", COMMENT: "댓글", MESSAGE: "메시지", FEED_POST: "글", FEED_COMMENT: "댓글", STORY: "사진" };
-export const ROOMS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터 1:1 채팅", MARKET_GROUP: "장터 단체 채팅", CLUB_GROUP: "동아리 채팅" };
+export const ROOMS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터 1:1 채팅", MARKET_GROUP: "장터 단체 채팅", CLUB_GROUP: "동아리 채팅", FRIEND_DIRECT: "친구 1:1 채팅", COURSE_GROUP: "과목 채팅", TEAM_GROUP: "팀 채팅" };
+/** 방이 장터 글에 딸렸는지. 아니면 targetId가 글이 아니다 */
+export const isMarketRoom = (kind: ChatRoomKind) => kind === "MARKET_DIRECT" || kind === "MARKET_GROUP";
 
 export const TargetLine = ({ report }: { report: ReportedContent | ReportedMessage }) => (
   <span className={s.type}><Icon name={report.target === "POST" ? "list" : "chat"} size={20} />{report.target === "MESSAGE" ? ROOMS[report.kind] : report.boardName} · {TARGETS[report.target]}</span>
@@ -33,14 +35,14 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
   const [restricting, setRestricting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [days, setDays] = useState<number | null>(7);
-  const { author } = report, marketPostId = report.target !== "MESSAGE" ? report.marketPostId : report.kind === "CLUB_GROUP" ? null : report.targetId;
+  const { author } = report, marketPostId = report.target !== "MESSAGE" ? report.marketPostId : isMarketRoom(report.kind) ? report.targetId : null;
   const deletedAt = report.target === "MESSAGE" ? null : report.deletedAt;
   const hide = <Button variant="main" className={s.primary} disabled={busy} onClick={() => void run(() => handleReport(report, "HIDE"), "숨겼어요")}>숨기기</Button>;
   return (
     <article>
       <TargetLine report={report} />
       <h2 className={s.heading}>{marketPostId ? <Link href={`/admin/market/${marketPostId}`}>{report.title}</Link> : report.title}</h2>
-      <div className={s.meta}>{report.target === "POST" || report.target === "FEED_POST" || report.target === "STORY" ? null : <span>{report.target !== "MESSAGE" ? "이 글에 단 댓글이에요" : "이 글에서 이어진 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span>{deletedAt ? <span>· <Deleted at={deletedAt} /></span> : null}</div>
+      <div className={s.meta}>{report.target === "POST" || report.target === "FEED_POST" || report.target === "STORY" ? null : <span>{report.target !== "MESSAGE" ? "이 글에 단 댓글이에요" : marketPostId ? "이 글에서 이어진 대화예요" : "이 방에서 나눈 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span>{deletedAt ? <span>· <Deleted at={deletedAt} /></span> : null}</div>
       {report.content ? <p className={c.content}>{report.content}</p> : null}
       <Attachments files={report.files} urlOf={(fileId) => reportedFileUrl(report, fileId)} />
       {report.target === "MESSAGE" ? <><NearbyMessages report={report} /><p className={c.meta}><Link href={`/admin/chats/${report.roomId}`}>전체 대화 보기</Link></p></> : null}

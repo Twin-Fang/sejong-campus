@@ -91,7 +91,7 @@ public class StoryService {
   /** 친구 채팅방에 답장을 보내고 그 방의 id를 준다. 스토리는 곧 사라지므로 사진을 함께 남기지 않는다 */
   public UUID reply(UUID id, UUID memberId, StoryReplyRequest request) {
     UUID roomId = friendService.openChat(memberId, access.requireOthers(FeedTarget.STORY, id, memberId));
-    chatMessageService.send(roomId, memberId, new ChatMessageRequest(request.clientMessageId(), REPLY_MARK + request.content().strip(), null));
+    chatMessageService.send(roomId, memberId, new ChatMessageRequest(request.clientMessageId(), REPLY_MARK + request.content().strip(), null, null));
     return roomId;
   }
 
