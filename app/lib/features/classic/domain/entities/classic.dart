@@ -1,3 +1,5 @@
+import '../../../../core/search_text.dart';
+
 /// 책마다 두 번까지 응시한다. retry는 한 번 떨어져 마지막 기회가 남은 책, usedUp은 두 번 모두 본 책이다.
 enum BookState { fresh, retry, reserved, certified, usedUp }
 
@@ -52,8 +54,10 @@ List<ClassicBook> searchBooks(List<ClassicBook> books, String query) {
   final word = _flatten(query);
   if (word.isEmpty) return const [];
   final byInitials = _initialsOnly.hasMatch(word);
-  bool matches(String text) => (byInitials ? _initialsOf(_flatten(text)) : _flatten(text)).contains(word);
-  final found = books.where((book) => matches(book.title) || matches(book.author ?? ''));
+  final matches = byInitials
+      ? (List<String> values) => values.any((text) => _initialsOf(_flatten(text)).contains(word))
+      : searchMatcher(query);
+  final found = books.where((book) => matches([book.title, book.author ?? '']));
   return [...sortByTitle(found.where((b) => b.isPickable)), ...sortByTitle(found.where((b) => !b.isPickable))];
 }
 

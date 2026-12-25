@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.market.core.MarketType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +41,7 @@ public class MarketController {
   public PagedModel<MarketItemSummaryResponse> getItems(@AuthenticationPrincipal Jwt jwt,
       @RequestParam(required = false) List<MarketType> type,
       @RequestParam(required = false) ItemCategory category,
-      @RequestParam(required = false) String query,
+      @RequestParam(required = false) @Size(max = 100) String query,
       @RequestParam(defaultValue = "true") boolean onSaleOnly,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {

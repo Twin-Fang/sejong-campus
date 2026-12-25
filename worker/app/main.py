@@ -62,6 +62,10 @@ class EvaluationDraftRequest(BaseModel):
     questions: list[ai.EvaluationQuestion]
 
 
+class CourseAliasRequest(BaseModel):
+    courseNames: list[str] = Field(min_length=1, max_length=50)
+
+
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1)
     documents: list[str] = []
@@ -111,6 +115,11 @@ def read_timetable_wish(request: TimetableWishRequest) -> ai.TimetableWish:
 @app.post("/evaluation-drafts", dependencies=[Depends(require_api_key)])
 def draft_evaluation(request: EvaluationDraftRequest) -> ai.EvaluationDraft:
     return ai.draft_evaluation(dlp.mask(request.review), request.questions)
+
+
+@app.post("/course-aliases", dependencies=[Depends(require_api_key)])
+def create_course_aliases(request: CourseAliasRequest) -> ai.CourseAliasList:
+    return ai.create_course_aliases(request.courseNames)
 
 
 @app.post("/chat", dependencies=[Depends(require_api_key)])

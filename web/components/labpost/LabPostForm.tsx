@@ -15,6 +15,7 @@ import { attempt, DISPLAYS, myLabel, reasonOf } from "@/lib/community";
 import { useKept } from "@/lib/kept";
 import { RECRUITS, TARGETS, TYPES } from "@/lib/labpost";
 import { useMe } from "@/lib/me";
+import { searchMatcher } from "@/lib/searchText";
 import s from "./labpost.module.css";
 
 const SHOWN_LABS = 6, MAX_FIELD = 200;
@@ -50,8 +51,8 @@ export function LabPostForm({ detail, labId }: { detail?: LabPostDetail; labId?:
   const recruiting = type === "RECRUIT", disordered = recruiting && !!startsOn && !!endsOn && endsOn < startsOn;
   const missing = [!lab && "연구실", !title.trim() && "제목", recruiting && !targets.length && "모집 대상", recruiting && !applyMethod.trim() && "지원 방법", !content.trim() && "내용"].filter(Boolean);
   const ready = !missing.length && !disordered && !uploading && !sending;
-  const words = finding.trim().toLowerCase().split(/\s+/);
-  const labs = finding.trim() ? professors.filter((p) => { const text = `${p.name} ${p.departments.join(" ")}`.toLowerCase(); return words.every((word) => text.includes(word)); }) : [];
+  const matches = searchMatcher(finding);
+  const labs = finding.trim() ? professors.filter((p) => matches(p.name, ...p.departments)) : [];
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
