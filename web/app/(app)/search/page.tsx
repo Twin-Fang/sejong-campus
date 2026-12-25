@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/Button";
 import { Composer, composerNote } from "@/components/Composer";
 import { Icon } from "@/components/Icon";
 import { Turn, type TurnData } from "@/components/search/Turn";
 import { ApiError, getSaves, getSearchHistory, search } from "@/lib/api";
 import { takePendingQuestion } from "@/lib/ask";
+import { reasonOf } from "@/lib/community";
 import { useMe, useSetMe } from "@/lib/me";
-import { toastError } from "@/lib/toast";
 import s from "./search.module.css";
 
 const EXAMPLE = "이번 주에 마감하는 장학금 알려줘";
@@ -21,6 +22,7 @@ export default function SearchPage() {
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const [exampleUsed, setExampleUsed] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
@@ -46,19 +48,23 @@ export default function SearchPage() {
     void run(id, text);
   }, [run]);
 
-  useEffect(() => {
-    // 출처의 책갈피가 처음부터 맞게 보이도록 저장한 공지를 읽어 둔다. 못 읽으면 모두 저장 안 한 것으로 보인다
-    getSaves().then((rows) => setSaved(new Set(rows.map((r) => r.id))), () => {});
+  const loadHistory = useCallback(() => {
     // 지난 질문의 id는 음수라 새 질문과 겹치지 않는다. 못 읽어도 새 질문은 할 수 있다
     getSearchHistory().then((rows) => {
       const past = rows.map((r, i): TurnData => ({ id: i - rows.length, question: r.question, askedAt: r.askedAt, state: "done", response: r.response, historyId: r.id, rating: r.rating, feedbackReason: r.feedbackReason, reported: r.reported }));
       setTurns((now) => [...past, ...now.filter((t) => t.id > 0)]);
       setHistoryLoaded(true);
-    }, () => toastError("지난 질문을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+    }, (err) => setHistoryError(reasonOf(err)));
+  }, []);
+
+  useEffect(() => {
+    // 출처의 책갈피가 처음부터 맞게 보이도록 저장한 공지를 읽어 둔다. 못 읽으면 모두 저장 안 한 것으로 보인다
+    getSaves().then((rows) => setSaved(new Set(rows.map((r) => r.id))), () => {});
+    loadHistory();
     // 홈에서 물은 질문이 있으면 꺼내서 바로 묻는다
     const pending = takePendingQuestion();
     if (pending) ask(pending);
-  }, [ask]);
+  }, [ask, loadHistory]);
   // 새 차례가 붙으면 그 차례로 화면을 옮긴다
   useEffect(() => {
     if (turns.length) thread.current?.lastElementChild?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -68,6 +74,7 @@ export default function SearchPage() {
   return (
     <div className={s.sr}>
       <div className={s.thread} ref={thread} aria-live="polite">
+        {historyError ? <div><p className={s.sub}>지난 질문을 불러오지 못했어요. {historyError}</p><Button className={s.retry} onClick={() => { setHistoryError(""); loadHistory(); }}>다시 시도하기</Button></div> : null}
         {historyLoaded && turns.length === 0 ? <p className={s.sub}>물어본 질문과 답이 여기에 모여요.</p> : null}
         {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
       </div>
