@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/analytics/screen_analytics.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/settings/app_settings.dart';
@@ -109,6 +110,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               description: '누르거나 고를 때 손끝으로 알려 드려요',
               value: settings.haptics,
               onChanged: settings.setHaptics,
+            ),
+            AppSwitchRow(
+              label: '이용 통계 보내기',
+              description: '어떤 화면을 많이 쓰는지 알아보고 서비스를 고쳐요. 이름과 학번은 보내지 않아요',
+              value: settings.usageStats,
+              onChanged: ref.read(screenAnalyticsProvider).setEnabled,
             ),
             const SettingsHeading('알림'),
             AppRow(label: '알림 설정', onTap: () => _openNotifications(loggedIn)),

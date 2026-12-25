@@ -13,6 +13,7 @@ const _opinionImproveKey = 'opinion_improve';
 const _lessonFieldsKey = 'lesson_fields';
 const _feedFriendsKey = 'feed_friends_only';
 const _storyFriendsKey = 'story_friends_only';
+const _usageStatsKey = 'usage_stats';
 
 /// 시간표 칸에 과목명과 함께 보여 줄 수 있는 것.
 enum LessonField { code, room, instructor }
@@ -32,6 +33,7 @@ class AppSettings extends ChangeNotifier {
     this._lessonFields = const {LessonField.room},
     this._feedFriendsOnly = false,
     this._storyFriendsOnly = false,
+    this._usageStats = true,
   ]);
 
   static const _storage = FlutterSecureStorage();
@@ -41,6 +43,7 @@ class AppSettings extends ChangeNotifier {
   Set<LessonField> _lessonFields;
   bool _feedFriendsOnly;
   bool _storyFriendsOnly;
+  bool _usageStats;
 
   // 메뉴의 새 기능 안내. 없으면 말풍선과 표시, 'closed'면 표시만, 'seen'이면 아무것도 없다
   String? _newMenu;
@@ -60,21 +63,27 @@ class AppSettings extends ChangeNotifier {
   /// 마지막에 고른, 피드([story]면 스토리)를 친구에게만 보일지.
   bool friendsOnly({required bool story}) => story ? _storyFriendsOnly : _feedFriendsOnly;
 
+  /// 본 화면을 이용 통계로 보낼지. 끄기 전에는 보낸다.
+  bool get usageStats => _usageStats;
+
   static Future<AppSettings> load() async {
     try {
-      final [haptics, intro, good, improve, newMenu, fields, feedFriends, storyFriends] = await Future.wait([
-        for (final key in const [
-          _hapticsKey,
-          _introKey,
-          _opinionGoodKey,
-          _opinionImproveKey,
-          _newMenuKey,
-          _lessonFieldsKey,
-          _feedFriendsKey,
-          _storyFriendsKey,
-        ])
-          _storage.read(key: key),
-      ]);
+      final [haptics, intro, good, improve, newMenu, fields, feedFriends, storyFriends, usageStats] = await Future.wait(
+        [
+          for (final key in const [
+            _hapticsKey,
+            _introKey,
+            _opinionGoodKey,
+            _opinionImproveKey,
+            _newMenuKey,
+            _lessonFieldsKey,
+            _feedFriendsKey,
+            _storyFriendsKey,
+            _usageStatsKey,
+          ])
+            _storage.read(key: key),
+        ],
+      );
       AppHaptics.enabled = haptics != 'false';
       return AppSettings._(
         intro == 'true',
@@ -89,6 +98,7 @@ class AppSettings extends ChangeNotifier {
         },
         feedFriends == 'true',
         storyFriends == 'true',
+        usageStats != 'false',
       );
     } catch (error) {
       debugPrint('앱 설정을 읽지 못함: ${error.runtimeType}');
@@ -138,6 +148,11 @@ class AppSettings extends ChangeNotifier {
   Future<void> setFriendsOnly(bool friendsOnly, {required bool story}) {
     story ? _storyFriendsOnly = friendsOnly : _feedFriendsOnly = friendsOnly;
     return _save(story ? _storyFriendsKey : _feedFriendsKey, '$friendsOnly');
+  }
+
+  Future<void> setUsageStats(bool enabled) {
+    _usageStats = enabled;
+    return _save(_usageStatsKey, '$enabled');
   }
 
   // 저장하지 못해도 앱을 켜 둔 동안에는 바꾼 대로 쓴다

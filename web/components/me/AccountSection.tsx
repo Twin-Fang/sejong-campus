@@ -6,6 +6,7 @@ import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
+import { UsageStatsSwitch } from "@/components/UsageStatsSwitch";
 import { addInterest, ApiError, logout, removeInterest, withdraw, type Me } from "@/lib/api";
 import { attempt } from "@/lib/community";
 import { useMe, useSetMe } from "@/lib/me";
@@ -33,7 +34,7 @@ function Interests({ interests }: Pick<Me, "interests">) {
   return <ul className={m.interests}>{interests.map((it) => <li key={it.code}>{it.label}<button type="button" aria-label={`${it.label} 빼기`} disabled={busy} onClick={() => void remove(it.code)}><Icon name="no" size={16} /></button></li>)}</ul>;
 }
 
-/** 계정: 관심 분야, 로그인 기간, 로그아웃과 탈퇴 */
+/** 계정: 관심 분야, 로그인 기간, 이용 통계, 로그아웃과 탈퇴 */
 export function AccountSection() {
   const me = useMe();
   const router = useRouter();
@@ -59,6 +60,7 @@ export function AccountSection() {
         <div><dt>남은 크레딧</dt><dd>{me.credit.toLocaleString("ko-KR")}</dd></div>
         <div><dt>로그인</dt><dd>{lastDay(me.sessionExpiresAt)}까지 유지돼요</dd></div>
       </dl>
+      <UsageStatsSwitch />
       <p className={s.acts}>
         <Button onClick={() => leave(logout, "지금은 로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요.")}>로그아웃</Button>
         <Button variant="link" onClick={() => setLeaving(true)}>탈퇴하기</Button>
