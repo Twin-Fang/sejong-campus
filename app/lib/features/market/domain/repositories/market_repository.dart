@@ -12,6 +12,13 @@ abstract interface class MarketRepository {
     required int size,
   });
 
+  /// 글자로는 맞지 않지만 뜻이 비슷한 글. 가까운 순서로 10개까지이고, AI가 답하지 못하면 비어 있다. [type]이 null이면 모든 종류다.
+  Future<List<MarketItem>> getSimilarItems({
+    required MarketType? type,
+    required ItemCategory? category,
+    required String query,
+  });
+
   Future<List<MarketItem>> getMine();
 
   Future<List<MarketItem>> getJoined();

@@ -20,7 +20,9 @@ export function CourseRoom({ chat, title }: { chat: CourseChat; title?: string }
   const count = chat.memberCount ? `${chat.memberCount}명이 함께 있어요` : "먼저 들어가 이야기를 시작해 보세요";
   async function enter() {
     setBusy(true);
-    if (!await attempt(async () => router.push(`${CHAT}/${(await enterCourseChat(chat)).id}`))) setBusy(false);
+    // 넓은 화면에서는 방을 열어도 목록이 남아 있어 창을 닫는다
+    if (await attempt(async () => router.push(`${CHAT}/${(await enterCourseChat(chat)).id}`))) setAsking(false);
+    setBusy(false);
   }
   return (
     <div className={s.course}>

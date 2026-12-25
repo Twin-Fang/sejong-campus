@@ -13,6 +13,7 @@ import '../../domain/entities/moderation.dart';
 import '../../domain/entities/paged.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
+import '../widgets/similar_posts.dart';
 
 // 모두 StudentValueNotifier라서 로그아웃하거나 계정이 바뀌면 앞 학생의 값을 버린다
 
@@ -112,6 +113,14 @@ final postListProvider = AsyncNotifierProvider.autoDispose
         idOf: (post) => post.id,
       ),
     );
+
+final similarPostsProvider = FutureProvider.autoDispose.family<List<PostSummary>, PostFilter>((ref, filter) {
+  ref.watch(sessionTokenProvider);
+  return ref
+      .watch(communityRepositoryProvider)
+      .getSimilarPosts(space: filter.space, boardId: filter.boardId, query: filter.query)
+      .timeout(similarTimeout);
+});
 
 final notificationsProvider =
     AsyncNotifierProvider.autoDispose<PagedNotifier<CommunityNotification>, Paged<CommunityNotification>?>(

@@ -590,6 +590,9 @@ export function getPosts({ space, board }: PostScope, query: string, page: numbe
   if (query) params.set("query", query);
   return request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts?${params}`);
 }
+/** 글자로는 맞지 않지만 뜻이 비슷한 글. 가까운 순서로 10개까지이고, AI가 답하지 못하면 비어 있다. 장터와 연구실 모집도 같다 */
+export const getSimilarPosts = ({ space, board }: PostScope, query: string) =>
+  request<PostSummary[]>("GET", `${COMMUNITY}/posts/similar?${new URLSearchParams({ query, ...(space && { space }), ...(board && { boardId: board }) })}`);
 /** 이번 주 인기 글. space를 주면 그 공간에서, excludeId를 주면 그 글을 빼고 찾는다 */
 export function getPopularPosts({ space, excludeId }: { space?: BoardSpace; excludeId?: string } = {}) {
   const params = new URLSearchParams({ ...(space && { space }), ...(excludeId && { excludeId }) });
@@ -686,6 +689,8 @@ export type MarketFilter = { types: readonly MarketType[]; category?: ItemCatego
 /** 종류를 보내지 않으면 서버가 먼저 설치한 앱으로 보고 책만 준다 */
 export const getMarketItems = ({ types, category, query = "", onSaleOnly = true }: MarketFilter, page: number, size: number) =>
   request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ type: types.join(","), ...(category && { category }), query, onSaleOnly: String(onSaleOnly), page: String(page), size: String(size) })}`);
+export const getSimilarMarketItems = ({ types, category, query = "", onSaleOnly = true }: MarketFilter) =>
+  request<MarketItem[]>("GET", `${MARKET}/similar?${new URLSearchParams({ type: types.join(","), ...(category && { category }), query, onSaleOnly: String(onSaleOnly) })}`);
 /** 내가 올린 글(mine)과 참여한 글(joined) */
 export const getMyMarketItems = (kind: "mine" | "joined") => request<PageOf<MarketItem>>("GET", `${MARKET}/${kind}?size=100`);
 export const getMarketItem = (id: string) => request<MarketDetail>("GET", `${MARKET}/${encodeURIComponent(id)}`);
@@ -827,6 +832,8 @@ export type LabPostFilter = { query: string; department: string; target: LabTarg
 const LAB_POSTS = "/api/lab-posts";
 export const getLabPosts = (filter: LabPostFilter, page: number) =>
   MOCK ? mockLabs.getLabPosts(filter, page) : request<PageOf<LabPost>>("GET", `${LAB_POSTS}?${new URLSearchParams({ ...filter, openOnly: String(filter.openOnly), page: String(page) })}`);
+export const getSimilarLabPosts = (filter: LabPostFilter): Promise<LabPost[]> =>
+  MOCK ? Promise.resolve([]) : request<LabPost[]>("GET", `${LAB_POSTS}/similar?${new URLSearchParams({ ...filter, openOnly: String(filter.openOnly) })}`);
 export const getLabPost = (id: string) => (MOCK ? mockLabs.getLabPost(id) : request<LabPostDetail>("GET", `${LAB_POSTS}/${encodeURIComponent(id)}`));
 export const createLabPost = (body: LabPostInput) => (MOCK ? mockLabs.createLabPost(body) : request<{ id: string }>("POST", LAB_POSTS, body)).then(markPosted);
 export const putLabPost = (id: string, body: LabPostInput) => (MOCK ? mockLabs.putLabPost(id, body) : request("PUT", `${LAB_POSTS}/${id}`, body));

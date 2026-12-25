@@ -57,7 +57,7 @@ export function ChatFrame({ home, empty, tools, children }: { home: string; /** 
           : shown.length ? <ul>{shown.map((it) => <Row key={it.id} room={it} all={all} open={path === `${home}/${it.id}`} />)}</ul>
           : only === "COURSE" ? null
           : <div className={s.empty}><Icon name="talk" size={40} />{only && only !== "TEAM" ? EMPTY[only] : empty}</div>}
-        {only === "COURSE" ? <CourseRooms joined={shown?.length ?? 0} /> : null}
+        {only === "COURSE" ? <CourseRooms key={shown?.length} joined={shown?.length ?? 0} /> : null}
       </aside>
       {children}
     </div>

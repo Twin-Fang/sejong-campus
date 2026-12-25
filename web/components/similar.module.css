@@ -1,0 +1,2 @@
+/* 화면마다 다른 h2 모양보다 앞서게 두 클래스로 고른다 */
+.similar .title { margin: 28px 0 0; font-size: var(--font-15); line-height: 22px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); }

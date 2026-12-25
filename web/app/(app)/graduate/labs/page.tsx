@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
+import { useSimilar } from "@/components/Similar";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
@@ -16,23 +17,8 @@ import s from "./labs.module.css";
 const PAGE = 20;
 const PATH = "/graduate/labs";
 
-// 다 적을 때까지 잠깐 기다렸다가 묻는다. 답이 늦으면 못 찾았다는 안내를 더 미루지 않는다
-const TYPING = 400, GIVE_UP = 5000;
-
-/** 연구분야의 뜻이 검색어와 가까운 교수의 id. 답을 기다리는 동안은 null이고, 받지 못하면 비어 있다. */
-function useSimilar(query: string): string[] | null {
-  const [found, setFound] = useState<{ query: string; ids: string[] }>({ query: "", ids: [] });
-  useEffect(() => {
-    if (!query) return;
-    let alive = true;
-    const show = (ids: string[]) => { clearTimeout(waiting); if (alive) setFound({ query, ids }); };
-    // 글자로 찾은 결과가 이미 보이므로 실패는 알리지 않는다
-    const asking = setTimeout(() => getSimilarProfessorIds(query).then(show, () => show([])), TYPING);
-    const waiting = setTimeout(() => show([]), TYPING + GIVE_UP);
-    return () => { alive = false; clearTimeout(asking); clearTimeout(waiting); };
-  }, [query]);
-  return !query ? [] : found.query === query ? found.ids : null;
-}
+// 다 적을 때까지 잠깐 기다렸다가 묻는다
+const TYPING = 400;
 
 function Professors({ rows, shown, onMore }: { rows: Professor[]; shown: number; onMore: () => void }) {
   return (
@@ -61,7 +47,7 @@ export default function LabsPage() {
   const [department, setDepartment] = useState(() => params.get("department") ?? "");
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const [shown, setShown] = useState(PAGE), [similarShown, setSimilarShown] = useState(PAGE);
-  const similar = useSimilar(query.trim());
+  const similar = useSimilar(query.trim(), getSimilarProfessorIds, TYPING);
   useEffect(() => {
     getProfessors().then(setRows, (err) => setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요."));
   }, []);

@@ -10,10 +10,11 @@ import { Icon } from "@/components/Icon";
 import { LabPostRow } from "@/components/labpost/LabPostRow";
 import s from "@/components/labpost/labpost.module.css";
 import m from "@/components/market/market.module.css";
+import { SimilarPosts, useSimilar } from "@/components/Similar";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { getLabPosts, getProfessors, type LabPost, type LabPostFilter, type PageOf, type Professor } from "@/lib/api";
+import { getLabPosts, getProfessors, getSimilarLabPosts, type LabPost, type LabPostFilter, type PageOf, type Professor } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
 import { RECRUITS, TARGETS, TYPES } from "@/lib/labpost";
 
@@ -21,6 +22,7 @@ import { RECRUITS, TARGETS, TYPES } from "@/lib/labpost";
 function Posts({ filter }: { filter: LabPostFilter }) {
   const [found, setFound] = useState<PageOf<LabPost> | null>(null);
   const [error, setError] = useState(""), [pages, setPages] = useState(1), [loading, setLoading] = useState(false);
+  const similar = useSimilar(filter.query, (query) => getSimilarLabPosts({ ...filter, query }));
   useEffect(() => {
     let alive = true;
     getLabPosts(filter, 0).then((page) => { if (alive) setFound(page); }, (err) => { if (alive) setError(reasonOf(err)); });
@@ -37,12 +39,14 @@ function Posts({ filter }: { filter: LabPostFilter }) {
     setLoading(false);
   }
   if (error) return <SectionFailed className={c.none} message={`글을 불러오지 못했어요. ${error}`} />;
-  if (!found) return <ul className={c.rows} inert>{THREE.map((i) => <li key={i}><div className={c.row}><strong><Skeleton w="60%" /></strong><p><Skeleton w="40%" /></p><span className={c.meta}><Skeleton w="45%" /></span></div></li>)}</ul>;
-  if (!found.content.length) return <p className={c.none}>{Object.values(filter).some(Boolean) ? "맞는 글을 찾지 못했어요. 고른 조건을 바꿔 보세요." : "아직 올라온 글이 없어요. 첫 모집 글을 올려 보세요."}</p>;
+  if (!found || (!found.content.length && !similar)) return <ul className={c.rows} inert>{THREE.map((i) => <li key={i}><div className={c.row}><strong><Skeleton w="60%" /></strong><p><Skeleton w="40%" /></p><span className={c.meta}><Skeleton w="45%" /></span></div></li>)}</ul>;
+  if (!found.content.length && !similar?.length) return <p className={c.none}>{Object.values(filter).some(Boolean) ? "맞는 글을 찾지 못했어요. 고른 조건을 바꿔 보세요." : "아직 올라온 글이 없어요. 첫 모집 글을 올려 보세요."}</p>;
+  const rowsOf = (posts: LabPost[]) => <ul className={c.rows}>{posts.map((it) => <LabPostRow key={it.id} post={it} />)}</ul>;
   return (
     <>
-      <ul className={c.rows}>{found.content.map((it) => <LabPostRow key={it.id} post={it} />)}</ul>
+      {rowsOf(found.content)}
       {pages * 20 < found.page.totalElements ? <div className={c.more}><Button disabled={loading} onClick={more}>글 더 보기</Button></div> : null}
+      <SimilarPosts items={similar ?? []} alone={!found.content.length}>{rowsOf}</SimilarPosts>
     </>
   );
 }

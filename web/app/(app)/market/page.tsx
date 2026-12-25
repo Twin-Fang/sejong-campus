@@ -9,8 +9,9 @@ import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { ItemsSkeleton, MealDays, MixedRow, TypeItems } from "@/components/market/Items";
 import s from "@/components/market/trade.module.css";
+import { SimilarPosts, useSimilar } from "@/components/Similar";
 import { SectionFailed } from "@/components/state/AppStates";
-import { getMarketItems, type ItemCategory, type MarketItem, type MarketType, type PageOf } from "@/lib/api";
+import { getMarketItems, getSimilarMarketItems, type ItemCategory, type MarketItem, type MarketType, type PageOf } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
 import { ALL_TYPES, CATEGORIES, TYPES } from "@/lib/market";
 import { isToday } from "@/lib/when";
@@ -53,6 +54,7 @@ type Shown = { type?: MarketType; category?: ItemCategory; query: string; all: b
 function Results({ type, category, query, all, onAll, onReset }: Shown & { onAll: () => void; onReset: () => void }) {
   const [found, setFound] = useState<PageOf<MarketItem> | null>(null);
   const [error, setError] = useState(""), [pages, setPages] = useState(1), [loading, setLoading] = useState(false);
+  const similar = useSimilar(query, (q) => getSimilarMarketItems({ types: type ? [type] : ALL_TYPES, category, query: q, onSaleOnly: !all }));
   useEffect(() => {
     let alive = true;
     getMarketItems({ types: type ? [type] : ALL_TYPES, category, query, onSaleOnly: !all }, 0, LIST_SIZE).then((page) => { if (alive) setFound(page); }, (err) => { if (alive) setError(reasonOf(err)); });
@@ -69,9 +71,9 @@ function Results({ type, category, query, all, onAll, onReset }: Shown & { onAll
     setLoading(false);
   }
   if (error) return <SectionFailed className={c.none} message={`글을 불러오지 못했어요. ${error}`} />;
-  if (!found) return <ItemsSkeleton type={type} />;
+  if (!found || (!found.content.length && !similar)) return <ItemsSkeleton type={type} />;
   const items = found.content, showAll = all ? null : <Button variant="link" onClick={onAll}>마감된 글도 보기</Button>;
-  if (!items.length) {
+  if (!items.length && !similar?.length) {
     return (
       <div className={s.blank}>
         <Icon name={query ? "search" : "bag"} size={40} />
@@ -82,10 +84,13 @@ function Results({ type, category, query, all, onAll, onReset }: Shown & { onAll
       </div>
     );
   }
+  const listOf = (rows: MarketItem[]) => type ? <TypeItems type={type} items={rows} /> : <ul className={s.lines}>{rows.map((it) => <MixedRow key={it.id} item={it} />)}</ul>;
   return (
     <>
-      {type === "MEAL" ? <MealDays items={items} /> : type ? <TypeItems type={type} items={items} /> : <ul className={s.lines}>{items.map((it) => <MixedRow key={it.id} item={it} />)}</ul>}
-      <div className={c.more}>{pages * LIST_SIZE < found.page.totalElements ? <Button disabled={loading} onClick={more}>글 더 보기</Button> : null}{showAll}</div>
+      {type === "MEAL" ? <MealDays items={items} /> : listOf(items)}
+      {pages * LIST_SIZE < found.page.totalElements ? <div className={c.more}><Button disabled={loading} onClick={more}>글 더 보기</Button></div> : null}
+      <SimilarPosts items={similar ?? []} alone={!items.length}>{listOf}</SimilarPosts>
+      <div className={c.more}>{showAll}</div>
     </>
   );
 }

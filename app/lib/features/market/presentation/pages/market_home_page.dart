@@ -16,12 +16,14 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/write_scaffold.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../community/presentation/widgets/load_more_button.dart';
+import '../../../community/presentation/widgets/similar_posts.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import '../providers/market_data_providers.dart';
 import '../widgets/item_rows.dart';
+import '../widgets/trade_row.dart';
 
 const _searchPath = 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.5 15.5 20 20';
 const _closePath = 'M7 7l10 10M17 7L7 17';
@@ -65,8 +67,20 @@ class _HomeState extends ConsumerState<_Home> {
     for (final type in _type == null ? MarketType.values : [_type!]) _filterOf(type),
   ];
 
+  /// 찾는 말이 없으면 null이다.
+  AsyncValue<List<MarketItem>>? _watchSimilar() => _query.isEmpty
+      ? null
+      : ref.watch(
+          similarMarketItemsProvider((
+            type: _type,
+            category: _type == MarketType.usedGoods ? _category : null,
+            query: _query,
+          )),
+        );
+
   Future<void> _refresh() async {
     try {
+      ref.invalidate(similarMarketItemsProvider);
       final filters = _filters;
       for (final filter in filters) {
         ref.invalidate(marketListProvider(filter));
@@ -78,9 +92,13 @@ class _HomeState extends ConsumerState<_Home> {
     }
   }
 
-  bool get _foundNothing =>
-      _query.isNotEmpty &&
-      _filters.every((filter) => ref.watch(marketListProvider(filter)).value?.items.isEmpty ?? false);
+  bool get _foundNothing {
+    final similar = _watchSimilar();
+    return similar != null &&
+        !similar.waiting &&
+        similar.found.isEmpty &&
+        _filters.every((filter) => ref.watch(marketListProvider(filter)).value?.items.isEmpty ?? false);
+  }
 
   void _select(MarketType? type) => setState(() => _type = type);
 
@@ -165,7 +183,9 @@ class _HomeState extends ConsumerState<_Home> {
         if (state.hasValue && !state.isReloading) state.requireValue,
     ];
     final chips = _type == MarketType.usedGoods ? SliverToBoxAdapter(child: _categories()) : null;
-    if (lists.length < states.length) {
+    final similar = _watchSimilar(), close = similar?.found ?? const <MarketItem>[];
+    final total = lists.fold(0, (sum, list) => sum + list.items.length);
+    if (lists.length < states.length || (total == 0 && (similar?.waiting ?? false))) {
       final failed = states.where((state) => state.hasError && !state.hasValue && !state.isLoading).firstOrNull;
       return [
         ?chips,
@@ -192,8 +212,7 @@ class _HomeState extends ConsumerState<_Home> {
           ),
       ];
     }
-    final total = lists.fold(0, (sum, list) => sum + list.items.length);
-    if (total == 0) return [?chips, SliverFillRemaining(hasScrollBody: false, child: _empty())];
+    if (total == 0 && close.isEmpty) return [?chips, SliverFillRemaining(hasScrollBody: false, child: _empty())];
     return [
       ?chips,
       if (_type == null)
@@ -210,10 +229,37 @@ class _HomeState extends ConsumerState<_Home> {
             ),
           ),
       ],
+      if (close.isNotEmpty) ...[
+        SliverPadding(
+          padding: _side,
+          sliver: SliverToBoxAdapter(
+            child: SimilarTitle(count: close.length, alone: total == 0),
+          ),
+        ),
+        if (_type == null)
+          SliverPadding(
+            padding: _side,
+            sliver: SliverList.separated(
+              itemCount: close.length,
+              separatorBuilder: (_, _) => const Divider(),
+              itemBuilder: (_, index) => TradeRow(item: close[index], status: _summaryOf(close[index])),
+            ),
+          )
+        else
+          ..._list(_type!, close),
+      ],
       // 글 올리기 버튼이 마지막 글을 가리지 않게 비운다
       SliverToBoxAdapter(child: SizedBox(height: writeButtonSpace + MediaQuery.paddingOf(context).bottom)),
     ];
   }
+
+  /// 여러 종류가 섞인 줄에 보일 금액이나 시각.
+  String _summaryOf(MarketItem item) => switch (item.type) {
+    MarketType.usedGoods => item.priceText,
+    MarketType.groupBuy => '1명에 ${item.priceText}',
+    MarketType.meal => '${dayText(item.deadline!)} ${clockText(item.deadline!)}',
+    MarketType.errand => '사례금 ${item.priceText}',
+  };
 
   Widget _empty() => _query.isNotEmpty
       ? EmptyView(

@@ -90,6 +90,16 @@ public class WorkerClient {
   private record EmbeddingResponse(float[] embedding) {
   }
 
+  // 검색에 쓸 글. 제목과 본문을 다르게 넘겨야 잘 맞는다
+  public record Document(String title, String content) {
+  }
+
+  private record DocumentsRequest(List<Document> documents) {
+  }
+
+  private record DocumentEmbeddingsResponse(List<float[]> embeddings) {
+  }
+
   private record ChatRequest(String question, List<String> documents, String systemPrompt) {
   }
 
@@ -112,6 +122,11 @@ public class WorkerClient {
 
   public float[] embed(String question) {
     return post("/embeddings/question", new QuestionRequest(question), EmbeddingResponse.class).embedding();
+  }
+
+  // 보낸 순서대로 준다
+  public List<float[]> embedDocuments(List<Document> documents) {
+    return post("/embeddings/documents", new DocumentsRequest(documents), DocumentEmbeddingsResponse.class).embeddings();
   }
 
   public NoticeCondition readCondition(String question) {
