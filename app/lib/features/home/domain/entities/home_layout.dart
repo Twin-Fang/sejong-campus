@@ -4,6 +4,9 @@ import '../../../notice/domain/entities/notice_category.dart';
 /// 내 소식의 탭 하나. [category]가 있으면 그 분야에서 지금 신청할 수 있는 공지다. 값의 이름이 서버에 저장된다.
 enum HomeTopic {
   forYou('추천'),
+
+  /// 분야를 가리지 않고 지금 신청할 수 있는 공지. 거의 언제나 글이 있다.
+  open('신청 중'),
   department('우리 학과'),
   freshman('챙길 일'),
   labs('연구실 모집'),
@@ -28,7 +31,7 @@ const maxTopics = 5;
 
 /// 주제를 고를 때의 묶음.
 const topicGroups = {
-  '나에게 맞게': [HomeTopic.forYou, HomeTopic.department, HomeTopic.freshman, HomeTopic.labs],
+  '나에게 맞게': [HomeTopic.forYou, HomeTopic.open, HomeTopic.department, HomeTopic.freshman, HomeTopic.labs],
   '학교 공지': [
     HomeTopic.internship,
     HomeTopic.scholarship,
@@ -116,6 +119,14 @@ class HomeLayout {
       shortcuts: stage?.shortcuts ?? homeShortcuts,
     );
   }
+
+  /// 관심 분야를 고르지 않은 학생의 구성. 학년으로 짐작하지 않고 글이 많은 주제를 앞에 둔다.
+  static const basic = HomeLayout(
+    topics: [HomeTopic.open, HomeTopic.contest, HomeTopic.activity, HomeTopic.forYou],
+    areas: HomeArea.values,
+    hidden: {},
+    shortcuts: homeShortcuts,
+  );
 
   final List<HomeTopic> topics;
   final List<HomeArea> areas;

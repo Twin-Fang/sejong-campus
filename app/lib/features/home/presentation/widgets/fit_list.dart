@@ -14,6 +14,7 @@ import '../providers/home_data_providers.dart';
 import '../providers/retry_student.dart';
 import '../providers/week_provider.dart';
 import 'home_section.dart';
+import 'topic_lists.dart';
 
 const _first = 3;
 
@@ -43,7 +44,7 @@ class _FitListState extends ConsumerState<FitList> {
       for (final row in found)
         if (!today.contains(row.notice.id)) row,
     ];
-    if (rows.isEmpty) return const SectionNote('관심 분야에 맞는 새 공지가 올라오면 여기에 보여요.');
+    if (rows.isEmpty) return const EmptyTopic('관심 분야에 맞는 새 공지가 올라오면 여기에 보여요.');
     final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
