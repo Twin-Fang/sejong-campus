@@ -17,7 +17,7 @@ import { seoulTime } from "@/lib/when";
 import m from "./market.module.css";
 import s from "./trade.module.css";
 
-const MAX_IMAGES = 5, MAX_PRICE = 1_000_000, MIN_PEOPLE = 2, MAX_PEOPLE = 100;
+const MAX_IMAGES = 5, MAX_PRICE = 100_000_000, MIN_PEOPLE = 2, MAX_PEOPLE = 100;
 // 만나서 거래하므로 익명은 고를 수 없다. 서버도 막는다
 const NAMED = DISPLAYS.filter((it) => it.value !== "ANONYMOUS");
 /** 종류마다 묻는 말. 없는 칸은 묻지 않는다 */
@@ -81,7 +81,7 @@ export function ItemForm({ detail }: { detail?: MarketDetail }) {
     if (ok) router.replace(`/market/${id}`);
     else setSending(false);
   }
-  const priceField = ask.price ? <div className={s.unit}><TextField label={ask.price} inputMode="numeric" placeholder={type === "USED_GOODS" ? "0은 나눔" : undefined} value={price && Number(price).toLocaleString("ko-KR")} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").slice(0, 7))} /><span aria-hidden="true">원</span></div> : null;
+  const priceField = ask.price ? <div className={s.unit}><TextField label={ask.price} inputMode="numeric" placeholder={type === "USED_GOODS" ? "0은 나눔" : undefined} value={price && Number(price).toLocaleString("ko-KR")} onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").slice(0, 9))} /><span aria-hidden="true">원</span></div> : null;
   const placeField = <TextField label={ask.place} placeholder={ask.placeHint} maxLength={50} value={place} onChange={(e) => setPlace(e.target.value)} />;
   const whenField = ask.deadline ? <TextField label={ask.deadline} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /> : null;
   const peopleField = ask.capacity ? (
@@ -129,7 +129,7 @@ export function ItemForm({ detail }: { detail?: MarketDetail }) {
         : type === "GROUP_BUY" ? <><div className={s.two}>{priceField}{peopleField}</div>{price && priced ? <p className={s.hint}>모두 모이면 {won(amount * capacity)}이에요.</p> : null}{whenField}{placeField}</>
         : type === "MEAL" ? <>{whenField}{placeField}{peopleField}</>
         : <><div className={s.two}>{priceField}{whenField}</div>{placeField}</>}
-      {price !== "" && !priced ? <p className={m.error} role="alert">금액은 100만 원까지 적을 수 있어요.</p> : null}
+      {price !== "" && !priced ? <p className={m.error} role="alert">금액은 1억 원까지 적을 수 있어요.</p> : null}
       <label className={m.area}>설명<textarea placeholder={ask.contentHint} maxLength={2000} rows={4} value={content} onChange={(e) => setContent(e.target.value)} /></label>
       {detail ? null : (
         <div className={s.choose}>

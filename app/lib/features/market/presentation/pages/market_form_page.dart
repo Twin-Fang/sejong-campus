@@ -32,7 +32,7 @@ import '../widgets/bottom_dock.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/photo_field.dart';
 
-const _maxPrice = 1000000;
+const _maxPrice = 100000000;
 const _nextPath = 'M9 6l6 6-6 6';
 const _alertPath = 'M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1';
 
@@ -370,7 +370,7 @@ class _FormState extends ConsumerState<_Form> {
   Widget _when(String label) =>
       WhenField(label: label, at: _deadline, onChanged: (at) => setState(() => _deadline = at));
 
-  Widget? _priceError() => (_amount ?? 0) > _maxPrice ? _error('금액은 100만 원까지 적을 수 있어요.') : null;
+  Widget? _priceError() => (_amount ?? 0) > _maxPrice ? _error('금액은 1억 원까지 적을 수 있어요.') : null;
 
   Widget? _lateError() => _isLate ? _error('지금보다 뒤의 시각을 골라 주세요.') : null;
 
@@ -506,8 +506,8 @@ class _ForbiddenNotice extends StatelessWidget {
 class _CommaFormatter extends TextInputFormatter {
   const _CommaFormatter();
 
-  // 100만 원을 넘으면 까닭을 알려 줄 수 있게 한 자리 더 받는다
-  static const _maxDigits = 8;
+  // 1억 원을 넘으면 까닭을 알려 줄 수 있게 한 자리 더 받는다
+  static const _maxDigits = 10;
 
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
