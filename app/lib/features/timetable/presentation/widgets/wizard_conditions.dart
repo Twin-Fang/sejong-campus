@@ -33,6 +33,7 @@ class WizardConditions extends StatelessWidget {
       spacing: AppSpace.s12,
       children: [
         Semantics(header: true, child: Text('조건', style: textTheme.titleLarge)),
+        Text(keepWords('누르면 추가되고, 다시 누르면 빠져요.'), style: textTheme.bodyMedium),
         Wrap(
           spacing: AppSpace.s8,
           runSpacing: AppSpace.s8,
