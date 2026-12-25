@@ -10,7 +10,7 @@ import '../../domain/entities/moderation.dart';
 import '../community_labels.dart';
 import 'choice_sheet.dart';
 
-const _morePath = 'M6 12v.1M12 12v.1M18 12v.1';
+const morePath = 'M6 12v.1M12 12v.1M18 12v.1';
 
 enum _Action {
   edit('고치기'),
@@ -21,6 +21,19 @@ enum _Action {
   const _Action(this.label);
 
   final String label;
+}
+
+/// 신고하는 이유를 묻고 [send]로 보낸다.
+Future<void> askReport(BuildContext context, Future<void> Function(ReportReason reason) send) async {
+  final reason = await showChoiceSheet(
+    context,
+    title: '왜 신고해요?',
+    message: '누가 신고했는지는 다른 학생에게 알리지 않아요.',
+    choices: [for (final reason in ReportReason.values) (value: reason, label: reason.label, detail: null)],
+  );
+  if (reason == null || !context.mounted) return;
+  if (!await attempt(context, () => send(reason)) || !context.mounted) return;
+  showNotice(context, '신고했어요. 확인할게요.');
 }
 
 /// 글이나 댓글의 점 세 개. 내 것이면 고치기와 지우기, 남의 것이면 신고와 차단이 나온다.
@@ -63,7 +76,8 @@ class ContentMenu extends ConsumerWidget {
       case _Action.delete:
         await _delete(context, ref);
       case _Action.report:
-        await _report(context, ref);
+        final repository = ref.read(communityRepositoryProvider);
+        await askReport(context, (reason) => repository.report(target, reason));
       case _Action.block:
         await _block(context, ref);
     }
@@ -81,19 +95,6 @@ class ContentMenu extends ConsumerWidget {
     if (!await attempt(context, onDelete ?? () => repository.delete(target)) || !context.mounted) return;
     showNotice(context, _isPost ? '글을 지웠어요' : '댓글을 지웠어요');
     onGone();
-  }
-
-  Future<void> _report(BuildContext context, WidgetRef ref) async {
-    final reason = await showChoiceSheet(
-      context,
-      title: '왜 신고해요?',
-      message: '누가 신고했는지는 다른 학생에게 알리지 않아요.',
-      choices: [for (final reason in ReportReason.values) (value: reason, label: reason.label, detail: null)],
-    );
-    if (reason == null || !context.mounted) return;
-    final repository = ref.read(communityRepositoryProvider);
-    if (!await attempt(context, () => repository.report(target, reason)) || !context.mounted) return;
-    showNotice(context, '신고했어요. 확인할게요.');
   }
 
   Future<void> _block(BuildContext context, WidgetRef ref) async {
@@ -115,7 +116,7 @@ class ContentMenu extends ConsumerWidget {
     return IconButton(
       tooltip: _isPost ? '글 더 보기' : '댓글 더 보기',
       onPressed: () => _open(context, ref),
-      icon: LineIcon(_morePath, size: 20, color: context.colors.fgSubtle),
+      icon: LineIcon(morePath, size: 20, color: context.colors.fgSubtle),
     );
   }
 }

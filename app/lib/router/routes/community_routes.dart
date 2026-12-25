@@ -1,9 +1,16 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/session_store.dart';
+import '../../core/theme/app_motion.dart';
 import '../../features/community/presentation/community_tab.dart';
 import '../../features/community/presentation/pages/post_form_page.dart';
 import '../../features/community/presentation/pages/post_page.dart';
+import '../../features/feed/presentation/pages/feed_form_page.dart';
+import '../../features/feed/presentation/pages/feed_post_page.dart';
+import '../../features/feed/presentation/pages/story_form_page.dart';
+import '../../features/feed/presentation/pages/story_page.dart';
+import '../../features/feed/presentation/photo_tools.dart';
 import '../../features/intro/presentation/widgets/guest_view.dart';
 import '../member_page.dart';
 
@@ -19,6 +26,34 @@ List<RouteBase> communityRoutes(SessionStore session) => [
     },
   ),
   GoRoute(
+    path: '/community/feed/new',
+    builder: (_, state) => memberPage(session, GuestTab.community, FeedFormPage(photos: _photosOf(state))),
+  ),
+  GoRoute(
+    path: '/community/feed/:id',
+    builder: (_, state) => memberPage(session, GuestTab.community, FeedPostPage(id: state.pathParameters['id']!)),
+  ),
+  GoRoute(
+    path: '/community/feed/:id/edit',
+    builder: (_, state) => memberPage(session, GuestTab.community, FeedEditPage(id: state.pathParameters['id']!)),
+  ),
+  GoRoute(
+    path: '/community/stories/new',
+    builder: (_, state) => memberPage(session, GuestTab.community, StoryFormPage(photo: _photosOf(state).firstOrNull)),
+  ),
+  // 아래로 끌어 닫을 때 뒤 화면이 비친다
+  GoRoute(
+    path: '/community/stories/:memberId',
+    pageBuilder: (context, state) => CustomTransitionPage(
+      key: state.pageKey,
+      opaque: false,
+      transitionDuration: AppMotion.of(context, AppMotion.normal),
+      reverseTransitionDuration: AppMotion.of(context, AppMotion.fast),
+      transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
+      child: memberPage(session, GuestTab.community, StoryPage(memberId: state.pathParameters['memberId']!)),
+    ),
+  ),
+  GoRoute(
     path: '/community/:id',
     builder: (_, state) => memberPage(
       session,
@@ -31,3 +66,6 @@ List<RouteBase> communityRoutes(SessionStore session) => [
     builder: (_, state) => memberPage(session, GuestTab.community, PostFormPage(postId: state.pathParameters['id'])),
   ),
 ];
+
+/// 앞 화면에서 고른 사진. 주소로 바로 열었으면 없다.
+List<PhotoDraft> _photosOf(GoRouterState state) => state.extra as List<PhotoDraft>? ?? const [];

@@ -10,6 +10,7 @@ import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/back_button.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/line_icon.dart';
+import '../core/widgets/notice_toast.dart';
 import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
@@ -51,7 +52,13 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   void didUpdateWidget(MainShell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_isCommunity(oldWidget) && _isCommunity(widget)) _before = oldWidget.shell.currentIndex;
+    final isIn = _isCommunity(widget);
+    if (_isCommunity(oldWidget) == isIn) return;
+    if (isIn) _before = oldWidget.shell.currentIndex;
+    // 그리는 도중에는 알림을 띄울 수 없다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showNotice(context, isIn ? '커뮤니티로 이동했어요' : '세종캠퍼스로 돌아왔어요', betweenServices: true);
+    });
   }
 
   bool _isCommunity(MainShell shell) => places[shell.shell.currentIndex].path == CommunityTab.home.path;

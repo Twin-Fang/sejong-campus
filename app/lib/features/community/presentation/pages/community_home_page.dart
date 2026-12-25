@@ -9,6 +9,8 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../router/locations.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../club/presentation/providers/club_data_providers.dart';
+import '../../../feed/presentation/providers/feed_data_providers.dart';
+import '../../../feed/presentation/widgets/story_row.dart';
 import '../../../intro/presentation/widgets/guest_view.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../community_tab.dart';
@@ -16,9 +18,10 @@ import '../providers/community_data_providers.dart';
 import '../widgets/home_clubs.dart';
 import '../widgets/home_market.dart';
 import '../widgets/home_part.dart';
+import '../widgets/home_photos.dart';
 import '../widgets/home_posts.dart';
 
-/// 커뮤니티의 첫 화면. 글, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
+/// 커뮤니티의 첫 화면. 스토리와 새 사진, 글, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
 /// 글과 장터는 로그인하고 이용에 동의해야 보이고, 동아리는 언제나 보인다.
 class CommunityHomePage extends ConsumerWidget {
   const CommunityHomePage({super.key});
@@ -39,6 +42,8 @@ class CommunityHomePage extends ConsumerWidget {
             if (consented) ...[
               ref.read(homePostsProvider.future),
               ref.read(recentPostsProvider.future),
+              ref.read(storiesProvider.future),
+              ref.read(feedListProvider(feedQuery).notifier).refresh(),
               ref.read(communityMarketProvider.future),
             ],
           ])
@@ -66,6 +71,7 @@ void refreshCommunityHome(WidgetRef ref) {
   ref
     ..invalidate(homePostsProvider)
     ..invalidate(recentPostsProvider)
+    ..invalidate(storiesProvider)
     ..invalidate(communityHeadProvider)
     ..invalidate(clubListProvider)
     ..invalidate(communityMarketProvider);
@@ -92,7 +98,10 @@ class _Top extends ConsumerWidget {
     value: ref.watch(meProvider),
     onRetry: () => ref.invalidate(meProvider),
     builder: (me) => me?.communityConsented ?? false
-        ? const CommunityPosts()
+        ? const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [StoryRow(), HomePhotos(), CommunityPosts()],
+          )
         : _Invite(
             title: '세종대 학생만 쓰는 커뮤니티예요',
             message: '이용 규칙에 동의하면 글을 읽고 쓸 수 있어요.',

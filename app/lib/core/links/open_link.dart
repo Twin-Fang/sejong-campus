@@ -15,6 +15,8 @@ const _webPaths = {
   '/classrooms/reading': '/reading-rooms',
 };
 
+final _feedPath = RegExp('^/community/(feed|stories)/');
+
 /// QR과 초대 링크에 담는 우리 서비스의 주소. [path]는 서버가 준 화면의 주소다.
 String webUrl(String path) => 'https://$_ourHost$path';
 
@@ -46,12 +48,23 @@ Future<bool> openLink(BuildContext context, String url) async {
 }
 
 /// 앱에 있는 화면이면 연다. 없으면 false다.
-bool openScreen(GoRouter router, String path) {
+/// [behind]는 커뮤니티에 들어가며 열 때 뒤로 가면 나올 화면이다.
+bool openScreen(GoRouter router, String path, {String? behind}) {
   final location = _webPaths[path] ?? path;
   final found = router.configuration.findMatch(Uri.parse(location));
   if (found.isError) return false;
   // 이미 보고 있는 화면(채팅방)이면 또 쌓지 않는다
   if (router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation == location) return true;
+  // 사진과 스토리는 커뮤니티 안의 화면이라, 바깥에서 열면 커뮤니티의 피드에 들어간 뒤에 연다
+  if (_feedPath.hasMatch(location) && router.routerDelegate.currentConfiguration.uri.path != '/community') {
+    router.go('/community?tab=feed');
+    // 옮겨 간 뒤에 쌓아야 그 위에 놓인다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (behind != null) router.push(behind);
+      router.push(location);
+    });
+    return true;
+  }
   // 하단 메뉴의 탭은 위에 쌓지 않고 옮겨 간다
   found.matches.first is ShellRouteMatch ? router.go(location) : router.push(location);
   return true;

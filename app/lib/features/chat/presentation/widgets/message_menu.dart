@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/notice_toast.dart';
-import '../../../community/domain/entities/moderation.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/choice_sheet.dart';
+import '../../../community/presentation/widgets/content_menu.dart' show askReport;
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
@@ -45,14 +45,7 @@ Future<void> showMessageMenu(BuildContext context, WidgetRef ref, ChatRoomDetail
 }
 
 /// 까닭을 고르고 신고한다.
-Future<void> reportMessage(BuildContext context, WidgetRef ref, ChatMessage message) async {
-  final reason = await showChoiceSheet(
-    context,
-    title: '왜 신고해요?',
-    message: '누가 신고했는지는 다른 학생에게 알리지 않아요.',
-    choices: [for (final reason in ReportReason.values) (value: reason, label: reason.label, detail: null)],
-  );
-  if (reason == null || !context.mounted) return;
-  final sent = await attempt(context, () => ref.read(chatRepositoryProvider).report(message, reason));
-  if (sent && context.mounted) showNotice(context, '신고했어요. 확인할게요.');
+Future<void> reportMessage(BuildContext context, WidgetRef ref, ChatMessage message) {
+  final repository = ref.read(chatRepositoryProvider);
+  return askReport(context, (reason) => repository.report(message, reason));
 }

@@ -6,10 +6,13 @@ import { Icon, type IconName } from "@/components/Icon";
 import { graduationAnswer } from "@/components/me/SummaryRows";
 import { Skeleton } from "@/components/Skeleton";
 import ui from "@/components/ui.module.css";
+import { Deadlines } from "@/components/course/Tasks";
 import { getAcademic, getTimetables, type Academic, type Timetables } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
+import { COURSES, loadDeadlines } from "@/lib/ecampus";
 import { useMaybeMe } from "@/lib/me";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
+import { useLoad } from "@/lib/useLoad";
 import { nextClass, onVacation, thisTerm, type ThisTerm } from "@/lib/timetable";
 import s from "./study.module.css";
 
@@ -54,6 +57,17 @@ function Lessons({ current: { term, courses }, schedule }: { current: ThisTerm; 
   );
 }
 
+/** 내 과목으로 가는 자리. 연결하기 전에는 무엇을 보여 주는지만 적는다 */
+function MyCourses() {
+  const { value, error } = useLoad(loadDeadlines);
+  return (
+    <section className={s.tools}>
+      {value?.length ? <><h2>가까운 마감</h2><Deadlines tasks={value} /></> : null}
+      <Link href={COURSES}><Icon name="book" /><span><b>내 과목</b><small>{error ? "과목 공지와 마감을 봐요" : value === null ? "집현캠퍼스를 연결해 공지와 마감을 봐요" : "과목마다 새 공지와 할 일을 봐요"}</small></span><Icon name="arrow" size={20} /></Link>
+    </section>
+  );
+}
+
 /** 수업. 오늘 수업이 먼저 나오고, 수업에 쓰는 기능과 졸업까지 남은 학점이 이어진다. 앱의 수업 탭과 같다. */
 export default function StudyPage() {
   const signedIn = !!useMaybeMe();
@@ -73,6 +87,7 @@ export default function StudyPage() {
         : !academic || !schedule ? <section className={s.today} inert><h1><Skeleton w="60%" /></h1><p><Skeleton w="80%" /></p><p><Skeleton w="70%" /></p></section>
         : current ? <Lessons current={current} schedule={schedule} />
         : <Notice title="이번 학기 수업을 여기에서 봐요" about="학사정보시스템에서 시간표를 받아 오늘 수업과 강의실을 알려 드려요." href="/me#time" label={academic.consented ? "시간표 받기" : "동의하고 받기"} />}
+      {signedIn ? <MyCourses /> : null}
       {TOOLS.map((group) => (
         <section key={group.title} className={s.tools}>
           <h2>{group.title}</h2>

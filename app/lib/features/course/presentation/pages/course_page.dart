@@ -16,6 +16,7 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../community/presentation/widgets/choice_sheet.dart';
+import '../../../community/presentation/widgets/content_menu.dart' show morePath;
 import '../../../group_chat/presentation/widgets/course_chat_row.dart';
 import '../../../home/presentation/widgets/home_section.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
@@ -24,8 +25,6 @@ import '../../domain/entities/course.dart';
 import '../course_labels.dart';
 import '../providers/course_data_providers.dart';
 import '../widgets/post_rows.dart';
-
-const _morePath = 'M6 12v.1M12 12v.1M18 12v.1';
 
 // 할 일은 다섯, 글은 셋을 먼저 보인다
 const _todoPreview = 5;
@@ -62,7 +61,7 @@ class CoursePage extends ConsumerWidget {
             child: IconButton(
               tooltip: '과목 더 보기',
               onPressed: () => _more(context, course),
-              icon: const LineIcon(_morePath, size: 20),
+              icon: const LineIcon(morePath, size: 20),
             ),
           ),
       ],

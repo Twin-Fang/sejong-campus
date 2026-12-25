@@ -22,7 +22,7 @@ import '../../friend_providers.dart';
 import '../friend_labels.dart';
 import '../widgets/student_row.dart';
 
-enum _Action { chat, remove, block }
+enum _Action { profile, chat, remove, block }
 
 /// 친구와 받은 요청. 친구 알림을 누르면 여는 화면이다.
 class FriendsPage extends ConsumerWidget {
@@ -48,12 +48,20 @@ class FriendsPage extends ConsumerWidget {
       context,
       title: '${friend.name} 님',
       choices: const [
+        (value: _Action.profile, label: '프로필 보기', detail: null),
         (value: _Action.chat, label: '대화하기', detail: null),
         (value: _Action.remove, label: '친구 끊기', detail: null),
         (value: _Action.block, label: '차단하기', detail: null),
       ],
     );
     if (action == null || !context.mounted) return;
+    if (action == _Action.profile) {
+      final container = ProviderScope.containerOf(context);
+      await context.push('/members/${friend.memberId}');
+      // 프로필에서도 친구를 끊을 수 있다
+      refreshFriends(container);
+      return;
+    }
     if (action == _Action.chat) return _chat(context, ref, friend);
     final isBlock = action == _Action.block;
     final confirmed = await showConfirmDialog(

@@ -10,6 +10,8 @@ const _newMenuKey = 'new_menu';
 const _opinionGoodKey = 'opinion_good';
 const _opinionImproveKey = 'opinion_improve';
 const _lessonFieldsKey = 'lesson_fields';
+const _feedFriendsKey = 'feed_friends_only';
+const _storyFriendsKey = 'story_friends_only';
 
 /// 시간표 칸에 과목명과 함께 보여 줄 수 있는 것.
 enum LessonField { code, room, instructor }
@@ -27,6 +29,8 @@ class AppSettings extends ChangeNotifier {
     this._opinionPrefix = (good: '', improve: ''),
     this._newMenu,
     this._lessonFields = const {LessonField.room},
+    this._feedFriendsOnly = false,
+    this._storyFriendsOnly = false,
   ]);
 
   static const _storage = FlutterSecureStorage();
@@ -34,6 +38,8 @@ class AppSettings extends ChangeNotifier {
   bool _introSeen;
   OpinionPrefix _opinionPrefix;
   Set<LessonField> _lessonFields;
+  bool _feedFriendsOnly;
+  bool _storyFriendsOnly;
 
   // 메뉴의 새 기능 안내. 없으면 말풍선과 표시, 'closed'면 표시만, 'seen'이면 아무것도 없다
   String? _newMenu;
@@ -50,9 +56,12 @@ class AppSettings extends ChangeNotifier {
 
   Set<LessonField> get lessonFields => _lessonFields;
 
+  /// 마지막에 고른, 피드([story]면 스토리)를 친구에게만 보일지.
+  bool friendsOnly({required bool story}) => story ? _storyFriendsOnly : _feedFriendsOnly;
+
   static Future<AppSettings> load() async {
     try {
-      final [haptics, intro, good, improve, newMenu, fields] = await Future.wait([
+      final [haptics, intro, good, improve, newMenu, fields, feedFriends, storyFriends] = await Future.wait([
         for (final key in const [
           _hapticsKey,
           _introKey,
@@ -60,6 +69,8 @@ class AppSettings extends ChangeNotifier {
           _opinionImproveKey,
           _newMenuKey,
           _lessonFieldsKey,
+          _feedFriendsKey,
+          _storyFriendsKey,
         ])
           _storage.read(key: key),
       ]);
@@ -75,6 +86,8 @@ class AppSettings extends ChangeNotifier {
             for (final field in LessonField.values)
               if (fields.split(',').contains(field.name)) field,
         },
+        feedFriends == 'true',
+        storyFriends == 'true',
       );
     } catch (error) {
       debugPrint('앱 설정을 읽지 못함: ${error.runtimeType}');
@@ -119,6 +132,11 @@ class AppSettings extends ChangeNotifier {
         if (it == field ? shown : _lessonFields.contains(it)) it,
     };
     await _save(_lessonFieldsKey, _lessonFields.map((it) => it.name).join(','));
+  }
+
+  Future<void> setFriendsOnly(bool friendsOnly, {required bool story}) {
+    story ? _storyFriendsOnly = friendsOnly : _feedFriendsOnly = friendsOnly;
+    return _save(story ? _storyFriendsKey : _feedFriendsKey, '$friendsOnly');
   }
 
   // 저장하지 못해도 앱을 켜 둔 동안에는 바꾼 대로 쓴다
