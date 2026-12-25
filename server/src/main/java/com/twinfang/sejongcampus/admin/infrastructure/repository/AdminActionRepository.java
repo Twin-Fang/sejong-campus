@@ -27,6 +27,11 @@ public class AdminActionRepository {
         .update();
   }
 
+  // 게시판이나 설정처럼 학생이 없는 일
+  public void insert(String admin, AdminActionType type, String detail) {
+    insert(admin, type, "", detail);
+  }
+
   // 처리할 때마다 상세를 다시 읽으므로, 10분 안에 다시 본 것은 한 번으로 남긴다
   public void insertView(String admin, String studentId) {
     jdbcClient.sql("""

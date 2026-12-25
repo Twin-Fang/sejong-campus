@@ -1,8 +1,11 @@
 package com.twinfang.sejongcampus.payment.application.service;
 
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
+import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.payment.core.PaymentOrder;
 import com.twinfang.sejongcampus.payment.core.PaymentStatus;
 import com.twinfang.sejongcampus.payment.infrastructure.repository.PaymentOrderRepository;
@@ -19,6 +22,8 @@ public class PaymentLedger {
 
   private final PaymentOrderRepository orderRepository;
   private final CreditService creditService;
+  private final MemberRepository memberRepository;
+  private final AdminActionRepository adminActionRepository;
 
   // 여러 번 불러도 크레딧은 한 번만 준다
   public void settle(UUID orderId, String paymentKey) {
@@ -50,8 +55,16 @@ public class PaymentLedger {
   }
 
   public void finishRefund(UUID orderId) {
-    if (lock(orderId).status() == PaymentStatus.REFUNDING) {
-      orderRepository.finishRefund(orderId);
+    PaymentOrder order = lock(orderId);
+    if (order.status() != PaymentStatus.REFUNDING) {
+      return;
+    }
+    orderRepository.finishRefund(orderId);
+    // 학생이 직접 환불했으면 비어 있다
+    if (order.refundBy() != null) {
+      String studentId = order.memberId() == null ? "" : memberRepository.findById(order.memberId()).orElseThrow().getStudentId();
+      adminActionRepository.insert(order.refundBy(), AdminActionType.PAYMENT_REFUND, studentId,
+          "%s · %d원".formatted(order.product().getLabel(), order.refundAmount()));
     }
   }
 

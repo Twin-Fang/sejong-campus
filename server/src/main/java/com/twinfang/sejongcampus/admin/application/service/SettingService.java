@@ -2,11 +2,13 @@ package com.twinfang.sejongcampus.admin.application.service;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.SettingHistoryResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.SettingResponse;
+import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.admin.core.SettingType;
 import com.twinfang.sejongcampus.admin.infrastructure.client.ModelClient;
 import com.twinfang.sejongcampus.admin.infrastructure.entity.Setting;
 import com.twinfang.sejongcampus.admin.infrastructure.entity.SettingHistory;
+import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingHistoryRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -45,6 +47,7 @@ public class SettingService {
   private final ModelClient modelClient;
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
+  private final AdminActionRepository adminActionRepository;
 
   public List<SettingResponse> getSettings() {
     return Arrays.stream(SettingDefinition.values())
@@ -85,6 +88,7 @@ public class SettingService {
     SettingDefinition definition = find(key);
     String value = validate(definition, input.strip());
     String stored = definition.getType() == SettingType.SECRET ? settingCipher.encrypt(key, value) : value;
+    adminActionRepository.insert(changedBy, AdminActionType.SETTING_UPDATE, definition.getLabel());
     return save(definition, stored, changedBy);
   }
 
@@ -103,6 +107,7 @@ public class SettingService {
         .filter(history -> String.valueOf(history.getId()).equals(historyId))
         .findFirst()
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    adminActionRepository.insert(changedBy, AdminActionType.SETTING_ROLLBACK, definition.getLabel());
     return save(definition, target.getValue(), changedBy);
   }
 
