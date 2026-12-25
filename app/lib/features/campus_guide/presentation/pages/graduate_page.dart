@@ -76,6 +76,7 @@ class _GraduatePageState extends ConsumerState<GraduatePage> {
             children: [
               const MutedText('대학원 홈페이지에서 AI가 뽑은 내용이에요. 지원하기 전에 원문을 꼭 확인해 주세요.'),
               AppLinkButton(label: '대학원 연구실 찾기', arrow: true, onPressed: () => context.push('/graduate/labs')),
+              AppLinkButton(label: '연구실 모집 글 보기', arrow: true, onPressed: () => context.push('/graduate/recruits')),
             ],
           ),
         ),

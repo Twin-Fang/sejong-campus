@@ -20,6 +20,7 @@ import '../features/campus_map/presentation/pages/map_page.dart';
 import '../features/classroom/presentation/pages/classrooms_page.dart';
 import '../features/classroom/presentation/pages/reservation_page.dart';
 import '../features/classroom/presentation/pages/reservations_page.dart';
+import '../features/document/presentation/pages/document_page.dart';
 import '../features/home/presentation/pages/home_edit_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/inquiry/presentation/last_screen.dart';
@@ -182,6 +183,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...campusRoutes(session),
       ...studyRoutes(session),
       ...showcaseRoutes(session),
+      // 게시된 문서와 같은 이름이다
+      for (final name in const ['terms', 'privacy', 'account-deletion', 'support'])
+        GoRoute(
+          path: '/$name',
+          builder: (_, _) => DocumentPage(name: name),
+        ),
       ...inquiryRoutes(session),
       GoRoute(path: '/intro', builder: (_, _) => const IntroPage()),
       GoRoute(

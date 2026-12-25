@@ -133,7 +133,7 @@ class _Detail extends StatelessWidget {
               _Fact('방', room),
               if (room != null && room.startsWith(_hall))
                 _Link('지도에서 보기', () => context.go(Uri(path: '/map', queryParameters: {'building': _hall}).toString())),
-              if (channelUrl != null) _Link('공식 채널 보기', () => openOnWeb(context, channelUrl)),
+              if (channelUrl != null) _Link('공식 채널 보기', () => openLink(context, channelUrl)),
               if (basics.summary == null && !managed) ...[
                 const SizedBox(height: AppSpace.s12),
                 Text(keepWords('동아리가 직접 쓴 소개를 기다리고 있어요.'), style: textTheme.bodyMedium),
@@ -158,7 +158,7 @@ class _Detail extends StatelessWidget {
                   keepWords('이름, 분과, 하는 일, 방은 학교 페이지에서 ${pastDateLabel(club.checkedOn!)}에 확인했어요.'),
                   style: textTheme.bodyMedium,
                 ),
-                _Link('학교 페이지 보기', () => openOnWeb(context, sourceUrl)),
+                _Link('학교 페이지 보기', () => openLink(context, sourceUrl)),
               ],
             ],
           ),
@@ -166,7 +166,7 @@ class _Detail extends StatelessWidget {
         if (applyUrl != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-            child: AppButton(label: '지원하러 가기', onPressed: () => openOnWeb(context, applyUrl)),
+            child: AppButton(label: '지원하러 가기', onPressed: () => openLink(context, applyUrl)),
           ),
       ],
     );
@@ -278,7 +278,7 @@ class _FoldedPost extends StatelessWidget {
       subtitle: Text(when, style: textTheme.bodyMedium),
       children: [
         _PostBody(post),
-        if (post.type == ClubPostType.news && linkUrl != null) _Link('자세히 보기', () => openOnWeb(context, linkUrl)),
+        if (post.type == ClubPostType.news && linkUrl != null) _Link('자세히 보기', () => openLink(context, linkUrl)),
       ],
     );
   }
