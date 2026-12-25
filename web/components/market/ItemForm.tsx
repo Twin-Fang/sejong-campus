@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import { TextField } from "@/components/TextField";
 import { createMarketItem, putMarketItem, uploadMarketImage, type AuthorDisplay, type ItemCategory, type MarketDetail, type MarketType, type UploadedImage } from "@/lib/api";
 import { attempt, DISPLAYS, myLabel } from "@/lib/community";
@@ -40,9 +41,15 @@ export function ItemForm({ detail }: { detail?: MarketDetail }) {
   const [images, setImages] = useKept<UploadedImage[]>("images", detail?.images ?? []), [display, setDisplay] = useKept<AuthorDisplay>("display", "PARTIAL");
   const [uploading, setUploading] = useState(false), [sending, setSending] = useState(false);
 
+  // 고르는 칸은 고칠 때만 견준다. 새 글에서는 직접 적거나 넣은 것이 있을 때만 묻는다
+  const guard = (
+    <LeaveGuard now={[title, course, linkUrl, price, when, place, content, images, old && [category, brandNew, capacity]]}
+      from={[old?.title ?? "", old?.course ?? "", old?.linkUrl ?? "", old ? String(old.price) : "", old?.deadline ? seoulTime(old.deadline) : "", old?.place ?? "", detail?.content ?? "", detail?.images ?? [], old && [old.category ?? null, old.brandNew ?? false, old.capacity ?? 4]]} />
+  );
   if (!type) {
     return (
       <div className={c.form}>
+        {guard}
         <BackLink className={`${c.back} hit`} home="/market" />
         <h1>무엇을 올릴까요?</h1>
         <ul className={s.kinds}>{TYPES.map((it) => <li key={it.value}><button type="button" onClick={() => setType(it.value)}><Icon name={it.icon} size={28} /><span><strong>{it.label}</strong><small>{it.desc}</small></span><Icon name="next" size={20} /></button></li>)}</ul>
@@ -97,6 +104,7 @@ export function ItemForm({ detail }: { detail?: MarketDetail }) {
   ) : null;
   return (
     <form className={`${c.form} ${s.form}`} onSubmit={send}>
+      {guard}
       <BackLink className={`${c.back} hit`} home="/market" />
       <h1>{detail ? "글 고치기" : "글 올리기"}</h1>
       <p className={s.kind}><Icon name={kind.icon} size={22} /><b>{kind.label}</b>{detail ? null : <button type="button" onClick={() => setType(null)}>종류 바꾸기<Icon name="next" size={16} /></button>}</p>

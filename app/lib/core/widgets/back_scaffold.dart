@@ -5,10 +5,11 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'back_button.dart';
 import 'edge_swipe_back.dart';
+import 'leave_guard.dart';
 
 /// 뒤로 가기 머리줄이 있는 화면(상세, 로그인). 지나온 화면이 없으면 홈으로 간다.
-/// [onBack]을 주면 머리줄과 기기의 뒤로 가기가 모두 그 일을 한다.
-class BackScaffold extends StatelessWidget {
+/// [onBack]을 주면 머리줄과 기기의 뒤로 가기가 모두 그 일을 한다. 내용에 [LeaveGuard]가 있으면 그 전에 묻는다.
+class BackScaffold extends StatefulWidget {
   const BackScaffold({
     super.key,
     required this.body,
@@ -33,25 +34,50 @@ class BackScaffold extends StatelessWidget {
   final bool overPicture;
 
   @override
+  State<BackScaffold> createState() => BackScaffoldState();
+}
+
+class BackScaffoldState extends State<BackScaffold> {
+  bool Function()? _isChanged;
+
+  void addGuard(bool Function() isChanged) => _setGuard(() => _isChanged = isChanged);
+
+  void removeGuard(bool Function() isChanged) => _setGuard(() {
+    if (_isChanged == isChanged) _isChanged = null;
+  });
+
+  // 내용이 그려지거나 사라지는 도중에 불려, 다 그린 뒤에 바꾼다
+  void _setGuard(VoidCallback change) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) setState(change);
+  });
+
+  Future<void> _back() async {
+    if ((_isChanged?.call() ?? false) && !await askToLeave(context)) return;
+    if (!mounted) return;
+    if (widget.onBack case final onBack?) return onBack();
+    context.canPop() ? context.pop() : context.go('/');
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final canPop = onBack == null && context.canPop();
-    final back = onBack ?? () => context.canPop() ? context.pop() : context.go('/');
+    final BackScaffold(:body, :title, :subtitle, :actions, :overPicture) = widget;
+    final intercepts = widget.onBack != null || _isChanged != null;
     return PopScope(
-      canPop: canPop,
+      canPop: !intercepts && context.canPop(),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) back();
+        if (!didPop) _back();
       },
       child: EdgeSwipeBack(
-        enabled: onBack != null,
+        enabled: intercepts,
         child: Scaffold(
           extendBodyBehindAppBar: overPicture,
           appBar: AppBar(
             backgroundColor: overPicture ? Colors.transparent : null,
             // 투명한 머리줄은 어두운 바탕으로 보고 흰 아이콘을 그려, 어두운 아이콘으로 정해 준다
             systemOverlayStyle: overPicture ? systemBarStyle : null,
-            leading: AppBackButton(onPressed: back),
+            leading: AppBackButton(onPressed: _back),
             titleSpacing: 0,
-            title: title == null ? null : _title(context),
+            title: title == null ? null : _title(context, title, subtitle),
             actions: actions,
           ),
           body: overPicture ? body : SafeArea(top: false, child: body),
@@ -60,10 +86,9 @@ class BackScaffold extends StatelessWidget {
     );
   }
 
-  Widget _title(BuildContext context) {
+  Widget _title(BuildContext context, String title, String? subtitle) {
     final textTheme = Theme.of(context).textTheme;
-    final subtitle = this.subtitle;
-    if (subtitle == null) return Text(title!, style: textTheme.headlineSmall);
+    if (subtitle == null) return Text(title, style: textTheme.headlineSmall);
     // 머리줄의 높이가 정해져 있어 더 키우면 두 줄이 잘린다
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.2,
@@ -71,7 +96,7 @@ class BackScaffold extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title!,
+            title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.titleLarge?.copyWith(height: 1.25),

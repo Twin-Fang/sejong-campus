@@ -123,7 +123,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       appBar: inCommunity
           ? null
           : AppBar(
-              leading: subTitle == null ? null : AppBackButton(onPressed: ref.read(meOpenProvider.notifier).close),
+              leading: subTitle == null ? null : AppBackButton(onPressed: () => leaveMeOpen(context, ref)),
               titleSpacing: 0,
               title: subTitle != null
                   ? Semantics(header: true, child: Text(subTitle, style: headline))

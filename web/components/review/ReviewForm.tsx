@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { LeaveGuard, leaveWith } from "@/components/LeaveGuard";
 import { ApiError, type CourseReviewInput, type ExamStyle, type Workload } from "@/lib/api";
 import { EXAMS, WORKLOADS } from "@/lib/courseReview";
 import { useKept } from "@/lib/kept";
@@ -33,6 +34,8 @@ export function ReviewForm({ courseNumber, first, submitLabel, onSubmit, onCance
   const ready = instructor.trim() && rating && workload && exam && content.trim();
   return (
     <form className={s.form} onSubmit={(e) => void submit(e)}>
+      {/* 교수가 한 명이면 저절로 골라져 고칠 때만 견준다 */}
+      <LeaveGuard now={[rating, workload, exam, content, first && instructor]} from={[first?.rating ?? 0, first?.workload ?? null, first?.exam ?? null, first?.content ?? "", first?.instructor]} />
       <InstructorField courseNumber={courseNumber} value={instructor} onChange={setInstructor} />
       <fieldset>
         <legend>수업은 어땠어요?</legend>
@@ -44,7 +47,7 @@ export function ReviewForm({ courseNumber, first, submitLabel, onSubmit, onCance
       <fieldset><legend>시험</legend><p>{EXAMS.map(([key, label]) => <Chip key={key} selected={exam === key} onClick={() => setExam(key)}>{label}</Chip>)}</p></fieldset>
       <label className={s.text}>어떤 수업이었어요?<textarea rows={5} maxLength={500} value={content} onChange={(e) => setContent(e.target.value)} /><small>{content.length} / 500</small></label>
       <Button variant="main" type="submit" disabled={!ready || busy}>{submitLabel}</Button>
-      <Button variant="link" onClick={onCancel}>닫기</Button>
+      <Button variant="link" onClick={() => leaveWith(onCancel)}>닫기</Button>
     </form>
   );
 }

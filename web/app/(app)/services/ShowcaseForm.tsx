@@ -6,6 +6,7 @@ import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import c from "@/components/community/community.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import m from "@/components/market/market.module.css";
 import { TextField } from "@/components/TextField";
 import { createShowcase, putShowcase, uploadShowcaseImage, type MyShowcase } from "@/lib/api";
@@ -48,6 +49,8 @@ export function ShowcaseForm({ mine }: { mine?: MyShowcase }) {
   }
   return (
     <form className={`${c.form} ${m.form}`} onSubmit={send}>
+      <LeaveGuard now={[name, summary, description, maker, webUrl, appUrl, image, category, color]}
+        from={[old?.name ?? "", old?.summary ?? "", old?.description ?? "", old?.maker ?? "", old?.webUrl ?? "", old?.appUrl ?? "", old?.image ?? null, old?.category ?? null, old?.color.toLowerCase() ?? "#a51c30"]} />
       <BackLink className={`${c.back} hit`} />
       <h1>{old ? "내 앱 고치기" : "내 앱 올리기"}</h1>
       {mine?.status === "APPROVED" ? <p className={m.tip}>고치면 다시 확인할 때까지 목록에서 잠시 빠져요.</p> : null}

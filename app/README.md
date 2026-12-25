@@ -46,6 +46,7 @@ lib/
 | 로그인이 풀림(401) | 화면에서 다루지 않아요. `SessionInterceptor`가 쿠키를 지우고 `GuestView`가 바로 로그인을 열어요. 마치면 보던 화면으로 돌아와요 |
 
 - `MessageView`와 `SectionFailed`는 `core/widgets`에 있어요.
+- 길게 적는 화면은 `BackScaffold`의 내용을 `LeaveGuard`(`core/widgets/leave_guard.dart`)로 감싸요. 적은 것이 있을 때만 나가기 전에 물어요.
 - 글을 적는 화면은 `KeepsDraft`(`features/auth/presentation/keeps_draft.dart`)를 붙여요. 적는 중에 로그인이 풀려도 다시 로그인하면 적던 것이 돌아와요.
 
 ## 로그인 화면 확인하기

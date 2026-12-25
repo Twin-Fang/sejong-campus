@@ -5,6 +5,7 @@ import { Suspense, use, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import m from "@/components/market/market.module.css";
 import { Missing } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
@@ -22,8 +23,9 @@ const NEW = "new";
 /** 모집 글과 소식 쓰기. old를 주면 고친다 */
 function PostForm({ club, type, old }: { club: Club; type: ClubPostType; old?: ClubPost }) {
   const router = useRouter(), recruit = type === "RECRUIT";
+  const [today] = useState(seoulToday);
   const [title, setTitle] = useKept("title", old?.title ?? ""), [content, setContent] = useKept("content", old?.content ?? "");
-  const [startsOn, setStartsOn] = useKept("startsOn", old?.startsOn ?? (recruit ? seoulToday() : "")), [endsOn, setEndsOn] = useKept("endsOn", old?.endsOn ?? "");
+  const [startsOn, setStartsOn] = useKept("startsOn", old?.startsOn ?? (recruit ? today : "")), [endsOn, setEndsOn] = useKept("endsOn", old?.endsOn ?? "");
   const [always, setAlways] = useKept("always", recruit && !!old && !old.endsOn);
   const [target, setTarget] = useKept("target", old?.target ?? ""), [applyMethod, setApplyMethod] = useKept("applyMethod", old?.applyMethod ?? ""), [linkUrl, setLinkUrl] = useKept("linkUrl", old?.linkUrl ?? "");
   const [image, setImage] = useKept("image", old?.image ?? null), [sending, setSending] = useState(false);
@@ -45,6 +47,8 @@ function PostForm({ club, type, old }: { club: Club; type: ClubPostType; old?: C
   }
   return (
     <form className={`${c.form} ${m.form}`} onSubmit={send}>
+      <LeaveGuard now={[title, content, startsOn, endsOn, always, target, applyMethod, linkUrl, image]}
+        from={[old?.title ?? "", old?.content ?? "", old?.startsOn ?? (recruit ? today : ""), old?.endsOn ?? "", recruit && !!old && !old.endsOn, old?.target ?? "", old?.applyMethod ?? "", old?.linkUrl ?? "", old?.image ?? null]} />
       <BackLink className={`${c.back} hit`} />
       <h1>{recruit ? "모집 글" : "소식"} {old ? "고치기" : "쓰기"}</h1>
       <p className={m.tip}>{club.name} 이름으로 올라가고 누구나 볼 수 있어요.</p>

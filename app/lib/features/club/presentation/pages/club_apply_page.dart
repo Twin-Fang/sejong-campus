@@ -63,6 +63,7 @@ class _ClubApplyPageState extends ConsumerState<ClubApplyPage> {
       submitLabel: '신청하기',
       doneMessage: '신청했어요. 확인할게요.',
       onSubmit: _send,
+      isChanged: () => _role.text.isNotEmpty || _evidence.text.isNotEmpty,
       children: [
         Text(keepWords('확인이 끝나면 동아리 소개를 고치고 모집 글과 소식을 올릴 수 있어요.'), style: textTheme.bodyMedium),
         Text('동아리', style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),

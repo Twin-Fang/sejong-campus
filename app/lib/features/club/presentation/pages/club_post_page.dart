@@ -61,9 +61,12 @@ class _PostFormState extends ConsumerState<_PostForm> {
   late final _applyMethod = TextEditingController(text: widget.initial?.applyMethod);
   late final _linkUrl = TextEditingController(text: widget.initial?.linkUrl);
   late final _image = ClubImageController(widget.initial?.image);
-  late DateTime? _startsOn = widget.initial?.startsOn ?? (_isRecruit ? seoulNow() : null);
+  late final _firstStartsOn = widget.initial?.startsOn ?? (_isRecruit ? seoulNow() : null);
+  late DateTime? _startsOn = _firstStartsOn;
   late DateTime? _endsOn = widget.initial?.endsOn;
-  late bool _always = _isRecruit && widget.initial != null && widget.initial!.endsOn == null;
+  late bool _always = _firstAlways;
+
+  bool get _firstAlways => _isRecruit && widget.initial != null && widget.initial!.endsOn == null;
 
   bool get _isRecruit => widget.type == ClubPostType.recruit;
 
@@ -73,6 +76,20 @@ class _PostFormState extends ConsumerState<_PostForm> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  bool _isChanged() {
+    final initial = widget.initial;
+    return _title.text != (initial?.title ?? '') ||
+        _content.text != (initial?.content ?? '') ||
+        _target.text != (initial?.target ?? '') ||
+        _applyMethod.text != (initial?.applyMethod ?? '') ||
+        _linkUrl.text != (initial?.linkUrl ?? '') ||
+        _startsOn != _firstStartsOn ||
+        _endsOn != initial?.endsOn ||
+        _always != _firstAlways ||
+        _image.picked != null ||
+        _image.current?.id != initial?.image?.id;
   }
 
   Future<void> _send() async {
@@ -106,6 +123,7 @@ class _PostFormState extends ConsumerState<_PostForm> {
       submitLabel: widget.initial != null ? '고친 글 저장하기' : (_isRecruit ? '모집 글 올리기' : '소식 올리기'),
       doneMessage: widget.initial == null ? '글을 올렸어요' : '글을 고쳤어요',
       onSubmit: _send,
+      isChanged: _isChanged,
       children: [
         Text(
           keepWords('${widget.club.basics.name} 이름으로 올라가고 누구나 볼 수 있어요.'),

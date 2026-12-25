@@ -13,6 +13,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -149,15 +150,19 @@ class _ExamUploadPageState extends ConsumerState<ExamUploadPage> with KeepsDraft
     }
     return BackScaffold(
       title: '자료 올리기',
-      body: found != null
-          ? _courses(found)
-          : async.hasError && !async.isLoading
-          ? MessageView.error(
-              async.error!,
-              title: '들은 과목을 불러오지 못했어요',
-              onRetry: () => ref.invalidate(examCoursesProvider),
-            )
-          : const SkeletonList(),
+      // 과목만 다시 고르면 적은 것이 남는다. 이 화면에서 나갈 때 묻는다
+      body: LeaveGuard(
+        isChanged: () => _kind != null || _description.text.isNotEmpty || _files.isNotEmpty,
+        child: found != null
+            ? _courses(found)
+            : async.hasError && !async.isLoading
+            ? MessageView.error(
+                async.error!,
+                title: '들은 과목을 불러오지 못했어요',
+                onRetry: () => ref.invalidate(examCoursesProvider),
+              )
+            : const SkeletonList(),
+      ),
     );
   }
 

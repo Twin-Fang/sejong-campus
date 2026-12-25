@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { AttachmentField } from "@/components/community/AttachmentField";
 import s from "@/components/inquiry/inquiry.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import me from "@/components/me/me.module.css";
 import { MenuSheet } from "@/components/me/MeMenu";
 import { INQUIRIES } from "@/components/me/views";
@@ -48,6 +49,7 @@ export default function NewInquiryPage() {
       <MenuSheet groups={GROUPS} current="ask" title="문의하기" titleRef={title} />
       <p className={me.about}>보낸 문의와 답변은 내 문의에서 다시 볼 수 있어요.</p>
       <form className={s.form} onSubmit={(e) => void send(e)}>
+        <LeaveGuard now={[content, files]} from={["", []]} />
         <div role="group" aria-labelledby="inquiry-type">
           <span id="inquiry-type" className={s.label}>종류</span>
           <div className={s.chips}>{TYPES.map((it) => <Chip key={it.value} selected={it.value === type} onClick={() => pick(it.value)}>{it.label}</Chip>)}</div>

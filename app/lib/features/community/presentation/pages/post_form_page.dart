@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../auth/presentation/keeps_draft.dart';
@@ -117,6 +119,15 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     super.dispose();
   }
 
+  // 새 글에서 게시판만 고른 것은 적은 것으로 보지 않는다
+  bool _isChanged() {
+    final post = widget.post;
+    return _title.text != (post?.title ?? '') ||
+        _content.text != (post?.content ?? '') ||
+        !listEquals([for (final file in _files) file.id], [for (final file in post?.files ?? const []) file.id]) ||
+        (post != null && _boardId != post.boardId);
+  }
+
   // iOS의 여러 줄 칸에는 자판을 닫는 키가 없어 칸 밖을 누르면 닫는다
   void _hideKeyboard(PointerDownEvent _) => FocusManager.instance.primaryFocus?.unfocus();
 
@@ -176,91 +187,98 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         _SubmitButton(busy: _busy, onPressed: _ready && board != null ? _send : null),
         const SizedBox(width: AppSpace.s16),
       ],
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Loadable(
-                    value: boards,
-                    onRetry: () => ref.invalidate(boardsProvider),
-                    errorText: '게시판을 불러오지 못했어요',
-                    loading: const SizedBox(height: 44),
-                    builder: (_) => Align(
-                      alignment: Alignment.centerLeft,
-                      child: _PickButton(
-                        label: board == null ? '어디에 올릴까요?' : _nameOf(board),
-                        color: colors.fgBrand,
-                        onPressed: () => _pickBoard(_groupsOf(choices, first: widget.space)),
+      body: LeaveGuard(
+        isChanged: _isChanged,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Loadable(
+                      value: boards,
+                      onRetry: () => ref.invalidate(boardsProvider),
+                      errorText: '게시판을 불러오지 못했어요',
+                      loading: const SizedBox(height: 44),
+                      builder: (_) => Align(
+                        alignment: Alignment.centerLeft,
+                        child: _PickButton(
+                          label: board == null ? '어디에 올릴까요?' : _nameOf(board),
+                          color: colors.fgBrand,
+                          onPressed: () => _pickBoard(_groupsOf(choices, first: widget.space)),
+                        ),
                       ),
                     ),
-                  ),
-                  TextField(
-                    controller: _title,
-                    maxLength: _maxTitle,
-                    textInputAction: TextInputAction.next,
-                    onChanged: (_) => setState(() {}),
-                    onTapOutside: _hideKeyboard,
-                    style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22),
-                    decoration: InputDecoration(
-                      hintText: '제목을 적어 보세요',
-                      hintStyle: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22, color: colors.fgSubtle),
-                      counterText: '',
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+                    TextField(
+                      controller: _title,
+                      maxLength: _maxTitle,
+                      textInputAction: TextInputAction.next,
+                      onChanged: (_) => setState(() {}),
+                      onTapOutside: _hideKeyboard,
+                      style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22),
+                      decoration: InputDecoration(
+                        hintText: '제목을 적어 보세요',
+                        hintStyle: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22, color: colors.fgSubtle),
+                        counterText: '',
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+                      ),
+                    ),
+                    TextField(
+                      controller: _content,
+                      maxLength: _maxContent,
+                      minLines: 6,
+                      maxLines: null,
+                      onChanged: (_) => setState(() {}),
+                      onTapOutside: _hideKeyboard,
+                      style: contentStyle,
+                      decoration: InputDecoration(
+                        hintText: board == null || board.description.isEmpty ? '내용을 적어 보세요' : board.description,
+                        hintStyle: contentStyle?.copyWith(color: colors.fgSubtle),
+                        hintMaxLines: 3,
+                        counterText: '',
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+                      ),
+                    ),
+                    AttachmentList(
+                      files: _files,
+                      onChanged: (files) => setState(() => _files = files),
+                      busy: _uploading,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AttachButtons(
+                      files: _files,
+                      onChanged: (files) => setState(() => _files = files),
+                      busy: _uploading,
+                      onBusy: (busy) => setState(() => _uploading = busy),
                     ),
                   ),
-                  TextField(
-                    controller: _content,
-                    maxLength: _maxContent,
-                    minLines: 6,
-                    maxLines: null,
-                    onChanged: (_) => setState(() {}),
-                    onTapOutside: _hideKeyboard,
-                    style: contentStyle,
-                    decoration: InputDecoration(
-                      hintText: board == null || board.description.isEmpty ? '내용을 적어 보세요' : board.description,
-                      hintStyle: contentStyle?.copyWith(color: colors.fgSubtle),
-                      hintMaxLines: 3,
-                      counterText: '',
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+                  if (widget.post == null)
+                    _PickButton(
+                      label: _display.label,
+                      semanticsLabel: '이름 표시 ${_display.label}',
+                      color: colors.fgNeutral,
+                      filled: true,
+                      onPressed: _pickDisplay,
                     ),
-                  ),
-                  AttachmentList(files: _files, onChanged: (files) => setState(() => _files = files), busy: _uploading),
                 ],
               ),
             ),
-          ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: AttachButtons(
-                    files: _files,
-                    onChanged: (files) => setState(() => _files = files),
-                    busy: _uploading,
-                    onBusy: (busy) => setState(() => _uploading = busy),
-                  ),
-                ),
-                if (widget.post == null)
-                  _PickButton(
-                    label: _display.label,
-                    semanticsLabel: '이름 표시 ${_display.label}',
-                    color: colors.fgNeutral,
-                    filled: true,
-                    onPressed: _pickDisplay,
-                  ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

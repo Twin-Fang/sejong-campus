@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -247,6 +249,24 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     }
   }
 
+  // 고르는 칸은 고칠 때만 견준다. 새 글에서는 직접 적거나 넣은 것이 있을 때만 묻는다
+  bool _isChanged() {
+    final item = _item, detail = widget.detail;
+    return _title.text != (item?.title ?? '') ||
+        _course.text != (item?.course ?? '') ||
+        _link.text != (item?.linkUrl ?? '') ||
+        _price.text != (item == null ? '' : commaText(item.price)) ||
+        _place.text != (item?.place ?? '') ||
+        _content.text != (detail?.content ?? '') ||
+        _deadline != item?.deadline ||
+        !listEquals(
+          [for (final image in _images) image.id],
+          [for (final image in detail?.images ?? const []) image.id],
+        ) ||
+        (item != null &&
+            (_category != item.category || _brandNew != item.brandNew || _capacity != (item.capacity ?? 4)));
+  }
+
   void _redraw([String? _]) => setState(() {});
 
   void _setType(MarketType? type) {
@@ -257,7 +277,14 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   @override
   Widget build(BuildContext context) {
     final type = _type;
-    if (type == null) return _TypePicker(onPick: _setType);
+    // 종류를 다시 고르는 동안에도 적은 것은 남아 있다
+    return LeaveGuard(
+      isChanged: _isChanged,
+      child: type == null ? _TypePicker(onPick: _setType) : _fields(type),
+    );
+  }
+
+  Widget _fields(MarketType type) {
     return Column(
       children: [
         Expanded(
@@ -429,9 +456,8 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   Widget _when(String label) =>
       WhenField(label: label, at: _deadline, onChanged: (at) => setState(() => _deadline = at));
 
-  Widget? _priceError() => (_amount ?? 0) > _maxPrice
-      ? KeyedSubtree(key: _priceErrorKey, child: _error('금액은 1억 원까지 적을 수 있어요.'))
-      : null;
+  Widget? _priceError() =>
+      (_amount ?? 0) > _maxPrice ? KeyedSubtree(key: _priceErrorKey, child: _error('금액은 1억 원까지 적을 수 있어요.')) : null;
 
   // 금액 칸 아래에 나오는 까닭이 키보드 위의 버튼에 가리지 않게 한다
   void _showPriceError() => WidgetsBinding.instance.addPostFrameCallback((_) {

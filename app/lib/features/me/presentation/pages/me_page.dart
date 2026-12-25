@@ -116,7 +116,7 @@ class _MePageState extends ConsumerState<MePage> {
       child: PopScope(
         canPop: open.view == null && open.editing == null,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _close();
+          if (!didPop) leaveMeOpen(context, ref);
         },
         child: EdgeSwipeBack(enabled: open.view != null || open.editing != null, child: body),
       ),

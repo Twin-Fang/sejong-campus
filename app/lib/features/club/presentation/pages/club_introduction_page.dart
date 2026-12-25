@@ -48,6 +48,17 @@ class _IntroductionFormState extends ConsumerState<_IntroductionForm> {
     super.dispose();
   }
 
+  bool _isChanged() {
+    final club = widget.club;
+    return _summary.text != (club.basics.summary ?? '') ||
+        _description.text != (club.description ?? '') ||
+        _meeting.text != (club.meeting ?? '') ||
+        _fee.text != (club.fee ?? '') ||
+        _channelUrl.text != (club.channelUrl ?? '') ||
+        _logo.picked != null ||
+        _logo.current?.id != club.basics.logo?.id;
+  }
+
   Future<void> _send() async {
     final id = widget.club.basics.id, repository = ref.read(clubRepositoryProvider);
     final logoId = await _logo.resolve((image) => repository.uploadLogo(image.name, image.bytes));
@@ -71,6 +82,7 @@ class _IntroductionFormState extends ConsumerState<_IntroductionForm> {
       submitLabel: '소개 저장하기',
       doneMessage: '소개를 저장했어요',
       onSubmit: _send,
+      isChanged: _isChanged,
       children: [
         ClubImageField(label: '로고', controller: _logo),
         AppTextField(label: '한 줄 소개', controller: _summary, maxLength: 60),

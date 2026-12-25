@@ -8,6 +8,7 @@ import { Chip } from "@/components/Chip";
 import { AttachmentField } from "@/components/community/AttachmentField";
 import c from "@/components/community/community.module.css";
 import m from "@/components/market/market.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { createLabPost, getProfessors, putLabPost, type AuthorDisplay, type LabPostDetail, type LabPostType, type LabTarget, type Professor } from "@/lib/api";
@@ -71,6 +72,9 @@ export function LabPostForm({ detail, labId }: { detail?: LabPostDetail; labId?:
   }
   return (
     <form className={`${c.form} ${m.form}`} onSubmit={send}>
+      {/* 연구분야는 연구실을 고르면 저절로 채워져 고칠 때만 견준다 */}
+      <LeaveGuard now={[title, applyMethod, content, startsOn, endsOn, files, old && [type, lab?.id, field, targets]]}
+        from={[old?.title ?? "", detail?.applyMethod ?? "", detail?.content ?? "", old?.startsOn ?? "", old?.endsOn ?? "", detail?.files ?? [], old && [old.type, old.professorKey, old.researchField ?? "", old.targets]]} />
       <BackLink className={`${c.back} hit`} />
       <h1>{detail ? "연구실 글 고치기" : "연구실 글쓰기"}</h1>
       <h2>어떤 글이에요?</h2>

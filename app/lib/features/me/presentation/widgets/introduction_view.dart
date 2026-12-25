@@ -17,6 +17,7 @@ import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../auth/presentation/widgets/avatar_sheet.dart';
+import '../providers/me_open_provider.dart';
 import 'detail_layout.dart';
 
 /// 프로필 꾸미기: 캐릭터, 한 줄 소개, 자기소개, 링크, 공개 여부.
@@ -38,6 +39,22 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> with KeepsD
   late final _links = {for (final link in ProfileLink.values) link: TextEditingController(text: _initial.links[link])};
   late bool _published = _initial.published;
   bool _busy = false;
+  // 닫힐 때는 ref를 쓸 수 없어 미리 읽어 둔다
+  late final MeOpenNotifier _open;
+
+  bool _isChanged() {
+    final saved = widget.me.introduction ?? const Introduction();
+    return _headline.text.trim() != saved.headline ||
+        _about.text.trim() != saved.about ||
+        _published != saved.published ||
+        _links.entries.any((link) => link.value.text.trim() != (saved.links[link.key] ?? ''));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _open = ref.read(meOpenProvider.notifier)..isChanged = _isChanged;
+  }
 
   @override
   String get draftName => '프로필';
@@ -60,6 +77,7 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> with KeepsD
 
   @override
   void dispose() {
+    _open.isChanged = null;
     for (final controller in [_headline, _about, ..._links.values]) {
       controller.dispose();
     }

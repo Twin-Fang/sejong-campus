@@ -8,6 +8,7 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { AttachmentField } from "@/components/community/AttachmentField";
 import e from "@/components/exam/exam.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import { InstructorField } from "@/components/review/InstructorField";
 import s from "@/components/review/review.module.css";
 import { CoursePickSkeleton } from "@/components/review/ReviewSkeleton";
@@ -44,11 +45,13 @@ export default function UploadExamPage() {
     ].filter(Boolean).join(" ")}</p>
   ) : null;
 
+  const guard = <LeaveGuard now={[kind, description, files]} from={[null, "", []]} />;
   if (error) return <LoadFailed title="들은 과목을 불러오지 못했어요" desc={error} />;
   if (!found) return <CoursePickSkeleton title="어떤 과목의 자료예요?" />;
   if (!picked) {
     return (
       <div className={s.page}>
+        {guard}
         <BackLink className={`${s.back} hit`} />
         <h1>어떤 과목의 자료예요?</h1>
         {reward}
@@ -79,6 +82,7 @@ export default function UploadExamPage() {
   const ready = kind && instructor.trim() && description.trim() && files.length && !uploading;
   return (
     <div className={s.page}>
+      {guard}
       <h1>{picked.name}<small>{picked.termName}</small></h1>
       {reward}
       <form className={s.form} onSubmit={(ev) => void submit(ev)}>

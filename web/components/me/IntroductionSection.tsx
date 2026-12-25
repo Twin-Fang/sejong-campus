@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, saveIntroduction, type Introduction } from "@/lib/api";
@@ -55,6 +56,7 @@ export function IntroductionSection() {
     <>
       {me.profileHidden ? <p className={s.hidden} role="status">지금은 나만 볼 수 있어요. 내용을 고치면 확인한 뒤 다시 보여 드려요.</p> : null}
       <AvatarSection />
+      <LeaveGuard now={[headline.trim(), about.trim(), links, published]} from={[saved.headline, saved.about, linkInputs(saved), saved.published]} />
       <form className={s.form} onSubmit={submit} noValidate>
         <div>
           <TextField label="한 줄 소개" placeholder="어떤 사람인지 한 줄로 알려 주세요" maxLength={HEADLINE_MAX} value={headline} onChange={(e) => setHeadline(e.target.value)} />

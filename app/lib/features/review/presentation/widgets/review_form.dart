@@ -10,6 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../domain/entities/course_review.dart';
@@ -90,6 +91,15 @@ class _ReviewFormState extends ConsumerState<ReviewForm> with KeepsDraft<ReviewF
     super.dispose();
   }
 
+  bool _isChanged() {
+    final first = widget.first;
+    return _rating != (first?.rating ?? 0) ||
+        _workload != first?.workload ||
+        _exam != first?.exam ||
+        _instructor != first?.instructor ||
+        _content.text != (first?.content ?? '');
+  }
+
   Future<void> _submit(String instructor) async {
     setState(() => _busy = true);
     try {
@@ -130,53 +140,56 @@ class _ReviewFormState extends ConsumerState<ReviewForm> with KeepsDraft<ReviewF
         _workload != null &&
         _exam != null &&
         _content.text.trim().isNotEmpty;
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpace.s20),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              Text(widget.heading, style: textTheme.headlineMedium),
-              if (widget.subheading case final subheading?) Text(subheading, style: textTheme.bodyMedium),
-              const SizedBox(height: AppSpace.s24),
-              _instructorField(names, instructor),
-              const SizedBox(height: AppSpace.s24),
-              const _Label('수업은 어땠어요?'),
-              _RatingInput(value: _rating, onChanged: (value) => setState(() => _rating = value)),
-              const SizedBox(height: AppSpace.s24),
-              const _Label('과제'),
-              _Chips([
-                for (final it in Workload.values)
-                  AppChip(label: it.label, selected: _workload == it, onTap: () => setState(() => _workload = it)),
-              ]),
-              const SizedBox(height: AppSpace.s24),
-              const _Label('시험'),
-              _Chips([
-                for (final it in ExamStyle.values)
-                  AppChip(label: it.label, selected: _exam == it, onTap: () => setState(() => _exam = it)),
-              ]),
-              const SizedBox(height: AppSpace.s24),
-              AppTextField(
-                label: '어떤 수업이었어요?',
-                controller: _content,
-                keyboardType: TextInputType.multiline,
-                textInputAction: TextInputAction.newline,
-                maxLength: _contentMax,
-                minLines: 5,
-                maxLines: 10,
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: AppSpace.s6),
-              Text('${_content.text.length} / $_contentMax', textAlign: TextAlign.end, style: textTheme.bodyMedium),
-            ],
+    return LeaveGuard(
+      isChanged: _isChanged,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpace.s20),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                Text(widget.heading, style: textTheme.headlineMedium),
+                if (widget.subheading case final subheading?) Text(subheading, style: textTheme.bodyMedium),
+                const SizedBox(height: AppSpace.s24),
+                _instructorField(names, instructor),
+                const SizedBox(height: AppSpace.s24),
+                const _Label('수업은 어땠어요?'),
+                _RatingInput(value: _rating, onChanged: (value) => setState(() => _rating = value)),
+                const SizedBox(height: AppSpace.s24),
+                const _Label('과제'),
+                _Chips([
+                  for (final it in Workload.values)
+                    AppChip(label: it.label, selected: _workload == it, onTap: () => setState(() => _workload = it)),
+                ]),
+                const SizedBox(height: AppSpace.s24),
+                const _Label('시험'),
+                _Chips([
+                  for (final it in ExamStyle.values)
+                    AppChip(label: it.label, selected: _exam == it, onTap: () => setState(() => _exam = it)),
+                ]),
+                const SizedBox(height: AppSpace.s24),
+                AppTextField(
+                  label: '어떤 수업이었어요?',
+                  controller: _content,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  maxLength: _contentMax,
+                  minLines: 5,
+                  maxLines: 10,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: AppSpace.s6),
+                Text('${_content.text.length} / $_contentMax', textAlign: TextAlign.end, style: textTheme.bodyMedium),
+              ],
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-          child: AppButton(label: widget.submitLabel, onPressed: ready ? () => _submit(instructor) : null),
-        ),
-      ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+            child: AppButton(label: widget.submitLabel, onPressed: ready ? () => _submit(instructor) : null),
+          ),
+        ],
+      ),
     );
   }
 

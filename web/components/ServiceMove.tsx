@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { toastBelowHeader } from "@/lib/toast";
+import { leaveWith } from "./LeaveGuard";
 import { serviceOf } from "./service";
 
 /** 마지막으로 본 본체 화면과, 갈래(커뮤니티)까지 포함한 화면 */
@@ -22,7 +23,7 @@ const isBase = (path: string) => isMain(path) || !!serviceOf(path)?.branch;
 /** 서비스에 들어오기 전 화면으로 나간다. 갈래에서는 본체로, 다른 서비스에서는 본체나 갈래로 간다. 새로 쌓지 않고 방문 기록을 그 자리까지 되감아, 뒤로 가기를 눌러도 서비스로 되돌아오지 않는다. */
 export function useLeaveService() {
   const router = useRouter();
-  return () => {
+  return () => leaveWith(() => {
     const branch = serviceOf(location.pathname)?.branch, isOut = branch ? isMain : isBase;
     const navigation = (window as { navigation?: NavigationApi }).navigation;
     // 방문 기록을 읽지 못하는 브라우저에서는 적어 둔 주소로 바꾼다
@@ -31,7 +32,7 @@ export function useLeaveService() {
     const before = navigation.entries().slice(0, now).reverse().find((it) => it.url && isOut(new URL(it.url).pathname));
     if (before) navigation.traverseTo(before.key);
     else router.replace("/");
-  };
+  });
 }
 
 /** "동아리로", "대학원으로"처럼 받침에 맞춘다. 받침이 없거나 ㄹ이면 "로"다 */
