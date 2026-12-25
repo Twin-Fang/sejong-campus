@@ -22,6 +22,9 @@ const SERVICES: { title: string; metrics: Metric[] }[] = [
   { title: "채팅", metrics: [
     metric("CHAT_MESSAGE_MARKET", "장터 메시지"), metric("CHAT_STUDENT_MARKET", "장터에서 대화한 학생", "명"), metric("CHAT_ROOM_MARKET", "대화가 있은 장터 방"),
     metric("CHAT_MESSAGE_CLUB", "동아리 메시지"), metric("CHAT_STUDENT_CLUB", "동아리에서 대화한 학생", "명"), metric("CHAT_ROOM_CLUB", "대화가 있은 동아리 방"),
+    metric("CHAT_MESSAGE_COURSE", "과목 메시지"), metric("CHAT_STUDENT_COURSE", "과목에서 대화한 학생", "명"), metric("CHAT_ROOM_COURSE", "대화가 있은 과목 방"),
+    metric("CHAT_MESSAGE_TEAM", "팀 메시지"), metric("CHAT_STUDENT_TEAM", "팀에서 대화한 학생", "명"), metric("CHAT_ROOM_TEAM", "대화가 있은 팀 방"),
+    metric("CHAT_MESSAGE_FRIEND", "친구 메시지"), metric("CHAT_STUDENT_FRIEND", "친구와 대화한 학생", "명"), metric("CHAT_ROOM_FRIEND", "대화가 있은 친구 방"),
   ] },
   { title: "커뮤니티", metrics: [
     metric("COMMUNITY_POST_UNIVERSITY", "대학 새 글"), metric("COMMUNITY_POST_GRADUATE", "대학원 새 글"), metric("COMMUNITY_POST_FRESHMAN", "새내기 새 글"),

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, use, useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { BackLink, useGoBack } from "@/components/BackLink";
@@ -15,7 +15,8 @@ import { ProfileReport } from "@/components/ProfileReport";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { acceptFriend, ApiError, getFeedProfile, getMemberFeedPosts, getPublicProfile, getSavedFeedPosts, requestFriend, type FeedProfile, type FriendRelation, type Introduction } from "@/lib/api";
+import { acceptFriend, ApiError, getFeedProfile, getMemberFeedPosts, getPublicProfile, getSavedFeedPosts, openFriendChat, requestFriend, type FeedProfile, type FriendRelation, type Introduction } from "@/lib/api";
+import { CHAT } from "@/lib/chat";
 import { attempt } from "@/lib/community";
 import { markGone, useOwn } from "@/lib/feed";
 import { LINK_FIELDS } from "@/lib/introduction";
@@ -32,8 +33,14 @@ const RELATIONS: Record<FriendRelation, { label: string; send?: (memberId: strin
   FRIEND: { label: "친구예요" },
 };
 
+/** 친구이면 채팅방을 열고, 아니면 친구 요청을 보내거나 받는다 */
 function FriendButton({ memberId, first }: { memberId: string; first: FriendRelation }) {
-  const [relation, setRelation] = useState(first), [busy, setBusy] = useState(false), { label, send, done } = RELATIONS[relation];
+  const router = useRouter(), [relation, setRelation] = useState(first), [busy, setBusy] = useState(false), { label, send, done } = RELATIONS[relation];
+  async function talk() {
+    setBusy(true);
+    if (!await attempt(async () => router.push(`${CHAT}/${(await openFriendChat(memberId)).id}`))) setBusy(false);
+  }
+  if (relation === "FRIEND") return <><p className={s.relation}>{label}</p><Button variant="danger" disabled={busy} onClick={() => void talk()}>채팅하기</Button></>;
   if (!send) return <p className={s.relation}>{label}</p>;
   async function press() {
     setBusy(true);

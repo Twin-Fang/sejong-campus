@@ -43,3 +43,5 @@
   .pop { display: none; }
   .page { padding: 8px 20px 32px; }
 }
+/* 좁은 화면에서 단추끼리 겹치지 않게 한다 */
+@media (max-width: 360px) { .box, .box + button { margin-left: -4px; } }
