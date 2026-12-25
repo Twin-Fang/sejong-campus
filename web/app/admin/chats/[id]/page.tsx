@@ -10,14 +10,14 @@ import { toastError } from "@/lib/toast";
 import { Deleted } from "../../members/Deleted";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";
-import { ROOMS } from "../../reports/ReportDetail";
+import { isMarketRoom, ROOMS } from "../../reports/ReportDetail";
 import { useFail, useLoad } from "../../useLoad";
 
 const MOVES = { JOINED: "들어왔어요", LEFT: "나갔어요" };
 
 function Message({ message: m }: { message: AdminChatMessage }) {
   const sender = m.memberId ? <Link href={`/admin/members/${m.memberId}`}>{m.studentId} {m.name}</Link> : "탈퇴한 학생";
-  if (m.type !== "MESSAGE") return <li><p className={s.meta}>{fullTime(m.createdAt)} · {m.type === "NOTICE" ? m.content : <>{sender} 님이 {MOVES[m.type]}</>}</p></li>;
+  if (m.type !== "MESSAGE") return <li><p className={s.meta}>{fullTime(m.createdAt)} · {m.type === "NOTICE" ? <>{m.memberId ? <>{sender} 님이 </> : null}{m.content}</> : <>{sender} 님이 {MOVES[m.type]}</>}</p></li>;
   return (
     <li data-hidden={m.hidden || undefined}>
       <p className={s.meta}>{sender} · {fullTime(m.createdAt)} {m.hidden ? <Badge color="crimson">숨긴 메시지</Badge> : null}</p>
@@ -61,11 +61,11 @@ export default function ChatPage() {
     <>
       <Link href="/admin/chats" className={s.back}>채팅 목록으로</Link>
       <div className={s.head}><h1>{room.title}</h1><span>{ROOMS[room.kind]}</span></div>
-      <Paper withBorder component="section" className={s.panel}>
-        <h2>{room.kind === "CLUB_GROUP" ? "동아리" : "연결된 장터 글"}</h2>
-        {room.kind === "CLUB_GROUP" ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/market/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null} {post.deletedAt ? <Deleted at={post.deletedAt} /> : null}<p className={s.answer}>{post.content}</p></>
+      {isMarketRoom(room.kind) || label ? <Paper withBorder component="section" className={s.panel}>
+        <h2>{isMarketRoom(room.kind) ? "연결된 장터 글" : room.kind === "CLUB_GROUP" ? "동아리" : "분반"}</h2>
+        {!isMarketRoom(room.kind) ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/market/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null} {post.deletedAt ? <Deleted at={post.deletedAt} /> : null}<p className={s.answer}>{post.content}</p></>
           : <p className={s.empty}>학생이 탈퇴해서 사라진 글이에요</p>}
-      </Paper>
+      </Paper> : null}
       <Paper withBorder component="section" className={s.panel}>
         <h2>참여자</h2>
         <div className={s.scroll}>

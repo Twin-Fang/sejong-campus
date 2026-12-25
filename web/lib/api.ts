@@ -654,7 +654,7 @@ export const uploadMarketImage = (file: File) => {
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
 /** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
-export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP";
+export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP";
 /** 채팅 목록을 나누는 서비스 */
 export type ChatDomain = "MARKET" | "CLUB";
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
@@ -1005,7 +1005,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "showcaseApplications" | "eventsWithoutBuilding", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "showcaseApplications" | "eventsWithoutBuilding", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -1122,13 +1122,14 @@ export const deleteBoard = (id: string) => request("DELETE", `${BOARDS}/${id}`);
 export type Reporter = { memberId: string; studentId: string; name: string };
 /** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. marketPostId는 장터 글이거나 장터 글에 단 댓글일 때만 있는 그 글의 ID다. suspended인데 suspendedUntil이 null이면 영구 정지다. */
 export type ReportedContent = {
-  target: "POST" | "COMMENT"; id: string; marketPostId: string | null; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
+  target: "POST" | "COMMENT" | FeedTarget; id: string; marketPostId: string | null; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
   author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER"; detail: string; createdAt: string; reporter: Reporter | null }[];
   /** 학생이 지웠을 때만 있다 */
   deletedAt: string | null;
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
+type FeedTarget = "FEED_POST" | "FEED_COMMENT" | "STORY";
 /** 신고된 공개 프로필 하나. */
 export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "handledAt" | "handledBy"> & {
   memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; avatar: AvatarCode;
@@ -1136,19 +1137,27 @@ export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "hand
 export const getProfileReports = (open: boolean, size: number) =>
   request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);
 export const handleProfileReport = (memberId: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/profile-reports/${memberId}`, { action });
-const reportPath = ({ target, id }: ReportedContent | ReportedMessage) => (target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/reports/${target}/${id}`);
+const reportPath = ({ target, id }: ReportedContent | ReportedMessage) => (target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : isFeedTarget(target) ? `${FEED_REPORTS}/${target}/${id}` : `/api/admin/community/reports/${target}/${id}`);
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
-export const reportedFileUrl = ({ target, id, files }: ReportedContent | ReportedMessage, fileId: string) => {
-  const url = files.find((file) => file.id === fileId)?.url;
-  return url ? adminFileUrl(url) : `${BASE_URL}${target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
+const FEED_REPORTS = "/api/admin/feed/reports";
+export const isFeedTarget = (target: string): target is FeedTarget => target === "FEED_POST" || target === "FEED_COMMENT" || target === "STORY";
+export const getFeedReports = (open: boolean, size: number) =>
+  request<Paged<Omit<ReportedContent, "title" | "boardName" | "marketPostId"> & { postContent: string | null }>>("GET", `${FEED_REPORTS}?open=${open}&page=0&size=${size}`)
+    .then((r): Paged<ReportedContent> => ({ ...r, content: r.content.map((it) => ({ ...it, marketPostId: null, boardName: it.target === "STORY" ? "스토리" : "피드",
+      title: it.target === "STORY" ? "스토리" : it.target === "FEED_POST" ? "피드 사진" : it.postContent || "글 없이 올린 사진" })) }));
+/** 사진까지 지우고 되돌릴 수 없다 */
+export const deleteReportedFeed = (content: ReportedContent) => request("DELETE", reportPath(content));
+export const reportedFileUrl = (report: ReportedContent | ReportedMessage, fileId: string) => {
+  const { target, id, files } = report, url = files.find((file) => file.id === fileId)?.url;
+  return url ? adminFileUrl(url) : `${BASE_URL}${target === "MESSAGE" || isFeedTarget(target) ? reportPath(report) : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
 };
 /** 지운 글에 남긴 파일은 관리자용 경로로 온다. 나머지는 이미 전체 주소다 */
 export const adminFileUrl = (url: string) => (url.startsWith("/") ? BASE_URL + url : url);
 export const handleReport = (content: ReportedContent | ReportedMessage, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
 export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "boardName" | "author" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
-export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; createdAt: string };
+export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; documentCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>
   request<Paged<Omit<ReportedMessage, "target">>>("GET", `${CHAT_REPORTS}?open=${open}&page=0&size=${size}`)

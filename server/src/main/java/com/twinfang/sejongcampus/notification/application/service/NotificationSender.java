@@ -44,6 +44,11 @@ public class NotificationSender {
     }
   }
 
+  /** 같은 key의 알림을 새 내용으로 바꾼다. 아직 읽지 않았으면 푸시를 다시 보내지 않는다 */
+  public void sendReplacing(UUID memberId, NotificationMessage message) {
+    push(notificationRepository.replace(List.of(memberId), message));
+  }
+
   /** 고른 기기에만 한 번 보내고 다시 보내지 않는다. 기기가 하나도 없으면 알림함에만 남는다 */
   List<DeviceDeliveryResponse> sendTest(UUID memberId, NotificationMessage message, List<UUID> deviceIds) {
     return notificationRepository.create(List.of(memberId), message).stream().flatMap(notification -> {
