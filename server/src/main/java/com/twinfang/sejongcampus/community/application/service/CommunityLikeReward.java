@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.community.application.service;
 
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTargetRepository;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
@@ -8,7 +10,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-// 좋아요를 받은 학생에게 크레딧을 준다. 같은 학생이 같은 글에 다시 눌러도 한 번만 준다
+// 좋아요를 받은 학생에게 크레딧을 준다. 같은 학생이 같은 글에 다시 눌러도 한 번만 주고, 내가 쓴 것에는 누를 수 없다
 @Component
 @RequiredArgsConstructor
 public class CommunityLikeReward {
@@ -20,8 +22,12 @@ public class CommunityLikeReward {
   public void give(CommunityTarget target, UUID id, UUID likerId) {
     targetRepository.findVisibleAuthor(target, id, likerId)
         .map(CommunityTargetRepository.Author::memberId)
-        .filter(authorId -> !authorId.equals(likerId))
-        .ifPresent(authorId -> creditService.reward(authorId, CreditHistoryType.LIKE,
-            "like:" + target.name().toLowerCase() + ":" + id + ":" + likerId, null));
+        .ifPresent(authorId -> {
+          if (authorId.equals(likerId)) {
+            throw new CustomException(ErrorCode.OWN_CONTENT);
+          }
+          creditService.reward(authorId, CreditHistoryType.LIKE,
+              "like:" + target.name().toLowerCase() + ":" + id + ":" + likerId, null);
+        });
   }
 }

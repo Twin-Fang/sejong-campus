@@ -5,12 +5,14 @@ import jakarta.validation.ConstraintViolationException;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.converter.HttpMessageNotWritableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -134,6 +137,19 @@ public class GlobalExceptionHandler {
       log.warn("요청 처리 실패: {} - {}", status, e.getReason());
     }
     return ResponseEntity.status(status).body(ErrorResponse.of(errorCode));
+  }
+
+  // 화면을 옮겨 연결이 끊기면 응답을 쓰다가 난다. 받을 사람이 없어 응답도 오류 로그도 남기지 않는다
+  @ExceptionHandler(AsyncRequestNotUsableException.class)
+  public void handleDisconnected() {
+  }
+
+  // JSON을 쓰다가 끊기면 이 예외로 감싸서 온다
+  @ExceptionHandler(HttpMessageNotWritableException.class)
+  public ResponseEntity<ErrorResponse> handleNotWritable(HttpMessageNotWritableException e) {
+    boolean disconnected = Stream.<Throwable>iterate(e, Objects::nonNull, Throwable::getCause)
+        .anyMatch(AsyncRequestNotUsableException.class::isInstance);
+    return disconnected ? null : handleUnexpected(e);
   }
 
   // 내부 메시지가 응답으로 새지 않도록 원인은 로그에만 남기고 응답은 고정 메시지를 쓴다

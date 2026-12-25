@@ -68,7 +68,8 @@ a.row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .profile:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 .content { margin: 22px 0; font-size: var(--font-17); line-height: 28px; white-space: pre-wrap; }
 .like { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 10px 18px; border: 0; border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-neutral-weak); color: inherit; font-size: var(--font-16); font-weight: 700; cursor: pointer; transition: transform .18s var(--ease-bounce-strong); }
-.like:active { transform: scale(.94); }
+.like:active:not(:disabled) { transform: scale(.94); }
+.like:disabled, .commentActs button:disabled { cursor: default; }
 .like[aria-pressed="true"], .commentActs button[aria-pressed="true"] { color: var(--seed-color-fg-brand); }
 .like[aria-pressed="true"] path, .smallLike[aria-pressed="true"] path { fill: currentColor; }
 

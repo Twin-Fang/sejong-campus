@@ -119,21 +119,27 @@ public class SearchService {
       Answer answer = workerClient.chat(question, documents, null);
       CreditStatus credit = creditService.getStatus(memberId);
       SearchResponse response = toResponse(answer, sources, credit);
-      // 찾지 못한 답은 고를 것이 없어 둘 다 답했을 때만 비교한다
-      SearchResponse alternative = response.status() != Status.ANSWERED ? null : candidate.join()
-          .map(other -> toResponse(other, sources, credit))
-          .filter(other -> other.status() == Status.ANSWERED)
-          .orElse(null);
-      UUID historyId = questionHistoryRepository.save(new QuestionHistory(memberId, question, response)).getId();
-      if (alternative != null) {
-        answerComparisonRepository.save(
-            new AnswerComparison(historyId, currentPrompt, candidatePrompt.orElseThrow(), response, alternative));
+      if (response.status() == Status.ANSWERED) {
+        // 찾지 못한 답은 고를 것이 없어 둘 다 답했을 때만 비교한다
+        SearchResponse alternative = candidate.join()
+            .map(other -> toResponse(other, sources, credit))
+            .filter(other -> other.status() == Status.ANSWERED)
+            .orElse(null);
+        UUID historyId = questionHistoryRepository.save(new QuestionHistory(memberId, question, response)).getId();
+        if (alternative != null) {
+          answerComparisonRepository.save(
+              new AnswerComparison(historyId, currentPrompt, candidatePrompt.orElseThrow(), response, alternative));
+        }
+        return response.withHistory(historyId, alternative);
       }
-      return response.withHistory(historyId, alternative);
     } catch (RuntimeException e) {
       creditService.refundQuestion(payment.get());
       throw e;
     }
+    // 찾지 못한 답에는 크레딧을 받지 않는다. 위의 catch가 두 번 돌려주지 않게 밖에서 돌려준다
+    creditService.refundQuestion(payment.get());
+    SearchResponse notFound = SearchResponse.notFound(creditService.getStatus(memberId));
+    return notFound.withHistory(questionHistoryRepository.save(new QuestionHistory(memberId, question, notFound)).getId(), null);
   }
 
   // 새 지침이 등록돼 있으면 정한 비율의 질문에만 준다

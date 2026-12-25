@@ -79,8 +79,8 @@ public class CommunityCommentService {
 
   public void like(UUID commentId, UUID memberId) {
     requireComment(commentId, memberId);
-    commentRepository.like(commentId, memberId);
     likeReward.give(CommunityTarget.COMMENT, commentId, memberId);
+    commentRepository.like(commentId, memberId);
   }
 
   public void unlike(UUID commentId, UUID memberId) {
