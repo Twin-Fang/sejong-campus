@@ -534,7 +534,7 @@ async function loadCampusMap(): Promise<CampusMapData> {
 }
 /** 커뮤니티. 작성자는 서버가 이름을 가려서 보내고, 이름을 가린 글에는 누구인지 알 수 있는 값이 오지 않는다. */
 export type AuthorDisplay = "ANONYMOUS" | "PARTIAL" | "FULL";
-export type Board = { id: string; name: string; description: string; /** 내가 글을 쓸 수 있다. 신입생 게시판은 그해에 입학한 학번만 쓴다 */ writable: boolean };
+export type Board = { id: string; name: string; description: string; /** 내가 글을 쓸 수 있다. 신입생 게시판은 그해에 입학한 학번만 쓴다 */ writable: boolean; /** 책 장터처럼 공간을 정하지 않은 게시판은 null이다 */ space: "UNIVERSITY" | "GRADUATE" | "FRESHMAN" | null };
 export type PostSummary = { id: string; boardId: string; boardName: string; title: string; preview: string; author: string; likeCount: number; commentCount: number; createdAt: string;
   fileCount: number; /** 붙인 파일 가운데 첫 사진 */ imageId: string | null;
 };
@@ -558,8 +558,8 @@ type PostBody = { boardId: string; title: string; content: string; fileIds: stri
 const COMMUNITY = "/api/community";
 export const consentCommunity = () => (MOCK ? mock.consentCommunity() : request("PUT", `${COMMUNITY}/consent`));
 export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
-export function getPosts(board: string | null, query: string, page: number) {
-  const params = new URLSearchParams({ page: String(page) });
+export function getPosts(board: string | null, query: string, page: number, size = 20) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (board) params.set("boardId", board);
   if (query) params.set("query", query);
   return request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts?${params}`);
