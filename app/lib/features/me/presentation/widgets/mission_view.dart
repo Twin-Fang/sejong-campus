@@ -184,6 +184,12 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
     'save' => () => context.push('/notices'),
     'timetable' => () => context.push('/timetable'),
     'review' => () => context.push('/reviews/write'),
+    'courses' => () => context.push('/courses'),
+    'friend' => () => context.push('/friends'),
+    'feed' => () => context.go('/community?tab=feed'),
+    'board' => () => context.go('/community?tab=boards'),
+    'chat' => () => context.push('/chat'),
+    'club' => () => context.push('/clubs'),
     'profile' => () {
       ref.read(meOpenProvider.notifier).view(MeView.profile);
       context.go('/me');

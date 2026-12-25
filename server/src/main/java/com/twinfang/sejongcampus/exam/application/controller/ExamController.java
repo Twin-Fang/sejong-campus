@@ -78,8 +78,9 @@ public class ExamController {
 
   @PostMapping("/{id}/purchase")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void purchase(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    examService.purchase(id, memberId(jwt));
+  // price는 화면에서 안내한 가격이다. 먼저 설치한 앱은 보내지 않는다
+  public void purchase(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestParam(required = false) Integer price) {
+    examService.purchase(id, memberId(jwt), price);
   }
 
   @PutMapping("/{id}/like")
