@@ -7,5 +7,6 @@ dependencies = [
     "beautifulsoup4>=4.15.0",
     "fastapi",
     "httpx>=0.29.0",
+    "pypdf>=7.4.2",
     "uvicorn[standard]",
 ]

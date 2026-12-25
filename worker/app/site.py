@@ -33,7 +33,7 @@ def extract_text(content: Tag) -> str:
     return "\n".join(line for line in lines if line)
 
 
-async def fetch(site: httpx.AsyncClient, url: str, form: dict | None = None) -> str:
+async def request(site: httpx.AsyncClient, url: str, form: dict | None = None) -> httpx.Response:
     """form을 주면 POST로 보낸다."""
     method = "POST" if form else "GET"
     async with host_locks[urlsplit(url).hostname]:
@@ -47,4 +47,8 @@ async def fetch(site: httpx.AsyncClient, url: str, form: dict | None = None) -> 
     if response.is_redirect and "auty=LOGIN" in response.headers["location"]:
         raise LoginRequiredError(url)
     response.raise_for_status()
-    return response.text
+    return response
+
+
+async def fetch(site: httpx.AsyncClient, url: str, form: dict | None = None) -> str:
+    return (await request(site, url, form)).text
