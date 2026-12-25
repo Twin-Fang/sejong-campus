@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../chat/presentation/pages/chats_page.dart';
+import '../../../chat/presentation/providers/chat_rooms_provider.dart';
 import '../../../feed/presentation/feed_labels.dart';
 import '../../../feed/presentation/pages/feed_tab_page.dart';
 import '../../../feed/presentation/providers/feed_data_providers.dart';
@@ -15,9 +19,9 @@ import '../community_tab.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/community_feed.dart';
 import '../widgets/community_gate.dart';
-import 'community_activity.dart';
 import 'community_home_page.dart';
 
+const _personPath = 'M12 5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M5 20a7 7 0 0 1 14 0';
 const _searchPath = 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20';
 
 /// 본체의 갈래인 커뮤니티. 하단 메뉴가 고른 [tab]의 화면을 보인다. 메뉴는 본체의 틀이 그린다.
@@ -42,11 +46,7 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
   @override
   void didUpdateWidget(CommunityHubPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.tab == widget.tab || _opened.add(widget.tab) || widget.tab != CommunityTab.activity) return;
-    // 다시 연 내 활동에는 그사이 온 알림이 있어야 한다
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _refetch();
-    });
+    if (oldWidget.tab != widget.tab) _opened.add(widget.tab);
   }
 
   @override
@@ -63,9 +63,19 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
     if (ref.exists(feedListProvider(feedQuery))) {
       ref.read(feedListProvider(feedQuery).notifier).refreshIfOld().ignore();
     }
-    ref.invalidate(notificationsProvider);
-    ref.invalidate(myPostsProvider);
+    ref.invalidate(hasUnreadChatProvider);
   }
+
+  void _onReturn() {
+    _refetch();
+    // 주소가 바뀐 뒤의 탭이어야 한다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_opened.contains(widget.tab)) setState(() => _opened.add(widget.tab));
+    });
+  }
+
+  // 채팅 목록은 실시간 연결을 잡고 있어 커뮤니티에서 나가면 닫는다
+  void _onLeave() => setState(() => _opened.remove(CommunityTab.chat));
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +83,8 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
     return RefetchOnReturn(
       path: CommunityTab.home.path,
-      onReturn: _refetch,
+      onReturn: _onReturn,
+      onLeave: _onLeave,
       child: PrimaryScrollController(
         controller: _scrolls[tab.index],
         child: Scaffold(
@@ -81,6 +92,10 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
             titleSpacing: AppSpace.s20,
             title: Semantics(header: true, child: Text(tab.label, style: Theme.of(context).textTheme.headlineSmall)),
             actions: [
+              if (tab == CommunityTab.chat) ...[
+                if (loggedIn) ...const [FriendsButton(), NewTeamChatButton()],
+              ] else if (ref.watch(consentedProvider))
+                const _ActivityButton(),
               if (tab == CommunityTab.boards && ref.watch(consentedProvider))
                 IconButton(
                   tooltip: _searching ? '검색 닫기' : '글 검색',
@@ -113,9 +128,29 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
 
   Widget _body(CommunityTab tab, bool loggedIn) => switch (tab) {
     CommunityTab.home => const CommunityHomePage(),
+    CommunityTab.chat => loggedIn ? ChatsView(path: CommunityTab.home.path) : const GuestView(GuestTab.chat),
     _ when !loggedIn => const GuestView(GuestTab.community),
     CommunityTab.feed => CommunityGate(builder: (_) => const FeedTabPage()),
     CommunityTab.boards => CommunityGate(builder: (_) => CommunityFeed(searching: _searching)),
-    CommunityTab.activity => CommunityGate(builder: (_) => const CommunityActivity()),
   };
+}
+
+/// 내 활동을 여는 단추. 읽지 않은 알림이 있으면 점을 붙인다.
+class _ActivityButton extends ConsumerWidget {
+  const _ActivityButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasUnread = ref.watch(hasUnreadProvider);
+    return IconButton(
+      tooltip: hasUnread ? '내 활동, 읽지 않은 알림이 있어요' : '내 활동',
+      onPressed: () => context.push('/community/activity'),
+      icon: Badge(
+        isLabelVisible: hasUnread,
+        smallSize: 8,
+        backgroundColor: context.colors.fgBrand,
+        child: const LineIcon(_personPath),
+      ),
+    );
+  }
 }

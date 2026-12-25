@@ -3,7 +3,7 @@ enum CommunityTab {
   home('커뮤니티', 'assets/icons/community.svg', '/community'),
   feed('피드', 'assets/icons/feed.svg', '/community?tab=feed'),
   boards('게시판', 'assets/icons/boards.svg', '/community?tab=boards'),
-  activity('내 활동', 'assets/icons/person.svg', '/community?tab=activity');
+  chat('채팅', 'assets/icons/chat.svg', '/community?tab=chat');
 
   const CommunityTab(this.label, this.icon, this.path);
 

@@ -11,7 +11,8 @@ const _ourHost = 'www.sejong-campus.chuseok22.com';
 // 웹과 앱의 주소가 다른 화면. 앱에서는 다른 화면으로 읽히거나 없는 주소다
 const _webPaths = {
   '/community/boards': '/community?tab=boards',
-  '/community/mine': '/community?tab=activity',
+  '/community/mine': '/community/activity',
+  '/community?tab=activity': '/community/activity',
   '/classrooms/reading': '/reading-rooms',
   '/me#grades': '/study/grades',
   '/me#credit': '/credit',
