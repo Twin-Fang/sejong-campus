@@ -1,21 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../community/presentation/providers/community_data_providers.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
+import '../../domain/entities/home_layout.dart';
 import '../providers/home_data_providers.dart';
 import '../widgets/calendar_section.dart';
 import '../widgets/community_section.dart';
 import '../widgets/events_section.dart';
+import '../widgets/home_section.dart';
 import '../widgets/news_section.dart';
 import '../widgets/open_section.dart';
 import '../widgets/week_section.dart';
@@ -40,6 +45,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       scheduleProvider,
       openListProvider,
       recommendationsProvider,
+      topicNoticesProvider,
+      labRecruitsProvider,
       homePostsProvider,
       unreadCountProvider,
     ]) {
@@ -71,11 +78,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               WeekSection(onRetry: _refetch),
-              const ShortcutSection(),
-              const EventsSection(),
-              const CommunitySection(),
-              if (loggedIn) const NewsSection() else const OpenSection(),
-              const CalendarSection(),
+              if (loggedIn)
+                ..._mySections()
+              else ...const [ShortcutSection(), EventsSection(), CommunitySection(), OpenSection(), CalendarSection()],
               // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
               SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ],
@@ -84,5 +89,31 @@ class _HomePageState extends ConsumerState<HomePage> {
       ],
     );
     return RefetchOnReturn(path: '/', onReturn: _refetch, child: page);
+  }
+
+  /// 학생이 정한 순서의 구역. 구성을 받기 전에는 자리만 잡아 구역이 나중에 뒤바뀌지 않게 한다.
+  List<Widget> _mySections() {
+    final layout = ref.watch(homeLayoutProvider);
+    if (layout == null) {
+      return const [HomeSection(title: '내 소식', child: Skeleton(height: 160))];
+    }
+    return [
+      for (final area in layout.areas)
+        if (!layout.hidden.contains(area))
+          KeyedSubtree(
+            key: ValueKey(area),
+            child: switch (area) {
+              HomeArea.news => NewsSection(topics: layout.topics),
+              HomeArea.shortcuts => ShortcutSection(features: layout.shortcuts),
+              HomeArea.community => const CommunitySection(),
+              HomeArea.events => const EventsSection(),
+              HomeArea.calendar => const CalendarSection(),
+            },
+          ),
+      // 내 소식을 숨겨도 다시 꾸밀 수 있게 끝에도 둔다
+      Center(
+        child: AppLinkButton(label: '홈 꾸미기', arrow: true, onPressed: () => context.push('/home/edit')),
+      ),
+    ];
   }
 }

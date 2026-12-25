@@ -70,6 +70,19 @@ final class DepartmentBoards {
         .anyMatch(departments -> departments.contains(name));
   }
 
+  // 학과와 그 단과대학의 게시판. 학과를 모르면 비어 있다
+  static Set<String> sourcesOf(String department) {
+    if (department == null) {
+      return Set.of();
+    }
+    return Stream.of(NAMED_AFTER_DEPARTMENT, OTHERS.keySet(), COLLEGES.keySet())
+        .flatMap(Set::stream)
+        .filter(source -> COLLEGES.containsKey(source)
+            ? COLLEGES.get(source).contains(department)
+            : departmentsOf(source).contains(department))
+        .collect(Collectors.toSet());
+  }
+
   static Set<String> sourcesHiddenFrom(String department) {
     return Stream.of(NAMED_AFTER_DEPARTMENT, OTHERS.keySet(), COLLEGES.keySet())
         .flatMap(Set::stream)

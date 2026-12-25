@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.member.application.dto.request.AvatarRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
+import com.twinfang.sejongcampus.member.core.HomeLayout;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import jakarta.validation.Valid;
@@ -52,6 +53,11 @@ public class MeController {
   @PutMapping("/avatar")
   public MemberResponse updateAvatar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AvatarRequest request) {
     return toResponse(memberService.updateAvatar(memberId(jwt), request.avatar()), jwt);
+  }
+
+  @PutMapping("/home-layout")
+  public MemberResponse updateHomeLayout(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody HomeLayout request) {
+    return toResponse(memberService.updateHomeLayout(memberId(jwt), request), jwt);
   }
 
   @PostMapping("/interests")

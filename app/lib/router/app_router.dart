@@ -20,6 +20,7 @@ import '../features/campus_map/presentation/pages/map_page.dart';
 import '../features/classroom/presentation/pages/classrooms_page.dart';
 import '../features/classroom/presentation/pages/reservation_page.dart';
 import '../features/classroom/presentation/pages/reservations_page.dart';
+import '../features/home/presentation/pages/home_edit_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/intro/presentation/pages/intro_page.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
@@ -103,6 +104,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
+      GoRoute(path: '/home/edit', builder: (_, _) => memberPage(session, GuestTab.me, const HomeEditPage())),
       GoRoute(path: '/saved', builder: (_, _) => memberPage(session, GuestTab.saved, const SavedPage())),
       GoRoute(
         path: '/notices',

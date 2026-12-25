@@ -13,10 +13,21 @@ class HomeRemoteDataSource {
 
   Future<List<dynamic>> getCampusEvents() => _list('/api/campus/events');
 
-  Future<Map<String, dynamic>> getOpenPage(int page, String? category, String? department) async {
+  Future<Map<String, dynamic>> getOpenPage(
+    int page,
+    String? category,
+    String? department, {
+    bool departmentOnly = false,
+  }) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/notices/open',
-      queryParameters: {'page': page, 'size': _openPageSize, 'category': ?category, 'department': ?department},
+      queryParameters: {
+        'page': page,
+        'size': _openPageSize,
+        'category': ?category,
+        'department': ?department,
+        if (departmentOnly) 'departmentOnly': true,
+      },
     );
     return response.data!;
   }
@@ -27,6 +38,14 @@ class HomeRemoteDataSource {
       queryParameters: {'department': ?department},
     );
     return response.data!;
+  }
+
+  Future<List<dynamic>> getLabRecruits() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/lab-posts',
+      queryParameters: {'type': 'RECRUIT', 'openOnly': true, 'size': _openPageSize},
+    );
+    return response.data!['content'] as List<dynamic>;
   }
 
   Future<List<dynamic>> getRecommendations() => _list('/api/me/recommendations');
