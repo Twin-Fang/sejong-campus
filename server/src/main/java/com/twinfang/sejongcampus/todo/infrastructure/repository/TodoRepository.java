@@ -24,7 +24,7 @@ public class TodoRepository {
   private final JdbcClient jdbcClient;
 
   /** endDate가 비어 있으면 끝나지 않은 반복이다 */
-  public record TodoRow(UUID id, UUID categoryId, String content, LocalDate startDate, LocalDate endDate, int repeatDays) {
+  public record TodoRow(UUID id, UUID seriesId, UUID categoryId, String content, LocalDate startDate, LocalDate endDate, int repeatDays) {
   }
 
   public record DayRow(UUID id, UUID categoryId, String content, int repeatDays, boolean done, int cheerCount) {
@@ -60,7 +60,7 @@ public class TodoRepository {
   /** 그 날에 있는 내 할 일. 고치거나 체크하는 동안 잠근다 */
   public Optional<TodoRow> findMineForUpdate(UUID id, UUID memberId, LocalDate day) {
     return jdbcClient.sql("""
-            SELECT t.id, t.category_id, t.content, t.start_date, t.end_date, t.repeat_days
+            SELECT t.id, t.series_id, t.category_id, t.content, t.start_date, t.end_date, t.repeat_days
             FROM todo t JOIN todo_category c ON c.id = t.category_id
             WHERE t.id = :id AND c.member_id = :memberId AND %s FOR UPDATE OF t""".formatted(OCCURS_ON_DAY))
         .param("id", id)
@@ -96,9 +96,9 @@ public class TodoRepository {
         .update();
   }
 
-  /** day부터의 기록을 새로 나눈 할 일로 옮긴다. 목록의 자리도 그대로 둔다 */
+  /** 새로 나눈 할 일을 같은 묶음에 넣고 day부터의 기록을 옮긴다. 목록의 자리도 그대로 둔다 */
   public void moveRecords(UUID fromId, UUID toId, LocalDate day) {
-    jdbcClient.sql("UPDATE todo SET created_at = (SELECT created_at FROM todo WHERE id = :fromId) WHERE id = :toId")
+    jdbcClient.sql("UPDATE todo t SET series_id = f.series_id, created_at = f.created_at FROM todo f WHERE f.id = :fromId AND t.id = :toId")
         .param("fromId", fromId)
         .param("toId", toId)
         .update();
@@ -132,6 +132,17 @@ public class TodoRepository {
 
   public void delete(UUID id) {
     jdbcClient.sql("DELETE FROM todo WHERE id = :id").param("id", id).update();
+  }
+
+  /** 같은 반복에서 나뉜 것까지 day부터 모두 지운다. 그 전의 날과 완료는 남긴다 */
+  public void deleteFollowing(UUID seriesId, LocalDate day) {
+    for (String sql : List.of(
+        "DELETE FROM todo WHERE series_id = :seriesId AND start_date >= :day",
+        "UPDATE todo SET end_date = CAST(:day AS date) - 1 WHERE series_id = :seriesId AND (end_date IS NULL OR end_date >= :day)",
+        // 끝낸 뒤에 지워야 동시에 체크한 완료가 남지 않는다
+        "DELETE FROM todo_done d USING todo t WHERE t.series_id = :seriesId AND d.todo_id = t.id AND d.day >= :day")) {
+      jdbcClient.sql(sql).param("seriesId", seriesId).param("day", day).update();
+    }
   }
 
   public void complete(UUID id, LocalDate day) {

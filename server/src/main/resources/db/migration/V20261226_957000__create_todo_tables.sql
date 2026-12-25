@@ -17,9 +17,11 @@ CREATE TABLE todo_category (
 CREATE INDEX idx_todo_category_member ON todo_category (member_id);
 
 -- 반복은 날짜마다 줄을 만들지 않고 규칙 하나로 둔다. repeat_days는 월요일이 1, 일요일이 64인 비트의 합이고, 0이면 한 번만 한다.
--- end_date는 마지막 날이다. 한 번만 하면 start_date와 같고, 끝나지 않은 반복이면 비어 있다
+-- end_date는 마지막 날이다. 한 번만 하면 start_date와 같고, 끝나지 않은 반복이면 비어 있다.
+-- 반복을 중간에 고치면 줄이 나뉘고, 나뉜 줄은 series_id가 같다
 CREATE TABLE todo (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    series_id   UUID         NOT NULL DEFAULT gen_random_uuid(),
     category_id UUID         NOT NULL REFERENCES todo_category (id) ON DELETE CASCADE,
     content     VARCHAR(100) NOT NULL,
     start_date  DATE         NOT NULL,
@@ -28,6 +30,7 @@ CREATE TABLE todo (
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_todo_category ON todo (category_id, start_date);
+CREATE INDEX idx_todo_series ON todo (series_id);
 
 -- 한 날
 CREATE TABLE todo_done (

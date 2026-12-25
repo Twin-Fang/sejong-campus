@@ -83,6 +83,8 @@ public class TodoService {
   /** 반복이면 day부터 바꾸고 그 전의 기록은 둔다. 나누면 새 id가 생기므로 바뀐 할 일의 id를 돌려준다 */
   public UUID update(UUID memberId, UUID todoId, LocalDate day, TodoRequest request) {
     requireSupported(request.date());
+    // 나누는 것과 이 날부터 지우는 것이 겹치면 새로 나뉜 뒤쪽이 남으므로 차례로 한다
+    categoryRepository.lock(memberId);
     TodoRow before = requireMine(memberId, todoId, day);
     requireCategory(memberId, request.categoryId());
     boolean repeated = before.repeatDays() != RepeatDays.ONCE;
@@ -96,9 +98,10 @@ public class TodoService {
     if (repeated && day.isAfter(before.startDate())) {
       id = todoRepository.create(request.categoryId(), request.content().strip(), request.date(), endDate, repeatDays);
       todoRepository.moveRecords(todoId, id, day);
-      endBefore(before, day);
+      todoRepository.update(new TodoRow(todoId, before.seriesId(), before.categoryId(), before.content(), before.startDate(),
+          day.minusDays(1), before.repeatDays()));
     } else {
-      todoRepository.update(new TodoRow(todoId, request.categoryId(), request.content().strip(), request.date(), endDate, repeatDays));
+      todoRepository.update(new TodoRow(todoId, before.seriesId(), request.categoryId(), request.content().strip(), request.date(), endDate, repeatDays));
       if (!repeated) {
         todoRepository.moveDone(todoId, request.date());
       }
@@ -111,16 +114,15 @@ public class TodoService {
   }
 
   public void delete(UUID memberId, UUID todoId, LocalDate day, DeleteScope scope) {
+    categoryRepository.lock(memberId);
     TodoRow todo = requireMine(memberId, todoId, day);
-    boolean repeated = todo.repeatDays() != RepeatDays.ONCE;
-    if (repeated && scope == DeleteScope.DAY) {
+    if (scope == DeleteScope.FOLLOWING) {
+      todoRepository.deleteFollowing(todo.seriesId(), day);
+    } else if (todo.repeatDays() == RepeatDays.ONCE) {
+      todoRepository.delete(todoId);
+    } else {
       todoRepository.skip(todoId, day);
       todoRepository.reopen(todoId, day);
-    } else if (repeated && day.isAfter(todo.startDate())) {
-      endBefore(todo, day);
-      todoRepository.deleteStrayDone(todoId);
-    } else {
-      todoRepository.delete(todoId);
     }
   }
 
@@ -139,10 +141,6 @@ public class TodoService {
     if (day.getYear() < 2000 || day.getYear() > 2100) {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }
-  }
-
-  private void endBefore(TodoRow todo, LocalDate day) {
-    todoRepository.update(new TodoRow(todo.id(), todo.categoryId(), todo.content(), todo.startDate(), day.minusDays(1), todo.repeatDays()));
   }
 
   private TodoRow requireMine(UUID memberId, UUID todoId, LocalDate day) {
