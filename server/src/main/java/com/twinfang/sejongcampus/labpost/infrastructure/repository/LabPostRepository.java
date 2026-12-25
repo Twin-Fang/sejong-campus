@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.labpost.infrastructure.repository;
 
+import com.twinfang.sejongcampus.common.core.SearchQuery;
+import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityVisibility;
 import com.twinfang.sejongcampus.labpost.application.dto.request.LabPostRequest;
@@ -52,18 +54,16 @@ public class LabPostRepository {
   }
 
   // query, department, target, type, professorKey는 비어 있으면 거르지 않는다
-  public Page<LabPostSummaryResponse> findPosts(String query, String department, LabTarget target, LabPostType type,
+  public Page<LabPostSummaryResponse> findPosts(SearchQuery query, String department, LabTarget target, LabPostType type,
       String professorKey, boolean openOnly, UUID viewerId, Pageable pageable) {
-    String where = """
-        WHERE (CAST(:query AS text) IS NULL
-            OR strpos(lower(concat_ws(' ', p.title, l.research_field, l.professor_name, l.department)), lower(:query)) > 0)
+    String where = "WHERE" + SearchSql.matches("p.title", "l.research_field", "l.professor_name", "l.department") + """
           AND (CAST(:department AS text) IS NULL OR :department = ANY (string_to_array(l.department, ', ')))
           AND (CAST(:target AS text) IS NULL OR :target = ANY (l.targets))
           AND (CAST(:type AS text) IS NULL OR l.type = :type)
           AND (CAST(:professorKey AS text) IS NULL OR l.professor_key = :professorKey)
           AND (NOT :openOnly OR""" + " " + STATE + " = 'OPEN') AND " + CommunityVisibility.POST;
     Map<String, Object> params = new HashMap<>();
-    params.put("query", query);
+    params.put("patterns", query.patternArray());
     params.put("department", department);
     params.put("target", target == null ? null : target.name());
     params.put("type", type == null ? null : type.name());
