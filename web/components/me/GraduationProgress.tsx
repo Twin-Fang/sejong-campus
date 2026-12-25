@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import s from "@/app/(app)/account.module.css";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getNextCourses, type Graduation, type NextCourses } from "@/lib/api";
+import { reasonOf } from "@/lib/community";
 import a from "./academic.module.css";
 
 type Group = Graduation["requiredGroups"][number];
@@ -50,13 +52,13 @@ function Remaining({ group, next }: { group: Group; next: NextCourses | null }) 
 /** 졸업까지 남은 것. 학교의 졸업요건자가진단 결과라 참고용이라는 안내를 꼭 함께 보인다. */
 export function GraduationProgress({ graduation }: { graduation: Graduation | null }) {
   const [next, setNext] = useState<NextCourses | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(""), [tries, setTries] = useState(0);
   useEffect(() => {
     if (!graduation) return;
     let alive = true;
-    getNextCourses().then((value) => { if (alive) { setNext(value); setFailed(false); } }, () => { if (alive) setFailed(true); });
+    getNextCourses().then((value) => { if (alive) { setNext(value); setFailed(""); } }, (err) => { if (alive) setFailed(reasonOf(err)); });
     return () => { alive = false; };
-  }, [graduation]);
+  }, [graduation, tries]);
   if (!graduation) {
     return (
       <>
@@ -97,7 +99,7 @@ export function GraduationProgress({ graduation }: { graduation: Graduation | nu
           <p className={s.none}>{unmet.length ? `${requiredGroups.length}개 묶음 가운데 ${unmet.length}개가 남았어요.` : "필수 과목을 모두 들었어요."} 다른 과목으로 대신 인정받은 것은 빠져 있을 수 있어요.</p>
           {unmet.length && next?.term ? <p className={s.none}>{next.term.year}년 {next.term.name}에 열리는 강의를 함께 보여 드려요. 강의 목록은 바뀔 수 있어요.</p> : null}
           {unmet.length && next && !next.term ? <p className={s.none}>다음 학기 강의를 볼 수 있게 되면 여기에 함께 보여 드려요.</p> : null}
-          {unmet.length && failed ? <p className={s.none}>지금은 다음 학기 강의를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p> : null}
+          {unmet.length && failed ? <SectionFailed message={`다음 학기 강의를 불러오지 못했어요. ${failed}`} onRetry={() => { setFailed(""); setTries((n) => n + 1); }} /> : null}
           <ul className={a.groups}>
             {unmet.map((group) => {
               const need = group.requiredCount - count(group, "DONE");

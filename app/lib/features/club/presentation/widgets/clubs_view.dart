@@ -30,7 +30,11 @@ class ClubsView extends ConsumerWidget {
       header: skeletonHeader,
       row: const SkeletonRow(leading: 48, isRound: true, lines: [.4, .7]),
     ),
-    AsyncValue(:final error?) => MessageView.error(error, onRetry: () => ref.invalidate(clubListProvider)),
+    // 떠 있는 하단 메뉴가 버튼을 가리지 않게 비운다
+    AsyncValue(:final error?) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: MessageView.error(error, title: '동아리를 불러오지 못했어요', onRetry: () => ref.invalidate(clubListProvider)),
+    ),
     _ => const SizedBox.shrink(),
   };
 }

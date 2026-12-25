@@ -10,6 +10,7 @@ import { DayStrip, SpaceHead } from "@/components/classroom/SpaceHead";
 import { useSchool } from "@/components/classroom/useSchool";
 import { Button } from "@/components/Button";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { findClassrooms, type Classroom, type ClassroomSlot } from "@/lib/api";
 import { useClassNote } from "@/lib/classes";
@@ -85,7 +86,7 @@ function ClassroomFinder() {
           {loading ? (
             <ul className={s.rooms} inert>{THREE.map((i) => <li key={i}><div><b><Skeleton w="7em" /></b><small><Skeleton w="12em" /></small></div></li>)}</ul>
           ) : error ? (
-            <><h2 className={s.title}>강의실을 불러오지 못했어요</h2><p className={a.none}>{error}</p><Button className={s.wide} onClick={reload}>다시 시도하기</Button></>
+            <><h2 className={s.title}>강의실을 불러오지 못했어요</h2><SectionFailed wide message={error} onRetry={reload} /></>
           ) : rows.length === 0 ? (
             <><h2 className={s.title}>날짜나 시간, 인원을 바꿔 보세요</h2><p className={a.none}>이 조건에 빌릴 수 있는 강의실이 없어요.</p></>
           ) : <>

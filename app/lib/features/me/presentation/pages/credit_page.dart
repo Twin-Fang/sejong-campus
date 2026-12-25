@@ -14,6 +14,7 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/section_failed.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/credit.dart';
 import '../../me_providers.dart';
@@ -140,13 +141,12 @@ class _CreditPageState extends ConsumerState<CreditPage> {
     final board = currentOf(async);
     if (board != null) return MissionView(board: board, onClaim: _claiming ? null : _claim);
     if (async.hasError && !async.isLoading) {
-      return Column(
-        children: [
-          const SizedBox(height: AppSpace.s28),
-          MutedText(errorMessageOf(async.error!)),
-          AppLinkButton(label: '다시 시도하기', onPressed: () => ref.invalidate(missionsProvider)),
-          const SizedBox(height: AppSpace.s28),
-        ],
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s28),
+        child: SectionFailed(
+          '미션을 불러오지 못했어요. ${errorMessageOf(async.error!)}',
+          onRetry: () => ref.invalidate(missionsProvider),
+        ),
       );
     }
     return const Padding(

@@ -13,9 +13,23 @@ class SessionStore extends ChangeNotifier {
   );
 
   String? _token;
+  bool _expired = false;
 
   String? get token => _token;
   bool get isLoggedIn => _token != null;
+
+  /// 쓰는 중에 로그인이 풀렸는지. 로그인 화면은 한 번만 열면 되므로 읽으면 지운다.
+  bool takeExpired() {
+    final expired = _expired;
+    _expired = false;
+    return expired;
+  }
+
+  /// 서버가 로그인이 풀렸다고 했다.
+  Future<void> expire() async {
+    _expired = true;
+    await save(null);
+  }
 
   static Future<SessionStore> load() async {
     try {
@@ -32,6 +46,7 @@ class SessionStore extends ChangeNotifier {
     // 지우기는 앞서 실패했을 수 있어 이미 null이어도 다시 한다
     if (token != null && token == _token) return true;
     final changed = token != _token;
+    if (token != null) _expired = false;
     _token = token;
     try {
       await (token == null ? _storage.delete(key: cookieName) : _storage.write(key: cookieName, value: token));

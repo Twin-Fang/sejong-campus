@@ -10,6 +10,7 @@ import m from "@/components/market/market.module.css";
 import { TextField } from "@/components/TextField";
 import { createShowcase, putShowcase, uploadShowcaseImage, type MyShowcase } from "@/lib/api";
 import { attempt } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { CATEGORIES } from "@/lib/showcase";
 import { toast, toastError } from "@/lib/toast";
 import { Poster } from "./Poster";
@@ -20,11 +21,11 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"], IMAGE_LIMIT = 5 *
 /** 내 앱 올리기와 고치기. mine을 주면 고친다. 이미지는 고르는 대로 올리고, 신청할 때 붙인다. */
 export function ShowcaseForm({ mine }: { mine?: MyShowcase }) {
   const router = useRouter(), picker = useRef<HTMLInputElement>(null), old = mine?.showcase;
-  const [name, setName] = useState(old?.name ?? ""), [summary, setSummary] = useState(old?.summary ?? "");
-  const [description, setDescription] = useState(old?.description ?? ""), [category, setCategory] = useState(old?.category ?? null);
-  const [maker, setMaker] = useState(old?.maker ?? ""), [color, setColor] = useState(old?.color.toLowerCase() ?? "#a51c30");
-  const [webUrl, setWebUrl] = useState(old?.webUrl ?? ""), [appUrl, setAppUrl] = useState(old?.appUrl ?? "");
-  const [image, setImage] = useState(old?.image ?? null);
+  const [name, setName] = useKept("name", old?.name ?? ""), [summary, setSummary] = useKept("summary", old?.summary ?? "");
+  const [description, setDescription] = useKept("description", old?.description ?? ""), [category, setCategory] = useKept("category", old?.category ?? null);
+  const [maker, setMaker] = useKept("maker", old?.maker ?? ""), [color, setColor] = useKept("color", old?.color.toLowerCase() ?? "#a51c30");
+  const [webUrl, setWebUrl] = useKept("webUrl", old?.webUrl ?? ""), [appUrl, setAppUrl] = useKept("appUrl", old?.appUrl ?? "");
+  const [image, setImage] = useKept("image", old?.image ?? null);
   const [uploading, setUploading] = useState(false), [sending, setSending] = useState(false);
   const urls = [webUrl.trim(), appUrl.trim()].filter(Boolean), badUrl = urls.some((url) => !url.startsWith("https://"));
   const ready = !!name.trim() && !!summary.trim() && !!description.trim() && !!category && !!maker.trim() && urls.length > 0 && !badUrl && !uploading && !sending;

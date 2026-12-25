@@ -11,6 +11,7 @@ import { LabPostRow } from "@/components/labpost/LabPostRow";
 import s from "@/components/labpost/labpost.module.css";
 import m from "@/components/market/market.module.css";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getLabPosts, getProfessors, type LabPost, type LabPostFilter, type PageOf, type Professor } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
@@ -35,7 +36,7 @@ function Posts({ filter }: { filter: LabPostFilter }) {
     });
     setLoading(false);
   }
-  if (error) return <div className={c.none}><p>글을 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>;
+  if (error) return <SectionFailed className={c.none} message={`글을 불러오지 못했어요. ${error}`} />;
   if (!found) return <ul className={c.rows} inert>{THREE.map((i) => <li key={i}><div className={c.row}><strong><Skeleton w="60%" /></strong><p><Skeleton w="40%" /></p><span className={c.meta}><Skeleton w="45%" /></span></div></li>)}</ul>;
   if (!found.content.length) return <p className={c.none}>{Object.values(filter).some(Boolean) ? "맞는 글을 찾지 못했어요. 고른 조건을 바꿔 보세요." : "아직 올라온 글이 없어요. 첫 모집 글을 올려 보세요."}</p>;
   return (

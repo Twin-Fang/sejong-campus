@@ -6,6 +6,7 @@ import account from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { PostRow } from "@/components/community/PostRow";
 import s from "@/components/community/community.module.css";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { deleteBlock, getBlocks, getMyComments, getMyPosts, type Block, type MyComment, type PostSummary } from "@/lib/api";
 import { ago, attempt, reasonOf } from "@/lib/community";
@@ -23,7 +24,7 @@ export function CommunitySection() {
       ([posts, comments, blocks]) => setMine({ posts: posts.content, comments: comments.content, blocks }), (err) => setError(reasonOf(err)));
   }, [communityConsented]);
   if (!communityConsented) return <div className={s.none}><p>커뮤니티에 글을 쓰면 여기에 모여요.</p><Link href="/community" className={ui.btn}>커뮤니티 가기</Link></div>;
-  if (error) return <p className={s.none}>커뮤니티 활동을 불러오지 못했어요. {error}</p>;
+  if (error) return <SectionFailed className={s.none} message={`커뮤니티 활동을 불러오지 못했어요. ${error}`} />;
   if (!mine) return null;
   async function unblock(id: string) {
     if (await attempt(() => deleteBlock(id))) setMine((now) => now && { ...now, blocks: now.blocks.filter((b) => b.id !== id) });

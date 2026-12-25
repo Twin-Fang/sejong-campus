@@ -17,6 +17,7 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/exam.dart';
 import '../../exam_providers.dart';
@@ -37,7 +38,9 @@ class ExamUploadPage extends ConsumerStatefulWidget {
   ConsumerState<ExamUploadPage> createState() => _ExamUploadPageState();
 }
 
-class _ExamUploadPageState extends ConsumerState<ExamUploadPage> {
+typedef _Draft = ({String instructor, String description, ExamCourse? course, ExamKind? kind, List<ExamFile> files});
+
+class _ExamUploadPageState extends ConsumerState<ExamUploadPage> with KeepsDraft<ExamUploadPage, _Draft> {
   final _instructor = TextEditingController();
   final _description = TextEditingController();
   ExamCourse? _course;
@@ -45,6 +48,22 @@ class _ExamUploadPageState extends ConsumerState<ExamUploadPage> {
   List<ExamFile> _files = const [];
   bool _uploading = false;
   bool _busy = false;
+
+  @override
+  String get draftName => '족보';
+
+  @override
+  _Draft get draft =>
+      (instructor: _instructor.text, description: _description.text, course: _course, kind: _kind, files: _files);
+
+  @override
+  set draft(_Draft kept) {
+    _instructor.text = kept.instructor;
+    _description.text = kept.description;
+    _course = kept.course;
+    _kind = kept.kind;
+    _files = kept.files;
+  }
 
   @override
   void dispose() {

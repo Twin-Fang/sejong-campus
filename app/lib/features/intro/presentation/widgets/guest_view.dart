@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
+import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../router/locations.dart';
@@ -36,13 +38,30 @@ enum GuestTab {
   final Widget? preview;
 }
 
-class GuestView extends StatelessWidget {
+/// 쓰는 중에 로그인이 풀렸으면 바로 로그인을 연다. 마치면 보던 화면으로 돌아온다.
+class GuestView extends ConsumerStatefulWidget {
   const GuestView(this.tab, {super.key});
 
   final GuestTab tab;
 
   @override
+  ConsumerState<GuestView> createState() => _GuestViewState();
+}
+
+class _GuestViewState extends ConsumerState<GuestView> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 다른 화면에 가려져 있으면 보일 때 연다
+    if (!TickerMode.valuesOf(context).enabled) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(sessionStoreProvider).takeExpired()) context.push(loginLocation());
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final tab = widget.tab;
     final textTheme = Theme.of(context).textTheme;
     return Column(
       children: [

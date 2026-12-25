@@ -5,11 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
-import { Failed } from "@/components/community/Failed";
 import { PostRow } from "@/components/community/PostRow";
 import s from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getBoards, getPosts, type Board, type BoardSpace, type PageOf, type PostSummary } from "@/lib/api";
 import { attempt, BOARD_HOMES, canWrite, reasonOf, SPACES, topicOf } from "@/lib/community";
 import { useLoad } from "@/lib/useLoad";
@@ -35,7 +35,7 @@ function PostList({ space, board, query, boards, empty }: { space: BoardSpace | 
     });
     setLoading(false);
   }
-  if (error) return <div className={s.none}><p>글을 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>;
+  if (error) return <SectionFailed className={s.none} message={`글을 불러오지 못했어요. ${error}`} />;
   if (!found) return <WaitingPosts />;
   if (!found.content.length) return <p className={s.none}>{query ? "맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요." : empty}</p>;
   // 공간 안에서는 "대학원 자유"를 "자유"로 짧게 부른다
@@ -95,7 +95,7 @@ function Boards() {
       <div className={s.tabs} role="group" aria-label="공간 고르기">
         {[{ value: null, label: "전체" }, ...SPACES].map((it) => <button key={it.label} type="button" aria-pressed={it.value === space} onClick={() => show({ space: it.value, board: null })}>{it.label}</button>)}
       </div>
-      {error ? <div className={s.topicsFailed}><Failed message={`게시판을 불러오지 못했어요. ${error}`} onRetry={retry} /></div> : null}
+      {error ? <div className={s.topicsFailed}><SectionFailed className={s.none} message={`게시판을 불러오지 못했어요. ${error}`} onRetry={retry} /></div> : null}
       {topics.length ? (
         <div className={s.chips} role="group" aria-label="주제 고르기">
           <Chip selected={!board} onClick={() => show({ board: null })}>전체</Chip>

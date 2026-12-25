@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
@@ -69,7 +70,9 @@ class _Form extends ConsumerStatefulWidget {
   ConsumerState<_Form> createState() => _FormState();
 }
 
-class _FormState extends ConsumerState<_Form> {
+typedef _Draft = ({String title, String content, String? boardId, AuthorDisplay display, List<Attachment> files});
+
+class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   late final _title = TextEditingController(text: widget.post?.title);
   late final _content = TextEditingController(text: widget.post?.content);
   late String? _boardId = widget.post?.boardId ?? widget.boardId;
@@ -80,6 +83,21 @@ class _FormState extends ConsumerState<_Form> {
 
   bool get _ready =>
       !_busy && !_uploading && _boardId != null && _title.text.trim().isNotEmpty && _content.text.trim().isNotEmpty;
+
+  @override
+  String get draftName => '글 ${widget.post?.id}';
+
+  @override
+  _Draft get draft => (title: _title.text, content: _content.text, boardId: _boardId, display: _display, files: _files);
+
+  @override
+  set draft(_Draft kept) {
+    _title.text = kept.title;
+    _content.text = kept.content;
+    _boardId = kept.boardId;
+    _display = kept.display;
+    _files = kept.files;
+  }
 
   @override
   void dispose() {

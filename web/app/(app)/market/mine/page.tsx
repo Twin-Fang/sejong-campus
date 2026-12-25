@@ -8,6 +8,7 @@ import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { ItemsSkeleton, MixedRow } from "@/components/market/Items";
 import s from "@/components/market/trade.module.css";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getMyMarketItems, putSaleStatus, type MarketItem } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
@@ -52,7 +53,7 @@ function List({ kind }: { kind: Kind }) {
     }
     setBusy(false);
   }
-  if (error) return <div className={c.none}><p>내 거래를 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>;
+  if (error) return <SectionFailed className={c.none} message={`내 거래를 불러오지 못했어요. ${error}`} />;
   if (!items) return <ItemsSkeleton />;
   if (!items.length) {
     return (

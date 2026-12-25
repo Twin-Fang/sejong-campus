@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
+import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
 import ui from "@/components/ui.module.css";
@@ -20,7 +21,7 @@ type Result = NonNullable<Academic["result"]>;
 const grade = (value: number | null) => value?.toFixed(2) ?? "–";
 
 /** 학사정보시스템의 내 성적과 이번 학기 시간표. 로그인할 때 서버가 받아 두고, 비밀번호를 확인하면 바로 받는다. part가 time이면 시간표, grades면 성적과 졸업 요건이다. */
-export function AcademicSection({ part, found, failed, onChange }: { part: "time" | "grades"; found: Academic | null; failed: boolean; onChange: (value: Academic) => void }) {
+export function AcademicSection({ part, found, failed, onChange }: { part: "time" | "grades"; found: Academic | null; failed: string; onChange: (value: Academic) => void }) {
   // 받는 사이에 철회하면 서버가 받은 뒤 동의를 다시 남긴다. 둘 중 하나만 하게 막는다
   const [busy, setBusy] = useState<"receive" | "withdraw" | null>(null);
   const [asking, setAsking] = useState(false);
@@ -45,7 +46,7 @@ export function AcademicSection({ part, found, failed, onChange }: { part: "time
             <ReceiveForm key={String(found.consented)} label={found.consented ? "성적 받기" : "동의하고 성적 받기"} busy={busy} onBusy={setBusy} onReceived={onChange} />
           </>
         )
-        : failed ? <p className={s.none}>지금은 성적과 시간표를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p> : null}
+        : failed ? <SectionFailed message={`성적과 시간표를 불러오지 못했어요. ${failed}`} /> : null}
       {found?.consented ? <p className={s.acts}><Button variant="link" disabled={busy !== null} onClick={() => setAsking(true)}>동의 철회하기</Button></p> : null}
       <Dialog open={asking} onClose={() => setAsking(false)} title="동의를 철회할까요?" actions={<>
         <Button onClick={() => setAsking(false)}>닫기</Button>

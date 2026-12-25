@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Skeleton, Waiting } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getBoards, getPopularPosts, getPosts, type PostSummary } from "@/lib/api";
 import { ago, postHref } from "@/lib/community";
 import { MARKET_BOARD_ID } from "@/lib/market";
 import { useLoad } from "@/lib/useLoad";
-import { Failed } from "../Failed";
+import community from "../community.module.css";
 import { Head } from "./Head";
 import h from "./home.module.css";
 
@@ -55,7 +56,7 @@ function Starters() {
   return (
     <section>
       <h2 className={h.title}>이야기를 시작해 보세요</h2>
-      {error ? <Failed message={`게시판을 불러오지 못했어요. ${error}`} onRetry={retry} /> : (
+      {error ? <SectionFailed className={community.none} message={`게시판을 불러오지 못했어요. ${error}`} onRetry={retry} /> : (
         <ul className={h.rows}>
           {value ? value.filter((b) => b.writable && b.space === "UNIVERSITY").slice(0, 2).map((b) => (
             <li key={b.id}><Link href={`/community/write?board=${b.id}`}><span><strong>{b.name}</strong><small>{b.description}</small></span><Icon name="pen" size={22} /></Link></li>
@@ -71,7 +72,7 @@ const WaitingRows = ({ count }: { count: number }) => Array.from({ length: count
 /** 인기 글과 새 글. 인기 글이 없으면 가장 새 글이 큰 자리에 온다. */
 export function Posts() {
   const popular = useLoad(loadPopular), latest = useLoad(loadLatest);
-  if (popular.error && latest.error) return <Failed message={`글을 불러오지 못했어요. ${latest.error}`} onRetry={() => { popular.retry(); latest.retry(); }} />;
+  if (popular.error && latest.error) return <SectionFailed className={community.none} message={`글을 불러오지 못했어요. ${latest.error}`} onRetry={() => { popular.retry(); latest.retry(); }} />;
   if ((!popular.value && !popular.error) || (!latest.value && !latest.error)) {
     return (
       <Waiting>
@@ -85,7 +86,7 @@ export function Posts() {
   const raised = !best.length && !popular.error, rest = fresh.slice(raised ? 1 : 0).slice(0, NEW_POSTS);
   return (
     <>
-      {popular.error ? <section><Failed message={`인기 글을 불러오지 못했어요. ${popular.error}`} onRetry={popular.retry} /></section> : null}
+      {popular.error ? <section><SectionFailed className={community.none} message={`인기 글을 불러오지 못했어요. ${popular.error}`} onRetry={popular.retry} /></section> : null}
       {best.length ? (
         <section>
           <Lead post={best[0]} label="이번 주 인기 글" />
@@ -96,7 +97,7 @@ export function Posts() {
       {latest.error || (!raised && rest.length) ? (
         <section>
           <Head title="새 글" more="게시판" href="/community/boards" />
-          {latest.error ? <Failed message={`새 글을 불러오지 못했어요. ${latest.error}`} onRetry={latest.retry} /> : <Rows posts={rest} />}
+          {latest.error ? <SectionFailed className={community.none} message={`새 글을 불러오지 못했어요. ${latest.error}`} onRetry={latest.retry} /> : <Rows posts={rest} />}
         </section>
       ) : null}
       {latest.value && best.length + fresh.length < FEW ? <Starters /> : null}

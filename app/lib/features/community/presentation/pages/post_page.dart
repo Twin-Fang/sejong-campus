@@ -12,6 +12,7 @@ import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../community_providers.dart';
@@ -53,10 +54,24 @@ class _Thread extends ConsumerStatefulWidget {
   ConsumerState<_Thread> createState() => _ThreadState();
 }
 
-class _ThreadState extends ConsumerState<_Thread> {
+typedef _Draft = ({String text, CommentTask? task});
+
+class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draft> {
   final _input = TextEditingController();
   final _focus = FocusNode();
   CommentTask? _task;
+
+  @override
+  String get draftName => '댓글 ${widget.id}';
+
+  @override
+  _Draft get draft => (text: _input.text, task: _task);
+
+  @override
+  set draft(_Draft kept) {
+    _input.text = kept.text;
+    _task = kept.task;
+  }
 
   @override
   void dispose() {

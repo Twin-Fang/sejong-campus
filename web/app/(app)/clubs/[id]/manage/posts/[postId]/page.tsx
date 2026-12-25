@@ -11,6 +11,7 @@ import { TextField } from "@/components/TextField";
 import { saveClubPost, type Club, type ClubPost, type ClubPostType } from "@/lib/api";
 import { seoulToday } from "@/lib/club";
 import { attempt } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { toast } from "@/lib/toast";
 import s from "../../../../clubs.module.css";
 import { ImagePicker } from "../../../../ImagePicker";
@@ -21,11 +22,11 @@ const NEW = "new";
 /** 모집 글과 소식 쓰기. old를 주면 고친다 */
 function PostForm({ club, type, old }: { club: Club; type: ClubPostType; old?: ClubPost }) {
   const router = useRouter(), recruit = type === "RECRUIT";
-  const [title, setTitle] = useState(old?.title ?? ""), [content, setContent] = useState(old?.content ?? "");
-  const [startsOn, setStartsOn] = useState(old?.startsOn ?? (recruit ? seoulToday() : "")), [endsOn, setEndsOn] = useState(old?.endsOn ?? "");
-  const [always, setAlways] = useState(recruit && !!old && !old.endsOn);
-  const [target, setTarget] = useState(old?.target ?? ""), [applyMethod, setApplyMethod] = useState(old?.applyMethod ?? ""), [linkUrl, setLinkUrl] = useState(old?.linkUrl ?? "");
-  const [image, setImage] = useState(old?.image ?? null), [sending, setSending] = useState(false);
+  const [title, setTitle] = useKept("title", old?.title ?? ""), [content, setContent] = useKept("content", old?.content ?? "");
+  const [startsOn, setStartsOn] = useKept("startsOn", old?.startsOn ?? (recruit ? seoulToday() : "")), [endsOn, setEndsOn] = useKept("endsOn", old?.endsOn ?? "");
+  const [always, setAlways] = useKept("always", recruit && !!old && !old.endsOn);
+  const [target, setTarget] = useKept("target", old?.target ?? ""), [applyMethod, setApplyMethod] = useKept("applyMethod", old?.applyMethod ?? ""), [linkUrl, setLinkUrl] = useKept("linkUrl", old?.linkUrl ?? "");
+  const [image, setImage] = useKept("image", old?.image ?? null), [sending, setSending] = useState(false);
   const link = linkUrl.trim(), last = always ? "" : endsOn, badUrl = !!link && !link.startsWith("https://"), badDates = !!startsOn && !!last && last < startsOn;
   const filled = recruit ? !!startsOn && (always || !!last) && (!!applyMethod.trim() || !!link) : !!content.trim();
   const ready = !!title.trim() && filled && !badUrl && !badDates && !sending;

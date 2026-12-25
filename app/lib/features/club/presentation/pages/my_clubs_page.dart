@@ -32,12 +32,17 @@ class MyClubsPage extends ConsumerWidget {
         },
         child: _content(context, mine, {for (final club in clubs) club.id: club}),
       ),
-      _ when error != null => MessageView.error(
-        error,
-        onRetry: () {
-          ref.invalidate(myClubsProvider);
-          ref.invalidate(clubListProvider);
-        },
+      // 떠 있는 하단 메뉴가 버튼을 가리지 않게 비운다
+      _ when error != null => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: MessageView.error(
+          error,
+          title: '내 동아리를 불러오지 못했어요',
+          onRetry: () {
+            ref.invalidate(myClubsProvider);
+            ref.invalidate(clubListProvider);
+          },
+        ),
       ),
       _ => const SkeletonSections(),
     };

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { ApiError, searchLectures, type Lecture, type ReviewedCourse, type Term } from "@/lib/api";
 import { coursePath } from "@/lib/courseReview";
@@ -24,6 +25,7 @@ export function LectureSearch({ term, asked, chosen, busy, open, onClose, onPrev
   const [onlyFree, setOnlyFree] = useState(false);
   const [category, setCategory] = useState("");
   const [opened, setOpened] = useState("");
+  const [tries, setTries] = useState(0);
   const [shownCount, setShownCount] = useState(COURSE_STEP);
   useEffect(() => {
     let alive = true;
@@ -39,7 +41,7 @@ export function LectureSearch({ term, asked, chosen, busy, open, onClose, onPrev
         (err) => { if (alive) setError(err instanceof ApiError ? err.message : "지금은 강의를 찾지 못했어요. 잠시 뒤 다시 시도해 주세요."); });
     }, query ? TYPING_MS : 0);
     return () => { alive = false; clearTimeout(timer); };
-  }, [term, query]);
+  }, [term, query, tries]);
 
   const lectures = found?.lectures ?? [];
   const categories = [...new Set(lectures.map((it) => it.category))];
@@ -48,9 +50,9 @@ export function LectureSearch({ term, asked, chosen, busy, open, onClose, onPrev
   const courses = groupByCourse(matched);
   // 다음 학기는 시간이 나중에 올라와서 대부분 비어 있을 수 있다
   const isMostlyUnscheduled = lectures.filter((it) => !it.slots.length).length > lectures.length / 2;
-  const status = error || (!found ? "강의를 불러오고 있어요."
+  const status = !found ? "강의를 불러오고 있어요."
     : !courses.length ? "맞는 강의를 찾지 못했어요. 다른 말로 찾거나 고른 조건을 풀어 보세요."
-      : `${found.query ? "" : "내 학과의 "}과목 ${courses.length}개, 분반 ${matched.length}개${found.total > lectures.length ? "예요. 더 자세히 적으면 좁혀져요." : ""}`);
+      : `${found.query ? "" : "내 학과의 "}과목 ${courses.length}개, 분반 ${matched.length}개${found.total > lectures.length ? "예요. 더 자세히 적으면 좁혀져요." : ""}`;
 
   return (
     <section className={s.search} data-open={open || undefined} aria-label="강의 찾기" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
@@ -63,10 +65,10 @@ export function LectureSearch({ term, asked, chosen, busy, open, onClose, onPrev
         </p>
       </div>
       <div className={s.results}>
-        <p className={s.count} role="status">{status}</p>
-        {isMostlyUnscheduled ? <p className={s.warn}>아직 시간이 정해지지 않은 강의가 많아요. 시간이 없으면 겹치는지 확인할 수 없어요.</p> : null}
+        {error ? <SectionFailed message={error} onRetry={() => { setError(""); setTries((n) => n + 1); }} /> : <p className={s.count} role="status">{status}</p>}
+        {!error && isMostlyUnscheduled ? <p className={s.warn}>아직 시간이 정해지지 않은 강의가 많아요. 시간이 없으면 겹치는지 확인할 수 없어요.</p> : null}
         <ul className={s.courses}>
-          {courses.slice(0, shownCount).map((sections) => {
+          {(error ? [] : courses).slice(0, shownCount).map((sections) => {
             const course = sections[0], isOpen = opened === course.courseNumber, mine = sections.find(has);
             const isBlocked = !mine && sections.every((it) => conflictOf(it, chosen));
             const hasManyDepartments = sections.some((it) => it.department !== course.department);
@@ -102,7 +104,7 @@ export function LectureSearch({ term, asked, chosen, busy, open, onClose, onPrev
             );
           })}
         </ul>
-        {courses.length > shownCount ? <Button className={s.wide} onClick={() => setShownCount(shownCount + COURSE_STEP * 2)}>과목 더 보기</Button> : null}
+        {!error && courses.length > shownCount ? <Button className={s.wide} onClick={() => setShownCount(shownCount + COURSE_STEP * 2)}>과목 더 보기</Button> : null}
       </div>
     </section>
   );

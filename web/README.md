@@ -39,6 +39,18 @@ Next.js 16.5.3(App Router), React 19.3.1, TypeScript 5, Three.js 0.187, `@seed-d
 - 되풀이되지 않는 값은 변수로 만들지 않고 숫자로 쓴다.
 - 여러 값 중에서 고르는 칩은 `components/Chip.tsx`를 쓴다. 늘어놓는 간격만 감싸는 쪽에서 정한다.
 
+## 실패를 알리는 법
+
+| 상황 | 쓰는 것 |
+|---|---|
+| 화면 전체를 못 불러옴 | `<LoadFailed title="글을 불러오지 못했어요" desc={reasonOf(err)} />` |
+| 화면의 한 구역만 못 불러옴 | `<SectionFailed message={`글을 불러오지 못했어요. ${reasonOf(err)}`} onRetry={reload} />`. 빈 목록이나 0으로 보이지 않는다 |
+| 누른 일이 실패함(저장, 보내기) | `attempt()`나 `toastError()`. 적던 내용은 그대로 둔다 |
+| 로그인이 풀림(401) | 화면에서 다루지 않는다. `lib/api.ts`가 알리고 `MeGate`가 로그인으로 보냈다가 보던 곳으로 돌아온다. 로그인 없이 열리는 화면은 그대로 둔다 |
+
+- 두 컴포넌트는 `components/state/AppStates.tsx`에 있다. `onRetry`를 주지 않으면 화면을 새로 연다. 여백과 글자 크기는 `className`으로 바꾸고, 버튼을 가득 채우려면 `wide`를 준다.
+- 글을 적는 칸은 `useState` 대신 `lib/kept.ts`의 `useKept("이름", 처음 값)`을 쓴다. 쓰는 중에 로그인이 풀려도 다시 로그인하면 적던 값이 돌아온다.
+
 ## 고정 응답
 
 - `NEXT_PUBLIC_MOCK=1`이면 `lib/api.ts`의 함수가 서버 대신 `lib/mock.ts`의 고정 응답을 돌려준다. 화면은 `lib/api.ts`만 부른다.

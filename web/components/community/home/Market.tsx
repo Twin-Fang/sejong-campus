@@ -4,10 +4,11 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Thumb } from "@/components/market/Items";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getMarketItems, type MarketItem } from "@/lib/api";
 import { summaryOf, won } from "@/lib/market";
 import { useLoad } from "@/lib/useLoad";
-import { Failed } from "../Failed";
+import community from "../community.module.css";
 import { Head } from "./Head";
 import h from "./home.module.css";
 
@@ -22,7 +23,7 @@ export function Market() {
   return (
     <section className={few || error ? h.side : h.wide}>
       <Head title="장터" more="둘러보기" href="/market" />
-      {error ? <Failed message={`장터 글을 불러오지 못했어요. ${error}`} onRetry={retry} />
+      {error ? <SectionFailed className={community.none} message={`장터 글을 불러오지 못했어요. ${error}`} onRetry={retry} />
         : !value ? <ul className={h.items} inert>{THREE.map((i) => <li key={i}><div><span className={h.blank} /><strong><Skeleton w="80%" /></strong><b><Skeleton w="50%" /></b></div></li>)}</ul>
         : (
           <ul className={h.items}>

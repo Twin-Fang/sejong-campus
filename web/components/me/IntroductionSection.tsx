@@ -7,6 +7,7 @@ import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, saveIntroduction, type Introduction } from "@/lib/api";
 import { EMPTY_INTRODUCTION, LINK_FIELDS, toLink, type LinkKey } from "@/lib/introduction";
+import { useKept } from "@/lib/kept";
 import { useMe, useSetMe } from "@/lib/me";
 import { toast, toastError } from "@/lib/toast";
 import { AvatarSection } from "./AvatarSection";
@@ -19,10 +20,10 @@ const linkInputs = (from: Introduction): Record<LinkKey, string> => ({ github: f
 export function IntroductionSection() {
   const me = useMe(), setMe = useSetMe();
   const saved = me.introduction ?? EMPTY_INTRODUCTION;
-  const [headline, setHeadline] = useState(saved.headline);
-  const [about, setAbout] = useState(saved.about);
-  const [links, setLinks] = useState(() => linkInputs(saved));
-  const [published, setPublished] = useState(saved.published);
+  const [headline, setHeadline] = useKept("headline", saved.headline);
+  const [about, setAbout] = useKept("about", saved.about);
+  const [links, setLinks] = useKept("links", linkInputs(saved));
+  const [published, setPublished] = useKept("published", saved.published);
   const [wrong, setWrong] = useState<LinkKey | null>(null);
   const [busy, setBusy] = useState(false);
   const path = `/members/${me.id}`;

@@ -62,10 +62,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       body: items != null
           ? _list(items)
           : async.hasError && !async.isLoading
-          ? MessageView(
-              message: errorMessageOf(async.error!),
-              actionLabel: '다시 시도하기',
-              onAction: () => ref.invalidate(notificationsProvider),
+          ? MessageView.error(
+              async.error!,
+              title: '알림을 불러오지 못했어요',
+              onRetry: () => ref.invalidate(notificationsProvider),
             )
           : const SkeletonList(row: SkeletonRow(lines: [.75, .5, .35])),
     );

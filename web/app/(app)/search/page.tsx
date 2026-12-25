@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/Button";
 import { Composer, composerNote } from "@/components/Composer";
 import { Icon } from "@/components/Icon";
 import { Turn, type TurnData } from "@/components/search/Turn";
+import { SectionFailed } from "@/components/state/AppStates";
 import { ApiError, getSaves, getSearchHistory, search } from "@/lib/api";
 import { takePendingQuestion } from "@/lib/ask";
 import { reasonOf } from "@/lib/community";
@@ -74,7 +74,7 @@ export default function SearchPage() {
   return (
     <div className={s.sr}>
       <div className={s.thread} ref={thread} aria-live="polite">
-        {historyError ? <div><p className={s.sub}>지난 질문을 불러오지 못했어요. {historyError}</p><Button className={s.retry} onClick={() => { setHistoryError(""); loadHistory(); }}>다시 시도하기</Button></div> : null}
+        {historyError ? <SectionFailed message={`지난 질문을 불러오지 못했어요. ${historyError}`} onRetry={() => { setHistoryError(""); loadHistory(); }} /> : null}
         {historyLoaded && turns.length === 0 ? <p className={s.sub}>물어본 질문과 답이 여기에 모여요.</p> : null}
         {turns.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => void run(t.id, t.question)} />)}
       </div>

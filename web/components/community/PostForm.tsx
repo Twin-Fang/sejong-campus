@@ -5,13 +5,14 @@ import { useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { SectionFailed } from "@/components/state/AppStates";
 import { createPost, getBoards, putPost, type AuthorDisplay, type Board, type Post } from "@/lib/api";
 import { attempt, canWrite, DISPLAYS, myLabel, SPACES, topicOf } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { useMe } from "@/lib/me";
 import { useLoad } from "@/lib/useLoad";
 import { AttachmentField } from "./AttachmentField";
 import s from "./community.module.css";
-import { Failed } from "./Failed";
 
 // 관리자가 공간을 정하지 않은 게시판도 글을 쓰고 고칠 수 있어야 한다
 const NO_SPACE = "NONE", GROUPS = [...SPACES, { value: NO_SPACE, label: "그 밖" }];
@@ -20,11 +21,11 @@ const NO_SPACE = "NONE", GROUPS = [...SPACES, { value: NO_SPACE, label: "그 밖
 export function PostForm({ post, boardId, space }: { post?: Post; boardId?: string | null; space?: string | null }) {
   const me = useMe(), router = useRouter();
   const { value: boards = [], error, retry } = useLoad(getBoards);
-  const [board, setBoard] = useState(post?.boardId ?? boardId ?? null);
-  const [picked, setPicked] = useState(space ?? null);
-  const [title, setTitle] = useState(post?.title ?? ""), [content, setContent] = useState(post?.content ?? "");
-  const [display, setDisplay] = useState<AuthorDisplay>("PARTIAL");
-  const [files, setFiles] = useState(post?.files ?? []), [uploading, setUploading] = useState(false);
+  const [board, setBoard] = useKept("board", post?.boardId ?? boardId ?? null);
+  const [picked, setPicked] = useKept("picked", space ?? null);
+  const [title, setTitle] = useKept("title", post?.title ?? ""), [content, setContent] = useKept("content", post?.content ?? "");
+  const [display, setDisplay] = useKept<AuthorDisplay>("display", "PARTIAL");
+  const [files, setFiles] = useKept("files", post?.files ?? []), [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   // 해가 바뀌어 새로 쓸 수 없어도, 전에 쓴 글은 그 게시판에서 고친다
   const choices = boards.filter((b) => canWrite(b) || b.id === post?.boardId);
@@ -50,7 +51,7 @@ export function PostForm({ post, boardId, space }: { post?: Post; boardId?: stri
     <form className={s.form} onSubmit={send}>
       <BackLink className={`${s.back} hit`} />
       <h1>{post ? "글 고치기" : "글쓰기"}</h1>
-      {error ? <Failed message={`게시판을 불러오지 못했어요. ${error}`} onRetry={retry} /> : (
+      {error ? <SectionFailed className={s.none} message={`게시판을 불러오지 못했어요. ${error}`} onRetry={retry} /> : (
         <div className={s.pick}>
           <div className={s.chips} role="group" aria-label="공간 고르기">
             {GROUPS.filter((g) => choices.some((b) => groupOf(b) === g.value)).map((g) => <Chip key={g.value} selected={g.value === group} onClick={() => { if (g.value !== group) { setPicked(g.value); setBoard(null); } }}>{g.label}</Chip>)}

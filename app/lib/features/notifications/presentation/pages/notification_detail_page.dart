@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -40,10 +39,10 @@ class _NotificationDetailPageState extends ConsumerState<NotificationDetailPage>
       body: detail != null
           ? _content(context, detail)
           : async.hasError && !async.isLoading
-          ? MessageView(
-              message: errorMessageOf(async.error!),
-              actionLabel: '다시 시도하기',
-              onAction: () => ref.invalidate(notificationDetailProvider(widget.id)),
+          ? MessageView.error(
+              async.error!,
+              title: '알림을 불러오지 못했어요',
+              onRetry: () => ref.invalidate(notificationDetailProvider(widget.id)),
             )
           : const SkeletonList(
               header: [

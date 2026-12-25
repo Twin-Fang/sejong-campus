@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/section_failed.dart';
+import '../../../../core/errors/app_exception.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../community/presentation/providers/community_data_providers.dart';
 import '../../../community/presentation/widgets/post_row.dart';
@@ -28,6 +30,11 @@ class CommunitySection extends ConsumerWidget {
           ? const _Posts()
           : me == null && (student?.isLoading ?? false)
           ? const Skeleton()
+          : me == null && (student?.hasError ?? false)
+          ? SectionFailed(
+              '커뮤니티 글을 불러오지 못했어요. ${errorMessageOf(student!.error!)}',
+              onRetry: () => ref.invalidate(meProvider),
+            )
           : SectionNote(keepWords('세종대 학생끼리 묻고 이야기하는 곳이에요. 이름을 얼마나 보여 줄지 글마다 골라요.')),
     );
   }

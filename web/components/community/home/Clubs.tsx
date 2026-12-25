@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { ClubLogo } from "@/app/(app)/clubs/ClubLogo";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getClubs, type ClubSummary } from "@/lib/api";
 import { byRecruit, DIVISIONS, recruitLabel, seoulToday } from "@/lib/club";
 import { daysLeft } from "@/lib/notice";
 import { useLoad } from "@/lib/useLoad";
-import { Failed } from "../Failed";
+import community from "../community.module.css";
 import { Head } from "./Head";
 import h from "./home.module.css";
 
@@ -43,7 +44,7 @@ export function Clubs({ always }: { always: boolean }) {
   return (
     <section className={h.side}>
       <Head title="동아리" more="둘러보기" href="/clubs" desc={!value ? undefined : open.length ? `지금 ${open.length}곳이 모집하고 있어요` : "모집이 시작되면 여기에 모아 드려요"} />
-      {error ? <Failed message={`동아리를 불러오지 못했어요. ${error}`} onRetry={retry} />
+      {error ? <SectionFailed className={community.none} message={`동아리를 불러오지 못했어요. ${error}`} onRetry={retry} />
         : !value ? <ul className={h.clubs} inert>{THREE.map((i) => <li key={i}><div><Skeleton w="var(--logo)" h="var(--logo)" radius="full" /><span><strong><Skeleton w="5em" /></strong></span></div></li>)}</ul>
         : <>{open.length ? <Recruits clubs={open} today={today} /> : null}{always || !open.length ? <Divisions clubs={value} /> : null}</>}
     </section>

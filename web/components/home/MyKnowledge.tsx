@@ -13,7 +13,7 @@ const SAY = "점에 마우스를 올리거나 눌러 보세요.", NEW_ROWS = 3;
 const FIELDS = [["gpa", "평점을"], ["language", "어학 점수를"], ["secondMajor", "복수전공·부전공을"]] as const;
 
 /** 내 브레인(풀블리드 띠): 나 → 관심 분야 → 공지 그래프, 같은 내용의 숫자, 지난 방문 뒤 새로 붙은 공지, 지원 자격 정보를 얼마나 넣었는지. */
-export function MyKnowledge({ knowledge, unlocks, me }: { knowledge: HomeData["knowledge"]; unlocks: HomeData["unlocks"]; me: Me }) {
+export function MyKnowledge({ knowledge, unlocks, me }: { knowledge: NonNullable<HomeData["knowledge"]>; unlocks: HomeData["unlocks"]; me: Me }) {
   const seen = useLastSeen("cg_home_seen");
   const [now] = useState(() => new Date());
   const [hot, setHot] = useState<Hot>(null);

@@ -15,6 +15,7 @@ import { LoadFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, createExam, getCreditRewards, getWritableCourses, type Attachment, type CreditRewards, type ExamKind, type WritableCourses } from "@/lib/api";
 import { KINDS } from "@/lib/exam";
+import { useKept } from "@/lib/kept";
 import { toast, toastError } from "@/lib/toast";
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png";
@@ -24,11 +25,11 @@ export default function UploadExamPage() {
   const router = useRouter();
   const [found, setFound] = useState<WritableCourses | null>(null);
   const [error, setError] = useState("");
-  const [picked, setPicked] = useState<WritableCourses["courses"][number] | null>(null);
-  const [kind, setKind] = useState<ExamKind | null>(null);
-  const [instructor, setInstructor] = useState("");
-  const [description, setDescription] = useState("");
-  const [files, setFiles] = useState<Attachment[]>([]);
+  const [picked, setPicked] = useKept<WritableCourses["courses"][number] | null>("picked", null);
+  const [kind, setKind] = useKept<ExamKind | null>("kind", null);
+  const [instructor, setInstructor] = useKept("instructor", "");
+  const [description, setDescription] = useKept("description", "");
+  const [files, setFiles] = useKept<Attachment[]>("files", []);
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rewards, setRewards] = useState<CreditRewards | null>(null);

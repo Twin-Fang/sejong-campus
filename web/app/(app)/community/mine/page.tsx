@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button } from "@/components/Button";
 import s from "@/components/community/community.module.css";
-import { Failed } from "@/components/community/Failed";
 import { PostRow } from "@/components/community/PostRow";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getCommunityNotifications, getMyPosts, type CommunityNotification, type PageOf } from "@/lib/api";
 import { ago, attempt } from "@/lib/community";
@@ -50,14 +50,14 @@ function Alerts({ first }: { first: PageOf<CommunityNotification> }) {
 
 function AlertsTab() {
   const { value, error, retry } = useLoad(loadFirst);
-  if (error) return <Failed message={`알림을 불러오지 못했어요. ${error}`} onRetry={retry} />;
+  if (error) return <SectionFailed className={s.none} message={`알림을 불러오지 못했어요. ${error}`} onRetry={retry} />;
   if (!value) return <Waiting><ul className={s.alerts}>{[...THREE, 3, 4].map((i) => <li key={i}><a><strong><Skeleton w="65%" /></strong><p><Skeleton w="85%" /></p><small><Skeleton w="10em" /></small></a></li>)}</ul></Waiting>;
   return <Alerts first={value} />;
 }
 
 function PostsTab() {
   const { value, error, retry } = useLoad(getMyPosts);
-  if (error) return <Failed message={`내가 쓴 글을 불러오지 못했어요. ${error}`} onRetry={retry} />;
+  if (error) return <SectionFailed className={s.none} message={`내가 쓴 글을 불러오지 못했어요. ${error}`} onRetry={retry} />;
   if (!value) return <Waiting><ul className={s.rows}>{THREE.map((i) => <li key={i}><div className={s.row}><strong><Skeleton w="60%" /></strong><p><Skeleton /></p><span className={s.meta}><Skeleton w="45%" /></span></div></li>)}</ul></Waiting>;
   if (!value.content.length) return <div className={s.none}><p>첫 글을 써 보세요.</p><Link href="/community/write" className={ui.btn}>글쓰기</Link></div>;
   return <ul className={s.rows}>{value.content.map((p) => <PostRow key={p.id} post={p} showBoard />)}</ul>;

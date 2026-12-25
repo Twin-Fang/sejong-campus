@@ -5,17 +5,18 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { ApiError, type CourseReviewInput, type ExamStyle, type Workload } from "@/lib/api";
 import { EXAMS, WORKLOADS } from "@/lib/courseReview";
+import { useKept } from "@/lib/kept";
 import { toastError } from "@/lib/toast";
 import { InstructorField } from "./InstructorField";
 import s from "./review.module.css";
 
 /** 강의평 쓰기와 고치기. */
 export function ReviewForm({ courseNumber, first, submitLabel, onSubmit, onCancel }: { courseNumber: string; first?: CourseReviewInput; submitLabel: string; onSubmit: (body: CourseReviewInput) => Promise<void>; onCancel: () => void }) {
-  const [instructor, setInstructor] = useState(first?.instructor ?? "");
-  const [rating, setRating] = useState(first?.rating ?? 0);
-  const [workload, setWorkload] = useState<Workload | null>(first?.workload ?? null);
-  const [exam, setExam] = useState<ExamStyle | null>(first?.exam ?? null);
-  const [content, setContent] = useState(first?.content ?? "");
+  const [instructor, setInstructor] = useKept(`${courseNumber} instructor`, first?.instructor ?? "");
+  const [rating, setRating] = useKept(`${courseNumber} rating`, first?.rating ?? 0);
+  const [workload, setWorkload] = useKept<Workload | null>(`${courseNumber} workload`, first?.workload ?? null);
+  const [exam, setExam] = useKept<ExamStyle | null>(`${courseNumber} exam`, first?.exam ?? null);
+  const [content, setContent] = useKept(`${courseNumber} content`, first?.content ?? "");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
+import { SectionFailed } from "@/components/state/AppStates";
 import { ApiError, consentCompetency, type Competency } from "@/lib/api";
 import { toastError } from "@/lib/toast";
 import c from "./competency.module.css";
@@ -11,7 +12,7 @@ const BASE_LABEL = { ALL: "전체 회원", MAJOR: "우리 학과", GRADE: "같�
 const points = (value: number) => Math.round(value).toLocaleString("ko-KR");
 
 /** 두드림 역량 점수: 회원 사이의 순위와, 역량마다 회원 평균과의 차이. 점수는 로그인할 때 서버가 받아 둔다. */
-export function CompetencySection({ found, failed, onChange }: { found: Competency | null; failed: boolean; onChange: (value: Competency) => void }) {
+export function CompetencySection({ found, failed, onChange }: { found: Competency | null; failed: string; onChange: (value: Competency) => void }) {
   const [busy, setBusy] = useState(false);
 
   async function agree() {
@@ -36,7 +37,7 @@ export function CompetencySection({ found, failed, onChange }: { found: Competen
             <p className={c.agree}><Button variant="main" onClick={agree}>동의하고 점수 받기</Button></p>
           </>
         )
-        : failed ? <p className={s.none}>지금은 역량 점수를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p> : null}
+        : failed ? <SectionFailed message={`역량 점수를 불러오지 못했어요. ${failed}`} /> : null}
     </section>
   );
 }

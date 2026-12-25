@@ -8,6 +8,7 @@ import c from "@/components/community/community.module.css";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { deleteShowcase, getMyShowcases, type MyShowcase } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
@@ -39,7 +40,7 @@ export default function MyServicesPage() {
         <h1>내 신청</h1>
         <Link href="/services/new" className={c.write}><Icon name="pen" size={20} />내 앱 올리기</Link>
       </header>
-      {error ? <div className={c.none}><p>신청을 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>
+      {error ? <SectionFailed className={c.none} message={`신청을 불러오지 못했어요. ${error}`} />
         : !found ? <Waiting><ul className={s.rows}>{THREE.map((i) => <li key={i}><Skeleton w="4em" /><strong><Skeleton w="40%" /></strong><p><Skeleton w="75%" /></p><div className={s.rowActs}><Skeleton w="84px" h="44px" /><Skeleton w="72px" h="44px" /></div></li>)}</ul></Waiting>
         : !found.length ? <p className={c.none}>직접 만든 앱이나 사이트를 알려 보세요.</p>
         : (

@@ -34,7 +34,7 @@ class SessionInterceptor extends Interceptor {
 
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (_isExpired(err)) await _session.save(null);
+    if (_isExpired(err)) await _session.expire();
     handler.next(err);
   }
 
