@@ -46,6 +46,8 @@ public enum NotificationKind {
   CLUB_RECRUIT_TODAY(NotificationDomain.CLUB, "저장한 동아리의 마감 당일", true),
   CLUB_MEMBER(NotificationDomain.CLUB, "동아리 부원이 됐을 때", true),
   CLUB_APPLICATION(NotificationDomain.CLUB, "운영진 신청 결과", true),
+  FRIEND_REQUEST(NotificationDomain.FRIEND, "친구 요청을 받았을 때", true),
+  FRIEND_ADDED(NotificationDomain.FRIEND, "친구가 됐을 때", true),
   SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
   SERVICE(NotificationDomain.SERVICE, "점검과 장애 안내", true);
 

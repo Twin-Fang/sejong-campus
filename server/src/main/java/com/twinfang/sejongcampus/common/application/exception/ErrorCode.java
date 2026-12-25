@@ -102,6 +102,12 @@ public enum ErrorCode {
   CHAT_BLOCKED(HttpStatus.FORBIDDEN, "지금은 이 상대에게 메시지를 보낼 수 없어요."),
   CHAT_ROOM_FULL(HttpStatus.CONFLICT, "대화방에 300명이 모두 들어왔어요. 자리가 나면 들어올 수 있어요."),
   CHAT_TOO_FAST(HttpStatus.TOO_MANY_REQUESTS, "메시지를 빠르게 여러 번 보냈어요. 10초 뒤에 다시 보내 주세요."),
+  FRIEND_UNAVAILABLE(HttpStatus.NOT_FOUND, "지금은 이 학생과 친구를 맺을 수 없어요. 상대의 QR로 추가해 보세요."),
+  FRIEND_REQUEST_GONE(HttpStatus.NOT_FOUND, "취소된 요청이에요. 내가 친구 요청을 보낼 수 있어요."),
+  FRIEND_CODE_EXPIRED(HttpStatus.GONE, "시간이 지난 QR이에요. 친구에게 새 QR을 보여 달라고 해 주세요."),
+  OWN_FRIEND_CODE(HttpStatus.BAD_REQUEST, "내 QR이에요. 친구의 QR을 찍어 주세요."),
+  FRIEND_ONLY(HttpStatus.FORBIDDEN, "친구가 되면 대화할 수 있어요."),
+  FRIEND_SEARCH_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "짧은 시간에 많이 찾았어요. 1분 뒤에 다시 찾아 주세요."),
   SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요."),
   TOO_MANY_INQUIRIES(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 문의를 모두 보냈어요. 내일 다시 보내 주세요."),
   INQUIRY_CHANGED(HttpStatus.CONFLICT, "그사이 다른 관리자가 처리했어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");

@@ -11,7 +11,8 @@ import lombok.RequiredArgsConstructor;
 public enum ChatRoomKind {
   MARKET_DIRECT(ChatDomain.MARKET, true),
   MARKET_GROUP(ChatDomain.MARKET, false),
-  CLUB_GROUP(ChatDomain.CLUB, false);
+  CLUB_GROUP(ChatDomain.CLUB, false),
+  FRIEND_DIRECT(ChatDomain.FRIEND, true);
 
   private final ChatDomain domain;
   private final boolean direct;

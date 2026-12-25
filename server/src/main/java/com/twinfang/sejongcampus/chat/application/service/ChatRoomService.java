@@ -15,7 +15,7 @@ import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomReposito
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Participant;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
-import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityBlockRepository;
+import com.twinfang.sejongcampus.community.application.service.CommunityModerationService;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -49,7 +49,7 @@ public class ChatRoomService {
 
   private final ChatRoomRepository roomRepository;
   private final ChatMessageRepository messageRepository;
-  private final CommunityBlockRepository blockRepository;
+  private final CommunityModerationService moderationService;
   private final NotificationRepository notificationRepository;
   private final ApplicationEventPublisher eventPublisher;
   private final List<ChatRoomOwner> owners;
@@ -192,7 +192,7 @@ public class ChatRoomService {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }
     ChatEntrant blocked = roomRepository.findEntrant(roomId, participantId).orElseThrow(this::notFound);
-    blockRepository.create(memberId, blocked.memberId(), blocked.display());
+    moderationService.block(memberId, blocked.memberId(), blocked.display());
   }
 
   /** 방에 없는 사람에게는 방이 있는지도 알리지 않는다 */

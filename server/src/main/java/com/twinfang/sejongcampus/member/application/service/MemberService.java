@@ -100,6 +100,13 @@ public class MemberService {
     return member;
   }
 
+  @Transactional
+  public Member updateSearchable(UUID memberId, boolean searchable) {
+    Member member = getMember(memberId);
+    member.changeSearchable(searchable);
+    return member;
+  }
+
   // 비공개이거나 관리자가 가린 회원과 없는 회원을 구분해 알리지 않는다
   @Transactional(readOnly = true)
   public Member getPublishedMember(UUID memberId) {
