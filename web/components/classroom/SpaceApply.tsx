@@ -51,12 +51,13 @@ export function SpaceApply({ room, slot, hours, onBack, onReserved }: { room: Sp
     }
   }
 
-  if (reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect onConnected={() => setReason("")} />;
+  const back = <button type="button" className={s.back} onClick={onBack}><Icon name="arrow" />뒤로</button>;
+  if (reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect head={back} onConnected={() => setReason("")} />;
   // 신청이 됐는지 모를 때와 이미 찬 시간에는 같은 신청을 다시 보내지 않게 한다
   const unconfirmed = ["RESERVATION_UNCONFIRMED", "NO_SERVER"].includes(reason);
   return (
     <form className={a.page} noValidate onSubmit={submit}>
-      <button type="button" className={s.back} onClick={onBack}><Icon name="arrow" />뒤로</button>
+      {back}
       <h1>누구와 함께 써요?</h1>
       <p className={a.sub}>{spaceLabel(slot)} · {slotLabel(slot)}</p>
       <div className={s.form}>

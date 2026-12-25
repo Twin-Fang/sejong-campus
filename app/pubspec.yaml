@@ -22,6 +22,7 @@ dependencies:
   file_picker: ^13.6.3
   liquid_glass_widgets: ^1.33.0 # 하단 메뉴의 리퀴드 글라스
   stomp_dart_client: ^3.0.1 # 채팅의 실시간 연결(STOMP)
+  shared_preferences: ^2.5.6 # 앱을 지우면 함께 지워지는 새 설치 표시
 
 dev_dependencies:
   flutter_test:

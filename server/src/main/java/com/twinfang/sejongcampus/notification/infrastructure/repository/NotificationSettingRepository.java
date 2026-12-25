@@ -34,4 +34,10 @@ public interface NotificationSettingRepository extends JpaRepository<Notificatio
       update notification_setting set interests = array_append(interests, cast(:interest as varchar))
       where member_id = :memberId and interests is not null and not (:interest = any (interests))""", nativeQuery = true)
   void addInterest(UUID memberId, String interest);
+
+  @Modifying
+  @Query(value = """
+      update notification_setting set interests = array_remove(interests, cast(:interest as varchar))
+      where member_id = :memberId and interests is not null""", nativeQuery = true)
+  void removeInterest(UUID memberId, String interest);
 }

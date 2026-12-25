@@ -23,6 +23,7 @@ import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
 import { useMaybeMe } from "@/lib/me";
 import { useMissionBoard } from "@/lib/missions";
+import { localDate } from "@/lib/saves";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 import s from "./home.module.css";
 
@@ -61,7 +62,7 @@ export default function HomePage() {
   useEffect(() => {
     // 건물 응답을 받지 못하면 배경 지도만 그리고 안내 없이 그대로 쓴다
     getCampusMap().then(setCampus, () => setCampus(NO_MAP));
-    // 오늘 마감은 로그인 전에도 전체 기준으로 온다. 로그인하면 내 관심 기준으로 바뀌어서 다시 부른다
+    // 오늘 마감은 로그인 전에는 전체 기준이고, 로그인하면 저장했거나 지원할 수 있는 공지로 바뀌어서 다시 부른다
     getHome().then(setHome, () => setHome(NO_HOME));
     getSchedule(me ? getSaves() : Promise.resolve([])).then(setSchedule);
   }, [me]);
@@ -104,9 +105,12 @@ export default function HomePage() {
     router.push(me ? "/search" : "/login");
   }
   // 받지 못한 것과 정말 없는 것은 다르다. 받지 못했으면 "없어요"와 0건을 말하지 않는다
-  const failed = home === NO_HOME || campus === NO_MAP;
+  const failed = home === NO_HOME || home?.closingToday === null || campus === NO_MAP;
   const eligible = home?.eligibleNow ?? 0, mine = me !== null && home !== null && home !== NO_HOME;
   const found = mine && student ? [outside.contest, outside.activity].reduce((n, rows) => n + (Array.isArray(rows) ? rows.length : 0), 0) : 0;
+  // 앱의 홈과 같이, 오늘 끝나는 학사일정 가운데 신청만 마감으로 센다
+  const due = me && schedule ? schedule.filter((r) => !r.saved && r.to === localDate() && r.title.includes("신청")).map((r) => r.title) : [];
+  const closing = home?.closingToday ? home.closingToday.length + due.length : null;
   const open = home?.open ?? NO_HOME.open;
   const sections = [
     { id: "top", label: "처음" }, { id: "today", label: "오늘의 캠퍼스" },
@@ -123,7 +127,7 @@ export default function HomePage() {
         <CampusMap buildings={campus?.buildings ?? null} live={live} fitW={1.12} fitH={0.66} landmarks onPick={openBuilding} onReady={(m) => { map.current = m; }} />
         <div className={s.title}>
           <h1>지금 캠퍼스에서<br />무슨 일이 있나요?</h1>
-          {mine ? <p className={s.mine}>{me.name} 님, 오늘 마감이 <b>{home.closingToday.length}건</b>{eligible > 0 ? <>, 지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
+          {mine && schedule && (closing !== null || eligible > 0) ? <p className={s.mine}>{me.name} 님, {closing === null ? null : <>오늘 마감이 <b>{closing}건</b></>}{eligible > 0 ? <>{closing === null ? "" : ", "}지원할 수 있는 공지가 <b>{eligible}건</b></> : null} 있어요.</p> : null}
           {me && missions?.claimable ? <Link className={s.jump} href="/me#credit">받을 수 있는 {missions.claimable.toLocaleString("ko-KR")} 크레딧이 있어요<Icon name="arrow" /></Link> : null}
           {student && me?.grade?.trim() === "1" ? <Link className={s.jump} href="/freshman">1학년이 챙길 일 보기<Icon name="arrow" /></Link> : null}
           {/* 학교 밖 구역은 한참 아래라 첫 화면에서 바로 가게 한다 */}
@@ -135,7 +139,7 @@ export default function HomePage() {
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
       <Shortcuts />
-      {campus && home ? <TodayCampus events={campus.events.now} closing={home?.closingToday ?? []} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
+      {campus && home ? <TodayCampus events={campus.events.now} closing={home.closingToday ?? []} due={due} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
       {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} left={popped ? leftOpen : null} onView={(view) => { leftOpen = view; }} /> : null}
       {campus && home?.upcoming.length ? <UpcomingNotices rows={home.upcoming} /> : null}

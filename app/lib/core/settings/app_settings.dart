@@ -43,7 +43,7 @@ class AppSettings extends ChangeNotifier {
 
   bool get haptics => AppHaptics.enabled;
 
-  /// 첫 소개를 봤는지. 한 번 보면 다시 나오지 않는다.
+  /// 첫 소개를 봤는지. 한 번 보면 저절로는 다시 나오지 않는다.
   bool get introSeen => _introSeen;
 
   OpinionPrefix get opinionPrefix => _opinionPrefix;
@@ -88,6 +88,8 @@ class AppSettings extends ChangeNotifier {
   }
 
   Future<void> finishIntro() async {
+    // 설정에서 다시 본 때는 새 기능 안내를 그대로 둔다
+    if (_introSeen) return;
     _introSeen = true;
     // 방금 소개를 본 새 설치에는 모든 기능이 새것이라 따로 알리지 않는다
     await seeNewMenu();
