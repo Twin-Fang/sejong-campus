@@ -56,7 +56,7 @@ export function LectureSearch({ term, asked, chosen, busy, open, onClose, onPrev
 
   return (
     <section className={s.search} data-open={open || undefined} aria-label="강의 찾기" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
-      <div className={s.tools}>
+      <div className={s.searchTools}>
         <p className={s.finderHead}><b>강의 찾기</b><Button variant="link" onClick={onClose}>접기</Button></p>
         <TextField label="과목, 교수, 학과 이름이나 학수번호" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
         <p className={s.filters} role="group" aria-label="강의 거르기">

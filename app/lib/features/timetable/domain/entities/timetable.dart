@@ -33,6 +33,12 @@ typedef Timetable = ({
 /// 앞의 [openTermCount]개(다음 학기, 이번 학기)만 새로 짤 수 있다. 그 뒤는 시간표가 남아 있는 지난 학기다.
 const openTermCount = 2;
 
+/// 지금 수업하는 학기인지. 다음 학기 시간표에 오늘을 표시하면 헷갈린다.
+bool isRunning(int year, String termCode) {
+  final now = DateTime.now();
+  return year == now.year && (termCode == '10' ? now.month >= 3 && now.month <= 6 : now.month >= 9);
+}
+
 /// 지금 출석할 수 있는 수업. [until]부터는 출석할 수 없다.
 typedef Attending = ({String name, DateTime until});
 
