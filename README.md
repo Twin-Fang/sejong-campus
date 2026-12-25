@@ -1,7 +1,7 @@
 # 세종캠퍼스
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## 최신 버전 : v0.60.0 (2026-12-25)
+## 최신 버전 : v0.61.0 (2026-12-25)
 
 [![세캠: 흩어진 세종대 소식을 한곳에](https://twin-fang.github.io/sejong-campus/assets/og.jpg)](https://twin-fang.github.io/sejong-campus/)
 
