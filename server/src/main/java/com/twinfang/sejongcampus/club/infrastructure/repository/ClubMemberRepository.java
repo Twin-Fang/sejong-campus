@@ -48,6 +48,26 @@ public class ClubMemberRepository {
   public record SavedRecruit(UUID memberId, String clubName, LocalDate startsOn, LocalDate endsOn) {
   }
 
+  /** 부원이나 운영진 한 사람이 읽었거나 답했는지 */
+  public record PersonState(UUID memberId, String studentId, String major, String name, Avatar avatar, boolean done) {
+  }
+
+  public String getClubName(UUID clubId) {
+    return jdbcClient.sql("SELECT name FROM club WHERE id = :clubId").param("clubId", clubId).query(String.class).single();
+  }
+
+  /** 부원이거나 운영진인 동아리를 이름 순서로 준다 */
+  public List<UUID> findClubIds(UUID memberId) {
+    return jdbcClient.sql("SELECT c.id FROM club_person p JOIN club c ON c.id = p.club_id WHERE p.member_id = :memberId ORDER BY c.name")
+        .param("memberId", memberId)
+        .query(UUID.class).list();
+  }
+
+  /** 부원과 운영진을 합친 사람 수 */
+  public int countPeople(UUID clubId) {
+    return jdbcClient.sql("SELECT count(*) FROM club_person WHERE club_id = :clubId").param("clubId", clubId).query(Integer.class).single();
+  }
+
   /** 소속과 채팅방이 바뀌는 동안 같은 동아리의 다른 변경을 기다리게 한다. 동아리를 가리키는 줄을 넣는 일은 막지 않는다 */
   public void lock(UUID clubId) {
     jdbcClient.sql("SELECT id FROM club WHERE id = :clubId FOR NO KEY UPDATE").param("clubId", clubId).query(UUID.class).optional();
