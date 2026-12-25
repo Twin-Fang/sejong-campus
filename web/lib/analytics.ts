@@ -1,6 +1,6 @@
 // 화면별 이용 통계(GA4). 번호가 든 주소는 /clubs/:id처럼 바꾸고, 검색어와 화면 제목은 보내지 않는다.
 // 스트림의 "향상된 측정"은 꺼 둔다. 켜면 주소가 바뀔 때마다 원래 주소가 한 번 더 간다
-const GA_ID = "G-PENDING";
+const GA_ID = "G-5STNB1N2YP";
 const HOST = "www.sejong-campus.chuseok22.com";
 
 type Params = Record<string, string | string[] | undefined>;
