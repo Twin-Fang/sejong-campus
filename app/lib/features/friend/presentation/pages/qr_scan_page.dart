@@ -103,7 +103,7 @@ class _QrScanPageState extends State<QrScanPage> {
           child: MobileScanner(
             key: ValueKey(_attempt),
             onDetect: (found) => _read(found.barcodes.firstOrNull?.rawValue),
-            placeholderBuilder: (_) => const ColoredBox(color: Colors.black),
+            placeholderBuilder: (_) => const ColoredBox(color: Colors.black, child: SizedBox.expand()),
             overlayBuilder: (_, _) => const _Frame(),
             errorBuilder: (_, error) {
               _failed = true;
