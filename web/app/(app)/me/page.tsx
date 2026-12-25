@@ -39,14 +39,14 @@ export default function MePage() {
   const [credit, setCredit] = useState<Loaded<Credit>>(WAITING);
   const view = (Object.keys(VIEWS) as View[]).find((key) => key === hash) ?? null;
   const [academicChanges, setAcademicChanges] = useState(0);
-  // 조건을 고치거나 학교 성적을 새로 받으면(철회해도) 지원할 수 있는 공지가 달라져서 다시 받는다. 받는 동안에는 앞의 값을 그대로 보인다
+  // 조건이나 관심 분야를 고치거나 학교 성적을 새로 받으면(철회해도) 지원할 수 있는 공지가 달라져서 다시 받는다. 받는 동안에는 앞의 값을 그대로 보인다
   useEffect(() => {
     let alive = true;
     Promise.all([getActivity(), getRecommended()]).then(
       ([{ eligibleNow, unlocks }, recommended]) => { if (alive) setEligible({ value: { eligibleNow, unlocks, recommended }, failed: "" }); },
       (err) => { if (alive) setEligible(failedWith(err)); });
     return () => { alive = false; };
-  }, [me.gpa, me.language, me.secondMajor, academicChanges]);
+  }, [me.gpa, me.language, me.secondMajor, me.interests, academicChanges]);
   useEffect(() => {
     let alive = true;
     getAcademic().then((value) => { if (alive) setAcademic({ value, failed: "" }); }, (err) => { if (alive) setAcademic(failedWith(err)); });

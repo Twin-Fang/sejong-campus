@@ -833,6 +833,8 @@ export const saveAvatar = (avatar: AvatarCode) => (MOCK ? mock.saveAvatar(avatar
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
 export const reportProfile = (memberId: string, reason: ReportReason) => request("PUT", `/api/members/${encodeURIComponent(memberId)}/report`, { reason });
+/** 하나는 남아야 해서 마지막 분야는 서버가 막는다 */
+export const removeInterest = (code: string) => (MOCK ? mock.removeInterest(code) : request<Me>("DELETE", `/api/me/interests/${encodeURIComponent(code)}`));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
@@ -1193,7 +1195,6 @@ export type AnswerFeedbackSummary = { likes: number; dislikes: number; reasons: 
 export const getAnswerFeedbacks = (rating: AnswerRating, page: number) => request<Paged<AnswerFeedback>>("GET", `/api/admin/answer-feedbacks?rating=${rating}&page=${page}`);
 export const getAnswerFeedbackSummary = () => request<AnswerFeedbackSummary>("GET", "/api/admin/answer-feedbacks/summary");
 
-// 문의와 오류 제보(#832). environment는 오류 제보에만 있고, 화면에 보인 글자를 그대로 보낸다
 // 알림함. 앱의 알림함과 같은 목록이다. path가 없고 공지가 있으면 묶음 알림이라 그 공지들을 보여 준다
 export type InboxItem = { id: string; title: string; body: string; path: string | null; read: boolean; createdAt: string; noticeCount: number };
 const INBOX = "/api/me/notifications";
@@ -1204,6 +1205,7 @@ export const countInbox = () => request<{ count: number }>("GET", `${INBOX}/unre
 export const readInboxItem = (id: string) => request("PUT", `${INBOX}/${encodeURIComponent(id)}/read`);
 export const readInbox = () => request("PUT", `${INBOX}/read`);
 
+// 문의와 오류 제보(#832). environment는 오류 제보에만 있고, 화면에 보인 글자를 그대로 보낸다
 export type InquiryType = "QUESTION" | "BUG";
 export type InquiryStatus = "OPEN" | "IN_PROGRESS" | "DONE";
 export type InquiryEnvironment = { client: string | null; device: string | null; screen: string | null };
