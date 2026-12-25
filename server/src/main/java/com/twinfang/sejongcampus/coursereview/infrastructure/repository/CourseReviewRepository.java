@@ -196,13 +196,15 @@ public class CourseReviewRepository {
           AND EXISTS (SELECT 1 FROM course_review_report p WHERE p.review_id = r.id AND p.handled_at IS NULL)
         """;
     List<ReportedReviewResponse> found = jdbcClient.sql("""
-            SELECT r.id, r.course_name, r.instructor, r.rating, r.content, r.created_at, r.hidden_at, r.hidden_by
-            FROM course_review r
+            SELECT r.id, r.course_name, r.instructor, r.rating, r.content, r.created_at, r.hidden_at, r.hidden_by,
+              r.member_id, m.student_id, m.name
+            FROM course_review r JOIN member m ON m.id = r.member_id
             """ + where + "ORDER BY r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query((rs, row) -> new ReportedReviewResponse(rs.getObject("id", UUID.class), rs.getString("course_name"),
             rs.getString("instructor"), rs.getInt("rating"), rs.getString("content"),
+            rs.getObject("member_id", UUID.class), rs.getString("student_id"), rs.getString("name"),
             List.of(), instant(rs, "created_at"), instant(rs, "hidden_at"),
             rs.getString("hidden_by")))
         .list();

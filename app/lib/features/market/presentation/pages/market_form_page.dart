@@ -32,7 +32,7 @@ import '../widgets/bottom_dock.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/photo_field.dart';
 
-const _maxPrice = 1000000;
+const _maxPrice = 100000000;
 const _nextPath = 'M9 6l6 6-6 6';
 const _alertPath = 'M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1';
 
@@ -98,6 +98,7 @@ class _FormState extends ConsumerState<_Form> {
   late int _capacity = _item?.capacity ?? 4;
   late DateTime? _deadline = _item?.deadline;
   late List<MarketImage> _images = widget.detail?.images ?? const [];
+  final _priceErrorKey = GlobalKey();
   var _display = AuthorDisplay.partial;
   var _uploading = false;
   var _sending = false;
@@ -262,8 +263,8 @@ class _FormState extends ConsumerState<_Form> {
       onSelect: (brandNew) => setState(() => _brandNew = brandNew),
     ),
     FieldPair(
-      first: _money('가격', hint: '0이면 나눔'),
-      second: _text('만날 곳', _place, maxLength: 50),
+      money: _money('가격', hint: '0이면 나눔'),
+      other: _text('만날 곳', _place, maxLength: 50),
     ),
     ?_priceError(),
     _description('설명', hint: '언제 샀는지, 긁히거나 고장 난 곳이 있는지 적어 주세요'),
@@ -272,7 +273,7 @@ class _FormState extends ConsumerState<_Form> {
   List<Widget> _groupBuy() => [
     _text('무엇을 같이 살까요?', _title, maxLength: 100),
     _text('상품 링크', _link, maxLength: 500, hint: '판매 페이지 주소를 붙여 넣어 주세요', keyboardType: TextInputType.url),
-    FieldPair(first: _money('1명이 낼 돈'), second: _people('모을 인원 (나 포함)')),
+    FieldPair(money: _money('1명이 낼 돈'), other: _people('모을 인원 (나 포함)')),
     ?_priceError(),
     if (_amount case final amount? when amount > 0 && amount <= _maxPrice)
       Text('모두 모이면 ${commaText(amount * _capacity)}원이에요.', style: Theme.of(context).textTheme.bodyMedium),
@@ -294,8 +295,9 @@ class _FormState extends ConsumerState<_Form> {
   List<Widget> _errand() => [
     const _ForbiddenNotice(),
     _text('어떤 일을 부탁할까요?', _title, maxLength: 100),
-    FieldPair(first: _money('사례금'), second: _when('언제까지')),
+    _money('사례금'),
     ?_priceError(),
+    _when('언제까지'),
     ?_lateError(),
     _text('어디에서 할까요?', _place, maxLength: 50, hint: '예: 학생회관 택배 보관함'),
     _description('설명', hint: '해야 할 일을 자세히 적어 주세요'),
@@ -357,7 +359,10 @@ class _FormState extends ConsumerState<_Form> {
         child: Text('원', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle)),
       ),
     ),
-    onChanged: _redraw,
+    onChanged: (_) {
+      _redraw();
+      _showPriceError();
+    },
   );
 
   Widget _people(String label) => PeopleField(
@@ -370,7 +375,15 @@ class _FormState extends ConsumerState<_Form> {
   Widget _when(String label) =>
       WhenField(label: label, at: _deadline, onChanged: (at) => setState(() => _deadline = at));
 
-  Widget? _priceError() => (_amount ?? 0) > _maxPrice ? _error('금액은 100만 원까지 적을 수 있어요.') : null;
+  Widget? _priceError() => (_amount ?? 0) > _maxPrice
+      ? KeyedSubtree(key: _priceErrorKey, child: _error('금액은 1억 원까지 적을 수 있어요.'))
+      : null;
+
+  // 금액 칸 아래에 나오는 까닭이 키보드 위의 버튼에 가리지 않게 한다
+  void _showPriceError() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final error = _priceErrorKey.currentContext;
+    if (error != null) Scrollable.ensureVisible(error, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+  });
 
   Widget? _lateError() => _isLate ? _error('지금보다 뒤의 시각을 골라 주세요.') : null;
 
@@ -506,8 +519,8 @@ class _ForbiddenNotice extends StatelessWidget {
 class _CommaFormatter extends TextInputFormatter {
   const _CommaFormatter();
 
-  // 100만 원을 넘으면 까닭을 알려 줄 수 있게 한 자리 더 받는다
-  static const _maxDigits = 8;
+  // 1억 원을 넘으면 까닭을 알려 줄 수 있게 한 자리 더 받는다
+  static const _maxDigits = 10;
 
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
