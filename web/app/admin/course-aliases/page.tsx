@@ -22,7 +22,7 @@ function AliasTable({ query }: { query: string }) {
                 <Table.Tr key={it.courseName}>
                   <Table.Td className={s.text}>{it.courseName}</Table.Td>
                   <Table.Td className={s.text}>{it.aliases.join(", ") || "–"}</Table.Td>
-                  <Table.Td>{it.edited ? <Badge>직접 고침</Badge> : "AI"}</Table.Td>
+                  <Table.Td>{it.edited ? <Badge miw="max-content">직접 고침</Badge> : "AI"}</Table.Td>
                   <Table.Td>{fullTime(it.updatedAt)}</Table.Td>
                   <Table.Td><Button variant="default" size="compact-md" aria-label={`${it.courseName} 별칭 고치기`} onClick={() => setEditing(it)}>고치기</Button></Table.Td>
                 </Table.Tr>
