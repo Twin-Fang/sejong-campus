@@ -184,6 +184,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         Loadable(
           value: boards,
           onRetry: () => ref.invalidate(boardsProvider),
+          errorText: '게시판을 불러오지 못했어요',
           loading: const SizedBox(height: 44),
           builder: (_) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
