@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { TextField } from "@/components/TextField";
 import { createMarketItem, putMarketItem, uploadMarketImage, type AuthorDisplay, type ItemCategory, type MarketDetail, type MarketType, type UploadedImage } from "@/lib/api";
 import { attempt, DISPLAYS, myLabel } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { CATEGORIES, typeOf, TYPES, won } from "@/lib/market";
 import { useMe } from "@/lib/me";
 import { toastError } from "@/lib/toast";
@@ -31,12 +32,12 @@ const ASK: Record<MarketType, { title: string; price?: string; capacity?: string
 /** 글 올리기와 고치기. 올릴 때는 종류를 먼저 묻고, detail을 주면 그 글을 고친다. 사진은 고르는 대로 올리고, 글을 올릴 때 붙인다. */
 export function ItemForm({ detail }: { detail?: MarketDetail }) {
   const old = detail?.item, me = useMe(), router = useRouter(), picker = useRef<HTMLInputElement>(null);
-  const [type, setType] = useState<MarketType | null>(old?.type ?? null);
-  const [title, setTitle] = useState(old?.title ?? ""), [course, setCourse] = useState(old?.course ?? ""), [linkUrl, setLinkUrl] = useState(old?.linkUrl ?? "");
-  const [category, setCategory] = useState<ItemCategory | null>(old?.category ?? null), [brandNew, setBrandNew] = useState(old?.brandNew ?? false);
-  const [price, setPrice] = useState(old ? String(old.price) : ""), [capacity, setCapacity] = useState(old?.capacity ?? 4);
-  const [when, setWhen] = useState(old?.deadline ? seoulTime(old.deadline) : ""), [place, setPlace] = useState(old?.place ?? ""), [content, setContent] = useState(detail?.content ?? "");
-  const [images, setImages] = useState<UploadedImage[]>(detail?.images ?? []), [display, setDisplay] = useState<AuthorDisplay>("PARTIAL");
+  const [type, setType] = useKept<MarketType | null>("type", old?.type ?? null);
+  const [title, setTitle] = useKept("title", old?.title ?? ""), [course, setCourse] = useKept("course", old?.course ?? ""), [linkUrl, setLinkUrl] = useKept("linkUrl", old?.linkUrl ?? "");
+  const [category, setCategory] = useKept<ItemCategory | null>("category", old?.category ?? null), [brandNew, setBrandNew] = useKept("brandNew", old?.brandNew ?? false);
+  const [price, setPrice] = useKept("price", old ? String(old.price) : ""), [capacity, setCapacity] = useKept("capacity", old?.capacity ?? 4);
+  const [when, setWhen] = useKept("when", old?.deadline ? seoulTime(old.deadline) : ""), [place, setPlace] = useKept("place", old?.place ?? ""), [content, setContent] = useKept("content", detail?.content ?? "");
+  const [images, setImages] = useKept<UploadedImage[]>("images", detail?.images ?? []), [display, setDisplay] = useKept<AuthorDisplay>("display", "PARTIAL");
   const [uploading, setUploading] = useState(false), [sending, setSending] = useState(false);
 
   if (!type) {

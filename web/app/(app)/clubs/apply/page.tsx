@@ -10,12 +10,13 @@ import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { applyClubManager, getClubs, type ClubSummary } from "@/lib/api";
 import { attempt } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { toast } from "@/lib/toast";
 
 function Apply() {
   const router = useRouter(), asked = useSearchParams().get("club");
-  const [clubs, setClubs] = useState<ClubSummary[]>([]), [clubId, setClubId] = useState(asked ?? "");
-  const [role, setRole] = useState(""), [evidence, setEvidence] = useState(""), [sending, setSending] = useState(false);
+  const [clubs, setClubs] = useState<ClubSummary[]>([]), [clubId, setClubId] = useKept("clubId", asked ?? "");
+  const [role, setRole] = useKept("role", ""), [evidence, setEvidence] = useKept("evidence", ""), [sending, setSending] = useState(false);
   useEffect(() => { void attempt(async () => setClubs(await getClubs())); }, []);
   const ready = !!clubId && !!role.trim() && !!evidence.trim() && !sending;
   async function send(e: React.FormEvent) {

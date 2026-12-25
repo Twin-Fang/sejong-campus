@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { ProfileForm } from "@/components/ProfileForm";
 import f from "@/components/profile.module.css";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { ApiError, saveProfile, type Activity, type Profile, type Recommended } from "@/lib/api";
 import { dueText } from "@/lib/knowledge";
 import { useMe, useSetMe } from "@/lib/me";
@@ -23,7 +24,7 @@ const TIP: Record<FieldKey, string> = { gpa: "평점을", language: "어학 점�
 const NAME: Record<FieldKey, string> = { gpa: "평점", language: "어학 점수", secondMajor: "복수·부전공" };
 
 /** 맨 위: 지금 지원할 수 있는 공지의 수, 그 근거인 내 조건, 그 공지들. asked는 다른 화면의 "넣기"가 주소로 고른 칸이다. */
-export function EligibleNow({ found, failed, asked }: { found: Eligible | null; failed: boolean; asked: FieldKey | null }) {
+export function EligibleNow({ found, failed, asked }: { found: Eligible | null; failed: string; asked: FieldKey | null }) {
   const me = useMe();
   // undefined는 아직 아무 칸도 누르지 않은 때라 주소가 고른 칸을 편다
   const [picked, setPicked] = useState<FieldKey | null | undefined>(undefined);
@@ -55,7 +56,7 @@ export function EligibleNow({ found, failed, asked }: { found: Eligible | null; 
       </ul>
       {editing ? <EditSlot key={editing} field={editing} onClose={() => setPicked(null)} />
         : blank ? <p className={s.tip}>{more > 0 ? `${TIP[blank.key]} 넣으면 ${more}건을 더 확인해 드려요.` : blank.why}</p> : null}
-      {found ? <Notices found={found} /> : failed ? <p className={s.tip}>잠시 뒤 다시 열어 주세요.</p> : (
+      {found ? <Notices found={found} /> : failed ? <SectionFailed message={failed} /> : (
         <ul className={s.notices} inert>{THREE.map((i) => <li key={i}><a><Skeleton w="28px" h="28px" /><span><b><Skeleton w="80%" /></b><small><Skeleton w="60%" /></small></span></a></li>)}</ul>
       )}
     </section>

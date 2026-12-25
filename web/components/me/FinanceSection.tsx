@@ -1,10 +1,10 @@
 "use client";
 
 import s from "@/app/(app)/account.module.css";
-import { Button } from "@/components/Button";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { useSchool } from "@/components/classroom/useSchool";
 import { Skeleton } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getSchoolFinance, type SchoolFinance } from "@/lib/api";
 import f from "./finance.module.css";
 
@@ -16,7 +16,7 @@ export function FinanceSection() {
   const { data, error, disconnected, loading, reload } = useSchool(getSchoolFinance, "finance");
   if (disconnected) return <SchoolConnect inline onConnected={reload} />;
   if (loading) return <div className={f.waiting} role="status" aria-label="학교에서 받고 있어요"><Skeleton w="60%" h="46px" /><Skeleton h="64px" /><Skeleton h="64px" /></div>;
-  if (!data) return <><p className={s.none}>{error}</p><p className={f.retry}><Button onClick={reload}>다시 시도하기</Button></p></>;
+  if (!data) return <SectionFailed message={error} onRetry={reload} />;
   if (!data.semesters.length) return <p className={s.none}>등록금을 내거나 장학금을 받으면 여기에 보여요.</p>;
   return (
     <>

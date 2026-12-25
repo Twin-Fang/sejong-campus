@@ -7,6 +7,7 @@ import a from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getMySeat, getReadingRoomMap, getReadingRooms, type ReadingRoomMap } from "@/lib/api";
 import { useMaybeMe } from "@/lib/me";
 import { SchoolConnect } from "./SchoolConnect";
@@ -35,7 +36,7 @@ function RoomList() {
   return (
     <section className={`${a.sec} ${s.times}`} aria-live="polite" aria-busy={rooms.loading}>
       {rooms.error ? (
-        <><h2>빈자리를 불러오지 못했어요</h2><p className={a.none}>{rooms.error}</p><Button className={s.wide} onClick={rooms.reload}>다시 시도하기</Button></>
+        <><h2>빈자리를 불러오지 못했어요</h2><SectionFailed wide message={rooms.error} onRetry={rooms.reload} /></>
       ) : !rooms.data ? (
         <div inert><h2><Skeleton w="12em" /></h2>{THREE.map((i) => <p key={i} className={s.hint}><Skeleton h="44px" /></p>)}</div>
       ) : (
@@ -70,7 +71,7 @@ function MySeatSection() {
           connecting ? <SchoolConnect inline onConnected={() => { setConnecting(false); mine.reload(); }} />
             : <><p className={a.none}>학교 계정을 한 번 더 확인하면 내 좌석을 볼 수 있어요.</p><Button className={s.wide} onClick={() => setConnecting(true)}>내 좌석 보기</Button></>
         )
-        : mine.error ? <><p className={a.none}>{mine.error}</p><Button className={s.wide} onClick={mine.reload}>다시 시도하기</Button></>
+        : mine.error ? <SectionFailed wide message={mine.error} onRetry={mine.reload} />
         : seat ? (
           <>
             <dl className={s.info}>
@@ -94,7 +95,7 @@ function RoomMap({ id }: { id: number }) {
     <div className={a.page} aria-busy={map.loading}>
       <Link href={PATH} className={`${s.back} ${s.backLink}`}><Icon name="arrow" size={20} />열람실 모두 보기</Link>
       {map.error ? (
-        <><h1>배치도를 불러오지 못했어요</h1><p className={a.none}>{map.error}</p><Button className={s.wide} onClick={map.reload}>다시 시도하기</Button></>
+        <><h1>배치도를 불러오지 못했어요</h1><SectionFailed wide message={map.error} onRetry={map.reload} /></>
       ) : !map.data ? (
         <div inert><h1><Skeleton w="8em" /></h1><p className={s.hint}><Skeleton h="320px" /></p></div>
       ) : (

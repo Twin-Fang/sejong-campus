@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { SaveButton } from "@/components/SaveButton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { recordView, type ContestRecommendation } from "@/lib/api";
 import { daysLeft, leftLabel, periodLabel } from "@/lib/notice";
 import { localDate } from "@/lib/saves";
@@ -55,7 +56,7 @@ function Picks({ kind, rows, onRetry }: { kind: OutsideKind; rows: ContestRows; 
 
   function body() {
     if (rows === null) return <><p className={`${h.none} ${s.wait}`} role="status">{copy.wait}</p><div className={s.loading} aria-hidden="true"><i /><i /><i /></div></>;
-    if (rows === "failed") return <><p className={h.none}>{copy.failed}</p><Button className={s.after} onClick={onRetry}>다시 시도하기</Button></>;
+    if (rows === "failed") return <SectionFailed className={h.none} message={copy.failed} onRetry={onRetry} />;
     if (rows.length === 0) return <p className={h.none}>{copy.empty}</p>;
     const [first, ...rest] = rows, days = left(first);
     return (

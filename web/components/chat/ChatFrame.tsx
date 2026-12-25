@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import { Face } from "@/components/Face";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import type { ChatRoom } from "@/lib/api";
 import { previewOf, refreshRooms, roomTime, useChatRooms } from "@/lib/chat";
 import s from "./chat.module.css";
@@ -36,7 +36,7 @@ export function ChatFrame({ home, empty, children }: { home: string; /** 목록�
     <div className={s.frame} data-room={path === home ? undefined : ""}>
       <aside className={s.list}>
         <h1>채팅</h1>
-        {!rooms && error ? <div className={s.empty}><p>채팅을 불러오지 못했어요. {error}</p><Button onClick={() => void refreshRooms()}>다시 시도하기</Button></div>
+        {!rooms && error ? <SectionFailed className={s.empty} message={`채팅을 불러오지 못했어요. ${error}`} onRetry={() => void refreshRooms()} />
           : !rooms ? <ul inert>{THREE.map((i) => <li key={i}><div className={s.row}><Skeleton w="48px" h="48px" radius="16" /><span className={s.text}><strong><Skeleton w="50%" /></strong><span><Skeleton w="80%" /></span></span></div></li>)}</ul>
           : rooms.length ? <ul>{rooms.map((it) => <Row key={it.id} room={it} href={`${home}/${it.id}`} open={path === `${home}/${it.id}`} />)}</ul>
           : <div className={s.empty}><Icon name="chat" size={40} />{empty}</div>}

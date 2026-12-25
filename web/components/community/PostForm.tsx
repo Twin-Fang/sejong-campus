@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { SectionFailed } from "@/components/state/AppStates";
 import { createPost, getBoards, putPost, type AuthorDisplay, type Board, type Post } from "@/lib/api";
-import { attempt, BOARD_HOMES, DISPLAYS, myLabel } from "@/lib/community";
+import { attempt, BOARD_HOMES, DISPLAYS, myLabel, reasonOf } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { useMe } from "@/lib/me";
 import { AttachmentField } from "./AttachmentField";
 import s from "./community.module.css";
@@ -15,12 +17,14 @@ import s from "./community.module.css";
 export function PostForm({ post, boardId }: { post?: Post; boardId?: string | null }) {
   const me = useMe(), router = useRouter();
   const [boards, setBoards] = useState<Board[]>([]);
-  const [board, setBoard] = useState(post?.boardId ?? boardId ?? null);
-  const [title, setTitle] = useState(post?.title ?? ""), [content, setContent] = useState(post?.content ?? "");
-  const [display, setDisplay] = useState<AuthorDisplay>("PARTIAL");
-  const [files, setFiles] = useState(post?.files ?? []), [uploading, setUploading] = useState(false);
+  const [board, setBoard] = useKept("board", post?.boardId ?? boardId ?? null);
+  const [title, setTitle] = useKept("title", post?.title ?? ""), [content, setContent] = useKept("content", post?.content ?? "");
+  const [display, setDisplay] = useKept<AuthorDisplay>("display", "PARTIAL");
+  const [files, setFiles] = useKept("files", post?.files ?? []), [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
-  useEffect(() => { void attempt(() => getBoards().then((found) => setBoards(found.filter((b) => !BOARD_HOMES[b.id])))); }, []);
+  const [boardsError, setBoardsError] = useState("");
+  const loadBoards = useCallback(() => getBoards().then((found) => { setBoards(found.filter((b) => !BOARD_HOMES[b.id])); setBoardsError(""); }, (err) => setBoardsError(reasonOf(err))), []);
+  useEffect(() => { void loadBoards(); }, [loadBoards]);
   // 해가 바뀌어 새로 쓸 수 없어도, 전에 쓴 글은 그 게시판에서 고친다
   const choices = boards.filter((b) => b.writable || b.id === post?.boardId);
   const ready = choices.some((b) => b.id === board) && title.trim() !== "" && content.trim() !== "" && !sending && !uploading;
@@ -43,9 +47,11 @@ export function PostForm({ post, boardId }: { post?: Post; boardId?: string | nu
     <form className={s.form} onSubmit={send}>
       <BackLink className={`${s.back} hit`} />
       <h1>{post ? "글 고치기" : "글쓰기"}</h1>
-      <div className={s.chips} role="group" aria-label="게시판 고르기">
-        {choices.map((b) => <Chip key={b.id} selected={b.id === board} onClick={() => setBoard(b.id)}>{b.name}</Chip>)}
-      </div>
+      {boardsError ? <SectionFailed message={`게시판을 불러오지 못했어요. ${boardsError}`} onRetry={() => void loadBoards()} /> : (
+        <div className={s.chips} role="group" aria-label="게시판 고르기">
+          {choices.map((b) => <Chip key={b.id} selected={b.id === board} onClick={() => setBoard(b.id)}>{b.name}</Chip>)}
+        </div>
+      )}
       <input className={s.title} aria-label="제목" placeholder="제목을 적어 보세요" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea className={s.body} aria-label="내용" placeholder={hint ?? "게시판을 고르고 내용을 적어 보세요"} maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} />
       <AttachmentField files={files} onChange={setFiles} onBusy={setUploading} />

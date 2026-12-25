@@ -7,6 +7,7 @@ import c from "@/components/classroom/classroom.module.css";
 import type { useSchool } from "@/components/classroom/useSchool";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { StepBar } from "@/components/StepBar";
 import type { ClassicArea, ClassicBook } from "@/lib/api";
 import { AREA_LABELS, bookNote, byTitle, isPickable, leftOf, searchBooks } from "@/lib/classics";
@@ -50,7 +51,7 @@ export function BookPicker({ areas, books, area, onArea, query, onQuery, picked,
       <button type="button" className={c.back} onClick={onBack}><Icon name="arrow" />뒤로</button>
       <StepBar step={1} total={3} />
       <h1 className={s.title}>어떤 책으로 볼까요?</h1>
-      {books.error ? <><p className={a.none}>{books.error}</p><Button className={c.wide} onClick={books.reload}>다시 시도하기</Button></> : (
+      {books.error ? <SectionFailed wide message={books.error} onRetry={books.reload} /> : (
         <div>
           <div className={s.tools} ref={tools}>
             <div className={s.search}>

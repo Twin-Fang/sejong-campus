@@ -9,13 +9,13 @@ import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { ItemsSkeleton, MealDays, MixedRow, TypeItems } from "@/components/market/Items";
 import s from "@/components/market/trade.module.css";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getMarketItems, type ItemCategory, type MarketItem, type MarketType, type PageOf } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
 import { ALL_TYPES, CATEGORIES, TYPES } from "@/lib/market";
 import { isToday } from "@/lib/when";
 
 const LIST_SIZE = 20;
-const LoadFailed = ({ reason }: { reason: string }) => <div className={c.none}><p>글을 불러오지 못했어요. {reason}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>;
 
 /** 홈의 덩어리. 서버가 같이 먹기는 만날 시각이 가까운 것부터, 나머지는 새 글부터 준다 */
 const SECTIONS: { type: MarketType; title: string; size: number; empty: string }[] = [
@@ -34,7 +34,7 @@ function HomeSections() {
     }, (err) => { if (alive) setError(reasonOf(err)); });
     return () => { alive = false; };
   }, []);
-  if (error) return <LoadFailed reason={error} />;
+  if (error) return <SectionFailed className={c.none} message={`글을 불러오지 못했어요. ${error}`} />;
   return (
     <div className={s.home}>
       {SECTIONS.map(({ type, title, empty }, i) => (
@@ -68,7 +68,7 @@ function Results({ type, category, query, all, onAll, onReset }: Shown & { onAll
     });
     setLoading(false);
   }
-  if (error) return <LoadFailed reason={error} />;
+  if (error) return <SectionFailed className={c.none} message={`글을 불러오지 못했어요. ${error}`} />;
   if (!found) return <ItemsSkeleton type={type} />;
   const items = found.content, showAll = all ? null : <Button variant="link" onClick={onAll}>마감된 글도 보기</Button>;
   if (!items.length) {

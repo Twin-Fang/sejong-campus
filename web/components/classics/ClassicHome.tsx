@@ -8,6 +8,7 @@ import c from "@/components/classroom/classroom.module.css";
 import type { useSchool } from "@/components/classroom/useSchool";
 import { Dialog } from "@/components/Dialog";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, cancelClassicExam, SCHOOL_LOGIN_REQUIRED, type ClassicArea, type ClassicProgress, type ClassicReservation } from "@/lib/api";
 import { CLASSICS_URL, leftOf, TOSC_URL } from "@/lib/classics";
@@ -23,7 +24,7 @@ export function ClassicHome({ progress, hasExam, onChanged, onStart }: { progres
     <div className={a.page}>
       <BackLink className={c.back} />
       {error ? (
-        <><h1>인증 현황을 불러오지 못했어요</h1><p className={a.sub}>{error}</p><Button className={c.wide} onClick={onChanged}>다시 시도하기</Button></>
+        <><h1>인증 현황을 불러오지 못했어요</h1><SectionFailed wide message={error} onRetry={onChanged} /></>
       ) : loading || !data ? (
         <div inert><h1><Skeleton w="8em" /></h1><p className={a.sub}><Skeleton w="60%" /></p>{THREE.map((i) => <p key={i} className={c.hint}><Skeleton h="34px" /></p>)}</div>
       ) : (

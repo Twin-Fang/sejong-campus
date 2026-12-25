@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ApiError, createComment, getComments, putComment, type AuthorDisplay, type Comment } from "@/lib/api";
 import { ago, attempt, DISPLAYS, myLabel } from "@/lib/community";
+import { useKept } from "@/lib/kept";
 import { useMe } from "@/lib/me";
 import { AuthorName } from "./AuthorName";
 import { ContentMenu } from "./ContentMenu";
@@ -18,8 +19,8 @@ type Writing = { reply?: Comment; edit?: Comment };
 export function Comments({ postId, first, onPostGone }: { postId: string; first: Comment[]; onPostGone: () => void }) {
   const me = useMe();
   const [comments, setComments] = useState(first);
-  const [writing, setWriting] = useState<Writing>({}), [text, setText] = useState("");
-  const [display, setDisplay] = useState<AuthorDisplay>("PARTIAL"), [picking, setPicking] = useState(false), [sending, setSending] = useState(false);
+  const [writing, setWriting] = useKept<Writing>("writing", {}), [text, setText] = useKept("text", "");
+  const [display, setDisplay] = useKept<AuthorDisplay>("display", "PARTIAL"), [picking, setPicking] = useState(false), [sending, setSending] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const count = comments.reduce((n, c) => n + Number(!c.deleted) + c.replies.length, 0);
   const reload = () => attempt(async () => setComments(await getComments(postId)));

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Icon, type IconName } from "@/components/Icon";
+import { SectionFailed } from "@/components/state/AppStates";
 import { ApiError, claimMission, enterMissionCode, getMe, openMissionLink, type Mission, type MissionBoard } from "@/lib/api";
+import { reasonOf } from "@/lib/community";
 import { flyCoins } from "@/lib/flyCoins";
 import { useSetMe } from "@/lib/me";
 import { loadMissions, setMissionBoard, useMissionBoard } from "@/lib/missions";
@@ -26,8 +28,8 @@ type Actions = { busy: boolean; claim: (id: string | null, from: DOMRect) => voi
 export function MissionSection() {
   const board = useMissionBoard(), setMe = useSetMe();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const reload = useCallback(() => loadMissions().then(() => setFailed(false), () => setFailed(true)), []);
+  const [failed, setFailed] = useState("");
+  const reload = useCallback(() => loadMissions().then(() => setFailed(""), (err) => setFailed(reasonOf(err))), []);
   useEffect(() => { void reload(); }, [reload]);
 
   async function claim(id: string | null, from: DOMRect) {
@@ -48,7 +50,7 @@ export function MissionSection() {
   }
 
   if (!board) {
-    return failed ? <section className={s.sec}><h2>오늘의 미션</h2><p className={s.none}>미션을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p></section> : null;
+    return failed ? <section className={s.sec}><h2>오늘의 미션</h2><SectionFailed message={`미션을 불러오지 못했어요. ${failed}`} onRetry={() => void reload()} /></section> : null;
   }
   const actions = { busy, claim: (id: string | null, from: DOMRect) => void claim(id, from), reload };
   const readyCount = [board.daily, board.once, board.events, board.streak.milestones].flat().filter((it) => it.state === "READY").length;

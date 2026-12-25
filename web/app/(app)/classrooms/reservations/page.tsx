@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BackLink } from "@/components/BackLink";
-import { Button } from "@/components/Button";
 import s from "@/components/classroom/classroom.module.css";
 import { ReservationInfo } from "@/components/classroom/ReservationInfo";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { SpaceReserved } from "@/components/classroom/SpaceReserved";
 import { useSchool } from "@/components/classroom/useSchool";
 import { VisitGuide } from "@/components/classroom/VisitGuide";
-import { LoadFailed } from "@/components/state/AppStates";
+import { LoadFailed, SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { Skeleton } from "@/components/Skeleton";
 import { getReservations, getSpaceReservations, type SpaceReservation } from "@/lib/api";
@@ -49,7 +48,7 @@ export default function ReservationsPage() {
     <div className={a.page}>
       <BackLink className={s.back} />
       <h1>내 예약</h1>
-      {failed.map((it) => <div key={it.name} role="alert"><p className={a.none}>{it.name} 예약을 불러오지 못했어요. {it.error}</p><Button className={s.wide} onClick={it.reload}>다시 시도하기</Button></div>)}
+      {failed.map((it) => <SectionFailed key={it.name} wide message={`${it.name} 예약을 불러오지 못했어요. ${it.error}`} onRetry={it.reload} />)}
       {spaces.data?.incomplete ? <div role="alert"><p className={a.none}>스터디룸과 S-Lounge 예약 중에 여기에서 보여 드리지 못한 것이 있어요. 학술정보원 홈페이지에서 확인해 주세요.</p><a className={`${ui.btn} ${s.wide}`} href={LIBRARY_URL} target="_blank" rel="noreferrer">학술정보원에서 확인하기</a></div> : null}
       {loading ? <p className={a.none} inert><Skeleton w="70%" /></p> : coming.length === 0 && !failed.length && !spaces.data?.incomplete ? <>
         <p className={a.sub}>공간을 예약하면 여기에서 볼 수 있어요.</p>

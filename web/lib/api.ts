@@ -163,10 +163,11 @@ export type HomeData = {
   upcoming: UpcomingNotice[];
   closingToday: (DocumentCard & { saved: boolean; mine: boolean; applyEndTime: string | null })[];
   /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지. 로그인 전에는 비어 있다 */
-  recommended: Recommended[];
+  /** null이면 받지 못했다. 비어 있는 것과 다르다 */
+  recommended: Recommended[] | null;
   /** 지원할 수 있는 공지 전체의 수. recommended는 5건까지라 거기서 세면 내 정보의 수와 다르다 */
   eligibleNow: number;
-  knowledge: { groups: KnowledgeGroup[]; saved: number; closingThisWeek: number };
+  knowledge: { groups: KnowledgeGroup[]; saved: number; closingThisWeek: number } | null;
   /** 그 값을 넣으면 판정이 더 나오는 공지의 수 */
   unlocks: { gpa: number; language: number; secondMajor: number };
 };
@@ -223,6 +224,11 @@ export type Professor = { id: string; name: string; position: string; department
 export class ApiError extends Error {
   constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
 }
+
+/** 로그인이 풀린 것을 서버의 401로 알았을 때 window에 나는 이벤트. MeGate가 로그인으로 보내고 useKept가 적던 것을 남긴다. */
+export const SIGNED_OUT = "cg-signed-out";
+// 로그인 요청과 포털 비밀번호를 다시 적는 요청의 401은 로그인이 풀린 것이 아니다. 관리자 화면은 스스로 관리자 로그인으로 보낸다
+const isSignedOut = (path: string, { status, reason }: ApiError) => status === 401 && reason !== "WRONG_CREDENTIALS" && !/^\/api\/(auth|admin)\//.test(path);
 
 const MOCK = process.env.NEXT_PUBLIC_MOCK === "1";
 // 값이 없는 운영 빌드도 배포 서버를 부른다
@@ -475,7 +481,9 @@ async function request<T = void>(method: string, path: string, body?: unknown): 
   if (!response.ok) {
     // 앞단(프록시)이 낸 오류는 JSON이 아닐 수 있다
     const error = await response.json().catch(() => null);
-    throw new ApiError(response.status, error?.reason ?? "NO_SERVER", error?.message ?? OFFLINE);
+    const failure = new ApiError(response.status, error?.reason ?? "NO_SERVER", error?.message ?? OFFLINE);
+    if (isSignedOut(path, failure)) dispatchEvent(new Event(SIGNED_OUT));
+    throw failure;
   }
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
@@ -745,7 +753,7 @@ async function readOpen(major?: string): Promise<HomeData["open"]> {
 }
 async function readHome(): Promise<HomeData> {
   // 로그인 정보를 못 읽어도 공개 공지는 보인다
-  const meRequest = getMe().catch(() => null);
+  const meRequest = getMe().catch(() => undefined);
   const [open, closing, upcoming, me] = await Promise.all([
     meRequest.then((m) => readOpen(m?.major)),
     request<BoardNotice[]>("GET", "/api/notices/closing-today"),
@@ -755,8 +763,8 @@ async function readHome(): Promise<HomeData> {
   ]);
   // 내 값 요청이 실패해도 공개 공지는 보인다
   const [saves, recommended, activity] = me
-    ? await Promise.all([getSaves().catch(() => []), readRecommended().catch(() => []), readActivity().catch(() => null)])
-    : [[], [], null];
+    ? await Promise.all([getSaves().catch(() => []), readRecommended().catch(() => null), readActivity().catch(() => null)])
+    : [[], me === null ? [] : null, null];
   const saved = new Set(saves.map((r) => r.id));
   return {
     open,
@@ -764,7 +772,7 @@ async function readHome(): Promise<HomeData> {
     closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category) })),
     recommended,
     eligibleNow: activity?.eligibleNow ?? 0,
-    knowledge: { groups: activity?.byCategory ?? [], saved: activity?.saved ?? 0, closingThisWeek: activity?.closingThisWeek ?? 0 },
+    knowledge: activity && { groups: activity.byCategory, saved: activity.saved, closingThisWeek: activity.closingThisWeek },
     unlocks: activity?.unlocks ?? { gpa: 0, language: 0, secondMajor: 0 },
   };
 }

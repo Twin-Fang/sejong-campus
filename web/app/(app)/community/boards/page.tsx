@@ -9,6 +9,7 @@ import { PostRow } from "@/components/community/PostRow";
 import s from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE } from "@/components/Skeleton";
+import { SectionFailed } from "@/components/state/AppStates";
 import { getBoards, getPosts, type Board, type PageOf, type PostSummary } from "@/lib/api";
 import { attempt, BOARD_HOMES, reasonOf } from "@/lib/community";
 
@@ -31,7 +32,7 @@ function PostList({ board, query }: { board: string | null; query: string }) {
     });
     setLoading(false);
   }
-  if (error) return <div className={s.none}><p>글을 불러오지 못했어요. {error}</p><Button onClick={() => location.reload()}>다시 시도하기</Button></div>;
+  if (error) return <SectionFailed className={s.none} message={`글을 불러오지 못했어요. ${error}`} />;
   if (!found) return <ul className={s.rows} inert>{THREE.map((i) => <li key={i}><div className={s.row}><strong><Skeleton w="60%" /></strong><p><Skeleton /></p><span className={s.meta}><Skeleton w="45%" /></span></div></li>)}</ul>;
   if (!found.content.length) return <p className={s.none}>{query ? "맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요." : "첫 글을 써 보세요."}</p>;
   return (
