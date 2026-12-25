@@ -44,7 +44,8 @@
 .none a { padding: 15px 24px; text-decoration: none; }
 .aside > section { padding-top: 0; }
 .aside > section + section { margin-top: 28px; }
-.aside li:nth-child(n + 4) { display: none; }
+/* 동아리와 새 글은 세 줄만. 분과 단추는 모두 보인다 */
+.aside li:nth-child(n + 4):not(:has(> a[href^="/clubs/find"])) { display: none; }
 .me { display: flex; align-items: center; gap: 12px; padding: 4px 0 20px; }
 .me b { display: block; font-size: var(--font-16); line-height: 24px; font-weight: 700; }
 .me small { font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
