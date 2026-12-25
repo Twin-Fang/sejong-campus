@@ -5,12 +5,14 @@ import com.twinfang.sejongcampus.club.application.dto.request.ClubIntroductionRe
 import com.twinfang.sejongcampus.club.application.dto.request.ClubPostRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.MyClubsResponse;
+import com.twinfang.sejongcampus.club.application.service.ClubAccess.Viewer;
 import com.twinfang.sejongcampus.club.core.ClubApplicationStatus;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubApplication;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubPost;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubApplicationRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRecruitApplicationRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -28,6 +30,7 @@ public class MyClubService {
   private final ClubRepository clubRepository;
   private final ClubPostRepository postRepository;
   private final ClubApplicationRepository applicationRepository;
+  private final ClubRecruitApplicationRepository recruitApplicationRepository;
   private final ClubMemberRepository clubMemberRepository;
   private final ClubService clubService;
   private final ClubImages clubImages;
@@ -74,24 +77,43 @@ public class MyClubService {
   }
 
   public ClubResponse createPost(UUID clubId, UUID memberId, ClubPostRequest request) {
-    clubAccess.requireManager(clubId, memberId);
-    ClubPost post = postRepository.save(new ClubPost(clubId, memberId, request));
-    clubImages.replace(FilePurpose.CLUB_POST_IMAGE, post.getId(), memberId, request.imageFileId());
-    return clubService.getClubWithHidden(clubId);
+    return createPost(clubId, clubAccess.asManager(clubId, memberId), request);
   }
 
   public ClubResponse updatePost(UUID clubId, UUID postId, UUID memberId, ClubPostRequest request) {
-    ClubPost post = findPost(clubId, postId, memberId);
-    if (post.getType() != request.type()) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST, "모집 글과 소식은 서로 바꿀 수 없어요. 새로 써 주세요.");
-    }
-    post.update(request);
-    clubImages.replace(FilePurpose.CLUB_POST_IMAGE, postId, memberId, request.imageFileId());
-    return clubService.getClubWithHidden(clubId);
+    return updatePost(clubId, postId, clubAccess.asManager(clubId, memberId), request);
   }
 
   public void deletePost(UUID clubId, UUID postId, UUID memberId) {
-    ClubPost post = findPost(clubId, postId, memberId);
+    clubAccess.requireManager(clubId, memberId);
+    deletePost(clubId, postId);
+  }
+
+  // 아래는 권한을 부르는 쪽이 확인한다
+  ClubResponse createPost(UUID clubId, Viewer manager, ClubPostRequest request) {
+    ClubPost post = postRepository.save(new ClubPost(clubId, manager.memberId(), request));
+    clubImages.replace(FilePurpose.CLUB_POST_IMAGE, post.getId(), manager.memberId(), request.imageFileId());
+    return clubService.getClubWithHidden(clubId);
+  }
+
+  ClubResponse updatePost(UUID clubId, UUID postId, Viewer manager, ClubPostRequest request) {
+    ClubPost post = findPost(clubId, postId);
+    if (post.getType() != request.type()) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "모집 글과 소식은 서로 바꿀 수 없어요. 새로 써 주세요.");
+    }
+    if (post.changesForm(request) && recruitApplicationRepository.existsByPostId(postId)) {
+      throw new CustomException(ErrorCode.CLUB_RECRUIT_STARTED);
+    }
+    post.update(request);
+    clubImages.replace(FilePurpose.CLUB_POST_IMAGE, postId, manager.memberId(), request.imageFileId());
+    return clubService.getClubWithHidden(clubId);
+  }
+
+  void deletePost(UUID clubId, UUID postId) {
+    ClubPost post = findPost(clubId, postId);
+    if (recruitApplicationRepository.existsByPostIdAndResultSentAtIsNull(postId)) {
+      throw new CustomException(ErrorCode.CLUB_RECRUIT_RESULT_FIRST);
+    }
     // 쓴 운영진이 이미 탈퇴했으면 남기지 않는다
     boolean keep = post.getMemberId() != null;
     clubImages.delete(FilePurpose.CLUB_POST_IMAGE, postId, keep);
@@ -102,8 +124,7 @@ public class MyClubService {
     }
   }
 
-  private ClubPost findPost(UUID clubId, UUID postId, UUID memberId) {
-    clubAccess.requireManager(clubId, memberId);
+  private ClubPost findPost(UUID clubId, UUID postId) {
     return postRepository.findByIdAndClubId(postId, clubId).orElseThrow(this::notFound);
   }
 

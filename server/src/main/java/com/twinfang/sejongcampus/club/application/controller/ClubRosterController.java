@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ClubRosterController {
 
   private final ClubRosterService clubRosterService;
-  private final RosterDownload rosterDownload;
+  private final CsvDownload csvDownload;
 
   @GetMapping
   public ClubRosterResponse getRoster(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID clubId) {
@@ -39,7 +39,7 @@ public class ClubRosterController {
 
   @GetMapping("/download")
   public ResponseEntity<String> download(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID clubId) {
-    return rosterDownload.respond(clubRosterService.download(clubId, memberId(jwt)));
+    return csvDownload.respond(clubRosterService.download(clubId, memberId(jwt)));
   }
 
   /** 확인하지 않은 사람에게 하루 한 번 알린다 */

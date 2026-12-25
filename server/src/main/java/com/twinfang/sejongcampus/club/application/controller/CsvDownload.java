@@ -1,6 +1,6 @@
 package com.twinfang.sejongcampus.club.application.controller;
 
-import com.twinfang.sejongcampus.club.application.service.ClubRosterService.RosterFile;
+import com.twinfang.sejongcampus.club.application.service.ClubCsv;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -9,11 +9,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
-/** 운영진과 관리자가 내려받는 명부 파일 */
+/** 운영진과 관리자가 내려받는 파일 */
 @Component
-class RosterDownload {
+class CsvDownload {
 
-  ResponseEntity<String> respond(RosterFile file) {
+  ResponseEntity<String> respond(ClubCsv file) {
     return ResponseEntity.ok()
         .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
         .cacheControl(CacheControl.noStore())
