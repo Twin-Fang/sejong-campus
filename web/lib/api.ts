@@ -827,6 +827,45 @@ export const readEcampusPosts = (id: string, kind: EcampusPostKind) => request("
 export const getEcampusPost = (id: string) => request<EcampusPostDetail>("GET", `${ECAMPUS}/posts/${encodeURIComponent(id)}`);
 export const readEcampusPost = (id: string) => request("PUT", `${ECAMPUS}/posts/${encodeURIComponent(id)}/read`);
 
+// 할 일(#957). 날짜는 YYYY-MM-DD다. 반복하는 할 일은 id 하나가 여러 날에 있어 어느 날의 것인지 day로 보낸다
+export type Weekday = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+export type TodoCategoryInput = { name: string; tone: number; /** 친구에게 보여 주는지 */ friendsVisible: boolean };
+export type TodoCategory = TodoCategoryInput & { id: string };
+/** repeatDays가 비어 있으면 한 번만, 7개면 매일 한다 */
+export type Todo = { id: string; content: string; repeatDays: Weekday[]; done: boolean; cheerCount: number };
+/** 반복하면 date부터 시작한다 */
+export type TodoInput = { content: string; categoryId: string; date: string; repeatDays: Weekday[] };
+/** 이 날로 정한 약속. endTime은 24:00일 수 있다 */
+export type TodoMeet = { id: string; name: string; time: { date: string; startTime: string; endTime: string } };
+export type TodoDay = { date: string; categories: (TodoCategory & { todos: Todo[] })[]; /** 집현캠퍼스 마감. shown은 보기로 했는지다 */ deadlines: { connected: boolean; shown: boolean; tasks: EcampusTask[] }; meets: TodoMeet[] };
+/** 마감은 세고 약속은 세지 않는다 */
+export type TodoCount = { date: string; total: number; done: number };
+export type TodoSetting = { categories: TodoCategory[]; showDeadlines: boolean; connected: boolean };
+/** doneCount는 친구에게 보여 주는 할 일 가운데 오늘 한 수다 */
+export type TodoFriend = FeedMember & { doneCount: number };
+export type FriendTodo = { id: string; content: string; done: boolean; /** 내가 응원했는지 */ cheered: boolean };
+export type FriendTodoDay = { date: string; categories: { id: string; name: string; tone: number; todos: FriendTodo[] }[] };
+const TODOS = "/api/todos";
+export const getTodoDay = (day: string) => request<TodoDay>("GET", `${TODOS}/days/${day}`);
+/** 한 번에 42일까지 */
+export const getTodoCounts = (from: string, to: string) => request<TodoCount[]>("GET", `${TODOS}/days?from=${from}&to=${to}`);
+export const createTodo = (body: TodoInput) => request<{ id: string }>("POST", TODOS, body);
+/** 반복하던 것은 day부터 바뀌고 새 id가 생길 수 있다 */
+export const putTodo = (id: string, day: string, body: TodoInput) => request<{ id: string }>("PUT", `${TODOS}/${id}/days/${day}`, body);
+/** FOLLOWING이면 이 날부터 모두 지운다 */
+export const deleteTodo = (id: string, day: string, scope: "DAY" | "FOLLOWING") => request("DELETE", `${TODOS}/${id}/days/${day}?scope=${scope}`);
+export const setTodoDone = (id: string, day: string, done: boolean) => request(done ? "PUT" : "DELETE", `${TODOS}/${id}/days/${day}/done`);
+export const getTodoSetting = () => request<TodoSetting>("GET", `${TODOS}/settings`);
+export const putTodoDeadlines = (showDeadlines: boolean) => request("PUT", `${TODOS}/settings`, { showDeadlines });
+export const createTodoCategory = (body: TodoCategoryInput) => request<{ id: string }>("POST", `${TODOS}/categories`, body);
+export const putTodoCategory = (id: string, body: TodoCategoryInput) => request("PUT", `${TODOS}/categories/${id}`, body);
+export const putTodoCategoryOrder = (categoryIds: string[]) => request("PUT", `${TODOS}/categories/order`, { categoryIds });
+/** 그 분류의 할 일도 지운다 */
+export const deleteTodoCategory = (id: string) => request("DELETE", `${TODOS}/categories/${id}`);
+export const getTodoFriends = () => request<TodoFriend[]>("GET", `${TODOS}/friends`);
+export const getFriendTodoDay = (memberId: string, day: string) => request<FriendTodoDay>("GET", `${TODOS}/friends/${encodeURIComponent(memberId)}/days/${day}`);
+export const setTodoCheer = (id: string, day: string, cheered: boolean) => request(cheered ? "PUT" : "DELETE", `${TODOS}/${id}/days/${day}/cheer`);
+
 /** 연구실 모집. 글은 커뮤니티 글이라 지우기, 댓글, 좋아요, 신고, 차단, 첨부 파일은 커뮤니티 것을 쓴다 */
 export type LabPostType = "RECRUIT" | "PROMOTION";
 export type LabTarget = "UNDERGRADUATE" | "MASTER" | "DOCTOR";
