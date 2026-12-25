@@ -9,6 +9,7 @@ import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
+import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
@@ -40,6 +41,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       openListProvider,
       recommendationsProvider,
       homePostsProvider,
+      unreadCountProvider,
     ]) {
       ref.invalidate(provider);
     }

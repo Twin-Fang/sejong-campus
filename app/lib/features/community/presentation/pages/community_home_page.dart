@@ -24,8 +24,12 @@ class CommunityHomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
     return RefreshIndicator(
-      // 실패하면 보던 글을 그대로 둔다
-      onRefresh: () => ref.refresh(homePostsProvider.future).then((_) {}, onError: (_) {}),
+      onRefresh: () {
+        // 하단 메뉴의 새 알림 점
+        ref.invalidate(communityHeadProvider);
+        // 실패하면 보던 글을 그대로 둔다
+        return ref.refresh(homePostsProvider.future).then((_) {}, onError: (_) {});
+      },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
