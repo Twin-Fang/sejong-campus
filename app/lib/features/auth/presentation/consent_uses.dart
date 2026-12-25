@@ -7,6 +7,7 @@ const _names = {
   'major': '학과',
   'grade': '학년',
   'enrollmentStatus': '재학 상태',
+  'password': '비밀번호(암호화해서 보관)',
   'competency': '역량 점수',
   'academic': '성적, 시간표, 졸업 요건',
   'questionHistory': '질문과 답변',
@@ -18,6 +19,12 @@ const _uses = [
     title: '나에게 맞는 소식을 골라요',
     from: '학교 포털의',
     keys: ['studentId', 'name', 'major', 'grade', 'enrollmentStatus'],
+  ),
+  (
+    iconPath: 'M6.5 20V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v15M4 20h16M14 12v.1',
+    title: '학교와 연결이 끊기면 다시 이어요',
+    from: '학교 포털의',
+    keys: ['password'],
   ),
   (
     iconPath:
