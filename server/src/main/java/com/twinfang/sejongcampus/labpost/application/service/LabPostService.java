@@ -49,8 +49,9 @@ public class LabPostService {
 
   // AI 서버를 기다리는 동안 DB 연결을 잡고 있지 않게 트랜잭션 없이 읽는다
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
-  public List<LabPostSummaryResponse> getSimilar(String query, String department, LabTarget target, LabPostType type, boolean openOnly, UUID memberId) {
-    Filter filter = new Filter(blankToNull(department), target, type, null, openOnly);
+  public List<LabPostSummaryResponse> getSimilar(String query, String department, LabTarget target, LabPostType type,
+      String professorKey, boolean openOnly, UUID memberId) {
+    Filter filter = new Filter(blankToNull(department), target, type, blankToNull(professorKey), openOnly);
     return similarSearch.find(query, embedding -> labPostRepository.findSimilar(searchQueryService.parse(query), filter, embedding, memberId));
   }
 

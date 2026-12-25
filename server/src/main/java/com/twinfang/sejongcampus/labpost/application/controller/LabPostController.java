@@ -56,8 +56,9 @@ public class LabPostController {
       @RequestParam(required = false) String department,
       @RequestParam(required = false) LabTarget target,
       @RequestParam(required = false) LabPostType type,
+      @RequestParam(required = false) String professorKey,
       @RequestParam(defaultValue = "false") boolean openOnly) {
-    return labPostService.getSimilar(query, department, target, type, openOnly, memberId(jwt));
+    return labPostService.getSimilar(query, department, target, type, professorKey, openOnly, memberId(jwt));
   }
 
   @GetMapping("/{id}")
