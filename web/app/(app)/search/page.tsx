@@ -73,6 +73,7 @@ export default function SearchPage() {
     // 홈에서 물은 질문이 있으면 꺼내서 바로 묻는다
     const left = getAsked(memberId), pending = takePendingQuestion();
     if (left) void wait(left);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 들어올 때 한 번만 묻는다
     if (pending) ask(pending);
     // 공지에서 왔으면 칸에 글이 차 있다. 다음에 열 때는 비어 있게 지운다
     if (getDraftQuestion()) input.current?.focus();
