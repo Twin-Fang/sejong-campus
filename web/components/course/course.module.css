@@ -4,8 +4,10 @@
 .page h1 { margin: 0; font-size: clamp(26px, 3.4vw, 28px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
 .page h2 { margin: 0 0 8px; font-size: 21px; line-height: 30px; font-weight: 800; }
 .about { margin: 6px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.head a, .sub a, .sub button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-muted); font-size: var(--font-15); font-weight: 600; text-decoration: none; cursor: pointer; }
+/* 과목 이름이 길면 단추가 아랫줄로 내려간다 */
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.head h1 { min-width: 0; }
+:is(.head, .sub) > :is(a, button) { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-muted); font-size: var(--font-15); font-weight: 600; text-decoration: none; cursor: pointer; }
 .sub { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .sub :is(a, button) { margin-block: -7px; }
 .sub h2 { margin: 0; }
@@ -37,11 +39,16 @@
 .page strong > i { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--seed-color-fg-brand); vertical-align: middle; }
 .courses a { padding: 10px 0; }
 .courses a > span { padding-left: 12px; border-left: 4px solid var(--seed-color-fg-brand); }
+.courses small[data-news] { font-weight: 600; color: var(--seed-color-fg-neutral); }
 .courses li[data-tone="1"] span { border-color: var(--seed-color-palette-blue-700); }
 .courses li[data-tone="2"] span { border-color: var(--seed-color-palette-green-700); }
 .courses li[data-tone="3"] span { border-color: var(--seed-color-palette-yellow-700); }
 .courses li[data-tone="4"] span { border-color: var(--seed-color-palette-purple-700); }
 .more { display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: inherit; font-size: var(--font-16); font-weight: 700; cursor: pointer; }
+.alarms > p { margin: 8px 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.alarms > button:first-of-type { border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.alarms button:disabled > span { color: var(--seed-color-fg-neutral-subtle); }
+.alarms button:disabled { cursor: default; }
 .open { display: grid; place-items: center; text-align: center; text-decoration: none; }
 
 /* 연결 전, 가져오는 중, 과목을 기다리는 때 */
@@ -68,7 +75,7 @@
 .files { margin: 0 0 20px; padding: 0; border-top: var(--thin); list-style: none; }
 .files li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: var(--thin); font-size: var(--font-16); line-height: 24px; }
 
-:is(.due, .rows, .courses) :is(a, button):focus-visible, .more:focus-visible, .head a:focus-visible, .sub a:focus-visible, .sub button:focus-visible, .checked button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+:is(.due, .rows, .courses) :is(a, button):focus-visible, .more:focus-visible, :is(.head, .sub) > :is(a, button):focus-visible, .checked button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 
 @media (max-width: 1023px) { .cols { gap: 0 36px; } }
 @media (max-width: 760px) {
