@@ -26,6 +26,7 @@ Board boardFromJson(Map<String, dynamic> json) => Board(
   description: json['description'] as String,
   writable: json['writable'] as bool,
   space: json['space'] as String?,
+  topic: json['topic'] as String?,
 );
 
 PostSummary postSummaryFromJson(Map<String, dynamic> json) => PostSummary(

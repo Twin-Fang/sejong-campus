@@ -7,8 +7,10 @@ enum AuthorDisplay { anonymous, partial, full }
 const marketBoardId = '5e1f0a3c-7b24-4c1d-9a60-181000000001';
 const labBoardId = '5e1f0a3c-7b24-4c1d-9a60-174000000001';
 
-/// 서버의 BoardSpace 가운데 대학.
+// 서버의 BoardSpace 값
 const universitySpace = 'UNIVERSITY';
+const graduateSpace = 'GRADUATE';
+const freshmanSpace = 'FRESHMAN';
 
 bool hasOwnForm(String? boardId) => boardId == marketBoardId || boardId == labBoardId;
 
@@ -19,7 +21,8 @@ class Board {
     required this.description,
     required this.writable,
     required this.space,
-  });
+    required String? topic,
+  }) : topic = topic ?? name;
 
   final String id;
   final String name;
@@ -30,6 +33,9 @@ class Board {
 
   /// 서버의 BoardSpace 값. 공간을 정하지 않은 게시판은 null이다.
   final String? space;
+
+  /// 공간 안에서 보일 짧은 이름. 전체 이름이 '대학원 자유'면 '자유'다.
+  final String topic;
 }
 
 /// 목록의 글 한 줄. [author]는 서버가 가려서 보낸 이름이고, 누구인지 알 수 있는 값은 오지 않는다.

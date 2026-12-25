@@ -13,8 +13,10 @@ List<RouteBase> communityRoutes(SessionStore session) => [
   GoRoute(path: '/community/notifications', redirect: (_, _) => CommunityTab.activity.path),
   GoRoute(
     path: '/community/write',
-    builder: (_, state) =>
-        memberPage(session, GuestTab.community, PostFormPage(boardId: state.uri.queryParameters['board'])),
+    builder: (_, state) {
+      final query = state.uri.queryParameters;
+      return memberPage(session, GuestTab.community, PostFormPage(space: query['space'], boardId: query['board']));
+    },
   ),
   GoRoute(
     path: '/community/:id',

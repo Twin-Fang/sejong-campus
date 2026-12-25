@@ -28,12 +28,14 @@ class CommunityRepositoryImpl implements CommunityRepository {
 
   @override
   Future<Paged<PostSummary>> getPosts({
-    required String? boardId,
-    required String query,
+    String? space,
+    String? boardId,
+    String query = '',
     int page = 0,
     int size = pageSize,
   }) => guardRequest(() async {
     final json = await _remote.getOne('/posts', {
+      'space': ?space,
       'boardId': ?boardId,
       if (query.isNotEmpty) 'query': query,
       'page': page,

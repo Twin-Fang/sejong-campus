@@ -14,8 +14,8 @@ abstract interface class CommunityRepository {
 
   Future<List<Board>> getBoards();
 
-  /// 최신순. [boardId]가 null이면 모든 게시판이고, [query]가 비었으면 검색하지 않는다.
-  Future<Paged<PostSummary>> getPosts({required String? boardId, required String query, int page, int size});
+  /// 최신순. [space]와 [boardId]가 null이면 그 조건을 걸지 않고, [query]가 비었으면 검색하지 않는다.
+  Future<Paged<PostSummary>> getPosts({String? space, String? boardId, String query, int page, int size});
 
   Future<List<PostSummary>> getPopularPosts();
 

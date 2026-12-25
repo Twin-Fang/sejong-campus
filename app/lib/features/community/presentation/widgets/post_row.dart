@@ -19,10 +19,13 @@ String _pathOf(PostSummary post) => post.boardId == marketBoardId ? '/market/${p
 
 /// 목록의 글 한 줄. 아래에 얇은 선이 있다.
 class PostRow extends StatelessWidget {
-  const PostRow({super.key, required this.post, this.showBoard = true});
+  const PostRow({super.key, required this.post, this.showBoard = true, this.boardLabel});
 
   final PostSummary post;
   final bool showBoard;
+
+  /// 공간 안에서처럼 게시판을 짧게 부를 때 준다. 없으면 전체 이름이다.
+  final String? boardLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +60,7 @@ class PostRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpace.s10),
-            _Meta(post: post, showBoard: showBoard),
+            _Meta(post: post, showBoard: showBoard, boardLabel: boardLabel),
             const SizedBox(height: AppSpace.s16),
             const Divider(),
           ],
@@ -207,10 +210,11 @@ class PostLine extends StatelessWidget {
 
 /// 글의 아랫줄: 게시판, 쓴 사람, 올린 때와 파일, 좋아요, 댓글 수.
 class _Meta extends StatelessWidget {
-  const _Meta({required this.post, this.showBoard = true});
+  const _Meta({required this.post, this.showBoard = true, this.boardLabel});
 
   final PostSummary post;
   final bool showBoard;
+  final String? boardLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +224,10 @@ class _Meta extends StatelessWidget {
       spacing: AppSpace.s10,
       children: [
         Expanded(
-          child: Text([if (showBoard) post.boardName, post.author, ago(post.createdAt)].join(' · '), style: style),
+          child: Text(
+            [if (showBoard) boardLabel ?? post.boardName, post.author, ago(post.createdAt)].join(' · '),
+            style: style,
+          ),
         ),
         if (post.fileCount > 0) _Count(path: clipPath, label: '붙인 파일', count: post.fileCount, style: style),
         _Count(path: heartPath, label: '좋아요', count: post.likeCount, style: style),

@@ -5,14 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/write_scaffold.dart';
 import '../../../../core/widgets/section_failed.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
+import '../../../notice/presentation/widgets/loadable.dart';
 import '../../domain/entities/paged.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
@@ -22,7 +24,7 @@ import '../widgets/post_row.dart';
 
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
-/// 커뮤니티의 게시판: 게시판 고르기와 최신 글이 차례로 있다. [searching]이면 찾기 칸이 나온다.
+/// 커뮤니티의 게시판: 공간 고르기, 그 공간의 주제 고르기, 최신 글이 차례로 있다. [searching]이면 찾기 칸이 나온다.
 class CommunityFeed extends ConsumerStatefulWidget {
   const CommunityFeed({super.key, required this.searching});
 
@@ -34,10 +36,12 @@ class CommunityFeed extends ConsumerStatefulWidget {
 
 class _CommunityFeedState extends ConsumerState<CommunityFeed> {
   final _input = TextEditingController();
+  // 둘 다 null이면 전체다
+  String? _space;
   String? _boardId;
   String _query = '';
 
-  PostFilter get _filter => (boardId: _boardId, query: _query);
+  PostFilter get _filter => (space: _space, boardId: _boardId, query: _query);
 
   @override
   void dispose() {
@@ -67,18 +71,20 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(communityHeadProvider, (_, next) {
-      if (next.hasError && !next.isLoading) showErrorNotice(context, errorMessageOf(next.error!));
-    });
-    final head = ref.watch(communityHeadProvider).value;
-    final write = Uri(path: '/community/write', queryParameters: {'board': ?(hasOwnForm(_boardId) ? null : _boardId)});
-    final writable = head?.boards.where((board) => board.id == _boardId).firstOrNull?.writable ?? true;
+    final head = ref.watch(communityHeadProvider);
+    final topics = [...?head.value?.boards.where((board) => _space != null && board.space == _space)];
+    final picked = topics.where((board) => board.id == _boardId).firstOrNull;
+    final writable = picked?.writable ?? (topics.isEmpty || topics.any((board) => board.writable));
+    final write = Uri(path: '/community/write', queryParameters: {'space': ?_space, 'board': ?_boardId});
     return RefetchOnReturn(
       path: '/community',
       onReturn: _refresh,
       child: WriteScaffold(
         label: '글쓰기',
-        onWrite: writable ? () => context.push('$write') : null,
+        onWrite: !writable
+            ? null
+            // 앱에는 아직 연구실 모집 글을 쓰는 화면이 없다
+            : () => _boardId == labBoardId ? openOnWeb(context, '/graduate/recruits/write') : context.push('$write'),
         body: RefreshIndicator(
           onRefresh: _refresh,
           child: CustomScrollView(
@@ -98,12 +104,40 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
                         onSubmitted: (text) => setState(() => _query = text.trim()),
                       ),
                     ),
-                  _chips(head?.boards ?? const []),
-                  if (!writable)
-                    const Padding(padding: _side, child: MutedText('올해 입학한 학번만 글을 쓸 수 있어요. 댓글은 누구나 달 수 있어요.')),
+                  Padding(
+                    padding: _side,
+                    child: AppLineTabs(
+                      options: const [(null, '전체'), ...spaces],
+                      selected: _space,
+                      onSelect: (space) => setState(() {
+                        _space = space;
+                        _boardId = null;
+                      }),
+                    ),
+                  ),
+                  Padding(
+                    padding: head.hasError && !head.hasValue
+                        ? const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s20, AppSpace.s20, 0)
+                        : EdgeInsets.zero,
+                    child: Loadable(
+                      value: head,
+                      onRetry: () => ref.invalidate(communityHeadProvider),
+                      errorText: '게시판을 불러오지 못했어요',
+                      loading: const SizedBox(),
+                      builder: (_) => topics.isEmpty ? const SizedBox() : _topicChips(topics, picked),
+                    ),
+                  ),
+                  if (_space == freshmanSpace && !writable)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, 0),
+                      child: MutedText('올해 입학한 학번만 글을 쓸 수 있어요. 댓글은 누구나 달 수 있어요.'),
+                    ),
                 ],
               ),
-              SliverPadding(padding: _side, sliver: _posts()),
+              SliverPadding(
+                padding: _side,
+                sliver: _posts(topics, writable: writable),
+              ),
               // 글쓰기 버튼이 마지막 글을 가리지 않게 비운다
               SliverToBoxAdapter(child: SizedBox(height: writeButtonSpace + MediaQuery.paddingOf(context).bottom)),
             ],
@@ -113,27 +147,20 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
     );
   }
 
-  Widget _chips(List<Board> boards) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s12),
-      child: Row(
-        spacing: AppSpace.s8,
-        children: [
-          AppChip(label: '전체', selected: _boardId == null, onTap: () => setState(() => _boardId = null)),
-          // 장터는 커뮤니티 첫 화면에서 들어간다
-          for (final board in boards.where((board) => board.id != marketBoardId))
-            AppChip(
-              label: board.name,
-              selected: board.id == _boardId,
-              onTap: () => setState(() => _boardId = board.id),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget _topicChips(List<Board> topics, Board? picked) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, 0),
+    child: Row(
+      spacing: AppSpace.s8,
+      children: [
+        AppChip(label: '전체', selected: picked == null, onTap: () => setState(() => _boardId = null)),
+        for (final board in topics)
+          AppChip(label: board.topic, selected: board == picked, onTap: () => setState(() => _boardId = board.id)),
+      ],
+    ),
+  );
 
-  Widget _posts() {
+  Widget _posts(List<Board> topics, {required bool writable}) {
     final provider = postListProvider(_filter);
     final async = ref.watch(provider);
     final Paged<PostSummary>? found = async.value;
@@ -153,7 +180,10 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       return SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpace.s40),
-          child: Text(_query.isEmpty ? '첫 글을 써 보세요.' : '맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요.', style: muted),
+          child: Text(switch (_query) {
+            '' => writable ? '첫 글을 써 보세요.' : '글이 올라오면 여기에 모여요.',
+            _ => '맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요.',
+          }, style: muted),
         ),
       );
     }
@@ -161,7 +191,11 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       itemCount: found.items.length + (found.hasMore ? 1 : 0),
       itemBuilder: (_, index) => index == found.items.length
           ? LoadMoreButton(label: '글 더 보기', onLoad: ref.read(provider.notifier).loadMore)
-          : PostRow(post: found.items[index], showBoard: _boardId == null),
+          : PostRow(
+              post: found.items[index],
+              showBoard: _boardId == null,
+              boardLabel: topics.where((board) => board.id == found.items[index].boardId).firstOrNull?.topic,
+            ),
     );
   }
 }

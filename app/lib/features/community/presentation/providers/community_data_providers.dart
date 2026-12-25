@@ -27,8 +27,8 @@ typedef PostThread = ({Post post, List<Comment> comments});
 /// 내 정보의 커뮤니티 활동.
 typedef MyActivity = ({List<PostSummary> posts, List<MyComment> comments, List<BlockedStudent> blocks});
 
-/// 목록에서 고른 게시판(null이면 전체)과 검색어.
-typedef PostFilter = ({String? boardId, String query});
+/// 목록에서 고른 공간과 게시판(null이면 전체), 검색어.
+typedef PostFilter = ({String? space, String? boardId, String query});
 
 final communityHeadProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<CommunityHead>, CommunityHead?>(
   () => StudentValueNotifier((ref) async {
@@ -57,7 +57,7 @@ final homePostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier
     final repository = ref.watch(communityRepositoryProvider);
     final popular = await repository.getPopularPosts();
     if (popular.isNotEmpty) return (isPopular: true, posts: popular);
-    return (isPopular: false, posts: (await repository.getPosts(boardId: null, query: '', page: 0, size: 3)).items);
+    return (isPopular: false, posts: (await repository.getPosts(size: 3)).items);
   }),
 );
 
@@ -65,7 +65,7 @@ final homePostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier
 final recentPostsProvider =
     AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<PostSummary>>, List<PostSummary>?>(
       () => StudentValueNotifier((ref) async {
-        final found = await ref.watch(communityRepositoryProvider).getPosts(boardId: null, query: '', size: 50);
+        final found = await ref.watch(communityRepositoryProvider).getPosts(size: 50);
         return found.items.where((post) => post.boardId != marketBoardId).toList();
       }),
     );
@@ -77,8 +77,13 @@ final boardsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier<Li
 final postListProvider = AsyncNotifierProvider.autoDispose
     .family<PagedNotifier<PostSummary>, Paged<PostSummary>?, PostFilter>(
       (filter) => PagedNotifier(
-        (repository, page, size) =>
-            repository.getPosts(boardId: filter.boardId, query: filter.query, page: page, size: size),
+        (repository, page, size) => repository.getPosts(
+          space: filter.space,
+          boardId: filter.boardId,
+          query: filter.query,
+          page: page,
+          size: size,
+        ),
         idOf: (post) => post.id,
       ),
     );
