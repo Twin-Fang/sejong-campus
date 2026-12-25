@@ -79,7 +79,6 @@ export default function LoginPage() {
           <label className={s.check}><input type="checkbox" checked={human} onChange={(e) => setHuman(e.target.checked)} /><span>사람이에요</span></label>
         ) : null}
         <Button type="submit" variant="main" className={s.submit}>로그인하기</Button>
-        <p className={`${s.sub} ${s.note}`}>비밀번호는 암호화해서 보관하고, 학교에서 내 정보를 받을 때만 써요.</p>
         <p className={`${s.sub} ${s.terms}`}>
           로그인하면 <a href={TERMS_URL} target="_blank" rel="noreferrer">이용약관</a>과 <a href={PRIVACY_URL} target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하게 돼요.
         </p>
