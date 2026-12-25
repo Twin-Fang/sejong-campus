@@ -52,6 +52,8 @@ public enum NotificationKind {
   CLUB_RECRUIT_START(NotificationDomain.CLUB, "저장한 동아리의 모집 시작", true),
   CLUB_RECRUIT_3_DAYS(NotificationDomain.CLUB, "저장한 동아리의 마감 3일 전", true),
   CLUB_RECRUIT_TODAY(NotificationDomain.CLUB, "저장한 동아리의 마감 당일", true),
+  CLUB_RECRUIT_RESULT(NotificationDomain.CLUB, "지원 결과", true),
+  CLUB_RECRUIT_APPLIED(NotificationDomain.CLUB, "새 지원서", true),
   CLUB_MEMBER(NotificationDomain.CLUB, "동아리 부원이 됐을 때", true),
   CLUB_MANAGER(NotificationDomain.CLUB, "운영진이 됐을 때", true),
   CLUB_NOTICE(NotificationDomain.CLUB, "동아리 공지", true),
@@ -64,6 +66,10 @@ public enum NotificationKind {
   TODO_CHEER(NotificationDomain.FRIEND, "할 일을 응원받았을 때", true),
   MEET_INVITED(NotificationDomain.MEET, "약속에 초대받았을 때", true),
   MEET_CONFIRMED(NotificationDomain.MEET, "약속 시간을 정했을 때", true),
+  EVENT_OPEN(NotificationDomain.EVENT, "신청이 열리기 10분 전", true),
+  EVENT_RESULT(NotificationDomain.EVENT, "당첨됐을 때", true),
+  EVENT_SEAT(NotificationDomain.EVENT, "자리가 났을 때", true),
+  EVENT_CANCELED(NotificationDomain.EVENT, "행사가 취소됐을 때", true),
   SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
   SERVICE(NotificationDomain.SERVICE, "점검과 장애 안내", true);
 

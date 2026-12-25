@@ -9,9 +9,6 @@ import '../theme/app_space.dart';
 import 'app_svg.dart';
 import 'line_icon.dart';
 
-/// 화면 아래 끝에서 유리 메뉴의 위 끝까지.
-double tabBarTop(BuildContext context) => _bottom + _button + _deviceButtons(context);
-
 /// [path]가 같은 칸은 두 메뉴가 바뀔 때 새 자리로 옮겨 간다. [hasBadge]면 그림 옆에 점을 찍는다.
 typedef AppTab = ({String label, String icon, String path, bool hasBadge});
 

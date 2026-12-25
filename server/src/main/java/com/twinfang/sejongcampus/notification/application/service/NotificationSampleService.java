@@ -89,6 +89,8 @@ public class NotificationSampleService {
       case CLUB_RECRUIT_START -> new Sample(clubName(targets) + " 모집이 오늘 시작했어요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
       case CLUB_RECRUIT_3_DAYS -> new Sample(clubName(targets) + " 모집이 3일 뒤 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
       case CLUB_RECRUIT_TODAY -> new Sample(clubName(targets) + " 모집이 오늘 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
+      case CLUB_RECRUIT_RESULT -> new Sample(clubName(targets) + " 지원 결과가 나왔어요", "지원서를 열어 확인해 보세요.", clubPath(targets));
+      case CLUB_RECRUIT_APPLIED -> new Sample(clubName(targets) + "에 새 지원서가 왔어요", "신입 부원을 모집해요", clubPath(targets));
       case CLUB_MEMBER -> new Sample(clubName(targets) + " 부원이 됐어요", "동아리에서 부원과 채팅방을 확인해 보세요.",
           clubPath(targets));
       case CLUB_MANAGER -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 부원과 명부를 관리할 수 있어요.", "/clubs/mine");
@@ -103,6 +105,10 @@ public class NotificationSampleService {
       case TODO_CHEER -> new Sample("세종이 님이 내 할 일을 응원했어요", "할 일을 열어 확인해 보세요.", "/todos");
       case MEET_INVITED -> new Sample("세종이 님이 약속에 불렀어요", "운영체제 팀플 회의", "/meets");
       case MEET_CONFIRMED -> new Sample("약속 시간을 정했어요", "운영체제 팀플 회의 · 1월 4일 (월) 14:00~17:00", "/meets");
+      case EVENT_OPEN -> new Sample("기말고사 간식 나눔 신청이 곧 열려요", "12월 28일 (월) 18:00에 열려요. 미리 들어와서 기다려 주세요.", "/events");
+      case EVENT_RESULT -> new Sample("별무리 천체 관측회에 당첨됐어요", "12월 30일 (수) 20:00 · 집현관 옥상", "/events");
+      case EVENT_SEAT -> new Sample("기말고사 간식 나눔에 자리가 났어요", "10분 안에 오면 받을 수 있어요. 대양홀 앞 운동장", "/events");
+      case EVENT_CANCELED -> new Sample("기말고사 간식 나눔 행사가 취소됐어요", "12월 28일 (월) 18:30 · 대양홀 앞 운동장", "/events");
       case SHOWCASE_APPLICATION -> new Sample("내 서비스 소개를 공개했어요", "이제 학생들이 볼 수 있어요.", "/services/mine");
       case SERVICE -> new Sample("오늘 밤 점검해요", "밤 11시부터 30분 동안 앱을 쓸 수 없어요.", null);
     };

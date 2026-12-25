@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubEventReposit
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubNoticeRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPollRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRecruitApplicationRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -41,6 +42,7 @@ public class ClubMembershipService {
   private final ClubNoticeRepository clubNoticeRepository;
   private final ClubEventRepository clubEventRepository;
   private final ClubPollRepository clubPollRepository;
+  private final ClubRecruitApplicationRepository recruitApplicationRepository;
   private final MemberRepository memberRepository;
   private final ClubRepository clubRepository;
   private final ApplicationEventPublisher eventPublisher;
@@ -104,12 +106,13 @@ public class ClubMembershipService {
     return removed;
   }
 
-  /** 부원에서 빠지거나 운영진을 그만둔 뒤에 부른다. 이제 부원도 운영진도 아니면 채팅방에서 내보내고 명부, 공지, 행사, 투표에 남긴 것을 지운다 */
+  /** 부원에서 빠지거나 운영진을 그만둔 뒤에 부른다. 이제 부원도 운영진도 아니면 채팅방에서 내보내고 명부, 공지, 행사, 투표에 남긴 것과 합격한 지원서를 지운다 */
   void clearOutsider(UUID clubId, UUID memberId) {
     clubChatService.removeOutsider(clubId, memberId);
     clubRosterRepository.deleteOutsider(clubId, memberId);
     clubNoticeRepository.deleteOutsider(clubId, memberId);
     clubEventRepository.deleteOutsiderAnswers(memberId);
     clubPollRepository.deleteOutsider(clubId, memberId);
+    recruitApplicationRepository.deleteOutsider(clubId, memberId);
   }
 }
