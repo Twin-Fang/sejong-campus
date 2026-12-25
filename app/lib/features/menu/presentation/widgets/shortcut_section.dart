@@ -11,17 +11,32 @@ import '../open_feature.dart';
 
 /// 홈의 바로가기 한 줄. 아이콘 아래에 이름을 적는다.
 class ShortcutSection extends StatelessWidget {
-  const ShortcutSection({super.key});
+  const ShortcutSection({super.key, this.features = homeShortcuts});
+
+  final List<AppFeature> features;
 
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       border: Border(top: BorderSide(color: context.colors.bgBasement, width: 8)),
     ),
-    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s12),
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+    child: ShortcutRow(features: features),
+  );
+}
+
+/// 바로가기의 아이콘 한 줄.
+class ShortcutRow extends StatelessWidget {
+  const ShortcutRow({super.key, required this.features});
+
+  final List<AppFeature> features;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (final feature in homeShortcuts) Expanded(child: _Shortcut(feature))],
+      children: [for (final feature in features) Expanded(child: _Shortcut(feature))],
     ),
   );
 }
