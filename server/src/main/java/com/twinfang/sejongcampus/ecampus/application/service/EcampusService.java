@@ -7,6 +7,10 @@ import com.twinfang.sejongcampus.academic.infrastructure.entity.AcademicRecord;
 import com.twinfang.sejongcampus.academic.infrastructure.repository.AcademicRecordRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.ecampus.application.dto.request.CourseInfoRequest;
+import com.twinfang.sejongcampus.ecampus.application.dto.request.CourseNotificationRequest;
+import com.twinfang.sejongcampus.ecampus.application.dto.response.CourseInfoResponse;
+import com.twinfang.sejongcampus.ecampus.application.dto.response.CourseNotificationResponse;
 import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusConnectionResponse;
 import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusCourseDetailResponse;
 import com.twinfang.sejongcampus.ecampus.application.dto.response.EcampusCourseResponse;
@@ -97,7 +101,7 @@ public class EcampusService {
   public EcampusCoursesResponse getCourses(UUID memberId) {
     Connection connection = requireConnection(memberId);
     AcademicData academic = findAcademic(memberId);
-    return new EcampusCoursesResponse(Term.at(LocalDate.now(SEOUL)), connection.checkedAt(),
+    return new EcampusCoursesResponse(Term.at(LocalDate.now(SEOUL)), connection.checkedAt(), connection.hiddenInfo(),
         repository.findCourses(memberId).stream().map(course -> toCourse(course, academic)).toList());
   }
 
@@ -112,8 +116,9 @@ public class EcampusService {
   }
 
   public EcampusCourseDetailResponse getCourse(UUID memberId, long courseId) {
+    Connection connection = requireConnection(memberId);
     CourseRow course = requireCourse(memberId, courseId);
-    return new EcampusCourseDetailResponse(toCourse(course, findAcademic(memberId)),
+    return new EcampusCourseDetailResponse(toCourse(course, findAcademic(memberId)), connection.hiddenInfo(),
         repository.findTasks(memberId, courseId).stream().map(this::toTask).toList(),
         findPosts(memberId, courseId, PostKind.NOTICE, PageRequest.of(0, PREVIEW_SIZE)), repository.countPosts(memberId, courseId, PostKind.NOTICE),
         findPosts(memberId, courseId, PostKind.MATERIAL, PageRequest.of(0, PREVIEW_SIZE)), repository.countPosts(memberId, courseId, PostKind.MATERIAL));
@@ -141,6 +146,17 @@ public class EcampusService {
 
   public void readPosts(UUID memberId, long courseId, PostKind kind) {
     repository.readPosts(memberId, courseId, kind);
+  }
+
+  public CourseInfoResponse updateCourseInfo(UUID memberId, CourseInfoRequest request) {
+    return new CourseInfoResponse(repository.updateHiddenInfo(memberId, request.info())
+        .orElseThrow(() -> new CustomException(ErrorCode.ECAMPUS_NOT_CONNECTED)));
+  }
+
+  public CourseNotificationResponse updateNotifications(UUID memberId, long courseId, CourseNotificationRequest request) {
+    requireConnection(memberId);
+    return new CourseNotificationResponse(repository.updateMutedKinds(memberId, courseId, request.kinds())
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND)));
   }
 
   private Connection requireConnection(UUID memberId) {
@@ -182,11 +198,19 @@ public class EcampusService {
 
   private EcampusCourseResponse toCourse(CourseRow course, AcademicData academic) {
     String section = findSection(course, academic);
-    Lecture lecture = section == null ? null : lectureReader.getLectures(toTerm(course)).stream()
-        .filter(it -> it.courseNumber().equals(course.courseNumber()) && it.section().equals(section)).findFirst().orElse(null);
+    List<Lecture> lectures = section == null ? List.of() : lectureReader.getLectures(toTerm(course)).stream()
+        .filter(it -> it.courseNumber().equals(course.courseNumber()) && it.section().equals(section)).toList();
+    Lecture lecture = lectures.isEmpty() ? null : lectures.getFirst();
     return new EcampusCourseResponse(course.id(), course.name(), course.courseNumber(), section, course.extracurricular(),
         lecture == null ? List.of() : mergeSlots(lecture.slots()), lecture == null || lecture.room().isEmpty() ? null : lecture.room(),
-        course.newNoticeCount(), course.newMaterialCount(), course.todoCount(), ecampusClient.courseUrl(course.id(), null));
+        findInstructor(lectures), course.newNoticeCount(), course.newMaterialCount(), course.todoCount(), course.mutedKinds(),
+        ecampusClient.courseUrl(course.id(), null));
+  }
+
+  // 학수번호와 분반이 같아도 학과마다 교수님이 다를 수 있다. 어느 쪽인지 모르면 비워 둔다
+  private static String findInstructor(List<Lecture> lectures) {
+    List<String> instructors = lectures.stream().map(Lecture::instructor).distinct().toList();
+    return instructors.size() != 1 || instructors.getFirst().isEmpty() ? null : instructors.getFirst();
   }
 
   // 공동 분반은 학사정보시스템의 수강 내역으로 실제 듣는 분반을 고른다
