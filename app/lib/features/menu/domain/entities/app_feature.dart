@@ -5,7 +5,7 @@ enum FeatureKind { tab, screen, memberScreen }
 enum AppFeature {
   map('지도', '/map', FeatureKind.screen),
   cafeteria('교내 식당', '/cafeteria', FeatureKind.memberScreen),
-  classroom('강의실 예약', '/classrooms', FeatureKind.memberScreen),
+  classroom('공간 예약', '/classrooms', FeatureKind.screen),
   readingRoom('열람실', '/reading-rooms', FeatureKind.screen),
   community('게시판', '/community?tab=boards', FeatureKind.tab),
   clubs('동아리', '/clubs', FeatureKind.screen),
