@@ -9,6 +9,7 @@ import * as mockMembers from "./mock-admin-members";
 import * as mockCredits from "./mock-credits";
 import * as mockWizard from "./mock-wizard";
 import * as mockMissions from "./mock-missions";
+import * as mockPopupNotices from "./mock-popup-notices";
 import * as mockMessages from "./mock-admin-messages";
 import * as mockReviews from "./mock-admin-reviews";
 import * as mockClassrooms from "./mock-classrooms";
@@ -280,6 +281,12 @@ export const getAdminMissionEvents = () => (MOCK ? mockMissions.getAdminMissionE
 export const saveAdminMissionEvent = (id: string | null, input: MissionEventInput) =>
   MOCK ? mockMissions.saveAdminMissionEvent(id, input)
     : request(id ? "PUT" : "POST", id ? `/api/admin/missions/events/${id}` : "/api/admin/missions/events", input);
+export type PopupNoticeInput = { title: string; body: string; /** https://나 앱 화면의 주소(/로 시작) */ url: string | null; startsAt: string; endsAt: string; enabled: boolean };
+export type AdminPopupNotice = PopupNoticeInput & { id: string };
+export const getAdminPopupNotices = () => (MOCK ? mockPopupNotices.getAdminPopupNotices() : request<AdminPopupNotice[]>("GET", "/api/admin/popup-notices"));
+export const saveAdminPopupNotice = (id: string | null, input: PopupNoticeInput) =>
+  MOCK ? mockPopupNotices.saveAdminPopupNotice(id, input)
+    : request(id ? "PUT" : "POST", id ? `/api/admin/popup-notices/${id}` : "/api/admin/popup-notices", { ...input, url: input.url ?? "" });
 export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
 export const grantCreditToAll = (amount: number, reason: string) =>
   MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
