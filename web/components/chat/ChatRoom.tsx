@@ -8,7 +8,7 @@ import { Face } from "@/components/Face";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { ApiError, type ChatMessage, type ChatRoom as Room } from "@/lib/api";
+import { ApiError, type ChatMessage, type ChatParticipant, type ChatRoom as Room } from "@/lib/api";
 import { ACCEPT_DOCUMENTS, MAX_BYTES, sizeLabel } from "@/lib/attachments";
 import { noteOf, shortName } from "@/lib/chat";
 import { reasonOf } from "@/lib/community";
@@ -44,13 +44,16 @@ export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; 
       </div>
       {top}
       {pin ? <Pinned key={pin.message.id} pin={pin} room={room} /> : null}
-      <Log chat={chat} room={room} pinned={pin?.message.id} badges={new Map(participants.map((it) => [it.id, it.badge]))} />
+      <Log chat={chat} room={room} pinned={pin?.message.id} participants={participants} />
       {closed ? <p className={s.closed}>{closed}</p> : <Write onSend={chat.send} />}
     </section>
   );
 }
 
-function Log({ chat, room, pinned, badges }: { chat: ChatRoomState; room: Room; /** 공지로 고정한 메시지 */ pinned?: string; /** 참여자마다의 글쓴이, 운영진 표시 */ badges: Map<string, string | null> }) {
+function Log({ chat, room, pinned, participants }: { chat: ChatRoomState; room: Room; /** 공지로 고정한 메시지 */ pinned?: string; participants: ChatParticipant[] }) {
+  const badges = new Map(participants.map((it) => [it.id, it.badge]));
+  /** 아직 읽지 않은 사람 수. 보낸 사람과, 지금 보고 있는 나는 뺀다 */
+  const unreadOf = ({ seq, senderId }: ChatMessage) => participants.filter((it) => it.lastReadSeq < seq && it.id !== senderId && it.id !== room.myParticipantId).length;
   const { messages, outgoing, hasOlder, loadOlder } = chat;
   const box = useRef<HTMLDivElement>(null), atEnd = useRef(true), before = useRef<{ first?: string; last?: string; sent: number; height: number }>({ sent: 0, height: 0 });
   const [unseen, setUnseen] = useState(false), [picked, setPicked] = useState<ChatMessage | null>(null);
@@ -85,7 +88,7 @@ function Log({ chat, room, pinned, badges }: { chat: ChatRoomState; room: Room; 
   return (
     <div className={s.body}>
       <div ref={box} className={s.log} role="log" aria-label="대화" tabIndex={0} onScroll={scrolled}>
-        {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={setPicked} badge={badges.get(it.senderId ?? "")} />)}
+        {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={setPicked} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />)}
         {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
       {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>새 메시지 보기<Icon name="down" size={18} /></button> : null}
@@ -98,7 +101,7 @@ const minute = (message: ChatMessage) => seoulTime(message.createdAt);
 /** 한 사람이 이어서 한 말인지 */
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a).slice(0, 10) === minute(b).slice(0, 10);
 
-function Line({ message, before, after, room, badge, onPick }: { message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; onPick: (message: ChatMessage) => void }) {
+function Line({ message, before, after, room, badge, unread, onPick }: { message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; onPick: (message: ChatMessage) => void }) {
   const { type, text, avatar, createdAt } = message, me = message.senderId === room.myParticipantId, group = room.peer === null, sender = message.sender && shortName(room.kind, message.sender);
   // 손가락으로는 길게 누르고, 마우스와 키보드로는 옆의 버튼을 누른다
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false);
@@ -119,7 +122,7 @@ function Line({ message, before, after, room, badge, onPick }: { message: ChatMe
         <div onPointerDown={press} onPointerUp={stop} onPointerCancel={stop} onPointerMove={stop} onTouchEnd={release}>
           {me ? <span className={s.hidden}>내가 보낸 메시지</span> : group && starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
           {text ? files : null}
-          <div className={s.words}>{text ? <p>{text}</p> : <div>{files}</div>}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></div>
+          <div className={s.words}>{text ? <p>{text}</p> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}</span> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></div>
         </div>
       </div>
     </>

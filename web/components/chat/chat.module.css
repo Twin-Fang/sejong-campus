@@ -68,7 +68,10 @@
 .words { display: flex; align-items: flex-end; gap: 6px; }
 .words > div { min-width: 0; }
 .words p { margin: 0; padding: 9px 14px; border-radius: 22px 22px 22px 8px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.words time { flex: none; font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
+.meta { display: grid; flex: none; justify-items: start; }
+.line[data-mine] .meta { justify-items: end; }
+.meta b { font-size: var(--font-12); line-height: 16px; font-weight: 700; color: var(--seed-color-fg-brand); font-variant-numeric: tabular-nums; }
+.words time { font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
 .line[data-mine] .words { flex-direction: row-reverse; }
 .line[data-mine] .words p { border-radius: 22px 22px 8px; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
 .line[data-sending] { opacity: .6; }

@@ -133,7 +133,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     final last = page.messages.lastOrNull?.seq ?? 0;
     final newer = state.messages.where((it) => it.seq > last && it.senderId != blockedId);
     state = ChatRoomState(
-      detail: detail,
+      detail: _keepReads(detail),
       messages: _merge(page.messages, newer),
       hasOlder: page.hasMore,
       outgoing: state.outgoing,
@@ -145,7 +145,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   Future<void> reloadDetail() async {
     try {
       final detail = await _repository.getRoom(_roomId);
-      if (ref.mounted) state = state.copyWith(detail: detail);
+      if (ref.mounted) state = state.copyWith(detail: _keepReads(detail));
     } on AppException catch (error) {
       if (ref.mounted) _closeIfGone(error);
     }
@@ -157,6 +157,31 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     _receive(message);
     // 안내가 오면 드나든 사람이나 고정한 공지가 바뀐 것이다
     if (message.isNote) reloadDetail().ignore();
+  }
+
+  @override
+  void onRead(ChatRead read) {
+    final detail = state.detail;
+    if (read.roomId != _roomId || detail == null) return;
+    state = state.copyWith(
+      detail: (
+        room: detail.room,
+        participants: [
+          for (final one in detail.participants) one.id == read.participantId ? one.readUpTo(read.seq) : one,
+        ],
+        pin: detail.pin,
+      ),
+    );
+  }
+
+  /// 방을 받는 동안 실시간으로 온 읽음을 잃지 않는다.
+  ChatRoomDetail _keepReads(ChatRoomDetail detail) {
+    final reads = {for (final one in state.detail?.participants ?? const <ChatParticipant>[]) one.id: one.lastReadSeq};
+    return (
+      room: detail.room,
+      participants: [for (final one in detail.participants) one.readUpTo(reads[one.id] ?? 0)],
+      pin: detail.pin,
+    );
   }
 
   @override

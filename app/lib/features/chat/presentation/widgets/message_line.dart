@@ -36,6 +36,7 @@ class MessageLine extends StatelessWidget {
     required this.mine,
     required this.isGroup,
     required this.badge,
+    required this.unread,
     required this.onHold,
   });
 
@@ -49,6 +50,9 @@ class MessageLine extends StatelessWidget {
 
   /// 이름 옆의 글쓴이, 운영진 표시.
   final String? badge;
+
+  /// 아직 읽지 않은 사람 수.
+  final int unread;
   final VoidCallback onHold;
 
   @override
@@ -72,6 +76,7 @@ class MessageLine extends StatelessWidget {
                 mine: mine,
                 isGroup: isGroup,
                 badge: badge,
+                unread: unread,
                 starts: starts,
                 isTimed: isTimed,
               ),
@@ -121,6 +126,7 @@ class _Bubbles extends StatelessWidget {
     required this.mine,
     required this.isGroup,
     required this.badge,
+    required this.unread,
     required this.starts,
     required this.isTimed,
   });
@@ -129,6 +135,7 @@ class _Bubbles extends StatelessWidget {
   final bool mine;
   final bool isGroup;
   final String? badge;
+  final int unread;
   final bool starts;
   final bool isTimed;
 
@@ -136,10 +143,20 @@ class _Bubbles extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final hasFace = isGroup && !mine;
-    final time = isTimed
-        ? Text(
-            clockText(message.createdAt),
-            style: textTheme.labelSmall?.copyWith(fontSize: AppFont.s12, color: context.colors.fgSubtle),
+    final small = textTheme.labelSmall?.copyWith(fontSize: AppFont.s12, color: context.colors.fgSubtle);
+    final side = unread > 0 || isTimed
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            children: [
+              if (unread > 0)
+                Text(
+                  '$unread',
+                  semanticsLabel: '$unread명이 아직 안 읽었어요',
+                  style: small?.copyWith(color: context.colors.fgBrand, fontWeight: AppFont.bold),
+                ),
+              if (isTimed) Text(clockText(message.createdAt), style: small),
+            ],
           )
         : null;
     final photos = message.photos.isEmpty
@@ -185,9 +202,9 @@ class _Bubbles extends StatelessWidget {
                     ),
                     style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
                   ),
-                // 시각은 마지막 것에만 붙인다
+                // 안 읽은 수와 시각은 마지막 것에만 붙인다
                 for (final (index, part) in parts.indexed)
-                  _WithTime(part, time: index == parts.length - 1 ? time : null, mine: mine),
+                  _WithSide(part, side: index == parts.length - 1 ? side : null, mine: mine),
               ],
             ),
           ),
@@ -197,12 +214,12 @@ class _Bubbles extends StatelessWidget {
   }
 }
 
-/// 말풍선 옆의 시각. 내 말은 왼쪽에, 남의 말은 오른쪽에 적는다.
-class _WithTime extends StatelessWidget {
-  const _WithTime(this.child, {required this.time, required this.mine});
+/// 말풍선 옆의 안 읽은 수와 시각. 내 말은 왼쪽에, 남의 말은 오른쪽에 적는다.
+class _WithSide extends StatelessWidget {
+  const _WithSide(this.child, {required this.side, required this.mine});
 
   final Widget child;
-  final Widget? time;
+  final Widget? side;
   final bool mine;
 
   @override
@@ -211,9 +228,9 @@ class _WithTime extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.end,
     spacing: AppSpace.s6,
     children: [
-      if (mine) ?time,
+      if (mine) ?side,
       Flexible(child: child),
-      if (!mine) ?time,
+      if (!mine) ?side,
     ],
   );
 }

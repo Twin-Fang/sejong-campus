@@ -1,10 +1,14 @@
 package com.twinfang.sejongcampus.chat.application.service;
 
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatReadResponse;
 import com.twinfang.sejongcampus.chat.core.ChatChannel;
+import com.twinfang.sejongcampus.chat.core.ChatMember;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.infrastructure.config.ChatWebSocketConfig;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +33,8 @@ public class ChatPublisher {
 
   private final ChatMessageService messageService;
   private final ChatMessageRepository messageRepository;
+  private final ChatRoomRepository roomRepository;
+  private final ChatActivity chatActivity;
   private final SimpMessagingTemplate messagingTemplate;
   private final RabbitTemplate rabbitTemplate;
 
@@ -39,6 +45,10 @@ public class ChatPublisher {
 
   /** 관리자가 숨기거나 다시 보이게 한 메시지 */
   public record ChatMessageChanged(UUID messageId) {
+  }
+
+  /** 참여자가 읽은 위치가 앞으로 갔다 */
+  public record ChatReadChanged(ChatReadResponse read) {
   }
 
   @EventListener
@@ -67,6 +77,19 @@ public class ChatPublisher {
     if (brokerAvailable) {
       deliver(changed.messageId());
     }
+  }
+
+  // 큰 방에서 모두가 모두에게 알리지 않게 방을 보고 있는 사람에게만 보낸다. 나머지는 방을 열 때 받는다
+  @Async(ChatWebSocketConfig.PUBLISH_EXECUTOR)
+  @TransactionalEventListener
+  void publishRead(ChatReadChanged changed) {
+    if (!brokerAvailable) {
+      return;
+    }
+    ChatReadResponse read = changed.read();
+    List<UUID> memberIds = roomRepository.findMembers(read.roomId()).stream().filter(member -> !member.left()).map(ChatMember::memberId).toList();
+    chatActivity.findViewers(read.roomId(), memberIds)
+        .forEach(memberId -> messagingTemplate.convertAndSend(ChatChannel.ofReads(memberId), read));
   }
 
   private ChatMessageResponse deliver(UUID messageId) {

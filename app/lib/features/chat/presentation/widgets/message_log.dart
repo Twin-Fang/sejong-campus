@@ -28,6 +28,7 @@ class MessageLog extends StatefulWidget {
     required this.myId,
     required this.isGroup,
     required this.badges,
+    required this.participants,
     required this.onOlder,
     required this.onResend,
     required this.onDiscard,
@@ -41,6 +42,9 @@ class MessageLog extends StatefulWidget {
 
   /// 참여자 id마다의 글쓴이, 운영진 표시.
   final Map<String, String> badges;
+
+  /// 안 읽은 사람을 센다.
+  final List<ChatParticipant> participants;
 
   /// 더 받을 것이 없으면 null이다.
   final VoidCallback? onOlder;
@@ -119,6 +123,11 @@ class _MessageLogState extends State<MessageLog> {
     super.dispose();
   }
 
+  /// 아직 읽지 않은 사람 수. 보낸 사람과, 지금 보고 있는 나는 뺀다.
+  int _unreadOf(ChatMessage message) => widget.participants
+      .where((one) => one.lastReadSeq < message.seq && one.id != message.senderId && one.id != widget.myId)
+      .length;
+
   Widget _line(int index) {
     final messages = widget.messages;
     if (index >= messages.length) {
@@ -139,6 +148,7 @@ class _MessageLogState extends State<MessageLog> {
       mine: message.senderId == widget.myId,
       isGroup: widget.isGroup,
       badge: widget.badges[message.senderId],
+      unread: _unreadOf(message),
       onHold: () => widget.onHold(message),
     );
   }

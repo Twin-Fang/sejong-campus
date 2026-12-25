@@ -122,6 +122,7 @@ class ChatParticipant {
     required this.name,
     required this.avatar,
     required this.blocked,
+    required this.lastReadSeq,
     this.badge,
   });
 
@@ -132,9 +133,20 @@ class ChatParticipant {
   /// 내가 차단했다.
   final bool blocked;
 
+  /// 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다.
+  final int lastReadSeq;
+
   /// 단체 방의 글쓴이나 운영진 표시.
   final String? badge;
+
+  /// 늦게 온 이전 위치로는 돌아가지 않는다.
+  ChatParticipant readUpTo(int seq) => seq <= lastReadSeq
+      ? this
+      : ChatParticipant(id: id, name: name, avatar: avatar, blocked: blocked, lastReadSeq: seq, badge: badge);
 }
+
+/// 실시간으로 온 읽음. 이 참여자가 [seq]까지 읽었다.
+typedef ChatRead = ({String roomId, String participantId, int seq});
 
 /// 방에 고정한 공지. [by]는 고정한 사람의 이름이다.
 typedef ChatPin = ({ChatMessage message, String by});

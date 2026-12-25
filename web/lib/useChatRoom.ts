@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRoomDetail } from "./api";
+import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRead, type ChatRoomDetail } from "./api";
 import { prepare } from "./attachments";
 import { listenChat, refreshRooms, refreshUnread, setViewing } from "./chat";
 import { attempt, reasonOf } from "./community";
@@ -15,6 +15,13 @@ export type ChatRoomState = ReturnType<typeof useChatRoom>;
 const VIEWING_MS = 20_000, FILL_DELAY_MS = 300, MAX_PAGE = 100;
 /** 받는 순서가 바뀔 수 있어 번호로 줄을 세우고, 두 번 온 것은 하나만 둔다 */
 const merge = (now: ChatMessage[], next: ChatMessage[]) => [...new Map([...now, ...next].map((it) => [it.id, it])).values()].sort((a, b) => a.seq - b.seq);
+/** 읽은 위치는 뒤로 가지 않는다. 방을 받는 동안 실시간으로 온 읽음을 잃지 않게 큰 번호만 남긴다 */
+const keepReads = (now: ChatRoomDetail | null, next: ChatRoomDetail): ChatRoomDetail => {
+  const reads = new Map(now?.participants.map((it) => [it.id, it.lastReadSeq]));
+  return { ...next, participants: next.participants.map((it) => ({ ...it, lastReadSeq: Math.max(it.lastReadSeq, reads.get(it.id) ?? 0) })) };
+};
+const applyRead = (now: ChatRoomDetail | null, { participantId, seq }: ChatRead) =>
+  now && { ...now, participants: now.participants.map((it) => (it.id === participantId ? { ...it, lastReadSeq: Math.max(it.lastReadSeq, seq) } : it)) };
 
 function useVisible() {
   return useSyncExternalStore((watcher) => {
@@ -36,11 +43,11 @@ export function useChatRoom(roomId: string) {
   const lowest = useRef(0), recheck = useRef(false);
   const loadingOlder = useRef(false), sending = useRef(Promise.resolve());
 
-  const reloadRoom = useCallback(() => getChatRoom(roomId).then(setDetail, setError), [roomId]);
+  const reloadRoom = useCallback(() => getChatRoom(roomId).then((room) => setDetail((now) => keepReads(now, room)), setError), [roomId]);
   /** 최근 메시지부터 새로 채운다. 차단한 뒤에는 그 참여자의 id를 주어 이미 받은 말도 뺀다 */
   const reload = useCallback((blockedId?: string) => Promise.all([getChatRoom(roomId), getChatMessages(roomId)]).then(([room, page]) => {
     const last = page.messages.at(-1)?.seq ?? 0;
-    setDetail(room);
+    setDetail((now) => keepReads(now, room));
     setMessages((now) => merge(page.messages, now.filter((it) => it.seq > last && it.senderId !== blockedId)));
     setHasOlder(page.hasMore);
     filled.current = Math.max(filled.current ?? 0, last);
@@ -81,7 +88,8 @@ export function useChatRoom(roomId: string) {
         // NOTICE는 공지를 고정하거나 내렸을 때도 온다
         if (message.type === "JOINED" || message.type === "LEFT" || message.type === "NOTICE") void reloadRoom();
       },
-      connect: () => { recheck.current = true; fillSoon(); },
+      read: (read) => { if (read.roomId === roomId) setDetail((now) => applyRead(now, read)); },
+      connect: () => { recheck.current = true; fillSoon(); void reloadRoom(); },
     });
     // 받는 동안 온 것이 있으면 이어 받는다
     reload().then(() => { if (highest.current > (filled.current ?? 0)) fillSoon(); }, setError);
@@ -94,11 +102,12 @@ export function useChatRoom(roomId: string) {
   useEffect(() => {
     if (!visible || !ready) return;
     const tell = () => setChatViewing(roomId, true).catch(() => {});
-    void tell();
+    // 보고 있다고 알리기 전의 읽음은 오지 않으므로, 알린 뒤에 다시 받아 맞춘다
+    void tell().then(reloadRoom);
     const timer = setInterval(tell, VIEWING_MS);
     setViewing(roomId);
     return () => { clearInterval(timer); setViewing(null); setChatViewing(roomId, false).catch(() => {}); };
-  }, [roomId, visible, ready]);
+  }, [roomId, visible, ready, reloadRoom]);
   // 읽었다고 알리지 못하면 다음 메시지나 다음에 열 때 다시 알린다
   useEffect(() => { if (visible && last) readChat(roomId, last).then(() => { void refreshRooms(); void refreshUnread(); }, () => {}); }, [roomId, visible, last]);
 

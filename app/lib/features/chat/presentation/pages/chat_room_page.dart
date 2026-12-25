@@ -143,6 +143,12 @@ class _RoomState extends ConsumerState<_Room> {
     _viewing?.cancel();
     _viewing = Timer.periodic(_viewingInterval, (_) => _tell(viewing: true));
     ref.read(chatRoomProvider(widget.id).notifier).catchUp();
+    // 보고 있다고 알리기 전의 읽음은 오지 않으므로, 알린 뒤에 다시 받아 맞춘다
+    _telling.then((_) {
+      if (mounted && ref.read(chatRoomProvider(widget.id)).detail != null) {
+        ref.read(chatRoomProvider(widget.id).notifier).reloadDetail().ignore();
+      }
+    });
     _read();
   }
 
@@ -215,6 +221,7 @@ class _RoomState extends ConsumerState<_Room> {
             outgoing: state.outgoing,
             myId: detail.room.myParticipantId,
             isGroup: detail.room.isGroup,
+            participants: detail.participants,
             badges: {for (final one in detail.participants) one.id: ?one.badge},
             onOlder: state.hasOlder ? () => attempt(context, notifier.loadOlder) : null,
             onResend: notifier.resend,
