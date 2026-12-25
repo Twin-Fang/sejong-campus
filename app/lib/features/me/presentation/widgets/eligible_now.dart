@@ -234,8 +234,6 @@ class _Notices extends StatelessWidget {
           ),
         if (check.isNotEmpty)
           ExpansionTile(
-            // 따로 두지 않으면 내 정보가 남긴 스크롤 자리를 펼침 상태로 읽어 깨진다
-            key: const PageStorageKey('check'),
             title: Text('확인이 필요한 공지 ${check.length}건', style: textTheme.bodyLarge),
             tilePadding: EdgeInsets.zero,
             shape: const Border(),
