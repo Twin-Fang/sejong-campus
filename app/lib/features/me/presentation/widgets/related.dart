@@ -36,23 +36,26 @@ class Related extends StatelessWidget {
   );
 }
 
-/// 다른 화면으로 가는 줄의 끝에 붙는 화살표.
-class RelatedArrow extends StatelessWidget {
-  const RelatedArrow({super.key});
-
-  @override
-  Widget build(BuildContext context) => LineIcon('M9 6l6 6-6 6', size: AppSpace.s20, color: context.colors.fgSubtle);
-}
-
 /// 이어 주는 구역의 한 줄: 제목, 아래의 작은 글, 오른쪽에 붙는 것.
 class RelatedRow extends StatelessWidget {
-  const RelatedRow({super.key, required this.title, required this.onTap, this.leading, this.note, this.trailing});
+  const RelatedRow({
+    super.key,
+    required this.title,
+    required this.onTap,
+    this.leading,
+    this.note,
+    this.trailing,
+    this.arrow = false,
+  });
 
   final String title;
   final VoidCallback onTap;
   final Widget? leading;
   final String? note;
   final Widget? trailing;
+
+  /// 다른 화면으로 가는 줄의 끝에 `>`를 붙인다.
+  final bool arrow;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +88,7 @@ class RelatedRow extends StatelessWidget {
                 ),
               ),
               if (!isLarge) ?trailing,
+              if (arrow) LineIcon('M9 6l6 6-6 6', size: AppSpace.s20, color: context.colors.fgSubtle),
             ],
           ),
         ),

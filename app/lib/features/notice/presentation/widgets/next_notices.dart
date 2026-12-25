@@ -27,7 +27,7 @@ class NextNotices extends StatelessWidget {
           RelatedRow(
             leading: AppSvg('assets/icons/search.svg', height: 24, color: context.colors.fgBrand),
             title: '이 공지로 질문하기',
-            trailing: const RelatedArrow(),
+            arrow: true,
             onTap: () =>
                 context.push('${Uri(path: '/search', queryParameters: {'q': "'${notice.title}' 공지에 대해 알려 줘"})}'),
           ),

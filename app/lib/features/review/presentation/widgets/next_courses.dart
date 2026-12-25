@@ -40,7 +40,7 @@ class NextCourses extends ConsumerWidget {
           RelatedRow(
             title: '이 과목 족보',
             note: '$examCount건',
-            trailing: const RelatedArrow(),
+            arrow: true,
             onTap: () => context.push('${Uri(path: '/exams', queryParameters: {'q': courseNumber})}'),
           ),
       ],
