@@ -6,6 +6,7 @@ import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import s from "@/components/review/review.module.css";
 import { CourseOverview } from "@/components/review/CourseOverview";
+import { NextCourses } from "@/components/review/NextCourses";
 import { ReviewItem } from "@/components/review/ReviewItem";
 import { CourseReviewsSkeleton } from "@/components/review/ReviewSkeleton";
 import { LoadFailed } from "@/components/state/AppStates";
@@ -52,6 +53,7 @@ export default function CourseReviewsPage() {
       <p className={s.count}>{found.total ? `강의평 ${found.total}개` : "아직 볼 수 있는 강의평이 없어요."}</p>
       <ul className={s.list}>{found.rows.map((it) => <ReviewItem key={it.id} review={it} onChange={() => setVersion((n) => n + 1)} />)}</ul>
       {found.next < found.pages ? <Button variant="link" onClick={() => void more()}>더 보기</Button> : null}
+      <NextCourses course={course} instructor={instructor} />
     </div>
   );
 }

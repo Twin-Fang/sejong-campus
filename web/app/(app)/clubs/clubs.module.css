@@ -1,5 +1,5 @@
 /* 동아리. 시안 A(#587). 바탕은 커뮤니티와 같고, 상자 없이 얇은 선과 굵은 선으로 나눈다 */
-.page { max-width: 720px; margin: 0 auto; padding: 28px 32px 72px; }
+.page { --bleed: 0px; max-width: 720px; margin: 0 auto; padding: 28px 32px 72px; }
 .kinds { display: flex; gap: 20px; margin-bottom: 8px; }
 .kinds button { min-height: 44px; padding: 0; border: 0; background: none; font-size: var(--font-15); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); cursor: pointer; }
 .kinds button[aria-pressed="true"] { color: var(--seed-color-fg-neutral); box-shadow: inset 0 -2px var(--seed-color-fg-neutral); }

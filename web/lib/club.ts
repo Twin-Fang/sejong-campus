@@ -1,4 +1,4 @@
-import type { ClubApplicationStatus, ClubDivision, ClubKind, ClubMemberAdded, ClubRecruit, ClubSummary } from "./api";
+import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubDivision, type ClubKind, type ClubMemberAdded, type ClubRecruit, type ClubSummary } from "./api";
 import { leftLabel, md } from "./notice";
 
 export const DIVISIONS: { value: ClubDivision; label: string }[] = [
@@ -39,4 +39,15 @@ export function byRecruit(clubs: ClubSummary[]) {
     upcoming: clubs.filter((it) => it.recruit?.status === "UPCOMING").sort(byDate((it) => it.recruit!.startsOn)),
     others: clubs.filter((it) => it.recruit?.status !== "OPEN" && it.recruit?.status !== "UPCOMING"),
   };
+}
+
+const RECRUIT_ALERTS = ["CLUB_RECRUIT_START", "CLUB_RECRUIT_3_DAYS", "CLUB_RECRUIT_TODAY"];
+async function hasRecruitAlerts(): Promise<boolean> {
+  const { enabled, domains } = await getNotificationSettings(), club = domains.find((it) => it.code === "CLUB");
+  return enabled && !!club?.enabled && RECRUIT_ALERTS.every((code) => club.kinds.some((it) => it.code === code && it.enabled));
+}
+/** 동아리를 저장하거나 푼다. 저장했고 모집 알림이 켜져 있으면 알려 준다는 글을 돌려준다. 설정을 읽지 못하면 약속하지 않는다. */
+export async function saveClub(id: string, saved: boolean): Promise<string | undefined> {
+  const [alerts] = await Promise.all([saved && hasRecruitAlerts().catch(() => false), changeClubSave(id, saved)]);
+  return alerts ? "저장했어요. 모집 시작과 마감을 알려 드려요" : undefined;
 }

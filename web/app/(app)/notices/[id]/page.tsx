@@ -6,6 +6,7 @@ import { Fragment, use, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { Icon } from "@/components/Icon";
+import { NextNotices } from "@/components/NextNotices";
 import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
@@ -130,6 +131,7 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
         ) : null}
         {n.status === "GONE" ? null : <p className={s.foot}>{NOTE}</p>}
       </div>
+      <div className={s.next}><NextNotices notice={n} today={today} /></div>
     </div>
   );
 }

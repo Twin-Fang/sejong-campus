@@ -10,8 +10,8 @@ import s from "./ui.module.css";
 
 const changeNotice = (id: string, saved: boolean) => (saved ? putSave(id) : deleteSave(id));
 
-/** 책갈피 버튼. 공지가 아닌 것은 change로 저장하는 법을 준다. 누르면 바로 바뀌고, 저장하지 못하면 마지막으로 저장한 상태로 되돌리고 까닭을 알린다. */
-export function SaveButton({ documentId, initial, change = changeNotice }: { documentId: string; initial: boolean; change?: (id: string, saved: boolean) => Promise<unknown> }) {
+/** 책갈피 버튼. 공지가 아닌 것은 change로 저장하는 법을 주고, change가 글을 돌려주면 저장했을 때 그 글로 알린다. 누르면 바로 바뀌고, 저장하지 못하면 마지막으로 저장한 상태로 되돌리고 까닭을 알린다. */
+export function SaveButton({ documentId, initial, change = changeNotice }: { documentId: string; initial: boolean; change?: (id: string, saved: boolean) => Promise<string | void> }) {
   const [saved, setSaved] = useState(initial);
   const stored = useRef(initial), latest = useRef(initial);
   const queue = useRef(Promise.resolve());
@@ -27,9 +27,9 @@ export function SaveButton({ documentId, initial, change = changeNotice }: { doc
       const next = latest.current;
       if (next === stored.current) return;
       try {
-        await change(documentId, next);
+        const message = await change(documentId, next);
         stored.current = next;
-        toast(next ? "저장했어요" : "저장을 풀었어요", next ? "done" : "undone");
+        toast(next ? message || "저장했어요" : "저장을 풀었어요", next ? "done" : "undone");
       } catch (err) {
         latest.current = stored.current;
         setSaved(stored.current);
