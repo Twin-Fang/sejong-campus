@@ -6,6 +6,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/section_failed.dart';
 import '../../../classroom/presentation/providers/classroom_data_providers.dart';
 import '../../domain/entities/school_record.dart';
 import '../providers/me_data_providers.dart';
@@ -46,13 +47,8 @@ class CurrentGradesSection extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: AppLinkButton(label: '이번 학기 성적 보기', onPressed: onConnect),
           ),
-        ] else ...[
-          MutedText(errorMessageOf(async.error!)),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppLinkButton(label: '다시 시도하기', onPressed: () => ref.invalidate(currentGradesProvider)),
-          ),
-        ],
+        ] else
+          SectionFailed(errorMessageOf(async.error!), onRetry: () => ref.invalidate(currentGradesProvider)),
       ],
     );
   }

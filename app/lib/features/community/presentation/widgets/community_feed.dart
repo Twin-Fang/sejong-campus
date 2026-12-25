@@ -5,13 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/write_scaffold.dart';
+import '../../../../core/widgets/section_failed.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/paged.dart';
 import '../../domain/entities/post.dart';
@@ -145,12 +145,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       return SliverList.list(
         children: [
           const SizedBox(height: AppSpace.s32),
-          Text('글을 불러오지 못했어요\n${errorMessageOf(async.error!)}', style: muted),
-          const SizedBox(height: AppSpace.s16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(label: '다시 시도하기', compact: true, neutral: true, onPressed: _refresh),
-          ),
+          SectionFailed('글을 불러오지 못했어요. ${errorMessageOf(async.error!)}', onRetry: _refresh),
         ],
       );
     }

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -30,11 +29,7 @@ class ReservationsScaffold extends ConsumerWidget {
     if (async.hasError && !async.isLoading) {
       body = isSchoolDisconnected(async.error)
           ? SchoolConnectView(onConnected: reload)
-          : MessageView(
-              message: '내 예약을 불러오지 못했어요\n${errorMessageOf(async.error!)}',
-              actionLabel: '다시 시도하기',
-              onAction: reload,
-            );
+          : MessageView.error(async.error!, title: '내 예약을 불러오지 못했어요', onRetry: reload);
     } else if (currentOf(async) case final rows?) {
       body = builder(rows);
     } else {

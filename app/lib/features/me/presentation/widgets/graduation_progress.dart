@@ -9,6 +9,8 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/section_failed.dart';
+import '../../../../core/errors/app_exception.dart';
 import '../../domain/entities/academic.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
@@ -107,7 +109,10 @@ class GraduationProgress extends ConsumerWidget {
           else if (next != null)
             const MutedText('다음 학기 강의를 볼 수 있게 되면 여기에 함께 보여 드려요.')
           else if (async != null && async.hasError && !async.isLoading)
-            const MutedText('지금은 다음 학기 강의를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'),
+            SectionFailed(
+              '다음 학기 강의를 불러오지 못했어요. ${errorMessageOf(async.error!)}',
+              onRetry: () => ref.invalidate(nextCoursesProvider),
+            ),
           for (final group in unmet) _group(context, group, next),
         ],
       ],

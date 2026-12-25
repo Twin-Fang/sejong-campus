@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/introduction.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -28,13 +29,34 @@ class IntroductionView extends ConsumerStatefulWidget {
   ConsumerState<IntroductionView> createState() => _IntroductionViewState();
 }
 
-class _IntroductionViewState extends ConsumerState<IntroductionView> {
+typedef _Draft = ({String headline, String about, Map<ProfileLink, String> links, bool published});
+
+class _IntroductionViewState extends ConsumerState<IntroductionView> with KeepsDraft<IntroductionView, _Draft> {
   late final Introduction _initial = widget.me.introduction ?? const Introduction();
   late final _headline = TextEditingController(text: _initial.headline);
   late final _about = TextEditingController(text: _initial.about);
   late final _links = {for (final link in ProfileLink.values) link: TextEditingController(text: _initial.links[link])};
   late bool _published = _initial.published;
   bool _busy = false;
+
+  @override
+  String get draftName => '프로필';
+
+  @override
+  _Draft get draft => (
+    headline: _headline.text,
+    about: _about.text,
+    links: {for (final MapEntry(:key, :value) in _links.entries) key: value.text},
+    published: _published,
+  );
+
+  @override
+  set draft(_Draft kept) {
+    _headline.text = kept.headline;
+    _about.text = kept.about;
+    kept.links.forEach((link, url) => _links[link]!.text = url);
+    _published = kept.published;
+  }
 
   @override
   void dispose() {

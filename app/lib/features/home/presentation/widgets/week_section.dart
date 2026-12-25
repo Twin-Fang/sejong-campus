@@ -67,7 +67,7 @@ class _WeekSectionState extends ConsumerState<WeekSection> {
               child: Skeleton(height: 48),
             )
           else ...[
-            if (selected.items.isEmpty)
+            if (selected.items.isEmpty && !week.hasFailed)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: AppSpace.s12),
                 child: SectionNote('비어 있는 날이에요.'),
@@ -110,6 +110,8 @@ class _Headline extends StatelessWidget {
 
   (String, String, String) _words() {
     if (!loggedIn) return ('지금 캠퍼스에서\n무슨 일이 있나요?', '', '');
+    // 받은 것만 세면 수가 틀리므로 못 받은 값이 있으면 수를 말하지 않는다
+    if (week.hasFailed) return ('오늘 일정을\n다 불러오지 못했어요', '', '');
     int count(Iterable<WeekItem> items, WeekItemKind kind) =>
         items.where((item) => item.kind == kind && !item.isPast).length;
     final today = week.days.first.items;
@@ -120,8 +122,7 @@ class _Headline extends StatelessWidget {
     if (closing > 0) return ('오늘 끝나는\n', '마감이 $closing건', ' 있어요');
     final later = count(week.days.expand((day) => day.items), WeekItemKind.deadline);
     if (later > 0) return ('일주일 안에\n', '마감이 $later건', ' 있어요');
-    // 못 받은 값이 있으면 마감이 없다고 말하지 않는다
-    return week.hasFailed ? ('오늘 일정을\n다 불러오지 못했어요', '', '') : ('일주일 안에\n급한 마감은 없어요', '', '');
+    return ('일주일 안에\n급한 마감은 없어요', '', '');
   }
 }
 

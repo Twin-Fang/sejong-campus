@@ -3,10 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/section_failed.dart';
 
 /// 화면의 한 구역이 따로 불러오고 따로 실패하게 한다. 다시 받지 못해도 보던 값은 두고 알리기만 한다.
 class Loadable<T> extends StatefulWidget {
@@ -50,16 +49,7 @@ class _LoadableState<T> extends State<Loadable<T>> {
     // 로그인이 바뀐 직후에는 앞의 값을 보이지 않는다
     if (value.hasValue && !value.isReloading) return widget.builder(value.requireValue);
     if (value.hasError && !value.isLoading) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.errorText ?? errorMessageOf(value.error!),
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
-          ),
-          AppLinkButton(label: '다시 시도하기', onPressed: widget.onRetry),
-        ],
-      );
+      return SectionFailed(widget.errorText ?? errorMessageOf(value.error!), onRetry: widget.onRetry);
     }
     return widget.loading ??
         const Column(

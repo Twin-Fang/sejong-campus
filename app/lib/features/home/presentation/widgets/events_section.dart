@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/section_failed.dart';
+import '../../../../core/errors/app_exception.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/home_data.dart';
 import '../providers/home_data_providers.dart';
@@ -26,28 +27,16 @@ class EventsSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (events.hasError) _Failed('진행 중인 행사를 불러오지 못했어요.', () => ref.invalidate(eventsNowProvider)),
+          if (events.hasError)
+            SectionFailed(
+              '진행 중인 행사를 불러오지 못했어요. ${errorMessageOf(events.error!)}',
+              onRetry: () => ref.invalidate(eventsNowProvider),
+            ),
           for (final event in rows) _EventRow(event: event),
         ],
       ),
     );
   }
-}
-
-class _Failed extends StatelessWidget {
-  const _Failed(this.message, this.onRetry);
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SectionNote('$message 잠시 뒤 다시 시도해 주세요.'),
-      AppLinkButton(label: '다시 시도하기', onPressed: onRetry),
-    ],
-  );
 }
 
 class _EventRow extends StatelessWidget {
