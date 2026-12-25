@@ -64,6 +64,10 @@ public enum NotificationKind {
   TODO_CHEER(NotificationDomain.FRIEND, "할 일을 응원받았을 때", true),
   MEET_INVITED(NotificationDomain.MEET, "약속에 초대받았을 때", true),
   MEET_CONFIRMED(NotificationDomain.MEET, "약속 시간을 정했을 때", true),
+  EVENT_OPEN(NotificationDomain.EVENT, "신청이 열리기 10분 전", true),
+  EVENT_RESULT(NotificationDomain.EVENT, "당첨됐을 때", true),
+  EVENT_SEAT(NotificationDomain.EVENT, "자리가 났을 때", true),
+  EVENT_CANCELED(NotificationDomain.EVENT, "행사가 취소됐을 때", true),
   SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
   SERVICE(NotificationDomain.SERVICE, "점검과 장애 안내", true);
 

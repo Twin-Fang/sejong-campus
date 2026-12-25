@@ -11,13 +11,13 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterReposi
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterRepository.RosterRow;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.common.core.CsvText;
 import com.twinfang.sejongcampus.notification.application.service.NotificationRequested;
 import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -103,12 +103,10 @@ public class ClubRosterService {
     List<Entry> entries = getRoster(clubId).entries();
     Stream<String> lines = IntStream.range(0, entries.size()).mapToObj(index -> {
       Entry entry = entries.get(index);
-      return toLine(String.valueOf(index + 1), entry.track(), entry.department(), entry.studentId(), entry.name(),
+      return CsvText.toLine(String.valueOf(index + 1), entry.track(), entry.department(), entry.studentId(), entry.name(),
           entry.confirmed() ? "확인" : "확인 전");
     });
-    // BOM이 있어야 엑셀이 한글을 깨뜨리지 않는다
-    String content = Stream.concat(Stream.of(toLine("번호", "계열", "학과", "학번", "이름", "확인 여부")), lines)
-        .collect(Collectors.joining("", "\uFEFF", ""));
+    String content = CsvText.toFile(Stream.concat(Stream.of(CsvText.toLine("번호", "계열", "학과", "학번", "이름", "확인 여부")), lines));
     return new RosterFile("%s_명부_%s.csv".formatted(clubName(clubId), LocalDate.now(SEOUL)), content);
   }
 
@@ -151,17 +149,6 @@ public class ClubRosterService {
   private UUID lockPerson(UUID clubId, UUID id) {
     clubMemberRepository.lock(clubId);
     return clubMemberRepository.findPersonId(clubId, id).orElseThrow(this::notFound);
-  }
-
-  private String toLine(String... cells) {
-    return Stream.of(cells).map(this::toCell).collect(Collectors.joining(",", "", "\r\n"));
-  }
-
-  // =, +, -, @로 시작하면 엑셀이 수식으로 실행하므로 앞에 작은따옴표를 붙인다
-  private String toCell(String text) {
-    String cell = text == null ? "" : text;
-    String safe = cell.matches("(?s)\\s*[=+\\-@].*") ? "'" + cell : cell;
-    return "\"" + safe.replace("\"", "\"\"") + "\"";
   }
 
   private String clubName(UUID clubId) {

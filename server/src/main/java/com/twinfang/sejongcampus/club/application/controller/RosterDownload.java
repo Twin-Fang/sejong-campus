@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component;
 
 /** 운영진과 관리자가 내려받는 명부 파일 */
 @Component
-class RosterDownload {
+public class RosterDownload {
 
-  ResponseEntity<String> respond(RosterFile file) {
+  public ResponseEntity<String> respond(RosterFile file) {
     return ResponseEntity.ok()
         .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
         .cacheControl(CacheControl.noStore())
