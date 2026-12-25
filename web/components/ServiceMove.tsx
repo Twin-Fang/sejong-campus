@@ -74,7 +74,7 @@ export function ServiceMove() {
     // 다른 서비스에서 갈래로 나온 것은 돌아온 것이다
     const isReturn = !service || Boolean(service.branch && before), name = service?.name ?? HOME;
     const message = `${toward(name)} ${isReturn ? "돌아왔어요" : "이동했어요"}`;
-    timer.current = setTimeout(() => toastMove(message, { name, icon: service?.icon, isReturn }), TOAST_DELAY_MS);
+    timer.current = setTimeout(() => toastMove(message, { name, icon: service?.icon }), TOAST_DELAY_MS);
   }, [service, path]);
   return null;
 }

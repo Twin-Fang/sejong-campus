@@ -1,4 +1,5 @@
 import '../core/widgets/app_tab_bar.dart';
+import '../features/auth/domain/entities/avatar.dart';
 import '../features/community/presentation/community_tab.dart';
 
 /// 하단 탭의 화면들. 라우터의 갈래와 같은 순서이고, 오른쪽에 질문 단추가 따로 놓인다.
@@ -11,7 +12,7 @@ const places = [
 
 /// 본체와 커뮤니티로 옮겨 갈 때 알리는 이름과 그림.
 const homeName = '세종캠퍼스';
-const homeIcon = 'assets/logo.svg';
+final homeIcon = Avatar.gate.asset;
 final communityPlace = places.firstWhere((place) => place.path == CommunityTab.home.path);
 
 /// 하단 메뉴의 모습. [hasBack]이면 왼쪽에 ←, 아니면 오른쪽에 질문 단추가 있다.
