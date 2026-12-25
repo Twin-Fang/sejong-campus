@@ -98,6 +98,7 @@ class _FormState extends ConsumerState<_Form> {
   late int _capacity = _item?.capacity ?? 4;
   late DateTime? _deadline = _item?.deadline;
   late List<MarketImage> _images = widget.detail?.images ?? const [];
+  final _priceErrorKey = GlobalKey();
   var _display = AuthorDisplay.partial;
   var _uploading = false;
   var _sending = false;
@@ -358,7 +359,10 @@ class _FormState extends ConsumerState<_Form> {
         child: Text('원', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle)),
       ),
     ),
-    onChanged: _redraw,
+    onChanged: (_) {
+      _redraw();
+      _showPriceError();
+    },
   );
 
   Widget _people(String label) => PeopleField(
@@ -371,7 +375,15 @@ class _FormState extends ConsumerState<_Form> {
   Widget _when(String label) =>
       WhenField(label: label, at: _deadline, onChanged: (at) => setState(() => _deadline = at));
 
-  Widget? _priceError() => (_amount ?? 0) > _maxPrice ? _error('금액은 1억 원까지 적을 수 있어요.') : null;
+  Widget? _priceError() => (_amount ?? 0) > _maxPrice
+      ? KeyedSubtree(key: _priceErrorKey, child: _error('금액은 1억 원까지 적을 수 있어요.'))
+      : null;
+
+  // 금액 칸 아래에 나오는 까닭이 키보드 위의 버튼에 가리지 않게 한다
+  void _showPriceError() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final error = _priceErrorKey.currentContext;
+    if (error != null) Scrollable.ensureVisible(error, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+  });
 
   Widget? _lateError() => _isLate ? _error('지금보다 뒤의 시각을 골라 주세요.') : null;
 
