@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -77,6 +78,16 @@ class LabPage extends ConsumerWidget {
           const SizedBox(height: AppSpace.s16),
           MutedText('${missing.join(', ')}는 학과 페이지에서 찾지 못했어요.'),
         ],
+        const SizedBox(height: AppSpace.s16),
+        for (final (label, path) in [('이 연구실의 모집 글 보기', '/graduate/recruits'), ('모집 글 쓰기', '/graduate/recruits/write')])
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppLinkButton(
+              label: label,
+              arrow: true,
+              onPressed: () => context.push(Uri(path: path, queryParameters: {'lab': id}).toString()),
+            ),
+          ),
       ],
     );
   }
