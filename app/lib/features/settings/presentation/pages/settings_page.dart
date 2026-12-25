@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/analytics/screen_analytics.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/push/push_device.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
@@ -16,9 +18,11 @@ import '../../../../router/locations.dart';
 import '../../../auth/auth_providers.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../course/presentation/providers/course_data_providers.dart';
 import '../../settings_providers.dart';
+import '../providers/notification_settings_provider.dart';
 
-/// 앱을 쓰는 방법: 화면, 진동, 알림, 계정, 앱 정보. 로그인하지 않아도 열린다.
+/// 앱을 쓰는 방법: 계정, 알림과 진동, 도움, 앱 정보. 로그인하지 않아도 열린다.
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
@@ -104,52 +108,90 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.only(bottom: AppSpace.s32),
           children: [
-            const SettingsHeading('앱 사용', divided: false),
+            const SettingsHeading('계정', divided: false),
+            if (loggedIn) ...[
+              if (expiresAt != null) AppRow(label: '로그인 유지', value: '${_lastDay(expiresAt)}까지'),
+              const _CampusRow(),
+              AppRow(label: '로그아웃', onTap: _busy ? null : _logout),
+            ] else
+              AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
+            const SettingsHeading('알림과 진동'),
+            AppRow(label: '알림 설정', value: _notificationState(), onTap: () => _openNotifications(loggedIn)),
             AppSwitchRow(
               label: '진동',
               description: '누르거나 고를 때 손끝으로 알려 드려요',
               value: settings.haptics,
               onChanged: settings.setHaptics,
             ),
+            const SettingsHeading('도움'),
+            AppRow(label: '문의하기', onTap: () => context.push('/me/inquiries/new')),
+            AppRow(label: '내 문의', onTap: () => context.push('/me/inquiries')),
+            AppRow(label: '앱 소개 보기', onTap: () => context.push('/intro')),
+            const SettingsHeading('앱 정보'),
+            AppRow(label: '이용약관', onTap: () => context.push('/terms')),
+            AppRow(label: '개인정보처리방침', onTap: () => context.push('/privacy')),
             AppSwitchRow(
               label: '이용 통계 보내기',
               description: '어떤 화면을 많이 쓰는지 알아보고 서비스를 고쳐요. 이름과 학번은 보내지 않아요',
               value: settings.usageStats,
               onChanged: ref.read(screenAnalyticsProvider).setEnabled,
             ),
-            const SettingsHeading('알림'),
-            AppRow(label: '알림 설정', onTap: () => _openNotifications(loggedIn)),
-            const SettingsHeading('도움'),
-            AppRow(label: '앱 소개 보기', onTap: () => context.push('/intro')),
-            AppRow(label: '문의하기', onTap: () => context.push('/me/inquiries/new')),
-            AppRow(label: '내 문의', onTap: () => context.push('/me/inquiries')),
-            const SettingsHeading('계정'),
-            if (loggedIn) ...[
-              if (expiresAt != null) AppRow(label: '로그인 유지', value: '${_lastDay(expiresAt)}까지'),
-              AppRow(label: '로그아웃', onTap: _busy ? null : _logout),
-              AppRow(label: '탈퇴하기', onTap: _busy ? null : _withdraw),
-            ] else
-              AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
-            const SettingsHeading('앱 정보'),
-            AppRow(label: '버전', value: version),
-            AppRow(label: '개인정보처리방침', onTap: () => context.push('/privacy')),
-            AppRow(label: '이용약관', onTap: () => context.push('/terms')),
             // 웹은 바닥줄에 둔다. 학교 계정이 없는 저작권자도 여기서 들어간다
             AppRow(label: '저작권 삭제 요청', onTap: () => context.push('/takedown')),
             AppRow(
               label: '오픈소스 라이선스',
               onTap: () => showLicensePage(context: context, applicationName: '세종캠퍼스', applicationVersion: version),
             ),
+            AppRow(label: '버전', value: version),
+            // 로그아웃과 헷갈려 누르지 않게 맨 아래에 작게 둔다
+            if (loggedIn)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  // 버튼의 최소 너비가 글보다 넓어 글이 다른 줄보다 안쪽으로 밀린다
+                  child: TextButtonTheme(
+                    data: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(0, 48))),
+                    child: AppLinkButton(label: '탈퇴하기', onPressed: _busy ? null : _withdraw),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
+  // 휴대폰에서 막아 두었으면 앱에서 켜도 오지 않는다. 아직 모르면 비워 둔다
+  String? _notificationState() {
+    final enabled = ref.watch(notificationSettingsProvider).value?.enabled;
+    final allowed = ref.watch(pushAllowedProvider).value;
+    if (enabled == null || allowed == null) return null;
+    return enabled && allowed ? '켜짐' : '꺼짐';
+  }
+
   // 로그인은 학기가 끝나는 날 0시(한국 시각)에 풀린다. 화면에는 그 전날을 적는다
   String _lastDay(DateTime expiresAt) {
     final day = expiresAt.toUtc().add(const Duration(hours: 9)).subtract(const Duration(days: 1));
     return '${day.year}년 ${day.month}월 ${day.day}일';
+  }
+}
+
+/// 집현캠퍼스 연결 상태. 연결했으면 끊을 수 있는 내 과목 설정을, 아니면 연결하는 화면을 연다.
+class _CampusRow extends ConsumerWidget {
+  const _CampusRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final connection = ref.watch(courseConnectionProvider).value;
+    final (value, path) = switch (connection) {
+      // 받지 못했을 때의 안내는 내 과목 화면에 있다
+      null => (null, '/courses'),
+      (connected: true, passwordRequired: false, collecting: _, checkedAt: _) => ('연결했어요', '/courses/settings'),
+      (connected: true, passwordRequired: true, collecting: _, checkedAt: _) => ('다시 연결하기', '/courses/connect'),
+      _ => ('연결하기', '/courses/connect'),
+    };
+    return AppRow(label: '집현캠퍼스', value: value, onTap: () => context.push(path));
   }
 }
 

@@ -4,42 +4,58 @@ import 'package:flutter/material.dart';
 
 import '../keep_words.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_font.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_space.dart';
+import 'app_svg.dart';
+import 'app_tab_bar.dart';
 
 const _longMessage = 30;
+const _moveIcon = 18.0;
+const _moveTextScaleMost = 1.3; // 머리줄의 높이는 그대로라 글자가 더 커지면 넘친다
 
 /// 알림의 종류. 바탕색과 아이콘이 달라진다.
 enum NoticeKind { done, undone, error, info }
 
 /// 화면 위에서 잠깐 내려오는 알림. 새 알림이 앞의 것을 밀어낸다. 버튼이 있으면 누를 틈을 주려고 더 오래 머문다.
-/// [betweenServices]면 서비스를 드나들 때의 알림이다. 바뀐 화면의 머리줄을 가리지 않게 그 아래에, 화면이 바뀐 뒤 뜬다.
 void showNotice(
   BuildContext context,
   String message, {
   NoticeKind kind = NoticeKind.done,
   String? actionLabel,
   VoidCallback? onAction,
-  bool betweenServices = false,
 }) => context.findAncestorStateOfType<_NoticeHostState>()!._show((
   message: message,
   kind: kind,
   actionLabel: actionLabel,
   onAction: onAction,
-  betweenServices: betweenServices,
+  move: null,
 ));
+
+/// 서비스를 드나들 때의 작은 알약. 화면이 바뀐 뒤 뜨고, 떠 있는 동안에도 뒤의 버튼이 눌린다.
+/// 들어갈 때는 머리줄 가운데에 뜨고, [isReturn]이면 머리줄에 버튼이 많아 하단 메뉴 바로 위에 뜬다.
+void showMoveNotice(BuildContext context, {required String name, required String icon, bool isReturn = false}) =>
+    context.findAncestorStateOfType<_NoticeHostState>()!._show((
+      message: '${_withDirection(name)} ${isReturn ? '돌아왔어요' : '이동했어요'}',
+      kind: NoticeKind.done,
+      actionLabel: null,
+      onAction: null,
+      move: (name: name, icon: icon, isReturn: isReturn),
+    ));
+
+/// 받침이 있으면 '으로', 없거나 ㄹ이면 '로'를 붙인다.
+String _withDirection(String name) {
+  final last = (name.runes.last - 0xAC00) % 28;
+  return '$name${last == 0 || last == 8 ? '로' : '으로'}';
+}
 
 /// 하려던 일이 되지 않았을 때의 알림.
 void showErrorNotice(BuildContext context, String message) => showNotice(context, message, kind: NoticeKind.error);
 
-typedef _Notice = ({
-  String message,
-  NoticeKind kind,
-  String? actionLabel,
-  VoidCallback? onAction,
-  bool betweenServices,
-});
+typedef _Notice = ({String message, NoticeKind kind, String? actionLabel, VoidCallback? onAction, _Move? move});
+
+typedef _Move = ({String name, String icon, bool isReturn});
 
 /// 알림이 뜨는 자리. 화면을 옮겨도 알림이 남고 시트와 창에 가려지지 않게 Navigator 바깥에 한 번만 둔다.
 class NoticeHost extends StatefulWidget {
@@ -56,17 +72,15 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
     ..addStatusListener((status) {
       if (status.isDismissed) setState(() => _notice = null);
     });
-  late final _slide = CurvedAnimation(
-    parent: _controller,
-    curve: AppMotion.bounce,
-    reverseCurve: AppMotion.standard,
-  ).drive(Tween(begin: const Offset(0, -1.5), end: Offset.zero));
+  late final _curve = CurvedAnimation(parent: _controller, curve: AppMotion.bounce, reverseCurve: AppMotion.standard);
+  late final _slide = _curve.drive(Tween(begin: const Offset(0, -1.5), end: Offset.zero));
+  late final _slideUp = _curve.drive(Tween(begin: const Offset(0, 1), end: Offset.zero));
 
   _Notice? _notice;
   Timer? _timer;
 
   void _show(_Notice notice) {
-    if (!notice.betweenServices) return _drop(notice);
+    if (notice.move == null) return _drop(notice);
     // 떠 있거나 기다리던 앞의 알림을 치우고 마지막 것만 띄운다
     if (_notice != null) _hide();
     _timer?.cancel();
@@ -108,9 +122,11 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
     return Stack(
       children: [
         widget.child,
-        if (notice != null)
+        if (notice?.move case final move?)
+          _movePill(notice!.message, move)
+        else if (notice != null)
           Positioned(
-            top: MediaQuery.paddingOf(context).top + AppSpace.s4 + (notice.betweenServices ? kToolbarHeight : 0),
+            top: MediaQuery.paddingOf(context).top + AppSpace.s4,
             left: AppSpace.s16,
             right: AppSpace.s16,
             child: FadeTransition(
@@ -128,6 +144,77 @@ class _NoticeHostState extends State<NoticeHost> with SingleTickerProviderStateM
             ),
           ),
       ],
+    );
+  }
+
+  Widget _movePill(String message, _Move move) => Positioned(
+    top: move.isReturn ? null : MediaQuery.paddingOf(context).top,
+    bottom: move.isReturn ? tabBarTop(context) + AppSpace.s12 : null,
+    left: AppSpace.s16,
+    right: AppSpace.s16,
+    height: move.isReturn ? null : kToolbarHeight,
+    child: IgnorePointer(
+      child: Center(
+        heightFactor: 1,
+        child: FadeTransition(
+          opacity: _controller,
+          child: SlideTransition(
+            position: move.isReturn ? _slideUp : _slide,
+            child: _MovePill(message: message, move: move),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 옮겨 간 서비스의 그림과 색을 준 이름이 든 흰 알약. 다른 알림과 헷갈리지 않게 모양을 달리한다.
+class _MovePill extends StatelessWidget {
+  const _MovePill({required this.message, required this.move});
+
+  final String message;
+  final _Move move;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: colors.bgFloating,
+          shape: const StadiumBorder(),
+          shadows: [BoxShadow(color: colors.shadow, blurRadius: 20, offset: const Offset(0, 4))],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpace.s6,
+            children: [
+              AppSvg(move.icon, height: _moveIcon, color: colors.fgBrand),
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: _moveTextScaleMost,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: move.name,
+                        style: TextStyle(color: colors.fgBrand),
+                      ),
+                      TextSpan(text: message.substring(move.name.length)),
+                    ],
+                  ),
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: colors.fgNeutral, fontWeight: AppFont.bold),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -266,7 +266,7 @@ public class ChatRoomRepository {
   /** open이면 다시 부른 상대도 준다. 화면은 상대가 있어야 메시지를 적게 한다. badges는 이름 옆에 붙일 회원마다의 표시다 */
   public List<ChatParticipantResponse> findParticipants(UUID roomId, UUID memberId, boolean open, Map<UUID, String> badges) {
     return jdbcClient.sql("""
-            SELECT p.id, p.member_id, p.author_display, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
+            SELECT p.id, p.member_id, p.author_display, p.last_read_seq, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
             FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND (p.left_at IS NULL OR (p.recalled AND :open))
             JOIN member m ON m.id = p.member_id
             WHERE me.room_id = :roomId AND me.member_id = :memberId ORDER BY p.created_at, p.joined_seq, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
@@ -274,7 +274,7 @@ public class ChatRoomRepository {
         .param("memberId", memberId)
         .param("open", open)
         .query((rs, row) -> new ChatParticipantResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs),
-            rs.getBoolean("blocked"), badges.get(rs.getObject("member_id", UUID.class))))
+            rs.getBoolean("blocked"), badges.get(rs.getObject("member_id", UUID.class)), rs.getLong("last_read_seq")))
         .list();
   }
 
@@ -287,14 +287,15 @@ public class ChatRoomRepository {
         .optional();
   }
 
-  // 여러 기기의 요청이 늦게 와도 읽은 위치는 뒤로 가지 않는다
-  public void read(UUID participantId, long seq) {
-    jdbcClient.sql("""
+  /** 여러 기기의 요청이 늦게 와도 읽은 위치는 뒤로 가지 않는다. 바뀌었으면 새 위치를 준다 */
+  public Optional<Long> read(UUID participantId, long seq) {
+    return jdbcClient.sql("""
             UPDATE chat_participant p SET last_read_seq = least(:seq, r.last_seq) FROM chat_room r
-            WHERE p.id = :id AND r.id = p.room_id AND p.last_read_seq < least(:seq, r.last_seq)""")
+            WHERE p.id = :id AND r.id = p.room_id AND p.last_read_seq < least(:seq, r.last_seq) RETURNING p.last_read_seq""")
         .param("seq", seq)
         .param("id", participantId)
-        .update();
+        .query(Long.class)
+        .optional();
   }
 
   public void updateMuted(UUID participantId, boolean muted) {

@@ -81,7 +81,7 @@ class SummaryRows extends StatelessWidget {
           _Line(label: '크레딧', value: '${commaText(credit.balance)}크레딧이 있어요', onTap: onCredit),
           const Divider(),
         ],
-        _Line(label: MeView.account.title, value: '하고 싶은 일, 크레딧', onTap: () => onOpen(MeView.account)),
+        _Line(label: MeView.account.title, value: '관심 분야, 하고 싶은 일', onTap: () => onOpen(MeView.account)),
       ],
     );
   }

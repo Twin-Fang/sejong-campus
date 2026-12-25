@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/format.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -14,7 +13,7 @@ import '../../me_providers.dart';
 import '../providers/me_data_providers.dart';
 import 'detail_layout.dart';
 
-/// 학적, 관심 분야, 하고 싶은 일, 크레딧. 로그아웃과 탈퇴는 설정에 있다.
+/// 학적, 관심 분야, 하고 싶은 일. 로그아웃과 탈퇴는 설정에 있다.
 class AccountView extends ConsumerStatefulWidget {
   const AccountView({super.key, required this.me});
 
@@ -68,10 +67,6 @@ class _AccountViewState extends ConsumerState<AccountView> {
         _Item(label: '관심 분야', child: _interests()),
         const Divider(),
         _Item(label: '하고 싶은 일', child: _value(context, me.careerGoal.isEmpty ? '아직 적지 않았어요' : me.careerGoal)),
-        if (me.credit case final credit?) ...[
-          const Divider(),
-          _Item(label: '남은 크레딧', child: _value(context, commaText(credit))),
-        ],
       ],
     );
   }

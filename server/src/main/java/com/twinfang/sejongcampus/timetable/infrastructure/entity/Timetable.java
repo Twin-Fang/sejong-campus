@@ -39,12 +39,17 @@ public class Timetable extends BaseEntity {
   @Column(name = "is_main", nullable = false, insertable = false, updatable = false)
   private boolean main;
 
-  public Timetable(UUID memberId, Term term, String name, List<String> lectureKeys) {
+  // 학교의 수강 내역에서 가져온 것. 학기마다 하나다
+  @Column(nullable = false, updatable = false)
+  private boolean imported;
+
+  public Timetable(UUID memberId, Term term, String name, List<String> lectureKeys, boolean imported) {
     this.memberId = memberId;
     this.year = term.year();
     this.termCode = term.code();
     this.name = name;
     this.lectureKeys = lectureKeys;
+    this.imported = imported;
   }
 
   public void update(String name, List<String> lectureKeys) {

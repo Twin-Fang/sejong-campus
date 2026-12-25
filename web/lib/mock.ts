@@ -229,7 +229,13 @@ const LECTURES = [
   lecture(5, "세계사", "균필", "대양휴머니티칼리지", "박나무", "집408", "금", "10:00", "12:00"),
 ];
 let timetables: Timetable[] = [];
-export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => wait({ terms: [{ year: 2027, code: "10", name: "1학기" }, { year: 2026, code: "20", name: "2학기" }], timetables });
+const TAKEN_TERMS: Term[] = [{ year: 2026, code: "10", name: "1학기" }, { year: 2025, code: "20", name: "2학기" }];
+export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => wait({ terms: [{ year: 2027, code: "10", name: "1학기" }, { year: 2026, code: "20", name: "2학기" }, ...TAKEN_TERMS.filter((term) => timetables.some((it) => it.year === term.year && it.termCode === term.code))], timetables });
+export function importTimetables() {
+  const fresh = TAKEN_TERMS.filter((term) => !timetables.some((it) => it.id === `taken${term.year}${term.code}`));
+  timetables = [...timetables, ...fresh.map((term) => ({ id: `taken${term.year}${term.code}`, year: term.year, termCode: term.code, name: "들은 시간표", main: true, lectures: [LECTURES[0], LECTURES[2], LECTURES[3]], missingCount: 0 }))];
+  return getTimetables();
+}
 export function searchLectures(query: string): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> {
   const found = LECTURES.filter((it) => (query ? `${it.name}${it.instructor}${it.department}${it.courseNumber}`.includes(query.trim()) : it.department === "소프트웨어학과"));
   return wait({ total: found.length, lectures: found, reviews: [] });

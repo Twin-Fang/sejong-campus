@@ -731,7 +731,9 @@ export type ChatRoom = {
   id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
   myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
 };
-export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null };
+export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
+/** 실시간으로 온 읽음. 이 참여자가 seq까지 읽었다 */
+export type ChatRead = { roomId: string; participantId: string; seq: number };
 /** 고정한 공지. 바뀌면 NOTICE 메시지가 온다 */
 export type ChatPin = { message: ChatMessage; pinnedBy: string; pinnedAt: string };
 export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[]; pin: ChatPin | null };
@@ -1085,6 +1087,8 @@ export const searchLectures = (term: Term, query: string, limit = 50): Promise<{
 type TimetableInput = { year: number; termCode: string; name: string; lectureKeys: string[] };
 export const createTimetable = (input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(null, input) : request("POST", "/api/me/timetables", input));
 export const updateTimetable = (id: string, input: TimetableInput): Promise<Timetable> => (MOCK ? mock.saveTimetable(id, input) : request("PUT", `/api/me/timetables/${id}`, input));
+/** 학교의 수강 내역에서 들은 정규 학기를 모두 가져온다. 이미 가져온 학기는 건너뛴다. 학교 접속이 끊겼으면 SCHOOL_LOGIN_REQUIRED다. */
+export const importTimetables = (): Promise<Timetables> => (MOCK ? mock.importTimetables() : request("POST", "/api/me/timetables/import"));
 export const setMainTimetable = (id: string): Promise<void> => (MOCK ? mock.setMainTimetable(id) : request("PUT", `/api/me/timetables/${id}/main`));
 export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
 export const startWizard = (term: Term): Promise<WizardStart> =>

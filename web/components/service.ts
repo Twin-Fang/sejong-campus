@@ -21,6 +21,8 @@ export type Tab = {
 /** 자기 이름과 메뉴를 가진 큰 서비스. 첫 탭의 주소 아래가 모두 이 서비스의 화면이다 */
 export type Service = {
   name: string; tabs: Tab[];
+  /** 들어올 때 이름 옆에 보이는 그림 */
+  icon: IconName;
   /** 본체의 갈래. 다른 서비스에서 나오면 이 서비스로도 돌아온다 */
   branch?: boolean;
 };

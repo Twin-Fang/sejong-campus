@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CHAT_SOCKET_URL, countUnreadChat, getChatRooms, type ChatDomain, type ChatMessage, type ChatRoom, type ChatRoomKind } from "./api";
+import { CHAT_SOCKET_URL, countUnreadChat, getChatRooms, type ChatDomain, type ChatMessage, type ChatRead, type ChatRoom, type ChatRoomKind } from "./api";
 import { reasonOf } from "./community";
 import { nameOf } from "./market";
 import { dayLabel, clock, isToday } from "./when";
@@ -58,7 +58,7 @@ function refreshSoon() {
 }
 
 /** 실시간으로 온 메시지와, 연결되거나 다시 연결된 때를 듣는다 */
-type Listener = { message: (message: ChatMessage) => void; connect: () => void };
+type Listener = { message: (message: ChatMessage) => void; /** 보고 있는 방에서 누가 읽었다 */ read: (read: ChatRead) => void; connect: () => void };
 const listeners = new Set<Listener>();
 export const listenChat = (listener: Listener) => { listeners.add(listener); return () => void listeners.delete(listener); };
 
@@ -81,6 +81,10 @@ export function connectChat(memberId: string, service: ChatScope): () => void {
           const message = JSON.parse(frame.body) as ChatMessage;
           listeners.forEach((it) => it.message(message));
           refreshSoon();
+        });
+        client.subscribe(`/topic/sejong-campus.chat-read.${memberId}`, (frame) => {
+          const read = JSON.parse(frame.body) as ChatRead;
+          listeners.forEach((it) => it.read(read));
         });
         listeners.forEach((it) => it.connect());
         void refreshRooms();

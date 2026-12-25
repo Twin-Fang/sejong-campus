@@ -9,6 +9,7 @@ import 'pages/my_trades_page.dart';
 /// 장터 서비스의 이름과 하단 메뉴.
 final marketService = Service(
   name: '장터',
+  icon: 'assets/icons/market.svg',
   tabs: [
     const ServiceTab(
       label: '홈',
