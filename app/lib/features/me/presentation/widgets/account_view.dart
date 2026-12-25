@@ -77,7 +77,7 @@ class _AccountViewState extends ConsumerState<AccountView> {
     children: [
       _value(context, goal.isEmpty ? '아직 적지 않았어요' : goal),
       AppLinkButton(
-        label: goal.isEmpty ? '적기' : '고치기',
+        label: goal.isEmpty ? '하고 싶은 일 적기' : '하고 싶은 일 고치기',
         onPressed: () => ref.read(meOpenProvider.notifier).view(MeView.careerGoal),
       ),
     ],
