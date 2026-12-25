@@ -52,7 +52,7 @@ export function ReportList({ kind, open }: { kind: "COMMUNITY" | "CHAT"; open: b
             <li key={r.id}>
               <button type="button" className={s.row} aria-current={r.id === shown.id ? "true" : undefined} onClick={() => { listTop.current = window.scrollY; setSelected(r.id); }}>
                 <TargetLine report={r} />
-                <strong>{r.target === "POST" ? r.title : r.content || `사진 ${r.files.length}장`}</strong>
+                <strong>{r.target === "POST" ? r.title : r.content || `사진이나 파일 ${r.files.length}개`}</strong>
                 <span className={s.summary}>신고 {r.reports.length}건{r.hidden ? " · 숨겼어요" : ""}{r.target !== "MESSAGE" && r.deletedAt ? " · 지웠어요" : ""}</span>
               </button>
             </li>

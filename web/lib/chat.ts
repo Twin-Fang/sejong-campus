@@ -5,8 +5,8 @@ import { CHAT_SOCKET_URL, getChatRooms, type ChatDomain, type ChatMessage, type 
 import { reasonOf } from "./community";
 import { dayLabel, clock, isToday } from "./when";
 
-/** 방이 딸린 서비스의 채팅 목록 주소. 방은 그 아래에 있다 */
-export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat" };
+/** 방이 딸린 서비스의 채팅 목록 주소. 방은 그 아래에 있다. 친구, 과목, 팀은 목록이 생길 때까지 장터의 방 화면에서 연다 */
+export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat", FRIEND_DIRECT: "/market/chat", COURSE_GROUP: "/market/chat", TEAM_GROUP: "/market/chat" };
 
 // 머리줄, 아래 메뉴, 채팅 목록이 같은 방 목록을 본다. viewing은 지금 보고 있는 방이다
 type State = { rooms: ChatRoom[] | null; error: string; viewing: string | null };

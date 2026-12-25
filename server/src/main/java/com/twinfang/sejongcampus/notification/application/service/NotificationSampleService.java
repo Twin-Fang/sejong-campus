@@ -76,6 +76,8 @@ public class NotificationSampleService {
       case MARKET_UPDATE -> target("심부름에 지원한 학생이 있어요", targets.item(), "/market");
       case CHAT_MESSAGE -> new Sample("세종이 님이 메시지를 보냈어요", targets.room().map(SampleTarget::title).orElse("채팅방 이름"),
           targets.room().map(room -> "/chat/" + room.id()).orElse(null));
+      case TEAM_INVITED -> new Sample("세종이 님이 팀 채팅방에 불렀어요", targets.room().map(SampleTarget::title).orElse("채팅방 이름"),
+          targets.room().map(room -> "/chat/" + room.id()).orElse(null));
       case CLUB_RECRUIT_START -> new Sample(clubName(targets) + " 모집이 오늘 시작했어요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
       case CLUB_RECRUIT_3_DAYS -> new Sample(clubName(targets) + " 모집이 3일 뒤 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");
       case CLUB_RECRUIT_TODAY -> new Sample(clubName(targets) + " 모집이 오늘 마감돼요", "동아리에서 지원 방법을 확인해 보세요.", "/clubs/mine");

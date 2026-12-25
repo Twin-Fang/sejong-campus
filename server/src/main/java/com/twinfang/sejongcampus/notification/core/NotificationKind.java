@@ -41,6 +41,7 @@ public enum NotificationKind {
   COMMUNITY_REPLY(NotificationDomain.COMMUNITY, "내 댓글의 답글", true),
   MARKET_UPDATE(NotificationDomain.MARKET, "지원, 선택, 모집 완료 소식", true),
   CHAT_MESSAGE(NotificationDomain.CHAT, "새 메시지", true),
+  TEAM_INVITED(NotificationDomain.CHAT, "팀 채팅방에 초대받았을 때", true),
   CLUB_RECRUIT_START(NotificationDomain.CLUB, "저장한 동아리의 모집 시작", true),
   CLUB_RECRUIT_3_DAYS(NotificationDomain.CLUB, "저장한 동아리의 마감 3일 전", true),
   CLUB_RECRUIT_TODAY(NotificationDomain.CLUB, "저장한 동아리의 마감 당일", true),
