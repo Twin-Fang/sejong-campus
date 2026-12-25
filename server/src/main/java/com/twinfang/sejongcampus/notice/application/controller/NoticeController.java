@@ -47,9 +47,10 @@ public class NoticeController {
   public PagedModel<NoticeSummaryResponse> getOpenNotices(
       @RequestParam(required = false) Interest category,
       @RequestParam(required = false) String department,
+      @RequestParam(defaultValue = "false") boolean departmentOnly,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(noticeService.getOpenNotices(category, department, page, size));
+    return new PagedModel<>(noticeService.getOpenNotices(category, department, departmentOnly, page, size));
   }
 
   @GetMapping("/open/categories")

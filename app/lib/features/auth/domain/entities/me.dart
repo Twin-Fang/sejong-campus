@@ -1,3 +1,4 @@
+import '../../../home/domain/entities/home_layout.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import 'avatar.dart';
 import 'introduction.dart';
@@ -22,6 +23,7 @@ class Me {
     this.avatar = Avatar.gate,
     this.introduction,
     this.profileHidden = false,
+    this.homeLayout,
   });
 
   final String id;
@@ -57,4 +59,7 @@ class Me {
 
   /// 관리자가 프로필을 가려서, 공개를 켜도 다른 학생에게 보이지 않는다.
   final bool profileHidden;
+
+  /// 아직 홈을 꾸미지 않았으면 null이다.
+  final HomeLayout? homeLayout;
 }

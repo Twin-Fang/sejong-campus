@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.core.Avatar;
+import com.twinfang.sejongcampus.member.core.HomeLayout;
 import com.twinfang.sejongcampus.member.core.Interest;
 import com.twinfang.sejongcampus.member.core.Introduction;
 import com.twinfang.sejongcampus.member.core.Language;
@@ -78,6 +79,10 @@ public class Member extends BaseEntity {
   @JdbcTypeCode(SqlTypes.JSON)
   private Introduction introduction;
 
+  // 비어 있으면 아직 홈을 꾸미지 않은 회원이다
+  @JdbcTypeCode(SqlTypes.JSON)
+  private HomeLayout homeLayout;
+
   // 신고를 확인한 관리자가 가린 프로필이다. 본인이 공개해도 다른 학생에게 보이지 않는다
   @Column(nullable = false)
   private boolean profileHidden;
@@ -132,6 +137,10 @@ public class Member extends BaseEntity {
 
   public void updateIntroduction(Introduction introduction) {
     this.introduction = introduction;
+  }
+
+  public void updateHomeLayout(HomeLayout homeLayout) {
+    this.homeLayout = homeLayout;
   }
 
   public void changeProfileHidden(boolean hidden) {

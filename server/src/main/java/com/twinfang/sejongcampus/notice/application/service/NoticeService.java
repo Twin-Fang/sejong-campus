@@ -135,9 +135,13 @@ public class NoticeService {
   }
 
   // department는 보는 학생의 학과다. 다른 학과와 단과대학 게시판 글을 빼고, null이면 학과 게시판 글을 모두 뺀다
+  // departmentOnly면 그 학과와 단과대학 게시판의 글만 준다
   @Cacheable(cacheNames = "open-notice-pages", sync = true)
-  public Page<NoticeSummaryResponse> getOpenNotices(Interest category, String department, int page, int size) {
-    Specification<Notice> open = openNotices(department);
+  public Page<NoticeSummaryResponse> getOpenNotices(Interest category, String department, boolean departmentOnly, int page, int size) {
+    Set<String> sources = DepartmentBoards.sourcesOf(department);
+    Specification<Notice> open = departmentOnly
+        ? openNotices(department).and((notice, query, builder) -> notice.get("source").in(sources))
+        : openNotices(department);
     Specification<Notice> condition = category == null ? open
         : open.and((notice, query, builder) -> builder.equal(notice.get("category"), category));
     return noticeRepository.findAll(condition, PageRequest.of(page, size, CLOSING_SOON)).map(NoticeSummaryResponse::from);

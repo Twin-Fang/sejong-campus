@@ -1,3 +1,4 @@
+import '../../../home/domain/entities/home_layout.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../entities/avatar.dart';
 import '../entities/introduction.dart';
@@ -31,6 +32,9 @@ abstract interface class AuthRepository {
   Future<Me> saveAvatar(Avatar avatar);
 
   Future<Me> saveIntroduction(Introduction introduction);
+
+  /// 꾸민 홈을 저장하고 바뀐 내 정보를 돌려준다.
+  Future<Me> saveHomeLayout(HomeLayout layout);
 
   /// 비공개이거나 없는 학생이면 404다.
   Future<PublicProfile> getPublicProfile(String memberId);
