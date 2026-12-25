@@ -17,6 +17,8 @@ class MeRemoteDataSource {
 
   Future<void> addInterest(String code) => _dio.post<void>('/api/me/interests', data: {'code': code});
 
+  Future<void> removeInterest(String code) => _dio.delete<void>('/api/me/interests/$code');
+
   Future<Map<String, dynamic>> getAcademic() => _get('/api/me/academic');
 
   Future<Map<String, dynamic>> receiveAcademic(String password) async => (await _dio.post<Map<String, dynamic>>(

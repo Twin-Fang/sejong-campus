@@ -33,6 +33,10 @@ class MeRepositoryImpl implements MeRepository {
   Future<void> addInterest(NoticeCategory category) => _guard(() => _remote.addInterest(category.name.toUpperCase()));
 
   @override
+  Future<void> removeInterest(NoticeCategory category) =>
+      _guard(() => _remote.removeInterest(category.name.toUpperCase()));
+
+  @override
   Future<Academic> getAcademic() => _guard(() async => academicFromJson(await _remote.getAcademic()));
 
   @override
