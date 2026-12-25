@@ -4,11 +4,15 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
+import kotlin.concurrent.thread
 
 private const val QUIET_CHANNEL = "QUIET"
 private const val SCHOOL_APP = "kr.ac.sejong.smartcampus"
@@ -50,6 +54,20 @@ class MainActivity : FlutterActivity() {
                     result.success("${Build.MODEL} (Android ${Build.VERSION.RELEASE})")
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/photo")
+            .setMethodCallHandler { call, result ->
+                val png = call.arguments as? ByteArray
+                if (call.method != "toJpeg" || png == null) {
+                    result.notImplemented()
+                } else {
+                    thread {
+                        val jpeg = toJpeg(png)
+                        runOnUiThread {
+                            if (jpeg == null) result.error("TO_JPEG_FAILED", null, null) else result.success(jpeg)
+                        }
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/notifications")
             .setMethodCallHandler { call, result ->
                 val labels = call.arguments as? Map<*, *>
@@ -60,6 +78,14 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
             }
+    }
+
+    private fun toJpeg(png: ByteArray): ByteArray? {
+        val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size) ?: return null
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, output)
+        bitmap.recycle()
+        return output.toByteArray()
     }
 
     // 이름은 서버가 보내는 채널과 같다
