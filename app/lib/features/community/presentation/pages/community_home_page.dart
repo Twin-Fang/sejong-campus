@@ -59,8 +59,8 @@ void refreshCommunityHome(WidgetRef ref) {
   ref
     ..invalidate(homePostsProvider)
     ..invalidate(communityHeadProvider)
-    ..invalidate(clubListProvider);
-  refreshCommunityMarket(ref);
+    ..invalidate(clubListProvider)
+    ..invalidate(communityMarketProvider);
 }
 
 class _Welcome extends StatelessWidget {

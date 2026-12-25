@@ -25,6 +25,7 @@ class CommunityPosts extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => HomePart(
     value: ref.watch(homePostsProvider),
     onRetry: () => ref.invalidate(homePostsProvider),
+    errorText: '글을 불러오지 못했어요',
     builder: (found) => found == null ? const SizedBox.shrink() : _content(context, found),
   );
 

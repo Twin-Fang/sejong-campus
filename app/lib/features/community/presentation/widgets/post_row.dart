@@ -77,6 +77,8 @@ class PostHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    // 글자가 크면 제목이 몇 낱말만 남아 자르지 않는다
+    final isLarge = usesLargeText(context);
     return MergeSemantics(
       child: InkWell(
         onTap: () => context.push(_pathOf(post)),
@@ -92,8 +94,8 @@ class PostHero extends StatelessWidget {
               const SizedBox(height: AppSpace.s4),
               Text(
                 keepWords(post.title),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                maxLines: isLarge ? null : 2,
+                overflow: isLarge ? null : TextOverflow.ellipsis,
                 style: textTheme.headlineSmall?.copyWith(fontSize: AppFont.s22, height: 1.35),
               ),
               const SizedBox(height: AppSpace.s6),

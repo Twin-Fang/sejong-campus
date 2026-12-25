@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -9,8 +10,8 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/state_label.dart';
 import '../../../market/domain/entities/market_item.dart';
+import '../../../market/market_providers.dart';
 import '../../../market/presentation/market_labels.dart';
-import '../../../market/presentation/providers/market_data_providers.dart';
 import '../../../market/presentation/widgets/market_photo.dart';
 import 'home_part.dart';
 
@@ -24,22 +25,17 @@ const _addPath = 'M12 5v14M5 12h14';
 // 사진과 값으로 고를 수 있는 종류. 웹의 첫 화면과 같다
 const _types = [MarketType.usedGoods, MarketType.groupBuy];
 
-/// 첫 화면에 보일 장터의 새 글. 장터의 목록과 같은 것을 써서, 글을 올리거나 고치면 함께 바뀐다.
+/// 첫 화면에 보일 장터의 새 글.
 final communityMarketProvider = FutureProvider.autoDispose<List<MarketItem>>((ref) async {
-  final lists = await Future.wait([
-    for (final type in _types) ref.watch(marketListProvider((type: type, category: null, query: '')).future),
+  ref.watch(sessionTokenProvider);
+  final repository = ref.watch(marketRepositoryProvider);
+  final found = await Future.wait([
+    for (final type in _types) repository.getItems(type: type, category: null, query: '', page: 0, size: _maxItems),
   ]);
   return ([
-    for (final list in lists) ...list.items,
+    for (final list in found) ...list.items,
   ]..sort((a, b) => b.createdAt.compareTo(a.createdAt))).take(_maxItems).toList();
 });
-
-/// 첫 화면의 장터 새 글을 다시 받는다.
-void refreshCommunityMarket(WidgetRef ref) {
-  for (final type in _types) {
-    ref.invalidate(marketListProvider((type: type, category: null, query: '')));
-  }
-}
 
 class CommunityMarket extends ConsumerWidget {
   const CommunityMarket({super.key});
@@ -51,7 +47,7 @@ class CommunityMarket extends ConsumerWidget {
       HomePartTitle(title: '장터', description: '새로 올라온 물건이에요', onTap: () => context.push('/market')),
       HomePart(
         value: ref.watch(communityMarketProvider),
-        onRetry: () => refreshCommunityMarket(ref),
+        onRetry: () => ref.invalidate(communityMarketProvider),
         builder: (items) => HomeRail(
           spacing: AppSpace.s12,
           children: [for (final item in items) _ItemCell(item), if (items.length < _fewItems) const _AddCell()],
