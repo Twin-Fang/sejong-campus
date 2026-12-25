@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/links/site_pages.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -122,8 +121,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
             const SettingsHeading('앱 정보'),
             AppRow(label: '버전', value: version),
-            AppRow(label: '개인정보처리방침', onTap: () => openSitePage(context, privacyUrl)),
-            AppRow(label: '이용약관', onTap: () => openSitePage(context, termsUrl)),
+            AppRow(label: '개인정보처리방침', onTap: () => context.push('/privacy')),
+            AppRow(label: '이용약관', onTap: () => context.push('/terms')),
             // 웹은 바닥줄에 둔다. 학교 계정이 없는 저작권자도 여기서 들어간다
             AppRow(label: '저작권 삭제 요청', onTap: () => context.push('/takedown')),
             AppRow(
