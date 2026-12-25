@@ -32,7 +32,7 @@ const _tools = {
   ],
   '공부': [
     (AppFeature.exams, '시험 자료를 보고 올려요'),
-    (AppFeature.classroom, '빈 강의실을 찾아 예약해요'),
+    (AppFeature.classroom, '빈 강의실과 스터디룸을 찾아 예약해요'),
     (AppFeature.readingRoom, '도서관에 빈자리가 있는지 봐요'),
   ],
 };

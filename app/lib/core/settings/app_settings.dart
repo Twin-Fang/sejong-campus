@@ -7,7 +7,6 @@ import '../theme/app_haptics.dart';
 const _hapticsKey = 'haptics';
 const _introKey = 'intro_seen';
 const _newMenuKey = 'new_menu';
-const _avatarKey = 'avatar';
 const _opinionGoodKey = 'opinion_good';
 const _opinionImproveKey = 'opinion_improve';
 const _lessonFieldsKey = 'lesson_fields';
@@ -25,7 +24,6 @@ final appSettingsProvider = Provider<AppSettings>((ref) => throw UnimplementedEr
 class AppSettings extends ChangeNotifier {
   AppSettings._(
     this._introSeen, [
-    this._avatar,
     this._opinionPrefix = (good: '', improve: ''),
     this._newMenu,
     this._lessonFields = const {LessonField.room},
@@ -34,7 +32,6 @@ class AppSettings extends ChangeNotifier {
   static const _storage = FlutterSecureStorage();
 
   bool _introSeen;
-  String? _avatar;
   OpinionPrefix _opinionPrefix;
   Set<LessonField> _lessonFields;
 
@@ -46,11 +43,8 @@ class AppSettings extends ChangeNotifier {
 
   bool get haptics => AppHaptics.enabled;
 
-  /// 첫 소개를 봤는지. 한 번 보면 다시 나오지 않는다.
+  /// 첫 소개를 봤는지. 한 번 보면 저절로는 다시 나오지 않는다.
   bool get introSeen => _introSeen;
-
-  /// 마지막으로 본 내 캐릭터 값. 시작 화면은 서버의 답을 기다릴 수 없어 이것을 쓴다.
-  String? get avatar => _avatar;
 
   OpinionPrefix get opinionPrefix => _opinionPrefix;
 
@@ -58,11 +52,10 @@ class AppSettings extends ChangeNotifier {
 
   static Future<AppSettings> load() async {
     try {
-      final [haptics, intro, avatar, good, improve, newMenu, fields] = await Future.wait([
+      final [haptics, intro, good, improve, newMenu, fields] = await Future.wait([
         for (final key in const [
           _hapticsKey,
           _introKey,
-          _avatarKey,
           _opinionGoodKey,
           _opinionImproveKey,
           _newMenuKey,
@@ -73,7 +66,6 @@ class AppSettings extends ChangeNotifier {
       AppHaptics.enabled = haptics != 'false';
       return AppSettings._(
         intro == 'true',
-        avatar,
         (good: good ?? '', improve: improve ?? ''),
         newMenu,
         {
@@ -96,6 +88,8 @@ class AppSettings extends ChangeNotifier {
   }
 
   Future<void> finishIntro() async {
+    // 설정에서 다시 본 때는 새 기능 안내를 그대로 둔다
+    if (_introSeen) return;
     _introSeen = true;
     // 방금 소개를 본 새 설치에는 모든 기능이 새것이라 따로 알리지 않는다
     await seeNewMenu();
@@ -111,12 +105,6 @@ class AppSettings extends ChangeNotifier {
     if (_newMenu == 'seen') return;
     _newMenu = 'seen';
     await _save(_newMenuKey, 'seen');
-  }
-
-  Future<void> setAvatar(String code) async {
-    if (_avatar == code) return;
-    _avatar = code;
-    await _save(_avatarKey, code);
   }
 
   Future<void> setOpinionPrefix(OpinionPrefix prefix) async {

@@ -131,6 +131,10 @@ public class Member extends BaseEntity {
     }
   }
 
+  public void removeInterest(Interest interest) {
+    interests = interests.stream().filter(it -> it != interest).toList();
+  }
+
   public void changeAvatar(Avatar avatar) {
     this.avatar = avatar;
   }

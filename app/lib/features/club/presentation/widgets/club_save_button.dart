@@ -7,8 +7,24 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
+import '../../../settings/settings_providers.dart';
 import '../../club_providers.dart';
 import '../providers/club_data_providers.dart';
+
+// 서버의 알림 종류
+const _recruitAlerts = ['CLUB_RECRUIT_START', 'CLUB_RECRUIT_3_DAYS', 'CLUB_RECRUIT_TODAY'];
+
+/// 저장한 동아리의 모집 알림이 모두 켜져 있는지. 설정을 읽지 못하면 알려 준다고 약속하지 않게 아니라고 본다.
+Future<bool> _hasRecruitAlerts(ProviderContainer container) async {
+  try {
+    final settings = await container.read(notificationSettingsRepositoryProvider).get();
+    final club = settings.domains.where((domain) => domain.code == 'CLUB' && domain.enabled).firstOrNull;
+    final enabled = {...?club?.kinds.where((kind) => kind.enabled).map((kind) => kind.code)};
+    return settings.enabled && enabled.containsAll(_recruitAlerts);
+  } catch (_) {
+    return false;
+  }
+}
 
 /// 동아리 책갈피. 로그인 전에 누르면 로그인한 뒤에 이어서 저장한다.
 class ClubSaveButton extends ConsumerWidget {
@@ -20,9 +36,14 @@ class ClubSaveButton extends ConsumerWidget {
     String message;
     var kind = saved ? NoticeKind.done : NoticeKind.undone;
     try {
+      final alerts = saved ? _hasRecruitAlerts(container) : null;
       await container.read(clubRepositoryProvider).setSaved(clubId, saved: saved);
       container.invalidate(myClubsProvider);
-      message = saved ? '저장했어요' : '저장을 풀었어요';
+      message = switch (await alerts) {
+        null => '저장을 풀었어요',
+        true => '저장했어요. 모집 시작과 마감을 알려 드려요',
+        false => '저장했어요',
+      };
     } catch (error) {
       AppHaptics.error();
       message = errorMessageOf(error);

@@ -21,19 +21,24 @@ const _typing = Duration(milliseconds: 300);
 
 /// 족보. 과목이나 교수로 찾고, 산 자료와 올린 자료를 따로 본다.
 class ExamListPage extends ConsumerStatefulWidget {
-  const ExamListPage({super.key});
+  const ExamListPage({super.key, this.query = ''});
+
+  /// 처음에 찾아 둘 말.
+  final String query;
 
   @override
   ConsumerState<ExamListPage> createState() => _ExamListPageState();
 }
 
 class _ExamListPageState extends ConsumerState<ExamListPage> {
-  ExamFilter _filter = (view: ExamView.onSale, query: '', kind: null);
+  late final _input = TextEditingController(text: widget.query);
+  late ExamFilter _filter = (view: ExamView.onSale, query: widget.query, kind: null);
   Timer? _debounce;
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _input.dispose();
     super.dispose();
   }
 
@@ -104,7 +109,12 @@ class _ExamListPageState extends ConsumerState<ExamListPage> {
                               ),
                           ],
                         ),
-                        AppTextField(hint: '과목이나 교수 이름', textInputAction: TextInputAction.search, onChanged: _search),
+                        AppTextField(
+                          hint: '과목이나 교수 이름',
+                          controller: _input,
+                          textInputAction: TextInputAction.search,
+                          onChanged: _search,
+                        ),
                         Wrap(
                           spacing: AppSpace.s8,
                           runSpacing: AppSpace.s8,

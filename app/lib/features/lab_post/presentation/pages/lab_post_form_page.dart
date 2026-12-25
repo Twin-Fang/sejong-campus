@@ -233,7 +233,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         ..invalidate(labPostProvider(id!));
       if (context.canPop()) return context.pop();
     }
-    context.pushReplacement('/graduate/recruits/$id');
+    context.pushReplacement('/graduate/recruits/$id', extra: _old == null);
   }
 
   // 연구분야는 연구실을 고르면 저절로 채워져, 고르는 칸과 함께 고칠 때만 견준다

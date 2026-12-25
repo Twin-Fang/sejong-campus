@@ -12,11 +12,19 @@ import '../../domain/entities/community_notification.dart';
 import '../../domain/entities/moderation.dart';
 import '../../domain/entities/paged.dart';
 import '../../domain/entities/post.dart';
+import '../community_labels.dart';
 
 // 모두 StudentValueNotifier라서 로그아웃하거나 계정이 바뀌면 앞 학생의 값을 버린다
 
+const _maxNext = 3;
+
 /// 게시판과 읽지 않은 알림 수.
 typedef CommunityHead = ({List<Board> boards, int unread});
+
+/// 끝에서 다른 글로 이어 줄 글.
+typedef AfterPost = ({String id, String boardId, bool justPosted});
+
+typedef NextPostList = ({String title, List<PostSummary> posts});
 
 typedef HomePosts = ({bool isPopular, List<PostSummary> posts});
 
@@ -59,6 +67,28 @@ final homePostsProvider = AsyncNotifierProvider.autoDispose<StudentValueNotifier
     return (isPopular: false, posts: (await repository.getPosts(size: 3)).items);
   }),
 );
+
+/// 글 끝에 보일 글: 같은 공간의 인기 글, 방금 올린 글이면 같은 주제의 다른 글.
+final nextPostsProvider = AsyncNotifierProvider.autoDispose
+    .family<StudentValueNotifier<NextPostList>, NextPostList?, AfterPost>(
+      (after) => StudentValueNotifier((ref) async {
+        final repository = ref.watch(communityRepositoryProvider);
+        final board = (await repository.getBoards()).where((board) => board.id == after.boardId).firstOrNull;
+        if (after.justPosted && board != null) {
+          // 방금 올린 글을 빼도 세 개가 남게 하나 더 받는다
+          final found = await repository.getPosts(boardId: board.id, size: _maxNext + 1);
+          return (
+            title: '${board.topic}의 다른 글',
+            posts: found.items.where((post) => post.id != after.id).take(_maxNext).toList(),
+          );
+        }
+        final space = spaces.where((space) => space.$1 == board?.space).firstOrNull;
+        return (
+          title: space == null ? '인기 글' : '${space.$2} 인기 글',
+          posts: await repository.getPopularPosts(space: space?.$1, excludeId: after.id),
+        );
+      }),
+    );
 
 /// 커뮤니티 첫 화면의 새 글. 장터 글은 장터 구역에 있어 빼고, 빼고도 남도록 넉넉히 받는다.
 final recentPostsProvider =

@@ -20,6 +20,7 @@ import * as mockSpaces from "./mock-spaces";
 import * as mockEvaluations from "./mock-evaluations";
 import { forMajor } from "./open";
 import { markPosted } from "./posted";
+import { localDate } from "./saves";
 
 export type Interest = { code: string; label: string };
 /** 프로필 캐릭터. GATE(정문)가 기본이고 그림은 public/avatars에 있다 */
@@ -106,7 +107,7 @@ export type CurriculumStatus = { source: string; years: number[]; courseCount: n
 export type LoginResult = { status: "LOGGED_IN" } | { status: "CONSENT_REQUIRED"; ticket: string; items: string[] };
 export type SaveCard = {
   id: string; title: string; url: string; category: string; organization: string;
-  status: "CURRENT" | "EXPIRED" | "GONE" | "UNCONFIRMED"; postedAt: string; applyEnd: string | null; savedAt: string;
+  status: "CURRENT" | "EXPIRED" | "GONE" | "UNCONFIRMED"; postedAt: string; applyEnd: string | null; applyEndTime?: string | null; savedAt: string;
 };
 
 export type DocumentCard = Omit<SaveCard, "savedAt">;
@@ -162,7 +163,8 @@ export type HomeData = {
   open: OpenPage & { categories: CategoryCount[] };
   /** 곧 올라올 공지. 60일 안의 것만 온다 */
   upcoming: UpcomingNotice[];
-  closingToday: (DocumentCard & { saved: boolean; mine: boolean; applyEndTime: string | null })[];
+  /** 로그인하면 앱의 홈처럼 저장했거나 지원할 수 있는 공지다. 저장한 공지나 추천을 못 받았으면 null이다 */
+  closingToday: (DocumentCard & { saved: boolean; eligible: boolean })[] | null;
   /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지. 로그인 전에는 비어 있다 */
   /** null이면 받지 못했다. 비어 있는 것과 다르다 */
   recommended: Recommended[] | null;
@@ -777,13 +779,18 @@ async function readHome(): Promise<HomeData> {
   ]);
   // 내 값 요청이 실패해도 공개 공지는 보인다
   const [saves, recommended, activity] = me
-    ? await Promise.all([getSaves().catch(() => []), readRecommended().catch(() => null), readActivity().catch(() => null)])
+    ? await Promise.all([getSaves().catch(() => null), readRecommended().catch(() => null), readActivity().catch(() => null)])
     : [[], me === null ? [] : null, null];
-  const saved = new Set(saves.map((r) => r.id));
+  const saved = new Set(saves?.map((r) => r.id)), today = localDate();
+  const isClosing = (n: DocumentCard) => n.status === "CURRENT" && n.applyEnd === today;
+  const mine = saves && recommended && [
+    ...saves.filter(isClosing).map((n) => ({ ...n, saved: true, eligible: false })),
+    ...recommended.filter((n) => isClosing(n) && n.verdict === "ELIGIBLE" && !saved.has(n.id)).map((n) => ({ ...n, saved: false, eligible: true })),
+  ];
   return {
     open,
     upcoming,
-    closingToday: closing.filter((c) => forMajor(c.departments, me?.major)).map(({ notice: n }) => ({ ...n, saved: saved.has(n.id), mine: !!me?.interests.some((i) => i.code === n.category) })),
+    closingToday: me ? mine : closing.filter((c) => forMajor(c.departments)).map(({ notice: n }) => ({ ...n, saved: false, eligible: false })),
     recommended,
     eligibleNow: activity?.eligibleNow ?? 0,
     knowledge: activity && { groups: activity.byCategory, saved: activity.saved, closingThisWeek: activity.closingThisWeek },
@@ -826,6 +833,8 @@ export const saveAvatar = (avatar: AvatarCode) => (MOCK ? mock.saveAvatar(avatar
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
 export const reportProfile = (memberId: string, reason: ReportReason) => request("PUT", `/api/members/${encodeURIComponent(memberId)}/report`, { reason });
+/** 하나는 남아야 해서 마지막 분야는 서버가 막는다 */
+export const removeInterest = (code: string) => (MOCK ? mock.removeInterest(code) : request<Me>("DELETE", `/api/me/interests/${encodeURIComponent(code)}`));
 export const addInterest = (code: string) => (MOCK ? mock.addInterest(code) : request<Me>("POST", "/api/me/interests", { code }));
 export const getCompetency = (): Promise<Competency> => (MOCK ? mock.getCompetency() : request<Competency>("GET", "/api/me/competency"));
 export const consentCompetency = (): Promise<void> => (MOCK ? mock.consentCompetency() : request("PUT", "/api/me/competency/consent"));
@@ -921,7 +930,8 @@ export const cancelClassicExam = (id: string) => (MOCK ? mockClassics.cancelClas
 /** 나에게 맞는 공지. 점수가 높은 순으로 5건까지 온다. */
 export const getRecommended = (): Promise<Recommended[]> => (MOCK ? mock.getRecommended() : readRecommended());
 /** terms는 시간표를 짤 수 있는 학기이고 다음 학기부터 온다. */
-export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => (MOCK ? mock.getTimetables() : request("GET", "/api/me/timetables"));
+export type Timetables = { terms: Term[]; timetables: Timetable[] };
+export const getTimetables = (): Promise<Timetables> => (MOCK ? mock.getTimetables() : request("GET", "/api/me/timetables"));
 /** 찾는 말이 없으면 내 학과의 강의다. lectures는 앞의 limit개까지만 온다(최대 300). */
 export const searchLectures = (term: Term, query: string, limit = 50): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> =>
   MOCK ? mock.searchLectures(query) : request("GET", `/api/me/timetables/lectures?${new URLSearchParams({ year: String(term.year), termCode: term.code, query, limit: String(limit) })}`);
@@ -1185,7 +1195,6 @@ export type AnswerFeedbackSummary = { likes: number; dislikes: number; reasons: 
 export const getAnswerFeedbacks = (rating: AnswerRating, page: number) => request<Paged<AnswerFeedback>>("GET", `/api/admin/answer-feedbacks?rating=${rating}&page=${page}`);
 export const getAnswerFeedbackSummary = () => request<AnswerFeedbackSummary>("GET", "/api/admin/answer-feedbacks/summary");
 
-// 문의와 오류 제보(#832). environment는 오류 제보에만 있고, 화면에 보인 글자를 그대로 보낸다
 // 알림함. 앱의 알림함과 같은 목록이다. path가 없고 공지가 있으면 묶음 알림이라 그 공지들을 보여 준다
 export type InboxItem = { id: string; title: string; body: string; path: string | null; read: boolean; createdAt: string; noticeCount: number };
 const INBOX = "/api/me/notifications";
@@ -1196,6 +1205,7 @@ export const countInbox = () => request<{ count: number }>("GET", `${INBOX}/unre
 export const readInboxItem = (id: string) => request("PUT", `${INBOX}/${encodeURIComponent(id)}/read`);
 export const readInbox = () => request("PUT", `${INBOX}/read`);
 
+// 문의와 오류 제보(#832). environment는 오류 제보에만 있고, 화면에 보인 글자를 그대로 보낸다
 export type InquiryType = "QUESTION" | "BUG";
 export type InquiryStatus = "OPEN" | "IN_PROGRESS" | "DONE";
 export type InquiryEnvironment = { client: string | null; device: string | null; screen: string | null };

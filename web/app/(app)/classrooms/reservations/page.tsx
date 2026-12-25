@@ -23,7 +23,7 @@ export default function ReservationsPage() {
   // 강의실은 수업과, 스터디룸과 S-Lounge는 학술정보원의 내역이라 따로 읽는다. 한쪽을 못 읽어도 다른 쪽은 보인다
   const classrooms = useSchool(getReservations, "reservations"), spaces = useSchool(getSpaceReservations, "spaces");
   const [now] = useState(() => Date.now());
-  if (classrooms.disconnected || spaces.disconnected) return <SchoolConnect onConnected={() => { classrooms.reload(); spaces.reload(); }} />;
+  if (classrooms.disconnected || spaces.disconnected) return <SchoolConnect head={<BackLink className={s.back} />} onConnected={() => { classrooms.reload(); spaces.reload(); }} />;
   if (classrooms.error && spaces.error) return <LoadFailed title="내 예약을 불러오지 못했어요" desc={classrooms.error} />;
   const when = (r: { date: string; start: string }) => r.date + r.start;
   const isOver = (r: { date: string; end: string }) => Date.parse(`${r.date}T${r.end}:00+09:00`) <= now;

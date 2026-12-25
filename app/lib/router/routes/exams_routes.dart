@@ -10,7 +10,11 @@ import '../member_page.dart';
 
 /// 족보 화면의 주소. 로그인해야 보는 화면은 memberPage로 감싼다.
 List<RouteBase> examRoutes(SessionStore session) => [
-  GoRoute(path: '/exams', builder: (_, _) => memberPage(session, GuestTab.exams, const ExamListPage())),
+  GoRoute(
+    path: '/exams',
+    builder: (_, state) =>
+        memberPage(session, GuestTab.exams, ExamListPage(query: state.uri.queryParameters['q'] ?? '')),
+  ),
   GoRoute(path: '/exams/upload', builder: (_, _) => memberPage(session, GuestTab.exams, const ExamUploadPage())),
   GoRoute(
     path: '/exams/:id',

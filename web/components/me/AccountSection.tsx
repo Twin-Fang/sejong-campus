@@ -5,17 +5,33 @@ import { useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { ApiError, logout, withdraw } from "@/lib/api";
-import { useMe } from "@/lib/me";
+import { Icon } from "@/components/Icon";
+import { addInterest, ApiError, logout, removeInterest, withdraw, type Me } from "@/lib/api";
+import { attempt } from "@/lib/community";
+import { useMe, useSetMe } from "@/lib/me";
 import { setReturnPath } from "@/lib/returnPath";
 import { markSignedOut } from "@/lib/signOut";
-import { toastError } from "@/lib/toast";
+import { toast, toastError } from "@/lib/toast";
 import { CareerGoal } from "./CareerGoal";
+import m from "./me.module.css";
 
 // 로그인은 학기가 끝나는 날 0시에 풀린다. 화면에는 그 전날을 적는다
 function lastDay(expiresAt: string): string {
   const d = new Date(new Date(expiresAt).getTime() - 86_400_000);
   return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric" }).format(d);
+}
+
+/** 넣은 관심 분야. 누르면 빼고 바로 다시 넣을 수 있다. 하나는 남아야 해서 마지막 하나는 뺄 수 없다 */
+function Interests({ interests }: Pick<Me, "interests">) {
+  const setMe = useSetMe(), [busy, setBusy] = useState(false);
+  const change = async (action: () => Promise<Me>, done: () => void) => {
+    setBusy(true);
+    if (await attempt(async () => setMe(await action()))) done();
+    setBusy(false);
+  };
+  const remove = (code: string) => change(() => removeInterest(code), () => toast("관심 분야에서 뺐어요", "undone", { label: "다시 넣기", onClick: () => void change(() => addInterest(code), () => toast("관심 분야에 넣었어요")) }));
+  if (interests.length === 1) return interests[0].label;
+  return <ul className={m.interests}>{interests.map((it) => <li key={it.code}>{it.label}<button type="button" aria-label={`${it.label} 빼기`} disabled={busy} onClick={() => void remove(it.code)}><Icon name="no" size={16} /></button></li>)}</ul>;
 }
 
 /** 계정: 관심 분야, 로그인 기간, 로그아웃과 탈퇴 */
@@ -39,7 +55,7 @@ export function AccountSection() {
     <>
       <dl className={s.dl}>
         <div><dt>학적</dt><dd>{me.major} · {me.grade}학년 · {me.enrollmentStatus}</dd></div>
-        <div><dt>관심 분야</dt><dd>{me.interests.map((i) => i.label).join(" · ")}</dd></div>
+        <div><dt>관심 분야</dt><dd><Interests interests={me.interests} /></dd></div>
         <div><dt>하고 싶은 일</dt><dd><CareerGoal /></dd></div>
         <div><dt>남은 크레딧</dt><dd>{me.credit.toLocaleString("ko-KR")}</dd></div>
         <div><dt>로그인</dt><dd>{lastDay(me.sessionExpiresAt)}까지 유지돼요</dd></div>

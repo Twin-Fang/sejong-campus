@@ -13,6 +13,7 @@ import 'core/widgets/notice_toast.dart';
 import 'features/notifications/presentation/providers/notifications_provider.dart';
 import 'core/app_icon/app_icon.dart';
 import 'core/settings/app_settings.dart';
+import 'core/settings/fresh_install.dart';
 import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
@@ -27,6 +28,7 @@ import 'router/app_router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await clearOnFreshInstall();
   // 첫 화면부터 로그인 여부를 알 수 있게 저장된 값을 먼저 읽는다
   final (session, settings) = await (SessionStore.load(), AppSettings.load()).wait;
   final container = ProviderContainer(
@@ -39,9 +41,7 @@ Future<void> main() async {
   final appIcon = AppIcon();
   container.listen(meProvider, (_, me) {
     if (me.isLoading || me.hasError) return;
-    final code = (me.value?.avatar ?? Avatar.gate).code;
-    appIcon.avatar = code;
-    unawaited(settings.setAvatar(code));
+    appIcon.avatar = (me.value?.avatar ?? Avatar.gate).code;
   }, fireImmediately: true);
   // 알림함에서 읽으면 앱 아이콘의 수도 줄인다
   container.listen(unreadCountProvider, (_, count) {
@@ -97,7 +97,6 @@ class SejongCampusApp extends ConsumerWidget {
           value: systemBarStyle,
           child: NoticeHost(
             child: SplashOverlay(
-              avatar: Avatar.of(settings.avatar),
               child: GateZoom(child: AppGate(child: child!)),
             ),
           ),

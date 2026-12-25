@@ -1,3 +1,5 @@
+import type { SearchResponse } from "./api";
+
 // 홈에서 묻고 답 화면으로 넘어갈 때의 질문. 화면 상태(메모리)에만 두고 주소나 저장소에는 넣지 않는다.
 let pending: string | null = null;
 export const setPendingQuestion = (question: string) => { pending = question; };
@@ -14,3 +16,13 @@ let draft: string | null = null;
 export const getDraftQuestion = () => draft ?? "";
 export const setDraftQuestion = (question: string) => { draft = question; };
 export const clearDraftQuestion = () => { draft = null; };
+
+/** 물어보고 아직 화면에 보여 주지 못한 질문. 답을 만드는 동안 다른 화면에 다녀와도 다시 묻지 않고 이어서 기다린다. */
+export type Asked = { id: number; memberId: string; question: string; answer: Promise<SearchResponse> };
+let asked: Asked | null = null;
+let nextId = 1;
+export const nextQuestionId = () => nextId++;
+export const setAsked = (next: Asked) => { asked = next; };
+/** 다른 학생이 로그인했으면 주지 않는다 */
+export const getAsked = (memberId: string) => (asked?.memberId === memberId ? asked : null);
+export const clearAsked = (id: number) => { if (asked?.id === id) asked = null; };
