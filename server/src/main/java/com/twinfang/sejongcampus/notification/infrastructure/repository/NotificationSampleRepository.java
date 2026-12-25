@@ -66,6 +66,13 @@ public class NotificationSampleRepository {
         .optional();
   }
 
+  public Optional<UUID> findFeedPost(UUID memberId) {
+    return jdbcClient.sql("SELECT id FROM feed_post WHERE member_id = :memberId AND NOT hidden AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1")
+        .param("memberId", memberId)
+        .query(UUID.class)
+        .optional();
+  }
+
   public Optional<UUID> findInquiry(UUID memberId) {
     return jdbcClient.sql("SELECT id FROM inquiry WHERE member_id = :memberId ORDER BY created_at DESC LIMIT 1")
         .param("memberId", memberId)

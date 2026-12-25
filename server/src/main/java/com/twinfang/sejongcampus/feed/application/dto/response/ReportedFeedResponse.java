@@ -1,0 +1,23 @@
+package com.twinfang.sejongcampus.feed.application.dto.response;
+
+import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Author;
+import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Report;
+import com.twinfang.sejongcampus.feed.core.FeedAudience;
+import com.twinfang.sejongcampus.feed.core.FeedTarget;
+import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** 신고된 피드 글, 댓글, 스토리 하나. 댓글이면 postContent가 그 글의 내용이다 */
+public record ReportedFeedResponse(FeedTarget target, UUID id, String postContent, String content, FeedAudience audience, boolean hidden, Instant createdAt,
+    Author author, List<Report> reports, Instant handledAt, String handledBy, List<FileResponse> files, Instant deletedAt) {
+
+  public ReportedFeedResponse withReports(List<Report> reports) {
+    return new ReportedFeedResponse(target, id, postContent, content, audience, hidden, createdAt, author, reports, handledAt, handledBy, files, deletedAt);
+  }
+
+  public ReportedFeedResponse withFiles(List<FileResponse> files) {
+    return new ReportedFeedResponse(target, id, postContent, content, audience, hidden, createdAt, author, reports, handledAt, handledBy, files, deletedAt);
+  }
+}

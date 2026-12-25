@@ -122,7 +122,10 @@ public class FileService {
 
   @Transactional(readOnly = true)
   public StoredFile getMine(UUID id, UUID ownerId) {
-    return fileRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, ownerId).orElseThrow(this::notFound);
+    // 올린 스토리의 사진은 24시간이 지나면 본인도 받을 수 없어서 여기서 주지 않는다
+    return fileRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, ownerId)
+        .filter(file -> file.getPurpose() != FilePurpose.STORY_IMAGE || file.getTargetId() == null)
+        .orElseThrow(this::notFound);
   }
 
   /** 대상에 붙어 있는 파일. 대상을 볼 수 있는지는 부르는 쪽이 확인한다 */
