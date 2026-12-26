@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BannerSlot } from "@/components/banner/BannerSlot";
 import e from "@/components/event/event.module.css";
 import { Icon } from "@/components/Icon";
 import { PromotionRows, PromotionRowsSkeleton } from "@/components/promotion/PromotionRows";
@@ -53,6 +54,7 @@ export default function PromotionsPage() {
         ))}
       </div>
       <div id="promotions" className={s.list} role="tabpanel" aria-label={label}>
+        {tab === "NOW" ? <BannerSlot place="PROMOTIONS" /> : null}
         {!found ? <PromotionRowsSkeleton /> : rows.length ? <PromotionRows promotions={rows} now={now} /> : <p className={s.empty}>{empty}</p>}
       </div>
       <Link href="/me#credit" className={`${e.past} hit`}>매일 하는 미션<Icon name="next" size={20} /></Link>

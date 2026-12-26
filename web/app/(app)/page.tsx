@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BannerSlot } from "@/components/banner/BannerSlot";
 import { Composer } from "@/components/Composer";
 import { BuildingNames } from "@/components/home/BuildingNames";
 import { Calendar } from "@/components/home/Calendar";
@@ -141,6 +142,7 @@ export default function HomePage() {
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
       <Shortcuts />
+      <BannerSlot place="HOME" />
       {student ? <><TodayTodos /><CourseDeadlines /></> : null}
       {campus && home ? <TodayCampus events={campus.events.now} closing={home.closingToday ?? []} due={due} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}

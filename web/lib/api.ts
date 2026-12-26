@@ -1219,6 +1219,26 @@ export const redrawWinner = (id: string, winnerId: string, body: { reason: strin
 export const getPrizeReceiver = (id: string, winnerId: string) => request<PrizeReceiver>("GET", `${adminPromotion(id)}/winners/${winnerId}/receiver`);
 export const markPrizeSent = (id: string, winnerId: string) => request("POST", `${adminPromotion(id)}/winners/${winnerId}/sent`);
 
+// 우리 배너(#1017). 누가 보고 눌렀는지는 보내지 않는다
+export type BannerPlace = "HOME" | "PROMOTIONS";
+export type BannerArt = "PINK" | "YELLOW" | "BLUE" | "PURPLE";
+/** url은 https://나 우리 화면의 주소(/로 시작)다. imageUrl이 있으면 art 대신 보인다 */
+export type BannerItem = { id: string; smallText: string; title: string; art: BannerArt; imageUrl: string | null; url: string };
+export type AdminBanner = { banner: BannerItem; places: BannerPlace[]; startsOn: string; endsOn: string; takenDownAt: string | null; impressionCount: number; clickCount: number };
+export type BannerInput = Omit<BannerItem, "id" | "imageUrl"> & { places: BannerPlace[]; startsOn: string; endsOn: string };
+export const getBanners = (place: BannerPlace) => request<BannerItem[]>("GET", `/api/banners?place=${place}`);
+export const addBannerImpression = (id: string) => request("POST", `/api/banners/${id}/impressions`);
+export const addBannerClick = (id: string) => request("POST", `/api/banners/${id}/clicks`);
+const ADMIN_BANNERS = "/api/admin/banners";
+export const getAdminBanners = () => request<AdminBanner[]>("GET", ADMIN_BANNERS);
+export function createBanner(banner: BannerInput, file: File | null) {
+  const form = new FormData();
+  form.append("banner", new Blob([JSON.stringify(banner)], { type: "application/json" }));
+  if (file) form.append("file", file);
+  return request("POST", ADMIN_BANNERS, form);
+}
+export const takeDownBanner = (id: string) => request("POST", `${ADMIN_BANNERS}/${id}/take-down`);
+
 /** 학생회처럼 관리자가 등록한, 행사를 올릴 수 있는 단체 */
 export type EventGroup = { id: string; name: string; managers: { memberId: string; studentId: string; name: string; major: string | null }[] };
 const ADMIN_EVENTS = "/api/admin/events", EVENT_GROUPS = `${ADMIN_EVENTS}/groups`;
