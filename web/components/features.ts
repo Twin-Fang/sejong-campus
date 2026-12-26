@@ -39,6 +39,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   { title: "캠퍼스", items: [
     { href: "/map", label: "지도", icon: "map", about: "건물 위치와 오늘 행사를 봐요", keywords: "길 찾기 캠퍼스 관심 편의점 편의시설" },
     { href: "/cafeteria", label: "교내 식당", icon: "meal", about: "식당 메뉴와 가격, 영업시간을 봐요", keywords: "밥 학식 점심 저녁 아침 학생회관 학관 기숙사 식단" },
+    { href: "/notices?tab=student", label: "학생 소식", icon: "tack", isNew: true, about: "학생과 동아리가 여는 공연, 전시, 대회를 봐요", keywords: "포스터 홍보 공연 전시회 대회 모집 교내 행사 에브리타임" },
     { href: "/services", label: "세종 앱 모음", icon: "grid", about: "학교생활에 쓸 만한 앱을 모았어요", keywords: "사이트 서비스 홍보 개발" },
     { href: "/freshman", label: "신입생 꿀팁", icon: "flag", about: "입학하고 챙길 일을 알려 줘요", keywords: "새내기 1학년 오티 입학" },
   ] },

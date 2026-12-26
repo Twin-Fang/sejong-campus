@@ -809,7 +809,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE" | "CLUB_EVENT_RECEIPT" | "CLUB_EVENT_PHOTO";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE" | "CLUB_EVENT_RECEIPT" | "CLUB_EVENT_PHOTO" | "STUDENT_NEWS_POSTER";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);
@@ -1671,7 +1671,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "studentNewsApplications" | "studentNewsReports", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -1975,3 +1975,49 @@ export function uploadAdminEmoticonImage(file: File): Promise<UploadedImage> {
   form.append("file", file);
   return request<UploadedImage>("POST", `${ADMIN_PACKS}/images`, form);
 }
+
+/** 학생과 동아리가 올리는 교내 소식. 시각은 세계 표준시로 온다. 첫 포스터가 목록에 보인다 */
+export type StudentNewsKind = "PERFORMANCE" | "EXHIBITION" | "CONTEST" | "GATHERING" | "ETC";
+export type StudentNewsContent = { kind: StudentNewsKind; title: string; startsAt: string; endsAt: string; place: string | null; description: string; linkUrl: string | null; posterIds: string[] };
+/** 올린 이름. 둘 다 없으면 세종캠퍼스다 */
+export type StudentNewsHost = { club: { id: string; name: string; logoUrl: string | null } | null; member: FeedMember | null };
+export type StudentNews = StudentNewsContent & { id: string; host: StudentNewsHost; ended: boolean; saved: boolean; /** 고치고 내릴 수 있다 */ mine: boolean; reported: boolean };
+export type StudentNewsStatus = "PENDING" | "APPROVED" | "REJECTED" | "HIDDEN";
+/** reason은 돌려보내거나 내린 까닭이다. HIDDEN인데 비어 있으면 올린 사람이 내린 것이다. edit은 올라간 소식을 고친 내용이고, 그 reason이 있으면 돌려보낸 것이다 */
+export type MyStudentNews = { news: StudentNews; status: StudentNewsStatus; reason: string | null; edit: { content: StudentNewsContent; reason: string | null } | null };
+/** clubId가 null이면 내 이름으로 올린다 */
+export type StudentNewsInput = StudentNewsContent & { clubId: string | null };
+export type StudentNewsReportReason = "AD" | "FALSE_INFO" | "COPYRIGHT" | "UNPLEASANT";
+const STUDENT_NEWS = "/api/student-news", studentNewsPath = (id: string) => `${STUDENT_NEWS}/${encodeURIComponent(id)}`;
+export const getStudentNewsList = () => request<StudentNews[]>("GET", STUDENT_NEWS);
+export const getSavedStudentNews = () => request<StudentNews[]>("GET", `${STUDENT_NEWS}/saved`);
+export const getStudentNews = (id: string) => request<StudentNews>("GET", studentNewsPath(id));
+export const getMyStudentNewsList = () => request<MyStudentNews[]>("GET", `${STUDENT_NEWS}/mine`);
+export const getMyStudentNews = (id: string) => request<MyStudentNews>("GET", `${STUDENT_NEWS}/mine/${encodeURIComponent(id)}`);
+export const createStudentNews = (body: StudentNewsInput) => request<{ id: string }>("POST", STUDENT_NEWS, body);
+export const putStudentNews = (id: string, body: StudentNewsInput) => request("PUT", studentNewsPath(id), body);
+export const takeDownStudentNews = (id: string) => request("PUT", `${studentNewsPath(id)}/take-down`);
+export const deleteStudentNews = (id: string) => request("DELETE", studentNewsPath(id));
+export const setStudentNewsSave = (id: string, saved: boolean) => request(saved ? "PUT" : "DELETE", `${studentNewsPath(id)}/save`);
+export const reportStudentNews = (id: string, reason: StudentNewsReportReason) => request("PUT", `${studentNewsPath(id)}/report`, { reason });
+export const studentNewsPosterUrl = (id: string, posterId: string) => `${BASE_URL}${studentNewsPath(id)}/posters/${posterId}`;
+
+/** 관리자가 나눠 보는 칸. REMOVED에는 내린 것과 지운 것이 함께 있다 */
+export type StudentNewsTab = "PENDING" | "LIVE" | "REJECTED" | "ENDED" | "REMOVED";
+export type StudentNewsAction = "APPROVE" | "REJECT" | "TAKE_DOWN" | "RESTORE" | "DELETE" | "PURGE" | "REPORT_DISMISS";
+/** applicant는 마지막으로 신청한 학생이고, 탈퇴했거나 관리자가 만들었으면 null이다. deleteReason이 비어 있으면 올린 사람이 지운 것이다. actions와 reports는 하나를 볼 때만 온다 */
+export type AdminStudentNews = {
+  detail: MyStudentNews; applicant: { memberId: string; studentId: string; name: string } | null; version: number; appliedAt: string; deletedAt: string | null; deleteReason: string | null; purgeAt: string | null; openReports: number;
+  actions: { type: string; adminName: string; detail: string; createdAt: string }[]; reports: { reason: StudentNewsReportReason; createdAt: string; handledAt: string | null; handledBy: string | null; reporter: Reporter | null }[];
+};
+export type ReportedStudentNews = { id: string; title: string; hostName: string; reasons: StudentNewsReportReason[]; reportedAt: string; handledAt: string | null; handledBy: string | null; visible: boolean };
+const ADMIN_STUDENT_NEWS = "/api/admin/student-news", adminStudentNews = (id: string) => `${ADMIN_STUDENT_NEWS}/${encodeURIComponent(id)}`;
+export const getAdminStudentNewsList = (tab: StudentNewsTab, page: number) => request<Paged<AdminStudentNews>>("GET", `${ADMIN_STUDENT_NEWS}?tab=${tab}&page=${page}&size=20`);
+export const getStudentNewsCounts = () => request<Record<StudentNewsTab, number>>("GET", `${ADMIN_STUDENT_NEWS}/counts`);
+export const getReportedStudentNews = (open: boolean, page: number) => request<Paged<ReportedStudentNews>>("GET", `${ADMIN_STUDENT_NEWS}/reports?open=${open}&page=${page}&size=20`);
+export const getAdminStudentNews = (id: string) => request<AdminStudentNews>("GET", adminStudentNews(id));
+export const createAdminStudentNews = (body: StudentNewsInput) => request<{ id: string }>("POST", ADMIN_STUDENT_NEWS, body);
+export const putAdminStudentNews = (id: string, body: StudentNewsInput) => request("PUT", adminStudentNews(id), body);
+export const handleStudentNews = (id: string, body: { action: StudentNewsAction; reason: string | null; version: number }) => request("PUT", `${adminStudentNews(id)}/status`, body);
+export const uploadAdminStudentNewsPoster = (file: File) => request<{ id: string }>("POST", `${ADMIN_STUDENT_NEWS}/posters`, fileForm(file));
+export const adminStudentNewsPosterUrl = (id: string, posterId: string) => `${BASE_URL}${adminStudentNews(id)}/posters/${posterId}`;

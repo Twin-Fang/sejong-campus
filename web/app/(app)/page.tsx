@@ -21,6 +21,7 @@ import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
 import { SectionFailed } from "@/components/state/AppStates";
+import { HomeNews } from "@/components/studentNews/HomeNews";
 import { campusBuildings, getActivities, getCampusMap, getContests, getHome, getSaves, SAVES_CHANGED, type CampusMapData, type HomeData } from "@/lib/api";
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
@@ -143,6 +144,7 @@ export default function HomePage() {
       </section>
       <Shortcuts />
       <BannerSlot place="HOME" />
+      {me ? <HomeNews /> : null}
       {student ? <><TodayTodos /><CourseDeadlines /></> : null}
       {campus && home ? <TodayCampus events={campus.events.now} closing={home.closingToday ?? []} due={due} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
