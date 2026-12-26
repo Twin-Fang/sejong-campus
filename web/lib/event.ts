@@ -17,28 +17,31 @@ const TRIES = 6;
 // 서버가 두 대면 시계가 조금 다를 수 있다
 const EARLY_SECONDS = 0.3;
 const wait = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
+// 화면을 다시 받으면 서버가 조건을 확인해 두는 거절
+const CHECK_FIRST = new Set(["ENTRY_CHECK_REQUIRED", "PROMOTION_CHECK_REQUIRED"]);
 /** 몇 초 뒤에 다시 보낼지. 다시 보내도 달라지지 않는 거절이면 null이다 */
 function retryDelay({ status, reason, retryAfter }: ApiError): number | null {
-  if (reason === "ENTRY_CHECK_REQUIRED") return 0;
-  if (reason === "ENTRY_NOT_OPEN") return EARLY_SECONDS;
+  if (CHECK_FIRST.has(reason)) return 0;
+  if (reason === "ENTRY_NOT_OPEN" || reason === "PROMOTION_NOT_OPEN") return EARLY_SECONDS;
   // 접속이 끊겼거나 앞단(프록시)이 낸 오류에는 Retry-After가 없다. 그때는 서버가 쓰는 값만큼 기다린다
   return status === 429 || status >= 500 ? retryAfter ?? (reason === "ENTRY_TOO_FAST" ? 10 : 1) : null;
 }
-/** 신청한다. 몰려서 거절되거나 접속이 끊기면 조금씩 어긋나게 몇 번 다시 보낸다. 같은 학생이 여러 번 보내도 서버가 같은 순번을 준다 */
-export async function applyWithRetry(id: string): Promise<EntryResult> {
+/** 신청하거나 받는다. 몰려서 거절되거나 접속이 끊기면 조금씩 어긋나게 몇 번 다시 보낸다. 같은 학생이 여러 번 보내도 서버가 같은 순번을 준다 */
+export async function sendWithRetry<T>(send: () => Promise<T>, recheck: () => Promise<unknown>): Promise<T> {
   for (let tries = 1, check = false; ; tries++) {
     try {
-      if (check) await getEvent(id);
+      if (check) await recheck();
       check = false;
-      return await applyToEvent(id);
+      return await send();
     } catch (err) {
       const delay = err instanceof ApiError ? retryDelay(err) : null;
       if (delay === null || tries === TRIES) throw err;
-      check ||= (err as ApiError).reason === "ENTRY_CHECK_REQUIRED";
+      check ||= CHECK_FIRST.has((err as ApiError).reason);
       if (delay) await wait(delay + Math.random() * delay * tries);
     }
   }
 }
+export const applyWithRetry = (id: string): Promise<EntryResult> => sendWithRetry(() => applyToEvent(id), () => getEvent(id));
 
 const isSameDay = (iso: string, now: number) => daysFromToday(iso, now) === 0;
 /** "오늘 18:00", "내일 12:00", "1월 5일 (화) 18:00" */

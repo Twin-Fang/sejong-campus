@@ -12,7 +12,7 @@ import java.util.UUID;
 public record EntryEvent(UUID id, EventHostType hostType, UUID hostId, String hostName, String name, String description, String place,
     Instant receiveStartsAt, Instant receiveEndsAt, int capacity, String method, Instant opensAt, Instant closesAt, Integer lateMinutes,
     boolean leaveAllowed, List<String> departments, Integer applicantCount, Instant decidedAt, Instant alarmedAt, Instant canceledAt,
-    int lastNumber) {
+    int lastNumber) implements EntryTarget {
 
   /** 자리가 났다는 알림을 받고 와야 하는 시간 */
   public static final Duration PROMOTED_LIMIT = Duration.ofMinutes(10);

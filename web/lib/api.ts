@@ -1140,6 +1140,85 @@ export const getEventPeople = (id: string, q: string, page: number) => request<P
 export const eventPeopleFileUrl = (id: string) => `${BASE_URL}${eventPath(id)}/entries/download`;
 export const passEventSeats = (id: string) => request<{ missed: number; promoted: number }>("POST", `${eventPath(id)}/pass`);
 export const checkInEntry = (id: string, entryId: string) => request<EventCheckIn>("POST", `${eventPath(id)}/check-ins`, { entryId });
+// 세종캠퍼스가 여는 이벤트(#1016). 행사 신청과 다르다. 크레딧 이벤트의 참여와 받기는 위의 미션 주소를 쓴다
+export type PromotionKind = "RAFFLE" | "FIRST_COME" | "CREDIT";
+export type PromotionStage = "NOW" | "SOON" | "ENDED";
+export type PrizeDelivery = "GIFTICON" | "SHIPPING";
+export type PromotionCondition = "NONE" | "SAVE_NOTICE" | "WRITE_POST" | "MAKE_MEET";
+/** quantity는 실제로 줄 수 있는 수다 */
+export type PromotionPrize = { name: string; quantity: number; delivery: PrizeDelivery };
+/** number는 선착순에서 받은 순서다. claimedAt은 기프티콘을 받았거나 받을 곳을 알려 준 때다 */
+export type MyPromotion = {
+  state: "APPLIED" | "WON" | "LOST" | "CANCELED" | "CLAIM_ENDED"; appliedAt: string | null; number: number | null; wonAt: string | null; prizeName: string | null;
+  delivery: PrizeDelivery | null; claimBy: string | null; claimedAt: string | null; sentAt: string | null;
+};
+export type CreditEvent = { amount: number; claimLimit: number; method: "LINK" | "CODE"; url: string | null; state: MissionState };
+/** prizes는 경품 이벤트에, credit은 크레딧 이벤트에 있다. mine은 참여했을 때만 있다 */
+export type PromotionSummary = {
+  id: string; kind: PromotionKind; title: string; description: string; imageUrl: string | null; stage: PromotionStage; stopped: boolean; soldOut: boolean; startsAt: string; endsAt: string;
+  announceAt: string | null; alarm: boolean; prizes: PromotionPrize[]; credit: CreditEvent | null; mine: MyPromotion | null;
+};
+/** 학생은 서버가 가운데를 가린 이름으로만 온다. decidedAt은 뽑은 때이거나 모두 나간 때다 */
+export type PromotionResult = {
+  decidedAt: string | null; applicantCount: number; prizes: { name: string; people: { label: string; me: boolean }[] }[];
+  redraws: { prizeName: string; count: number; reason: string; drawnAt: string }[];
+};
+/** result는 추첨을 발표했거나 선착순이 끝난 뒤에 있다. conditionSince부터 한 것만 센다 */
+export type Promotion = PromotionSummary & { serverTime: string; claimBy: string | null; condition: PromotionCondition; conditionSince: string; conditionMet: boolean; result: PromotionResult | null };
+export type PressResult = { serverTime: string; state: "WON" | "SOLD_OUT"; number: number | null };
+/** 받은 학생에게만 온다. code가 null이면 이미지다 */
+export type Gifticon = { prizeName: string; code: string | null; image: boolean; usePlace: string | null; useUntil: string | null; used: boolean };
+export type PrizeReceiver = { name: string; phone: string; address: string };
+const PROMOTIONS = "/api/promotions", promotionPath = (id: string) => `${PROMOTIONS}/${encodeURIComponent(id)}`;
+export const getPromotions = () => request<{ serverTime: string; promotions: PromotionSummary[] }>("GET", PROMOTIONS);
+/** 선착순은 누르기 전 한 시간 안에 한 번은 불러야 한다. 이때 서버가 조건을 채웠는지 확인해 둔다 */
+export const getPromotion = (id: string) => request<Promotion>("GET", promotionPath(id));
+export const applyToPromotion = (id: string) => request("POST", `${promotionPath(id)}/entries`);
+export const cancelPromotionEntry = (id: string) => request("DELETE", `${promotionPath(id)}/entries/me`);
+export const pressPromotion = (id: string) => request<PressResult>("POST", `${promotionPath(id)}/press`);
+export const setPromotionAlarm = (id: string, on: boolean) => request(on ? "PUT" : "DELETE", `${promotionPath(id)}/alarm`);
+export const claimGifticon = (id: string) => request<Gifticon>("POST", `${promotionPath(id)}/gifticon`);
+export const getGifticon = (id: string) => request<Gifticon>("GET", `${promotionPath(id)}/gifticon`);
+export const gifticonImageUrl = (id: string) => `${BASE_URL}${promotionPath(id)}/gifticon/image`;
+export const setGifticonUsed = (id: string, used: boolean) => request("PUT", `${promotionPath(id)}/gifticon/used`, { used });
+export const savePrizeReceiver = (id: string, body: PrizeReceiver) => request("PUT", `${promotionPath(id)}/receiver`, body);
+
+export type AdminPromotionSummary = {
+  id: string; kind: PromotionKind; title: string; startsAt: string; endsAt: string; stage: PromotionStage; stopped: boolean; soldOut: boolean; drawn: boolean;
+  participants: number; limit: number; alarms: number; /** 모자란 기프티콘 */ missing: number; /** 크레딧 이벤트에만 있다 */ credit: (MissionEventInput & { id: string }) | null;
+};
+/** uploaded는 올려 둔 기프티콘의 수다 */
+export type AdminPrize = { id: string; name: string; quantity: number; price: number; delivery: PrizeDelivery; usePlace: string | null; useUntil: string | null; uploaded: number };
+/** lastFour가 null이면 이미지다. 번호는 관리자에게도 끝 네 자리만 온다 */
+export type AdminGifticon = { id: string; prizeId: string; lastFour: string | null; createdAt: string; given: boolean };
+/** 탈퇴했거나 오래되면 studentId와 name이 비어 있다. receiver면 받을 곳을 볼 수 있다 */
+export type AdminWinner = {
+  id: string; number: number; prizeId: string; prizeName: string; delivery: PrizeDelivery; studentId: string | null; name: string | null; claimBy: string; wonAt: string;
+  claimedAt: string | null; usedAt: string | null; sentAt: string | null; canceledAt: string | null; image: boolean | null; lastFour: string | null; receiver: boolean;
+};
+export type AdminPromotion = {
+  promotion: { id: string; kind: PromotionKind; title: string; description: string; condition: PromotionCondition; startsAt: string; endsAt: string; announceAt: string | null; claimBy: string; stoppedAt: string | null; drawnAt: string | null; soldOutAt: string | null; createdAt: string; stock: number };
+  stage: PromotionStage; imageUrl: string | null; participants: number; alarms: number; prizes: AdminPrize[]; gifticons: AdminGifticon[]; winners: AdminWinner[];
+  draws: { prizeName: string | null; winnerCount: number; candidateCount: number; reason: string | null; adminName: string | null; drawnAt: string }[];
+};
+export type PrizeInput = Omit<AdminPrize, "id" | "uploaded"> & { id: string | null };
+export type PromotionInput = { kind: PromotionKind; title: string; description: string; condition: PromotionCondition; startsAt: string; endsAt: string; announceAt: string | null; claimBy: string; prizes: PrizeInput[] };
+const ADMIN_PROMOTIONS = "/api/admin/promotions", adminPromotion = (id: string) => `${ADMIN_PROMOTIONS}/${encodeURIComponent(id)}`;
+const fileForm = (file: File) => { const form = new FormData(); form.append("file", file); return form; };
+export const getAdminPromotions = () => request<AdminPromotionSummary[]>("GET", ADMIN_PROMOTIONS);
+export const getAdminPromotion = (id: string) => request<AdminPromotion>("GET", adminPromotion(id));
+export const getPromotionApplicants = (id: string, page: number) => request<Paged<{ studentId: string; name: string; appliedAt: string }>>("GET", `${adminPromotion(id)}/applicants?page=${page}`);
+export const createPromotion = (body: PromotionInput) => request<string>("POST", ADMIN_PROMOTIONS, body);
+export const putPromotion = (id: string, body: PromotionInput) => request("PUT", adminPromotion(id), body);
+export const stopPromotion = (id: string, stopped: boolean) => request("POST", `${adminPromotion(id)}/${stopped ? "stop" : "resume"}`);
+export const putPromotionImage = (id: string, file: File) => request("POST", `${adminPromotion(id)}/image`, fileForm(file));
+export const addGifticonCodes = (id: string, prizeId: string, codes: string[]) => request("POST", `${adminPromotion(id)}/prizes/${prizeId}/codes`, { codes });
+export const addGifticonImage = (id: string, prizeId: string, file: File) => request("POST", `${adminPromotion(id)}/prizes/${prizeId}/images`, fileForm(file));
+export const removeGifticon = (id: string, gifticonId: string) => request("DELETE", `${adminPromotion(id)}/gifticons/${gifticonId}`);
+export const redrawWinner = (id: string, winnerId: string, body: { reason: string; claimBy: string }) => request("POST", `${adminPromotion(id)}/winners/${winnerId}/redraw`, body);
+export const getPrizeReceiver = (id: string, winnerId: string) => request<PrizeReceiver>("GET", `${adminPromotion(id)}/winners/${winnerId}/receiver`);
+export const markPrizeSent = (id: string, winnerId: string) => request("POST", `${adminPromotion(id)}/winners/${winnerId}/sent`);
+
 /** 학생회처럼 관리자가 등록한, 행사를 올릴 수 있는 단체 */
 export type EventGroup = { id: string; name: string; managers: { memberId: string; studentId: string; name: string; major: string | null }[] };
 const ADMIN_EVENTS = "/api/admin/events", EVENT_GROUPS = `${ADMIN_EVENTS}/groups`;

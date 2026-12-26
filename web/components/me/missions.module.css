@@ -22,13 +22,14 @@
 .rows li[data-state="READY"] > svg { color: var(--seed-color-fg-brand); }
 .rows b { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 600; }
 .rows small { display: block; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
-.rows li[data-state="CLAIMED"] b, .rows li[data-state="ENDED"] b, .rows li[data-state="SOLD_OUT"] b { color: var(--seed-color-fg-neutral-subtle); }
+.rows li[data-state="CLAIMED"] b { color: var(--seed-color-fg-neutral-subtle); }
 .act { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 80px; min-height: 40px; border: 0; border-radius: var(--seed-radius-r3); padding: 0 14px; font: inherit; font-size: var(--font-15); font-weight: 700; cursor: pointer; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); text-decoration: none; white-space: nowrap; }
 .act[data-ready] { background: var(--seed-color-bg-brand-weak); color: var(--seed-color-fg-brand); }
 .done { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 80px; font-size: var(--font-15); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
-.code { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.code input { min-width: 0; border: 0; border-radius: var(--seed-radius-r3_5); padding: 12px 14px; font: inherit; font-size: var(--font-17); font-weight: 600; background: var(--seed-color-bg-neutral-weak); color: inherit; }
-.rows .code small { grid-column: 1 / -1; color: var(--seed-color-fg-brand); }
+.promotion { display: flex; align-items: center; gap: 14px; min-height: 76px; border-block: 1px solid var(--seed-color-stroke-neutral-weak); color: inherit; text-decoration: none; }
+.promotion > span { flex: 1; min-width: 0; }
+.promotion b { display: block; font-size: var(--font-17); line-height: 25px; }
+.promotion small { display: block; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
 
 @media (max-width: 760px) {
   .all { position: fixed; z-index: 7; left: 16px; right: 16px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); margin: 0; }
