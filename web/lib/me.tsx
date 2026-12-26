@@ -12,7 +12,7 @@ import { toast } from "./toast";
 const MeContext = createContext<Me | null>(null);
 const SetMeContext = createContext<Dispatch<SetStateAction<Me | null | undefined>>>(() => {});
 /** 로그인하지 않아도 볼 수 있는 화면(홈, 수업, 커뮤니티 첫 화면, 관심 지도, 공지 목록과 상세, 대학원(연구실 모집 글은 빼고), 신입생, 처리방침, 탈퇴 안내, 저작권 삭제 요청, 세종 앱 모음 목록과 소개, 동아리 목록과 소개, 공간 예약의 빈 방과 열람실). 그 밖의 화면은 로그인 화면으로 보낸다. */
-const isOpen = (path: string) => path === "/" || path === "/study" || path === "/community" || path === "/map" || path === "/notices" || path.startsWith("/notices/") || (path.startsWith("/graduate") && !path.startsWith("/graduate/recruits")) || path === "/freshman" || path === "/privacy" || path === "/withdraw" || path === "/takedown" || /^\/classrooms(\/(study|lounge|reading))?$/.test(path) || /^\/clubs(\/(?!mine$|apply$|chat$)[^/]+)?$/.test(path) || /^\/services(\/(?!new$|mine$)[^/]+)?$/.test(path);
+const isOpen = (path: string) => path === "/" || path === "/study" || path === "/community" || path === "/map" || path === "/notices" || path.startsWith("/notices/") || (path.startsWith("/graduate") && !path.startsWith("/graduate/recruits")) || path === "/freshman" || path === "/privacy" || path === "/withdraw" || path === "/takedown" || /^\/classrooms(\/(study|lounge|reading))?$/.test(path) || /^\/clubs(\/(?!mine$|apply$|chat$|join$)[^/]+)?$/.test(path) || /^\/services(\/(?!new$|mine$)[^/]+)?$/.test(path);
 
 /** 로그인한 학생. 로그인해야 보이는 화면에서만 쓴다. */
 export function useMe(): Me {
