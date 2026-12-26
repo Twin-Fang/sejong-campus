@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.community.application.dto.response.ReportedCont
 import com.twinfang.sejongcampus.community.core.ReportReason;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReportedAuthorSql;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
+import com.twinfang.sejongcampus.emoticon.application.dto.response.SentEmoticonResponse;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -49,7 +50,7 @@ public class ChatReportRepository {
 
   public Page<ReportedMessageResponse> find(boolean open, Pageable pageable) {
     List<ReportedMessageResponse> messages = jdbcClient.sql("""
-            SELECT c.id, c.room_id, r.kind, r.target_id, r.title, c.content, c.hidden, c.created_at, p.author_display, t.handled_at, t.handled_by,
+            SELECT c.id, c.room_id, r.kind, r.target_id, r.title, c.content, c.hidden, c.created_at, c.emoticon_id, p.author_display, t.handled_at, t.handled_by,
             """ + ReportedAuthorSql.COLUMNS + FROM_REPORTED + """
             JOIN chat_message c ON c.id = t.message_id JOIN chat_room r ON r.id = c.room_id
             LEFT JOIN chat_participant p ON p.id = c.sender_id LEFT JOIN member m ON m.id = p.member_id
@@ -129,6 +130,7 @@ public class ChatReportRepository {
     return new ReportedMessageResponse(rs.getObject("id", UUID.class), rs.getObject("room_id", UUID.class),
         ChatRoomKind.valueOf(rs.getString("kind")), rs.getObject("target_id", UUID.class), rs.getString("title"), rs.getString("content"), rs.getBoolean("hidden"),
         rs.getTimestamp("created_at").toInstant(), rs.getObject("author_id") == null ? null : ReportedAuthorSql.read(rs), List.of(),
-        handledAt == null ? null : handledAt.toInstant(), rs.getString("handled_by"), List.of());
+        handledAt == null ? null : handledAt.toInstant(), rs.getString("handled_by"), List.of(),
+        Optional.ofNullable(rs.getObject("emoticon_id", UUID.class)).map(SentEmoticonResponse::ofId).orElse(null));
   }
 }

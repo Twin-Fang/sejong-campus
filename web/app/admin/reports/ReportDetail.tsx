@@ -6,6 +6,7 @@ import { Attachments } from "@/components/community/Attachments";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Dialog } from "@/components/Dialog";
+import { Sent } from "@/components/emoticon/Sent";
 import { Icon } from "@/components/Icon";
 import { deleteReportedFeed, handleReport, isFeedTarget, reportedFileUrl, suspendMember, type ChatRoomKind, type ReportedContent, type ReportedMessage } from "@/lib/api";
 import s from "../notices/review.module.css";
@@ -44,7 +45,7 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
       <TargetLine report={report} />
       <h2 className={s.heading}>{postHref ? <Link href={postHref}>{report.title}</Link> : report.title}</h2>
       <div className={s.meta}>{report.target === "POST" || report.target === "FEED_POST" || report.target === "STORY" ? null : <span>{report.target !== "MESSAGE" ? "이 글에 단 댓글이에요" : postHref ? "이 글에서 이어진 대화예요" : "이 방에서 나눈 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span>{deletedAt ? <span>· <Deleted at={deletedAt} /></span> : null}</div>
-      {report.content ? <p className={c.content}>{report.content}</p> : null}
+      {report.target === "MESSAGE" && report.emoticon ? <Sent emoticon={report.emoticon} home="/admin/emoticons" /> : report.content ? <p className={c.content}>{report.content}</p> : null}
       <Attachments files={report.files} urlOf={(fileId) => reportedFileUrl(report, fileId)} />
       {report.target === "MESSAGE" ? <><NearbyMessages report={report} /><p className={c.meta}><Link href={`/admin/chats/${report.roomId}`}>전체 대화 보기</Link></p></> : null}
       <dl className={c.info}>

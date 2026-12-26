@@ -27,6 +27,7 @@ import java.util.Collection;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -44,6 +45,8 @@ public class FileService {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
   private static final int MAX_UPLOADS_PER_DAY = 50;
+  // 묶음 하나에 그림이 24개라 다른 파일과 따로 센다
+  private static final int MAX_EMOTICONS_PER_DAY = 150;
   private static final int MAX_NAME_LENGTH = 255;
 
   private final StoredFileRepository fileRepository;
@@ -52,8 +55,9 @@ public class FileService {
   private final ImageMetadataCleaner imageMetadataCleaner;
   private final FileProperties fileProperties;
 
+  /** 관리자가 올리면 ownerId가 null이고 하루에 올리는 수를 세지 않는다 */
   public FileResponse upload(UUID ownerId, FilePurpose purpose, MultipartFile upload) {
-    if (fileRepository.countByOwnerIdAndCreatedAtAfter(ownerId, Instant.now().minus(Duration.ofDays(1))) >= MAX_UPLOADS_PER_DAY) {
+    if (ownerId != null && isOverLimit(ownerId, purpose)) {
       throw new CustomException(ErrorCode.TOO_MANY_UPLOADS);
     }
     return toResponse(save(ownerId, purpose, null, upload));
@@ -89,7 +93,7 @@ public class FileService {
       throw new CustomException(ErrorCode.TOO_MANY_FILES, "파일은 " + purpose.getMaxCount() + "개까지 붙일 수 있어요.");
     }
     Map<UUID, StoredFile> files = fileRepository.findAllForAttach(fileIds).stream()
-        .filter(file -> file.getPurpose() == purpose && ownerId.equals(file.getOwnerId()))
+        .filter(file -> file.getPurpose() == purpose && Objects.equals(ownerId, file.getOwnerId()))
         .filter(file -> file.getTargetId() == null || file.getTargetId().equals(targetId))
         .collect(Collectors.toMap(StoredFile::getId, Function.identity()));
     if (files.size() != fileIds.size()) {
@@ -162,6 +166,13 @@ public class FileService {
       throw new IllegalStateException("저장소에 파일이 없습니다: " + file.getStorageKey());
     }
     return resource;
+  }
+
+  private boolean isOverLimit(UUID ownerId, FilePurpose purpose) {
+    Instant after = Instant.now().minus(Duration.ofDays(1));
+    return purpose == FilePurpose.EMOTICON_IMAGE
+        ? fileRepository.countByOwnerIdAndPurposeAndCreatedAtAfter(ownerId, purpose, after) >= MAX_EMOTICONS_PER_DAY
+        : fileRepository.countByOwnerIdAndPurposeNotAndCreatedAtAfter(ownerId, FilePurpose.EMOTICON_IMAGE, after) >= MAX_UPLOADS_PER_DAY;
   }
 
   private List<StoredFile> find(FilePurpose purpose, UUID targetId) {

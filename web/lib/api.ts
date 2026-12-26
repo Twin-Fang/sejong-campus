@@ -966,7 +966,9 @@ export const openGatherChat = (id: string) => request<{ id: string }>("POST", `$
 export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | /** 세종캠퍼스와 동아리 회장단 */ "CLUB_LEADER_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP" | /** 같이 하기의 글마다 하나 */ "GATHER_GROUP";
 /** 채팅 목록을 나누는 서비스 */
 export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM" | "GATHER";
-/** 답장한 메시지. content는 글이고, 글이 없으면 "사진"이나 파일 이름이다. 볼 수 없는 메시지면 모두 null이다 */
+/** 메시지에 있는 이모티콘. 막은 묶음이면 id 말고는 모두 null이다 */
+export type SentEmoticon = { id: string; packId: string; name: string; url: string } | { id: string; packId: null; name: null; url: null };
+/** 답장한 메시지. content는 글이고, 글이 없으면 "사진"이나 "이모티콘", 파일 이름이다. 볼 수 없는 메시지면 모두 null이다 */
 export type ChatReply = { id: string; seq: number; senderId: string | null; sender: string; content: string } | { id: null; seq: null; senderId: null; sender: null; content: null };
 /** 답장한 스토리. 사라졌거나 지금 볼 수 없으면 모두 null이다 */
 export type ChatStory = { id: string; memberId: string; photoPath: string } | { id: null; memberId: null; photoPath: null };
@@ -976,6 +978,7 @@ export type ChatMessage = {
   avatar: AvatarCode | null; /** 보낸 글에 문서 이름을 덧붙인 것이라 목록에만 쓴다. 대화에는 text와 documents를 그린다 */ content: string; text: string;
   /** 사진 */ files: Attachment[]; documents: Attachment[]; clientMessageId: string | null; createdAt: string;
   /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null; /** 세종캠퍼스가 보낸 것. senderId와 avatar가 null이다 */ official: boolean;
+  /** 이모티콘 메시지가 아니면 null. 이모티콘이면 content는 "이모티콘"이고 text는 비어 있다 */ emoticon: SentEmoticon | null;
 };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
@@ -988,6 +991,33 @@ export type ChatRead = { roomId: string; participantId: string; seq: number };
 /** 고정한 공지. 바뀌면 NOTICE 메시지가 온다 */
 export type ChatPin = { message: ChatMessage; pinnedBy: string; pinnedAt: string };
 export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[]; pin: ChatPin | null };
+/** 채팅 이모티콘. name은 화면 낭독기가 읽는 이름이다 */
+export type Emoticon = { id: string; name: string; url: string };
+export type EmoticonSort = "NEW" | "POPULAR";
+export type EmoticonPackSummary = { id: string; name: string; maker: string; coverUrl: string; /** 받지 않아도 모두가 쓴다 */ defaultPack: boolean; received: boolean };
+/** receivable이 false면 내려가서 새로 받을 수 없다 */
+export type EmoticonPack = { id: string; name: string; summary: string; maker: string; defaultPack: boolean; received: boolean; receivable: boolean; emoticons: Emoticon[] };
+/** PENDING 확인 전, REJECTED 돌려보냄, APPROVED 공개, CLOSED 내림, BLOCKED 받은 학생도 쓸 수 없게 막음 */
+export type EmoticonStatus = "PENDING" | "REJECTED" | "APPROVED" | "CLOSED" | "BLOCKED";
+export type MyEmoticonPack = Omit<EmoticonPack, "defaultPack" | "received" | "receivable"> & { status: EmoticonStatus; rejectReason: string | null; receivedCount: number; createdAt: string };
+/** 이미 있는 그림이면 id를, 새로 올린 그림이면 fileId를 준다 */
+export type EmoticonItem = { id: string | null; fileId: string | null; name: string };
+export type EmoticonPackInput = { name: string; summary: string; maker: string; emoticons: EmoticonItem[]; original: boolean; keepable: boolean };
+const PACKS = "/api/emoticon-packs", MY_PACKS = "/api/me/emoticon-packs", PACK_APPLICATIONS = "/api/me/emoticon-applications";
+export const getEmoticonPacks = (sort: EmoticonSort, page: number) => request<PageOf<EmoticonPackSummary>>("GET", `${PACKS}?sort=${sort}&page=${page}`);
+export const getEmoticonPack = (id: string) => request<EmoticonPack>("GET", `${PACKS}/${encodeURIComponent(id)}`);
+/** 채팅에서 쓸 수 있는 묶음. 기본 묶음 다음에 내가 정한 순서대로 온다 */
+export const getMyEmoticonPacks = () => request<EmoticonPack[]>("GET", MY_PACKS);
+export const putEmoticonOrder = (packIds: string[]) => request("PUT", MY_PACKS, { packIds });
+export const receiveEmoticonPack = (id: string) => request("PUT", `${MY_PACKS}/${id}`);
+export const removeEmoticonPack = (id: string) => request("DELETE", `${MY_PACKS}/${id}`);
+export const getEmoticonApplications = () => request<MyEmoticonPack[]>("GET", PACK_APPLICATIONS);
+export const applyEmoticonPack = (body: EmoticonPackInput) => request<MyEmoticonPack>("POST", PACK_APPLICATIONS, body);
+export const putEmoticonApplication = (id: string, body: EmoticonPackInput) => request<MyEmoticonPack>("PUT", `${PACK_APPLICATIONS}/${id}`, body);
+/** 공개한 묶음이면 내리고, 공개하기 전이면 신청을 지운다 */
+export const takeDownEmoticonPack = (id: string) => request("DELETE", `${PACK_APPLICATIONS}/${id}`);
+export const uploadEmoticonImage = (file: File) => uploadImage("EMOTICON_IMAGE", file);
+
 const CHAT = "/api/chat/rooms";
 export const CHAT_SOCKET_URL = `${BASE_URL.replace(/^http/, "ws")}/api/chat/ws`;
 /** domain이 없으면 모든 서비스의 방이 온다 */
@@ -999,7 +1029,7 @@ export const getChatRoom = (id: string) => request<ChatRoomDetail>("GET", `${CHA
 export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number; size?: number } = {}) =>
   request<{ messages: ChatMessage[]; hasMore: boolean }>("GET", `${CHAT}/${encodeURIComponent(roomId)}/messages?${new URLSearchParams(Object.entries(range).map(([name, seq]) => [name, String(seq)]))}`);
 /** 다시 보낼 때 같은 clientMessageId를 쓰면 한 번만 저장한다 */
-export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[]; documentIds: string[]; replyToId?: string | null }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
+export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[]; documentIds: string[]; replyToId?: string | null; emoticonId?: string | null }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
 /** 사진과 문서를 받는 주소 */
 export const chatFileUrl = ({ roomId, id }: ChatMessage, fileId: string) => `${BASE_URL}${CHAT}/${roomId}/messages/${id}/files/${fileId}/content`;
 export const readChat = (roomId: string, seq: number) => request("PUT", `${CHAT}/${roomId}/read`, { seq });
@@ -1621,7 +1651,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "eventsWithoutBuilding" | "gatherReports", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -1798,7 +1828,7 @@ export const reportedFileUrl = (report: ReportedContent | ReportedMessage, fileI
 export const adminFileUrl = (url: string) => (url.startsWith("/") ? BASE_URL + url : url);
 export const handleReport = (content: ReportTarget, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
-export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "author" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null };
+export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "author" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null; emoticon: SentEmoticon | null };
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; documentCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>
@@ -1810,7 +1840,7 @@ export const getReportedMessageContext = (id: string) => request<{ before: Repor
 /** members는 먼저 들어온 세 명이고 memberCount는 나간 사람까지 센다. 대화가 없었으면 lastMessageAt이 null이다 */
 export type AdminChatRoom = { id: string; kind: ChatRoomKind; targetId: string; title: string; members: string | null; memberCount: number; createdAt: string; lastMessageAt: string | null };
 /** 보낸 학생이 탈퇴했거나 NOTICE면 memberId, studentId, name이 null이다 */
-export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null };
+export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt" | "emoticon"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null };
 export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
 /** 방이 딸린 글이 사라졌으면 post가 null이다. joinedAt은 처음 들어온 때다 */
 export type AdminChatRoomDetail = {
@@ -1906,3 +1936,22 @@ export const getInquiryCounts = () => request<InquiryCount[]>("GET", "/api/admin
 export const putInquiryStatus = (id: string, status: InquiryStatus, version: number) => request<AdminInquiry>("PUT", `/api/admin/inquiries/${id}/status`, { status, version });
 export const answerInquiry = (id: string, answer: string, version: number) => request<AdminInquiry>("PUT", `/api/admin/inquiries/${id}/answer`, { answer, version });
 export const adminInquiryImageUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/inquiries/${id}/images/${fileId}/content`;
+
+/** 이모티콘 관리. applicant는 신청한 학생이고, 관리자가 만들었거나 탈퇴했으면 null이다. 학생이 직접 내렸으면 handledBy가 null이다 */
+export type AdminEmoticonPack = Pick<EmoticonPack, "id" | "name" | "summary" | "maker" | "defaultPack" | "emoticons"> & {
+  status: EmoticonStatus; rejectReason: string | null; receivedCount: number; version: number; createdAt: string; publishedAt: string | null; handledAt: string | null; handledBy: string | null;
+  applicant: { memberId: string; studentId: string; name: string } | null;
+};
+/** 새로 만들 때는 version이 null이다. 기본 묶음은 그림이 8개보다 적어도 된다 */
+export type AdminEmoticonPackInput = Omit<EmoticonPackInput, "original" | "keepable"> & { defaultPack: boolean; version: number | null };
+const ADMIN_PACKS = "/api/admin/emoticon-packs";
+export const getAdminEmoticonPacks = (status: EmoticonStatus, page: number) => request<Paged<AdminEmoticonPack>>("GET", `${ADMIN_PACKS}?status=${status}&page=${page}&size=20`);
+export const getAdminEmoticonPack = (id: string) => request<AdminEmoticonPack>("GET", `${ADMIN_PACKS}/${encodeURIComponent(id)}`);
+export const createAdminEmoticonPack = (body: AdminEmoticonPackInput) => request<AdminEmoticonPack>("POST", ADMIN_PACKS, body);
+export const putAdminEmoticonPack = (id: string, body: AdminEmoticonPackInput) => request<AdminEmoticonPack>("PUT", `${ADMIN_PACKS}/${id}`, body);
+export const putAdminEmoticonStatus = (id: string, body: { status: EmoticonStatus; rejectReason: string | null; version: number }) => request<AdminEmoticonPack>("PUT", `${ADMIN_PACKS}/${id}/status`, body);
+export function uploadAdminEmoticonImage(file: File): Promise<UploadedImage> {
+  const form = new FormData();
+  form.append("file", file);
+  return request<UploadedImage>("POST", `${ADMIN_PACKS}/images`, form);
+}

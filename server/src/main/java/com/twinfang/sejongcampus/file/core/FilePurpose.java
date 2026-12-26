@@ -12,6 +12,7 @@ import org.springframework.util.unit.DataSize;
 public enum FilePurpose {
 
   SHOWCASE_IMAGE("showcase", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  EMOTICON_IMAGE("emoticon", true, EnumSet.of(FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(1), 1),
   CLUB_LOGO("club-logo", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   CLUB_POST_IMAGE("club", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   MARKET_IMAGE("market", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 5),

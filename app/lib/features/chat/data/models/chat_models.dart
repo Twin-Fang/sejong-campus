@@ -54,6 +54,15 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
     ),
     _ => null,
   },
+  emoticon: switch (json['emoticon']) {
+    final Map<String, dynamic> emoticon => (
+      id: emoticon['id'] as String,
+      packId: emoticon['packId'] as String?,
+      name: emoticon['name'] as String?,
+      url: emoticon['url'] as String?,
+    ),
+    _ => null,
+  },
 );
 
 /// 서버의 ChatRoomResponse.

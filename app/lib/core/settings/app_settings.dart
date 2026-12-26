@@ -7,7 +7,7 @@ import '../theme/app_haptics.dart';
 const _hapticsKey = 'haptics';
 const _introKey = 'intro_seen';
 // 새 기능을 메뉴에 올리면 숫자를 올려 안내가 다시 보이게 한다
-const _newMenuKey = 'new_menu_3';
+const _newMenuKey = 'new_menu_4';
 const _opinionGoodKey = 'opinion_good';
 const _opinionImproveKey = 'opinion_improve';
 const _lessonFieldsKey = 'lesson_fields';

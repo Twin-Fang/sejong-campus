@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatReplyResponse
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatStoryResponse;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.community.core.ReportReason;
+import com.twinfang.sejongcampus.emoticon.application.dto.response.SentEmoticonResponse;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -25,7 +26,7 @@ public class ChatMessageRepository {
 
   private static final String COLUMNS = """
       SELECT s.id, s.room_id, s.seq, s.type, s.sender_id, s.content, s.hidden, s.client_message_id, s.created_at,
-        s.reply_to_id, s.story_reply, s.story_id, s.admin_name IS NOT NULL AS official,
+        s.reply_to_id, s.story_reply, s.story_id, s.emoticon_id, s.admin_name IS NOT NULL AS official,
         p.author_display, m.student_id, m.major, m.name AS member_name,
       """ + ChatSql.AVATAR + " ";
   private static final String JOIN_SENDER = """
@@ -68,6 +69,10 @@ public class ChatMessageRepository {
 
   public void linkReply(UUID id, UUID replyToId) {
     jdbcClient.sql("UPDATE chat_message SET reply_to_id = :replyToId WHERE id = :id").param("replyToId", replyToId).param("id", id).update();
+  }
+
+  public void linkEmoticon(UUID id, UUID emoticonId) {
+    jdbcClient.sql("UPDATE chat_message SET emoticon_id = :emoticonId WHERE id = :id").param("emoticonId", emoticonId).param("id", id).update();
   }
 
   public void linkStory(UUID id, UUID storyId) {
@@ -238,9 +243,11 @@ public class ChatMessageRepository {
     boolean notice = type == ChatMessageType.NOTICE;
     UUID replyToId = rs.getObject("reply_to_id", UUID.class);
     boolean message = type == ChatMessageType.MESSAGE;
+    UUID emoticonId = message ? rs.getObject("emoticon_id", UUID.class) : null;
     return new ChatMessageResponse(rs.getObject("room_id", UUID.class), rs.getObject("id", UUID.class), rs.getLong("seq"), type,
-        notice ? null : senderId, notice ? null : sender, notice ? null : ChatSql.avatar(rs), content, content, List.of(), List.of(), rs.getObject("client_message_id", UUID.class),
+        notice ? null : senderId, notice ? null : sender, notice ? null : ChatSql.avatar(rs), content, emoticonId == null ? content : "", List.of(), List.of(), rs.getObject("client_message_id", UUID.class),
         rs.getTimestamp("created_at").toInstant(), message && replyToId != null ? ChatReplyResponse.ofId(replyToId) : null,
-        message && rs.getBoolean("story_reply") ? ChatStoryResponse.ofId(rs.getObject("story_id", UUID.class)) : null, official);
+        message && rs.getBoolean("story_reply") ? ChatStoryResponse.ofId(rs.getObject("story_id", UUID.class)) : null, official,
+        emoticonId == null ? null : SentEmoticonResponse.ofId(emoticonId));
   }
 }

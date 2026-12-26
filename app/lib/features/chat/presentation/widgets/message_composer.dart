@@ -10,10 +10,13 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/pick_photos.dart';
 import '../../../community/presentation/widgets/choice_sheet.dart';
+import '../../../emoticon/domain/entities/emoticon.dart';
+import '../../../emoticon/presentation/widgets/emoticon_picker.dart';
 import '../../domain/entities/chat.dart';
 import 'message_quote.dart';
 
 const _addPath = 'M12 5v14M5 12h14';
+const _smilePath = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M9 10v.1M15 10v.1M8.5 14a4 4 0 0 0 7 0';
 const _closePath = 'M6 6l12 12M18 6L6 18';
 const _sendPath = 'M5 12h14M13 6l6 6-6 6';
 
@@ -23,7 +26,7 @@ const _maxFiles = 5;
 const _maxFileBytes = 10 * 1024 * 1024;
 const _documentTypes = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'hwp', 'hwpx'};
 
-/// 화면 아래의 메시지 칸. 사진과 파일은 고르면 바로 보낸다.
+/// 화면 아래의 메시지 칸. 사진과 파일은 고르면 바로 보내고, 이모티콘은 크게 보인 뒤 한 번 더 누르면 보낸다.
 class MessageComposer extends StatefulWidget {
   const MessageComposer({
     super.key,
@@ -39,7 +42,7 @@ class MessageComposer extends StatefulWidget {
   final ChatReply? reply;
   final VoidCallback onCancelReply;
 
-  final void Function(String content, {List<PickedFile> photos, List<PickedFile> documents}) onSend;
+  final void Function(String content, {List<PickedFile> photos, List<PickedFile> documents, Emoticon? emoticon}) onSend;
 
   @override
   State<MessageComposer> createState() => _MessageComposerState();
@@ -49,6 +52,19 @@ class _MessageComposerState extends State<MessageComposer> {
   final _text = TextEditingController();
   final _focus = FocusNode();
   bool _picking = false;
+
+  /// 이모티콘 고르는 곳을 열었는지와, 보내기 전에 크게 보이는 것.
+  bool _isChoosing = false;
+  Emoticon? _emoticon;
+
+  @override
+  void initState() {
+    super.initState();
+    // 키보드와 이모티콘을 함께 보이면 대화가 가려진다
+    _focus.addListener(() {
+      if (_focus.hasFocus && _isChoosing) setState(() => _isChoosing = false);
+    });
+  }
 
   @override
   void didUpdateWidget(MessageComposer old) {
@@ -64,7 +80,22 @@ class _MessageComposerState extends State<MessageComposer> {
     super.dispose();
   }
 
+  void _toggleChoosing() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _isChoosing = !_isChoosing;
+      _emoticon = null;
+    });
+  }
+
+  void _sendEmoticon(Emoticon emoticon) {
+    widget.onSend('', emoticon: emoticon);
+    setState(() => _emoticon = null);
+  }
+
+  // 이모티콘은 글과 따로 보내므로 적던 글은 그대로 둔다
   void _send() {
+    if (_emoticon case final emoticon?) return _sendEmoticon(emoticon);
     widget.onSend(_text.text.trim());
     _text.clear();
   }
@@ -121,7 +152,21 @@ class _MessageComposerState extends State<MessageComposer> {
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [if (widget.reply case final reply?) _replying(reply), _row(context)],
+        children: [
+          if (widget.reply case final reply?) _replying(reply),
+          if (_emoticon case final emoticon?)
+            EmoticonPreview(
+              emoticon: emoticon,
+              onSend: () => _sendEmoticon(emoticon),
+              onClose: () => setState(() => _emoticon = null),
+            ),
+          _row(context),
+          if (_isChoosing)
+            EmoticonPicker(
+              picked: _emoticon,
+              onPick: (it) => it.id == _emoticon?.id ? _sendEmoticon(it) : setState(() => _emoticon = it),
+            ),
+        ],
       ),
     );
   }
@@ -186,10 +231,15 @@ class _MessageComposerState extends State<MessageComposer> {
             ),
           ),
         ),
+        IconButton(
+          tooltip: _isChoosing ? '이모티콘 닫기' : '이모티콘 고르기',
+          onPressed: _toggleChoosing,
+          icon: LineIcon(_smilePath, color: _isChoosing ? colors.fgBrand : colors.fgMuted),
+        ),
         ListenableBuilder(
           listenable: _text,
           builder: (_, _) {
-            final canSend = _text.text.trim().isNotEmpty;
+            final canSend = _emoticon != null || _text.text.trim().isNotEmpty;
             return IconButton(
               tooltip: '보내기',
               onPressed: canSend ? _send : null,

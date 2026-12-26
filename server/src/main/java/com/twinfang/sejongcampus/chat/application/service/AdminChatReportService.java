@@ -13,6 +13,7 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.response.ReportedContentResponse.Report;
 import com.twinfang.sejongcampus.community.core.ReportAction;
+import com.twinfang.sejongcampus.emoticon.application.dto.response.SentEmoticonResponse;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
@@ -45,7 +46,9 @@ public class AdminChatReportService {
     List<UUID> ids = messages.map(ReportedMessageResponse::id).toList();
     Map<UUID, List<Report>> reports = reportRepository.findReports(ids);
     Map<UUID, List<FileResponse>> files = chatFiles.find(ids);
-    return messages.map(message -> message.with(reports.get(message.id()), files.getOrDefault(message.id(), List.of())));
+    Map<UUID, SentEmoticonResponse> emoticons = chatFiles.findEmoticons(messages.map(ReportedMessageResponse::emoticon).stream(), true);
+    return messages.map(message -> message.with(reports.get(message.id()), files.getOrDefault(message.id(), List.of()),
+        message.emoticon() == null ? null : emoticons.get(message.emoticon().id())));
   }
 
   public ReportedMessageContextResponse getContext(UUID messageId, String adminName) {

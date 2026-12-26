@@ -4,6 +4,7 @@ import { Badge, Button } from "@mantine/core";
 import Link from "next/link";
 import { useState } from "react";
 import { Attachments } from "@/components/community/Attachments";
+import { Sent } from "@/components/emoticon/Sent";
 import { adminChatPhotoUrl, getAdminChatMessages, type AdminChatMessage, type AdminChatMessages } from "@/lib/api";
 import { toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
@@ -18,7 +19,7 @@ function Message({ message: m }: { message: AdminChatMessage }) {
   return (
     <li data-hidden={m.hidden || undefined}>
       <p className={s.meta}>{sender} · {fullTime(m.createdAt)} {m.hidden ? <Badge color="crimson">숨긴 메시지</Badge> : null}</p>
-      {m.content ? <p>{m.content}</p> : null}
+      {m.emoticon ? <Sent emoticon={m.emoticon} home="/admin/emoticons" /> : m.content ? <p>{m.content}</p> : null}
       <Attachments files={m.files} urlOf={(fileId) => adminChatPhotoUrl(m.id, fileId)} />
     </li>
   );

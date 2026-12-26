@@ -65,7 +65,8 @@ class DailyAdminAlerter {
         new Pending("족보 신고", it.examReports()), new Pending("프로필 신고", it.profileReports()),
         new Pending("의심 공지", it.noticeReviews()), new Pending("동아리 운영진 신청", it.clubApplications()),
         new Pending("동아리 회장단의 새 메시지", it.clubLeaderMessages()),
-        new Pending("세종 앱 모음 신청", it.showcaseApplications()), new Pending("건물이 없는 행사", it.eventsWithoutBuilding()))
+        new Pending("세종 앱 모음 신청", it.showcaseApplications()), new Pending("이모티콘 신청", it.emoticonApplications()),
+        new Pending("건물이 없는 행사", it.eventsWithoutBuilding()))
         .filter(pending -> pending.count() > 0).toList();
   }
 }

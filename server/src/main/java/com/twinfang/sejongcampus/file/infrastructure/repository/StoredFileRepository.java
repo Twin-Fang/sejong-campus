@@ -26,7 +26,9 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
 
   Optional<StoredFile> findByIdAndKeptIsTrueAndPurgedAtIsNull(UUID id);
 
-  long countByOwnerIdAndCreatedAtAfter(UUID ownerId, Instant after);
+  long countByOwnerIdAndPurposeAndCreatedAtAfter(UUID ownerId, FilePurpose purpose, Instant after);
+
+  long countByOwnerIdAndPurposeNotAndCreatedAtAfter(UUID ownerId, FilePurpose purpose, Instant after);
 
   // 회원을 지운 뒤에 부른다. 회원이 지워지면 owner_id가 비므로 탈퇴와 겹쳐 붙인 파일도 빠지지 않는다
   @Modifying

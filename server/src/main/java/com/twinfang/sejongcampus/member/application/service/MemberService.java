@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostReposito
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
+import com.twinfang.sejongcampus.emoticon.application.service.EmoticonApplicationService;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedCommentRepository;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.properties.FileProperties;
@@ -42,6 +43,7 @@ public class MemberService {
   private final ClubPostRepository clubPostRepository;
   private final ClubEventPaymentRepository clubEventPaymentRepository;
   private final ShowcaseRepository showcaseRepository;
+  private final EmoticonApplicationService emoticonApplicationService;
   private final StoredFileRepository storedFileRepository;
   private final FileProperties fileProperties;
 
@@ -150,6 +152,7 @@ public class MemberService {
 
   @Transactional
   public void withdraw(UUID memberId) {
+    emoticonApplicationService.leave(memberId);
     memberRepository.deleteById(memberId);
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
