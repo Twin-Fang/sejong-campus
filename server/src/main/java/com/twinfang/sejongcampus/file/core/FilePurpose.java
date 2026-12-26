@@ -29,6 +29,7 @@ public enum FilePurpose {
   // 한 장 한 장은 5장까지지만, 고친 소식을 확인하는 동안에는 올라간 것과 함께 붙어 있다
   STUDENT_NEWS_POSTER("student-news", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
   BANNER_IMAGE("banner", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  GAME_FOOD_IMAGE("game-food", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   GIFTICON_IMAGE("gifticon", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
   EXAM_MATERIAL("exam", false, EnumSet.of(FileType.PDF, FileType.JPG, FileType.PNG), DataSize.ofMegabytes(10), 5);
 
