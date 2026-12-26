@@ -1,0 +1,175 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/get_bytes.dart';
+import '../../../notice/data/repositories/guard_request.dart';
+import '../../../review/domain/entities/course_review.dart' show Paged;
+import '../../domain/entities/admin.dart';
+import '../../domain/entities/admin_report.dart';
+import '../models/admin_models.dart';
+
+const _pageSize = 20;
+
+/// 관리자 명단에 없을 때 서버가 주는 까닭.
+const notAdminReason = 'APP_ADMIN_ONLY';
+
+/// 앱 관리 화면의 서버. 권한은 요청마다 서버가 확인하고, 명단에서 빠졌다고 답하면 [onDenied]를 부른다.
+/// 실패하면 AppException을 던진다.
+class AdminRepository {
+  const AdminRepository(this._dio, {required this.onDenied});
+
+  final Dio _dio;
+  final void Function() onDenied;
+
+  Future<T> _guard<T>(Future<T> Function() request) async {
+    try {
+      return await guardRequest(request);
+    } on AppException catch (error) {
+      if (error.reason == notAdminReason) onDenied();
+      rethrow;
+    }
+  }
+
+  Future<Json> _getJson(String path, [Json? query]) async =>
+      (await _dio.get<Json>('$adminRoot$path', queryParameters: query)).data!;
+
+  Future<List<Json>> _getList(String path) async =>
+      (await _dio.get<List<dynamic>>('$adminRoot$path')).data!.cast<Json>();
+
+  /// 본인을 확인하고 관리 화면을 열 때마다 알린다.
+  Future<void> visit() => _guard(() => _dio.post<void>('$adminRoot/visits'));
+
+  Future<AdminPending> getPending() => _guard(() async => pendingFromJson(await _getJson('/pending')));
+
+  Future<AdminSettings> getSettings() => _guard(() async => settingsFromJson(await _getJson('/settings')));
+
+  /// 함께 보낸 것은 모두 바뀌거나 모두 그대로다.
+  Future<AdminSettings> saveSettings(Map<String, String> values) => _guard(
+    () async => settingsFromJson((await _dio.put<Json>('$adminRoot/settings', data: {'values': values})).data!),
+  );
+
+  /// 스토어에 나온 우리 앱의 주소. 등록하지 않았으면 null이다.
+  Future<String?> getStoreUrl(AppPlatform platform) => _guard(() async {
+    final status = (await _dio.get<Json>('/api/app/status')).data!;
+    return (status[platform.code] as Json)['storeUrl'] as String?;
+  });
+
+  Future<List<AdminPopup>> getPopups() =>
+      _guard(() async => [for (final popup in await _getList('/popup-notices')) popupFromJson(popup)]);
+
+  Future<void> createPopup({required String title, required String body, required DateTime endsAt}) => _guard(
+    () => _dio.post<void>(
+      '$adminRoot/popup-notices',
+      data: popupToJson(title: title, body: body, startsAt: DateTime.now(), endsAt: endsAt),
+    ),
+  );
+
+  Future<void> takeDownPopup(AdminPopup popup) => _guard(
+    () => _dio.put<void>(
+      '$adminRoot/popup-notices/${popup.id}',
+      data: popupToJson(
+        title: popup.title,
+        body: popup.body,
+        url: popup.url,
+        startsAt: popup.startsAt,
+        endsAt: popup.endsAt,
+        enabled: false,
+      ),
+    ),
+  );
+
+  /// 오늘 틀린 기록을 지웠으면 true, 지울 기록이 없었으면 false다.
+  Future<bool> unlockLogin(String studentId) => _guard(
+    () async =>
+        (await _dio.post<Json>('$adminRoot/login-unlock', data: {'studentId': studentId})).data!['unlocked'] as bool,
+  );
+
+  Future<Paged<AdminInquiry>> getInquiries(InquiryState state, int page) => _guard(
+    () async => pagedFromJson(
+      await _getJson('/inquiries', {'status': state.code, 'page': page, 'size': _pageSize}),
+      inquiryFromJson,
+    ),
+  );
+
+  Future<AdminInquiry> getInquiry(String id) => _guard(() async => inquiryFromJson(await _getJson('/inquiries/$id')));
+
+  Future<void> changeInquiry(AdminInquiry inquiry, InquiryState state) => _guard(
+    () => _dio.put<void>(
+      '$adminRoot/inquiries/${inquiry.id}/status',
+      data: {'status': state.code, 'version': inquiry.version},
+    ),
+  );
+
+  Future<void> answerInquiry(AdminInquiry inquiry, String answer) => _guard(
+    () => _dio.put<void>(
+      '$adminRoot/inquiries/${inquiry.id}/answer',
+      data: {'answer': answer, 'version': inquiry.version},
+    ),
+  );
+
+  Future<List<ClubApplication>> getClubApplications() => _guard(
+    () async => [for (final application in await _getList('/club-applications')) clubApplicationFromJson(application)],
+  );
+
+  Future<void> approveClub(String id, String gradeCode) =>
+      _handle('/club-applications/$id/status', {'status': 'APPROVED', 'grade': gradeCode});
+
+  Future<void> rejectClub(String id, String reason) =>
+      _handle('/club-applications/$id/status', {'status': 'REJECTED', 'rejectReason': reason});
+
+  Future<Paged<ShowcaseApplication>> getShowcases(int page) => _guard(
+    () async => pagedFromJson(await _getJson('/showcases', {'page': page, 'size': _pageSize}), showcaseFromJson),
+  );
+
+  /// [reason]이 있으면 돌려보내고, 없으면 공개한다.
+  Future<void> handleShowcase(ShowcaseApplication application, {String? reason}) => _handle(
+    '/showcases/${application.id}/status',
+    {'status': reason == null ? 'APPROVED' : 'REJECTED', 'rejectReason': reason, 'version': application.version},
+  );
+
+  Future<void> _handle(String path, Json data) => _guard(() => _dio.put<void>('$adminRoot$path', data: data));
+
+  Future<Paged<AdminReport>> getReports(ReportKind kind, int page, {required bool isHandled}) => _guard(() async {
+    final (path, query) = switch (kind) {
+      ReportKind.community => ('community', {'open': !isHandled}),
+      ReportKind.chat => ('chat', {'open': !isHandled}),
+      ReportKind.feed => ('feed', {'open': !isHandled}),
+      ReportKind.courseReview => ('course-reviews', {'hidden': isHandled}),
+      ReportKind.exam => ('exams', {'removed': isHandled}),
+      ReportKind.profile => ('profiles', {'open': !isHandled}),
+      ReportKind.answer => ('answers', {'open': !isHandled}),
+    };
+    return pagedFromJson(
+      await _getJson('/reports/$path', {...query, 'page': page}),
+      (json) => reportFromJson(kind, json, isHandled: isHandled),
+    );
+  });
+
+  Future<void> handleReport(AdminReport report, ReportAction action) => _guard(
+    () => _dio.put<void>(
+      report.handlePath,
+      data: report.kind == ReportKind.answer
+          ? {
+              'status': switch (action) {
+                ReportAction.hide => 'RESOLVED',
+                ReportAction.dismiss => 'DISMISSED',
+                ReportAction.restore => 'OPEN',
+              },
+            }
+          // 족보는 다시 보이기가 문제없음이다
+          : {
+              'action': report.kind == ReportKind.exam && action == ReportAction.dismiss
+                  ? 'RESTORE'
+                  : action.name.toUpperCase(),
+            },
+    ),
+  );
+
+  /// 신고된 메시지의 앞뒤 대화. 부를 때마다 관리 기록에 남는다.
+  Future<({List<NearbyMessage> before, List<NearbyMessage> after})> getNearby(String messageId) =>
+      _guard(() async => nearbyFromJson(await _getJson('/reports/chat/$messageId/context')));
+
+  Future<Uint8List> getFile(String path) => _guard(() => getBytes(_dio, path));
+}
