@@ -965,12 +965,12 @@ export type GatherType = "MEAL" | "TAXI" | "PROJECT" | "CONTEST" | "STUDY" | "CO
 export type GatherRole = { id: string; name: string; capacity: number; count: number };
 /**
  * participantCount는 글쓴이까지 센다. deadline은 같이 먹기, 택시, 운동과 취미면 만나는 시각이고 나머지는 모집을 마치는 때다.
- * finished는 글쓴이나 관리자가 마쳤는지, closed는 인원이 찼거나 때가 지난 것까지다. joined는 내가 함께하는지, applied는 지원하고 기다리는지다.
+ * finished는 글쓴이나 관리자가 마쳤는지, closed는 인원이 찼거나 때가 지난 것까지다. joined는 내가 함께하는지, applied는 지원하고 기다리는지, removed는 글쓴이가 나를 내보내 다시 참여할 수 없는지다.
  * departure부터 fare까지는 택시에만, courseName과 section은 강의 팀플에만, roles는 프로젝트와 공모전에만 있다
  */
 export type Gathering = {
   id: string; type: GatherType; title: string; author: string; createdAt: string; approval: boolean; capacity: number; participantCount: number; applicantCount: number; deadline: string; place: string;
-  finished: boolean; closed: boolean; mine: boolean; joined: boolean; applied: boolean; departure: string | null; destination: string | null; fare: number | null;
+  finished: boolean; closed: boolean; mine: boolean; joined: boolean; applied: boolean; removed: boolean; departure: string | null; destination: string | null; fare: number | null;
   courseName: string | null; section: string | null; sectionOnly: boolean; roles: GatherRole[];
 };
 /** id는 회원이 아니라 참여의 것이다 */

@@ -52,6 +52,7 @@ public class GatherRepository {
         (SELECT count(*) FROM gathering_participant a WHERE a.post_id = g.post_id AND NOT a.selected) AS applicant_count,
         (SELECT a.selected FROM gathering_participant a WHERE a.post_id = g.post_id AND a.member_id = :viewerId) AS my_selected,
         coalesce(p.member_id = :viewerId, FALSE) AS mine,
+        EXISTS (SELECT 1 FROM gathering_removal x WHERE x.post_id = g.post_id AND x.member_id = :viewerId) AS removed,
       """ + PARTICIPANT_COUNT + " AS participant_count, " + CLOSED + " AS closed";
   private static final String SELECT = COLUMNS + FROM;
   // 만나서 하는 일이라, 글쓴이가 나를 차단했으면 그 글도 보이지 않는다
@@ -238,6 +239,12 @@ public class GatherRepository {
         .update();
   }
 
+  /** 내보낸 때를 모두 준다. 내보낸 학생이 탈퇴해도 남아 있다 */
+  public List<Instant> findRemovalTimes(UUID postId) {
+    return jdbcClient.sql("SELECT created_at FROM gathering_removal WHERE post_id = :postId").param("postId", postId)
+        .query((rs, row) -> rs.getTimestamp("created_at").toInstant()).list();
+  }
+
   public void select(Collection<UUID> participantIds) {
     jdbcClient.sql("UPDATE gathering_participant SET selected = TRUE WHERE id IN (:ids)").param("ids", participantIds).update();
   }
@@ -299,7 +306,7 @@ public class GatherRepository {
         rs.getTimestamp("created_at").toInstant(), rs.getBoolean("approval"), rs.getInt("capacity"), rs.getInt("participant_count"),
         rs.getInt("applicant_count"), rs.getTimestamp("deadline").toInstant(), rs.getString("place"), rs.getTimestamp("closed_at") != null,
         rs.getBoolean("closed"), rs.getBoolean("mine"), Boolean.TRUE.equals(mySelected), Boolean.FALSE.equals(mySelected),
-        rs.getString("departure"), rs.getString("destination"), rs.getObject("fare", Integer.class), rs.getString("course_name"),
+        rs.getBoolean("removed"), rs.getString("departure"), rs.getString("destination"), rs.getObject("fare", Integer.class), rs.getString("course_name"),
         rs.getString("section"), rs.getBoolean("section_only"), List.of());
   }
 }
