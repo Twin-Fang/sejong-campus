@@ -244,7 +244,7 @@ class _Head extends StatelessWidget {
                   text: keepWords(peopleText(received)),
                   style: TextStyle(color: colors.fgBrand),
                 ),
-                const TextSpan(text: '\u2060이 받았어요'),
+                TextSpan(text: keepWords('\u2060이 받았어요')),
               ],
             ),
             style: textTheme.headlineMedium,

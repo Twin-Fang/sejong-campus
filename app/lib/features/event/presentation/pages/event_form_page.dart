@@ -219,7 +219,7 @@ class _EventFormState extends ConsumerState<_EventForm>
     final lateChoices = {..._lateChoices, ?widget.old?.lateMinutes}.toList()..sort();
     return ClubForm(
       title: isNew ? '행사 올리기' : '행사 고치기',
-      submitLabel: missing ?? (isNew ? '행사 올리기' : '저장하기'),
+      submitLabel: keepWords(missing ?? (isNew ? '행사 올리기' : '저장하기')),
       doneMessage: isNew ? '행사를 올렸어요' : '행사를 고쳤어요',
       leaveTitle: isNew ? '올리지 않고 나갈까요?' : '저장하지 않고 나갈까요?',
       leaveMessage: isNew ? '적은 내용이 사라져요.' : '고친 내용이 사라져요.',
