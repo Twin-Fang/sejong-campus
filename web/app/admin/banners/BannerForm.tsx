@@ -14,6 +14,9 @@ import { PLACES } from "./places";
 type Target = "PROMOTION" | "SCREEN" | "URL";
 const SCREENS = FEATURE_GROUPS.map(({ title, items }) => ({ group: title, items: items.map(({ href, label }) => ({ value: href, label })) }));
 
+// 관리자가 보는 창의 폭과 상관없이 폭 360인 휴대폰과 넓은 화면의 배너 크기로 보인다. 높이는 banner.module.css의 값이다
+const PHONE = { width: 320, maxWidth: "100%", height: 112 }, WIDE = { width: "100%", minWidth: 900, maxWidth: 1136, height: 116 };
+
 /** 배너를 만든다. 학생에게 보일 모습을 바로 본다 */
 export function BannerForm({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
   const fail = useFail(), { data: promotions } = useLoad(getAdminPromotions), [busy, setBusy] = useState(false);
@@ -46,7 +49,7 @@ export function BannerForm({ onDone, onClose }: { onDone: () => void; onClose: (
           <Select label="그림" allowDeselect={false} disabled={image !== null} data={Object.entries(BANNER_ARTS).map(([value, { label }]) => ({ value, label }))} value={art} onChange={(next) => setArt(next as BannerArt)} />
           <Group>
             <FilePick label={image ? "그림 바꾸기" : "그림 올리기"} busy={false} onPick={async ([file]) => setImage({ file, url: URL.createObjectURL(file) })} />
-            {image ? <Button variant="default" onClick={() => setImage(null)}>올린 그림 빼기</Button> : <span>가로 720, 세로 240</span>}
+            {image ? <Button variant="default" onClick={() => setImage(null)}>올린 그림 빼기</Button> : <span>가로 720, 세로 600</span>}
           </Group>
           <div>
             <p>누르면 갈 곳</p>
@@ -66,8 +69,13 @@ export function BannerForm({ onDone, onClose }: { onDone: () => void; onClose: (
         </Stack>
       </form>
       <Paper withBorder p="lg" style={{ flex: "0 1 360px" }}>
-        <h3 style={{ margin: "0 0 12px" }}>학생에게 이렇게 보여요</h3>
-        <div {...bannerProps(preview)}><BannerFace banner={preview} /></div>
+        <h3 style={{ margin: "0 0 12px" }}>휴대폰에서 이렇게 보여요</h3>
+        <div {...bannerProps(preview)} style={PHONE}><BannerFace banner={preview} /></div>
+      </Paper>
+      <Paper withBorder p="lg" style={{ flex: "1 1 100%", minWidth: 0 }}>
+        <h3 style={{ margin: "0 0 12px" }}>넓은 화면에서 이렇게 보여요</h3>
+        <div style={{ overflowX: "auto" }}><div {...bannerProps(preview)} style={WIDE}><BannerFace banner={preview} /></div></div>
+        {image ? <p>넓은 화면에서는 그림의 위아래가 잘려요. 꼭 보여야 하는 것은 가운데에 넣어 주세요.</p> : null}
       </Paper>
     </Group>
   );
