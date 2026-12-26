@@ -35,6 +35,7 @@ enum AppFeature {
   recruits('연구실 모집', '/graduate/recruits', FeatureKind.memberScreen, '연구생을 찾는 글을 모아 봐요', '학부연구생 랩 석사 박사 인턴'),
   search('질문', '/search', FeatureKind.screen, '공지와 기능을 물어보면 찾아 드려요', 'AI 챗봇 검색 도움말'),
   knowledge('내 브레인', '/knowledge', FeatureKind.screen, '저장한 공지를 이어서 봐요', '지식 그래프 서류 마감'),
+  todos('할 일', '/todos', FeatureKind.memberScreen, '날짜마다 할 일을 적고 체크해요', '투두 체크리스트 계획 플래너 습관 과제 마감 약속 응원', isNew: true),
   bookmark('저장한 공지', '/saved', FeatureKind.memberScreen, '저장한 공지를 마감 순서로 봐요', '북마크 책갈피 스크랩 장학금'),
   person('내 정보', '/me', FeatureKind.tab, '지원할 수 있는 공지와 성적을 봐요', '마이페이지 학점 졸업 요건 장학금 등록금 역량 크레딧 미션 프로필 관심 분야'),
 
@@ -87,6 +88,7 @@ const menuGroups = {
   '마이': [
     AppFeature.search,
     AppFeature.knowledge,
+    AppFeature.todos,
     AppFeature.bookmark,
     AppFeature.person,
     AppFeature.homeEdit,
