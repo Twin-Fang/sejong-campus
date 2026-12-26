@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["CUK22HY6YC.com.twinfang.sejongcampus"],
+        "components": [
+          { "/": "/meets/join", "?": { "code": "?*" } },
+          { "/": "/chat/join", "?": { "code": "?*" } },
+          { "/": "/friends/add", "?": { "code": "?*" } },
+          { "/": "/clubs/join", "?": { "code": "?*" } },
+          { "/": "/clubs/join", "?": { "club": "?*" } }
+        ]
+      }
+    ]
+  }
+}

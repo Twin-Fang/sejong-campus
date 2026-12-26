@@ -30,6 +30,8 @@ public enum FilePurpose {
   STUDENT_NEWS_POSTER("student-news", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
   BANNER_IMAGE("banner", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   GAME_FOOD_IMAGE("game-food", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  SHOP_DEAL_IMAGE("shop-deal", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  SHOP_REVIEW_IMAGE("shop-review", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
   GIFTICON_IMAGE("gifticon", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
   EXAM_MATERIAL("exam", false, EnumSet.of(FileType.PDF, FileType.JPG, FileType.PNG), DataSize.ofMegabytes(10), 5);
 

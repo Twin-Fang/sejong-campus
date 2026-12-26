@@ -83,6 +83,7 @@ public enum NotificationKind {
   SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
   STUDENT_NEWS_APPLICATION(NotificationDomain.APPLICATION, "학생 소식 신청 결과", true),
   EMOTICON_APPLICATION(NotificationDomain.APPLICATION, "이모티콘 신청 결과", true),
+  SHOP_REQUEST(NotificationDomain.APPLICATION, "학교 주변 맛집 등록 결과", true),
   SERVICE(NotificationDomain.SERVICE, "점검과 장애 안내", true);
 
   private final NotificationDomain domain;

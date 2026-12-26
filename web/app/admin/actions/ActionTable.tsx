@@ -24,6 +24,7 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   CLUB_APPLICATION_APPROVED: "동아리 운영진 신청을 승인했어요", CLUB_APPLICATION_REJECTED: "동아리 운영진 신청을 돌려보냈어요",
   CLUB_MANAGER_CHANGE: "동아리 운영진의 권한을 정했어요", CLUB_ROSTER_EDIT: "동아리 명부를 고쳤어요", CLUB_ROSTER_PHONE: "동아리 명부의 전화번호를 고쳤어요", CLUB_ROSTER_RESET: "동아리 명부를 학교 정보로 되돌렸어요", CLUB_ROSTER_RESOLVE: "동아리 명부의 고칠 점을 끝냈어요",
   CLUB_RECRUIT_VIEW: "동아리 지원서를 봤어요", CLUB_RECRUIT_DECIDE: "동아리 지원서의 합격 여부를 정했어요", CLUB_RECRUIT_MEMO: "동아리 지원서의 메모를 고쳤어요",
+  SHOP_REVIEW_HIDE: "가게의 한 줄 평을 숨겼어요", SHOP_REVIEW_RESTORE: "가게의 한 줄 평을 되돌렸어요", SHOP_REVIEW_DISMISS: "가게의 한 줄 평 신고를 문제없음으로 뒀어요",
   INQUIRY_OPEN: "문의를 처리 전으로 돌렸어요", INQUIRY_IN_PROGRESS: "문의를 처리 중으로 바꿨어요", INQUIRY_DONE: "문의를 처리함으로 바꿨어요", INQUIRY_ANSWER: "문의에 답변했어요",
   SHOWCASE_PENDING: "세종 앱 모음 신청을 처리 전으로 돌렸어요", SHOWCASE_APPROVED: "세종 앱 모음에 공개했어요", SHOWCASE_REJECTED: "세종 앱 모음 신청을 돌려보냈어요", SHOWCASE_HIDDEN: "세종 앱 모음에서 숨겼어요",
   SHOWCASE_AD_CREATE: "세종 앱 모음 광고를 넣었어요", SHOWCASE_AD_UPDATE: "세종 앱 모음 광고 기간을 바꿨어요", SHOWCASE_AD_DELETE: "세종 앱 모음 광고를 지웠어요" };
@@ -53,6 +54,9 @@ const SITE_TYPE: Record<string, string> = {
   PROMOTION_CREATE: "경품 이벤트를 만들었어요", PROMOTION_UPDATE: "경품 이벤트를 고쳤어요", PROMOTION_STOP: "경품 이벤트를 멈췄어요", PROMOTION_RESUME: "경품 이벤트를 다시 열었어요", PROMOTION_GIFTICON_ADD: "기프티콘을 올렸어요", PROMOTION_GIFTICON_REMOVE: "기프티콘을 뺐어요",
   PROMOTION_REDRAW: "당첨을 취소하고 다시 뽑게 했어요", PROMOTION_RECEIVER_VIEW: "경품을 받을 곳을 봤어요", PROMOTION_SENT: "경품을 보냈다고 표시했어요",
   GAME_ON: "미니게임을 켰어요", GAME_OFF: "미니게임을 껐어요", GAME_FOOD_CREATE: "점심 메뉴의 음식을 더했어요", GAME_FOOD_UPDATE: "점심 메뉴의 음식을 고쳤어요", GAME_FOOD_HIDE: "점심 메뉴의 음식을 숨겼어요", GAME_FOOD_RESTORE: "점심 메뉴의 음식을 되돌렸어요", GAME_FOOD_CATEGORY_CREATE: "점심 메뉴의 종류를 더했어요", GAME_FOOD_CATEGORY_UPDATE: "점심 메뉴의 종류를 고쳤어요",
+  SHOP_LIST: "학교 주변 가게를 추천 맛집으로 등록했어요", SHOP_REQUEST_CLOSE: "학교 주변 가게의 등록 요청을 내렸어요", SHOP_RELINK: "학교 주변 가게의 카카오 장소를 다시 연결했어요", SHOP_UPDATE: "학교 주변 가게를 고쳤어요", SHOP_HIDE: "학교 주변 가게를 숨겼어요", SHOP_RESTORE: "학교 주변 가게를 다시 보이게 했어요", SHOP_REPORT_HANDLE: "가게 정보의 신고를 처리했어요",
+  SHOP_AREA_CREATE: "학교 주변 구역을 더했어요", SHOP_AREA_UPDATE: "학교 주변 구역의 이름을 바꿨어요", SHOP_AREA_HIDE: "학교 주변 구역을 숨겼어요", SHOP_AREA_RESTORE: "학교 주변 구역을 다시 보이게 했어요",
+  SHOP_DEAL_CREATE: "제휴를 넣었어요", SHOP_DEAL_UPDATE: "제휴를 고쳤어요", SHOP_DEAL_HIDE: "제휴를 숨겼어요", SHOP_DEAL_RESTORE: "제휴를 되돌렸어요",
   BANNER_CREATE: "배너를 걸었어요", BANNER_TAKE_DOWN: "배너를 내렸어요",
   OFFICIAL_CREATE: "공식 계정을 만들었어요", OFFICIAL_UPDATE: "공식 계정을 고쳤어요", OFFICIAL_STOP: "공식 계정을 멈췄어요", OFFICIAL_RESUME: "공식 계정을 다시 열었어요", OFFICIAL_DELETE: "공식 계정을 지웠어요", OFFICIAL_RESTORE: "지운 공식 계정을 되돌렸어요", OFFICIAL_PURGE: "공식 계정의 글을 완전히 지웠어요", OFFICIAL_REPORT_HANDLE: "공식 계정의 신고를 확인했어요",
   EVENT_CREATE: "크레딧 이벤트를 만들었어요", EVENT_UPDATE: "크레딧 이벤트를 고쳤어요", POPUP_NOTICE_CREATE: "팝업 공지를 만들었어요", POPUP_NOTICE_UPDATE: "팝업 공지를 고쳤어요", SETTING_UPDATE: "설정을 바꿨어요", SETTING_ROLLBACK: "설정을 예전 값으로 되돌렸어요" };

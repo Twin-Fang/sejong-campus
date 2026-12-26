@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/intro/presentation/widgets/gate_zoom.dart';
 import 'features/intro/presentation/widgets/splash_overlay.dart';
+import 'core/links/invite_links.dart';
 import 'core/push/push_system.dart';
 import 'core/widgets/notice_toast.dart';
 import 'features/notifications/presentation/providers/notifications_provider.dart';
@@ -31,6 +32,7 @@ import 'router/app_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final inviteLinks = InviteLinks();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // 첫 화면부터 로그인 여부를 알 수 있게 저장된 값을 먼저 읽는다
   final (session, settings) = await (SessionStore.load(), AppSettings.load()).wait;
@@ -40,6 +42,7 @@ Future<void> main() async {
     overrides: [sessionStoreProvider.overrideWithValue(session), appSettingsProvider.overrideWithValue(settings)],
   );
   runApp(UncontrolledProviderScope(container: container, child: const SejongCampusApp()));
+  inviteLinks.start(container.read(appRouterProvider));
   // 고른 캐릭터를 앱 아이콘에 반영한다. 로그아웃하면 정문, 읽는 중이거나 못 읽었으면 그대로 둔다
   final appIcon = AppIcon();
   container.listen(meProvider, (_, me) {

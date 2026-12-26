@@ -105,6 +105,8 @@ public enum SettingDefinition {
   CHARGE_MEDIUM_CREDIT("charge.medium-credit", "크레딧 상품", "중간 팩 크레딧", "이미 결제한 주문에는 영향이 없어요", 550, 1, 1_000_000),
   CHARGE_LARGE_PRICE("charge.large-price", "크레딧 상품", "큰 팩 가격(원)", "이미 결제한 주문에는 영향이 없어요", 10_000, 100, 1_000_000),
   CHARGE_LARGE_CREDIT("charge.large-credit", "크레딧 상품", "큰 팩 크레딧", "이미 결제한 주문에는 영향이 없어요", 1_200, 1, 1_000_000),
+  SHOP_REQUIRED_VOTES("shop.required-votes", "학교 주변", "맛집 등록에 필요한 추천 수",
+      "24시간 안에 다른 학생의 추천을 이만큼 받으면 등록해요. 바꾸면 추천받는 중인 가게에도 바로 적용하고, 이미 채운 가게는 그때 등록해요. 이미 등록한 가게는 그대로예요", 3, 1, 1_000),
   MAIL_SENDER("mail.sender", "관리자 메일", "보내는 Gmail 주소", "관리자 알림 메일을 이 계정으로 보내요. 비우면 메일을 보내지 않아요", SettingType.TEXT, ""),
   MAIL_APP_PASSWORD("mail.app-password", "관리자 메일", "Gmail 앱 비밀번호",
       "구글 계정에서 2단계 인증을 켜고 만든 16자리예요. 로그인 비밀번호는 쓸 수 없어요", SettingType.SECRET, null),

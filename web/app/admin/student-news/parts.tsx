@@ -11,8 +11,8 @@ export const isEdited = ({ detail: { status, edit }, deletedAt }: AdminStudentNe
 /** 관리자가 볼 내용. 고친 신청이면 고친 것이다 */
 export const contentOf = (it: AdminStudentNews) => (isEdited(it) ? it.detail.edit!.content : it.detail.news);
 
-/** 멈추거나 지운 단체의 소식이면 상태와 함께 알린다 */
-export const StateBadge = ({ it }: { it: AdminStudentNews }) => <><State it={it} />{it.hostOpen ? null : <> <Badge color="gray" miw="max-content">멈추거나 지운 단체</Badge></>}</>;
+/** 멈추거나 지운 동아리나 단체의 소식이면 상태와 함께 알린다 */
+export const StateBadge = ({ it }: { it: AdminStudentNews }) => <><State it={it} />{it.hostOpen ? null : <> <Badge color="gray" miw="max-content">멈추거나 지운 계정</Badge></>}</>;
 
 function State({ it }: { it: AdminStudentNews }) {
   const { status, news } = it.detail;

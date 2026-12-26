@@ -79,7 +79,7 @@ public class StudentNewsService {
 
   public UUID create(UUID memberId, StudentNewsRequest request) {
     if (request.clubId() != null) {
-      clubAccess.requireManager(request.clubId(), memberId);
+      requireClub(request.clubId(), memberId);
     }
     // 동아리는 clubId로만 받는다
     if (request.groupId() != null && officialAccess.requireWritable(request.groupId(), memberId).kind() == OfficialKind.CLUB) {
@@ -144,7 +144,7 @@ public class StudentNewsService {
     reportRepository.create(id, memberId, reason);
   }
 
-  /** 올라간 것은 누구나, 끝난 것은 저장한 사람도, 나머지는 올린 사람만 본다. 멈추거나 차단한 단체의 것은 볼 수 없다 */
+  /** 올라간 것은 누구나, 끝난 것은 저장한 사람도, 나머지는 올린 사람만 본다. 멈추거나 차단한 동아리나 단체의 것은 볼 수 없다 */
   private NewsRow findVisible(UUID id, UUID memberId) {
     return newsRepository.findById(id, memberId)
         .filter(NewsRow::shown)
@@ -162,12 +162,17 @@ public class StudentNewsService {
       throw notFound();
     }
     if (row.clubId() != null) {
-      clubAccess.requireManager(row.clubId(), memberId);
+      requireClub(row.clubId(), memberId);
     }
     if (row.groupId() != null) {
       officialAccess.requireWritable(row.groupId(), memberId);
     }
     return row;
+  }
+
+  private void requireClub(UUID clubId, UUID memberId) {
+    clubAccess.requireManager(clubId, memberId);
+    officialAccess.requireOpen(clubId);
   }
 
   private StudentNewsContent requireUpcoming(StudentNewsRequest request) {

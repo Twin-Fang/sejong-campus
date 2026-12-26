@@ -79,6 +79,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final adminLock = ref.watch(adminLockProvider);
   final router = GoRouter(
     initialLocation: ref.watch(appSettingsProvider).introSeen ? '/' : '/intro',
+    // 앱을 켠 링크는 InviteLinks가 첫 화면 위에 연다
+    overridePlatformDefaultLocation: true,
     // errorBuilder의 화면에서는 기기의 뒤로 가기가 듣지 않고 앱이 닫혀 따로 둔 화면으로 보낸다
     onException: (_, _, router) => router.go(_notFoundPath),
     routes: [

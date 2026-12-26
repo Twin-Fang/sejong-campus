@@ -15,6 +15,7 @@ import { Icon } from "@/components/Icon";
 import { OfficialGate } from "@/components/official/OfficialGate";
 import { OfficialLogo, OfficialMark } from "@/components/official/OfficialLogo";
 import s from "@/components/official/official.module.css";
+import { AccountDeals } from "@/components/shop/AccountDeals";
 import { NewsCell } from "@/components/studentNews/NewsCell";
 import n from "@/components/studentNews/studentNews.module.css";
 import { SectionFailed } from "@/components/state/AppStates";
@@ -28,7 +29,7 @@ import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 import { FEED } from "../../service";
 
-type Tab = "photos" | "events" | "recruits" | "about";
+type Tab = "photos" | "events" | "deals" | "recruits" | "about";
 
 /** 신청받는 행사와 그 단체의 이름으로 올린 학생 소식 */
 function Events({ id }: { id: string }) {
@@ -94,11 +95,12 @@ function Profile({ account }: { account: OfficialProfile }) {
   const { id, type, name, logoUrl, role, hasStory, storySeen } = account, here = `${ACCOUNTS}/${id}`, club = type === "CLUB";
   const asked = useOwn(usePathname() === here, useSearchParams().get("tab")), goBack = useGoBack(FEED), [followers, setFollowers] = useState(account.followerCount);
   const load = useCallback((cursor?: string | null) => getMemberFeedPosts(id, cursor), [id]);
-  const tabs: { value: Tab; label: string }[] = [{ value: "photos", label: `사진${account.postCount ? ` ${account.postCount}` : ""}` }, { value: "events", label: "행사" }, ...(club ? [{ value: "recruits" as const, label: "모집" }] : []), { value: "about", label: "소개" }];
+  const tabs: { value: Tab; label: string }[] = [{ value: "photos", label: `사진${account.postCount ? ` ${account.postCount}` : ""}` }, { value: "events", label: "행사" }, { value: "deals", label: "제휴" }, ...(club ? [{ value: "recruits" as const, label: "모집" }] : []), { value: "about", label: "소개" }];
   const tab = tabs.find((it) => it.value === asked)?.value ?? "photos", face = <OfficialLogo name={name} url={logoUrl} size={112} />;
   const panels: Record<Tab, () => ReactNode> = {
     photos: () => <PhotoGrid load={load} empty={<p className={c.none}>사진을 올리면 여기에 모여요.</p>} />,
     events: () => <Events id={id} />,
+    deals: () => <AccountDeals id={id} managed={role !== null} />,
     recruits: () => <Recruits id={id} />,
     about: () => (
       <dl className={s.facts}>

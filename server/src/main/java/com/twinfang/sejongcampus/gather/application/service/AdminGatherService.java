@@ -44,7 +44,8 @@ public class AdminGatherService {
   @Transactional(readOnly = true)
   public AdminGatherDetailResponse getItem(UUID id) {
     return new AdminGatherDetailResponse(requireItem(id), adminMarketRepository.findContent(id), adminGatherRepository.findParticipants(id),
-        adminMarketRepository.findReports(id), chatService.getRoomsOf(id), adminGatherRepository.findActions(id));
+        adminGatherRepository.findRemovals(id), adminMarketRepository.findReports(id), chatService.getRoomsOf(id),
+        adminGatherRepository.findActions(id));
   }
 
   // 커뮤니티 신고를 처리할 때와 같은 일을 하고 관리 기록도 거기서 남긴다. 처리 전인 신고가 있으면 함께 처리한 것이 된다
