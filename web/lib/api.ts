@@ -795,10 +795,11 @@ export type Block = { id: string; author: string; createdAt: string };
 export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER";
 export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 /** 좋아요, 신고, 차단하는 대상 */
-export type CommunityTarget = { kind: "posts" | "comments" | "feedPosts" | "feedComments" | "stories" | "members"; id: string };
+export type CommunityTarget = { kind: "posts" | "comments" | "feedPosts" | "feedComments" | "stories" | "members" | "accounts"; id: string };
 type PostBody = { boardId: string; title: string; content: string; fileIds: string[] };
 const COMMUNITY = "/api/community", FEED = "/api/feed", STORIES = "/api/stories";
-const TARGETS: Record<CommunityTarget["kind"], string> = { posts: `${COMMUNITY}/posts`, comments: `${COMMUNITY}/comments`, feedPosts: `${FEED}/posts`, feedComments: `${FEED}/comments`, stories: STORIES, members: `${FEED}/members` };
+const OFFICIAL = "/api/official-accounts";
+const TARGETS: Record<CommunityTarget["kind"], string> = { posts: `${COMMUNITY}/posts`, comments: `${COMMUNITY}/comments`, feedPosts: `${FEED}/posts`, feedComments: `${FEED}/comments`, stories: STORIES, members: `${FEED}/members`, accounts: OFFICIAL };
 const targetPath = ({ kind, id }: CommunityTarget) => `${TARGETS[kind]}/${encodeURIComponent(id)}`;
 export const consentCommunity = () => (MOCK ? mock.consentCommunity() : request("PUT", `${COMMUNITY}/consent`));
 export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
@@ -845,21 +846,26 @@ export const reportContent = (target: CommunityTarget, reason: ReportReason) => 
 export const blockAuthor = (target: CommunityTarget) => request("PUT", `${targetPath(target)}/block`);
 
 // 사진 피드와 24시간 스토리(#907). 이름으로만 올린다. photo.path는 볼 수 있는 학생만 받는 사진이라 로그인 쿠키로 받는다
-export type FeedMember = { memberId: string; name: string; admissionYear: string; major: string | null; avatar: AvatarCode };
+export type FeedMember = {
+  /** 단체면 단체의 id다 */ memberId: string; name: string; admissionYear: string; major: string | null; avatar: AvatarCode;
+  /** 단체의 이름으로 올렸을 때만 있다 */ official?: { type: OfficialType; logoUrl: string | null } | null;
+};
+/** 단체의 이름으로 실제로 올린 학생. 같은 단체를 맡은 학생에게만 온다 */
+export type Uploader = { name: string; me: boolean };
 /** 차례로 4:5, 1:1, 5:4. 한 글의 사진에 똑같이 적용한다 */
 export type FeedRatio = "PORTRAIT" | "SQUARE" | "LANDSCAPE";
 export type FeedAudience = "ALL" | "FRIENDS";
 export type FeedPhoto = { id: string; path: string };
-export type FeedPost = { id: string; author: FeedMember; content: string; ratio: FeedRatio; audience: FeedAudience; photos: FeedPhoto[]; mine: boolean; liked: boolean; saved: boolean; likeCount: number; commentCount: number; createdAt: string };
+export type FeedPost = { id: string; author: FeedMember; content: string; ratio: FeedRatio; audience: FeedAudience; photos: FeedPhoto[]; mine: boolean; liked: boolean; saved: boolean; likeCount: number; commentCount: number; createdAt: string; uploader: Uploader | null };
 /** nextCursor를 그대로 보내면 다음 글이 온다. 더 없으면 null이다 */
 export type FeedPageOf = { posts: FeedPost[]; nextCursor: string | null };
 /** 지웠거나 볼 수 없는 댓글은 답글이 있을 때만 오고 author와 content가 null이다 */
-export type FeedComment = { id: string; author: FeedMember | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number; createdAt: string; replies: FeedComment[] };
+export type FeedComment = { id: string; author: FeedMember | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number; createdAt: string; replies: FeedComment[]; uploader: Uploader | null };
 /** REQUESTED는 내가 보낸 요청, RECEIVED는 내가 받은 요청이다 */
 export type FriendRelation = "NONE" | "REQUESTED" | "RECEIVED" | "FRIEND";
 /** introduction은 프로필을 공개한 학생과 나에게만 있다 */
 export type FeedProfile = { member: FeedMember; mine: boolean; relation: FriendRelation; introduction: Introduction | null; interests: string[]; postCount: number; hasStory: boolean; storySeen: boolean };
-export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; createdAt: string; expiresAt: string };
+export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; createdAt: string; expiresAt: string; uploader: Uploader | null };
 /** stories는 오래된 것부터다. friend면 답장할 수 있다 */
 export type StoryGroup = { author: FeedMember; mine: boolean; friend: boolean; seen: boolean; stories: Story[] };
 export type StoryViewer = { member: FeedMember; viewedAt: string };
@@ -869,18 +875,41 @@ export const getFeedPosts = (cursor?: string | null, size = 10) => feedPage("/po
 export const getSavedFeedPosts = (cursor?: string | null) => feedPage("/posts/saved", 30, cursor);
 export const getMemberFeedPosts = (memberId: string, cursor?: string | null) => feedPage(`/members/${encodeURIComponent(memberId)}/posts`, 30, cursor);
 export const getFeedPost = (id: string) => request<FeedPost>("GET", `${FEED}/posts/${encodeURIComponent(id)}`);
-export const createFeedPost = (body: { photoIds: string[]; content: string; ratio: FeedRatio; audience: FeedAudience }) => request<{ id: string }>("POST", `${FEED}/posts`, body);
+export const createFeedPost = (body: { photoIds: string[]; content: string; ratio: FeedRatio; audience: FeedAudience; accountId: string | null }) => request<{ id: string }>("POST", `${FEED}/posts`, body);
 export const putFeedPost = (id: string, body: { content: string; audience: FeedAudience }) => request("PUT", `${FEED}/posts/${id}`, body);
 export const setFeedSave = (id: string, saved: boolean) => request(saved ? "PUT" : "DELETE", `${FEED}/posts/${id}/save`);
 export const getFeedComments = (postId: string) => request<FeedComment[]>("GET", `${FEED}/posts/${encodeURIComponent(postId)}/comments`);
-export const createFeedComment = (postId: string, body: { parentId: string | null; content: string }) => request<{ id: string }>("POST", `${FEED}/posts/${postId}/comments`, body);
+export const createFeedComment = (postId: string, body: { parentId: string | null; content: string; accountId: string | null }) => request<{ id: string }>("POST", `${FEED}/posts/${postId}/comments`, body);
 export const putFeedComment = (id: string, content: string) => request("PUT", `${FEED}/comments/${id}`, { content });
 export const getFeedProfile = (memberId: string) => request<FeedProfile>("GET", `${FEED}/members/${encodeURIComponent(memberId)}`);
 export const getStories = () => request<StoryGroup[]>("GET", STORIES);
-export const createStory = (body: { photoId: string; content: string; audience: FeedAudience }) => request<{ id: string }>("POST", STORIES, body);
+export const createStory = (body: { photoId: string; content: string; audience: FeedAudience; accountId: string | null }) => request<{ id: string }>("POST", STORIES, body);
 export const viewStory = (id: string) => request("PUT", `${STORIES}/${id}/view`);
 export const getStoryViewers = (id: string) => request<StoryViewer[]>("GET", `${STORIES}/${id}/viewers`);
 export const replyStory = (id: string, body: { clientMessageId: string; content: string }) => request("POST", `${STORIES}/${id}/reply`, body);
+
+/** 공식 계정. 동아리는 CLUB, 관리자가 만든 단체는 GROUP이다. 글과 스토리는 회원의 것과 같은 주소로 받는다 */
+export type OfficialType = "CLUB" | "GROUP";
+export type MyOfficial = { id: string; type: OfficialType; name: string; logoUrl: string | null; role: string; open: boolean };
+export type OfficialProfile = {
+  id: string; type: OfficialType; kind: string; name: string; introduction: string; logoUrl: string | null; followerCount: number; postCount: number;
+  following: boolean; notified: boolean; /** 내가 맡은 역할의 이름. 맡지 않았으면 null */ role: string | null; leader: boolean;
+  /** false면 맡은 학생에게만 온다 */ open: boolean; stopReason: string | null; hasStory: boolean; storySeen: boolean;
+};
+export type OfficialOperator = { memberId: string; name: string; avatar: AvatarCode; role: string; me: boolean };
+const officialPath = (id: string, rest = "") => `${OFFICIAL}/${encodeURIComponent(id)}${rest}`;
+export const getMyOfficials = () => request<MyOfficial[]>("GET", `${OFFICIAL}/mine`);
+export const getOfficial = (id: string) => request<OfficialProfile>("GET", officialPath(id));
+/** logoFileId가 null이면 로고를 그대로 둔다 */
+export const putOfficial = (id: string, body: { introduction: string; logoFileId: string | null }) => request("PUT", officialPath(id), body);
+export const getOfficialEvents = (id: string) => request<EventSummary[]>("GET", officialPath(id, "/events"));
+export const setOfficialFollow = (id: string, on: boolean) => request(on ? "PUT" : "DELETE", officialPath(id, "/follow"));
+export const setOfficialNotified = (id: string, notified: boolean) => request("PUT", officialPath(id, "/follow/notified"), { notified });
+export const getOfficialOperators = (id: string) => request<OfficialOperator[]>("GET", officialPath(id, "/operators"));
+export const findOfficialCandidate = (id: string, studentId: string) => request<{ name: string; major: string | null; avatar: AvatarCode }>("GET", officialPath(id, `/candidate?studentId=${encodeURIComponent(studentId)}`));
+export const addOfficialOperator = (id: string, studentId: string) => request("POST", officialPath(id, "/operators"), { studentId });
+export const removeOfficialOperator = (id: string, memberId: string) => request("DELETE", officialPath(id, `/operators/${memberId}`));
+export const changeOfficialLeader = (id: string, memberId: string) => request("PUT", officialPath(id, `/leader/${memberId}`));
 export type Friend = FeedMember & { relation: FriendRelation };
 export const getFriends = () => request<Friend[]>("GET", "/api/friends");
 export const requestFriend = (memberId: string) => request<Friend>("POST", "/api/friends/requests", { memberId });
@@ -1254,14 +1283,7 @@ export function createBanner(banner: BannerInput, file: File | null) {
 }
 export const takeDownBanner = (id: string) => request("POST", `${ADMIN_BANNERS}/${id}/take-down`);
 
-/** 학생회처럼 관리자가 등록한, 행사를 올릴 수 있는 단체 */
-export type EventGroup = { id: string; name: string; managers: { memberId: string; studentId: string; name: string; major: string | null }[] };
-const ADMIN_EVENTS = "/api/admin/events", EVENT_GROUPS = `${ADMIN_EVENTS}/groups`;
-export const getEventGroups = () => request<EventGroup[]>("GET", EVENT_GROUPS);
-export const createEventGroup = (name: string) => request<{ id: string }>("POST", EVENT_GROUPS, { name });
-export const renameEventGroup = (id: string, name: string) => request("PUT", `${EVENT_GROUPS}/${id}`, { name });
-export const addEventGroupManager = (id: string, studentId: string) => request("POST", `${EVENT_GROUPS}/${id}/managers`, { studentId });
-export const removeEventGroupManager = (id: string, memberId: string) => request("DELETE", `${EVENT_GROUPS}/${id}/managers/${memberId}`);
+const ADMIN_EVENTS = "/api/admin/events";
 export const getAdminEvents = (page: number) => request<Paged<EventSummary>>("GET", `${ADMIN_EVENTS}?page=${page}`);
 export const getAdminEventStatus = (id: string) => request<EventStatus>("GET", `${ADMIN_EVENTS}/${id}/status`);
 export const cancelEventByAdmin = (id: string) => request("POST", `${ADMIN_EVENTS}/${id}/cancel`);
@@ -1686,7 +1708,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "studentNewsApplications" | "studentNewsReports", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -1826,16 +1848,60 @@ export const putCourseAliases = (courseName: string, aliases: string[]) => reque
 
 /** 신고한 학생. 신고한 뒤에 탈퇴했으면 null로 온다 */
 export type Reporter = { memberId: string; studentId: string; name: string };
-/** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. marketPostId는 장터 글이거나 장터 글에 단 댓글일 때만 있는 그 글의 ID다. suspended인데 suspendedUntil이 null이면 영구 정지다. */
+/** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. marketPostId는 장터 글이거나 장터 글에 단 댓글일 때만 있는 그 글의 ID다. suspended인데 suspendedUntil이 null이면 영구 정지다. 단체로 올린 학생이 탈퇴했으면 author가 null이다. */
 export type ReportedContent = {
   target: "POST" | "COMMENT" | FeedTarget; id: string; marketPostId: string | null; /** 같이 하기의 글일 때 marketPostId와 같다 */ gatherPostId: string | null; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
-  author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
+  author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number } | null;
+  /** 단체의 이름으로 올렸을 때만 있다. 이때 author는 실제로 올린 학생이다 */ account?: { id: string; name: string } | null;
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER"; detail: string; createdAt: string; reporter: Reporter | null }[];
   /** 학생이 지웠을 때만 있다 */
   deletedAt: string | null;
   handledAt: string | null; handledBy: string | null; files: Attachment[];
 };
-type FeedTarget = "FEED_POST" | "FEED_COMMENT" | "STORY";
+export type FeedTarget = "FEED_POST" | "FEED_COMMENT" | "STORY";
+// 공식 계정(#1021). 동아리는 이름과 맡은 학생을 동아리 화면에서 바꾼다
+export type OfficialKind = "COUNCIL" | "COLLEGE" | "DEPARTMENT" | "OTHER" | "CLUB";
+export type OfficialRole = "PRESIDENT" | "VICE_PRESIDENT" | "STAFF" | "LEADER" | "OPERATOR";
+export type AdminOfficial = {
+  id: string; type: OfficialType; kind: OfficialKind; name: string; introduction: string; logoUrl: string | null; stoppedAt: string | null; stopReason: string | null;
+  deletedAt: string | null; /** 지운 계정의 글을 저절로 완전히 지울 때 */ purgesAt: string | null; purgedAt: string | null;
+  operators: { memberId: string; studentId: string; name: string; role: OfficialRole }[]; followerCount: number; /** 계정과 올린 것의 확인하기 전인 신고 */ reportCount: number;
+  /** 계정의 신고. 목록에서는 비어 있다 */ reports: ReportedContent["reports"];
+};
+export type OfficialInput = { kind: OfficialKind; name: string; introduction: string; leaderStudentId?: string };
+export type OfficialContent = {
+  id: string; content: string; createdAt: string; hidden: boolean; hiddenReason: string | null; deletedAt: string | null; deletedBy: string | null;
+  /** 실제로 올린 학생. 탈퇴했으면 null */ uploader: { memberId: string; studentId: string; name: string } | null; reportCount: number; files: Attachment[];
+};
+const ADMIN_OFFICIALS = "/api/admin/official-accounts";
+export const getAdminOfficials = () => request<AdminOfficial[]>("GET", ADMIN_OFFICIALS);
+export const adminOfficialApi = {
+  get: (id: string) => request<AdminOfficial>("GET", `${ADMIN_OFFICIALS}/${id}`),
+  getContents: (id: string, target: FeedTarget, page: number) => request<Paged<OfficialContent>>("GET", `${ADMIN_OFFICIALS}/${id}/contents?target=${target}&page=${page}`),
+  getActions: (id: string) => request<AdminAction[]>("GET", `${ADMIN_OFFICIALS}/${id}/actions`),
+  create: (account: OfficialInput, logo: File | null) => {
+    const form = new FormData();
+    form.append("account", new Blob([JSON.stringify(account)], { type: "application/json" }));
+    if (logo) form.append("file", logo);
+    return request<{ id: string }>("POST", ADMIN_OFFICIALS, form);
+  },
+  update: (id: string, body: OfficialInput) => request("PUT", `${ADMIN_OFFICIALS}/${id}`, body),
+  changeLogo: (id: string, file: File) => request("PUT", `${ADMIN_OFFICIALS}/${id}/logo`, fileForm(file)),
+  changeLeader: (id: string, studentId: string) => request("PUT", `${ADMIN_OFFICIALS}/${id}/leader`, { studentId }),
+  addOperator: (id: string, studentId: string) => request("POST", `${ADMIN_OFFICIALS}/${id}/operators`, { studentId }),
+  removeOperator: (id: string, memberId: string) => request("DELETE", `${ADMIN_OFFICIALS}/${id}/operators/${memberId}`),
+  stop: (id: string, reason: string) => request("POST", `${ADMIN_OFFICIALS}/${id}/stop`, { reason }),
+  resume: (id: string) => request("POST", `${ADMIN_OFFICIALS}/${id}/resume`),
+  remove: (id: string) => request("DELETE", `${ADMIN_OFFICIALS}/${id}`),
+  restore: (id: string) => request("POST", `${ADMIN_OFFICIALS}/${id}/restore`),
+  /** 되돌릴 수 없다 */
+  purge: (id: string, reason: string) => request("POST", `${ADMIN_OFFICIALS}/${id}/purge`, { reason }),
+  handleReports: (id: string) => request("PUT", `${ADMIN_OFFICIALS}/${id}/reports`),
+  hide: (target: FeedTarget, id: string, reason: string) => request("POST", `${ADMIN_OFFICIALS}/contents/${target}/${id}/hide`, { reason }),
+  show: (target: FeedTarget, id: string) => request("POST", `${ADMIN_OFFICIALS}/contents/${target}/${id}/show`),
+  fileUrl: (target: FeedTarget, id: string, { id: fileId, url }: Attachment) => (url ? adminFileUrl(url) : `${BASE_URL}${FEED_REPORTS}/${target}/${id}/files/${fileId}/content`),
+};
+
 /** 신고된 공개 프로필 하나. */
 export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "handledAt" | "handledBy"> & {
   memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; avatar: AvatarCode;
@@ -1863,7 +1929,7 @@ export const reportedFileUrl = (report: ReportedContent | ReportedMessage, fileI
 export const adminFileUrl = (url: string) => (url.startsWith("/") ? BASE_URL + url : url);
 export const handleReport = (content: ReportTarget, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
-export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "author" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null; emoticon: SentEmoticon | null };
+export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; emoticon: SentEmoticon | null };
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; documentCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>

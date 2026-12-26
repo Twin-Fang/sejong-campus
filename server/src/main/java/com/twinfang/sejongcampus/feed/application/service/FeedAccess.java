@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository.Author;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -15,22 +16,24 @@ class FeedAccess {
 
   private final FeedTargetRepository targetRepository;
 
-  /** 볼 수 있으면 올린 학생의 id를 준다 */
-  UUID requireVisible(FeedTarget target, UUID id, UUID viewerId) {
+  Author requireVisible(FeedTarget target, UUID id, UUID viewerId) {
     return targetRepository.findVisibleAuthor(target, id, viewerId).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
-  void requireMine(FeedTarget target, UUID id, UUID memberId) {
-    if (!requireVisible(target, id, memberId).equals(memberId)) {
+  /** 내가 올렸거나 내가 맡은 단체가 올린 것 */
+  Author requireMine(FeedTarget target, UUID id, UUID memberId) {
+    Author author = requireVisible(target, id, memberId);
+    if (!author.mine()) {
       throw new CustomException(ErrorCode.FORBIDDEN);
     }
+    return author;
   }
 
-  UUID requireOthers(FeedTarget target, UUID id, UUID memberId) {
-    UUID authorId = requireVisible(target, id, memberId);
-    if (authorId.equals(memberId)) {
+  Author requireOthers(FeedTarget target, UUID id, UUID memberId) {
+    Author author = requireVisible(target, id, memberId);
+    if (author.mine()) {
       throw new CustomException(ErrorCode.OWN_CONTENT);
     }
-    return authorId;
+    return author;
   }
 }

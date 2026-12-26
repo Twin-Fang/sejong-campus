@@ -17,8 +17,12 @@ public class FeedNotificationRepository {
   public record Likes(String latestName, int count) {
   }
 
-  /** parentAuthorId는 답글일 때만 있다 */
-  public record WrittenComment(UUID postId, UUID postAuthorId, UUID authorId, String authorName, UUID parentAuthorId) {
+  /**
+   * author는 실제로 쓴 학생이고, 받는 학생이 자기 댓글의 알림을 받지 않게 거를 때만 쓴다. fromAccount면 authorName이 단체의 이름이다.
+   * postReceiverId와 parentReceiverId는 단체의 이름으로 올린 것이면 올린 뒤로 계속 맡고 있는 학생이다. parent는 답글일 때만 있다
+   */
+  public record WrittenComment(UUID postId, UUID authorId, String authorName, boolean fromAccount, UUID postReceiverId, String postAccountName,
+      UUID parentReceiverId, String parentAccountName) {
   }
 
   /** 글을 올린 학생이 볼 수 있는 학생의 좋아요만 센다. 하나도 없으면 비어 있다 */
@@ -33,11 +37,19 @@ public class FeedNotificationRepository {
 
   public Optional<WrittenComment> findComment(UUID commentId) {
     return jdbcClient.sql("""
-            SELECT p.id AS post_id, p.member_id AS post_author_id, m.id AS author_id, m.name AS author_name, parent.member_id AS parent_author_id
-            FROM feed_comment c JOIN feed_post p ON p.id = c.post_id JOIN member m ON m.id = c.member_id
-            LEFT JOIN feed_comment parent ON parent.id = c.parent_id WHERE c.id = :commentId""")
+            SELECT p.id AS post_id, coalesce(c.member_id, c.posted_by) AS author_id, coalesce(a.name, m.name) AS author_name, a.id IS NOT NULL AS from_account,
+              %s AS post_receiver_id, pa.name AS post_account_name, %s AS parent_receiver_id, ra.name AS parent_account_name
+            FROM feed_comment c JOIN feed_post p ON p.id = c.post_id LEFT JOIN feed_comment r ON r.id = c.parent_id
+              LEFT JOIN member m ON m.id = c.member_id LEFT JOIN official_account a ON a.id = c.account_id
+              LEFT JOIN official_account pa ON pa.id = p.account_id LEFT JOIN official_account ra ON ra.id = r.account_id
+            WHERE c.id = :commentId AND (m.id IS NOT NULL OR a.id IS NOT NULL)""".formatted(receiver("p"), receiver("r")))
         .param("commentId", commentId)
         .query(WrittenComment.class)
         .optional();
+  }
+
+  private String receiver(String alias) {
+    return "coalesce(%1$s.member_id, (SELECT o.member_id FROM official_operator o WHERE o.account_id = %1$s.account_id AND o.member_id = %1$s.posted_by))"
+        .formatted(alias);
   }
 }

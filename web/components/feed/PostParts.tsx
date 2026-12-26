@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import { Sheet } from "@/components/community/Sheet";
 import { Icon, playHit } from "@/components/Icon";
+import { AuthorFace, AuthorName, UploadedBy } from "@/components/official/Author";
 import { putFeedPost, setFeedSave, setLike, type FeedPost } from "@/lib/api";
 import { ago, attempt } from "@/lib/community";
 import { markGone, patchPost, ratioOf } from "@/lib/feed";
+import { authorLabel, authorPath } from "@/lib/official";
 import { toast } from "@/lib/toast";
 import { AudiencePicker } from "./AudiencePicker";
 import s from "./feed.module.css";
@@ -28,21 +29,21 @@ function EditSheet({ post, onClose }: { post: FeedPost; onClose: () => void }) {
   return (
     <Sheet title="글 고치기" onClose={onClose} action={<Button variant="danger" disabled={busy} onClick={save}>저장하기</Button>}>
       <textarea className={s.edit} aria-label="글" placeholder="어떤 사진인지 적어 보세요" maxLength={2000} rows={3} value={content} onChange={(e) => setContent(e.target.value)} />
-      <AudiencePicker value={audience} onChange={setAudience} />
+      {post.author.official ? null : <AudiencePicker value={audience} onChange={setAudience} />}
     </Sheet>
   );
 }
 
-/** 올린 학생과 점 세 개. 지우거나 차단하면 onGone을 부른다 */
+/** 올린 학생이나 단체와 점 세 개. 지우거나 차단하면 onGone을 부른다 */
 export function PostHead({ post, onGone }: { post: FeedPost; onGone?: () => void }) {
   const [editing, setEditing] = useState(false), { author } = post;
   return (
     <header className={s.by}>
-      <Link href={`/members/${author.memberId}`} className={s.byLink}>
-        <Avatar code={author.avatar} size={36} />
-        <span><b>{author.name}</b><small>{[author.major, ago(post.createdAt)].filter(Boolean).join(" · ")}{post.audience === "FRIENDS" ? <> · <OnlyFriends /></> : null}</small></span>
+      <Link href={authorPath(author)} className={s.byLink}>
+        <AuthorFace author={author} size={36} />
+        <span><b><AuthorName author={author} /></b><small>{[author.major, ago(post.createdAt)].filter(Boolean).join(" · ")}{post.audience === "FRIENDS" ? <> · <OnlyFriends /></> : null}</small></span>
       </Link>
-      <ContentMenu target={{ kind: "feedPosts", id: post.id }} mine={post.mine} anonymous={false} onEdit={() => setEditing(true)} onGone={() => { onGone?.(); markGone(post.mine ? post.id : author.memberId); }} />
+      <ContentMenu target={{ kind: "feedPosts", id: post.id }} mine={post.mine} anonymous={false} official={!!author.official} onEdit={() => setEditing(true)} onGone={() => { onGone?.(); markGone(post.mine ? post.id : author.memberId); }} />
       {editing ? <EditSheet post={post} onClose={() => setEditing(false)} /> : null}
     </header>
   );
@@ -65,7 +66,7 @@ export function Photos({ post, at, onAt, href, lazy }: { post: FeedPost; at: num
     <div className={s.photos} style={{ "--ratio": ratioOf(post.ratio) } as React.CSSProperties}>
       <ul ref={track} onScroll={settle}>
         {photos.map((it, i) => {
-          const photo = <Photo photo={it} lazy={lazy} alt={`${author.name} 님의 사진${photos.length > 1 ? ` ${i + 1}` : ""}`} />;
+          const photo = <Photo photo={it} lazy={lazy} alt={`${authorLabel(author)}의 사진${photos.length > 1 ? ` ${i + 1}` : ""}`} />;
           return <li key={it.id}>{href ? <Link href={href} scroll={false} tabIndex={i === at ? undefined : -1} onClick={(e) => e.currentTarget.focus({ preventScroll: true })}>{photo}</Link> : photo}</li>;
         })}
       </ul>
@@ -79,6 +80,9 @@ export function Photos({ post, at, onAt, href, lazy }: { post: FeedPost; at: num
     </div>
   );
 }
+
+/** 글 아래에 두는, 실제로 올린 학생 */
+export const PostUploader = ({ post }: { post: FeedPost }) => <UploadedBy uploader={post.uploader} />;
 
 /** 좋아요, 댓글, 저장. 좋아요와 저장은 바로 바뀌고 요청이 실패하면 되돌린다. onComment가 없으면 댓글은 글로 가는 링크다 */
 export function PostActions({ post, at, onComment }: { post: FeedPost; at: number; onComment?: () => void }) {

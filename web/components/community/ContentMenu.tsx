@@ -12,11 +12,11 @@ import s from "./community.module.css";
 type Step = "menu" | "report" | "block" | "delete";
 type Kind = CommunityTarget["kind"];
 
-const NOUNS: Record<Kind, string> = { posts: "글을", comments: "댓글을", feedPosts: "글을", feedComments: "댓글을", stories: "스토리를", members: "프로필을" };
+const NOUNS: Record<Kind, string> = { posts: "글을", comments: "댓글을", feedPosts: "글을", feedComments: "댓글을", stories: "스토리를", members: "프로필을", accounts: "계정을" };
 const DELETES: Partial<Record<Kind, string>> = { posts: "글에 달린 댓글도 함께 지워요. 되돌릴 수 없어요.", feedPosts: "사진과 댓글도 함께 지워요. 되돌릴 수 없어요." };
 
 /** 글이나 댓글의 점 세 개. 내 것이면 고치기와 지우기, 남의 것이면 신고와 차단이 나온다. onGone은 지우거나 차단해서 더 볼 수 없을 때 부른다. 올린 뒤에 고칠 수 없는 것이면 onEdit을 빼고, 남의 것인데 신고할 것이 없으면 reportable을 끈다. onToggle은 창이 열리고 닫힐 때 부른다. 지우는 방법이 다르면 onDelete를, 함께 지우는 것이 댓글이 아니면 deleteDesc를 준다. */
-export function ContentMenu({ target, mine, anonymous, reportable = true, onEdit, onGone, onToggle, onDelete, deleteDesc }: { target: CommunityTarget; mine: boolean; anonymous: boolean; reportable?: boolean; onEdit?: () => void; onGone: () => void; onToggle?: (open: boolean) => void; onDelete?: () => Promise<unknown>; deleteDesc?: string }) {
+export function ContentMenu({ target, mine, anonymous, reportable = true, onEdit, onGone, onToggle, onDelete, deleteDesc, official = false }: { /** 단체의 이름으로 올린 것이나 단체의 프로필인지 */ official?: boolean; target: CommunityTarget; mine: boolean; anonymous: boolean; reportable?: boolean; onEdit?: () => void; onGone: () => void; onToggle?: (open: boolean) => void; onDelete?: () => Promise<unknown>; deleteDesc?: string }) {
   const [step, setStep] = useState<Step | null>(null), [busy, setBusy] = useState(false);
   const close = () => { setStep(null); onToggle?.(false); }, noun = NOUNS[target.kind];
   async function run(action: () => Promise<unknown>, done: string, after?: () => void) {
@@ -32,7 +32,7 @@ export function ContentMenu({ target, mine, anonymous, reportable = true, onEdit
       {step === "menu" ? (
         <Sheet key="menu" title="무엇을 할까요?" onClose={close}>
           {mine ? <>{onEdit ? <button type="button" onClick={() => { close(); onEdit(); }}>고치기</button> : null}<button type="button" onClick={() => setStep("delete")}>지우기</button></>
-            : <>{reportable ? <button type="button" onClick={() => setStep("report")}>신고하기</button> : null}<button type="button" onClick={() => setStep("block")}>이 학생 차단하기</button></>}
+            : <>{reportable ? <button type="button" onClick={() => setStep("report")}>신고하기</button> : null}<button type="button" onClick={() => setStep("block")}>{official ? "이 계정 차단하기" : "이 학생 차단하기"}</button></>}
         </Sheet>
       ) : null}
       {step === "report" ? (
@@ -41,12 +41,12 @@ export function ContentMenu({ target, mine, anonymous, reportable = true, onEdit
         </Sheet>
       ) : null}
       {step === "block" ? (
-        <Sheet key="block" title="이 학생을 차단할까요?" onClose={close}
-          desc={target.kind.startsWith("feed") || target.kind === "stories" || target.kind === "members" ? "이 학생의 사진과 스토리, 이름을 보이고 쓴 글과 댓글이 보이지 않아요. 내 정보에서 언제든 풀 수 있어요." : `이 학생이 ${anonymous ? "익명으로 쓴" : "익명이 아닌 이름으로 쓴"} 글과 댓글이 보이지 않아요. 내 정보에서 언제든 풀 수 있어요.`}
+        <Sheet key="block" title={official ? "이 계정을 차단할까요?" : "이 학생을 차단할까요?"} onClose={close}
+          desc={official ? "이 단체의 사진과 스토리, 댓글이 보이지 않고 팔로우도 끊어요. 내 정보에서 언제든 풀 수 있어요." : target.kind.startsWith("feed") || target.kind === "stories" || target.kind === "members" ? "이 학생의 사진과 스토리, 이름을 보이고 쓴 글과 댓글이 보이지 않아요. 내 정보에서 언제든 풀 수 있어요." : `이 학생이 ${anonymous ? "익명으로 쓴" : "익명이 아닌 이름으로 쓴"} 글과 댓글이 보이지 않아요. 내 정보에서 언제든 풀 수 있어요.`}
           action={<Button variant="danger" disabled={busy} onClick={() => run(() => blockAuthor(target), "차단했어요", onGone)}>차단하기</Button>} />
       ) : null}
       {step === "delete" ? (
-        <Sheet key="delete" title={`이 ${noun} 지울까요?`} desc={deleteDesc ?? DELETES[target.kind] ?? "되돌릴 수 없어요."} onClose={close}
+        <Sheet key="delete" title={`이 ${noun} 지울까요?`} desc={deleteDesc ?? (official ? "단체의 프로필과 피드에서 사라져요. 되돌릴 수 없어요." : undefined) ?? DELETES[target.kind] ?? "되돌릴 수 없어요."} onClose={close}
           action={<Button variant="danger" disabled={busy} onClick={() => run(onDelete ?? (() => deleteContent(target)), `${noun} 지웠어요`, onGone)}>지우기</Button>} />
       ) : null}
     </>
