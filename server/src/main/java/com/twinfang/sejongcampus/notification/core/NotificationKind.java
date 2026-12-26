@@ -36,6 +36,7 @@ public enum NotificationKind {
   LEAVE_AND_RETURN(NotificationDomain.ACADEMIC, "휴학·복학", true),
   GRADE(NotificationDomain.ACADEMIC, "성적 열람", true),
   CLASS_START(NotificationDomain.ACADEMIC, "수업 시작 10분 전", true),
+  CLASSROOM_PERMIT(NotificationDomain.ACADEMIC, "예약한 강의실의 사용허가서", true),
   UPCOMING_NOTICE(NotificationDomain.ACADEMIC, "곧 올라올 학사 공지", true),
   COURSE_NOTICE(NotificationDomain.COURSE, "새 공지", true),
   COURSE_MATERIAL(NotificationDomain.COURSE, "새 자료", true),

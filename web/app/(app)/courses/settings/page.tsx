@@ -12,9 +12,10 @@ import { SwitchRow } from "@/components/course/SwitchRow";
 import s from "@/components/course/course.module.css";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
-import { changeCourseInfo, changeNotificationSettings, disconnectEcampus, getEcampusCourses, getNotificationSettings, type CourseInfo } from "@/lib/api";
+import { changeCourseInfo, disconnectEcampus, getEcampusCourses, getNotificationSettings, type CourseInfo } from "@/lib/api";
 import { attempt } from "@/lib/community";
 import { alarmSummary, COURSE_INFO, COURSES } from "@/lib/ecampus";
+import { changeKind } from "@/lib/notificationSettings";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 
@@ -38,11 +39,7 @@ export default function CourseSettingsPage() {
     await attempt(async () => { const next = await action(); setChanged({ ...now!, ...next }); });
     setBusy(false);
   }
-  // 묶음이 꺼져 있으면 하나를 켤 때 묶음도 켜고, 함께 켜지면 안 되는 나머지는 끈다
-  const toggle = (code: string, on: boolean) => run(async () => {
-    const kinds = course!.enabled ? { [code]: on } : Object.fromEntries(course!.kinds.map((it) => [it.code, it.code === code]));
-    return { settings: await changeNotificationSettings({ kinds, ...(!course!.enabled && { domains: { [DOMAIN]: true } }) }) };
-  });
+  const toggle = (code: string, on: boolean) => run(async () => ({ settings: await changeKind(settings, DOMAIN, code, on) }));
   async function disconnect() {
     setBusy(true);
     if (await attempt(disconnectEcampus)) { toast("연결을 끊고 가져온 것을 지웠어요", "undone"); router.replace(COURSES); }
