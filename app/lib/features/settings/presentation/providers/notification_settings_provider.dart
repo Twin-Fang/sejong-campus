@@ -28,10 +28,16 @@ class NotificationSettingsNotifier extends AsyncNotifier<NotificationSettings?> 
     () => _repository.setDomain(code, enabled),
   );
 
-  Future<void> setKind(String domainCode, String code, bool enabled) => _change(
-    (settings) => settings.withDomain(domainCode, (domain) => domain.withKind(code, enabled)),
-    () => _repository.setKind(code, enabled),
-  );
+  /// 묶음이 꺼져 있으면 하나를 켤 때 묶음도 켜고, 함께 켜지면 안 되는 나머지는 끈다.
+  Future<void> setKind(String domainCode, String code, bool enabled) async {
+    final domain = state.value?.domains.where((it) => it.code == domainCode).firstOrNull;
+    if (domain == null) return;
+    final kinds = domain.enabled ? {code: enabled} : {for (final kind in domain.kinds) kind.code: kind.code == code};
+    await _change(
+      (settings) => settings.withDomain(domainCode, (domain) => domain.withEnabled(true).withKinds(kinds)),
+      () => _repository.setKinds(kinds, enabledDomain: domain.enabled ? null : domainCode),
+    );
+  }
 
   Future<void> setQuiet(QuietHours quiet) =>
       _change((settings) => settings.copyWith(quiet: quiet), () => _repository.setQuiet(quiet));

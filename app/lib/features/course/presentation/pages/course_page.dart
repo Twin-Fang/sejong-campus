@@ -14,14 +14,18 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
+import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/content_menu.dart' show morePath;
 import '../../../group_chat/presentation/widgets/course_chat_row.dart';
 import '../../../home/presentation/widgets/home_section.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
+import '../../../notifications/presentation/widgets/notification_button.dart' show bellPath;
+import '../../../settings/presentation/providers/notification_settings_provider.dart';
 import '../../domain/entities/course.dart';
 import '../course_labels.dart';
 import '../providers/course_data_providers.dart';
+import '../widgets/course_alarm_sheet.dart';
 import '../widgets/post_rows.dart';
 import '../widgets/task_sheet.dart';
 
@@ -45,6 +49,19 @@ class CoursePage extends ConsumerWidget {
     open ? await openLink(context, course.url) : await context.push('/courses/settings');
   }
 
+  /// 이 과목의 알림을 고른다. 알림 설정은 누를 때 받는다.
+  Future<void> _alarm(BuildContext context, WidgetRef ref, Course course) async {
+    // 창을 여는 동안 받은 설정을 버리지 않게 붙잡아 둔다
+    final settings = ref.listenManual(notificationSettingsProvider.future, (_, _) {});
+    try {
+      if (!await attempt(context, settings.read) || !context.mounted) return;
+      final goesToSettings = await showCourseAlarmSheet(context, course, linked: true);
+      if (goesToSettings && context.mounted) await context.push('/courses/settings');
+    } finally {
+      settings.close();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(courseDetailProvider(id));
@@ -52,9 +69,9 @@ class CoursePage extends ConsumerWidget {
     final course = detail?.course;
     return BackScaffold(
       title: course?.name ?? '과목',
-      subtitle: course == null ? null : courseAboutText(course),
       actions: [
-        if (course != null)
+        if (course != null) ...[
+          IconButton(tooltip: '과목 알림', onPressed: () => _alarm(context, ref, course), icon: const LineIcon(bellPath)),
           Padding(
             padding: const EdgeInsets.only(right: AppSpace.s8),
             child: IconButton(
@@ -63,6 +80,7 @@ class CoursePage extends ConsumerWidget {
               icon: const LineIcon(morePath, size: 20),
             ),
           ),
+        ],
       ],
       body: detail != null
           ? _Body(detail)
@@ -112,8 +130,9 @@ class _BodyState extends State<_Body> {
 
   @override
   Widget build(BuildContext context) {
-    final (:course, :todos, :notices, :noticeCount, :materials, :materialCount) = widget.detail;
+    final (:course, :hiddenInfo, :todos, :notices, :noticeCount, :materials, :materialCount) = widget.detail;
     final textTheme = Theme.of(context).textTheme;
+    final about = courseAboutText(course, hiddenInfo);
     final shown = _isOpen ? todos : [...todos.take(_todoPreview)];
     Widget posts(CoursePostKind kind, String path, List<CoursePost> rows, int count) => HomeSection(
       title: kind.label,
@@ -123,6 +142,11 @@ class _BodyState extends State<_Body> {
     );
     return ListView(
       children: [
+        if (about.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s8),
+            child: Text(keepWords(about), style: textTheme.bodyMedium),
+          ),
         if ((course.courseNumber, course.section) case (final number?, final section?))
           CourseChatRow(courseNumber: number, section: section),
         HomeSection(

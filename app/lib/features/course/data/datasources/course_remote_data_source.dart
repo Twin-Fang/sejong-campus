@@ -18,5 +18,8 @@ class CourseRemoteDataSource {
 
   Future<void> put(String path, [Map<String, Object?>? query]) => _dio.put<void>('$_path$path', queryParameters: query);
 
+  Future<Map<String, dynamic>> patch(String path, Map<String, Object?> body) async =>
+      (await _dio.patch<Map<String, dynamic>>('$_path$path', data: body)).data!;
+
   Future<void> delete(String path) => _dio.delete<void>('$_path$path');
 }
