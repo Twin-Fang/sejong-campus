@@ -34,7 +34,10 @@ public class PrizeService {
 
   public GifticonResponse getGifticon(UUID promotionId, UUID memberId) {
     WinnerRow winner = requireReceived(promotionId, memberId);
-    GifticonRow gifticon = gifticonRepository.find(winner.gifticonId()).filter(it -> it.erasedAt() == null).orElseThrow(this::notFound);
+    GifticonRow gifticon = gifticonRepository.find(winner.gifticonId()).orElseThrow(this::notFound);
+    if (gifticon.erasedAt() != null) {
+      throw new CustomException(ErrorCode.PROMOTION_GIFTICON_ERASED);
+    }
     String code = gifticon.codeEncrypted() == null ? null : prizeSecrets.decryptCode(gifticon.id(), gifticon.codeEncrypted());
     return new GifticonResponse(winner.prizeName(), code, code == null, winner.usePlace(), winner.useUntil(), winner.usedAt() != null);
   }
