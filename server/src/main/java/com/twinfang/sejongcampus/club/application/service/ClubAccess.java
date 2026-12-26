@@ -44,15 +44,21 @@ public class ClubAccess {
     return clubMemberRepository.findGrade(clubId, memberId).orElseThrow(() -> new CustomException(ErrorCode.CLUB_MANAGER_ONLY));
   }
 
+  /** 회장과 부회장. 세종캠퍼스가 보내는 안내를 본다 */
+  ClubGrade requireLeader(UUID clubId, UUID memberId) {
+    ClubGrade grade = requireManager(clubId, memberId);
+    if (grade == ClubGrade.STAFF) {
+      throw new CustomException(ErrorCode.CLUB_LEADER_ONLY);
+    }
+    return grade;
+  }
+
   /**
    * 운영진을 정하거나 권한을 바꾸거나 뺄 수 있는지 확인한다. next가 null이면 빼는 일이다.
    * 부회장은 부원과 STAFF만 STAFF로 정하거나 뺄 수 있다. 회장이 자기 권한을 내려놓으려면 다른 사람을 회장으로 정해야 한다
    */
   void requireGradeChange(UUID clubId, UUID managerId, UUID targetId, ClubGrade next) {
-    ClubGrade mine = requireManager(clubId, managerId);
-    if (mine == ClubGrade.STAFF) {
-      throw new CustomException(ErrorCode.CLUB_LEADER_ONLY);
-    }
+    ClubGrade mine = requireLeader(clubId, managerId);
     if (mine == ClubGrade.PRESIDENT) {
       if (managerId.equals(targetId) && next != ClubGrade.PRESIDENT) {
         throw new CustomException(ErrorCode.CLUB_PRESIDENT_CANNOT_LEAVE);

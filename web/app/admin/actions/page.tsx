@@ -7,6 +7,7 @@ import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
 
 const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPEND: "정지했어요", LIFT: "정지를 풀었어요", WITHDRAW: "탈퇴시켰어요", RESET_QUESTIONS: "질문 횟수를 초기화했어요", LOGIN_UNLOCK: "로그인 제한을 풀었어요", PUSH_TEST: "테스트 푸시를 보냈어요", ALERT_CONTACT_UPDATE: "관리자 알림 받는 사람을 바꿨어요",
+  APP_ADMIN_ADD: "앱 관리자로 등록했어요", APP_ADMIN_REMOVE: "앱 관리자에서 뺐어요",
   EXAM_REMOVE: "족보를 삭제했어요", EXAM_HIDE: "족보를 숨겼어요", EXAM_RESTORE: "족보를 문제없음으로 뒀어요",
   CHAT_VIEW: "채팅 대화를 봤어요", CHAT_HIDE: "채팅 메시지를 숨겼어요", CHAT_RESTORE: "채팅 메시지를 다시 보이게 했어요", CHAT_DISMISS: "채팅 신고를 문제없음으로 뒀어요",
   POST_HIDE: "커뮤니티 글을 숨겼어요", POST_RESTORE: "커뮤니티 글을 다시 보이게 했어요", POST_DISMISS: "커뮤니티 글 신고를 문제없음으로 뒀어요",
@@ -21,7 +22,7 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   CREDIT_GIVE: "크레딧을 줬어요", CREDIT_TAKE: "크레딧을 회수했어요", PAYMENT_REFUND: "결제를 환불했어요",
   CLUB_MEMBER_ADD: "동아리 부원으로 넣었어요", CLUB_MEMBER_REMOVE: "동아리 부원에서 뺐어요", CLUB_MANAGER_REMOVE: "동아리 운영진에서 뺐어요", ENTRY_GROUP_MANAGER_ADD: "행사 단체를 맡겼어요", ENTRY_GROUP_MANAGER_REMOVE: "행사 단체를 맡은 사람에서 뺐어요",
   CLUB_APPLICATION_APPROVED: "동아리 운영진 신청을 승인했어요", CLUB_APPLICATION_REJECTED: "동아리 운영진 신청을 돌려보냈어요",
-  CLUB_MANAGER_CHANGE: "동아리 운영진의 권한을 정했어요", CLUB_ROSTER_EDIT: "동아리 명부를 고쳤어요", CLUB_ROSTER_RESET: "동아리 명부를 학교 정보로 되돌렸어요", CLUB_ROSTER_RESOLVE: "동아리 명부의 고칠 점을 끝냈어요",
+  CLUB_MANAGER_CHANGE: "동아리 운영진의 권한을 정했어요", CLUB_ROSTER_EDIT: "동아리 명부를 고쳤어요", CLUB_ROSTER_PHONE: "동아리 명부의 전화번호를 고쳤어요", CLUB_ROSTER_RESET: "동아리 명부를 학교 정보로 되돌렸어요", CLUB_ROSTER_RESOLVE: "동아리 명부의 고칠 점을 끝냈어요",
   CLUB_RECRUIT_VIEW: "동아리 지원서를 봤어요", CLUB_RECRUIT_DECIDE: "동아리 지원서의 합격 여부를 정했어요", CLUB_RECRUIT_MEMO: "동아리 지원서의 메모를 고쳤어요",
   INQUIRY_OPEN: "문의를 처리 전으로 돌렸어요", INQUIRY_IN_PROGRESS: "문의를 처리 중으로 바꿨어요", INQUIRY_DONE: "문의를 처리함으로 바꿨어요", INQUIRY_ANSWER: "문의에 답변했어요",
   SHOWCASE_PENDING: "세종 앱 모음 신청을 처리 전으로 돌렸어요", SHOWCASE_APPROVED: "세종 앱 모음에 공개했어요", SHOWCASE_REJECTED: "세종 앱 모음 신청을 돌려보냈어요", SHOWCASE_HIDDEN: "세종 앱 모음에서 숨겼어요",
@@ -36,6 +37,8 @@ const SITE_TYPE: Record<string, string> = {
   CLUB_EVENT_CREATE: "동아리 행사를 만들었어요", CLUB_EVENT_UPDATE: "동아리 행사를 고쳤어요", CLUB_EVENT_CANCEL: "동아리 행사를 취소했어요", CLUB_EVENT_DELETE: "동아리 행사를 지웠어요", CLUB_EVENT_REMIND: "동아리 행사를 다시 알렸어요",
   CLUB_EVENT_INVITE: "동아리 행사에 다른 동아리를 초대했어요", CLUB_EVENT_CLUB_REMOVE: "동아리 행사에서 다른 동아리를 뺐어요", CLUB_EVENT_ACCEPT: "함께 여는 행사의 초대를 받아들였어요", CLUB_EVENT_DECLINE: "함께 여는 행사의 초대를 거절했어요",
   CLUB_POLL_CREATE: "동아리 투표를 만들었어요", CLUB_POLL_UPDATE: "동아리 투표를 고쳤어요", CLUB_POLL_CLOSE: "동아리 투표를 마감했어요", CLUB_POLL_DELETE: "동아리 투표를 지웠어요", CLUB_POLL_REMIND: "동아리 투표를 다시 알렸어요",
+  CLUB_GUIDE_SEND: "동아리 회장단에게 안내를 보냈어요", CLUB_GUIDE_REMIND: "동아리 회장단에게 안내를 다시 알렸어요", CLUB_GUIDE_DELETE: "동아리 회장단에게 보낸 안내를 지웠어요",
+  CLUB_LEADER_ROOM_CREATE: "동아리 회장단과 채팅방을 열었어요", CLUB_LEADER_ROOM_MESSAGE: "동아리 회장단에게 메시지를 보냈어요", CLUB_LEADER_ROOM_CLOSE: "동아리 회장단과의 채팅방을 닫았어요",
   // 관리자가 쓴 글은 학생이 없다
   CLUB_POST_HIDE: "동아리 글을 숨겼어요", CLUB_POST_RESTORE: "동아리 글을 다시 보이게 했어요",
   CLUB_POST_CREATE: "동아리 글을 올렸어요", CLUB_POST_UPDATE: "동아리 글을 고쳤어요", CLUB_POST_DELETE: "동아리 글을 지웠어요", CLUB_RECRUIT_SEND: "동아리 지원 결과를 보냈어요", CLUB_RECRUIT_DOWNLOAD: "동아리 지원서를 내려받았어요",

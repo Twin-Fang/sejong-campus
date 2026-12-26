@@ -47,6 +47,7 @@ export const pollWaits = (poll: ClubPoll) => !poll.closed && !poll.options.some(
 export function taskRow(clubId: string, { type, id, title }: ClubTask): { title: string; about: string; href: string } {
   const base = `/clubs/${clubId}`;
   if (type === "ROSTER_CONFIRM") return { title: "내 명부 정보", about: "맞는지 확인해 주세요", href: `${base}/roster/me` };
+  if (type === "GUIDE") return { title: title!, about: "세종캠퍼스에서 새 안내를 보냈어요", href: `${base}/manage/guides/${id}` };
   if (type === "POLL_ANSWER") return { title: title!, about: "투표에 답해 주세요", href: `${base}/polls/${id}` };
   return { title: title!, about: type === "EVENT_INVITATION" ? "함께 여는 행사에 초대받았어요" : "참석하는지 알려 주세요", href: `${base}/events/${id}` };
 }
@@ -105,6 +106,8 @@ export const postAbout = (it: ClubPost, today: string) => it.recruitStatus
 
 export const rosterCount = ({ listed, unconfirmed, corrections }: ClubRoster["summary"]) => [`${listed}명`, unconfirmed ? `확인 전 ${unconfirmed}명` : "모두 확인했어요", corrections ? `고칠 점 ${corrections}개` : ""].filter(Boolean).join(" · ");
 export const confirmLabel = ({ confirmed, enrollmentStatus, correction }: ClubRosterEntry) => (confirmed ? `확인했어요${enrollmentStatus ? ` · ${enrollmentStatus}` : ""}` : correction ? "" : "확인 전이에요");
+/** 명부에서 번호를 찾을 때 견줄 글. 붙임표를 빼고 적어도 찾는다 */
+export const phoneWords = (phone: string | null) => (phone ? [phone, phone.replaceAll("-", "")] : []);
 /** 확인을 부탁하면 알림을 받을 사람 수 */
 export const rosterWaiting = ({ entries }: ClubRoster) => entries.filter((it) => !it.confirmed && !it.correction).length;
 

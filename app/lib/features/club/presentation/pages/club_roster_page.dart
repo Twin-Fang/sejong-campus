@@ -89,7 +89,16 @@ class _ClubRosterPageState extends ConsumerState<ClubRosterPage> with OneRequest
     final (:unconfirmed, :corrections, :entries, :excluded, :askedOn) = roster;
     final waiting = entries.where((it) => !it.confirmed && it.correction == null).length;
     final matches = searchMatcher(_query.text);
-    final found = entries.where((it) => matches([it.name, it.studentId, it.track ?? '', it.department ?? '']));
+    final found = entries.where(
+      (it) => matches([
+        it.name,
+        it.studentId,
+        it.track ?? '',
+        it.department ?? '',
+        ?it.phone,
+        ?it.phone?.replaceAll('-', ''),
+      ]),
+    );
     final shown = [...found.where((it) => it.correction != null), ...found.where((it) => it.correction == null)];
     return [
       ClubNote(
@@ -99,14 +108,14 @@ class _ClubRosterPageState extends ConsumerState<ClubRosterPage> with OneRequest
           if (corrections > 0) '고칠 점 $corrections개',
         ].join(' · '),
       ),
-      const ClubNote('재학 상태는 본인이 확인한 뒤에 보여요.'),
+      const ClubNote('전화번호와 재학 상태는 본인이 확인한 뒤에 보여요.'),
       ClubButtons([
         if (waiting > 0)
           isDoneToday(askedOn) ? ('오늘 확인을 부탁했어요', null) : ('확인 부탁하기', isBusy ? null : () => _ask(waiting)),
         ('파일로 내려받기', isBusy ? null : _download),
       ]),
       const SizedBox(height: AppSpace.s8),
-      ClubSearchField(hint: '이름, 학번, 학과', controller: _query, onChanged: (_) => setState(() {})),
+      ClubSearchField(hint: '이름, 학번, 학과, 전화번호', controller: _query, onChanged: (_) => setState(() {})),
       const SizedBox(height: AppSpace.s8),
       if (shown.isEmpty) ClubNote(entries.isEmpty ? '부원을 넣으면 여기에 보여요.' : '맞는 부원을 찾지 못했어요. 다른 낱말로 검색해 보세요.'),
       for (final entry in shown) _row(entry),
@@ -123,6 +132,7 @@ class _ClubRosterPageState extends ConsumerState<ClubRosterPage> with OneRequest
     title: entry.name,
     about: [
       [entry.studentId, ?entry.track, ?entry.department].join(' · '),
+      ?entry.phone,
       if (entry.confirmed) ['확인했어요', ?entry.enrollmentStatus].join(' · ') else if (entry.correction == null) '확인 전이에요',
     ].join('\n'),
     state: entry.correction ?? '',

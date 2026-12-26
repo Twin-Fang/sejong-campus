@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Sheet } from "@/components/community/Sheet";
 import { Face } from "@/components/Face";
 import { Icon } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, type ChatMessage, type ChatParticipant, type ChatReply, type ChatRoom as Room } from "@/lib/api";
@@ -34,7 +35,7 @@ export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; 
   if (!detail) return <section className={s.room} aria-busy="true"><Waiting><div className={s.top}><h2><Skeleton w="9em" /></h2></div><div className={s.log}>{THREE.map((i) => <p key={i} className={s.line}><Skeleton w="50%" h="42px" radius="16" /></p>)}</div></Waiting></section>;
   const { room, participants, pin } = detail, { peer } = room;
   const other = peer === null ? undefined : participants.find((it) => it.id !== room.myParticipantId);
-  const closed = peer === null ? "" : !other ? "상대가 채팅방에서 나갔어요. 지난 대화는 볼 수 있어요." : other.blocked ? "내가 차단한 학생이에요. 내 정보에서 차단을 풀면 다시 대화할 수 있어요." : "";
+  const closed = room.closed ? "세종캠퍼스에서 닫은 채팅방이에요. 지난 대화는 볼 수 있어요." : peer === null ? "" : !other ? "상대가 채팅방에서 나갔어요. 지난 대화는 볼 수 있어요." : other.blocked ? "내가 차단한 학생이에요. 내 정보에서 차단을 풀면 다시 대화할 수 있어요." : "";
   const profile = !other?.blocked && room.peerMemberId ? `/members/${room.peerMemberId}` : null, face = <Face code={room.peerAvatar} size={36} />;
   // 답장을 적는 동안 숨기거나 차단한 메시지면 답장을 그만둔다
   const reply = picked && chat.messages.some((it) => it.id === picked.id && it.type === "MESSAGE") ? picked : null;
@@ -113,7 +114,7 @@ function Log({ chat, room, pinned, participants, profile, onReply }: { /** 1:1 �
         {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} room={room} onGo={setTarget} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
       {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>새 메시지 보기<Icon name="down" size={18} /></button> : null}
-      {picked ? <MessageMenu message={picked} mine={picked.senderId === room.myParticipantId} pinned={picked.id === pinned} onReply={onReply && (() => onReply(picked))} onClose={() => setPicked(null)} /> : null}
+      {picked ? <MessageMenu message={picked} mine={picked.senderId === room.myParticipantId} closed={room.closed} pinned={picked.id === pinned} onReply={onReply && (() => onReply(picked))} onClose={() => setPicked(null)} /> : null}
     </div>
   );
 }
@@ -136,7 +137,7 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
   const day = !before || minute(before).slice(0, 10) !== minute(message).slice(0, 10) ? <p className={s.day}>{fullDay(createdAt)}</p> : null;
   if (type !== "MESSAGE") return <>{day}<p className={s.note}>{noteOf(room.kind, message)}</p></>;
   const starts = !joined(before, message), timed = !joined(message, after) || minute(message) !== minute(after!);
-  const face = <Face code={avatar} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
+  const face = message.official ? <Logo /> : <Face code={avatar} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
   const files = <><Photos message={message} /><Documents message={message} /></>;
   return (
     <>

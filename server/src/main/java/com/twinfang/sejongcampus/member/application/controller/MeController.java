@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.member.application.controller;
 
 import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
+import com.twinfang.sejongcampus.appadmin.application.service.AppAdminService;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.member.application.dto.request.AddInterestRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.AvatarRequest;
@@ -37,6 +38,7 @@ public class MeController {
   private final MemberService memberService;
   private final SessionCookie sessionCookie;
   private final CreditService creditService;
+  private final AppAdminService appAdminService;
 
   @GetMapping
   public MemberResponse getMe(@AuthenticationPrincipal Jwt jwt) {
@@ -85,7 +87,7 @@ public class MeController {
   }
 
   private MemberResponse toResponse(Member member, Jwt jwt) {
-    return MemberResponse.of(member, jwt.getExpiresAt(), creditService.visit(member));
+    return MemberResponse.of(member, jwt.getExpiresAt(), creditService.visit(member), appAdminService.isAdmin(member.getId()));
   }
 
   private UUID memberId(Jwt jwt) {

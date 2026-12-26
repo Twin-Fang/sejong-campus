@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -44,8 +45,8 @@ class RoomMenu extends ConsumerWidget {
   /// 약속을 만드는 화면. 만들 수 없는 방이면 null이다.
   final String? meetPath;
 
-  /// 나가면 어떻게 되는지. 방이 딸린 서비스가 정한다.
-  final String Function() leaveMessage;
+  /// 나가면 어떻게 되는지. 방이 딸린 서비스가 정하고, 스스로 나갈 수 없는 방이면 null을 준다.
+  final String? Function() leaveMessage;
   final VoidCallback onLeft;
 
   ChatRoom get _room => detail.room;
@@ -59,6 +60,7 @@ class RoomMenu extends ConsumerWidget {
       for (final message in ref.read(chatRoomProvider(_room.id)).messages.reversed)
         if (!message.isNote && message.senderId != null && message.senderId != _room.myParticipantId) message,
     ];
+    final leaving = leaveMessage();
     final action = await showChoiceSheet<_Action>(
       context,
       title: '무엇을 할까요?',
@@ -69,7 +71,7 @@ class RoomMenu extends ConsumerWidget {
         if (meetPath != null) (value: _Action.meet, label: '약속 시간 정하기', detail: null),
         if (said.isNotEmpty) (value: _Action.report, label: '신고하기', detail: null),
         if (others.isNotEmpty) (value: _Action.block, label: _room.isGroup ? '차단하기' : '이 학생 차단하기', detail: null),
-        (value: _Action.leave, label: '채팅방 나가기', detail: null),
+        if (leaving != null) (value: _Action.leave, label: '채팅방 나가기', detail: null),
       ],
     );
     if (action == null || !context.mounted) return;
@@ -85,7 +87,7 @@ class RoomMenu extends ConsumerWidget {
       case _Action.block:
         await _block(context, ref, others);
       case _Action.leave:
-        await _leave(context, ref);
+        await _leave(context, ref, leaving!);
     }
   }
 
@@ -110,9 +112,23 @@ class RoomMenu extends ConsumerWidget {
                     spacing: AppSpace.s12,
                     children: [
                       AvatarImage(one.avatar, size: 44),
-                      Expanded(child: Text(one.name, style: Theme.of(context).textTheme.bodyLarge)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(one.name, style: Theme.of(context).textTheme.bodyLarge),
+                            // 여러 동아리를 맡으면 표시가 길어 이름 아래에 적는다
+                            if (_room.isOfficial && one.badge != null)
+                              Text(keepWords(one.badge!), style: Theme.of(context).textTheme.bodyMedium),
+                          ],
+                        ),
+                      ),
                       Text(
-                        [?one.badge, if (one.id == _room.myParticipantId) '나', if (one.blocked) '차단했어요'].join(' · '),
+                        [
+                          if (!_room.isOfficial) ?one.badge,
+                          if (one.id == _room.myParticipantId) '나',
+                          if (one.blocked) '차단했어요',
+                        ].join(' · '),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
@@ -165,13 +181,8 @@ class RoomMenu extends ConsumerWidget {
     if (done && context.mounted) showNotice(context, '차단했어요');
   }
 
-  Future<void> _leave(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: '채팅방에서 나갈까요?',
-      message: leaveMessage(),
-      confirmLabel: '나가기',
-    );
+  Future<void> _leave(BuildContext context, WidgetRef ref, String message) async {
+    final confirmed = await showConfirmDialog(context, title: '채팅방에서 나갈까요?', message: message, confirmLabel: '나가기');
     if (!confirmed || !context.mounted) return;
     if (!await attempt(context, ref.read(chatRoomProvider(_room.id).notifier).leave) || !context.mounted) return;
     showNotice(context, '채팅방에서 나갔어요');

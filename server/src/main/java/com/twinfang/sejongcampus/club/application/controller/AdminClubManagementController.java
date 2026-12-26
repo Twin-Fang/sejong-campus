@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.club.application.controller;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubManagerRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterEditRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterPhoneRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubInviteResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterAskedResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterResponse;
@@ -77,6 +78,13 @@ public class AdminClubManagementController {
   public void editRoster(@PathVariable UUID clubId, @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
       @Valid @RequestBody ClubRosterEditRequest request) {
     managementService.editRoster(clubId, id, request, adminName(jwt));
+  }
+
+  @PutMapping("/roster/{id}/phone")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void changeRosterPhone(@PathVariable UUID clubId, @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+      @Valid @RequestBody ClubRosterPhoneRequest request) {
+    managementService.changeRosterPhone(clubId, id, request.phone(), adminName(jwt));
   }
 
   @DeleteMapping("/roster/{id}/edit")

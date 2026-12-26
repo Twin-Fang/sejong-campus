@@ -52,7 +52,7 @@ public class InquiryService {
     Inquiry inquiry = inquiryRepository.save(new Inquiry(memberId, request));
     inquiryImages.attach(inquiry, request.imageFileIds());
     if (request.type() == InquiryType.BUG) {
-      eventPublisher.publishEvent(new BugReported());
+      eventPublisher.publishEvent(new BugReported(inquiry.getId()));
     }
     return inquiryImages.withImages(inquiry);
   }

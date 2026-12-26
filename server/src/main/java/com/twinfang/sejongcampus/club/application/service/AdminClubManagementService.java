@@ -72,6 +72,11 @@ public class AdminClubManagementService {
     record(adminName, AdminActionType.CLUB_ROSTER_EDIT, clubRosterService.edit(clubId, id, request), clubId);
   }
 
+  /** 기록에는 누구의 번호를 고쳤는지만 남기고 번호는 적지 않는다 */
+  public void changeRosterPhone(UUID clubId, UUID id, String phone, String adminName) {
+    record(adminName, AdminActionType.CLUB_ROSTER_PHONE, clubRosterService.changePhone(clubId, id, phone), clubId);
+  }
+
   public void resetRoster(UUID clubId, UUID id, String adminName) {
     record(adminName, AdminActionType.CLUB_ROSTER_RESET, clubRosterService.reset(clubId, id), clubId);
   }

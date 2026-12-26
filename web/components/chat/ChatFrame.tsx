@@ -15,7 +15,7 @@ import s from "./chat.module.css";
 import { CourseRooms } from "./CourseRooms";
 
 const TABS: { value: ChatDomain | null; label: string }[] = [{ value: null, label: "모두" }, { value: "COURSE", label: "과목" }, { value: "TEAM", label: "팀" }, { value: "FRIEND", label: "친구" }, { value: "MARKET", label: "장터" }, { value: "CLUB", label: "동아리" }];
-const KINDS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터", MARKET_GROUP: "장터", CLUB_GROUP: "동아리", FRIEND_DIRECT: "친구", COURSE_GROUP: "과목 채팅", TEAM_GROUP: "팀 채팅" };
+const KINDS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터", MARKET_GROUP: "장터", CLUB_GROUP: "동아리", CLUB_LEADER_GROUP: "동아리 회장단", FRIEND_DIRECT: "친구", COURSE_GROUP: "과목 채팅", TEAM_GROUP: "팀 채팅" };
 
 const EMPTY: Record<"FRIEND" | "MARKET" | "CLUB", ReactNode> = {
   FRIEND: <><h2>친구와 나눈 이야기가 여기에 모여요</h2><p>연락처를 몰라도 대화할 수 있어요.</p><Link href="/friends" className={ui.btn}>친구 보기</Link></>,
@@ -25,7 +25,7 @@ const EMPTY: Record<"FRIEND" | "MARKET" | "CLUB", ReactNode> = {
 
 /** all은 모든 서비스가 섞인 목록이라 어느 채팅인지 함께 적는다 */
 function Row({ room, all, open }: { room: ChatRoom; all: boolean; open: boolean }) {
-  const { lastMessage: last, unreadCount, kind } = room, direct = room.peer !== null, about = kind === "FRIEND_DIRECT" ? [] : [room.label, direct && room.title];
+  const { lastMessage: last, unreadCount, kind } = room, direct = room.peer !== null, about = kind === "FRIEND_DIRECT" ? [] : kind === "CLUB_LEADER_GROUP" ? [all ? "" : KINDS[kind]] : [room.label, direct && room.title];
   const said = last?.type === "MESSAGE" && last.sender && !direct && last.senderId !== room.myParticipantId && CHAT_HOMES[kind] === CHAT ? `${shortName(kind, last.sender)}: ` : "";
   const unread = open ? 0 : unreadCount;
   return (
@@ -33,7 +33,7 @@ function Row({ room, all, open }: { room: ChatRoom; all: boolean; open: boolean 
       <Link href={roomHref(room)} className={s.row} aria-current={open ? "page" : undefined}>
         {room.avatars.length > 1 ? <span className={s.pair}>{room.avatars.map((it, i) => <Face key={i} code={it} size={32} />)}</span> : <Face code={room.peerAvatar ?? room.avatars[0] ?? null} size={48} icon={direct ? "person" : "people"} />}
         <span className={s.text}>
-          <strong><span>{room.peer === null ? room.title : shortName(kind, room.peer)}</span>{!direct ? <small aria-label={`${room.memberCount}명`}>{room.memberCount}</small> : null}{room.muted ? <><Icon name="mute" size={16} /><span className={s.hidden}>알림 꺼짐</span></> : null}</strong>
+          <strong><span>{room.peer === null ? room.title : shortName(kind, room.peer)}</span>{kind === "CLUB_LEADER_GROUP" ? <b>{room.label}</b> : null}{!direct ? <small aria-label={`${room.memberCount}명`}>{room.memberCount}</small> : null}{room.muted ? <><Icon name="mute" size={16} /><span className={s.hidden}>알림 꺼짐</span></> : null}</strong>
           <span>{!last ? null : last.type === "MESSAGE" ? said + previewOf(last) : noteOf(kind, last)}</span>
           <small>{[...(all ? [KINDS[kind]] : []), ...about].filter(Boolean).join(" · ") || "단체 채팅"}</small>
         </span>
