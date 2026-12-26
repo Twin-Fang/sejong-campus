@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../../../../core/network/get_bytes.dart';
+
 const _clubs = '/api/clubs', _mine = '/api/me/clubs';
 
 class ClubRemoteDataSource {
@@ -63,6 +65,33 @@ class ClubRemoteDataSource {
     );
     return response.data!;
   }
+
+  // 공지, 행사, 투표, 명부, 지원서는 모두 한 동아리 아래의 주소라 [path]만 다르다
+
+  Future<Map<String, dynamic>> getAt(String id, String path, [Map<String, dynamic>? query]) async =>
+      (await _dio.get<Map<String, dynamic>>('${_managed(id)}/$path', queryParameters: query)).data!;
+
+  /// 돌려줄 것이 없는 주소면 null이다.
+  Future<Map<String, dynamic>?> sendAt(String method, String id, String path, [Object? body]) async {
+    final data = (await _dio.request<Object?>(
+      '${_managed(id)}/$path',
+      data: body,
+      options: Options(method: method),
+    )).data;
+    return data is Map<String, dynamic> ? data : null;
+  }
+
+  Future<Uint8List> download(String id, String path) => getBytes(_dio, '${_managed(id)}/$path');
+
+  Future<List<dynamic>> getHomes() async => (await _dio.get<List<dynamic>>('$_mine/home')).data!;
+
+  Future<List<dynamic>> getRecruits() async => (await _dio.get<List<dynamic>>('$_mine/recruits')).data!;
+
+  Future<Map<String, dynamic>> getInvitation(String code) async =>
+      (await _dio.get<Map<String, dynamic>>('$_mine/invitation', queryParameters: {'code': code})).data!;
+
+  Future<Map<String, dynamic>> postInvitation(String code) async =>
+      (await _dio.post<Map<String, dynamic>>('$_mine/invitation', data: {'code': code})).data!;
 
   String _managed(String id) => '$_mine/${Uri.encodeComponent(id)}';
 
