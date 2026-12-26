@@ -105,7 +105,7 @@ class _PollFormState extends ConsumerState<_PollForm>
       isReady: _question.text.trim().isNotEmpty && _options.isReady,
       onSubmit: _send,
       children: [
-        ClubNote(started ? '이미 고른 사람이 있어서 마감 시간만 바꿀 수 있어요.' : '부원과 운영진에게만 보이고 알림이 가요.'),
+        ClubNote(started ? '이미 고른 사람이 있어서 마감 시간만 바꿀 수 있어요.' : '부원과 운영진에게 보이고 알림이 가요.'),
         ClubLocked(
           locked: started,
           child: Column(

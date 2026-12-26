@@ -27,7 +27,7 @@ function EntrySheet({ clubId, entry, busy, run, onClose }: { clubId: string; ent
     if (await run(action)) { toast(done); onClose(); }
   }
   if (removing) {
-    return <Sheet key="remove" title={`${entry.name} 님을 부원에서 뺄까요?`} desc="이 동아리의 채팅방에서도 모두 나가요. 운영진이 다시 넣을 수 있어요." onClose={onClose}
+    return <Sheet key="remove" title={`${entry.name} 님을 부원에서 뺄까요?`} desc="이 동아리의 채팅방에서도 모두 나가요. 행사에 낸 신청서와 참가비 기록은 남아요. 운영진이 다시 넣을 수 있어요." onClose={onClose}
       action={<Button variant="danger" disabled={busy} onClick={() => void act(() => removeClubMember(clubId, entry.id), "부원에서 뺐어요")}>빼기</Button>} />;
   }
   const changed = track.trim() !== (entry.track ?? "") || department.trim() !== (entry.department ?? "");

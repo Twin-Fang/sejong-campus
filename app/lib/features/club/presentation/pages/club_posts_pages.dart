@@ -87,7 +87,7 @@ class _PostList extends ConsumerWidget {
                 '${recruitLabel(recruit)} · ${post.applyType!.label}'
               else
                 '${monthDay(post.createdAt)}에 올렸어요',
-              if (post.hidden) '지금은 운영진만 볼 수 있어요.',
+              if (post.hidden) '지금은 부원에게 보이지 않아요.',
             ].join('\n'),
             onTap: null,
           ),

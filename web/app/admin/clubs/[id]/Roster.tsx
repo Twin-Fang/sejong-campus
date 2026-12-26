@@ -50,7 +50,7 @@ export function Roster({ club: { club: { id }, managers, members }, reload }: Ta
   const change = (action: () => Promise<unknown>, done?: string) => act(async () => { await action(); await Promise.all([roster.reload(), reload()]); }, done);
   const edit = async (action: () => Promise<unknown>, done: string) => { if (await change(action, done)) setEditing(null); };
   const askAll = () => ask({ title: `${waiting}명에게 확인을 부탁할까요?`, desc: "아직 확인하지 않은 부원에게 알림을 보내요. 하루에 한 번 보낼 수 있어요.", label: "보내기", run: () => change(async () => { const { asked: count } = await adminClubApi.askRoster(id); toast(`${count}명에게 확인을 부탁했어요`); }) });
-  const remove = (memberId: string, name: string) => ask({ title: `${name} 님을 부원에서 뺄까요?`, desc: "운영진이 아니면 이 동아리의 채팅방에서도 모두 나가요. 다시 넣을 수 있어요.", label: "빼기", run: () => change(() => removeAdminClubMember(id, memberId), "부원에서 뺐어요") });
+  const remove = (memberId: string, name: string) => ask({ title: `${name} 님을 부원에서 뺄까요?`, desc: "운영진이 아니면 이 동아리의 채팅방에서도 모두 나가요. 행사에 낸 신청서와 참가비 기록은 남아요. 다시 넣을 수 있어요.", label: "빼기", run: () => change(() => removeAdminClubMember(id, memberId), "부원에서 뺐어요") });
   const table = (rows: ClubRosterEntry[]) => (
     <div className={s.scroll}>
       <Table className={s.table} verticalSpacing="sm" horizontalSpacing="sm" withTableBorder>

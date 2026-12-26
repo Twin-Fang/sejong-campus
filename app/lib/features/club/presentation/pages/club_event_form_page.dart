@@ -115,7 +115,7 @@ class _EventFormState extends ConsumerState<_EventForm>
       isReady: _name.text.trim().isNotEmpty && startsAt != null && !isEndWrong && !isUntilWrong,
       onSubmit: _send,
       children: [
-        ClubNote(isNew ? '부원과 운영진에게만 보이고 알림이 가요. 만든 뒤에 다른 동아리를 초대할 수 있어요.' : '시간이나 장소를 바꾸면 부원에게 알려요.'),
+        ClubNote(isNew ? '부원과 운영진에게 보이고 알림이 가요. 만든 뒤에 다른 동아리를 초대할 수 있어요.' : '시간이나 장소를 바꾸면 부원에게 알려요.'),
         AppTextField(label: '행사 이름', hint: '겨울 정기 공연', controller: _name, maxLength: 60, onChanged: redraw),
         WhenField(label: '시작하는 때', at: startsAt, onChanged: (at) => setState(() => _startsAt = at)),
         OptionalWhenField(label: '끝나는 때 (없어도 돼요)', at: endsAt, onChanged: (at) => setState(() => _endsAt = at)),
