@@ -71,6 +71,7 @@ public class NotificationSampleService {
       case GRADE -> new Sample("성적 열람, 오늘 시작해요", "12월 26일부터 12월 30일까지예요.", null);
       case CLASS_START -> new Sample("10분 뒤 자료구조 수업이 시작돼요", "센B201에서 09:00에 시작해요. 출석 체크를 잊지 마세요.",
           "/timetable?attendUntil=" + ATTEND_UNTIL);
+      case CLASSROOM_PERMIT -> new Sample("오늘은 사용허가서를 꼭 가져가 주세요", "군자관 106호 · 13:00~15:00", "/classrooms/reservations");
       case UPCOMING_NOTICE -> notice("곧 올라올 수 있는 공지예요", "", Interest.ACADEMIC, targets);
       case COURSE_NOTICE -> new Sample("자료구조에 새 공지가 올라왔어요", "기말고사 범위와 시험장 안내", "/courses");
       case COURSE_MATERIAL -> new Sample("자료구조에 새 자료가 올라왔어요", "13주차 강의자료", "/courses");
