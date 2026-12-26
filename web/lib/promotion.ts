@@ -21,7 +21,9 @@ export const prizeText = (prizes: PromotionPrize[]) => prizes.map((it) => `${it.
 
 const day = (iso: string) => md(seoulTime(iso));
 const MINE: Record<MyPromotion["state"], (mine: MyPromotion) => string> = {
-  APPLIED: () => "응모했어요", WON: ({ prizeName, claimedAt }) => (claimedAt ? `${prizeName}, 받았어요` : `${prizeName}에 당첨됐어요`),
+  APPLIED: () => "응모했어요",
+  // 실물의 claimedAt은 받을 곳을 알려 준 때라 아직 받은 것이 아니다
+  WON: ({ prizeName, delivery, claimedAt, sentAt }) => (sentAt ? `${prizeName}, ${day(sentAt)}에 보냈어요` : claimedAt ? `${prizeName}, ${delivery === "SHIPPING" ? "받을 곳을 알려 줬어요" : "받았어요"}` : `${prizeName}에 당첨됐어요`),
   LOST: () => "이번에는 당첨되지 않았어요", CANCELED: () => "당첨이 취소됐어요", CLAIM_ENDED: () => "받는 기한이 지났어요",
 };
 /** 목록 한 줄의 말. hot이면 앞의 말을 대표색으로 쓴다 */
