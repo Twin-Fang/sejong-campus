@@ -1871,19 +1871,20 @@ export type ShopDeal = {
   manage: { hiddenReason: string | null; uploader: { memberId: string | null; studentId: string | null; name: string } | null } | null;
 };
 export type ShopDetail = { shop: Shop; again: boolean; saved: boolean; menus: string[]; deals: ShopDeal[]; /** 추천받는 중인 요청 */ requestId: string | null };
-export type ShopReview = { id: string; author: string; anonymous: boolean; mine: boolean; content: string; menu: string; moods: ShopMood[]; photos: { id: string; url: string }[]; createdAt: string; hiddenReason: string | null };
+export type ShopReview = { id: string; author: string; anonymous: boolean; mine: boolean; content: string; menu: string; moods: ShopMood[]; photos: { id: string; url: string }[]; createdAt: string; hiddenReason: string | null; /** 추천받는 중인 요청에 쓴 글인지. 고칠 수 없고 지우면 요청도 그만둔다 */ requested: boolean };
 export type PlaceInput = { placeId: string; query: string; kind: ShopKind; areaId: string | null };
 export type ShopReviewInput = { shopId: string | null; content: string; menu: string; moods: ShopMood[]; photoIds: string[]; authorDisplay: AuthorDisplay };
 /** place와 name 가운데 하나만 준다 */
 export type ShopDealInput = { place: PlaceInput | null; name: string | null; areaId: string | null; benefit: string; terms: string; endsOn: string | null; photoId: string | null };
-export type ShopFilter = { areaId?: string; kind?: ShopKind };
+/** query는 찾으려고 친 말, placeIds는 같은 말로 카카오맵에서 찾은 장소의 ID다. 둘 가운데 하나만 맞아도 나온다 */
+export type ShopFilter = { areaId?: string; kind?: ShopKind; query?: string; placeIds?: string[] };
 /** 이미 있는 장소. shopId가 있으면 볼 수 있는 가게, requestId가 있으면 추천받는 중이다 */
 export type ShopPlace = { placeId: string; shopId: string | null; listed: boolean; requestId: string | null; kind: ShopKind; areaId: string | null };
 /** 추천 맛집으로 등록해 달라는 요청. ENDED는 시간 안에 추천을 다 받지 못한 것, CLOSED는 그만뒀거나 내린 것이다. review는 볼 수 없으면 null, closedReason은 내 요청에만 있다 */
 export type ShopRequest = { id: string; shop: Shop; review: ShopReview | null; votes: number; required: number; voted: boolean; mine: boolean; state: "OPEN" | "LISTED" | "ENDED" | "CLOSED"; closedReason: string | null; expiresAt: string };
 export const getShopAreas = () => request<ShopArea[]>("GET", `${SHOPS}/areas`);
 export const getShopDeals = () => request<ShopDeal[]>("GET", `${SHOPS}/deals`);
-const shopParams = ({ areaId, kind }: ShopFilter, page: number) => new URLSearchParams({ page: String(page), ...(areaId && { areaId }), ...(kind && { kind }) });
+const shopParams = ({ areaId, kind, query, placeIds }: ShopFilter, page: number) => new URLSearchParams({ page: String(page), ...(areaId && { areaId }), ...(kind && { kind }), ...(query && { query }), ...(placeIds?.length && { placeIds: placeIds.join() }) });
 export const getShops = (filter: ShopFilter, page = 0) => request<Paged<Shop>>("GET", `${SHOPS}?${shopParams(filter, page)}`);
 export const getShopPlaces = (ids: string[]) => request<ShopPlace[]>("GET", `${SHOPS}/places?ids=${ids.join()}`);
 export const getSavedShops = (page = 0) => request<Paged<Shop>>("GET", `${SHOPS}/saved?page=${page}`);

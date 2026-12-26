@@ -58,7 +58,7 @@ function Detail({ found, reload }: { found: ShopRequest; reload: () => void }) {
       <PlaceFacts shop={shop} place={place} />
       <section className={s.reviews}>
         <header><h2>추천한 까닭</h2></header>
-        {review ? <ul><ReviewItem review={review} name={name} deleteDesc={request.state === "OPEN" ? "추천받기도 그만두고, 받은 추천이 사라져요. 되돌릴 수 없어요." : "사진도 함께 지워요. 되돌릴 수 없어요."} onGone={reload} /></ul> : <p className={s.none}>지금은 볼 수 없는 한 줄이에요.</p>}
+        {review ? <ul><ReviewItem review={review} name={name} onGone={reload} /></ul> : <p className={s.none}>지금은 볼 수 없는 한 줄이에요.</p>}
       </section>
     </Split>
   );
