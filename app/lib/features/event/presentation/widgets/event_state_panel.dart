@@ -21,16 +21,16 @@ class EventStatePanel extends StatelessWidget {
     final CampusEvent(:entry, :resultAt, summary: EventSummary(:times, :canceled, :capacity, :method)) = event;
     final isOk = event.eligibility == Eligibility.ok;
     if (entry == null && !canceled && times.opensAt.isAfter(now)) {
-      return _Panel(
+      return StatePanel(
         small: '${shortAt(times.opensAt, now)}에 열려요',
-        big: _Big(leftText(times.opensAt.difference(now))),
+        big: BigCount(leftText(times.opensAt.difference(now))),
         note: '시각은 서버에 맞췄어요.${isOk ? ' 로그인은 확인했으니 그대로 기다리면 돼요.' : ''}',
       );
     }
     if (entry == null && !canceled && times.closesAt.isAfter(now)) {
-      return _Panel(
+      return StatePanel(
         small: '${shortAt(times.closesAt, now)}까지 신청받아요',
-        big: _Big(peopleText(capacity)),
+        big: BigCount(peopleText(capacity)),
         note: resultAt == null
             ? '먼저 누른 순서로 정해요.'
             : '${method == 'LOTTERY' ? '먼저 눌러도 확률은 같아요.' : '마감한 뒤에 정해요.'} ${shortAt(resultAt, now)}까지 알려 드려요.',
@@ -39,7 +39,7 @@ class EventStatePanel extends StatelessWidget {
     final (:small, :big, :note, :isHot) = entryText(event, now);
     return Semantics(
       liveRegion: true,
-      child: _Panel(
+      child: StatePanel(
         small: small,
         big: Text(
           keepWords(big),
@@ -51,8 +51,9 @@ class EventStatePanel extends StatelessWidget {
   }
 }
 
-class _Panel extends StatelessWidget {
-  const _Panel({required this.small, required this.big, required this.note});
+/// 작은 글, 큰 글, 설명을 위에서 아래로 놓는다.
+class StatePanel extends StatelessWidget {
+  const StatePanel({super.key, required this.small, required this.big, required this.note});
 
   final String? small;
   final Widget big;
@@ -76,8 +77,8 @@ class _Panel extends StatelessWidget {
 }
 
 /// 남은 시간과 수량. 숫자가 바뀌어도 옆이 흔들리지 않게 폭이 같은 숫자를 쓰고, 길면 폭에 맞춰 줄인다.
-class _Big extends StatelessWidget {
-  const _Big(this.text);
+class BigCount extends StatelessWidget {
+  const BigCount(this.text, {super.key});
 
   final String text;
 
