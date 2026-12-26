@@ -129,6 +129,13 @@ export default function EventPage({ params }: { params: Promise<{ id: string; ev
         </section>
       ) : null}
       <Clubs event={event} hosting={hosting && !over} onRemove={removeClub} onInvite={() => setInviting(true)} />
+      {hosting && !event.canceled && !over ? (
+        <section className={s.section}>
+          <h2>다른 학생에게도 알릴까요?</h2>
+          <p className={s.note}>이름, 때, 장소만 옮겨 적어요. 부원에게 쓴 내용은 옮기지 않아요.</p>
+          <div className={s.acts}><Link href={`/student-news/new?club=${id}&event=${eventId}`} className={`${ui.btn} ${ui.danger}`}>학생 소식으로 알리기</Link></div>
+        </section>
+      ) : null}
       {hosting ? <div className={s.acts}>{event.canceled || over ? null : <><Link href={`${base}/${eventId}/edit`} className={ui.btn}>고치기</Link><Button onClick={cancel}>행사 취소하기</Button></>}{event.canceled || over ? <Button onClick={drop}>지우기</Button> : null}</div> : null}
       {managed && status === "ACCEPTED" && !over && !event.canceled ? <div className={s.acts}><Button onClick={quit}>함께하지 않기</Button></div> : null}
       {inviting ? <InviteClubs hostId={id} invited={event.clubs.filter((it) => it.status !== "DECLINED").map((it) => it.clubId)} busy={busy} onClose={() => setInviting(false)} onInvite={async (clubIds) => { if (await run(() => clubApi.inviteClubs(id, eventId, clubIds))) { setInviting(false); toast("초대했어요. 운영진에게 알렸어요."); } }} /> : null}

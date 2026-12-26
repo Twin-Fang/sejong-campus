@@ -50,6 +50,7 @@ enum HomeArea {
   todos('오늘의 할 일', 'todos'),
   courses('과목 마감', 'classics'),
   news('내 소식', 'boards'),
+  studentNews('학생 소식', 'studentNews'),
   shortcuts('바로가기', 'services'),
   community('커뮤니티', 'community'),
   events('지금 진행 중', 'map'),

@@ -31,6 +31,14 @@ enum AppFeature {
   ),
   clubs('동아리', '/clubs', FeatureKind.screen, '모집 중인 동아리를 찾아봐요', '소모임 가입 부원 지원'),
   market('장터', '/market', FeatureKind.memberScreen, '사고팔고, 같이 사고, 같이 먹어요', '중고 거래 전공책 교재 판매 팔기 사기 공동구매 공구 심부름 나눔 알바'),
+  studentNews(
+    '학생 소식',
+    '/notices?tab=student',
+    FeatureKind.memberScreen,
+    '학생과 동아리가 여는 공연, 전시, 대회를 봐요',
+    '포스터 홍보 공연 전시회 대회 모집 교내 행사 에브리타임',
+    isNew: true,
+  ),
   services('세종 앱 모음', '/services', FeatureKind.screen, '학교생활에 쓸 만한 앱을 모았어요', '사이트 서비스 홍보 개발'),
   freshman('신입생 꿀팁', '/freshman', FeatureKind.screen, '입학하고 챙길 일을 알려 줘요', '새내기 1학년 오티 입학'),
   timetable('시간표 짜기', '/timetable', FeatureKind.memberScreen, '강의를 골라 시간표를 만들어요', '마법사 만들기 수업 학점 공강'),
@@ -101,7 +109,7 @@ const menuGroups = {
     AppFeature.clubs,
     AppFeature.market,
   ],
-  '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.services, AppFeature.freshman],
+  '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.studentNews, AppFeature.services, AppFeature.freshman],
   '대학원': [AppFeature.graduate, AppFeature.labs, AppFeature.recruits],
   '마이': [
     AppFeature.search,

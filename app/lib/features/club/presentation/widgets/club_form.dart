@@ -53,7 +53,9 @@ class ClubForm extends StatefulWidget {
   final String title;
   final List<Widget> children;
   final String submitLabel;
-  final String doneMessage;
+
+  /// 끝난 뒤의 화면이 스스로 알리면 null이다.
+  final String? doneMessage;
   final bool isDirty;
   final bool isReady;
   final String leaveTitle;
@@ -89,7 +91,7 @@ class _ClubFormState extends State<ClubForm> {
       return;
     }
     AppHaptics.success();
-    showNotice(context, widget.doneMessage);
+    if (widget.doneMessage case final message?) showNotice(context, message);
     if (next case final next?) {
       context.pushReplacement(next);
     } else {
