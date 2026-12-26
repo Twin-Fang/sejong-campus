@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../official/presentation/widgets/official_logo.dart';
 import '../../domain/entities/student_news.dart';
 import '../student_news_labels.dart';
 import 'news_poster.dart';
@@ -46,12 +47,21 @@ class NewsCell extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold),
               ),
-              Text(
-                keepWords(hostName(news.host)),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodyMedium,
-              ),
+              if (news.host.group case final group?)
+                Row(
+                  spacing: AppSpace.s6,
+                  children: [
+                    OfficialLogo(name: group.name, url: group.logoUrl, size: 20),
+                    Flexible(child: OfficialName(keepWords(group.name), style: textTheme.bodyMedium, markSize: 14)),
+                  ],
+                )
+              else
+                Text(
+                  keepWords(hostName(news.host)),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium,
+                ),
             ],
           ),
         ),

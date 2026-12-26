@@ -1,3 +1,4 @@
+import '../../../official/domain/entities/official.dart';
 import 'feed_member.dart';
 
 /// 누구에게 보이는지. 이름은 서버의 FeedAudience와 같다.
@@ -29,6 +30,7 @@ class FeedPost {
     required this.likeCount,
     required this.commentCount,
     required this.createdAt,
+    this.uploader,
   });
 
   final String id;
@@ -39,12 +41,15 @@ class FeedPost {
 
   /// 볼 수 있는 학생만 받는 서버의 사진 주소.
   final List<String> photos;
+
+  /// 내가 맡은 단체가 올린 것도 참이다.
   final bool mine;
   final bool liked;
   final bool saved;
   final int likeCount;
   final int commentCount;
   final DateTime createdAt;
+  final Uploader? uploader;
 
   FeedPost copyWith({String? content, FeedAudience? audience, bool? liked, bool? saved, int? commentCount}) => FeedPost(
     id: id,
@@ -59,6 +64,7 @@ class FeedPost {
     likeCount: likeCount + ((liked ?? this.liked) ? 1 : 0) - (this.liked ? 1 : 0),
     commentCount: commentCount ?? this.commentCount,
     createdAt: createdAt,
+    uploader: uploader,
   );
 }
 

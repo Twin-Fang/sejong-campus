@@ -14,12 +14,15 @@ import 'story_ring.dart';
 
 /// 내 스토리 아래의 "12명이 봤어요". 누르면 본 사람이 나온다. [onOpen]은 창이 열린 동안 시간을 멈춘다.
 class StoryViewersButton extends ConsumerWidget {
-  const StoryViewersButton({super.key, required this.storyId, required this.onOpen});
+  const StoryViewersButton({super.key, required this.storyId, required this.isOfficial, required this.onOpen});
 
   static const _face = 32.0;
   static const _maxFaces = 3;
 
   final String storyId;
+
+  /// 내가 맡은 단체의 스토리인지.
+  final bool isOfficial;
   final Future<void> Function(Future<void> Function() open) onOpen;
 
   @override
@@ -47,7 +50,8 @@ class StoryViewersButton extends ConsumerWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: TextButton(
-        onPressed: () => onOpen(() => showAppBottomSheet<void>(context, builder: (_) => _Viewers(viewers))),
+        onPressed: () =>
+            onOpen(() => showAppBottomSheet<void>(context, builder: (_) => _Viewers(viewers, isOfficial: isOfficial))),
         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 48)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -75,9 +79,10 @@ class StoryViewersButton extends ConsumerWidget {
 }
 
 class _Viewers extends StatelessWidget {
-  const _Viewers(this.viewers);
+  const _Viewers(this.viewers, {required this.isOfficial});
 
   final List<StoryViewer> viewers;
+  final bool isOfficial;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +99,7 @@ class _Viewers extends StatelessWidget {
             header: true,
             child: Text('${viewers.length}명이 봤어요', style: textTheme.titleLarge?.copyWith(fontSize: AppFont.s21)),
           ),
-          Text('본 사람은 나만 볼 수 있어요.', style: textTheme.bodyMedium),
+          Text(isOfficial ? '본 사람은 운영자에게만 보여요.' : '본 사람은 나만 볼 수 있어요.', style: textTheme.bodyMedium),
           const SizedBox(height: AppSpace.s8),
           Flexible(
             child: ListView.separated(

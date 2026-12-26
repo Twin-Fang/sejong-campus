@@ -8,7 +8,9 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/press_scale.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../feed/domain/entities/feed_post.dart';
+import '../../../feed/presentation/feed_labels.dart';
 import '../../../feed/presentation/providers/feed_data_providers.dart';
+import '../../../feed/presentation/widgets/author_face.dart';
 import '../../../feed/presentation/widgets/feed_photo.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../community_tab.dart';
@@ -64,7 +66,7 @@ class _Photo extends StatelessWidget {
     void open() => context.push('/community/feed/${post.id}');
     return Semantics(
       button: true,
-      label: '${post.author.name} 님의 사진',
+      label: '${authorLabel(post.author)}의 사진',
       excludeSemantics: true,
       onTap: open,
       child: PressScale(
@@ -83,10 +85,8 @@ class _Photo extends StatelessWidget {
                     child: FeedPhoto(post.photos.first, label: '', small: true),
                   ),
                 ),
-                Text(
-                  post.author.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                AuthorName(
+                  post.author,
                   style: Theme.of(context).textTheme.labelSmall
                       ?.copyWith(fontSize: AppFont.s14, fontWeight: AppFont.semibold),
                 ),

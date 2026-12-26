@@ -19,6 +19,8 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/content_menu.dart';
+import '../../../official/presentation/providers/official_data_providers.dart';
+import '../../../official/presentation/widgets/uploaded_by.dart';
 import '../../domain/entities/story.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_providers.dart';
@@ -153,13 +155,17 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
   /// 옆 학생의 사진은 미리 받기만 하고, 화면에 왔을 때 본 것으로 알린다.
   void _tellSeen() {
     if (!widget.active || _pauses.contains(_Pause.loading) || widget.group.mine || !_told.add(_story.id)) return;
-    final id = _story.id, authorId = widget.group.author.id;
+    final id = _story.id, author = widget.group.author;
     final container = ProviderScope.containerOf(context, listen: false);
     // 프로필에서 열었으면 돌아갔을 때 캐릭터의 줄이 바뀌어 있어야 한다
     ref
         .read(feedRepositoryProvider)
         .viewStory(id)
-        .then((_) => container.invalidate(feedProfileProvider(authorId)))
+        .then(
+          (_) => container.invalidate(
+            author.official == null ? feedProfileProvider(author.id) : officialProfileProvider(author.id),
+          ),
+        )
         .ignore();
     Future.microtask(() {
       if (mounted) ref.read(storiesProvider.notifier).see(id);
@@ -202,11 +208,12 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
       ref,
       target: (kind: FeedTargetKind.story, id: _story.id),
       mine: widget.group.mine,
-      authorId: widget.group.author.id,
+      author: widget.group.author,
       onGone: () {
         ref
           ..invalidate(storiesProvider)
-          ..invalidate(feedProfileProvider);
+          ..invalidate(feedProfileProvider)
+          ..invalidate(officialProfileProvider);
         widget.onClose();
       },
     ),
@@ -261,7 +268,8 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
                 fit: StackFit.expand,
                 children: [
                   Semantics(
-                    label: '${group.author.name} 님의 스토리 ${group.stories.length}장 가운데 ${_index + 1}번째. ${story.content}',
+                    label:
+                        '${authorLabel(group.author)}의 스토리 ${group.stories.length}장 가운데 ${_index + 1}번째. ${story.content}',
                     onTapHint: '다음 사진 보기',
                     onTap: _next,
                     customSemanticsActions: {const CustomSemanticsAction(label: '이전 사진 보기'): _previous},
@@ -321,7 +329,11 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
                 child: Center(
                   heightFactor: 1,
                   child: group.mine
-                      ? StoryViewersButton(storyId: story.id, onOpen: _withSheet)
+                      ? StoryViewersButton(
+                          storyId: story.id,
+                          isOfficial: group.author.official != null,
+                          onOpen: _withSheet,
+                        )
                       : group.friend
                       ? _replyField()
                       : null,
@@ -391,7 +403,7 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
               Expanded(
                 child: MemberHead(
                   member: group.author,
-                  name: group.mine ? '내 스토리' : null,
+                  name: group.isMyOwn ? '내 스토리' : null,
                   about: ago(story.createdAt),
                   audience: story.audience,
                   color: AppColors.onSolid,
@@ -409,6 +421,10 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
               ),
             ],
           ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+          child: UploadedBy(story.uploader, color: AppColors.onSolid),
         ),
       ],
     );

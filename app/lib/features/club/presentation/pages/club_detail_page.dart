@@ -16,6 +16,8 @@ import '../../../student_news/domain/entities/student_news.dart';
 import '../../../student_news/presentation/providers/student_news_data_providers.dart';
 import '../../../student_news/presentation/widgets/news_cell.dart';
 import '../../../notice/presentation/notice_labels.dart';
+import '../../../community/presentation/providers/community_data_providers.dart' show consentedProvider;
+import '../../../official/presentation/official_labels.dart';
 import '../../domain/entities/club.dart';
 import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
@@ -139,6 +141,7 @@ class _Detail extends ConsumerWidget {
               ClubFact('방', room),
               if (room != null && room.startsWith(_hall))
                 _Link('지도에서 보기', () => context.go(Uri(path: '/map', queryParameters: {'building': _hall}).toString())),
+              if (ref.watch(consentedProvider)) _Link('공식 계정에서 사진 보기', () => context.push(accountPath(basics.id))),
               if (channelUrl != null) _Link('공식 채널 보기', () => openLink(context, channelUrl)),
               if (basics.summary == null && !managed) ...[
                 const SizedBox(height: AppSpace.s12),

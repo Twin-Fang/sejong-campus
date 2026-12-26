@@ -87,7 +87,8 @@ class _AdminStudentNewsPageState extends ConsumerState<AdminStudentNewsPage> wit
 
   @override
   Widget build(BuildContext context) {
-    final StudentNewsApplication(:content, :hostName, :student, :posterPaths, :isEdit, :appliedAt) = widget.application;
+    final StudentNewsApplication(:content, :hostName, :isHostOpen, :student, :posterPaths, :isEdit, :appliedAt) =
+        widget.application;
     return AdminScaffold(
       title: '학생 소식 신청',
       footer: [
@@ -98,6 +99,7 @@ class _AdminStudentNewsPageState extends ConsumerState<AdminStudentNewsPage> wit
       ],
       children: [
         AdminNote('${content.kind.label} · ${pastText(appliedAt)} ${isEdit ? '고쳐서 신청' : '신청'}'),
+        if (!isHostOpen) const AdminNote('공식 계정을 멈추거나 지워서 학생에게 보이지 않아요. 계정을 다시 연 뒤에 승인할 수 있어요.'),
         AdminQuote(content.title, isStrong: true),
         AdminFiles([
           for (final (index, path) in posterPaths.indexed)
@@ -107,7 +109,7 @@ class _AdminStudentNewsPageState extends ConsumerState<AdminStudentNewsPage> wit
         AdminFacts([
           (label: '언제', value: periodText(content), note: ''),
           (label: '어디서', value: content.place ?? '적지 않았어요', note: ''),
-          (label: '올린 이름', value: hostName, note: ''),
+          (label: '올린 이름', value: hostName, note: isHostOpen ? '' : '멈추거나 지운 계정'),
           (label: '신청한 학생', value: student ?? '탈퇴한 학생', note: ''),
         ]),
         if (content.linkUrl case final url?)

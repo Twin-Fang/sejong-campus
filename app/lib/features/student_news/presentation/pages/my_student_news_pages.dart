@@ -34,7 +34,7 @@ Color _colorOf(BuildContext context, NewsTone tone) => switch (tone) {
   NewsTone.plain => context.colors.fgNeutral,
 };
 
-/// 내 이름으로 올린 소식과 내가 운영하는 동아리의 소식.
+/// 내 이름으로 올린 소식과 내가 운영하는 동아리, 맡은 단체의 소식.
 class MyStudentNewsListPage extends ConsumerWidget {
   const MyStudentNewsListPage({super.key});
 
@@ -110,7 +110,7 @@ class _MyRow extends StatelessWidget {
                         keepWords(news.content.title),
                         style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold),
                       ),
-                      Text(keepWords(hostName(news.host)), style: textTheme.bodyMedium),
+                      Text(keepWords(mineHostText(item)), style: textTheme.bodyMedium),
                       Text(keepWords(mineAbout(item)), style: textTheme.bodyMedium),
                     ],
                   ),
@@ -265,7 +265,7 @@ class _MyDetailState extends ConsumerState<_MyDetail> with OneRequest {
           ),
         ),
         const SizedBox(height: AppSpace.s20),
-        NewsBody(content: content, host: news.host),
+        NewsBody(content: content, host: news.host, uploader: item.uploader),
         if (content.linkUrl case final linkUrl?)
           Align(
             alignment: Alignment.centerLeft,

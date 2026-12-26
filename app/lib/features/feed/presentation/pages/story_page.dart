@@ -73,7 +73,7 @@ class _StoriesState extends ConsumerState<_Stories> {
 
   void _open(List<StoryGroup> found) {
     final first = found[_find(found)];
-    _groups = first.mine ? [first] : found.where((group) => !group.mine).toList();
+    _groups = first.isMyOwn ? [first] : found.where((group) => !group.isMyOwn).toList();
     _page = _find(_groups);
     _pages = PageController(initialPage: _page);
   }

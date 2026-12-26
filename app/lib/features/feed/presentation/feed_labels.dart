@@ -1,3 +1,4 @@
+import '../../official/presentation/official_labels.dart';
 import '../domain/entities/feed_member.dart';
 import '../domain/entities/feed_post.dart';
 
@@ -12,7 +13,14 @@ const chatPath = 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-
 const markPath = 'M6.5 4.5h11v15.5l-5.5-4-5.5 4Z';
 const layersPath = 'M8 8h11v11H8zM5 16V5h11';
 const alertPath = 'M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1';
+const newsPath = 'M9 4.5h6M10 4.5v6L8 14h8l-2-3.5v-6M12 14v5.5';
 const checkPath = 'M5 12.5l4.5 4.5L19 7.5';
+
+/// 올린 학생이나 단체의 프로필.
+String authorPath(FeedMember author) => author.official == null ? '/members/${author.id}' : accountPath(author.id);
+
+/// "OO 님". 단체는 이름만 부른다.
+String authorLabel(FeedMember author) => author.official == null ? '${author.name} 님' : author.name;
 
 /// "24학번 · 국어국문학과"
 String aboutOf(FeedMember member) =>

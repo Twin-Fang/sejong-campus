@@ -16,6 +16,7 @@ import '../feed_labels.dart';
 import '../providers/feed_data_providers.dart';
 import '../providers/upload_provider.dart';
 import '../start_upload.dart';
+import 'author_face.dart';
 import 'story_ring.dart';
 
 const _ringSize = 68.0;
@@ -35,7 +36,7 @@ class StoryRow extends ConsumerWidget {
         child: SectionFailed('스토리를 불러오지 못했어요', onRetry: () => ref.invalidate(storiesProvider)),
       );
     }
-    final mine = groups?.where((group) => group.mine).firstOrNull;
+    final mine = groups?.where((group) => group.isMyOwn).firstOrNull;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(AppSpace.s14, AppSpace.s4, AppSpace.s14, AppSpace.s12),
@@ -47,13 +48,18 @@ class StoryRow extends ConsumerWidget {
             : [
                 _Mine(mine),
                 for (final group in groups)
-                  if (!group.mine)
+                  if (!group.isMyOwn)
                     _Item(
-                      label: '${group.author.name} 님의 스토리${group.seen ? ', 모두 봤어요' : ''}',
+                      label: '${authorLabel(group.author)}의 스토리${group.seen ? ', 모두 봤어요' : ''}',
                       name: group.author.name,
                       faded: group.seen,
                       onTap: () => context.push('/community/stories/${group.author.id}'),
-                      child: StoryRing(group.author.avatar, size: _ringSize, seen: group.seen),
+                      child: StoryRing(
+                        group.author.avatar,
+                        size: _ringSize,
+                        seen: group.seen,
+                        logo: group.author.official == null ? null : (size) => AuthorFace(group.author, size: size),
+                      ),
                     ),
               ],
       ),
@@ -70,7 +76,8 @@ class _Mine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final group = this.group;
     final upload = ref.watch(uploadProvider(true));
-    final isUploading = upload != null && upload.error == null;
+    // 단체의 스토리는 내 줄이 아니라 아래의 줄(UploadBanner)로 보인다
+    final isUploading = upload != null && upload.error == null && upload.draft.account == null;
     final avatar = ref.watch(meProvider).value?.avatar ?? Avatar.gate;
     return _Item(
       label: isUploading
