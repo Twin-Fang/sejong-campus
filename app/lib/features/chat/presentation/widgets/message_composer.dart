@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
@@ -12,6 +13,7 @@ import '../../../../core/widgets/pick_photos.dart';
 import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../emoticon/domain/entities/emoticon.dart';
 import '../../../emoticon/presentation/widgets/emoticon_picker.dart';
+import '../../../game/presentation/game_labels.dart' show createPath;
 import '../../domain/entities/chat.dart';
 import 'message_quote.dart';
 
@@ -25,6 +27,8 @@ const _maxLength = 1000;
 const _maxFiles = 5;
 const _maxFileBytes = 10 * 1024 * 1024;
 const _documentTypes = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'hwp', 'hwpx'};
+
+enum _Added { photo, file, game }
 
 /// 화면 아래의 메시지 칸. 사진과 파일은 고르면 바로 보내고, 이모티콘은 크게 보인 뒤 한 번 더 누르면 보낸다.
 class MessageComposer extends StatefulWidget {
@@ -103,15 +107,21 @@ class _MessageComposerState extends State<MessageComposer> {
   Future<void> _add() async {
     // 초점이 남아 있으면 고르고 난 뒤에 키보드가 다시 올라온다
     FocusManager.instance.primaryFocus?.unfocus();
-    final isPhoto = await showChoiceSheet<bool>(
+    final added = await showChoiceSheet<_Added>(
       context,
       title: '무엇을 보낼까요?',
       choices: const [
-        (value: true, label: '사진', detail: null),
-        (value: false, label: '파일', detail: 'PDF, 문서, 발표 자료, 표, 한글 파일'),
+        (value: _Added.photo, label: '사진', detail: null),
+        (value: _Added.file, label: '파일', detail: 'PDF, 문서, 발표 자료, 표, 한글 파일'),
+        (value: _Added.game, label: '미니게임', detail: '이 채팅방 사람들과 같이 해요'),
       ],
     );
-    if (isPhoto == null || !mounted) return;
+    if (added == null || !mounted) return;
+    if (added == _Added.game) {
+      await context.push(createPath(chatRoomId: widget.room.id));
+      return;
+    }
+    final isPhoto = added == _Added.photo;
     setState(() => _picking = true);
     try {
       // 여러 확장자로 거르면 한글 파일(hwp)을 고를 수 없는 기기가 있어, 고른 뒤에 거른다
@@ -203,7 +213,7 @@ class _MessageComposerState extends State<MessageComposer> {
       spacing: AppSpace.s4,
       children: [
         IconButton(
-          tooltip: '사진이나 파일 보내기',
+          tooltip: '사진이나 파일, 미니게임 보내기',
           onPressed: _picking ? null : _add,
           icon: LineIcon(_addPath, color: colors.fgMuted),
         ),

@@ -29,6 +29,14 @@ enum AppFeature {
   ),
   friends('친구', '/friends', FeatureKind.memberScreen, 'QR이나 이름으로 친구를 추가해요', '친구 찾기 신청 큐알', isNew: true),
   meets('약속', '/meets', FeatureKind.memberScreen, '되는 시간을 모아 만날 때를 정해요', '일정 조율 모임 회의 팀플 조별 과제 시간 투표 스케줄', isNew: true),
+  games(
+    '미니게임',
+    '/games',
+    FeatureKind.screen,
+    '점심 메뉴와 사다리, 룰렛을 혼자나 같이 해요',
+    '게임 점메추 뭐 먹지 밥 추천 사다리 타기 돌림판 뽑기 내기 벌칙 당번 제비뽑기',
+    isNew: true,
+  ),
   events(
     '행사',
     '/events',
@@ -128,6 +136,7 @@ const menuGroups = {
     AppFeature.emoticons,
     AppFeature.friends,
     AppFeature.meets,
+    AppFeature.games,
     AppFeature.events,
     AppFeature.promotions,
     AppFeature.clubs,
