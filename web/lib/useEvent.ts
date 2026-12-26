@@ -7,6 +7,7 @@ import { applyWithRetry, hasDrifted, nowOf, syncClock, type ServerClock } from "
 import { toastError } from "./toast";
 
 const RESYNC_GAP_MS = 5000, REVISIT_GAP_MS = 10_000, RESULT_SPREAD_MS = 20_000, RESULT_AGAIN_MS = 60_000, MAX_TIMEOUT_MS = 2 ** 31 - 1;
+const RECHECK_FROM_MS = 30 * 60_000, RECHECK_TO_MS = 2 * 60_000;
 
 /** 서버에 맞춘 지금. 초가 바뀔 때마다 다시 그린다. 시계가 벌어지면 onDrift로 다시 맞추게 한다 */
 export function useServerNow(clock: ServerClock | null, onDrift: () => void): number {
@@ -66,6 +67,16 @@ export function useEvent(id: string) {
     const timer = setTimeout(refreshQuietly, (left > 0 ? left : RESULT_AGAIN_MS) + Math.random() * RESULT_SPREAD_MS);
     return () => clearTimeout(timer);
   }, [state, resultAt, clock, refreshQuietly]);
+
+  // 서버는 신청할 수 있는지 확인한 것을 한 시간만 기억한다. 일찍 열어 둔 화면은 여는 순간에 몰리지 않게 그 전에 흩어져 한 번 더 확인한다
+  const opensAt = state ? undefined : event?.opensAt;
+  useEffect(() => {
+    if (!opensAt || !clock) return;
+    const left = Date.parse(opensAt) - nowOf(clock) - RECHECK_FROM_MS;
+    if (left <= 0 || left > MAX_TIMEOUT_MS) return;
+    const timer = setTimeout(refreshQuietly, left + Math.random() * (RECHECK_FROM_MS - RECHECK_TO_MS));
+    return () => clearTimeout(timer);
+  }, [opensAt, clock, refreshQuietly]);
 
   /** 신청한다. 여러 번 눌러도 답이 올 때까지 한 번만 보낸다 */
   async function apply(): Promise<void> {
