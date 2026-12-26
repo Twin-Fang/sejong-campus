@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
@@ -164,7 +165,7 @@ class _Row extends StatelessWidget {
                 spacing: AppSpace.s12,
                 children: [
                   LineIcon(icon),
-                  Expanded(child: Text(label, style: textTheme.bodyLarge)),
+                  Expanded(child: Text(keepWords(label), style: textTheme.bodyLarge)),
                   if (value case final value?)
                     Expanded(
                       child: Text(

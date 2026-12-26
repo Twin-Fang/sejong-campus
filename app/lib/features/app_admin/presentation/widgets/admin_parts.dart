@@ -23,6 +23,9 @@ const stopPath = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4.5M12 15.8v.1';
 
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
+/// 나란히 두면 글이 끊길 만큼 글자를 크게 쓰는지.
+bool isLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.3;
+
 /// 본인을 확인하기 전에는 관리 화면을 만들지 않는다. 확인한 뒤에 다시 잠겨도 적던 글이 남게 화면은 그대로 둔다.
 Widget adminPage(Listenable lock, bool Function() wasOpened, Widget page) =>
     ListenableBuilder(listenable: lock, builder: (_, _) => wasOpened() ? page : const Scaffold());
@@ -50,11 +53,13 @@ class AdminScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 글자를 크게 쓰면 버튼과 안내가 화면을 다 덮어, 내용의 끝에 이어 둔다
+    final isPinned = !isLargeText(context) && footer.isNotEmpty;
     final list = ListView(
       physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      children: children,
+      children: [...children, if (!isPinned && footer.isNotEmpty) _footer()],
     );
     return BackScaffold(
       title: title,
@@ -65,19 +70,16 @@ class AdminScaffold extends StatelessWidget {
           Expanded(
             child: onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list),
           ),
-          if (footer.isNotEmpty)
-            ConstrainedBox(
-              // 글자가 크거나 키보드가 떠도 위의 내용이 보이게 한다
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .45),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, AppSpace.s12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s12, children: footer),
-              ),
-            ),
+          if (isPinned) _footer(),
         ],
       ),
     );
   }
+
+  Widget _footer() => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, AppSpace.s12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s12, children: footer),
+  );
 }
 
 /// 값을 받는 중이거나 받지 못했을 때의 화면. 앞서 받은 값이 있으면 [builder]가 그대로 보인다.
@@ -197,7 +199,7 @@ class AdminFacts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final large = isLargeText(context);
     return Padding(
       padding: _side,
       child: Column(
@@ -295,7 +297,7 @@ class ButtonPair extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+    if (isLargeText(context)) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s8, children: [main, side]);
     }
     return Row(

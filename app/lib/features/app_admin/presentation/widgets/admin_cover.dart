@@ -268,7 +268,12 @@ class _Page extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         // Navigator 바깥이라 이름표를 띄울 곳이 없다. 읽어 주는 이름만 남긴다
-        leading: TooltipVisibility(visible: false, child: AppBackButton(onPressed: onBack)),
+        leading: MergeSemantics(
+          child: Semantics(
+            label: '뒤로',
+            child: TooltipVisibility(visible: false, child: AppBackButton(onPressed: onBack)),
+          ),
+        ),
         titleSpacing: 0,
         title: Text('관리', style: textTheme.headlineSmall),
       ),
