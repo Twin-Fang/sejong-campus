@@ -422,6 +422,7 @@ export type ClubGrade = "STAFF" | "VICE_PRESIDENT" | "PRESIDENT";
 export type ClubApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type MyClubs = {
   saved: string[]; /** 내가 부원인 동아리 */ joined: { clubId: string; name: string }[]; managed: { clubId: string; name: string; grade: ClubGrade }[];
+  /** role은 신청한 권한의 이름이거나, 권한을 고르기 전에 직접 적은 글이다 */
   applications: { id: string; clubId: string; role: string; status: ClubApplicationStatus; rejectReason: string | null; createdAt: string }[];
   /** 다른 운영진이 나에게 동아리를 넘길 때 적는 코드 */
   transferCode: string;
@@ -436,7 +437,7 @@ export type NotificationSettings = { enabled: boolean; domains: { code: string; 
 export const getNotificationSettings = () => request<NotificationSettings>("GET", "/api/me/notifications/settings");
 /** 보낸 것만 바뀐다 */
 export const changeNotificationSettings = (body: { enabled?: boolean; domains?: Record<string, boolean>; kinds?: Record<string, boolean> }) => request<NotificationSettings>("PATCH", "/api/me/notifications/settings", body);
-export const applyClubManager = (body: { clubId: string; role: string; evidence: string }) => request("POST", `${MY_CLUBS}/applications`, body);
+export const applyClubManager = (body: { clubId: string; grade: ClubGrade; evidence: string }) => request("POST", `${MY_CLUBS}/applications`, body);
 export const getManagedClub = (id: string) => request<Club>("GET", `${MY_CLUBS}/${encodeURIComponent(id)}`);
 export const putClubIntroduction = (id: string, body: ClubIntroductionInput) => request<Club>("PUT", `${MY_CLUBS}/${id}`, body);
 export const transferClub = (id: string, code: string) => request("POST", `${MY_CLUBS}/${id}/transfer`, { code });
@@ -577,11 +578,12 @@ export const getRecruitForm = (club: string, post: string) => request<RecruitFor
 export const sendRecruitForm = (club: string, post: string, answers: RecruitAnswer[], edit: boolean) => request(edit ? "PUT" : "POST", `${MY_CLUBS}/${club}/recruits/${post}/application`, { answers });
 export const cancelRecruitForm = (club: string, post: string) => request("DELETE", `${MY_CLUBS}/${club}/recruits/${post}/application`);
 export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; grade: ClubGrade }[]; members: { id: string; memberId: string; studentId: string; name: string; major: string | null; joinedAt: string }[]; deletedPosts: { post: Club["posts"][number]; deletedAt: string }[] };
-export type ClubApplicationRow = { id: string; clubId: string; clubName: string; studentId: string; memberName: string; major: string | null; role: string; evidence: string; createdAt: string };
+/** grade가 null이면 권한을 고르기 전에 낸 신청이고 role이 직접 적은 글이다. presidentName은 지금 회장이다 */
+export type ClubApplicationRow = { id: string; clubId: string; clubName: string; studentId: string; memberName: string; major: string | null; role: string; grade: ClubGrade | null; presidentName: string | null; evidence: string; createdAt: string };
 export const getAdminClub = (id: string) => request<AdminClub>("GET", `${ADMIN_CLUBS}/${id}`);
 export const saveAdminClub = (id: string | null, body: ClubBasics) => request<AdminClub>(id ? "PUT" : "POST", id ? `${ADMIN_CLUBS}/${id}` : ADMIN_CLUBS, body);
 export const getClubApplications = () => request<ClubApplicationRow[]>("GET", `${ADMIN_CLUBS}/applications`);
-export const putClubApplicationStatus = (id: string, body: { status: ClubApplicationStatus; rejectReason: string | null }) => request("PUT", `${ADMIN_CLUBS}/applications/${id}/status`, body);
+export const putClubApplicationStatus = (id: string, body: { status: ClubApplicationStatus; grade: ClubGrade | null; rejectReason: string | null }) => request("PUT", `${ADMIN_CLUBS}/applications/${id}/status`, body);
 export const deleteClubManager = (id: string, memberId: string) => request("DELETE", `${ADMIN_CLUBS}/${id}/managers/${memberId}`);
 export const addAdminClubMembers = (id: string, studentIds: string[]) => request<ClubMemberAdded>("POST", `${ADMIN_CLUBS}/${id}/members`, { studentIds });
 export const removeAdminClubMember = (id: string, memberId: string) => request("DELETE", `${ADMIN_CLUBS}/${id}/members/${memberId}`);

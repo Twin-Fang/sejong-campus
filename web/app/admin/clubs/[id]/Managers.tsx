@@ -3,14 +3,13 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { copyInvite } from "@/components/meet/copyInvite";
 import { adminClubApi, deleteClubManager, type AdminClub, type ClubGrade } from "@/lib/api";
-import { GRADE_ABOUT, GRADE_LABELS } from "@/lib/club";
+import { GRADE_ABOUT, GRADE_LABELS, GRADES } from "@/lib/club";
 import s from "../../members/members.module.css";
 import { useLoad } from "../../useLoad";
 import { useAct } from "../useAct";
 import { Panel, Waiting, type TabProps } from "./parts";
 
 type Manager = AdminClub["managers"][number];
-const GRADES: ClubGrade[] = ["PRESIDENT", "VICE_PRESIDENT", "STAFF"];
 
 /** 권한을 정한다. manager가 없으면 부원에서 새로 고른다 */
 function GradeModal({ club: { managers, members }, manager, busy, onSave, onClose }: { club: AdminClub; manager: Manager | null; busy: boolean; onSave: (memberId: string, grade: ClubGrade) => void; onClose: () => void }) {
