@@ -89,6 +89,7 @@ export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room:
           <li>학교 수업이나 중요한 행사와 겹치면 예약이 취소될 수 있어요.</li>
           <li>방학에는 냉난방을 쓰기 어려울 수 있어요.</li>
           <li>강의실을 쓰기 전까지 수업과에 들러 사용허가서를 작성해야 해요.</li>
+          <li>사용하는 날에는 작성한 사용허가서를 꼭 가져가 주세요.</li>
           <li>신청한 뒤에는 이 화면에서 취소할 수 없어요. 취소하려면 수업과에 알려 주세요.</li>
         </ul>
         <label className={s.check}><input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />유의사항을 읽었어요</label>

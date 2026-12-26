@@ -53,7 +53,7 @@ class _Done extends StatelessWidget {
       children: [
         Text(confirmed ? '예약이 확정됐어요' : '예약을 신청했어요', style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s8),
-        MutedText(confirmed ? '이제 한 가지만 더 하면 돼요.' : '학교가 확인하면 확정돼요. 그동안 할 일이 있어요.'),
+        MutedText(confirmed ? '이제 사용허가서만 준비하면 돼요.' : '학교가 확인하면 확정돼요. 그동안 할 일이 있어요.'),
         const SizedBox(height: AppSpace.s20),
         Text(slotLabel(slot), style: textTheme.headlineSmall),
         Text('${roomLabel(building, reservation.room)} · ${slot.people}명', style: textTheme.bodyLarge),
@@ -118,6 +118,11 @@ class _Permit extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.s16),
         const MutedText('학생회관 2층 수업과 · 강의실을 쓰기 전까지'),
+        const SizedBox(height: AppSpace.s4),
+        Text(
+          keepWords('사용하는 날에는 작성한 사용허가서를 꼭 가져가 주세요.'),
+          style: textTheme.bodyLarge?.copyWith(color: context.colors.fgBrand, fontWeight: AppFont.bold),
+        ),
       ],
     );
   }
