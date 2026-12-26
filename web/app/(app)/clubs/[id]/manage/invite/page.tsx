@@ -23,7 +23,7 @@ export default function InvitePage({ params }: { params: Promise<{ id: string }>
   const { id } = use(params), { found, failure, busy, run } = useMemberPage(id, load), { ask, dialog } = useConfirm();
   if (failure) return <ClubFailed failure={failure} what="초대 링크를" />;
   if (!found) return <ClubRowsSkeleton />;
-  const { path, closedBy, joins } = found.data, about = acceptingAbout(found.data), staff = found.grade === "STAFF";
+  const { path, closedBy, joins } = found.data, staff = found.grade === "STAFF", about = acceptingAbout(found.data, staff);
   const create = async (done: string) => { if (await run(() => clubApi.createInvite(id))) toast(done); };
   const renew = () => ask({ ...RENEW_ASK, run: () => create("새 링크를 만들었어요") });
   const drop = () => ask({ ...DROP_ASK, run: async () => { if (await run(() => clubApi.deleteInvite(id))) toast("초대 링크를 지웠어요"); } });

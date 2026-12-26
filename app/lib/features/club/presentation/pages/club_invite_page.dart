@@ -87,7 +87,7 @@ class _ClubInvitePageState extends ConsumerState<ClubInvitePage> with OneRequest
         if (isStaff)
           AppRow(
             label: invite.isAccepting ? '가입 신청을 받고 있어요' : '지금은 가입 신청을 받지 않아요',
-            description: '${acceptingAbout(invite)}\n회장과 부회장이 바꿀 수 있어요.',
+            description: '${acceptingAbout(invite, isStaff: true)}\n회장과 부회장이 바꿀 수 있어요.',
             padding: EdgeInsets.zero,
           )
         else

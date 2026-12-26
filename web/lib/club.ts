@@ -141,10 +141,11 @@ export const RENEW_ASK = { title: "링크를 새로 만들까요?", desc: LINK_E
 export const DROP_ASK = { title: "초대 링크를 지울까요?", desc: LINK_ENDS, label: "지우기" };
 /** "1월 5일 00:00" */
 export const turnTime = (iso: string) => `${md(seoulDate(iso))} ${clock(iso)}`;
-export function acceptingAbout({ closedBy, changesAt }: ClubInvite): string {
+/** 가입 신청 받기의 지금 상태. staff(운영진)는 켜거나 기한을 늘릴 수 없어 방법을 빼고 적는다 */
+export function acceptingAbout({ closedBy, changesAt }: ClubInvite, staff = false): string {
   if (!closedBy) return changesAt ? "모집 기간에 맞춰 저절로 켜지고 꺼져요." : "직접 끌 때까지 신청을 받아요.";
   if (changesAt) return `${turnTime(changesAt)}에 저절로 켜져요.`;
-  return closedBy === "RECRUIT_END" ? "모집이 끝나서 꺼졌어요. 기한을 늘리거나 직접 켜면 다시 받아요." : "켜면 같은 링크로 다시 받을 수 있어요.";
+  return closedBy === "RECRUIT_END" ? `지금 열린 모집이 없어서 꺼져 있어요.${staff ? "" : " 기한을 늘리거나 직접 켜면 다시 받아요."}` : "켜면 같은 링크로 다시 받을 수 있어요.";
 }
 export const acceptingDone = (accepting: boolean) => (accepting ? "가입 신청을 받고 있어요" : "가입 신청을 그만 받아요");
 type JoinRequest = ClubJoinRequests["requests"][number];

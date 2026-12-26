@@ -27,12 +27,13 @@ String recruitEnd(DateTime endsOn, String? endsTime) => [monthDay(endsOn), ?ends
 /// "1월 5일 00:00".
 String turnTime(DateTime at) => '${monthDay(seoulTime(at))} ${clockText(at)}';
 
-/// 가입 신청 받기의 지금 상태를 풀어 쓴다.
-String acceptingAbout(ClubInvite invite) {
+/// 가입 신청 받기의 지금 상태를 풀어 쓴다. 운영진([isStaff])은 켜거나 기한을 늘릴 수 없어 방법을 빼고 적는다.
+String acceptingAbout(ClubInvite invite, {bool isStaff = false}) {
   final changesAt = invite.changesAt;
   if (invite.isAccepting) return changesAt == null ? '직접 끌 때까지 신청을 받아요.' : '모집 기간에 맞춰 저절로 켜지고 꺼져요.';
   if (changesAt != null) return '${turnTime(changesAt)}에 저절로 켜져요.';
-  return invite.isEnded ? '모집이 끝나서 꺼졌어요. 기한을 늘리거나 직접 켜면 다시 받아요.' : '켜면 같은 링크로 다시 받을 수 있어요.';
+  if (!invite.isEnded) return '켜면 같은 링크로 다시 받을 수 있어요.';
+  return '지금 열린 모집이 없어서 꺼져 있어요.${isStaff ? '' : ' 기한을 늘리거나 직접 켜면 다시 받아요.'}';
 }
 
 /// 붙여 넣은 글에서 학번을 나눈다. 줄, 쉼표, 띄어쓰기로 나눈 것을 모두 받는다.
