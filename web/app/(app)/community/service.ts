@@ -1,4 +1,5 @@
 import type { Service } from "@/components/service";
+import { GATHER } from "@/lib/gather";
 
 /** 내 활동. 읽지 않은 알림이 있으면 메뉴에 점을 찍는다 */
 export const ACTIVITY = "/community/mine";
@@ -12,7 +13,7 @@ export const COMMUNITY: Service = {
   icon: "chat",
   branch: true,
   tabs: [
-    { href: "/community", label: "커뮤니티", wideLabel: "홈", icon: "chat" },
+    { href: "/community", label: "커뮤니티", wideLabel: "홈", icon: "chat", also: [GATHER] },
     { href: FEED, label: "피드", icon: "photo", also: ["/community/feed", "/community/stories", "/community/upload", "/members"] },
     { href: "/community/boards", label: "게시판", icon: "board", inner: true },
     { href: ACTIVITY, label: "내 활동", icon: "person" },

@@ -6,6 +6,7 @@ import { Skeleton, Waiting } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import { getBoards, getPopularPosts, getPosts, type PostSummary } from "@/lib/api";
 import { ago, postHref } from "@/lib/community";
+import { GATHER_BOARD_ID } from "@/lib/gather";
 import { MARKET_BOARD_ID } from "@/lib/market";
 import { useLoad } from "@/lib/useLoad";
 import community from "../community.module.css";
@@ -13,8 +14,8 @@ import { Head } from "./Head";
 import h from "./home.module.css";
 
 const NEW_POSTS = 4, FEW = 4;
-// 장터 글은 장터 구역에 나온다. 빼고도 새 글이 남도록 넉넉히 받는다
-const withoutMarket = (posts: PostSummary[]) => posts.filter((p) => p.boardId !== MARKET_BOARD_ID);
+// 장터와 같이 하기의 글은 그 구역에 나온다. 빼고도 새 글이 남도록 넉넉히 받는다
+const withoutMarket = (posts: PostSummary[]) => posts.filter((p) => p.boardId !== MARKET_BOARD_ID && p.boardId !== GATHER_BOARD_ID);
 export const loadLatest = () => getPosts({}, "", 0, 50).then((page) => withoutMarket(page.content));
 const loadPopular = () => getPopularPosts().then(withoutMarket);
 

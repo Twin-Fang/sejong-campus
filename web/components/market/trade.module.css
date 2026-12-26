@@ -20,10 +20,9 @@
 .tabs { display: flex; margin: 16px 0 20px; border-bottom: var(--thin); }
 .tabs button { flex: 1; min-height: 48px; border: 0; background: none; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-neutral-subtle); cursor: pointer; }
 
-/* 홈의 네 덩어리 */
-.home { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "goods meal" "goods errand" "group group"; grid-template-rows: auto 1fr auto; gap: 28px 56px; margin-top: 4px; }
+/* 홈의 세 덩어리 */
+.home { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "goods errand" "group group";  gap: 28px 56px; margin-top: 4px; }
 .home > section { grid-area: goods; min-width: 0; }
-.home > [data-type="MEAL"] { grid-area: meal; }
 .home > [data-type="ERRAND"] { grid-area: errand; }
 .home > [data-type="GROUP_BUY"] { grid-area: group; padding-top: 28px; border-top: var(--thick); }
 .home h2 { display: flex; align-items: center; margin-bottom: 12px; }
@@ -37,7 +36,7 @@
 /* 글 */
 .pic { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral-subtle); }
 .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sale, .group, .meal, .errand, .mixed > a { color: inherit; text-decoration: none; }
+.sale, .group, .errand, .mixed > a { color: inherit; text-decoration: none; }
 .page li small { font-size: var(--font-14); line-height: 21px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
 .page li a > small, .page li a > span > small, .page li div > small { display: block; }
 .page li strong { display: block; font-weight: 700; }
@@ -60,9 +59,6 @@
 .bar i[data-on], .seats i[data-on] { background: var(--seed-color-fg-neutral); }
 .lines { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; }
 .lines > li { border-bottom: var(--thin); }
-.meal { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 12px; padding: 14px 0; }
-.meal time { font-size: var(--font-18); line-height: 25px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.page .meal strong { font-size: var(--font-17); line-height: 25px; }
 .seats { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .seats > span { display: flex; gap: 4px; }
 .seats i { width: 10px; height: 10px; border-radius: 50%; }
@@ -70,7 +66,6 @@
 .errand { display: block; padding: 16px 0; }
 .errand > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .page .errand strong { font-size: var(--font-16); line-height: 24px; font-weight: 600; }
-.day + .day { margin-top: 28px; }
 .mixed { display: flex; align-items: center; gap: 12px; }
 .mixed > :is(a, div) { flex: 1; min-width: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px 0; }
 .mixed > :is(button, a + a) { flex: none; display: block; padding: 10px 14px; text-decoration: none; }
@@ -193,7 +188,7 @@
 .step button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--seed-radius-r3); background: none; color: var(--seed-color-fg-neutral-muted); font-size: 24px; font-weight: 600; cursor: pointer; }
 .step button:disabled { opacity: .35; cursor: default; }
 
-.search button:focus-visible, .categories button:focus-visible, .tabs button:focus-visible, .home h2 a:focus-visible, .sale:focus-visible, .group:focus-visible, .meal:focus-visible, .errand:focus-visible, .mixed > a:focus-visible, .facts a:focus-visible, .people input:focus-visible, .gallery a:focus-visible, .stage button:focus-visible, .kinds button:focus-visible, .kind button:focus-visible, .step button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.search button:focus-visible, .categories button:focus-visible, .tabs button:focus-visible, .home h2 a:focus-visible, .sale:focus-visible, .group:focus-visible, .errand:focus-visible, .mixed > a:focus-visible, .facts a:focus-visible, .people input:focus-visible, .gallery a:focus-visible, .stage button:focus-visible, .kinds button:focus-visible, .kind button:focus-visible, .step button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 
 @media (min-width: 1024px) {
   .detail[data-photos] { max-width: 1080px; }

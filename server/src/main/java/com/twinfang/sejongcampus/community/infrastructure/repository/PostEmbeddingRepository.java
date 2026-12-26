@@ -19,7 +19,7 @@ public class PostEmbeddingRepository {
   }
 
   // 임베딩이 없거나 그 뒤에 내용이 바뀐 글. 계속 실패하는 글이 다른 글을 막지 않게 실패한 글은 뒤에, 오래전에 실패한 것부터 둔다.
-  // 만드는 사이에 모델이 바뀌어도 옛 벡터가 남지 않게 model까지 견준다. 숨긴 글은 새로 임베딩하지 않는다. 글이 길면 모델이 읽는 길이(2,048토큰)를 넘어 앞부분만 쓴다
+  // 만드는 사이에 모델이 바뀌어도 옛 벡터가 남지 않게 model까지 견준다. 숨긴 글과 뜻으로 찾지 않는 같이 하기의 글은 새로 임베딩하지 않는다. 글이 길면 모델이 읽는 길이(2,048토큰)를 넘어 앞부분만 쓴다
   public List<PostText> findUnembedded(String model, int limit) {
     return jdbcClient.sql("""
             SELECT t.id, t.title, t.content, t.source_hash, t.failed FROM (
@@ -32,6 +32,7 @@ public class PostEmbeddingRepository {
                   LEFT JOIN market_item i ON i.post_id = p.id
                   LEFT JOIN lab_post l ON l.post_id = p.id
                   WHERE p.deleted_at IS NULL AND NOT p.hidden
+                    AND NOT EXISTS (SELECT 1 FROM gathering g WHERE g.post_id = p.id)
                 ) d
               ) s
               LEFT JOIN community_post_embedding e ON e.post_id = s.id

@@ -18,14 +18,14 @@ export default function ChatPage() {
   const { data, error } = useLoad(useCallback(() => getAdminChatRoom(id), [id]));
   if (error) return <div role="alert"><p>{error}</p><Button component={Link} href="/admin/chats" variant="default">채팅 목록으로</Button></div>;
   if (!data) return <p role="status">불러오고 있어요</p>;
-  const { room, label, post, participants, withdrawn, latest } = data;
+  const { room, label, post, participants, withdrawn, latest } = data, isPostRoom = isMarketRoom(room.kind) || room.kind === "GATHER_GROUP";
   return (
     <>
       <Link href="/admin/chats" className={s.back}>채팅 목록으로</Link>
       <div className={s.head}><h1>{room.title}</h1><span>{ROOMS[room.kind]}</span></div>
-      {room.kind === "CLUB_LEADER_GROUP" ? <Link href={`/admin/club-leaders?tab=rooms&item=${room.targetId}`} className={s.back}>세종캠퍼스 이름으로 메시지 보내기</Link> : isMarketRoom(room.kind) || label ? <Paper withBorder component="section" className={s.panel}>
-        <h2>{isMarketRoom(room.kind) ? "연결된 장터 글" : room.kind === "CLUB_GROUP" ? "동아리" : "분반"}</h2>
-        {!isMarketRoom(room.kind) ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/market/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null} {post.deletedAt ? <Deleted at={post.deletedAt} /> : null}<p className={s.answer}>{post.content}</p></>
+      {room.kind === "CLUB_LEADER_GROUP" ? <Link href={`/admin/club-leaders?tab=rooms&item=${room.targetId}`} className={s.back}>세종캠퍼스 이름으로 메시지 보내기</Link> : isPostRoom || label ? <Paper withBorder component="section" className={s.panel}>
+        <h2>{isPostRoom ? isMarketRoom(room.kind) ? "연결된 장터 글" : "연결된 같이 하기 글" : room.kind === "CLUB_GROUP" ? "동아리" : "분반"}</h2>
+        {!isPostRoom ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/${isMarketRoom(room.kind) ? "market" : "gather"}/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null} {post.deletedAt ? <Deleted at={post.deletedAt} /> : null}<p className={s.answer}>{post.content}</p></>
           : <p className={s.empty}>학생이 탈퇴해서 사라진 글이에요</p>}
       </Paper> : null}
       <Paper withBorder component="section" className={s.panel}>

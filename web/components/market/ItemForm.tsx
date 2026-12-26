@@ -25,7 +25,6 @@ const NAMED = DISPLAYS.filter((it) => it.value !== "ANONYMOUS");
 const ASK: Record<MarketType, { title: string; price?: string; capacity?: string; deadline?: string; place: string; placeHint: string; photos?: boolean; contentHint: string }> = {
   USED_GOODS: { title: "제목", price: "가격", place: "만날 곳", placeHint: "예: 학생회관 1층", photos: true, contentHint: "얼마나 썼는지, 흠이 있는지 적어 주세요" },
   GROUP_BUY: { title: "무엇을 같이 살까요?", price: "1명이 낼 돈", capacity: "모을 인원 (나 포함)", deadline: "마감", place: "나눌 곳", placeHint: "예: 행복기숙사 1층 로비", photos: true, contentHint: "어떻게 나눌지 적어 주세요" },
-  MEAL: { title: "제목", capacity: "몇 명이 먹을까요? (나 포함)", deadline: "언제 먹을까요?", place: "어디에서 먹을까요?", placeHint: "예: 학생회관 식당", contentHint: "어디에서 만날지, 어떤 자리인지 적어 주세요" },
   ERRAND: { title: "어떤 일을 부탁할까요?", price: "사례금", deadline: "언제까지", place: "어디에서 할까요?", placeHint: "예: 학생회관 택배 보관함", contentHint: "해야 할 일을 자세히 적어 주세요" },
 };
 
@@ -128,7 +127,6 @@ export function ItemForm({ detail }: { detail?: MarketDetail }) {
       ) : null}
       {type === "USED_GOODS" ? <div className={s.two}>{priceField}{placeField}</div>
         : type === "GROUP_BUY" ? <><div className={s.two}>{priceField}{peopleField}</div>{price && priced ? <p className={s.hint}>모두 모이면 {won(amount * capacity)}이에요.</p> : null}{whenField}{placeField}</>
-        : type === "MEAL" ? <>{whenField}{placeField}{peopleField}</>
         : <><div className={s.two}>{priceField}{whenField}</div>{placeField}</>}
       {price !== "" && !priced ? <p className={m.error} role="alert">금액은 1억 원까지 적을 수 있어요.</p> : null}
       <label className={m.area}>설명<textarea placeholder={ask.contentHint} maxLength={2000} rows={4} value={content} onChange={(e) => setContent(e.target.value)} /></label>

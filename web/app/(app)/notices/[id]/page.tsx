@@ -10,6 +10,7 @@ import { NextNotices } from "@/components/NextNotices";
 import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
+import { contestHref } from "@/lib/gather";
 import ui from "@/components/ui.module.css";
 import { ApiError, getNotice, recordView, type NoticeCondition, type NoticeDetail } from "@/lib/api";
 import { postedLabel } from "@/lib/campus";
@@ -104,6 +105,7 @@ export default function NoticePage({ params }: { params: Promise<{ id: string }>
         {n.status === "GONE" ? null : (
           <div className={s.act}>
             <a className={`${ui.btn} ${ui.main}`} href={n.url} target="_blank" rel="noopener noreferrer" onClick={() => recordView(n.id)}>원문 보기</a>
+            {n.category === "CONTEST" && n.applyState !== "CLOSED" ? <Link className={ui.btn} href={contestHref(n.title, n.applyEnd)}>같이 나갈 사람 찾기</Link> : null}
             <p>{NOTE}</p>
           </div>
         )}
