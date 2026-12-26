@@ -152,7 +152,7 @@ class TodoText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          content,
+          keepWords(content),
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
             fontWeight: AppFont.regular,
             color: done ? subtle : null,

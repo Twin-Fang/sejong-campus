@@ -31,21 +31,25 @@ class TodayTodosSection extends ConsumerWidget {
       title: '오늘의 할 일',
       linkLabel: rows.length > _previewCount ? '${rows.length - _previewCount}개 더 보기' : '할 일 보기',
       onLink: open,
+      childPadding: EdgeInsets.zero,
       child: rows.isEmpty && value.meets.isEmpty
-          ? SectionNote(keepWords('오늘은 뭐부터 할까요? 할 일을 적고 하나씩 체크해 보세요.'))
+          ? Padding(padding: todoPadding, child: SectionNote(keepWords('오늘은 뭐부터 할까요? 할 일을 적고 하나씩 체크해 보세요.')))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final meet in value.meets) MeetTile(meet),
+                for (final meet in value.meets) Padding(padding: todoPadding, child: MeetTile(meet)),
                 for (final (todo, tone) in rows.take(_previewCount))
-                  TodoTile(
+                  Padding(
                     key: ValueKey(todo.id),
-                    todo: todo,
-                    tone: tone,
-                    onToggle: () => toggleTodo(context, ref, day, todo),
-                    onOpen: open,
-                    openLabel: '할 일 보기',
-                    showsAbout: false,
+                    padding: checkRowPadding,
+                    child: TodoTile(
+                      todo: todo,
+                      tone: tone,
+                      onToggle: () => toggleTodo(context, ref, day, todo),
+                      onOpen: open,
+                      openLabel: '할 일 보기',
+                      showsAbout: false,
+                    ),
                   ),
               ],
             ),
