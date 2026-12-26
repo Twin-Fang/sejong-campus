@@ -12,6 +12,7 @@ import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.AdminChatRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.emoticon.application.dto.response.SentEmoticonResponse;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
@@ -59,8 +60,10 @@ public class AdminChatService {
     List<Message> found = chatRepository.findMessages(roomId, beforeSeq, MESSAGE_LIMIT + 1);
     List<Message> messages = found.stream().limit(MESSAGE_LIMIT).toList().reversed();
     Map<UUID, List<FileResponse>> files = chatFiles.find(messages.stream().map(Message::id).toList());
+    Map<UUID, SentEmoticonResponse> emoticons = chatFiles.findEmoticons(messages.stream().map(Message::emoticon), true);
     return new AdminChatMessagesResponse(
-        messages.stream().map(message -> message.withFiles(files.getOrDefault(message.id(), List.of()))).toList(),
+        messages.stream().map(message -> message.with(files.getOrDefault(message.id(), List.of()),
+            message.emoticon() == null ? null : emoticons.get(message.emoticon().id()))).toList(),
         found.size() > MESSAGE_LIMIT);
   }
 

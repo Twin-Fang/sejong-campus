@@ -75,6 +75,7 @@ public enum NotificationKind {
   EVENT_SEAT(NotificationDomain.EVENT, "자리가 났을 때", true),
   EVENT_CANCELED(NotificationDomain.EVENT, "행사가 취소됐을 때", true),
   SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
+  EMOTICON_APPLICATION(NotificationDomain.APPLICATION, "이모티콘 신청 결과", true),
   SERVICE(NotificationDomain.SERVICE, "점검과 장애 안내", true);
 
   private final NotificationDomain domain;

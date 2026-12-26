@@ -31,6 +31,8 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
 
 /** 학생이 없는 일 */
 const SITE_TYPE: Record<string, string> = {
+  // 관리자가 만든 이모티콘은 학생이 없다
+  EMOTICON_CREATE: "이모티콘을 만들었어요", EMOTICON_UPDATE: "이모티콘을 고쳤어요", EMOTICON_APPROVED: "이모티콘을 공개했어요", EMOTICON_REJECTED: "이모티콘 신청을 돌려보냈어요", EMOTICON_CLOSED: "이모티콘을 내렸어요", EMOTICON_BLOCKED: "이모티콘을 막았어요",
   BOARD_CREATE: "게시판을 만들었어요", BOARD_UPDATE: "게시판을 고쳤어요", BOARD_HIDE: "게시판을 숨겼어요", BOARD_RESTORE: "게시판을 다시 보이게 했어요", BOARD_REORDER: "게시판 순서를 바꿨어요", BOARD_DELETE: "게시판을 지웠어요",
   CLUB_CREATE: "동아리를 만들었어요", CLUB_UPDATE: "동아리 정보를 고쳤어요", CREDIT_GIVE_ALL: "모든 학생에게 크레딧을 줬어요",
   CLUB_INVITE_CREATE: "동아리 초대 링크를 만들었어요", CLUB_INVITE_DELETE: "동아리 초대 링크를 껐어요", CLUB_ROSTER_ASK: "동아리 명부 확인을 부탁했어요", CLUB_ROSTER_DOWNLOAD: "동아리 명부를 내려받았어요",

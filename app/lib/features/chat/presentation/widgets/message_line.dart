@@ -19,6 +19,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/image_viewer.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../emoticon/presentation/widgets/emoticon_image.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
@@ -94,9 +95,11 @@ class MessageLine extends StatelessWidget {
   }
 
   Widget _message(BuildContext context, {required bool starts, required bool isTimed}) {
-    final ChatMessage(:reply, :story) = message;
+    final ChatMessage(:reply, :story, :emoticon) = message;
     final go = reply?.id == null ? null : () => onGo(reply!);
     void openStory() => context.push('/community/stories/${story!.memberId}?story=${story.id}');
+    final packId = emoticon?.packId;
+    void openEmoticon() => context.push('/emoticons/$packId');
     final profile = _mine || !starts ? null : onProfile;
     // 화면 낭독기가 메시지를 읽는 자리에서 길게 누를 수 있게 하나로 묶는다. 안에서 누르는 것은 동작으로 고른다
     return MergeSemantics(
@@ -111,6 +114,7 @@ class MessageLine extends StatelessWidget {
           const CustomSemanticsAction(label: '답장하기'): ?onReply,
           const CustomSemanticsAction(label: '원래 메시지로 가기'): ?go,
           if (story?.id != null) const CustomSemanticsAction(label: '스토리 보기'): openStory,
+          if (packId != null) const CustomSemanticsAction(label: '이모티콘 보기'): openEmoticon,
           const CustomSemanticsAction(label: '프로필 보기'): ?profile,
         },
         child: SwipeToReply(
@@ -131,6 +135,7 @@ class MessageLine extends StatelessWidget {
               isTimed: isTimed,
               onGo: go,
               onStory: openStory,
+              onEmoticon: openEmoticon,
               onProfile: profile,
             ),
           ),
@@ -202,6 +207,7 @@ class _Bubbles extends StatelessWidget {
     required this.isTimed,
     required this.onGo,
     required this.onStory,
+    required this.onEmoticon,
     required this.onProfile,
   });
 
@@ -214,6 +220,7 @@ class _Bubbles extends StatelessWidget {
   final bool isTimed;
   final VoidCallback? onGo;
   final VoidCallback onStory;
+  final VoidCallback onEmoticon;
   final VoidCallback? onProfile;
 
   @override
@@ -250,6 +257,7 @@ class _Bubbles extends StatelessWidget {
     final parts = [
       if (message.story case final story?) StoryReply(story: story, mine: mine, onTap: onStory),
       if (message.text.isEmpty && quote != null) _Bubble('', mine: mine, quote: quote),
+      if (message.emoticon case final emoticon?) _Emoticon(emoticon, onTap: onEmoticon),
       ?photos,
       if (message.text.isNotEmpty) _Bubble(message.text, mine: mine, quote: quote),
       for (final document in message.documents) _Document(message: message, document: document, mine: mine),
@@ -563,6 +571,34 @@ class _PhotoFrame extends StatelessWidget {
   );
 }
 
+/// 말풍선 없이 크게 보이는 이모티콘. 누르면 그 묶음이 열린다.
+class _Emoticon extends StatelessWidget {
+  const _Emoticon(this.emoticon, {required this.onTap});
+
+  final SentEmoticon emoticon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = emoticon.url;
+    if (url != null) {
+      return GestureDetector(
+        excludeFromSemantics: true, // 메시지 하나로 묶어 읽으므로 동작은 메시지에 둔다
+        onTap: onTap,
+        child: EmoticonImage(url, size: emoticonMessageSize, label: '${emoticon.name} 이모티콘'),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
+      decoration: BoxDecoration(
+        border: Border.all(color: context.colors.strokeWeak),
+        borderRadius: BorderRadius.circular(AppRadius.r4),
+      ),
+      child: Text(keepWords('지금은 볼 수 없는 이모티콘이에요'), style: Theme.of(context).textTheme.bodyMedium),
+    );
+  }
+}
+
 /// 보내는 중이거나 보내지 못한 내 메시지.
 class OutgoingLine extends StatelessWidget {
   const OutgoingLine({
@@ -582,7 +618,7 @@ class OutgoingLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final OutgoingMessage(:content, :photos, :documents, :reply, :failed) = message;
+    final OutgoingMessage(:content, :photos, :documents, :reply, :emoticon, :failed) = message;
     final quote = reply == null ? null : _BubbleQuote(reply: reply, room: room, onGo: () => onGo(reply));
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s10, AppSpace.s20, 0),
@@ -599,6 +635,8 @@ class OutgoingLine extends StatelessWidget {
                 spacing: AppSpace.s4,
                 children: [
                   if (content.isEmpty && quote != null) _Bubble('', mine: true, quote: quote, failed: failed),
+                  if (emoticon != null)
+                    EmoticonImage(emoticon.url, size: emoticonMessageSize, label: '${emoticon.name} 이모티콘'),
                   if (photos.isNotEmpty)
                     Wrap(
                       spacing: AppSpace.s4,

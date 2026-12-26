@@ -12,15 +12,19 @@ import java.nio.file.Path;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /** 이름과 형식은 보낸 쪽이 마음대로 적을 수 있어, 확장자와 실제 내용이 서로 맞는지까지 본다 */
 @Component
+@RequiredArgsConstructor
 public class FileValidator {
 
   private static final int HEAD_BYTES = 1024;
   private static final String OLE = "\u00d0\u00cf\u0011\u00e0\u00a1\u00b1\u001a\u00e1";
+
+  private final EmoticonImageValidator emoticonImageValidator;
 
   public FileType validate(FilePurpose purpose, String originalName, Path file) throws IOException {
     long size = Files.size(file);
@@ -35,6 +39,9 @@ public class FileValidator {
         .orElseThrow(() -> new CustomException(ErrorCode.UNSUPPORTED_FILE_TYPE, supported(purpose)));
     if (!matches(type, file)) {
       throw new CustomException(ErrorCode.FILE_CONTENT_MISMATCH);
+    }
+    if (purpose == FilePurpose.EMOTICON_IMAGE) {
+      emoticonImageValidator.validate(type, file);
     }
     return type;
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRead, type ChatReply, type ChatRoomDetail } from "./api";
+import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRead, type ChatReply, type ChatRoomDetail, type Emoticon } from "./api";
 import { prepare } from "./attachments";
 import { listenChat, refreshRooms, refreshUnread, setViewing } from "./chat";
 import { attempt, reasonOf } from "./community";
@@ -9,7 +9,7 @@ import { useKept } from "./kept";
 import { toastError } from "./toast";
 
 /** 보내는 중이거나 보내지 못한 메시지. fileIds와 documentIds는 이미 올린 것이라 다시 보낼 때 또 올리지 않는다 */
-export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; documents: File[]; documentIds: string[]; reply: ChatReply | null; failed: boolean };
+export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; documents: File[]; documentIds: string[]; reply: ChatReply | null; emoticon: Emoticon | null; failed: boolean };
 export type ChatRoomState = ReturnType<typeof useChatRoom>;
 
 const VIEWING_MS = 20_000, FILL_DELAY_MS = 300, MAX_PAGE = 100, OLDER_PAGE = 50;
@@ -131,12 +131,12 @@ export function useChatRoom(roomId: string) {
   }
   const loadOlder = () => loadUntil(messages[0].seq - 1, OLDER_PAGE);
   const update = (id: string, next: Partial<Outgoing>) => setOutgoing((now) => now.map((it) => (it.clientMessageId === id ? { ...it, ...next } : it)));
-  async function deliver({ clientMessageId, content, photos, fileIds, documents, documentIds, reply }: Outgoing) {
+  async function deliver({ clientMessageId, content, photos, fileIds, documents, documentIds, reply, emoticon }: Outgoing) {
     let uploaded = fileIds, sentDocuments = documentIds;
     try {
       for (const { file } of photos.slice(uploaded.length)) uploaded = [...uploaded, (await uploadAttachment(await prepare(file), "CHAT_IMAGE")).id];
       for (const file of documents.slice(sentDocuments.length)) sentDocuments = [...sentDocuments, (await uploadAttachment(file, "CHAT_FILE")).id];
-      receive(await sendChatMessage(roomId, { clientMessageId, content, fileIds: uploaded, documentIds: sentDocuments, replyToId: reply?.id ?? null }));
+      receive(await sendChatMessage(roomId, { clientMessageId, content, fileIds: uploaded, documentIds: sentDocuments, replyToId: reply?.id ?? null, emoticonId: emoticon?.id ?? null }));
       photos.forEach((it) => URL.revokeObjectURL(it.url));
     } catch (err) {
       update(clientMessageId, { failed: true, fileIds: uploaded, documentIds: sentDocuments });
@@ -146,8 +146,8 @@ export function useChatRoom(roomId: string) {
   }
   /** 쓴 차례대로 하나씩 보낸다 */
   const queue = (message: Outgoing) => { sending.current = sending.current.then(() => deliver(message)); };
-  function send(content: string, files: File[] = [], documents: File[] = [], reply: ChatReply | null = null) {
-    const message: Outgoing = { clientMessageId: crypto.randomUUID(), content, photos: files.map((file) => ({ file, url: URL.createObjectURL(file) })), fileIds: [], documents, documentIds: [], reply, failed: false };
+  function send(content: string, files: File[] = [], documents: File[] = [], reply: ChatReply | null = null, emoticon: Emoticon | null = null) {
+    const message: Outgoing = { clientMessageId: crypto.randomUUID(), content, photos: files.map((file) => ({ file, url: URL.createObjectURL(file) })), fileIds: [], documents, documentIds: [], reply, emoticon, failed: false };
     setOutgoing((now) => [...now, message]);
     queue(message);
   }

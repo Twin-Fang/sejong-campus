@@ -4,16 +4,20 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Sheet } from "@/components/community/Sheet";
+import { Picker, Preview } from "@/components/emoticon/Picker";
+import { Picture, Sent } from "@/components/emoticon/Sent";
 import { Face } from "@/components/Face";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { ApiError, type ChatMessage, type ChatParticipant, type ChatReply, type ChatRoom as Room } from "@/lib/api";
+import { ApiError, type ChatMessage, type ChatParticipant, type ChatReply, type ChatRoom as Room, type Emoticon } from "@/lib/api";
 import { ACCEPT_DOCUMENTS, MAX_BYTES, sizeLabel } from "@/lib/attachments";
 import { noteOf, replyOf, shortName } from "@/lib/chat";
 import { reasonOf } from "@/lib/community";
+import { addRecent } from "@/lib/emoticon";
 import { useKept } from "@/lib/kept";
+import { useMe } from "@/lib/me";
 import { MEETS } from "@/lib/meet";
 import { toastError } from "@/lib/toast";
 import type { ChatRoomState, Outgoing } from "@/lib/useChatRoom";
@@ -52,7 +56,7 @@ export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; 
       {top}
       {pin ? <Pinned key={pin.message.id} pin={pin} room={room} /> : null}
       <Log chat={chat} room={room} pinned={pin?.message.id} participants={participants} profile={profile} onReply={closed ? undefined : (message) => setPicked(replyOf(message))} />
-      {closed ? <p className={s.closed}>{closed}</p> : <Write room={room} reply={reply} onCancel={() => setPicked(null)} onSend={(...sent) => { chat.send(...sent, reply); setPicked(null); }} />}
+      {closed ? <p className={s.closed}>{closed}</p> : <Write room={room} reply={reply} onCancel={() => setPicked(null)} onSend={(content, files, documents, emoticon) => { chat.send(content, files, documents, reply, emoticon); setPicked(null); }} />}
     </section>
   );
 }
@@ -126,7 +130,7 @@ const withMeetLinks = (text: string) => text.split(new RegExp(`(${location.origi
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a).slice(0, 10) === minute(b).slice(0, 10);
 
 function Line({ message, before, after, room, badge, unread, profile, onPick, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; onPick: (message: ChatMessage) => void }) {
-  const { type, text, avatar, createdAt, reply, story } = message, me = message.senderId === room.myParticipantId, group = room.peer === null, sender = message.sender && shortName(room.kind, message.sender);
+  const { type, text, avatar, createdAt, reply, story, emoticon } = message, me = message.senderId === room.myParticipantId, group = room.peer === null, sender = message.sender && shortName(room.kind, message.sender);
   // 손가락으로는 길게 누르고, 마우스와 키보드로는 옆의 버튼을 누른다
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false);
   const stop = () => clearTimeout(pressing.current);
@@ -138,7 +142,7 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
   if (type !== "MESSAGE") return <>{day}<p className={s.note}>{noteOf(room.kind, message)}</p></>;
   const starts = !joined(before, message), timed = !joined(message, after) || minute(message) !== minute(after!);
   const face = message.official ? <Logo /> : <Face code={avatar} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
-  const files = <><Photos message={message} /><Documents message={message} /></>;
+  const files = emoticon ? <Sent emoticon={emoticon} /> : <><Photos message={message} /><Documents message={message} /></>;
   return (
     <>
       {day}
@@ -155,12 +159,13 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
   );
 }
 
-function Sending({ message: { content, photos, documents, reply, failed }, room, onGo, onResend, onDiscard }: { message: Outgoing; room: Room; onGo: (to: { id: string; seq: number }) => void; onResend: () => void; onDiscard: () => void }) {
+function Sending({ message: { content, photos, documents, reply, emoticon, failed }, room, onGo, onResend, onDiscard }: { message: Outgoing; room: Room; onGo: (to: { id: string; seq: number }) => void; onResend: () => void; onDiscard: () => void }) {
   const quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
   return (
     <div className={s.line} data-mine="" data-starts="" data-failed={failed ? "" : undefined} data-sending={failed ? undefined : ""}>
       <div>
         {quote && !content ? <div className={s.words}><div className={s.bubble}>{quote}</div></div> : null}
+        {emoticon ? <Picture emoticon={emoticon} /> : null}
         {photos.length ? <div className={s.photos}>{photos.map((it) => <span key={it.url}><img src={it.url} alt="" /></span>)}</div> : null}
         {documents.length ? <ul className={s.documents}>{documents.map((it) => <li key={it.name}><span><Icon name="paper" /><span><strong>{it.name}</strong><small>{sizeLabel(it.size)}</small></span></span></li>)}</ul> : null}
         {content ? <div className={s.words}><div className={s.bubble}>{quote}<p>{content}</p></div></div> : null}
@@ -170,11 +175,19 @@ function Sending({ message: { content, photos, documents, reply, failed }, room,
   );
 }
 
-function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 메시지 */ reply: ChatReply | null; onCancel: () => void; onSend: (content: string, files: File[], documents: File[]) => void }) {
+function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 메시지 */ reply: ChatReply | null; onCancel: () => void; onSend: (content: string, files: File[], documents: File[], emoticon?: Emoticon) => void }) {
   const [text, setText] = useKept("text", ""), photos = useRef<HTMLInputElement>(null), documents = useRef<HTMLInputElement>(null), [asking, setAsking] = useState(false), input = useRef<HTMLTextAreaElement>(null);
+  const me = useMe(), [choosing, setChoosing] = useState(false), [emoticon, setEmoticon] = useState<Emoticon | null>(null);
   const replyId = reply?.id;
   useEffect(() => { if (replyId) input.current?.focus(); }, [replyId]);
+  function sendEmoticon(picked: Emoticon) {
+    onSend("", [], [], picked);
+    addRecent(me.id, picked.id);
+    setEmoticon(null);
+  }
+  // 이모티콘은 글과 따로 보내므로, 적던 글은 그대로 둔다
   function submit() {
+    if (emoticon) return sendEmoticon(emoticon);
     if (!text.trim()) return;
     onSend(text.trim(), [], []);
     setText("");
@@ -196,6 +209,7 @@ function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 �
   const ask = (input: React.RefObject<HTMLInputElement | null>) => { input.current?.click(); setAsking(false); };
   // 한글을 조합하는 중의 엔터와, 화면 자판의 엔터는 보내지 않는다
   function key(e: React.KeyboardEvent) {
+    if (e.key === "Escape" && emoticon) return setEmoticon(null);
     if (e.key === "Escape" && reply && !e.nativeEvent.isComposing) return onCancel();
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || matchMedia("(pointer: coarse)").matches) return;
     e.preventDefault();
@@ -204,12 +218,14 @@ function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 �
   return (
     <>
     {reply ? <div className={s.replying}><Quote reply={reply} room={room} /><button type="button" aria-label="답장 그만두기" onClick={() => { onCancel(); input.current?.focus(); }}><Icon name="no" size={20} /></button></div> : null}
+    {emoticon ? <Preview emoticon={emoticon} onSend={() => sendEmoticon(emoticon)} onClose={() => setEmoticon(null)} /> : null}
     <form className={s.write} onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <button type="button" className={s.photo} aria-label="사진이나 파일 보내기" onClick={() => setAsking(true)}><Icon name="plus" size={26} /></button>
       <input ref={photos} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label="보낼 사진 고르기" onChange={pick} />
       <input ref={documents} type="file" accept={ACCEPT_DOCUMENTS} multiple hidden aria-label="보낼 파일 고르기" onChange={pickDocuments} />
-      <textarea ref={input} rows={1} maxLength={MAX_LENGTH} aria-label="메시지" placeholder="메시지를 적어 보세요" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} />
-      <button type="submit" className={s.send} aria-label="보내기" disabled={!text.trim()}><Icon name="arrow" /></button>
+      <textarea ref={input} rows={1} maxLength={MAX_LENGTH} aria-label="메시지" placeholder="메시지를 적어 보세요" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} onFocus={() => { if (matchMedia("(pointer: coarse)").matches) setChoosing(false); }} />
+      <button type="button" className={s.photo} aria-label={choosing ? "이모티콘 닫기" : "이모티콘 고르기"} aria-expanded={choosing} onClick={() => { setChoosing(!choosing); setEmoticon(null); }}><Icon name="smile" size={26} /></button>
+      <button type="submit" className={s.send} aria-label="보내기" disabled={!emoticon && !text.trim()}><Icon name="arrow" /></button>
       {asking ? (
         <Sheet title="무엇을 보낼까요?" onClose={() => setAsking(false)}>
           <button type="button" onClick={() => ask(photos)}><span className={s.act}><Icon name="photo" />사진</span></button>
@@ -217,6 +233,7 @@ function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 �
         </Sheet>
       ) : null}
     </form>
+    {choosing ? <Picker picked={emoticon} onPick={(it) => (it.id === emoticon?.id ? sendEmoticon(it) : setEmoticon(it))} /> : null}
     </>
   );
 }

@@ -14,8 +14,10 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
+import '../../../emoticon/presentation/providers/recent_emoticons.dart';
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
@@ -279,8 +281,10 @@ class _RoomState extends ConsumerState<_Room> {
             room: detail.room,
             reply: reply,
             onCancelReply: () => setState(() => _reply = null),
-            onSend: (content, {photos = const [], documents = const []}) {
-              notifier.send(content, photos: photos, documents: documents, reply: reply);
+            onSend: (content, {photos = const [], documents = const [], emoticon}) {
+              notifier.send(content, photos: photos, documents: documents, reply: reply, emoticon: emoticon);
+              final memberId = ref.read(meProvider).value?.id;
+              if (emoticon != null && memberId != null) unawaited(addRecentEmoticon(memberId, emoticon.id));
               setState(() => _reply = null);
             },
           )
