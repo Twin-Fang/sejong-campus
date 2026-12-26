@@ -127,6 +127,13 @@ public class GatherController {
     gatherService.select(id, memberId(jwt), request.applicantIds());
   }
 
+  /** 글쓴이가 함께하는 학생을 내보낸다. participantId는 글 하나의 members에 있는 id다 */
+  @DeleteMapping("/{id}/members/{participantId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void remove(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID participantId) {
+    gatherService.remove(id, memberId(jwt), participantId);
+  }
+
   /** 함께하는 학생의 단체 채팅방을 열거나 찾는다 */
   @PostMapping("/{id}/chat")
   public CreatedResponse openChat(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

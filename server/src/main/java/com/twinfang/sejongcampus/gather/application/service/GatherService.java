@@ -225,7 +225,7 @@ public class GatherService {
     gatherRepository.lock(id);
     Detail detail = requireMine(id, memberId);
     GatherSummaryResponse item = detail.item();
-    if (item.finished() || item.type().isMeeting() && !item.deadline().isAfter(Instant.now())) {
+    if (item.finished() || hasMet(item)) {
       throw new CustomException(ErrorCode.MARKET_CLOSED, "모집을 마친 글이에요.");
     }
     List<Participant> waiting = gatherRepository.findParticipants(id, memberId).stream().filter(it -> !it.selected()).toList();
@@ -250,6 +250,22 @@ public class GatherService {
     }
   }
 
+  /** 글쓴이가 함께하는 학생을 내보낸다. participantId는 회원이 아니라 참여의 id다. 모집을 마쳐도 내보낼 수 있고, 만나는 시각이 지나면 내보낼 수 없다 */
+  public void remove(UUID id, UUID memberId, UUID participantId) {
+    gatherRepository.lock(id);
+    GatherSummaryResponse item = requireMine(id, memberId).item();
+    if (hasMet(item)) {
+      throw new CustomException(ErrorCode.MARKET_CLOSED, "만나는 시각이 지나서 이제 내보낼 수 없어요.");
+    }
+    UUID removedId = gatherRepository.findParticipants(id, memberId).stream().filter(it -> it.selected() && it.id().equals(participantId))
+        .map(Participant::memberId).findFirst()
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND, "이미 나간 학생이에요. 함께하는 학생을 다시 확인해 주세요."));
+    gatherRepository.leave(id, removedId);
+    gatherRepository.recordRemoval(id, removedId);
+    gatherChat.remove(id, removedId);
+    gatherNotifier.removed(removedId, item);
+  }
+
   public UUID openChat(UUID id, UUID memberId) {
     gatherRepository.lock(id);
     return gatherChat.openFor(findItem(id, memberId), memberId);
@@ -271,6 +287,10 @@ public class GatherService {
     gatherChat.notice(item.id(), notice);
     gatherNotifier.notSelected(gatherRepository.findParticipants(item.id(), viewerId).stream().filter(it -> !it.selected())
         .map(Participant::memberId).toList(), item);
+  }
+
+  private boolean hasMet(GatherSummaryResponse item) {
+    return item.type().isMeeting() && !item.deadline().isAfter(Instant.now());
   }
 
   private void requireRole(GatherSummaryResponse item, UUID roleId) {

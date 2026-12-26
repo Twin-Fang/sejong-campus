@@ -10,14 +10,14 @@ import c from "@/components/community/community.module.css";
 import { Dialog } from "@/components/Dialog";
 import { ApplyForm } from "@/components/gather/ApplyForm";
 import { FareNote, Shares } from "@/components/gather/Fare";
-import { Roles, Team } from "@/components/gather/People";
+import { Roles, shortName, Team } from "@/components/gather/People";
 import s from "@/components/gather/gather.module.css";
 import { Icon } from "@/components/Icon";
 import t from "@/components/market/trade.module.css";
 import { FactsSkeleton, Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { ApiError, closeGathering, deleteGathering, getGathering, joinGathering, leaveGathering, openGatherChat, type GatherDetail } from "@/lib/api";
+import { ApiError, closeGathering, deleteGathering, getGathering, joinGathering, leaveGathering, openGatherChat, removeGatherMember, type GatherDetail, type GatherMember } from "@/lib/api";
 import { CHAT } from "@/lib/chat";
 import { attempt, didAgo, reasonOf } from "@/lib/community";
 import { GATHER, hasMet, isFull, isOver, kindOf, seatsText, shareOf, stateOf, timeOf } from "@/lib/gather";
@@ -31,7 +31,7 @@ type Ask = "leave" | "close";
 export default function GatheringPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params), router = useRouter();
   const [detail, setDetail] = useState<GatherDetail | null>(null), [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false), [ask, setAsk] = useState<Ask | null>(null), [applying, setApplying] = useState(false);
+  const [busy, setBusy] = useState(false), [ask, setAsk] = useState<Ask | null>(null), [applying, setApplying] = useState(false), [removing, setRemoving] = useState<GatherMember | null>(null);
   useEffect(() => {
     let alive = true;
     getGathering(id).then((it) => { if (alive) setDetail(it); }, (err) => { if (alive) setError(err); });
@@ -111,7 +111,7 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
           <section>
             <h2>{together && (item.closed || approval) ? `${participantCount}명이 ${taxi && met ? "같이 탔어요" : "함께해요"}` : seatsText(item)}</h2>
             {item.roles.length ? <Roles roles={item.roles} /> : null}
-            {!approval || inside ? <Team detail={detail} empty={!item.closed && !item.roles.length} /> : item.roles.length ? null : <p className={s.sub}>{item.capacity}명 가운데 {participantCount}명이 모였어요.</p>}
+            {!approval || inside ? <Team detail={detail} empty={!item.closed && !item.roles.length} busy={busy} onRemove={mine && !met ? setRemoving : undefined} /> : item.roles.length ? null : <p className={s.sub}>{item.capacity}명 가운데 {participantCount}명이 모였어요.</p>}
           </section>
           {taxi && fare ? (
             <section>
@@ -136,6 +136,10 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
       <Dialog open={ask === "close"} onClose={() => setAsk(null)} title="모집을 마칠까요?"
         actions={<><Button onClick={() => setAsk(null)}>닫기</Button><Button variant="danger" onClick={() => { setAsk(null); void run(() => closeGathering(id), "모집을 마쳤어요"); }}>모집 마치기</Button></>}>
         다시 모으려면 새 글을 올려야 해요. 함께하는 학생과 채팅방은 그대로 있어요.
+      </Dialog>
+      <Dialog open={!!removing} onClose={() => setRemoving(null)} title={removing ? `${shortName(removing.name)} 님을 내보낼까요?` : ""}
+        actions={<><Button onClick={() => setRemoving(null)}>닫기</Button><Button variant="danger" onClick={() => { const { id: memberId } = removing!; setRemoving(null); void run(() => removeGatherMember(id, memberId), "내보냈어요"); }}>내보내기</Button></>}>
+        단체 채팅방에서도 나가고, 내보낸 학생에게 알려요. {item.finished || isOver(item) ? "모집이 끝나서 새로 모으려면 새 글을 올려야 해요." : `자리가 다시 열리고, 이 학생도 다시 ${approval ? "지원" : "참여"}할 수 있어요.`}
       </Dialog>
     </div>
   );
