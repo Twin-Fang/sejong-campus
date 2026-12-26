@@ -54,6 +54,15 @@ Uri? readOurQr(String text) {
   return isOurs ? Uri(path: uri.path, queryParameters: {'code': uri.queryParameters['code']}) : null;
 }
 
+/// 우리 초대 링크면 그 화면의 주소를 준다. 동아리는 가입 신청의 결과를 보는 주소(club)도 있다. 다른 주소면 null이다.
+Uri? readInvite(Uri uri) {
+  final club = uri.queryParameters['club'] ?? '';
+  if (uri.host == _ourHost && uri.path == '/clubs/join' && club.isNotEmpty) {
+    return Uri(path: uri.path, queryParameters: {'club': club});
+  }
+  return readOurQr('$uri');
+}
+
 /// 우리 서비스의 주소면 앱 화면으로 가고, 바깥 주소면 앱 위에 뜨는 브라우저로 연다. 브라우저를 닫으면 보던 화면이 그대로 있다.
 /// 열지 못하면 알리고 false를 준다.
 Future<bool> openLink(BuildContext context, String url) async {
@@ -78,8 +87,10 @@ bool openScreen(GoRouter router, String path, {String? behind}) {
   final location = _webPaths[path] ?? path;
   final found = router.configuration.findMatch(Uri.parse(location));
   if (found.isError) return false;
-  // 이미 보고 있는 화면(채팅방)이면 또 쌓지 않는다
-  if (router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation == location) return true;
+  // 이미 보고 있는 화면(채팅방, 초대)이면 또 쌓지 않는다
+  final shown = router.routerDelegate.currentConfiguration.lastOrNull;
+  if (shown?.matchedLocation == location) return true;
+  if (shown is ImperativeRouteMatch && '${shown.matches.uri}' == location) return true;
   // 사진과 스토리는 커뮤니티 안의 화면이라, 바깥에서 열면 커뮤니티의 피드에 들어간 뒤에 연다
   if (_feedPath.hasMatch(location) && router.routerDelegate.currentConfiguration.uri.path != '/community') {
     router.go('/community?tab=feed');
@@ -98,6 +109,13 @@ bool openScreen(GoRouter router, String path, {String? behind}) {
   // 하단 메뉴의 탭은 위에 쌓지 않고 옮겨 간다
   found.matches.first is ShellRouteMatch ? router.go(location) : router.push(location);
   return true;
+}
+
+/// 초대에서 들어간 화면으로 바꾼다. 그 화면에서 초대 링크를 눌렀으면 또 쌓지 않고 돌아간다.
+void openInvited(BuildContext context, String location) {
+  final matches = GoRouter.of(context).routerDelegate.currentConfiguration.matches;
+  final isBehind = matches.length > 1 && matches[matches.length - 2].matchedLocation == location;
+  isBehind ? context.pop() : context.pushReplacement(location);
 }
 
 /// 스토어처럼 다른 앱이 받아야 하는 주소를 앱 밖에서 연다. 열지 못하면 false다.
