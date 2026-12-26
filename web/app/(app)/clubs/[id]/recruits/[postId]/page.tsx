@@ -33,7 +33,7 @@ function Question({ question: { id, content, kind, options, required }, values, 
   const many = kind === "MULTIPLE_CHOICE";
   return (
     <fieldset className={s.options} style={{ marginTop: 20 }}>
-      <legend>{label}{many ? " · 여러 개 고를 수 있어요" : ""}</legend>
+      <legend>{label}{many ? " · 여러 개 고를 수 있어요" : required ? "" : " · 하나만 고를 수 있어요"}</legend>
       {options.map((it) => <label key={it} className={s.option}><input type={many || !required ? "checkbox" : "radio"} name={id} checked={values.includes(it)} onChange={(e) => onChange(!e.target.checked ? values.filter((value) => value !== it) : many ? [...values, it] : [it])} /><span>{it}</span></label>)}
     </fieldset>
   );

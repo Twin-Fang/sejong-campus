@@ -7,8 +7,8 @@ import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import ui from "@/components/ui.module.css";
-import { answerClubEvent, clubApi, type ClubAttendee, type ClubEvent, type ClubEventStatus } from "@/lib/api";
-import { eventTime } from "@/lib/club";
+import { answerClubEvent, clubApi, type ClubAttendee, type ClubEvent } from "@/lib/api";
+import { EVENT_STATUS_LABELS, eventTime } from "@/lib/club";
 import { attempt } from "@/lib/community";
 import { toast } from "@/lib/toast";
 import { whenLabel } from "@/lib/when";
@@ -20,7 +20,6 @@ import { People, Remind } from "../../../People";
 import { useConfirm } from "../../../useConfirm";
 import { useMemberPage } from "../../../useMemberPage";
 
-const STATUS: Record<ClubEventStatus, string> = { HOST: "여는 동아리예요", PENDING: "답을 기다리고 있어요", ACCEPTED: "함께해요", DECLINED: "함께하지 않아요" };
 type Act = (action: () => Promise<unknown>, done: string) => Promise<void>;
 
 /** 참석과 불참. 답을 받는 동안에는 언제든 바꿀 수 있다 */
@@ -49,7 +48,7 @@ function Clubs({ event, hosting, onRemove, onInvite }: { event: ClubEvent; hosti
         <ul className={s.rows}>
           {event.clubs.map((it) => (
             <li key={it.clubId}>
-              <Link href={`/clubs/${it.clubId}`} className={s.club}><span><strong>{it.name}</strong><small>{[STATUS[it.status], it.attending === null ? "" : `${it.attending}명 참석`].filter(Boolean).join(" · ")}</small></span></Link>
+              <Link href={`/clubs/${it.clubId}`} className={s.club}><span><strong>{it.name}</strong><small>{[EVENT_STATUS_LABELS[it.status], it.attending === null ? "" : `${it.attending}명 참석`].filter(Boolean).join(" · ")}</small></span></Link>
               {hosting && (it.status === "PENDING" || it.status === "ACCEPTED") ? <Button aria-label={`${it.name} 빼기`} onClick={() => onRemove(it)}>빼기</Button> : null}
             </li>
           ))}
