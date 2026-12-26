@@ -9,7 +9,7 @@ import m from "@/components/market/market.module.css";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { addClubMembers, clubApi, removeClubMember, type ClubMemberAdded, type ClubRosterEntry } from "@/lib/api";
-import { addedLines, GRADE_LABELS, seoulToday, studentIdsOf } from "@/lib/club";
+import { addedLines, confirmLabel, GRADE_LABELS, rosterCount, rosterWaiting, seoulToday, studentIdsOf, TRACKS } from "@/lib/club";
 import { searchMatcher } from "@/lib/searchText";
 import { toast } from "@/lib/toast";
 import s from "../../../clubs.module.css";
@@ -18,7 +18,6 @@ import { ClubRowsSkeleton } from "../../../ClubSkeleton";
 import { useConfirm } from "../../../useConfirm";
 import { useMemberPage } from "../../../useMemberPage";
 
-const TRACKS = ["인문사회계열", "경상호텔관광계열", "자연생명계열", "IT계열", "공과계열", "예체능계열"];
 type Run = (action: () => Promise<unknown>) => Promise<boolean>;
 
 /** 한 사람: 계열과 학과를 고치고, 고칠 점을 끝내고, 부원에서 뺀다 */
@@ -60,7 +59,7 @@ const Entries = ({ entries, onOpen }: { entries: ClubRosterEntry[]; onOpen: (ent
         <tr key={it.id}>
           <td><button type="button" onClick={() => onOpen(it)}>{it.name}</button></td>
           <td>{it.studentId}</td><td>{it.track}</td><td>{it.department}</td>
-          <td>{it.confirmed ? `확인했어요${it.enrollmentStatus ? ` · ${it.enrollmentStatus}` : ""}` : it.correction ? "" : "확인 전이에요"}</td>
+          <td>{confirmLabel(it)}</td>
           <td className={s.hot}>{it.correction}</td>
         </tr>
       ))}
@@ -92,13 +91,13 @@ export default function RosterPage({ params }: { params: Promise<{ id: string }>
   if (!found) return <ClubRowsSkeleton />;
   const { summary, entries, excluded, askedOn } = found.data, matches = searchMatcher(query);
   const shown = entries.filter((it) => matches(it.name, it.studentId, it.track ?? "", it.department ?? "")).sort((a, b) => Number(!!b.correction) - Number(!!a.correction));
-  const waiting = entries.filter((it) => !it.confirmed && !it.correction).length, asked = askedOn === seoulToday();
+  const waiting = rosterWaiting(found.data), asked = askedOn === seoulToday();
   const askAll = () => ask({ title: `${waiting}명에게 확인을 부탁할까요?`, desc: "아직 확인하지 않은 부원에게 알림을 보내요. 하루에 한 번 보낼 수 있어요.", label: "보내기", run: () => run(async () => { const { asked: count } = await clubApi.askRoster(id); toast(`${count}명에게 확인을 부탁했어요`); }) });
   return (
     <div className={`${s.page} ${s.wide}`}>
       <BackLink className={`${c.back} hit`} home={`/clubs/${id}/manage`} />
       <h1>부원과 명부</h1>
-      <p className={s.note}>{[`${summary.listed}명`, summary.unconfirmed ? `확인 전 ${summary.unconfirmed}명` : "모두 확인했어요", summary.corrections ? `고칠 점 ${summary.corrections}개` : ""].filter(Boolean).join(" · ")}<br />재학 상태는 본인이 확인한 뒤에 보여요.</p>
+      <p className={s.note}>{rosterCount(summary)}<br />재학 상태는 본인이 확인한 뒤에 보여요.</p>
       <div className={s.acts}>
         {waiting ? <Button disabled={busy || asked} onClick={askAll}>{asked ? "오늘 확인을 부탁했어요" : "확인 부탁하기"}</Button> : null}
         <a href={clubApi.rosterFileUrl(id)} download className={ui.btn}>파일로 내려받기</a>

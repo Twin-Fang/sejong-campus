@@ -4,9 +4,6 @@ import s from "./clubs.module.css";
 
 const MIN = 2, MAX = 10;
 
-/** 보기가 2개 이상이고 모두 채웠고 서로 다른지 */
-export const areOptionsReady = (options: string[]) => options.every((it) => it.trim()) && new Set(options.map((it) => it.trim())).size === options.length;
-
 /** 보기 2개부터 10개까지. 투표와 지원서의 고르는 질문이 함께 쓴다 */
 export function Options({ options, disabled, onChange }: { options: string[]; disabled?: boolean; onChange: (options: string[]) => void }) {
   return (

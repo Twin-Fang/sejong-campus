@@ -2,15 +2,13 @@ import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import type { RecruitQuestionInput, RecruitQuestionKind } from "@/lib/api";
-import { isChoice, QUESTION_KINDS } from "@/lib/club";
+import { EMPTY_QUESTION, isChoice, QUESTION_KINDS } from "@/lib/club";
 import s from "./clubs.module.css";
-import { areOptionsReady, Options } from "./Options";
+import { Options } from "./Options";
 
-const MAX = 10, EMPTY: RecruitQuestionInput = { content: "", kind: "SHORT_TEXT", options: ["", ""], required: true };
+const MAX = 10;
 
-export const areQuestionsReady = (questions: RecruitQuestionInput[]) => questions.every((it) => it.content.trim() && (!isChoice(it.kind) || areOptionsReady(it.options)));
-
-/** 지원서의 질문을 만든다. 보기는 고르는 질문이 아니어도 화면에 남겨 두었다가 보낼 때 뺀다 */
+/** 지원서의 질문을 만든다 */
 export function Questions({ questions, disabled, onChange }: { questions: RecruitQuestionInput[]; disabled: boolean; onChange: (questions: RecruitQuestionInput[]) => void }) {
   return (
     <>
@@ -27,7 +25,7 @@ export function Questions({ questions, disabled, onChange }: { questions: Recrui
           </fieldset>
         );
       })}
-      {questions.length < MAX && !disabled ? <div className={s.acts}><Button onClick={() => onChange([...questions, EMPTY])}>질문 넣기</Button></div> : null}
+      {questions.length < MAX && !disabled ? <div className={s.acts}><Button onClick={() => onChange([...questions, EMPTY_QUESTION])}>질문 넣기</Button></div> : null}
     </>
   );
 }
