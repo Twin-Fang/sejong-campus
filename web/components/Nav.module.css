@@ -50,6 +50,11 @@
   .tabs[data-in] > .pill, .cells[data-in] { translate: 68px 0; }
   .cells > * { position: relative; flex: 1; min-width: 0; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--seed-color-fg-neutral); font-size: var(--font-12); font-weight: 600; white-space: nowrap; text-decoration: none; }
   .cells > a[data-on] { color: var(--seed-color-fg-brand); font-weight: 700; }
+  .tabs svg { stroke-width: 2; }
+  /* 누르면 그림이 톡 커진다. 돋보기의 흔들림(data-a)은 쓰지 않는다 */
+  .cells > a:global(.is-go) svg { animation: tab-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
+  .ask:global(.is-go) svg { animation: ask-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
+  .ask :global([data-a]) { animation: none !important; }
   .cells .new { top: 5px; left: calc(50% + 8px); margin: 0; box-shadow: 0 0 0 2px var(--seed-color-bg-layer-default); }
   .gone { pointer-events: none; animation: gone 90ms linear forwards; }
   /* 나타날 때는 앞의 칸이 사라진 뒤에 커지고, 사라질 때는 바로 줄어든다 */
@@ -62,8 +67,10 @@
   .drop > i { display: block; width: calc(100% / var(--count)); height: 100%; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-transparent-pressed); animation: stretch .5s ease-out; }
 }
 @keyframes gone { to { opacity: 0; } }
+@keyframes tab-pop { from { scale: .88; } }
+@keyframes ask-pop { from { scale: .78; } }
 /* 옮겨 가는 동안 방울이 옆으로 늘어난다 */
 @keyframes stretch { 35% { transform: scale(1.22, .86); } 70% { transform: scale(.95, 1.04); } }
-@media (prefers-reduced-motion: reduce) { .drop, .pill, .tabs > .side { transition: none !important; } .drop > i { animation: none; } .gone { display: none; } }
+@media (prefers-reduced-motion: reduce) { .drop, .pill, .tabs > .side { transition: none !important; } .drop > i, .tabs svg { animation: none !important; } .gone { display: none; } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--seed-color-bg-layer-default); } }
 @media (max-width: 360px) { .top { padding: 0 16px; gap: 4px; }  }

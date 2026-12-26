@@ -43,6 +43,12 @@ abstract final class AppMotion {
   /// 나에게서 관심 분야가 하나씩 이어지는 시간.
   static const connect = Duration(milliseconds: 1200);
 
+  /// 하단 메뉴에서 새로 고르거나 질문 단추를 누를 때 톡 커지는 시간과 처음 크기, 곡선.
+  static const select = Duration(milliseconds: 450);
+  static const selectFrom = .88;
+  static const askFrom = .78;
+  static const spring = Cubic(.34, 1.56, .64, 1);
+
   /// 차례로 나타날 때 하나씩 늦어지는 사이와, 올라오는 거리.
   static const stagger = Duration(milliseconds: 60);
   static const rise = 12.0;
