@@ -56,7 +56,7 @@ export default function GatherItemPage() {
   }
   if (error) return <div role="alert"><p>{error}</p><Button component={Link} href="/admin/gather" variant="default">같이 하기 목록으로</Button></div>;
   if (!data) return <p role="status">불러오고 있어요</p>;
-  const { post, content, participants, reports, rooms, actions } = data, { item, hidden, deletedAt } = post, state = stateOf(item), open = reports.some((it) => !it.handledAt);
+  const { post, content, participants, removals, reports, rooms, actions } = data, { item, hidden, deletedAt } = post, state = stateOf(item), open = reports.some((it) => !it.handledAt);
   const team = participants.filter((it) => it.selected), waiting = participants.filter((it) => !it.selected);
   const people = (title: string, list: typeof participants, when: string, author: boolean) => (
     <Paper withBorder component="section" className={s.panel}>
@@ -98,6 +98,17 @@ export default function GatherItemPage() {
       </Paper>
       {people("함께하는 학생", team, "참여한 때", true)}
       {item.approval && waiting.length ? people("지원하고 기다리는 학생", waiting, "지원한 때", false) : null}
+      {removals.length ? (
+        <Paper withBorder component="section" className={s.panel}>
+          <h2>글쓴이가 내보낸 학생 {removals.length}명</h2>
+          <div className={s.scroll}>
+            <Table className={s.table}>
+              <Table.Thead><Table.Tr>{["학생", "학과", "내보낸 때"].map((it) => <Table.Th key={it}>{it}</Table.Th>)}</Table.Tr></Table.Thead>
+              <Table.Tbody>{removals.map((it, i) => <Table.Tr key={i}><Table.Td>{it.memberId ? <Link href={`/admin/members/${it.memberId}`}>{it.studentId} {it.name}</Link> : "탈퇴한 학생"}</Table.Td><Table.Td>{it.major ?? "–"}</Table.Td><Table.Td>{fullTime(it.removedAt)}</Table.Td></Table.Tr>)}</Table.Tbody>
+            </Table>
+          </div>
+        </Paper>
+      ) : null}
       <Paper withBorder component="section" className={s.panel}>
         <h2>이 글의 채팅방 {rooms.length}개</h2>
         {rooms.length ? <ul className={s.list}>{rooms.map((r) => (

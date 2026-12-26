@@ -53,6 +53,11 @@ class GatherNotifier {
         "지원한 글이 모집을 마쳤어요", item.title(), path(item.id())));
   }
 
+  // 다시 함께하게 된 학생을 또 내보내면 또 알린다
+  void removed(UUID memberId, GatherSummaryResponse item) {
+    send(memberId, "REMOVED:" + item.id() + ":" + UUID.randomUUID(), "글쓴이가 나를 내보냈어요. 채팅방에서도 나왔어요", item);
+  }
+
   /** 만나기 30분 전에 글쓴이와 함께하는 학생에게 알린다 */
   @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT1M")
   @Transactional
