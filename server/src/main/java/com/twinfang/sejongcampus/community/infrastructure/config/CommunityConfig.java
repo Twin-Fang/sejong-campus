@@ -15,7 +15,7 @@ public class CommunityConfig implements WebMvcConfigurer {
   public void addInterceptors(InterceptorRegistry registry) {
     registry.addInterceptor(communityConsentInterceptor)
         .addPathPatterns("/api/community/**", "/api/market/**", "/api/gatherings/**", "/api/lab-posts/**", "/api/chat/**", "/api/feed/**", "/api/stories/**",
-            "/api/official-accounts/**", "/api/shop-reviews/**")
+            "/api/official-accounts/**", "/api/shop-reviews/**", "/api/shop-requests/**")
         .excludePathPatterns("/api/community/consent");
   }
 }

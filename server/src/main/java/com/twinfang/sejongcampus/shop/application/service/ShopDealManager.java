@@ -12,6 +12,7 @@ import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopDealReposito
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -38,7 +39,8 @@ public class ShopDealManager {
   /** 하나라도 올릴 수 없으면 모두 올리지 않는다 */
   public void create(UUID accountId, UUID memberId, List<ShopDealRequest> deals) {
     requireWritable(accountId, memberId);
-    deals.forEach(deal -> create(accountId, deal, memberId));
+    // 여러 가게를 잠그는 순서를 맞춘다
+    deals.stream().sorted(Comparator.comparing(deal -> deal.place() == null ? "" : deal.place().placeId())).forEach(deal -> create(accountId, deal, memberId));
   }
 
   public void update(UUID accountId, UUID id, UUID memberId, ShopDealRequest request) {
@@ -59,12 +61,12 @@ public class ShopDealManager {
 
   /** memberId는 올린 학생이고 관리자면 null이다 */
   UUID create(UUID accountId, ShopDealRequest request, UUID memberId) {
-    boolean nearby = request.shopId() != null || request.newShop() != null;
+    boolean nearby = request.place() != null;
     if (nearby == StringUtils.hasText(request.name())) {
       throw new CustomException(ErrorCode.INVALID_REQUEST, "매장을 고르거나 제휴한 곳의 이름을 적어 주세요.");
     }
     requireNotPast(request.endsOn());
-    UUID shopId = nearby ? shopService.findOrCreate(request.shopId(), request.newShop(), memberId) : null;
+    UUID shopId = nearby ? shopService.claim(request.place()).id() : null;
     if (shopId != null) {
       requireNoOngoing(accountId, shopId, null);
       changeArea(shopId, request.areaId());

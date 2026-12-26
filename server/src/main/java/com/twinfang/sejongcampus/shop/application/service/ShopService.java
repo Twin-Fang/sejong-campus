@@ -2,14 +2,17 @@ package com.twinfang.sejongcampus.shop.application.service;
 
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
-import com.twinfang.sejongcampus.shop.application.dto.request.NewShopRequest;
+import com.twinfang.sejongcampus.shop.application.dto.request.PlaceRequest;
 import com.twinfang.sejongcampus.shop.application.dto.request.ShopReportRequest;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopAreaResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopDetailResponse;
+import com.twinfang.sejongcampus.shop.application.dto.response.ShopPlaceResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopResponse;
 import com.twinfang.sejongcampus.shop.core.ShopFilter;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopMark;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRepository;
+import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRepository.Claimed;
+import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRequestRepository;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopReviewRepository;
 import java.util.List;
 import java.util.UUID;
@@ -28,6 +31,7 @@ public class ShopService {
   private final ShopRepository shopRepository;
   private final ShopReviewRepository reviewRepository;
   private final ShopDealService dealService;
+  private final ShopRequestRepository requestRepository;
 
   @Transactional(readOnly = true)
   public List<ShopAreaResponse> getAreas() {
@@ -40,18 +44,21 @@ public class ShopService {
   }
 
   @Transactional(readOnly = true)
-  public List<ShopResponse> getPins(ShopFilter filter, double[] bounds, int cell, UUID memberId) {
-    if (bounds.length != 4) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST);
-    }
-    return shopRepository.findPins(filter, bounds, cell, memberId);
+  public Page<ShopResponse> getSaved(UUID memberId, int page, int size) {
+    return shopRepository.findSaved(memberId, PageRequest.of(page, size));
+  }
+
+  /** 카카오맵에서 찾은 장소 가운데 이미 있는 것 */
+  @Transactional(readOnly = true)
+  public List<ShopPlaceResponse> getPlaces(List<String> placeIds, UUID memberId) {
+    return shopRepository.findPlaces(placeIds, memberId);
   }
 
   @Transactional(readOnly = true)
   public ShopDetailResponse getShop(UUID id, UUID memberId) {
     ShopResponse shop = requireShop(id, memberId);
     return new ShopDetailResponse(shop, shopRepository.isMarked(ShopMark.AGAIN, shop.id(), memberId), shopRepository.isMarked(ShopMark.SAVE, shop.id(), memberId),
-        shopRepository.findMenus(shop.id()), dealService.getByShop(shop.id(), memberId));
+        shopRepository.findMenus(shop.id()), dealService.getByShop(shop.id(), memberId), requestRepository.findOpenId(shop.id()).orElse(null));
   }
 
   public void mark(ShopMark mark, UUID id, UUID memberId) {
@@ -66,18 +73,14 @@ public class ShopService {
     reviewRepository.reportShop(requireShop(id, memberId).id(), memberId, request.reason(), request.detail());
   }
 
-  /** 고른 가게를 잠그거나, 목록에 없는 가게를 넣고 그 id를 준다. memberId는 넣은 학생이고 관리자면 null이다 */
-  UUID findOrCreate(UUID shopId, NewShopRequest newShop, UUID memberId) {
-    if ((shopId == null) == (newShop == null)) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST, "가게를 골라 주세요.");
+  /** 고른 장소의 가게를 잠근다. 없으면 넣는다 */
+  Claimed claim(PlaceRequest place) {
+    requireArea(place.areaId());
+    Claimed shop = shopRepository.claim(place);
+    if (shop.hidden()) {
+      throw new CustomException(ErrorCode.SHOP_HIDDEN);
     }
-    if (newShop != null) {
-      requireArea(newShop.areaId());
-      return shopRepository.create(newShop, memberId);
-    }
-    UUID id = requireShop(shopId, memberId).id();
-    shopRepository.lock(id);
-    return id;
+    return shop;
   }
 
   /** 숨긴 구역은 새로 고를 수 없다 */

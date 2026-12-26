@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.shop.core.ShopReportReason;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,12 +25,13 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class ShopReviewRepository {
 
-  // 숨긴 글은 쓴 학생에게만 까닭과 함께 보인다. 차단은 커뮤니티의 글과 같은 규칙이다
+  // 추천 맛집이 아닌 가게의 글은 추천받는 중인 요청의 것만 남에게 보인다. 숨긴 글은 쓴 학생에게만 까닭과 함께 보인다. 차단은 커뮤니티의 글과 같은 규칙이다
   private static final String VISIBLE = """
        w.deleted_at IS NULL AND (w.hidden_reason IS NULL OR w.member_id = :viewerId)
         AND NOT EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = :viewerId
           AND k.blocked_member_id = w.member_id AND k.anonymous = (w.author_display = 'ANONYMOUS'))
-        AND EXISTS (SELECT 1 FROM shop s WHERE s.id = w.shop_id AND s.hidden_reason IS NULL)""";
+        AND EXISTS (SELECT 1 FROM shop s WHERE s.id = w.shop_id AND s.hidden_reason IS NULL AND (s.listed_at IS NOT NULL OR w.member_id = :viewerId
+          OR EXISTS (SELECT 1 FROM shop_request q WHERE q.review_id = w.id AND """ + " " + ShopSql.REQUEST_OPEN + ")))";
 
   private final JdbcClient jdbcClient;
 
@@ -45,6 +47,21 @@ public class ShopReviewRepository {
     long total = jdbcClient.sql("SELECT count(*) FROM shop_review w WHERE w.shop_id = :shopId AND " + VISIBLE)
         .param("shopId", shopId).param("viewerId", viewerId).query(Long.class).single();
     return new PageImpl<>(reviews, pageable, total);
+  }
+
+  /** 등록 요청에 함께 보일 한 줄 평 */
+  public List<ShopReviewResponse> findVisible(Collection<UUID> ids, UUID viewerId) {
+    return ids.isEmpty() ? List.of() : jdbcClient.sql("SELECT w.*, m.student_id, m.major, m.name FROM shop_review w JOIN member m ON m.id = w.member_id WHERE w.id IN (:ids) AND " + VISIBLE)
+        .param("ids", ids).param("viewerId", viewerId).query((rs, row) -> toReview(rs, viewerId)).list();
+  }
+
+  public UUID findShopId(UUID id) {
+    return jdbcClient.sql("SELECT shop_id FROM shop_review WHERE id = :id").param("id", id).query(UUID.class).single();
+  }
+
+  /** 가게에 남아 있는 한 줄 평 */
+  public List<UUID> findIds(UUID shopId) {
+    return jdbcClient.sql("SELECT id FROM shop_review WHERE shop_id = :shopId AND deleted_at IS NULL").param("shopId", shopId).query(UUID.class).list();
   }
 
   public Optional<Author> findVisibleAuthor(UUID id, UUID viewerId) {

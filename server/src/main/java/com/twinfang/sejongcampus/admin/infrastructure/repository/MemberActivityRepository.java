@@ -57,12 +57,15 @@ public class MemberActivityRepository {
           .deletable("t.deleted_at", "t.id"),
       new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'이모티콘을 신청했어요'", "t.name", "t.maker", "t.summary",
           "emoticon_pack t WHERE true"),
-      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'학교 주변 가게를 추천했어요'", "s.name",
+      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", 
+          "CASE WHEN EXISTS (SELECT 1 FROM shop_request q WHERE q.review_id = t.id) THEN '학교 주변 가게의 등록을 요청했어요' ELSE '학교 주변 가게에 한 줄을 썼어요' END", "s.query",
           "CASE t.author_display WHEN 'ANONYMOUS' THEN '익명으로 썼어요' WHEN 'PARTIAL' THEN '이름을 가리고 썼어요' ELSE '이름을 공개하고 썼어요' END", "t.content",
           "shop_review t JOIN shop s ON s.id = t.shop_id WHERE true")
           .deletable("t.deleted_at", "t.id"),
-      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.posted_by", "'단체의 제휴를 올렸어요'", "coalesce(s.name, t.name)", "a.name", "t.benefit",
+      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.posted_by", "'단체의 제휴를 올렸어요'", "coalesce(s.query, t.name)", "a.name", "t.benefit",
           "shop_deal t LEFT JOIN shop s ON s.id = t.shop_id JOIN official_account a ON a.id = t.account_id WHERE true"),
+      new Source(MemberActivityKind.LIKE, "t.created_at", "t.member_id", "'학교 주변 가게의 등록 요청을 추천했어요'", "s.query", "NULL", "NULL",
+          "shop_request_vote t JOIN shop_request q ON q.id = t.request_id JOIN shop s ON s.id = q.shop_id WHERE true"),
       new Source(MemberActivityKind.LIKE, "t.created_at", "t.member_id", "'글을 좋아해요'", "p.title", "b.name", "NULL",
           "community_post_like t JOIN community_post p ON p.id = t.post_id JOIN community_board b ON b.id = p.board_id WHERE true"),
       new Source(MemberActivityKind.LIKE, "t.created_at", "t.member_id", "'댓글을 좋아해요'", "p.title", "b.name", "NULL",
@@ -138,7 +141,7 @@ public class MemberActivityRepository {
           "CASE t.reason WHEN 'AD' THEN '광고 같아요' WHEN 'FALSE_INFO' THEN '내용이 사실과 달라요' WHEN 'COPYRIGHT' THEN '다른 사람의 사진이나 그림이에요'"
               + " ELSE '보기 불편한 내용이 있어요' END", "NULL", "student_news_report t JOIN student_news n ON n.id = t.news_id WHERE true"),
       new Source(MemberActivityKind.REPORT, "t.created_at", "t.member_id",
-          "CASE WHEN t.review_id IS NULL THEN '학교 주변 가게를 신고했어요' ELSE '가게의 한 줄 평을 신고했어요' END", "coalesce(w.content, s.name)",
+          "CASE WHEN t.review_id IS NULL THEN '학교 주변 가게를 신고했어요' ELSE '가게의 한 줄 평을 신고했어요' END", "coalesce(w.content, s.query)",
           "concat_ws(' · ', CASE t.reason WHEN 'WRONG_INFO' THEN '정보가 달라요' WHEN 'CLOSED' THEN '문을 닫은 가게예요' WHEN 'DEAL_CHANGED' THEN '제휴 내용이 달라요' ELSE "
               + REASON + " END, nullif(t.detail, ''))", "NULL",
           "shop_report t LEFT JOIN shop_review w ON w.id = t.review_id LEFT JOIN shop s ON s.id = t.shop_id WHERE true"),

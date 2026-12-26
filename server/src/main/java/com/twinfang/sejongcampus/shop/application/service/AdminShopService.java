@@ -10,18 +10,23 @@ import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import com.twinfang.sejongcampus.official.application.service.OfficialAccess;
 import com.twinfang.sejongcampus.shop.application.dto.request.AdminShopRequest;
+import com.twinfang.sejongcampus.shop.application.dto.request.PlaceRequest;
 import com.twinfang.sejongcampus.shop.application.dto.request.ShopAreaRequest;
 import com.twinfang.sejongcampus.shop.application.dto.request.ShopDealRequest;
 import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopDetailResponse;
+import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopRequestResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopReviewResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopAreaResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopDealResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopReportResponse;
+import com.twinfang.sejongcampus.shop.application.dto.response.ShopResponse;
 import com.twinfang.sejongcampus.shop.core.AdminShopState;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.AdminShopRepository;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopDealRepository;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRepository;
+import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRequestRepository;
+import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopReviewRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +47,9 @@ public class AdminShopService {
 
   private final AdminShopRepository adminShopRepository;
   private final ShopRepository shopRepository;
+  private final ShopReviewRepository reviewRepository;
+  private final ShopRequestRepository requestRepository;
+  private final ShopRequestService requestService;
   private final ShopDealRepository dealRepository;
   private final ShopDealService dealService;
   private final ShopDealManager dealManager;
@@ -91,29 +99,54 @@ public class AdminShopService {
     List<UUID> ids = reviews.stream().map(AdminShopReviewResponse::id).toList();
     Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.SHOP_REVIEW_IMAGE, ids);
     Map<UUID, List<FileResponse>> kept = fileService.findKept(ids);
-    return new AdminShopDetailResponse(shop, dealService.getForAdmin(id),
+    return new AdminShopDetailResponse(shop, requestRepository.findByShop(id, requestService.requiredVotes()), dealService.getForAdmin(id),
         reviews.stream().map(it -> it.withFiles((it.deletedAt() == null ? files : kept).getOrDefault(it.id(), List.of()))).toList(),
         adminShopRepository.findReports(id, null, PageRequest.of(0, MAX_REPORTS)).getContent(), adminActionRepository.findByTarget(id));
   }
 
-  public UUID create(AdminShopRequest request, String adminName) {
-    requireHours(request);
-    UUID id = adminShopRepository.create(request);
-    record(adminName, AdminActionType.SHOP_CREATE, request.name().strip(), id);
-    return id;
+  /** 고르는 것을 바꾸거나 카카오 장소를 다시 연결한다 */
+  public void update(UUID id, AdminShopRequest request, String adminName) {
+    shopRepository.lock(id);
+    ShopResponse shop = requireShop(id).shop();
+    PlaceRequest place = request.place();
+    if (adminShopRepository.isPlaceTaken(id, place.placeId())) {
+      throw new CustomException(ErrorCode.SHOP_PLACE_TAKEN);
+    }
+    adminShopRepository.update(id, request);
+    boolean relinked = !shop.placeId().equals(place.placeId());
+    record(adminName, relinked ? AdminActionType.SHOP_RELINK : AdminActionType.SHOP_UPDATE,
+        shop.query().equals(place.query().strip()) ? shop.query() : shop.query() + " → " + place.query().strip(), id);
   }
 
-  public void update(UUID id, AdminShopRequest request, String adminName) {
-    requireHours(request);
-    requireShop(id);
-    adminShopRepository.update(id, request);
-    record(adminName, AdminActionType.SHOP_UPDATE, request.name().strip(), id);
+  @Transactional(readOnly = true)
+  public Page<AdminShopRequestResponse> getRequests(boolean open, int page, int size) {
+    return requestRepository.findForAdmin(open, requestService.requiredVotes(), PageRequest.of(page, size));
+  }
+
+  /** 추천을 기다리지 않고 등록한다. 추천을 채우지 못했거나 내린 가게도 등록할 수 있다 */
+  public void list(UUID id, String adminName) {
+    shopRepository.lock(id);
+    AdminShopResponse shop = requireShop(id);
+    if (shop.hiddenReason() != null || shop.shop().listed()) {
+      throw new CustomException(ErrorCode.SHOP_CHANGED);
+    }
+    requestService.register(id);
+    record(adminName, AdminActionType.SHOP_LIST, shop.shop().query(), id);
+  }
+
+  public void closeRequest(UUID id, String reason, String adminName) {
+    String why = blankToNull(reason);
+    if (why == null) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "까닭을 적어 주세요.");
+    }
+    AdminShopRequestResponse request = requestService.close(id, why);
+    record(adminName, AdminActionType.SHOP_REQUEST_CLOSE, withReason(request.shop().query(), why), request.shop().id());
   }
 
   /** 숨기면 제휴도 함께 보이지 않아 제휴한 단체에 알린다. 가게의 신고가 있으면 함께 처리한 것이 된다 */
   public void setHidden(UUID id, String reason, String adminName) {
     AdminShopResponse shop = requireShop(id);
-    String name = shop.shop().name(), why = blankToNull(reason);
+    String name = shop.shop().query(), why = blankToNull(reason);
     adminShopRepository.setHidden(id, why);
     dealRepository.findOngoingAccounts(id).forEach(accountId -> notifier.notify(accountId, name + (why == null ? " 제휴를 다시 보이게 했어요" : " 제휴를 숨겼어요"),
         why == null ? "가게를 다시 볼 수 있어요." : "가게를 숨겨서 제휴도 보이지 않아요. 까닭: " + why));
@@ -121,18 +154,6 @@ public class AdminShopService {
       adminShopRepository.handleReports(id, null, adminName);
     }
     record(adminName, why == null ? AdminActionType.SHOP_RESTORE : AdminActionType.SHOP_HIDE, withReason(name, why), id);
-  }
-
-  /** id의 가게를 intoId에 합친다. 되돌릴 수 없다 */
-  public void merge(UUID id, UUID intoId, String adminName) {
-    if (id.equals(intoId)) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST, "서로 다른 가게 두 개를 골라 주세요.");
-    }
-    // 두 관리자가 서로 반대로 합쳐도 멈추지 않게 잠그는 순서를 맞춘다
-    List.of(id, intoId).stream().sorted().forEach(shopRepository::lock);
-    AdminShopResponse from = requireShop(id), into = requireShop(intoId);
-    adminShopRepository.merge(id, intoId);
-    record(adminName, AdminActionType.SHOP_MERGE, from.shop().name() + " (" + from.shop().address() + ") → " + into.shop().name(), intoId);
   }
 
   @Transactional(readOnly = true)
@@ -178,7 +199,7 @@ public class AdminShopService {
   public void handleReports(UUID id, String adminName) {
     AdminShopResponse shop = requireShop(id);
     if (adminShopRepository.handleReports(id, null, adminName)) {
-      record(adminName, AdminActionType.SHOP_REPORT_HANDLE, shop.shop().name(), id);
+      record(adminName, AdminActionType.SHOP_REPORT_HANDLE, shop.shop().query(), id);
     }
   }
 
@@ -203,18 +224,12 @@ public class AdminShopService {
     return fileService.getAttached(FilePurpose.SHOP_REVIEW_IMAGE, id, photoId);
   }
 
-  private void requireHours(AdminShopRequest request) {
-    if ((request.opensAt() == null) != (request.closesAt() == null)) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST, "여는 시각과 닫는 시각을 함께 적어 주세요.");
-    }
-  }
-
   private void recordDeal(String adminName, AdminActionType type, ShopDealResponse deal, String why) {
     record(adminName, type, withReason(deal.account().name() + " · " + deal.name() + " · " + deal.benefit(), why), deal.shop() == null ? deal.id() : deal.shop().id());
   }
 
   private void recordReview(String adminName, AdminActionType type, AdminShopReviewResponse review, String why) {
-    adminActionRepository.insert(adminName, type, review.writer().studentId(), withReason(review.content(), why), adminShopRepository.findShopOfReview(review.id()));
+    adminActionRepository.insert(adminName, type, review.writer().studentId(), withReason(review.content(), why), reviewRepository.findShopId(review.id()));
   }
 
   private void record(String adminName, AdminActionType type, String detail, UUID targetId) {

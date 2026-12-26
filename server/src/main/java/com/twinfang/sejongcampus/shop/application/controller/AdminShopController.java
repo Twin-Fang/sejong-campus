@@ -9,8 +9,8 @@ import com.twinfang.sejongcampus.shop.application.dto.request.AdminShopRequest;
 import com.twinfang.sejongcampus.shop.application.dto.request.ShopAreaRequest;
 import com.twinfang.sejongcampus.shop.application.dto.request.ShopDealRequest;
 import com.twinfang.sejongcampus.shop.application.dto.request.ShopHiddenRequest;
-import com.twinfang.sejongcampus.shop.application.dto.request.ShopMergeRequest;
 import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopDetailResponse;
+import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopRequestResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopAreaResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopDealResponse;
@@ -80,10 +80,23 @@ public class AdminShopController {
     return shopService.getShop(id);
   }
 
-  @PostMapping
-  @ResponseStatus(HttpStatus.CREATED)
-  public CreatedResponse create(@Valid @RequestBody AdminShopRequest request, @AuthenticationPrincipal Jwt jwt) {
-    return new CreatedResponse(shopService.create(request, name(jwt)));
+  @GetMapping("/requests")
+  public PagedModel<AdminShopRequestResponse> getRequests(@RequestParam(defaultValue = "true") boolean open, @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(shopService.getRequests(open, page, size));
+  }
+
+  @PutMapping("/requests/{id}/close")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void closeRequest(@PathVariable UUID id, @Valid @RequestBody ShopHiddenRequest request, @AuthenticationPrincipal Jwt jwt) {
+    shopService.closeRequest(id, request.reason(), name(jwt));
+  }
+
+  /** 추천을 기다리지 않고 추천 맛집으로 등록한다 */
+  @PutMapping("/{id}/listed")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void list(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+    shopService.list(id, name(jwt));
   }
 
   @PutMapping("/{id}")
@@ -96,12 +109,6 @@ public class AdminShopController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void setHidden(@PathVariable UUID id, @Valid @RequestBody ShopHiddenRequest request, @AuthenticationPrincipal Jwt jwt) {
     shopService.setHidden(id, request.reason(), name(jwt));
-  }
-
-  @PostMapping("/{id}/merge")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void merge(@PathVariable UUID id, @Valid @RequestBody ShopMergeRequest request, @AuthenticationPrincipal Jwt jwt) {
-    shopService.merge(id, request.intoId(), name(jwt));
   }
 
   @PutMapping("/{id}/reports")

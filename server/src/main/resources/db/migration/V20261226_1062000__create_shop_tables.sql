@@ -1,4 +1,5 @@
--- 학교 주변의 가게, 제휴, 학생의 한 줄 평. 가게는 공공데이터에서 가져오고, 없으면 학생과 단체와 관리자가 이름과 있는 곳을 적어 넣는다.
+-- 학교 주변의 가게, 등록 요청, 제휴, 학생의 한 줄 평.
+-- 카카오가 준 이름, 주소, 좌표, 전화번호, 분류는 어느 칸에도 넣지 않는다. 화면이 query로 다시 찾아 place_id가 같은 결과를 보인다
 
 -- 화양리, 건대, 군자처럼 가게를 나누는 구역. 관리자가 더하고 고친다
 CREATE TABLE shop_area (
@@ -11,36 +12,21 @@ INSERT INTO shop_area (name, sort_order) VALUES ('화양리', 1), ('건대', 2),
 
 CREATE TABLE shop (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    -- 공공데이터의 상가업소번호. 직접 넣은 가게는 비어 있다
-    source_id     VARCHAR(30) UNIQUE,
-    name          VARCHAR(60)  NOT NULL,
-    kind          VARCHAR(10)  NOT NULL,
-    area_id       UUID         REFERENCES shop_area (id),
-    address       VARCHAR(120) NOT NULL,
-    -- 공공데이터에서 온 위치만 있다. 지도에서 찍은 위치는 받지 않는다
-    latitude      DOUBLE PRECISION,
-    longitude     DOUBLE PRECISION,
-    -- 두 시각이 같으면 24시간이고, 닫는 시각이 더 이르면 다음 날에 닫는다
-    opens_at      TIME,
-    closes_at     TIME,
+    -- 카카오맵의 장소 ID
+    place_id      VARCHAR(15) NOT NULL UNIQUE,
+    -- 학생이나 운영자, 관리자가 검색창에 직접 친 검색어
+    query         VARCHAR(60) NOT NULL,
+    -- 종류와 구역은 사람이 고른다
+    kind          VARCHAR(10) NOT NULL,
+    area_id       UUID        REFERENCES shop_area (id),
     -- 돈을 받고 올린 가게
-    ad            BOOLEAN      NOT NULL DEFAULT FALSE,
-    -- 사람이 고친 가게는 새 공공데이터로 덮어쓰지 않는다
-    edited        BOOLEAN      NOT NULL DEFAULT FALSE,
-    -- 새 공공데이터에서 빠진 때
-    closed_at     TIMESTAMPTZ,
+    ad            BOOLEAN     NOT NULL DEFAULT FALSE,
+    -- 추천 맛집으로 등록한 때. 비어 있으면 제휴만 하거나, 추천받는 중이거나, 추천을 채우지 못한 가게다
+    listed_at     TIMESTAMPTZ,
     hidden_reason VARCHAR(200),
-    -- 같은 가게와 합치면 남긴 가게를 가리킨다. 새 공공데이터가 다시 만들지 않게 줄은 남긴다
-    merged_into   UUID         REFERENCES shop (id),
-    -- 목록에 없던 가게를 넣은 학생. 관리자만 본다
-    created_by    UUID         REFERENCES member (id) ON DELETE SET NULL,
-    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    CHECK ((latitude IS NULL) = (longitude IS NULL)),
-    CHECK ((opens_at IS NULL) = (closes_at IS NULL))
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_shop_area ON shop (area_id);
-CREATE INDEX idx_shop_created_by ON shop (created_by) WHERE created_by IS NOT NULL;
-CREATE INDEX idx_shop_merged_into ON shop (merged_into) WHERE merged_into IS NOT NULL;
 
 -- 공식 계정이 매장과 맺은 제휴. account_id는 club이나 entry_group의 id다. 학교 주변 매장이 아니면(공연, 어학 등) shop_id 없이 name만 적는다.
 -- ends_on이 지났거나 ended_at이 있으면 끝난 제휴다. 사진은 stored_file(purpose SHOP_DEAL_IMAGE)에 있다
@@ -79,6 +65,33 @@ CREATE TABLE shop_review (
 );
 CREATE INDEX idx_shop_review_shop ON shop_review (shop_id, created_at DESC);
 CREATE INDEX idx_shop_review_member ON shop_review (member_id, created_at DESC);
+
+-- 추천 맛집으로 등록해 달라는 요청. expires_at 전에 다른 학생의 추천을 정한 수만큼 받으면 등록한다. 한 가게에 열린 요청은 하나다(가게의 줄을 잠그고 확인한다)
+CREATE TABLE shop_request (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id       UUID        NOT NULL REFERENCES shop (id),
+    member_id     UUID        NOT NULL REFERENCES member (id) ON DELETE CASCADE,
+    -- 요청하면서 쓴 한 줄 평
+    review_id     UUID        NOT NULL REFERENCES shop_review (id) ON DELETE CASCADE,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at    TIMESTAMPTZ NOT NULL,
+    registered_at TIMESTAMPTZ,
+    -- 학생이 그만뒀거나 관리자가 내린 때. 관리자가 내렸으면 까닭이 있다
+    closed_at     TIMESTAMPTZ,
+    closed_reason VARCHAR(200)
+);
+CREATE INDEX idx_shop_request_shop ON shop_request (shop_id, created_at DESC);
+CREATE INDEX idx_shop_request_member ON shop_request (member_id, created_at DESC);
+CREATE INDEX idx_shop_request_review ON shop_request (review_id);
+CREATE INDEX idx_shop_request_open ON shop_request (expires_at) WHERE registered_at IS NULL AND closed_at IS NULL;
+
+CREATE TABLE shop_request_vote (
+    request_id UUID        NOT NULL REFERENCES shop_request (id) ON DELETE CASCADE,
+    member_id  UUID        NOT NULL REFERENCES member (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (request_id, member_id)
+);
+CREATE INDEX idx_shop_request_vote_member ON shop_request_vote (member_id, created_at DESC);
 
 -- 또 갈래요
 CREATE TABLE shop_again (
