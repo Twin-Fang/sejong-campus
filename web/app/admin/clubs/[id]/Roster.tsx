@@ -61,7 +61,7 @@ export function Roster({ club: { club: { id }, managers, members }, reload }: Ta
             const member = members.find((one) => one.studentId === it.studentId), person = member ?? managers.find((one) => one.studentId === it.studentId);
             return (
               <Table.Tr key={it.id}>
-                <Table.Td>{person ? <Link href={`/admin/members/${person.memberId}`}>{it.name}</Link> : it.name}{it.grade ? <> <Badge color="gray" size="md">{GRADE_LABELS[it.grade]}</Badge></> : null}</Table.Td>
+                <Table.Td>{person ? <Link href={`/admin/members/${person.memberId}`}>{it.name}</Link> : it.name}{it.grade ? <><br /><Badge color="gray" size="md" miw="max-content">{GRADE_LABELS[it.grade]}</Badge></> : null}</Table.Td>
                 <Table.Td>{it.studentId}</Table.Td><Table.Td>{it.track ?? "-"}</Table.Td><Table.Td>{it.department ?? "-"}</Table.Td><Table.Td>{it.phone ?? "-"}</Table.Td>
                 <Table.Td className={it.correction ? s.text : undefined}>{it.correction ? `고칠 점: ${it.correction}` : confirmLabel(it)}</Table.Td>
                 <Table.Td>
