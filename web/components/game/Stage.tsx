@@ -100,11 +100,11 @@ function Wheel({ wheel, items: idle, moving }: { wheel: { items: WheelItem[]; in
           {items.length > 1 ? null : <circle cx="50" cy="50" r={RADIUS} fill={SLICES[0]} />}
           {items.map((it, i) => {
             const size = (it.weight / total) * 360, middle = starts[i] + size / 2, color = SLICES[i === items.length - 1 && items.length % 6 === 1 ? 3 : i % 6];
-            const thin = size < 24, name = it.name.length > 6 ? `${it.name.slice(0, 5)}…` : it.name;
+            const thin = size < 24, font = thin ? (size < 14 ? 3.4 : 4.2) : size < 40 ? 5 : 6.2, room = size < 180 ? 70 * Math.tan((size * Math.PI) / 360) : 70, name = it.name.length > 6 ? `${it.name.slice(0, 5)}…` : it.name;
             return (
               <g key={i}>
                 {items.length > 1 ? <path d={`M50 50 L${edge(starts[i])} A${RADIUS} ${RADIUS} 0 ${size > 180 ? 1 : 0} 1 ${edge(starts[i] + size)}Z`} fill={color} stroke="#fff" strokeWidth=".8" /> : null}
-                <text transform={`rotate(${middle} 50 50)${thin ? " rotate(90 50 12) translate(5 1.5)" : ""}`} x="50" y={thin ? 12 : 15} textAnchor="middle" fontSize={thin ? (size < 14 ? 3.4 : 4.2) : size < 40 ? 5 : 6.2} fontWeight="800" fill="#1a1c20">{name}</text>
+                <text ref={thin ? undefined : (el) => shrink(el, font, room)} transform={`rotate(${middle} 50 50)${thin ? " rotate(90 50 12) translate(5 1.5)" : ""}`} x="50" y={thin ? 12 : 15} textAnchor="middle" fontSize={font} fontWeight="800" fill="#1a1c20">{name}</text>
               </g>
             );
           })}
@@ -113,6 +113,13 @@ function Wheel({ wheel, items: idle, moving }: { wheel: { items: WheelItem[]; in
       <i />
     </div>
   );
+}
+/** 긴 이름이 옆 칸으로 넘어가지 않게 칸의 폭에 맞춰 글자를 줄인다. 앱과 같다 */
+function shrink(el: SVGTextElement | null, font: number, room: number) {
+  if (!el) return;
+  el.setAttribute("font-size", `${font}`);
+  const width = el.getComputedTextLength();
+  if (width > room) el.setAttribute("font-size", `${(font * room) / width}`);
 }
 const edge = (degree: number) => [50 + RADIUS * Math.sin((degree * Math.PI) / 180), 50 - RADIUS * Math.cos((degree * Math.PI) / 180)].map((it) => it.toFixed(2)).join();
 
