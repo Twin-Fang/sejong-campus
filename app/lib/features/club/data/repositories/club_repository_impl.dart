@@ -27,8 +27,8 @@ class ClubRepositoryImpl implements ClubRepository {
       guardRequest(() => saved ? _remote.putSaved(id) : _remote.deleteSaved(id));
 
   @override
-  Future<void> apply({required String? clubId, required String role, required String evidence}) =>
-      guardRequest(() => _remote.postApplication({'clubId': clubId, 'role': role, 'evidence': evidence}));
+  Future<void> apply({required String? clubId, required ClubGrade? grade, required String evidence}) =>
+      guardRequest(() => _remote.postApplication({'clubId': clubId, 'grade': grade?.code, 'evidence': evidence}));
 
   @override
   Future<Club> getManaged(String id) => guardRequest(() async => clubFromJson(await _remote.getManaged(id)));

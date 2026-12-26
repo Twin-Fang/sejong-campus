@@ -73,9 +73,11 @@ public class AdminClubService {
     if (application.getStatus() != ClubApplicationStatus.PENDING) {
       throw new CustomException(ErrorCode.CLUB_APPLICATION_HANDLED);
     }
-    application.handle(request.status(), request.rejectReason(), adminName);
     if (request.status() == ClubApplicationStatus.APPROVED) {
-      clubManagerService.approve(application.getClubId(), application.getMemberId(), application.getRole());
+      application.approve(request.grade(), adminName);
+      clubManagerService.approve(application.getClubId(), application.getMemberId(), request.grade());
+    } else {
+      application.reject(request.rejectReason(), adminName);
     }
     adminActionRepository.insert(adminName, AdminActionType.valueOf("CLUB_APPLICATION_" + request.status()),
         studentId(application.getMemberId()), clubName(application.getClubId()) + " · " + application.getRole());
@@ -119,7 +121,7 @@ public class AdminClubService {
     boolean approved = application.getStatus() == ClubApplicationStatus.APPROVED;
     String clubName = clubName(application.getClubId());
     return new NotificationRequested(application.getMemberId(), NotificationKind.CLUB_APPLICATION, "CLUB_APPLICATION:" + application.getId(),
-        approved ? clubName + " 운영진이 됐어요" : clubName + " 운영진 신청을 돌려보냈어요",
+        approved ? "%s %s이 됐어요".formatted(clubName, application.getRole()) : clubName + " 운영진 신청을 돌려보냈어요",
         approved ? "이제 소개를 고치고 모집 글을 올릴 수 있어요." : application.getRejectReason(), "/clubs/mine");
   }
 

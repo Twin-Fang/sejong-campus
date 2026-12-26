@@ -55,7 +55,7 @@ public class MyClubService {
 
   public void apply(UUID memberId, ClubApplicationRequest request) {
     requireClub(request.clubId());
-    if (clubMemberRepository.findManagership(request.clubId(), memberId).isPresent()) {
+    if (clubMemberRepository.findGrade(request.clubId(), memberId).isPresent()) {
       throw new CustomException(ErrorCode.CLUB_ALREADY_MANAGER);
     }
     if (applicationRepository.existsByClubIdAndMemberIdAndStatus(request.clubId(), memberId, ClubApplicationStatus.PENDING)) {

@@ -12,6 +12,7 @@ class BackScaffold extends StatelessWidget {
   const BackScaffold({
     super.key,
     required this.body,
+    this.face,
     this.title,
     this.subtitle,
     this.onBack,
@@ -20,6 +21,9 @@ class BackScaffold extends StatelessWidget {
   });
 
   final Widget body;
+
+  /// 제목 왼쪽에 놓는 그림.
+  final Widget? face;
   final String? title;
 
   /// 제목 아래의 작은 글.
@@ -51,7 +55,16 @@ class BackScaffold extends StatelessWidget {
             systemOverlayStyle: overPicture ? systemBarStyle : null,
             leading: AppBackButton(onPressed: back),
             titleSpacing: 0,
-            title: title == null ? null : _title(context),
+            title: title == null
+                ? null
+                : face == null
+                ? _title(context)
+                : Row(
+                    children: [
+                      face!,
+                      Flexible(child: _title(context)),
+                    ],
+                  ),
             actions: actions,
           ),
           body: overPicture ? body : SafeArea(top: false, child: body),

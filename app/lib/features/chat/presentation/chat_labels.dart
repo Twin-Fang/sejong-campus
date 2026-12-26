@@ -40,6 +40,14 @@ String roomName(ChatRoom room) => switch (room.peer) {
   final peer => peer,
 };
 
+/// 답장 위에 적는 이름. 1:1 방에서는 머리줄처럼 이름만, 이름을 가리는 단체 방에서는 말풍선 위와 같게 적는다.
+String replyName(ChatRoom room, ChatReply reply) {
+  final sender = reply.sender ?? '';
+  if (reply.senderId == room.myParticipantId) return '나';
+  final hidesName = const {ChatDomain.market, ChatDomain.club, null}.contains(room.domain);
+  return room.isGroup && hidesName ? sender : shortName(sender);
+}
+
 /// 목록의 마지막 말. 이름을 밝히는 과목과 팀 방에서는 누가 한 말인지도 적는다.
 String roomPreview(ChatRoom room, ChatMessage last) =>
     !last.isNote && room.isGroup && const {ChatDomain.course, ChatDomain.team}.contains(room.domain)
