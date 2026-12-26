@@ -9,7 +9,7 @@ const isDev = process.env.NODE_ENV === "development";
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || (isDev ? "http://localhost:8080" : "https://api.sejong-campus.chuseok22.com");
 const TOSS = "https://*.tosspayments.com";
 const GA = "https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com";
-// 카카오맵은 dapi.kakao.com의 스크립트가 kakaocdn.net에서 나머지 스크립트와 지도 그림을 받는다. 키가 없으면 지도를 쓰지 않는다
+// 카카오맵은 dapi.kakao.com의 스크립트가 kakaocdn.net에서 나머지 스크립트와 지도 그림을 받고, 가게 찾기는 dapi.kakao.com에 바로 묻는다. 키가 없으면 지도를 쓰지 않는다
 const KAKAO = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ? " dapi.kakao.com *.kakaocdn.net" : "";
 // 화면을 미리 만들어 두어 요청마다 바뀌는 nonce를 쓸 수 없다. 그래서 Next가 넣는 인라인 스크립트를 허용한다
 const CSP = [
@@ -18,7 +18,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${API} ${GA}${KAKAO}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${API} ${API.replace(/^http/, "ws")} ${TOSS} ${GA}${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${API} ${API.replace(/^http/, "ws")} ${TOSS} ${GA}${KAKAO && " dapi.kakao.com"}${isDev ? " ws:" : ""}`,
   // 채팅이 연결을 지키는 신호를 blob으로 만든 워커에서 보낸다
   "worker-src 'self' blob:",
   `frame-src ${TOSS}`,

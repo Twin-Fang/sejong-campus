@@ -1,27 +1,30 @@
-import { Checkbox, Group, Select, TextInput } from "@mantine/core";
+import { Button, Checkbox, Group, Select } from "@mantine/core";
+import { useState } from "react";
 import type { AdminShopInput, Shop, ShopArea, ShopKind } from "@/lib/api";
-import { KINDS } from "@/lib/shop";
+import { KINDS, picked, placeInput } from "@/lib/shop";
+import { LivePlace, PlacePicker } from "./LivePlace";
 
-export const EMPTY: AdminShopInput = { name: "", kind: "MEAL", areaId: null, address: "", opensAt: null, closesAt: null, ad: false };
-export const toFields = ({ name, kind, areaId, address, opensAt, closesAt, ad }: Shop): AdminShopInput => ({ name, kind, areaId, address, opensAt: opensAt?.slice(0, 5) ?? null, closesAt: closesAt?.slice(0, 5) ?? null, ad });
-export const isReady = ({ name, address, opensAt, closesAt }: AdminShopInput) => !!name.trim() && !!address.trim() && !opensAt === !closesAt;
+export const toFields = (shop: Shop): AdminShopInput => ({ place: placeInput(picked(shop)), ad: shop.ad });
 
-/** 가게를 넣고 고칠 때의 칸 */
+/** 종류와 구역. 카카오의 분류를 쓰지 않고 사람이 고른다 */
+export function KindAndArea({ kind, areaId, areas, onKind, onArea }: { kind: ShopKind | null; areaId: string | null; areas: ShopArea[]; onKind: (kind: ShopKind) => void; onArea: (areaId: string | null) => void }) {
+  return (
+    <Group grow align="start">
+      <Select label="종류" description="술집은 학생이 골라야 보여요" allowDeselect={false} data={KINDS.map(({ value, label }) => ({ value, label }))} value={kind} onChange={(value) => onKind(value as ShopKind)} />
+      <Select label="구역" description="모르면 비워 두세요" clearable data={areas.filter((it) => !it.hidden || it.id === areaId).map(({ id, name }) => ({ value: id, label: name }))} value={areaId} onChange={onArea} />
+    </Group>
+  );
+}
+
+/** 가게를 고칠 때의 칸. 이름과 주소는 카카오맵의 것이라 적지 않고, 다른 가게가 나오면 장소를 다시 연결한다 */
 export function ShopFields({ value, areas, onChange }: { value: AdminShopInput; areas: ShopArea[]; onChange: (value: AdminShopInput) => void }) {
-  const set = (next: Partial<AdminShopInput>) => onChange({ ...value, ...next });
+  const { place, ad } = value, [finding, setFinding] = useState(false), put = (next: Partial<AdminShopInput["place"]>) => onChange({ ...value, place: { ...place, ...next } });
   return (
     <>
-      <TextInput label="이름" maxLength={60} value={value.name} onChange={(e) => set({ name: e.target.value })} />
-      <Group grow align="start">
-        <Select label="종류" description="술집은 학생이 골라야 보여요" allowDeselect={false} data={KINDS.map(({ value: kind, label }) => ({ value: kind, label }))} value={value.kind} onChange={(kind) => set({ kind: kind as ShopKind })} />
-        <Select label="구역" description="모르면 비워 두세요" clearable data={areas.filter((it) => !it.hidden || it.id === value.areaId).map(({ id, name }) => ({ value: id, label: name }))} value={value.areaId} onChange={(areaId) => set({ areaId })} />
-      </Group>
-      <TextInput label="있는 곳" maxLength={120} value={value.address} onChange={(e) => set({ address: e.target.value })} />
-      <Group grow align="start">
-        <TextInput label="여는 시각" type="time" value={value.opensAt ?? ""} onChange={(e) => set({ opensAt: e.target.value || null })} />
-        <TextInput label="닫는 시각" type="time" value={value.closesAt ?? ""} error={!value.opensAt !== !value.closesAt ? "두 시각을 함께 적거나 모두 비워 주세요" : null} onChange={(e) => set({ closesAt: e.target.value || null })} />
-      </Group>
-      <Checkbox label="돈을 받고 올린 가게예요" description="학생 화면에 광고라고 붙여요" checked={value.ad} onChange={(e) => set({ ad: e.target.checked })} />
+      <div><LivePlace shop={place} address /><p>검색어: {place.query} · 장소 ID: {place.placeId}</p></div>
+      {finding ? <PlacePicker label="다시 연결할 가게" onPick={(key) => { put(key); setFinding(false); }} /> : <div><Button variant="default" onClick={() => setFinding(true)}>카카오 장소 다시 연결하기</Button></div>}
+      <KindAndArea kind={place.kind} areaId={place.areaId} areas={areas} onKind={(kind) => put({ kind })} onArea={(areaId) => put({ areaId })} />
+      <Checkbox label="돈을 받고 올린 가게예요" description="학생 화면에 광고라고 붙여요" checked={ad} onChange={(e) => onChange({ ...value, ad: e.target.checked })} />
     </>
   );
 }

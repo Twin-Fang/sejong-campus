@@ -123,6 +123,7 @@ public class NotificationSampleService {
       case SHOWCASE_APPLICATION -> new Sample("내 서비스 소개를 공개했어요", "이제 학생들이 볼 수 있어요.", "/services/mine");
       case STUDENT_NEWS_APPLICATION -> new Sample("겨울밤 작은 음악회 소식이 올라갔어요", "이제 다른 학생이 볼 수 있어요.", "/student-news/mine");
       case EMOTICON_APPLICATION -> new Sample("동그라미 친구들 이모티콘을 공개했어요", "이제 학생들이 받아서 쓸 수 있어요.", "/emoticons/applications");
+      case SHOP_REQUEST -> new Sample("추천한 가게를 등록했어요", "‘떡볶이’ 검색으로 고른 가게예요.", "/nearby");
       case SERVICE -> new Sample("오늘 밤 점검해요", "밤 11시부터 30분 동안 앱을 쓸 수 없어요.", null);
     };
   }

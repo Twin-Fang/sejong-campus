@@ -10,15 +10,19 @@ import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import com.twinfang.sejongcampus.shop.application.dto.request.ShopReviewRequest;
+import com.twinfang.sejongcampus.shop.application.dto.response.ShopResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopReviewResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopReviewResponse.Photo;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopMark;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRepository;
+import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRequestRepository;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopReviewRepository;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopReviewRepository.Author;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +39,7 @@ public class ShopReviewService {
 
   private final ShopReviewRepository reviewRepository;
   private final ShopRepository shopRepository;
+  private final ShopRequestRepository requestRepository;
   private final ShopService shopService;
   private final CommunityRestrictionService restrictionService;
   private final CommunityModerationService moderationService;
@@ -43,9 +48,19 @@ public class ShopReviewService {
   @Transactional(readOnly = true)
   public Page<ShopReviewResponse> getReviews(UUID shopId, UUID memberId, int page, int size) {
     Page<ShopReviewResponse> reviews = reviewRepository.find(shopService.requireShop(shopId, memberId).id(), memberId, PageRequest.of(page, size));
+    Map<UUID, ShopReviewResponse> withPhotos = withPhotos(reviews.getContent());
+    return reviews.map(review -> withPhotos.get(review.id()));
+  }
+
+  /** 등록 요청에 함께 보일 한 줄 평. 볼 수 없는 것은 빠진다 */
+  Map<UUID, ShopReviewResponse> getVisible(Collection<UUID> ids, UUID memberId) {
+    return withPhotos(reviewRepository.findVisible(ids, memberId));
+  }
+
+  private Map<UUID, ShopReviewResponse> withPhotos(List<ShopReviewResponse> reviews) {
     Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.SHOP_REVIEW_IMAGE, reviews.stream().map(ShopReviewResponse::id).toList());
-    return reviews.map(review -> review.withPhotos(files.getOrDefault(review.id(), List.of()).stream()
-        .map(file -> new Photo(file.id(), "/api/shop-reviews/" + review.id() + "/photos/" + file.id())).toList()));
+    return reviews.stream().collect(Collectors.toMap(ShopReviewResponse::id, review -> review.withPhotos(files.getOrDefault(review.id(), List.of()).stream()
+        .map(file -> new Photo(file.id(), "/api/shop-reviews/" + review.id() + "/photos/" + file.id())).toList())));
   }
 
   @Transactional(readOnly = true)
@@ -54,20 +69,47 @@ public class ShopReviewService {
     return fileService.getAttached(FilePurpose.SHOP_REVIEW_IMAGE, id, photoId);
   }
 
-  /** 추천한 가게의 id를 준다. 추천하면 또 갈래요도 켠다 */
+  /** 추천 맛집에 한 줄을 쓴다. 쓰면 또 갈래요도 켠다 */
   public UUID create(UUID memberId, ShopReviewRequest request) {
+    requireWritable(memberId);
+    if (request.shopId() == null) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "가게를 골라 주세요.");
+    }
+    shopRepository.lock(request.shopId());
+    ShopResponse shop = shopService.requireShop(request.shopId(), memberId);
+    if (!shop.listed()) {
+      throw new CustomException(ErrorCode.SHOP_NOT_LISTED);
+    }
+    if (reviewRepository.hasMine(shop.id(), memberId)) {
+      throw new CustomException(ErrorCode.SHOP_REVIEWED);
+    }
+    write(shop.id(), memberId, request);
+    shopRepository.mark(ShopMark.AGAIN, shop.id(), memberId);
+    return shop.id();
+  }
+
+  /** 등록 요청의 한 줄 평도 하루에 쓸 수 있는 수에 넣는다 */
+  void requireWritable(UUID memberId) {
     restrictionService.requireWritable(memberId);
     if (reviewRepository.countToday(memberId) >= MAX_PER_DAY) {
       throw new CustomException(ErrorCode.TOO_MANY_SHOP_REVIEWS);
     }
-    UUID shopId = shopService.findOrCreate(request.shopId(), request.newShop(), memberId);
-    if (reviewRepository.hasMine(shopId, memberId)) {
-      throw new CustomException(ErrorCode.SHOP_REVIEWED);
-    }
+  }
+
+  UUID write(UUID shopId, UUID memberId, ShopReviewRequest request) {
     UUID id = reviewRepository.create(shopId, memberId, request);
     fileService.replace(FilePurpose.SHOP_REVIEW_IMAGE, id, memberId, request.photoIds());
-    shopRepository.mark(ShopMark.AGAIN, shopId, memberId);
-    return shopId;
+    return id;
+  }
+
+  /** 등록하지 못한 지난 요청의 한 줄 평을 지운다 */
+  void clear(UUID shopId) {
+    reviewRepository.findIds(shopId).forEach(this::remove);
+  }
+
+  private void remove(UUID id) {
+    reviewRepository.delete(id);
+    fileService.deleteAll(FilePurpose.SHOP_REVIEW_IMAGE, id, true);
   }
 
   public void update(UUID id, UUID memberId, ShopReviewRequest request) {
@@ -77,10 +119,12 @@ public class ShopReviewService {
     fileService.replace(FilePurpose.SHOP_REVIEW_IMAGE, id, memberId, request.photoIds());
   }
 
+  /** 추천받는 중인 요청의 한 줄 평을 지우면 요청도 그만둔다 */
   public void delete(UUID id, UUID memberId) {
     requireMine(id, memberId);
-    reviewRepository.delete(id);
-    fileService.deleteAll(FilePurpose.SHOP_REVIEW_IMAGE, id, true);
+    shopRepository.lock(reviewRepository.findShopId(id));
+    remove(id);
+    requestRepository.closeByReview(id);
   }
 
   public void report(UUID id, UUID memberId, ReportRequest request) {

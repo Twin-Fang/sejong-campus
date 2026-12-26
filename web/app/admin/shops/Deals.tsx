@@ -19,7 +19,7 @@ export function Deals() {
   return (
     <>
       <div className={m.chips} style={{ marginTop: 16 }}>
-        <TextInput aria-label="매장이나 단체 이름으로 찾기" placeholder="매장이나 단체 이름" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <TextInput aria-label="검색어나 단체 이름으로 찾기" placeholder="매장의 검색어나 단체 이름" value={query} onChange={(e) => setQuery(e.target.value)} />
         <Select aria-label="구역" placeholder="모든 구역" clearable data={[...(areas ?? []).map(({ id, name }) => ({ value: id, label: name })), { value: OTHERS, label: "그 밖의 제휴" }]} value={area} onChange={setArea} />
         <Button onClick={() => setAdding(true)}>제휴 넣기</Button>
       </div>

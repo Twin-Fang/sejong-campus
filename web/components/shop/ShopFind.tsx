@@ -1,60 +1,66 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Icon } from "@/components/Icon";
+import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { TextField } from "@/components/TextField";
-import { getShops, type NewShop, type Shop, type ShopArea } from "@/lib/api";
+import { getShopPlaces, type ShopArea, type ShopPlace } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
-import { kindOf, KINDS } from "@/lib/shop";
+import { HAS_MAP, searchPlaces, type Place, type PlaceKey } from "@/lib/kakao";
+import { kindOf, KINDS, type Picked } from "@/lib/shop";
 import s from "./shop.module.css";
+import { usePlace } from "./usePlace";
 
-/** 고른 가게. id가 없으면 목록에 없어 새로 적은 가게다 */
-export type Picked = NewShop & { id: string | null };
-export const picked = ({ id, name, kind, areaId, address }: Shop): Picked => ({ id, name, kind, areaId, address });
-export const shopInput = ({ id, name, kind, areaId, address }: Picked) => (id ? { shopId: id, newShop: null } : { shopId: null, newShop: { name: name.trim(), kind, areaId, address: address.trim() } });
+type Found = { query: string; places: Place[]; have: ShopPlace[]; page: number; hasNext: boolean };
 
-/** 이름으로 가게를 찾는다. 목록에 없으면 이름과 있는 곳을 적는다. 지도에서 찍은 자리는 받지 않는다 */
-export function ShopFind({ areas, onPick, onOther }: { areas: ShopArea[]; onPick: (shop: Picked) => void; /** 학교 주변 매장이 아닌 제휴를 적을 수 있는 곳에서만 준다 */ onOther?: () => void }) {
-  const [query, setQuery] = useState(""), [found, setFound] = useState<{ query: string; shops: Shop[]; error?: string } | null>(null), [adding, setAdding] = useState<Picked | null>(null), word = query.trim();
-  useEffect(() => {
-    if (!word) return;
-    let alive = true;
-    // 적는 동안에는 기다렸다가 찾는다
-    const id = setTimeout(() => getShops({ query: word, bars: true }).then(({ content }) => { if (alive) setFound({ query: word, shops: content }); }, (err) => { if (alive) setFound({ query: word, shops: [], error: reasonOf(err) }); }), 250);
-    return () => { alive = false; clearTimeout(id); };
-  }, [word]);
-  if (adding) return <NewShopFields shop={adding} areas={areas} onChange={setAdding} onBack={() => setAdding(null)} onDone={() => onPick(adding)} />;
-  const shown = found?.query === word ? found : null;
+/** 카카오맵에서 가게를 찾아 고른다. 적은 검색어 그대로가 저장되므로, 적는 동안 저절로 찾거나 이름을 채워 넣지 않는다 */
+export function ShopFind({ hint, onPick, onOther }: { hint: string; onPick: (place: PlaceKey, have: ShopPlace | undefined) => void; /** 학교 주변 매장이 아닌 제휴를 적을 수 있는 곳에서만 준다 */ onOther?: () => void }) {
+  const [text, setText] = useState(""), [found, setFound] = useState<Found | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), query = text.trim();
+  async function load(word: string, page: number) {
+    const before = page === 1 ? null : found;
+    setBusy(true);
+    setError("");
+    setFound(before);
+    try {
+      const { places, hasNext } = await searchPlaces(word, page), have = places.length ? await getShopPlaces(places.map((it) => it.id)) : [];
+      setFound({ query: word, page, hasNext, places: [...(before?.places ?? []), ...places], have: [...(before?.have ?? []), ...have] });
+    } catch (err) {
+      setError(reasonOf(err));
+    }
+    setBusy(false);
+  }
+  const find = () => { if (query && !busy) void load(query, 1); };
   return (
     <>
       <h1>어느 가게예요?</h1>
-      <TextField label="가게 이름" placeholder="예: 우동한그릇" maxLength={60} autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
-      <div role="status">
-        {!word ? <p className={s.hint}>학교 주변 가게의 이름을 적으면 찾아 드려요.</p> : shown?.error ? <p className={s.hint}>가게를 찾지 못했어요. {shown.error}</p> : shown && !shown.shops.length ? <p className={s.hint}>&ldquo;{word}&rdquo; 가게를 찾지 못했어요. 새로 연 가게는 목록에 없을 수 있어요.</p> : null}
-      </div>
+      {HAS_MAP ? (
+        <>
+          <div className={s.search}>
+            <TextField label="가게 이름" placeholder="예: 후문 떡볶이" type="search" enterKeyHint="search" maxLength={60} autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (!e.nativeEvent.isComposing) find(); }} />
+            <Button disabled={!query || busy} onClick={find}>찾기</Button>
+          </div>
+          <p className={s.hint} role="status">{error ? `가게를 찾지 못했어요. ${error}` : busy ? "찾고 있어요" : !found ? hint : found.places.length ? `카카오맵에서 ${found.places.length}곳을 찾았어요. 가게를 골라 주세요.` : `학교 주변에서 “${found.query}” 가게를 찾지 못했어요. 다른 말로 찾아 보세요.`}</p>
+          {busy && !found ? <Waiting><ul className={s.finds}>{THREE.map((i) => <li key={i}><Skeleton h="56px" radius="16" /></li>)}</ul></Waiting> : null}
+        </>
+      ) : <p className={s.hint} role="status">지금은 카카오맵을 쓸 수 없어 가게를 고르지 못해요. 나중에 다시 열어 주세요.</p>}
       <ul className={s.finds}>
-        {word ? shown?.shops.map((it) => <li key={it.id}><button type="button" onClick={() => onPick(picked(it))}><Icon name={kindOf(it.kind).icon} /><span><b>{it.name}</b><small>{kindOf(it.kind).label} · {it.address}{it.deal ? " · 제휴하고 있어요" : ""}</small></span><Icon name="next" size={20} /></button></li>) : null}
-        {shown || !word ? <li><button type="button" onClick={() => setAdding({ id: null, name: word, kind: "MEAL", areaId: null, address: "" })}><Icon name="plus" /><span><b>직접 적기</b><small>목록에 없는 가게를 넣을 수 있어요</small></span><Icon name="next" size={20} /></button></li> : null}
+        {found?.places.map((it) => {
+          const have = found.have.find((x) => x.placeId === it.id);
+          return <li key={it.id}><button type="button" onClick={() => onPick({ placeId: it.id, query: found.query }, have)}><Icon name={have ? kindOf(have.kind).icon : "pin"} /><span><b>{it.name}</b><small>{it.address}</small>{have ? <small><strong>{have.requestId ? "추천받는 중이에요" : have.listed ? "등록한 가게예요" : "제휴하는 매장이에요"}</strong></small> : null}</span><Icon name="next" size={20} /></button></li>;
+        })}
         {onOther ? <li><button type="button" onClick={onOther}><Icon name="ticket" /><span><b>학교 주변 매장이 아니에요</b><small>공연, 어학처럼 위치 없이 올려요</small></span><Icon name="next" size={20} /></button></li> : null}
       </ul>
+      {found?.hasNext ? <div className={s.loadMore}><Button disabled={busy} onClick={() => void load(found.query, found.page + 1)}>가게 더 보기</Button></div> : null}
     </>
   );
 }
 
-function NewShopFields({ shop, areas, onChange, onBack, onDone }: { shop: Picked; areas: ShopArea[]; onChange: (shop: Picked) => void; onBack: () => void; onDone: () => void }) {
-  const set = (next: Partial<Picked>) => onChange({ ...shop, ...next });
-  return (
-    <>
-      <h1>어떤 가게예요?</h1>
-      <TextField label="가게 이름" maxLength={60} autoFocus value={shop.name} onChange={(e) => set({ name: e.target.value })} />
-      <Picks label="종류" options={KINDS} value={shop.kind} onChange={(kind) => set({ kind })} />
-      <AreaPicks areas={areas} value={shop.areaId} onChange={(areaId) => set({ areaId })} />
-      <TextField label="있는 곳" placeholder="주소나 찾아가는 길. 예: 후문 골목 2층" maxLength={120} value={shop.address} onChange={(e) => set({ address: e.target.value })} />
-      <div className={s.two}><Button onClick={onBack}>다시 찾기</Button><Button variant="danger" disabled={!shop.name.trim() || !shop.address.trim()} onClick={onDone}>이 가게로 하기</Button></div>
-    </>
-  );
+/** 고른 가게의 이름과 주소. 불러온 것은 화면에만 보인다 */
+export function PickedPlace({ picked, onRepick }: { picked: PlaceKey; /** 가게를 바꿀 수 있을 때만 준다 */ onRepick?: () => void }) {
+  const place = usePlace(picked);
+  return <div className={s.place}><span><b>{place === undefined ? <Skeleton w="7em" /> : place?.name ?? picked.query}</b><small>{place === undefined ? <Skeleton w="11em" /> : place?.address ?? "카카오맵에서 찾지 못해 검색어를 보여 드려요"}</small></span>{onRepick ? <Button onClick={onRepick}>바꾸기</Button> : null}</div>;
 }
 
 /** 이름표가 붙은 칩 여러 개. 하나를 고른다 */
@@ -63,3 +69,5 @@ export function Picks<T extends string>({ label, options, value, onChange }: { l
 }
 export const AreaPicks = ({ areas, value, onChange }: { areas: ShopArea[]; value: string | null; onChange: (value: string | null) => void }) =>
   <Picks label="구역 (모르면 고르지 않아도 돼요)" options={areas.map(({ id, name }) => ({ value: id, label: name }))} value={value} onChange={(id) => onChange(id === value ? null : id)} />;
+/** 이미 있는 가게면 종류는 정해져 있어 묻지 않는다 */
+export const KindPicks = ({ picked, onChange }: { picked: Picked; onChange: (kind: Picked["kind"]) => void }) => (picked.fixed ? null : <Picks label="종류" options={KINDS} value={picked.kind} onChange={onChange} />);

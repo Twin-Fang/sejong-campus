@@ -4,7 +4,7 @@ import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** 제휴 하나. 학교 주변 매장이 아니면 shop이 null이고 name은 늘 있다. manage는 그 단체를 맡은 학생과 관리자에게만 준다 */
+/** 제휴 하나. name은 매장이면 고를 때 친 검색어, 아니면 적은 이름이다. 학교 주변 매장이 아니면 shop이 null이다. manage는 그 단체를 맡은 학생과 관리자에게만 준다 */
 public record ShopDealResponse(UUID id, String name, ShopResponse shop, String benefit, String terms, LocalDate endsOn, boolean ended, Photo photo,
     Account account, Manage manage) {
 

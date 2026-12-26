@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +52,7 @@ public class SettingService {
   private final PostEmbeddingRepository postEmbeddingRepository;
   private final QueryEmbedder queryEmbedder;
   private final AdminActionRepository adminActionRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   public List<SettingResponse> getSettings() {
     return getSettings(List.of(SettingDefinition.values()));
@@ -158,11 +160,14 @@ public class SettingService {
     }
     Instant now = Instant.now();
     settingHistoryRepository.save(new SettingHistory(key, stored, now, changedBy));
+    Setting saved = null;
     if (stored == null) {
       settingRepository.deleteById(key);
-      return toResponse(definition, null);
+    } else {
+      saved = settingRepository.save(new Setting(key, stored, now, changedBy));
     }
-    return toResponse(definition, settingRepository.save(new Setting(key, stored, now, changedBy)));
+    eventPublisher.publishEvent(new SettingChanged(definition));
+    return toResponse(definition, saved);
   }
 
   // 키가 없으면 켜도 학생에게는 꺼진 그대로라, 켤 때와 켠 채로 키를 지울 때 막는다

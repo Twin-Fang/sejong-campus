@@ -1,10 +1,8 @@
 package com.twinfang.sejongcampus.shop.infrastructure.repository;
 
-import com.twinfang.sejongcampus.common.core.SearchQuery;
-import com.twinfang.sejongcampus.common.core.SearchText;
-import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
-import com.twinfang.sejongcampus.shop.application.dto.request.NewShopRequest;
+import com.twinfang.sejongcampus.shop.application.dto.request.PlaceRequest;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopAreaResponse;
+import com.twinfang.sejongcampus.shop.application.dto.response.ShopPlaceResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopResponse;
 import com.twinfang.sejongcampus.shop.core.ShopFilter;
 import java.util.HashMap;
@@ -24,29 +22,11 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class ShopRepository {
 
-  // 새 공공데이터에서 빠진 가게는 하고 있는 제휴가 있거나 저장한 것만 보인다
-  private static final String FILTERED = " FROM shop s" + ShopSql.AREA + """
-      WHERE s.merged_into IS NULL AND s.hidden_reason IS NULL
-        AND CASE WHEN CAST(:kind AS text) IS NULL THEN :bars OR s.kind <> 'BAR' ELSE s.kind = :kind END
-        AND (CAST(:areaId AS uuid) IS NULL OR s.area_id = :areaId)
-        AND (NOT :openNow OR """ + " " + ShopSql.OPEN + ")"
-      + " AND (NOT :savedOnly OR EXISTS (SELECT 1 FROM shop_save v WHERE v.shop_id = s.id AND v.member_id = :viewerId))"
-      + " AND (NOT :dealOnly OR " + ShopSql.HAS_DEAL + ") AND (s.closed_at IS NULL OR :savedOnly OR " + ShopSql.HAS_DEAL + ")"
-      + " AND" + SearchSql.matches("s.name");
-  // 또 갈래요가 많은 것, 한 줄이 있는 것, 학교에서 가까운 것 순서다
-  private static final String ORDER = """
-       ORDER BY (SELECT count(*) FROM shop_again g WHERE g.shop_id = s.id) DESC,
-        EXISTS (SELECT 1 FROM shop_review w WHERE w.shop_id = s.id AND w.deleted_at IS NULL AND w.hidden_reason IS NULL) DESC,
-        (s.latitude - 37.5503) ^ 2 + ((s.longitude - 127.0739) * 0.79) ^ 2 NULLS LAST, s.id LIMIT :limit OFFSET :offset""";
-
-  // DISTINCT ON과 ORDER BY의 식이 글자까지 같아야 해서 칸의 크기는 파라미터 대신 숫자로 넣는다.
-  // 지도를 한 변이 %1$d 미터인 칸으로 나누고 칸마다 하나를 고른다. 제휴하는 가게, 또 갈래요가 많은 가게, 한 줄이 있는 가게가 먼저다
-  private static final String PINS = "SELECT DISTINCT ON (floor(s.latitude * 111000 / %1$d), floor(s.longitude * 88200 / %1$d)) s.id" + FILTERED + """
-       AND s.latitude BETWEEN :south AND :north AND s.longitude BETWEEN :west AND :east
-      ORDER BY floor(s.latitude * 111000 / %1$d), floor(s.longitude * 88200 / %1$d), """ + " " + ShopSql.HAS_DEAL + """
-       DESC, (SELECT count(*) FROM shop_again g WHERE g.shop_id = s.id) DESC,
-        EXISTS (SELECT 1 FROM shop_review w WHERE w.shop_id = s.id AND w.deleted_at IS NULL AND w.hidden_reason IS NULL) DESC, s.id""";
-  private static final int MAX_PINS = 300;
+  static final String FILTERED = """
+       (CASE WHEN CAST(:kind AS text) IS NULL THEN :bars OR s.kind <> 'BAR' ELSE s.kind = :kind END
+        AND (CAST(:areaId AS uuid) IS NULL OR s.area_id = :areaId))""";
+  private static final String LISTED = " FROM shop s" + ShopSql.AREA + "WHERE s.listed_at IS NOT NULL AND s.hidden_reason IS NULL AND" + FILTERED;
+  private static final String SAVED = " FROM shop s" + ShopSql.AREA + "JOIN shop_save v ON v.shop_id = s.id AND v.member_id = :viewerId WHERE " + ShopSql.SHOWN;
 
   private final JdbcClient jdbcClient;
 
@@ -54,42 +34,44 @@ public class ShopRepository {
     return jdbcClient.sql("SELECT id, name, hidden FROM shop_area ORDER BY sort_order").query(ShopAreaResponse.class).list();
   }
 
+  /** 추천 맛집. 또 갈래요가 많은 것, 나중에 등록한 것부터 준다. 제휴만 하는 매장은 들어 있지 않다 */
   public Page<ShopResponse> find(ShopFilter filter, UUID viewerId, Pageable pageable) {
-    Map<String, Object> params = params(filter, viewerId);
-    List<ShopResponse> shops = jdbcClient.sql("SELECT " + ShopSql.COLUMNS + FILTERED + ORDER)
-        .params(params).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
+    Map<String, Object> params = params(filter);
+    List<ShopResponse> shops = jdbcClient.sql("SELECT " + ShopSql.COLUMNS + LISTED + " ORDER BY again_count DESC, s.listed_at DESC, s.id LIMIT :limit OFFSET :offset")
+        .params(params).param("viewerId", viewerId).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query((rs, row) -> ShopSql.toShop(rs)).list();
-    return new PageImpl<>(shops, pageable, jdbcClient.sql("SELECT count(*)" + FILTERED).params(params).query(Long.class).single());
+    return new PageImpl<>(shops, pageable, jdbcClient.sql("SELECT count(*)" + LISTED).params(params).query(Long.class).single());
   }
 
-  /** 지도에 겹치지 않게 보일 가게. bounds는 남, 서, 북, 동이고 cell은 칸의 한 변(미터)이다 */
-  public List<ShopResponse> findPins(ShopFilter filter, double[] bounds, int cell, UUID viewerId) {
-    return jdbcClient.sql("SELECT " + ShopSql.COLUMNS + " FROM shop s" + ShopSql.AREA + "WHERE s.id IN (" + PINS.formatted(cell) + ") ORDER BY " + ShopSql.HAS_DEAL + " DESC LIMIT :limit")
-        .params(params(filter, viewerId))
-        .param("south", bounds[0]).param("west", bounds[1]).param("north", bounds[2]).param("east", bounds[3])
-        .param("limit", MAX_PINS)
+  /** 저장한 가게를 나중에 저장한 것부터 준다. 제휴만 하는 매장과 술집도 있다 */
+  public Page<ShopResponse> findSaved(UUID viewerId, Pageable pageable) {
+    List<ShopResponse> shops = jdbcClient.sql("SELECT " + ShopSql.COLUMNS + SAVED + " ORDER BY v.created_at DESC, s.id LIMIT :limit OFFSET :offset")
+        .param("viewerId", viewerId).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query((rs, row) -> ShopSql.toShop(rs)).list();
+    return new PageImpl<>(shops, pageable, jdbcClient.sql("SELECT count(*)" + SAVED).param("viewerId", viewerId).query(Long.class).single());
   }
 
-  private Map<String, Object> params(ShopFilter filter, UUID viewerId) {
+  static Map<String, Object> params(ShopFilter filter) {
     Map<String, Object> params = new HashMap<>();
-    params.put("viewerId", viewerId);
     params.put("kind", filter.kind() == null ? null : filter.kind().name());
     params.put("bars", filter.bars());
     params.put("areaId", filter.areaId());
-    params.put("openNow", filter.openNow());
-    params.put("savedOnly", filter.savedOnly());
-    params.put("dealOnly", filter.dealOnly());
-    params.put("patterns", patterns(filter.query()));
     return params;
   }
 
-  /** 합친 가게면 남긴 가게를 준다. 숨긴 가게는 없는 것과 같다 */
+  /** 숨겼거나, 추천 맛집도 제휴 매장도 아니면 없는 것과 같다 */
   public Optional<ShopResponse> findVisible(UUID id, UUID viewerId) {
-    return jdbcClient.sql("SELECT " + ShopSql.COLUMNS + " FROM shop s" + ShopSql.AREA
-            + "WHERE s.id = (SELECT coalesce(merged_into, id) FROM shop WHERE id = :id) AND s.hidden_reason IS NULL")
+    return jdbcClient.sql("SELECT " + ShopSql.COLUMNS + " FROM shop s" + ShopSql.AREA + "WHERE s.id = :id AND " + ShopSql.SHOWN)
         .param("id", id).param("viewerId", viewerId)
         .query((rs, row) -> ShopSql.toShop(rs)).optional();
+  }
+
+  /** 장소 가운데 이미 있는 것. 학생이 볼 수 있는 가게이거나 추천받는 중인 것만 준다 */
+  public List<ShopPlaceResponse> findPlaces(List<String> placeIds, UUID viewerId) {
+    return jdbcClient.sql("SELECT * FROM (SELECT s.place_id, CASE WHEN " + ShopSql.SHOWN + " THEN s.id END AS shop_id, s.listed_at IS NOT NULL AS listed, "
+            + ShopSql.OPEN_REQUEST + " AS request_id, s.kind, s.area_id FROM shop s WHERE s.hidden_reason IS NULL AND s.place_id IN (:placeIds)) t"
+            + " WHERE t.shop_id IS NOT NULL OR t.request_id IS NOT NULL")
+        .param("placeIds", placeIds).param("viewerId", viewerId).query(ShopPlaceResponse.class).list();
   }
 
   /** 많이 추천한 메뉴부터 준다 */
@@ -100,21 +82,41 @@ public class ShopRepository {
         .param("id", id).query(String.class).list();
   }
 
-  /** 같은 가게에 같은 것을 두 번 넣지 않게 한다 */
+  /** 가게를 잠근다. 같은 가게를 동시에 바꾸는 일은 여기서 차례를 기다린다 */
   public void lock(UUID id) {
     jdbcClient.sql("SELECT id FROM shop WHERE id = :id FOR NO KEY UPDATE").param("id", id).query(UUID.class).optional();
   }
 
-  public UUID create(NewShopRequest request, UUID memberId) {
-    return jdbcClient.sql("""
-            INSERT INTO shop (name, kind, area_id, address, edited, created_by) VALUES (:name, :kind, :areaId, :address, TRUE, :memberId) RETURNING id""")
-        .param("name", request.name().strip()).param("kind", request.kind().name()).param("areaId", request.areaId())
-        .param("address", request.address().strip()).param("memberId", memberId)
-        .query(UUID.class).single();
+  public record Claimed(UUID id, boolean listed, boolean hidden) {
+  }
+
+  /** 장소의 가게를 잠그고 준다. 없으면 넣는다. 등록도 제휴도 요청도 없는 가게면 새로 고른 검색어, 종류, 구역으로 바꾼다 */
+  public Claimed claim(PlaceRequest place) {
+    Map<String, Object> values = values(place);
+    jdbcClient.sql("INSERT INTO shop (place_id, query, kind, area_id) VALUES (:placeId, :query, :kind, :areaId) ON CONFLICT (place_id) DO NOTHING").params(values).update();
+    Claimed shop = jdbcClient.sql("SELECT id, listed_at IS NOT NULL AS listed, hidden_reason IS NOT NULL AS hidden FROM shop WHERE place_id = :placeId FOR NO KEY UPDATE")
+        .param("placeId", place.placeId()).query(Claimed.class).single();
+    jdbcClient.sql("UPDATE shop s SET query = :query, kind = :kind, area_id = :areaId WHERE s.id = :id AND s.listed_at IS NULL AND s.hidden_reason IS NULL"
+            + " AND NOT EXISTS (SELECT 1 FROM shop_deal d WHERE d.shop_id = s.id) AND " + ShopSql.OPEN_REQUEST + " IS NULL")
+        .params(values).param("id", shop.id()).update();
+    return shop;
+  }
+
+  static Map<String, Object> values(PlaceRequest place) {
+    Map<String, Object> values = new HashMap<>();
+    values.put("placeId", place.placeId());
+    values.put("query", place.query().strip());
+    values.put("kind", place.kind().name());
+    values.put("areaId", place.areaId());
+    return values;
   }
 
   public void changeArea(UUID id, UUID areaId) {
     jdbcClient.sql("UPDATE shop SET area_id = :areaId WHERE id = :id").param("id", id).param("areaId", areaId).update();
+  }
+
+  public void setListed(UUID id) {
+    jdbcClient.sql("UPDATE shop SET listed_at = now() WHERE id = :id AND listed_at IS NULL").param("id", id).update();
   }
 
   public boolean isMarked(ShopMark mark, UUID id, UUID memberId) {
@@ -130,11 +132,5 @@ public class ShopRepository {
   public void unmark(ShopMark mark, UUID id, UUID memberId) {
     jdbcClient.sql("DELETE FROM " + mark.getTable() + " WHERE shop_id = :id AND member_id = :memberId")
         .param("id", id).param("memberId", memberId).update();
-  }
-
-  /** 기호만 적은 검색어는 아무 가게와도 맞지 않는다 */
-  static String[] patterns(String query) {
-    List<String> words = SearchText.toWords(query);
-    return words.isEmpty() && !query.isBlank() ? SearchQuery.NOTHING.patternArray() : words.stream().map(SearchText::toPattern).toArray(String[]::new);
   }
 }

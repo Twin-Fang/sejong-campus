@@ -20,12 +20,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** 제휴. 읽은 것에는 관리 정보가 들어 있으므로 부르는 쪽이 볼 사람에 맞게 뺀다 */
+/** 제휴. name은 매장이면 고를 때 친 검색어이고 아니면 적은 이름이다. 읽은 것에는 관리 정보가 들어 있으므로 부르는 쪽이 볼 사람에 맞게 뺀다 */
 @Repository
 @RequiredArgsConstructor
 public class ShopDealRepository {
 
-  private static final String SELECT = "SELECT " + ShopSql.COLUMNS + ", d.id, coalesce(s.name, d.name) AS name, d.benefit, d.terms, d.ends_on, "
+  private static final String SELECT = "SELECT " + ShopSql.COLUMNS + ", d.id, coalesce(s.query, d.name) AS name, d.benefit, d.terms, d.ends_on, "
       + ShopSql.DEAL_ENDED + " AS ended, d.hidden_reason, d.account_id, a.name AS account_name, a.kind AS account_kind, " + OfficialSql.LOGO_KEY + """
        AS logo_key, m.id AS uploader_id, m.student_id AS uploader_student_id, m.name AS uploader_name
       FROM shop_deal d JOIN official_account a ON a.id = d.account_id LEFT JOIN member m ON m.id = d.posted_by LEFT JOIN shop s ON s.id = d.shop_id
@@ -120,7 +120,7 @@ public class ShopDealRepository {
   /** 이 날에 끝나는, 학생에게 보이는 제휴 */
   public List<Ending> findEnding(LocalDate endsOn) {
     return jdbcClient.sql("""
-            SELECT d.id, d.account_id, coalesce(s.name, d.name) AS name, d.ends_on
+            SELECT d.id, d.account_id, coalesce(s.query, d.name) AS name, d.ends_on
             FROM shop_deal d JOIN official_account a ON a.id = d.account_id LEFT JOIN shop s ON s.id = d.shop_id
             WHERE d.ends_on = :endsOn AND d.ended_at IS NULL AND d.hidden_reason IS NULL AND s.hidden_reason IS NULL AND a.open""")
         .param("endsOn", endsOn).query(Ending.class).list();
