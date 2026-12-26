@@ -15,6 +15,9 @@ import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
+import com.twinfang.sejongcampus.official.application.service.OfficialNotices;
+import com.twinfang.sejongcampus.official.core.OfficialAccount;
+import com.twinfang.sejongcampus.official.infrastructure.repository.OfficialAccountRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +37,8 @@ public class AdminFeedService {
   private final StoredFileRepository storedFileRepository;
   private final FileService fileService;
   private final AdminActionRepository adminActionRepository;
+  private final OfficialAccountRepository officialAccountRepository;
+  private final OfficialNotices officialNotices;
 
   @Transactional(readOnly = true)
   public Page<ReportedFeedResponse> getReports(boolean open, int page, int size) {
@@ -49,18 +54,37 @@ public class AdminFeedService {
   public void handle(FeedTarget target, UUID id, ReportAction action, String adminName) {
     Written written = requireReported(target, id);
     switch (action) {
-      case HIDE -> targetRepository.setHidden(target, id, true);
-      case RESTORE -> targetRepository.setHidden(target, id, false);
+      case HIDE -> targetRepository.setHidden(target, id, true, null);
+      case RESTORE -> targetRepository.setHidden(target, id, false, null);
       case DISMISS -> {
       }
     }
     finish(target, id, action.name(), written, adminName);
   }
 
+  /** 단체의 이름으로 올린 것은 신고가 없어도 숨긴다. 까닭을 맡은 학생 모두에게 알린다 */
+  public void hideOfficial(FeedTarget target, UUID id, String reason, String adminName) {
+    changeOfficialHidden(target, id, reason, adminName);
+  }
+
+  public void showOfficial(FeedTarget target, UUID id, String adminName) {
+    changeOfficialHidden(target, id, null, adminName);
+  }
+
+  private void changeOfficialHidden(FeedTarget target, UUID id, String reason, String adminName) {
+    Written written = requireReported(target, id);
+    OfficialAccount account = officialAccountRepository.find(written.accountId()).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    boolean hidden = reason != null;
+    targetRepository.setHidden(target, id, hidden, reason);
+    officialNotices.notifyOperators(account, account.name() + "에서 올린 " + target.getLabel() + (hidden ? " 하나를 숨겼어요" : " 하나를 다시 보이게 했어요"),
+        hidden ? "까닭: " + reason : "이제 학생들이 볼 수 있어요.");
+    finish(target, id, hidden ? "HIDE" : "RESTORE", hidden ? new Written(written.studentId(), written.content() + " · 까닭: " + reason, written.accountId()) : written, adminName);
+  }
+
   /** 사진까지 지우며 되돌릴 수 없다. 학생이 먼저 지워 남겨 둔 사진도 지운다 */
   public void delete(FeedTarget target, UUID id, String adminName) {
     Written written = requireReported(target, id);
-    targetRepository.delete(target, id);
+    targetRepository.delete(target, id, null);
     storedFileRepository.deleteForGood(id);
     finish(target, id, "DELETE", written, adminName);
   }
@@ -71,14 +95,15 @@ public class AdminFeedService {
     return fileService.getAttached(target == FeedTarget.STORY ? FilePurpose.STORY_IMAGE : FilePurpose.FEED_IMAGE, id, fileId);
   }
 
+  // 단체의 이름으로 올린 것은 신고가 없어도 관리자가 본다
   private Written requireReported(FeedTarget target, UUID id) {
-    return targetRepository.findWritten(target, id).filter(written -> reportRepository.exists(target, id))
+    return targetRepository.findWritten(target, id).filter(written -> written.accountId() != null || reportRepository.exists(target, id))
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
   // FEED_POST_HIDE, STORY_DELETE처럼 대상과 한 일을 이은 이름이다
   private void finish(FeedTarget target, UUID id, String action, Written written, String adminName) {
     reportRepository.handle(target, id, adminName);
-    adminActionRepository.insert(adminName, AdminActionType.valueOf(target + "_" + action), written.studentId(), written.content());
+    adminActionRepository.insert(adminName, AdminActionType.valueOf(target + "_" + action), written.studentId(), written.content(), written.accountId());
   }
 }

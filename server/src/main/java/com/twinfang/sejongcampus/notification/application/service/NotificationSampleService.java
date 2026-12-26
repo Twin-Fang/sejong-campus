@@ -82,6 +82,9 @@ public class NotificationSampleService {
       case FEED_LIKE -> new Sample("세종이 님 외 2명이 내 사진을 좋아해요", "사진을 열어 확인해 보세요.", feedPath(targets));
       case FEED_COMMENT -> new Sample("세종이 님이 내 사진에 댓글을 남겼어요", "사진을 열어 확인해 보세요.", feedPath(targets));
       case FEED_REPLY -> new Sample("세종이 님이 내 댓글에 답글을 남겼어요", "사진을 열어 확인해 보세요.", feedPath(targets));
+      case OFFICIAL_POST -> new Sample("총학생회에 새 글이 올라왔어요", "사진을 열어 확인해 보세요.", "/community/feed");
+      case OFFICIAL_ACCOUNT -> new Sample("총학생회 운영자가 됐어요", "글과 스토리를 단체 이름으로 올릴 수 있어요. 원하지 않으면 그만둘 수 있어요.",
+          "/community/accounts");
       case GATHER_UPDATE -> new Sample("함께할 학생이 들어왔어요", "학생회관에서 점심 먹어요", "/community/gather");
       case GATHER_SOON -> new Sample("15:10에 택시가 떠나요", "세종대 정문 → 동서울터미널 · 정문 앞 버스 정류장", "/community/gather");
       case MARKET_UPDATE -> target("심부름에 지원한 학생이 있어요", targets.item(), "/market");

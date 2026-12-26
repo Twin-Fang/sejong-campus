@@ -15,6 +15,7 @@ import com.twinfang.sejongcampus.gather.infrastructure.repository.AdminGatherRep
 import com.twinfang.sejongcampus.inquiry.core.InquiryStatus;
 import com.twinfang.sejongcampus.inquiry.infrastructure.repository.InquiryRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
+import com.twinfang.sejongcampus.official.infrastructure.repository.OfficialReportRepository;
 import com.twinfang.sejongcampus.review.application.service.NoticeReviewService;
 import com.twinfang.sejongcampus.review.core.ReviewStatus;
 import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerReportRepository;
@@ -48,6 +49,7 @@ public class PendingService {
   private final EmoticonPackRepository emoticonPackRepository;
   private final CampusService campusService;
   private final AdminGatherRepository adminGatherRepository;
+  private final OfficialReportRepository officialReportRepository;
 
   @Transactional(readOnly = true)
   public PendingResponse getPending() {
@@ -66,6 +68,7 @@ public class PendingService {
         showcaseRepository.findByStatusOrderByCreatedAtDescId(ShowcaseStatus.PENDING, COUNT_ONLY).getTotalElements(),
         emoticonPackRepository.countByStatus(EmoticonPackStatus.PENDING),
         campusService.getAdminEvents().stream().filter(event -> !event.hidden() && event.buildings().isEmpty()).count(),
-        adminGatherRepository.countReported());
+        adminGatherRepository.countReported(),
+        officialReportRepository.countOpen());
   }
 }

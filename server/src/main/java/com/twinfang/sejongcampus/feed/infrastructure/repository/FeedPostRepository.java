@@ -1,6 +1,5 @@
 package com.twinfang.sejongcampus.feed.infrastructure.repository;
 
-import com.twinfang.sejongcampus.feed.application.dto.response.FeedMemberResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedPostResponse;
 import com.twinfang.sejongcampus.feed.core.FeedAudience;
 import com.twinfang.sejongcampus.feed.core.FeedCursor;
@@ -20,29 +19,30 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class FeedPostRepository {
 
-  private static final String COLUMNS = "p.id, p.content, p.ratio, p.audience, p.created_at, " + FeedMemberSql.COLUMNS + """
+  private static final String COLUMNS = "p.id, p.content, p.ratio, p.audience, p.created_at, " + FeedAuthorSql.columns("p") + """
       , (SELECT count(*) FROM feed_post_like l WHERE l.post_id = p.id) AS like_count,
         EXISTS (SELECT 1 FROM feed_post_like l WHERE l.post_id = p.id AND l.member_id = :viewerId) AS liked,
         EXISTS (SELECT 1 FROM feed_save v WHERE v.post_id = p.id AND v.member_id = :viewerId) AS saved,
-        (SELECT count(*) FROM feed_comment c JOIN member m ON m.id = c.member_id WHERE c.post_id = p.id AND
-      """ + FeedVisibility.COMMENT + ") AS comment_count ";
-  private static final String FROM_VISIBLE = " FROM feed_post p JOIN member m ON m.id = p.member_id WHERE " + FeedVisibility.POST;
+        (SELECT count(*) FROM feed_comment c
+      """ + FeedAuthorSql.join("c") + "WHERE c.post_id = p.id AND " + FeedVisibility.COMMENT + ") AS comment_count ";
+  private static final String FROM_VISIBLE = " FROM feed_post p" + FeedAuthorSql.join("p") + "WHERE " + FeedVisibility.POST;
 
   private final JdbcClient jdbcClient;
+  private final FeedAuthorSql authorSql;
 
   /** cursor는 다음 글을 찾을 때 쓰는 이 글의 자리다 */
   public record Row(FeedPostResponse post, FeedCursor cursor) {
   }
 
-  /** 새것부터. authorId가 있으면 그 학생이 올린 글만 준다 */
+  /** 새것부터. authorId가 있으면 그 학생이나 단체가 올린 글만 준다 */
   public List<Row> findPosts(UUID viewerId, UUID authorId, FeedCursor before, int limit) {
-    return find("p.created_at", FROM_VISIBLE + " AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId)", viewerId, authorId, before, limit);
+    return find("p.created_at", FROM_VISIBLE + " AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId OR p.account_id = :authorId)", viewerId, authorId, before, limit);
   }
 
   /** 저장한 글을 최근에 저장한 것부터 */
   public List<Row> findSaved(UUID viewerId, FeedCursor before, int limit) {
-    return find("saved_at.created_at", " FROM feed_save saved_at JOIN feed_post p ON p.id = saved_at.post_id JOIN member m ON m.id = p.member_id"
-        + " WHERE saved_at.member_id = :viewerId AND " + FeedVisibility.POST, viewerId, null, before, limit);
+    return find("saved_at.created_at", " FROM feed_save saved_at JOIN feed_post p ON p.id = saved_at.post_id" + FeedAuthorSql.join("p")
+        + "WHERE saved_at.member_id = :viewerId AND " + FeedVisibility.POST, viewerId, null, before, limit);
   }
 
   private List<Row> find(String orderedBy, String from, UUID viewerId, UUID authorId, FeedCursor before, int limit) {
@@ -57,7 +57,7 @@ public class FeedPostRepository {
     if (before != null) {
       sql = sql.param("at", Timestamp.from(before.at())).param("id", before.id());
     }
-    return sql.query((rs, row) -> new Row(toResponse(rs, viewerId),
+    return sql.query((rs, row) -> new Row(toResponse(rs),
         new FeedCursor(rs.getTimestamp("listed_at").toInstant(), rs.getObject("id", UUID.class)))).list();
   }
 
@@ -65,21 +65,21 @@ public class FeedPostRepository {
     return jdbcClient.sql("SELECT " + COLUMNS + FROM_VISIBLE + " AND p.id = :id")
         .param("viewerId", viewerId)
         .param("id", id)
-        .query((rs, row) -> toResponse(rs, viewerId))
+        .query((rs, row) -> toResponse(rs))
         .optional();
   }
 
   public int count(UUID authorId, UUID viewerId) {
-    return jdbcClient.sql("SELECT count(*)" + FROM_VISIBLE + " AND p.member_id = :authorId")
+    return jdbcClient.sql("SELECT count(*)" + FROM_VISIBLE + " AND (p.member_id = :authorId OR p.account_id = :authorId)")
         .param("viewerId", viewerId)
         .param("authorId", authorId)
         .query(Integer.class)
         .single();
   }
 
-  public UUID create(UUID memberId, String content, FeedRatio ratio, FeedAudience audience) {
-    return jdbcClient.sql("INSERT INTO feed_post (member_id, content, ratio, audience) VALUES (:memberId, :content, :ratio, :audience) RETURNING id")
-        .param("memberId", memberId)
+  public UUID create(FeedWriter writer, String content, FeedRatio ratio, FeedAudience audience) {
+    return writer.bind(jdbcClient.sql("INSERT INTO feed_post (" + FeedWriter.COLUMNS + ", content, ratio, audience) VALUES (" + FeedWriter.VALUES
+            + ", :content, :ratio, :audience) RETURNING id"))
         .param("content", content)
         .param("ratio", ratio.name())
         .param("audience", audience.name())
@@ -126,10 +126,9 @@ public class FeedPostRepository {
         .update();
   }
 
-  private FeedPostResponse toResponse(ResultSet rs, UUID viewerId) throws SQLException {
-    FeedMemberResponse author = FeedMemberSql.read(rs);
-    return new FeedPostResponse(rs.getObject("id", UUID.class), author, rs.getString("content"), FeedRatio.valueOf(rs.getString("ratio")),
-        FeedAudience.valueOf(rs.getString("audience")), List.of(), author.memberId().equals(viewerId), rs.getBoolean("liked"), rs.getBoolean("saved"),
-        rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant());
+  private FeedPostResponse toResponse(ResultSet rs) throws SQLException {
+    return new FeedPostResponse(rs.getObject("id", UUID.class), authorSql.read(rs), rs.getString("content"), FeedRatio.valueOf(rs.getString("ratio")),
+        FeedAudience.valueOf(rs.getString("audience")), List.of(), rs.getBoolean("mine"), rs.getBoolean("liked"), rs.getBoolean("saved"),
+        rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(), FeedAuthorSql.readUploader(rs));
   }
 }

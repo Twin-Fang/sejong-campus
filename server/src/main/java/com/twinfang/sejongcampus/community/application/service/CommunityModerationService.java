@@ -11,8 +11,11 @@ import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityBl
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTargetRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityTargetRepository.Author;
+import com.twinfang.sejongcampus.official.infrastructure.repository.OfficialFollowRepository;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -26,6 +29,7 @@ public class CommunityModerationService {
   private final CommunityTargetRepository targetRepository;
   private final CommunityReportRepository reportRepository;
   private final CommunityBlockRepository blockRepository;
+  private final OfficialFollowRepository officialFollowRepository;
   private final ApplicationEventPublisher eventPublisher;
 
   public void report(CommunityTarget target, UUID id, UUID memberId, ReportRequest request) {
@@ -44,13 +48,16 @@ public class CommunityModerationService {
     eventPublisher.publishEvent(new MemberBlocked(memberId, blockedMemberId, display));
   }
 
+  /** 차단한 학생과 단체 */
   @Transactional(readOnly = true)
   public List<BlockResponse> getBlocks(UUID memberId) {
-    return blockRepository.findAll(memberId);
+    return Stream.concat(blockRepository.findAll(memberId).stream(), officialFollowRepository.findBlocks(memberId).stream())
+        .sorted(Comparator.comparing(BlockResponse::createdAt).reversed()).toList();
   }
 
   public void unblock(UUID memberId, UUID blockId) {
     blockRepository.delete(memberId, blockId);
+    officialFollowRepository.deleteBlock(memberId, blockId);
   }
 
   private Author findOtherAuthor(CommunityTarget target, UUID id, UUID memberId) {
