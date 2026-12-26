@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useMemo, useState } from "react";
+import { use, useCallback, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
@@ -9,17 +9,18 @@ import { Sheet } from "@/components/community/Sheet";
 import { Icon } from "@/components/Icon";
 import m from "@/components/market/market.module.css";
 import { OfficialLogo, OfficialMark } from "@/components/official/OfficialLogo";
-import { HAS_MAP, KakaoMap } from "@/components/shop/KakaoMap";
+import { PlaceFacts } from "@/components/shop/PlaceFacts";
 import { Reviews } from "@/components/shop/Reviews";
 import { Tags } from "@/components/shop/Rows";
 import s from "@/components/shop/shop.module.css";
-import { Split, useWide } from "@/components/shop/Split";
+import { InlineMap, Split } from "@/components/shop/Split";
+import { usePlace } from "@/components/shop/usePlace";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, getShop, reportShop, setShopAgain, setShopSaved, type ShopDeal, type ShopDetail, type ShopReportReason } from "@/lib/api";
 import { attempt } from "@/lib/community";
 import { ACCOUNTS } from "@/lib/official";
-import { endsLabel, HOW, hoursOf, kindOf, NEARBY, openText, pinsOf, SHOP_REASONS, wayUrl } from "@/lib/shop";
+import { endsLabel, HOW, kindOf, NEARBY, pinOf, REQUESTS, SHOP_REASONS, wayUrl } from "@/lib/shop";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 
@@ -48,7 +49,7 @@ function ShopMenu({ id }: { id: string }) {
   return (
     <>
       <button type="button" className={c.iconButton} aria-label="가게 더 보기" onClick={() => { setReason(null); setDetail(""); setStep("menu"); }}><Icon name="more" size={20} /></button>
-      {step === "menu" ? <Sheet key="menu" title="무엇을 할까요?" onClose={close}><button type="button" onClick={() => setStep("report")}><span>정보가 달라요<small>닫았거나 위치, 시간, 제휴가 다를 때</small></span></button><Link href="/me/inquiries"><span>가게 주인이에요<small>정보를 고치거나 내려 달라고 할 수 있어요</small></span></Link></Sheet> : null}
+      {step === "menu" ? <Sheet key="menu" title="무엇을 할까요?" onClose={close}><button type="button" onClick={() => setStep("report")}><span>정보가 달라요<small>다른 가게가 나오거나, 닫았거나, 제휴가 다를 때</small></span></button><Link href="/me/inquiries"><span>가게 주인이에요<small>정보를 고치거나 내려 달라고 할 수 있어요</small></span></Link></Sheet> : null}
       {step === "report" ? (
         <Sheet key="report" title="무엇이 달라요?" onClose={close} action={<Button variant="danger" disabled={!reason || busy} onClick={() => void send()}>알리기</Button>}
           form={<div className={s.report}><div role="group" aria-label="다른 것">{SHOP_REASONS.map((it) => <button key={it.value} type="button" aria-pressed={it.value === reason} onClick={() => setReason(it.value)}>{it.label}{it.value === reason ? <Icon name="check" size={20} /> : null}</button>)}</div><label className={m.area}>자세한 내용 (안 적어도 돼요)<textarea rows={3} maxLength={200} value={detail} onChange={(e) => setDetail(e.target.value)} /></label></div>} />
@@ -58,8 +59,8 @@ function ShopMenu({ id }: { id: string }) {
 }
 
 function Detail({ found }: { found: ShopDetail }) {
-  const { shop, menus, deals } = found, wide = useWide(), kind = kindOf(shop.kind), hours = hoursOf(shop);
-  const [again, setAgain] = useState(found.again), [saved, setSaved] = useState(found.saved), [busy, setBusy] = useState(false), pins = useMemo(() => pinsOf([shop]), [shop]);
+  const { shop, menus, deals, requestId } = found, kind = kindOf(shop.kind), place = usePlace(shop), pin = pinOf(shop, place), name = place?.name ?? shop.query;
+  const [again, setAgain] = useState(found.again), [saved, setSaved] = useState(found.saved), [busy, setBusy] = useState(false);
   const count = shop.againCount + Number(again) - Number(found.again), photo = deals.find((it) => it.photo && !it.ended)?.photo ?? null;
   async function mark(change: (id: string, on: boolean) => Promise<unknown>, on: boolean, done: (on: boolean) => void, message: string) {
     setBusy(true);
@@ -67,23 +68,27 @@ function Detail({ found }: { found: ShopDetail }) {
     setBusy(false);
   }
   return (
-    <Split map={{ pins, selected: shop.id, fit: true }}>
+    <Split pin={pin}>
       <div className={s.top}><BackLink className={`${c.back} hit`} home={NEARBY} /><ShopMenu id={shop.id} /></div>
       {/* eslint-disable-next-line @next/next/no-img-element -- 우리 API가 준 사진이라 Next 이미지 서버를 거치지 않는다 */}
-      {photo ? <img className={s.hero} src={photo.url} alt={`${shop.name} 사진`} /> : <div className={s.hero} data-kind={shop.kind}><Icon name={kind.icon} size={72} /></div>}
-      <h1 className={s.name}>{shop.name}</h1>
-      <p className={s.about}><Tags shop={shop} />{[shop.area, kind.label, openText(shop), hours].filter(Boolean).join(" · ")}</p>
-      {shop.closed ? <p className={m.tip}>새 가게 목록에 없어요. 문을 닫았을 수 있으니 가기 전에 확인해 주세요.</p> : null}
+      {photo ? <img className={s.hero} src={photo.url} alt={`${name} 사진`} /> : <div className={s.hero} data-kind={shop.kind}><Icon name={kind.icon} size={72} /></div>}
+      <h1 className={s.name}>{place === undefined ? <Skeleton w="7em" /> : name}</h1>
+      <p className={s.about}><Tags shop={shop} />{[shop.area, kind.label].filter(Boolean).join(" · ")}</p>
       <div className={s.acts}>
         <button type="button" aria-pressed={again} disabled={busy} onClick={() => void mark(setShopAgain, !again, setAgain, again ? "또 갈래요를 뺐어요" : "또 갈래요에 더했어요")}><Icon name="again" size={26} />또 갈래요{count ? ` ${count.toLocaleString("ko-KR")}` : ""}</button>
         <button type="button" aria-pressed={saved} disabled={busy} onClick={() => void mark(setShopSaved, !saved, setSaved, saved ? "저장을 풀었어요" : "저장했어요")}><Icon name="bookmark" size={26} />{saved ? "저장했어요" : "저장하기"}</button>
-        <a href={wayUrl(shop)} target="_blank" rel="noopener noreferrer"><Icon name="way" size={26} />길 찾기</a>
+        <a href={wayUrl(shop.placeId)} target="_blank" rel="noopener noreferrer"><Icon name="way" size={26} />길 찾기</a>
       </div>
       {/* 하고 있는 제휴가 없을 때만 끝난 제휴 하나를 보인다 */}
       {deals.filter((it, i) => !it.ended || i === 0).map((it) => <DealBox key={it.id} deal={it} />)}
-      {HAS_MAP && !wide && pins.length ? <KakaoMap pins={pins} selected={shop.id} fit className={s.mini} /> : null}
-      <dl className={m.facts}><div><dt>있는 곳</dt><dd>{shop.address}</dd></div>{hours ? <div><dt>여는 시간</dt><dd>{hours}</dd></div> : null}{menus.length ? <div><dt>추천 메뉴</dt><dd>{menus.join(", ")}</dd></div> : null}</dl>
-      <Reviews shopId={shop.id} name={shop.name} />
+      <InlineMap pin={pin} />
+      <PlaceFacts shop={shop} place={place}>{menus.length ? <div><dt>추천 메뉴</dt><dd>{menus.join(", ")}</dd></div> : null}</PlaceFacts>
+      {shop.listed ? <Reviews shopId={shop.id} name={name} /> : (
+        <section className={s.reviews}>
+          <header><h2>추천 맛집</h2>{requestId ? <Link href={`${REQUESTS}/${requestId}`}>추천하러 가기</Link> : <Link href={`${NEARBY}/new?shop=${shop.id}`}>맛집으로 추천하기</Link>}</header>
+          <p className={s.none}>{requestId ? "맛집으로 등록하려고 다른 학생의 추천을 받고 있어요." : "제휴하는 매장이에요. 가 봤는데 좋았다면 맛집으로 추천해 보세요."}</p>
+        </section>
+      )}
     </Split>
   );
 }

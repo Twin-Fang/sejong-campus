@@ -11,6 +11,7 @@ import { useAct } from "../clubs/useAct";
 import m from "../members/members.module.css";
 import { DealModal } from "./DealModal";
 import { HOME } from "./labels";
+import { LivePlace } from "./LivePlace";
 import s from "./shops.module.css";
 
 /** 제휴의 표. 고치고, 숨기고, 되돌린다 */
@@ -27,7 +28,7 @@ export function DealTable({ deals, areas, onChange }: { deals: ShopDeal[]; areas
               const { hiddenReason, uploader } = it.manage!;
               return (
                 <Table.Tr key={it.id}>
-                  <Table.Td><div className={s.name}>{it.photo ? <img className={s.photo} src={it.photo.url} alt="" loading="lazy" /> : null}{it.shop ? <Link href={`${HOME}/${it.shop.id}`}>{it.name}</Link> : <strong>{it.name}</strong>}</div></Table.Td>
+                  <Table.Td><div className={s.name}>{it.photo ? <img className={s.photo} src={it.photo.url} alt="" loading="lazy" /> : null}{it.shop ? <Link href={`${HOME}/${it.shop.id}`}><LivePlace shop={it.shop} /></Link> : <strong>{it.name}</strong>}</div></Table.Td>
                   <Table.Td>{it.shop ? it.shop.area ?? "안 정했어요" : "그 밖의 제휴"}</Table.Td>
                   <Table.Td className={m.text}><strong>{it.benefit}</strong>{it.terms ? <><br />{it.terms}</> : null}</Table.Td>
                   <Table.Td>{it.endsOn ? pastDateLabel(it.endsOn) : "따로 없어요"}</Table.Td>
@@ -35,7 +36,7 @@ export function DealTable({ deals, areas, onChange }: { deals: ShopDeal[]; areas
                   <Table.Td>{hiddenReason ? <><Badge color="orange">숨겼어요</Badge><p className={s.reason}>{hiddenReason}</p></> : it.ended ? <Badge color="gray" miw="max-content">끝났어요</Badge> : <Badge color="green" miw="max-content">하고 있어요</Badge>}</Table.Td>
                   <Table.Td><div className={s.acts}><Button size="compact-md" variant="default" onClick={() => setEditing(it)}>고치기</Button>
                     {hiddenReason ? <Button size="compact-md" variant="default" disabled={busy} onClick={() => void hide(it, null)}>되돌리기</Button>
-                      : <Button size="compact-md" variant="default" onClick={() => setAsked({ title: `${it.name}의 제휴를 숨길까요?`, desc: `학생에게 바로 보이지 않고, ${it.account.name}을 맡은 학생에게 까닭을 알려요. 언제든 되돌릴 수 있어요.`, label: "까닭", placeholder: "예: 가게와 정한 내용이 달라요", action: "숨기기", run: (reason) => hide(it, reason) })}>숨기기</Button>}
+                      : <Button size="compact-md" variant="default" onClick={() => setAsked({ title: "이 제휴를 숨길까요?", desc: `학생에게 바로 보이지 않고, ${it.account.name}을 맡은 학생에게 까닭을 알려요. 언제든 되돌릴 수 있어요.`, label: "까닭", placeholder: "예: 가게와 정한 내용이 달라요", action: "숨기기", run: (reason) => hide(it, reason) })}>숨기기</Button>}
                   </div></Table.Td>
                 </Table.Tr>
               );

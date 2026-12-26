@@ -14,6 +14,21 @@ import { useMe } from "@/lib/me";
 import { moodLabel, NEARBY } from "@/lib/shop";
 import s from "./shop.module.css";
 
+/** 한 줄 평 하나. 등록 요청에서는 고칠 수 없어 onEdit을 주지 않는다 */
+export function ReviewItem({ review: it, name, deleteDesc, onEdit, onGone }: { review: ShopReview; name: string; deleteDesc: string; onEdit?: () => void; onGone: () => void }) {
+  return (
+    <li>
+      <div><b>{it.author}</b><small>{ago(it.createdAt)}</small>{it.mine ? <em>내가 썼어요</em> : null}
+        <ContentMenu target={{ kind: "shopReviews", id: it.id }} mine={it.mine} anonymous={it.anonymous} onEdit={onEdit} deleteDesc={deleteDesc} onDelete={() => deleteShopReview(it.id)} onGone={onGone} />
+      </div>
+      {it.hiddenReason ? <p className={s.hidden}>세종캠퍼스에서 숨겼어요. 까닭: {it.hiddenReason}</p> : null}
+      <p>{it.content}</p>
+      {it.photos.length ? <div className={s.shots}>{it.photos.map((photo, i) => <a key={photo.id} href={photo.url} target="_blank" rel="noopener noreferrer"><img src={photo.url} alt={`${name} 사진 ${i + 1}`} loading="lazy" /></a>)}</div> : null}
+      {it.menu || it.moods.length ? <ul className={s.moods}>{it.menu ? <li>{it.menu} 추천</li> : null}{it.moods.map((mood) => <li key={mood}>{moodLabel(mood)}</li>)}</ul> : null}
+    </li>
+  );
+}
+
 /** 학생들의 한 줄. 커뮤니티 이용에 동의한 학생만 본다 */
 export function Reviews({ shopId, name }: { shopId: string; name: string }) {
   const consented = useMe().communityConsented, router = useRouter(), write = `${NEARBY}/new?shop=${shopId}`;
@@ -40,19 +55,8 @@ export function Reviews({ shopId, name }: { shopId: string; name: string }) {
         : !found ? <Waiting><ul>{THREE.map((i) => <li key={i}><b><Skeleton w="9em" /></b><p><Skeleton w="70%" /></p></li>)}</ul></Waiting>
         : !found.content.length ? <p className={s.none}>가 봤다면 첫 한 줄을 써 보세요.</p> : (
           <ul>
-            {found.content.map((it) => (
-              <li key={it.id}>
-                <div><b>{it.author}</b><small>{ago(it.createdAt)}</small>{it.mine ? <em>내가 썼어요</em> : null}
-                  {/* 차단하면 그 학생의 다른 한 줄도 사라지므로 다시 받는다 */}
-                  <ContentMenu target={{ kind: "shopReviews", id: it.id }} mine={it.mine} anonymous={it.anonymous} onEdit={() => router.push(write)} deleteDesc="사진도 함께 지워요. 되돌릴 수 없어요."
-                    onDelete={() => deleteShopReview(it.id)} onGone={() => { setFound(null); setTries(tries + 1); }} />
-                </div>
-                {it.hiddenReason ? <p className={s.hidden}>세종캠퍼스에서 숨겼어요. 까닭: {it.hiddenReason}</p> : null}
-                <p>{it.content}</p>
-                {it.photos.length ? <div className={s.shots}>{it.photos.map((photo, i) => <a key={photo.id} href={photo.url} target="_blank" rel="noopener noreferrer"><img src={photo.url} alt={`${name} 사진 ${i + 1}`} loading="lazy" /></a>)}</div> : null}
-                {it.menu || it.moods.length ? <ul className={s.moods}>{it.menu ? <li>{it.menu} 추천</li> : null}{it.moods.map((mood) => <li key={mood}>{moodLabel(mood)}</li>)}</ul> : null}
-              </li>
-            ))}
+            {/* 차단하면 그 학생의 다른 한 줄도 사라지므로 다시 받는다 */}
+            {found.content.map((it) => <ReviewItem key={it.id} review={it} name={name} deleteDesc="사진도 함께 지워요. 되돌릴 수 없어요." onEdit={() => router.push(write)} onGone={() => { setFound(null); setTries(tries + 1); }} />)}
           </ul>
         )}
       {found && found.page.number + 1 < found.page.totalPages ? <div className={s.loadMore}><Button disabled={loading} onClick={() => void more()}>한 줄 더 보기</Button></div> : null}

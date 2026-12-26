@@ -54,7 +54,7 @@ const SITE_TYPE: Record<string, string> = {
   PROMOTION_CREATE: "경품 이벤트를 만들었어요", PROMOTION_UPDATE: "경품 이벤트를 고쳤어요", PROMOTION_STOP: "경품 이벤트를 멈췄어요", PROMOTION_RESUME: "경품 이벤트를 다시 열었어요", PROMOTION_GIFTICON_ADD: "기프티콘을 올렸어요", PROMOTION_GIFTICON_REMOVE: "기프티콘을 뺐어요",
   PROMOTION_REDRAW: "당첨을 취소하고 다시 뽑게 했어요", PROMOTION_RECEIVER_VIEW: "경품을 받을 곳을 봤어요", PROMOTION_SENT: "경품을 보냈다고 표시했어요",
   GAME_ON: "미니게임을 켰어요", GAME_OFF: "미니게임을 껐어요", GAME_FOOD_CREATE: "점심 메뉴의 음식을 더했어요", GAME_FOOD_UPDATE: "점심 메뉴의 음식을 고쳤어요", GAME_FOOD_HIDE: "점심 메뉴의 음식을 숨겼어요", GAME_FOOD_RESTORE: "점심 메뉴의 음식을 되돌렸어요", GAME_FOOD_CATEGORY_CREATE: "점심 메뉴의 종류를 더했어요", GAME_FOOD_CATEGORY_UPDATE: "점심 메뉴의 종류를 고쳤어요",
-  SHOP_CREATE: "학교 주변 가게를 넣었어요", SHOP_UPDATE: "학교 주변 가게를 고쳤어요", SHOP_HIDE: "학교 주변 가게를 숨겼어요", SHOP_RESTORE: "학교 주변 가게를 다시 보이게 했어요", SHOP_MERGE: "같은 가게를 합쳤어요", SHOP_REPORT_HANDLE: "가게 정보의 신고를 처리했어요",
+  SHOP_LIST: "학교 주변 가게를 추천 맛집으로 등록했어요", SHOP_REQUEST_CLOSE: "학교 주변 가게의 등록 요청을 내렸어요", SHOP_RELINK: "학교 주변 가게의 카카오 장소를 다시 연결했어요", SHOP_UPDATE: "학교 주변 가게를 고쳤어요", SHOP_HIDE: "학교 주변 가게를 숨겼어요", SHOP_RESTORE: "학교 주변 가게를 다시 보이게 했어요", SHOP_REPORT_HANDLE: "가게 정보의 신고를 처리했어요",
   SHOP_AREA_CREATE: "학교 주변 구역을 더했어요", SHOP_AREA_UPDATE: "학교 주변 구역의 이름을 바꿨어요", SHOP_AREA_HIDE: "학교 주변 구역을 숨겼어요", SHOP_AREA_RESTORE: "학교 주변 구역을 다시 보이게 했어요",
   SHOP_DEAL_CREATE: "제휴를 넣었어요", SHOP_DEAL_UPDATE: "제휴를 고쳤어요", SHOP_DEAL_HIDE: "제휴를 숨겼어요", SHOP_DEAL_RESTORE: "제휴를 되돌렸어요",
   BANNER_CREATE: "배너를 걸었어요", BANNER_TAKE_DOWN: "배너를 내렸어요",

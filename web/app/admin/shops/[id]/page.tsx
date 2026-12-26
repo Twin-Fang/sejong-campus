@@ -17,14 +17,16 @@ import { ReporterLink } from "../../reports/ReporterLink";
 import { useLoad } from "../../useLoad";
 import { DealTable } from "../DealTable";
 import { DISPLAYS, HOME, reasonLabel } from "../labels";
-import { isReady, ShopFields, toFields } from "../ShopFields";
+import { LivePlace } from "../LivePlace";
+import { RequestTable } from "../RequestTable";
+import { ShopFields, toFields } from "../ShopFields";
 import { ShopState } from "../Shops";
 import s from "../shops.module.css";
 
 const Panel = ({ title, children }: { title: string; children: ReactNode }) => <Paper withBorder component="section" className={m.panel}><h2>{title}</h2>{children}</Paper>;
 
 function Detail({ found, areas, reload }: { found: AdminShopDetail; areas: ShopArea[]; reload: () => Promise<void> }) {
-  const { detail, deals, reviews, reports, actions } = found, { shop } = detail, { busy, act } = useAct(), [fields, setFields] = useState(() => toFields(shop)), [asked, setAsked] = useState<Asked | null>(null);
+  const { detail, requests, deals, reviews, reports, actions } = found, { shop } = detail, { busy, act } = useAct(), [fields, setFields] = useState(() => toFields(shop)), [asked, setAsked] = useState<Asked | null>(null);
   const change = async (action: () => Promise<unknown>, done: string) => { const ok = await act(action, done); if (ok) { refreshPending(); await reload(); } return ok; };
   const shopReports = reports.filter((it) => !it.reviewId), waiting = shopReports.some((it) => !it.handledAt);
   const hideReview = (it: AdminShopReview) => setAsked({ title: "한 줄 평을 숨길까요?", desc: "다른 학생에게 보이지 않고, 까닭은 쓴 학생에게 보여요. 신고도 처리한 것이 돼요.", label: "까닭", placeholder: "예: 광고예요", action: "숨기기", run: (reason) => change(() => adminShopApi.hideReview(it.id, reason), "한 줄 평을 숨겼어요") });
@@ -32,10 +34,11 @@ function Detail({ found, areas, reload }: { found: AdminShopDetail; areas: ShopA
     <>
       <Link href={HOME} className={m.back}>가게 목록으로</Link>
       <div className={m.head}>
-        <h1>{shop.name}</h1><ShopState it={detail} />
+        <h1><LivePlace shop={shop} /></h1><ShopState it={detail} />
         <div className={m.acts}>
+          {detail.hiddenReason || shop.listed ? null : <Button disabled={busy} onClick={() => void change(() => adminShopApi.list(shop.id), "추천 맛집으로 등록했어요")}>추천 맛집으로 등록하기</Button>}
           {detail.hiddenReason ? <Button disabled={busy} onClick={() => void change(() => adminShopApi.hide(shop.id, null), "가게를 다시 보이게 했어요")}>다시 보이기</Button>
-            : <Button variant="default" onClick={() => setAsked({ title: `${shop.name} 가게를 숨길까요?`, desc: "지도와 목록, 저장한 가게에서 바로 사라져요. 하고 있는 제휴도 함께 숨기고 올린 단체에 까닭을 알려요. 언제든 되돌릴 수 있어요.", label: "까닭", placeholder: "예: 가게 주인이 내려 달라고 했어요", action: "숨기기", run: (reason) => change(() => adminShopApi.hide(shop.id, reason), "가게를 숨겼어요") })}>숨기기</Button>}
+            : <Button variant="default" onClick={() => setAsked({ title: "이 가게를 숨길까요?", desc: "목록과 저장한 가게, 추천받는 중에서 바로 사라지고 다시 요청할 수도 없어요. 하고 있는 제휴도 함께 숨기고 올린 단체에 까닭을 알려요. 언제든 되돌릴 수 있어요.", label: "까닭", placeholder: "예: 가게 주인이 내려 달라고 했어요", action: "숨기기", run: (reason) => change(() => adminShopApi.hide(shop.id, reason), "가게를 숨겼어요") })}>숨기기</Button>}
         </div>
       </div>
       {detail.hiddenReason ? <p>숨긴 까닭: {detail.hiddenReason}</p> : null}
@@ -43,17 +46,15 @@ function Detail({ found, areas, reload }: { found: AdminShopDetail; areas: ShopA
         <Panel title="가게 정보">
           <form className={m.form} onSubmit={(e: FormEvent) => { e.preventDefault(); void change(() => adminShopApi.update(shop.id, fields), "가게를 고쳤어요"); }}>
             <ShopFields value={fields} areas={areas} onChange={setFields} />
-            <div className={m.confirm}><Button type="submit" loading={busy} disabled={!isReady(fields)}>고치기</Button></div>
+            <div className={m.confirm}><Button type="submit" loading={busy} >고치기</Button></div>
           </form>
         </Panel>
-        <Panel title="들어온 곳">
+        <Panel title="상태">
           <dl className={m.facts}>
-            <div><dt>들어온 곳</dt><dd>{detail.sourced ? "공공데이터" : detail.addedBy ? <Link href={`/admin/members/${detail.addedBy.memberId}`}>{detail.addedBy.studentId} {detail.addedBy.name}</Link> : "관리자나 탈퇴한 학생"}</dd></div>
             <div><dt>넣은 때</dt><dd>{fullTime(detail.createdAt)}</dd></div>
-            <div><dt>지도</dt><dd>{shop.latitude === null ? "위치가 없어 핀이 없어요" : "핀이 있어요"}</dd></div>
+            <div><dt>카카오맵</dt><dd><a href={shop.placeUrl} target="_blank" rel="noopener noreferrer">가게 보기</a></dd></div>
             <div><dt>또 갈래요</dt><dd>{shop.againCount}명</dd></div>
           </dl>
-          <p className={m.meta} style={{ marginTop: 12 }}>고친 가게는 새 공공데이터를 넣어도 바뀌지 않아요.</p>
           {shopReports.length ? (
             <>
               <h2 style={{ marginTop: 20 }}>가게 정보 신고</h2>
@@ -63,6 +64,7 @@ function Detail({ found, areas, reload }: { found: AdminShopDetail; areas: ShopA
           ) : null}
         </Panel>
       </div>
+      <Panel title="등록 요청">{requests.length ? <RequestTable requests={requests} onChange={() => void reload()} /> : <p className={m.empty}>요청한 적이 없어요</p>}</Panel>
       <Panel title="제휴">{deals.length ? <DealTable deals={deals} areas={areas} onChange={() => void reload()} /> : <p className={m.empty}>제휴한 적이 없어요</p>}</Panel>
       <Panel title={`학생들의 한 줄 ${reviews.length}개`}>
         {reviews.length ? (
@@ -99,5 +101,5 @@ export default function AdminShopPage() {
   const { id } = useParams<{ id: string }>(), { data, error, reload } = useLoad(useCallback(() => adminShopApi.get(id), [id])), { data: areas } = useLoad(getAdminShopAreas);
   if (error) return <div role="alert"><p>{error}</p><Button component={Link} href={HOME} variant="default">가게 목록으로</Button></div>;
   if (!data || !areas) return <p role="status">불러오고 있어요</p>;
-  return <Detail found={data} areas={areas} reload={reload} />;
+  return <Detail key={`${data.detail.shop.placeId} ${data.detail.shop.query}`} found={data} areas={areas} reload={reload} />;
 }
