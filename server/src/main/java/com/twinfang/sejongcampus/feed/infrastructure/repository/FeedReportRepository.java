@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.community.core.ReportReason;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReportedAuthorSql;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.feed.application.dto.response.ReportedFeedResponse;
+import com.twinfang.sejongcampus.feed.application.dto.response.ReportedFeedResponse.Account;
 import com.twinfang.sejongcampus.feed.core.FeedAudience;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import java.sql.ResultSet;
@@ -36,8 +37,10 @@ public class FeedReportRepository {
       LEFT JOIN feed_comment c ON c.id = t.comment_id
       LEFT JOIN feed_post p ON p.id = coalesce(t.post_id, c.post_id)
       LEFT JOIN story s ON s.id = t.story_id
-      JOIN member m ON m.id = CASE WHEN c.id IS NOT NULL THEN c.member_id ELSE coalesce(p.member_id, s.member_id) END
-      """ + ReportedAuthorSql.JOIN_SUSPENSION + " WHERE t.open = :open ";
+      LEFT JOIN official_account a ON a.id = CASE WHEN c.id IS NOT NULL THEN c.account_id ELSE coalesce(p.account_id, s.account_id) END
+      LEFT JOIN member m ON m.id = CASE WHEN c.id IS NOT NULL THEN coalesce(c.member_id, c.posted_by)
+        ELSE coalesce(p.member_id, p.posted_by, s.member_id, s.posted_by) END
+      """ + ReportedAuthorSql.JOIN_SUSPENSION + " WHERE t.open = :open AND (m.id IS NOT NULL OR a.id IS NOT NULL) ";
   private static final String TARGET_ID = "coalesce(t.comment_id, t.post_id, t.story_id)";
 
   private final JdbcClient jdbcClient;
@@ -57,7 +60,7 @@ public class FeedReportRepository {
               coalesce(c.content, p.content, s.content) AS content, coalesce(c.hidden, p.hidden, s.hidden) AS hidden,
               coalesce(c.created_at, p.created_at, s.created_at) AS created_at,
               CASE WHEN c.id IS NOT NULL THEN c.deleted_at ELSE coalesce(p.deleted_at, s.deleted_at) END AS deleted_at,
-              coalesce(p.audience, s.audience) AS audience, 'FULL' AS author_display, t.handled_at, t.handled_by,
+              coalesce(p.audience, s.audience) AS audience, 'FULL' AS author_display, a.id AS account_id, a.name AS account_name, t.handled_at, t.handled_by,
             """ + ReportedAuthorSql.COLUMNS + FROM_REPORTED + "ORDER BY CASE WHEN t.open THEN t.reported_at ELSE t.handled_at END DESC, " + TARGET_ID
             + " LIMIT :limit OFFSET :offset")
         .param("open", open)
@@ -101,9 +104,11 @@ public class FeedReportRepository {
 
   private ReportedFeedResponse toResponse(ResultSet rs) throws SQLException {
     FeedTarget target = rs.getObject("comment_id") != null ? FeedTarget.FEED_COMMENT : rs.getObject("story_id") != null ? FeedTarget.STORY : FeedTarget.FEED_POST;
+    UUID accountId = rs.getObject("account_id", UUID.class);
     return new ReportedFeedResponse(target, rs.getObject("id", UUID.class), target == FeedTarget.FEED_COMMENT ? rs.getString("post_content") : null,
         rs.getString("content"), FeedAudience.valueOf(rs.getString("audience")), rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(),
-        ReportedAuthorSql.read(rs), List.of(), toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"), List.of(),
+        accountId == null ? null : new Account(accountId, rs.getString("account_name")),
+        rs.getObject("author_id") == null ? null : ReportedAuthorSql.read(rs), List.of(), toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"), List.of(),
         toInstant(rs.getTimestamp("deleted_at")));
   }
 

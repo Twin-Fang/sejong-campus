@@ -14,10 +14,15 @@ import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedPostRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedPostRepository.Row;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository.Author;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedWriter;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import com.twinfang.sejongcampus.official.application.service.OfficialAccess;
+import com.twinfang.sejongcampus.official.application.service.OfficialNotices;
+import com.twinfang.sejongcampus.official.core.OfficialAccount;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +39,8 @@ public class FeedPostService {
   private final FeedPostRepository postRepository;
   private final FeedTargetRepository targetRepository;
   private final FeedAccess access;
+  private final OfficialAccess officialAccess;
+  private final OfficialNotices officialNotices;
   private final CommunityRestrictionService restrictionService;
   private final FileService fileService;
   private final ApplicationEventPublisher eventPublisher;
@@ -67,27 +74,33 @@ public class FeedPostService {
 
   public UUID create(UUID memberId, FeedPostCreateRequest request) {
     restrictionService.requireWritable(memberId);
-    UUID id = postRepository.create(memberId, request.content().strip(), request.ratio(), request.audience());
+    OfficialAccount account = request.accountId() == null ? null : officialAccess.requireWritable(request.accountId(), memberId);
+    UUID id = postRepository.create(FeedWriter.of(memberId, request.accountId()), request.content().strip(), request.ratio(),
+        FeedWriter.audienceOf(request.accountId(), request.audience()));
     fileService.replace(FilePurpose.FEED_IMAGE, id, memberId, request.photoIds());
+    if (account != null) {
+      officialNotices.notifyPosted(account, id, memberId);
+    }
     return id;
   }
 
   public void update(UUID id, UUID memberId, FeedPostUpdateRequest request) {
     restrictionService.requireWritable(memberId);
-    access.requireMine(FeedTarget.FEED_POST, id, memberId);
-    postRepository.update(id, request.content().strip(), request.audience());
+    Author author = access.requireMine(FeedTarget.FEED_POST, id, memberId);
+    postRepository.update(id, request.content().strip(), FeedWriter.audienceOf(author.accountId(), request.audience()));
   }
 
   public void delete(UUID id, UUID memberId) {
     access.requireMine(FeedTarget.FEED_POST, id, memberId);
-    targetRepository.delete(FeedTarget.FEED_POST, id);
+    targetRepository.delete(FeedTarget.FEED_POST, id, memberId);
     fileService.deleteAll(FilePurpose.FEED_IMAGE, id, true);
   }
 
+  /** 단체의 글은 좋아요가 많아 알리지 않는다 */
   public void like(UUID id, UUID memberId) {
-    UUID authorId = access.requireVisible(FeedTarget.FEED_POST, id, memberId);
-    if (postRepository.like(id, memberId) && !authorId.equals(memberId)) {
-      eventPublisher.publishEvent(new FeedPostLiked(id, authorId));
+    Author author = access.requireVisible(FeedTarget.FEED_POST, id, memberId);
+    if (postRepository.like(id, memberId) && author.accountId() == null && !author.mine()) {
+      eventPublisher.publishEvent(new FeedPostLiked(id, author.memberId()));
     }
   }
 

@@ -8,10 +8,22 @@ import '../domain/entities/club_office.dart';
 
 // 모집 기간을 화면 글로 바꾼다. 웹(web/lib/club.ts)과 같은 글이다.
 String recruitLabel(ClubRecruit recruit) => switch (recruit.status) {
-  RecruitStatus.upcoming => '${monthDay(recruit.startsOn)}부터 모집해요',
+  RecruitStatus.upcoming => '${recruitStart(recruit)}부터 모집해요',
   RecruitStatus.closed => '마감됐어요',
-  RecruitStatus.open => recruit.endsOn == null ? '언제든 지원할 수 있어요' : leftLabel(recruit.endsOn),
+  RecruitStatus.open => switch (recruit.lastDay) {
+    null => '언제든 지원할 수 있어요',
+    final day when daysLeft(day) == 0 && recruit.endsTime != null && recruit.endsTime != '00:00' =>
+      '오늘 ${recruit.endsTime}까지예요',
+    final day => leftLabel(day),
+  },
 };
+
+/// "1월 3일", 0시가 아니면 "1월 3일 18:00".
+String recruitStart(RecruitPeriod it) =>
+    [monthDay(it.startsOn), if (it.startsTime != '00:00') ?it.startsTime].join(' ');
+
+/// "1월 3일 18:00", 시각이 없는 글은 "1월 3일".
+String recruitEnd(DateTime endsOn, String? endsTime) => [monthDay(endsOn), ?endsTime].join(' ');
 
 /// 붙여 넣은 글에서 학번을 나눈다. 줄, 쉼표, 띄어쓰기로 나눈 것을 모두 받는다.
 List<String> studentIdsOf(String text) => {...text.split(RegExp(r'[\s,;]+')).where((id) => id.isNotEmpty)}.toList();
@@ -25,11 +37,18 @@ List<String> addedLines(ClubMembersAdded result) => [
 
 /// 마감이 사흘 안으로 남아 눈에 띄게 보일 모집인지.
 bool isClosingSoon(ClubRecruit recruit) =>
-    recruit.status == RecruitStatus.open && recruit.endsOn != null && daysLeft(recruit.endsOn!) <= 3;
+    recruit.status == RecruitStatus.open && recruit.endsOn != null && daysLeft(recruit.lastDay!) <= 3;
 
-/// 모집 기간: "12월 20일 ~ 12월 28일", 끝나는 날이 없으면 "언제든 지원할 수 있어요".
-String recruitPeriod(DateTime startsOn, DateTime? endsOn) =>
-    endsOn == null ? '언제든 지원할 수 있어요' : periodLabel(startsOn, endsOn);
+/// 모집 기간: "12월 20일 ~ 12월 28일 18:00", 끝나는 날이 없으면 "언제든 지원할 수 있어요".
+String recruitPeriod(RecruitPeriod it) =>
+    it.endsOn == null ? '언제든 지원할 수 있어요' : '${recruitStart(it)} ~ ${recruitEnd(it.endsOn!, it.endsTime)}';
+
+/// 가입을 신청한 때: "오늘 14:20에 신청했어요".
+String requestedText(DateTime at) => '${whenText(at)}에 신청했어요';
+
+/// "서누리 님", "3명".
+String joinNames(List<ClubJoinRequest> requests) =>
+    requests.length == 1 ? '${requests.first.name} 님' : '${requests.length}명';
 
 /// "12분 전에 지원했어요", "방금 지원했어요".
 String didAgo(DateTime at, String did) {

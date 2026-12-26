@@ -14,7 +14,7 @@ export const COMMUNITY: Service = {
   branch: true,
   tabs: [
     { href: "/community", label: "커뮤니티", wideLabel: "홈", icon: "chat", also: [GATHER] },
-    { href: FEED, label: "피드", icon: "photo", also: ["/community/feed", "/community/stories", "/community/upload", "/members"] },
+    { href: FEED, label: "피드", icon: "photo", also: ["/community/feed", "/community/stories", "/community/upload", "/community/accounts", "/members"] },
     { href: "/community/boards", label: "게시판", icon: "board", inner: true },
     { href: ACTIVITY, label: "내 활동", icon: "person" },
   ],

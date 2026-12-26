@@ -51,6 +51,16 @@ public class AdminActionRepository {
         .update();
   }
 
+  /** 한 대상에 한 일을 최근 것부터 */
+  public List<AdminActionResponse> findByTarget(UUID targetId) {
+    return jdbcClient.sql("""
+            SELECT id, admin_name, type, student_id, detail, created_at FROM admin_action
+            WHERE target_id = :targetId ORDER BY id DESC LIMIT 200""")
+        .param("targetId", targetId)
+        .query(AdminActionResponse.class)
+        .list();
+  }
+
   public Page<AdminActionResponse> findAll(Pageable pageable) {
     List<AdminActionResponse> found = jdbcClient.sql("""
             SELECT id, admin_name, type, student_id, detail, created_at FROM admin_action

@@ -7,9 +7,10 @@ import c from "@/components/community/community.module.css";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getClubHomes, getClubs, getMyClubs, getMyRecruits, type ClubHome, type ClubSummary, type MyClubs, type MyRecruit } from "@/lib/api";
-import { APPLICATION_LABELS, GRADE_LABELS, resultLabel, taskRow } from "@/lib/club";
+import { APPLICATION_LABELS, GRADE_LABELS, recruitEnd, resultLabel, taskRow } from "@/lib/club";
 import { didAgo, reasonOf } from "@/lib/community";
 import { toast, toastError } from "@/lib/toast";
+import { whenLabel } from "@/lib/when";
 import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
 import { ClubRowsSkeleton } from "../ClubSkeleton";
@@ -34,6 +35,12 @@ export default function MyClubsPage() {
   return (
     <div className={s.page}>
       <h1 className={s.title}>내 동아리</h1>
+      {mine.waiting.length ? (
+        <section className={s.section}>
+          <h2>승인을 기다리는 동아리</h2>
+          <ul className={s.rows}>{mine.waiting.map((it) => <Row key={it.clubId} href={`/clubs/join?club=${it.clubId}`} title={it.name} about={`${whenLabel(it.requestedAt)}에 신청했어요`} state="승인을 기다리고 있어요" lead={logo(it.clubId, it.name)} />)}</ul>
+        </section>
+      ) : null}
       {tasks.length ? <section className={s.section}><h2>내가 할 일 <small>{tasks.length}</small></h2><ul className={s.rows}>{tasks}</ul></section> : null}
       {mine.joined.length ? (
         <section className={s.section}>
@@ -46,7 +53,7 @@ export default function MyClubsPage() {
       {recruits.length ? (
         <section className={s.section}>
           <h2>내 지원서 <small>{recruits.length}</small></h2>
-          <ul className={s.rows}>{recruits.map((it) => <Row key={it.id} href={`/clubs/${it.clubId}/recruits/${it.postId}`} title={it.clubName} about={`${it.title} · ${didAgo(it.submittedAt, "지원했어요")}`} state={resultLabel(it.result)} todo={it.result === "ACCEPTED"} />)}</ul>
+          <ul className={s.rows}>{recruits.map((it) => <Row key={it.id} href={`/clubs/${it.clubId}/recruits/${it.postId}`} title={it.clubName} about={[it.title, didAgo(it.submittedAt, "지원했어요"), it.recruitStatus === "CLOSED" ? "" : recruitEnd(it).replace(/까지$/, "에 마감해요")].filter(Boolean).join(" · ")} state={resultLabel(it.result)} todo={it.result === "ACCEPTED"} />)}</ul>
         </section>
       ) : null}
       <section className={s.section}>

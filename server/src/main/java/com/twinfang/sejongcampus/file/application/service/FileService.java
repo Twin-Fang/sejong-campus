@@ -226,7 +226,7 @@ public class FileService {
     if (file.isKept()) {
       return "/api/admin/files/" + file.getId() + "/content";
     }
-    return file.getPurpose().isPublic() ? StringUtils.trimTrailingCharacter(fileProperties.publicBaseUrl(), '/') + "/" + file.getStorageKey() : null;
+    return file.getPurpose().isPublic() ? fileProperties.publicUrl(file.getStorageKey()) : null;
   }
 
   private CustomException notFound() {

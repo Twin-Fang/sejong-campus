@@ -13,7 +13,7 @@ import { settlePosts, useChanges, useKeys } from "@/lib/feed";
 import s from "./feed.module.css";
 import { FeedComments } from "./FeedComments";
 import { Overlay } from "./Overlay";
-import { Photos, PostActions, PostHead } from "./PostParts";
+import { Photos, PostActions, PostHead, PostUploader } from "./PostParts";
 
 function Detail({ post: found, comments, onGone }: { post: FeedPost; comments: FeedComment[]; onGone: () => void }) {
   const root = useRef<HTMLElement>(null), input = useRef<HTMLTextAreaElement>(null), [at, setAt] = useState(0);
@@ -28,7 +28,8 @@ function Detail({ post: found, comments, onGone }: { post: FeedPost; comments: F
       <div className={s.side}>
         <PostHead post={post} onGone={onGone} />
         {post.content ? <p className={s.text}>{post.content}</p> : null}
-        <FeedComments postId={post.id} first={comments} input={input} onPostGone={onGone} actions={<PostActions post={post} at={at} onComment={() => input.current?.focus()} />} />
+        <PostUploader post={post} />
+        <FeedComments post={post} first={comments} input={input} onPostGone={onGone} actions={<PostActions post={post} at={at} onComment={() => input.current?.focus()} />} />
       </div>
     </article>
   );

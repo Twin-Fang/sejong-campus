@@ -20,7 +20,7 @@ import { ReporterLink } from "./ReporterLink";
 export const REASONS: Record<ReportedContent["reports"][number]["reason"], string> = {
   ABUSE: "욕설이나 비방", SEXUAL: "음란한 내용", SPAM: "광고나 도배", PRIVACY: "개인정보 노출", PROHIBITED_TRADE: "금지된 거래", OTHER: "다른 이유",
 };
-export const DISPLAYS: Record<ReportedContent["author"]["display"], string> = { ANONYMOUS: "익명으로 썼어요", PARTIAL: "이름을 가리고 썼어요", FULL: "이름을 공개하고 썼어요" };
+export const DISPLAYS: Record<NonNullable<ReportedContent["author"]>["display"], string> = { ANONYMOUS: "익명으로 썼어요", PARTIAL: "이름을 가리고 썼어요", FULL: "이름을 공개하고 썼어요" };
 const DAYS = [{ value: 1, label: "1일" }, { value: 7, label: "7일" }, { value: 30, label: "30일" }, { value: null, label: "영구" }];
 
 const TARGETS = { POST: "글", COMMENT: "댓글", MESSAGE: "메시지", FEED_POST: "글", FEED_COMMENT: "댓글", STORY: "사진" };
@@ -36,7 +36,7 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
   const [restricting, setRestricting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [days, setDays] = useState<number | null>(7);
-  const { author } = report, marketPostId = report.target !== "MESSAGE" ? report.marketPostId : isMarketRoom(report.kind) ? report.targetId : null;
+  const { author } = report, account = report.target === "MESSAGE" ? null : report.account, marketPostId = report.target !== "MESSAGE" ? report.marketPostId : isMarketRoom(report.kind) ? report.targetId : null;
   const gatherPostId = report.target !== "MESSAGE" ? report.gatherPostId : report.kind === "GATHER_GROUP" ? report.targetId : null, postHref = marketPostId ? `/admin/market/${marketPostId}` : gatherPostId ? `/admin/gather/${gatherPostId}` : null;
   const deletedAt = report.target === "MESSAGE" ? null : report.deletedAt;
   const hide = <Button variant="main" className={s.primary} disabled={busy} onClick={() => void run(() => handleReport(report, "HIDE"), "숨겼어요")}>숨기기</Button>;
@@ -49,9 +49,10 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
       <Attachments files={report.files} urlOf={(fileId) => reportedFileUrl(report, fileId)} />
       {report.target === "MESSAGE" ? <><NearbyMessages report={report} /><p className={c.meta}><Link href={`/admin/chats/${report.roomId}`}>전체 대화 보기</Link></p></> : null}
       <dl className={c.info}>
+        {account ? <div><dt>공식 계정</dt><dd><Link href={`/admin/accounts/${account.id}`}>{account.name}</Link></dd></div> : null}
         <div>
-          <dt>{report.target === "MESSAGE" ? "보낸 학생" : "작성자"}</dt>
-          <dd>{author ? <><Link href={`/admin/members/${author.memberId}`}>{author.studentId} {author.name}</Link><small>{author.major ? `${author.major} · ` : ""}{DISPLAYS[author.display]}</small></> : "탈퇴한 학생"}</dd>
+          <dt>{report.target === "MESSAGE" ? "보낸 학생" : account ? "실제로 올린 학생" : "작성자"}</dt>
+          <dd>{author ? <><Link href={`/admin/members/${author.memberId}`}>{author.studentId} {author.name}</Link><small>{author.major ? `${author.major} · ` : ""}{account ? "단체 이름으로 올렸어요" : DISPLAYS[author.display]}</small></> : "탈퇴한 학생"}</dd>
         </div>
         {author ? <div>
           <dt>이용 제한</dt>

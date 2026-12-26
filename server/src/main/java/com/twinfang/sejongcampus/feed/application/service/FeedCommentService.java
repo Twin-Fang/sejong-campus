@@ -11,6 +11,8 @@ import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedCommentRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedCommentRepository.CommentRow;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedWriter;
+import com.twinfang.sejongcampus.official.application.service.OfficialAccess;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +30,7 @@ public class FeedCommentService {
   private final FeedCommentRepository commentRepository;
   private final FeedTargetRepository targetRepository;
   private final FeedAccess access;
+  private final OfficialAccess officialAccess;
   private final CommunityRestrictionService restrictionService;
   private final ApplicationEventPublisher eventPublisher;
 
@@ -53,7 +56,13 @@ public class FeedCommentService {
         throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
       }
     }
-    UUID id = commentRepository.create(postId, memberId, request.parentId(), request.content().strip());
+    if (request.accountId() != null) {
+      officialAccess.requireWritable(request.accountId(), memberId);
+      if (!commentRepository.isOpenTo(postId, request.accountId())) {
+        throw new CustomException(ErrorCode.OFFICIAL_COMMENT_CLOSED);
+      }
+    }
+    UUID id = commentRepository.create(postId, FeedWriter.of(memberId, request.accountId()), request.parentId(), request.content().strip());
     eventPublisher.publishEvent(new FeedCommentCreated(id));
     return id;
   }
@@ -66,7 +75,7 @@ public class FeedCommentService {
 
   public void delete(UUID id, UUID memberId) {
     access.requireMine(FeedTarget.FEED_COMMENT, id, memberId);
-    targetRepository.delete(FeedTarget.FEED_COMMENT, id);
+    targetRepository.delete(FeedTarget.FEED_COMMENT, id, memberId);
   }
 
   public void like(UUID id, UUID memberId) {

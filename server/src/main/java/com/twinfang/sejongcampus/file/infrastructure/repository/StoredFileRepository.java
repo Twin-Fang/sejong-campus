@@ -30,9 +30,13 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
 
   long countByOwnerIdAndPurposeNotAndCreatedAtAfter(UUID ownerId, FilePurpose purpose, Instant after);
 
-  // 회원을 지운 뒤에 부른다. 회원이 지워지면 owner_id가 비므로 탈퇴와 겹쳐 붙인 파일도 빠지지 않는다
+  // 회원을 지운 뒤에 부른다. 회원이 지워지면 owner_id가 비므로 탈퇴와 겹쳐 붙인 파일도 빠지지 않는다.
+  // 단체의 이름으로 올린 글과 스토리의 사진은 남긴다
   @Modifying
-  @Query("UPDATE StoredFile file SET file.deletedAt = CURRENT_TIMESTAMP WHERE file.purpose = :purpose AND file.ownerId IS NULL AND file.deletedAt IS NULL")
+  @Query(value = """
+      UPDATE stored_file f SET deleted_at = now() WHERE f.purpose = :#{#purpose.name()} AND f.owner_id IS NULL AND f.deleted_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM feed_post p WHERE p.id = f.target_id AND p.account_id IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM story s WHERE s.id = f.target_id AND s.account_id IS NOT NULL)""", nativeQuery = true)
   void deleteWithdrawn(FilePurpose purpose);
 
   // 관리자가 지운 것의 파일. 학생이 먼저 지워 남겨 둔 파일도 저장소에서 지우게 한다

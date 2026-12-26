@@ -185,8 +185,18 @@ typedef ClubEventDraft = ({
 
 typedef ClubPollDraft = ({String question, List<String> options, bool multiple, bool anonymous, DateTime? closesAt});
 
-/// 초대 링크를 연 학생이 들어가기 전에 보는 동아리. [joined]는 이미 부원이거나 운영진인지다.
-typedef ClubInvitation = ({String clubId, String name, ClubImage? logo, bool joined});
+/// 내 가입 신청. [rejectReason]은 거절됐을 때만 있고, 없으면 승인을 기다리고 있다.
+typedef MyJoinRequest = ({DateTime requestedAt, String? rejectReason});
+
+/// 초대 링크를 연 학생이 보는 동아리. [joined]는 이미 부원이거나 운영진인지, [isAccepting]은 지금 가입 신청을 받는지다.
+typedef ClubInvitation = ({
+  String clubId,
+  String name,
+  ClubImage? logo,
+  bool joined,
+  bool isAccepting,
+  MyJoinRequest? request,
+});
 
 /// 읽지 않았거나 답하지 않은 사람에게 다시 알릴 수 있는 것. 서버 주소의 이름과 같다.
 enum ClubActivity { notices, events, polls }

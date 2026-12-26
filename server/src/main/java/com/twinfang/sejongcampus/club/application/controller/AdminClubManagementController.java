@@ -1,10 +1,15 @@
 package com.twinfang.sejongcampus.club.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubInviteAcceptingRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubJoinApproveRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubJoinRejectRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubManagerRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterEditRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterPhoneRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubInviteResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.ClubJoinHandledResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.ClubJoinRequestsResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterAskedResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterResponse;
 import com.twinfang.sejongcampus.club.application.service.AdminClubManagementService;
@@ -56,6 +61,30 @@ public class AdminClubManagementController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deleteInvite(@PathVariable UUID clubId, @AuthenticationPrincipal Jwt jwt) {
     managementService.deleteInvite(clubId, adminName(jwt));
+  }
+
+  /** 끄면 새 신청만 막는다. 링크 주소와 이미 들어온 신청은 그대로다 */
+  @PutMapping("/invite/accepting")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void changeAccepting(@PathVariable UUID clubId, @AuthenticationPrincipal Jwt jwt, @RequestBody ClubInviteAcceptingRequest request) {
+    managementService.changeAccepting(clubId, request.accepting(), adminName(jwt));
+  }
+
+  @GetMapping("/join-requests")
+  public ClubJoinRequestsResponse getJoinRequests(@PathVariable UUID clubId) {
+    return managementService.getJoinRequests(clubId);
+  }
+
+  @PostMapping("/join-requests/approve")
+  public ClubJoinHandledResponse approveJoin(@PathVariable UUID clubId, @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody ClubJoinApproveRequest request) {
+    return managementService.approveJoin(clubId, request.ids(), adminName(jwt));
+  }
+
+  @PostMapping("/join-requests/reject")
+  public ClubJoinHandledResponse rejectJoin(@PathVariable UUID clubId, @AuthenticationPrincipal Jwt jwt,
+      @Valid @RequestBody ClubJoinRejectRequest request) {
+    return managementService.rejectJoin(clubId, request.ids(), request.reason(), adminName(jwt));
   }
 
   @GetMapping("/roster")

@@ -41,7 +41,7 @@ class ClubRecruitNotifier {
   }
 
   private NotificationKind kindOf(SavedRecruit recruit, LocalDate today) {
-    if (today.equals(recruit.endsOn())) {
+    if (today.equals(recruit.lastDay())) {
       return NotificationKind.CLUB_RECRUIT_TODAY;
     }
     return today.equals(recruit.startsOn()) ? NotificationKind.CLUB_RECRUIT_START : NotificationKind.CLUB_RECRUIT_3_DAYS;
@@ -50,7 +50,7 @@ class ClubRecruitNotifier {
   private String when(SavedRecruit recruit, LocalDate today) {
     return switch (kindOf(recruit, today)) {
       case CLUB_RECRUIT_TODAY -> "오늘 마감돼요";
-      case CLUB_RECRUIT_START -> "오늘 시작했어요";
+      case CLUB_RECRUIT_START -> recruit.started() ? "오늘 시작했어요" : "오늘 시작해요";
       default -> "3일 뒤 마감돼요";
     };
   }

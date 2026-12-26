@@ -9,10 +9,11 @@ import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { NewsCell } from "@/components/studentNews/NewsCell";
 import n from "@/components/studentNews/studentNews.module.css";
 import ui from "@/components/ui.module.css";
-import { ApiError, getClub, getMyClubs, getStudentNewsList, type Club, type ClubPost, type ClubRecruit, type MyClubs, type StudentNews } from "@/lib/api";
-import { divisionLabel, kindLabel, recruitLabel, saveClub, seoulToday } from "@/lib/club";
+import { ApiError, getClub, getMyClubs, getStudentNewsList, type Club, type ClubPost, type ClubRecruit, type MyClubs, type RecruitPeriod, type StudentNews } from "@/lib/api";
+import { divisionLabel, kindLabel, recruitLabel, recruitPeriod, saveClub, seoulToday } from "@/lib/club";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
+import { ACCOUNTS } from "@/lib/official";
 import { md, pastDateLabel, periodLabel } from "@/lib/notice";
 import { seoulDate } from "@/lib/when";
 import { ClubLogo } from "../ClubLogo";
@@ -45,7 +46,7 @@ const Apply = ({ clubId, post, className }: { clubId: string; post: ClubPost; cl
   : <a href={post.linkUrl!} target="_blank" rel="noopener noreferrer" className={className}>지원하러 가기</a>;
 
 export default function ClubPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params), signedIn = !!useMaybeMe();
+  const { id } = use(params), me = useMaybeMe(), signedIn = !!me;
   const [found, setFound] = useState<{ club: Club; mine: MyClubs | null; /** 학생 소식에 올라가 있는 것 */ shared: StudentNews[] } | null>(null), [error, setError] = useState<unknown>(null), [today] = useState(seoulToday);
   useEffect(() => {
     let alive = true;
@@ -73,12 +74,13 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
       </div>
       <div className={s.name}><ClubLogo name={club.name} logo={club.logo} large /><div><h1>{club.name}</h1><p>{divisionLabel(club.division)}분과 · {kindLabel(club.kind)}</p></div></div>
       {club.summary ? <p className={s.lead}>{club.summary}</p> : null}
+      {me?.communityConsented ? <p className={s.note}><Link href={`${ACCOUNTS}/${id}`}>공식 계정에서 사진 보기</Link></p> : null}
       {member ? <MemberHome clubId={id} managed={managed} /> : null}
       {live.map((it) => (
         <section key={it.id} className={s.section}>
           <h2>{it.title}</h2>
           <p className={`${s.when} ${it.recruitStatus === "OPEN" ? s.hot : ""}`} style={{ margin: "2px 0 0" }}>
-            {recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn, endsOn: it.endsOn } as ClubRecruit, today)}{it.endsOn ? ` · ${periodLabel(it.startsOn, it.endsOn)}` : ""}
+            {recruitLabel({ ...it, status: it.recruitStatus } as ClubRecruit, today)}{it.endsOn ? ` · ${recruitPeriod(it as RecruitPeriod)}` : ""}
           </p>
           <PostBody post={it} />
           {others.includes(it) ? <div className={s.acts}><Apply clubId={id} post={it} className={ui.btn} /></div> : null}
@@ -100,7 +102,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
       {past.length ? (
         <section className={s.section}>
           <h2>지난 모집</h2>
-          {past.map((it) => <details key={it.id} className={s.past}><summary>{it.title}<small>{it.startsOn!.slice(0, 4)}년 {periodLabel(it.startsOn, it.endsOn)}</small></summary><div><PostBody post={it} /></div></details>)}
+          {past.map((it) => <details key={it.id} className={s.past}><summary>{it.title}<small>{it.startsOn!.slice(0, 4)}년 {recruitPeriod(it as RecruitPeriod)}</small></summary><div><PostBody post={it} /></div></details>)}
         </section>
       ) : null}
       {club.sourceUrl && club.checkedOn ? <p className={s.note}>이름, 분과, 하는 일, 방은 <a href={club.sourceUrl} target="_blank" rel="noopener noreferrer">학교 페이지</a>에서 {pastDateLabel(club.checkedOn)}에 확인했어요.</p> : null}

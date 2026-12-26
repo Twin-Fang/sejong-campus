@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../notice/presentation/notice_labels.dart' show daysLeft;
 import '../../domain/entities/club.dart';
 import '../club_labels.dart';
 import 'club_logo.dart';
@@ -38,7 +39,13 @@ class ClubRow extends StatelessWidget {
                         Text([club.activity, ?club.room].join(' · '), style: textTheme.bodyMedium),
                         if (recruit != null && (recruit.endsOn != null || recruit.status == RecruitStatus.upcoming))
                           Text(
-                            recruitLabel(recruit),
+                            [
+                              recruitLabel(recruit),
+                              if (recruit.status == RecruitStatus.open &&
+                                  recruit.endsTime != null &&
+                                  daysLeft(recruit.lastDay!) > 0)
+                                '${recruitEnd(recruit.endsOn!, recruit.endsTime)}까지',
+                            ].join(' · '),
                             style: textTheme.bodyMedium?.copyWith(
                               fontWeight: AppFont.bold,
                               color: isClosingSoon(recruit) ? context.colors.fgBrand : context.colors.fgNeutral,

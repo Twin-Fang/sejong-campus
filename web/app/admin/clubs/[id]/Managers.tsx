@@ -1,9 +1,9 @@
-import { Button, Modal, Select, Table } from "@mantine/core";
+import { Button, Modal, Select, Switch, Table } from "@mantine/core";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { copyInvite } from "@/components/meet/copyInvite";
 import { adminClubApi, deleteClubManager, type AdminClub, type ClubGrade } from "@/lib/api";
-import { GRADE_ABOUT, GRADE_LABELS, GRADES } from "@/lib/club";
+import { acceptingAbout, acceptingDone, DROP_ASK, GRADE_ABOUT, GRADE_LABELS, GRADES, INVITE_ABOUT, RENEW_ASK } from "@/lib/club";
 import s from "../../members/members.module.css";
 import { useLoad } from "../../useLoad";
 import { useAct } from "../useAct";
@@ -32,16 +32,17 @@ function GradeModal({ club: { managers, members }, manager, busy, onSave, onClos
 function Invite({ clubId }: { clubId: string }) {
   const { data, error, reload } = useLoad(useCallback(() => adminClubApi.getInvite(clubId), [clubId])), { busy, act, ask, dialog } = useAct();
   if (!data) return <Waiting error={error} />;
-  const { path } = data, change = (action: () => Promise<unknown>, done: string) => act(async () => { await action(); await reload(); }, done);
-  const renew = () => ask({ title: "링크를 새로 만들까요?", desc: "지금 링크로는 더 들어올 수 없어요. 새 링크를 다시 보내 주세요.", label: "새로 만들기", run: () => change(() => adminClubApi.createInvite(clubId), "새 링크를 만들었어요") });
-  const turnOff = () => ask({ title: "초대 링크를 끌까요?", desc: "지금 링크로는 더 들어올 수 없어요. 이미 들어온 부원은 그대로예요.", label: "끄기", run: () => change(() => adminClubApi.deleteInvite(clubId), "초대 링크를 껐어요") });
+  const { path, closedBy } = data, change = (action: () => Promise<unknown>, done: string) => act(async () => { await action(); await reload(); }, done);
+  const renew = () => ask({ ...RENEW_ASK, run: () => change(() => adminClubApi.createInvite(clubId), "새 링크를 만들었어요") });
+  const drop = () => ask({ ...DROP_ASK, run: () => change(() => adminClubApi.deleteInvite(clubId), "초대 링크를 지웠어요") });
   return (
     <>
-      <p>링크를 연 학생은 로그인하고 바로 부원이 돼요.</p>
+      <p>{INVITE_ABOUT}</p>
       {path ? <p style={{ marginTop: 8, overflowWrap: "anywhere" }}><strong>{location.origin + path}</strong></p> : null}
+      {path ? <Switch mt="md" label="가입 신청 받기" description={acceptingAbout(closedBy)} checked={!closedBy} disabled={busy} onChange={(e) => { const accepting = e.currentTarget.checked; void change(() => adminClubApi.changeAccepting(clubId, accepting), acceptingDone(accepting)); }} /> : null}
       <div className={s.buttons}>
-        {path ? <><Button onClick={() => copyInvite({ invitePath: path })}>링크 복사하기</Button><Button variant="default" disabled={busy} onClick={renew}>새로 만들기</Button><Button variant="default" disabled={busy} onClick={turnOff}>끄기</Button></>
-          : <Button loading={busy} onClick={() => void change(() => adminClubApi.createInvite(clubId), "초대 링크를 켰어요")}>초대 링크 켜기</Button>}
+        {path ? <><Button onClick={() => copyInvite({ invitePath: path })}>링크 복사하기</Button><Button variant="default" disabled={busy} onClick={renew}>새로 만들기</Button><Button variant="default" disabled={busy} onClick={drop}>링크 지우기</Button></>
+          : <Button loading={busy} onClick={() => void change(() => adminClubApi.createInvite(clubId), "초대 링크를 만들었어요")}>초대 링크 만들기</Button>}
       </div>
       {dialog}
     </>

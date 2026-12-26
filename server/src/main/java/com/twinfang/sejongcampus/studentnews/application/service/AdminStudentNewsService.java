@@ -44,6 +44,8 @@ import org.springframework.web.multipart.MultipartFile;
 @Transactional
 public class AdminStudentNewsService {
 
+  private static final String MY_NEWS_PATH = "/student-news/mine";
+
   private final StudentNewsRepository newsRepository;
   private final StudentNewsReportRepository reportRepository;
   private final StudentNewsViews views;
@@ -137,6 +139,8 @@ public class AdminStudentNewsService {
       case DELETE -> {
         newsRepository.delete(id, request.reason());
         reportRepository.handle(id, adminName);
+        // 지운 소식은 볼 화면이 없어 목록으로 보낸다
+        notifyApplicant(row, row.content().title() + " 소식을 지웠어요", request.reason(), MY_NEWS_PATH);
       }
       case PURGE -> cleaner.purge(id);
       case REPORT_DISMISS -> reportRepository.handle(id, adminName);
@@ -188,6 +192,8 @@ public class AdminStudentNewsService {
     newsRepository.deleteEdit(row.id());
     posters.keep(row.id(), null, row.content());
     reportRepository.handle(row.id(), adminName);
+    // 확인하던 고친 내용은 버리므로 올라가 있던 제목으로 알린다
+    notifyApplicant(row, row.content().title() + " 소식을 내렸어요", reason);
   }
 
   // 지운 것은 지우기 전 상태로, 내린 것은 올라간 상태로 되돌린다
@@ -201,9 +207,13 @@ public class AdminStudentNewsService {
 
   // 관리자가 만들었거나 신청한 회원이 탈퇴했으면 받을 사람이 없다. 고쳐서 다시 신청할 수 있어 버전마다 알린다
   private void notifyApplicant(NewsRow row, String title, String body) {
+    notifyApplicant(row, title, body, MY_NEWS_PATH + "/" + row.id());
+  }
+
+  private void notifyApplicant(NewsRow row, String title, String body, String path) {
     if (row.applicant() != null) {
       eventPublisher.publishEvent(new NotificationRequested(row.applicant().memberId(), NotificationKind.STUDENT_NEWS_APPLICATION,
-          "STUDENT_NEWS:" + row.id() + ":" + row.version(), title, body, "/student-news/mine/" + row.id()));
+          "STUDENT_NEWS:" + row.id() + ":" + row.version(), title, body, path));
     }
   }
 

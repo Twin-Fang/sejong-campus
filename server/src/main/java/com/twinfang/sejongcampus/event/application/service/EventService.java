@@ -51,6 +51,11 @@ public class EventService {
         toSummaries(mine, memberId));
   }
 
+  /** 한 단체가 열고 있는 행사 */
+  public List<EventSummaryResponse> getOpen(UUID hostId, UUID memberId) {
+    return toSummaries(eventRepository.findOpen().stream().filter(it -> it.hostId().equals(hostId)).toList(), memberId);
+  }
+
   public Page<EventSummaryResponse> getPast(UUID memberId, int page, int size) {
     Page<EntryEvent> past = eventRepository.findPast(PageRequest.of(page, size));
     Map<UUID, MyEntry> entries = findEntries(past.getContent(), memberId);

@@ -45,7 +45,7 @@ public class ClubRecruitService {
     return applicationRepository.findByMemberIdOrderByCreatedAtDescId(memberId).stream().map(application -> {
       ClubPost post = postRepository.findWithDeleted(application.getPostId()).orElseThrow(this::notFound);
       return new MyRecruitResponse(application.getId(), post.getClubId(), clubMemberRepository.getClubName(post.getClubId()), post.getId(),
-          post.getTitle(), post.getEndsOn(), statusOf(post), application.getSubmittedAt(), application.getSentResult(),
+          post.getTitle(), post.getEndsOn(), post.getEndsTime(), post.getRecruitStatus(), application.getSubmittedAt(), application.getSentResult(),
           application.getResultSentAt());
     }).toList();
   }
@@ -59,12 +59,12 @@ public class ClubRecruitService {
     if (!visible && application.isEmpty()) {
       throw notFound();
     }
-    RecruitStatus status = statusOf(post);
+    RecruitStatus status = post.getRecruitStatus();
     boolean open = visible && status == RecruitStatus.OPEN;
     boolean joined = clubAccess.isMember(clubId, memberId);
     Member member = memberRepository.findById(memberId).orElseThrow(this::notFound);
-    return new RecruitFormResponse(clubId, clubMemberRepository.getClubName(clubId), postId, post.getTitle(), post.getStartsOn(), post.getEndsOn(),
-        status, post.getApplyQuestions(), new Applicant(member.getStudentId(), member.getName(), member.getMajor(), member.getGrade()), joined,
+    return new RecruitFormResponse(clubId, clubMemberRepository.getClubName(clubId), postId, post.getTitle(), post.getStartsOn(), post.getStartsTime(),
+        post.getEndsOn(), post.getEndsTime(), status, post.getApplyQuestions(), new Applicant(member.getStudentId(), member.getName(), member.getMajor(), member.getGrade()), joined,
         open && !joined && application.isEmpty(),
         application.map(it -> new MyApplication(it.getId(), it.getAnswers(), it.getSubmittedAt(), it.getSentResult(), it.getResultSentAt(),
             open && !it.isResultSent(), status != RecruitStatus.CLOSED && !it.isResultSent())).orElse(null));
@@ -95,7 +95,7 @@ public class ClubRecruitService {
   public void cancel(UUID clubId, UUID postId, UUID memberId) {
     ClubPost post = lock(clubId, postId);
     ClubRecruitApplication application = findUnsent(postId, memberId);
-    if (statusOf(post) == RecruitStatus.CLOSED) {
+    if (post.getRecruitStatus() == RecruitStatus.CLOSED) {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_NOT_OPEN);
     }
     applicationRepository.delete(application);
@@ -106,7 +106,7 @@ public class ClubRecruitService {
     if (post.getHiddenAt() != null) {
       throw notFound();
     }
-    if (statusOf(post) != RecruitStatus.OPEN) {
+    if (post.getRecruitStatus() != RecruitStatus.OPEN) {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_NOT_OPEN);
     }
     return post;
@@ -123,10 +123,6 @@ public class ClubRecruitService {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_RESULT_SENT);
     }
     return application;
-  }
-
-  private RecruitStatus statusOf(ClubPost post) {
-    return RecruitStatus.of(post.getStartsOn(), post.getEndsOn(), LocalDate.now(ClubTimes.SEOUL));
   }
 
   private CustomException notFound() {

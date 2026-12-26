@@ -58,7 +58,22 @@ class ClubOfficeRepositoryImpl implements ClubOfficeRepository {
   Future<void> resign(String clubId) => _send('DELETE', clubId, 'managers/me');
 
   @override
-  Future<String?> getInvitePath(String clubId) => _get(clubId, 'invite', (json) => json['path'] as String?);
+  Future<ClubInvite> getInvite(String clubId) => _get(clubId, 'invite', clubInviteFromJson);
+
+  @override
+  Future<void> changeAccepting(String clubId, {required bool accepting}) =>
+      _send('PUT', clubId, 'invite/accepting', {'accepting': accepting});
+
+  @override
+  Future<ClubJoinRequests> getJoinRequests(String clubId) => _get(clubId, 'join-requests', clubJoinRequestsFromJson);
+
+  @override
+  Future<int> approveJoin(String clubId, List<String> ids) async =>
+      (await _send('POST', clubId, 'join-requests/approve', {'ids': ids}))!['handled'] as int;
+
+  @override
+  Future<int> rejectJoin(String clubId, List<String> ids, String reason) async =>
+      (await _send('POST', clubId, 'join-requests/reject', {'ids': ids, 'reason': reason}))!['handled'] as int;
 
   @override
   Future<void> createInvite(String clubId) => _send('POST', clubId, 'invite');
@@ -71,7 +86,18 @@ class ClubOfficeRepositoryImpl implements ClubOfficeRepository {
       guardRequest(() async => clubInvitationFromJson(await _remote.getInvitation(code)));
 
   @override
-  Future<String> join(String code) => guardRequest(() async => (await _remote.postInvitation(code))['id'] as String);
+  Future<ClubInvitation> requestJoin(String code) =>
+      guardRequest(() async => clubInvitationFromJson(await _remote.postInvitation(code)));
+
+  @override
+  Future<ClubInvitation> getMyJoin(String clubId) => _get(clubId, 'join-request', clubInvitationFromJson);
+
+  @override
+  Future<ClubInvitation> requestJoinAgain(String clubId) async =>
+      clubInvitationFromJson((await _send('POST', clubId, 'join-request'))!);
+
+  @override
+  Future<void> cancelJoin(String clubId) => _send('DELETE', clubId, 'join-request');
 
   @override
   Future<RecruitApplications> getApplications(String clubId, String postId) =>

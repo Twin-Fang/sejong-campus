@@ -86,7 +86,7 @@ public class ClubRecruitReviewService {
     ClubPost post = find(clubId, postId);
     List<ClubRecruitApplication> applications = applicationRepository.findByPostIdOrderByCreatedAtAscId(postId);
     Map<UUID, Member> members = findMembers(applications);
-    return new RecruitApplicationsResponse(postId, post.getTitle(), post.getStartsOn(), post.getEndsOn(), summarize(applications),
+    return new RecruitApplicationsResponse(postId, post.getTitle(), post.getStartsOn(), post.getStartsTime(), post.getEndsOn(), post.getEndsTime(), summarize(applications),
         applications.stream().map(it -> RecruitApplicationResponse.of(it, members.get(it.getMemberId()), null)).toList());
   }
 
