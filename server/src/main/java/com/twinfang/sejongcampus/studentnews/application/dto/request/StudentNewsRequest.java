@@ -13,9 +13,13 @@ import java.util.List;
 import java.util.UUID;
 import org.hibernate.validator.constraints.UniqueElements;
 
-/** clubId가 비어 있으면 본인 이름으로 올린다. 고칠 때는 올린 이름을 바꿀 수 없어 clubId를 보지 않는다. 관리자는 바꿀 수 있다 */
+/**
+ * clubId와 groupId가 모두 비어 있으면 본인 이름으로 올린다. groupId는 동아리가 아닌 단체의 공식 계정이다.
+ * 고칠 때는 올린 이름을 바꿀 수 없어 둘을 보지 않는다. 관리자는 바꿀 수 있다
+ */
 public record StudentNewsRequest(
     UUID clubId,
+    UUID groupId,
     @NotNull(message = "어떤 소식인지 골라 주세요.") StudentNewsKind kind,
     @NotBlank(message = "제목을 적어 주세요.") @Size(max = 60, message = "제목은 60자까지 쓸 수 있어요.") String title,
     @NotNull(message = "시작하는 때를 골라 주세요.") Instant startsAt,
@@ -36,6 +40,11 @@ public record StudentNewsRequest(
   @AssertTrue(message = "끝나는 때를 시작하는 때보다 뒤로 골라 주세요.")
   public boolean isOrdered() {
     return startsAt == null || endsAt == null || endsAt.isAfter(startsAt);
+  }
+
+  @AssertTrue(message = "올릴 이름을 하나만 골라 주세요.")
+  public boolean isSingleHost() {
+    return clubId == null || groupId == null;
   }
 
   public StudentNewsContent toContent() {

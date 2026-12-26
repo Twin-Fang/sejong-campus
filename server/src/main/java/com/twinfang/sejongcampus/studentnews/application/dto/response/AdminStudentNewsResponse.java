@@ -8,9 +8,10 @@ import java.util.UUID;
 
 /**
  * 관리자가 보는 소식 하나. applicant는 마지막으로 신청한 학생이고 탈퇴했거나 관리자가 만들었으면 null이다.
+ * hostOpen이 거짓이면 올린 단체가 멈췄거나 지워져 올라간 소식도 보이지 않는다.
  * purgeAt은 지운 소식을 완전히 지우는 때다. actions와 reports는 하나를 볼 때만 채운다
  */
-public record AdminStudentNewsResponse(MyStudentNewsResponse detail, Applicant applicant, long version, Instant appliedAt, Instant deletedAt,
+public record AdminStudentNewsResponse(MyStudentNewsResponse detail, Applicant applicant, boolean hostOpen, long version, Instant appliedAt, Instant deletedAt,
     String deleteReason, Instant purgeAt, int openReports, List<Action> actions, List<Report> reports) {
 
   public record Applicant(UUID memberId, String studentId, String name) {

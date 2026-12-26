@@ -30,12 +30,12 @@ import { FEED } from "../../service";
 
 type Tab = "photos" | "events" | "recruits" | "about";
 
-/** 신청받는 행사와 학생 소식. 학생 소식은 동아리의 이름으로만 올릴 수 있어 동아리의 것만 모은다 */
-function Events({ id, club }: { id: string; club: boolean }) {
-  const { value, error, retry } = useLoad(useCallback(() => Promise.all([getOfficialEvents(id), club ? getStudentNewsList() : []]), [id, club])), [now] = useState(Date.now);
+/** 신청받는 행사와 그 단체의 이름으로 올린 학생 소식 */
+function Events({ id }: { id: string }) {
+  const { value, error, retry } = useLoad(useCallback(() => Promise.all([getOfficialEvents(id), getStudentNewsList()]), [id])), [now] = useState(Date.now);
   if (error) return <SectionFailed className={c.none} message={`행사를 불러오지 못했어요. ${error}`} onRetry={retry} />;
   if (!value) return <EventRowsSkeleton />;
-  const [events, all] = value, news = all.filter((it) => it.host.club?.id === id);
+  const [events, all] = value, news = all.filter(({ host }) => (host.club ?? host.group)?.id === id);
   if (!events.length && !news.length) return <p className={c.none}>행사를 열면 여기에서 신청할 수 있어요.</p>;
   return (
     <>
@@ -98,7 +98,7 @@ function Profile({ account }: { account: OfficialProfile }) {
   const tab = tabs.find((it) => it.value === asked)?.value ?? "photos", face = <OfficialLogo name={name} url={logoUrl} size={112} />;
   const panels: Record<Tab, () => ReactNode> = {
     photos: () => <PhotoGrid load={load} empty={<p className={c.none}>사진을 올리면 여기에 모여요.</p>} />,
-    events: () => <Events id={id} club={club} />,
+    events: () => <Events id={id} />,
     recruits: () => <Recruits id={id} />,
     about: () => (
       <dl className={s.facts}>

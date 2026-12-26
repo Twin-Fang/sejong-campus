@@ -75,8 +75,9 @@ export default function StudentNewsAdminOnePage() {
         </div>
         <div>
           <Panel title="신청한 학생">
+            {it.hostOpen ? null : <p>멈추거나 지운 단체라 학생에게 보이지 않아요. 단체를 다시 연 뒤에 승인할 수 있어요.</p>}
             {applicant ? <p style={{ margin: 0 }}><Link href={`/admin/members/${applicant.memberId}`}>{applicant.studentId} {applicant.name}</Link></p> : null}
-            <p className={m.meta}>{news.host.club ? `${news.host.club.name} 이름으로 올려요` : news.host.member ? `${hostName(news.host)}, 자기 이름으로 올려요` : "세종캠퍼스 이름으로 올려요"}</p>
+            <p className={m.meta}>{news.host.club ? `${news.host.club.name} 이름으로 올려요` : news.host.group ? <><Link href={`/admin/accounts/${news.host.group.id}`}>{news.host.group.name}</Link> 이름으로 올려요. 실제로 올린 학생은 다른 학생에게 보이지 않아요</> : news.host.member ? `${hostName(news.host)}, 자기 이름으로 올려요` : "세종캠퍼스 이름으로 올려요"}</p>
           </Panel>
           {it.reports.length ? (
             <Panel title={`신고 ${it.reports.length}건`}>

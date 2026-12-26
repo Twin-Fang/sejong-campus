@@ -151,15 +151,17 @@ public class OfficialAccountRepository {
   }
 
   /**
-   * 글, 스토리, 댓글, 팔로우, 차단, 신고, 맡은 학생을 지운다. 다른 학생의 답글이 달린 댓글은 줄을 두고 내용만 비운다.
+   * 글, 스토리, 댓글, 학생 소식, 팔로우, 차단, 신고, 맡은 학생을 지운다. 다른 학생의 답글이 달린 댓글은 줄을 두고 내용만 비운다.
    * 행사를 연 적이 있는 단체는 지난 행사와 신청 기록이 함께 지워지지 않게 줄을 남긴다. 동아리는 계정만 지우고 동아리는 그대로 둔다
    */
   public void purge(UUID id) {
     List.of("""
             UPDATE stored_file SET kept = FALSE, deleted_at = coalesce(deleted_at, now()) WHERE purged_at IS NULL AND target_id IN (
-              SELECT id FROM feed_post WHERE account_id = :id UNION ALL SELECT id FROM story WHERE account_id = :id)""",
+              SELECT id FROM feed_post WHERE account_id = :id UNION ALL SELECT id FROM story WHERE account_id = :id
+              UNION ALL SELECT id FROM student_news WHERE group_id = :id)""",
         "DELETE FROM feed_post WHERE account_id = :id",
         "DELETE FROM story WHERE account_id = :id",
+        "DELETE FROM student_news WHERE group_id = :id",
         """
             UPDATE feed_comment SET content = '', deleted_at = coalesce(deleted_at, now()), account_id = NULL, posted_by = NULL, deleted_by = NULL,
               hidden_reason = NULL WHERE account_id = :id""",

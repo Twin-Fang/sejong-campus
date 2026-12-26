@@ -14,13 +14,13 @@ import { hostName, MY_NEWS, NEWS, NEWS_LIST, periodText, stateOf } from "@/lib/s
 import { useLoad } from "@/lib/useLoad";
 
 function Row({ it }: { it: MyStudentNews }) {
-  const { news, status, edit } = it, { label, tone, about } = stateOf(it);
+  const { news, status, edit, uploader } = it, { label, tone, about } = stateOf(it);
   return (
     <li>
       <Link href={`${MY_NEWS}/${news.id}`}>
         <Poster src={studentNewsPosterUrl(news.id, news.posterIds[0])} alt="" />
         <span>
-          <em data-tone={tone}>{label}</em><b>{news.title}</b><small>{hostName(news.host)}</small>
+          <em data-tone={tone}>{label}</em><b>{news.title}</b><small>{hostName(news.host)}{uploader ? ` · ${uploader.me ? "내가" : `${uploader.name} 님이`} 올렸어요` : ""}</small>
           <small>{status === "REJECTED" || status === "HIDDEN" ? about : edit && !news.ended ? edit.reason ? "고친 내용을 돌려보냈어요" : "고친 내용을 확인하고 있어요" : periodText(news)}</small>
         </span>
       </Link>
@@ -28,7 +28,7 @@ function Row({ it }: { it: MyStudentNews }) {
   );
 }
 
-/** 내 이름으로 올린 소식과 내가 운영하는 동아리의 소식 */
+/** 내 이름으로 올린 소식과 내가 운영하는 동아리, 맡은 단체의 소식 */
 export default function MyStudentNewsPage() {
   const { value, error } = useLoad(getMyStudentNewsList), write = <><Icon name="plus" size={20} />소식 올리기</>;
   if (error) return <LoadFailed title="내가 올린 소식을 불러오지 못했어요" desc={error} />;

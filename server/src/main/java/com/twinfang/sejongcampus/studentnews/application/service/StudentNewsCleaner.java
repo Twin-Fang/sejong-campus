@@ -27,7 +27,7 @@ public class StudentNewsCleaner {
     newsRepository.findDeletedBefore(Instant.now().minus(KEEP)).forEach(this::purge);
   }
 
-  /** 회원을 지우기 전에 부른다. 동아리 이름으로 올린 소식은 남고 올린 회원만 비워진다 */
+  /** 회원을 지우기 전에 부른다. 동아리나 단체의 이름으로 올린 소식은 남고 올린 회원만 비워진다 */
   @Transactional
   public void deletePersonal(UUID memberId) {
     newsRepository.findPersonal(memberId).forEach(this::purge);
