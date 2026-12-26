@@ -27,7 +27,7 @@ function IntroductionForm({ club }: { club: Club }) {
     const body = { summary: summary.trim(), description: description.trim() || null, meeting: meeting.trim() || null, fee: fee.trim() || null, channelUrl: link || null, logoFileId: logo?.id ?? null };
     if (await attempt(() => putClubIntroduction(club.id, body))) {
       toast("소개를 저장했어요");
-      router.replace(`/clubs/${club.id}/manage`);
+      router.replace(`/clubs/${club.id}/manage/posts`);
     } else setSending(false);
   }
   return (
