@@ -100,6 +100,7 @@ public enum ErrorCode {
   PROMOTION_FROZEN(HttpStatus.CONFLICT, "선착순은 열리기 15초 전부터 기프티콘을 바꿀 수 없어요."),
   PROMOTION_GIFTICON_DUPLICATED(HttpStatus.CONFLICT, "이미 올린 기프티콘이 섞여 있어요. 확인하고 다시 올려 주세요."),
   PROMOTION_GIFTICON_GIVEN(HttpStatus.CONFLICT, "학생이 이미 받은 기프티콘이라 뺄 수 없어요."),
+  PROMOTION_GIFTICON_ERASED(HttpStatus.GONE, "쓸 수 있는 날이 지나 기프티콘을 지웠어요."),
   PROMOTION_SECRET_UNREADABLE(HttpStatus.INTERNAL_SERVER_ERROR, "지금은 불러오지 못했어요. 문의를 남겨 주세요."),
   FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "파일이 너무 커요. 크기를 줄여서 다시 올려 주세요."),
   UNSUPPORTED_FILE_TYPE(HttpStatus.BAD_REQUEST, "올릴 수 있는 형식인지 확인해 주세요."),

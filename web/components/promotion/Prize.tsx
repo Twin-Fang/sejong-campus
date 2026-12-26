@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
-import { claimGifticon, getGifticon, gifticonImageUrl, savePrizeReceiver, setGifticonUsed, type Promotion } from "@/lib/api";
+import { ApiError, claimGifticon, getGifticon, gifticonImageUrl, savePrizeReceiver, setGifticonUsed, type Promotion } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
 import { atText } from "@/lib/event";
 import { dayText } from "@/lib/meet";
@@ -32,8 +32,9 @@ export function Prize({ promotion, now, change }: Props) {
 }
 
 function GifticonCard({ id }: { id: string }) {
-  const { value, error, retry } = useLoad(useCallback(() => getGifticon(id), [id]));
+  const { value, error, failure, retry } = useLoad(useCallback(() => getGifticon(id), [id]));
   const [marked, setMarked] = useState<boolean | null>(null), [busy, setBusy] = useState(false);
+  if (failure instanceof ApiError && failure.status === 410) return <div className={s.act}><p role="status">{failure.message}</p></div>;
   if (error) return <SectionFailed message={error} onRetry={retry} />;
   if (!value) return <div className={`${s.gifticon} ${s.sec}`}><Waiting><p><Skeleton w="8em" /></p><strong><Skeleton w="12em" /></strong></Waiting></div>;
   const used = marked ?? value.used, code = value.code, rows = [["쓸 수 있는 곳", value.usePlace], ["쓸 수 있는 때", value.useUntil ? `${dayText(value.useUntil)}까지` : null]].filter(([, it]) => it);
