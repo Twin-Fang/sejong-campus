@@ -106,7 +106,10 @@ public class ClubMembershipService {
     return removed;
   }
 
-  /** 부원에서 빠지거나 운영진을 그만둔 뒤에 부른다. 이제 부원도 운영진도 아니면 채팅방에서 내보내고 명부, 공지, 행사, 투표에 남긴 것과 합격한 지원서를 지운다 */
+  /**
+   * 부원에서 빠지거나 운영진을 그만둔 뒤에 부른다. 이제 부원도 운영진도 아니면 채팅방에서 내보내고 명부, 공지, 행사, 투표에 남긴 것과 합격한 지원서를 지운다.
+   * 신청서로 받은 행사의 답, 송금 캡처, 참가비 기록은 회계에 쓰므로 남긴다
+   */
   void clearOutsider(UUID clubId, UUID memberId) {
     clubChatService.removeOutsider(clubId, memberId);
     clubRosterRepository.deleteOutsider(clubId, memberId);

@@ -22,6 +22,8 @@ public enum FilePurpose {
   INQUIRY_IMAGE("inquiry", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
   FEED_IMAGE("feed", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
   STORY_IMAGE("story", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
+  CLUB_EVENT_RECEIPT("club-receipt", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
+  CLUB_EVENT_PHOTO("club-event", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
   EXAM_MATERIAL("exam", false, EnumSet.of(FileType.PDF, FileType.JPG, FileType.PNG), DataSize.ofMegabytes(10), 5);
 
   private final String folder;

@@ -12,7 +12,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.IntStream;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -103,8 +102,7 @@ public class ClubPost extends BaseEntity {
     if (next == null || applyQuestions == null) {
       return next != applyQuestions;
     }
-    return next.size() != applyQuestions.size()
-        || !IntStream.range(0, next.size()).allMatch(index -> next.get(index).isSame(applyQuestions.get(index)));
+    return !RecruitQuestion.isSame(next, applyQuestions);
   }
 
   public void delete() {

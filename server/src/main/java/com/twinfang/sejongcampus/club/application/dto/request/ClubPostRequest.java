@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.club.application.dto.request;
 import com.twinfang.sejongcampus.club.core.ClubApplyType;
 import com.twinfang.sejongcampus.club.core.ClubPostType;
 import com.twinfang.sejongcampus.club.core.RecruitQuestion;
+import com.twinfang.sejongcampus.club.core.RecruitQuestionKind;
 import com.twinfang.sejongcampus.common.core.WebLink;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -49,6 +50,11 @@ public record ClubPostRequest(
   @AssertTrue(message = "끝나는 날은 시작하는 날과 같거나 뒤여야 해요.")
   public boolean isOrdered() {
     return startsOn == null || endsOn == null || !endsOn.isBefore(startsOn);
+  }
+
+  @AssertTrue(message = "모집 글에서는 사진으로 답을 받을 수 없어요. 다른 방법을 골라 주세요.")
+  public boolean isPhotoless() {
+    return questions.stream().noneMatch(question -> question != null && question.kind() == RecruitQuestionKind.PHOTO);
   }
 
   /** 세종캠퍼스로 받지 않으면 null이다 */
