@@ -1,0 +1,85 @@
+/* 이모티콘 받기와 만들기. 그림은 투명 바탕이라 옅은 바탕 위에 둔다 */
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 32px 72px; }
+.page h1 { flex: 1; margin: 0; font-size: clamp(26px, 3.4vw, 32px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
+.narrow { max-width: 720px; }
+.link { display: inline-flex; flex: none; align-items: center; min-height: 44px; padding: 0 4px; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-neutral-muted); text-underline-offset: 3px; }
+.about { margin: 8px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.about a { font-weight: 700; color: inherit; text-underline-offset: 3px; }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 24px 16px; margin: 0; padding: 0; list-style: none; }
+.card { display: block; color: inherit; text-decoration: none; }
+.card:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.card strong { display: block; margin-top: 10px; font-size: var(--font-17); line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.card small { display: block; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+.card small b { color: var(--seed-color-fg-brand); }
+.cover { display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); }
+.cover img { display: block; width: 72%; height: 72%; object-fit: contain; }
+.more { margin-top: 24px; text-align: center; }
+
+.maker { margin: 4px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.summary { margin: 16px 0 0; font-size: var(--font-16); line-height: 25px; overflow-wrap: anywhere; }
+.pictures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 24px 0 0; padding: 16px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); list-style: none; }
+.pictures img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+.dock { margin-top: 24px; }
+.dock > button, .dock > a { display: block; width: 100%; text-align: center; text-decoration: none; }
+.dock > p { margin: 0 0 12px; font-size: var(--font-15); line-height: 22px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
+
+.rows { margin: 16px 0 0; padding: 0; list-style: none; }
+.rows > li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.rows .cover { border-radius: 16px; }
+.rows strong { display: block; font-size: var(--font-17); line-height: 25px; overflow-wrap: anywhere; }
+.rows strong a { color: inherit; text-decoration: none; }
+.rows strong a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rows p { margin: 2px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+.rows p[data-reason] { color: var(--seed-color-fg-critical); }
+.acts { display: flex; grid-column: 2; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.acts a { text-decoration: none; }
+
+/* 그림 넣기. 학생의 신청과 관리자 화면이 함께 쓴다 */
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.items > li { position: relative; min-width: 0; }
+.items input { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-layer-default); color: inherit; font: inherit; font-size: var(--font-16); }
+.items .cover > b { position: absolute; top: 8px; left: 8px; padding: 0 8px; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-layer-default); font-size: var(--font-13); line-height: 24px; }
+.moves { display: flex; justify-content: space-between; }
+.moves button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
+.moves button:disabled { opacity: .3; cursor: default; }
+.add { margin-top: 16px; }
+.tip { margin: 8px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.agree { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; margin-top: 8px; padding: 10px 0; font-size: var(--font-16); line-height: 24px; cursor: pointer; }
+.agree input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--seed-color-fg-brand); }
+
+/* 채팅의 메시지 */
+.sent, .sentLink { display: block; width: 150px; border-radius: 16px; }
+.sent img { display: block; width: 150px; height: 150px; object-fit: contain; }
+.gone { display: block; padding: 9px 14px; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: 16px; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+
+/* 채팅 입력칸 위의 미리보기와 아래의 고르는 곳 */
+.preview { position: relative; display: grid; flex: none; justify-items: center; padding: 8px 60px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.preview > button { border: 0; background: none; color: inherit; cursor: pointer; }
+.preview > button:first-child { padding: 0; border-radius: 16px; }
+.preview img { display: block; width: 120px; height: 120px; object-fit: contain; }
+.preview > button:last-child { position: absolute; top: 8px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--seed-color-fg-neutral-muted); }
+.picker { display: flex; flex: none; flex-direction: column; height: min(296px, 42dvh); border-top: 1px solid var(--seed-color-stroke-neutral-weak); padding-bottom: env(safe-area-inset-bottom); }
+.tabs { display: flex; flex: none; gap: 4px; padding: 6px 24px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs > * { display: grid; flex: none; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--seed-radius-r3); background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
+.tabs > [aria-pressed="true"] { background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); }
+.tabs img { display: block; width: 32px; height: 32px; object-fit: contain; }
+.tabs > a { display: flex; align-items: center; gap: 6px; padding: 0 12px; font-size: var(--font-15); font-weight: 700; text-decoration: none; }
+.grid { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; align-content: start; min-height: 0; margin: 0; padding: 4px 24px 12px; overflow-y: auto; list-style: none; }
+.grid button { display: block; width: 100%; padding: 6px; border: 0; border-radius: var(--seed-radius-r3); background: none; cursor: pointer; }
+.grid button:hover, .grid button[aria-pressed="true"] { background: var(--seed-color-bg-neutral-weak); }
+.grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+.note { margin: 0; padding: 24px; font-size: var(--font-15); line-height: 23px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
+
+.link:focus-visible, .card:focus-visible, .rows a:focus-visible, .about a:focus-visible, .items input:focus-visible, .moves button:focus-visible, .agree input:focus-visible, .sentLink:focus-visible, .preview button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.tabs > *:focus-visible, .grid button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+
+@media (max-width: 760px) {
+  .page { padding: 8px 20px 32px; }
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pictures { padding: 12px; }
+  .items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabs { padding-inline: 12px; }
+  .grid { padding-inline: 12px; }
+  .dock { position: sticky; z-index: 5; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 12px 0; background: var(--seed-color-bg-layer-default); }
+}

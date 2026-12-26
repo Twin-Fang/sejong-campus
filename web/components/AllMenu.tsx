@@ -11,7 +11,7 @@ import s from "./AllMenu.module.css";
 import ui from "./ui.module.css";
 
 // 새 기능 안내. 새 기능을 올리면 KEY의 숫자를 올려 다시 보이게 한다. 없으면 말풍선과 표시, "closed"면 표시만, "seen"이면 아무것도 없다
-const KEY = "new-menu-2", CHANGED = "new-menu-change";
+const KEY = "new-menu-3", CHANGED = "new-menu-change";
 const subscribe = (on: () => void) => {
   addEventListener(CHANGED, on);
   addEventListener("storage", on);
