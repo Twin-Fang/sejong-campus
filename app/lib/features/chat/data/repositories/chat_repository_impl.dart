@@ -42,6 +42,7 @@ class ChatRepositoryImpl implements ChatRepository {
         'fileIds': [...message.uploadedIds.take(message.photos.length)],
         'documentIds': [...message.uploadedIds.skip(message.photos.length)],
         'replyToId': message.reply?.id,
+        'emoticonId': message.emoticon?.id,
       }),
     ),
   );

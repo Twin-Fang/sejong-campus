@@ -15,6 +15,7 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
+import com.twinfang.sejongcampus.emoticon.application.service.EmoticonService;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,11 @@ public class ChatMessageService {
   private final CommunityRestrictionService restrictionService;
   private final ChatFiles chatFiles;
   private final ChatReferences chatReferences;
+  private final EmoticonService emoticonService;
   private final ApplicationEventPublisher eventPublisher;
+
+  // 그림을 모르는 곳(관리자의 신고 목록, 이전 버전)에서도 무엇이 왔는지 보이게 내용에 적어 둔다
+  private static final String EMOTICON_CONTENT = "이모티콘";
 
   /** 동아리 회장단이 세종캠퍼스와의 방에 메시지를 보냈다 */
   public record LeaderMessageSaved() {
@@ -43,7 +48,7 @@ public class ChatMessageService {
 
   /** 같은 clientMessageId로 다시 보내면 처음 저장한 메시지를 돌려준다 */
   public ChatMessageResponse send(UUID roomId, UUID memberId, ChatMessageRequest request) {
-    if (request.content().isBlank() && request.fileIds().isEmpty() && request.documentIds().isEmpty()) {
+    if (request.emoticonId() == null && request.content().isBlank() && request.fileIds().isEmpty() && request.documentIds().isEmpty()) {
       throw new CustomException(ErrorCode.INVALID_REQUEST, "메시지를 적거나 사진, 파일을 골라 주세요.");
     }
     return send(roomId, memberId, request, null);
@@ -51,7 +56,7 @@ public class ChatMessageService {
 
   /** 친구의 스토리에 한 답장을 두 사람의 방에 남긴다. 스토리를 볼 수 있는지는 부르는 쪽이 확인한다 */
   public void replyToStory(UUID roomId, UUID memberId, UUID clientMessageId, String content, UUID storyId) {
-    send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null), storyId);
+    send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null, null), storyId);
   }
 
   /** 관리자가 세종캠퍼스 이름으로 보낸다. 같은 clientMessageId로 다시 보내면 false다 */
@@ -128,7 +133,15 @@ public class ChatMessageService {
     if (replyToId != null && messageRepository.findRepliable(memberId, List.of(replyToId)).stream().noneMatch(found -> found.roomId().equals(roomId))) {
       throw new CustomException(ErrorCode.CHAT_REPLY_UNAVAILABLE);
     }
-    UUID id = messageRepository.append(roomId, sender.id(), ChatMessageType.MESSAGE, request.content().strip(), request.clientMessageId());
+    UUID emoticonId = request.emoticonId();
+    if (emoticonId != null) {
+      emoticonService.requireSendable(memberId, emoticonId);
+    }
+    UUID id = messageRepository.append(roomId, sender.id(), ChatMessageType.MESSAGE, emoticonId == null ? request.content().strip() : EMOTICON_CONTENT,
+        request.clientMessageId());
+    if (emoticonId != null) {
+      messageRepository.linkEmoticon(id, emoticonId);
+    }
     if (replyToId != null) {
       messageRepository.linkReply(id, replyToId);
     }

@@ -64,6 +64,7 @@ import 'routes/market_routes.dart';
 import 'routes/meet_routes.dart';
 import 'routes/reviews_routes.dart';
 import 'routes/showcases_routes.dart';
+import 'routes/emoticon_routes.dart';
 import 'routes/study_routes.dart';
 import 'routes/timetable_routes.dart';
 import 'routes/todo_routes.dart';
@@ -212,6 +213,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...campusRoutes(session),
       ...studyRoutes(session),
       ...showcaseRoutes(session),
+      ...emoticonRoutes(session),
       // 게시된 문서와 같은 이름이다
       for (final name in const ['terms', 'privacy', 'account-deletion', 'support'])
         GoRoute(

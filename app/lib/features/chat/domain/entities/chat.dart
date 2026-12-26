@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../../auth/domain/entities/avatar.dart';
+import '../../../emoticon/domain/entities/emoticon.dart';
 
 /// 서버의 ChatMessageType. joined와 left는 들어오고 나간 안내, notice는 방이 딸린 서비스가 남긴 안내다.
 enum ChatMessageType { message, joined, left, notice }
@@ -38,6 +39,8 @@ class ChatReply {
         sender: message.sender,
         content: message.text.isNotEmpty
             ? message.text
+            : message.emoticon != null
+            ? message.content
             : message.photos.isNotEmpty
             ? '사진'
             : message.documents.firstOrNull?.name ?? '',
@@ -52,6 +55,9 @@ class ChatReply {
 
 /// 답장한 스토리. 사라졌거나 지금 볼 수 없으면 모든 값이 null이다. [photo]는 사진을 받을 주소다.
 typedef ChatStory = ({String? id, String? memberId, String? photo});
+
+/// 메시지로 온 이모티콘. 막은 묶음이면 [packId]와 [name], [url]이 null이다.
+typedef SentEmoticon = ({String id, String? packId, String? name, String? url});
 
 class ChatMessage {
   const ChatMessage({
@@ -70,6 +76,7 @@ class ChatMessage {
     this.clientMessageId,
     this.reply,
     this.story,
+    this.emoticon,
   });
 
   final String roomId;
@@ -101,6 +108,9 @@ class ChatMessage {
 
   /// 스토리에 한 답장이 아니면 null이다.
   final ChatStory? story;
+
+  /// 이모티콘 메시지가 아니면 null이다. 이모티콘이면 [content]는 "이모티콘"이고 [text]는 비어 있다.
+  final SentEmoticon? emoticon;
 
   bool get isNote => type != ChatMessageType.message;
 }
@@ -215,6 +225,7 @@ class OutgoingMessage {
     this.documents = const [],
     this.uploadedIds = const [],
     this.reply,
+    this.emoticon,
     this.failed = false,
   });
 
@@ -228,6 +239,9 @@ class OutgoingMessage {
 
   /// 답장할 메시지.
   final ChatReply? reply;
+
+  /// 있으면 글과 파일이 없다.
+  final Emoticon? emoticon;
   final bool failed;
 
   OutgoingMessage copyWith({List<String>? uploadedIds, bool? failed}) => OutgoingMessage(
@@ -237,6 +251,7 @@ class OutgoingMessage {
     documents: documents,
     uploadedIds: uploadedIds ?? this.uploadedIds,
     reply: reply,
+    emoticon: emoticon,
     failed: failed ?? this.failed,
   );
 }

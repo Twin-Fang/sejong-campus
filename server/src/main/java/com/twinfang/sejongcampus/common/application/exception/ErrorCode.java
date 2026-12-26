@@ -192,6 +192,13 @@ public enum ErrorCode {
   ENTRY_MANAGER_ONLY(HttpStatus.FORBIDDEN, "이 행사를 맡은 운영진만 할 수 있어요."),
   ENTRY_GROUP_NAME_TAKEN(HttpStatus.CONFLICT, "같은 이름의 단체가 있어요. 이름을 다시 확인해 주세요."),
   SHOWCASE_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요."),
+  EMOTICON_UNAVAILABLE(HttpStatus.CONFLICT, "지금은 보낼 수 없는 이모티콘이에요. 받은 이모티콘에서 다시 골라 주세요."),
+  EMOTICON_PACK_CLOSED(HttpStatus.GONE, "내려간 이모티콘이에요. 다른 이모티콘을 둘러보세요."),
+  EMOTICON_PACK_CHANGED(HttpStatus.CONFLICT, "그사이 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요."),
+  EMOTICON_PACK_PUBLISHED(HttpStatus.CONFLICT, "공개한 이모티콘은 그대로 두어야 해요. 바꾸고 싶으면 새로 신청해 주세요."),
+  TOO_MANY_EMOTICON_PACKS(HttpStatus.BAD_REQUEST, "이모티콘은 10개까지 신청할 수 있어요. 쓰지 않는 이모티콘을 내린 뒤 다시 신청해 주세요."),
+  EMOTICON_IMAGE_NOT_SQUARE(HttpStatus.BAD_REQUEST, "가로와 세로가 같은 그림을 골라 주세요."),
+  EMOTICON_IMAGE_ANIMATED(HttpStatus.BAD_REQUEST, "움직이지 않는 그림을 골라 주세요."),
   TOO_MANY_INQUIRIES(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 문의를 모두 보냈어요. 내일 다시 보내 주세요."),
   INQUIRY_CHANGED(HttpStatus.CONFLICT, "그사이 다른 관리자가 처리했어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
 
