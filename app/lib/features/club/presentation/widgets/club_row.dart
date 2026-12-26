@@ -43,7 +43,7 @@ class ClubRow extends StatelessWidget {
                               recruitLabel(recruit),
                               if (recruit.status == RecruitStatus.open &&
                                   recruit.endsTime != null &&
-                                  daysLeft(recruit.lastDay!) > 0)
+                                  daysLeft(recruit.endsOn!) > 0)
                                 '${recruitEnd(recruit.endsOn!, recruit.endsTime)}까지',
                             ].join(' · '),
                             style: textTheme.bodyMedium?.copyWith(

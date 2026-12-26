@@ -227,6 +227,6 @@ class _JoinRejectSheetState extends State<JoinRejectSheet> {
     about: '‘이번에는 함께하지 못했어요’라는 결과와 이 글을 학생에게 보여 줘요. 학생은 다시 신청할 수 있어요.',
     actionLabel: '거절하기',
     onAction: () => Navigator.pop(context, _reason.text.trim()),
-    children: [ClubTextArea(label: '학생에게 보낼 글', controller: _reason, maxLength: 200, lines: 3, onChanged: (_) {})],
+    children: [ClubTextArea(label: '학생에게 보낼 글', controller: _reason, maxLength: 200, lines: 4, onChanged: (_) {})],
   );
 }

@@ -14,6 +14,7 @@ import '../../../../core/widgets/qr_code.dart';
 import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../../domain/entities/club_office.dart';
+import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_member_view.dart';
 import '../widgets/club_parts.dart';
@@ -71,25 +72,32 @@ class _ClubInvitePageState extends ConsumerState<ClubInvitePage> with OneRequest
 
   List<Widget> _content(({ClubInvite invite, int joins}) found, MyClubs mine) {
     final (:invite, :joins) = found;
+    final isStaff = mine.gradeIn(widget.id) == ClubGrade.staff;
     final url = invite.path == null ? null : webUrl(invite.path!);
     return [
       const ClubNote('링크를 연 학생이 가입을 신청하면 회장과 부회장이 승인해요.'),
       const ClubNote('승인하기 전에는 공지, 행사, 채팅방, 명부가 보이지 않아요.'),
       const SizedBox(height: AppSpace.s20),
       if (url == null)
-        AppButton(label: '초대 링크 만들기', onPressed: isBusy ? null : () => _create('초대 링크를 만들었어요'))
+        if (isStaff)
+          const ClubNote('회장과 부회장이 초대 링크를 만들면 여기에 보여요.')
+        else
+          AppButton(label: '초대 링크 만들기', onPressed: isBusy ? null : () => _create('초대 링크를 만들었어요'))
       else ...[
-        AppSwitchRow(
-          label: '가입 신청 받기',
-          description: invite.isEnded
-              ? '모집이 끝나서 꺼졌어요. 더 받으려면 다시 켜 주세요.'
-              : invite.isAccepting
-              ? '모집이 끝나면 저절로 꺼져요.'
-              : '켜면 같은 링크로 다시 받을 수 있어요.',
-          padding: EdgeInsets.zero,
-          value: invite.isAccepting,
-          onChanged: isBusy ? null : _change,
-        ),
+        if (isStaff)
+          AppRow(
+            label: invite.isAccepting ? '가입 신청을 받고 있어요' : '지금은 가입 신청을 받지 않아요',
+            description: '${acceptingAbout(invite)}\n회장과 부회장이 바꿀 수 있어요.',
+            padding: EdgeInsets.zero,
+          )
+        else
+          AppSwitchRow(
+            label: '가입 신청 받기',
+            description: acceptingAbout(invite),
+            padding: EdgeInsets.zero,
+            value: invite.isAccepting,
+            onChanged: isBusy ? null : _change,
+          ),
         const SizedBox(height: AppSpace.s20),
         Center(child: QrCode(url, label: '동아리 초대 QR')),
         const SizedBox(height: AppSpace.s16),
@@ -98,7 +106,7 @@ class _ClubInvitePageState extends ConsumerState<ClubInvitePage> with OneRequest
         AppButton(label: '링크 복사하기', onPressed: () => _copy(url)),
         const SizedBox(height: AppSpace.s8),
         AppButton(label: '공유하기', neutral: true, onPressed: () => shareText(url)),
-        ClubButtons([('새로 만들기', isBusy ? null : _renew), ('링크 지우기', isBusy ? null : _drop)]),
+        if (!isStaff) ClubButtons([('새로 만들기', isBusy ? null : _renew), ('링크 지우기', isBusy ? null : _drop)]),
       ],
       if (joins > 0) ...[
         const SizedBox(height: AppSpace.s20),

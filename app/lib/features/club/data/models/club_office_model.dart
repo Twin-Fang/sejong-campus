@@ -123,8 +123,12 @@ RecruitForm recruitFormFromJson(Map<String, dynamic> json) {
 }
 
 /// 서버의 ClubInviteResponse.
-ClubInvite clubInviteFromJson(Map<String, dynamic> json) =>
-    (path: json['path'] as String?, isAccepting: json['closedBy'] == null, isEnded: json['closedBy'] == 'RECRUIT_END');
+ClubInvite clubInviteFromJson(Map<String, dynamic> json) => (
+  path: json['path'] as String?,
+  isAccepting: json['closedBy'] == null,
+  isEnded: json['closedBy'] == 'RECRUIT_END',
+  changesAt: dateFromJson(json['changesAt']),
+);
 
 /// 서버의 ClubJoinRequestsResponse.
 ClubJoinRequests clubJoinRequestsFromJson(Map<String, dynamic> json) => (

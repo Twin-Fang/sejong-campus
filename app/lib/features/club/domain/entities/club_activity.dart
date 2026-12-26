@@ -188,13 +188,15 @@ typedef ClubPollDraft = ({String question, List<String> options, bool multiple, 
 /// 내 가입 신청. [rejectReason]은 거절됐을 때만 있고, 없으면 승인을 기다리고 있다.
 typedef MyJoinRequest = ({DateTime requestedAt, String? rejectReason});
 
-/// 초대 링크를 연 학생이 보는 동아리. [joined]는 이미 부원이거나 운영진인지, [isAccepting]은 지금 가입 신청을 받는지다.
+/// 초대 링크를 연 학생이 보는 동아리. [joined]는 이미 부원이거나 운영진인지, [isAccepting]은 지금 가입 신청을 받는지,
+/// [opensAt]은 모집에 맞춰 다시 받기 시작할 때다.
 typedef ClubInvitation = ({
   String clubId,
   String name,
   ClubImage? logo,
   bool joined,
   bool isAccepting,
+  DateTime? opensAt,
   MyJoinRequest? request,
 });
 
