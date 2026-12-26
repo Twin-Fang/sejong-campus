@@ -14,7 +14,7 @@
 .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; align-items: start; margin-top: 16px; }
 .lists > :first-child { grid-column: 2; }
 .lists > :nth-child(2) { grid-area: 1 / 1; }
-.lists section + section { margin-top: 28px; }
+.lists > :nth-child(3) { grid-column: 1; margin-top: 28px; }
 .rows { margin: 8px 0 0; padding: 0; list-style: none; }
 .rows li + li { border-top: var(--thin); }
 .rows li > * { display: flex; align-items: center; gap: 12px; padding: 14px 0; color: inherit; text-decoration: none; }
@@ -50,7 +50,7 @@
 /* 누를 수 없을 때도 초점을 지킨다. 여는 순간 그대로 Enter를 누를 수 있다 */
 .apply[aria-disabled="true"] { background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral-muted); cursor: default; transform: none; }
 .problem { font-size: var(--font-15); line-height: 23px; font-weight: 600; color: var(--seed-color-fg-critical); }
-.dock .btn { min-height: 52px; }
+.dock .btn { justify-content: center; min-height: 52px; }
 
 /* 당첨 화면 */
 .won { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; align-items: start; margin-top: 8px; }
