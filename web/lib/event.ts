@@ -21,7 +21,7 @@ const wait = (seconds: number) => new Promise((done) => setTimeout(done, seconds
 function retryDelay({ status, reason, retryAfter }: ApiError): number | null {
   if (reason === "ENTRY_CHECK_REQUIRED") return 0;
   if (reason === "ENTRY_NOT_OPEN") return EARLY_SECONDS;
-  // API의 주소가 웹과 달라 브라우저가 Retry-After를 숨길 수 있다. 그때는 서버가 정한 값을 까닭으로 안다
+  // 접속이 끊겼거나 앞단(프록시)이 낸 오류에는 Retry-After가 없다. 그때는 서버가 쓰는 값만큼 기다린다
   return status === 429 || status >= 500 ? retryAfter ?? (reason === "ENTRY_TOO_FAST" ? 10 : 1) : null;
 }
 /** 신청한다. 몰려서 거절되거나 접속이 끊기면 조금씩 어긋나게 몇 번 다시 보낸다. 같은 학생이 여러 번 보내도 서버가 같은 순번을 준다 */
