@@ -1,0 +1,408 @@
+import '../../../auth/domain/entities/avatar.dart';
+import '../../../auth/domain/entities/introduction.dart';
+import '../../../notice/presentation/notice_labels.dart';
+import '../../../review/domain/entities/course_review.dart' show Paged;
+import '../../../search/domain/entities/answer_report_reason.dart';
+import '../../domain/entities/admin.dart';
+import '../../domain/entities/admin_report.dart';
+
+typedef Json = Map<String, dynamic>;
+
+const adminRoot = '/api/app-admin';
+
+DateTime? _at(Object? value) => value == null ? null : DateTime.parse(value as String);
+
+List<Json> _list(Object? value) => (value as List<dynamic>? ?? const []).cast<Json>();
+
+/// 서버의 PagedModel.
+Paged<T> pagedFromJson<T>(Json json, T Function(Json json) read) {
+  final page = json['page'] as Json;
+  return Paged(
+    items: [for (final item in _list(json['content'])) read(item)],
+    total: page['totalElements'] as int,
+    totalPages: page['totalPages'] as int,
+  );
+}
+
+AdminPending pendingFromJson(Json json) {
+  int sum(List<String> names) => names.fold(0, (total, name) => total + (json[name] as int));
+  return (
+    inquiries: sum(['inquiries']),
+    reports: sum([
+      'communityReports',
+      'chatReports',
+      'feedReports',
+      'courseReviewReports',
+      'examReports',
+      'profileReports',
+      'answerReports',
+    ]),
+    clubs: sum(['clubApplications']),
+    showcases: sum(['showcaseApplications']),
+  );
+}
+
+AdminSettings settingsFromJson(Json json) => AdminSettings(
+  values: {
+    for (final setting in _list(json['settings']))
+      setting['key'] as String: (
+        value: setting['value'] as String? ?? '',
+        updatedAt: _at(setting['updatedAt']),
+        updatedBy: setting['updatedBy'] as String?,
+      ),
+  },
+  answeredToday: json['answeredToday'] as int,
+);
+
+AdminPopup popupFromJson(Json json) => AdminPopup(
+  id: json['id'] as String,
+  title: json['title'] as String,
+  body: json['body'] as String,
+  url: json['url'] as String? ?? '',
+  startsAt: DateTime.parse(json['startsAt'] as String),
+  endsAt: DateTime.parse(json['endsAt'] as String),
+  enabled: json['enabled'] as bool,
+);
+
+Json popupToJson({
+  required String title,
+  required String body,
+  required DateTime startsAt,
+  required DateTime endsAt,
+  String url = '',
+  bool enabled = true,
+}) => {
+  'title': title,
+  'body': body,
+  'url': url,
+  'startsAt': startsAt.toUtc().toIso8601String(),
+  'endsAt': endsAt.toUtc().toIso8601String(),
+  'enabled': enabled,
+};
+
+AdminPerson _personFromJson(Json json) =>
+    (name: json['name'] as String, studentId: json['studentId'] as String, major: json['major'] as String?);
+
+// 학생이 지운 글에 남긴 파일은 웹 관리자의 주소로 온다. 앱에서는 앱 관리자의 주소로 받는다
+AdminFile _fileFromJson(Json json, String root) {
+  final url = json['url'] as String?;
+  return (
+    name: json['originalName'] as String,
+    contentType: json['contentType'] as String,
+    sizeBytes: json['sizeBytes'] as int,
+    path: url == null ? '$root/${json['id']}/content' : url.replaceFirst('/api/admin/files/', '$adminRoot/files/'),
+  );
+}
+
+AdminInquiry inquiryFromJson(Json json) {
+  final inquiry = json['inquiry'] as Json, id = inquiry['id'] as String;
+  return AdminInquiry(
+    id: id,
+    typeLabel: inquiry['type'] == 'BUG' ? '오류 제보' : '문의',
+    content: inquiry['content'] as String,
+    state: InquiryState.values.firstWhere((state) => state.code == inquiry['status']),
+    images: [for (final file in _list(inquiry['images'])) _fileFromJson(file, '$adminRoot/inquiries/$id/images')],
+    answer: inquiry['answer'] as String?,
+    createdAt: DateTime.parse(inquiry['createdAt'] as String),
+    sender: _personFromJson(json['sender'] as Json),
+    environment: [?json['device'] as String?, ?json['client'] as String?].join(' · '),
+    screen: json['screen'] as String?,
+    handledBy: json['handledBy'] as String?,
+    handledAt: _at(json['handledAt']),
+    version: json['version'] as int,
+  );
+}
+
+ClubApplication clubApplicationFromJson(Json json) => ClubApplication(
+  id: json['id'] as String,
+  clubName: json['clubName'] as String,
+  student: (
+    name: json['memberName'] as String,
+    studentId: json['studentId'] as String,
+    major: json['major'] as String?,
+  ),
+  gradeCode: json['grade'] as String?,
+  role: json['role'] as String? ?? '',
+  president: json['presidentName'] as String?,
+  evidence: json['evidence'] as String,
+  createdAt: DateTime.parse(json['createdAt'] as String),
+);
+
+ShowcaseApplication showcaseFromJson(Json json) {
+  final showcase = json['showcase'] as Json;
+  return ShowcaseApplication(
+    id: showcase['id'] as String,
+    name: showcase['name'] as String,
+    categoryCode: showcase['category'] as String,
+    summary: showcase['summary'] as String,
+    description: showcase['description'] as String,
+    maker: showcase['maker'] as String,
+    urls: [?showcase['webUrl'] as String?, ?showcase['appUrl'] as String?],
+    imageUrl: (showcase['image'] as Json?)?['url'] as String?,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    version: json['version'] as int,
+  );
+}
+
+const _reasons = {
+  'ABUSE': '욕설이나 비방',
+  'SEXUAL': '음란한 내용',
+  'SPAM': '광고나 도배',
+  'PRIVACY': '개인정보 노출',
+  'PROHIBITED_TRADE': '금지된 거래',
+  'OTHER': '다른 이유',
+};
+const _displays = {'ANONYMOUS': '익명으로 썼어요', 'PARTIAL': '이름을 가리고 썼어요', 'FULL': '이름을 공개하고 썼어요'};
+const _rooms = {
+  'MARKET_DIRECT': '장터 1:1 채팅',
+  'MARKET_GROUP': '장터 단체 채팅',
+  'CLUB_GROUP': '동아리 채팅',
+  'CLUB_LEADER_GROUP': '동아리 회장단 채팅',
+  'FRIEND_DIRECT': '친구 1:1 채팅',
+  'COURSE_GROUP': '과목 채팅',
+  'TEAM_GROUP': '팀 채팅',
+};
+const _feedTargets = {'FEED_POST': '글', 'FEED_COMMENT': '댓글', 'STORY': '스토리'};
+
+/// 신고 목록의 한 줄. [isHandled]는 처리한 목록에서 받았는지다.
+AdminReport reportFromJson(ReportKind kind, Json json, {required bool isHandled}) => switch (kind) {
+  ReportKind.community => _communityReport(json, isHandled),
+  ReportKind.chat => _chatReport(json, isHandled),
+  ReportKind.feed => _feedReport(json, isHandled),
+  ReportKind.courseReview => _courseReviewReport(json, isHandled),
+  ReportKind.exam => _examReport(json, isHandled),
+  ReportKind.profile => _profileReport(json, isHandled),
+  ReportKind.answer => _answerReport(json, isHandled),
+};
+
+String? _reporter(Object? json) => json == null ? null : _nameAndNumber(_personFromJson(json as Json));
+
+String _nameAndNumber(AdminPerson person) => '${person.name} · ${person.studentId}';
+
+// 강의평과 족보는 까닭을 이미 글로 준다
+List<ReportReason> _reasonsFrom(Json json) => [
+  for (final report in _list(json['reports']))
+    (
+      label: _reasons[report['reason']] ?? report['reason'] as String,
+      detail: report['detail'] as String? ?? '',
+      at: DateTime.parse(report['createdAt'] as String),
+      by: _reporter(report['reporter']),
+    ),
+];
+
+({AdminPerson? person, String note, ({String now, String past})? suspension}) _authorFrom(Object? value) {
+  if (value == null) return (person: null, note: '', suspension: null);
+  final json = value as Json;
+  final until = _at(json['suspendedUntil']), past = json['pastSuspensions'] as int;
+  return (
+    person: _personFromJson(json),
+    note: _displays[json['display']] ?? '',
+    suspension: (
+      now: json['suspended'] != true
+          ? '지금은 없어요'
+          : until == null
+          ? '기한 없이 글, 댓글, 채팅을 쓸 수 없어요'
+          : '${monthDay(seoulTime(until))}까지 글, 댓글, 채팅을 쓸 수 없어요',
+      past: past == 0 ? '' : '전에 $past번 받았어요',
+    ),
+  );
+}
+
+AdminReport _communityReport(Json json, bool isHandled) {
+  final id = json['id'] as String, target = json['target'] as String, author = _authorFrom(json['author']);
+  final path = '$adminRoot/reports/community/$target/$id';
+  return AdminReport(
+    kind: ReportKind.community,
+    id: id,
+    handlePath: path,
+    place: '${json['boardName']} · ${target == 'POST' ? '글' : '댓글'}',
+    title: json['title'] as String? ?? '',
+    content: json['content'] as String? ?? '',
+    files: [for (final file in _list(json['files'])) _fileFromJson(file, '$path/files')],
+    author: author.person,
+    authorNote: author.note,
+    suspension: author.suspension,
+    reasons: _reasonsFrom(json),
+    isHidden: json['hidden'] as bool,
+    isDeleted: json['deletedAt'] != null,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    handledBy: json['handledBy'] as String?,
+    handledAt: _at(json['handledAt']),
+    isHandled: isHandled,
+  );
+}
+
+AdminReport _chatReport(Json json, bool isHandled) {
+  final id = json['id'] as String, author = _authorFrom(json['author']), path = '$adminRoot/reports/chat/$id';
+  return AdminReport(
+    kind: ReportKind.chat,
+    id: id,
+    handlePath: path,
+    place: '${_rooms[json['kind']] ?? '채팅'} · ${json['title'] ?? '메시지'}',
+    title: '',
+    content: json['content'] as String? ?? '',
+    files: [for (final file in _list(json['files'])) _fileFromJson(file, '$path/files')],
+    author: author.person,
+    authorNote: author.note,
+    suspension: author.suspension,
+    reasons: _reasonsFrom(json),
+    isHidden: json['hidden'] as bool,
+    isDeleted: false,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    handledBy: json['handledBy'] as String?,
+    handledAt: _at(json['handledAt']),
+    isHandled: isHandled,
+  );
+}
+
+AdminReport _feedReport(Json json, bool isHandled) {
+  final id = json['id'] as String, target = json['target'] as String, author = _authorFrom(json['author']);
+  final path = '$adminRoot/reports/feed/$target/$id';
+  return AdminReport(
+    kind: ReportKind.feed,
+    id: id,
+    handlePath: path,
+    place: '피드 · ${_feedTargets[target]}${json['audience'] == 'FRIENDS' ? ' · 친구에게만' : ''}',
+    title: '',
+    content: json['content'] as String? ?? '',
+    files: [for (final file in _list(json['files'])) _fileFromJson(file, '$path/files')],
+    author: author.person,
+    authorNote: '',
+    suspension: author.suspension,
+    reasons: _reasonsFrom(json),
+    isHidden: json['hidden'] as bool,
+    isDeleted: json['deletedAt'] != null,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    handledBy: json['handledBy'] as String?,
+    handledAt: _at(json['handledAt']),
+    isHandled: isHandled,
+  );
+}
+
+AdminReport _courseReviewReport(Json json, bool isHandled) {
+  final hiddenAt = _at(json['hiddenAt']), id = json['id'] as String;
+  return AdminReport(
+    kind: ReportKind.courseReview,
+    id: id,
+    handlePath: '$adminRoot/reports/course-reviews/$id',
+    place: '${json['courseName']} · ${json['instructor']} · ${json['rating']}점',
+    title: '',
+    content: json['content'] as String? ?? '',
+    files: const [],
+    author: (name: json['name'] as String, studentId: json['studentId'] as String, major: null),
+    authorNote: '',
+    suspension: null,
+    reasons: _reasonsFrom(json),
+    isHidden: hiddenAt != null,
+    isDeleted: json['deletedAt'] != null,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    handledBy: json['hiddenBy'] as String?,
+    handledAt: hiddenAt,
+    isHandled: isHandled,
+  );
+}
+
+AdminReport _examReport(Json json, bool isHandled) {
+  final exam = json['exam'] as Json, id = exam['id'] as String, path = '$adminRoot/reports/exams/$id';
+  // 판매자는 "이름 · 학번"으로 온다
+  final seller = (json['seller'] as String?)?.split(' · ');
+  return AdminReport(
+    kind: ReportKind.exam,
+    id: id,
+    handlePath: path,
+    place: '${exam['instructor']} · ${exam['termName']} · ${exam['salesCount']}명이 샀어요',
+    title: exam['courseName'] as String,
+    content: json['description'] as String? ?? '',
+    files: [for (final file in _list(json['files'])) _fileFromJson(file, '$path/files')],
+    author: seller == null ? null : (name: seller.first, studentId: seller.last, major: null),
+    authorNote: '',
+    suspension: null,
+    reasons: [
+      for (final takedown in _list(json['takedowns']))
+        (
+          label: '저작권 삭제 요청',
+          detail: takedown['reason'] as String,
+          at: DateTime.parse(takedown['createdAt'] as String),
+          by: takedown['name'] as String,
+        ),
+      ..._reasonsFrom(json),
+    ],
+    isHidden: exam['hidden'] as bool,
+    isDeleted: false,
+    createdAt: DateTime.parse(exam['createdAt'] as String),
+    handledBy: json['handledBy'] as String?,
+    handledAt: _at(json['removedAt']),
+    isHandled: isHandled,
+  );
+}
+
+AdminReport _profileReport(Json json, bool isHandled) {
+  final introduction = json['introduction'] as Json?, id = json['memberId'] as String;
+  final reasons = _reasonsFrom(json);
+  return AdminReport(
+    kind: ReportKind.profile,
+    id: id,
+    handlePath: '$adminRoot/reports/profiles/$id',
+    place: '프로필',
+    title: introduction?['headline'] as String? ?? '',
+    content: [
+      introduction?['about'] as String? ?? '',
+      for (final link in ProfileLink.values) ?introduction?[link.name] as String?,
+    ].where((line) => line.isNotEmpty).join('\n'),
+    files: const [],
+    author: _personFromJson(json),
+    authorNote: '',
+    suspension: null,
+    reasons: reasons,
+    isHidden: json['hidden'] as bool,
+    isDeleted: false,
+    // 프로필은 쓴 때가 따로 없어 신고한 때로 줄을 세운다
+    createdAt: reasons.isEmpty ? _at(json['handledAt']) ?? DateTime.now() : reasons.last.at,
+    handledBy: json['handledBy'] as String?,
+    handledAt: _at(json['handledAt']),
+    avatar: Avatar.of(json['avatar']),
+    isHandled: isHandled,
+  );
+}
+
+AdminReport _answerReport(Json json, bool isHandled) {
+  final question = json['question'] as Json, id = question['id'] as String;
+  final reported = DateTime.parse(json['reportedAt'] as String);
+  final reason = AnswerReportReason.values.asNameMap()[(json['reason'] as String).toLowerCase()];
+  return AdminReport(
+    kind: ReportKind.answer,
+    id: id,
+    handlePath: '$adminRoot/reports/answers/$id',
+    place: 'AI 답변',
+    title: question['question'] as String,
+    content: [for (final sentence in _list((question['response'] as Json?)?['sentences'])) sentence['text'] as String]
+        .join('\n'),
+    files: const [],
+    author: (name: question['name'] as String, studentId: question['studentId'] as String, major: null),
+    authorNote: '',
+    suspension: null,
+    reasons: [(label: reason?.label ?? '다른 이유예요', detail: '', at: reported, by: null)],
+    isHidden: false,
+    isDeleted: false,
+    createdAt: DateTime.parse(question['askedAt'] as String),
+    handledBy: json['handledBy'] as String?,
+    handledAt: _at(json['handledAt']),
+    isHandled: isHandled,
+    isDismissed: json['status'] == 'DISMISSED',
+  );
+}
+
+List<NearbyMessage> _messagesFrom(Object? json) => [
+  for (final message in _list(json))
+    (
+      text: [
+        if ((message['content'] as String? ?? '').isNotEmpty) message['content'] as String,
+        if (message['photoCount'] case final int count when count > 0) '사진 $count장',
+        if (message['documentCount'] case final int count when count > 0) '파일 $count개',
+      ].join('\n'),
+      isReported: message['sender'] == 'REPORTED',
+    ),
+];
+
+({List<NearbyMessage> before, List<NearbyMessage> after}) nearbyFromJson(Json json) =>
+    (before: _messagesFrom(json['before']), after: _messagesFrom(json['after']));

@@ -20,6 +20,7 @@ const _webPaths = {
 };
 
 final _meetInvite = RegExp('${RegExp.escape(webUrl('/meets/join?code='))}[A-Za-z0-9_-]+');
+const _adminHome = '/admin';
 final _feedPath = RegExp('^/community/(feed|stories)/');
 
 /// QR과 초대 링크에 담는 우리 서비스의 주소. [path]는 서버가 준 화면의 주소다.
@@ -88,6 +89,11 @@ bool openScreen(GoRouter router, String path, {String? behind}) {
       router.push(location);
     });
     return true;
+  }
+  // 관리 화면은 뒤로 가면 관리의 첫 화면이 나오게 그 위에 쌓는다
+  if (location.startsWith('$_adminHome/') &&
+      !router.routerDelegate.currentConfiguration.matches.any((match) => match.matchedLocation == _adminHome)) {
+    router.push(_adminHome);
   }
   // 하단 메뉴의 탭은 위에 쌓지 않고 옮겨 간다
   found.matches.first is ShellRouteMatch ? router.go(location) : router.push(location);

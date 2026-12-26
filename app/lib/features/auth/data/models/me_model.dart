@@ -42,6 +42,7 @@ Me meFromJson(Map<String, dynamic> json) {
     profileHidden: json['profileHidden'] as bool? ?? false,
     homeLayout: homeLayout == null ? null : homeLayoutFromJson(homeLayout),
     searchable: json['searchable'] as bool? ?? true,
+    appAdmin: json['appAdmin'] as bool? ?? false,
   );
 }
 

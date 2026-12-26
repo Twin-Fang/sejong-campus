@@ -17,6 +17,8 @@ import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
 import 'core/theme/app_theme.dart';
+import 'features/app_admin/presentation/admin_lock.dart';
+import 'features/app_admin/presentation/widgets/admin_cover.dart';
 import 'features/app_status/presentation/widgets/app_gate.dart';
 import 'features/auth/domain/entities/avatar.dart';
 import 'features/chat/presentation/providers/chat_rooms_provider.dart';
@@ -98,7 +100,12 @@ class SejongCampusApp extends ConsumerWidget {
           value: systemBarStyle,
           child: NoticeHost(
             child: SplashOverlay(
-              child: GateZoom(child: AppGate(child: child!)),
+              child: GateZoom(
+                child: AppGate(
+                  onOpenAdmin: () => router.push(adminHome),
+                  child: AdminCover(router: router, child: child!),
+                ),
+              ),
             ),
           ),
         ),
