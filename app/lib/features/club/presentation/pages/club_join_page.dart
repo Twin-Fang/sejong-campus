@@ -5,11 +5,12 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../widgets/club_form.dart' show leaveTo;
 import '../widgets/club_invitation_view.dart';
 
-/// 동아리의 초대 링크를 연 화면.
+/// 동아리의 초대 링크([code])를 열거나, 내 가입 신청의 결과 알림([clubId])에서 연 화면.
 class ClubJoinPage extends StatelessWidget {
-  const ClubJoinPage({super.key, required this.code});
+  const ClubJoinPage({super.key, this.code, this.clubId});
 
-  final String code;
+  final String? code;
+  final String? clubId;
 
   @override
   Widget build(BuildContext context) => BackScaffold(
@@ -17,8 +18,9 @@ class ClubJoinPage extends StatelessWidget {
     body: Center(
       child: ClubInvitationView(
         code: code,
+        clubId: clubId,
         onClose: () => leaveTo(context, '/clubs'),
-        onOpen: (clubId) => context.pushReplacement('/clubs/$clubId'),
+        onOpen: (path) => path == myClubsPath ? context.go(path) : context.pushReplacement(path),
       ),
     ),
   );

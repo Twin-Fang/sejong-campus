@@ -114,10 +114,7 @@ class _Detail extends ConsumerWidget {
               for (final post in live) ...[
                 ClubHeading(post.title),
                 Text(
-                  [
-                    recruitLabel(post.recruit!),
-                    if (post.endsOn != null) periodLabel(post.startsOn, post.endsOn),
-                  ].join(' · '),
+                  [recruitLabel(post.recruit!), if (post.endsOn != null) recruitPeriod(post.recruit!)].join(' · '),
                   style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.bold, color: context.colors.fgBrand),
                 ),
                 _PostBody(post),
@@ -153,7 +150,7 @@ class _Detail extends ConsumerWidget {
                 ),
               if (past.isNotEmpty) const ClubHeading('지난 모집'),
               for (final post in past)
-                _FoldedPost(post, when: '${post.startsOn!.year}년 ${periodLabel(post.startsOn, post.endsOn)}'),
+                _FoldedPost(post, when: '${post.startsOn!.year}년 ${recruitPeriod(post.recruit!)}'),
               if (sourceUrl != null && club.checkedOn != null) ...[
                 const SizedBox(height: AppSpace.s28),
                 Text(

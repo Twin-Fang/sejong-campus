@@ -12,7 +12,6 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../auth/presentation/keeps_draft.dart';
-import '../../../notice/presentation/notice_labels.dart';
 import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../../domain/entities/club_office.dart';
@@ -118,9 +117,7 @@ class _ClubRecruitPageState extends ConsumerState<ClubRecruitPage> with OneReque
   String _stateOf(RecruitForm form) {
     if (form.application case final application?) return resultLabel(application.result);
     if (form.joined) return '이미 이 동아리의 부원이에요';
-    return form.recruit.status == RecruitStatus.upcoming
-        ? '${monthDay(form.recruit.startsOn)}부터 지원할 수 있어요'
-        : '모집이 끝났어요';
+    return form.recruit.status == RecruitStatus.upcoming ? '${recruitStart(form.recruit)}부터 지원할 수 있어요' : '모집이 끝났어요';
   }
 }
 
@@ -152,7 +149,7 @@ class ClubRecruitEditPage extends ConsumerWidget {
 
 List<Widget> recruitHead(BuildContext context, RecruitForm form) => [
   Semantics(header: true, child: Text(keepWords(form.title), style: Theme.of(context).textTheme.headlineMedium)),
-  ClubNote('${form.clubName} · ${recruitPeriod(form.recruit.startsOn, form.recruit.endsOn)}'),
+  ClubNote('${form.clubName} · ${recruitPeriod(form.recruit)}'),
 ];
 
 List<Widget> applicantInfo(RecruitForm form) => [

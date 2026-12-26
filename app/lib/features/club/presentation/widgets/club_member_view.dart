@@ -20,6 +20,7 @@ class ClubMemberView<T> extends ConsumerWidget {
     required this.what,
     required this.provider,
     required this.builder,
+    this.bottom,
   });
 
   final String title;
@@ -29,6 +30,9 @@ class ClubMemberView<T> extends ConsumerWidget {
   final ProviderBase<AsyncValue<T>> provider;
   final List<Widget> Function(T data, MyClubs mine) builder;
 
+  /// 스크롤해도 아래에 남는 버튼. null을 주면 그리지 않는다.
+  final Widget? Function(T data)? bottom;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(provider), mine = ref.watch(myClubsProvider);
@@ -37,18 +41,26 @@ class ClubMemberView<T> extends ConsumerWidget {
       title: title,
       body: switch ((data, mine)) {
         // 보는 동안 부원에서 빠졌으면 앞서 받은 것을 보이지 않는다
-        (AsyncValue(value: final data?, hasError: false), AsyncValue(value: final mine?)) => RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(provider);
-            ref.invalidate(myClubsProvider);
-            await ref.read(myClubsProvider.future).then((_) {}, onError: (_) {});
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpace.s20),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: builder(data, mine),
-          ),
+        (AsyncValue(value: final data?, hasError: false), AsyncValue(value: final mine?)) => Column(
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(provider);
+                  ref.invalidate(myClubsProvider);
+                  await ref.read(myClubsProvider.future).then((_) {}, onError: (_) {});
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(AppSpace.s20),
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  children: builder(data, mine),
+                ),
+              ),
+            ),
+            if (bottom?.call(data) case final bottom?)
+              Padding(padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12), child: bottom),
+          ],
         ),
         _ when error is AppException && const {400, 404}.contains(error.statusCode) => MessageView(
           scene: SolidScene.lost,

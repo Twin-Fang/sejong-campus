@@ -15,6 +15,15 @@ DateTime? dateFromJson(Object? value) => value == null ? null : DateTime.parse(v
 RecruitStatus recruitStatusFromJson(Object? value) =>
     _recruitStatuses[(value as String).toLowerCase()] ?? RecruitStatus.closed;
 
+/// 모집 상태와 기간. 상태의 이름은 응답마다 달라 따로 받는다.
+ClubRecruit recruitFromJson(Object? status, Map<String, dynamic> json) => ClubRecruit(
+  status: recruitStatusFromJson(status),
+  startsOn: dateFromJson(json['startsOn'])!,
+  startsTime: json['startsTime'] as String?,
+  endsOn: dateFromJson(json['endsOn']),
+  endsTime: json['endsTime'] as String?,
+);
+
 /// 없으면 부원이라 null이고, 모르는 권한이면 가장 적은 권한으로 본다.
 ClubGrade? gradeFromJson(Object? value) => value == null ? null : _grades[value] ?? ClubGrade.staff;
 
@@ -42,13 +51,7 @@ ClubSummary clubSummaryFromJson(Map<String, dynamic> json) {
     room: json['room'] as String?,
     summary: json['summary'] as String?,
     logo: imageFromJson(json['logo']),
-    recruit: recruit == null
-        ? null
-        : ClubRecruit(
-            status: recruitStatusFromJson(recruit['status']),
-            startsOn: dateFromJson(recruit['startsOn'])!,
-            endsOn: dateFromJson(recruit['endsOn']),
-          ),
+    recruit: recruit == null ? null : recruitFromJson(recruit['status'], recruit),
   );
 }
 
@@ -66,17 +69,14 @@ Club clubFromJson(Map<String, dynamic> json) => Club(
 
 ClubPost _postFromJson(Map<String, dynamic> json) {
   final status = json['recruitStatus'] as String?;
-  final startsOn = dateFromJson(json['startsOn']), endsOn = dateFromJson(json['endsOn']);
   return ClubPost(
     id: json['id'] as String,
     type: _postTypes[(json['type'] as String).toLowerCase()]!,
     title: json['title'] as String,
     content: json['content'] as String,
-    startsOn: startsOn,
-    endsOn: endsOn,
-    recruit: status == null
-        ? null
-        : ClubRecruit(status: recruitStatusFromJson(status), startsOn: startsOn!, endsOn: endsOn),
+    startsOn: dateFromJson(json['startsOn']),
+    endsOn: dateFromJson(json['endsOn']),
+    recruit: status == null ? null : recruitFromJson(status, json),
     target: json['target'] as String?,
     applyMethod: json['applyMethod'] as String?,
     linkUrl: json['linkUrl'] as String?,
@@ -97,6 +97,14 @@ MyClubs myClubsFromJson(Map<String, dynamic> json) => MyClubs(
   joined: [
     for (final row in (json['joined'] as List).cast<Map<String, dynamic>>())
       (clubId: row['clubId'] as String, name: row['name'] as String),
+  ],
+  waiting: [
+    for (final row in (json['waiting'] as List).cast<Map<String, dynamic>>())
+      (
+        clubId: row['clubId'] as String,
+        name: row['name'] as String,
+        requestedAt: DateTime.parse(row['requestedAt'] as String),
+      ),
   ],
   managed: [
     for (final row in (json['managed'] as List).cast<Map<String, dynamic>>())
@@ -165,7 +173,9 @@ Map<String, dynamic> postJson(ClubPostDraft draft) => {
   'title': draft.title,
   'content': draft.content,
   'startsOn': _day(draft.startsOn),
+  'startsTime': draft.startsTime,
   'endsOn': _day(draft.endsOn),
+  'endsTime': draft.endsTime,
   'target': filled(draft.target),
   'applyMethod': filled(draft.applyMethod),
   'linkUrl': filled(draft.linkUrl),

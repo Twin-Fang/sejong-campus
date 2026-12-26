@@ -89,7 +89,7 @@ class _QrScanPageState extends State<QrScanPage> {
         '/clubs/join' => ClubInvitationView(
           code: code,
           onClose: () => Navigator.pop(sheet),
-          onOpen: (clubId) => Navigator.pop(sheet, '/clubs/$clubId'),
+          onOpen: (path) => Navigator.pop(sheet, path),
         ),
         _ => InvitationView(
           code: code,
@@ -101,7 +101,13 @@ class _QrScanPageState extends State<QrScanPage> {
     if (!mounted) return;
     if (next != null) {
       // 이 화면은 친구 화면에서 열려, 친구 목록은 뒤로 가면 있다
-      next == '/friends' && context.canPop() ? context.pop() : context.pushReplacement(next);
+      if (next == '/friends' && context.canPop()) {
+        context.pop();
+      } else if (next == myClubsPath) {
+        context.go(next);
+      } else {
+        context.pushReplacement(next);
+      }
       return;
     }
     _asking = false;

@@ -18,6 +18,7 @@ import '../widgets/club_fields.dart';
 import '../widgets/club_member_view.dart';
 import '../widgets/club_parts.dart';
 import '../widgets/club_search_field.dart';
+import '../widgets/join_requests.dart';
 import '../widgets/roster_entry_sheet.dart';
 
 /// 부원과 명부. 고칠 점이 있는 사람이 먼저다.
@@ -33,6 +34,9 @@ class ClubRosterPage extends ConsumerStatefulWidget {
 class _ClubRosterPageState extends ConsumerState<ClubRosterPage> with OneRequest {
   final _query = TextEditingController(), _studentIds = TextEditingController();
   ClubMembersAdded? _added;
+
+  /// 여러 명을 고르는 동안 고른 가입 신청의 id. 고르고 있지 않으면 null이다.
+  Set<String>? _picked;
 
   @override
   void dispose() {
@@ -53,7 +57,7 @@ class _ClubRosterPageState extends ConsumerState<ClubRosterPage> with OneRequest
     await send(() async => asked = await ref.read(clubOfficeRepositoryProvider).askRoster(widget.id));
     if (asked == null || !mounted) return;
     showNotice(context, '$asked명에게 확인을 부탁했어요');
-    ref.invalidate(clubRosterProvider(widget.id));
+    refreshPeople(ref, widget.id);
   }
 
   Future<void> _download() => send(() async {
@@ -82,10 +86,85 @@ class _ClubRosterPageState extends ConsumerState<ClubRosterPage> with OneRequest
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ClubMemberView(title: '부원과 명부', what: '명부를', provider: clubRosterProvider(widget.id), builder: _content);
+  Widget build(BuildContext context) => ClubMemberView(
+    title: '부원과 명부',
+    what: '명부를',
+    provider: clubPeopleProvider(widget.id),
+    builder: _content,
+    bottom: (found) => _picked == null || found.joins.requests.isEmpty ? null : _pickedButtons(found.joins),
+  );
 
-  List<Widget> _content(ClubRoster roster, MyClubs mine) {
+  /// 고른 신청. 처리하고 다시 받으면 이미 없는 신청은 빠진다.
+  Widget _pickedButtons(ClubJoinRequests joins) {
+    final chosen = [
+      for (final it in joins.requests)
+        if (_picked!.contains(it.id)) it,
+    ];
+    final count = chosen.isEmpty ? '' : '${chosen.length}명 ';
+    return JoinButtons(
+      rejectLabel: '$count거절하기',
+      approveLabel: '$count승인하기',
+      onReject: isBusy || chosen.isEmpty ? null : () => _reject(chosen, joins.rejectReason),
+      onApprove: isBusy || chosen.isEmpty ? null : () => _approve(chosen),
+    );
+  }
+
+  Future<void> _handle(
+    List<ClubJoinRequest> requests,
+    String did,
+    Future<int> Function(List<String> ids) action,
+  ) async {
+    int? handled;
+    await send(() async => handled = await action([for (final it in requests) it.id]));
+    if (!mounted) return;
+    // 이미 처리한 신청이면 실패해도 목록을 다시 받는다
+    setState(() => _picked = null);
+    refreshPeople(ref, widget.id);
+    if (handled case final count?) {
+      showNotice(context, '${count == requests.length ? joinNames(requests) : '$count명'}을 $did했어요');
+    }
+  }
+
+  Future<void> _approve(List<ClubJoinRequest> requests) =>
+      _handle(requests, '승인', (ids) => ref.read(clubOfficeRepositoryProvider).approveJoin(widget.id, ids));
+
+  Future<void> _approveAll(List<ClubJoinRequest> requests) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: '${requests.length}명을 모두 승인할까요?',
+      message: '승인하면 바로 부원이 돼서 공지, 행사, 채팅방을 볼 수 있어요.',
+      confirmLabel: '모두 승인하기',
+    );
+    if (confirmed) await _approve(requests);
+  }
+
+  Future<void> _reject(List<ClubJoinRequest> requests, String initial) async {
+    final reason = await showAppBottomSheet<String>(
+      context,
+      builder: (_) => JoinRejectSheet(names: joinNames(requests), reason: initial),
+    );
+    if (reason == null || !mounted) return;
+    await _handle(requests, '거절', (ids) => ref.read(clubOfficeRepositoryProvider).rejectJoin(widget.id, ids, reason));
+  }
+
+  List<Widget> _content(({ClubRoster roster, ClubJoinRequests joins}) found, MyClubs mine) => [
+    if (found.joins.requests.isNotEmpty || found.joins.isAccepting) ...[
+      JoinRequests(
+        requests: found.joins.requests,
+        isLeader: mine.gradeIn(widget.id) != ClubGrade.staff,
+        isBusy: isBusy,
+        picked: _picked,
+        onPicked: (picked) => setState(() => _picked = picked),
+        onApprove: (it) => _approve([it]),
+        onReject: (it) => _reject([it], found.joins.rejectReason),
+        onApproveAll: () => _approveAll(found.joins.requests),
+      ),
+      const ClubHeading('부원'),
+    ],
+    ..._roster(found.roster),
+  ];
+
+  List<Widget> _roster(ClubRoster roster) {
     final (:unconfirmed, :corrections, :entries, :excluded, :askedOn) = roster;
     final waiting = entries.where((it) => !it.confirmed && it.correction == null).length;
     final matches = searchMatcher(_query.text);
@@ -144,7 +223,7 @@ class _ClubRosterPageState extends ConsumerState<ClubRosterPage> with OneRequest
     final studentIds = studentIdsOf(_studentIds.text);
     return [
       const ClubHeading('학번으로 부원 넣기'),
-      const ClubNote('여러 명이면 학번을 줄을 바꾸거나 쉼표로 나눠 붙여 넣어 보세요.'),
+      const ClubNote('여러 명이면 학번을 줄을 바꾸거나 쉼표로 나눠 붙여 넣어 보세요. 승인 없이 바로 부원이 돼요.'),
       const SizedBox(height: AppSpace.s8),
       ClubTextArea(label: '학번', controller: _studentIds, maxLength: 10000, lines: 3, onChanged: (_) => setState(() {})),
       const SizedBox(height: AppSpace.s12),
