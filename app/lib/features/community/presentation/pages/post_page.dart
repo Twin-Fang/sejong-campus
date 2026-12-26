@@ -194,6 +194,8 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
     switch (post.boardId) {
       case marketBoardId:
         context.push('/market/${post.id}/edit');
+      case gatherBoardId:
+        context.push('/community/gather/${post.id}/edit');
       case labBoardId:
         context.push('/graduate/recruits/${post.id}/edit');
       default:

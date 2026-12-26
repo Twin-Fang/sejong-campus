@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.chat.application.service;
 
 import com.twinfang.sejongcampus.chat.application.dto.request.ChatMessageRequest;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatGameResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessagesResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageSaved;
@@ -57,6 +58,12 @@ public class ChatMessageService {
   /** 친구의 스토리에 한 답장을 두 사람의 방에 남긴다. 스토리를 볼 수 있는지는 부르는 쪽이 확인한다 */
   public void replyToStory(UUID roomId, UUID memberId, UUID clientMessageId, String content, UUID storyId) {
     send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null, null), storyId);
+  }
+
+  /** 미니게임의 방이나 결과를 남긴다. 다시 보내면 처음 것만 남는다 */
+  public void sendGame(UUID roomId, UUID memberId, UUID clientMessageId, String content, ChatGameResponse game) {
+    ChatMessageResponse sent = send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null, null), null);
+    messageRepository.linkGame(sent.id(), game);
   }
 
   /** 관리자가 세종캠퍼스 이름으로 보낸다. 같은 clientMessageId로 다시 보내면 false다 */

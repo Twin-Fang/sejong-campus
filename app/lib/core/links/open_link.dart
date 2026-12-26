@@ -12,6 +12,7 @@ const _ourHost = 'www.sejong-campus.chuseok22.com';
 const _webPaths = {
   '/community/boards': '/community?tab=boards',
   '/community/mine': '/community/activity',
+  '/community/mine?tab=gather': '/community/activity?tab=gather',
   '/community?tab=activity': '/community/activity',
   '/classrooms/reading': '/reading-rooms',
   '/me#grades': '/study/grades',

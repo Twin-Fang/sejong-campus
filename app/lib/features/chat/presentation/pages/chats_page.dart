@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_line_tabs.dart';
+import '../../../../core/widgets/app_scroll_tabs.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -89,6 +89,7 @@ class _ChatsViewState extends ConsumerState<ChatsView> {
     final (title, message, label, path) = switch (_domain) {
       ChatDomain.course => ('같은 분반 학생과 이야기해 보세요', '내 과목에서 과목 채팅방에 들어갈 수 있어요.', '내 과목 보기', '/courses'),
       ChatDomain.friend => ('친구와 이야기해 보세요', '친구를 추가하면 연락처를 몰라도 대화할 수 있어요.', '친구 보기', '/friends'),
+      ChatDomain.gather => ('함께하는 학생과 나눈 이야기가 여기에 모여요', '밥, 택시, 팀플을 같이할 사람을 찾아보세요.', '같이 하기 보기', '/community/gather'),
       ChatDomain.market => ('거래하면서 나눈 이야기가 여기에 모여요', '마음에 드는 물건을 찾아 말을 걸어 보세요.', '장터 보기', '/market'),
       ChatDomain.club => ('동아리 사람들과 나눈 이야기가 여기에 모여요', '내 동아리에서 채팅방에 들어가 보세요.', '내 동아리 보기', '/clubs/mine'),
       _ => ('팀플 채팅을 여기에서 시작해요', '전화번호나 다른 메신저 아이디를 알려 주지 않아도 대화할 수 있어요.', '팀 채팅방 만들기', '/chat/new'),
@@ -117,20 +118,18 @@ class _ChatsViewState extends ConsumerState<ChatsView> {
       onReturn: () => ref.invalidate(courseChatsProvider),
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-            child: AppLineTabs<ChatDomain?>(
-              options: const [
-                (null, '모두'),
-                (ChatDomain.course, '과목'),
-                (ChatDomain.team, '팀'),
-                (ChatDomain.friend, '친구'),
-                (ChatDomain.market, '장터'),
-                (ChatDomain.club, '동아리'),
-              ],
-              selected: _domain,
-              onSelect: (domain) => setState(() => _domain = domain),
-            ),
+          AppScrollTabs<ChatDomain?>(
+            options: const [
+              (null, '모두'),
+              (ChatDomain.course, '과목'),
+              (ChatDomain.team, '팀'),
+              (ChatDomain.gather, '같이 하기'),
+              (ChatDomain.friend, '친구'),
+              (ChatDomain.market, '장터'),
+              (ChatDomain.club, '동아리'),
+            ],
+            selected: _domain,
+            onSelect: (domain) => setState(() => _domain = domain),
           ),
           Expanded(
             child: ChatListPage.all(

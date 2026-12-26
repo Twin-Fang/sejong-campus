@@ -41,14 +41,7 @@ class MarketListNotifier extends AsyncNotifier<MarketItems> {
 
   Future<MarketItems> _fetch(int page) => ref
       .read(marketRepositoryProvider)
-      .getItems(
-        type: filter.type,
-        category: filter.category,
-        query: filter.query,
-        page: page,
-        // 서버가 먹는 시각 순서로 주지 않아 많이 받아서 화면이 줄을 세운다
-        size: filter.type == MarketType.meal ? 100 : 20,
-      );
+      .getItems(type: filter.type, category: filter.category, query: filter.query, page: page, size: 20);
 }
 
 /// type이 null이면 모든 종류다.

@@ -1023,7 +1023,10 @@ export type ChatMessage = {
   /** 사진 */ files: Attachment[]; documents: Attachment[]; clientMessageId: string | null; createdAt: string;
   /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null; /** 세종캠퍼스가 보낸 것. senderId와 avatar가 null이다 */ official: boolean;
   /** 이모티콘 메시지가 아니면 null. 이모티콘이면 content는 "이모티콘"이고 text는 비어 있다 */ emoticon: SentEmoticon | null;
+  /** 미니게임의 방이나 결과를 보낸 메시지가 아니면 null. text에는 같은 내용이 글로 있다 */ game: ChatGame | null;
 };
+/** 채팅방에 보낸 미니게임. number가 null이면 방을, 아니면 그 번째 결과를 보낸 것이다 */
+export type ChatGame = { roomId: string; game: GameType; name: string; number: number | null; title: string | null; detail: string | null };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
   id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; /** 프로필을 열 회원 id. 상대가 이름을 모두 보일 때만 있다 */ peerMemberId: string | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
@@ -1282,6 +1285,81 @@ export function createBanner(banner: BannerInput, file: File | null) {
   return request("POST", ADMIN_BANNERS, form);
 }
 export const takeDownBanner = (id: string) => request("POST", `${ADMIN_BANNERS}/${id}/take-down`);
+
+// 미니게임(#1018). 혼자 하는 게임의 결과는 서버에 보내지 않는다
+export type GameType = "LUNCH" | "LADDER" | "WHEEL";
+export type GameStatus = { game: GameType; /** 거짓이면 잠시 쉬는 게임이다 */ enabled: boolean; /** 방에 들어올 수 있는 사람 수 */ capacity: number };
+/** tone은 종류마다 다른 색의 번호다 */
+export type FoodCategory = { id: string; name: string; tone: number };
+export type GameFood = { id: string; categoryId: string; name: string; art: string | null; imageUrl: string | null };
+export type GameFoods = { categories: FoodCategory[]; foods: GameFood[] };
+/** imageUrl이 있으면 그 그림을, 없으면 art의 그림을, 둘 다 없으면 뚜껑 덮은 접시를 tone번째 색으로 보인다. detail은 종류나 식당이다 */
+export type ReelFood = { name: string; detail: string; art: string | null; imageUrl: string | null; tone: number };
+export type WheelItem = { name: string; /** 1~9. 클수록 자주 나온다 */ weight: number };
+export type LunchSetup = { cafeteria: boolean; excludedCategoryIds: string[]; excludedNames: string[] };
+export type GameSetup = { lunch: LunchSetup; /** 사람보다 적으면 나머지는 "통과"다 */ ladder: { outcomes: string[] }; /** people이면 방에 있는 사람으로 돌린다 */ wheel: { people: boolean; items: WheelItem[] } };
+/** rungs는 [줄, 칸]이고 칸과 오른쪽 칸을 잇는다. ends는 names의 순서대로 도착한 자리다 */
+export type LadderResult = { names: string[]; rungs: [number, number][]; outcomes: string[]; ends: number[] };
+/** 그 게임의 것만 있고 나머지는 null이다. at은 멈춘 칸 안의 자리(0~1)다 */
+export type GameResult = { title: string; detail: string; lunch: { reel: ReelFood[]; index: number } | null; ladder: LadderResult | null; wheel: { items: WheelItem[]; index: number; at: number } | null };
+/** startsAt 전에는 result가 null이다 */
+export type GameSpin = { number: number; game: GameType; startsAt: string; endsAt: string; result: GameResult | null };
+export type GameHistory = { number: number; game: GameType; title: string; detail: string };
+/** 방에서 쓰는 이름만 온다. code는 들어온 학생에게만, closeReason은 방장에게만 있다. closed면 이름과 setup이 비어 있다 */
+export type GameRoom = {
+  id: string; code: string | null; game: GameType; version: number; joined: boolean; host: boolean; watcherCount: number;
+  participants: { id: string; name: string; host: boolean; mine: boolean }[]; spinCount: number; /** 지금 보일 결과. 고른 것을 바꾸면 null이 된다 */ spin: GameSpin | null; history: GameHistory[]; /** 서버의 시각 */ now: string;
+} & ({ closed: false; closeReason: null; name: string; setup: GameSetup } | { closed: true; closeReason: string | null; name: null; setup: null });
+const GAMES = "/api/games", gameRoom = (id: string) => `${GAMES}/rooms/${encodeURIComponent(id)}`;
+export const getGames = () => request<GameStatus[]>("GET", GAMES);
+export const getGameFoods = () => request<GameFoods>("GET", `${GAMES}/foods`);
+/** 오늘의 교내 식당에서 고를 메뉴 */
+export const getCafeteriaMenus = () => request<ReelFood[]>("GET", `${GAMES}/cafeteria-menus`);
+export const createGameRoom = (body: { name: string; nickname: string; game: GameType; setup: GameSetup }) => request<{ id: string }>("POST", `${GAMES}/rooms`, body);
+export const findGameRoom = (code: string) => request<{ id: string }>("GET", `${GAMES}/room-codes/${encodeURIComponent(code)}`);
+/** 로그인하지 않았으면 구경하는 방을 받는다 */
+export const getGameRoom = (id: string, signedIn: boolean) => request<GameRoom>("GET", `${gameRoom(id)}${signedIn ? "" : "/watch"}`);
+/** 방이 바뀌었는지만 가볍게 묻는다. 구경하는 화면은 스스로 만든 watcherId를 보내 몇 명인지 세게 한다 */
+export const getGamePulse = (id: string, watcherId?: string) => request<{ version: number; closed: boolean; watcherCount: number }>("GET", `${gameRoom(id)}/pulse${watcherId ? `?watcherId=${watcherId}` : ""}`);
+export const joinGameRoom = (id: string, nickname: string) => request("PUT", `${gameRoom(id)}/participation`, { nickname });
+export const leaveGameRoom = (id: string) => request("DELETE", `${gameRoom(id)}/participation`);
+export const changeGameSetup = (id: string, game: GameType, setup: GameSetup) => request("PUT", `${gameRoom(id)}/setup`, { game, setup });
+/** spinCount는 화면에 보이던 횟수다. 그사이 이미 돌렸으면 다시 돌리지 않고 지금 방을 준다 */
+export const spinGame = (id: string, spinCount: number) => request<GameRoom>("POST", `${gameRoom(id)}/spins`, { spinCount });
+/** number가 없으면 방을, 있으면 그 번째 결과를 채팅방에 남긴다 */
+export const shareGame = (id: string, body: { chatRoomId: string; clientMessageId: string; number?: number }) => request("POST", `${gameRoom(id)}/shares`, body);
+export const reportGameRoom = (id: string, reason: ReportReason) => request("POST", `${gameRoom(id)}/reports`, { reason, detail: "" });
+export type AdminGame = { game: GameType; enabled: boolean; todayRoomCount: number; todayParticipantCount: number; openRoomCount: number };
+export type AdminGameRoom = { id: string; code: string; name: string; game: GameType; /** 방을 연 학생. 탈퇴했으면 null */ studentId: string | null; studentName: string | null; participantCount: number; watcherCount: number; reportCount: number; /** 처리 전인 신고의 수 */ openReportCount: number; spinCount: number; closed: boolean; closeReason: string | null; createdAt: string };
+export type AdminGameRoomDetail = {
+  room: AdminGameRoom; setup: GameSetup; participants: { nickname: string; studentId: string; studentName: string; joinedAt: string; leftAt: string | null }[];
+  spins: (GameHistory & { startsAt: string })[]; reports: { reason: ReportReason; detail: string; studentId: string; studentName: string; createdAt: string; handledAt: string | null; handledBy: string | null }[];
+};
+export type AdminFood = GameFood & { hidden: boolean; updatedAt: string };
+const ADMIN_GAMES = "/api/admin/games";
+export const getAdminGames = () => request<AdminGame[]>("GET", ADMIN_GAMES);
+export const setGameEnabled = (game: GameType, enabled: boolean) => request("PUT", `${ADMIN_GAMES}/${game}/enabled`, { enabled });
+export const getAdminGameRooms = (reportedOnly: boolean) => request<AdminGameRoom[]>("GET", `${ADMIN_GAMES}/rooms?reportedOnly=${reportedOnly}`);
+export const getAdminGameRoom = (id: string) => request<AdminGameRoomDetail>("GET", `${ADMIN_GAMES}/rooms/${encodeURIComponent(id)}`);
+/** 게임, 방, 음식을 관리한 최근 기록 */
+export const getGameActions = () => request<AdminAction[]>("GET", `${ADMIN_GAMES}/actions`);
+export const closeGameRoom = (id: string, reason: string) => request("POST", `${ADMIN_GAMES}/rooms/${id}/close`, { reason });
+/** 신고를 문제없음으로 끝낸다 */
+export const dismissGameReports = (id: string) => request("PUT", `${ADMIN_GAMES}/rooms/${id}/reports`);
+/** 숨긴 음식과 음식이 없는 종류까지 모두 준다 */
+export const getAdminFoods = () => request<{ categories: FoodCategory[]; foods: AdminFood[] }>("GET", `${ADMIN_GAMES}/foods`);
+/** id가 없으면 새로 넣는다. removeImage는 올린 그림을 뺀다 */
+export function saveFood(id: string | null, food: { name: string; categoryId: string; removeImage: boolean }, file: File | null) {
+  const form = new FormData();
+  form.append("food", new Blob([JSON.stringify(food)], { type: "application/json" }));
+  if (file) form.append("file", file);
+  return request(id ? "PUT" : "POST", `${ADMIN_GAMES}/foods${id ? `/${id}` : ""}`, form);
+}
+export const setFoodHidden = (id: string, hidden: boolean) => request("PUT", `${ADMIN_GAMES}/foods/${id}/hidden`, { hidden });
+/** 넣은 음식의 수를 받는다 */
+export const createFoods = (foods: { name: string; categoryId: string }[]) => request<number>("POST", `${ADMIN_GAMES}/foods/bulk`, { foods });
+/** id가 없으면 새로 만든다 */
+export const saveFoodCategory = (id: string | null, name: string) => request(id ? "PUT" : "POST", `${ADMIN_GAMES}/food-categories${id ? `/${id}` : ""}`, { name });
 
 const ADMIN_EVENTS = "/api/admin/events";
 export const getAdminEvents = (page: number) => request<Paged<EventSummary>>("GET", `${ADMIN_EVENTS}?page=${page}`);
@@ -1708,7 +1786,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 

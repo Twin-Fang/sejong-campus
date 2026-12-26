@@ -4,7 +4,6 @@ import '../../../auth/domain/entities/avatar.dart';
 enum MarketType {
   usedGoods('USED_GOODS', '중고거래'),
   groupBuy('GROUP_BUY', '공동구매'),
-  meal('MEAL', '같이 먹기'),
   errand('ERRAND', '심부름');
 
   const MarketType(this.code, this.label);
@@ -79,7 +78,7 @@ class MarketItem {
   final String condition;
   final bool brandNew;
 
-  /// 만날 곳, 나눌 곳, 먹을 곳.
+  /// 만날 곳, 나눌 곳.
   final String place;
   final SaleStatus status;
 
@@ -89,13 +88,13 @@ class MarketItem {
   final String? imageUrl;
   final String? linkUrl;
 
-  /// 글쓴이까지 센 인원. 공동구매와 같이 먹기에만 있다.
+  /// 글쓴이까지 센 인원. 공동구매에만 있다.
   final int? capacity;
 
   /// 인원을 정하는 종류면 글쓴이까지 모인 수, 심부름이면 지원한 학생 수.
   final int participantCount;
 
-  /// 공동구매의 마감, 같이 먹기의 만나는 시각, 심부름을 끝낼 시각.
+  /// 공동구매의 마감, 심부름을 끝낼 시각.
   final DateTime? deadline;
 
   /// 거래가 끝났거나 인원이 찼거나 시간이 지났거나 심부름을 맡은 학생이 있다.
@@ -117,8 +116,8 @@ class MarketItem {
   /// 심부름을 맡은 학생이 있다. 누구인지는 글쓴이의 상세에만 온다.
   bool get isAssigned => type == MarketType.errand && closed && !isOver;
 
-  /// 참여나 지원이 살아 있어 취소할 수 있다. 같이 먹기는 모집을 마쳐도 만나는 시각까지 이어진다.
-  bool get canLeave => joined && !isPast && (type == MarketType.meal || !isSold) && (selected || !isAssigned);
+  /// 참여나 지원이 살아 있어 취소할 수 있다.
+  bool get canLeave => joined && !isPast && !isSold && (selected || !isAssigned);
 }
 
 /// 참여하거나 지원한 학생. [id]는 회원 번호가 아니다.
@@ -169,7 +168,7 @@ class MarketDetail {
   final bool mine;
   final List<MarketImage> images;
 
-  /// 글쓴이가 볼 때와 같이 먹기에만 들어 있다.
+  /// 글쓴이가 볼 때만 들어 있다.
   final List<MarketParticipant> participants;
   final Avatar authorAvatar;
 }

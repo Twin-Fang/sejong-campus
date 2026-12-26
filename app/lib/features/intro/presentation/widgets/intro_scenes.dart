@@ -16,6 +16,8 @@ import '../../../knowledge/domain/entities/knowledge.dart';
 import '../../../knowledge/domain/entities/knowledge_board.dart';
 import '../../../knowledge/presentation/providers/knowledge_provider.dart';
 import '../../../knowledge/presentation/widgets/knowledge_graph.dart';
+import '../../../gather/domain/entities/gathering.dart';
+import '../../../gather/presentation/widgets/gather_rows.dart';
 import '../../../market/domain/entities/market_item.dart';
 import '../../../market/presentation/widgets/item_rows.dart';
 import '../../../me/domain/entities/academic.dart';
@@ -376,15 +378,26 @@ class MarketScene extends StatelessWidget {
       ),
       second: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-        child: MarketRow(
-          _item(
-            '점심 같이 먹어요',
-            type: MarketType.meal,
-            price: 0,
+        child: GatherRow(
+          Gathering(
+            id: 'meal',
+            type: GatherType.meal,
+            title: '점심 같이 먹어요',
+            author: '김*현',
+            createdAt: now,
+            isApproval: false,
             capacity: 3,
-            joined: 2,
+            participantCount: 2,
+            applicantCount: 0,
             deadline: DateTime(now.year, now.month, now.day, 12, 30),
-            now: now,
+            place: '학생회관',
+            isFinished: false,
+            isClosed: false,
+            isMine: false,
+            isJoined: false,
+            isApplied: false,
+            isSectionOnly: false,
+            roles: const [],
           ),
         ),
       ),
