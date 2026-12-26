@@ -35,4 +35,5 @@
 - 확인용으로 새로 만드는 컨테이너, 볼륨, 네트워크, 직접 빌드한 이미지의 이름은 `issue<번호>-<역할>`(예: `issue985-redis`)로 지어 어느 작업의 것인지 알 수 있게 한다. 이미지는 이미 받아 둔 것을 먼저 쓰고, 새로 받거나 빌드한 이미지는 이슈의 진행 기록에 적는다.
 - 이슈를 마무리할 때 `docker ps -a`, `docker volume ls`, `docker images`, `docker network ls`로 남은 것을 보고, 그 작업에서 만든 것만 이름을 하나씩 지정해 지운다. 컨테이너는 `docker stop <이름>` 뒤 `docker rm -v <이름>`으로 지워 이름 없는 볼륨도 함께 지운다. 새로 받은 이미지는 쓰는 컨테이너가 없을 때만 지운다.
 - 한꺼번에 지우는 명령(`docker system prune`, `docker volume prune`, `docker image prune`, `docker container prune`, `docker builder prune`)과 라벨이나 이미지 이름으로 골라 지우는 명령은 쓰지 않는다. 확인용 컨테이너가 늘 쓰는 컨테이너와 같은 이미지와 라벨을 가질 수 있다.
+- 늘 쓰는 `postgres` 컨테이너 안에 확인용 데이터베이스를 만들 때는 이름을 `sejong_issue<번호>`로 짓고, `sejong_campus` 안에 스키마를 따로 만들지 않는다. 이슈를 마무리할 때 그 작업에서 만든 것만 이름을 지정해 `DROP DATABASE`로 지운다. 연결이 남아 있으면 강제로 끊지 말고 무엇이 쓰는지 확인한다. 개발용 `sejong_campus`와 다른 프로젝트의 데이터베이스는 지우지 않는다.
 - 누가 만들었는지 확실하지 않은 것과 여러 프로젝트가 함께 쓰는 빌드 캐시는 지우지 않고 사용자에게 알린다.
