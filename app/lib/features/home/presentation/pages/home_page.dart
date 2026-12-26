@@ -18,6 +18,8 @@ import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
+import '../../../todo/presentation/providers/todo_data_providers.dart';
+import '../../../todo/presentation/widgets/today_todos_section.dart';
 import '../../domain/entities/home_data.dart';
 import '../../domain/entities/home_layout.dart';
 import '../providers/home_data_providers.dart';
@@ -57,6 +59,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       hasUnreadChatProvider,
       courseConnectionProvider,
       courseDeadlinesProvider,
+      todoDayProvider,
     ]) {
       ref.invalidate(provider);
     }
@@ -111,6 +114,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           KeyedSubtree(
             key: ValueKey(area),
             child: switch (area) {
+              HomeArea.todos => const TodayTodosSection(),
               HomeArea.courses => const CourseDueSection(),
               HomeArea.news => NewsSection(topics: layout.topics),
               HomeArea.shortcuts => ShortcutSection(features: layout.shortcuts),
