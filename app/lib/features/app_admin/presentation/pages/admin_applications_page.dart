@@ -81,7 +81,7 @@ class _AdminClubPageState extends ConsumerState<AdminClubPage> with AdminAction 
   }
 
   Future<void> _reject() async {
-    final reason = await _askReason(context, widget.application.clubName);
+    final reason = await askReason(context, widget.application.clubName);
     if (reason != null && mounted) {
       await _finish(() => ref.read(adminRepositoryProvider).rejectClub(widget.application.id, reason), '신청을 돌려보냈어요');
     }
@@ -199,7 +199,7 @@ class _AdminShowcasePageState extends ConsumerState<AdminShowcasePage> with Admi
   }
 
   Future<void> _reject() async {
-    final reason = await _askReason(context, widget.application.name);
+    final reason = await askReason(context, widget.application.name);
     if (reason != null && mounted) await _finish(reason, '신청을 돌려보냈어요');
   }
 
@@ -252,7 +252,7 @@ class _AdminShowcasePageState extends ConsumerState<AdminShowcasePage> with Admi
 }
 
 /// 돌려보내는 이유를 묻는다. 닫으면 null이다.
-Future<String?> _askReason(BuildContext context, String name) =>
+Future<String?> askReason(BuildContext context, String name) =>
     showAppBottomSheet<String>(context, builder: (_) => _ReasonSheet(name: name));
 
 class _ReasonSheet extends StatefulWidget {

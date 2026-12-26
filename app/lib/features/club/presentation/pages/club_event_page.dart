@@ -156,6 +156,17 @@ class _ClubEventPageState extends ConsumerState<ClubEventPage> with OneRequest {
         ...event.form == null ? _answer(event) : _formAnswer(event),
       if (event.counts case final counts?) ..._counts(event, counts),
       ..._clubs(event, hosting: hosting && isLive, managed: hosting),
+      if (hosting && isLive) ...[
+        const ClubHeading('다른 학생에게도 알릴까요?'),
+        const ClubNote('이름, 때, 장소만 옮겨 적어요. 부원에게 쓴 내용은 옮기지 않아요.'),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
+          child: AppButton(
+            label: '학생 소식으로 알리기',
+            onPressed: () => context.push('/student-news/new?club=${widget.id}&event=${widget.eventId}'),
+          ),
+        ),
+      ],
       if (hosting)
         ClubButtons([
           if (isLive) ...[

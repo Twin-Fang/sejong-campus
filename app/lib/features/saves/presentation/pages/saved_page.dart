@@ -19,6 +19,9 @@ import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
 import '../../domain/entities/save_groups.dart';
+import '../../../student_news/domain/entities/student_news.dart';
+import '../../../student_news/presentation/providers/student_news_data_providers.dart';
+import '../../../student_news/presentation/widgets/news_cell.dart';
 import '../providers/saves_provider.dart';
 import '../widgets/save_button.dart';
 
@@ -38,10 +41,13 @@ class _SavedPageState extends ConsumerState<SavedPage> {
   }
 
   void _refetch() {
-    if (mounted && !ref.read(savesProvider).isLoading) ref.invalidate(savesProvider);
+    if (!mounted) return;
+    ref.invalidate(savedStudentNewsProvider);
+    if (!ref.read(savesProvider).isLoading) ref.invalidate(savesProvider);
   }
 
   Future<void> _refresh() async {
+    ref.invalidate(savedStudentNewsProvider);
     ref.invalidate(savesProvider);
     // 실패는 화면이 알린다
     await ref.read(savesProvider.future).then<void>((_) {}, onError: (_) {});
@@ -57,12 +63,14 @@ class _SavedPageState extends ConsumerState<SavedPage> {
     });
     final saves = ref.watch(savesProvider);
     final rows = saves.value;
+    // 받지 못해도 저장한 공지를 보는 데 지장이 없다
+    final news = ref.watch(savedStudentNewsProvider).value ?? const <StudentNews>[];
     final Widget body;
     if (saves.hasError && (rows == null || rows.isEmpty)) {
       body = MessageView.error(saves.error!, title: '저장한 공지를 불러오지 못했어요', onRetry: () => ref.invalidate(savesProvider));
     } else if (rows == null || saves.isReloading) {
       body = const SkeletonList();
-    } else if (rows.isEmpty) {
+    } else if (rows.isEmpty && news.isEmpty) {
       final empty = MessageView(
         scene: SolidScene.saved,
         title: '마음에 드는 공지를 저장해 보세요',
@@ -78,7 +86,7 @@ class _SavedPageState extends ConsumerState<SavedPage> {
       body = Appear(
         child: AppRefreshView(
           onRefresh: _refresh,
-          slivers: [_SavedList(rows: rows)],
+          slivers: [_SavedList(rows: rows, news: news)],
         ),
       );
     }
@@ -93,9 +101,10 @@ class _SavedPageState extends ConsumerState<SavedPage> {
 const _openUpTo = 5;
 
 class _SavedList extends StatelessWidget {
-  const _SavedList({required this.rows});
+  const _SavedList({required this.rows, required this.news});
 
   final List<Notice> rows;
+  final List<StudentNews> news;
 
   @override
   Widget build(BuildContext context) {
@@ -126,6 +135,16 @@ class _SavedList extends StatelessWidget {
               count: past.length,
               children: [for (final notice in past) _SavedRow(notice: notice, tail: notice.category.label)],
             ),
+          if (news.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s12),
+              child: Text('학생 소식', style: textTheme.titleLarge),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+              child: NewsGrid(news),
+            ),
+          ],
         ],
       ),
     );
