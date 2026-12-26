@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/links/open_link.dart' show webUrl;
 import '../../../../core/links/share_text.dart';
 import '../../../../core/theme/app_font.dart';
@@ -44,7 +45,7 @@ class InviteSheet extends StatelessWidget {
       footer: [
         AppButton(label: '링크 복사하기', onPressed: () => _copy(context)),
         AppButton(label: '채팅방에 보내기', neutral: true, onPressed: () => Navigator.pop(context, true)),
-        AppButton(label: '다른 앱으로 공유하기', neutral: true, onPressed: () => shareText(inviteText(room))),
+        AppButton(label: keepWords('다른 앱으로 공유하기'), neutral: true, onPressed: () => shareText(inviteText(room))),
       ],
       children: [
         Center(

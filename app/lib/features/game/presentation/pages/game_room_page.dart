@@ -462,22 +462,32 @@ class _PastRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final number = Text('${past.number}번째', style: textTheme.bodyMedium);
+    final game = Text(past.game.short, style: textTheme.bodyMedium);
+    final result = Text(
+      keepWords(resultLine(past.game, past.title, past.detail)),
+      style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s15),
+    );
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
-        child: Row(
-          spacing: AppSpace.s12,
-          children: [
-            Text('${past.number}번째', style: textTheme.bodyMedium),
-            Expanded(
-              child: Text(
-                resultLine(past.game, past.title, past.detail),
-                style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s15),
+        // 큰 글자에서는 결과가 들어갈 폭이 남지 않아 아래로 내린다
+        child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(spacing: AppSpace.s12, children: [number, game]),
+                  result,
+                ],
+              )
+            : Row(
+                spacing: AppSpace.s12,
+                children: [
+                  number,
+                  Expanded(child: result),
+                  game,
+                ],
               ),
-            ),
-            Text(past.game.short, style: textTheme.bodyMedium),
-          ],
-        ),
       ),
     );
   }

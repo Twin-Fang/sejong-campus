@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
@@ -75,15 +76,16 @@ class LunchEditor extends ConsumerWidget {
     return [
       Padding(
         padding: EdgeInsets.symmetric(horizontal: _side),
-        child: Row(
+        // 큰 글자에서는 버튼이 다음 줄로 내려간다
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  '${candidatesOf(groups, lunch).length}가지에서 골라요',
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                keepWords('${candidatesOf(groups, lunch).length}가지에서 골라요'),
+                style: Theme.of(context).textTheme.bodyLarge,
               ),
             ),
             AppLinkButton(
