@@ -42,7 +42,7 @@ public class AdminGameService {
   public void setEnabled(GameType game, boolean enabled, String admin) {
     adminGameRepository.setEnabled(game, enabled);
     if (!enabled) {
-      adminGameRepository.closeAll(game, RESTING);
+      adminGameRepository.closeAll(game, RESTING, admin);
     }
     adminActionRepository.insert(admin, enabled ? AdminActionType.GAME_ON : AdminActionType.GAME_OFF, game.getLabel());
   }
@@ -67,8 +67,17 @@ public class AdminGameService {
       return;
     }
     adminGameRepository.close(id, reason.strip());
+    adminGameRepository.handleReports(id, admin);
     adminActionRepository.insert(admin, AdminActionType.GAME_ROOM_CLOSE, room.studentId() == null ? "" : room.studentId(),
         room.name() + ": " + reason.strip());
+  }
+
+  /** 방은 그대로 두고 신고만 문제없음으로 끝낸다. 처리 전인 신고가 없으면 기록도 남기지 않는다 */
+  public void dismissReports(UUID id, String admin) {
+    AdminGameRoomResponse room = requireRoom(id);
+    if (adminGameRepository.handleReports(id, admin)) {
+      adminActionRepository.insert(admin, AdminActionType.GAME_ROOM_DISMISS, room.studentId() == null ? "" : room.studentId(), room.name());
+    }
   }
 
   /** 게임, 방, 음식을 관리한 최근 기록 */
@@ -79,7 +88,7 @@ public class AdminGameService {
 
   private AdminGameRoomResponse withWatchers(AdminGameRoomResponse room) {
     return room.closed() ? room : new AdminGameRoomResponse(room.id(), room.code(), room.name(), room.game(), room.studentId(), room.studentName(),
-        room.participantCount(), watchers.see(room.id(), null), room.reportCount(), room.spinCount(), false, room.closeReason(), room.createdAt());
+        room.participantCount(), watchers.see(room.id(), null), room.reportCount(), room.openReportCount(), room.spinCount(), false, room.closeReason(), room.createdAt());
   }
 
   private AdminGameRoomResponse requireRoom(UUID id) {

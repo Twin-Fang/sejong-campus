@@ -1330,10 +1330,10 @@ export const spinGame = (id: string, spinCount: number) => request<GameRoom>("PO
 export const shareGame = (id: string, body: { chatRoomId: string; clientMessageId: string; number?: number }) => request("POST", `${gameRoom(id)}/shares`, body);
 export const reportGameRoom = (id: string, reason: ReportReason) => request("POST", `${gameRoom(id)}/reports`, { reason, detail: "" });
 export type AdminGame = { game: GameType; enabled: boolean; todayRoomCount: number; todayParticipantCount: number; openRoomCount: number };
-export type AdminGameRoom = { id: string; code: string; name: string; game: GameType; /** 방을 연 학생. 탈퇴했으면 null */ studentId: string | null; studentName: string | null; participantCount: number; watcherCount: number; reportCount: number; spinCount: number; closed: boolean; closeReason: string | null; createdAt: string };
+export type AdminGameRoom = { id: string; code: string; name: string; game: GameType; /** 방을 연 학생. 탈퇴했으면 null */ studentId: string | null; studentName: string | null; participantCount: number; watcherCount: number; reportCount: number; /** 처리 전인 신고의 수 */ openReportCount: number; spinCount: number; closed: boolean; closeReason: string | null; createdAt: string };
 export type AdminGameRoomDetail = {
   room: AdminGameRoom; setup: GameSetup; participants: { nickname: string; studentId: string; studentName: string; joinedAt: string; leftAt: string | null }[];
-  spins: (GameHistory & { startsAt: string })[]; reports: { reason: ReportReason; detail: string; studentId: string; studentName: string; createdAt: string }[];
+  spins: (GameHistory & { startsAt: string })[]; reports: { reason: ReportReason; detail: string; studentId: string; studentName: string; createdAt: string; handledAt: string | null; handledBy: string | null }[];
 };
 export type AdminFood = GameFood & { hidden: boolean; updatedAt: string };
 const ADMIN_GAMES = "/api/admin/games";
@@ -1344,6 +1344,8 @@ export const getAdminGameRoom = (id: string) => request<AdminGameRoomDetail>("GE
 /** 게임, 방, 음식을 관리한 최근 기록 */
 export const getGameActions = () => request<AdminAction[]>("GET", `${ADMIN_GAMES}/actions`);
 export const closeGameRoom = (id: string, reason: string) => request("POST", `${ADMIN_GAMES}/rooms/${id}/close`, { reason });
+/** 신고를 문제없음으로 끝낸다 */
+export const dismissGameReports = (id: string) => request("PUT", `${ADMIN_GAMES}/rooms/${id}/reports`);
 /** 숨긴 음식과 음식이 없는 종류까지 모두 준다 */
 export const getAdminFoods = () => request<{ categories: FoodCategory[]; foods: AdminFood[] }>("GET", `${ADMIN_GAMES}/foods`);
 /** id가 없으면 새로 넣는다. removeImage는 올린 그림을 뺀다 */
