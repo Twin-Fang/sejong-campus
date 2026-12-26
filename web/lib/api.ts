@@ -517,8 +517,8 @@ export type RecruitApplication = { id: string; studentId: string; name: string; 
 /** readyAccepted와 readyRejected는 정했지만 결과를 보내지 않은 수다 */
 export type RecruitApplications = { postId: string; title: string; startsOn: string; startsTime: string | null; endsOn: string | null; endsTime: string | null; summary: { total: number; undecided: number; readyAccepted: number; readyRejected: number; sent: number }; applications: RecruitApplication[] };
 
-/** 초대 링크가 없으면 path가 null이다. closedBy는 가입 신청 받기를 끈 까닭(사람이 껐거나 모집이 끝나서)이고, 받고 있으면 null이다 */
-export type ClubInvite = { path: string | null; closedBy: "MANUAL" | "RECRUIT_END" | null };
+/** 초대 링크가 없으면 path가 null이다. closedBy는 가입 신청 받기를 끈 까닭(사람이 껐거나 열린 모집이 없어서)이고, 받고 있으면 null이다. changesAt은 모집에 맞춰 저절로 켜지거나 꺼질 때다 */
+export type ClubInvite = { path: string | null; closedBy: "MANUAL" | "RECRUIT_END" | null; changesAt: string | null };
 /** 승인을 기다리는 신청. accepting은 링크가 있고 새 신청을 받는지, rejectReason은 거절할 때 미리 채울 글이다 */
 export type ClubJoinRequests = { accepting: boolean; rejectReason: string; requests: { id: string; studentId: string; name: string; major: string | null; requestedAt: string }[] };
 /** 운영진이 하는 일. 관리자의 주소는 앞부분만 다르다 */
@@ -646,7 +646,7 @@ export const getMyClubRoster = (club: string) => request<MyClubRoster>("GET", `$
 export const confirmClubRoster = (club: string, phone: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/confirmation`, { phone });
 export const correctClubRoster = (club: string, message: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/correction`, { message });
 /** 초대 링크를 연 학생이 보는 동아리. joined는 이미 부원이거나 운영진인지, accepting은 지금 가입 신청을 받는지, request는 기다리거나 거절된 내 신청이다 */
-export type ClubInvitation = { clubId: string; name: string; logo: UploadedImage | null; joined: boolean; accepting: boolean; request: { status: "PENDING" | "REJECTED"; rejectReason: string | null; requestedAt: string } | null };
+export type ClubInvitation = { clubId: string; name: string; logo: UploadedImage | null; joined: boolean; accepting: boolean; opensAt: string | null; request: { status: "PENDING" | "REJECTED"; rejectReason: string | null; requestedAt: string } | null };
 export const getClubInvitation = (code: string) => request<ClubInvitation>("GET", `${MY_CLUBS}/invitation?code=${encodeURIComponent(code)}`);
 export const requestJoin = (code: string) => request<ClubInvitation>("POST", `${MY_CLUBS}/invitation`, { code });
 /** 링크 없이 보는 내 신청. 결과 알림에서 연다 */
@@ -1330,10 +1330,10 @@ export const spinGame = (id: string, spinCount: number) => request<GameRoom>("PO
 export const shareGame = (id: string, body: { chatRoomId: string; clientMessageId: string; number?: number }) => request("POST", `${gameRoom(id)}/shares`, body);
 export const reportGameRoom = (id: string, reason: ReportReason) => request("POST", `${gameRoom(id)}/reports`, { reason, detail: "" });
 export type AdminGame = { game: GameType; enabled: boolean; todayRoomCount: number; todayParticipantCount: number; openRoomCount: number };
-export type AdminGameRoom = { id: string; code: string; name: string; game: GameType; /** 방을 연 학생. 탈퇴했으면 null */ studentId: string | null; studentName: string | null; participantCount: number; watcherCount: number; reportCount: number; spinCount: number; closed: boolean; closeReason: string | null; createdAt: string };
+export type AdminGameRoom = { id: string; code: string; name: string; game: GameType; /** 방을 연 학생. 탈퇴했으면 null */ studentId: string | null; studentName: string | null; participantCount: number; watcherCount: number; reportCount: number; /** 처리 전인 신고의 수 */ openReportCount: number; spinCount: number; closed: boolean; closeReason: string | null; createdAt: string };
 export type AdminGameRoomDetail = {
   room: AdminGameRoom; setup: GameSetup; participants: { nickname: string; studentId: string; studentName: string; joinedAt: string; leftAt: string | null }[];
-  spins: (GameHistory & { startsAt: string })[]; reports: { reason: ReportReason; detail: string; studentId: string; studentName: string; createdAt: string }[];
+  spins: (GameHistory & { startsAt: string })[]; reports: { reason: ReportReason; detail: string; studentId: string; studentName: string; createdAt: string; handledAt: string | null; handledBy: string | null }[];
 };
 export type AdminFood = GameFood & { hidden: boolean; updatedAt: string };
 const ADMIN_GAMES = "/api/admin/games";
@@ -1344,6 +1344,8 @@ export const getAdminGameRoom = (id: string) => request<AdminGameRoomDetail>("GE
 /** 게임, 방, 음식을 관리한 최근 기록 */
 export const getGameActions = () => request<AdminAction[]>("GET", `${ADMIN_GAMES}/actions`);
 export const closeGameRoom = (id: string, reason: string) => request("POST", `${ADMIN_GAMES}/rooms/${id}/close`, { reason });
+/** 신고를 문제없음으로 끝낸다 */
+export const dismissGameReports = (id: string) => request("PUT", `${ADMIN_GAMES}/rooms/${id}/reports`);
 /** 숨긴 음식과 음식이 없는 종류까지 모두 준다 */
 export const getAdminFoods = () => request<{ categories: FoodCategory[]; foods: AdminFood[] }>("GET", `${ADMIN_GAMES}/foods`);
 /** id가 없으면 새로 넣는다. removeImage는 올린 그림을 뺀다 */
@@ -2137,13 +2139,13 @@ export function uploadAdminEmoticonImage(file: File): Promise<UploadedImage> {
 export type StudentNewsKind = "PERFORMANCE" | "EXHIBITION" | "CONTEST" | "GATHERING" | "ETC";
 export type StudentNewsContent = { kind: StudentNewsKind; title: string; startsAt: string; endsAt: string; place: string | null; description: string; linkUrl: string | null; posterIds: string[] };
 /** 올린 이름. 둘 다 없으면 세종캠퍼스다 */
-export type StudentNewsHost = { club: { id: string; name: string; logoUrl: string | null } | null; member: FeedMember | null };
+export type StudentNewsHost = { club: { id: string; name: string; logoUrl: string | null } | null; /** 동아리가 아닌 단체의 공식 계정. kind는 "학생회"나 "단체"다 */ group: { id: string; name: string; kind: string; logoUrl: string | null } | null; member: FeedMember | null };
 export type StudentNews = StudentNewsContent & { id: string; host: StudentNewsHost; ended: boolean; saved: boolean; /** 고치고 내릴 수 있다 */ mine: boolean; reported: boolean };
 export type StudentNewsStatus = "PENDING" | "APPROVED" | "REJECTED" | "HIDDEN";
 /** reason은 돌려보내거나 내린 까닭이다. HIDDEN인데 비어 있으면 올린 사람이 내린 것이다. edit은 올라간 소식을 고친 내용이고, 그 reason이 있으면 돌려보낸 것이다 */
-export type MyStudentNews = { news: StudentNews; status: StudentNewsStatus; reason: string | null; edit: { content: StudentNewsContent; reason: string | null } | null };
+export type MyStudentNews = { news: StudentNews; status: StudentNewsStatus; reason: string | null; edit: { content: StudentNewsContent; reason: string | null } | null; /** 단체의 소식일 때만 있다 */ uploader: Uploader | null };
 /** clubId가 null이면 내 이름으로 올린다 */
-export type StudentNewsInput = StudentNewsContent & { clubId: string | null };
+export type StudentNewsInput = StudentNewsContent & { clubId: string | null; groupId: string | null };
 export type StudentNewsReportReason = "AD" | "FALSE_INFO" | "COPYRIGHT" | "UNPLEASANT";
 const STUDENT_NEWS = "/api/student-news", studentNewsPath = (id: string) => `${STUDENT_NEWS}/${encodeURIComponent(id)}`;
 export const getStudentNewsList = () => request<StudentNews[]>("GET", STUDENT_NEWS);
@@ -2164,7 +2166,7 @@ export type StudentNewsTab = "PENDING" | "LIVE" | "REJECTED" | "ENDED" | "REMOVE
 export type StudentNewsAction = "APPROVE" | "REJECT" | "TAKE_DOWN" | "RESTORE" | "DELETE" | "PURGE" | "REPORT_DISMISS";
 /** applicant는 마지막으로 신청한 학생이고, 탈퇴했거나 관리자가 만들었으면 null이다. deleteReason이 비어 있으면 올린 사람이 지운 것이다. actions와 reports는 하나를 볼 때만 온다 */
 export type AdminStudentNews = {
-  detail: MyStudentNews; applicant: { memberId: string; studentId: string; name: string } | null; version: number; appliedAt: string; deletedAt: string | null; deleteReason: string | null; purgeAt: string | null; openReports: number;
+  detail: MyStudentNews; applicant: { memberId: string; studentId: string; name: string } | null; /** 거짓이면 올린 단체가 멈췄거나 지워져 보이지 않는다 */ hostOpen: boolean; version: number; appliedAt: string; deletedAt: string | null; deleteReason: string | null; purgeAt: string | null; openReports: number;
   actions: { type: string; adminName: string; detail: string; createdAt: string }[]; reports: { reason: StudentNewsReportReason; createdAt: string; handledAt: string | null; handledBy: string | null; reporter: Reporter | null }[];
 };
 export type ReportedStudentNews = { id: string; title: string; hostName: string; reasons: StudentNewsReportReason[]; reportedAt: string; handledAt: string | null; handledBy: string | null; visible: boolean };

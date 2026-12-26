@@ -25,6 +25,7 @@ public class AdminGameRepository {
       SELECT r.id, r.code, r.name, r.game, m.student_id, m.name AS student_name, r.close_reason, r.created_at, 0 AS watcher_count,
         (SELECT count(*) FROM game_participant p WHERE p.room_id = r.id AND p.left_at IS NULL) AS participant_count,
         (SELECT count(*) FROM game_report t WHERE t.room_id = r.id) AS report_count,
+        (SELECT count(*) FROM game_report t WHERE t.room_id = r.id AND t.handled_at IS NULL) AS open_report_count,
         (SELECT count(*) FROM game_spin s WHERE s.room_id = r.id) AS spin_count,
       """ + " " + GameRoomRepository.CLOSED + " AS closed FROM game_room r LEFT JOIN member m ON m.id = r.creator_id ";
 
@@ -43,7 +44,11 @@ public class AdminGameRepository {
   }
 
   /** 그 게임을 하고 있는 방을 닫는다. 돌고 있으면 결과가 나온 뒤에 닫힌다 */
-  public void closeAll(GameType game, String reason) {
+  public void closeAll(GameType game, String reason, String admin) {
+    jdbcClient.sql("""
+            UPDATE game_report t SET handled_at = now(), handled_by = :admin FROM game_room r
+            WHERE r.id = t.room_id AND r.game = :game AND r.closed_at IS NULL AND t.handled_at IS NULL""")
+        .param("game", game.name()).param("admin", admin).update();
     jdbcClient.sql("""
             UPDATE game_room r SET close_reason = :reason, version = version + 1,
               closed_at = greatest(clock_timestamp(), (SELECT max(s.ends_at) + INTERVAL '5 seconds' FROM game_spin s WHERE s.room_id = r.id))
@@ -63,10 +68,11 @@ public class AdminGameRepository {
         .query(AdminGameResponse.class).single();
   }
 
-  /** reportedOnly면 신고된 방을, 아니면 지금 열린 방을 나중에 연 것부터 준다 */
+  /** reportedOnly면 신고된 방을 처리 전인 것부터, 아니면 지금 열린 방을 나중에 연 것부터 준다 */
   public List<AdminGameRoomResponse> findRooms(boolean reportedOnly) {
     return jdbcClient.sql(ROOM + "WHERE " + (reportedOnly ? "EXISTS (SELECT 1 FROM game_report t WHERE t.room_id = r.id)" : "NOT " + GameRoomRepository.CLOSED)
-            + " ORDER BY r.created_at DESC, r.id LIMIT :limit")
+            + " ORDER BY " + (reportedOnly ? "EXISTS (SELECT 1 FROM game_report t WHERE t.room_id = r.id AND t.handled_at IS NULL) DESC, " : "")
+            + "r.created_at DESC, r.id LIMIT :limit")
         .param("limit", MAX_ROOMS).query(AdminGameRoomResponse.class).list();
   }
 
@@ -88,8 +94,8 @@ public class AdminGameRepository {
 
   public List<Report> findReports(UUID roomId) {
     return jdbcClient.sql("""
-            SELECT t.reason, t.detail, m.student_id, m.name AS student_name, t.created_at
-            FROM game_report t JOIN member m ON m.id = t.member_id WHERE t.room_id = :roomId ORDER BY t.id DESC""")
+            SELECT t.reason, t.detail, m.student_id, m.name AS student_name, t.created_at, t.handled_at, t.handled_by
+            FROM game_report t JOIN member m ON m.id = t.member_id WHERE t.room_id = :roomId ORDER BY t.created_at DESC, t.id""")
         .param("roomId", roomId).query(Report.class).list();
   }
 
@@ -98,9 +104,15 @@ public class AdminGameRepository {
         .param("id", id).param("reason", reason).update();
   }
 
-  /** 신고됐고 아직 닫히지 않은 방의 수 */
+  /** 처리한 신고가 있었는지 돌려준다 */
+  public boolean handleReports(UUID roomId, String admin) {
+    return jdbcClient.sql("UPDATE game_report SET handled_at = now(), handled_by = :admin WHERE room_id = :roomId AND handled_at IS NULL")
+        .param("roomId", roomId).param("admin", admin).update() > 0;
+  }
+
+  /** 처리 전인 신고가 있고 아직 닫히지 않은 방의 수 */
   public long countReported() {
-    return jdbcClient.sql("SELECT count(*) FROM game_room r WHERE EXISTS (SELECT 1 FROM game_report t WHERE t.room_id = r.id) AND NOT " + GameRoomRepository.CLOSED)
+    return jdbcClient.sql("SELECT count(*) FROM game_room r WHERE EXISTS (SELECT 1 FROM game_report t WHERE t.room_id = r.id AND t.handled_at IS NULL) AND NOT " + GameRoomRepository.CLOSED)
         .query(Long.class).single();
   }
 }

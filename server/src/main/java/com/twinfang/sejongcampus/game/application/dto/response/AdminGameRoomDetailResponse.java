@@ -14,6 +14,6 @@ public record AdminGameRoomDetailResponse(AdminGameRoomResponse room, GameSetup 
   public record Spin(int number, GameType game, String title, String detail, Instant startsAt) {
   }
 
-  public record Report(String reason, String detail, String studentId, String studentName, Instant createdAt) {
+  public record Report(String reason, String detail, String studentId, String studentName, Instant createdAt, Instant handledAt, String handledBy) {
   }
 }

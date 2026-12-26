@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.infrastructure.entity.NotificationSetting;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,15 +42,20 @@ class ClubRecruitNotifier {
   }
 
   private NotificationKind kindOf(SavedRecruit recruit, LocalDate today) {
-    if (today.equals(recruit.lastDay())) {
+    if (today.equals(recruit.endsOn()) || closesAtMidnight(recruit, today)) {
       return NotificationKind.CLUB_RECRUIT_TODAY;
     }
     return today.equals(recruit.startsOn()) ? NotificationKind.CLUB_RECRUIT_START : NotificationKind.CLUB_RECRUIT_3_DAYS;
   }
 
+  // 0시 마감은 그날 아침이면 이미 끝나 전날 알린다
+  private boolean closesAtMidnight(SavedRecruit recruit, LocalDate today) {
+    return today.plusDays(1).equals(recruit.endsOn()) && LocalTime.MIDNIGHT.equals(recruit.endsTime());
+  }
+
   private String when(SavedRecruit recruit, LocalDate today) {
     return switch (kindOf(recruit, today)) {
-      case CLUB_RECRUIT_TODAY -> "오늘 마감돼요";
+      case CLUB_RECRUIT_TODAY -> closesAtMidnight(recruit, today) ? "내일 00:00에 마감돼요" : "오늘 마감돼요";
       case CLUB_RECRUIT_START -> recruit.started() ? "오늘 시작했어요" : "오늘 시작해요";
       default -> "3일 뒤 마감돼요";
     };

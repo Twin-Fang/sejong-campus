@@ -7,15 +7,28 @@ import '../../../../core/widgets/appear.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../gather/presentation/providers/gather_data_providers.dart';
+import '../../../gather/presentation/widgets/my_gatherings.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/community_gate.dart';
 import '../widgets/community_notifications.dart';
 import '../widgets/pending_view.dart';
 import '../widgets/post_row.dart';
 
-/// 커뮤니티의 내 활동: 알림과 내가 쓴 글.
+enum ActivityTab {
+  alerts,
+  posts,
+  gather;
+
+  /// 주소의 tab. 모르는 값이면 알림이다.
+  static ActivityTab of(String? name) => values.asNameMap()[name] ?? alerts;
+}
+
+/// 커뮤니티의 내 활동: 알림, 내가 쓴 글, 같이 하기에 올리고 참여한 글. [tab]은 처음 보일 것이다.
 class CommunityActivityPage extends ConsumerWidget {
-  const CommunityActivityPage({super.key});
+  const CommunityActivityPage({super.key, this.tab = ActivityTab.alerts});
+
+  final ActivityTab tab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => RefetchOnReturn(
@@ -24,23 +37,27 @@ class CommunityActivityPage extends ConsumerWidget {
       ref.invalidate(communityHeadProvider);
       ref.invalidate(notificationsProvider);
       ref.invalidate(myPostsProvider);
+      ref.invalidate(myGatheringsProvider);
+      ref.invalidate(joinedGatheringsProvider);
     },
     child: BackScaffold(
       title: '내 활동',
-      body: CommunityGate(builder: (_) => const _Activity()),
+      body: CommunityGate(builder: (_) => _Activity(tab: tab)),
     ),
   );
 }
 
 class _Activity extends ConsumerStatefulWidget {
-  const _Activity();
+  const _Activity({required this.tab});
+
+  final ActivityTab tab;
 
   @override
   ConsumerState<_Activity> createState() => _ActivityState();
 }
 
 class _ActivityState extends ConsumerState<_Activity> {
-  bool _showsPosts = false;
+  late ActivityTab _tab = widget.tab;
 
   @override
   Widget build(BuildContext context) {
@@ -53,12 +70,22 @@ class _ActivityState extends ConsumerState<_Activity> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
           child: AppLineTabs(
-            options: [(false, unread > 0 ? '알림 $unread' : '알림'), (true, '내가 쓴 글')],
-            selected: _showsPosts,
-            onSelect: (showsPosts) => setState(() => _showsPosts = showsPosts),
+            options: [
+              (ActivityTab.alerts, unread > 0 ? '알림 $unread' : '알림'),
+              const (ActivityTab.posts, '내가 쓴 글'),
+              const (ActivityTab.gather, '같이 하기'),
+            ],
+            selected: _tab,
+            onSelect: (tab) => setState(() => _tab = tab),
           ),
         ),
-        Expanded(child: _showsPosts ? const _MyPosts() : const CommunityNotifications()),
+        Expanded(
+          child: switch (_tab) {
+            ActivityTab.alerts => const CommunityNotifications(),
+            ActivityTab.posts => const _MyPosts(),
+            ActivityTab.gather => const MyGatherings(),
+          },
+        ),
       ],
     );
   }

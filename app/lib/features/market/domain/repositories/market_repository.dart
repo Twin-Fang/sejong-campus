@@ -32,7 +32,7 @@ abstract interface class MarketRepository {
 
   Future<void> setStatus(String id, SaleStatus status);
 
-  /// 공동구매와 같이 먹기에 참여하거나 심부름에 지원한다.
+  /// 공동구매에 참여하거나 심부름에 지원한다.
   Future<void> join(String id);
 
   Future<void> leave(String id);

@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 학생과 동아리가 올리는 교내 소식. 올린 학생의 이름이 보여서 로그인한 학생만 본다 */
+/** 학생과 동아리, 단체가 올리는 교내 소식. 올린 학생의 이름이 보여서 로그인한 학생만 본다 */
 @RestController
 @RequestMapping("/api/student-news")
 @RequiredArgsConstructor
@@ -46,7 +46,7 @@ public class StudentNewsController {
     return studentNewsService.getSaved(memberId(jwt));
   }
 
-  /** 내 이름으로 올린 것과 내가 운영하는 동아리의 것 */
+  /** 내 이름으로 올린 것과 내가 운영하는 동아리, 맡은 단체의 것 */
   @GetMapping("/mine")
   public List<MyStudentNewsResponse> getMine(@AuthenticationPrincipal Jwt jwt) {
     return studentNewsService.getMine(memberId(jwt));

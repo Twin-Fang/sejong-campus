@@ -40,6 +40,7 @@ public class AdminClubService {
   private final ClubService clubService;
   private final ApplicationEventPublisher eventPublisher;
   private final ClubMembershipService membershipService;
+  private final ClubJoinSwitch joinSwitch;
   private final ClubManagerService clubManagerService;
   private final MemberRepository memberRepository;
   private final AdminActionRepository adminActionRepository;
@@ -112,7 +113,12 @@ public class AdminClubService {
 
   public void changeHidden(UUID postId, boolean hidden, String adminName) {
     ClubPost post = postRepository.findById(postId).orElseThrow(this::notFound);
-    clubMemberRepository.keepJoinClosed(post.getClubId());
+    clubMemberRepository.lock(post.getClubId());
+    if (hidden) {
+      joinSwitch.leave(post);
+    } else {
+      joinSwitch.comeBack(post);
+    }
     post.changeHidden(hidden, adminName);
     adminActionRepository.insert(adminName, hidden ? AdminActionType.CLUB_POST_HIDE : AdminActionType.CLUB_POST_RESTORE,
         post.getMemberId() == null ? "" : studentId(post.getMemberId()), clubName(post.getClubId()) + " · " + post.getTitle());

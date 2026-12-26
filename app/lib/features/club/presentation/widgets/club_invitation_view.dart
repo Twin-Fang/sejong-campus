@@ -75,6 +75,7 @@ class _ClubInvitationViewState extends ConsumerState<ClubInvitationView> with On
 
   ({String title, String message, List<_Action> actions, bool asks}) _content(ClubInvitation club) {
     final request = club.request;
+    final opens = club.opensAt == null ? '다시 받기 시작하면' : '${turnTime(club.opensAt!)}부터';
     final close = (label: '닫기', onPressed: widget.onClose, neutral: true);
     if (club.joined) {
       return (
@@ -98,7 +99,7 @@ class _ClubInvitationViewState extends ConsumerState<ClubInvitationView> with On
     if (request?.rejectReason case final reason? when !_again) {
       return (
         title: '이번에는 함께하지 못했어요',
-        message: '$reason\n${club.isAccepting ? '마음이 그대로라면 다시 신청할 수 있어요.' : '$_closed. 다시 받기 시작하면 신청할 수 있어요.'}',
+        message: '$reason\n${club.isAccepting ? '마음이 그대로라면 다시 신청할 수 있어요.' : '$_closed. $opens 신청할 수 있어요.'}',
         actions: [
           if (club.isAccepting) (label: '다시 신청하기', onPressed: () => setState(() => _again = true), neutral: false),
           close,
@@ -107,7 +108,7 @@ class _ClubInvitationViewState extends ConsumerState<ClubInvitationView> with On
       );
     }
     if (!club.isAccepting) {
-      return (title: _closed, message: '다시 받기 시작하면 같은 링크로 신청할 수 있어요.', actions: [close], asks: false);
+      return (title: _closed, message: '$opens 같은 링크로 신청할 수 있어요.', actions: [close], asks: false);
     }
     return (
       title: '${club.name}에 가입을 신청할까요?',

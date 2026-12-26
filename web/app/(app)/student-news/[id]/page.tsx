@@ -18,7 +18,7 @@ import s from "@/components/studentNews/studentNews.module.css";
 import ui from "@/components/ui.module.css";
 import { ApiError, createTodo, getStudentNews, getTodoDay, setStudentNewsSave, type StudentNews } from "@/lib/api";
 import { attempt } from "@/lib/community";
-import { hasStarted, kindLabel, MY_NEWS, NEWS_LIST } from "@/lib/studentNews";
+import { hasStarted, hostRole, kindLabel, MY_NEWS, NEWS_LIST } from "@/lib/studentNews";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 import { seoulDate } from "@/lib/when";
@@ -57,7 +57,7 @@ function Detail({ news }: { news: StudentNews }) {
             {news.linkUrl ? <a href={news.linkUrl} target="_blank" rel="noopener noreferrer nofollow" className={ui.btn}><Icon name="link" size={18} />링크 열기</a> : null}
             {news.mine ? <Link href={mine} className={`${ui.btn} ${s.wideOnly}`}>고치거나 내리기</Link> : <Button className={s.wideOnly} disabled={reported} onClick={() => setStep("report")}>{reported ? "신고한 소식이에요" : "신고하기"}</Button>}
           </div>
-          {news.host.club || news.host.member ? <p className={s.source}>{news.host.club ? "동아리가" : "학생이"} 올린 소식이에요. 학교 공지와는 달라요.</p> : null}
+          {news.host.club || news.host.group || news.host.member ? <p className={s.source}>{hostRole(news.host)}{news.host.member ? "이" : "가"} 올린 소식이에요. 학교 공지와는 달라요.</p> : null}
         </div>
       </div>
       {step === "menu" ? (

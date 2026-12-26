@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -33,6 +34,8 @@ public class ClubPost extends BaseEntity {
 
   // 지원서를 모르는 옛 앱은 링크가 없는 글에서 이 문구만 보여 준다
   private static final String IN_APP_METHOD = "세종캠퍼스에서 지원서를 받아요. 앱을 새 버전으로 바꾸거나 웹에서 열면 지원할 수 있어요.";
+
+  private static final LocalTime DAY_END = LocalTime.of(23, 59);
 
   @Column(nullable = false, updatable = false)
   private UUID clubId;
@@ -86,10 +89,12 @@ public class ClubPost extends BaseEntity {
   public void update(ClubPostRequest request) {
     this.title = request.title();
     this.content = request.content();
-    this.startsOn = request.startsOn();
-    this.endsOn = request.endsOn();
-    this.startsTime = request.startsTime();
-    this.endsTime = request.endsTime();
+    if (changesPeriod(request)) {
+      this.startsOn = request.startsOn();
+      this.endsOn = request.endsOn();
+      this.startsTime = request.startsTime();
+      this.endsTime = request.endsTime();
+    }
     this.target = request.target();
     if (changesForm(request)) {
       this.applyQuestions = request.toQuestions();
@@ -104,6 +109,13 @@ public class ClubPost extends BaseEntity {
 
   public Instant getEndsAt() {
     return RecruitStatus.endsAt(endsOn, endsTime);
+  }
+
+  /** 모집 기간이 달라지는지. 시각이 없는 옛 글을 고치면 화면이 00:00과 23:59를 채워 보내므로 같은 것으로 본다 */
+  public boolean changesPeriod(ClubPostRequest request) {
+    return !Objects.equals(startsOn, request.startsOn()) || !Objects.equals(endsOn, request.endsOn())
+        || !Objects.requireNonNullElse(startsTime, LocalTime.MIDNIGHT).equals(Objects.requireNonNullElse(request.startsTime(), LocalTime.MIDNIGHT))
+        || !Objects.requireNonNullElse(endsTime, DAY_END).equals(Objects.requireNonNullElse(request.endsTime(), DAY_END));
   }
 
   /** 모집 글의 지금 상태. 소식에는 쓰지 않는다 */

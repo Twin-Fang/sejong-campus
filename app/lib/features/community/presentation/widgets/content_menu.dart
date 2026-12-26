@@ -47,16 +47,22 @@ class ContentMenu extends ConsumerWidget {
     required this.onEdit,
     required this.onGone,
     this.onDelete,
+    this.deleteMessage,
   });
 
   final CommunityTarget target;
   final bool mine;
   final bool anonymous;
-  final VoidCallback onEdit;
+
+  /// 더 고칠 수 없는 글이면 null이고 고치기가 나오지 않는다.
+  final VoidCallback? onEdit;
   final VoidCallback onGone;
 
   /// 지우는 방법이 따로 있는 글(장터)에만 준다.
   final Future<void> Function()? onDelete;
+
+  /// 지우면 어떻게 되는지. 없으면 글과 댓글의 말이다.
+  final String? deleteMessage;
 
   bool get _isPost => target.kind == TargetKind.post;
 
@@ -65,14 +71,15 @@ class ContentMenu extends ConsumerWidget {
       context,
       title: '무엇을 할까요?',
       choices: [
-        for (final action in mine ? const [_Action.edit, _Action.delete] : const [_Action.report, _Action.block])
+        for (final action
+            in mine ? [if (onEdit != null) _Action.edit, _Action.delete] : [_Action.report, _Action.block])
           (value: action, label: action.label, detail: null),
       ],
     );
     if (action == null || !context.mounted) return;
     switch (action) {
       case _Action.edit:
-        onEdit();
+        onEdit!();
       case _Action.delete:
         await _delete(context, ref);
       case _Action.report:
@@ -87,7 +94,7 @@ class ContentMenu extends ConsumerWidget {
     final confirmed = await showConfirmDialog(
       context,
       title: _isPost ? '이 글을 지울까요?' : '이 댓글을 지울까요?',
-      message: _isPost && onDelete == null ? '글에 달린 댓글도 함께 지워요. 되돌릴 수 없어요.' : '되돌릴 수 없어요.',
+      message: deleteMessage ?? (_isPost && onDelete == null ? '글에 달린 댓글도 함께 지워요. 되돌릴 수 없어요.' : '되돌릴 수 없어요.'),
       confirmLabel: '지우기',
     );
     if (!confirmed || !context.mounted) return;

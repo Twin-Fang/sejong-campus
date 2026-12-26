@@ -11,15 +11,11 @@ import '../../../../core/widgets/state_label.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
-import 'meal_seats.dart';
 import 'people_count.dart';
 import 'photo_strip.dart';
 
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 const _nextPath = 'M9 6l6 6-6 6';
-const _clockPath = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 7.5V12l3 2';
-const _pinPath =
-    'M12 20.5s-6.5-5.600-6.500-10.500a6.500 6.500 0 0 1 13 0c0 4.900-6.500 10.500-6.500 10.500ZM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4';
 
 /// 종류마다 다른 상세의 내용. 아래 버튼은 화면이 놓는다.
 class DetailBody extends StatelessWidget {
@@ -35,7 +31,6 @@ class DetailBody extends StatelessWidget {
     children: switch (_item.type) {
       MarketType.usedGoods => _usedGoods(context),
       MarketType.groupBuy => _groupBuy(context),
-      MarketType.meal => _meal(context),
       MarketType.errand => _errand(context),
     },
   );
@@ -49,7 +44,7 @@ class DetailBody extends StatelessWidget {
       padding: _side,
       child: DetailHeading(item: _item, price: _item.priceText),
     ),
-    _Facts([
+    DetailFacts([
       ('분류', _text(context, [?_item.category?.label, _item.brandNew ? '새 제품' : '쓰던 물건'].join(' · '))),
       if (_item.course.isNotEmpty) ('과목', _text(context, _item.course)),
       (_item.type.placeLabel, _text(context, _item.place)),
@@ -95,7 +90,7 @@ class DetailBody extends StatelessWidget {
           ],
         ),
       ),
-      _Facts([
+      DetailFacts([
         ('마감', _deadline(context, deadline)),
         (_item.type.placeLabel, _text(context, _item.place)),
         if (_item.linkUrl case final url?) ('상품', _ProductLink(url)),
@@ -109,64 +104,12 @@ class DetailBody extends StatelessWidget {
     ];
   }
 
-  List<Widget> _meal(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final at = _item.deadline!;
-    return [
-      Padding(
-        padding: _side,
-        child: DetailHeading(item: _item),
-      ),
-      const SizedBox(height: AppSpace.s16),
-      Container(
-        color: context.colors.bgBrandWeak,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s16),
-        child: Column(
-          spacing: AppSpace.s10,
-          children: [
-            for (final (icon, text, style) in [
-              (_clockPath, whenText(at), textTheme.headlineMedium),
-              (_pinPath, _item.place, textTheme.bodyLarge),
-            ])
-              Row(
-                spacing: AppSpace.s12,
-                children: [
-                  LineIcon(icon, color: context.colors.fgBrand),
-                  Expanded(child: Text(keepWords(text), style: style)),
-                ],
-              ),
-          ],
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpace.s14,
-          children: [
-            Text(
-              _item.closed ? '${_item.participantCount}명이 모였어요' : seatsLeftText(_item.seatsLeft),
-              style: textTheme.titleLarge,
-            ),
-            MealSeats(detail: detail),
-          ],
-        ),
-      ),
-      ..._content(context),
-      DetailTip(
-        _item.closed
-            ? '먹은 만큼 각자 내요.'
-            : '먹은 만큼 각자 내요. ${clockText(at)}${seoulTime(at).minute == 0 ? '가' : '이'} 지나면 모집을 마쳐요.',
-      ),
-    ];
-  }
-
   List<Widget> _errand(BuildContext context) => [
     Padding(
       padding: _side,
       child: DetailHeading(item: _item, priceLabel: '사례금', price: _item.priceText),
     ),
-    _Facts([
+    DetailFacts([
       ('언제까지', _deadline(context, _item.deadline!)),
       (_item.type.placeLabel, _text(context, _item.place)),
       ('지원', _text(context, _item.participantCount == 0 ? '첫 지원을 기다려요' : '${_item.participantCount}명이 해보겠다고 했어요')),
@@ -237,14 +180,19 @@ class DetailHeading extends StatelessWidget {
 }
 
 /// 이름과 값이 있는 줄들. 위아래와 사이에 얇은 선이 있다.
-class _Facts extends StatelessWidget {
-  const _Facts(this.facts);
+class DetailFacts extends StatelessWidget {
+  const DetailFacts(
+    this.facts, {
+    super.key,
+    this.padding = const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, 0),
+  });
 
   final List<(String, Widget)> facts;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, 0),
+    padding: padding,
     child: Column(
       children: [
         for (final (name, value) in facts) ...[
@@ -293,13 +241,18 @@ class _ProductLink extends StatelessWidget {
 
 /// 옅은 바탕에 적는 안내.
 class DetailTip extends StatelessWidget {
-  const DetailTip(this.text, {super.key});
+  const DetailTip(
+    this.text, {
+    super.key,
+    this.padding = const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, 0),
+  });
 
   final String text;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, 0),
+    padding: padding,
     child: DecoratedBox(
       decoration: BoxDecoration(color: context.colors.bgNeutralWeak, borderRadius: BorderRadius.circular(AppRadius.r3)),
       child: Padding(

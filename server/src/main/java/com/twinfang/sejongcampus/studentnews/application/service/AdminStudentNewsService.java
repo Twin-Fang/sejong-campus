@@ -4,12 +4,14 @@ import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedWriter;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import com.twinfang.sejongcampus.notification.application.service.NotificationRequested;
 import com.twinfang.sejongcampus.notification.core.NotificationKind;
+import com.twinfang.sejongcampus.official.application.service.OfficialAccess;
 import com.twinfang.sejongcampus.studentnews.application.dto.request.StudentNewsActionRequest;
 import com.twinfang.sejongcampus.studentnews.application.dto.request.StudentNewsRequest;
 import com.twinfang.sejongcampus.studentnews.application.dto.response.AdminStudentNewsResponse;
@@ -28,6 +30,7 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +54,7 @@ public class AdminStudentNewsService {
   private final StudentNewsViews views;
   private final StudentNewsPosters posters;
   private final StudentNewsCleaner cleaner;
+  private final OfficialAccess officialAccess;
   private final FileService fileService;
   private final AdminActionRepository adminActionRepository;
   private final ApplicationEventPublisher eventPublisher;
@@ -58,7 +62,7 @@ public class AdminStudentNewsService {
   @Transactional(readOnly = true)
   public Page<AdminStudentNewsResponse> getNews(StudentNewsTab tab, int page, int size) {
     Page<NewsRow> rows = newsRepository.findTab(tab, PageRequest.of(page, size));
-    List<MyStudentNewsResponse> details = views.toMine(rows.getContent());
+    List<MyStudentNewsResponse> details = views.toMine(rows.getContent(), null);
     List<AdminStudentNewsResponse> news = IntStream.range(0, details.size())
         .mapToObj(i -> toResponse(rows.getContent().get(i), details.get(i), List.of(), List.of())).toList();
     return new PageImpl<>(news, rows.getPageable(), rows.getTotalElements());
@@ -76,7 +80,7 @@ public class AdminStudentNewsService {
   @Transactional(readOnly = true)
   public AdminStudentNewsResponse getOne(UUID id) {
     NewsRow row = newsRepository.findById(id, null).orElseThrow(this::notFound);
-    return toResponse(row, views.toMine(List.of(row)).getFirst(), reportRepository.findActions(id), reportRepository.findReports(id));
+    return toResponse(row, views.toMine(List.of(row), null).getFirst(), reportRepository.findActions(id), reportRepository.findReports(id));
   }
 
   @Transactional(readOnly = true)
@@ -93,10 +97,11 @@ public class AdminStudentNewsService {
     return fileService.upload(null, FilePurpose.STUDENT_NEWS_POSTER, file);
   }
 
-  /** 신청을 거치지 않고 바로 올라간다. clubId가 비어 있으면 세종캠퍼스 이름이다 */
+  /** 신청을 거치지 않고 바로 올라간다. clubId와 groupId가 비어 있으면 세종캠퍼스 이름이다 */
   public UUID create(StudentNewsRequest request, String adminName) {
+    requireOpen(request.groupId());
     StudentNewsContent content = request.toContent();
-    UUID id = newsRepository.create(null, request.clubId(), StudentNewsStatus.APPROVED, content);
+    UUID id = newsRepository.create(FeedWriter.of(null, request.groupId()), request.clubId(), StudentNewsStatus.APPROVED, content);
     posters.keep(id, null, content);
     adminActionRepository.insert(adminName, AdminActionType.STUDENT_NEWS_CREATE, "", content.title(), id);
     return id;
@@ -105,16 +110,19 @@ public class AdminStudentNewsService {
   /** 확인받지 않고 바로 바뀐다. 확인할 고친 내용이 있으면 그 내용을 고친다 */
   public void update(UUID id, StudentNewsRequest request, String adminName) {
     NewsRow row = newsRepository.findForUpdate(id, null).filter(it -> it.deletedAt() == null).orElseThrow(this::notFound);
+    if (!Objects.equals(row.groupId(), request.groupId())) {
+      requireOpen(request.groupId());
+    }
     StudentNewsContent content = request.toContent();
     if (row.edit() != null && row.edit().reason() == null) {
-      newsRepository.saveEdit(id, row.applicant() == null ? null : row.applicant().memberId(), content);
+      newsRepository.saveEdit(id, FeedWriter.of(row.applicant() == null ? null : row.applicant().memberId(), row.groupId()), content);
       posters.keep(id, null, row.content(), content);
     } else {
       newsRepository.updateContent(id, content);
       // 돌려보낸 고친 내용은 올린 사람이 다시 고칠 수 있게 남긴다
       posters.keep(id, null, content, row.edit() == null ? content : row.edit().content());
     }
-    newsRepository.changeClub(id, request.clubId());
+    newsRepository.changeHost(id, request.clubId(), request.groupId());
     record(adminName, AdminActionType.STUDENT_NEWS_UPDATE, row, content.title());
   }
 
@@ -150,6 +158,12 @@ public class AdminStudentNewsService {
         request.reason() == null ? title : title + " · " + request.reason());
   }
 
+  private void requireOpen(UUID groupId) {
+    if (groupId != null) {
+      officialAccess.requireOpen(groupId);
+    }
+  }
+
   private boolean isAllowed(NewsRow row, StudentNewsAction action) {
     boolean deleted = row.deletedAt() != null;
     return switch (action) {
@@ -162,7 +176,9 @@ public class AdminStudentNewsService {
     };
   }
 
+  // 멈추거나 지운 단체의 신청은 승인해도 보이지 않으므로 다시 연 뒤에 승인한다
   private void approve(NewsRow row) {
+    requireOpen(row.groupId());
     if (!shown(row).endsAt().isAfter(Instant.now())) {
       throw new CustomException(ErrorCode.STUDENT_NEWS_APPLICATION_ENDED);
     }
@@ -227,7 +243,7 @@ public class AdminStudentNewsService {
   }
 
   private AdminStudentNewsResponse toResponse(NewsRow row, MyStudentNewsResponse detail, List<Action> actions, List<Report> reports) {
-    return new AdminStudentNewsResponse(detail, row.applicant(), row.version(), row.appliedAt(), row.deletedAt(), row.deleteReason(),
+    return new AdminStudentNewsResponse(detail, row.applicant(), row.hostOpen(), row.version(), row.appliedAt(), row.deletedAt(), row.deleteReason(),
         row.deletedAt() == null ? null : row.deletedAt().plus(StudentNewsCleaner.KEEP), row.openReports(), actions, reports);
   }
 

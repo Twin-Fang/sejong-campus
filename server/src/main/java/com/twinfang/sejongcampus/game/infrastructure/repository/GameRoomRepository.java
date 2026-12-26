@@ -136,8 +136,13 @@ public class GameRoomRepository {
         .update();
   }
 
+  // 방의 이름과 항목은 바뀔 수 있어서, 처리가 끝난 뒤에 같은 학생이 다시 신고하면 처리 전으로 되돌린다
   public void report(UUID roomId, UUID memberId, String reason, String detail) {
-    jdbcClient.sql("INSERT INTO game_report (room_id, member_id, reason, detail) VALUES (:roomId, :memberId, :reason, :detail) ON CONFLICT DO NOTHING")
+    jdbcClient.sql("""
+            INSERT INTO game_report (room_id, member_id, reason, detail) VALUES (:roomId, :memberId, :reason, :detail)
+            ON CONFLICT (room_id, member_id) DO UPDATE
+              SET reason = EXCLUDED.reason, detail = EXCLUDED.detail, created_at = now(), handled_at = NULL, handled_by = NULL
+              WHERE game_report.handled_at IS NOT NULL""")
         .param("roomId", roomId).param("memberId", memberId).param("reason", reason).param("detail", detail)
         .update();
   }

@@ -8,6 +8,7 @@ import f from "@/components/friend/friend.module.css";
 import { StateScreen } from "@/components/state/StateScreen";
 import ui from "@/components/ui.module.css";
 import { ApiError, cancelJoin, getClubInvitation, getMyJoin, requestJoin, requestJoinAgain, type ClubInvitation } from "@/lib/api";
+import { turnTime } from "@/lib/club";
 import { attempt } from "@/lib/community";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
@@ -29,7 +30,7 @@ export default function JoinClubPage() {
     return <StateScreen tabs art="gone" title={ended ? "지금은 쓸 수 없는 초대 링크예요" : "초대받은 동아리를 불러오지 못했어요"} desc={ended ? "동아리 운영진에게 새 링크를 받아 주세요." : error} main={<Link href="/clubs" className={`${ui.btn} ${ui.main}`}>동아리 둘러보기</Link>} />;
   }
   if (!club) return null;
-  const { name, joined, accepting, request } = club, home = `/clubs/${club.clubId}`;
+  const { name, joined, accepting, opensAt, request } = club, home = `/clubs/${club.clubId}`;
   async function apply() {
     setBusy(true);
     if (await attempt(async () => setChanged(await (clubId ? requestJoinAgain(clubId) : requestJoin(code))))) { setAgain(false); toast("가입을 신청했어요"); }
@@ -55,7 +56,7 @@ export default function JoinClubPage() {
         <>
           <h1>이번에는 함께하지 못했어요</h1>
           <p className={s.reason}>{request.rejectReason}</p>
-          <p>{accepting ? "마음이 그대로라면 다시 신청할 수 있어요." : `${CLOSED}. 다시 받기 시작하면 신청할 수 있어요.`}</p>
+          <p>{accepting ? "마음이 그대로라면 다시 신청할 수 있어요." : `${CLOSED}. ${opensAt ? `${turnTime(opensAt)}부터` : "다시 받기 시작하면"} 신청할 수 있어요.`}</p>
           {accepting ? <Button variant="main" onClick={() => setAgain(true)}>다시 신청하기</Button> : null}
           <Link href="/clubs" className={`${ui.btn} ${s.whole}`}>다른 동아리 둘러보기</Link>
         </>
@@ -70,7 +71,7 @@ export default function JoinClubPage() {
       ) : accepting ? (
         <><h1>신청을 취소했어요</h1><p>초대 링크를 다시 열면 신청할 수 있어요.</p><Link href="/clubs/mine" className={`${ui.btn} ${s.whole}`}>내 동아리 보기</Link></>
       ) : (
-        <><h1>{CLOSED}</h1><p>다시 받기 시작하면 같은 링크로 신청할 수 있어요.</p><Link href={home} className={`${ui.btn} ${s.whole}`}>{name} 보기</Link></>
+        <><h1>{CLOSED}</h1><p>{opensAt ? `${turnTime(opensAt)}부터` : "다시 받기 시작하면"} 같은 링크로 신청할 수 있어요.</p><Link href={home} className={`${ui.btn} ${s.whole}`}>{name} 보기</Link></>
       )}
       {dialog}
     </div>

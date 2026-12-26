@@ -3,7 +3,10 @@ package com.twinfang.sejongcampus.studentnews.application.service;
 import com.twinfang.sejongcampus.club.application.service.ClubAccess;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedWriter;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import com.twinfang.sejongcampus.official.application.service.OfficialAccess;
+import com.twinfang.sejongcampus.official.core.OfficialKind;
 import com.twinfang.sejongcampus.studentnews.application.dto.request.StudentNewsRequest;
 import com.twinfang.sejongcampus.studentnews.application.dto.response.MyStudentNewsResponse;
 import com.twinfang.sejongcampus.studentnews.application.dto.response.StudentNewsResponse;
@@ -36,6 +39,7 @@ public class StudentNewsService {
   private final StudentNewsViews views;
   private final StudentNewsPosters posters;
   private final ClubAccess clubAccess;
+  private final OfficialAccess officialAccess;
 
   @Transactional(readOnly = true)
   public List<StudentNewsResponse> getLive(UUID memberId) {
@@ -64,24 +68,28 @@ public class StudentNewsService {
 
   @Transactional(readOnly = true)
   public List<MyStudentNewsResponse> getMine(UUID memberId) {
-    return views.toMine(newsRepository.findMine(memberId));
+    return views.toMine(newsRepository.findMine(memberId), memberId);
   }
 
   @Transactional(readOnly = true)
   public MyStudentNewsResponse getMine(UUID id, UUID memberId) {
     return views.toMine(List.of(requireMine(newsRepository.findById(id, memberId)
-        .orElseThrow(this::notFound), memberId))).getFirst();
+        .orElseThrow(this::notFound), memberId)), memberId).getFirst();
   }
 
   public UUID create(UUID memberId, StudentNewsRequest request) {
     if (request.clubId() != null) {
       clubAccess.requireManager(request.clubId(), memberId);
     }
+    // 동아리는 clubId로만 받는다
+    if (request.groupId() != null && officialAccess.requireWritable(request.groupId(), memberId).kind() == OfficialKind.CLUB) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST);
+    }
     StudentNewsContent content = requireUpcoming(request);
     if (newsRepository.countCreatedSince(memberId, LocalDate.now(SEOUL).atStartOfDay(SEOUL).toInstant()) >= MAX_PER_DAY) {
       throw new CustomException(ErrorCode.TOO_MANY_STUDENT_NEWS);
     }
-    UUID id = newsRepository.create(memberId, request.clubId(), StudentNewsStatus.PENDING, content);
+    UUID id = newsRepository.create(FeedWriter.of(memberId, request.groupId()), request.clubId(), StudentNewsStatus.PENDING, content);
     posters.keep(id, memberId, content);
     return id;
   }
@@ -94,12 +102,12 @@ public class StudentNewsService {
       if (!row.live()) {
         throw new CustomException(ErrorCode.STUDENT_NEWS_ENDED);
       }
-      newsRepository.saveEdit(id, memberId, content);
+      newsRepository.saveEdit(id, FeedWriter.of(memberId, row.groupId()), content);
       posters.keep(id, memberId, row.content(), content);
       return;
     }
     newsRepository.updateContent(id, content);
-    newsRepository.apply(id, memberId);
+    newsRepository.apply(id, FeedWriter.of(memberId, row.groupId()));
     posters.keep(id, memberId, content);
   }
 
@@ -136,9 +144,10 @@ public class StudentNewsService {
     reportRepository.create(id, memberId, reason);
   }
 
-  /** 올라간 것은 누구나, 끝난 것은 저장한 사람도, 나머지는 올린 사람만 본다 */
+  /** 올라간 것은 누구나, 끝난 것은 저장한 사람도, 나머지는 올린 사람만 본다. 멈추거나 차단한 단체의 것은 볼 수 없다 */
   private NewsRow findVisible(UUID id, UUID memberId) {
     return newsRepository.findById(id, memberId)
+        .filter(NewsRow::shown)
         .filter(row -> row.live() || (row.approved() && row.saved()) || (row.deletedAt() == null && row.mine()))
         .orElseThrow(this::notFound);
   }
@@ -147,13 +156,16 @@ public class StudentNewsService {
     return requireMine(newsRepository.findForUpdate(id, memberId).orElseThrow(this::notFound), memberId);
   }
 
-  // 동아리의 권한은 ClubAccess가 정한다
+  // 동아리의 권한은 ClubAccess가, 단체의 권한은 OfficialAccess가 정한다
   private NewsRow requireMine(NewsRow row, UUID memberId) {
-    if (row.deletedAt() != null || (row.clubId() == null && !row.mine())) {
+    if (row.deletedAt() != null || (row.clubId() == null && row.groupId() == null && !row.mine())) {
       throw notFound();
     }
     if (row.clubId() != null) {
       clubAccess.requireManager(row.clubId(), memberId);
+    }
+    if (row.groupId() != null) {
+      officialAccess.requireWritable(row.groupId(), memberId);
     }
     return row;
   }

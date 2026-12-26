@@ -16,7 +16,7 @@ export const APPLICATION_LABELS: Record<ClubApplicationStatus, string> = { PENDI
 
 export const GRADES: ClubGrade[] = ["PRESIDENT", "VICE_PRESIDENT", "STAFF"];
 export const GRADE_LABELS: Record<ClubGrade, string> = { PRESIDENT: "회장", VICE_PRESIDENT: "부회장", STAFF: "운영진" };
-export const GRADE_ABOUT: Record<ClubGrade, string> = { PRESIDENT: "모든 일을 할 수 있어요", VICE_PRESIDENT: "운영진을 정하고 뺄 수 있어요", STAFF: "명부, 공지, 행사, 투표, 모집을 관리해요" };
+export const GRADE_ABOUT: Record<ClubGrade, string> = { PRESIDENT: "모든 일을 할 수 있어요", VICE_PRESIDENT: "운영진을 정하고 뺄 수 있어요", STAFF: "명부, 공지, 행사, 투표, 지원서를 관리해요" };
 export const TRACKS = ["인문사회계열", "경상호텔관광계열", "자연생명계열", "IT계열", "공과계열", "예체능계열"];
 export const EVENT_STATUS_LABELS: Record<ClubEventStatus, string> = { HOST: "여는 동아리예요", PENDING: "답을 기다리고 있어요", ACCEPTED: "함께해요", DECLINED: "함께하지 않아요" };
 export const APPLY_TYPES: { value: ClubApplyType; label: string; about: string }[] = [
@@ -139,7 +139,14 @@ export const INVITE_ABOUT = "링크를 연 학생이 가입을 신청하면 회�
 const LINK_ENDS = "지금 링크로는 더 신청할 수 없어요. 이미 들어온 신청은 그대로 있어요.";
 export const RENEW_ASK = { title: "링크를 새로 만들까요?", desc: LINK_ENDS, label: "새로 만들기" };
 export const DROP_ASK = { title: "초대 링크를 지울까요?", desc: LINK_ENDS, label: "지우기" };
-export const acceptingAbout = (closedBy: ClubInvite["closedBy"]) => (closedBy === "RECRUIT_END" ? "모집이 끝나서 꺼졌어요. 더 받으려면 다시 켜 주세요." : closedBy ? "켜면 같은 링크로 다시 받을 수 있어요." : "모집이 끝나면 저절로 꺼져요.");
+/** "1월 5일 00:00" */
+export const turnTime = (iso: string) => `${md(seoulDate(iso))} ${clock(iso)}`;
+/** 가입 신청 받기의 지금 상태. staff(운영진)는 켜거나 기한을 늘릴 수 없어 방법을 빼고 적는다 */
+export function acceptingAbout({ closedBy, changesAt }: ClubInvite, staff = false): string {
+  if (!closedBy) return changesAt ? "모집 기간에 맞춰 저절로 켜지고 꺼져요." : "직접 끌 때까지 신청을 받아요.";
+  if (changesAt) return `${turnTime(changesAt)}에 저절로 켜져요.`;
+  return closedBy === "RECRUIT_END" ? `지금 열린 모집이 없어서 꺼져 있어요.${staff ? "" : " 기한을 늘리거나 직접 켜면 다시 받아요."}` : "켜면 같은 링크로 다시 받을 수 있어요.";
+}
 export const acceptingDone = (accepting: boolean) => (accepting ? "가입 신청을 받고 있어요" : "가입 신청을 그만 받아요");
 type JoinRequest = ClubJoinRequests["requests"][number];
 /** "서누리 님", "3명" */
@@ -176,8 +183,6 @@ export const addedLines = ({ added, already, unknown }: ClubMemberAdded) => [
 
 export const seoulToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
 
-/** 지원할 수 있는 마지막 날. 0시에 마감하면 그 전날이다 */
-export const lastDayOf = ({ endsOn, endsTime }: Pick<RecruitPeriod, "endsOn" | "endsTime">) => (endsOn && endsTime === "00:00" ? new Date(Date.parse(endsOn) - 86_400_000).toISOString().slice(0, 10) : endsOn);
 /** "1월 3일", 0시가 아니면 "1월 3일 18:00" */
 export const recruitStart = ({ startsOn, startsTime }: Pick<RecruitPeriod, "startsOn" | "startsTime">) => md(startsOn) + (startsTime && startsTime !== "00:00" ? ` ${startsTime}` : "");
 /** "1월 3일 18:00까지", 시각이 없는 글은 "1월 3일까지". 마감이 없으면 비어 있다 */
@@ -185,14 +190,14 @@ export const recruitEnd = ({ endsOn, endsTime }: Pick<RecruitPeriod, "endsOn" | 
 export const recruitPeriod = (it: RecruitPeriod) => (it.endsOn ? `${recruitStart(it)} ~ ${recruitEnd(it).slice(0, -2)}` : "언제든 지원할 수 있어요");
 
 export function recruitLabel(recruit: ClubRecruit, today: string): string {
-  const { status, endsTime } = recruit, last = lastDayOf(recruit);
+  const { status, endsOn, endsTime } = recruit;
   if (status === "UPCOMING") return `${recruitStart(recruit)}부터 모집해요`;
   if (status === "CLOSED") return "마감됐어요";
-  if (!last) return "언제든 지원할 수 있어요";
-  return last === today && endsTime && endsTime !== "00:00" ? `오늘 ${endsTime}까지예요` : leftLabel(last, today);
+  if (!endsOn) return "언제든 지원할 수 있어요";
+  return endsOn === today && endsTime ? `오늘 ${endsTime}까지예요` : leftLabel(endsOn, today);
 }
 /** 마감이 사흘 안으로 남았는지 */
-export const closesSoon = (recruit: ClubRecruit, today: string) => recruit.status === "OPEN" && !!recruit.endsOn && daysLeft(lastDayOf(recruit)!, today) <= 3;
+export const closesSoon = (recruit: ClubRecruit, today: string) => recruit.status === "OPEN" && !!recruit.endsOn && daysLeft(recruit.endsOn, today) <= 3;
 
 const byDate = (pick: (club: ClubSummary) => string) => (a: ClubSummary, b: ClubSummary) => pick(a).localeCompare(pick(b));
 

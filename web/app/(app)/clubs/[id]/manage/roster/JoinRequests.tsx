@@ -16,7 +16,7 @@ function RejectSheet({ requests, reason: first, busy, onReject, onClose }: { req
   const [reason, setReason] = useState(first);
   return (
     <Sheet title={`${joinNames(requests)}의 신청을 거절할까요?`} desc={REJECT_ABOUT} onClose={onClose} action={<Button variant="danger" disabled={busy} onClick={() => onReject(reason)}>거절하기</Button>}
-      form={<div className={m.form}><label className={m.area}>학생에게 보낼 글<textarea rows={3} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} /></label></div>} />
+      form={<div className={m.form}><label className={m.area}>학생에게 보낼 글<textarea rows={6} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} /></label></div>} />
   );
 }
 
