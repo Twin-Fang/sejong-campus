@@ -213,6 +213,7 @@ class FeedCommentsNotifier extends StudentValueNotifier<List<FeedComment>> {
       likeCount: it.likeCount + (it.id == id && liked != it.liked ? (liked ? 1 : -1) : 0),
       createdAt: it.createdAt,
       replies: it.replies.map(change).toList(),
+      uploader: it.uploader,
     );
     if (state.value case final comments?) put(comments.map(change).toList());
   }
@@ -241,6 +242,7 @@ class StoriesNotifier extends StudentValueNotifier<List<StoryGroup>> {
                   audience: story.audience,
                   seen: story.seen || story.id == storyId,
                   createdAt: story.createdAt,
+                  uploader: story.uploader,
                 ),
             ],
           ),

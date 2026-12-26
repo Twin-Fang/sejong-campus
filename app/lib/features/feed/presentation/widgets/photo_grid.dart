@@ -23,12 +23,12 @@ const _delegate = SliverGridDelegateWithFixedCrossAxisCount(
 
 /// 세 칸씩 모아 보는 사진. 누르면 글이 열린다.
 class PhotoGrid extends ConsumerWidget {
-  const PhotoGrid({super.key, required this.query, required this.memberId, required this.empty});
+  const PhotoGrid({super.key, required this.query, required this.behind, required this.empty});
 
   final FeedQuery query;
 
-  /// 이 사진들이 놓인 프로필의 학생.
-  final String memberId;
+  /// 이 사진들이 놓인 프로필의 주소. 커뮤니티 밖에서 열면 사진의 뒤에 둔다.
+  final String behind;
   final Widget empty;
 
   @override
@@ -66,7 +66,7 @@ class PhotoGrid extends ConsumerWidget {
         SliverGrid.builder(
           gridDelegate: _delegate,
           itemCount: posts.length,
-          itemBuilder: (_, index) => _Cell(posts[index], memberId: memberId),
+          itemBuilder: (_, index) => _Cell(posts[index], behind: behind),
         ),
         if (list.nextCursor case final cursor?)
           SliverToBoxAdapter(
@@ -78,14 +78,14 @@ class PhotoGrid extends ConsumerWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell(this.post, {required this.memberId});
+  const _Cell(this.post, {required this.behind});
 
   final FeedPost post;
-  final String memberId;
+  final String behind;
 
   @override
   Widget build(BuildContext context) {
-    void open() => openScreen(GoRouter.of(context), '/community/feed/${post.id}', behind: '/members/$memberId');
+    void open() => openScreen(GoRouter.of(context), '/community/feed/${post.id}', behind: behind);
     Widget mark(String path) => DecoratedBox(
       // 밝은 사진에서도 보이게 뒤를 어둡게 번진다
       decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 10)]),
@@ -94,7 +94,7 @@ class _Cell extends StatelessWidget {
     return Semantics(
       button: true,
       label: [
-        '${post.author.name} 님의 사진 ${post.photos.length}장',
+        '${authorLabel(post.author)}의 사진 ${post.photos.length}장',
         if (post.audience == FeedAudience.friends) post.audience.label,
       ].join(', '),
       excludeSemantics: true,

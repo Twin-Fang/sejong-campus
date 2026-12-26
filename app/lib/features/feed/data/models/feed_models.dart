@@ -1,6 +1,7 @@
 import '../../../auth/data/models/me_model.dart';
 import '../../../auth/domain/entities/avatar.dart';
 import '../../../community/data/models/community_models.dart';
+import '../../../official/data/models/official_models.dart';
 import '../../domain/entities/feed_comment.dart';
 import '../../domain/entities/feed_member.dart';
 import '../../domain/entities/feed_post.dart';
@@ -13,6 +14,10 @@ FeedMember feedMemberFromJson(Map<String, dynamic> json) => FeedMember(
   admissionYear: json['admissionYear'] as String? ?? '',
   major: json['major'] as String?,
   avatar: Avatar.of(json['avatar']),
+  official: switch (json['official']) {
+    final Map<String, dynamic> official => (logoUrl: official['logoUrl'] as String?),
+    _ => null,
+  },
 );
 
 FeedPage feedPageFromJson(Map<String, dynamic> json) =>
@@ -31,6 +36,7 @@ FeedPost feedPostFromJson(Map<String, dynamic> json) => FeedPost(
   likeCount: json['likeCount'] as int,
   commentCount: json['commentCount'] as int,
   createdAt: _time(json['createdAt']),
+  uploader: uploaderFromJson(json['uploader']),
 );
 
 FeedComment feedCommentFromJson(Map<String, dynamic> json) => FeedComment(
@@ -46,6 +52,7 @@ FeedComment feedCommentFromJson(Map<String, dynamic> json) => FeedComment(
   likeCount: json['likeCount'] as int,
   createdAt: _time(json['createdAt']),
   replies: listFromJson(json['replies'] as List, feedCommentFromJson),
+  uploader: uploaderFromJson(json['uploader']),
 );
 
 StoryGroup storyGroupFromJson(Map<String, dynamic> json) => StoryGroup(
@@ -61,6 +68,7 @@ StoryGroup storyGroupFromJson(Map<String, dynamic> json) => StoryGroup(
       audience: _byCode(FeedAudience.values, story['audience']),
       seen: story['seen'] as bool,
       createdAt: _time(story['createdAt']),
+      uploader: uploaderFromJson(story['uploader']),
     ),
   ),
 );

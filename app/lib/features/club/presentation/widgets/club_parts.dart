@@ -68,6 +68,7 @@ class ClubTapRow extends StatelessWidget {
     this.state = '',
     this.isTodo = false,
     this.lead,
+    this.mark,
     this.tail,
     this.trailing,
   });
@@ -78,6 +79,9 @@ class ClubTapRow extends StatelessWidget {
   final String state;
   final bool isTodo;
   final Widget? lead;
+
+  /// 제목 바로 뒤에 붙는 표시.
+  final Widget? mark;
 
   /// 화살표 앞에 놓는 짧은 글.
   final Widget? tail;
@@ -107,7 +111,18 @@ class ClubTapRow extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(keepWords(title), style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold)),
+                            Row(
+                              spacing: AppSpace.s4,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    keepWords(title),
+                                    style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold),
+                                  ),
+                                ),
+                                ?mark,
+                              ],
+                            ),
                             if (about.isNotEmpty) Text(keepWords(about), style: textTheme.bodyMedium),
                             if (state.isNotEmpty)
                               Text(

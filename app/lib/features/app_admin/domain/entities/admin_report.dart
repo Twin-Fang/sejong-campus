@@ -40,6 +40,7 @@ class AdminReport {
     required this.handledBy,
     required this.handledAt,
     this.avatar,
+    this.account,
     this.isHandled = false,
     this.isDismissed = false,
   });
@@ -58,6 +59,9 @@ class AdminReport {
 
   /// 탈퇴했으면 null이다.
   final AdminPerson? author;
+
+  /// 단체의 이름으로 올렸으면 그 이름이다. 그때 [author]는 실제로 올린 학생이다.
+  final String? account;
 
   /// 이름을 어떻게 보이고 썼는지. 없으면 비어 있다.
   final String authorNote;

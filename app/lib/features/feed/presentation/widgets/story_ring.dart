@@ -8,11 +8,14 @@ import '../../../auth/domain/entities/avatar.dart';
 const _stroke = 2.5;
 const _gap = 3.0;
 
-/// 동그란 캐릭터와 둘레의 줄. 볼 스토리가 있으면 크림슨, 다 봤으면 회색이다. [progress]면 올리는 만큼 줄이 차오른다.
+/// 동그란 캐릭터나 로고와 둘레의 줄. 볼 스토리가 있으면 크림슨, 다 봤으면 회색이다. [progress]면 올리는 만큼 줄이 차오른다.
 class StoryRing extends StatelessWidget {
-  const StoryRing(this.avatar, {super.key, required this.size, this.seen, this.progress});
+  const StoryRing(this.avatar, {super.key, required this.size, this.logo, this.seen, this.progress});
 
   final Avatar avatar;
+
+  /// 단체면 캐릭터 대신 줄 안을 채우는 로고.
+  final Widget Function(double size)? logo;
 
   /// 줄까지 더한 지름.
   final double size;
@@ -36,18 +39,20 @@ class StoryRing extends StatelessWidget {
         width: size,
         height: size,
         padding: const EdgeInsets.all(_stroke + _gap),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.onSolid,
-            border: Border.all(color: colors.strokeWeak),
-          ),
-          child: Padding(
-            // 원에 네모난 그림을 담아 모서리가 잘리지 않게 한다
-            padding: EdgeInsets.all(size * .12),
-            child: Image.asset(avatar.asset, excludeFromSemantics: true),
-          ),
-        ),
+        child:
+            logo?.call(size - (_stroke + _gap) * 2) ??
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.onSolid,
+                border: Border.all(color: colors.strokeWeak),
+              ),
+              child: Padding(
+                // 원에 네모난 그림을 담아 모서리가 잘리지 않게 한다
+                padding: EdgeInsets.all(size * .12),
+                child: Image.asset(avatar.asset, excludeFromSemantics: true),
+              ),
+            ),
       ),
     );
   }

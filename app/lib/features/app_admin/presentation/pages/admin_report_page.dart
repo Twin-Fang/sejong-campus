@@ -40,6 +40,7 @@ extension ReportText on AdminReport {
   String get _hidden => kind == ReportKind.profile ? '가렸어요' : '숨겼어요';
 
   String get _authorLabel => switch (kind) {
+    _ when account != null => '실제로 올린 학생',
     ReportKind.chat => '보낸 학생',
     ReportKind.exam => '판매자',
     ReportKind.answer => '질문한 학생',
@@ -144,6 +145,7 @@ class _AdminReportPageState extends ConsumerState<AdminReportPage> with AdminAct
         if (kind == ReportKind.chat) _Nearby(report: _report) else if (content.isNotEmpty) AdminQuote(content),
         AdminFiles(_report.files),
         AdminFacts([
+          if (_report.account case final account?) (label: '공식 계정', value: account, note: ''),
           personFact(_report._authorLabel, _report.author, _report.authorNote),
           if (suspension != null) (label: '이용 제한', value: suspension.now, note: suspension.past),
         ]),

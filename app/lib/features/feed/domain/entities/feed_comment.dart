@@ -1,3 +1,4 @@
+import '../../../official/domain/entities/official.dart';
 import 'feed_member.dart';
 
 /// 사진 글의 댓글이나 답글.
@@ -12,6 +13,7 @@ class FeedComment {
     required this.likeCount,
     required this.createdAt,
     required this.replies,
+    this.uploader,
   });
 
   final String id;
@@ -25,4 +27,5 @@ class FeedComment {
   final int likeCount;
   final DateTime createdAt;
   final List<FeedComment> replies;
+  final Uploader? uploader;
 }
