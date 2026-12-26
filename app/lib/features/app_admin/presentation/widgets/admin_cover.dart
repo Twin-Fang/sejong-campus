@@ -70,6 +70,9 @@ class _AdminCoverState extends ConsumerState<AdminCover> {
   _Method? _method;
   bool _wasInside = false;
   bool _isAsking = false;
+
+  /// 확인 창이 떠 있는 채로 나갔다가 다시 들어왔다. 앞의 창이 닫히면 새로 묻는다.
+  bool _shouldAskAgain = false;
   bool _hasFailed = false;
 
   /// 앱을 나갔다 와서 다시 확인한다.
@@ -105,7 +108,11 @@ class _AdminCoverState extends ConsumerState<AdminCover> {
       _isAgain = _hasFailed = false;
       _method = null;
       setRecentsVisible(!_wasInside).ignore();
-      if (_wasInside) unawaited(_enter());
+      if (_wasInside) {
+        unawaited(_enter());
+      } else if (_isAsking) {
+        _auth.stopAuthentication().ignore();
+      }
     }
     if (_isCovering) _backButton.takePriority();
     setState(() {});
@@ -142,6 +149,7 @@ class _AdminCoverState extends ConsumerState<AdminCover> {
         // 서버에 닿지 못했으면 확인한 뒤의 요청이 까닭을 알린다
       }
     }
+    _shouldAskAgain = _isAsking;
     if (mounted) await _confirm();
   }
 
@@ -174,6 +182,10 @@ class _AdminCoverState extends ConsumerState<AdminCover> {
       if (mounted) setState(() => _hasFailed = true);
     } finally {
       _isAsking = false;
+      if (_shouldAskAgain && mounted) {
+        _shouldAskAgain = false;
+        unawaited(_confirm());
+      }
     }
   }
 
