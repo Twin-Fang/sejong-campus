@@ -1,5 +1,9 @@
+import '../../community/presentation/community_labels.dart';
+import '../../meet/presentation/meet_labels.dart' show fullDay;
 import '../../notice/presentation/notice_labels.dart';
 import '../domain/entities/club.dart';
+import '../domain/entities/club_activity.dart';
+import '../domain/entities/club_office.dart';
 
 // 모집 기간을 화면 글로 바꾼다. 웹(web/lib/club.ts)과 같은 글이다.
 String recruitLabel(ClubRecruit recruit) => switch (recruit.status) {
@@ -21,3 +25,59 @@ List<String> addedLines(ClubMembersAdded result) => [
 /// 마감이 사흘 안으로 남아 눈에 띄게 보일 모집인지.
 bool isClosingSoon(ClubRecruit recruit) =>
     recruit.status == RecruitStatus.open && recruit.endsOn != null && daysLeft(recruit.endsOn!) <= 3;
+
+/// 모집 기간: "12월 20일 ~ 12월 28일", 끝나는 날이 없으면 "언제든 지원할 수 있어요".
+String recruitPeriod(DateTime startsOn, DateTime? endsOn) =>
+    endsOn == null ? '언제든 지원할 수 있어요' : periodLabel(startsOn, endsOn);
+
+/// "12분 전에 지원했어요", "방금 지원했어요".
+String didAgo(DateTime at, String did) {
+  final when = ago(at);
+  return '$when${when == '방금' ? '' : '에'} $did';
+}
+
+/// "1월 4일 (월) 18:30".
+String _dayClock(DateTime at) => '${fullDay(seoulTime(at).toIso8601String())} ${clockText(at)}';
+
+/// "1월 4일 (월) 18:30 ~ 20:00".
+String eventTimeText(ClubEvent event) {
+  final ClubEvent(:startsAt, :endsAt) = event;
+  if (endsAt == null) return _dayClock(startsAt);
+  final isSameDay = daysLeft(seoulTime(endsAt), seoulTime(startsAt)) == 0;
+  return '${_dayClock(startsAt)} ~ ${isSameDay ? clockText(endsAt) : _dayClock(endsAt)}';
+}
+
+/// 목록에서 행사의 지금 상태. [isTodo]면 내가 답할 일이 남았다.
+({String label, bool isTodo}) eventState(ClubEvent event) {
+  if (event.canceled) return (label: '취소한 행사예요', isTodo: false);
+  if (event.status == ClubEventStatus.pending) return (label: '함께할지 알려 주세요', isTodo: true);
+  return switch (event.myAttending) {
+    null => event.answerOpen ? (label: '참석하는지 알려 주세요', isTodo: true) : (label: '', isTodo: false),
+    true => (label: '참석해요', isTodo: false),
+    false => (label: '참석하지 않아요', isTodo: false),
+  };
+}
+
+String pollEndText(ClubPoll poll) => poll.closed
+    ? '마감됐어요'
+    : poll.closesAt == null
+    ? '마감이 따로 없어요'
+    : '${_dayClock(poll.closesAt!)}까지';
+
+/// 할 일 한 줄의 글과 주소.
+({String title, String about, String path}) taskText(String clubId, ClubTask task) {
+  final base = '/clubs/$clubId';
+  return switch (task.type) {
+    ClubTaskType.rosterConfirm => (title: '내 명부 정보', about: '맞는지 확인해 주세요', path: '$base/roster/me'),
+    ClubTaskType.pollAnswer => (title: task.title!, about: '투표에 답해 주세요', path: '$base/polls/${task.id}'),
+    ClubTaskType.eventInvitation => (title: task.title!, about: '함께 여는 행사에 초대받았어요', path: '$base/events/${task.id}'),
+    ClubTaskType.eventAnswer => (title: task.title!, about: '참석하는지 알려 주세요', path: '$base/events/${task.id}'),
+  };
+}
+
+/// 지원한 학생에게 보이는 결과.
+String resultLabel(RecruitDecision? result) => switch (result) {
+  null => '확인하고 있어요',
+  RecruitDecision.accepted => '합격했어요',
+  RecruitDecision.rejected => '아쉽지만 함께하지 못해요',
+};

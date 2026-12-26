@@ -11,44 +11,50 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/club.dart';
+import '../../domain/entities/club_activity.dart';
+import '../../domain/entities/club_office.dart';
 import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
-import '../widgets/club_member_links.dart';
+import '../widgets/club_parts.dart';
 
-/// 내가 속한 동아리, 저장한 동아리, 내가 운영하는 동아리, 넘겨받을 때 쓰는 내 코드.
+/// 내가 할 일, 내가 속한 동아리, 내 지원서, 저장한 동아리, 내가 운영하는 동아리, 넘겨받을 때 쓰는 내 코드.
 class MyClubsPage extends ConsumerWidget {
   const MyClubsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mine = ref.watch(myClubsProvider), clubs = ref.watch(clubListProvider);
-    final error = mine.error ?? clubs.error;
-    return switch ((mine.value, clubs.value)) {
-      (final mine?, final clubs?) => RefreshIndicator(
+    final mine = ref.watch(myClubsProvider), clubs = ref.watch(clubListProvider), work = ref.watch(myClubWorkProvider);
+    final error = mine.error ?? clubs.error ?? work.error;
+    void reload() {
+      ref.invalidate(clubListProvider);
+      ref.invalidate(myClubWorkProvider);
+      ref.invalidate(myClubsProvider);
+    }
+
+    return switch ((mine.value, clubs.value, work.value)) {
+      (final mine?, final clubs?, final work?) => RefreshIndicator(
         // 실패하면 보던 목록을 그대로 둔다
         onRefresh: () {
-          ref.invalidate(clubListProvider);
-          return ref.refresh(myClubsProvider.future).then((_) {}, onError: (_) {});
+          reload();
+          return ref.read(myClubsProvider.future).then((_) {}, onError: (_) {});
         },
-        child: _content(context, mine, {for (final club in clubs) club.id: club}),
+        child: _content(context, mine, work, {for (final club in clubs) club.id: club}),
       ),
       // 떠 있는 하단 메뉴가 버튼을 가리지 않게 비운다
       _ when error != null => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        child: MessageView.error(
-          error,
-          title: '내 동아리를 불러오지 못했어요',
-          onRetry: () {
-            ref.invalidate(myClubsProvider);
-            ref.invalidate(clubListProvider);
-          },
-        ),
+        child: MessageView.error(error, title: '내 동아리를 불러오지 못했어요', onRetry: reload),
       ),
       _ => const SkeletonSections(),
     };
   }
 
-  Widget _content(BuildContext context, MyClubs mine, Map<String, ClubSummary> clubs) {
+  Widget _content(
+    BuildContext context,
+    MyClubs mine,
+    ({List<ClubHome> homes, List<MyRecruit> recruits}) work,
+    Map<String, ClubSummary> clubs,
+  ) {
     final textTheme = Theme.of(context).textTheme;
     final saved = [for (final id in mine.saved) ?clubs[id]];
     final waiting = mine.applications.where((it) => it.status != ClubApplicationStatus.approved);
@@ -58,21 +64,56 @@ class MyClubsPage extends ConsumerWidget {
     );
     Widget heading(String text) => padded(Semantics(header: true, child: Text(text, style: textTheme.titleLarge)));
     Widget note(String text) => padded(Text(keepWords(text), style: textTheme.bodyMedium));
+    // 할 일마다 어느 동아리의 일인지 함께 적는다
+    final tasks = [
+      for (final home in work.homes) ...[
+        for (final (:title, :about, :path) in home.tasks.map((it) => taskText(home.clubId, it)))
+          ClubTapRow(title: title, about: home.name, state: about, isTodo: true, onTap: () => context.push(path)),
+        if (home.unreadNotices > 0)
+          ClubTapRow(
+            title: '새 공지 ${home.unreadNotices}개',
+            about: home.name,
+            onTap: () => context.push('/clubs/${home.clubId}/notices'),
+          ),
+      ],
+    ];
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
       padding: EdgeInsets.only(top: AppSpace.s12, bottom: AppSpace.s12 + MediaQuery.paddingOf(context).bottom),
       children: [
+        if (tasks.isNotEmpty) ...[
+          heading('내가 할 일 ${tasks.length}'),
+          for (final task in tasks)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+              child: task,
+            ),
+          const SizedBox(height: AppSpace.s28),
+        ],
         if (mine.joined.isNotEmpty) ...[
           heading('내가 속한 동아리'),
-          for (final club in mine.joined) ...[
+          for (final club in mine.joined)
             AppRow(
               label: club.name,
               description: clubs[club.clubId]?.activity,
               onTap: () => context.push('/clubs/${club.clubId}'),
             ),
-            padded(ClubMemberLinks(clubId: club.clubId)),
-          ],
+          const SizedBox(height: AppSpace.s28),
+        ],
+        if (work.recruits.isNotEmpty) ...[
+          heading('내 지원서 ${work.recruits.length}'),
+          for (final it in work.recruits)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+              child: ClubTapRow(
+                title: it.clubName,
+                about: '${it.title} · ${didAgo(it.submittedAt, '지원했어요')}',
+                state: resultLabel(it.result),
+                isTodo: it.result == RecruitDecision.accepted,
+                onTap: () => context.push('/clubs/${it.clubId}/recruits/${it.postId}'),
+              ),
+            ),
           const SizedBox(height: AppSpace.s28),
         ],
         heading('저장한 동아리'),

@@ -14,13 +14,14 @@ import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../club/presentation/widgets/club_invitation_view.dart';
 import '../../../group_chat/presentation/widgets/invitation_view.dart';
 import '../../../meet/presentation/widgets/meet_invitation_view.dart';
 import '../widgets/friend_code_view.dart';
 
 const _windowSize = 260.0;
 
-/// 친구의 QR과 팀 채팅방, 약속의 초대 QR을 찍는다.
+/// 친구의 QR과 팀 채팅방, 약속, 동아리의 초대 QR을 찍는다.
 class QrScanPage extends StatefulWidget {
   const QrScanPage({super.key});
 
@@ -66,7 +67,7 @@ class _QrScanPageState extends State<QrScanPage> {
     final uri = readOurQr(text);
     if (uri == null) {
       _rejected = text;
-      showErrorNotice(context, '세종캠퍼스 QR이 아니에요. 친구, 채팅방, 약속의 QR을 찍어 주세요.');
+      showErrorNotice(context, '세종캠퍼스 QR이 아니에요. 친구, 채팅방, 약속, 동아리의 QR을 찍어 주세요.');
       return;
     }
     _asking = true;
@@ -84,6 +85,11 @@ class _QrScanPageState extends State<QrScanPage> {
           code: code,
           onClose: () => Navigator.pop(sheet),
           onJoined: (meetId) => Navigator.pop(sheet, '/meets/$meetId'),
+        ),
+        '/clubs/join' => ClubInvitationView(
+          code: code,
+          onClose: () => Navigator.pop(sheet),
+          onOpen: (clubId) => Navigator.pop(sheet, '/clubs/$clubId'),
         ),
         _ => InvitationView(
           code: code,
@@ -149,7 +155,7 @@ class _Frame extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
           decoration: ShapeDecoration(color: Colors.black.withValues(alpha: .55), shape: const StadiumBorder()),
           child: Text(
-            '친구, 채팅방, 약속의 QR을 맞춰 주세요',
+            '친구, 채팅방, 약속, 동아리의 QR을 맞춰 주세요',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.onSolid, fontWeight: AppFont.bold),
           ),
         ),
