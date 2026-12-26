@@ -18,7 +18,6 @@ import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../community/presentation/widgets/load_more_button.dart';
 import '../../../community/presentation/widgets/similar_posts.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
-import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import '../providers/market_data_providers.dart';

@@ -83,7 +83,8 @@ class _GatherState extends ConsumerState<_Gather> {
   Future<void> _refresh() async {
     try {
       if (_isTaxi && _destination.isNotEmpty) {
-        await ref.refresh(taxisProvider(_destination).future);
+        ref.invalidate(taxisProvider(_destination));
+        await ref.read(taxisProvider(_destination).future);
         return;
       }
       await Future.wait([for (final filter in _filters) ref.refresh(gatherListProvider(filter).future)]);

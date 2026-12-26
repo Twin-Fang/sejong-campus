@@ -8,7 +8,6 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/state_label.dart';
 import '../../../chat/domain/entities/chat.dart';
 import '../../../chat/presentation/providers/chat_room_provider.dart';
-import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import '../providers/market_data_providers.dart';

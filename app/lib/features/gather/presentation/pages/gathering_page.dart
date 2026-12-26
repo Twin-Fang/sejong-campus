@@ -117,7 +117,8 @@ class _DetailState extends ConsumerState<_Detail> {
 
   Future<void> _refresh() async {
     try {
-      await ref.refresh(gatherDetailProvider(_item.id).future);
+      ref.invalidate(gatherDetailProvider(_item.id));
+      await ref.read(gatherDetailProvider(_item.id).future);
     } catch (error) {
       // 보던 내용은 그대로 두고 실패만 알린다
       if (mounted) showErrorNotice(context, errorMessageOf(error));
