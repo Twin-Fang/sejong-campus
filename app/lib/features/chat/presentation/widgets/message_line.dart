@@ -20,6 +20,8 @@ import '../../../../core/widgets/image_viewer.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../emoticon/presentation/widgets/emoticon_image.dart';
+import '../../../game/presentation/game_labels.dart' show roomPath;
+import '../../../game/presentation/widgets/game_card.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
@@ -95,11 +97,12 @@ class MessageLine extends StatelessWidget {
   }
 
   Widget _message(BuildContext context, {required bool starts, required bool isTimed}) {
-    final ChatMessage(:reply, :story, :emoticon) = message;
+    final ChatMessage(:reply, :story, :emoticon, :game) = message;
     final go = reply?.id == null ? null : () => onGo(reply!);
     void openStory() => context.push('/community/stories/${story!.memberId}?story=${story.id}');
     final packId = emoticon?.packId;
     void openEmoticon() => context.push('/emoticons/$packId');
+    void openGame() => openLink(context, roomPath(game!.roomId));
     final profile = _mine || !starts ? null : onProfile;
     // 화면 낭독기가 메시지를 읽는 자리에서 길게 누를 수 있게 하나로 묶는다. 안에서 누르는 것은 동작으로 고른다
     return MergeSemantics(
@@ -115,6 +118,7 @@ class MessageLine extends StatelessWidget {
           const CustomSemanticsAction(label: '원래 메시지로 가기'): ?go,
           if (story?.id != null) const CustomSemanticsAction(label: '스토리 보기'): openStory,
           if (packId != null) const CustomSemanticsAction(label: '이모티콘 보기'): openEmoticon,
+          if (game != null && game.number == null) const CustomSemanticsAction(label: '미니게임 방에 들어가기'): openGame,
           const CustomSemanticsAction(label: '프로필 보기'): ?profile,
         },
         child: SwipeToReply(
@@ -136,6 +140,7 @@ class MessageLine extends StatelessWidget {
               onGo: go,
               onStory: openStory,
               onEmoticon: openEmoticon,
+              onGame: openGame,
               onProfile: profile,
             ),
           ),
@@ -208,6 +213,7 @@ class _Bubbles extends StatelessWidget {
     required this.onGo,
     required this.onStory,
     required this.onEmoticon,
+    required this.onGame,
     required this.onProfile,
   });
 
@@ -221,6 +227,7 @@ class _Bubbles extends StatelessWidget {
   final VoidCallback? onGo;
   final VoidCallback onStory;
   final VoidCallback onEmoticon;
+  final VoidCallback onGame;
   final VoidCallback? onProfile;
 
   @override
@@ -254,12 +261,15 @@ class _Bubbles extends StatelessWidget {
             alignment: mine ? WrapAlignment.end : WrapAlignment.start,
             children: [for (final photo in message.photos) _Photo(message: message, photo: photo)],
           );
+    // 미니게임은 카드로 보인다. text에는 같은 내용이 글로 있다
+    final text = message.game == null ? message.text : '';
     final parts = [
       if (message.story case final story?) StoryReply(story: story, mine: mine, onTap: onStory),
-      if (message.text.isEmpty && quote != null) _Bubble('', mine: mine, quote: quote),
+      if (text.isEmpty && quote != null) _Bubble('', mine: mine, quote: quote),
+      if (message.game case final game?) GameCard(game, onEnter: onGame),
       if (message.emoticon case final emoticon?) _Emoticon(emoticon, onTap: onEmoticon),
       ?photos,
-      if (message.text.isNotEmpty) _Bubble(message.text, mine: mine, quote: quote),
+      if (text.isNotEmpty) _Bubble(text, mine: mine, quote: quote),
       for (final document in message.documents) _Document(message: message, document: document, mine: mine),
     ];
     return Padding(
@@ -359,7 +369,7 @@ class _BubbleQuote extends StatelessWidget {
   );
 }
 
-/// 글 말풍선. 우리 약속의 초대 링크만 눌러서 열 수 있다. [quote]는 답장한 메시지이고, 사진이나 파일로 한 답장이면 글이 비어 있다.
+/// 글 말풍선. 우리 약속의 초대 링크와 미니게임 방의 링크만 눌러서 열 수 있다. [quote]는 답장한 메시지이고, 사진이나 파일로 한 답장이면 글이 비어 있다.
 class _Bubble extends StatefulWidget {
   // 목록에서 자리가 밀려도 다른 글의 링크를 물려받지 않게 글로 구별한다
   _Bubble(this.text, {required this.mine, this.quote, this.failed = false}) : super(key: ValueKey(text));
@@ -375,7 +385,7 @@ class _Bubble extends StatefulWidget {
 
 class _BubbleState extends State<_Bubble> {
   late final _parts = [
-    for (final (:text, :path) in splitMeetInvites(widget.text))
+    for (final (:text, :path) in splitInvites(widget.text))
       (text: text, tap: path == null ? null : (TapGestureRecognizer()..onTap = () => _open(path))),
   ];
 
