@@ -37,9 +37,10 @@ class NotificationSettingsRepositoryImpl implements NotificationSettingsReposito
   );
 
   @override
-  Future<void> setKind(String code, bool enabled) => _guard(
+  Future<void> setKinds(Map<String, bool> kinds, {String? enabledDomain}) => _guard(
     () => _remote.patch({
-      'kinds': {code: enabled},
+      'kinds': kinds,
+      if (enabledDomain != null) 'domains': {enabledDomain: true},
     }),
   );
 

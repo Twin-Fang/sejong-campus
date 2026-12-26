@@ -60,6 +60,15 @@ public class FileService {
     if (ownerId != null && isOverLimit(ownerId, purpose)) {
       throw new CustomException(ErrorCode.TOO_MANY_UPLOADS);
     }
+    return toResponse(save(ownerId, purpose, null, upload));
+  }
+
+  /** 관리자가 올려 바로 대상에 붙인다. 올린 회원은 없다 */
+  public void saveByAdmin(FilePurpose purpose, UUID targetId, MultipartFile upload) {
+    save(null, purpose, targetId, upload);
+  }
+
+  private StoredFile save(UUID ownerId, FilePurpose purpose, UUID targetId, MultipartFile upload) {
     String originalName = cleanName(upload.getOriginalFilename());
     try {
       Path temp = Files.createTempFile("upload-", null);
@@ -67,7 +76,9 @@ public class FileService {
         Files.copy(upload.getInputStream(), temp, StandardCopyOption.REPLACE_EXISTING);
         FileType type = fileValidator.validate(purpose, originalName, temp);
         imageMetadataCleaner.clean(type, temp);
-        return toResponse(store(new StoredFile(ownerId, purpose, newKey(purpose, type), originalName, type, Files.size(temp), sha256(temp)), temp));
+        StoredFile file = new StoredFile(ownerId, purpose, newKey(purpose, type), originalName, type, Files.size(temp), sha256(temp));
+        file.attach(targetId, 0);
+        return store(file, temp);
       } finally {
         Files.deleteIfExists(temp);
       }

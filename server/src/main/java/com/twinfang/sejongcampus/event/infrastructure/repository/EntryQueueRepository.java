@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.event.infrastructure.repository;
 
 import com.twinfang.sejongcampus.event.core.Eligibility;
-import com.twinfang.sejongcampus.event.core.EntryEvent;
+import com.twinfang.sejongcampus.event.core.EntryTarget;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
@@ -73,8 +73,8 @@ public class EntryQueueRepository {
     ACCEPTED, NOT_READY, NOT_CHECKED, ENROLLMENT, DEPARTMENT
   }
 
-  public Ticket apply(EntryEvent event, UUID memberId, int knownNumber, Instant now) {
-    List<Long> result = redisTemplate.execute(APPLY, List.of(numbersKey(event.id()), pendingKey(event.id()), accessKey(event, memberId)),
+  public Ticket apply(EntryTarget target, UUID memberId, int knownNumber, Instant now) {
+    List<Long> result = redisTemplate.execute(APPLY, List.of(numbersKey(target.id()), pendingKey(target.id()), accessKey(target, memberId)),
         memberId.toString(), String.valueOf(knownNumber), String.valueOf(now.toEpochMilli()));
     int number = result.getFirst().intValue();
     return switch (number) {
@@ -86,13 +86,13 @@ public class EntryQueueRepository {
     };
   }
 
-  public void saveAccess(EntryEvent event, UUID memberId, Eligibility eligibility) {
+  public void saveAccess(EntryTarget target, UUID memberId, Eligibility eligibility) {
     int value = switch (eligibility) {
       case OK -> 1;
       case ENROLLMENT -> ENROLLMENT;
       case DEPARTMENT -> DEPARTMENT;
     };
-    redisTemplate.opsForValue().set(accessKey(event, memberId), String.valueOf(value), ACCESS_LIFETIME);
+    redisTemplate.opsForValue().set(accessKey(target, memberId), String.valueOf(value), ACCESS_LIFETIME);
   }
 
   /** 접수할 수 있는지. 비워졌거나 옛 상태로 돌아갔으면 거짓이다 */
@@ -102,10 +102,10 @@ public class EntryQueueRepository {
   }
 
   /** DB에 있는 순번으로 다시 채운다 */
-  public void load(EntryEvent event, int lastNumber, Map<UUID, Integer> numbers) {
-    Stream<String> head = Stream.of(String.valueOf(lastNumber), String.valueOf(event.closesAt().plus(KEEP_AFTER_CLOSE).getEpochSecond()));
+  public void load(EntryTarget target, int lastNumber, Map<UUID, Integer> numbers) {
+    Stream<String> head = Stream.of(String.valueOf(lastNumber), String.valueOf(target.closesAt().plus(KEEP_AFTER_CLOSE).getEpochSecond()));
     Stream<String> members = numbers.entrySet().stream().flatMap(it -> Stream.of(it.getKey().toString(), it.getValue().toString()));
-    redisTemplate.execute(LOAD, List.of(numbersKey(event.id())), Stream.concat(head, members).toArray());
+    redisTemplate.execute(LOAD, List.of(numbersKey(target.id())), Stream.concat(head, members).toArray());
   }
 
   public List<Applied> findPending(UUID eventId, int size) {
@@ -128,8 +128,8 @@ public class EntryQueueRepository {
     return PREFIX + eventId + ":pending";
   }
 
-  private static String accessKey(EntryEvent event, UUID memberId) {
-    return PREFIX + event.id() + ":access:" + event.conditionKey() + ":" + memberId;
+  private static String accessKey(EntryTarget target, UUID memberId) {
+    return PREFIX + target.id() + ":access:" + target.conditionKey() + ":" + memberId;
   }
 
   @SuppressWarnings("unchecked")

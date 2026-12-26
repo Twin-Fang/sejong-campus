@@ -1,0 +1,102 @@
+/* 세종캠퍼스 이벤트. 시안 #1016의 값이다. 760px 이하는 앱과 같은 배치다. 페이지, 큰 시계, 바닥줄은 행사 신청의 것을 쓴다 */
+.art { --raffle: #fbe1e6; --first: #e2edfc; --credit: #d9f6e9; display: flex; align-items: center; justify-content: center; overflow: hidden; width: 100%; aspect-ratio: 2; border-radius: var(--seed-radius-r5); background: var(--raffle); }
+.art[data-kind="FIRST_COME"] { background: var(--first); }
+.art[data-kind="CREDIT"] { background: var(--credit); }
+.art > img { display: block; }
+/* 캐릭터 그림의 흰 바탕이 비치지 않게 한다 */
+.art:not([data-photo]) > img, .said img { mix-blend-mode: multiply; }
+.art[data-photo] > img { width: 100%; height: 100%; object-fit: cover; }
+.art:not([data-photo]) > img { width: 38%; height: auto; transform: rotate(-7deg); }
+.art:not([data-photo]) > img + img { margin-left: -3%; transform: rotate(9deg); }
+.art.small { flex: none; width: 76px; aspect-ratio: 1; border-radius: var(--seed-radius-r3_5); }
+.art.small:not([data-photo]) > img { width: 46%; }
+
+/* 목록 */
+.sub { margin: 6px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.sub a, .rule a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 420px; margin: 18px 0 0; }
+.tabs button { min-height: 48px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; background: none; font-size: var(--font-16); font-weight: 600; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { border-color: var(--seed-color-fg-neutral); color: var(--seed-color-fg-neutral); font-weight: 700; }
+.tabs button:focus-visible, .rows a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+.list { min-height: 320px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; margin: 0; padding: 0; list-style: none; }
+.rows a, .rows li > div { display: flex; align-items: center; gap: 16px; padding: 16px 0; color: inherit; text-decoration: none; }
+.rows a > span:last-child, .rows li > div > span:last-child { flex: 1; min-width: 0; }
+.rows em, .rows small { display: block; font-size: var(--font-14); line-height: 21px; font-style: normal; overflow-wrap: anywhere; }
+.rows em { font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.rows em[data-hot], .rows small[data-mine] { color: var(--seed-color-fg-brand); }
+.rows small[data-mine] { font-weight: 700; }
+.rows strong { display: block; font-size: var(--font-17); line-height: 25px; font-weight: 700; overflow-wrap: anywhere; }
+.rows small { color: var(--seed-color-fg-neutral-muted); }
+.rows a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.empty { padding: 28px 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.links { display: grid; margin: 12px 0 0; padding: 0; list-style: none; }
+
+/* 이벤트 하나 */
+h1 + .cols { margin-top: 20px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; align-items: start; margin-top: 8px; }
+.cols h1 { margin-top: 4px; overflow-wrap: anywhere; }
+.when { margin: 20px 0 0; font-size: var(--font-15); line-height: 22px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.when[data-hot] { color: var(--seed-color-fg-brand); }
+.sec { margin-top: 28px; }
+.sec h2 { margin-bottom: 8px; }
+.facts { margin: 0; }
+.facts div { display: flex; justify-content: space-between; gap: 20px; padding: 13px 0; font-size: var(--font-16); line-height: 24px; }
+.facts div + div { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.facts dt { flex: none; color: var(--seed-color-fg-neutral-muted); }
+.facts[data-prize] dt { flex: 1; min-width: 0; color: inherit; overflow-wrap: anywhere; }
+.facts dd { margin: 0; font-weight: 600; text-align: right; }
+.about { margin: 0; font-size: var(--font-16); line-height: 26px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rule { margin: 20px 0 0; font-size: var(--font-14); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.steps { display: grid; gap: 20px; margin: 16px 0 0; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: center; gap: 14px; }
+.steps i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-14); font-style: normal; font-weight: 700; }
+.steps li[data-done] i { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.steps li > span { flex: 1; min-width: 0; }
+.steps a { text-decoration: none; }
+.steps b, .steps small { display: block; }
+.steps b { font-size: var(--font-17); line-height: 25px; }
+.steps small { font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.act { display: grid; gap: 10px; margin-top: 28px; }
+.act > p { margin: 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.act > p b { color: var(--seed-color-fg-neutral); }
+.act a { text-align: center; text-decoration: none; }
+
+/* 결과 */
+.said { display: grid; justify-items: center; padding: 28px 20px; border-radius: var(--radius-22); background: var(--seed-color-bg-neutral-weak); text-align: center; }
+.said[data-won] { background: var(--seed-color-bg-brand-weak); }
+.said img { width: 84px; height: 84px; }
+.said p { margin: 12px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.said h2 { margin: 2px 0 4px; font-size: clamp(23px, 2.6vw, 27px); line-height: 1.4; overflow-wrap: anywhere; }
+.people h3 { margin: 14px 0 4px; font-size: var(--font-16); line-height: 26px; font-weight: 700; }
+.people ul { margin: 0; padding: 0; list-style: none; }
+.people li { font-size: var(--font-15); line-height: 26px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+.people li[data-me] { font-weight: 700; color: var(--seed-color-fg-brand); }
+.redraw { margin: 0; padding: 0; list-style: none; }
+.redraw li { padding: 8px 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+.redraw b { display: block; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral); }
+
+/* 기프티콘 */
+.gifticon { display: grid; justify-items: center; gap: 6px; padding: 24px 20px; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: var(--radius-22); text-align: center; }
+.gifticon p { margin: 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.gifticon strong { font-size: clamp(20px, 2.6vw, 26px); line-height: 1.4; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: all; }
+.gifticon img { display: block; width: 100%; max-width: 360px; height: auto; border-radius: var(--seed-radius-r3); }
+.gifticon[data-used] :is(strong, img) { opacity: .45; }
+.form { display: grid; gap: 18px; }
+
+/* 공식 규칙 */
+.rules { display: grid; gap: 22px; max-width: 720px; margin: 24px 0 0; }
+.rules dt { font-size: var(--font-16); line-height: 24px; font-weight: 700; }
+.rules dd { margin: 4px 0 0; font-size: var(--font-16); line-height: 26px; color: var(--seed-color-fg-neutral-muted); }
+
+@media (max-width: 1023px) and (min-width: 761px) { .rows, .cols { column-gap: 36px; } }
+@media (max-width: 760px) {
+  .rows { display: block; }
+  .rows li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+  .tabs { max-width: none; margin-inline: -20px; }
+  .list { margin-inline: -20px; padding-inline: 20px; }
+  .cols { display: flex; flex-direction: column; align-items: stretch; margin-top: 0; }
+  h1 + .cols { margin-top: 14px; }
+  .cols > section + section { margin: 24px -20px 0; padding: 22px 20px 0; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
+  .links { margin: 28px -20px 0; padding: 6px 20px 0; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
+}

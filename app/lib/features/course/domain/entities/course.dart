@@ -3,7 +3,11 @@
 typedef CourseConnection = ({bool connected, bool passwordRequired, bool collecting, DateTime? checkedAt});
 
 /// [term]은 "2026년 2학기" 같은 오늘의 학기다.
-typedef MyCourses = ({int year, String term, List<Course> courses});
+/// [hiddenInfo]는 과목에 보이지 않기로 한 정보다.
+typedef MyCourses = ({int year, String term, Set<CourseInfo> hiddenInfo, List<Course> courses});
+
+/// 과목 이름과 함께 보일 정보. 보이는 차례다.
+enum CourseInfo { courseNumber, section, instructor }
 
 /// [day]는 "월" 같은 요일, [start]는 "09:00" 꼴이다.
 typedef CourseSlot = ({String day, String start});
@@ -17,9 +21,11 @@ class Course {
     required this.newNotices,
     required this.newMaterials,
     required this.todos,
+    required this.mutedKinds,
     required this.url,
     this.courseNumber,
     this.section,
+    this.instructor,
     this.room,
   });
 
@@ -29,12 +35,18 @@ class Course {
   /// 둘 다 있어야 과목 채팅방과 이어진다. 비교과는 둘 다 null이다.
   final String? courseNumber;
   final String? section;
+
+  /// 모르거나 여러 명이면 null이다.
+  final String? instructor;
   final bool extracurricular;
   final List<CourseSlot> slots;
   final String? room;
   final int newNotices;
   final int newMaterials;
   final int todos;
+
+  /// 이 과목에서 끈 알림의 이름이다.
+  final Set<String> mutedKinds;
   final String url;
 
   bool get hasNew => newNotices + newMaterials > 0;
@@ -114,6 +126,7 @@ class CoursePost {
 
 typedef CourseDetail = ({
   Course course,
+  Set<CourseInfo> hiddenInfo,
   List<CourseTask> todos,
   List<CoursePost> notices,
   int noticeCount,

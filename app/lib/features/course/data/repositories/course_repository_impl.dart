@@ -35,6 +35,24 @@ class CourseRepositoryImpl implements CourseRepository {
       guardRequest(() async => courseDetailFromJson(await _remote.get<Map<String, dynamic>>('/courses/$id')));
 
   @override
+  Future<Set<CourseInfo>> setInfo(CourseInfo info, bool shown) => guardRequest(
+    () async => hiddenInfoFromJson(
+      await _remote.patch('/course-info', {
+        'info': {courseInfoCodes[info]!: shown},
+      }),
+    ),
+  );
+
+  @override
+  Future<Set<String>> setNotifications(int courseId, Iterable<String> kinds, bool enabled) => guardRequest(
+    () async => mutedKindsFromJson(
+      await _remote.patch('/courses/$courseId/notifications', {
+        'kinds': {for (final kind in kinds) kind: enabled},
+      }),
+    ),
+  );
+
+  @override
   Future<CoursePosts> getPosts(int courseId, CoursePostKind kind, {required int page}) => guardRequest(
     () async => postPageFromJson(
       await _remote.get<Map<String, dynamic>>('/courses/$courseId/posts', {'kind': _code(kind), 'page': page}),
