@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
@@ -25,20 +26,21 @@ class MessageLog extends StatefulWidget {
     super.key,
     required this.messages,
     required this.outgoing,
-    required this.myId,
-    required this.isGroup,
+    required this.room,
     required this.badges,
     required this.participants,
     required this.onOlder,
     required this.onResend,
     required this.onDiscard,
     required this.onHold,
+    required this.onReply,
+    required this.onProfile,
+    required this.onLoadUntil,
   });
 
   final List<ChatMessage> messages;
   final List<OutgoingMessage> outgoing;
-  final String myId;
-  final bool isGroup;
+  final ChatRoom room;
 
   /// 참여자 id마다의 글쓴이, 운영진 표시.
   final Map<String, String> badges;
@@ -54,6 +56,15 @@ class MessageLog extends StatefulWidget {
   /// 메시지를 길게 눌렀다.
   final ValueChanged<ChatMessage> onHold;
 
+  /// 더 보낼 수 없는 방이면 null이다.
+  final ValueChanged<ChatMessage>? onReply;
+
+  /// 상대의 프로필을 연다. 이름을 가린 방과 단체 방이면 null이다.
+  final VoidCallback? onProfile;
+
+  /// 그 번호의 이전 메시지까지 받는다. 다 받으면 끝난다.
+  final Future<void> Function(int seq) onLoadUntil;
+
   @override
   State<MessageLog> createState() => _MessageLogState();
 }
@@ -68,6 +79,15 @@ class _MessageLogState extends State<MessageLog> {
 
   /// 기준 메시지. null이면 가장 최근 것이다.
   String? _pivot;
+
+  /// 위를 보고 있는 동안 남이 보낸 것이 왔다.
+  bool _hasUnseen = false;
+
+  /// 답장에서 옮겨 간 메시지와 그 자리.
+  ({String id, GlobalKey key})? _found;
+
+  /// 옮겨 가는 중에는 화면의 길이가 아직 맞지 않아, 맨 아래를 보고 있는지 따지지 않는다.
+  bool _isGoing = false;
 
   int get _count => widget.messages.length + widget.outgoing.length;
 
@@ -93,23 +113,55 @@ class _MessageLogState extends State<MessageLog> {
   @override
   void didUpdateWidget(MessageLog old) {
     super.didUpdateWidget(old);
+    if (_isGoing) return;
     // 내가 보냈으면 어디를 보고 있었든 맨 아래로 간다
     if (widget.outgoing.length > old.outgoing.length || _isAtEnd) {
       _goToEnd();
     } else if (_pivot == null && old.messages.length + old.outgoing.length > 0) {
       _pivot = old.outgoing.lastOrNull?.clientMessageId ?? old.messages.last.clientMessageId ?? old.messages.last.id;
     }
+    final last = widget.messages.lastOrNull;
+    if (_pivot != null && last?.id != old.messages.lastOrNull?.id && last?.senderId != widget.room.myParticipantId) {
+      _hasUnseen = true;
+    }
+  }
+
+  /// 답장한 메시지를 기준으로 삼아 화면 가운데로 옮겨 가고 잠깐 짚어 준다. 아직 받지 않은 옛것이면 거기까지 받는다.
+  Future<void> _go(ChatReply reply) async {
+    bool isTarget(ChatMessage message) => message.id == reply.id;
+    if (!widget.messages.any(isTarget)) {
+      await widget.onLoadUntil(reply.seq!);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final target = mounted ? widget.messages.where(isTarget).firstOrNull : null;
+    if (target == null) return;
+    final key = GlobalKey();
+    _isGoing = true;
+    setState(() {
+      _pivot = target.clientMessageId ?? target.id;
+      _found = (id: target.id, key: key);
+    });
+    _scroll.jumpTo(0);
+    await WidgetsBinding.instance.endOfFrame;
+    final found = key.currentContext;
+    if (found != null && found.mounted) {
+      Scrollable.ensureVisible(found, alignment: .5);
+      // 화면 낭독기도 옮겨 간 메시지를 읽는다
+      found.findRenderObject()?.sendSemanticsEvent(const FocusSemanticEvent());
+    }
+    _isGoing = false;
   }
 
   void _goToEnd() {
     _pivot = null;
+    _hasUnseen = false;
     if (_scroll.hasClients) _scroll.jumpTo(_end);
   }
 
   bool _onScroll(ScrollNotification notification) {
     if (notification.metrics.extentAfter < _nearStart) widget.onOlder?.call();
     // 새로 온 것까지 다 내려왔으면 알림을 치운다
-    if (notification is ScrollEndNotification && _newer > 0 && _isAtEnd) {
+    if (notification is ScrollEndNotification && !_isGoing && _newer > 0 && _isAtEnd) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) setState(_goToEnd);
       });
@@ -125,7 +177,9 @@ class _MessageLogState extends State<MessageLog> {
 
   /// 아직 읽지 않은 사람 수. 보낸 사람과, 지금 보고 있는 나는 뺀다.
   int _unreadOf(ChatMessage message) => widget.participants
-      .where((one) => one.lastReadSeq < message.seq && one.id != message.senderId && one.id != widget.myId)
+      .where(
+        (one) => one.lastReadSeq < message.seq && one.id != message.senderId && one.id != widget.room.myParticipantId,
+      )
       .length;
 
   Widget _line(int index) {
@@ -135,6 +189,8 @@ class _MessageLogState extends State<MessageLog> {
       return OutgoingLine(
         key: ValueKey(message.clientMessageId),
         message: message,
+        room: widget.room,
+        onGo: _go,
         onResend: () => widget.onResend(message),
         onDiscard: () => widget.onDiscard(message),
       );
@@ -145,11 +201,14 @@ class _MessageLogState extends State<MessageLog> {
       message: message,
       before: index > 0 ? messages[index - 1] : null,
       after: index + 1 < messages.length ? messages[index + 1] : null,
-      mine: message.senderId == widget.myId,
-      isGroup: widget.isGroup,
+      room: widget.room,
       badge: widget.badges[message.senderId],
       unread: _unreadOf(message),
       onHold: () => widget.onHold(message),
+      onReply: widget.onReply == null ? null : () => widget.onReply!(message),
+      onGo: _go,
+      onProfile: widget.onProfile,
+      found: message.id == _found?.id ? _found!.key : null,
     );
   }
 
@@ -179,7 +238,7 @@ class _MessageLogState extends State<MessageLog> {
             ],
           ),
         ),
-        if (newer > 0)
+        if (_hasUnseen)
           Positioned(
             left: 0,
             right: 0,

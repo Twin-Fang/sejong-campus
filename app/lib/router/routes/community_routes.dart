@@ -54,7 +54,11 @@ List<RouteBase> communityRoutes(SessionStore session) => [
       transitionDuration: AppMotion.of(context, AppMotion.normal),
       reverseTransitionDuration: AppMotion.of(context, AppMotion.fast),
       transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
-      child: memberPage(session, GuestTab.community, StoryPage(memberId: state.pathParameters['memberId']!)),
+      child: memberPage(
+        session,
+        GuestTab.community,
+        StoryPage(memberId: state.pathParameters['memberId']!, storyId: state.uri.queryParameters['story']),
+      ),
     ),
   ),
   GoRoute(
