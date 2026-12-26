@@ -2,147 +2,102 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/confirm_dialog.dart';
-import '../../../../core/widgets/notice_toast.dart';
-import '../../../../core/widgets/skeleton.dart';
-import '../../../notice/presentation/notice_labels.dart';
-import '../../club_providers.dart';
-import '../../domain/entities/club.dart';
-import '../club_labels.dart';
+import '../../../../core/widgets/line_icon.dart';
+import '../../domain/entities/club_office.dart';
 import '../providers/club_data_providers.dart';
-import '../widgets/club_member_links.dart';
-import '../widgets/managed_club_view.dart';
+import '../widgets/club_member_view.dart';
+import '../widgets/club_parts.dart';
 
-class ClubManagePage extends ConsumerStatefulWidget {
+const _listPath = 'M5 7h14M5 12h14M5 17h14';
+const _bellPath = 'M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1.500H5ZM10.500 20.500h3';
+const _calendarPath =
+    'M6 6h12a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 18 19H6a1.500 1.500 0 0 1-1.500-1.500v-10'
+    'A1.500 1.500 0 0 1 6 6ZM8.500 4v4M15.500 4v4M4.500 11h15';
+const _barsPath = 'M6 19v-6M12 19V5M18 19V9';
+const _flagPath = 'M6 20V5M6 5h12l-2.500 4L18 13H6';
+const _peoplePath =
+    'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3.500 19a5.500 5.500 0 0 1 11 0M15.500 5.400a3 3 0 0 1 0 5.200'
+    'M17 14.200a5.500 5.500 0 0 1 3.500 4.800';
+const _linkPath =
+    'M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1.200 1.200M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1.200-1.200';
+const _penPath = 'M5 19l1-4L16.500 4.500l3 3L9 18Z';
+const _chatPath = 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z';
+const _personPath = 'M12 5a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7M5 20a7 7 0 0 1 14 0';
+
+const _menu = [
+  (path: 'manage/roster', icon: _listPath, label: '부원과 명부', about: '부원을 넣고 명부를 내려받아요'),
+  (path: 'notices', icon: _bellPath, label: '공지', about: '누가 읽었는지 봐요'),
+  (path: 'events', icon: _calendarPath, label: '행사', about: '참석을 받고 다른 동아리를 초대해요'),
+  (path: 'polls', icon: _barsPath, label: '투표', about: '부원의 의견을 모아요'),
+  (path: 'manage/recruits', icon: _flagPath, label: '모집과 지원서', about: '모집 글을 쓰고 지원서를 봐요'),
+  (path: 'manage/managers', icon: _peoplePath, label: '운영진', about: '회장, 부회장, 운영진을 봐요'),
+  (path: 'manage/invite', icon: _linkPath, label: '초대 링크', about: '링크로 부원을 받아요'),
+  (path: 'manage/posts', icon: _penPath, label: '소개와 소식', about: '누구나 보는 글을 고쳐요'),
+  (path: 'rooms', icon: _chatPath, label: '채팅방', about: '부원과 이야기하는 방을 만들어요'),
+  (path: 'manage/transfer', icon: _personPath, label: '다음 운영진에게 넘기기', about: '내가 맡은 일을 넘겨요'),
+];
+
+/// 운영진 페이지의 첫 화면: 지금 할 일, 바로 하기, 메뉴.
+class ClubManagePage extends ConsumerWidget {
   const ClubManagePage({super.key, required this.id});
 
   final String id;
 
   @override
-  ConsumerState<ClubManagePage> createState() => _ClubManagePageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) => ClubMemberView(
+    title: '동아리 관리',
+    what: '동아리를',
+    provider: clubManageTasksProvider(id),
+    builder: (tasks, _) => _content(context, tasks),
+  );
 
-class _ClubManagePageState extends ConsumerState<ClubManagePage> {
-  final _code = TextEditingController();
-
-  @override
-  void dispose() {
-    _code.dispose();
-    super.dispose();
-  }
-
-  /// 되면 true, 안 되면 까닭을 알리고 false다.
-  Future<bool> _attempt(Future<void> Function() action, String done) async {
-    try {
-      await action();
-      if (!mounted) return false;
-      showNotice(context, done);
-      return true;
-    } catch (error) {
-      AppHaptics.error();
-      if (mounted) showErrorNotice(context, errorMessageOf(error));
-      return false;
-    }
-  }
-
-  Future<void> _delete(ClubPost post) async {
-    if (!await showConfirmDialog(context, title: '이 글을 지울까요?', message: '지우면 되돌릴 수 없어요.', confirmLabel: '지우기')) return;
-    if (await _attempt(() => ref.read(clubRepositoryProvider).deletePost(widget.id, post.id), '글을 지웠어요')) {
-      refreshClub(ref, widget.id);
-    }
-  }
-
-  Future<void> _transfer(String name) async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: '$name 운영을 넘길까요?',
-      message: '넘기면 나는 운영진에서 빠져요. 부원 명단에도 없으면 동아리 채팅방에서도 나가요. 다시 맡으려면 새 운영진에게 넘겨받아야 해요.',
-      confirmLabel: '넘기기',
-    );
-    if (!confirmed) return;
-    final code = _code.text.trim();
-    if (await _attempt(() => ref.read(clubRepositoryProvider).transfer(widget.id, code), '동아리를 넘겼어요')) {
-      ref.invalidate(myClubsProvider);
-      if (mounted) context.canPop() ? context.pop() : context.go('/clubs/mine');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      ManagedClubView(id: widget.id, title: '동아리 관리', waiting: const SkeletonSections(), builder: _content);
-
-  Widget _content(Club club) {
-    final textTheme = Theme.of(context).textTheme;
-    final base = '/clubs/${widget.id}/manage';
-    return ListView(
-      padding: const EdgeInsets.all(AppSpace.s20),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      children: [
-        Text(club.basics.name, style: textTheme.headlineMedium),
-        const SizedBox(height: AppSpace.s12),
-        AppButton(label: '소개 고치기', neutral: true, onPressed: () => context.push('$base/introduction')),
-        const SizedBox(height: AppSpace.s8),
-        ClubMemberLinks(clubId: widget.id),
-        for (final (type, title, empty, write) in const [
-          (ClubPostType.recruit, '모집 글', '모집 글을 올리면 동아리 목록 맨 위에 보여요.', '모집 글 쓰기'),
-          (ClubPostType.news, '소식', '공연, 전시, 행사를 알려 보세요.', '소식 쓰기'),
-        ]) ...[
-          const SizedBox(height: AppSpace.s28),
-          Semantics(header: true, child: Text(title, style: textTheme.titleLarge)),
-          const SizedBox(height: AppSpace.s8),
-          if (!club.posts.any((post) => post.type == type)) Text(keepWords(empty), style: textTheme.bodyMedium),
-          for (final post in club.posts.where((post) => post.type == type)) _post(post, base),
-          const SizedBox(height: AppSpace.s8),
-          AppButton(label: write, neutral: true, onPressed: () => context.push('$base/posts/new?type=${type.name}')),
-        ],
-        const SizedBox(height: AppSpace.s28),
-        Semantics(header: true, child: Text('다음 운영진에게 넘기기', style: textTheme.titleLarge)),
-        const SizedBox(height: AppSpace.s8),
-        Text(keepWords('받을 사람의 "내 동아리" 화면에 있는 코드를 적으면 바로 넘어가요.'), style: textTheme.bodyMedium),
-        const SizedBox(height: AppSpace.s12),
-        AppTextField(label: '받을 사람의 코드', controller: _code, maxLength: 8),
-        const SizedBox(height: AppSpace.s12),
-        ListenableBuilder(
-          listenable: _code,
-          builder: (_, _) => AppButton(
-            label: '넘기기',
-            neutral: true,
-            onPressed: _code.text.trim().length == 8 ? () => _transfer(club.basics.name) : null,
+  List<Widget> _content(BuildContext context, ClubManageTasks tasks) {
+    void open(String path) => context.push('/clubs/$id/$path');
+    final (:name, :memberCount, :corrections, :unconfirmed, :recruits, :invitations) = tasks;
+    return [
+      Semantics(header: true, child: Text(keepWords('$name 관리'), style: Theme.of(context).textTheme.headlineMedium)),
+      ClubNote('$memberCount명이 함께하고 있어요'),
+      if (corrections > 0 || unconfirmed > 0 || recruits.isNotEmpty || invitations.isNotEmpty) ...[
+        const ClubHeading('지금 할 일'),
+        if (corrections > 0)
+          ClubTapRow(
+            title: '명부에 고칠 점 $corrections개',
+            state: '부원이 보낸 내용을 확인해 주세요',
+            isTodo: true,
+            onTap: () => open('manage/roster'),
           ),
-        ),
+        for (final it in recruits)
+          ClubTapRow(
+            title: '새 지원서 ${it.undecided}개',
+            about: it.title,
+            state: '합격인지 정해 주세요',
+            isTodo: true,
+            onTap: () => open('manage/recruits/${it.postId}'),
+          ),
+        for (final event in invitations)
+          ClubTapRow(
+            title: event.title,
+            state: '함께 여는 행사에 초대받았어요',
+            isTodo: true,
+            onTap: () => open('events/${event.id}'),
+          ),
+        if (unconfirmed > 0)
+          ClubTapRow(
+            title: '명부 확인 전 $unconfirmed명',
+            about: '명부 화면에서 확인을 부탁할 수 있어요',
+            onTap: () => open('manage/roster'),
+          ),
       ],
-    );
-  }
-
-  Widget _post(ClubPost post, String base) {
-    final textTheme = Theme.of(context).textTheme;
-    final recruit = post.recruit;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(keepWords(post.title), style: textTheme.bodyLarge),
-          Text(
-            recruit == null ? '${monthDay(post.createdAt)}에 올렸어요' : recruitLabel(recruit),
-            style: textTheme.bodyMedium,
-          ),
-          if (post.hidden) Text('지금은 운영진만 볼 수 있어요.', style: textTheme.bodyMedium),
-          Row(
-            spacing: AppSpace.s20,
-            children: [
-              AppLinkButton(label: '고치기', onPressed: () => context.push('$base/posts/${post.id}')),
-              AppLinkButton(label: '지우기', onPressed: () => _delete(post)),
-            ],
-          ),
-        ],
-      ),
-    );
+      const ClubHeading('바로 하기'),
+      ClubButtons([
+        ('부원에게 공지 보내기', () => open('notices/new')),
+        ('행사 만들기', () => open('events/new')),
+        ('투표 만들기', () => open('polls/new')),
+      ]),
+      const ClubHeading('메뉴'),
+      for (final (:path, :icon, :label, :about) in _menu)
+        ClubTapRow(title: label, about: about, lead: LineIcon(icon), onTap: () => open(path)),
+    ];
   }
 }

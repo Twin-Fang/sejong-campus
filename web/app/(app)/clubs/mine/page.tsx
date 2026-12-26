@@ -7,7 +7,7 @@ import c from "@/components/community/community.module.css";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getClubHomes, getClubs, getMyClubs, getMyRecruits, type ClubHome, type ClubSummary, type MyClubs, type MyRecruit } from "@/lib/api";
-import { APPLICATION_LABELS, resultLabel, taskRow } from "@/lib/club";
+import { APPLICATION_LABELS, GRADE_LABELS, resultLabel, taskRow } from "@/lib/club";
 import { didAgo, reasonOf } from "@/lib/community";
 import { toast, toastError } from "@/lib/toast";
 import { ClubLogo } from "../ClubLogo";
@@ -56,7 +56,7 @@ export default function MyClubsPage() {
       </section>
       <section className={s.section}>
         <h2>내가 운영하는 동아리</h2>
-        {mine.managed.length ? <ul className={s.rows}>{mine.managed.map((it) => <li key={it.clubId}><Link href={`/clubs/${it.clubId}/manage`} className={s.club}>{logo(it.clubId, it.name)}<span><strong>{it.name}</strong><small>{it.role}</small></span></Link></li>)}</ul>
+        {mine.managed.length ? <ul className={s.rows}>{mine.managed.map((it) => <li key={it.clubId}><Link href={`/clubs/${it.clubId}/manage`} className={s.club}>{logo(it.clubId, it.name)}<span><strong>{it.name}</strong><small>{GRADE_LABELS[it.grade]}</small></span></Link></li>)}</ul>
           : <p className={s.note}>운영진으로 신청하면 소개를 고치고 모집 글을 올릴 수 있어요.</p>}
         {waiting.length ? <ul className={s.rows}>{waiting.map((it) => <li key={it.id}><div className={s.post}><strong>{clubs.get(it.clubId)?.name}</strong><small>{it.role} 신청 · {APPLICATION_LABELS[it.status]}</small>{it.rejectReason ? <small>이유: {it.rejectReason}</small> : null}</div></li>)}</ul> : null}
         <div className={s.acts}><Link href="/clubs/apply" className={ui.btn}>운영진으로 신청하기</Link></div>

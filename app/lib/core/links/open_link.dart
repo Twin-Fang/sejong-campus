@@ -42,13 +42,13 @@ List<({String text, String? path})> splitMeetInvites(String text) {
   return parts;
 }
 
-/// 우리 QR(친구, 팀 채팅방과 약속의 초대)이면 그 화면의 주소를 준다. 다른 QR이면 null이다.
+/// 우리 QR(친구, 팀 채팅방과 약속과 동아리의 초대)이면 그 화면의 주소를 준다. 다른 QR이면 null이다.
 Uri? readOurQr(String text) {
   final uri = Uri.tryParse(text);
   final isOurs =
       uri != null &&
       uri.host == _ourHost &&
-      const {'/friends/add', '/chat/join', '/meets/join'}.contains(uri.path) &&
+      const {'/friends/add', '/chat/join', '/meets/join', '/clubs/join'}.contains(uri.path) &&
       (uri.queryParameters['code'] ?? '').isNotEmpty;
   return isOurs ? Uri(path: uri.path, queryParameters: {'code': uri.queryParameters['code']}) : null;
 }

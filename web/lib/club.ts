@@ -1,4 +1,4 @@
-import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubApplyType, type ClubDivision, type ClubEvent, type ClubGrade, type ClubKind, type ClubMemberAdded, type ClubPoll, type ClubRecruit, type ClubSummary, type ClubTask, type RecruitDecision, type RecruitQuestionKind } from "./api";
+import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubApplyType, type ClubDivision, type ClubEvent, type ClubEventInput, type ClubEventStatus, type ClubGrade, type ClubKind, type ClubMemberAdded, type ClubPoll, type ClubPollInput, type ClubPost, type ClubPostInput, type ClubPostType, type ClubRecruit, type ClubRoster, type ClubRosterEntry, type ClubSummary, type ClubTask, type RecruitApplication, type RecruitApplications, type RecruitDecision, type RecruitQuestionInput, type RecruitQuestionKind } from "./api";
 import { dayText } from "./meet";
 import { leftLabel, md } from "./notice";
 import { clock, seoulDate, seoulTime } from "./when";
@@ -15,6 +15,9 @@ export const kindLabel = (kind: ClubKind) => KINDS.find((it) => it.value === kin
 export const APPLICATION_LABELS: Record<ClubApplicationStatus, string> = { PENDING: "확인하고 있어요", APPROVED: "승인했어요", REJECTED: "돌려보냈어요" };
 
 export const GRADE_LABELS: Record<ClubGrade, string> = { PRESIDENT: "회장", VICE_PRESIDENT: "부회장", STAFF: "운영진" };
+export const GRADE_ABOUT: Record<ClubGrade, string> = { PRESIDENT: "모든 일을 할 수 있어요", VICE_PRESIDENT: "운영진을 정하고 뺄 수 있어요", STAFF: "명부, 공지, 행사, 투표, 모집을 관리해요" };
+export const TRACKS = ["인문사회계열", "경상호텔관광계열", "자연생명계열", "IT계열", "공과계열", "예체능계열"];
+export const EVENT_STATUS_LABELS: Record<ClubEventStatus, string> = { HOST: "여는 동아리예요", PENDING: "답을 기다리고 있어요", ACCEPTED: "함께해요", DECLINED: "함께하지 않아요" };
 export const APPLY_TYPES: { value: ClubApplyType; label: string; about: string }[] = [
   { value: "IN_APP", label: "세종캠퍼스로 받기", about: "질문을 만들고 지원서와 결과를 여기에서 관리해요" }, { value: "LINK", label: "바깥 링크로 받기", about: "구글 폼 같은 주소로 보내요" }, { value: "TEXT", label: "글에 적은 방법으로 받기", about: "찾아올 곳이나 연락할 채널을 적어요" },
 ];
@@ -48,6 +51,71 @@ export function taskRow(clubId: string, { type, id, title }: ClubTask): { title:
 }
 /** 날짜와 시간 입력칸의 값을 서버에 보낼 시각으로 바꾼다. 고치지 않았으면 저장된 시각 그대로 보낸다 */
 export const fromInput = (value: string, old?: string | null) => (!value ? null : old && value === seoulTime(old) ? old : new Date(`${value}:00+09:00`).toISOString());
+const inputOf = (iso?: string | null) => (iso ? seoulTime(iso) : "");
+
+export const eventFields = (old?: ClubEvent) => ({ name: old?.name ?? "", place: old?.place ?? "", startsAt: inputOf(old?.startsAt), endsAt: inputOf(old?.endsAt), description: old?.description ?? "", answerable: old?.answerable ?? true, answerUntil: inputOf(old?.answerUntil) });
+type EventFields = ReturnType<typeof eventFields>;
+export function checkEvent({ name, startsAt, endsAt, answerable, answerUntil }: EventFields) {
+  const badEnd = !!startsAt && !!endsAt && endsAt <= startsAt, badUntil = answerable && !!startsAt && !!answerUntil && answerUntil > startsAt;
+  return { badEnd, badUntil, ready: !!name.trim() && !!startsAt && !badEnd && !badUntil };
+}
+export const toEventInput = ({ name, place, startsAt, endsAt, description, answerable, answerUntil }: EventFields, old?: ClubEvent): ClubEventInput => ({
+  name: name.trim(), place: place.trim() || null, startsAt: fromInput(startsAt, old?.startsAt)!, endsAt: fromInput(endsAt, old?.endsAt), description: description.trim() || null,
+  answerable, answerUntil: answerable ? fromInput(answerUntil, old?.answerUntil) : null,
+});
+
+/** 보기를 모두 채웠고 서로 다른지 */
+export const areOptionsReady = (options: string[]) => options.every((it) => it.trim()) && new Set(options.map((it) => it.trim())).size === options.length;
+export const pollFields = (old?: ClubPoll) => ({ question: old?.question ?? "", options: old?.options.map((it) => it.content) ?? ["", ""], multiple: old?.multiple ?? false, anonymous: old?.anonymous ?? false, closesAt: inputOf(old?.closesAt) });
+export const toPollInput = ({ question, options, closesAt, ...rest }: ReturnType<typeof pollFields>, old?: ClubPoll): ClubPollInput => ({ ...rest, question: question.trim(), options: options.map((it) => it.trim()), closesAt: fromInput(closesAt, old?.closesAt) });
+
+export const EMPTY_QUESTION: RecruitQuestionInput = { content: "", kind: "SHORT_TEXT", options: ["", ""], required: true };
+const areQuestionsReady = (questions: RecruitQuestionInput[]) => questions.every((it) => it.content.trim() && (!isChoice(it.kind) || areOptionsReady(it.options)));
+/** 모집 글과 소식의 입력칸. 질문의 보기는 고르는 질문이 아니어도 남겨 두었다가 보낼 때 뺀다 */
+export function postFields(type: ClubPostType, old?: ClubPost) {
+  const recruit = type === "RECRUIT";
+  return {
+    title: old?.title ?? "", content: old?.content ?? "", startsOn: old?.startsOn ?? (recruit ? seoulToday() : ""), endsOn: old?.endsOn ?? "", always: recruit && !!old && !old.endsOn, target: old?.target ?? "",
+    applyType: old?.applyType ?? "IN_APP", applyMethod: old?.applyType === "IN_APP" ? "" : old?.applyMethod ?? "", linkUrl: old?.linkUrl ?? "", image: old?.image ?? null,
+    questions: old?.questions?.map(({ content, kind, options, required }): RecruitQuestionInput => ({ content, kind, options: options.length ? options : ["", ""], required })) ?? [],
+  };
+}
+type PostFields = ReturnType<typeof postFields>;
+const linkOf = (type: ClubPostType, { applyType, linkUrl }: PostFields) => (type === "NEWS" || applyType === "LINK" ? linkUrl.trim() : "");
+export function checkPost(type: ClubPostType, input: PostFields) {
+  const { title, content, startsOn, endsOn, always, applyType, applyMethod, questions } = input, link = linkOf(type, input), last = always ? "" : endsOn;
+  const badUrl = !!link && !link.startsWith("https://"), badDates = !!startsOn && !!last && last < startsOn;
+  const applicable = applyType === "IN_APP" ? areQuestionsReady(questions) : applyType === "LINK" ? !!link : !!applyMethod.trim();
+  const filled = type === "RECRUIT" ? !!startsOn && (always || !!last) && applicable : !!content.trim();
+  return { badUrl, badDates, ready: !!title.trim() && filled && !badUrl && !badDates };
+}
+export function toPostInput(type: ClubPostType, input: PostFields): ClubPostInput {
+  const { title, content, startsOn, endsOn, always, target, applyType, applyMethod, image, questions } = input, recruit = type === "RECRUIT", inApp = recruit && applyType === "IN_APP";
+  return {
+    type, title: title.trim(), content: content.trim(), startsOn: startsOn || null, endsOn: (!always && endsOn) || null, target: recruit ? target.trim() || null : null,
+    applyType: recruit ? applyType : null, applyMethod: recruit && !inApp ? applyMethod.trim() || null : null, linkUrl: linkOf(type, input) || null, imageFileId: image?.id ?? null,
+    questions: inApp ? questions.map((it) => ({ ...it, content: it.content.trim(), options: isChoice(it.kind) ? it.options.map((option) => option.trim()) : [] })) : [],
+  };
+}
+/** 목록에서 글 아래에 적는 모집 상태와 지원 방법, 소식이면 올린 날 */
+export const postAbout = (it: ClubPost, today: string) => it.recruitStatus
+  ? `${recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn!, endsOn: it.endsOn }, today)} · ${APPLY_TYPES.find((type) => type.value === it.applyType)!.label}`
+  : `${md(seoulDate(it.createdAt))}에 올렸어요`;
+
+export const rosterCount = ({ listed, unconfirmed, corrections }: ClubRoster["summary"]) => [`${listed}명`, unconfirmed ? `확인 전 ${unconfirmed}명` : "모두 확인했어요", corrections ? `고칠 점 ${corrections}개` : ""].filter(Boolean).join(" · ");
+export const confirmLabel = ({ confirmed, enrollmentStatus, correction }: ClubRosterEntry) => (confirmed ? `확인했어요${enrollmentStatus ? ` · ${enrollmentStatus}` : ""}` : correction ? "" : "확인 전이에요");
+/** 확인을 부탁하면 알림을 받을 사람 수 */
+export const rosterWaiting = ({ entries }: ClubRoster) => entries.filter((it) => !it.confirmed && !it.correction).length;
+
+export const decidedCount = (accepted: number, rejected: number) => [accepted ? `합격 ${accepted}명` : "", rejected ? `불합격 ${rejected}명` : ""].filter(Boolean).join(", ");
+export const decisionState = ({ decision, resultSentAt }: RecruitApplication) => (decision ? `${DECISION_LABELS[decision]} · ${resultSentAt ? "결과를 보냈어요" : "보내기 전이에요"}` : "정하기 전이에요");
+export const applicationCount = ({ total, undecided, readyAccepted, readyRejected, sent }: RecruitApplications["summary"]) =>
+  [`지원서 ${total}개`, undecided && `정하기 전 ${undecided}개`, readyAccepted + readyRejected && `보내기 전 ${readyAccepted + readyRejected}개`, sent && `결과를 보낸 지원서 ${sent}개`].filter(Boolean).join(" · ");
+/** 결과를 보내기 전에 묻는 글 */
+export const sendAsk = ({ undecided, readyAccepted, readyRejected }: RecruitApplications["summary"]) => ({
+  title: `${decidedCount(readyAccepted, readyRejected)}에게 결과를 보낼까요?`,
+  desc: `보낸 뒤에는 바꿀 수 없어요.${readyAccepted ? " 합격한 학생은 바로 부원이 돼요." : ""}${undecided ? ` 정하지 않은 ${undecided}명에게는 보내지 않아요.` : ""}`,
+});
 
 /** 붙여 넣은 글에서 학번을 나눈다. 줄, 쉼표, 띄어쓰기로 나눈 것을 모두 받는다 */
 export const studentIdsOf = (text: string) => [...new Set(text.split(/[\s,;]+/).filter(Boolean))];
