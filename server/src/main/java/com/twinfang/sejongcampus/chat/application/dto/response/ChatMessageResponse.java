@@ -17,25 +17,26 @@ import java.util.stream.Stream;
  * 보낸 그대로의 글은 text에 둔다. documents를 그리는 화면은 content 대신 text를 쓴다.
  * reply는 답장한 메시지이고 답장이 아니면 null이다. story는 스토리에 한 답장이 아니면 null이다.
  * emoticon은 이모티콘 메시지가 아니면 null이다. 이모티콘이면 content는 "이모티콘"이고 text는 비어 있다.
+ * game은 미니게임의 방이나 결과를 보낸 메시지가 아니면 null이고, 이 값을 모르는 화면은 content를 보인다.
  * official이면 세종캠퍼스가 보낸 것이고 senderId와 avatar는 null이다
  */
 public record ChatMessageResponse(UUID roomId, UUID id, long seq, ChatMessageType type, UUID senderId, String sender,
     Avatar avatar, String content, String text, List<FileResponse> files, List<FileResponse> documents, UUID clientMessageId, Instant createdAt,
-    ChatReplyResponse reply, ChatStoryResponse story, boolean official, SentEmoticonResponse emoticon) {
+    ChatReplyResponse reply, ChatStoryResponse story, boolean official, SentEmoticonResponse emoticon, ChatGameResponse game) {
 
   public ChatMessageResponse withAttachments(List<FileResponse> attachments) {
     List<FileResponse> documents = attachments.stream().filter(file -> !file.fileType().isImage()).toList();
     String content = emoticon != null ? this.content : String.join("\n", Stream.concat(Stream.of(text).filter(it -> !it.isEmpty()),
         documents.stream().map(document -> "파일: " + document.originalName())).toList());
     return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text,
-        attachments.stream().filter(file -> file.fileType().isImage()).toList(), documents, clientMessageId, createdAt, reply, story, official, emoticon);
+        attachments.stream().filter(file -> file.fileType().isImage()).toList(), documents, clientMessageId, createdAt, reply, story, official, emoticon, game);
   }
 
   public ChatMessageResponse withReferences(ChatReplyResponse reply, ChatStoryResponse story) {
-    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon);
+    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon, game);
   }
 
   public ChatMessageResponse withEmoticon(SentEmoticonResponse emoticon) {
-    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon);
+    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon, game);
   }
 }

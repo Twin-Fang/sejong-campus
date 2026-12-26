@@ -61,6 +61,17 @@ public class AdminActionRepository {
         .list();
   }
 
+  /** 이름이 prefix로 시작하는 종류의 일을 최근 것부터 */
+  public List<AdminActionResponse> findRecent(String prefix, int limit) {
+    return jdbcClient.sql("""
+            SELECT id, admin_name, type, student_id, detail, created_at FROM admin_action
+            WHERE starts_with(type, :prefix) ORDER BY id DESC LIMIT :limit""")
+        .param("prefix", prefix)
+        .param("limit", limit)
+        .query(AdminActionResponse.class)
+        .list();
+  }
+
   public Page<AdminActionResponse> findAll(Pageable pageable) {
     List<AdminActionResponse> found = jdbcClient.sql("""
             SELECT id, admin_name, type, student_id, detail, created_at FROM admin_action

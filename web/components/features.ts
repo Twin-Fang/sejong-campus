@@ -31,6 +31,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/emoticons", label: "이모티콘", icon: "smile", isNew: true, about: "채팅에서 쓸 이모티콘을 받아요", keywords: "스티커 이모지 캐릭터 그림 디자인 채팅 만들기" },
     { href: "/friends", label: "친구", icon: "people", isNew: true, about: "QR이나 이름으로 친구를 추가해요", keywords: "친구 찾기 신청 큐알" },
     { href: "/meets", label: "약속", icon: "clock", isNew: true, about: "되는 시간을 모아 만날 때를 정해요", keywords: "일정 조율 모임 회의 팀플 조별 과제 시간 투표 스케줄" },
+    { href: "/games", label: "미니게임", icon: "wheel", isNew: true, about: "점심 메뉴와 사다리, 룰렛을 혼자나 같이 해요", keywords: "게임 점메추 뭐 먹지 밥 추천 사다리 타기 돌림판 뽑기 내기 벌칙 당번 제비뽑기" },
     { href: "/events", label: "행사", icon: "ticket", isNew: true, about: "선착순과 추첨 행사를 신청하고 받아요", keywords: "간식 나눔 이벤트 티켓 학생회 당첨 야식 줄 응모 QR" },
     { href: "/promotions", label: "이벤트", icon: "gift", isNew: true, about: "추첨과 선착순 경품, 크레딧을 받아요", keywords: "기프티콘 응모 당첨 커피 쿠폰 선물 경품 추첨 세종캠퍼스" },
     { href: "/clubs", label: "동아리", icon: "flag", about: "모집 중인 동아리를 찾아봐요", keywords: "소모임 가입 부원 지원" },
@@ -62,9 +63,9 @@ const FEATURES = FEATURE_GROUPS.flatMap((g) => g.items);
 const pick = (hrefs: string[]) => hrefs.map((href) => FEATURES.find((f) => f.href === href)!);
 
 /** 휴대폰의 홈 바로가기: 아래 메뉴 안에 없는 기능. 앱과 같다 */
-export const SHORTCUTS = pick(["/map", "/promotions", "/clubs", "/market", "/cafeteria", "/graduate", "/graduate/labs", "/services"]);
+export const SHORTCUTS = pick(["/map", "/promotions", "/games", "/clubs", "/market", "/cafeteria", "/graduate", "/graduate/labs", "/services"]);
 /** 넓은 화면에는 아래 메뉴가 없어 더 보인다. 지도는 머리줄에 있다 */
-export const WIDE_SHORTCUTS = pick(["/promotions", "/cafeteria", "/classrooms", "/timetable", "/registration", "/reviews", "/exams", "/clubs", "/market", "/graduate", "/graduate/labs", "/services"]);
+export const WIDE_SHORTCUTS = pick(["/promotions", "/games", "/cafeteria", "/classrooms", "/timetable", "/registration", "/reviews", "/exams", "/clubs", "/market", "/graduate", "/graduate/labs", "/services"]);
 
 /** 지금 화면의 기능. 연구실 화면에서 대학원 모집까지 고른 것으로 보이지 않게 가장 자세한 주소 하나만 고른다 */
 export const currentFeature = (path: string) =>
