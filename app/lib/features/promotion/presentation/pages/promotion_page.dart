@@ -40,6 +40,9 @@ import '../widgets/promotion_steps.dart';
 import '../widgets/receiver_form.dart';
 
 const _alarmBefore = Duration(minutes: 10);
+
+/// 선착순의 결과가 나온 뒤 이만큼은 누른 것을 버린다.
+const _settle = Duration(milliseconds: 1500);
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
 /// 이벤트 하나: 응모하고, 선착순으로 받고, 크레딧을 받고, 결과와 경품을 본다. 알림과 배너를 누르면 여는 화면이다.
@@ -62,6 +65,9 @@ class _PromotionPageState extends ConsumerState<PromotionPage> {
 
   /// 받을 곳을 적다가 말았다. 나가기 전에 묻는다.
   bool _isTyping = false;
+
+  /// 연달아 누르던 자리에 새로 생긴 버튼이 눌리지 않게 막고 있다.
+  bool _isSettling = false;
 
   PromotionRepository get _repository => ref.read(promotionRepositoryProvider);
 
@@ -89,6 +95,11 @@ class _PromotionPageState extends ConsumerState<PromotionPage> {
   Future<void> _press() async {
     final isWon = await ref.read(_provider.notifier).press();
     isWon ? AppHaptics.success() : AppHaptics.error();
+    // 받지 못한 까닭이 나왔으면 버튼이 그대로라 바로 다시 누를 수 있다
+    if (!mounted || ref.read(_provider).problem != null) return;
+    setState(() => _isSettling = true);
+    await Future<void>.delayed(_settle);
+    if (mounted) setState(() => _isSettling = false);
   }
 
   Future<void> _cancel() async {
@@ -185,22 +196,25 @@ class _PromotionPageState extends ConsumerState<PromotionPage> {
       child: BackScaffold(
         title: '이벤트',
         onBack: _isTyping ? _leave : null,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              // 적던 글이 화면 밖으로 밀려도 남게 한 번에 그린다
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: AppSpace.s12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
+        body: AbsorbPointer(
+          absorbing: _isSettling,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                // 적던 글이 화면 밖으로 밀려도 남게 한 번에 그린다
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: AppSpace.s12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
+                ),
               ),
-            ),
-            if (dock.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s8, children: dock),
-              ),
-          ],
+              if (dock.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s8, children: dock),
+                ),
+            ],
+          ),
         ),
       ),
     );
