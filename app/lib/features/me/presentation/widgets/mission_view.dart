@@ -53,13 +53,15 @@ class MissionView extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     return [
       const SizedBox(height: AppSpace.s28),
-      Row(
-        children: [
-          Expanded(
-            child: Semantics(header: true, child: Text(title, style: textTheme.titleLarge)),
-          ),
-          Text(note, style: textTheme.bodyMedium),
-        ],
+      MergeSemantics(
+        // 큰 글자에서는 설명이 제목 아래로 간다
+        child: OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Semantics(header: true, child: Text(title, style: textTheme.titleLarge)),
+            Text(note, style: textTheme.bodyMedium),
+          ],
+        ),
       ),
     ];
   }
@@ -72,18 +74,22 @@ class MissionView extends ConsumerWidget {
     return [
       ..._title(context, '연속 출석', '${board.streakDays}일째'),
       const SizedBox(height: AppSpace.s8),
-      Text(
-        keepWords(
-          ready
-              ? '$cycleDay일을 채웠어요. 보상을 받아 보세요.'
-              : next != null
-              ? '${next.day - cycleDay}일 더 들어오면 ${commaText(next.amount)} 크레딧을 받아요.'
-              : '내일도 들어오면 연속 출석이 이어져요.',
+      Semantics(
+        container: true,
+        child: Text(
+          keepWords(
+            ready
+                ? '$cycleDay일을 채웠어요. 보상을 받아 보세요.'
+                : next != null
+                ? '${next.day - cycleDay}일 더 들어오면 ${commaText(next.amount)} 크레딧을 받아요.'
+                : '내일도 들어오면 연속 출석이 이어져요.',
+          ),
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
         ),
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
       ),
       const SizedBox(height: AppSpace.s16),
       Semantics(
+        container: true,
         label: '연속 출석 ${board.streakDays}일째',
         excludeSemantics: true,
         child: Row(children: [for (var day = first; day < first + _shownDays; day++) _dayCell(context, day, first)]),
@@ -151,23 +157,71 @@ class MissionView extends ConsumerWidget {
       const SizedBox(height: AppSpace.s8),
       for (final (index, mission) in missions.indexed) ...[
         if (index > 0) Divider(height: 1, color: context.colors.strokeWeak),
-        _MissionRow(key: ValueKey(mission.id), mission: mission, onClaim: onClaim),
+        // method는 이벤트에만 있다
+        if (mission.method == null)
+          _MissionRow(key: ValueKey(mission.id), mission: mission, onClaim: onClaim)
+        else
+          _EventRow(key: ValueKey(mission.id), mission: mission, onClaim: onClaim),
       ],
     ];
   }
 }
 
-class _MissionRow extends ConsumerStatefulWidget {
+/// 매일 하거나 처음 한 번 하는 미션 한 줄.
+class _MissionRow extends ConsumerWidget {
   const _MissionRow({super.key, required this.mission, required this.onClaim});
 
   final Mission mission;
   final ValueChanged<String>? onClaim;
 
+  // 아직 하지 않은 미션을 하러 간다. 하고 돌아오면 받을 수 있게 다시 받는다
+  VoidCallback? _go(BuildContext context, WidgetRef ref) {
+    VoidCallback open(String path) => () async {
+      await context.push(path);
+      if (context.mounted) ref.invalidate(missionsProvider);
+    };
+    return switch (mission.id) {
+      'ask' => open('/search'),
+      'save' => open('/notices'),
+      'timetable' => open('/timetable'),
+      'review' => open('/reviews/write'),
+      'courses' => open('/courses'),
+      'friend' => open('/friends'),
+      'feed' => () => context.go('/community?tab=feed'),
+      'board' => () => context.go('/community?tab=boards'),
+      'chat' => open('/chat'),
+      'club' => open('/clubs'),
+      'profile' => () {
+        ref.read(meOpenProvider.notifier).view(MeView.profile);
+        context.go('/me');
+      },
+      _ => null,
+    };
+  }
+
   @override
-  ConsumerState<_MissionRow> createState() => _MissionRowState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final go = mission.state == MissionState.todo ? _go(context, ref) : null;
+    return _RowLayout(
+      mission: mission,
+      onClaim: onClaim,
+      todo: go == null ? const SizedBox.shrink() : _RowButton(mission: mission, label: '하러 가기', onPressed: go),
+    );
+  }
 }
 
-class _MissionRowState extends ConsumerState<_MissionRow> {
+/// 이벤트 한 줄. 현장에서 받은 코드를 넣거나 링크를 열면 받을 수 있다.
+class _EventRow extends ConsumerStatefulWidget {
+  const _EventRow({super.key, required this.mission, required this.onClaim});
+
+  final Mission mission;
+  final ValueChanged<String>? onClaim;
+
+  @override
+  ConsumerState<_EventRow> createState() => _EventRowState();
+}
+
+class _EventRowState extends ConsumerState<_EventRow> {
   final _code = TextEditingController();
   bool _open = false;
   bool _busy = false;
@@ -178,36 +232,24 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
     super.dispose();
   }
 
-  // 아직 하지 않은 미션을 하러 간다
-  VoidCallback? _go(BuildContext context) => switch (widget.mission.id) {
-    'ask' => () => context.push('/search'),
-    'save' => () => context.push('/notices'),
-    'timetable' => () => context.push('/timetable'),
-    'review' => () => context.push('/reviews/write'),
-    'courses' => () => context.push('/courses'),
-    'friend' => () => context.push('/friends'),
-    'feed' => () => context.go('/community?tab=feed'),
-    'board' => () => context.go('/community?tab=boards'),
-    'chat' => () => context.push('/chat'),
-    'club' => () => context.push('/clubs'),
-    'profile' => () {
-      ref.read(meOpenProvider.notifier).view(MeView.profile);
-      context.go('/me');
-    },
-    _ => null,
-  };
-
   Future<void> _openLink() async {
-    if (!await openLink(context, widget.mission.url ?? '') || !mounted) return;
+    if (_busy) return;
+    setState(() => _busy = true);
+    // 우리 앱의 화면을 여는 링크면 이 화면이 닫힐 수 있어, 닫혀도 참여를 남기게 먼저 꺼내 둔다
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
-      await ref.read(meRepositoryProvider).openMissionLink(widget.mission.id);
-      if (mounted) ref.invalidate(missionsProvider);
+      if (await openLink(context, widget.mission.url ?? '')) {
+        await container.read(meRepositoryProvider).openMissionLink(widget.mission.id);
+        container.invalidate(missionsProvider);
+      }
     } catch (error) {
       if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _sendCode() async {
+    if (_busy) return;
     final code = _code.text.trim();
     if (code.isEmpty) return showErrorNotice(context, '코드를 적어 주세요.');
     setState(() => _busy = true);
@@ -230,6 +272,49 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
   @override
   Widget build(BuildContext context) {
     final mission = widget.mission;
+    return _RowLayout(
+      mission: mission,
+      onClaim: widget.onClaim,
+      todo: mission.method == 'CODE'
+          ? _RowButton(mission: mission, label: '코드 넣기', onPressed: () => setState(() => _open = !_open))
+          : _RowButton(mission: mission, label: '링크 열기', onPressed: _busy ? null : _openLink),
+      below: _open && mission.state == MissionState.todo
+          ? Row(
+              spacing: AppSpace.s8,
+              children: [
+                Expanded(
+                  child: MergeSemantics(
+                    child: Semantics(
+                      label: '행사 코드',
+                      child: AppTextField(
+                        hint: '현장에서 받은 코드',
+                        controller: _code,
+                        maxLength: 20,
+                        autofocus: true,
+                        onSubmitted: (_) => _sendCode(),
+                      ),
+                    ),
+                  ),
+                ),
+                _RowButton(mission: mission, label: '넣기', onPressed: _busy ? null : _sendCode, ready: true),
+              ],
+            )
+          : null,
+    );
+  }
+}
+
+/// 미션과 이벤트가 함께 쓰는 줄. [todo]는 아직 하지 않았을 때의 버튼이고 [below]는 줄 아래에 펴는 칸이다.
+class _RowLayout extends StatelessWidget {
+  const _RowLayout({required this.mission, required this.onClaim, required this.todo, this.below});
+
+  final Mission mission;
+  final ValueChanged<String>? onClaim;
+  final Widget todo;
+  final Widget? below;
+
+  @override
+  Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final over = const {MissionState.claimed, MissionState.ended, MissionState.soldOut}.contains(mission.state);
@@ -239,6 +324,32 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
       if (endsAt != null) '${endsAt.month}월 ${endsAt.day}일까지',
       '+${commaText(mission.amount)}',
     ].join(' · ');
+    final texts = MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(mission.title, style: textTheme.bodyLarge?.copyWith(color: over ? colors.fgSubtle : null)),
+          Text(keepWords(detail), style: textTheme.bodyMedium),
+        ],
+      ),
+    );
+    // 큰 글자에서는 옆에 두면 글이 한두 글자씩 끊겨 버튼을 아래에 둔다
+    final row = MediaQuery.textScalerOf(context).scale(1) > 1.3
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpace.s8,
+            children: [
+              texts,
+              Align(alignment: Alignment.centerLeft, child: _action(context)),
+            ],
+          )
+        : Row(
+            spacing: AppSpace.s12,
+            children: [
+              Expanded(child: texts),
+              _action(context),
+            ],
+          );
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _rowLeast),
       child: Padding(
@@ -246,40 +357,9 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
         child: Column(
           spacing: AppSpace.s8,
           children: [
-            Row(
-              spacing: AppSpace.s12,
-              children: [
-                Expanded(
-                  child: MergeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(mission.title, style: textTheme.bodyLarge?.copyWith(color: over ? colors.fgSubtle : null)),
-                        Text(keepWords(detail), style: textTheme.bodyMedium),
-                      ],
-                    ),
-                  ),
-                ),
-                _action(context),
-              ],
-            ),
-            if (_open && mission.state == MissionState.todo) ...[
-              Row(
-                spacing: AppSpace.s8,
-                children: [
-                  Expanded(
-                    child: AppTextField(
-                      hint: '현장에서 받은 코드',
-                      controller: _code,
-                      maxLength: 20,
-                      autofocus: true,
-                      onSubmitted: (_) => _sendCode(),
-                    ),
-                  ),
-                  _rowButton(context, '넣기', _busy ? null : _sendCode, ready: true),
-                ],
-              ),
-            ],
+            // 버튼이 없는 줄은 화면 낭독기가 끝난 상태까지 한 번에 읽는다
+            if (over) MergeSemantics(child: row) else row,
+            ?below,
           ],
         ),
       ),
@@ -287,27 +367,33 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
   }
 
   Widget _action(BuildContext context) {
-    final mission = widget.mission;
     final done = Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.fgSubtle);
-    switch (mission.state) {
-      case MissionState.claimed:
-        return Text('받았어요', style: done);
-      case MissionState.ended:
-        return Text('끝났어요', style: done);
-      case MissionState.soldOut:
-        return Text('마감됐어요', style: done);
-      case MissionState.ready:
-        final claim = widget.onClaim;
-        return _rowButton(context, '받기', claim == null ? null : () => claim(mission.id), ready: true);
-      case MissionState.todo:
-        if (mission.method == 'CODE') return _rowButton(context, '코드 넣기', () => setState(() => _open = !_open));
-        if (mission.method == 'LINK') return _rowButton(context, '링크 열기', _openLink);
-        final go = _go(context);
-        return go == null ? const SizedBox.shrink() : _rowButton(context, '하러 가기', go);
-    }
+    final claim = onClaim;
+    return switch (mission.state) {
+      MissionState.claimed => Text('받았어요', style: done),
+      MissionState.ended => Text('끝났어요', style: done),
+      MissionState.soldOut => Text('마감됐어요', style: done),
+      MissionState.ready => _RowButton(
+        mission: mission,
+        label: '받기',
+        onPressed: claim == null ? null : () => claim(mission.id),
+        ready: true,
+      ),
+      MissionState.todo => todo,
+    };
   }
+}
 
-  Widget _rowButton(BuildContext context, String label, VoidCallback? onPressed, {bool ready = false}) {
+class _RowButton extends StatelessWidget {
+  const _RowButton({required this.mission, required this.label, required this.onPressed, this.ready = false});
+
+  final Mission mission;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
     return FilledButton(
       onPressed: onPressed,
@@ -319,7 +405,8 @@ class _MissionRowState extends ConsumerState<_MissionRow> {
         foregroundColor: ready ? colors.fgBrand : colors.fgNeutral,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r3)),
       ),
-      child: Text(label),
+      // 같은 이름의 버튼이 여럿이라 화면 낭독기에는 어느 미션인지도 읽어 준다
+      child: Text(label, semanticsLabel: '${mission.title} $label'),
     );
   }
 }
