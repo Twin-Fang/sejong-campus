@@ -45,6 +45,7 @@ class ClubForm extends StatefulWidget {
     this.isReady = true,
     this.leaveTitle = '저장하지 않고 나갈까요?',
     this.leaveMessage = '적은 내용이 사라져요.',
+    this.fallback = '/clubs/mine',
     this.onBack,
     this.onNext,
   });
@@ -57,6 +58,9 @@ class ClubForm extends StatefulWidget {
   final bool isReady;
   final String leaveTitle;
   final String leaveMessage;
+
+  /// 지나온 화면이 없을 때 돌아갈 곳.
+  final String fallback;
 
   /// 끝나면 [doneMessage]를 알리고, 돌려준 주소로 바꾼다. null이면 앞 화면으로 돌아간다.
   final Future<String?> Function() onSubmit;
@@ -89,14 +93,14 @@ class _ClubFormState extends State<ClubForm> {
     if (next case final next?) {
       context.pushReplacement(next);
     } else {
-      leaveTo(context, '/clubs/mine');
+      leaveTo(context, widget.fallback);
     }
   }
 
   Future<void> _leave() async {
     if (_sending) return;
     if (await askLeave(context, title: widget.leaveTitle, message: widget.leaveMessage) && mounted) {
-      leaveTo(context, '/clubs/mine');
+      leaveTo(context, widget.fallback);
     }
   }
 

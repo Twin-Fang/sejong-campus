@@ -58,6 +58,7 @@ import 'routes/clubs_routes.dart';
 import 'routes/community_routes.dart';
 import 'routes/course_routes.dart';
 import 'routes/exams_routes.dart';
+import 'routes/event_routes.dart';
 import 'routes/friend_routes.dart';
 import 'routes/inquiry_routes.dart';
 import 'routes/market_routes.dart';
@@ -207,6 +208,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...courseRoutes(session),
       ...friendRoutes(session),
       ...meetRoutes(session),
+      ...eventRoutes(session),
       ...todoRoutes(session),
       ...communityRoutes(session),
       ...timetableRoutes(session),
