@@ -7,7 +7,9 @@ import com.twinfang.sejongcampus.community.application.service.CommunityModerati
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedReportRepository;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository.Author;
 import com.twinfang.sejongcampus.friend.infrastructure.repository.FriendRepository;
+import com.twinfang.sejongcampus.official.application.service.OfficialAccountService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ public class FeedModerationService {
   private final FeedReportRepository reportRepository;
   private final FriendRepository friendRepository;
   private final CommunityModerationService moderationService;
+  private final OfficialAccountService officialAccountService;
 
   public void report(FeedTarget target, UUID id, UUID memberId, ReportRequest request) {
     access.requireOthers(target, id, memberId);
@@ -29,7 +32,12 @@ public class FeedModerationService {
   }
 
   public void blockAuthor(FeedTarget target, UUID id, UUID memberId) {
-    moderationService.block(memberId, access.requireOthers(target, id, memberId), AuthorDisplay.FULL);
+    Author author = access.requireOthers(target, id, memberId);
+    if (author.accountId() == null) {
+      moderationService.block(memberId, author.memberId(), AuthorDisplay.FULL);
+    } else {
+      officialAccountService.block(author.accountId(), memberId);
+    }
   }
 
   /** 프로필에서 차단한다 */

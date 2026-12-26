@@ -36,7 +36,7 @@ public interface ClubRecruitApplicationRepository extends JpaRepository<ClubRecr
       DELETE FROM club_recruit_application a USING club_post p
       WHERE p.id = a.post_id AND (
         (a.decision = 'REJECTED' AND a.result_sent_at < now() - make_interval(days => :days))
-        OR (a.result_sent_at IS NULL AND COALESCE(p.ends_on, CAST(a.submitted_at AT TIME ZONE 'Asia/Seoul' AS date))
-          < CAST(now() AT TIME ZONE 'Asia/Seoul' AS date) - :days))""", nativeQuery = true)
+        OR (a.result_sent_at IS NULL AND COALESCE((p.ends_on + COALESCE(p.ends_time, TIME '24:00')) AT TIME ZONE 'Asia/Seoul', a.submitted_at)
+          < now() - make_interval(days => :days)))""", nativeQuery = true)
   int deleteExpired(int days);
 }

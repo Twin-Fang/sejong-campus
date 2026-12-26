@@ -17,6 +17,7 @@ import { ClubFailed } from "../../../ClubFailed";
 import { ClubRowsSkeleton } from "../../../ClubSkeleton";
 import { useConfirm } from "../../../useConfirm";
 import { useMemberPage } from "../../../useMemberPage";
+import { JoinRequests } from "./JoinRequests";
 
 type Run = (action: () => Promise<unknown>) => Promise<boolean>;
 
@@ -76,7 +77,7 @@ function AddMembers({ clubId, busy, run }: { clubId: string; busy: boolean; run:
   return (
     <form className={s.section} onSubmit={(e) => void add(e)}>
       <h2>학번으로 부원 넣기</h2>
-      <p className={s.note} style={{ marginBottom: 12 }}>여러 명이면 학번을 줄을 바꾸거나 쉼표로 나눠 붙여 넣어 보세요.</p>
+      <p className={s.note} style={{ marginBottom: 12 }}>여러 명이면 학번을 줄을 바꾸거나 쉼표로 나눠 붙여 넣어 보세요. 승인 없이 바로 부원이 돼요.</p>
       <label className={m.area}>학번<textarea rows={3} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /></label>
       <div className={s.acts}><Button type="submit" disabled={busy || !studentIds.length}>{studentIds.length > 1 ? `${studentIds.length}명 부원으로 넣기` : "부원으로 넣기"}</Button></div>
       <div role="status">{result ? <div className={m.tip}>{addedLines(result).map((it) => <div key={it} style={{ overflowWrap: "anywhere" }}>{it}</div>)}</div> : null}</div>
@@ -84,32 +85,38 @@ function AddMembers({ clubId, busy, run }: { clubId: string; busy: boolean; run:
   );
 }
 
+const load = async (clubId: string) => { const [roster, joins] = await Promise.all([clubApi.getRoster(clubId), clubApi.getJoinRequests(clubId)]); return { roster, joins }; };
+
 export default function RosterPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params), { found, failure, busy, run } = useMemberPage(id, clubApi.getRoster), { ask, dialog } = useConfirm();
+  const { id } = use(params), { found, failure, busy, run } = useMemberPage(id, load), { ask, dialog } = useConfirm();
   const [query, setQuery] = useState(""), [opened, setOpened] = useState<ClubRosterEntry | null>(null);
   if (failure) return <ClubFailed failure={failure} what="명부를" />;
   if (!found) return <ClubRowsSkeleton />;
-  const { summary, entries, excluded, askedOn } = found.data, matches = searchMatcher(query);
+  const { summary, entries, excluded, askedOn } = found.data.roster, matches = searchMatcher(query);
   const shown = entries.filter((it) => matches(it.name, it.studentId, it.track ?? "", it.department ?? "", ...phoneWords(it.phone))).sort((a, b) => Number(!!b.correction) - Number(!!a.correction));
-  const waiting = rosterWaiting(found.data), asked = askedOn === seoulToday();
+  const waiting = rosterWaiting(found.data.roster), asked = askedOn === seoulToday();
   const askAll = () => ask({ title: `${waiting}명에게 확인을 부탁할까요?`, desc: "아직 확인하지 않은 부원에게 알림을 보내요. 하루에 한 번 보낼 수 있어요.", label: "보내기", run: () => run(async () => { const { asked: count } = await clubApi.askRoster(id); toast(`${count}명에게 확인을 부탁했어요`); }) });
   return (
     <div className={`${s.page} ${s.wide}`}>
       <BackLink className={`${c.back} hit`} home={`/clubs/${id}/manage`} />
       <h1>부원과 명부</h1>
-      <p className={s.note}>{rosterCount(summary)}<br />전화번호와 재학 상태는 본인이 확인한 뒤에 보여요.</p>
-      <div className={s.acts}>
-        {waiting ? <Button disabled={busy || asked} onClick={askAll}>{asked ? "오늘 확인을 부탁했어요" : "확인 부탁하기"}</Button> : null}
-        <a href={clubApi.rosterFileUrl(id)} download className={ui.btn}>파일로 내려받기</a>
-      </div>
-      <div className={c.search}><input type="search" aria-label="부원 검색" placeholder="이름, 학번, 학과, 전화번호" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-      {shown.length ? <Entries entries={shown} onOpen={setOpened} /> : <p className={s.quiet}>{entries.length ? "맞는 부원을 찾지 못했어요. 다른 낱말로 검색해 보세요." : "부원을 넣으면 여기에 보여요."}</p>}
-      {excluded.length ? (
-        <details className={s.past}>
-          <summary>휴학, 졸업, 수료한 사람 {excluded.length}명<small>내려받는 명부에는 넣지 않아요</small></summary>
-          <Entries entries={excluded} onOpen={setOpened} />
-        </details>
-      ) : null}
+      <JoinRequests clubId={id} data={found.data.joins} leader={found.grade !== "STAFF"} busy={busy} run={run} />
+      <section className={s.section}>
+        <h2>부원</h2>
+        <p className={s.note}>{rosterCount(summary)}<br />전화번호와 재학 상태는 본인이 확인한 뒤에 보여요.</p>
+        <div className={s.acts}>
+          {waiting ? <Button disabled={busy || asked} onClick={askAll}>{asked ? "오늘 확인을 부탁했어요" : "확인 부탁하기"}</Button> : null}
+          <a href={clubApi.rosterFileUrl(id)} download className={ui.btn}>파일로 내려받기</a>
+        </div>
+        <div className={c.search}><input type="search" aria-label="부원 검색" placeholder="이름, 학번, 학과, 전화번호" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+        {shown.length ? <Entries entries={shown} onOpen={setOpened} /> : <p className={s.quiet}>{entries.length ? "맞는 부원을 찾지 못했어요. 다른 낱말로 검색해 보세요." : "부원을 넣으면 여기에 보여요."}</p>}
+        {excluded.length ? (
+          <details className={s.past}>
+            <summary>휴학, 졸업, 수료한 사람 {excluded.length}명<small>내려받는 명부에는 넣지 않아요</small></summary>
+            <Entries entries={excluded} onOpen={setOpened} />
+          </details>
+        ) : null}
+      </section>
       <AddMembers clubId={id} busy={busy} run={run} />
       {opened ? <EntrySheet clubId={id} entry={opened} busy={busy} run={run} onClose={() => setOpened(null)} /> : null}
       {dialog}

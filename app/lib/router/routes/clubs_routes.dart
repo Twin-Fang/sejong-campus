@@ -64,8 +64,10 @@ List<RouteBase> clubRoutes(SessionStore session) {
     ),
     GoRoute(
       path: '/clubs/join',
-      builder: (_, state) =>
-          memberPage(session, GuestTab.clubs, ClubJoinPage(code: state.uri.queryParameters['code'] ?? '')),
+      builder: (_, state) {
+        final query = state.uri.queryParameters;
+        return memberPage(session, GuestTab.clubs, ClubJoinPage(code: query['code'], clubId: query['club']));
+      },
     ),
     GoRoute(
       path: '/clubs/:id',

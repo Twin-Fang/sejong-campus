@@ -7,10 +7,11 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum FeedTarget {
-  FEED_POST("feed_post", "post_id"),
-  FEED_COMMENT("feed_comment", "comment_id"),
-  STORY("story", "story_id");
+  FEED_POST("feed_post", "post_id", "글"),
+  FEED_COMMENT("feed_comment", "comment_id", "댓글"),
+  STORY("story", "story_id", "스토리");
 
   private final String table;
   private final String reportColumn;
+  private final String label;
 }

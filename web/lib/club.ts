@@ -1,6 +1,6 @@
-import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubApplyType, type ClubDivision, type ClubEvent, type ClubEventInput, type ClubEventStatus, type ClubGrade, type ClubKind, type ClubMemberAdded, type ClubPayment, type ClubPoll, type ClubPollInput, type ClubPost, type ClubPostInput, type ClubPostType, type ClubRecruit, type ClubRoster, type ClubRosterEntry, type ClubSummary, type ClubTask, type RecruitApplication, type RecruitApplications, type RecruitDecision, type RecruitQuestion, type RecruitQuestionInput, type RecruitQuestionKind } from "./api";
+import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubApplyType, type ClubDivision, type ClubEvent, type ClubEventInput, type ClubEventStatus, type ClubGrade, type ClubInvite, type ClubJoinRequests, type ClubKind, type ClubMemberAdded, type ClubPayment, type ClubPoll, type ClubPollInput, type ClubPost, type ClubPostInput, type ClubPostType, type ClubRecruit, type ClubRoster, type ClubRosterEntry, type ClubSummary, type ClubTask, type RecruitApplication, type RecruitApplications, type RecruitDecision, type RecruitPeriod, type RecruitQuestion, type RecruitQuestionInput, type RecruitQuestionKind } from "./api";
 import { dayText } from "./meet";
-import { leftLabel, md } from "./notice";
+import { daysLeft, leftLabel, md } from "./notice";
 import { clock, seoulDate, seoulTime } from "./when";
 
 export const DIVISIONS: { value: ClubDivision; label: string }[] = [
@@ -107,7 +107,7 @@ const areQuestionsReady = (questions: RecruitQuestionInput[]) => questions.every
 export function postFields(type: ClubPostType, old?: ClubPost) {
   const recruit = type === "RECRUIT";
   return {
-    title: old?.title ?? "", content: old?.content ?? "", startsOn: old?.startsOn ?? (recruit ? seoulToday() : ""), endsOn: old?.endsOn ?? "", always: recruit && !!old && !old.endsOn, target: old?.target ?? "",
+    title: old?.title ?? "", content: old?.content ?? "", startsOn: old?.startsOn ?? (recruit ? seoulToday() : ""), startsTime: old?.startsTime ?? "00:00", endsOn: old?.endsOn ?? "", endsTime: old?.endsTime ?? "23:59", always: recruit && !!old && !old.endsOn, target: old?.target ?? "",
     applyType: old?.applyType ?? "IN_APP", applyMethod: old?.applyType === "IN_APP" ? "" : old?.applyMethod ?? "", linkUrl: old?.linkUrl ?? "", image: old?.image ?? null,
     questions: toQuestionInputs(old?.questions ?? []),
   };
@@ -115,24 +115,39 @@ export function postFields(type: ClubPostType, old?: ClubPost) {
 type PostFields = ReturnType<typeof postFields>;
 const linkOf = (type: ClubPostType, { applyType, linkUrl }: PostFields) => (type === "NEWS" || applyType === "LINK" ? linkUrl.trim() : "");
 export function checkPost(type: ClubPostType, input: PostFields) {
-  const { title, content, startsOn, endsOn, always, applyType, applyMethod, questions } = input, link = linkOf(type, input), last = always ? "" : endsOn;
-  const badUrl = !!link && !link.startsWith("https://"), badDates = !!startsOn && !!last && last < startsOn;
+  const { title, content, startsOn, startsTime, endsOn, endsTime, always, applyType, applyMethod, questions } = input, link = linkOf(type, input), last = always ? "" : endsOn;
+  const badUrl = !!link && !link.startsWith("https://"), badDates = !!startsOn && !!last && (type === "RECRUIT" ? `${last}T${endsTime}` <= `${startsOn}T${startsTime}` : last < startsOn);
   const applicable = applyType === "IN_APP" ? areQuestionsReady(questions) : applyType === "LINK" ? !!link : !!applyMethod.trim();
-  const filled = type === "RECRUIT" ? !!startsOn && (always || !!last) && applicable : !!content.trim();
+  const filled = type === "RECRUIT" ? !!startsOn && !!startsTime && (always || (!!last && !!endsTime)) && applicable : !!content.trim();
   return { badUrl, badDates, ready: !!title.trim() && filled && !badUrl && !badDates };
 }
 export function toPostInput(type: ClubPostType, input: PostFields): ClubPostInput {
-  const { title, content, startsOn, endsOn, always, target, applyType, applyMethod, image, questions } = input, recruit = type === "RECRUIT", inApp = recruit && applyType === "IN_APP";
+  const { title, content, startsOn, startsTime, endsOn, endsTime, always, target, applyType, applyMethod, image, questions } = input, recruit = type === "RECRUIT", inApp = recruit && applyType === "IN_APP";
   return {
-    type, title: title.trim(), content: content.trim(), startsOn: startsOn || null, endsOn: (!always && endsOn) || null, target: recruit ? target.trim() || null : null,
+    type, title: title.trim(), content: content.trim(), startsOn: startsOn || null, endsOn: (!always && endsOn) || null, startsTime: recruit ? startsTime : null, endsTime: recruit && !always ? endsTime : null, target: recruit ? target.trim() || null : null,
     applyType: recruit ? applyType : null, applyMethod: recruit && !inApp ? applyMethod.trim() || null : null, linkUrl: linkOf(type, input) || null, imageFileId: image?.id ?? null,
     questions: inApp ? cleanQuestions(questions) : [],
   };
 }
 /** 목록에서 글 아래에 적는 모집 상태와 지원 방법, 소식이면 올린 날 */
 export const postAbout = (it: ClubPost, today: string) => it.recruitStatus
-  ? `${recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn!, endsOn: it.endsOn }, today)} · ${APPLY_TYPES.find((type) => type.value === it.applyType)!.label}`
+  ? `${recruitLabel({ ...it, status: it.recruitStatus, startsOn: it.startsOn! }, today)} · ${APPLY_TYPES.find((type) => type.value === it.applyType)!.label}`
   : `${md(seoulDate(it.createdAt))}에 올렸어요`;
+
+/** 초대 링크 화면의 글. 운영진과 관리자가 함께 쓴다 */
+export const INVITE_ABOUT = "링크를 연 학생이 가입을 신청하면 회장과 부회장이 승인해요.";
+const LINK_ENDS = "지금 링크로는 더 신청할 수 없어요. 이미 들어온 신청은 그대로 있어요.";
+export const RENEW_ASK = { title: "링크를 새로 만들까요?", desc: LINK_ENDS, label: "새로 만들기" };
+export const DROP_ASK = { title: "초대 링크를 지울까요?", desc: LINK_ENDS, label: "지우기" };
+export const acceptingAbout = (closedBy: ClubInvite["closedBy"]) => (closedBy === "RECRUIT_END" ? "모집이 끝나서 꺼졌어요. 더 받으려면 다시 켜 주세요." : closedBy ? "켜면 같은 링크로 다시 받을 수 있어요." : "모집이 끝나면 저절로 꺼져요.");
+export const acceptingDone = (accepting: boolean) => (accepting ? "가입 신청을 받고 있어요" : "가입 신청을 그만 받아요");
+type JoinRequest = ClubJoinRequests["requests"][number];
+/** "서누리 님", "3명" */
+export const joinNames = (requests: JoinRequest[]) => (requests.length === 1 ? `${requests[0].name} 님` : `${requests.length}명`);
+/** 그사이 취소한 학생이 있으면 처리한 수를 적는다 */
+export const joinDone = (requests: JoinRequest[], handled: number, did: string) => `${handled === requests.length ? joinNames(requests) : `${handled}명`}을 ${did}했어요`;
+export const REJECT_ABOUT = "‘이번에는 함께하지 못했어요’라는 결과와 이 글을 학생에게 보여 줘요. 학생은 다시 신청할 수 있어요.";
+export const approveAllAsk = (count: number) => ({ title: `${count}명을 모두 승인할까요?`, desc: "승인하면 바로 부원이 돼서 공지, 행사, 채팅방을 볼 수 있어요.", label: "모두 승인하기" });
 
 export const rosterCount = ({ listed, unconfirmed, corrections }: ClubRoster["summary"]) => [`${listed}명`, unconfirmed ? `확인 전 ${unconfirmed}명` : "모두 확인했어요", corrections ? `고칠 점 ${corrections}개` : ""].filter(Boolean).join(" · ");
 export const confirmLabel = ({ confirmed, enrollmentStatus, correction }: ClubRosterEntry) => (confirmed ? `확인했어요${enrollmentStatus ? ` · ${enrollmentStatus}` : ""}` : correction ? "" : "확인 전이에요");
@@ -161,11 +176,23 @@ export const addedLines = ({ added, already, unknown }: ClubMemberAdded) => [
 
 export const seoulToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
 
-export function recruitLabel({ status, startsOn, endsOn }: ClubRecruit, today: string): string {
-  if (status === "UPCOMING") return `${md(startsOn)}부터 모집해요`;
+/** 지원할 수 있는 마지막 날. 0시에 마감하면 그 전날이다 */
+export const lastDayOf = ({ endsOn, endsTime }: Pick<RecruitPeriod, "endsOn" | "endsTime">) => (endsOn && endsTime === "00:00" ? new Date(Date.parse(endsOn) - 86_400_000).toISOString().slice(0, 10) : endsOn);
+/** "1월 3일", 0시가 아니면 "1월 3일 18:00" */
+export const recruitStart = ({ startsOn, startsTime }: Pick<RecruitPeriod, "startsOn" | "startsTime">) => md(startsOn) + (startsTime && startsTime !== "00:00" ? ` ${startsTime}` : "");
+/** "1월 3일 18:00까지", 시각이 없는 글은 "1월 3일까지". 마감이 없으면 비어 있다 */
+export const recruitEnd = ({ endsOn, endsTime }: Pick<RecruitPeriod, "endsOn" | "endsTime">) => (endsOn ? `${md(endsOn)}${endsTime ? ` ${endsTime}` : ""}까지` : "");
+export const recruitPeriod = (it: RecruitPeriod) => (it.endsOn ? `${recruitStart(it)} ~ ${recruitEnd(it).slice(0, -2)}` : "언제든 지원할 수 있어요");
+
+export function recruitLabel(recruit: ClubRecruit, today: string): string {
+  const { status, endsTime } = recruit, last = lastDayOf(recruit);
+  if (status === "UPCOMING") return `${recruitStart(recruit)}부터 모집해요`;
   if (status === "CLOSED") return "마감됐어요";
-  return endsOn ? leftLabel(endsOn, today) : "언제든 지원할 수 있어요";
+  if (!last) return "언제든 지원할 수 있어요";
+  return last === today && endsTime && endsTime !== "00:00" ? `오늘 ${endsTime}까지예요` : leftLabel(last, today);
 }
+/** 마감이 사흘 안으로 남았는지 */
+export const closesSoon = (recruit: ClubRecruit, today: string) => recruit.status === "OPEN" && !!recruit.endsOn && daysLeft(lastDayOf(recruit)!, today) <= 3;
 
 const byDate = (pick: (club: ClubSummary) => string) => (a: ClubSummary, b: ClubSummary) => pick(a).localeCompare(pick(b));
 
@@ -173,9 +200,9 @@ const byDate = (pick: (club: ClubSummary) => string) => (a: ClubSummary, b: Club
 export function byRecruit(clubs: ClubSummary[]) {
   const open = clubs.filter((it) => it.recruit?.status === "OPEN");
   return {
-    dated: open.filter((it) => it.recruit!.endsOn).sort(byDate((it) => it.recruit!.endsOn!)),
+    dated: open.filter((it) => it.recruit!.endsOn).sort(byDate((it) => `${it.recruit!.endsOn!}T${it.recruit!.endsTime ?? "24:00"}`)),
     anytime: open.filter((it) => !it.recruit!.endsOn),
-    upcoming: clubs.filter((it) => it.recruit?.status === "UPCOMING").sort(byDate((it) => it.recruit!.startsOn)),
+    upcoming: clubs.filter((it) => it.recruit?.status === "UPCOMING").sort(byDate((it) => `${it.recruit!.startsOn}T${it.recruit!.startsTime ?? "00:00"}`)),
     others: clubs.filter((it) => it.recruit?.status !== "OPEN" && it.recruit?.status !== "UPCOMING"),
   };
 }

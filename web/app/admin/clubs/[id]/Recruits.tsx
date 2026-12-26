@@ -1,8 +1,7 @@
 import { Button, Table, Textarea } from "@mantine/core";
 import { useCallback, useState } from "react";
 import { adminClubApi, type RecruitDecision } from "@/lib/api";
-import { applicationCount, decidedCount, DECISION_LABELS, decisionState, sendAsk } from "@/lib/club";
-import { periodLabel } from "@/lib/notice";
+import { applicationCount, decidedCount, DECISION_LABELS, decisionState, recruitPeriod, sendAsk } from "@/lib/club";
 import { toast } from "@/lib/toast";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";
@@ -50,14 +49,14 @@ function Applications({ clubId, postId, reloadClub, onBack }: { clubId: string; 
   const { data, error, reload } = useLoad(useCallback(() => adminClubApi.getApplications(clubId, postId), [clubId, postId])), { busy, act, ask, dialog } = useAct(), [opened, setOpened] = useState<string | null>(null);
   if (!data) return <Waiting error={error} onBack={onBack} />;
   if (opened) return <Application clubId={clubId} postId={postId} id={opened} onBack={() => { setOpened(null); void reload(); }} />;
-  const { title, startsOn, endsOn, summary, applications } = data;
+  const { title, summary, applications } = data;
   // 합격하면 바로 부원이 되므로 동아리도 다시 읽는다
   const send = () => ask({ ...sendAsk(summary), label: "보내기", run: () => act(async () => { const { accepted, rejected } = await adminClubApi.sendResults(clubId, postId); await Promise.all([reload(), reloadClub()]); toast(accepted + rejected ? `${decidedCount(accepted, rejected)}에게 결과를 보냈어요` : "이미 모두 보냈어요"); }) });
   return (
     <>
       <Button variant="default" onClick={onBack}>목록으로</Button>
       <h2 style={{ marginTop: 16 }}>{title}</h2>
-      <p>{endsOn ? periodLabel(startsOn, endsOn) : "언제든 지원할 수 있어요"} · {applicationCount(summary)}</p>
+      <p>{recruitPeriod(data)} · {applicationCount(summary)}</p>
       <p className={s.meta}>지원서를 열거나 내려받으면 관리자 기록에 남아요.</p>
       <div className={s.buttons} style={{ marginBottom: 16 }}>
         {summary.readyAccepted + summary.readyRejected ? <Button disabled={busy} onClick={send}>결과 보내기</Button> : null}

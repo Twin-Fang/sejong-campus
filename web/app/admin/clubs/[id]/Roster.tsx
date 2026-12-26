@@ -9,6 +9,7 @@ import { toast, toastError } from "@/lib/toast";
 import s from "../../members/members.module.css";
 import { useLoad } from "../../useLoad";
 import { useAct } from "../useAct";
+import { JoinRequests } from "./JoinRequests";
 import { Panel, Waiting, type TabProps } from "./parts";
 
 /** 한 사람의 계열과 학과, 전화번호를 고치고, 본인이 보낸 고칠 점을 끝낸다 */
@@ -77,7 +78,8 @@ export function Roster({ club: { club: { id }, managers, members }, reload }: Ta
   );
   return (
     <>
-      <p>{rosterCount(summary)}<br />재학 상태는 본인이 확인한 뒤에 보여요.</p>
+      <JoinRequests clubId={id} onApproved={() => Promise.all([roster.reload(), reload()])} />
+      <p style={{ marginTop: 24 }}>{rosterCount(summary)}<br />재학 상태는 본인이 확인한 뒤에 보여요.</p>
       <div className={s.buttons}>
         <Button component="a" href={adminClubApi.rosterFileUrl(id)} download>명부 내려받기</Button>
         {waiting ? <Button variant="default" disabled={busy || asked} onClick={askAll}>{asked ? "오늘 확인을 부탁했어요" : "확인 부탁하기"}</Button> : null}
@@ -87,7 +89,7 @@ export function Roster({ club: { club: { id }, managers, members }, reload }: Ta
       {excluded.length ? <details style={{ marginTop: 16 }}><summary>휴학, 졸업, 수료한 사람 {excluded.length}명 · 내려받는 명부에는 넣지 않아요</summary>{table(excluded)}</details> : null}
       <Panel title="부원 넣기">
         <form className={s.form} onSubmit={(e) => { e.preventDefault(); void change(async () => { setAdded(await addAdminClubMembers(id, studentIdsOf(text))); setText(""); }); }}>
-          <Textarea label="부원으로 넣을 학번" description="여러 명이면 줄을 바꾸거나 쉼표로 나눠 붙여 넣어 주세요" autosize minRows={2} value={text} onChange={(e) => setText(e.target.value)} />
+          <Textarea label="부원으로 넣을 학번" description="여러 명이면 줄을 바꾸거나 쉼표로 나눠 붙여 넣어 주세요. 승인 없이 바로 부원이 돼요" autosize minRows={2} value={text} onChange={(e) => setText(e.target.value)} />
           {added ? <div role="status">{addedLines(added).map((it) => <div key={it}>{it}</div>)}</div> : null}
           <div><Button type="submit" loading={busy} disabled={!studentIdsOf(text).length}>부원으로 넣기</Button></div>
         </form>

@@ -24,6 +24,7 @@ import com.twinfang.sejongcampus.event.infrastructure.repository.EntryRepository
 import com.twinfang.sejongcampus.event.infrastructure.repository.EntryRepository.Counts;
 import com.twinfang.sejongcampus.event.infrastructure.repository.EntryRepository.PersonRow;
 import com.twinfang.sejongcampus.event.infrastructure.repository.EntryRepository.WonRow;
+import com.twinfang.sejongcampus.official.application.service.OfficialAccess;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -51,10 +52,11 @@ public class EventHostService {
   private final EntryNotices entryNotices;
   private final EntryTickets entryTickets;
   private final EventHosts eventHosts;
+  private final OfficialAccess officialAccess;
   private final TransactionTemplate transactionTemplate;
 
   public EventOptionsResponse getOptions(UUID memberId) {
-    return new EventOptionsResponse(eventHosts.findManaged(memberId),
+    return new EventOptionsResponse(eventHosts.findManaged(memberId).stream().filter(it -> officialAccess.isOpen(it.id())).toList(),
         entryMethods.all().stream().map(it -> new EventMethodResponse(it.code(), it.label(), it.immediate())).toList());
   }
 
@@ -64,8 +66,10 @@ public class EventHostService {
         .map(this::toSummary);
   }
 
+  /** 멈추거나 지운 단체는 새 행사를 열 수 없다. 이미 연 행사는 끝까지 맡는다 */
   public UUID create(UUID managerId, EventRequest request) {
     eventHosts.requireManager(request.hostType(), request.hostId(), managerId);
+    officialAccess.requireOpen(request.hostId());
     Stream.of(request.opensAt(), request.closesAt(), request.receiveStartsAt(), request.receiveEndsAt())
         .forEach(time -> ClubTimes.requireUpcoming(time, null));
     requireDecidedBeforeReceive(request);

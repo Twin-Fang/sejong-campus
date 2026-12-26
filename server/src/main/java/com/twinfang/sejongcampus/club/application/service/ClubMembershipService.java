@@ -86,6 +86,13 @@ public class ClubMembershipService {
     return new ClubMemberAddedResponse(added, already, unknown);
   }
 
+  /** 가입을 승인한다. 권한은 부르는 쪽이 확인한다. 새로 부원이 된 학생에게만 알린다 */
+  void addAll(UUID clubId, List<UUID> memberIds) {
+    String clubName = clubMemberRepository.getClubName(clubId);
+    memberIds.stream().filter(memberId -> clubMemberRepository.addMember(clubId, memberId))
+        .forEach(memberId -> eventPublisher.publishEvent(toNotification(memberId, clubId, clubName)));
+  }
+
   // 빠졌다가 다시 들어와도 알리도록 key를 매번 새로 만든다
   private NotificationRequested toNotification(UUID memberId, UUID clubId, String clubName) {
     return new NotificationRequested(memberId, NotificationKind.CLUB_MEMBER, "CLUB_MEMBER:" + UUID.randomUUID(),

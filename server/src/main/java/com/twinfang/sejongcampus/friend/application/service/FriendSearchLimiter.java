@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 /** 학번을 차례로 넣어 학생 명단을 모으지 못하게 막는다 */
 @Component
 @RequiredArgsConstructor
-class FriendSearchLimiter {
+public class FriendSearchLimiter {
 
   private static final int MINUTE_LIMIT = 10;
   private static final int DAILY_LIMIT = 100;
@@ -23,7 +23,7 @@ class FriendSearchLimiter {
 
   private final FriendSearchCountRepository searchCountRepository;
 
-  void check(UUID memberId) {
+  public void check(UUID memberId) {
     SearchCount count = searchCountRepository.increase(memberId, LocalDate.now(SEOUL), Instant.now().truncatedTo(ChronoUnit.MINUTES));
     if (count.dayCount() > DAILY_LIMIT) {
       throw new CustomException(ErrorCode.FRIEND_SEARCH_LIMIT, "오늘 찾을 수 있는 횟수를 모두 썼어요. 내일 다시 찾거나 QR로 친구를 추가해 주세요.");

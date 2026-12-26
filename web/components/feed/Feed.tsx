@@ -10,6 +10,7 @@ import { Head } from "@/components/community/home/Head";
 import h from "@/components/community/home/home.module.css";
 import { loadLatest, PostRows } from "@/components/community/home/Posts";
 import { Icon } from "@/components/Icon";
+import { MyOfficials } from "@/components/official/MyOfficials";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
@@ -18,7 +19,7 @@ import { useMe } from "@/lib/me";
 import { useLoad } from "@/lib/useLoad";
 import s from "./feed.module.css";
 import { usePosts } from "./PhotoGrid";
-import { Photos, PostActions, PostHead } from "./PostParts";
+import { Photos, PostActions, PostHead, PostUploader } from "./PostParts";
 import { Stories } from "./Stories";
 
 const LONG = 100;
@@ -34,6 +35,7 @@ function Card({ post }: { post: FeedPost }) {
         <PostActions post={post} at={at} />
         {content ? <p className={s.text} data-short={long && !open ? "" : undefined}>{content}</p> : null}
         {long && !open ? <button type="button" className={s.unfold} onClick={() => setOpen(true)}>더 보기</button> : null}
+        <PostUploader post={post} />
       </article>
     </li>
   );
@@ -56,6 +58,7 @@ function Aside() {
   return (
     <aside className={`${s.aside} ${h.home}`}>
       <Link href={`/members/${me.id}`} className={s.me}><Avatar code={me.avatar} size={48} /><span><b>{me.name}</b>{friends ? <small>친구 {friends.length}명</small> : null}</span></Link>
+      <MyOfficials />
       <Clubs always={false} />
       {latest?.length ? <section className={h.side}><Head title="새 글" more="게시판" href="/community/boards" /><PostRows posts={latest.slice(0, 3)} /></section> : null}
     </aside>

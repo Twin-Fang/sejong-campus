@@ -48,24 +48,31 @@ class FeedNotifier {
     });
   }
 
-  /** 답글은 댓글 쓴 학생에게, 댓글과 답글은 글을 올린 학생에게 알린다. 둘이 같으면 답글 알림 하나만 보낸다 */
+  /** 답글은 댓글 쓴 학생에게, 댓글과 답글은 글을 올린 학생에게 알린다. 단체로 올렸으면 실제로 올린 학생이 받는다. 둘이 같으면 답글 알림 하나만 보낸다 */
   @Async
   @TransactionalEventListener
   void notifyComment(FeedCommentCreated event) {
     feedNotificationRepository.findComment(event.commentId()).ifPresent(comment -> {
-      if (comment.parentAuthorId() != null) {
-        send(comment.parentAuthorId(), event.commentId(), comment, NotificationKind.FEED_REPLY, " 님이 내 댓글에 답글을 남겼어요");
+      String author = comment.authorName() + (comment.fromAccount() ? "에서 " : " 님이 ");
+      if (comment.parentReceiverId() != null) {
+        send(comment.parentReceiverId(), event.commentId(), comment, NotificationKind.FEED_REPLY,
+            author + ownerOf(comment.parentAccountName()) + " 댓글에 답글을 남겼어요");
       }
-      if (!comment.postAuthorId().equals(comment.parentAuthorId())) {
-        send(comment.postAuthorId(), event.commentId(), comment, NotificationKind.FEED_COMMENT, " 님이 내 사진에 댓글을 남겼어요");
+      if (comment.postReceiverId() != null && !comment.postReceiverId().equals(comment.parentReceiverId())) {
+        send(comment.postReceiverId(), event.commentId(), comment, NotificationKind.FEED_COMMENT,
+            author + ownerOf(comment.postAccountName()) + " 사진에 댓글을 남겼어요");
       }
     });
+  }
+
+  private String ownerOf(String accountName) {
+    return accountName == null ? "내" : accountName;
   }
 
   private void send(UUID receiverId, UUID commentId, WrittenComment comment, NotificationKind kind, String title) {
     if (!receiverId.equals(comment.authorId()) && notificationSettingService.isOn(receiverId, kind)
         && targetRepository.findVisibleAuthor(FeedTarget.FEED_COMMENT, commentId, receiverId).isPresent()) {
-      notificationSender.send(receiverId, toMessage(kind, commentId, comment.postId(), comment.authorName() + title));
+      notificationSender.send(receiverId, toMessage(kind, commentId, comment.postId(), title));
     }
   }
 

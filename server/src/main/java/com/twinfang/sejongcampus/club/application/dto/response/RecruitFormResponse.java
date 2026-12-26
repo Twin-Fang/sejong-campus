@@ -1,11 +1,13 @@
 package com.twinfang.sejongcampus.club.application.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.twinfang.sejongcampus.club.core.RecruitAnswer;
 import com.twinfang.sejongcampus.club.core.RecruitDecision;
 import com.twinfang.sejongcampus.club.core.RecruitQuestion;
 import com.twinfang.sejongcampus.club.core.RecruitStatus;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,7 +15,8 @@ import java.util.UUID;
  * 지원하는 학생이 보는 지원서. applicant는 운영진에게 함께 보이는 내 정보다. joined는 이미 부원이거나 운영진인지다.
  * application은 아직 지원하지 않았으면 null이다
  */
-public record RecruitFormResponse(UUID clubId, String clubName, UUID postId, String title, LocalDate startsOn, LocalDate endsOn,
+public record RecruitFormResponse(UUID clubId, String clubName, UUID postId, String title, LocalDate startsOn,
+    @JsonFormat(pattern = "HH:mm") LocalTime startsTime, LocalDate endsOn, @JsonFormat(pattern = "HH:mm") LocalTime endsTime,
     RecruitStatus recruitStatus, List<RecruitQuestion> questions, Applicant applicant, boolean joined, boolean canApply, MyApplication application) {
 
   public record Applicant(String studentId, String name, String major, String grade) {

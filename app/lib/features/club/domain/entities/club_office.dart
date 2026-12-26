@@ -82,8 +82,7 @@ typedef RecruitApplication = ({
 typedef RecruitApplications = ({
   String postId,
   String title,
-  DateTime startsOn,
-  DateTime? endsOn,
+  RecruitPeriod period,
   int total,
   int undecided,
   int readyAccepted,
@@ -121,14 +120,28 @@ typedef MyRecruit = ({
   String clubName,
   String postId,
   String title,
+  bool isClosed,
+  DateTime? endsOn,
+  String? endsTime,
   DateTime submittedAt,
   RecruitDecision? result,
 });
+
+/// 초대 링크. 없으면 [path]가 null이다. [isEnded]는 모집이 끝나서 가입 신청 받기가 저절로 꺼졌는지다.
+typedef ClubInvite = ({String? path, bool isAccepting, bool isEnded});
+
+typedef ClubJoinRequest = ({String id, String studentId, String name, String? major, DateTime requestedAt});
+
+/// 승인을 기다리는 가입 신청. [isAccepting]은 링크가 있고 새 신청을 받는지, [rejectReason]은 거절할 때 미리 채울 글이다.
+typedef ClubJoinRequests = ({bool isAccepting, String rejectReason, List<ClubJoinRequest> requests});
 
 /// 운영진 페이지의 첫 화면이 보이는 할 일. [recruits]는 정하지 않은 지원서가 있는 모집 글이다.
 typedef ClubManageTasks = ({
   String name,
   int memberCount,
+
+  /// 기다리는 가입 신청.
+  int joins,
   int corrections,
   int unconfirmed,
   List<RecruitApplications> recruits,

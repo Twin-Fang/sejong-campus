@@ -15,6 +15,7 @@ import '../../domain/entities/club_activity.dart';
 import '../../domain/entities/club_office.dart';
 import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
+import '../widgets/club_logo.dart';
 import '../widgets/club_parts.dart';
 
 /// 내가 할 일, 내가 속한 동아리, 내 지원서, 저장한 동아리, 내가 운영하는 동아리, 넘겨받을 때 쓰는 내 코드.
@@ -82,6 +83,21 @@ class MyClubsPage extends ConsumerWidget {
       // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
       padding: EdgeInsets.only(top: AppSpace.s12, bottom: AppSpace.s12 + MediaQuery.paddingOf(context).bottom),
       children: [
+        if (mine.waiting.isNotEmpty) ...[
+          heading('승인을 기다리는 동아리'),
+          for (final club in mine.waiting)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+              child: ClubTapRow(
+                title: club.name,
+                about: requestedText(club.requestedAt),
+                state: '승인을 기다리고 있어요',
+                lead: ClubLogo(name: club.name, logo: clubs[club.clubId]?.logo),
+                onTap: () => context.push('/clubs/join?club=${club.clubId}'),
+              ),
+            ),
+          const SizedBox(height: AppSpace.s28),
+        ],
         if (tasks.isNotEmpty) ...[
           heading('내가 할 일 ${tasks.length}'),
           for (final task in tasks)
@@ -108,7 +124,11 @@ class MyClubsPage extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
               child: ClubTapRow(
                 title: it.clubName,
-                about: '${it.title} · ${didAgo(it.submittedAt, '지원했어요')}',
+                about: [
+                  it.title,
+                  didAgo(it.submittedAt, '지원했어요'),
+                  if (!it.isClosed && it.endsOn != null) '${recruitEnd(it.endsOn!, it.endsTime)}에 마감해요',
+                ].join(' · '),
                 state: resultLabel(it.result),
                 isTodo: it.result == RecruitDecision.accepted,
                 onTap: () => context.push('/clubs/${it.clubId}/recruits/${it.postId}'),
