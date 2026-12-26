@@ -1,8 +1,11 @@
 package com.twinfang.sejongcampus.studentnews.infrastructure.repository;
 
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedMemberResponse;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedWriter;
 import com.twinfang.sejongcampus.member.core.AdmissionYear;
 import com.twinfang.sejongcampus.member.core.Avatar;
+import com.twinfang.sejongcampus.official.core.OfficialKind;
+import com.twinfang.sejongcampus.official.infrastructure.repository.OfficialSql;
 import com.twinfang.sejongcampus.studentnews.application.dto.response.AdminStudentNewsResponse.Applicant;
 import com.twinfang.sejongcampus.studentnews.application.dto.response.MyStudentNewsResponse.Edit;
 import com.twinfang.sejongcampus.studentnews.core.StudentNewsContent;
@@ -32,28 +35,38 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class StudentNewsRepository {
 
+  /** 멈추거나 지웠거나 보는 학생이 차단한 단체의 소식이 아닌지 */
+  private static final String SHOWN = "(n.group_id IS NULL OR " + OfficialSql.VISIBLE + ")";
+
   // 신청한 회원은 고친 내용이 있으면 그것을 낸 회원이다
   private static final String SELECT = """
       SELECT n.*, c.name AS club_name, m.name AS member_name, m.student_id AS member_student_id, m.major AS member_major, m.avatar AS member_avatar,
+        a.name AS group_name, a.kind AS group_kind, coalesce(a.open, TRUE) AS host_open,
         e.news_id AS edit_id, e.kind AS edit_kind, e.title AS edit_title, e.starts_at AS edit_starts_at, e.ends_at AS edit_ends_at, e.place AS edit_place,
         e.description AS edit_description, e.link_url AS edit_link_url, e.poster_ids AS edit_poster_ids, e.reason AS edit_reason, e.applied_at AS edit_applied_at,
-        a.id AS applicant_id, a.student_id AS applicant_student_id, a.name AS applicant_name,
+        u.id AS applicant_id, u.student_id AS applicant_student_id, u.name AS applicant_name,
         EXISTS (SELECT 1 FROM student_news_save s WHERE s.news_id = n.id AND s.member_id = :viewerId) AS saved,
         EXISTS (SELECT 1 FROM student_news_report r WHERE r.news_id = n.id AND r.member_id = :viewerId) AS reported,
         (SELECT count(*) FROM student_news_report r WHERE r.news_id = n.id AND r.handled_at IS NULL) AS open_reports,
         coalesce(n.club_id IS NULL AND n.member_id = :viewerId, FALSE)
-          OR EXISTS (SELECT 1 FROM club_manager g WHERE g.club_id = n.club_id AND g.member_id = :viewerId) AS mine
-      FROM student_news n LEFT JOIN club c ON c.id = n.club_id LEFT JOIN member m ON m.id = n.member_id
+          OR EXISTS (SELECT 1 FROM club_manager g WHERE g.club_id = n.club_id AND g.member_id = :viewerId)
+          OR """ + " " + OfficialSql.OPERATED + " AS mine, " + SHOWN + """
+         AS shown
+      FROM student_news n LEFT JOIN club c ON c.id = n.club_id LEFT JOIN member m ON m.id = n.member_id LEFT JOIN official_account a ON a.id = n.group_id
         LEFT JOIN student_news_edit e ON e.news_id = n.id
-        LEFT JOIN member a ON a.id = CASE WHEN e.news_id IS NULL THEN n.member_id ELSE e.member_id END
+        LEFT JOIN member u ON u.id = CASE WHEN e.news_id IS NULL THEN coalesce(n.member_id, n.posted_by) ELSE coalesce(e.member_id, e.posted_by) END
       """;
 
   private static final String LIVE = " n.status = 'APPROVED' AND n.deleted_at IS NULL AND n.ends_at > now() ";
 
   private final JdbcClient jdbcClient;
 
-  /** member는 본인 이름으로 올렸을 때 보일 회원이고, clubId가 있으면 쓰지 않는다. applicant는 마지막으로 신청한 회원이다 */
-  public record NewsRow(UUID id, UUID memberId, UUID clubId, String clubName, FeedMemberResponse member, StudentNewsStatus status, StudentNewsContent content,
+  /**
+   * member는 본인 이름으로 올렸을 때 보일 회원이고, clubId가 있으면 쓰지 않는다. applicant는 마지막으로 신청한 회원이다.
+   * hostOpen은 올린 단체가 멈추거나 지워지지 않았는지, shown은 보는 학생에게 보이는 단체인지다. 단체의 것이 아니면 늘 참이다
+   */
+  public record NewsRow(UUID id, UUID clubId, String clubName, UUID groupId, String groupName, OfficialKind groupKind, boolean hostOpen, boolean shown,
+      FeedMemberResponse member, StudentNewsStatus status, StudentNewsContent content,
       String reason, long version, Instant appliedAt, Instant deletedAt, String deleteReason, Edit edit, Applicant applicant, boolean saved, boolean reported,
       int openReports, boolean mine) {
 
@@ -74,20 +87,22 @@ public class StudentNewsRepository {
 
   /** 하고 있는 것을 끝나는 순서로, 그다음 곧 하는 것을 시작하는 순서로 준다 */
   public List<NewsRow> findLive(UUID viewerId) {
-    return find("WHERE" + LIVE + "ORDER BY n.starts_at > now(), CASE WHEN n.starts_at > now() THEN n.starts_at ELSE n.ends_at END, n.id", viewerId, Map.of());
+    return find("WHERE" + LIVE + "AND " + SHOWN + " ORDER BY n.starts_at > now(), CASE WHEN n.starts_at > now() THEN n.starts_at ELSE n.ends_at END, n.id", viewerId, Map.of());
   }
 
   public List<NewsRow> findSaved(UUID viewerId) {
     return find("""
         JOIN student_news_save v ON v.news_id = n.id AND v.member_id = :viewerId
-        WHERE n.status = 'APPROVED' AND n.deleted_at IS NULL ORDER BY n.ends_at <= now(), v.created_at DESC, n.id""", viewerId, Map.of());
+        WHERE n.status = 'APPROVED' AND n.deleted_at IS NULL AND""" + " " + SHOWN + " ORDER BY n.ends_at <= now(), v.created_at DESC, n.id", viewerId, Map.of());
   }
 
-  /** 본인 이름으로 올린 것과 운영하는 동아리의 것 */
+  /** 본인 이름으로 올린 것과 운영하는 동아리, 맡은 단체의 것. 멈춘 단체의 것은 다시 열릴 때까지 빠진다 */
   public List<NewsRow> findMine(UUID viewerId) {
     return find("""
         WHERE n.deleted_at IS NULL AND ((n.club_id IS NULL AND n.member_id = :viewerId)
-          OR n.club_id IN (SELECT g.club_id FROM club_manager g WHERE g.member_id = :viewerId))
+          OR n.club_id IN (SELECT g.club_id FROM club_manager g WHERE g.member_id = :viewerId)
+          OR (a.open AND""" + " " + OfficialSql.OPERATED + """
+        ))
         ORDER BY greatest(n.applied_at, e.applied_at) DESC, n.id""", viewerId, Map.of());
   }
 
@@ -126,17 +141,19 @@ public class StudentNewsRepository {
   /** 같은 회원이 한꺼번에 여러 번 눌러도 하루 횟수를 넘지 않게 회원을 잠그고 센다. 지운 것도 센다 */
   public int countCreatedSince(UUID memberId, Instant since) {
     jdbcClient.sql("SELECT id FROM member WHERE id = :memberId FOR NO KEY UPDATE").param("memberId", memberId).query(UUID.class).optional();
-    return jdbcClient.sql("SELECT count(*) FROM student_news WHERE member_id = :memberId AND created_at >= :since")
+    return jdbcClient.sql("SELECT count(*) FROM student_news WHERE (member_id = :memberId OR posted_by = :memberId) AND created_at >= :since")
         .param("memberId", memberId).param("since", toTime(since))
         .query(Integer.class).single();
   }
 
-  public UUID create(UUID memberId, UUID clubId, StudentNewsStatus status, StudentNewsContent content) {
+  /** writer의 accountId는 단체다. 동아리는 clubId로 받는다 */
+  public UUID create(FeedWriter writer, UUID clubId, StudentNewsStatus status, StudentNewsContent content) {
     return jdbcClient.sql("""
-            INSERT INTO student_news (member_id, club_id, status, kind, title, starts_at, ends_at, place, description, link_url, poster_ids)
-            VALUES (:memberId, :clubId, :status, :kind, :title, :startsAt, :endsAt, :place, :description, :linkUrl, CAST(:posterIds AS uuid[]))
+            INSERT INTO student_news (member_id, club_id, group_id, posted_by, status, kind, title, starts_at, ends_at, place, description, link_url, poster_ids)
+            VALUES (:memberId, :clubId, :groupId, :postedBy, :status, :kind, :title, :startsAt, :endsAt, :place, :description, :linkUrl, CAST(:posterIds AS uuid[]))
             RETURNING id""")
-        .params(toParams(content)).param("memberId", memberId, Types.OTHER).param("clubId", clubId, Types.OTHER).param("status", status.name())
+        .params(toParams(content)).param("memberId", writer.memberId(), Types.OTHER).param("clubId", clubId, Types.OTHER)
+        .param("groupId", writer.accountId(), Types.OTHER).param("postedBy", writer.postedBy(), Types.OTHER).param("status", status.name())
         .query(UUID.class).single();
   }
 
@@ -147,14 +164,18 @@ public class StudentNewsRepository {
         .params(toParams(content)).param("id", id).update();
   }
 
-  public void changeClub(UUID id, UUID clubId) {
-    jdbcClient.sql("UPDATE student_news SET club_id = :clubId WHERE id = :id").param("clubId", clubId, Types.OTHER).param("id", id).update();
+  /** 올린 이름을 바꾼다. 단체가 되거나 단체가 아니게 되면 신청한 회원을 적는 칸도 함께 옮긴다 */
+  public void changeHost(UUID id, UUID clubId, UUID groupId) {
+    String moved = "member_id = CASE WHEN :grouped THEN NULL ELSE coalesce(member_id, posted_by) END, posted_by = CASE WHEN :grouped THEN coalesce(member_id, posted_by) END";
+    jdbcClient.sql("UPDATE student_news SET club_id = :clubId, group_id = :groupId, " + moved + " WHERE id = :id")
+        .param("clubId", clubId, Types.OTHER).param("groupId", groupId, Types.OTHER).param("grouped", groupId != null).param("id", id).update();
+    jdbcClient.sql("UPDATE student_news_edit SET " + moved + " WHERE news_id = :id").param("grouped", groupId != null).param("id", id).update();
   }
 
   /** 처음부터 다시 확인받는다 */
-  public void apply(UUID id, UUID memberId) {
-    jdbcClient.sql("UPDATE student_news SET status = 'PENDING', reason = NULL, member_id = :memberId, applied_at = now() WHERE id = :id")
-        .param("memberId", memberId).param("id", id).update();
+  public void apply(UUID id, FeedWriter writer) {
+    jdbcClient.sql("UPDATE student_news SET status = 'PENDING', reason = NULL, member_id = :memberId, posted_by = :postedBy, applied_at = now() WHERE id = :id")
+        .param("memberId", writer.memberId(), Types.OTHER).param("postedBy", writer.postedBy(), Types.OTHER).param("id", id).update();
   }
 
   public void changeStatus(UUID id, StudentNewsStatus status, String reason) {
@@ -163,14 +184,14 @@ public class StudentNewsRepository {
   }
 
   /** 올라간 소식을 고친 내용을 확인받을 때까지 따로 둔다 */
-  public void saveEdit(UUID id, UUID memberId, StudentNewsContent content) {
+  public void saveEdit(UUID id, FeedWriter writer, StudentNewsContent content) {
     jdbcClient.sql("""
-            INSERT INTO student_news_edit (news_id, member_id, kind, title, starts_at, ends_at, place, description, link_url, poster_ids)
-            VALUES (:id, :memberId, :kind, :title, :startsAt, :endsAt, :place, :description, :linkUrl, CAST(:posterIds AS uuid[]))
-            ON CONFLICT (news_id) DO UPDATE SET member_id = EXCLUDED.member_id, kind = EXCLUDED.kind, title = EXCLUDED.title,
-              starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at, place = EXCLUDED.place, description = EXCLUDED.description,
+            INSERT INTO student_news_edit (news_id, member_id, posted_by, kind, title, starts_at, ends_at, place, description, link_url, poster_ids)
+            VALUES (:id, :memberId, :postedBy, :kind, :title, :startsAt, :endsAt, :place, :description, :linkUrl, CAST(:posterIds AS uuid[]))
+            ON CONFLICT (news_id) DO UPDATE SET member_id = EXCLUDED.member_id, posted_by = EXCLUDED.posted_by, kind = EXCLUDED.kind,
+              title = EXCLUDED.title, starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at, place = EXCLUDED.place, description = EXCLUDED.description,
               link_url = EXCLUDED.link_url, poster_ids = EXCLUDED.poster_ids, reason = NULL, applied_at = now()""")
-        .params(toParams(content)).param("id", id).param("memberId", memberId, Types.OTHER).update();
+        .params(toParams(content)).param("id", id).param("memberId", writer.memberId(), Types.OTHER).param("postedBy", writer.postedBy(), Types.OTHER).update();
     raiseVersion(id);
   }
 
@@ -181,7 +202,9 @@ public class StudentNewsRepository {
 
   /** 고친 회원을 신청한 회원으로 옮긴다 */
   public void approveEdit(UUID id) {
-    jdbcClient.sql("UPDATE student_news n SET member_id = e.member_id, applied_at = e.applied_at FROM student_news_edit e WHERE n.id = :id AND e.news_id = n.id")
+    jdbcClient.sql("""
+            UPDATE student_news n SET member_id = e.member_id, posted_by = e.posted_by, applied_at = e.applied_at
+            FROM student_news_edit e WHERE n.id = :id AND e.news_id = n.id""")
         .param("id", id).update();
     deleteEdit(id);
   }
@@ -249,7 +272,10 @@ public class StudentNewsRepository {
 
   private NewsRow toRow(ResultSet rs) throws SQLException {
     UUID memberId = rs.getObject("member_id", UUID.class), applicantId = rs.getObject("applicant_id", UUID.class);
-    return new NewsRow(rs.getObject("id", UUID.class), memberId, rs.getObject("club_id", UUID.class), rs.getString("club_name"),
+    String groupKind = rs.getString("group_kind");
+    return new NewsRow(rs.getObject("id", UUID.class), rs.getObject("club_id", UUID.class), rs.getString("club_name"),
+        rs.getObject("group_id", UUID.class), rs.getString("group_name"), groupKind == null ? null : OfficialKind.valueOf(groupKind),
+        rs.getBoolean("host_open"), rs.getBoolean("shown"),
         memberId == null ? null : new FeedMemberResponse(memberId, rs.getString("member_name"), AdmissionYear.of(rs.getString("member_student_id")),
             rs.getString("member_major"), Avatar.valueOf(rs.getString("member_avatar"))),
         StudentNewsStatus.valueOf(rs.getString("status")), toContent(rs, ""), rs.getString("reason"), rs.getLong("version"),

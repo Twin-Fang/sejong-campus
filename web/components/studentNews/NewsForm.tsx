@@ -13,7 +13,7 @@ import { useAskLeave } from "@/components/meet/useAskLeave";
 import { StepBar } from "@/components/StepBar";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
-import { createStudentNews, putStudentNews, type MyClubs, type MyStudentNews } from "@/lib/api";
+import { createStudentNews, putStudentNews, type MyClubs, type MyOfficial, type MyStudentNews } from "@/lib/api";
 import { attempt, myLabel } from "@/lib/community";
 import { useKept } from "@/lib/kept";
 import { useMe } from "@/lib/me";
@@ -27,7 +27,7 @@ type Fields = { draft: Draft; set: (next: Partial<Draft>) => void };
 const STEPS = 3;
 
 /** 누구 이름으로 올릴지는 처음 신청할 때만 고른다 */
-function NameStep({ draft, set, clubs, old }: Fields & { clubs: MyClubs["managed"]; old?: MyStudentNews }) {
+function NameStep({ draft, set, clubs, groups, old }: Fields & { clubs: MyClubs["managed"]; groups: MyOfficial[]; old?: MyStudentNews }) {
   const me = useMe(), why = old && (old.status === "APPROVED" ? old.edit?.reason : old.reason);
   return (
     <>
@@ -35,8 +35,9 @@ function NameStep({ draft, set, clubs, old }: Fields & { clubs: MyClubs["managed
       {why ? <p className={s.back}>{why}</p> : null}
       {old ? <p className={s.note}>{hostName(old.news.host)} 이름으로 올려요.</p> : (
         <fieldset className={s.by} aria-label="올릴 이름">
-          <label><input type="radio" name="host" checked={draft.clubId === null} onChange={() => set({ clubId: null })} /><span>{myLabel(me, "FULL")}<small>다른 학생에게 이렇게 보여요</small></span></label>
-          {clubs.map((it) => <label key={it.clubId}><input type="radio" name="host" checked={draft.clubId === it.clubId} onChange={() => set({ clubId: it.clubId })} /><span>{it.name}<small>운영하는 동아리</small></span></label>)}
+          <label><input type="radio" name="host" checked={!draft.clubId && !draft.groupId} onChange={() => set({ clubId: null, groupId: null })} /><span>{myLabel(me, "FULL")}<small>다른 학생에게 이렇게 보여요</small></span></label>
+          {clubs.map((it) => <label key={it.clubId}><input type="radio" name="host" checked={draft.clubId === it.clubId} onChange={() => set({ clubId: it.clubId, groupId: null })} /><span>{it.name}<small>운영하는 동아리</small></span></label>)}
+          {groups.map((it) => <label key={it.id}><input type="radio" name="host" checked={draft.groupId === it.id} onChange={() => set({ clubId: null, groupId: it.id })} /><span>{it.name}<small>맡은 단체 · 내 이름은 다른 학생에게 보이지 않아요</small></span></label>)}
         </fieldset>
       )}
       {old ? null : <h2 className={s.ask}>어떤 소식이에요?</h2>}
@@ -81,10 +82,11 @@ const Sent = ({ draft, live }: { draft: Draft; live: boolean }) => (
 );
 
 /** 소식 올리기. old를 주면 고쳐서 다시 신청한다. 이름과 종류, 포스터와 제목, 때와 내용을 차례로 적는다 */
-export function NewsForm({ first, clubs, old }: { first: Draft; clubs: MyClubs["managed"]; old?: MyStudentNews }) {
+export function NewsForm({ first, clubs, groups, old }: { first: Draft; clubs: MyClubs["managed"]; groups: MyOfficial[]; old?: MyStudentNews }) {
   const [step, setStep] = useState(1), [draft, setDraft] = useKept("student-news", first), [sending, setSending] = useState(false), [sent, setSent] = useState(false), goBack = useGoBack(MY_NEWS);
   const { ask, dialog } = useAskLeave(draft !== first && !sending && !sent, "신청하지 않고 나갈까요?", "적은 내용이 사라져요.");
-  const fields = { draft, set: (next: Partial<Draft>) => setDraft({ ...draft, ...next }) }, live = old?.status === "APPROVED";
+  // 포스터가 올라가는 동안에도 적을 수 있어 지금 값에 더한다
+  const fields = { draft, set: (next: Partial<Draft>) => setDraft((now) => ({ ...now, ...next })) }, live = old?.status === "APPROVED";
   const ready = step === 1 ? draft.kind !== null : step === 2 ? draft.posters.length > 0 && !!draft.title.trim() : !!draft.startsAt && !!draft.endsAt && !periodError(draft) && !linkError(draft) && !!draft.description.trim();
   const go = (next: number) => { setStep(next); scrollTo(0, 0); };
   async function submit(e: FormEvent) {
@@ -100,7 +102,7 @@ export function NewsForm({ first, clubs, old }: { first: Draft; clubs: MyClubs["
     <form className={`${c.form} ${m.form} ${w.write}`} onSubmit={(e) => void submit(e)}>
       <button type="button" className={`${c.back} hit`} onClick={() => (step > 1 ? go(step - 1) : ask(goBack))}><Icon name="arrow" />뒤로</button>
       <div className={s.steps}><StepBar step={step} total={STEPS} /></div>
-      {step === 1 ? <NameStep {...fields} clubs={clubs} old={old} /> : step === 2 ? <PosterStep {...fields} /> : <WhenStep {...fields} />}
+      {step === 1 ? <NameStep {...fields} clubs={clubs} groups={groups} old={old} /> : step === 2 ? <PosterStep {...fields} /> : <WhenStep {...fields} />}
       <div className={c.dock}>
         {step === STEPS ? <p className={s.note} style={{ marginBottom: 10 }}>확인한 뒤에 올라가요. {live ? "그동안 고치기 전 소식이 보여요." : "그동안 다른 학생에게는 보이지 않아요."}</p> : null}
         <Button type="submit" variant="main" disabled={!ready || sending}>{step === 1 ? "포스터 올리기" : step === 2 ? "때와 장소 적기" : sending ? "신청하고 있어요" : old ? "다시 신청하기" : "올려 달라고 신청하기"}</Button>

@@ -29,6 +29,7 @@ public class StudentNewsReportRepository {
           max(handled_at) AS handled_at, (array_agg(handled_by ORDER BY handled_at DESC NULLS LAST))[1] AS handled_by
         FROM student_news_report GROUP BY news_id
       ) t JOIN student_news n ON n.id = t.news_id LEFT JOIN club c ON c.id = n.club_id LEFT JOIN member m ON m.id = n.member_id
+        LEFT JOIN official_account a ON a.id = n.group_id
       WHERE t.open = :open
       """;
 
@@ -46,8 +47,8 @@ public class StudentNewsReportRepository {
 
   public Page<ReportedStudentNewsResponse> findReported(boolean open, Pageable pageable) {
     List<ReportedStudentNewsResponse> found = jdbcClient.sql("""
-            SELECT n.id, n.title, coalesce(c.name, m.name, '세종캠퍼스') AS host_name, t.reasons, t.reported_at, t.handled_at, t.handled_by,
-              n.status = 'APPROVED' AND n.deleted_at IS NULL AND n.ends_at > now() AS visible
+            SELECT n.id, n.title, coalesce(c.name, a.name, m.name, '세종캠퍼스') AS host_name, t.reasons, t.reported_at, t.handled_at, t.handled_by,
+              n.status = 'APPROVED' AND n.deleted_at IS NULL AND n.ends_at > now() AND coalesce(a.open, TRUE) AS visible
             """ + REPORTED + " ORDER BY CASE WHEN t.open THEN t.reported_at ELSE t.handled_at END DESC, n.id LIMIT :limit OFFSET :offset")
         .param("open", open).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query((rs, row) -> new ReportedStudentNewsResponse(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("host_name"),

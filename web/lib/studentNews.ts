@@ -15,12 +15,12 @@ export const REASONS: { value: StudentNewsReportReason; label: string }[] = [
   { value: "AD", label: "광고 같아요" }, { value: "FALSE_INFO", label: "내용이 사실과 달라요" }, { value: "COPYRIGHT", label: "다른 사람의 사진이나 그림이에요" }, { value: "UNPLEASANT", label: "보기 불편한 내용이 있어요" },
 ];
 
-/** "별빛천문회", "22학번 컴퓨터공학과 홍길동" */
-export function hostName({ club, member }: StudentNewsHost): string {
-  if (club) return club.name;
+/** "별빛천문회", "총학생회", "22학번 컴퓨터공학과 홍길동" */
+export function hostName({ club, group, member }: StudentNewsHost): string {
+  if (club || group) return (club ?? group)!.name;
   return member ? [member.admissionYear && `${member.admissionYear}학번`, member.major, member.name].filter(Boolean).join(" ") : "세종캠퍼스";
 }
-export const hostRole = ({ club, member }: StudentNewsHost) => (club ? "동아리" : member ? "학생" : "서비스");
+export const hostRole = ({ club, group, member }: StudentNewsHost) => (club ? "동아리" : group ? group.kind : member ? "학생" : "서비스");
 
 type Period = Pick<StudentNewsContent, "startsAt" | "endsAt">;
 export const hasStarted = ({ startsAt }: Period, now = Date.now()) => Date.parse(startsAt) <= now;

@@ -9,6 +9,7 @@ import c from "@/components/community/community.module.css";
 import { Dialog } from "@/components/Dialog";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
+import { UploadedBy } from "@/components/official/Author";
 import { NewsFacts } from "@/components/studentNews/NewsFacts";
 import { Poster } from "@/components/studentNews/Poster";
 import s from "@/components/studentNews/studentNews.module.css";
@@ -58,6 +59,7 @@ export default function MyStudentNewsOnePage({ params }: { params: Promise<{ id:
       <p className={s.kind}>{kindLabel(shown.kind)}</p>
       <h2 className={s.name}>{shown.title}</h2>
       <NewsFacts news={shown} host={news.host} />
+      <UploadedBy uploader={value.uploader} />
       <p className={s.text}>{shown.description}</p>
       {shown.linkUrl ? <p className={s.source}><a href={shown.linkUrl} target="_blank" rel="noopener noreferrer nofollow">{shown.linkUrl}</a></p> : null}
       <Dialog open={open} onClose={() => setOpen(false)} title={ASKS[asking].title} actions={<><Button onClick={() => setOpen(false)}>닫기</Button><Button variant="danger" disabled={busy} onClick={() => void run()}>{ASKS[asking].label}</Button></>}>{ASKS[asking].desc}</Dialog>

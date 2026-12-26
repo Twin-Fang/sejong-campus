@@ -52,8 +52,8 @@ public class MemberActivityRepository {
       new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'세종 앱 모음에 올렸어요'", "t.name", "t.summary", "t.description",
           "showcase t WHERE true")
           .deletable("t.deleted_at", "t.id"),
-      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'학생 소식을 신청했어요'", "t.title", "c.name", "t.description",
-          "student_news t LEFT JOIN club c ON c.id = t.club_id WHERE true")
+      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "coalesce(t.member_id, t.posted_by)", "'학생 소식을 신청했어요'", "t.title", "coalesce(c.name, g.name)", "t.description",
+          "student_news t LEFT JOIN club c ON c.id = t.club_id LEFT JOIN entry_group g ON g.id = t.group_id WHERE true")
           .deletable("t.deleted_at", "t.id"),
       new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'이모티콘을 신청했어요'", "t.name", "t.maker", "t.summary",
           "emoticon_pack t WHERE true"),

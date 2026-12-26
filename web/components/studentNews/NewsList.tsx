@@ -29,7 +29,7 @@ function Found({ kind }: { kind: StudentNewsKind | null }) {
 /** 공지 화면의 학생 소식. 올린 학생의 이름이 보여서 로그인한 학생만 본다 */
 export function NewsList({ kind, onKind }: { kind: StudentNewsKind | null; onKind: (kind: StudentNewsKind | null) => void }) {
   const me = useMaybeMe();
-  if (!me) return <div className={s.blank}><b>로그인하면 학생 소식을 볼 수 있어요</b><p>학생과 동아리가 여는 공연, 전시, 대회를 알려 드려요.</p><Link href="/login" className={`${ui.btn} ${ui.danger}`}>로그인하기</Link></div>;
+  if (!me) return <div className={s.blank}><b>로그인하면 학생 소식을 볼 수 있어요</b><p>학생과 동아리, 학생회가 여는 공연, 전시, 대회를 알려 드려요.</p><Link href="/login" className={`${ui.btn} ${ui.danger}`}>로그인하기</Link></div>;
   return (
     <>
       <div className={s.chips} role="group" aria-label="종류 고르기">

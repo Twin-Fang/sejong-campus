@@ -11,11 +11,16 @@ import java.util.UUID;
 public record StudentNewsResponse(UUID id, StudentNewsKind kind, String title, Instant startsAt, Instant endsAt, String place, String description,
     String linkUrl, List<UUID> posterIds, Host host, boolean ended, boolean saved, boolean mine, boolean reported) {
 
-  /** 올린 이름. club과 member 가운데 하나만 있고, 둘 다 없으면 세종캠퍼스다 */
-  public record Host(Club club, FeedMemberResponse member) {
+  /** 올린 이름. club, group, member 가운데 하나만 있고, 모두 없으면 세종캠퍼스다 */
+  public record Host(Club club, Group group, FeedMemberResponse member) {
 
     /** logoUrl은 로고가 없으면 null이다 */
     public record Club(UUID id, String name, String logoUrl) {
+
+    }
+
+    /** 동아리가 아닌 단체의 공식 계정. kind는 "학생회"나 "단체"다 */
+    public record Group(UUID id, String name, String kind, String logoUrl) {
 
     }
   }
