@@ -2137,13 +2137,13 @@ export function uploadAdminEmoticonImage(file: File): Promise<UploadedImage> {
 export type StudentNewsKind = "PERFORMANCE" | "EXHIBITION" | "CONTEST" | "GATHERING" | "ETC";
 export type StudentNewsContent = { kind: StudentNewsKind; title: string; startsAt: string; endsAt: string; place: string | null; description: string; linkUrl: string | null; posterIds: string[] };
 /** 올린 이름. 둘 다 없으면 세종캠퍼스다 */
-export type StudentNewsHost = { club: { id: string; name: string; logoUrl: string | null } | null; member: FeedMember | null };
+export type StudentNewsHost = { club: { id: string; name: string; logoUrl: string | null } | null; /** 동아리가 아닌 단체의 공식 계정. kind는 "학생회"나 "단체"다 */ group: { id: string; name: string; kind: string; logoUrl: string | null } | null; member: FeedMember | null };
 export type StudentNews = StudentNewsContent & { id: string; host: StudentNewsHost; ended: boolean; saved: boolean; /** 고치고 내릴 수 있다 */ mine: boolean; reported: boolean };
 export type StudentNewsStatus = "PENDING" | "APPROVED" | "REJECTED" | "HIDDEN";
 /** reason은 돌려보내거나 내린 까닭이다. HIDDEN인데 비어 있으면 올린 사람이 내린 것이다. edit은 올라간 소식을 고친 내용이고, 그 reason이 있으면 돌려보낸 것이다 */
-export type MyStudentNews = { news: StudentNews; status: StudentNewsStatus; reason: string | null; edit: { content: StudentNewsContent; reason: string | null } | null };
+export type MyStudentNews = { news: StudentNews; status: StudentNewsStatus; reason: string | null; edit: { content: StudentNewsContent; reason: string | null } | null; /** 단체의 소식일 때만 있다 */ uploader: Uploader | null };
 /** clubId가 null이면 내 이름으로 올린다 */
-export type StudentNewsInput = StudentNewsContent & { clubId: string | null };
+export type StudentNewsInput = StudentNewsContent & { clubId: string | null; groupId: string | null };
 export type StudentNewsReportReason = "AD" | "FALSE_INFO" | "COPYRIGHT" | "UNPLEASANT";
 const STUDENT_NEWS = "/api/student-news", studentNewsPath = (id: string) => `${STUDENT_NEWS}/${encodeURIComponent(id)}`;
 export const getStudentNewsList = () => request<StudentNews[]>("GET", STUDENT_NEWS);
@@ -2164,7 +2164,7 @@ export type StudentNewsTab = "PENDING" | "LIVE" | "REJECTED" | "ENDED" | "REMOVE
 export type StudentNewsAction = "APPROVE" | "REJECT" | "TAKE_DOWN" | "RESTORE" | "DELETE" | "PURGE" | "REPORT_DISMISS";
 /** applicant는 마지막으로 신청한 학생이고, 탈퇴했거나 관리자가 만들었으면 null이다. deleteReason이 비어 있으면 올린 사람이 지운 것이다. actions와 reports는 하나를 볼 때만 온다 */
 export type AdminStudentNews = {
-  detail: MyStudentNews; applicant: { memberId: string; studentId: string; name: string } | null; version: number; appliedAt: string; deletedAt: string | null; deleteReason: string | null; purgeAt: string | null; openReports: number;
+  detail: MyStudentNews; applicant: { memberId: string; studentId: string; name: string } | null; /** 거짓이면 올린 단체가 멈췄거나 지워져 보이지 않는다 */ hostOpen: boolean; version: number; appliedAt: string; deletedAt: string | null; deleteReason: string | null; purgeAt: string | null; openReports: number;
   actions: { type: string; adminName: string; detail: string; createdAt: string }[]; reports: { reason: StudentNewsReportReason; createdAt: string; handledAt: string | null; handledBy: string | null; reporter: Reporter | null }[];
 };
 export type ReportedStudentNews = { id: string; title: string; hostName: string; reasons: StudentNewsReportReason[]; reportedAt: string; handledAt: string | null; handledBy: string | null; visible: boolean };

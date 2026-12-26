@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { linkError, periodError, toInput, type Draft } from "@/components/studentNews/draft";
 import { PosterPicker } from "@/components/studentNews/PosterPicker";
-import { createAdminStudentNews, getClubs, putAdminStudentNews, uploadAdminStudentNewsPoster, type StudentNewsKind } from "@/lib/api";
+import { createAdminStudentNews, getAdminOfficials, getClubs, putAdminStudentNews, uploadAdminStudentNewsPoster, type StudentNewsHost, type StudentNewsKind } from "@/lib/api";
 import { KINDS } from "@/lib/studentNews";
 import { useAct } from "../clubs/useAct";
 import m from "../members/members.module.css";
@@ -18,9 +18,11 @@ const SELF = "SELF";
 /** 올린 그림은 붙이기 전까지 볼 주소가 없어 고른 파일을 그대로 보인다 */
 const upload = async (file: File) => ({ id: (await uploadAdminStudentNewsPoster(file)).id, url: URL.createObjectURL(file) });
 
-/** 소식을 만들거나 고친다. 확인을 거치지 않고 바로 바뀐다. self는 동아리를 고르지 않았을 때의 이름이다 */
-export function StudentNewsAdminForm({ id, first, self }: { id?: string; first: Draft; self: string }) {
-  const router = useRouter(), { busy, act } = useAct(), { data: clubs } = useLoad(getClubs), [draft, setDraft] = useState(first), set = (next: Partial<Draft>) => setDraft({ ...draft, ...next });
+/** 소식을 만들거나 고친다. 확인을 거치지 않고 바로 바뀐다. self는 동아리나 단체를 고르지 않았을 때의 이름이고, group은 지금 올린 단체다 */
+export function StudentNewsAdminForm({ id, first, self, group }: { id?: string; first: Draft; self: string; group?: StudentNewsHost["group"] }) {
+  const router = useRouter(), { busy, act } = useAct(), { data: clubs } = useLoad(getClubs), { data: accounts } = useLoad(getAdminOfficials), [draft, setDraft] = useState(first), set = (next: Partial<Draft>) => setDraft({ ...draft, ...next });
+  // 멈춘 단체의 이름은 새로 고를 수 없지만 지금 올린 이름이면 그대로 둘 수 있다
+  const groups = (accounts ?? []).filter((it) => it.type === "GROUP" && (it.id === group?.id || (!it.stoppedAt && !it.deletedAt)));
   // 이미 끝난 소식의 글자도 고칠 수 있게 지난 때는 막지 않는다
   const badPeriod = periodError(draft, 0), badLink = linkError(draft), ready = draft.kind && draft.title.trim() && draft.posters.length && draft.startsAt && draft.endsAt && !badPeriod && !badLink && draft.description.trim();
   async function save(e: FormEvent) {
@@ -36,7 +38,8 @@ export function StudentNewsAdminForm({ id, first, self }: { id?: string; first: 
           <h2>{id ? "소식 고치기" : "소식 만들기"}</h2>
           <Stack>
             <Group grow align="start">
-              <Select label="올린 이름" searchable allowDeselect={false} data={[{ value: SELF, label: self }, ...(clubs ?? []).map((it) => ({ value: it.id, label: it.name }))]} value={draft.clubId ?? SELF} onChange={(next) => set({ clubId: next === SELF ? null : next })} />
+              <Select label="올린 이름" searchable allowDeselect={false} data={[{ value: SELF, label: self }, ...(clubs ?? []).map((it) => ({ value: it.id, label: it.name })), ...groups.map((it) => ({ value: it.id, label: it.name }))]} value={draft.clubId ?? draft.groupId ?? SELF}
+                onChange={(next) => { const grouped = groups.some((it) => it.id === next); set({ clubId: next === SELF || grouped ? null : next, groupId: grouped ? next : null }); }} />
               <Select label="종류" allowDeselect={false} placeholder="종류를 골라 주세요" data={KINDS} value={draft.kind} onChange={(next) => set({ kind: next as StudentNewsKind })} />
             </Group>
             <TextInput label="제목" maxLength={60} value={draft.title} onChange={(e) => set({ title: e.target.value })} />

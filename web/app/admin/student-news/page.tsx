@@ -38,7 +38,7 @@ export default function StudentNewsAdminPage() {
                     <Table.Tr key={news.id}>
                       <Table.Td><div className={s.thumb}><Poster src={adminStudentNewsPosterUrl(news.id, shown.posterIds[0])} alt="" /></div></Table.Td>
                       <Table.Td className={m.text}><strong>{shown.title}</strong><br />{kindLabel(shown.kind)}</Table.Td>
-                      <Table.Td>{news.host.club?.name ?? news.host.member?.name ?? hostName(news.host)}{it.applicant ? <><br />{it.applicant.studentId} {it.applicant.name}</> : null}</Table.Td>
+                      <Table.Td>{news.host.club?.name ?? news.host.group?.name ?? news.host.member?.name ?? hostName(news.host)}{it.applicant ? <><br />{it.applicant.studentId} {it.applicant.name}</> : null}</Table.Td>
                       <Table.Td className={m.text}>{periodText(shown)}<br />{shown.place ?? "장소를 적지 않았어요"}</Table.Td>
                       <Table.Td className={tab === "REMOVED" ? m.text : undefined}>{tab === "REMOVED" ? why ?? (it.deletedAt ? "올린 학생이 지웠어요" : "올린 학생이 내렸어요") : when(it.appliedAt)}</Table.Td>
                       <Table.Td><StateBadge it={it} />{it.openReports ? <><br />신고 {it.openReports}건</> : null}</Table.Td>
