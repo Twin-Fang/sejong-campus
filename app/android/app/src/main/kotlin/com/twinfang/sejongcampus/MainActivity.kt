@@ -40,6 +40,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        registerKakaoMap(flutterEngine, this, lifecycle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/app_icon")
             .setMethodCallHandler { call, result ->
                 val avatar = call.arguments as? String
