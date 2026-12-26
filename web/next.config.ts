@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     ],
+  }, {
+    // 초대 링크를 앱으로 여는 확인 파일. 확장자가 없어 형식을 직접 알려야 한다
+    source: "/.well-known/apple-app-site-association",
+    headers: [{ key: "Content-Type", value: "application/json" }],
   }],
   // 화면을 탭으로 나누기 전의 주소. 고른 조건은 그대로 따라간다
   redirects: async () => [

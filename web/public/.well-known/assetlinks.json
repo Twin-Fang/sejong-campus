@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.twinfang.sejongcampus",
+      "sha256_cert_fingerprints": [
+        "7E:F3:B5:08:3B:6B:C0:A5:A1:FA:CD:A4:87:87:29:81:58:EF:B6:37:40:F6:F7:C7:5B:58:B7:12:C6:34:70:FA"
+      ]
+    }
+  }
+]
