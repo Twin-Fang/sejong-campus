@@ -64,7 +64,7 @@ class _InviteClubsSheetState extends ConsumerState<InviteClubsSheet> {
           )
         else if (!async.hasValue)
           const SkeletonRow()
-        else if (found.isEmpty)
+        else if (!open.any((it) => matches([it.name, it.activity])))
           const ClubNote('맞는 동아리를 찾지 못했어요. 다른 낱말로 찾아보세요.')
         else if (found.length > _max)
           const ClubNote('이름을 적으면 다른 동아리도 찾을 수 있어요.'),

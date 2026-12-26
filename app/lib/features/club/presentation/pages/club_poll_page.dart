@@ -179,15 +179,16 @@ class _ClubPollPageState extends ConsumerState<ClubPollPage> with OneRequest {
           ),
         ),
         const SizedBox(height: AppSpace.s6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.r1),
-          child: LinearProgressIndicator(
-            value: poll.answered == 0 ? 0 : (option.count ?? 0) / poll.answered,
-            minHeight: AppSpace.s8,
-            color: option.mine ? colors.fgBrand : colors.fgSubtle,
-            backgroundColor: colors.bgNeutralWeak,
-            semanticsLabel: '',
-            semanticsValue: '',
+        // 수는 위에 글로 있어 화면 낭독기가 막대를 또 읽지 않게 한다
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.r1),
+            child: LinearProgressIndicator(
+              value: poll.answered == 0 ? 0 : (option.count ?? 0) / poll.answered,
+              minHeight: AppSpace.s8,
+              color: option.mine ? colors.fgBrand : colors.fgSubtle,
+              backgroundColor: colors.bgNeutralWeak,
+            ),
           ),
         ),
         ClubNames(

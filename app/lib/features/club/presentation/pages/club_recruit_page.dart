@@ -283,7 +283,7 @@ class _RecruitFormViewState extends ConsumerState<RecruitFormView>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          keepWords('$label${many ? ' · 여러 개 고를 수 있어요' : ''}'),
+          keepWords([label, if (many) '여러 개 고를 수 있어요' else if (!question.required) '하나만 고를 수 있어요'].join(' · ')),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold),
         ),
         for (final option in question.options)
