@@ -88,7 +88,7 @@ button.quoted { cursor: pointer; }
 button.quoted:hover > strong { text-decoration: underline; text-underline-offset: 3px; }
 .quoted:last-child, .replying .quoted { margin: 0; padding: 0; border: 0; }
 .quoted > strong, .quoted > span:not(.hidden) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.quoted > strong { font-size: var(--font-14); line-height: 20px; font-weight: 700; }
+.quoted > strong { font-size: var(--font-14); line-height: 20px; font-weight: 700; white-space: normal; }
 .quoted > span:not(.hidden) { font-size: var(--font-14); line-height: 20px; }
 .story { display: grid; justify-items: start; gap: 6px; margin-bottom: 6px; }
 .line[data-mine] .story { justify-items: end; }
