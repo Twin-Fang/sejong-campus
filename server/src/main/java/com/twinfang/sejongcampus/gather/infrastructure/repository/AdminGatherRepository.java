@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.gather.infrastructure.repository;
 
 import com.twinfang.sejongcampus.gather.application.dto.response.AdminGatherDetailResponse.Action;
 import com.twinfang.sejongcampus.gather.application.dto.response.AdminGatherDetailResponse.Participant;
+import com.twinfang.sejongcampus.gather.application.dto.response.AdminGatherDetailResponse.Removal;
 import com.twinfang.sejongcampus.gather.application.dto.response.AdminGatherItemResponse;
 import com.twinfang.sejongcampus.gather.core.GatherType;
 import com.twinfang.sejongcampus.market.core.AdminMarketState;
@@ -76,6 +77,15 @@ public class AdminGatherRepository {
             WHERE a.post_id = :postId ORDER BY a.selected DESC, a.created_at, a.id""")
         .param("postId", postId)
         .query(Participant.class)
+        .list();
+  }
+
+  public List<Removal> findRemovals(UUID postId) {
+    return jdbcClient.sql("""
+            SELECT m.id AS member_id, m.student_id, m.name, m.major, t.created_at AS removed_at
+            FROM gathering_removal t LEFT JOIN member m ON m.id = t.member_id WHERE t.post_id = :postId ORDER BY t.id DESC""")
+        .param("postId", postId)
+        .query(Removal.class)
         .list();
   }
 

@@ -232,6 +232,12 @@ public class GatherRepository {
         .update() > 0;
   }
 
+  public void recordRemoval(UUID postId, UUID memberId) {
+    jdbcClient.sql("INSERT INTO gathering_removal (post_id, member_id) VALUES (:postId, :memberId)")
+        .param("postId", postId).param("memberId", memberId)
+        .update();
+  }
+
   public void select(Collection<UUID> participantIds) {
     jdbcClient.sql("UPDATE gathering_participant SET selected = TRUE WHERE id IN (:ids)").param("ids", participantIds).update();
   }

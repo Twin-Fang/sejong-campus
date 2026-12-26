@@ -84,6 +84,11 @@ public class MemberActivityRepository {
           "CASE WHEN g.approval THEN '지원했어요' ELSE '참여했어요' END", "p.title",
           "concat_ws(' · ', " + GATHER_TYPE + ", CASE WHEN g.approval AND t.selected THEN '함께하기로 했어요' END)", "nullif(t.message, '')",
           "gathering_participant t JOIN gathering g ON g.post_id = t.post_id JOIN community_post p ON p.id = g.post_id WHERE true"),
+      new Source(MemberActivityKind.GATHER, "t.created_at", "p.member_id", "'함께하는 학생을 내보냈어요'", "p.title",
+          "coalesce(o.student_id || ' ' || o.name, '탈퇴한 학생')", "NULL",
+          "gathering_removal t JOIN community_post p ON p.id = t.post_id LEFT JOIN member o ON o.id = t.member_id WHERE true"),
+      new Source(MemberActivityKind.GATHER, "t.created_at", "t.member_id", "'글쓴이가 내보냈어요'", "p.title", GATHER_TYPE, "NULL",
+          "gathering_removal t JOIN gathering g ON g.post_id = t.post_id JOIN community_post p ON p.id = t.post_id WHERE true"),
       // 단체 방은 다시 들어온 것까지 안내로 남고, 1:1 방은 처음 들어온 때만 남는다
       new Source(MemberActivityKind.CHAT, "p.created_at", "p.member_id", "'채팅방에 들어왔어요'", "r.title", "'1:1 채팅'", "NULL", "r.id",
           "chat_participant p JOIN chat_room r ON r.id = p.room_id WHERE r.direct_key <> ''"),
