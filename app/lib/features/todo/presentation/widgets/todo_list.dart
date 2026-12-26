@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
@@ -117,7 +118,10 @@ class TodoGroupTitle extends StatelessWidget {
                 children: [
                   ToneDot(tone),
                   Flexible(
-                    child: Text(name, style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold)),
+                    child: Text(
+                      keepWords(name),
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold),
+                    ),
                   ),
                   if (friendsVisible case final visible?)
                     LineIcon(visible ? peoplePath : _lockPath, size: 16, color: context.colors.fgSubtle),

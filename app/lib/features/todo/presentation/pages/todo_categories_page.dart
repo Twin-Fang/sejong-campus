@@ -251,7 +251,7 @@ class _CategoryRow extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(category.name, style: textTheme.bodyLarge),
+                            Text(keepWords(category.name), style: textTheme.bodyLarge),
                             Text(category.friendsVisible ? '친구가 볼 수 있어요' : '나만 봐요', style: textTheme.bodyMedium),
                           ],
                         ),

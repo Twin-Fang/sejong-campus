@@ -322,7 +322,7 @@ class _PickRow extends StatelessWidget {
                     children: [
                       if (tone case final tone?) ToneDot(tone),
                       Flexible(
-                        child: Text(value, textAlign: TextAlign.end, style: style),
+                        child: Text(keepWords(value), textAlign: TextAlign.end, style: style),
                       ),
                     ],
                   ),
@@ -380,6 +380,8 @@ class _WeekdayPicker extends StatelessWidget {
                     child: Center(
                       child: Text(
                         letter,
+                        // 일곱을 한 줄에 놓아 글자가 더 커지면 칸을 넘친다
+                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
                         style: Theme.of(context).textTheme.labelLarge
                             ?.copyWith(color: days.contains(day) ? colors.fgBrand : colors.fgMuted),
                       ),
