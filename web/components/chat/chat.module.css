@@ -50,6 +50,9 @@
 .top h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: var(--font-18); line-height: 24px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
 .top h2 small { margin-left: 8px; font-size: var(--font-13); line-height: 18px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
 .back { display: none; }
+.face { position: relative; flex: none; display: block; border-radius: 12px; }
+.top .face { margin-right: 12px; }
+a.face::after { content: ""; position: absolute; inset: -4px; }
 .narrow { display: none; }
 .body { position: relative; display: flex; flex: 1; min-height: 0; }
 /* 보던 자리는 직접 지킨다. 브라우저마다 맞춰 주는 것이 다르다 */
@@ -67,16 +70,35 @@
 .name b { margin-left: 6px; font-weight: 700; color: var(--seed-color-fg-brand); }
 .words { display: flex; align-items: flex-end; gap: 6px; }
 .words > div { min-width: 0; }
-.words p { margin: 0; padding: 9px 14px; border-radius: 22px 22px 22px 8px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.words p { margin: 0; }
+.words + .words { margin-top: 6px; }
+.bubble { padding: 9px 14px; border-radius: 22px 22px 22px 8px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .meta { display: grid; flex: none; justify-items: start; }
 .line[data-mine] .meta { justify-items: end; }
 .meta b { font-size: var(--font-12); line-height: 16px; font-weight: 700; color: var(--seed-color-fg-brand); font-variant-numeric: tabular-nums; }
 .words p a { color: inherit; text-underline-offset: 3px; }
 .words time { font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
 .line[data-mine] .words { flex-direction: row-reverse; }
-.line[data-mine] .words p { border-radius: 22px 22px 8px; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.line[data-mine] .bubble { border-radius: 22px 22px 8px; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
 .line[data-sending] { opacity: .6; }
-.line[data-failed] .words p { background: var(--seed-color-bg-brand-weak); color: inherit; }
+.line[data-failed] .bubble { background: var(--seed-color-bg-brand-weak); color: inherit; }
+/* 답장한 메시지와 스토리 */
+.quoted { display: block; width: 100%; min-width: 0; margin: 0 0 8px; padding: 0 0 8px; border: 0; border-bottom: 1px solid color-mix(in srgb, currentColor 24%, transparent); background: none; color: inherit; font: inherit; text-align: left; white-space: normal; }
+button.quoted { cursor: pointer; }
+button.quoted:hover > strong { text-decoration: underline; text-underline-offset: 3px; }
+.quoted:last-child, .replying .quoted { margin: 0; padding: 0; border: 0; }
+.quoted > strong, .quoted > span:not(.hidden) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.quoted > strong { font-size: var(--font-14); line-height: 20px; font-weight: 700; }
+.quoted > span:not(.hidden) { font-size: var(--font-14); line-height: 20px; }
+.story { display: grid; justify-items: start; gap: 6px; margin-bottom: 6px; }
+.line[data-mine] .story { justify-items: end; }
+.story p { margin: 0; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-muted); }
+.story a { display: block; border-radius: 16px; }
+.story img { display: block; width: 84px; height: 132px; border-radius: 16px; object-fit: cover; background: var(--seed-color-bg-neutral-weak); }
+.story > span { padding: 9px 14px; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: 16px; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.replying { display: flex; flex: none; align-items: center; gap: 8px; padding: 10px 24px 0 32px; border-top: var(--thin); }
+.replying > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--seed-color-fg-neutral-muted); cursor: pointer; }
+.replying + .write { border-top: 0; }
 /* 크기를 정해 두어 사진을 받는 동안 대화가 밀리지 않는다 */
 .photos { display: flex; flex-wrap: wrap; gap: 6px; }
 .photos > * { display: block; width: 148px; height: 148px; overflow: hidden; border-radius: 22px 22px 22px 8px; background: var(--seed-color-bg-neutral-weak); }
@@ -99,6 +121,9 @@
 .pick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--seed-color-fg-neutral-subtle); opacity: 0; cursor: pointer; }
 .pick:hover { background: var(--seed-color-bg-transparent-pressed); }
 .line:hover .pick, .pick:focus-visible { opacity: 1; }
+.pick + .pick { margin-left: -6px; }
+.line[data-mine] .pick + .pick { margin: 0 -6px 0 0; }
+.line:focus { outline: 0; }
 .failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 6px; margin: 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-critical); }
 .failed button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-neutral); cursor: pointer; }
 .failed button + button { font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
@@ -139,7 +164,7 @@
 [aria-checked="true"] > .switch::after { transform: translateX(20px); }
 
 .row:focus-visible, .log:focus-visible, .kinds button:focus-visible, .pin > button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
-.back:focus-visible, .photo:focus-visible, .send:focus-visible, .unseen:focus-visible, .failed button:focus-visible, .photos a:focus-visible, .documents a:focus-visible, .pick:focus-visible, .unpin:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.back:focus-visible, .face:focus-visible, .quoted:focus-visible, .story a:focus-visible, .replying > button:focus-visible, .photo:focus-visible, .send:focus-visible, .unseen:focus-visible, .failed button:focus-visible, .photos a:focus-visible, .documents a:focus-visible, .pick:focus-visible, .unpin:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 
 @media (max-width: 1023px) { .frame { grid-template-columns: 280px minmax(0, 1fr); } .list h1 { padding-inline: 20px; } .row { padding-inline: 20px; } .kinds { margin-inline: 12px; } .kinds button { font-size: var(--font-14); } .courses { padding-inline: 20px; } }
 @media (max-width: 760px) {
@@ -160,6 +185,8 @@
   .pin > button { padding-inline: 20px; }
   .pin > div { padding: 0 20px 8px 54px; }
   .kinds { margin-inline: 20px; }
+  .top .face { margin: 0 6px 0 4px; }
+  .replying { padding: 8px 12px 0 20px; }
   .write { padding: 8px 12px calc(14px + env(safe-area-inset-bottom)); }
 }
 /* 손가락으로는 길게 눌러 메뉴를 연다. 글자 고르기가 먼저 뜨지 않게 한다 */
