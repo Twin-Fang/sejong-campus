@@ -132,6 +132,13 @@ public class ClubRosterService {
     return memberId;
   }
 
+  /** 관리자만 고친다. 운영진은 본인에게 부탁한다 */
+  UUID changePhone(UUID clubId, UUID id, String phone) {
+    UUID memberId = lockPerson(clubId, id);
+    rosterRepository.changePhone(clubId, memberId, phone);
+    return memberId;
+  }
+
   UUID reset(UUID clubId, UUID id) {
     UUID memberId = lockPerson(clubId, id);
     rosterRepository.reset(clubId, memberId);

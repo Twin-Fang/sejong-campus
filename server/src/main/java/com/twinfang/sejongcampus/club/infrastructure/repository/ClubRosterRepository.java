@@ -60,6 +60,15 @@ public class ClubRosterRepository {
         .update();
   }
 
+  /** 본인이 확인했는지는 그대로 둔다 */
+  public void changePhone(UUID clubId, UUID memberId, String phone) {
+    jdbcClient.sql("""
+            INSERT INTO club_roster_entry (club_id, member_id, phone) VALUES (:clubId, :memberId, :phone)
+            ON CONFLICT (club_id, member_id) DO UPDATE SET phone = EXCLUDED.phone""")
+        .param("clubId", clubId).param("memberId", memberId).param("phone", phone, Types.VARCHAR)
+        .update();
+  }
+
   public void requestCorrection(UUID clubId, UUID memberId, String correction) {
     jdbcClient.sql("""
             INSERT INTO club_roster_entry (club_id, member_id, correction) VALUES (:clubId, :memberId, :correction)

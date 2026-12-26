@@ -14,6 +14,9 @@ typedef ClubRosterEntry = ({
   ClubGrade? grade,
   bool confirmed,
 
+  /// 본인이 아직 적지 않았으면 없다.
+  String? phone,
+
   /// 본인이 확인하기 전에는 없다.
   String? enrollmentStatus,
 
@@ -40,6 +43,10 @@ typedef MyClubRoster = ({
   String? enrollmentStatus,
   bool confirmed,
   String? correction,
+  String? phone,
+
+  /// 저장한 [phone]이 없을 때 미리 채울, 내가 다른 동아리 명부에 적은 번호.
+  String? suggestedPhone,
 });
 
 enum RecruitDecision {
