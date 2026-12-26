@@ -7,6 +7,7 @@ import '../../domain/entities/club_office.dart';
 import '../../domain/repositories/club_office_repository.dart';
 import '../datasources/club_remote_data_source.dart';
 import '../models/club_activity_model.dart';
+import '../models/club_event_form_model.dart';
 import '../models/club_model.dart';
 import '../models/club_office_model.dart';
 
@@ -103,11 +104,7 @@ class ClubOfficeRepositoryImpl implements ClubOfficeRepository {
 
   @override
   Future<void> sendForm(String clubId, String postId, Map<String, List<String>> answers, {required bool edits}) =>
-      _send(edits ? 'PUT' : 'POST', clubId, 'recruits/$postId/application', {
-        'answers': [
-          for (final MapEntry(:key, :value) in answers.entries) {'questionId': key, 'values': value},
-        ],
-      });
+      _send(edits ? 'PUT' : 'POST', clubId, 'recruits/$postId/application', {'answers': answersJson(answers)});
 
   @override
   Future<void> cancelForm(String clubId, String postId) => _send('DELETE', clubId, 'recruits/$postId/application');

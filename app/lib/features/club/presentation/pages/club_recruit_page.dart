@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_font.dart';
-import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -20,7 +18,7 @@ import '../../domain/entities/club.dart';
 import '../../domain/entities/club_office.dart';
 import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
-import '../widgets/club_fields.dart';
+import '../widgets/answers_draft.dart';
 import '../widgets/club_form.dart';
 import '../widgets/club_member_view.dart';
 import '../widgets/club_parts.dart';
@@ -179,50 +177,27 @@ class RecruitFormView extends ConsumerStatefulWidget {
 
 class _RecruitFormViewState extends ConsumerState<RecruitFormView>
     with KeepsDraft<RecruitFormView, Map<String, Object?>>, ClubDraft<RecruitFormView> {
-  late final Map<String, List<String>> _before = widget.form.application?.answers ?? const {};
-  late final Map<String, TextEditingController> _written = {
-    for (final question in widget.form.questions)
-      if (!question.kind.isChoice) question.id: TextEditingController(text: _before[question.id]?.firstOrNull),
-  };
-  late Map<String, List<String>> _chosen = {
-    for (final question in widget.form.questions)
-      if (question.kind.isChoice) question.id: _before[question.id] ?? const [],
-  };
-
-  Map<String, List<String>> get _answers => {
-    for (final question in widget.form.questions)
-      question.id: question.kind.isChoice
-          ? _chosen[question.id]!
-          : [if (_written[question.id]!.text.trim() case final text when text.isNotEmpty) text],
-  };
+  late final _answers = AnswersDraft(widget.form.questions, widget.form.application?.answers ?? const {});
 
   @override
   String get draftName => 'club-recruit ${widget.itemKey.id}';
 
   @override
-  Map<String, Object?> get draft => _answers;
+  Map<String, Object?> get draft => _answers.values;
 
   @override
-  set draft(Map<String, Object?> kept) {
-    // 그 사이에 질문이 바뀌었으면 남아 있는 질문의 답만 되살린다
-    for (final MapEntry(:key, :value) in _written.entries) {
-      value.text = (kept[key] as List<String>?)?.firstOrNull ?? value.text;
-    }
-    _chosen = {for (final MapEntry(:key, :value) in _chosen.entries) key: kept[key] as List<String>? ?? value};
-  }
+  set draft(Map<String, Object?> kept) => _answers.restore(kept);
 
   @override
   void dispose() {
-    for (final field in _written.values) {
-      field.dispose();
-    }
+    _answers.dispose();
     super.dispose();
   }
 
   Future<String?> _send() async {
     final (:clubId, :id) = widget.itemKey;
     final edits = widget.form.application != null;
-    await ref.read(clubOfficeRepositoryProvider).sendForm(clubId, id, _answers, edits: edits);
+    await ref.read(clubOfficeRepositoryProvider).sendForm(clubId, id, _answers.values, edits: edits);
     ref.invalidate(myClubWorkProvider);
     // 새로 받은 뒤에 옮겨 가야 빈 지원서가 다시 비치지 않는다. 받지 못해도 지원은 끝났다
     await ref.refresh(recruitFormProvider(widget.itemKey).future).then((_) {}, onError: (_) {});
@@ -231,14 +206,14 @@ class _RecruitFormViewState extends ConsumerState<RecruitFormView>
 
   @override
   Widget build(BuildContext context) {
-    final form = widget.form, answers = _answers;
+    final form = widget.form;
     final edits = form.application != null;
     return ClubForm(
       title: edits ? '지원서 고치기' : '지원하기',
       submitLabel: edits ? '고친 지원서 저장하기' : '지원하기',
       doneMessage: edits ? '지원서를 고쳤어요' : '지원했어요',
       isDirty: isDirty,
-      isReady: form.questions.every((it) => !it.required || answers[it.id]!.isNotEmpty),
+      isReady: _answers.missing == 0,
       leaveTitle: edits ? '저장하지 않고 나갈까요?' : '지원하지 않고 나갈까요?',
       leaveMessage: edits ? '고친 답이 사라져요.' : '적은 답이 사라져요.',
       onSubmit: _send,
@@ -252,42 +227,7 @@ class _RecruitFormViewState extends ConsumerState<RecruitFormView>
             if (form.questions.isEmpty) const ClubNote('따로 답할 질문이 없어요. 바로 지원할 수 있어요.'),
           ],
         ),
-        for (final question in form.questions) _question(question),
-      ],
-    );
-  }
-
-  Widget _question(RecruitQuestion question) {
-    final label = question.required ? question.content : '${question.content} (답하지 않아도 돼요)';
-    final field = _written[question.id];
-    if (field != null) {
-      return question.kind == RecruitQuestionKind.shortText
-          ? AppTextField(label: keepWords(label), controller: field, maxLength: 100, onChanged: redraw)
-          : ClubTextArea(label: keepWords(label), controller: field, maxLength: 1000, onChanged: redraw);
-    }
-    final many = question.kind == RecruitQuestionKind.multipleChoice, chosen = _chosen[question.id]!;
-    void toggle(String option) {
-      final isChosen = chosen.contains(option);
-      // 꼭 답하지 않아도 되면 고른 것을 다시 눌러 풀 수 있다
-      final next = isChosen
-          ? many || !question.required
-                ? [...chosen.where((it) => it != option)]
-                : chosen
-          : many
-          ? [...chosen, option]
-          : [option];
-      setState(() => _chosen = {..._chosen, question.id: next});
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          keepWords([label, if (many) '여러 개 고를 수 있어요' else if (!question.required) '하나만 고를 수 있어요'].join(' · ')),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold),
-        ),
-        for (final option in question.options)
-          ClubChoice(label: option, many: many, selected: chosen.contains(option), onTap: () => toggle(option)),
+        for (final question in form.questions) AnswerField(question: question, answers: _answers, onChanged: redraw),
       ],
     );
   }
