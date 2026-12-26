@@ -4,7 +4,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import type { ClubSummary } from "@/lib/api";
-import { closesSoon, divisionLabel, lastDayOf, recruitEnd, recruitLabel } from "@/lib/club";
+import { closesSoon, divisionLabel, recruitEnd, recruitLabel } from "@/lib/club";
 import { ClubLogo } from "./ClubLogo";
 import s from "./clubs.module.css";
 
@@ -21,7 +21,7 @@ export function ClubRow({ club, saved, save, today }: Props) {
           <strong>{club.name}</strong>
           {club.summary ? <small className={s.summary}>{club.summary}</small> : null}
           <small><span className={s.division}>{divisionLabel(club.division)} · </span>{[club.activity, club.room].filter(Boolean).join(" · ")}</small>
-          {recruit && (recruit.endsOn || recruit.status === "UPCOMING") ? <em className={soon ? s.hot : undefined}>{recruitLabel(recruit, today)}{recruit.status === "OPEN" && recruit.endsTime && lastDayOf(recruit) !== today ? ` · ${recruitEnd(recruit)}` : ""}</em> : null}
+          {recruit && (recruit.endsOn || recruit.status === "UPCOMING") ? <em className={soon ? s.hot : undefined}>{recruitLabel(recruit, today)}{recruit.status === "OPEN" && recruit.endsTime && recruit.endsOn !== today ? ` · ${recruitEnd(recruit)}` : ""}</em> : null}
         </span>
       </Link>
       <SaveButton documentId={club.id} initial={saved} change={save} />

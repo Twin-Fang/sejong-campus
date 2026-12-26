@@ -39,7 +39,7 @@ function Invite({ clubId }: { clubId: string }) {
     <>
       <p>{INVITE_ABOUT}</p>
       {path ? <p style={{ marginTop: 8, overflowWrap: "anywhere" }}><strong>{location.origin + path}</strong></p> : null}
-      {path ? <Switch mt="md" label="가입 신청 받기" description={acceptingAbout(closedBy)} checked={!closedBy} disabled={busy} onChange={(e) => { const accepting = e.currentTarget.checked; void change(() => adminClubApi.changeAccepting(clubId, accepting), acceptingDone(accepting)); }} /> : null}
+      {path ? <Switch mt="md" label="가입 신청 받기" description={acceptingAbout(data)} checked={!closedBy} disabled={busy} onChange={(e) => { const accepting = e.currentTarget.checked; void change(() => adminClubApi.changeAccepting(clubId, accepting), acceptingDone(accepting)); }} /> : null}
       <div className={s.buttons}>
         {path ? <><Button onClick={() => copyInvite({ invitePath: path })}>링크 복사하기</Button><Button variant="default" disabled={busy} onClick={renew}>새로 만들기</Button><Button variant="default" disabled={busy} onClick={drop}>링크 지우기</Button></>
           : <Button loading={busy} onClick={() => void change(() => adminClubApi.createInvite(clubId), "초대 링크를 만들었어요")}>초대 링크 만들기</Button>}

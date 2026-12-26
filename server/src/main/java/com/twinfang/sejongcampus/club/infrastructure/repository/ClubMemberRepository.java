@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.member.core.Avatar;
 import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,12 +23,13 @@ public class ClubMemberRepository {
   private static final String ENDS_AT = "((%1$s.ends_on + COALESCE(%1$s.ends_time, TIME '24:00')) AT TIME ZONE 'Asia/Seoul')";
   private static final String STARTS_AT = "((%1$s.starts_on + COALESCE(%1$s.starts_time, TIME '00:00')) AT TIME ZONE 'Asia/Seoul')";
 
-  /** 마지막으로 켠 뒤에 끝난 모집이 있고, 그것이 끝날 때 열려 있던 다른 모집이 없는지 */
-  private static final String RECRUIT_ENDED = """
-      EXISTS (SELECT 1 FROM club_post e WHERE e.club_id = c.id AND e.type = 'RECRUIT' AND e.hidden_at IS NULL AND e.deleted_at IS NULL
-        AND %1$s <= now() AND %1$s > c.join_opened_at
-        AND NOT EXISTS (SELECT 1 FROM club_post o WHERE o.club_id = c.id AND o.type = 'RECRUIT' AND o.hidden_at IS NULL AND o.deleted_at IS NULL
-          AND %2$s <= %1$s AND (o.ends_on IS NULL OR %3$s > %1$s)))""".formatted(ENDS_AT.formatted("e"), STARTS_AT.formatted("o"), ENDS_AT.formatted("o"));
+  /** 보이는 모집의 기간(period)과, 그 가운데 하나가 시작하거나 끝나는 때(turn) */
+  private static final String PERIODS = """
+      WITH period AS (SELECT p.id, %s AS starts_at, %s AS ends_at FROM club_post p
+        WHERE p.club_id = :clubId AND p.type = 'RECRUIT' AND p.hidden_at IS NULL AND p.deleted_at IS NULL),
+      turn AS (SELECT starts_at AS at FROM period UNION SELECT ends_at FROM period WHERE ends_at IS NOT NULL)
+      """.formatted(STARTS_AT.formatted("p"), ENDS_AT.formatted("p"));
+  private static final String OPEN_AT = "EXISTS (SELECT 1 FROM period WHERE starts_at <= %1$s AND (ends_at IS NULL OR ends_at > %1$s))";
 
   private final JdbcClient jdbcClient;
 
@@ -54,8 +56,12 @@ public class ClubMemberRepository {
       String role, ClubGrade grade, String presidentName, String evidence, Instant createdAt) {
   }
 
-  /** lastDay는 지원할 수 있는 마지막 날이다. 0시에 마감하면 그 전날이다. started는 이미 시작했는지다 */
-  public record SavedRecruit(UUID memberId, String clubName, LocalDate startsOn, LocalDate lastDay, boolean started) {
+  /** started는 이미 시작했는지다 */
+  public record SavedRecruit(UUID memberId, String clubName, LocalDate startsOn, LocalDate endsOn, LocalTime endsTime, boolean started) {
+  }
+
+  /** 가입 신청 받기의 지금 상태. closedBy는 끈 까닭이고 켜져 있으면 null이다. changesAt은 모집에 맞춰 저절로 바뀔 때이고 없으면 null이다 */
+  public record JoinState(ClubJoinClosedBy closedBy, Instant changesAt) {
   }
 
   /** 부원이나 운영진 한 사람이 읽었거나 답했는지 */
@@ -203,29 +209,33 @@ public class ClubMemberRepository {
 
   /** 가입 신청을 받는지. 초대 링크가 없으면 꺼진 것이다 */
   public boolean isAcceptingJoinRequests(UUID clubId) {
-    return findInviteCode(clubId).isPresent() && findJoinClosedBy(clubId).isEmpty();
+    return findInviteCode(clubId).isPresent() && getJoinState(clubId).closedBy() == null;
   }
 
-  /** 가입 신청을 누가 껐는지. 켜져 있으면 비어 있다 */
-  public Optional<ClubJoinClosedBy> findJoinClosedBy(UUID clubId) {
-    return jdbcClient.sql("""
-            SELECT closed_by FROM (SELECT COALESCE(c.join_closed_by, CASE WHEN %s THEN 'RECRUIT_END' END) AS closed_by FROM club c WHERE c.id = :clubId) found
-            WHERE closed_by IS NOT NULL""".formatted(RECRUIT_ENDED))
+  /**
+   * 마지막으로 정한 때(join_opened_at) 뒤에 시작하거나 끝난 모집이 없으면 그때 정한 값 그대로다. 있으면 지금 열린 모집이 있는지를 따른다.
+   * 다음에 바뀌는 때는 시작과 마감 가운데 켜짐과 꺼짐이 지금과 달라지는 첫 번째다
+   */
+  public JoinState getJoinState(UUID clubId) {
+    return jdbcClient.sql(PERIODS + """
+            , state AS (SELECT CASE WHEN EXISTS (SELECT 1 FROM turn WHERE at > c.join_opened_at AND at <= now())
+                THEN CASE WHEN NOT %s THEN 'RECRUIT_END' END ELSE c.join_closed_by END AS closed_by FROM club c WHERE c.id = :clubId)
+            SELECT closed_by, (SELECT min(at) FROM turn WHERE at > now() AND %s = (closed_by IS NOT NULL)) AS changes_at FROM state"""
+            .formatted(OPEN_AT.formatted("now()"), OPEN_AT.formatted("turn.at")))
         .param("clubId", clubId)
-        .query(ClubJoinClosedBy.class).optional();
+        .query(JoinState.class).single();
   }
 
-  /** 모집 글을 바꾸기 전에 부른다. 이미 끝난 모집 때문에 꺼진 것을 남겨, 글을 고치거나 지워도 저절로 켜지지 않게 한다 */
-  public void keepJoinClosed(UUID clubId) {
-    jdbcClient.sql("UPDATE club c SET join_closed_by = 'RECRUIT_END' WHERE c.id = :clubId AND c.join_closed_by IS NULL AND " + RECRUIT_ENDED)
-        .param("clubId", clubId)
-        .update();
+  public boolean existsOtherOpenRecruit(UUID clubId, UUID postId) {
+    return jdbcClient.sql(PERIODS + "SELECT EXISTS (SELECT 1 FROM period WHERE id <> :postId AND starts_at <= now() AND (ends_at IS NULL OR ends_at > now()))")
+        .param("clubId", clubId).param("postId", postId)
+        .query(Boolean.class).single();
   }
 
-  public void changeAcceptingJoinRequests(UUID clubId, boolean accepting) {
-    jdbcClient.sql(accepting ? "UPDATE club SET join_closed_by = NULL, join_opened_at = now() WHERE id = :clubId"
-            : "UPDATE club SET join_closed_by = 'MANUAL' WHERE id = :clubId")
-        .param("clubId", clubId)
+  /** closedBy가 null이면 켠다. 다음 모집이 시작하거나 끝날 때까지 이 값을 쓴다 */
+  public void changeJoinClosedBy(UUID clubId, ClubJoinClosedBy closedBy) {
+    jdbcClient.sql("UPDATE club SET join_closed_by = :closedBy, join_opened_at = now() WHERE id = :clubId")
+        .param("clubId", clubId).param("closedBy", closedBy == null ? null : closedBy.name(), Types.VARCHAR)
         .update();
   }
 
@@ -294,16 +304,16 @@ public class ClubMemberRepository {
         .query(PendingApplication.class).list();
   }
 
-  /** 저장한 동아리의 모집 가운데 오늘 시작하거나, 오늘이나 closingOn에 끝나는 것 */
+  /** 저장한 동아리의 모집 가운데 오늘 시작하거나, 오늘이나 closingOn에 끝나거나, 내일 0시에 끝나는 것. 0시 마감은 그날 아침이면 이미 끝나 전날 알린다 */
   public List<SavedRecruit> findRecruitsToNotify(LocalDate today, LocalDate closingOn) {
     return jdbcClient.sql("""
-            SELECT s.member_id, c.name AS club_name, p.starts_on, p.last_day, p.started
+            SELECT s.member_id, c.name AS club_name, p.starts_on, p.ends_on, p.ends_time, p.started
             FROM saved_club s JOIN club c ON c.id = s.club_id JOIN (
-              SELECT *, ends_on - CASE WHEN ends_time = TIME '00:00' THEN 1 ELSE 0 END AS last_day, %s <= now() AS started FROM club_post
+              SELECT *, %s <= now() AS started FROM club_post
               WHERE ends_on IS NULL OR %s > now()) p ON p.club_id = c.id
             WHERE p.type = 'RECRUIT' AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.starts_on <= :today
-              AND (p.starts_on = :today OR p.last_day IN (:today, :closingOn))
-            ORDER BY p.last_day NULLS LAST, c.name""".formatted(STARTS_AT.formatted("club_post"), ENDS_AT.formatted("club_post")))
+              AND (p.starts_on = :today OR p.ends_on IN (:today, :closingOn) OR (p.ends_on = :today + 1 AND p.ends_time = TIME '00:00'))
+            ORDER BY p.ends_on NULLS LAST, c.name""".formatted(STARTS_AT.formatted("club_post"), ENDS_AT.formatted("club_post")))
         .param("today", today).param("closingOn", closingOn)
         .query(SavedRecruit.class).list();
   }
