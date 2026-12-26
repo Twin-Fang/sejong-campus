@@ -13,7 +13,7 @@ import { Head } from "./Head";
 import h from "./home.module.css";
 
 const MAX = 6, FEW = 3;
-// 칸에 사진과 값만 보이므로 둘 다 있는 종류만 받는다. 같이 먹기는 만날 시각, 심부름은 마감까지 봐야 고를 수 있어 장터에서 본다
+// 칸에 사진과 값만 보이므로 둘 다 있는 종류만 받는다. 심부름은 마감까지 봐야 고를 수 있어 장터에서 본다
 const load = () => getMarketItems({ types: ["USED_GOODS", "GROUP_BUY"] }, 0, MAX).then((page) => page.content);
 const valueOf = (item: MarketItem) => (item.type === "GROUP_BUY" ? `1명에 ${won(item.price)}` : summaryOf(item));
 

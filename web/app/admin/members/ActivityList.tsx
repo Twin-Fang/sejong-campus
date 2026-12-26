@@ -9,7 +9,7 @@ import s from "./members.module.css";
 import { PagedList } from "./PagedList";
 
 const KINDS: [MemberActivityKind | null, string][] = [
-  [null, "전체"], ["COMMUNITY", "글과 댓글"], ["LIKE", "좋아요"], ["MARKET", "장터"], ["CHAT", "채팅"], ["REVIEW", "강의평"], ["EXAM", "족보"],
+  [null, "전체"], ["COMMUNITY", "글과 댓글"], ["LIKE", "좋아요"], ["MARKET", "장터"], ["GATHER", "같이 하기"], ["CHAT", "채팅"], ["REVIEW", "강의평"], ["EXAM", "족보"],
   ["CLUB", "동아리"], ["SAVE", "저장"], ["REPORT", "신고와 차단"], ["CREDIT", "크레딧"], ["PAYMENT", "결제"], ["QUESTION", "AI 질문"],
 ];
 
@@ -30,7 +30,7 @@ export function ActivityList({ memberId }: { memberId?: string }) {
             {rows.map((x, i) => (
               <li key={i}>
                 <p className={s.meta}>{fullTime(x.at)}{memberId ? null : <> · <Link href={`/admin/members/${x.memberId}`}>{x.studentId} {x.name}</Link></>} · {x.action}</p>
-                <strong>{x.roomId ? <Link href={`/admin/chats/${x.roomId}`}>{x.title}</Link> : x.kind === "MARKET" && x.targetId ? <Link href={`/admin/market/${x.targetId}`}>{x.title}</Link> : x.title}</strong>
+                <strong>{x.roomId ? <Link href={`/admin/chats/${x.roomId}`}>{x.title}</Link> : (x.kind === "MARKET" || x.kind === "GATHER") && x.targetId ? <Link href={`/admin/${x.kind === "MARKET" ? "market" : "gather"}/${x.targetId}`}>{x.title}</Link> : x.title}</strong>
                 {x.content ? <p className={s.answer}>{x.content}</p> : null}
                 <Attachments files={x.files} urlOf={(fileId) => adminFileUrl(x.files.find((it) => it.id === fileId)!.url)} />
                 {x.deletedAt ? <p className={s.meta}><Deleted at={x.deletedAt} /></p> : null}

@@ -9,14 +9,16 @@ import { dayLabel, clock, isToday } from "./when";
 /** 모든 채팅의 목록. 친구, 과목, 팀 채팅방은 그 아래에 있다 */
 export const CHAT = "/chat";
 /** 방이 딸린 서비스의 채팅 목록 주소. 방은 그 아래에 있다 */
-export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat", CLUB_LEADER_GROUP: "/clubs/chat", FRIEND_DIRECT: CHAT, COURSE_GROUP: CHAT, TEAM_GROUP: CHAT };
+export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat", CLUB_LEADER_GROUP: "/clubs/chat", FRIEND_DIRECT: CHAT, COURSE_GROUP: CHAT, TEAM_GROUP: CHAT, GATHER_GROUP: CHAT };
+/** 이름을 모두 공개하는 방인지. 같이 하기의 방은 이름을 가려서 학번과 학과까지 보여야 누구인지 구별된다 */
+export const isNamed = (kind: ChatRoomKind) => CHAT_HOMES[kind] === CHAT && kind !== "GATHER_GROUP";
 export const roomHref = ({ kind, id }: Pick<ChatRoom, "kind" | "id">) => `${CHAT_HOMES[kind]}/${id}`;
 // 서버가 탈퇴한 학생에게 붙이는 이름. 학번과 학과가 없어 줄이면 "학생"만 남는다
 const WITHDRAWN = "탈퇴한 학생";
 /** "24학번 컴퓨터공학과 한세종"에서 이름만 */
 export const onlyName = (name: string) => (name === WITHDRAWN ? name : nameOf(name));
 /** 이름을 모두 공개하는 채팅방에서는 "24학번 컴퓨터공학과 한세종"을 이름만으로 줄여 보인다 */
-export const shortName = (kind: ChatRoomKind, name: string) => (CHAT_HOMES[kind] === CHAT ? onlyName(name) : name);
+export const shortName = (kind: ChatRoomKind, name: string) => (isNamed(kind) ? onlyName(name) : name);
 
 // 머리줄, 아래 메뉴, 채팅 목록이 같은 방 목록을 본다. viewing은 지금 보고 있는 방이다
 type State = { rooms: ChatRoom[] | null; error: string; viewing: string | null; /** 모든 서비스의 안 읽은 메시지 수. 본체 머리줄의 점에 쓴다 */ unread: number };
@@ -106,7 +108,7 @@ export function connectChat(memberId: string, service: ChatScope): () => void {
 /** 목록의 때: "09:30", "어제", "12월 23일" */
 export const roomTime = (iso: string) => (isToday(iso) ? clock(iso) : dayLabel(iso));
 /** 들어오고 나간 것과 공지를 고정한 것을 알리는 말. "24학번 컴퓨터공학과 한세종 님이 들어왔어요"를 이름만으로 줄인다 */
-export const noteOf = (kind: ChatRoomKind, { content }: ChatMessage) => (CHAT_HOMES[kind] === CHAT ? content.replace(/^\d{2}학번 .*(?<= )(?=\S+ 님이 )/, "") : content);
+export const noteOf = (kind: ChatRoomKind, { content }: ChatMessage) => (isNamed(kind) ? content.replace(/^\d{2}학번 .*(?<= )(?=\S+ 님이 )/, "") : content);
 /** 이 메시지에 답장할 때 위에 보일 말. 서버가 주는 것과 같다 */
 export const replyOf = ({ id, seq, senderId, sender, text, files, documents, emoticon, content }: ChatMessage): ChatReply => ({ id, seq, senderId, sender: sender ?? "", content: text || (emoticon ? content : files.length ? "사진" : documents[0]?.originalName ?? "") });
 /** 목록의 마지막 말 */

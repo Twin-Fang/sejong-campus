@@ -42,6 +42,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
   ] },
   { group: "서비스", items: [
     { href: "/admin/community", label: "커뮤니티 게시판", icon: "list" },
+    { href: "/admin/gather", label: "같이 하기", icon: "people", pending: ["gatherReports"] },
     { href: "/admin/market", label: "장터", icon: "tag" },
     { href: "/admin/chats", label: "채팅", icon: "chat" },
     { href: "/admin/emoticons", label: "이모티콘", icon: "smile", pending: ["emoticonApplications"] },

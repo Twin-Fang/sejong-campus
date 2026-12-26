@@ -26,13 +26,14 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   { title: "커뮤니티", items: [
     { href: "/community/boards", label: "게시판", icon: "chat", about: "세종대 학생끼리 묻고 이야기해요", keywords: "커뮤니티 글 익명 자유 새내기 댓글" },
     { href: "/community?tab=feed", label: "피드", icon: "photo", about: "사진과 스토리를 올리고 봐요", keywords: "인스타 커뮤니티 친구" },
+    { href: "/community/gather", label: "같이 하기", icon: "people", isNew: true, about: "밥, 택시, 팀플을 같이할 사람을 모아요", keywords: "같이 먹기 밥약 점심 저녁 택시 동승 합승 카풀 터미널 공항 프로젝트 공모전 스터디 조별 과제 팀원 모집 운동 취미" },
     { href: "/chat", label: "채팅", icon: "talk", isNew: true, about: "친구, 팀, 과목 채팅을 모아 봐요", keywords: "대화 메시지 톡 팀플 조별 과제 채팅방" },
     { href: "/emoticons", label: "이모티콘", icon: "smile", isNew: true, about: "채팅에서 쓸 이모티콘을 받아요", keywords: "스티커 이모지 캐릭터 그림 디자인 채팅 만들기" },
     { href: "/friends", label: "친구", icon: "people", isNew: true, about: "QR이나 이름으로 친구를 추가해요", keywords: "친구 찾기 신청 큐알" },
     { href: "/meets", label: "약속", icon: "clock", isNew: true, about: "되는 시간을 모아 만날 때를 정해요", keywords: "일정 조율 모임 회의 팀플 조별 과제 시간 투표 스케줄" },
     { href: "/events", label: "행사", icon: "ticket", isNew: true, about: "선착순과 추첨 행사를 신청하고 받아요", keywords: "간식 나눔 이벤트 티켓 학생회 당첨 야식 줄 응모 QR" },
     { href: "/clubs", label: "동아리", icon: "flag", about: "모집 중인 동아리를 찾아봐요", keywords: "소모임 가입 부원 지원" },
-    { href: "/market", label: "장터", icon: "bag", about: "사고팔고, 같이 사고, 같이 먹어요", keywords: "중고 거래 전공책 교재 판매 팔기 사기 공동구매 공구 심부름 나눔 알바" },
+    { href: "/market", label: "장터", icon: "bag", about: "사고팔고, 같이 사고, 심부름을 부탁해요", keywords: "중고 거래 전공책 교재 판매 팔기 사기 공동구매 공구 심부름 나눔 알바" },
   ] },
   { title: "캠퍼스", items: [
     { href: "/map", label: "지도", icon: "map", about: "건물 위치와 오늘 행사를 봐요", keywords: "길 찾기 캠퍼스 관심 편의점 편의시설" },

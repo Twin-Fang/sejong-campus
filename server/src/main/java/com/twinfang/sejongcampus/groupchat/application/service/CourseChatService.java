@@ -59,8 +59,9 @@ public class CourseChatService {
     return chatRoomService.openGroup(KIND, id, course.name(), new ChatEntrant(memberId, AuthorDisplay.FULL));
   }
 
-  // 지난 학기에 받고 아직 새로 받지 않은 수강 내역은 쓰지 않는다
-  private List<CurrentCourse> findCourses(UUID memberId) {
+  /** 이번 학기에 듣는 과목. 지난 학기에 받고 아직 새로 받지 않은 수강 내역은 쓰지 않는다 */
+  @Transactional(readOnly = true)
+  public List<CurrentCourse> findCourses(UUID memberId) {
     AcademicResponse.Result result = academicService.getAcademic(memberId).result();
     return result == null || result.currentTerm().compareTo(currentTerm()) != 0 ? List.of() : result.currentCourses();
   }

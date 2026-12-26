@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.admin.infrastructure.repository;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -17,13 +18,19 @@ public class AdminActionRepository {
   private final JdbcClient jdbcClient;
 
   public void insert(String admin, AdminActionType type, String studentId, String detail) {
+    insert(admin, type, studentId, detail, null);
+  }
+
+  /** targetId는 그 글의 화면에 처리한 기록을 보여 줄 때만 적고, 아니면 null이다 */
+  public void insert(String admin, AdminActionType type, String studentId, String detail, UUID targetId) {
     jdbcClient.sql("""
-            INSERT INTO admin_action (admin_name, type, student_id, detail)
-            VALUES (:admin, :type, :studentId, :detail)""")
+            INSERT INTO admin_action (admin_name, type, student_id, detail, target_id)
+            VALUES (:admin, :type, :studentId, :detail, :targetId)""")
         .param("admin", admin)
         .param("type", type.name())
         .param("studentId", studentId)
         .param("detail", detail)
+        .param("targetId", targetId)
         .update();
   }
 

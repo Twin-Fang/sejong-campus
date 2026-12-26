@@ -19,9 +19,9 @@ import { inviteText, MEETS } from "@/lib/meet";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 
-const getTeams = () => getChatRooms("TEAM").then(({ content }) => content);
+const getTeams = () => Promise.all([getChatRooms("TEAM"), getChatRooms("GATHER")]).then((pages) => pages.flatMap(({ content }) => content).filter((it) => !it.closed));
 
-/** 약속에 초대하기. 링크와 QR, 팀 채팅방에 링크 보내기, 친구와 채팅방 학생 부르기. 팀 채팅방에서 만들러 왔으면(room) 그 방을 먼저 보인다 */
+/** 약속에 초대하기. 링크와 QR, 팀과 같이 하기의 채팅방에 링크 보내기, 친구와 채팅방 학생 부르기. 팀 채팅방에서 만들러 왔으면(room) 그 방을 먼저 보인다 */
 export default function InviteMeetPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params), router = useRouter(), room = useSearchParams().get("room"), home = `${MEETS}/${id}`;
   const { value: meet, error, failure } = useLoad(useCallback(() => getMeet(id), [id])), teams = useLoad(getTeams);
@@ -52,7 +52,7 @@ export default function InviteMeetPage({ params }: { params: Promise<{ id: strin
         <p className={s.about}>링크를 가진 세종대 학생이 들어올 수 있어요.</p>
         <Button variant="main" onClick={() => copyInvite(meet)}>초대 링크 복사하기</Button>
         {from ? <Button style={{ marginTop: 8 }} disabled={busy} onClick={() => void post(from)}>{from.title}에 링크 보내기</Button>
-          : teams.value?.length ? <Button style={{ marginTop: 8 }} onClick={() => setChoosing(true)}>팀 채팅방에 링크 보내기</Button> : null}
+          : teams.value?.length ? <Button style={{ marginTop: 8 }} onClick={() => setChoosing(true)}>채팅방에 링크 보내기</Button> : null}
         <Link href={home} className={`${ui.btn} ${ui.link}`}>{meet.participants.some((it) => it.me && it.responded) ? "약속 보기" : "내 시간 고르러 가기"}</Link>
       </section>
       <section className={s.part} style={{ marginTop: 36 }}>

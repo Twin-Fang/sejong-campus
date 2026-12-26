@@ -871,12 +871,12 @@ export const getFriends = () => request<Friend[]>("GET", "/api/friends");
 export const requestFriend = (memberId: string) => request<Friend>("POST", "/api/friends/requests", { memberId });
 export const acceptFriend = (memberId: string) => request<Friend>("PUT", `/api/friends/requests/${memberId}/accept`);
 /** 장터. 장터 글은 커뮤니티 글이라 신고와 차단은 커뮤니티 것을 쓴다 */
-export type MarketType = "USED_GOODS" | "GROUP_BUY" | "MEAL" | "ERRAND";
+export type MarketType = "USED_GOODS" | "GROUP_BUY" | "ERRAND";
 export type ItemCategory = "BOOK" | "ELECTRONICS" | "LIVING" | "FASHION" | "HOBBY" | "OTHER";
 export type BookCondition = "LIKE_NEW" | "GOOD" | "USED";
 export type SaleStatus = "ON_SALE" | "RESERVED" | "SOLD";
 /**
- * price는 가격, 1명이 낼 돈, 사례금이다. deadline은 공동구매의 마감, 같이 먹기의 만나는 시각, 심부름을 끝낼 시각이다.
+ * price는 가격, 1명이 낼 돈, 사례금이다. deadline은 공동구매의 마감, 심부름을 끝낼 시각이다.
  * participantCount는 인원(capacity)이 있는 종류면 글쓴이까지 센 수, 심부름이면 지원한 학생 수다.
  * closed는 거래를 마쳤거나 인원이 찼거나 시간이 지났거나 심부름을 맡겼다는 뜻이다. joined와 selected는 내가 참여했는지, 심부름을 맡았는지다.
  */
@@ -885,7 +885,7 @@ export type MarketItem = {
   linkUrl: string | null; capacity: number | null; participantCount: number; deadline: string | null; status: SaleStatus; closed: boolean; joined: boolean; selected: boolean;
   author: string; createdAt: string; imageUrl: string | null;
 };
-/** 참여하거나 지원한 학생. 같이 먹기는 모두에게, 나머지는 글쓴이에게만 온다 */
+/** 참여하거나 지원한 학생. 글쓴이에게만 온다 */
 export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar: AvatarCode };
 export type UploadedImage = { id: string; originalName: string; url: string };
 export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[]; participants: MarketParticipant[]; authorAvatar: AvatarCode };
@@ -914,10 +914,58 @@ export const uploadMarketImage = (file: File) => {
   form.append("file", file);
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
+/** 같이 하기(#987). 글은 커뮤니티 글이라 신고와 차단은 커뮤니티 것을 쓴다 */
+export type GatherType = "MEAL" | "TAXI" | "PROJECT" | "CONTEST" | "STUDY" | "COURSE" | "HOBBY" | "ETC";
+/** count는 이 역할을 맡은 학생의 수다 */
+export type GatherRole = { id: string; name: string; capacity: number; count: number };
+/**
+ * participantCount는 글쓴이까지 센다. deadline은 같이 먹기, 택시, 운동과 취미면 만나는 시각이고 나머지는 모집을 마치는 때다.
+ * finished는 글쓴이나 관리자가 마쳤는지, closed는 인원이 찼거나 때가 지난 것까지다. joined는 내가 함께하는지, applied는 지원하고 기다리는지다.
+ * departure부터 fare까지는 택시에만, courseName과 section은 강의 팀플에만, roles는 프로젝트와 공모전에만 있다
+ */
+export type Gathering = {
+  id: string; type: GatherType; title: string; author: string; createdAt: string; approval: boolean; capacity: number; participantCount: number; applicantCount: number; deadline: string; place: string;
+  finished: boolean; closed: boolean; mine: boolean; joined: boolean; applied: boolean; departure: string | null; destination: string | null; fare: number | null;
+  courseName: string | null; section: string | null; sectionOnly: boolean; roles: GatherRole[];
+};
+/** id는 회원이 아니라 참여의 것이다 */
+export type GatherMember = { id: string; name: string; avatar: AvatarCode; role: string | null; me: boolean };
+/** profileId는 프로필을 공개한 학생만 있다 */
+export type GatherApplicant = { id: string; name: string; avatar: AvatarCode; roleId: string | null; message: string; appliedAt: string; profileId: string | null };
+/** members는 글쓴이를 뺀 함께하는 학생이고, 지원받는 글이면 함께하는 학생에게만 온다. applicants는 글쓴이에게만, application은 내가 지원하고 기다릴 때만 온다 */
+export type GatherDetail = { item: Gathering; content: string; authorAvatar: AvatarCode; members: GatherMember[]; applicants: GatherApplicant[]; application: { roleId: string | null; message: string } | null };
+/** 종류에 없는 값은 서버가 버린다 */
+export type GatherInput = {
+  type: GatherType; title: string; content: string; place: string; approval: boolean; capacity: number; deadline: string; roles: { name: string; capacity: number }[];
+  departure: string; destination: string; fare: number | null; courseNumber: string | null; section: string | null; sectionOnly: boolean;
+};
+export type TaxiPlace = { name: string; /** 학교에서 떠날 때 고르는 곳 */ campus: boolean };
+export type TaxiList = { same: Gathering[]; nearby: { item: Gathering; distanceMeters: number }[] };
+const GATHER = "/api/gatherings", gatherPath = (id: string) => `${GATHER}/${encodeURIComponent(id)}`;
+export const getGatherings = ({ types, query = "", soonFirst = false }: { types: readonly GatherType[]; query?: string; soonFirst?: boolean }, page: number, size: number) =>
+  request<PageOf<Gathering>>("GET", `${GATHER}?${new URLSearchParams({ type: types.join(","), query, soonFirst: String(soonFirst), page: String(page), size: String(size) })}`);
+/** 내가 올린 글(mine)과, 참여하거나 지원한 글(joined) */
+export const getMyGatherings = (kind: "mine" | "joined") => request<PageOf<Gathering>>("GET", `${GATHER}/${kind}?size=100`);
+export const getTaxiPlaces = () => request<TaxiPlace[]>("GET", `${GATHER}/taxi-places`);
+/** 도착이 같은 택시와 가까운 택시 */
+export const getTaxis = (destination: string) => request<TaxiList>("GET", `${GATHER}/taxis?${new URLSearchParams({ destination })}`);
+/** 도착이 같고 앞뒤 30분 안에 떠나는 택시 */
+export const getSimilarTaxis = (destination: string, departsAt: string) => request<Gathering[]>("GET", `${GATHER}/taxis/similar?${new URLSearchParams({ destination, departsAt })}`);
+export const getGathering = (id: string) => request<GatherDetail>("GET", gatherPath(id));
+export const createGathering = (body: GatherInput) => request<{ id: string }>("POST", GATHER, body);
+export const putGathering = (id: string, body: GatherInput) => request("PUT", gatherPath(id), body);
+export const closeGathering = (id: string) => request("PUT", `${gatherPath(id)}/closed`);
+export const deleteGathering = (id: string) => request("DELETE", gatherPath(id));
+/** 바로 참여하거나 지원한다. 역할이 있는 글은 roleId, 지원받는 글은 message가 있어야 한다 */
+export const joinGathering = (id: string, body: { roleId?: string; message?: string } = {}) => request("PUT", `${gatherPath(id)}/participation`, body);
+export const leaveGathering = (id: string) => request("DELETE", `${gatherPath(id)}/participation`);
+export const selectApplicants = (id: string, applicantIds: string[]) => request("PUT", `${gatherPath(id)}/selection`, { applicantIds });
+/** 함께하는 학생의 단체 채팅방을 열거나 찾아 그 방의 id를 준다 */
+export const openGatherChat = (id: string) => request<{ id: string }>("POST", `${gatherPath(id)}/chat`);
 /** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
-export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | /** 세종캠퍼스와 동아리 회장단 */ "CLUB_LEADER_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP";
+export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | /** 세종캠퍼스와 동아리 회장단 */ "CLUB_LEADER_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP" | /** 같이 하기의 글마다 하나 */ "GATHER_GROUP";
 /** 채팅 목록을 나누는 서비스 */
-export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM";
+export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM" | "GATHER";
 /** 메시지에 있는 이모티콘. 막은 묶음이면 id 말고는 모두 null이다 */
 export type SentEmoticon = { id: string; packId: string; name: string; url: string } | { id: string; packId: null; name: null; url: null };
 /** 답장한 메시지. content는 글이고, 글이 없으면 "사진"이나 "이모티콘", 파일 이름이다. 볼 수 없는 메시지면 모두 null이다 */
@@ -1524,7 +1572,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -1666,7 +1714,7 @@ export const putCourseAliases = (courseName: string, aliases: string[]) => reque
 export type Reporter = { memberId: string; studentId: string; name: string };
 /** 신고된 글이나 댓글 하나. 댓글이면 title은 댓글이 달린 글의 제목이다. marketPostId는 장터 글이거나 장터 글에 단 댓글일 때만 있는 그 글의 ID다. suspended인데 suspendedUntil이 null이면 영구 정지다. */
 export type ReportedContent = {
-  target: "POST" | "COMMENT" | FeedTarget; id: string; marketPostId: string | null; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
+  target: "POST" | "COMMENT" | FeedTarget; id: string; marketPostId: string | null; /** 같이 하기의 글일 때 marketPostId와 같다 */ gatherPostId: string | null; boardName: string; title: string; content: string; hidden: boolean; createdAt: string;
   author: { memberId: string; studentId: string; name: string; major: string | null; display: "ANONYMOUS" | "PARTIAL" | "FULL"; suspended: boolean; suspendedUntil: string | null; pastSuspensions: number };
   reports: { reason: "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER"; detail: string; createdAt: string; reporter: Reporter | null }[];
   /** 학생이 지웠을 때만 있다 */
@@ -1681,14 +1729,15 @@ export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "hand
 export const getProfileReports = (open: boolean, size: number) =>
   request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);
 export const handleProfileReport = (memberId: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/profile-reports/${memberId}`, { action });
-const reportPath = ({ target, id }: ReportedContent | ReportedMessage) => (target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : isFeedTarget(target) ? `${FEED_REPORTS}/${target}/${id}` : `/api/admin/community/reports/${target}/${id}`);
+type ReportTarget = Pick<ReportedContent | ReportedMessage, "target" | "id">;
+const reportPath = ({ target, id }: ReportTarget) => (target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : isFeedTarget(target) ? `${FEED_REPORTS}/${target}/${id}` : `/api/admin/community/reports/${target}/${id}`);
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
 const FEED_REPORTS = "/api/admin/feed/reports";
 export const isFeedTarget = (target: string): target is FeedTarget => target === "FEED_POST" || target === "FEED_COMMENT" || target === "STORY";
 export const getFeedReports = (open: boolean, size: number) =>
-  request<Paged<Omit<ReportedContent, "title" | "boardName" | "marketPostId"> & { postContent: string | null }>>("GET", `${FEED_REPORTS}?open=${open}&page=0&size=${size}`)
-    .then((r): Paged<ReportedContent> => ({ ...r, content: r.content.map((it) => ({ ...it, marketPostId: null, boardName: it.target === "STORY" ? "스토리" : "피드",
+  request<Paged<Omit<ReportedContent, "title" | "boardName" | "marketPostId" | "gatherPostId"> & { postContent: string | null }>>("GET", `${FEED_REPORTS}?open=${open}&page=0&size=${size}`)
+    .then((r): Paged<ReportedContent> => ({ ...r, content: r.content.map((it) => ({ ...it, marketPostId: null, gatherPostId: null, boardName: it.target === "STORY" ? "스토리" : "피드",
       title: it.target === "STORY" ? "스토리" : it.target === "FEED_POST" ? "피드 사진" : it.postContent || "글 없이 올린 사진" })) }));
 /** 사진까지 지우고 되돌릴 수 없다 */
 export const deleteReportedFeed = (content: ReportedContent) => request("DELETE", reportPath(content));
@@ -1698,9 +1747,9 @@ export const reportedFileUrl = (report: ReportedContent | ReportedMessage, fileI
 };
 /** 지운 글에 남긴 파일은 관리자용 경로로 온다. 나머지는 이미 전체 주소다 */
 export const adminFileUrl = (url: string) => (url.startsWith("/") ? BASE_URL + url : url);
-export const handleReport = (content: ReportedContent | ReportedMessage, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
+export const handleReport = (content: ReportTarget, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
-export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "boardName" | "author" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null; emoticon: SentEmoticon | null };
+export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "author" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; author: ReportedContent["author"] | null; emoticon: SentEmoticon | null };
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; documentCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>
@@ -1745,7 +1794,23 @@ export const getAdminMarketItems = ({ query, type, state, prohibitedOnly }: { qu
 export const getAdminMarketItem = (id: string) => request<AdminMarketDetail>("GET", `${ADMIN_MARKET}/${encodeURIComponent(id)}`);
 export const setMarketItemHidden = (id: string, hidden: boolean) => request("PUT", `${ADMIN_MARKET}/${encodeURIComponent(id)}/hidden`, { hidden });
 
-export type MemberActivityKind = "COMMUNITY" | "LIKE" | "MARKET" | "CHAT" | "REVIEW" | "EXAM" | "CLUB" | "SAVE" | "REPORT" | "CREDIT" | "PAYMENT" | "QUESTION";
+// 같이 하기의 모든 글(#987). 숨긴 글과 학생이 지운 글도 온다
+export type AdminGathering = Omit<AdminMarketItem, "item"> & { item: Gathering };
+export type AdminGatherDetail = {
+  post: AdminGathering; content: string; rooms: AdminChatRoom[]; reports: AdminMarketDetail["reports"];
+  /** selected가 거짓이면 지원하고 기다리는 학생이다 */
+  participants: { memberId: string; studentId: string; name: string; major: string | null; role: string | null; message: string; selected: boolean; joinedAt: string }[];
+  actions: { type: string; adminName: string; createdAt: string }[];
+};
+const ADMIN_GATHER = "/api/admin/gatherings";
+/** reportedOnly면 처리 전인 신고가 있는 글만 온다 */
+export const getAdminGatherings = ({ query, type, state, reportedOnly }: { query: string; type: GatherType | null; state: AdminMarketState | null; reportedOnly: boolean }, page: number) =>
+  request<Paged<AdminGathering>>("GET", `${ADMIN_GATHER}?${new URLSearchParams({ query, reportedOnly: String(reportedOnly), page: String(page), ...(type && { type }), ...(state && { state }) })}`);
+export const getAdminGathering = (id: string) => request<AdminGatherDetail>("GET", `${ADMIN_GATHER}/${encodeURIComponent(id)}`);
+export const setGatheringHidden = (id: string, hidden: boolean) => request("PUT", `${ADMIN_GATHER}/${encodeURIComponent(id)}/hidden`, { hidden });
+export const closeAdminGathering = (id: string) => request("PUT", `${ADMIN_GATHER}/${encodeURIComponent(id)}/closed`);
+
+export type MemberActivityKind = "COMMUNITY" | "LIKE" | "MARKET" | "GATHER" | "CHAT" | "REVIEW" | "EXAM" | "CLUB" | "SAVE" | "REPORT" | "CREDIT" | "PAYMENT" | "QUESTION";
 /** 학생이 한 일 하나. title은 대상, content는 학생이 쓴 글이고, roomId는 채팅일 때만 있다. deletedAt, targetId, files는 학생이 지운 것에만 있다 */
 export type MemberActivity = { kind: MemberActivityKind; at: string; memberId: string; studentId: string; name: string; action: string; title: string; detail: string | null; content: string | null; roomId: string | null; deletedAt: string | null; targetId: string | null; files: (Attachment & { url: string })[] };
 /** memberId가 없으면 모든 학생이 최근 30일 동안 한 일이다. deletedOnly면 학생이 지운 것만 온다 */
