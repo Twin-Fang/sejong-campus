@@ -34,6 +34,7 @@ public class SecurityConfig {
       PATHS.matcher(HttpMethod.GET, "/api/spaces/**"),
       PATHS.matcher(HttpMethod.GET, "/api/app/status"),
       PATHS.matcher(HttpMethod.GET, "/api/app/popup-notices"),
+      PATHS.matcher("/api/banners/**"),
       PATHS.matcher(HttpMethod.GET, "/api/files/public/**"),
       PATHS.matcher("/api/exam-takedowns/**"),
       PATHS.matcher(HttpMethod.GET, "/api/showcases/**"),
