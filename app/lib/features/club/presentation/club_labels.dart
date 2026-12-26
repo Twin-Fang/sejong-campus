@@ -10,10 +10,9 @@ import '../domain/entities/club_office.dart';
 String recruitLabel(ClubRecruit recruit) => switch (recruit.status) {
   RecruitStatus.upcoming => '${recruitStart(recruit)}부터 모집해요',
   RecruitStatus.closed => '마감됐어요',
-  RecruitStatus.open => switch (recruit.lastDay) {
+  RecruitStatus.open => switch (recruit.endsOn) {
     null => '언제든 지원할 수 있어요',
-    final day when daysLeft(day) == 0 && recruit.endsTime != null && recruit.endsTime != '00:00' =>
-      '오늘 ${recruit.endsTime}까지예요',
+    final day when daysLeft(day) == 0 && recruit.endsTime != null => '오늘 ${recruit.endsTime}까지예요',
     final day => leftLabel(day),
   },
 };
@@ -24,6 +23,18 @@ String recruitStart(RecruitPeriod it) =>
 
 /// "1월 3일 18:00", 시각이 없는 글은 "1월 3일".
 String recruitEnd(DateTime endsOn, String? endsTime) => [monthDay(endsOn), ?endsTime].join(' ');
+
+/// "1월 5일 00:00".
+String turnTime(DateTime at) => '${monthDay(seoulTime(at))} ${clockText(at)}';
+
+/// 가입 신청 받기의 지금 상태를 풀어 쓴다. 운영진([isStaff])은 켜거나 기한을 늘릴 수 없어 방법을 빼고 적는다.
+String acceptingAbout(ClubInvite invite, {bool isStaff = false}) {
+  final changesAt = invite.changesAt;
+  if (invite.isAccepting) return changesAt == null ? '직접 끌 때까지 신청을 받아요.' : '모집 기간에 맞춰 저절로 켜지고 꺼져요.';
+  if (changesAt != null) return '${turnTime(changesAt)}에 저절로 켜져요.';
+  if (!invite.isEnded) return '켜면 같은 링크로 다시 받을 수 있어요.';
+  return '지금 열린 모집이 없어서 꺼져 있어요.${isStaff ? '' : ' 기한을 늘리거나 직접 켜면 다시 받아요.'}';
+}
 
 /// 붙여 넣은 글에서 학번을 나눈다. 줄, 쉼표, 띄어쓰기로 나눈 것을 모두 받는다.
 List<String> studentIdsOf(String text) => {...text.split(RegExp(r'[\s,;]+')).where((id) => id.isNotEmpty)}.toList();
@@ -37,7 +48,7 @@ List<String> addedLines(ClubMembersAdded result) => [
 
 /// 마감이 사흘 안으로 남아 눈에 띄게 보일 모집인지.
 bool isClosingSoon(ClubRecruit recruit) =>
-    recruit.status == RecruitStatus.open && recruit.endsOn != null && daysLeft(recruit.lastDay!) <= 3;
+    recruit.status == RecruitStatus.open && recruit.endsOn != null && daysLeft(recruit.endsOn!) <= 3;
 
 /// 모집 기간: "12월 20일 ~ 12월 28일 18:00", 끝나는 날이 없으면 "언제든 지원할 수 있어요".
 String recruitPeriod(RecruitPeriod it) =>

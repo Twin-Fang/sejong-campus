@@ -148,6 +148,7 @@ ClubInvitation clubInvitationFromJson(Map<String, dynamic> json) => (
   logo: imageFromJson(json['logo']),
   joined: json['joined'] as bool,
   isAccepting: json['accepting'] as bool,
+  opensAt: dateFromJson(json['opensAt']),
   request: switch (json['request']) {
     final Map<String, dynamic> request => (
       requestedAt: DateTime.parse(request['requestedAt'] as String),

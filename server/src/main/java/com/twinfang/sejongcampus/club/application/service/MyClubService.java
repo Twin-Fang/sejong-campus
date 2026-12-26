@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.club.application.dto.response.ClubResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.MyClubsResponse;
 import com.twinfang.sejongcampus.club.application.service.ClubAccess.Viewer;
 import com.twinfang.sejongcampus.club.core.ClubApplicationStatus;
+import com.twinfang.sejongcampus.club.core.ClubPostType;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubApplication;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubPost;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubApplicationRepository;
@@ -37,6 +38,7 @@ public class MyClubService {
   private final ClubService clubService;
   private final ClubImages clubImages;
   private final ClubAccess clubAccess;
+  private final ClubJoinSwitch joinSwitch;
 
   public MyClubsResponse getMine(UUID memberId) {
     clubMemberRepository.createCode(memberId, ClubCodes.create());
@@ -80,28 +82,44 @@ public class MyClubService {
   }
 
   public ClubResponse createPost(UUID clubId, UUID memberId, ClubPostRequest request) {
-    return createPost(clubId, clubAccess.asManager(clubId, memberId), request);
+    Viewer manager = clubAccess.asManager(clubId, memberId);
+    // 모집 글을 쓰는 것은 모집 기간을 정하는 일이라 회장과 부회장이 한다
+    if (request.type() == ClubPostType.RECRUIT) {
+      clubAccess.requireLeader(clubId, memberId);
+    }
+    return createPost(clubId, manager, request);
   }
 
   public ClubResponse updatePost(UUID clubId, UUID postId, UUID memberId, ClubPostRequest request) {
-    return updatePost(clubId, postId, clubAccess.asManager(clubId, memberId), request);
+    Viewer manager = clubAccess.asManager(clubId, memberId);
+    clubMemberRepository.lock(clubId);
+    ClubPost post = findPost(clubId, postId);
+    if (post.getType() == ClubPostType.RECRUIT && post.changesPeriod(request)) {
+      clubAccess.requireLeader(clubId, memberId);
+    }
+    return updatePost(clubId, postId, manager, request);
   }
 
   public void deletePost(UUID clubId, UUID postId, UUID memberId) {
     clubAccess.requireManager(clubId, memberId);
+    clubMemberRepository.lock(clubId);
+    if (findPost(clubId, postId).getType() == ClubPostType.RECRUIT) {
+      clubAccess.requireLeader(clubId, memberId);
+    }
     deletePost(clubId, postId);
   }
 
   // 아래는 권한을 부르는 쪽이 확인한다
   ClubResponse createPost(UUID clubId, Viewer manager, ClubPostRequest request) {
-    clubMemberRepository.keepJoinClosed(clubId);
+    clubMemberRepository.lock(clubId);
     ClubPost post = postRepository.save(new ClubPost(clubId, manager.memberId(), request));
+    joinSwitch.follow(post);
     clubImages.replace(FilePurpose.CLUB_POST_IMAGE, post.getId(), manager.memberId(), request.imageFileId());
     return clubService.getClubWithHidden(clubId);
   }
 
   ClubResponse updatePost(UUID clubId, UUID postId, Viewer manager, ClubPostRequest request) {
-    clubMemberRepository.keepJoinClosed(clubId);
+    clubMemberRepository.lock(clubId);
     ClubPost post = findPost(clubId, postId);
     if (post.getType() != request.type()) {
       throw new CustomException(ErrorCode.INVALID_REQUEST, "모집 글과 소식은 서로 바꿀 수 없어요. 새로 써 주세요.");
@@ -109,17 +127,22 @@ public class MyClubService {
     if (post.changesForm(request) && recruitApplicationRepository.existsByPostId(postId)) {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_STARTED);
     }
+    boolean periodChanged = post.changesPeriod(request);
     post.update(request);
+    if (periodChanged) {
+      joinSwitch.follow(post);
+    }
     clubImages.replace(FilePurpose.CLUB_POST_IMAGE, postId, manager.memberId(), request.imageFileId());
     return clubService.getClubWithHidden(clubId);
   }
 
   void deletePost(UUID clubId, UUID postId) {
-    clubMemberRepository.keepJoinClosed(clubId);
+    clubMemberRepository.lock(clubId);
     ClubPost post = findPost(clubId, postId);
     if (recruitApplicationRepository.existsByPostIdAndResultSentAtIsNull(postId)) {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_RESULT_FIRST);
     }
+    joinSwitch.leave(post);
     // 쓴 운영진이 이미 탈퇴했으면 남기지 않는다
     boolean keep = post.getMemberId() != null;
     clubImages.delete(FilePurpose.CLUB_POST_IMAGE, postId, keep);

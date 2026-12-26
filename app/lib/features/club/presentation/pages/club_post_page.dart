@@ -12,6 +12,7 @@ import '../../../auth/presentation/keeps_draft.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
+import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_fields.dart';
 import '../widgets/club_form.dart';
@@ -33,11 +34,22 @@ class ClubPostPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isNew = postId == 'new';
     final title = isNew ? (type == ClubPostType.recruit ? '모집 글 쓰기' : '소식 쓰기') : '글 고치기';
+    final canSetPeriod = ref.watch(myClubsProvider).value?.gradeIn(id) != ClubGrade.staff;
     return ManagedClubView(
       id: id,
       title: title,
       builder: (club) {
-        if (isNew) return _PostForm(club: club, type: type);
+        if (isNew && type == ClubPostType.recruit && !canSetPeriod) {
+          return BackScaffold(
+            title: title,
+            body: const MessageView(
+              scene: SolidScene.lost,
+              title: '모집 글은 회장과 부회장이 쓸 수 있어요',
+              message: '올라온 모집 글의 내용은 함께 고칠 수 있어요.',
+            ),
+          );
+        }
+        if (isNew) return _PostForm(club: club, type: type, canSetPeriod: canSetPeriod);
         final post = club.posts.where((it) => it.id == postId).firstOrNull;
         if (post == null) {
           return BackScaffold(
@@ -45,12 +57,20 @@ class ClubPostPage extends ConsumerWidget {
             body: const MessageView(scene: SolidScene.lost, message: '글을 찾지 못했어요. 이미 지웠을 수 있어요.'),
           );
         }
-        if (post.applyType != ClubApplyType.inApp) return _PostForm(club: club, type: post.type, initial: post);
+        if (post.applyType != ClubApplyType.inApp) {
+          return _PostForm(club: club, type: post.type, initial: post, canSetPeriod: canSetPeriod);
+        }
         // 이미 지원한 학생이 있으면 지원 방법과 질문을 바꿀 수 없어 먼저 본다
         final applications = recruitApplicationsProvider((clubId: id, id: postId));
         final async = ref.watch(applications);
         if (async.value case final found?) {
-          return _PostForm(club: club, type: post.type, initial: post, locked: found.total > 0);
+          return _PostForm(
+            club: club,
+            type: post.type,
+            initial: post,
+            locked: found.total > 0,
+            canSetPeriod: canSetPeriod,
+          );
         }
         return BackScaffold(
           title: title,
@@ -64,7 +84,13 @@ class ClubPostPage extends ConsumerWidget {
 }
 
 class _PostForm extends ConsumerStatefulWidget {
-  const _PostForm({required this.club, required this.type, this.initial, this.locked = false});
+  const _PostForm({
+    required this.club,
+    required this.type,
+    this.initial,
+    this.locked = false,
+    required this.canSetPeriod,
+  });
 
   final Club club;
   final ClubPostType type;
@@ -72,6 +98,9 @@ class _PostForm extends ConsumerStatefulWidget {
 
   /// 이미 지원한 학생이 있어 지원 방법과 질문을 바꿀 수 없다.
   final bool locked;
+
+  /// 모집 기간은 회장과 부회장만 바꾼다.
+  final bool canSetPeriod;
 
   @override
   ConsumerState<_PostForm> createState() => _PostFormState();
@@ -97,6 +126,9 @@ class _PostFormState extends ConsumerState<_PostForm>
   late List<QuestionDraft> _questions = [...?widget.initial?.questions.map(QuestionDraft.of)];
 
   bool get _isRecruit => widget.type == ClubPostType.recruit;
+
+  /// 모집 기간을 볼 수만 있는지.
+  bool get _isPeriodFixed => _isRecruit && !widget.canSetPeriod;
 
   static DateTime _today() {
     final now = seoulNow();
@@ -189,6 +221,8 @@ class _PostFormState extends ConsumerState<_PostForm>
     final id = widget.club.basics.id, repository = ref.read(clubRepositoryProvider);
     final imageId = await _image.resolve((image) => repository.uploadPostImage(image.name, image.bytes));
     final isInApp = _isRecruit && _applyType == ClubApplyType.inApp;
+    // 적어 두었던 글에 그사이 바뀐 기간이 남아 있을 수 있어, 바꿀 수 없으면 저장된 기간을 보낸다
+    final saved = _isPeriodFixed ? widget.initial?.recruit : null;
     await repository.savePost(
       id,
       widget.initial?.id,
@@ -196,10 +230,10 @@ class _PostFormState extends ConsumerState<_PostForm>
         type: widget.type,
         title: _title.text.trim(),
         content: _content.text.trim(),
-        startsOn: _startsOn,
-        endsOn: _always ? null : _endsOn,
-        startsTime: _isRecruit ? _startsTime : null,
-        endsTime: _isRecruit && !_always ? _endsTime : null,
+        startsOn: saved == null ? _startsOn : saved.startsOn,
+        endsOn: saved == null ? (_always ? null : _endsOn) : saved.endsOn,
+        startsTime: saved == null ? (_isRecruit ? _startsTime : null) : saved.startsTime,
+        endsTime: saved == null ? (_isRecruit && !_always ? _endsTime : null) : saved.endsTime,
         target: _isRecruit ? _target.text.trim() : '',
         applyMethod: _isRecruit && !isInApp ? _applyMethod.text.trim() : '',
         linkUrl: _link,
@@ -225,30 +259,10 @@ class _PostFormState extends ConsumerState<_PostForm>
       children: [
         ClubNote('${widget.club.basics.name} 이름으로 올라가고 누구나 볼 수 있어요.'),
         AppTextField(label: '제목', controller: _title, maxLength: 60, onChanged: redraw),
-        DayField(
-          label: _isRecruit ? '시작하는 날' : '열리는 날 (없어도 돼요)',
-          day: _startsOn,
-          onChanged: (day) => setState(() {
-            _startsOn = day;
-            // 끝나는 날이 앞서게 되면 다시 고르게 비운다
-            if (day != null && (_endsOn?.isBefore(day) ?? false)) _endsOn = null;
-          }),
-          clearable: !_isRecruit,
-        ),
-        if (_isRecruit)
-          ClockField(label: '시작하는 시각', time: _startsTime, onChanged: (time) => setState(() => _startsTime = time)),
-        if (!_always)
-          DayField(
-            label: _isRecruit ? '끝나는 날' : '끝나는 날 (없어도 돼요)',
-            day: _endsOn,
-            // 시작하는 날보다 앞은 고를 수 없다
-            firstDay: _startsOn,
-            onChanged: (day) => setState(() => _endsOn = day),
-            clearable: !_isRecruit,
-          ),
-        if (_isRecruit && !_always)
-          ClockField(label: '끝나는 시각', time: _endsTime, onChanged: (time) => setState(() => _endsTime = time)),
-        if (_isEndWrong) const ClubFieldError('끝나는 때를 시작하는 때보다 늦게 골라 주세요.'),
+        if (_isPeriodFixed) ...[
+          ClubNote('모집 기간: ${recruitPeriod(widget.initial!.recruit!)}\n모집 기간은 회장과 부회장이 바꿀 수 있어요.'),
+        ] else
+          ..._periodFields(),
         if (_isRecruit) ..._recruitFields(),
         if (!_isRecruit || _byLink)
           AppTextField(
@@ -272,14 +286,42 @@ class _PostFormState extends ConsumerState<_PostForm>
     );
   }
 
-  List<Widget> _recruitFields() => [
-    AppSwitchRow(
-      label: '언제든 지원할 수 있어요',
-      description: '끄고 끝나는 날을 고르면 마감을 알려 드려요',
-      padding: EdgeInsets.zero,
-      value: _always,
-      onChanged: (always) => setState(() => _always = always),
+  List<Widget> _periodFields() => [
+    DayField(
+      label: _isRecruit ? '시작하는 날' : '열리는 날 (없어도 돼요)',
+      day: _startsOn,
+      onChanged: (day) => setState(() {
+        _startsOn = day;
+        // 끝나는 날이 앞서게 되면 다시 고르게 비운다
+        if (day != null && (_endsOn?.isBefore(day) ?? false)) _endsOn = null;
+      }),
+      clearable: !_isRecruit,
     ),
+    if (_isRecruit)
+      ClockField(label: '시작하는 시각', time: _startsTime, onChanged: (time) => setState(() => _startsTime = time)),
+    if (!_always)
+      DayField(
+        label: _isRecruit ? '끝나는 날' : '끝나는 날 (없어도 돼요)',
+        day: _endsOn,
+        // 시작하는 날보다 앞은 고를 수 없다
+        firstDay: _startsOn,
+        onChanged: (day) => setState(() => _endsOn = day),
+        clearable: !_isRecruit,
+      ),
+    if (_isRecruit && !_always)
+      ClockField(label: '끝나는 시각', time: _endsTime, onChanged: (time) => setState(() => _endsTime = time)),
+    if (_isEndWrong) const ClubFieldError('끝나는 때를 시작하는 때보다 늦게 골라 주세요.'),
+  ];
+
+  List<Widget> _recruitFields() => [
+    if (!_isPeriodFixed)
+      AppSwitchRow(
+        label: '언제든 지원할 수 있어요',
+        description: '끄고 끝나는 날을 고르면 마감을 알려 드려요',
+        padding: EdgeInsets.zero,
+        value: _always,
+        onChanged: (always) => setState(() => _always = always),
+      ),
     AppTextField(label: '대상 (없어도 돼요)', hint: '세종대 재학생 누구나', controller: _target, maxLength: 100, onChanged: redraw),
     ClubLocked(
       locked: widget.locked,
