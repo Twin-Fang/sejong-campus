@@ -4,7 +4,7 @@ import { Badge, Button, Modal, Paper, Table, TextInput } from "@mantine/core";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import { closeGameRoom, getAdminGameRoom } from "@/lib/api";
+import { closeGameRoom, dismissGameReports, getAdminGameRoom } from "@/lib/api";
 import { GAME_INFO, resultLine } from "@/lib/game";
 import { refreshPending } from "../../AdminNav";
 import { useAct } from "../../clubs/useAct";
@@ -28,6 +28,11 @@ export default function AdminGameRoomPage() {
     refreshPending();
     await reload();
   }
+  async function dismiss() {
+    await act(() => dismissGameReports(id), "문제없음으로 뒀어요");
+    refreshPending();
+    await reload();
+  }
   return (
     <>
       <Link href="/admin/games" className={s.back}>미니게임으로</Link>
@@ -42,7 +47,8 @@ export default function AdminGameRoomPage() {
       </Paper>
       <Paper withBorder component="section" className={s.panel}>
         <h2>받은 신고 {reports.length}건</h2>
-        {reports.length ? <ul className={s.list}>{reports.map((it, i) => <li key={i}><strong>{REASONS[it.reason]}</strong>{it.detail ? <p>{it.detail}</p> : null}<p className={s.meta}>신고한 학생 {it.studentId} {it.studentName} · {fullTime(it.createdAt)}</p></li>)}</ul> : <p className={s.empty}>받은 신고가 없어요</p>}
+        {reports.length ? <ul className={s.list}>{reports.map((it, i) => <li key={i}><strong>{REASONS[it.reason]}</strong> {it.handledAt ? null : <Badge color="orange">처리 전</Badge>}{it.detail ? <p>{it.detail}</p> : null}<p className={s.meta}>신고한 학생 {it.studentId} {it.studentName} · {fullTime(it.createdAt)}{it.handledAt ? ` · ${it.handledBy} 님이 ${fullTime(it.handledAt)}에 처리했어요` : ""}</p></li>)}</ul> : <p className={s.empty}>받은 신고가 없어요</p>}
+        {room.openReportCount ? <Button variant="default" disabled={busy} onClick={() => void dismiss()}>문제없음</Button> : null}
       </Paper>
       <Paper withBorder component="section" className={s.panel}>
         <h2>방에서 쓴 이름</h2>

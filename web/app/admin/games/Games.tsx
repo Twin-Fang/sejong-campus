@@ -54,7 +54,7 @@ export function Games() {
                   {rooms.data.map((it) => (
                     <Table.Tr key={it.id}>
                       <Table.Td className={s.text}><Link href={`/admin/games/${it.id}`}>{it.name}</Link> {it.code}</Table.Td><Table.Td>{it.studentId ? `${it.studentId} ${it.studentName}` : "탈퇴한 학생"}</Table.Td><Table.Td>{GAME_INFO[it.game].name}</Table.Td>
-                      <Table.Td>{it.participantCount}명{it.watcherCount ? ` · 구경 ${it.watcherCount}명` : ""}</Table.Td><Table.Td>{it.reportCount ? <Badge color="orange">{it.reportCount}건</Badge> : "–"}</Table.Td>
+                      <Table.Td>{it.participantCount}명{it.watcherCount ? ` · 구경 ${it.watcherCount}명` : ""}</Table.Td><Table.Td>{it.openReportCount ? <Badge color="orange">처리 전 {it.openReportCount}건</Badge> : it.reportCount ? `${it.reportCount}건 처리했어요` : "–"}</Table.Td>
                       <Table.Td><Badge color={it.closed ? "gray" : "green"}>{it.closed ? "닫혔어요" : "열려 있어요"}</Badge></Table.Td><Table.Td>{fullTime(it.createdAt)}</Table.Td>
                     </Table.Tr>
                   ))}

@@ -71,6 +71,13 @@ public class AdminGameController {
     gameService.close(id, request.reason(), admin(jwt));
   }
 
+  /** 신고를 문제없음으로 끝낸다 */
+  @PutMapping("/rooms/{id}/reports")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void dismissReports(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+    gameService.dismissReports(id, admin(jwt));
+  }
+
   @GetMapping("/actions")
   public List<AdminActionResponse> getActions() {
     return gameService.getActions();
