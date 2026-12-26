@@ -28,7 +28,7 @@ export function ApplyDock({ event: { opensAt, methodLabel, resultAt, eligibility
       {eligible ? null : <p className={s.note}>{eligibility === "DEPARTMENT" ? "이 행사는 정해진 학과만 신청할 수 있어요." : `이 행사는 ${leaveAllowed ? "재학생과 휴학생" : "재학생"}만 신청할 수 있어요.`}</p>}
       {problem && !applying ? <p className={s.problem} role="alert">{problem}</p> : null}
       <Button variant="main" className={s.apply} aria-disabled={!ready} aria-busy={applying} onClick={() => { if (ready) onApply(); }}>{label}</Button>
-      {eligible && Date.parse(opensAt) - now > ALARM_BEFORE_MS ? <Button className={s.btn} aria-pressed={alarm} disabled={saving} onClick={() => void changeAlarm()}>{alarm ? "여는 알림을 받고 있어요" : "여는 알림 받기"}</Button> : null}
+      {eligible && Date.parse(opensAt) - now > ALARM_BEFORE_MS ? <Button className={s.btn} disabled={saving} onClick={() => void changeAlarm()}>{alarm ? "여는 알림을 받고 있어요" : "여는 알림 받기"}</Button> : null}
     </>
   );
 }

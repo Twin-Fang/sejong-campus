@@ -74,6 +74,7 @@
 .form input[type="datetime-local"] { min-height: 52px; font-size: var(--font-16); appearance: none; }
 .area textarea { display: block; width: 100%; min-height: 132px; margin-top: 8px; padding: 14px 16px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); font: inherit; font-size: var(--font-16); line-height: 24px; font-weight: 500; resize: vertical; outline: 0; }
 .area textarea:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.fixed { margin: 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
 .methods button { padding: 14px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: inherit; text-align: left; cursor: pointer; }
