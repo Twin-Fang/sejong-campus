@@ -59,6 +59,70 @@
 /* 앞에 다른 덩어리가 있으면 굵은 선으로 나눈다. 곁칸은 묶음을 감싸고 있어 .section + .section에 걸리지 않는다 */
 .side + .section, .home > :not(:first-child) > .section:first-child { padding-top: 20px; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
 .filters > p { display: none; }
+/* 부원과 운영진 화면 */
+.page h1 + .note { margin-top: 6px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+.pair > * { min-height: 52px; }
+.people { margin: 0 0 12px; padding: 0; list-style: none; }
+.people li { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: var(--font-16); line-height: 24px; }
+.people small { display: block; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+/* 메뉴: 그림, 이름, 설명 */
+.menu .club { gap: 12px; }
+.menu .club strong { font-size: var(--font-17); line-height: 24px; }
+.menu svg { flex: none; color: var(--seed-color-fg-neutral-muted); }
+/* 고르는 보기. 누르는 자리가 줄 전체다 */
+.options { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; border: 0; }
+.options legend { margin-bottom: 8px; padding: 0; font-size: var(--font-16); line-height: 24px; font-weight: 700; }
+.option { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); line-height: 24px; font-weight: 600; cursor: pointer; }
+.option:has(:checked) { background: var(--seed-color-bg-brand-weak); }
+.option:has(:focus-visible) { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.option input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--seed-color-fg-brand); }
+.option span { min-width: 0; }
+.option small { display: block; font-size: var(--font-14); line-height: 20px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+/* 투표 결과. 막대는 폭 대신 배율로 채운다 */
+.bars { margin: 8px 0 0; padding: 0; list-style: none; }
+.bars > li { padding: 12px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.bars p { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: var(--font-16); line-height: 24px; font-weight: 600; }
+.bars p b { flex: none; font-variant-numeric: tabular-nums; }
+.bars i { display: block; height: 8px; margin-top: 8px; overflow: hidden; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-neutral-weak); }
+.bars i::before { content: ""; display: block; height: 100%; border-radius: inherit; background: var(--seed-color-fg-neutral-subtle); transform: scaleX(var(--part)); transform-origin: left; }
+.bars li[data-mine] i::before { background: var(--seed-color-fg-brand); }
+.bars .past { border: 0; }
+.bars .past summary { padding: 8px 0 0; font-size: var(--font-14); font-weight: 600; }
+/* 표. 좁으면 줄마다 이름과 나머지를 적은 목록이 된다 */
+.table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: var(--font-15); line-height: 22px; text-align: left; }
+.table th { padding: 10px 12px 10px 0; font-size: var(--font-14); font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
+.table td { padding: 12px 12px 12px 0; }
+.table tr { position: relative; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.table tbody tr:hover { background: var(--seed-color-bg-neutral-weak); }
+.table tbody :is(button, a) { padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
+.table tbody :is(button, a)::after { content: ""; position: absolute; inset: 0; }
+.table tbody :is(button, a):focus-visible { outline: 0; }
+.table tbody :is(button, a):focus-visible::after { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+.table .hot { font-weight: 700; }
+/* 지원서의 질문과 답 */
+.answers { margin: 0; }
+.answers div { padding: 14px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.answers dt { font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.answers dd { margin: 4px 0 0; font-size: var(--font-16); line-height: 26px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 질문 하나 */
+.question { margin-top: 16px; padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.question legend { padding: 0; font-size: var(--font-16); font-weight: 700; }
+.question > label { margin-top: 12px; }
+.choice { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.choice > label { flex: 1; min-width: 0; }
+.choice > button { flex: none; min-height: 52px; }
+.write input:is([type="datetime-local"], [type="date"]) { min-height: 52px; font-size: var(--font-16); appearance: none; }
+.link { margin: 14px 0; padding: 14px 16px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tr { display: flex; flex-wrap: wrap; column-gap: 8px; padding: 14px 0; }
+  .table td { padding: 0; color: var(--seed-color-fg-neutral-muted); }
+  .table td:empty { display: none; }
+  .table td:first-child { flex-basis: 100%; font-size: var(--font-17); line-height: 26px; color: inherit; }
+  .table td.hot { flex-basis: 100%; color: var(--seed-color-fg-brand); }
+}
 @media (min-width: 761px) {
   .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
   .featured .logo { display: none; }

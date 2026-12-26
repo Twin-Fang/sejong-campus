@@ -16,7 +16,7 @@ import { seoulDate } from "@/lib/when";
 import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
 import { ClubSkeleton } from "../ClubSkeleton";
-import { MemberLinks } from "../MemberLinks";
+import { MemberHome } from "../MemberHome";
 import { NextClubs } from "../NextClubs";
 
 const HALL = "학생회관";
@@ -32,10 +32,15 @@ function PostBody({ post }: { post: ClubPost }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- 우리 API가 준 사진이라 Next 이미지 서버를 거치지 않는다 */}
       {post.image ? <img src={post.image.url} alt={`${post.title} 포스터`} className={s.poster} loading="lazy" /> : null}
       {post.content ? <p className={s.text}>{post.content}</p> : null}
-      <Facts rows={[["대상", post.target], ["지원 방법", post.applyMethod]]} />
+      <Facts rows={[["대상", post.target], ["지원 방법", post.applyType === "IN_APP" ? null : post.applyMethod]]} />
     </>
   );
 }
+
+/** 지원서를 세종캠퍼스로 받으면 지원 화면으로, 아니면 바깥 링크로 간다 */
+const Apply = ({ clubId, post, className }: { clubId: string; post: ClubPost; className: string }) => post.applyType === "IN_APP"
+  ? <Link href={`/clubs/${clubId}/recruits/${post.id}`} className={className}>지원하러 가기</Link>
+  : <a href={post.linkUrl!} target="_blank" rel="noopener noreferrer" className={className}>지원하러 가기</a>;
 
 export default function ClubPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params), signedIn = !!useMaybeMe();
@@ -49,9 +54,10 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
   if (error) return <LoadFailed title="동아리를 불러오지 못했어요" desc={reasonOf(error)} />;
   if (!found) return <ClubSkeleton />;
   const { club, mine } = found, recruits = club.posts.filter((it) => it.type === "RECRUIT"), news = club.posts.filter((it) => it.type === "NEWS");
-  const managed = mine?.managed.some((it) => it.clubId === id);
+  const managed = !!mine?.managed.some((it) => it.clubId === id), member = managed || !!mine?.joined.some((it) => it.clubId === id);
   const live = recruits.filter((it) => it.recruitStatus !== "CLOSED"), past = recruits.filter((it) => it.recruitStatus === "CLOSED");
-  const apply = live.find((it) => it.recruitStatus === "OPEN" && it.linkUrl)?.linkUrl;
+  // 부원은 세종캠퍼스 지원서를 낼 수 없다. 받는 글이 여럿이면 아래에 붙는 버튼은 첫 글의 것이고 나머지는 글마다 둔다
+  const [apply, ...others] = live.filter((it) => it.recruitStatus === "OPEN" && (it.applyType === "IN_APP" ? !member : it.linkUrl));
   const facts: [string, ReactNode][] = [
     ["하는 일", club.activity], ["모임", club.meeting], ["회비", club.fee],
     ["방", club.room ? <>{club.room}{club.room.startsWith(HALL) ? <><br /><Link href={`/map?building=${encodeURIComponent(HALL)}`}>지도에서 보기</Link></> : null}</> : null],
@@ -65,7 +71,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
       </div>
       <div className={s.name}><ClubLogo name={club.name} logo={club.logo} large /><div><h1>{club.name}</h1><p>{divisionLabel(club.division)}분과 · {kindLabel(club.kind)}</p></div></div>
       {club.summary ? <p className={s.lead}>{club.summary}</p> : null}
-      {managed || mine?.joined.some((it) => it.clubId === id) ? <MemberLinks clubId={id}>{managed ? <Link href={`/clubs/${id}/manage`} className={ui.btn}>동아리 관리하기</Link> : null}</MemberLinks> : null}
+      {member ? <MemberHome clubId={id} managed={managed} /> : null}
       {live.map((it) => (
         <section key={it.id} className={s.section}>
           <h2>{it.title}</h2>
@@ -73,6 +79,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
             {recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn, endsOn: it.endsOn } as ClubRecruit, today)}{it.endsOn ? ` · ${periodLabel(it.startsOn, it.endsOn)}` : ""}
           </p>
           <PostBody post={it} />
+          {others.includes(it) ? <div className={s.acts}><Apply clubId={id} post={it} className={ui.btn} /></div> : null}
         </section>
       ))}
       <section className={s.section}>
@@ -95,7 +102,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
       ) : null}
       {club.sourceUrl && club.checkedOn ? <p className={s.note}>이름, 분과, 하는 일, 방은 <a href={club.sourceUrl} target="_blank" rel="noopener noreferrer">학교 페이지</a>에서 {pastDateLabel(club.checkedOn)}에 확인했어요.</p> : null}
       <NextClubs club={club} saved={mine?.saved ?? []} today={today} />
-      {apply ? <div className={s.dock}><a href={apply} target="_blank" rel="noopener noreferrer" className={`${ui.btn} ${ui.main}`}>지원하러 가기</a></div> : null}
+      {apply ? <div className={s.dock}><Apply clubId={id} post={apply} className={`${ui.btn} ${ui.main}`} /></div> : null}
     </div>
   );
 }
