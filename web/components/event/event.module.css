@@ -66,16 +66,16 @@
 .guide .note { margin: 18px 0 26px; }
 
 /* 올리기와 고치기 */
-.form { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 64px; align-items: start; margin-top: 20px; }
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 48px; align-items: start; margin-top: 20px; }
 .form > div { display: grid; gap: 26px; min-width: 0; }
 .form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .form legend, .area { padding: 0; font-size: var(--font-15); line-height: 22px; font-weight: 600; color: var(--seed-color-fg-neutral-muted); }
 .form :is(input, select):disabled { opacity: .55; }
-.form input[type="datetime-local"] { min-height: 52px; font-size: var(--font-16); appearance: none; }
+.form input[type="datetime-local"] { min-width: 0; min-height: 52px; padding-inline: 12px; font-size: var(--font-16); appearance: none; }
 .area textarea { display: block; width: 100%; min-height: 132px; margin-top: 8px; padding: 14px 16px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); font: inherit; font-size: var(--font-16); line-height: 24px; font-weight: 500; resize: vertical; outline: 0; }
 .area textarea:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
 .fixed { margin: 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
 .methods button { padding: 14px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: inherit; text-align: left; cursor: pointer; }
 .methods button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--seed-color-fg-neutral); background: var(--seed-color-bg-layer-default); }
@@ -118,6 +118,7 @@
 .done strong { display: block; font-size: var(--font-18); line-height: 26px; }
 
 @media (max-width: 1023px) and (min-width: 761px) { .lists, .detail, .won, .form, .board { column-gap: 36px; } }
+@media (max-width: 1023px) { .two:has([type="datetime-local"]) { grid-template-columns: 1fr; gap: 26px; } }
 @media (max-width: 760px) {
   .page { padding: 8px 20px 40px; }
   .lists, .won, .board { display: block; }
@@ -134,6 +135,7 @@
   .submit > button { max-width: none; }
   .guide { padding-top: 22px; }
   .form { display: flex; flex-direction: column; align-items: stretch; margin-top: 8px; }
-  .two:has([type="datetime-local"]) { grid-template-columns: 1fr; gap: 26px; }
+  .head .acts { flex-basis: 100%; }
+  .head .acts > a { flex: 1; justify-content: center; }
   .board > section + section { margin-top: 24px; padding-top: 24px; border-top: var(--thin); }
 }

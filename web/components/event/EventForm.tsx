@@ -50,7 +50,8 @@ export function EventForm({ title, submit, home, hosts, methods, initial, opened
     e.preventDefault();
     if (busy || missing) return;
     setBusy(true);
-    const [opensAt, closesAt, receiveStartsAt, receiveEndsAt] = TIMES.map((it) => toIso(draft[it]));
+    // 입력칸은 분까지만 담는다. 고치지 않은 시각은 받은 값을 그대로 보내야 서버가 바꾼 것으로 보지 않는다
+    const [opensAt, closesAt, receiveStartsAt, receiveEndsAt] = TIMES.map((it) => (initial && draft[it] === first[it] ? initial[it] : toIso(draft[it])));
     const body = { ...draft, name: name.trim(), place: place.trim(), description: description.trim() || null, capacity: Number(capacity), departments: narrow ? departments : [], opensAt, closesAt, receiveStartsAt, receiveEndsAt };
     if (!await attempt(() => onSubmit(body))) setBusy(false);
   }
