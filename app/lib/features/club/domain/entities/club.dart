@@ -85,13 +85,36 @@ enum RecruitStatus { upcoming, open, closed }
 
 typedef ClubImage = ({String id, String url});
 
-/// 모집 기간. [endsOn]이 없으면 언제든 지원할 수 있다.
-class ClubRecruit {
-  const ClubRecruit({required this.status, required this.startsOn, required this.endsOn});
+/// 모집 기간. [endsOn]이 없으면 언제든 지원할 수 있다. 시각은 "18:30" 꼴이고, 없으면 하루 전체다.
+class RecruitPeriod {
+  const RecruitPeriod({required this.startsOn, required this.startsTime, required this.endsOn, required this.endsTime});
+
+  final DateTime startsOn;
+  final String? startsTime;
+  final DateTime? endsOn;
+  final String? endsTime;
+
+  /// 지원할 수 있는 마지막 날. 0시에 마감하면 그 전날이다.
+  DateTime? get lastDay => switch (endsOn) {
+    final day? when endsTime == '00:00' => DateTime(day.year, day.month, day.day - 1),
+    final day => day,
+  };
+
+  /// 시작과 마감을 견줄 때 쓰는 글.
+  String get startKey => '${startsOn.toIso8601String().substring(0, 10)} ${startsTime ?? '00:00'}';
+  String? get endKey => endsOn == null ? null : '${endsOn!.toIso8601String().substring(0, 10)} ${endsTime ?? '24:00'}';
+}
+
+class ClubRecruit extends RecruitPeriod {
+  const ClubRecruit({
+    required this.status,
+    required super.startsOn,
+    required super.startsTime,
+    required super.endsOn,
+    required super.endsTime,
+  });
 
   final RecruitStatus status;
-  final DateTime startsOn;
-  final DateTime? endsOn;
 }
 
 /// 목록의 동아리 하나. [recruit]는 지금 모집하거나 곧 시작하는 모집이다.
@@ -127,10 +150,10 @@ class ClubSummary {
       clubs.where((club) => matches(club.recruit)).toList();
   return (
     dated: where((it) => it?.status == RecruitStatus.open && it?.endsOn != null)
-      ..sort((a, b) => a.recruit!.endsOn!.compareTo(b.recruit!.endsOn!)),
+      ..sort((a, b) => a.recruit!.endKey!.compareTo(b.recruit!.endKey!)),
     anytime: where((it) => it?.status == RecruitStatus.open && it?.endsOn == null),
     upcoming: where((it) => it?.status == RecruitStatus.upcoming)
-      ..sort((a, b) => a.recruit!.startsOn.compareTo(b.recruit!.startsOn)),
+      ..sort((a, b) => a.recruit!.startKey.compareTo(b.recruit!.startKey)),
     others: where((it) => it?.status != RecruitStatus.open && it?.status != RecruitStatus.upcoming),
   );
 }
@@ -202,6 +225,9 @@ class Club {
 
 typedef JoinedClub = ({String clubId, String name});
 
+/// 가입 승인을 기다리는 동아리.
+typedef WaitingClub = ({String clubId, String name, DateTime requestedAt});
+
 typedef ManagedClub = ({String clubId, String name, ClubGrade grade});
 
 enum ClubApplicationStatus {
@@ -220,6 +246,7 @@ class MyClubs {
   const MyClubs({
     required this.saved,
     required this.joined,
+    required this.waiting,
     required this.managed,
     required this.applications,
     required this.transferCode,
@@ -229,6 +256,7 @@ class MyClubs {
 
   /// 내가 부원인 동아리.
   final List<JoinedClub> joined;
+  final List<WaitingClub> waiting;
   final List<ManagedClub> managed;
   final List<ClubApplication> applications;
 
@@ -300,6 +328,8 @@ class ClubPostDraft {
     required this.content,
     required this.startsOn,
     required this.endsOn,
+    required this.startsTime,
+    required this.endsTime,
     required this.target,
     required this.applyMethod,
     required this.linkUrl,
@@ -313,6 +343,10 @@ class ClubPostDraft {
   final String content;
   final DateTime? startsOn;
   final DateTime? endsOn;
+
+  /// "18:30" 꼴. 모집 글에만 있다.
+  final String? startsTime;
+  final String? endsTime;
   final String target;
   final String applyMethod;
   final String linkUrl;

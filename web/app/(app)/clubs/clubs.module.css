@@ -105,6 +105,15 @@
 .answers div { padding: 14px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
 .answers dt { font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
 .answers dd { margin: 4px 0 0; font-size: var(--font-16); line-height: 26px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 가입 신청. 좁으면 버튼이 이름 아래로 내려간다 */
+.rows > .join { flex-wrap: wrap; }
+.joinActs { flex: 1 1 240px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 320px; margin-left: auto; }
+.pick { flex: 1; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.pick input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--seed-color-fg-brand); }
+.moreJoins { display: block; margin: 8px auto; }
+.whole { width: 100%; padding-block: 16px; text-align: center; }
+.reason { white-space: pre-wrap; overflow-wrap: anywhere; }
+.keep.about { width: 100%; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); text-align: left; }
 /* 행사의 참석 신청서와 참가비 */
 .label { margin: 20px 0 8px; font-size: var(--font-16); line-height: 24px; font-weight: 700; }
 .label small { font-size: var(--font-14); font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
@@ -216,6 +225,9 @@
 }
 @media (max-width: 760px) {
   .page { padding: 8px 20px 32px; }
+  .join .post { flex-basis: 100%; }
+  .joinActs { max-width: none; margin: -4px 0 14px; }
+  .pick .post { flex-basis: 0; }
   /* 머리줄의 서비스 이름과 아래 탭이 이미 말해 주어 화면 낭독기에만 들린다 */
   .page > .title, .page .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .saved { display: none; }

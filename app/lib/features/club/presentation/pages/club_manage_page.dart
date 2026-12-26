@@ -9,6 +9,7 @@ import '../../domain/entities/club_office.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_member_view.dart';
 import '../widgets/club_parts.dart';
+import '../widgets/join_requests.dart';
 
 const _listPath = 'M5 7h14M5 12h14M5 17h14';
 const _bellPath = 'M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1.500H5ZM10.500 20.500h3';
@@ -29,14 +30,14 @@ const _personPath = 'M12 5a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7M5 20a7 7 
 const _guides = 'manage/guides';
 
 const _menu = [
-  (path: 'manage/roster', icon: _listPath, label: '부원과 명부', about: '부원을 넣고 명부를 내려받아요'),
+  (path: 'manage/roster', icon: _listPath, label: '부원과 명부', about: '가입 신청과 명부를 봐요'),
   (path: 'notices', icon: _bellPath, label: '공지', about: '누가 읽었는지 봐요'),
   (path: 'events', icon: _calendarPath, label: '행사', about: '참석을 받고 다른 동아리를 초대해요'),
   (path: 'polls', icon: _barsPath, label: '투표', about: '부원의 의견을 모아요'),
   (path: 'manage/recruits', icon: _flagPath, label: '모집과 지원서', about: '모집 글을 쓰고 지원서를 봐요'),
   (path: 'manage/managers', icon: _peoplePath, label: '운영진', about: '회장, 부회장, 운영진을 봐요'),
   (path: _guides, icon: _bellPath, label: '세종캠퍼스 안내', about: '세종캠퍼스가 보낸 안내를 다시 봐요'),
-  (path: 'manage/invite', icon: _linkPath, label: '초대 링크', about: '링크로 부원을 받아요'),
+  (path: 'manage/invite', icon: _linkPath, label: '초대 링크', about: '링크로 가입 신청을 받아요'),
   (path: 'manage/posts', icon: _penPath, label: '소개와 소식', about: '누구나 보는 글을 고쳐요'),
   (path: 'rooms', icon: _chatPath, label: '채팅방', about: '부원과 이야기하는 방을 만들어요'),
   (path: 'manage/transfer', icon: _personPath, label: '다음 운영진에게 넘기기', about: '내가 맡은 일을 넘겨요'),
@@ -58,12 +59,18 @@ class ClubManagePage extends ConsumerWidget {
 
   List<Widget> _content(BuildContext context, ClubManageTasks tasks, ClubGrade? grade) {
     void open(String path) => context.push('/clubs/$id/$path');
-    final (:name, :memberCount, :corrections, :unconfirmed, :recruits, :guides, :invitations) = tasks;
+    final (:name, :memberCount, :joins, :corrections, :unconfirmed, :recruits, :guides, :invitations) = tasks;
     return [
       Semantics(header: true, child: Text(keepWords('$name 관리'), style: Theme.of(context).textTheme.headlineMedium)),
       ClubNote('$memberCount명이 함께하고 있어요'),
-      if (corrections > 0 || unconfirmed > 0 || recruits.isNotEmpty || invitations.isNotEmpty || guides.isNotEmpty) ...[
+      if (joins > 0 ||
+          corrections > 0 ||
+          unconfirmed > 0 ||
+          recruits.isNotEmpty ||
+          invitations.isNotEmpty ||
+          guides.isNotEmpty) ...[
         const ClubHeading('지금 할 일'),
+        if (joins > 0) JoinRequestsRow(count: joins, grade: grade, onTap: () => open('manage/roster')),
         for (final guide in guides)
           ClubTapRow(
             title: guide.title,

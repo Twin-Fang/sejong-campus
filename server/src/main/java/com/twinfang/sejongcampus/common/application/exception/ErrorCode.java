@@ -122,6 +122,8 @@ public enum ErrorCode {
   CLUB_PRESIDENT_ONLY(HttpStatus.FORBIDDEN, "회장만 할 수 있어요."),
   CLUB_PRESIDENT_CANNOT_LEAVE(HttpStatus.CONFLICT, "지금 회장이에요. 다른 사람에게 회장을 넘긴 뒤에 그만둘 수 있어요."),
   CLUB_INVITE_EXPIRED(HttpStatus.GONE, "지금은 쓸 수 없는 초대 링크예요. 동아리 운영진에게 새 링크를 받아 주세요."),
+  CLUB_JOIN_CLOSED(HttpStatus.CONFLICT, "지금은 가입 신청을 받지 않아요. 다시 받기 시작하면 같은 링크로 신청할 수 있어요."),
+  CLUB_JOIN_HANDLED(HttpStatus.CONFLICT, "이미 처리했거나 취소한 신청이에요. 화면을 새로 고쳐 주세요."),
   CLUB_ROSTER_ALREADY_ASKED(HttpStatus.CONFLICT, "오늘은 이미 알렸어요. 내일 다시 보낼 수 있어요."),
   CLUB_ALREADY_REMINDED(HttpStatus.CONFLICT, "오늘은 이미 다시 알렸어요. 내일 다시 보낼 수 있어요."),
   CLUB_ANSWER_CLOSED(HttpStatus.CONFLICT, "답을 받는 시간이 끝났어요. 바꿀 일이 있으면 운영진에게 알려 주세요."),

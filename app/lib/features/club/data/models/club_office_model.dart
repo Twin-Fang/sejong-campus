@@ -76,8 +76,12 @@ RecruitApplications recruitApplicationsFromJson(Map<String, dynamic> json) {
   return (
     postId: json['postId'] as String,
     title: json['title'] as String,
-    startsOn: dateFromJson(json['startsOn'])!,
-    endsOn: dateFromJson(json['endsOn']),
+    period: RecruitPeriod(
+      startsOn: dateFromJson(json['startsOn'])!,
+      startsTime: json['startsTime'] as String?,
+      endsOn: dateFromJson(json['endsOn']),
+      endsTime: json['endsTime'] as String?,
+    ),
     total: summary['total'] as int,
     undecided: summary['undecided'] as int,
     readyAccepted: summary['readyAccepted'] as int,
@@ -96,11 +100,7 @@ RecruitForm recruitFormFromJson(Map<String, dynamic> json) {
   return (
     clubName: json['clubName'] as String,
     title: json['title'] as String,
-    recruit: ClubRecruit(
-      status: recruitStatusFromJson(json['recruitStatus']),
-      startsOn: dateFromJson(json['startsOn'])!,
-      endsOn: dateFromJson(json['endsOn']),
-    ),
+    recruit: recruitFromJson(json['recruitStatus'], json),
     questions: [for (final row in json['questions'] as List) questionFromJson(row as Map<String, dynamic>)],
     applicant: (
       studentId: applicant['studentId'] as String,
@@ -122,12 +122,35 @@ RecruitForm recruitFormFromJson(Map<String, dynamic> json) {
   );
 }
 
+/// 서버의 ClubInviteResponse.
+ClubInvite clubInviteFromJson(Map<String, dynamic> json) =>
+    (path: json['path'] as String?, isAccepting: json['closedBy'] == null, isEnded: json['closedBy'] == 'RECRUIT_END');
+
+/// 서버의 ClubJoinRequestsResponse.
+ClubJoinRequests clubJoinRequestsFromJson(Map<String, dynamic> json) => (
+  isAccepting: json['accepting'] as bool,
+  rejectReason: json['rejectReason'] as String,
+  requests: [
+    for (final row in (json['requests'] as List).cast<Map<String, dynamic>>())
+      (
+        id: row['id'] as String,
+        studentId: row['studentId'] as String,
+        name: row['name'] as String,
+        major: row['major'] as String?,
+        requestedAt: DateTime.parse(row['requestedAt'] as String),
+      ),
+  ],
+);
+
 /// 서버의 MyRecruitResponse.
 MyRecruit myRecruitFromJson(Map<String, dynamic> json) => (
   clubId: json['clubId'] as String,
   clubName: json['clubName'] as String,
   postId: json['postId'] as String,
   title: json['title'] as String,
+  isClosed: recruitStatusFromJson(json['recruitStatus']) == RecruitStatus.closed,
+  endsOn: dateFromJson(json['endsOn']),
+  endsTime: json['endsTime'] as String?,
   submittedAt: DateTime.parse(json['submittedAt'] as String),
   result: _decisions[json['result']],
 );

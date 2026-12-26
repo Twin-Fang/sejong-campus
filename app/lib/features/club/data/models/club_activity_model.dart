@@ -147,6 +147,14 @@ ClubInvitation clubInvitationFromJson(Map<String, dynamic> json) => (
   name: json['name'] as String,
   logo: imageFromJson(json['logo']),
   joined: json['joined'] as bool,
+  isAccepting: json['accepting'] as bool,
+  request: switch (json['request']) {
+    final Map<String, dynamic> request => (
+      requestedAt: DateTime.parse(request['requestedAt'] as String),
+      rejectReason: request['rejectReason'] as String?,
+    ),
+    _ => null,
+  },
 );
 
 String? _instant(DateTime? at) => at?.toUtc().toIso8601String();

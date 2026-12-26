@@ -90,6 +90,8 @@ class _PostFormState extends ConsumerState<_PostForm>
   late final _image = ClubImageController(widget.initial?.image);
   late DateTime? _startsOn = widget.initial?.startsOn ?? (_isRecruit ? _today() : null);
   late DateTime? _endsOn = widget.initial?.endsOn;
+  late String _startsTime = widget.initial?.recruit?.startsTime ?? '00:00';
+  late String _endsTime = widget.initial?.recruit?.endsTime ?? '23:59';
   late bool _always = _isRecruit && widget.initial != null && widget.initial!.endsOn == null;
   late ClubApplyType _applyType = widget.initial?.applyType ?? ClubApplyType.inApp;
   late List<QuestionDraft> _questions = [...?widget.initial?.questions.map(QuestionDraft.of)];
@@ -119,6 +121,8 @@ class _PostFormState extends ConsumerState<_PostForm>
     'linkUrl': _linkUrl.text,
     'startsOn': _startsOn?.toIso8601String(),
     'endsOn': _endsOn?.toIso8601String(),
+    'startsTime': _startsTime,
+    'endsTime': _endsTime,
     'always': _always,
     'applyType': _applyType.name,
     'questions': [for (final question in _questions) question.toJson()],
@@ -139,6 +143,8 @@ class _PostFormState extends ConsumerState<_PostForm>
     }
     _startsOn = DateTime.tryParse(kept['startsOn'] as String? ?? '');
     _endsOn = DateTime.tryParse(kept['endsOn'] as String? ?? '');
+    _startsTime = kept['startsTime'] as String? ?? _startsTime;
+    _endsTime = kept['endsTime'] as String? ?? _endsTime;
     _always = kept['always']! as bool;
     _applyType = ClubApplyType.values.byName(kept['applyType']! as String);
     _questions = [for (final json in kept['questions']! as List) QuestionDraft.fromJson(json as Map<String, Object?>)];
@@ -168,7 +174,13 @@ class _PostFormState extends ConsumerState<_PostForm>
       ClubApplyType.link => _link.isNotEmpty,
       ClubApplyType.text => _applyMethod.text.trim().isNotEmpty,
     };
-    return _startsOn != null && (_always || _endsOn != null) && isApplicable;
+    return _startsOn != null && (_always || _endsOn != null) && !_isEndWrong && isApplicable;
+  }
+
+  bool get _isEndWrong {
+    final startsOn = _startsOn, endsOn = _endsOn;
+    if (!_isRecruit || _always || startsOn == null || endsOn == null) return false;
+    return daysLeft(endsOn, startsOn) <= 0 && _endsTime.compareTo(_startsTime) <= 0;
   }
 
   bool get _isLinkWrong => _link.isNotEmpty && !_link.startsWith('https://');
@@ -186,6 +198,8 @@ class _PostFormState extends ConsumerState<_PostForm>
         content: _content.text.trim(),
         startsOn: _startsOn,
         endsOn: _always ? null : _endsOn,
+        startsTime: _isRecruit ? _startsTime : null,
+        endsTime: _isRecruit && !_always ? _endsTime : null,
         target: _isRecruit ? _target.text.trim() : '',
         applyMethod: _isRecruit && !isInApp ? _applyMethod.text.trim() : '',
         linkUrl: _link,
@@ -221,6 +235,8 @@ class _PostFormState extends ConsumerState<_PostForm>
           }),
           clearable: !_isRecruit,
         ),
+        if (_isRecruit)
+          ClockField(label: '시작하는 시각', time: _startsTime, onChanged: (time) => setState(() => _startsTime = time)),
         if (!_always)
           DayField(
             label: _isRecruit ? '끝나는 날' : '끝나는 날 (없어도 돼요)',
@@ -230,6 +246,9 @@ class _PostFormState extends ConsumerState<_PostForm>
             onChanged: (day) => setState(() => _endsOn = day),
             clearable: !_isRecruit,
           ),
+        if (_isRecruit && !_always)
+          ClockField(label: '끝나는 시각', time: _endsTime, onChanged: (time) => setState(() => _endsTime = time)),
+        if (_isEndWrong) const ClubFieldError('끝나는 때를 시작하는 때보다 늦게 골라 주세요.'),
         if (_isRecruit) ..._recruitFields(),
         if (!_isRecruit || _byLink)
           AppTextField(

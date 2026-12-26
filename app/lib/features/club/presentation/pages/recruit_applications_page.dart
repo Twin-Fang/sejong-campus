@@ -73,7 +73,7 @@ class _RecruitApplicationsPageState extends ConsumerState<RecruitApplicationsPag
     final base = '/clubs/${widget.id}/manage';
     return [
       Semantics(header: true, child: Text(keepWords(found.title), style: Theme.of(context).textTheme.headlineMedium)),
-      ClubNote(recruitPeriod(found.startsOn, found.endsOn)),
+      ClubNote(recruitPeriod(found.period)),
       ClubNote(
         [
           '지원서 ${found.total}개',

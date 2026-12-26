@@ -18,7 +18,9 @@ function Fields({ clubId, type, old, locked = false, onDone, onClose }: Props & 
     <Form title={`${recruit ? "모집 글" : "소식"} ${old ? "고치기" : "쓰기"}`} about="동아리 이름으로 올라가고 누구나 볼 수 있어요." submit={old ? "고친 글 저장하기" : recruit ? "모집 글 올리기" : "소식 올리기"} busy={busy} ready={ready} onSubmit={() => void save()} onClose={onClose}>
       <TextInput label="제목" required maxLength={60} value={input.title} onChange={(e) => set({ title: e.target.value })} />
       <TextInput label={recruit ? "시작하는 날" : "열리는 날"} description={recruit ? undefined : "없으면 비워 두세요"} required={recruit} type="date" value={input.startsOn} onChange={(e) => set({ startsOn: e.target.value })} />
-      {input.always ? null : <TextInput label="끝나는 날" description={recruit ? undefined : "없으면 비워 두세요"} required={recruit} type="date" min={input.startsOn} error={badDates ? "끝나는 날은 시작하는 날과 같거나 뒤여야 해요." : null} value={input.endsOn} onChange={(e) => set({ endsOn: e.target.value })} />}
+      {recruit ? <TextInput label="시작하는 시각" required type="time" value={input.startsTime} onChange={(e) => set({ startsTime: e.target.value })} /> : null}
+      {input.always ? null : <TextInput label="끝나는 날" description={recruit ? undefined : "없으면 비워 두세요"} required={recruit} type="date" min={input.startsOn} error={badDates ? (recruit ? "끝나는 때는 시작하는 때보다 뒤여야 해요." : "끝나는 날은 시작하는 날과 같거나 뒤여야 해요.") : null} value={input.endsOn} onChange={(e) => set({ endsOn: e.target.value })} />}
+      {recruit && !input.always ? <TextInput label="끝나는 시각" required type="time" value={input.endsTime} onChange={(e) => set({ endsTime: e.target.value })} /> : null}
       {recruit ? (
         <>
           <Checkbox label="언제든 지원할 수 있어요" checked={input.always} onChange={(e) => set({ always: e.target.checked })} />
