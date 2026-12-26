@@ -67,7 +67,7 @@ class FeeCard extends StatelessWidget {
               label: '계좌번호 복사하기',
               excludeSemantics: true,
               onTap: () => _copy(context),
-              child: AppButton(label: '복사하기', compact: true, onPressed: () => _copy(context)),
+              child: AppLinkButton(label: '복사하기', onPressed: () => _copy(context)),
             ),
           ],
         ),

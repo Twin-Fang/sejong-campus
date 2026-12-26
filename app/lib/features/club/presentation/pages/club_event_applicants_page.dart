@@ -70,7 +70,7 @@ class _ClubEventApplicantsPageState extends ConsumerState<ClubEventApplicantsPag
       else ...[
         const SizedBox(height: AppSpace.s12),
         Text('모인 금액', style: textTheme.bodyMedium),
-        Text(wonText(found.collected), style: textTheme.headlineLarge),
+        Text(wonText(found.collected), style: textTheme.headlineMedium),
         ClubNote('${applicants.length}명 가운데 ${PaymentFilter.paid.pick(applicants).length}명이 냈어요$unanswered'),
       ],
       ClubButtons([

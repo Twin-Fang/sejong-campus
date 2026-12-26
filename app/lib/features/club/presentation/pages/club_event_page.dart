@@ -40,6 +40,17 @@ class ClubEventPage extends ConsumerStatefulWidget {
 class _ClubEventPageState extends ConsumerState<ClubEventPage> with OneRequest {
   late final _provider = clubEventProvider((clubId: widget.id, id: widget.eventId));
 
+  @override
+  void initState() {
+    super.initState();
+    // 이 행사를 연 채로 참가비 알림을 눌러 또 열면, 앞서 받은 것이 남아 있어 다시 받는다
+    if (ref.exists(_provider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.invalidate(_provider);
+      });
+    }
+  }
+
   ClubActivityRepository get _repository => ref.read(clubActivityRepositoryProvider);
 
   /// 처리하고 [done]을 알린 뒤 다시 받는다. [leaves]면 이 행사를 더 볼 수 없어 목록으로 나간다.
