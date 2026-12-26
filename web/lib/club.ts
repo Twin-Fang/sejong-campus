@@ -1,4 +1,4 @@
-import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubApplyType, type ClubDivision, type ClubEvent, type ClubEventInput, type ClubEventStatus, type ClubGrade, type ClubKind, type ClubMemberAdded, type ClubPoll, type ClubPollInput, type ClubPost, type ClubPostInput, type ClubPostType, type ClubRecruit, type ClubRoster, type ClubRosterEntry, type ClubSummary, type ClubTask, type RecruitApplication, type RecruitApplications, type RecruitDecision, type RecruitQuestionInput, type RecruitQuestionKind } from "./api";
+import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubApplyType, type ClubDivision, type ClubEvent, type ClubEventInput, type ClubEventStatus, type ClubGrade, type ClubKind, type ClubMemberAdded, type ClubPayment, type ClubPoll, type ClubPollInput, type ClubPost, type ClubPostInput, type ClubPostType, type ClubRecruit, type ClubRoster, type ClubRosterEntry, type ClubSummary, type ClubTask, type RecruitApplication, type RecruitApplications, type RecruitDecision, type RecruitQuestion, type RecruitQuestionInput, type RecruitQuestionKind } from "./api";
 import { dayText } from "./meet";
 import { leftLabel, md } from "./notice";
 import { clock, seoulDate, seoulTime } from "./when";
@@ -25,6 +25,8 @@ export const APPLY_TYPES: { value: ClubApplyType; label: string; about: string }
 export const QUESTION_KINDS: { value: RecruitQuestionKind; label: string }[] = [
   { value: "SHORT_TEXT", label: "짧은 글" }, { value: "LONG_TEXT", label: "긴 글" }, { value: "SINGLE_CHOICE", label: "하나 고르기" }, { value: "MULTIPLE_CHOICE", label: "여러 개 고르기" },
 ];
+/** 행사의 참석 신청서에서는 사진도 받는다 */
+export const EVENT_QUESTION_KINDS = [...QUESTION_KINDS, { value: "PHOTO" as const, label: "사진 올리기" }];
 export const isChoice = (kind: RecruitQuestionKind) => kind === "SINGLE_CHOICE" || kind === "MULTIPLE_CHOICE";
 export const DECISION_LABELS: Record<RecruitDecision, string> = { ACCEPTED: "합격", REJECTED: "불합격" };
 /** 지원한 학생에게 보이는 결과 */
@@ -34,11 +36,15 @@ const dayClock = (iso: string) => `${dayText(seoulDate(iso))} ${clock(iso)}`;
 /** "1월 4일 (월) 18:30 ~ 20:00" */
 export const eventTime = ({ startsAt, endsAt }: Pick<ClubEvent, "startsAt" | "endsAt">) =>
   `${dayClock(startsAt)}${endsAt ? ` ~ ${seoulDate(endsAt) === seoulDate(startsAt) ? clock(endsAt) : dayClock(endsAt)}` : ""}`;
+const applicationState = (payment: ClubPayment | null) => ({
+  UNPAID: { label: "참가비를 보내 주세요", todo: true }, AGAIN: { label: "송금 캡처를 다시 올려 주세요", todo: true }, WAITING: { label: "신청했어요 · 참가비 확인 전" }, PAID: { label: "신청했어요 · 참가비를 냈어요" }, NONE: { label: "신청했어요" },
+}[payment?.status ?? "NONE"]);
 /** 목록에서 행사의 지금 상태. todo면 내가 답할 일이 남았다 */
 export function eventState(event: ClubEvent): { label: string; todo?: boolean } {
   if (event.canceled) return { label: "취소한 행사예요" };
   if (event.status === "PENDING") return { label: "함께할지 알려 주세요", todo: true };
-  if (event.answerOpen && event.myAttending === null) return { label: "참석하는지 알려 주세요", todo: true };
+  if (event.form && event.myApplication?.submittedAt) return applicationState(event.myApplication.payment);
+  if (event.answerOpen && event.myAttending === null) return { label: event.form ? "참석 신청서를 써 주세요" : "참석하는지 알려 주세요", todo: true };
   return { label: event.myAttending === null ? "" : event.myAttending ? "참석해요" : "참석하지 않아요" };
 }
 export const pollEnd = ({ closed, closesAt }: Pick<ClubPoll, "closed" | "closesAt">) => (closed ? "마감됐어요" : closesAt ? `${dayClock(closesAt)}까지` : "마감이 따로 없어요");
@@ -55,15 +61,39 @@ export function taskRow(clubId: string, { type, id, title }: ClubTask): { title:
 export const fromInput = (value: string, old?: string | null) => (!value ? null : old && value === seoulTime(old) ? old : new Date(`${value}:00+09:00`).toISOString());
 const inputOf = (iso?: string | null) => (iso ? seoulTime(iso) : "");
 
-export const eventFields = (old?: ClubEvent) => ({ name: old?.name ?? "", place: old?.place ?? "", startsAt: inputOf(old?.startsAt), endsAt: inputOf(old?.endsAt), description: old?.description ?? "", answerable: old?.answerable ?? true, answerUntil: inputOf(old?.answerUntil) });
-type EventFields = ReturnType<typeof eventFields>;
-export function checkEvent({ name, startsAt, endsAt, answerable, answerUntil }: EventFields) {
-  const badEnd = !!startsAt && !!endsAt && endsAt <= startsAt, badUntil = answerable && !!startsAt && !!answerUntil && answerUntil > startsAt;
-  return { badEnd, badUntil, ready: !!name.trim() && !!startsAt && !badEnd && !badUntil };
+/** 참석을 받는 방법. 묻기만 하거나, 신청서로 받거나, 묻지 않는다 */
+export type EventMode = "ASK" | "FORM" | "NONE";
+export const EVENT_MODES: { value: EventMode; label: string; about: string }[] = [
+  { value: "ASK", label: "참석하는지만 묻기", about: "참석할게요, 참석하지 않아요로 답해요" }, { value: "FORM", label: "신청서로 받기", about: "질문을 만들고 참가비도 받을 수 있어요" }, { value: "NONE", label: "묻지 않기", about: "행사만 알려요" },
+];
+/** 질문의 보기는 고르는 질문이 아니어도 남겨 두었다가 보낼 때 뺀다 */
+export const toQuestionInputs = (questions: RecruitQuestion[]) => questions.map(({ content, kind, options, required }): RecruitQuestionInput => ({ content, kind, options: options.length ? options : ["", ""], required }));
+const cleanQuestions = (questions: RecruitQuestionInput[]) => questions.map((it) => ({ ...it, content: it.content.trim(), options: isChoice(it.kind) ? it.options.map((option) => option.trim()) : [] }));
+
+export function eventFields(old?: ClubEvent) {
+  const fee = old?.form?.fee;
+  return {
+    name: old?.name ?? "", place: old?.place ?? "", startsAt: inputOf(old?.startsAt), endsAt: inputOf(old?.endsAt), description: old?.description ?? "", answerUntil: inputOf(old?.answerUntil),
+    mode: (!old ? "ASK" : old.form ? "FORM" : old.answerable ? "ASK" : "NONE") as EventMode, questions: toQuestionInputs(old?.form?.questions ?? []),
+    paid: !!fee, amount: fee ? String(fee.amount) : "", bank: fee?.bank ?? "", accountNumber: fee?.accountNumber ?? "", accountHolder: fee?.accountHolder ?? "", feeUntil: inputOf(fee?.until), receipt: fee?.receipt ?? true,
+  };
 }
-export const toEventInput = ({ name, place, startsAt, endsAt, description, answerable, answerUntil }: EventFields, old?: ClubEvent): ClubEventInput => ({
+export type EventFields = ReturnType<typeof eventFields>;
+const MAX_FEE = 1_000_000;
+/** ready는 행사 칸, questionsReady는 질문, feeReady는 참가비를 모두 채웠는지다 */
+export function checkEvent({ name, startsAt, endsAt, mode, answerUntil, questions, paid, amount, bank, accountNumber, accountHolder, feeUntil }: EventFields) {
+  const badEnd = !!startsAt && !!endsAt && endsAt <= startsAt, badUntil = mode !== "NONE" && !!startsAt && !!answerUntil && answerUntil > startsAt;
+  const badAccount = !/^[\d -]*$/.test(accountNumber), badAmount = Number(amount) > MAX_FEE;
+  const feeReady = paid ? Number(amount) > 0 && !badAmount && !!bank.trim() && !!accountNumber.trim() && !badAccount && !!accountHolder.trim() && !!feeUntil : questions.length > 0;
+  return { badEnd, badUntil, badAccount, badAmount, ready: !!name.trim() && !!startsAt && !badEnd && !badUntil, questionsReady: areQuestionsReady(questions), feeReady };
+}
+export const toEventInput = ({ name, place, startsAt, endsAt, description, mode, answerUntil, ...form }: EventFields, old?: ClubEvent): ClubEventInput => ({
   name: name.trim(), place: place.trim() || null, startsAt: fromInput(startsAt, old?.startsAt)!, endsAt: fromInput(endsAt, old?.endsAt), description: description.trim() || null,
-  answerable, answerUntil: answerable ? fromInput(answerUntil, old?.answerUntil) : null,
+  answerable: mode !== "NONE", answerUntil: mode === "NONE" ? null : fromInput(answerUntil, old?.answerUntil),
+  form: mode !== "FORM" ? null : {
+    questions: cleanQuestions(form.questions),
+    fee: form.paid ? { amount: Number(form.amount), bank: form.bank.trim(), accountNumber: form.accountNumber.trim(), accountHolder: form.accountHolder.trim(), until: fromInput(form.feeUntil, old?.form?.fee?.until)!, receipt: form.receipt } : null,
+  },
 });
 
 /** 보기를 모두 채웠고 서로 다른지 */
@@ -79,7 +109,7 @@ export function postFields(type: ClubPostType, old?: ClubPost) {
   return {
     title: old?.title ?? "", content: old?.content ?? "", startsOn: old?.startsOn ?? (recruit ? seoulToday() : ""), endsOn: old?.endsOn ?? "", always: recruit && !!old && !old.endsOn, target: old?.target ?? "",
     applyType: old?.applyType ?? "IN_APP", applyMethod: old?.applyType === "IN_APP" ? "" : old?.applyMethod ?? "", linkUrl: old?.linkUrl ?? "", image: old?.image ?? null,
-    questions: old?.questions?.map(({ content, kind, options, required }): RecruitQuestionInput => ({ content, kind, options: options.length ? options : ["", ""], required })) ?? [],
+    questions: toQuestionInputs(old?.questions ?? []),
   };
 }
 type PostFields = ReturnType<typeof postFields>;
@@ -96,7 +126,7 @@ export function toPostInput(type: ClubPostType, input: PostFields): ClubPostInpu
   return {
     type, title: title.trim(), content: content.trim(), startsOn: startsOn || null, endsOn: (!always && endsOn) || null, target: recruit ? target.trim() || null : null,
     applyType: recruit ? applyType : null, applyMethod: recruit && !inApp ? applyMethod.trim() || null : null, linkUrl: linkOf(type, input) || null, imageFileId: image?.id ?? null,
-    questions: inApp ? questions.map((it) => ({ ...it, content: it.content.trim(), options: isChoice(it.kind) ? it.options.map((option) => option.trim()) : [] })) : [],
+    questions: inApp ? cleanQuestions(questions) : [],
   };
 }
 /** 목록에서 글 아래에 적는 모집 상태와 지원 방법, 소식이면 올린 날 */

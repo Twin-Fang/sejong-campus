@@ -17,7 +17,7 @@ function PollForm({ clubId, old, onDone, onClose }: { clubId: string; old?: Club
   const set = (next: Partial<typeof input>) => setInput({ ...input, ...next });
   const save = () => act(() => (old ? adminClubApi.updatePoll(clubId, old.id, toPollInput(input, old)) : adminClubApi.createPoll(clubId, toPollInput(input))), old ? "투표를 고쳤어요" : "투표를 시작했어요").then((ok) => { if (ok) onDone(); });
   return (
-    <Form title={old ? "투표 고치기" : "투표 만들기"} about={started ? "이미 고른 사람이 있어서 마감 시간만 바꿀 수 있어요." : "부원과 운영진에게만 보이고 알림이 가요."} submit={old ? "고친 투표 저장하기" : "투표 시작하기"} busy={busy} ready={!!input.question.trim() && areOptionsReady(input.options)} onSubmit={() => void save()} onClose={onClose}>
+    <Form title={old ? "투표 고치기" : "투표 만들기"} about={started ? "이미 고른 사람이 있어서 마감 시간만 바꿀 수 있어요." : "부원과 운영진에게 보이고 알림이 가요."} submit={old ? "고친 투표 저장하기" : "투표 시작하기"} busy={busy} ready={!!input.question.trim() && areOptionsReady(input.options)} onSubmit={() => void save()} onClose={onClose}>
       <TextInput label="질문" required maxLength={100} disabled={started} value={input.question} onChange={(e) => set({ question: e.target.value })} />
       <OptionInputs options={input.options} disabled={started} onChange={(options) => set({ options })} />
       <Checkbox label="여러 개 고를 수 있어요" disabled={started} checked={input.multiple} onChange={(e) => set({ multiple: e.target.checked })} />

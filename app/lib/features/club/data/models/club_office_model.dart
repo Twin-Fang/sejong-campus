@@ -1,6 +1,7 @@
 import '../../../auth/domain/entities/avatar.dart';
 import '../../domain/entities/club.dart';
 import '../../domain/entities/club_office.dart';
+import 'club_event_form_model.dart';
 import 'club_model.dart';
 
 final _decisions = {for (final decision in RecruitDecision.values) decision.code: decision};
@@ -112,10 +113,7 @@ RecruitForm recruitFormFromJson(Map<String, dynamic> json) {
     application: application == null
         ? null
         : (
-            answers: {
-              for (final row in (application['answers'] as List).cast<Map<String, dynamic>>())
-                row['questionId'] as String: (row['values'] as List).cast<String>(),
-            },
+            answers: answersFromJson(application['answers']),
             submittedAt: DateTime.parse(application['submittedAt'] as String),
             result: _decisions[application['result']],
             canEdit: application['canEdit'] as bool,

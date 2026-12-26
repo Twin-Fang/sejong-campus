@@ -23,7 +23,7 @@ function Memo({ application: { memo }, busy, onSave }: { application: RecruitApp
   return (
     <section className={s.section}>
       <h2>메모</h2>
-      <label className={m.area} style={{ marginTop: 8 }}>운영진만 볼 수 있어요<textarea rows={3} maxLength={200} value={text} onChange={(e) => setText(e.target.value)} /></label>
+      <label className={m.area} style={{ marginTop: 8 }}>지원한 학생에게는 보이지 않아요<textarea rows={3} maxLength={200} value={text} onChange={(e) => setText(e.target.value)} /></label>
       <div className={s.acts}><Button disabled={busy || text.trim() === (memo ?? "")} onClick={() => onSave(text.trim())}>메모 저장하기</Button></div>
     </section>
   );

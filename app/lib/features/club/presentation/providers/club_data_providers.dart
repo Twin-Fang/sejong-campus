@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
@@ -5,6 +7,7 @@ import '../../../review/domain/entities/course_review.dart' show Paged;
 import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../../domain/entities/club_activity.dart';
+import '../../domain/entities/club_event_form.dart';
 import '../../domain/entities/club_office.dart';
 
 final clubListProvider = FutureProvider.autoDispose<List<ClubSummary>>(
@@ -86,6 +89,22 @@ final clubEventsProvider = FutureProvider.autoDispose.family<Paged<ClubEvent>, (
 final clubEventProvider = FutureProvider.autoDispose.family<ClubEvent, ClubItemKey>((ref, key) {
   ref.watch(sessionTokenProvider);
   return ref.watch(clubActivityRepositoryProvider).getEvent(key.clubId, key.id);
+});
+
+/// 행사 하나에 신청한 사람. [ClubItemKey]의 id는 행사다.
+final clubEventApplicantsProvider = FutureProvider.autoDispose.family<ClubEventApplicants, ClubItemKey>((ref, key) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(clubEventFormRepositoryProvider).getApplicants(key.clubId, key.id);
+});
+
+final pastEventFormsProvider = FutureProvider.autoDispose.family<List<PastEventForm>, String>((ref, clubId) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(clubEventFormRepositoryProvider).getPastForms(clubId);
+});
+
+final eventPhotoProvider = FutureProvider.autoDispose.family<Uint8List, EventPhotoKey>((ref, key) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(clubEventFormRepositoryProvider).getPhoto(key);
 });
 
 final clubPollsProvider = FutureProvider.autoDispose.family<Paged<ClubPoll>, ClubPageKey>((ref, key) {

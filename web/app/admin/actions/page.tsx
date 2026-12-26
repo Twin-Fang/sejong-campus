@@ -35,6 +35,7 @@ const SITE_TYPE: Record<string, string> = {
   CLUB_INVITE_CREATE: "동아리 초대 링크를 만들었어요", CLUB_INVITE_DELETE: "동아리 초대 링크를 껐어요", CLUB_ROSTER_ASK: "동아리 명부 확인을 부탁했어요", CLUB_ROSTER_DOWNLOAD: "동아리 명부를 내려받았어요",
   CLUB_NOTICE_CREATE: "동아리 공지를 보냈어요", CLUB_NOTICE_UPDATE: "동아리 공지를 고쳤어요", CLUB_NOTICE_DELETE: "동아리 공지를 지웠어요", CLUB_NOTICE_REMIND: "동아리 공지를 다시 알렸어요",
   CLUB_EVENT_CREATE: "동아리 행사를 만들었어요", CLUB_EVENT_UPDATE: "동아리 행사를 고쳤어요", CLUB_EVENT_CANCEL: "동아리 행사를 취소했어요", CLUB_EVENT_DELETE: "동아리 행사를 지웠어요", CLUB_EVENT_REMIND: "동아리 행사를 다시 알렸어요",
+  CLUB_EVENT_FILE_VIEW: "행사 신청서의 송금 캡처나 사진을 열었어요", CLUB_EVENT_FEE_CHANGE: "행사 참가비 상태를 바꿨어요", CLUB_EVENT_APPLICATION_CANCEL: "행사 신청을 취소했어요", CLUB_EVENT_FEE_REMIND: "참가비를 내지 않은 사람에게 다시 알렸어요", CLUB_EVENT_DOWNLOAD: "행사 신청서를 엑셀로 받았어요",
   CLUB_EVENT_INVITE: "동아리 행사에 다른 동아리를 초대했어요", CLUB_EVENT_CLUB_REMOVE: "동아리 행사에서 다른 동아리를 뺐어요", CLUB_EVENT_ACCEPT: "함께 여는 행사의 초대를 받아들였어요", CLUB_EVENT_DECLINE: "함께 여는 행사의 초대를 거절했어요",
   CLUB_POLL_CREATE: "동아리 투표를 만들었어요", CLUB_POLL_UPDATE: "동아리 투표를 고쳤어요", CLUB_POLL_CLOSE: "동아리 투표를 마감했어요", CLUB_POLL_DELETE: "동아리 투표를 지웠어요", CLUB_POLL_REMIND: "동아리 투표를 다시 알렸어요",
   CLUB_GUIDE_SEND: "동아리 회장단에게 안내를 보냈어요", CLUB_GUIDE_REMIND: "동아리 회장단에게 안내를 다시 알렸어요", CLUB_GUIDE_DELETE: "동아리 회장단에게 보낸 안내를 지웠어요",

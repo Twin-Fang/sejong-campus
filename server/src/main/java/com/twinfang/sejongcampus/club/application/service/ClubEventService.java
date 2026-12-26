@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.club.application.service;
 
 import com.twinfang.sejongcampus.club.application.dto.request.ClubEventRequest;
+import com.twinfang.sejongcampus.club.application.dto.response.ClubEventFormResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubEventResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubEventResponse.Attendee;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubEventResponse.Counts;
@@ -8,6 +9,7 @@ import com.twinfang.sejongcampus.club.application.dto.response.ClubEventResponse
 import com.twinfang.sejongcampus.club.application.dto.response.ClubEventResponse.People;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubPersonResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRemindedResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.MyEventApplicationResponse;
 import com.twinfang.sejongcampus.club.application.service.ClubAccess.Viewer;
 import com.twinfang.sejongcampus.club.core.ClubEventStatus;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubEventRepository;
@@ -53,6 +55,7 @@ public class ClubEventService {
   private final ClubMemberRepository clubMemberRepository;
   private final ClubRepository clubRepository;
   private final ClubEventRepository eventRepository;
+  private final ClubEventForms eventForms;
   private final ApplicationEventPublisher eventPublisher;
 
   @Transactional(readOnly = true)
@@ -65,15 +68,16 @@ public class ClubEventService {
     return getEvent(clubId, id, clubAccess.asMember(clubId, memberId));
   }
 
-  /** 답은 바꿀 수 있고, 여러 동아리에 속해도 하나다 */
+  /** 답은 바꿀 수 있고, 여러 동아리에 속해도 하나다. 신청서로 받는 행사는 참석하지 않는다고만 답한다 */
   public void answer(UUID clubId, UUID id, UUID memberId, boolean attending) {
-    clubMemberRepository.lock(clubId);
-    clubAccess.requireMember(clubId, memberId);
-    eventRepository.lock(id);
-    EventRow event = find(clubId, id, false);
-    requireNotCanceled(event);
-    if (!event.isAnswerOpen()) {
-      throw new CustomException(ErrorCode.CLUB_ANSWER_CLOSED);
+    requireAnswerOpen(lockJoined(clubId, id, memberId));
+    if (eventForms.exists(id)) {
+      if (attending) {
+        throw new CustomException(ErrorCode.CLUB_EVENT_FORM_NEEDED);
+      }
+      if (eventForms.findMine(List.of(id), memberId).containsKey(id)) {
+        throw new CustomException(ErrorCode.CLUB_EVENT_CANCEL_APPLICATION);
+      }
     }
     eventRepository.answer(id, memberId, attending);
   }
@@ -130,6 +134,7 @@ public class ClubEventService {
   UUID create(UUID clubId, Viewer manager, ClubEventRequest request) {
     requireTimes(request, null);
     UUID id = eventRepository.create(clubId, request);
+    eventForms.create(id, request.form());
     notifyAll(clubId, id, manager, createdKey(id), CREATED, describe(request.name(), request.startsAt(), request.place()));
     return id;
   }
@@ -139,6 +144,7 @@ public class ClubEventService {
     EventRow event = lockHosted(clubId, id);
     requireNotCanceled(event);
     requireTimes(request, event);
+    eventForms.change(id, request.form());
     eventRepository.update(id, request);
     boolean moved = !ClubTimes.isSame(request.startsAt(), event.startsAt()) || !ClubTimes.isSame(request.endsAt(), event.endsAt());
     boolean replaced = !Objects.equals(request.place(), event.place());
@@ -165,6 +171,7 @@ public class ClubEventService {
     if (!event.canceled() && !event.over()) {
       throw new CustomException(ErrorCode.CLUB_EVENT_CANCEL_FIRST);
     }
+    eventForms.deleteFiles(id);
     eventRepository.delete(id);
   }
 
@@ -172,10 +179,7 @@ public class ClubEventService {
   ClubRemindedResponse remind(UUID clubId, UUID id) {
     clubMemberRepository.lock(clubId);
     EventRow event = find(clubId, id, false);
-    requireNotCanceled(event);
-    if (!event.isAnswerOpen()) {
-      throw new CustomException(ErrorCode.CLUB_ANSWER_CLOSED);
-    }
+    requireAnswerOpen(event);
     LocalDate today = LocalDate.now(ClubTimes.SEOUL);
     if (today.equals(event.remindedOn())) {
       throw new CustomException(ErrorCode.CLUB_ALREADY_REMINDED);
@@ -184,7 +188,8 @@ public class ClubEventService {
         .filter(it -> it.clubId().equals(clubId) && it.attending() == null).map(AttendeeRow::memberId).toList();
     if (!waiting.isEmpty()) {
       eventRepository.markReminded(id, clubId, today);
-      publish(waiting, clubId, id, "CLUB_EVENT_REMIND:" + id + ":" + today, findHost(id).name() + " 행사에 오는지 알려 주세요",
+      publish(waiting, clubId, id, "CLUB_EVENT_REMIND:" + id + ":" + today,
+          findHost(id).name() + (eventForms.exists(id) ? " 행사의 참석 신청서를 써 주세요" : " 행사에 오는지 알려 주세요"),
           describe(event.name(), event.startsAt(), event.place()));
     }
     return new ClubRemindedResponse(waiting.size());
@@ -267,6 +272,8 @@ public class ClubEventService {
     List<UUID> ids = events.stream().map(EventRow::id).toList();
     Map<UUID, List<EventClubRow>> clubs = eventRepository.findClubs(ids).stream().collect(Collectors.groupingBy(EventClubRow::eventId));
     Map<UUID, CountRow> counts = eventRepository.findCounts(ids).stream().collect(Collectors.toMap(CountRow::eventId, Function.identity()));
+    Map<UUID, ClubEventFormResponse> forms = eventForms.find(ids);
+    Map<UUID, MyEventApplicationResponse> mine = viewer.memberId() == null ? Map.of() : eventForms.findMine(ids, viewer.memberId());
     return events.stream().map(event -> {
       boolean counted = event.answerable() && event.status().isJoined();
       boolean hosting = viewer.manager() && event.status() == ClubEventStatus.HOST;
@@ -278,7 +285,8 @@ public class ClubEventService {
           event.canceled(), event.answerable(), event.answerUntil(), event.status().isJoined() && event.isAnswerOpen(),
           event.answerable() ? event.myAttending() : null, event.status(), shown,
           counted && count != null ? new Counts(count.total(), count.attending(), count.absent()) : null,
-          viewer.manager() ? event.remindedOn() : null, people);
+          viewer.manager() ? event.remindedOn() : null, people,
+          forms.get(event.id()), mine.get(event.id()), hosting && people != null && forms.containsKey(event.id()) ? eventForms.review(event.id()) : null);
     }).toList();
   }
 
@@ -290,13 +298,13 @@ public class ClubEventService {
         .forEach((clubId, receivers) -> publish(receivers, clubId, id, key, fullTitle, body));
   }
 
-  private void publish(List<UUID> receivers, UUID clubId, UUID id, String key, String title, String body) {
+  void publish(List<UUID> receivers, UUID clubId, UUID id, String key, String title, String body) {
     eventPublisher.publishEvent(new GroupNotificationRequested(receivers, NotificationKind.CLUB_EVENT, key, title, body,
         "/clubs/" + clubId + "/events/" + id));
   }
 
   // 여는 동아리가 맨 앞이다
-  private EventClubRow findHost(UUID id) {
+  EventClubRow findHost(UUID id) {
     return eventRepository.findClubs(List.of(id)).getFirst();
   }
 
@@ -308,7 +316,7 @@ public class ClubEventService {
     return "CLUB_EVENT_CHANGED:" + id + ":" + Instant.now().toEpochMilli();
   }
 
-  private String describe(String name, Instant startsAt, String place) {
+  String describe(String name, Instant startsAt, String place) {
     return Stream.of(name, ClubTimes.format(startsAt), place).filter(Objects::nonNull).collect(Collectors.joining(" · "));
   }
 
@@ -318,7 +326,14 @@ public class ClubEventService {
     ClubTimes.requireUpcoming(request.answerUntil(), saved == null ? null : saved.answerUntil());
   }
 
-  private void requireNotCanceled(EventRow event) {
+  void requireAnswerOpen(EventRow event) {
+    requireNotCanceled(event);
+    if (!event.isAnswerOpen()) {
+      throw new CustomException(ErrorCode.CLUB_ANSWER_CLOSED);
+    }
+  }
+
+  void requireNotCanceled(EventRow event) {
     if (event.canceled()) {
       throw new CustomException(ErrorCode.CLUB_EVENT_CANCELED);
     }
@@ -331,9 +346,21 @@ public class ClubEventService {
     }
   }
 
-  private EventRow lockHosted(UUID clubId, UUID id) {
+  /** 부원이 답하거나 신청하기 전에 부른다 */
+  EventRow lockJoined(UUID clubId, UUID id, UUID memberId) {
+    clubMemberRepository.lock(clubId);
+    clubAccess.requireMember(clubId, memberId);
+    eventRepository.lock(id);
+    return find(clubId, id, false);
+  }
+
+  EventRow lockHosted(UUID clubId, UUID id) {
     clubMemberRepository.lock(clubId);
     eventRepository.lock(id);
+    return getHosted(clubId, id);
+  }
+
+  EventRow getHosted(UUID clubId, UUID id) {
     EventRow event = find(clubId, id, true);
     if (event.status() != ClubEventStatus.HOST) {
       throw new CustomException(ErrorCode.CLUB_EVENT_HOST_ONLY);

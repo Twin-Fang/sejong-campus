@@ -1,5 +1,6 @@
 import '../../../auth/domain/entities/avatar.dart';
 import 'club.dart';
+import 'club_event_form.dart';
 
 /// 이름으로 보이는 한 사람. [name]은 "24학번 컴퓨터공학과 가나다" 꼴이다.
 typedef ClubName = ({String name, Avatar avatar});
@@ -62,6 +63,9 @@ class ClubEvent {
     required this.counts,
     required this.remindedOn,
     required this.people,
+    required this.form,
+    required this.myApplication,
+    required this.review,
   });
 
   final String id;
@@ -92,6 +96,16 @@ class ClubEvent {
 
   /// 운영진이 하나를 열 때만 있다.
   final ({List<ClubAttendee> attending, List<ClubAttendee> absent, List<ClubAttendee> unanswered})? people;
+
+  /// 있으면 신청서로 참석을 받는 행사다.
+  final ClubEventForm? form;
+  final MyEventApplication? myApplication;
+
+  /// 여는 동아리의 운영진이 하나를 열 때만 있다. locked면 신청한 사람이 있어 질문과 금액을 바꿀 수 없다.
+  final ({int applied, int waiting, bool locked})? review;
+
+  /// 신청서를 낸 채인지.
+  bool get isApplied => myApplication?.submittedAt != null;
 
   bool get isOver => !(endsAt ?? startsAt).isAfter(DateTime.now());
 
@@ -164,6 +178,9 @@ typedef ClubEventDraft = ({
   String description,
   bool answerable,
   DateTime? answerUntil,
+
+  /// 새로 만드는 질문은 id가 비어 있다.
+  ClubEventForm? form,
 });
 
 typedef ClubPollDraft = ({String question, List<String> options, bool multiple, bool anonymous, DateTime? closesAt});

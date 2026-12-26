@@ -14,7 +14,7 @@ function NoticeForm({ clubId, old, onDone, onClose }: { clubId: string; old?: Cl
   const body = { title: title.trim(), content: content.trim() };
   const save = () => act(() => (old ? adminClubApi.updateNotice(clubId, old.id, body) : adminClubApi.createNotice(clubId, body)), old ? "공지를 고쳤어요" : "공지를 보냈어요").then((ok) => { if (ok) onDone(); });
   return (
-    <Form title={old ? "공지 고치기" : "공지 쓰기"} about={old ? "고쳐도 알림을 다시 보내지 않아요." : "부원과 운영진에게만 보이고 알림이 가요."} submit={old ? "고친 공지 저장하기" : "부원에게 공지 보내기"} busy={busy} ready={!!body.title && !!body.content} onSubmit={() => void save()} onClose={onClose}>
+    <Form title={old ? "공지 고치기" : "공지 쓰기"} about={old ? "고쳐도 알림을 다시 보내지 않아요." : "부원과 운영진에게 보이고 알림이 가요."} submit={old ? "고친 공지 저장하기" : "부원에게 공지 보내기"} busy={busy} ready={!!body.title && !!body.content} onSubmit={() => void save()} onClose={onClose}>
       <TextInput label="제목" required maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
       <Textarea label="내용" required maxLength={2000} autosize minRows={6} value={content} onChange={(e) => setContent(e.target.value)} />
     </Form>

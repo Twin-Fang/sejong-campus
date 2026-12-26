@@ -85,7 +85,7 @@ class _NoticeFormState extends ConsumerState<_NoticeForm>
       isReady: _title.text.trim().isNotEmpty && _content.text.trim().isNotEmpty,
       onSubmit: _send,
       children: [
-        ClubNote(isNew ? '부원과 운영진에게만 보이고 알림이 가요.' : '고쳐도 알림을 다시 보내지 않아요.'),
+        ClubNote(isNew ? '부원과 운영진에게 보이고 알림이 가요.' : '고쳐도 알림을 다시 보내지 않아요.'),
         AppTextField(label: '제목', controller: _title, maxLength: 60, onChanged: redraw),
         ClubTextArea(label: '내용', controller: _content, maxLength: 2000, lines: 8, onChanged: redraw),
       ],

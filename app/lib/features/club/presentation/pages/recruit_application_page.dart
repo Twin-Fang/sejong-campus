@@ -132,7 +132,7 @@ class _MemoState extends ConsumerState<_Memo> with KeepsDraft<_Memo, String> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClubTextArea(
-          label: '운영진만 볼 수 있어요',
+          label: '지원한 학생에게는 보이지 않아요',
           controller: _text,
           maxLength: 200,
           lines: 3,

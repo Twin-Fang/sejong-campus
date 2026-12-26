@@ -68,6 +68,7 @@ class ClubTapRow extends StatelessWidget {
     this.state = '',
     this.isTodo = false,
     this.lead,
+    this.tail,
     this.trailing,
   });
 
@@ -77,6 +78,9 @@ class ClubTapRow extends StatelessWidget {
   final String state;
   final bool isTodo;
   final Widget? lead;
+
+  /// 화살표 앞에 놓는 짧은 글.
+  final Widget? tail;
 
   /// 화살표 대신 놓는 버튼.
   final Widget? trailing;
@@ -116,6 +120,7 @@ class ClubTapRow extends StatelessWidget {
                           ],
                         ),
                       ),
+                      ?tail,
                       if (trailing == null && onTap != null) LineIcon(_nextPath, size: 20, color: colors.fgSubtle),
                     ],
                   ),

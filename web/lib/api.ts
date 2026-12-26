@@ -407,7 +407,8 @@ export type ClubSummary = ClubBasics & { id: string; summary: string | null; log
 export type ClubPostType = "RECRUIT" | "NEWS";
 /** 지원을 받는 방법. 세종캠퍼스 지원서, 바깥 링크, 글에 적은 방법 */
 export type ClubApplyType = "IN_APP" | "LINK" | "TEXT";
-export type RecruitQuestionKind = "SHORT_TEXT" | "LONG_TEXT" | "SINGLE_CHOICE" | "MULTIPLE_CHOICE";
+/** PHOTO는 행사의 참석 신청서에만 쓰고 답은 파일의 id다 */
+export type RecruitQuestionKind = "SHORT_TEXT" | "LONG_TEXT" | "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "PHOTO";
 /** options는 고르는 질문에만 있고 나머지는 빈 목록이다 */
 export type RecruitQuestionInput = { content: string; kind: RecruitQuestionKind; options: string[]; required: boolean };
 export type RecruitQuestion = RecruitQuestionInput & { id: string };
@@ -466,16 +467,35 @@ export type ClubName = { name: string; avatar: AvatarCode };
 /** 부원에게만 보이는 공지. content는 하나를 열 때만 있고, updatedAt은 고친 적이 없으면 null이다. readCount, total, remindedOn은 운영진에게만, unread는 운영진이 하나를 열 때만 온다 */
 export type ClubNotice = { id: string; title: string; content: string | null; author: string | null; createdAt: string; updatedAt: string | null; read: boolean; readCount: number | null; total: number | null; remindedOn: string | null; unread: ClubName[] | null };
 export type ClubNoticeInput = { title: string; content: string };
+/** receipt면 송금 캡처를 받는다 */
+export type ClubEventFee = { amount: number; bank: string; accountNumber: string; accountHolder: string; until: string; receipt: boolean };
+/** 행사의 참석 신청서. fee가 null이면 참가비를 받지 않는다 */
+export type ClubEventForm = { questions: RecruitQuestion[]; fee: ClubEventFee | null };
+/** 내지 않음(확인할 캡처가 없음), 확인 전, 캡처를 다시 기다림, 냈음 */
+export type ClubPaymentStatus = "UNPAID" | "WAITING" | "AGAIN" | "PAID";
+/** reason은 캡처를 다시 올려야 하는 까닭이고, receiptId는 올린 캡처다 */
+export type ClubPayment = { status: ClubPaymentStatus; amount: number; reason: string | null; confirmedAt: string | null; receiptId: string | null };
+export type FormAnswer = { questionId: string; values: string[] };
+/** submittedAt이 null이면 운영진이 취소해 참가비 기록만 남은 것이다 */
+export type MyEventApplication = { submittedAt: string | null; answers: FormAnswer[]; payment: ClubPayment | null };
+/** 신청했음, 동아리에서 나감, 신청을 취소해 참가비 기록만 있음, 탈퇴해 이름과 참가비 기록만 있음 */
+export type ClubApplicantState = "ACTIVE" | "LEFT" | "CANCELED" | "WITHDRAWN";
+export type ClubApplicant = { id: string; state: ClubApplicantState; name: string; studentId: string | null; major: string | null; grade: string | null; avatar: AvatarCode | null; clubName: string | null; submittedAt: string | null; answers: FormAnswer[]; payment: ClubPayment | null };
+/** 여는 동아리의 운영진이 보는 신청. collected는 모인 금액, unanswered는 우리 동아리에서 답하지 않은 사람 수다 */
+export type ClubEventApplications = { eventId: string; name: string; canceled: boolean; answerOpen: boolean; form: ClubEventForm; collected: number; unanswered: number; remindedOn: string | null; feeRemindedOn: string | null; applicants: ClubApplicant[] };
+export type PastEventForm = { eventId: string; name: string; startsAt: string; questions: RecruitQuestion[] };
 /** 보고 있는 동아리가 여는 곳인지(HOST), 초대받아 답하기 전인지(PENDING), 함께하는지, 거절했는지 */
 export type ClubEventStatus = "HOST" | "PENDING" | "ACCEPTED" | "DECLINED";
 export type ClubAttendee = { person: ClubName; clubName: string };
-/** answerUntil이 null이면 시작할 때까지 답을 받는다. myAttending은 답하기 전이면 null, counts는 답을 받지 않으면 null이다. clubs는 여는 동아리가 맨 앞이다. people은 운영진이 하나를 열 때만 온다 */
+/** answerUntil이 null이면 시작할 때까지 답을 받는다. myAttending은 답하기 전이면 null, counts는 답을 받지 않으면 null이다. clubs는 여는 동아리가 맨 앞이다. people은 운영진이 하나를 열 때만 온다.
+ * form이 있으면 신청서로 참석을 받는다. review는 여는 동아리의 운영진이 하나를 열 때만 오고, locked면 신청한 사람이 있어 질문과 금액을 바꿀 수 없다 */
 export type ClubEvent = {
   id: string; name: string; place: string | null; startsAt: string; endsAt: string | null; description: string | null; canceled: boolean; answerable: boolean; answerUntil: string | null; answerOpen: boolean; myAttending: boolean | null;
   status: ClubEventStatus; clubs: { clubId: string; name: string; status: ClubEventStatus; attending: number | null }[]; counts: { total: number; attending: number; absent: number } | null; remindedOn: string | null;
   people: Record<"attending" | "absent" | "unanswered", ClubAttendee[]> | null;
+  form: ClubEventForm | null; myApplication: MyEventApplication | null; review: { applied: number; waiting: number; locked: boolean } | null;
 };
-export type ClubEventInput = { name: string; place: string | null; startsAt: string; endsAt: string | null; description: string | null; answerable: boolean; answerUntil: string | null };
+export type ClubEventInput = { name: string; place: string | null; startsAt: string; endsAt: string | null; description: string | null; answerable: boolean; answerUntil: string | null; form: { questions: RecruitQuestionInput[]; fee: ClubEventFee | null } | null };
 /** 결과를 볼 수 없으면(resultVisible) count가 null이다. voters는 하나를 열 때만 있고 익명이면 없다. people도 익명이면 운영진에게도 없다 */
 export type ClubPoll = {
   id: string; question: string; multiple: boolean; anonymous: boolean; closesAt: string | null; closed: boolean; createdAt: string; total: number; answered: number; resultVisible: boolean;
@@ -515,6 +535,17 @@ const clubApiOf = (root: string) => {
     removeEventClub: (club: string, id: string, invited: string) => request("DELETE", at(club, "events", id, "clubs", invited)),
     /** accepted가 거짓이면 거절하거나, 함께하던 행사에서 빠진다 */
     answerInvitation: (club: string, id: string, accepted: boolean) => request("PUT", at(club, "events", id, "invitation"), { accepted }),
+    /** 다시 쓸 수 있는 지난 신청서 */
+    getPastForms: (club: string) => request<PastEventForm[]>("GET", at(club, "events", "forms")),
+    getApplicants: (club: string, event: string) => request<ClubEventApplications>("GET", at(club, "events", event, "applications")),
+    applicantsFileUrl: (club: string, event: string) => `${BASE_URL}${at(club, "events", event, "applications", "download")}`,
+    /** 신청에 붙은 송금 캡처나 사진 */
+    applicantFileUrl: (club: string, event: string, id: string, file: string) => `${BASE_URL}${at(club, "events", event, "applications", id, "files", file)}`,
+    /** WAITING이면 냈다고 표시한 것을 되돌린다. reason은 AGAIN일 때 보낸다 */
+    changePayment: (club: string, event: string, id: string, status: Exclude<ClubPaymentStatus, "UNPAID">, reason?: string) => request("PUT", at(club, "events", event, "applications", id, "payment"), { status, reason: reason ?? null }),
+    cancelApplicant: (club: string, event: string, id: string) => request("DELETE", at(club, "events", event, "applications", id)),
+    /** 참가비를 내지 않은 사람에게 하루 한 번 다시 알린다 */
+    remindFee: (club: string, event: string) => request<{ reminded: number }>("POST", at(club, "events", event, "applications", "remind")),
     getPolls: (club: string, page: number) => request<Paged<ClubPoll>>("GET", `${at(club, "polls")}?page=${page}`),
     getPoll: (club: string, id: string) => request<ClubPoll>("GET", at(club, "polls", id)),
     createPoll: (club: string, body: ClubPollInput) => request<{ id: string }>("POST", at(club, "polls"), body),
@@ -587,6 +618,11 @@ export const clubLeaderApi = {
 };
 
 export const answerClubEvent = (club: string, id: string, attending: boolean) => request("PUT", `${MY_CLUBS}/${club}/events/${id}/answer`, { attending });
+/** 참석 신청서를 내거나(edit이면) 고친다. receiptId는 송금 캡처다 */
+export const sendEventForm = (club: string, id: string, body: { answers: FormAnswer[]; receiptId: string | null }, edit: boolean) => request(edit ? "PUT" : "POST", `${MY_CLUBS}/${club}/events/${id}/application`, body);
+export const cancelEventForm = (club: string, id: string) => request("DELETE", `${MY_CLUBS}/${club}/events/${id}/application`);
+/** 송금 캡처만 올리거나 바꾼다. 답하는 기한이 지나도 된다 */
+export const changeEventReceipt = (club: string, id: string, receiptId: string) => request("PUT", `${MY_CLUBS}/${club}/events/${id}/application/receipt`, { receiptId });
 /** 고른 보기 전부를 보낸다. 비어 있으면 고른 것을 취소한다 */
 export const answerClubPoll = (club: string, id: string, optionIds: string[]) => request(optionIds.length ? "PUT" : "DELETE", `${MY_CLUBS}/${club}/polls/${id}/answer`, optionIds.length ? { optionIds } : undefined);
 export const getClubHome = (club: string) => request<ClubHome>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/home`);
@@ -773,7 +809,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE" | "CLUB_EVENT_RECEIPT" | "CLUB_EVENT_PHOTO";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);

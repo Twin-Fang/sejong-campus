@@ -105,6 +105,46 @@
 .answers div { padding: 14px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
 .answers dt { font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
 .answers dd { margin: 4px 0 0; font-size: var(--font-16); line-height: 26px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 행사의 참석 신청서와 참가비 */
+.label { margin: 20px 0 8px; font-size: var(--font-16); line-height: 24px; font-weight: 700; }
+.label small { font-size: var(--font-14); font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+.fee { margin-top: 12px; padding: 16px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); }
+.fee p { margin: 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
+.fee strong { display: block; font-size: 24px; line-height: 34px; font-weight: 800; }
+.fee b { font-size: var(--font-17); line-height: 26px; color: var(--seed-color-fg-neutral); }
+.fee > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.fee button { flex: none; background: var(--seed-color-bg-layer-default); }
+.keep { margin: 14px 0 0; padding: 0 0 0 18px; font-size: var(--font-14); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.drop { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 72px; border: 0; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); font-weight: 700; color: inherit; cursor: pointer; }
+.drop:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.picked { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.thumb { display: block; max-width: 140px; max-height: 180px; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: var(--seed-radius-r3); object-fit: contain; }
+.status { margin-top: 12px; padding: 16px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); }
+.status b { font-size: var(--font-18); line-height: 26px; }
+.status p { margin: 2px 0 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.status[data-state="PAID"] { background: var(--seed-color-bg-positive-weak); }
+.status[data-state="AGAIN"] { background: var(--seed-color-bg-brand-weak); }
+.status[data-state="PAID"] b, .paid[data-state="PAID"] { color: var(--seed-color-fg-positive); }
+.status[data-state="AGAIN"] b, .paid[data-state="WAITING"] { color: var(--seed-color-fg-brand); }
+.pair > a { display: grid; place-items: center; text-align: center; text-decoration: none; }
+.pair > :only-child { grid-column: 1 / -1; }
+.sum { margin-top: 12px; }
+.sum p { margin: 0; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-muted); }
+.sum strong { display: block; font-size: 28px; line-height: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.table td.paid { font-weight: 700; white-space: nowrap; }
+.applicants th { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.applicants td { max-width: 240px; overflow-wrap: anywhere; }
+.applicants td small { display: block; font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.applicants td i { display: none; }
+.person { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.person .note { margin-top: 6px; }
+.person nav { display: flex; align-items: center; gap: 8px; }
+.person nav span { margin-right: 4px; font-size: var(--font-15); color: var(--seed-color-fg-neutral-muted); font-variant-numeric: tabular-nums; }
+.person nav a { text-decoration: none; }
+.person nav button:disabled { color: var(--seed-color-fg-disabled); cursor: default; }
+.receipt { display: grid; place-items: center; min-height: 120px; margin: 16px 0 0; padding: 16px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); font-size: var(--font-15); line-height: 22px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
+.receipt img { display: block; max-width: 100%; max-height: 60vh; }
 /* 질문 하나 */
 .question { margin-top: 16px; padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
 .question legend { padding: 0; font-size: var(--font-16); font-weight: 700; }
@@ -122,8 +162,23 @@
   .table td:empty { display: none; }
   .table td:first-child { flex-basis: 100%; font-size: var(--font-17); line-height: 26px; color: inherit; }
   .table td.hot { flex-basis: 100%; color: var(--seed-color-fg-brand); }
+  /* 신청한 사람: 캐릭터, 이름과 때, 오른쪽에 참가비. 답은 하나를 열어서 본다 */
+  .applicants tr { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; }
+  .applicants td { grid-column: 2; max-width: none; }
+  .applicants td:first-child { grid-row: 1; }
+  .applicants td i { position: absolute; left: 0; top: 50%; display: block; transform: translateY(-50%); }
+  .applicants td.paid { grid-column: 3; grid-row: 1 / span 2; color: inherit; }
+  .applicants td.paid[data-state="PAID"] { color: var(--seed-color-fg-positive); }
+  .applicants td.paid[data-state="WAITING"] { color: var(--seed-color-fg-brand); }
+  .applicants td:not(:first-child, :nth-child(2), .paid) { display: none; }
+  /* 표시하는 버튼이 캡처와 한 화면에 들어오게 한다 */
+  .receipt img { max-height: 42vh; }
+  .person nav { width: 100%; }
+  .person nav span { order: -1; flex: 1; }
 }
 @media (min-width: 761px) {
+  .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0 40px; }
+  .split > div > .section:first-child { margin-top: 16px; }
   .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
   .featured .logo { display: none; }
   .featured .club { padding: 20px 0; }

@@ -83,6 +83,12 @@ class ClubRemoteDataSource {
 
   Future<Uint8List> download(String id, String path) => getBytes(_dio, '${_managed(id)}/$path');
 
+  /// 내가 올린 비공개 파일.
+  Future<Uint8List> downloadMine(String fileId) => getBytes(_dio, '/api/files/$fileId/content');
+
+  Future<List<dynamic>> getPastForms(String id) async =>
+      (await _dio.get<List<dynamic>>('${_managed(id)}/events/forms')).data!;
+
   Future<List<dynamic>> getHomes() async => (await _dio.get<List<dynamic>>('$_mine/home')).data!;
 
   Future<List<dynamic>> getRecruits() async => (await _dio.get<List<dynamic>>('$_mine/recruits')).data!;

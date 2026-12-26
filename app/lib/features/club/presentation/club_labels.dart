@@ -3,6 +3,7 @@ import '../../meet/presentation/meet_labels.dart' show fullDay;
 import '../../notice/presentation/notice_labels.dart';
 import '../domain/entities/club.dart';
 import '../domain/entities/club_activity.dart';
+import '../domain/entities/club_event_form.dart';
 import '../domain/entities/club_office.dart';
 
 // 모집 기간을 화면 글로 바꾼다. 웹(web/lib/club.ts)과 같은 글이다.
@@ -51,8 +52,18 @@ String eventTimeText(ClubEvent event) {
 ({String label, bool isTodo}) eventState(ClubEvent event) {
   if (event.canceled) return (label: '취소한 행사예요', isTodo: false);
   if (event.status == ClubEventStatus.pending) return (label: '함께할지 알려 주세요', isTodo: true);
+  if (event.isApplied) {
+    return switch (event.myApplication?.payment?.status) {
+      ClubPaymentStatus.unpaid => (label: '참가비를 보내 주세요', isTodo: true),
+      ClubPaymentStatus.again => (label: '송금 캡처를 다시 올려 주세요', isTodo: true),
+      ClubPaymentStatus.waiting => (label: '신청했어요 · 참가비 확인 전', isTodo: false),
+      ClubPaymentStatus.paid => (label: '신청했어요 · 참가비를 냈어요', isTodo: false),
+      null => (label: '신청했어요', isTodo: false),
+    };
+  }
   return switch (event.myAttending) {
-    null => event.answerOpen ? (label: '참석하는지 알려 주세요', isTodo: true) : (label: '', isTodo: false),
+    null when event.answerOpen => (label: event.form == null ? '참석하는지 알려 주세요' : '참석 신청서를 써 주세요', isTodo: true),
+    null => (label: '', isTodo: false),
     true => (label: '참석해요', isTodo: false),
     false => (label: '참석하지 않아요', isTodo: false),
   };

@@ -22,7 +22,7 @@ export function PollForm({ clubId, old }: { clubId: string; old?: ClubPoll }) {
   }
   return (
     <ClubForm title={old ? "투표 고치기" : "투표 만들기"} submit={old ? "고친 투표 저장하기" : "투표 시작하기"} dirty={JSON.stringify(input) !== JSON.stringify(first)} ready={!!question.trim() && areOptionsReady(options)} onSubmit={save}>
-      <p className={m.tip}>{started ? "이미 고른 사람이 있어서 마감 시간만 바꿀 수 있어요." : "부원과 운영진에게만 보이고 알림이 가요."}</p>
+      <p className={m.tip}>{started ? "이미 고른 사람이 있어서 마감 시간만 바꿀 수 있어요." : "부원과 운영진에게 보이고 알림이 가요."}</p>
       <TextField label="질문" placeholder="회식은 언제가 좋아요?" maxLength={100} disabled={started} value={question} onChange={(e) => set({ question: e.target.value })} />
       <Options options={options} disabled={started} onChange={(next) => set({ options: next })} />
       <label className={s.check} style={{ marginTop: 12 }}><input type="checkbox" disabled={started} checked={multiple} onChange={(e) => set({ multiple: e.target.checked })} />여러 개 고를 수 있어요</label>

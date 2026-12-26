@@ -171,8 +171,11 @@ Map<String, dynamic> postJson(ClubPostDraft draft) => {
   'linkUrl': filled(draft.linkUrl),
   'imageFileId': draft.imageId,
   'applyType': draft.applyType?.code,
-  'questions': [
-    for (final it in draft.questions)
-      {'content': it.content, 'kind': it.kind.code, 'options': it.options, 'required': it.required},
-  ],
+  'questions': questionsJson(draft.questions),
 };
+
+/// 서버의 RecruitQuestionRequest들.
+List<Map<String, dynamic>> questionsJson(List<RecruitQuestion> questions) => [
+  for (final it in questions)
+    {'content': it.content, 'kind': it.kind.code, 'options': it.options, 'required': it.required},
+];
