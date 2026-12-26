@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.club.application.dto.response;
 
 import com.twinfang.sejongcampus.club.core.ClubAffiliation;
 import com.twinfang.sejongcampus.club.core.ClubGrade;
+import com.twinfang.sejongcampus.club.core.ClubPhone;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterRepository.RosterRow;
 import com.twinfang.sejongcampus.eligibility.core.EligibilityJudge;
 import java.time.LocalDate;
@@ -20,15 +21,15 @@ public record ClubRosterResponse(Summary summary, List<Entry> entries, List<Entr
   public record Summary(int listed, long unconfirmed, long corrections, int excluded) {
   }
 
-  /** id는 명단의 줄이다. track은 계열이다. enrollmentStatus는 본인이 확인하기 전에는 null이다. edited는 운영진이 계열과 학과를 고쳤는지다 */
+  /** id는 명단의 줄이다. track은 계열이다. enrollmentStatus는 본인이 확인하기 전에는 null이다. edited는 운영진이 계열과 학과를 고쳤는지다. phone은 본인이 아직 적지 않았으면 null이다 */
   public record Entry(UUID id, String studentId, String name, String track, String department, boolean edited, ClubGrade grade,
-      boolean confirmed, String enrollmentStatus, String correction) {
+      boolean confirmed, String enrollmentStatus, String correction, String phone) {
 
     private static Entry from(RosterRow row) {
       ClubAffiliation affiliation = affiliationOf(row);
       boolean confirmed = row.confirmedAt() != null;
       return new Entry(row.id(), row.studentId(), row.name(), affiliation.track(), affiliation.department(), row.track() != null, row.grade(),
-          confirmed, confirmed ? row.enrollmentStatus() : null, row.correction());
+          confirmed, confirmed ? row.enrollmentStatus() : null, row.correction(), ClubPhone.format(row.phone()));
     }
   }
 

@@ -486,8 +486,8 @@ export type ClubPollInput = { question: string; options: string[]; multiple: boo
 export type ClubTask = { type: /** 회장과 부회장에게만 온다 */ "GUIDE" | "ROSTER_CONFIRM" | "EVENT_INVITATION" | "EVENT_ANSWER" | "POLL_ANSWER"; id: string | null; title: string | null };
 /** 부원이 보는 첫머리. grade는 부원이면 null이다. 공지는 최근 것, 행사는 다가오는 것, 투표는 진행 중인 것 몇 개만 온다 */
 export type ClubHome = { clubId: string; name: string; grade: ClubGrade | null; memberCount: number; unreadNotices: number; tasks: ClubTask[]; notices: ClubNotice[]; events: ClubEvent[]; polls: ClubPoll[] };
-/** 명부의 한 줄. track은 계열이다. enrollmentStatus는 본인이 확인하기 전에는 null, correction은 본인이 남긴 고칠 점, edited는 운영진이 계열과 학과를 고쳤는지다 */
-export type ClubRosterEntry = { id: string; studentId: string; name: string; track: string | null; department: string | null; edited: boolean; grade: ClubGrade | null; confirmed: boolean; enrollmentStatus: string | null; correction: string | null };
+/** 명부의 한 줄. track은 계열이다. enrollmentStatus는 본인이 확인하기 전에는 null, correction은 본인이 남긴 고칠 점, edited는 운영진이 계열과 학과를 고쳤는지, phone은 본인이 아직 적지 않았으면 null이다 */
+export type ClubRosterEntry = { id: string; studentId: string; name: string; track: string | null; department: string | null; edited: boolean; grade: ClubGrade | null; confirmed: boolean; enrollmentStatus: string | null; correction: string | null; phone: string | null };
 /** excluded는 확인한 뒤 휴학, 졸업, 수료로 빠진 사람이다 */
 export type ClubRoster = { summary: { listed: number; unconfirmed: number; corrections: number; excluded: number }; entries: ClubRosterEntry[]; excluded: ClubRosterEntry[]; askedOn: string | null };
 export type RecruitDecision = "ACCEPTED" | "REJECTED";
@@ -549,7 +549,11 @@ const clubApiOf = (root: string) => {
 };
 export const clubApi = clubApiOf(MY_CLUBS);
 /** changeManager의 id는 명단의 줄이 아니라 회원이다 */
-export const adminClubApi = clubApiOf(ADMIN_CLUBS);
+export const adminClubApi = {
+  ...clubApiOf(ADMIN_CLUBS),
+  /** 비우면 지운다. 본인이 확인했는지는 그대로다 */
+  changeRosterPhone: (club: string, id: string, phone: string | null) => request("PUT", `${ADMIN_CLUBS}/${encodeURIComponent(club)}/roster/${id}/phone`, { phone }),
+};
 /** 세종캠퍼스가 회장단에게 보낸 안내. content는 하나를 열 때만 있다 */
 export type ClubGuide = { id: string; title: string; content: string | null; createdAt: string; read: boolean };
 export const getClubGuides = (club: string, page: number) => request<Paged<ClubGuide>>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/guides?page=${page}`);
@@ -589,9 +593,11 @@ export const getClubHome = (club: string) => request<ClubHome>("GET", `${MY_CLUB
 export const getClubHomes = () => request<ClubHome[]>("GET", `${MY_CLUBS}/home`);
 /** rowId가 "me"면 스스로 그만둔다 */
 export const removeClubManager = (club: string, rowId: string) => request("DELETE", `${MY_CLUBS}/${club}/managers/${rowId}`);
-export type MyClubRoster = { clubName: string; studentId: string; name: string; track: string | null; department: string | null; enrollmentStatus: string | null; confirmed: boolean; correction: string | null };
+/** suggestedPhone은 저장한 phone이 없을 때 미리 채울, 내가 다른 동아리 명부에 적은 번호다 */
+export type MyClubRoster = { clubName: string; studentId: string; name: string; track: string | null; department: string | null; enrollmentStatus: string | null; confirmed: boolean; correction: string | null; phone: string | null; suggestedPhone: string | null };
 export const getMyClubRoster = (club: string) => request<MyClubRoster>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/roster/me`);
-export const confirmClubRoster = (club: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/confirmation`);
+/** 확인한 뒤에 전화번호만 고칠 때도 부른다 */
+export const confirmClubRoster = (club: string, phone: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/confirmation`, { phone });
 export const correctClubRoster = (club: string, message: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/correction`, { message });
 /** 초대 링크를 연 학생이 들어가기 전에 보는 동아리. joined는 이미 부원이거나 운영진인지다 */
 export type ClubInvitation = { clubId: string; name: string; logo: UploadedImage | null; joined: boolean };

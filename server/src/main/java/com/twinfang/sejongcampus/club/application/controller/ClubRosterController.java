@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.club.application.controller;
 
+import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterConfirmRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterCorrectionRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterEditRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterAskedResponse;
@@ -74,10 +75,12 @@ public class ClubRosterController {
     return clubRosterService.getMine(clubId, memberId(jwt));
   }
 
+  /** 확인한 뒤에 전화번호만 고칠 때도 부른다 */
   @PutMapping("/me/confirmation")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void confirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID clubId) {
-    clubRosterService.confirm(clubId, memberId(jwt));
+  public void confirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID clubId,
+      @Valid @RequestBody ClubRosterConfirmRequest request) {
+    clubRosterService.confirm(clubId, memberId(jwt), request.phone());
   }
 
   @PutMapping("/me/correction")
