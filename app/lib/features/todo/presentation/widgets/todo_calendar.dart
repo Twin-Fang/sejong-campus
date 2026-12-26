@@ -121,6 +121,7 @@ class _TodoCalendarState extends State<TodoCalendar> with SingleTickerProviderSt
         final full = row * weeks.length;
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
           onVerticalDragStart: (details) => _start = details,
           onVerticalDragUpdate: (details) => _onDrag(details, max(full - row, row)),
           onVerticalDragEnd: _onDragEnd,
@@ -134,6 +135,8 @@ class _TodoCalendarState extends State<TodoCalendar> with SingleTickerProviderSt
               ),
               AnimatedBuilder(animation: _fold, builder: (context, _) => _days(context, weeks, row, full)),
               Semantics(
+                // 달력 전체가 이 버튼으로 읽히지 않게 나눈다
+                container: true,
                 button: true,
                 expanded: widget.isOpen,
                 label: widget.isOpen ? '한 주만 보기' : '한 달 보기',

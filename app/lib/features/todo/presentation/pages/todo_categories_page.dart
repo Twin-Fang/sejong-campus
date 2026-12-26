@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -130,6 +131,8 @@ class _TodoCategoriesPageState extends ConsumerState<TodoCategoriesPage> {
                 category: category,
                 onOpen: () => open(category),
                 onShow: isBusy ? null : (visible) => _show(setting, category, visible),
+                onUp: index == 0 ? null : () => _move(setting, index, index - 1),
+                onDown: index == categories.length - 1 ? null : () => _move(setting, index, index + 1),
                 grip: categories.length < 2
                     ? null
                     : ReorderableDragStartListener(
@@ -203,11 +206,22 @@ class _TodoCategoriesPageState extends ConsumerState<TodoCategoriesPage> {
 
 /// 분류 한 줄. 이름을 누르면 고치고, 스위치로 친구에게 보일지 고르고, 끝을 끌어 순서를 바꾼다.
 class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.category, required this.onOpen, required this.onShow, required this.grip});
+  const _CategoryRow({
+    required this.category,
+    required this.onOpen,
+    required this.onShow,
+    required this.onUp,
+    required this.onDown,
+    required this.grip,
+  });
 
   final TodoCategory category;
   final VoidCallback onOpen;
   final ValueChanged<bool>? onShow;
+
+  /// 맨 위나 맨 아래라 옮길 수 없으면 null이다.
+  final VoidCallback? onUp;
+  final VoidCallback? onDown;
   final Widget? grip;
 
   @override
@@ -220,6 +234,11 @@ class _CategoryRow extends StatelessWidget {
             child: Semantics(
               button: true,
               hint: '고치기',
+              // 화면 낭독기로는 줄을 끌 수 없다
+              customSemanticsActions: {
+                const CustomSemanticsAction(label: '위로 옮기기'): ?onUp,
+                const CustomSemanticsAction(label: '아래로 옮기기'): ?onDown,
+              },
               child: InkWell(
                 onTap: onOpen,
                 child: Padding(
@@ -244,9 +263,11 @@ class _CategoryRow extends StatelessWidget {
             ),
           ),
         ),
-        Semantics(
-          label: '${category.name}, 친구에게 보여 주기',
-          child: AppSwitch(value: category.friendsVisible, onChanged: onShow),
+        MergeSemantics(
+          child: Semantics(
+            label: '${category.name}, 친구에게 보여 주기',
+            child: AppSwitch(value: category.friendsVisible, onChanged: onShow),
+          ),
         ),
         grip ?? const SizedBox(width: AppSpace.s20),
       ],
