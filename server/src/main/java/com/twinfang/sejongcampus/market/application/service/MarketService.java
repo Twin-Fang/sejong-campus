@@ -93,11 +93,14 @@ public class MarketService {
     Detail detail = findItem(id, memberId);
     List<FileResponse> images = fileService.findByTargets(FilePurpose.MARKET_IMAGE, List.of(id)).getOrDefault(id, List.of());
     return new MarketItemResponse(detail.item(), detail.content(), detail.mine(), images,
-        detail.mine() || detail.item().type() == MarketType.MEAL ? marketItemRepository.findParticipants(id) : List.of(), detail.authorAvatar());
+        detail.mine() ? marketItemRepository.findParticipants(id) : List.of(), detail.authorAvatar());
   }
 
   // 만나서 거래하므로 누구인지 전혀 알 수 없는 익명으로는 올리지 못한다
   public UUID create(UUID memberId, MarketItemRequest request) {
+    if (request.type() == MarketType.MEAL) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "같이 먹기는 커뮤니티의 '같이 하기'로 옮겼어요. 앱을 업데이트하면 올릴 수 있어요.");
+    }
     if (request.authorDisplay() == null || request.authorDisplay() == AuthorDisplay.ANONYMOUS) {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }

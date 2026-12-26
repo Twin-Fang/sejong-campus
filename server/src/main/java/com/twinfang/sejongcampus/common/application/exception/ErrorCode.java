@@ -123,6 +123,7 @@ public enum ErrorCode {
   CLUB_RECRUIT_RESULT_SENT(HttpStatus.CONFLICT, "이미 결과를 보낸 지원서는 바꿀 수 없어요."),
   CLUB_RECRUIT_RESULT_FIRST(HttpStatus.CONFLICT, "결과를 기다리는 지원자가 있어요. 모두에게 결과를 보낸 뒤 글을 지울 수 있어요."),
   TOO_MANY_SHOWCASES(HttpStatus.BAD_REQUEST, "서비스는 10개까지 알릴 수 있어요. 쓰지 않는 서비스를 지운 뒤 다시 시도해 주세요."),
+  GATHER_FULL(HttpStatus.CONFLICT, "자리가 모두 찼어요. 남은 자리를 다시 확인해 주세요."),
   MARKET_CHAT_UNAVAILABLE(HttpStatus.FORBIDDEN, "참여하면 단체방에서 대화할 수 있어요."),
   CHAT_PEER_LEFT(HttpStatus.CONFLICT, "상대가 대화를 나가서 메시지를 보낼 수 없어요."),
   CHAT_ROOM_CLOSED(HttpStatus.CONFLICT, "닫은 채팅방이에요. 지난 대화는 볼 수 있어요."),

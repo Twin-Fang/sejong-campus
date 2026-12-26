@@ -46,6 +46,8 @@ public enum NotificationKind {
   FEED_LIKE(NotificationDomain.COMMUNITY, "내 사진의 좋아요", true),
   FEED_COMMENT(NotificationDomain.COMMUNITY, "내 사진의 댓글", true),
   FEED_REPLY(NotificationDomain.COMMUNITY, "사진에 쓴 내 댓글의 답글", true),
+  GATHER_UPDATE(NotificationDomain.COMMUNITY, "같이 하기의 지원, 참여, 선택 소식", true),
+  GATHER_SOON(NotificationDomain.COMMUNITY, "같이 하기로 만나기 30분 전", true),
   MARKET_UPDATE(NotificationDomain.MARKET, "지원, 선택, 모집 완료 소식", true),
   CHAT_MESSAGE(NotificationDomain.CHAT, "새 메시지", true),
   TEAM_INVITED(NotificationDomain.CHAT, "팀 채팅방에 초대받았을 때", true),

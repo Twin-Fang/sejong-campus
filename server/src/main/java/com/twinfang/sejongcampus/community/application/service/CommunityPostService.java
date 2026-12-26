@@ -14,6 +14,7 @@ import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryServ
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import com.twinfang.sejongcampus.gather.infrastructure.repository.GatherRepository;
 import com.twinfang.sejongcampus.labpost.infrastructure.repository.LabPostRepository;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository;
 import com.twinfang.sejongcampus.search.application.service.SimilarSearch;
@@ -34,7 +35,7 @@ public class CommunityPostService {
 
   private static final int POPULAR_COUNT = 3;
   // 가격이나 지원 방법처럼 따로 받는 값이 있어 전용 API로만 쓰는 게시판
-  private static final Set<UUID> DEDICATED_BOARD_IDS = Set.of(MarketItemRepository.BOARD_ID, LabPostRepository.BOARD_ID);
+  private static final Set<UUID> DEDICATED_BOARD_IDS = Set.of(MarketItemRepository.BOARD_ID, LabPostRepository.BOARD_ID, GatherRepository.BOARD_ID);
 
   private final CommunityPostRepository postRepository;
   private final CommunityRestrictionService restrictionService;
@@ -139,7 +140,7 @@ public class CommunityPostService {
 
   private void requireGeneralBoard(UUID boardId) {
     if (DEDICATED_BOARD_IDS.contains(boardId)) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST, "장터와 연구실 모집 글은 각 화면에서 쓰거나 고칠 수 있어요.");
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "장터, 같이 하기, 연구실 모집 글은 각 화면에서 쓰거나 고칠 수 있어요.");
     }
   }
 

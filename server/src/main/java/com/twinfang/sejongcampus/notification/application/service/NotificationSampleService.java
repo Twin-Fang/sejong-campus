@@ -81,6 +81,8 @@ public class NotificationSampleService {
       case FEED_LIKE -> new Sample("세종이 님 외 2명이 내 사진을 좋아해요", "사진을 열어 확인해 보세요.", feedPath(targets));
       case FEED_COMMENT -> new Sample("세종이 님이 내 사진에 댓글을 남겼어요", "사진을 열어 확인해 보세요.", feedPath(targets));
       case FEED_REPLY -> new Sample("세종이 님이 내 댓글에 답글을 남겼어요", "사진을 열어 확인해 보세요.", feedPath(targets));
+      case GATHER_UPDATE -> new Sample("함께할 학생이 들어왔어요", "학생회관에서 점심 먹어요", "/community/gather");
+      case GATHER_SOON -> new Sample("15:10에 택시가 떠나요", "세종대 정문 → 동서울터미널 · 정문 앞 버스 정류장", "/community/gather");
       case MARKET_UPDATE -> target("심부름에 지원한 학생이 있어요", targets.item(), "/market");
       case CHAT_MESSAGE -> new Sample("세종이 님이 메시지를 보냈어요", targets.room().map(SampleTarget::title).orElse("채팅방 이름"),
           targets.room().map(room -> "/chat/" + room.id()).orElse(null));
