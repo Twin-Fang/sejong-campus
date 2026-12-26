@@ -148,6 +148,7 @@ class _OperatorsState extends ConsumerState<_Operators> with OneRequest {
                           onTap: null,
                           trailing: leader && !operator.me
                               ? Semantics(
+                                  container: true,
                                   button: true,
                                   label: '${operator.name} 님 바꾸기',
                                   excludeSemantics: true,

@@ -234,44 +234,48 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
                 child: Padding(
                   key: _footer,
                   padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
-                  child: Column(
-                    children: [
-                      WriterRow(
-                        selected: account,
-                        onChanged: (account) => setState(() => _account = account),
-                        isDark: true,
-                      ),
-                      Row(
-                        spacing: AppSpace.s10,
-                        children: [
-                          LineIcon(audience.icon, color: AppColors.onSolid, strokeWidth: 2.2),
-                          Expanded(
-                            child: Text(
-                              audience == FeedAudience.all ? '모두에게 보여요' : '친구에게만 보여요',
-                              style: textTheme.bodyLarge?.copyWith(color: AppColors.onSolid),
+                  // 큰 글자에서도 사진이 보일 자리를 남긴다
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.6,
+                    child: Column(
+                      children: [
+                        WriterRow(
+                          selected: account,
+                          onChanged: (account) => setState(() => _account = account),
+                          isDark: true,
+                        ),
+                        Row(
+                          spacing: AppSpace.s10,
+                          children: [
+                            LineIcon(audience.icon, color: AppColors.onSolid, strokeWidth: 2.2),
+                            Expanded(
+                              child: Text(
+                                audience == FeedAudience.all ? '모두에게 보여요' : '친구에게만 보여요',
+                                style: textTheme.bodyLarge?.copyWith(color: AppColors.onSolid),
+                              ),
                             ),
-                          ),
-                          // 공식 계정의 스토리는 모두에게 보인다
-                          if (account == null)
-                            TextButton(
-                              onPressed: _pickAudience,
-                              style: TextButton.styleFrom(foregroundColor: AppColors.onSolid),
-                              child: const Text('바꾸기', semanticsLabel: '보일 사람 바꾸기'),
-                            )
-                          else
-                            const SizedBox(height: 48),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpace.s8),
-                      AppButton(
-                        label: account != null
-                            ? '${account.name} 스토리에 올리기'
-                            : hasAccounts
-                            ? '내 이름으로 올리기'
-                            : '스토리에 올리기',
-                        onPressed: _checking ? null : _submit,
-                      ),
-                    ],
+                            // 공식 계정의 스토리는 모두에게 보인다
+                            if (account == null)
+                              TextButton(
+                                onPressed: _pickAudience,
+                                style: TextButton.styleFrom(foregroundColor: AppColors.onSolid),
+                                child: const Text('바꾸기', semanticsLabel: '보일 사람 바꾸기'),
+                              )
+                            else
+                              const SizedBox(height: 48),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.s8),
+                        AppButton(
+                          label: account != null
+                              ? '${account.name} 스토리에 올리기'
+                              : hasAccounts
+                              ? '내 이름으로 올리기'
+                              : '스토리에 올리기',
+                          onPressed: _checking ? null : _submit,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

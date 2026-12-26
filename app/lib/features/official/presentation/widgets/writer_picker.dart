@@ -61,7 +61,7 @@ class _WriterSheet extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: Theme.of(context).textTheme.bodyLarge),
+                      Text(keepWords(name), style: Theme.of(context).textTheme.bodyLarge),
                       Text(about, style: Theme.of(context).textTheme.bodyMedium),
                     ],
                   ),
@@ -136,19 +136,22 @@ class WriterRow extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          account == null ? '내 이름으로 올려요' : '공식 계정으로 올려요',
+                          keepWords(account == null ? '내 이름으로 올려요' : '공식 계정으로 올려요'),
                           style: textTheme.labelSmall?.copyWith(color: ink),
                         ),
                         Text(
-                          account?.name ?? me?.name ?? '내 이름',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          keepWords(account?.name ?? me?.name ?? '내 이름'),
                           style: textTheme.bodyLarge?.copyWith(color: ink, fontWeight: AppFont.bold),
                         ),
                       ],
                     ),
                   ),
-                  Text('바꾸기', style: textTheme.labelLarge?.copyWith(color: ink)),
+                  Text(
+                    '바꾸기',
+                    // 누구 이름인지 보이는 자리를 남긴다
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                    style: textTheme.labelLarge?.copyWith(color: ink),
+                  ),
                 ],
               ),
             ),
@@ -178,6 +181,7 @@ class CommenterButton extends ConsumerWidget {
     }
 
     return Semantics(
+      container: true,
       button: true,
       label: '${account?.name ?? me?.name} 이름으로 남겨요. 누르면 바꿔요',
       excludeSemantics: true,

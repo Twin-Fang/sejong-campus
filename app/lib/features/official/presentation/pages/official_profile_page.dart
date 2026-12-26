@@ -168,7 +168,7 @@ class _ProfileState extends ConsumerState<_Profile> {
                     header: true,
                     child: OfficialName(keepWords(name), style: textTheme.headlineSmall, markSize: 20, maxLines: null),
                   ),
-                  Text('$kind · 팔로워 ${_withCommas(_account.followerCount)}명', style: textTheme.bodyMedium),
+                  Text(keepWords('$kind · 팔로워 ${_withCommas(_account.followerCount)}명'), style: textTheme.bodyMedium),
                 ],
               ),
             ),

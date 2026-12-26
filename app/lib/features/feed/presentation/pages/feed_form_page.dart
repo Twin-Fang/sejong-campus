@@ -212,7 +212,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
           writer: WriterRow(selected: account, onChanged: (account) => setState(() => _account = account)),
           onNews: _openNews,
           submit: hasAccounts
-              ? AppButton(label: '${account?.name ?? '내'} 이름으로 올리기', onPressed: _checking ? null : _submit)
+              ? AppButton(label: keepWords('${account?.name ?? '내'} 이름으로 올리기'), onPressed: _checking ? null : _submit)
               : null,
           photos: [for (final photo in _photos) PhotoThumb(photo, ratio: _ratio, size: _thumbSize)],
           content: _content,
