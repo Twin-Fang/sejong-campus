@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.notification.application.service.NotificationRe
 import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -29,7 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 class GatherNotifier {
 
   private static final Duration REMIND_BEFORE = Duration.ofMinutes(30);
-  private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("Asia/Seoul"));
+  private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+  private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm").withZone(SEOUL);
 
   private final ApplicationEventPublisher eventPublisher;
   private final GatherRepository gatherRepository;
@@ -43,8 +45,10 @@ class GatherNotifier {
     send(authorId, "JOINED:" + item.id() + ":" + memberId + round(item), "함께할 학생이 들어왔어요", item);
   }
 
-  void full(UUID authorId, GatherSummaryResponse item) {
-    send(authorId, "FULL:" + item.id() + round(item), "인원이 모두 모였어요", item);
+  // 학생이 스스로 나간 자리가 다시 차거나 글쓴이가 인원을 늘린 뒤 다시 차도 알린다. 같은 학생이 나갔다 들어오기를 되풀이하면 하루에 한 번만 알린다
+  void full(UUID authorId, GatherSummaryResponse item, UUID lastMemberId) {
+    send(authorId, "FULL:" + item.id() + ":" + lastMemberId + ":" + item.capacity() + ":" + LocalDate.now(SEOUL).toEpochDay() + round(item),
+        "인원이 모두 모였어요", item);
   }
 
   // 취소했다가 다시 지원해 고르면 또 알린다
@@ -61,9 +65,13 @@ class GatherNotifier {
             "GATHER_NOT_SELECTED:" + item.id() + round, "지원한 글이 모집을 마쳤어요", item.title(), path(item.id()))));
   }
 
-  // 내보낸 학생은 이 글에 다시 들어오지 못해 한 번뿐이다
-  void removed(UUID memberId, GatherSummaryResponse item) {
-    send(memberId, "REMOVED:" + item.id() + ":" + memberId, "글쓴이가 나를 내보냈어요. 채팅방에서도 나왔어요", item);
+  // 풀어 준 뒤에 다시 내보내면 또 알린다
+  void removed(UUID memberId, GatherSummaryResponse item, long removalId) {
+    send(memberId, "REMOVED:" + item.id() + ":" + removalId, "글쓴이가 나를 내보냈어요. 채팅방에서도 나왔어요", item);
+  }
+
+  void restored(UUID memberId, GatherSummaryResponse item, long removalId) {
+    send(memberId, "RESTORED:" + item.id() + ":" + removalId, "이제 이 글에 다시 " + (item.approval() ? "지원" : "참여") + "할 수 있어요", item);
   }
 
   /** 만나기 30분 전에 글쓴이와 함께하는 학생에게 알린다 */
