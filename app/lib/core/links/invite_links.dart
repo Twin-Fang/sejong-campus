@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'open_link.dart';
 
-/// 휴대폰에서 누른 초대 링크를 앱의 화면으로 연다. 여는 주소는 AndroidManifest.xml과 웹의 apple-app-site-association에도 있다.
+/// 휴대폰에서 누른 초대와 미니게임 방의 링크를 앱의 화면으로 연다. 여는 주소는 AndroidManifest.xml과 웹의 apple-app-site-association에도 있다.
 /// 그대로 두면 go_router가 보던 화면을 모두 지우고 열어서, 먼저 받아 보던 화면 위에 쌓는다.
 class InviteLinks with WidgetsBindingObserver {
   /// 앱이 켜지자마자 만들어야 한다. 물러난 채 꺼진 안드로이드 앱을 켠 링크는 화면이 뜨기 전에 온다.
@@ -37,7 +37,7 @@ class InviteLinks with WidgetsBindingObserver {
       _waiting = uri;
       return;
     }
-    // 다른 앱이 아무 화면이나 열지 못하게 초대만 받는다
+    // 다른 앱이 아무 화면이나 열지 못하게 초대와 미니게임 방만 받는다
     final invite = readInvite(uri);
     if (invite != null) openScreen(router, '$invite');
   }

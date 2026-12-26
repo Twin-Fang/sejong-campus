@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_motion.dart';
 import '../../domain/entities/game.dart';
+import '../game_sound.dart';
 import '../providers/game_room_provider.dart' show GameMotion;
 import 'game_confetti.dart';
 import 'ladder_board.dart';
@@ -13,12 +15,15 @@ import 'wheel_board.dart';
 
 const _maxWidth = 480.0;
 
+/// 화면이 이보다 오래 멈췄다 움직이면 지나간 소리를 늦게 내지 않는다.
+const _soundGap = Duration(milliseconds: 200);
+
 /// 돌기 전에 보일 것. 고른 것이 바뀌면 함께 바뀐다.
 typedef GameIdle = ({List<Food> foods, List<String> names, List<WheelItem> items});
 
 /// 게임 판. [motion]이 있으면 정해진 [result]까지 움직이고 다 움직이면 [onDone]을 부른다. 결과를 보일 뿐 정하지 않는다.
 /// 결과는 아래에 글로 있어 화면 낭독기는 판을 읽지 않는다.
-class GameStage extends StatefulWidget {
+class GameStage extends ConsumerStatefulWidget {
   const GameStage({
     super.key,
     required this.game,
@@ -35,16 +40,19 @@ class GameStage extends StatefulWidget {
   final VoidCallback onDone;
 
   @override
-  State<GameStage> createState() => _GameStageState();
+  ConsumerState<GameStage> createState() => _GameStageState();
 }
 
-class _GameStageState extends State<GameStage> with SingleTickerProviderStateMixin {
+class _GameStageState extends ConsumerState<GameStage> with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker((_) => _tick());
 
   /// 움직이기 시작한 뒤로 지난 시간. 멈춰 있으면 끝 시간이다.
   late final _elapsed = ValueNotifier(widget.game.spinning);
   Timer? _done;
   int _celebrations = 0;
+
+  /// 앞서 그린 때와 그때의 자리. 자리가 바뀌면 소리를 낸다.
+  ({Duration elapsed, int step})? _before;
 
   @override
   void initState() {
@@ -68,6 +76,7 @@ class _GameStageState extends State<GameStage> with SingleTickerProviderStateMix
 
   void _start() {
     _done?.cancel();
+    _before = null;
     final motion = widget.motion!;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || widget.motion != motion) return;
@@ -108,7 +117,24 @@ class _GameStageState extends State<GameStage> with SingleTickerProviderStateMix
   }
 
   void _tick() {
-    if (widget.motion != null) _elapsed.value = _passed;
+    if (widget.motion == null) return;
+    _elapsed.value = _passed;
+    _sound(_elapsed.value);
+  }
+
+  /// 웹의 Stage.tsx와 같은 때에 소리를 낸다.
+  void _sound(Duration elapsed) {
+    final step = switch (widget.result) {
+      final LunchResult result => reelCellAt(result, elapsed),
+      final WheelResult result => wheelSliceAt(result, elapsed),
+      LadderResult() => elapsed < ladderTravel ? 0 : 1,
+      null => null,
+    };
+    if (step == null) return;
+    final before = _before;
+    _before = (elapsed: elapsed, step: step);
+    if (before == null || before.step == step || elapsed - before.elapsed > _soundGap) return;
+    ref.read(gameSoundProvider.notifier).play(widget.game);
   }
 
   @override

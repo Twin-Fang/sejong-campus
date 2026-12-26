@@ -16,6 +16,7 @@ import '../../domain/entities/game.dart';
 import '../../domain/game_rules.dart';
 import '../../game_providers.dart';
 import '../game_labels.dart';
+import '../game_sound.dart';
 import '../providers/game_room_provider.dart' show GameMotion;
 import '../save_result.dart';
 import '../widgets/game_parts.dart';
@@ -146,6 +147,7 @@ class _SoloGamePageState extends ConsumerState<SoloGamePage> {
     final isBusy = _preparing || _motion != null;
     return BackScaffold(
       title: _game.label,
+      actions: const [GameSoundButton()],
       body: GameLayout(
         footer: [
           AppButton(
