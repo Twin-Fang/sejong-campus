@@ -12,6 +12,7 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   FEED_POST_HIDE: "피드 글을 숨겼어요", FEED_POST_RESTORE: "피드 글을 다시 보이게 했어요", FEED_POST_DISMISS: "피드 글 신고를 문제없음으로 뒀어요", FEED_POST_DELETE: "피드 글을 지웠어요",
   FEED_COMMENT_HIDE: "피드 댓글을 숨겼어요", FEED_COMMENT_RESTORE: "피드 댓글을 다시 보이게 했어요", FEED_COMMENT_DISMISS: "피드 댓글 신고를 문제없음으로 뒀어요", FEED_COMMENT_DELETE: "피드 댓글을 지웠어요",
   STORY_HIDE: "스토리를 숨겼어요", STORY_RESTORE: "스토리를 다시 보이게 했어요", STORY_DISMISS: "스토리 신고를 문제없음으로 뒀어요", STORY_DELETE: "스토리를 지웠어요",
+  GAME_ROOM_CLOSE: "미니게임의 방을 닫았어요",
   GATHER_HIDE: "같이 하기의 글을 숨겼어요", GATHER_RESTORE: "같이 하기의 글을 다시 보이게 했어요", GATHER_DISMISS: "같이 하기의 글 신고를 문제없음으로 뒀어요", GATHER_CLOSE: "같이 하기의 모집을 끝냈어요",
   MARKET_HIDE: "장터 글을 숨겼어요", MARKET_RESTORE: "장터 글을 다시 보이게 했어요", MARKET_DISMISS: "장터 글 신고를 문제없음으로 뒀어요",
   COURSE_REVIEW_HIDE: "강의평을 숨겼어요", COURSE_REVIEW_RESTORE: "강의평을 다시 보이게 했어요", COURSE_REVIEW_DISMISS: "강의평 신고를 문제없음으로 뒀어요",
@@ -51,6 +52,7 @@ const SITE_TYPE: Record<string, string> = {
   CAMPUS_EVENT_UPDATE: "행사의 건물이나 표시를 바꿨어요", CURRICULUM_UPLOAD: "수강편람을 올렸어요", COURSE_ALIAS_UPDATE: "과목 별칭을 고쳤어요", SERVICE_MESSAGE_SEND: "서비스 공지를 보냈어요",
   PROMOTION_CREATE: "경품 이벤트를 만들었어요", PROMOTION_UPDATE: "경품 이벤트를 고쳤어요", PROMOTION_STOP: "경품 이벤트를 멈췄어요", PROMOTION_RESUME: "경품 이벤트를 다시 열었어요", PROMOTION_GIFTICON_ADD: "기프티콘을 올렸어요", PROMOTION_GIFTICON_REMOVE: "기프티콘을 뺐어요",
   PROMOTION_REDRAW: "당첨을 취소하고 다시 뽑게 했어요", PROMOTION_RECEIVER_VIEW: "경품을 받을 곳을 봤어요", PROMOTION_SENT: "경품을 보냈다고 표시했어요",
+  GAME_ON: "미니게임을 켰어요", GAME_OFF: "미니게임을 껐어요", GAME_FOOD_CREATE: "점심 메뉴의 음식을 더했어요", GAME_FOOD_UPDATE: "점심 메뉴의 음식을 고쳤어요", GAME_FOOD_HIDE: "점심 메뉴의 음식을 숨겼어요", GAME_FOOD_RESTORE: "점심 메뉴의 음식을 되돌렸어요", GAME_FOOD_CATEGORY_CREATE: "점심 메뉴의 종류를 더했어요", GAME_FOOD_CATEGORY_UPDATE: "점심 메뉴의 종류를 고쳤어요",
   BANNER_CREATE: "배너를 걸었어요", BANNER_TAKE_DOWN: "배너를 내렸어요",
   OFFICIAL_CREATE: "공식 계정을 만들었어요", OFFICIAL_UPDATE: "공식 계정을 고쳤어요", OFFICIAL_STOP: "공식 계정을 멈췄어요", OFFICIAL_RESUME: "공식 계정을 다시 열었어요", OFFICIAL_DELETE: "공식 계정을 지웠어요", OFFICIAL_RESTORE: "지운 공식 계정을 되돌렸어요", OFFICIAL_PURGE: "공식 계정의 글을 완전히 지웠어요", OFFICIAL_REPORT_HANDLE: "공식 계정의 신고를 확인했어요",
   EVENT_CREATE: "크레딧 이벤트를 만들었어요", EVENT_UPDATE: "크레딧 이벤트를 고쳤어요", POPUP_NOTICE_CREATE: "팝업 공지를 만들었어요", POPUP_NOTICE_UPDATE: "팝업 공지를 고쳤어요", SETTING_UPDATE: "설정을 바꿨어요", SETTING_ROLLBACK: "설정을 예전 값으로 되돌렸어요" };

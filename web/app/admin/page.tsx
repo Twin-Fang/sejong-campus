@@ -19,7 +19,7 @@ const TODOS: [keyof AdminPending, string, string][] = [
   ["inquiries", "문의", "/admin/inquiries"], ["communityReports", "커뮤니티 신고", "/admin/reports"], ["chatReports", "채팅 신고", "/admin/reports?kind=CHAT"], ["feedReports", "피드 신고", "/admin/reports?kind=FEED"], ["answerReports", "AI 답변 신고", "/admin/reports?kind=ANSWER"],
   ["courseReviewReports", "강의평 신고", "/admin/course-reviews"], ["examReports", "족보 신고", "/admin/exams"], ["profileReports", "프로필 신고", "/admin/profiles"],
   ["officialReports", "공식 계정 신고", "/admin/accounts"], ["clubApplications", "동아리 운영진 신청", "/admin/clubs"], ["clubLeaderMessages", "동아리 회장단의 새 메시지", "/admin/club-leaders?tab=rooms"], ["showcaseApplications", "세종 앱 모음 신청", "/admin/services"], ["emoticonApplications", "이모티콘 신청", "/admin/emoticons"],
-  ["studentNewsApplications", "학생 소식 신청", "/admin/student-news"], ["studentNewsReports", "학생 소식 신고", "/admin/reports?kind=STUDENT_NEWS"], ["noticeReviews", "의심 공지", "/admin/notices"], ["eventsWithoutBuilding", "건물이 없는 행사", "/admin/campus"],
+  ["studentNewsApplications", "학생 소식 신청", "/admin/student-news"], ["studentNewsReports", "학생 소식 신고", "/admin/reports?kind=STUDENT_NEWS"], ["gameReports", "미니게임 신고", "/admin/games"], ["noticeReviews", "의심 공지", "/admin/notices"], ["eventsWithoutBuilding", "건물이 없는 행사", "/admin/campus"],
 ];
 const number = (n: number | undefined) => (n === undefined ? "–" : n.toLocaleString("ko-KR"));
 

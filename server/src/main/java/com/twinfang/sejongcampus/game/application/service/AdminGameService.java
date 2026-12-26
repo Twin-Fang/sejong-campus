@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.game.application.service;
 
+import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminGameService {
 
   private static final String RESTING = "잠시 쉬는 게임이에요. 다른 게임은 할 수 있어요.";
+  private static final int MAX_ACTIONS = 20;
 
   private final AdminGameRepository adminGameRepository;
   private final GameRoomRepository roomRepository;
@@ -67,6 +69,12 @@ public class AdminGameService {
     adminGameRepository.close(id, reason.strip());
     adminActionRepository.insert(admin, AdminActionType.GAME_ROOM_CLOSE, room.studentId() == null ? "" : room.studentId(),
         room.name() + ": " + reason.strip());
+  }
+
+  /** 게임, 방, 음식을 관리한 최근 기록 */
+  @Transactional(readOnly = true)
+  public List<AdminActionResponse> getActions() {
+    return adminActionRepository.findRecent("GAME_", MAX_ACTIONS);
   }
 
   private AdminGameRoomResponse withWatchers(AdminGameRoomResponse room) {

@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.game.application.controller;
 
+import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.game.application.dto.request.FoodBulkRequest;
 import com.twinfang.sejongcampus.game.application.dto.request.FoodCategoryRequest;
@@ -68,6 +69,11 @@ public class AdminGameController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void close(@PathVariable UUID id, @Valid @RequestBody GameCloseRequest request, @AuthenticationPrincipal Jwt jwt) {
     gameService.close(id, request.reason(), admin(jwt));
+  }
+
+  @GetMapping("/actions")
+  public List<AdminActionResponse> getActions() {
+    return gameService.getActions();
   }
 
   @GetMapping("/foods")

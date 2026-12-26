@@ -1341,6 +1341,8 @@ export const getAdminGames = () => request<AdminGame[]>("GET", ADMIN_GAMES);
 export const setGameEnabled = (game: GameType, enabled: boolean) => request("PUT", `${ADMIN_GAMES}/${game}/enabled`, { enabled });
 export const getAdminGameRooms = (reportedOnly: boolean) => request<AdminGameRoom[]>("GET", `${ADMIN_GAMES}/rooms?reportedOnly=${reportedOnly}`);
 export const getAdminGameRoom = (id: string) => request<AdminGameRoomDetail>("GET", `${ADMIN_GAMES}/rooms/${encodeURIComponent(id)}`);
+/** 게임, 방, 음식을 관리한 최근 기록 */
+export const getGameActions = () => request<AdminAction[]>("GET", `${ADMIN_GAMES}/actions`);
 export const closeGameRoom = (id: string, reason: string) => request("POST", `${ADMIN_GAMES}/rooms/${id}/close`, { reason });
 /** 숨긴 음식과 음식이 없는 종류까지 모두 준다 */
 export const getAdminFoods = () => request<{ categories: FoodCategory[]; foods: AdminFood[] }>("GET", `${ADMIN_GAMES}/foods`);
@@ -1782,7 +1784,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
