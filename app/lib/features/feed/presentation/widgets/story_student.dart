@@ -47,6 +47,7 @@ class StoryStudent extends ConsumerStatefulWidget {
   const StoryStudent({
     super.key,
     required this.group,
+    required this.storyId,
     required this.active,
     required this.onNext,
     required this.onPrevious,
@@ -54,6 +55,9 @@ class StoryStudent extends ConsumerStatefulWidget {
   });
 
   final StoryGroup group;
+
+  /// 먼저 볼 스토리. 이 학생의 것이 아니거나 null이면 아직 안 본 것부터 본다.
+  final String? storyId;
   final bool active;
 
   /// 마지막 사진 다음과 첫 사진 앞. 앞 학생이 없으면 null이다.
@@ -76,12 +80,17 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
   final _reply = TextEditingController();
   final _focus = FocusNode();
 
-  /// 아직 안 본 것부터 연다.
-  late int _index = max(0, widget.group.stories.indexWhere((story) => !story.seen));
+  late int _index = _first;
   bool _isSending = false;
 
   /// 다시 보낼 때 같은 값을 써야 답장이 두 번 가지 않는다.
   String _replyId = newId();
+
+  int get _first {
+    final stories = widget.group.stories;
+    final picked = stories.indexWhere((story) => story.id == widget.storyId);
+    return picked >= 0 ? picked : max(0, stories.indexWhere((story) => !story.seen));
+  }
 
   Story get _story => widget.group.stories[_index];
 

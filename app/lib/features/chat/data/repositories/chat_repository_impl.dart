@@ -41,6 +41,7 @@ class ChatRepositoryImpl implements ChatRepository {
         'content': message.content,
         'fileIds': [...message.uploadedIds.take(message.photos.length)],
         'documentIds': [...message.uploadedIds.skip(message.photos.length)],
+        'replyToId': message.reply?.id,
       }),
     ),
   );

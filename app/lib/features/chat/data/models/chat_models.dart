@@ -36,6 +36,24 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
   ],
   clientMessageId: json['clientMessageId'] as String?,
   createdAt: DateTime.parse(json['createdAt'] as String),
+  reply: switch (json['reply']) {
+    final Map<String, dynamic> reply => ChatReply(
+      id: reply['id'] as String?,
+      seq: reply['seq'] as int?,
+      senderId: reply['senderId'] as String?,
+      sender: reply['sender'] as String?,
+      content: reply['content'] as String?,
+    ),
+    _ => null,
+  },
+  story: switch (json['story']) {
+    final Map<String, dynamic> story => (
+      id: story['id'] as String?,
+      memberId: story['memberId'] as String?,
+      photo: story['photoPath'] as String?,
+    ),
+    _ => null,
+  },
 );
 
 /// 서버의 ChatRoomResponse.
@@ -46,6 +64,7 @@ ChatRoom chatRoomFromJson(Map<String, dynamic> json) => ChatRoom(
   title: json['title'] as String,
   peer: json['peer'] as String?,
   peerAvatar: Avatar.of(json['peerAvatar']),
+  peerMemberId: json['peerMemberId'] as String?,
   avatars: [for (final avatar in json['avatars'] as List) Avatar.of(avatar)],
   label: json['label'] as String?,
   memberCount: json['memberCount'] as int,

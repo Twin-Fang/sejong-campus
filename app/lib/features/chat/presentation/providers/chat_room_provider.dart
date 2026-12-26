@@ -82,7 +82,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
 
   /// 다음에 이어 받을 때 화면에 있는 것도 다시 받는다.
   bool _recheck = false;
-  bool _loadingOlder = false;
+  Future<void>? _loadingOlder;
   Future<void> _sending = Future.value();
 
   /// 보내지 못한 메시지가 있으면 방을 나갔다 와도 남게 붙잡아 둔다.
@@ -250,22 +250,38 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     if (error.statusCode == 404) state = ChatRoomState(error: error);
   }
 
-  Future<void> loadOlder() async {
+  /// 이미 받는 중이면 그것을 기다린다.
+  Future<void> loadOlder({int? size}) => _loadingOlder ??= _fetchOlder(size).whenComplete(() => _loadingOlder = null);
+
+  Future<void> _fetchOlder(int? size) async {
     final first = state.messages.firstOrNull;
-    if (_loadingOlder || !state.hasOlder || first == null) return;
-    _loadingOlder = true;
-    try {
-      final page = await _repository.getMessages(_roomId, beforeSeq: first.seq);
-      if (ref.mounted) {
-        state = state.copyWith(messages: _merge(page.messages, state.messages), hasOlder: page.hasMore);
-      }
-    } finally {
-      _loadingOlder = false;
+    if (!state.hasOlder || first == null) return;
+    final page = await _repository.getMessages(_roomId, beforeSeq: first.seq, size: size);
+    if (ref.mounted) {
+      state = state.copyWith(messages: _merge(page.messages, state.messages), hasOlder: page.hasMore);
     }
   }
 
-  void send(String content, {List<PickedFile> photos = const [], List<PickedFile> documents = const []}) {
-    final message = OutgoingMessage(clientMessageId: newId(), content: content, photos: photos, documents: documents);
+  /// [seq]의 메시지까지 이전 것을 이어 받는다.
+  Future<void> loadUntil(int seq) async {
+    while (ref.mounted && state.hasOlder && state.messages.isNotEmpty && state.messages.first.seq > seq) {
+      await loadOlder(size: _maxPage);
+    }
+  }
+
+  void send(
+    String content, {
+    List<PickedFile> photos = const [],
+    List<PickedFile> documents = const [],
+    ChatReply? reply,
+  }) {
+    final message = OutgoingMessage(
+      clientMessageId: newId(),
+      content: content,
+      photos: photos,
+      documents: documents,
+      reply: reply,
+    );
     _setOutgoing([...state.outgoing, message]);
     _queue(message);
   }
