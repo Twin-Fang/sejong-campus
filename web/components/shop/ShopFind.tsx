@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Icon } from "@/components/Icon";
@@ -16,8 +16,8 @@ import { usePlace } from "./usePlace";
 type Found = { query: string; places: Place[]; have: ShopPlace[]; page: number; hasNext: boolean };
 
 /** 카카오맵에서 가게를 찾아 고른다. 적은 검색어 그대로가 저장되므로, 적는 동안 저절로 찾거나 이름을 채워 넣지 않는다 */
-export function ShopFind({ hint, onPick, onOther }: { hint: string; onPick: (place: PlaceKey, have: ShopPlace | undefined) => void; /** 학교 주변 매장이 아닌 제휴를 적을 수 있는 곳에서만 준다 */ onOther?: () => void }) {
-  const [text, setText] = useState(""), [found, setFound] = useState<Found | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), query = text.trim();
+export function ShopFind({ hint, start = "", onPick, onOther }: { hint: string; /** 목록에서 찾던 말. 있으면 열자마자 찾는다 */ start?: string; onPick: (place: PlaceKey, have: ShopPlace | undefined) => void; /** 학교 주변 매장이 아닌 제휴를 적을 수 있는 곳에서만 준다 */ onOther?: () => void }) {
+  const [text, setText] = useState(start), [found, setFound] = useState<Found | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), query = text.trim();
   async function load(word: string, page: number) {
     const before = page === 1 ? null : found;
     setBusy(true);
@@ -31,6 +31,9 @@ export function ShopFind({ hint, onPick, onOther }: { hint: string; onPick: (pla
     }
     setBusy(false);
   }
+  const begin = useEffectEvent(() => { if (HAS_MAP && start) void load(start, 1); });
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- 목록에서 찾던 말로 화면을 열 때 한 번 찾는다
+  useEffect(() => begin(), []);
   const find = () => { if (query && !busy) void load(query, 1); };
   return (
     <>
@@ -38,10 +41,10 @@ export function ShopFind({ hint, onPick, onOther }: { hint: string; onPick: (pla
       {HAS_MAP ? (
         <>
           <div className={s.search}>
-            <TextField label="가게 이름" placeholder="예: 후문 떡볶이" type="search" enterKeyHint="search" maxLength={60} autoFocus value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (!e.nativeEvent.isComposing) find(); }} />
+            <TextField label="가게 이름" placeholder="예: 후문 떡볶이" type="search" enterKeyHint="search" maxLength={60} autoFocus={!start} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (!e.nativeEvent.isComposing) find(); }} />
             <Button disabled={!query || busy} onClick={find}>찾기</Button>
           </div>
-          <p className={s.hint} role="status">{error ? `가게를 찾지 못했어요. ${error}` : busy ? "찾고 있어요" : !found ? hint : found.places.length ? `카카오맵에서 ${found.places.length}곳을 찾았어요. 가게를 골라 주세요.` : `학교 주변에서 “${found.query}” 가게를 찾지 못했어요. 다른 말로 찾아 보세요.`}</p>
+          <p className={s.hint} role="status">{error ? `가게를 찾지 못했어요. ${error}` : busy ? "찾고 있어요" : !found ? hint : found.places.length ? `카카오맵에서 ${found.places.length}곳을 찾았어요. 가게를 골라 주세요.` : `학교에서 3km 안에 있는 “${found.query}” 가게를 찾지 못했어요. 다른 말로 찾아 보세요.`}</p>
           {busy && !found ? <Waiting><ul className={s.finds}>{THREE.map((i) => <li key={i}><Skeleton h="56px" radius="16" /></li>)}</ul></Waiting> : null}
         </>
       ) : <p className={s.hint} role="status">지금은 카카오맵을 쓸 수 없어 가게를 고르지 못해요. 나중에 다시 열어 주세요.</p>}

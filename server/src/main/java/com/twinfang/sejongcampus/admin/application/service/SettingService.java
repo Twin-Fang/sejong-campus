@@ -124,8 +124,8 @@ public class SettingService {
   public Map<String, String> getStoredValues() {
     Map<String, String> values = new LinkedHashMap<>();
     settingRepository.findAll().forEach(setting -> SettingDefinition.findByKey(setting.getKey())
-        // 워커가 쓰지 않는 결제 키는 넘기지 않는다
-        .filter(definition -> definition != SettingDefinition.CHARGE_SECRET_KEY)
+        // 워커가 쓰지 않는 결제 키와 카카오 키는 넘기지 않는다
+        .filter(definition -> definition != SettingDefinition.CHARGE_SECRET_KEY && definition != SettingDefinition.SHOP_KAKAO_API_KEY)
         .filter(definition -> !definition.getKey().startsWith("app.") && !definition.getKey().startsWith("mail."))
         .ifPresent(definition -> {
           if (definition.getType() == SettingType.SECRET) {
@@ -255,6 +255,7 @@ public class SettingService {
       case MAIL_SENDER -> value.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
       case MAIL_APP_PASSWORD -> value.replace(" ", "").matches("[a-zA-Z]{16}");
       case CHARGE_CLIENT_KEY -> value.matches("(test|live)_ck_\\w+");
+      case SHOP_KAKAO_API_KEY -> value.matches("\\w+");
       case CHARGE_SECRET_KEY -> value.matches("(test|live)_sk_\\w+");
       case APP_REVIEW_STUDENT_ID -> value.matches("\\d{8}");
       case APP_REVIEW_PASSWORD -> value.length() >= 8;

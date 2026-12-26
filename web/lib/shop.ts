@@ -5,6 +5,8 @@ import { pastDateLabel } from "./notice";
 
 export const NEARBY = "/nearby";
 export const REQUESTS = `${NEARBY}/requests`;
+/** 제휴 매장을 맛집으로 등록해 달라고 요청하는 화면 */
+export const requestUrl = (shopId: string) => `${NEARBY}/new?shop=${shopId}&as=request`;
 export const KINDS: { value: ShopKind; label: string; icon: IconName }[] = [
   { value: "MEAL", label: "밥집", icon: "meal" }, { value: "CAFE", label: "카페", icon: "cup" }, { value: "BAR", label: "술집", icon: "beer" }, { value: "ETC", label: "그 밖", icon: "bag" },
 ];

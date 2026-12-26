@@ -14,12 +14,12 @@ import { useMe } from "@/lib/me";
 import { moodLabel, NEARBY } from "@/lib/shop";
 import s from "./shop.module.css";
 
-/** 한 줄 평 하나. 등록 요청에서는 고칠 수 없어 onEdit을 주지 않는다 */
-export function ReviewItem({ review: it, name, deleteDesc, onEdit, onGone }: { review: ShopReview; name: string; deleteDesc: string; onEdit?: () => void; onGone: () => void }) {
+/** 한 줄 평 하나. 추천받는 중인 요청에 쓴 것은 고칠 수 없고, 지우면 요청도 그만둔다 */
+export function ReviewItem({ review: it, name, onEdit, onGone }: { review: ShopReview; name: string; onEdit?: () => void; onGone: () => void }) {
   return (
     <li>
       <div><b>{it.author}</b><small>{ago(it.createdAt)}</small>{it.mine ? <em>내가 썼어요</em> : null}
-        <ContentMenu target={{ kind: "shopReviews", id: it.id }} mine={it.mine} anonymous={it.anonymous} onEdit={onEdit} deleteDesc={deleteDesc} onDelete={() => deleteShopReview(it.id)} onGone={onGone} />
+        <ContentMenu target={{ kind: "shopReviews", id: it.id }} mine={it.mine} anonymous={it.anonymous} onEdit={it.requested ? undefined : onEdit} deleteDesc={it.requested ? "맛집으로 추천받기도 그만두고, 받은 추천이 사라져요. 되돌릴 수 없어요." : "사진도 함께 지워요. 되돌릴 수 없어요."} onDelete={() => deleteShopReview(it.id)} onGone={onGone} />
       </div>
       {it.hiddenReason ? <p className={s.hidden}>세종캠퍼스에서 숨겼어요. 까닭: {it.hiddenReason}</p> : null}
       <p>{it.content}</p>
@@ -30,7 +30,7 @@ export function ReviewItem({ review: it, name, deleteDesc, onEdit, onGone }: { r
 }
 
 /** 학생들의 한 줄. 커뮤니티 이용에 동의한 학생만 본다 */
-export function Reviews({ shopId, name }: { shopId: string; name: string }) {
+export function Reviews({ shopId, name, onQuit }: { shopId: string; name: string; /** 요청에 쓴 한 줄을 지워 추천받기를 그만둔 뒤에 부른다 */ onQuit: () => void }) {
   const consented = useMe().communityConsented, router = useRouter(), write = `${NEARBY}/new?shop=${shopId}`;
   const [found, setFound] = useState<Paged<ShopReview> | null>(null), [error, setError] = useState(""), [loading, setLoading] = useState(false), [tries, setTries] = useState(0);
   useEffect(() => {
@@ -56,7 +56,7 @@ export function Reviews({ shopId, name }: { shopId: string; name: string }) {
         : !found.content.length ? <p className={s.none}>가 봤다면 첫 한 줄을 써 보세요.</p> : (
           <ul>
             {/* 차단하면 그 학생의 다른 한 줄도 사라지므로 다시 받는다 */}
-            {found.content.map((it) => <ReviewItem key={it.id} review={it} name={name} deleteDesc="사진도 함께 지워요. 되돌릴 수 없어요." onEdit={() => router.push(write)} onGone={() => { setFound(null); setTries(tries + 1); }} />)}
+            {found.content.map((it) => <ReviewItem key={it.id} review={it} name={name} onEdit={() => router.push(write)} onGone={() => { setFound(null); setTries(tries + 1); if (it.mine && it.requested) onQuit(); }} />)}
           </ul>
         )}
       {found && found.page.number + 1 < found.page.totalPages ? <div className={s.loadMore}><Button disabled={loading} onClick={() => void more()}>한 줄 더 보기</Button></div> : null}

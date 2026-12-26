@@ -18,9 +18,11 @@ import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRepository;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopRequestRepository;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopReviewRepository;
 import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopReviewRepository.Author;
+import com.twinfang.sejongcampus.shop.infrastructure.repository.ShopReviewRepository.Mine;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -69,7 +71,7 @@ public class ShopReviewService {
     return fileService.getAttached(FilePurpose.SHOP_REVIEW_IMAGE, id, photoId);
   }
 
-  /** 추천 맛집에 한 줄을 쓴다. 쓰면 또 갈래요도 켠다 */
+  /** 추천 맛집이나 제휴 매장에 한 줄을 쓴다. 쓰면 또 갈래요도 켠다. 제휴 매장이 이것으로 추천 맛집이 되지는 않는다 */
   public UUID create(UUID memberId, ShopReviewRequest request) {
     requireWritable(memberId);
     if (request.shopId() == null) {
@@ -77,10 +79,7 @@ public class ShopReviewService {
     }
     shopRepository.lock(request.shopId());
     ShopResponse shop = shopService.requireShop(request.shopId(), memberId);
-    if (!shop.listed()) {
-      throw new CustomException(ErrorCode.SHOP_NOT_LISTED);
-    }
-    if (reviewRepository.hasMine(shop.id(), memberId)) {
+    if (reviewRepository.findMine(shop.id(), memberId).isPresent()) {
       throw new CustomException(ErrorCode.SHOP_REVIEWED);
     }
     write(shop.id(), memberId, request);
@@ -96,15 +95,23 @@ public class ShopReviewService {
     }
   }
 
-  UUID write(UUID shopId, UUID memberId, ShopReviewRequest request) {
-    UUID id = reviewRepository.create(shopId, memberId, request);
-    fileService.replace(FilePurpose.SHOP_REVIEW_IMAGE, id, memberId, request.photoIds());
+  /** 등록 요청에 쓸 한 줄 평. 제휴 매장이나 지난 요청에 써 둔 것이 있으면 그것을 고쳐 쓴다. 숨긴 것은 되살리지 않고 새로 쓴다 */
+  UUID writeForRequest(UUID shopId, UUID memberId, ShopReviewRequest request) {
+    Optional<Mine> mine = reviewRepository.findMine(shopId, memberId);
+    if (mine.isEmpty() || mine.get().hidden()) {
+      mine.ifPresent(it -> remove(it.id()));
+      return write(shopId, memberId, request);
+    }
+    UUID id = mine.get().id();
+    change(id, memberId, request);
+    reviewRepository.renew(id, request.authorDisplay());
     return id;
   }
 
-  /** 등록하지 못한 지난 요청의 한 줄 평을 지운다 */
-  void clear(UUID shopId) {
-    reviewRepository.findIds(shopId).forEach(this::remove);
+  private UUID write(UUID shopId, UUID memberId, ShopReviewRequest request) {
+    UUID id = reviewRepository.create(shopId, memberId, request);
+    fileService.replace(FilePurpose.SHOP_REVIEW_IMAGE, id, memberId, request.photoIds());
+    return id;
   }
 
   private void remove(UUID id) {
@@ -112,9 +119,18 @@ public class ShopReviewService {
     fileService.deleteAll(FilePurpose.SHOP_REVIEW_IMAGE, id, true);
   }
 
+  /** 다른 학생이 보고 추천한 글이 바뀌지 않게 추천받는 동안에는 고칠 수 없다 */
   public void update(UUID id, UUID memberId, ShopReviewRequest request) {
     restrictionService.requireWritable(memberId);
     requireMine(id, memberId);
+    shopRepository.lock(reviewRepository.findShopId(id));
+    if (reviewRepository.isRequested(id)) {
+      throw new CustomException(ErrorCode.SHOP_REVIEW_REQUESTED);
+    }
+    change(id, memberId, request);
+  }
+
+  private void change(UUID id, UUID memberId, ShopReviewRequest request) {
     reviewRepository.update(id, request);
     fileService.replace(FilePurpose.SHOP_REVIEW_IMAGE, id, memberId, request.photoIds());
   }

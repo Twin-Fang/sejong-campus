@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.shop.core.ShopKind;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -33,12 +34,15 @@ public class ShopRequestController {
 
   private final ShopRequestService requestService;
 
-  /** 추천받는 중인 요청을 곧 끝나는 것부터 준다. 술집은 가게 목록과 같은 규칙으로 뺀다 */
+  /** 추천받는 중인 요청을 곧 끝나는 것부터 준다. 술집을 빼는 것과 이름으로 찾는 것은 가게 목록과 같다 */
   @GetMapping
   public PagedModel<ShopRequestResponse> getOpen(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) UUID areaId,
-      @RequestParam(required = false) ShopKind kind, @RequestParam(defaultValue = "false") boolean bars, @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(required = false) ShopKind kind, @RequestParam(defaultValue = "false") boolean bars,
+      @RequestParam(defaultValue = "") @Size(max = 60, message = "검색어는 60자까지 쓸 수 있어요.") String query,
+      @RequestParam(defaultValue = "") @Size(max = ShopController.MAX_PLACES) List<String> placeIds,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(requestService.getOpen(new ShopFilter(areaId, kind, bars), memberId(jwt), page, size));
+    return new PagedModel<>(requestService.getOpen(new ShopFilter(areaId, kind, bars, query, placeIds), memberId(jwt), page, size));
   }
 
   /** 7일 안에 요청했지만 등록하지 못한 내 요청 */
