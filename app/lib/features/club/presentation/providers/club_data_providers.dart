@@ -123,7 +123,8 @@ final clubManageTasksProvider = FutureProvider.autoDispose.family<ClubManageTask
   final homing = ref.watch(clubHomeProvider(clubId).future);
   final listing = ref.watch(clubRosterProvider(clubId).future);
   final managing = ref.watch(managedClubProvider(clubId).future);
-  await Future.wait([homing, listing, managing]);
+  final joining = office.getJoinRequests(clubId);
+  await Future.wait([homing, listing, managing, joining]);
   final home = await homing, roster = await listing, club = await managing;
   final recruits = await Future.wait([
     for (final post in club.posts)
@@ -132,6 +133,7 @@ final clubManageTasksProvider = FutureProvider.autoDispose.family<ClubManageTask
   return (
     name: home.name,
     memberCount: home.memberCount,
+    joins: (await joining).requests.length,
     corrections: roster.corrections,
     unconfirmed: roster.unconfirmed,
     recruits: [...recruits.where((it) => it.undecided > 0)],
@@ -156,15 +158,37 @@ final myClubRosterProvider = FutureProvider.autoDispose.family<MyClubRoster, Str
   return ref.watch(clubOfficeRepositoryProvider).getMyRoster(clubId);
 });
 
-/// 초대 링크. 꺼져 있으면 path가 null이다.
-final clubInviteProvider = FutureProvider.autoDispose.family<({String? path}), String>((ref, clubId) async {
+/// 초대 링크와 기다리는 가입 신청의 수.
+final clubInviteProvider = FutureProvider.autoDispose.family<({ClubInvite invite, int joins}), String>((
+  ref,
+  clubId,
+) async {
   ref.watch(sessionTokenProvider);
-  return (path: await ref.watch(clubOfficeRepositoryProvider).getInvitePath(clubId));
+  final repository = ref.watch(clubOfficeRepositoryProvider);
+  final inviting = repository.getInvite(clubId), joining = repository.getJoinRequests(clubId);
+  await Future.wait([inviting, joining]);
+  return (invite: await inviting, joins: (await joining).requests.length);
 });
 
-final clubInvitationProvider = FutureProvider.autoDispose.family<ClubInvitation, String>((ref, code) {
+/// 부원과 명부 화면: 명부와 기다리는 가입 신청.
+final clubPeopleProvider = FutureProvider.autoDispose.family<({ClubRoster roster, ClubJoinRequests joins}), String>((
+  ref,
+  clubId,
+) async {
   ref.watch(sessionTokenProvider);
-  return ref.watch(clubOfficeRepositoryProvider).getInvitation(code);
+  final repository = ref.watch(clubOfficeRepositoryProvider);
+  final listing = repository.getRoster(clubId), joining = repository.getJoinRequests(clubId);
+  await Future.wait([listing, joining]);
+  return (roster: await listing, joins: await joining);
+});
+
+/// 초대 링크의 code로 열거나, 결과 알림의 clubId로 연다. 둘 가운데 하나만 있다.
+typedef ClubInvitationKey = ({String? code, String? clubId});
+
+final clubInvitationProvider = FutureProvider.autoDispose.family<ClubInvitation, ClubInvitationKey>((ref, key) {
+  ref.watch(sessionTokenProvider);
+  final repository = ref.watch(clubOfficeRepositoryProvider);
+  return key.clubId == null ? repository.getInvitation(key.code ?? '') : repository.getMyJoin(key.clubId!);
 });
 
 /// 모집 글 하나에 온 지원서. [ClubItemKey]의 id는 모집 글이다.
@@ -198,6 +222,8 @@ void refreshActivity(WidgetRef ref) {
 void refreshPeople(WidgetRef ref, String clubId) {
   ref.invalidate(clubMembersProvider(clubId));
   ref.invalidate(clubRosterProvider(clubId));
+  ref.invalidate(clubPeopleProvider(clubId));
+  ref.invalidate(clubInviteProvider(clubId));
   ref.invalidate(clubHomeProvider(clubId));
   ref.invalidate(myClubsProvider);
   ref.invalidate(myClubWorkProvider);

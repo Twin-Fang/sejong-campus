@@ -24,7 +24,7 @@ const NEW = "new";
 function PostForm({ club, type, old, locked = false }: { club: Club; type: ClubPostType; old?: ClubPost; locked?: boolean }) {
   const router = useRouter(), recruit = type === "RECRUIT";
   const [first] = useState(() => postFields(type, old));
-  const [input, setInput] = useKept("post", first), { title, content, startsOn, endsOn, always, target, applyType, applyMethod, linkUrl, image, questions } = input;
+  const [input, setInput] = useKept("post", first), { title, content, startsOn, startsTime, endsOn, endsTime, always, target, applyType, applyMethod, linkUrl, image, questions } = input;
   const set = (next: Partial<typeof first>) => setInput((before) => ({ ...before, ...next }));
   const byLink = recruit && applyType === "LINK", { badUrl, badDates, ready } = checkPost(type, input);
   async function save() {
@@ -38,9 +38,11 @@ function PostForm({ club, type, old, locked = false }: { club: Club; type: ClubP
       <TextField label="제목" maxLength={60} value={title} onChange={(e) => set({ title: e.target.value })} />
       <div className={s.dates} style={{ marginTop: 20 }}>
         <TextField label={recruit ? "시작하는 날" : "열리는 날 (없어도 돼요)"} type="date" value={startsOn} onChange={(e) => set({ startsOn: e.target.value })} />
+        {recruit ? <TextField label="시작하는 시각" type="time" value={startsTime} onChange={(e) => set({ startsTime: e.target.value })} /> : null}
         {always ? null : <TextField label={recruit ? "끝나는 날" : "끝나는 날 (없어도 돼요)"} type="date" min={startsOn} value={endsOn} onChange={(e) => set({ endsOn: e.target.value })} />}
+        {recruit && !always ? <TextField label="끝나는 시각" type="time" value={endsTime} onChange={(e) => set({ endsTime: e.target.value })} /> : null}
       </div>
-      {badDates ? <p className={m.error} role="alert">끝나는 날은 시작하는 날과 같거나 뒤여야 해요.</p> : null}
+      {badDates ? <p className={m.error} role="alert">{recruit ? "끝나는 때는 시작하는 때보다 뒤여야 해요." : "끝나는 날은 시작하는 날과 같거나 뒤여야 해요."}</p> : null}
       {recruit ? (
         <>
           <label className={s.check} style={{ marginTop: 8 }}><input type="checkbox" checked={always} onChange={(e) => set({ always: e.target.checked })} />언제든 지원할 수 있어요</label>

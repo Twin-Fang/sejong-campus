@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.club.infrastructure.repository;
 
 import com.twinfang.sejongcampus.club.core.ClubGrade;
+import com.twinfang.sejongcampus.club.core.ClubJoinClosedBy;
 import com.twinfang.sejongcampus.member.core.Avatar;
 import java.sql.Types;
 import java.time.Instant;
@@ -16,6 +17,17 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class ClubMemberRepository {
+
+  /** 모집이 끝나는 때. RecruitStatus.endsAt과 같다. 끝나는 날이 없으면 NULL이다 */
+  private static final String ENDS_AT = "((%1$s.ends_on + COALESCE(%1$s.ends_time, TIME '24:00')) AT TIME ZONE 'Asia/Seoul')";
+  private static final String STARTS_AT = "((%1$s.starts_on + COALESCE(%1$s.starts_time, TIME '00:00')) AT TIME ZONE 'Asia/Seoul')";
+
+  /** 마지막으로 켠 뒤에 끝난 모집이 있고, 그것이 끝날 때 열려 있던 다른 모집이 없는지 */
+  private static final String RECRUIT_ENDED = """
+      EXISTS (SELECT 1 FROM club_post e WHERE e.club_id = c.id AND e.type = 'RECRUIT' AND e.hidden_at IS NULL AND e.deleted_at IS NULL
+        AND %1$s <= now() AND %1$s > c.join_opened_at
+        AND NOT EXISTS (SELECT 1 FROM club_post o WHERE o.club_id = c.id AND o.type = 'RECRUIT' AND o.hidden_at IS NULL AND o.deleted_at IS NULL
+          AND %2$s <= %1$s AND (o.ends_on IS NULL OR %3$s > %1$s)))""".formatted(ENDS_AT.formatted("e"), STARTS_AT.formatted("o"), ENDS_AT.formatted("o"));
 
   private final JdbcClient jdbcClient;
 
@@ -42,7 +54,8 @@ public class ClubMemberRepository {
       String role, ClubGrade grade, String presidentName, String evidence, Instant createdAt) {
   }
 
-  public record SavedRecruit(UUID memberId, String clubName, LocalDate startsOn, LocalDate endsOn) {
+  /** lastDay는 지원할 수 있는 마지막 날이다. 0시에 마감하면 그 전날이다. started는 이미 시작했는지다 */
+  public record SavedRecruit(UUID memberId, String clubName, LocalDate startsOn, LocalDate lastDay, boolean started) {
   }
 
   /** 부원이나 운영진 한 사람이 읽었거나 답했는지 */
@@ -114,8 +127,9 @@ public class ClubMemberRepository {
         .query(PersonRow.class).list();
   }
 
-  /** 이미 부원이면 false다 */
+  /** 이미 부원이면 false다. 기다리던 가입 신청이 있으면 함께 지운다 */
   public boolean addMember(UUID clubId, UUID memberId) {
+    deleteJoinRequest(clubId, memberId);
     return jdbcClient.sql("INSERT INTO club_member (club_id, member_id) VALUES (:clubId, :memberId) ON CONFLICT DO NOTHING")
         .param("clubId", clubId).param("memberId", memberId)
         .update() > 0;
@@ -159,8 +173,15 @@ public class ClubMemberRepository {
         .query(Manager.class).list();
   }
 
-  /** 이미 운영진이면 권한을 바꾼다. role은 이전 서버가 읽으므로 권한의 이름을 넣는다 */
+  private void deleteJoinRequest(UUID clubId, UUID memberId) {
+    jdbcClient.sql("DELETE FROM club_join_request WHERE club_id = :clubId AND member_id = :memberId")
+        .param("clubId", clubId).param("memberId", memberId)
+        .update();
+  }
+
+  /** 이미 운영진이면 권한을 바꾼다. role은 이전 서버가 읽으므로 권한의 이름을 넣는다. 기다리던 가입 신청이 있으면 함께 지운다 */
   public void saveManager(UUID clubId, UUID memberId, ClubGrade grade) {
+    deleteJoinRequest(clubId, memberId);
     jdbcClient.sql("""
             INSERT INTO club_manager (club_id, member_id, role, grade) VALUES (:clubId, :memberId, :role, :grade)
             ON CONFLICT (club_id, member_id) DO UPDATE SET role = EXCLUDED.role, grade = EXCLUDED.grade""")
@@ -180,7 +201,35 @@ public class ClubMemberRepository {
         .query(String.class).optional();
   }
 
-  /** code가 null이면 초대 링크를 끈다 */
+  /** 가입 신청을 받는지. 초대 링크가 없으면 꺼진 것이다 */
+  public boolean isAcceptingJoinRequests(UUID clubId) {
+    return findInviteCode(clubId).isPresent() && findJoinClosedBy(clubId).isEmpty();
+  }
+
+  /** 가입 신청을 누가 껐는지. 켜져 있으면 비어 있다 */
+  public Optional<ClubJoinClosedBy> findJoinClosedBy(UUID clubId) {
+    return jdbcClient.sql("""
+            SELECT closed_by FROM (SELECT COALESCE(c.join_closed_by, CASE WHEN %s THEN 'RECRUIT_END' END) AS closed_by FROM club c WHERE c.id = :clubId) found
+            WHERE closed_by IS NOT NULL""".formatted(RECRUIT_ENDED))
+        .param("clubId", clubId)
+        .query(ClubJoinClosedBy.class).optional();
+  }
+
+  /** 모집 글을 바꾸기 전에 부른다. 이미 끝난 모집 때문에 꺼진 것을 남겨, 글을 고치거나 지워도 저절로 켜지지 않게 한다 */
+  public void keepJoinClosed(UUID clubId) {
+    jdbcClient.sql("UPDATE club c SET join_closed_by = 'RECRUIT_END' WHERE c.id = :clubId AND c.join_closed_by IS NULL AND " + RECRUIT_ENDED)
+        .param("clubId", clubId)
+        .update();
+  }
+
+  public void changeAcceptingJoinRequests(UUID clubId, boolean accepting) {
+    jdbcClient.sql(accepting ? "UPDATE club SET join_closed_by = NULL, join_opened_at = now() WHERE id = :clubId"
+            : "UPDATE club SET join_closed_by = 'MANUAL' WHERE id = :clubId")
+        .param("clubId", clubId)
+        .update();
+  }
+
+  /** code가 null이면 초대 링크를 지운다 */
   public void changeInviteCode(UUID clubId, String code) {
     jdbcClient.sql("UPDATE club SET invite_code = :code WHERE id = :clubId")
         .param("clubId", clubId).param("code", code, Types.VARCHAR)
@@ -248,11 +297,13 @@ public class ClubMemberRepository {
   /** 저장한 동아리의 모집 가운데 오늘 시작하거나, 오늘이나 closingOn에 끝나는 것 */
   public List<SavedRecruit> findRecruitsToNotify(LocalDate today, LocalDate closingOn) {
     return jdbcClient.sql("""
-            SELECT s.member_id, c.name AS club_name, p.starts_on, p.ends_on
-            FROM saved_club s JOIN club c ON c.id = s.club_id JOIN club_post p ON p.club_id = c.id
+            SELECT s.member_id, c.name AS club_name, p.starts_on, p.last_day, p.started
+            FROM saved_club s JOIN club c ON c.id = s.club_id JOIN (
+              SELECT *, ends_on - CASE WHEN ends_time = TIME '00:00' THEN 1 ELSE 0 END AS last_day, %s <= now() AS started FROM club_post
+              WHERE ends_on IS NULL OR %s > now()) p ON p.club_id = c.id
             WHERE p.type = 'RECRUIT' AND p.hidden_at IS NULL AND p.deleted_at IS NULL AND p.starts_on <= :today
-              AND (p.starts_on = :today OR p.ends_on IN (:today, :closingOn))
-            ORDER BY p.ends_on NULLS LAST, c.name""")
+              AND (p.starts_on = :today OR p.last_day IN (:today, :closingOn))
+            ORDER BY p.last_day NULLS LAST, c.name""".formatted(STARTS_AT.formatted("club_post"), ENDS_AT.formatted("club_post")))
         .param("today", today).param("closingOn", closingOn)
         .query(SavedRecruit.class).list();
   }

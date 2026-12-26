@@ -58,6 +58,8 @@ public enum NotificationKind {
   CLUB_RECRUIT_RESULT(NotificationDomain.CLUB, "지원 결과", true),
   CLUB_RECRUIT_APPLIED(NotificationDomain.CLUB, "새 지원서", true),
   CLUB_MEMBER(NotificationDomain.CLUB, "동아리 부원이 됐을 때", true),
+  CLUB_JOIN_REQUESTED(NotificationDomain.CLUB, "새 가입 신청", true),
+  CLUB_JOIN_RESULT(NotificationDomain.CLUB, "가입 신청 결과", true),
   CLUB_MANAGER(NotificationDomain.CLUB, "운영진이 됐을 때", true),
   CLUB_NOTICE(NotificationDomain.CLUB, "동아리 공지", true),
   CLUB_EVENT(NotificationDomain.CLUB, "행사 소식", true),
