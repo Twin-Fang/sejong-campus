@@ -6,5 +6,6 @@ public enum ChatDomain {
   CLUB,
   FRIEND,
   COURSE,
-  TEAM
+  TEAM,
+  GATHER
 }

@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityRe
 import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedReportRepository;
+import com.twinfang.sejongcampus.gather.infrastructure.repository.AdminGatherRepository;
 import com.twinfang.sejongcampus.inquiry.core.InquiryStatus;
 import com.twinfang.sejongcampus.inquiry.infrastructure.repository.InquiryRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
@@ -43,6 +44,7 @@ public class PendingService {
   private final ClubLeaderRoomRepository clubLeaderRoomRepository;
   private final ShowcaseRepository showcaseRepository;
   private final CampusService campusService;
+  private final AdminGatherRepository adminGatherRepository;
 
   @Transactional(readOnly = true)
   public PendingResponse getPending() {
@@ -59,6 +61,7 @@ public class PendingService {
         clubMemberRepository.findPending().size(),
         clubLeaderRoomRepository.countUnread(),
         showcaseRepository.findByStatusOrderByCreatedAtDescId(ShowcaseStatus.PENDING, COUNT_ONLY).getTotalElements(),
-        campusService.getAdminEvents().stream().filter(event -> !event.hidden() && event.buildings().isEmpty()).count());
+        campusService.getAdminEvents().stream().filter(event -> !event.hidden() && event.buildings().isEmpty()).count(),
+        adminGatherRepository.countReported());
   }
 }

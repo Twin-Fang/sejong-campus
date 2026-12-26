@@ -5,8 +5,8 @@ import { Skeleton, THREE } from "@/components/Skeleton";
 import ui from "@/components/ui.module.css";
 import type { MarketItem, MarketType } from "@/lib/api";
 import { ago } from "@/lib/community";
-import { CATEGORIES, gathered, labelOf, priceText, seatsLabel, seatsLeft, stateOf, summaryOf, typeOf, untilLabel, won } from "@/lib/market";
-import { clock, dayLabel, isToday } from "@/lib/when";
+import { CATEGORIES, gathered, labelOf, priceText, stateOf, summaryOf, typeOf, untilLabel, won } from "@/lib/market";
+import { isToday } from "@/lib/when";
 import s from "./trade.module.css";
 
 const hrefOf = (item: MarketItem) => `/market/${item.id}`;
@@ -50,23 +50,6 @@ function Group({ item }: { item: MarketItem }) {
   );
 }
 
-function Meal({ item }: { item: MarketItem }) {
-  const left = seatsLeft(item), capacity = item.capacity!;
-  return (
-    <Link href={hrefOf(item)} className={s.meal} data-closed={faded(item)}>
-      <time dateTime={item.deadline!}>{clock(item.deadline!)}</time>
-      <span>
-        <strong>{item.title}</strong>
-        <small>{item.place}</small>
-        <span className={s.seats}>
-          {capacity > 8 ? null : <span aria-hidden="true">{Array.from({ length: capacity }, (_, i) => <i key={i} data-on={i < item.participantCount ? "" : undefined} />)}</span>}
-          <em data-hot={!item.closed && left === 1 ? "" : undefined}>{item.closed ? stateOf(item).label : seatsLabel(left)}</em>
-        </span>
-      </span>
-    </Link>
-  );
-}
-
 function Errand({ item }: { item: MarketItem }) {
   return (
     <Link href={hrefOf(item)} className={s.errand} data-closed={faded(item)}>
@@ -78,19 +61,13 @@ function Errand({ item }: { item: MarketItem }) {
 }
 
 const ROWS: Record<MarketType, { Row: (props: { item: MarketItem }) => ReactNode; list: string }> = {
-  USED_GOODS: { Row: Sale, list: s.sales }, GROUP_BUY: { Row: Group, list: s.groups }, MEAL: { Row: Meal, list: s.lines }, ERRAND: { Row: Errand, list: s.lines },
+  USED_GOODS: { Row: Sale, list: s.sales }, GROUP_BUY: { Row: Group, list: s.groups }, ERRAND: { Row: Errand, list: s.lines },
 };
 
-/** 한 종류의 글. 종류마다 먼저 보이는 것이 다르다: 사진과 가격, 모인 인원, 먹는 시각, 사례금 */
+/** 한 종류의 글. 종류마다 먼저 보이는 것이 다르다: 사진과 가격, 모인 인원, 사례금 */
 export function TypeItems({ type, items }: { type: MarketType; items: MarketItem[] }) {
   const { Row, list } = ROWS[type];
   return <ul className={list}>{items.map((it) => <li key={it.id}><Row item={it} /></li>)}</ul>;
-}
-
-/** 같이 먹기는 먹는 날로 묶고 이른 시각부터 보인다 */
-export function MealDays({ items }: { items: MarketItem[] }) {
-  const days = [...new Set(items.map((it) => dayLabel(it.deadline!)))];
-  return days.map((day) => <section key={day} className={s.day}><h2>{day}</h2><TypeItems type="MEAL" items={items.filter((it) => dayLabel(it.deadline!) === day)} /></section>);
 }
 
 /** 종류가 섞인 목록의 한 줄. 검색 결과와 내 거래가 쓴다 */

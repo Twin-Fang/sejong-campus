@@ -19,7 +19,7 @@ import java.util.UUID;
 /**
  * 먼저 설치한 앱은 type을 보내지 않고, 그때는 중고 책이다. authorDisplay는 올릴 때만 쓴다.
  * price는 가격, 1인 금액, 사례금이다. place는 만날 곳, 나눌 곳, 장소다. capacity는 글쓴이도 센다.
- * deadline은 공동구매의 마감, 같이 먹기의 만나는 시각, 심부름을 끝낼 시각이다.
+ * deadline은 공동구매의 마감, 심부름을 끝낼 시각이다.
  */
 public record MarketItemRequest(
     MarketType type,
@@ -43,9 +43,6 @@ public record MarketItemRequest(
     boolean usedGoods = type == null || type == MarketType.USED_GOODS;
     category = type == MarketType.USED_GOODS ? category : null;
     course = course == null || !usedGoods || category != null && category != ItemCategory.BOOK ? "" : course.strip();
-    if (type == MarketType.MEAL) {
-      price = 0;
-    }
     brandNew = usedGoods ? brandNew : Boolean.FALSE;
     if (!usedGoods) {
       condition = BookCondition.GOOD;
@@ -53,7 +50,7 @@ public record MarketItemRequest(
       condition = BookCondition.LIKE_NEW;
     }
     linkUrl = type == MarketType.GROUP_BUY ? WebLink.blankToNull(linkUrl) : null;
-    capacity = isGathering(type) ? capacity : null;
+    capacity = type == MarketType.GROUP_BUY ? capacity : null;
     deadline = usedGoods ? null : deadline;
   }
 
@@ -69,15 +66,11 @@ public record MarketItemRequest(
 
   @AssertTrue(message = "모을 인원을 정해 주세요.")
   public boolean isCapacityChosen() {
-    return !isGathering(type) || capacity != null;
+    return type != MarketType.GROUP_BUY || capacity != null;
   }
 
   @AssertTrue(message = "날짜와 시간을 골라 주세요.")
   public boolean isDeadlineChosen() {
     return type == null || type == MarketType.USED_GOODS || deadline != null;
-  }
-
-  private static boolean isGathering(MarketType type) {
-    return type == MarketType.GROUP_BUY || type == MarketType.MEAL;
   }
 }

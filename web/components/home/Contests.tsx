@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { SaveButton } from "@/components/SaveButton";
 import { SectionFailed } from "@/components/state/AppStates";
 import { recordView, type ContestRecommendation } from "@/lib/api";
+import { contestHref } from "@/lib/gather";
 import { daysLeft, leftLabel, periodLabel } from "@/lib/notice";
 import { localDate } from "@/lib/saves";
 import h from "@/app/(app)/home.module.css";
@@ -54,6 +56,9 @@ function Picks({ kind, rows, onRetry }: { kind: OutsideKind; rows: ContestRows; 
     <a className={s.out} href={n.url} target="_blank" rel="noopener noreferrer" onClick={() => recordView(n.id)}>원문 보기<span aria-hidden="true">↗</span></a>
   );
 
+  /** 공모전이면 제목과 마감을 채운 모집 글로 이어진다 */
+  const together = (r: ContestRecommendation) => (kind === "contest" && (left(r) ?? 0) >= 0 ? <Link className={s.out} href={contestHref(r.notice.title, r.notice.applyEnd)}>같이 나갈 사람 찾기</Link> : null);
+
   function body() {
     if (rows === null) return <><p className={`${h.none} ${s.wait}`} role="status">{copy.wait}</p><div className={s.loading} aria-hidden="true"><i /><i /><i /></div></>;
     if (rows === "failed") return <SectionFailed className={h.none} message={copy.failed} onRetry={onRetry} />;
@@ -66,7 +71,7 @@ function Picks({ kind, rows, onRetry }: { kind: OutsideKind; rows: ContestRows; 
           <h3>{first.notice.title}</h3>
           <p className={s.why}>{first.why}</p>
           <span className={s.meta}>{meta(first)}</span>
-          <div className={s.go}>{link(first)}<SaveButton documentId={first.notice.id} initial={first.saved} /></div>
+          <div className={s.go}>{link(first)}{together(first)}<SaveButton documentId={first.notice.id} initial={first.saved} /></div>
         </article>
         <ul className={s.list}>
           {(more ? rest : rest.slice(0, 2)).map((r) => {
@@ -80,7 +85,7 @@ function Picks({ kind, rows, onRetry }: { kind: OutsideKind; rows: ContestRows; 
                   <h3>{r.notice.title}</h3>
                   <p>{r.why}</p>
                   <span className={s.meta}>{meta(r)}</span>
-                  {link(r)}
+                  {link(r)} {together(r)}
                 </div>
                 <SaveButton documentId={r.notice.id} initial={r.saved} />
               </li>

@@ -40,6 +40,7 @@ function isTab({ href, also = [] }: Tab, path: string, search: string): boolean 
 /** 메뉴에서 켤 자리. search는 주소의 ? 뒤다 */
 export function serviceTab({ tabs }: Service, path: string, search: string): number {
   const at = tabs.findIndex((it, i) => i > 0 && isTab(it, path, search));
+  if (tabs[0].also?.some((it) => isPlace(path, it))) return 0;
   if (at > 0) return at;
   return path.startsWith(`${tabs[0].href}/`) ? Math.max(tabs.findIndex((it) => it.inner), 0) : 0;
 }

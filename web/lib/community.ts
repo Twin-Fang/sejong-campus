@@ -1,10 +1,11 @@
 import { ApiError, type AuthorDisplay, type Board, type BoardSpace, type Me, type ReportReason } from "./api";
 import { LAB_BOARD_ID, RECRUITS } from "./labpost";
+import { GATHER, GATHER_BOARD_ID } from "./gather";
 import { MARKET_BOARD_ID } from "./market";
 import { toastError } from "./toast";
 
 /** 따로 만든 화면이 있는 게시판. 글을 읽고 쓰는 곳이 커뮤니티가 아니라 이 주소다 */
-export const BOARD_HOMES: Record<string, string | undefined> = { [MARKET_BOARD_ID]: "/market", [LAB_BOARD_ID]: RECRUITS };
+export const BOARD_HOMES: Record<string, string | undefined> = { [MARKET_BOARD_ID]: "/market", [GATHER_BOARD_ID]: GATHER, [LAB_BOARD_ID]: RECRUITS };
 
 export const SPACES: { value: BoardSpace; label: string }[] = [
   { value: "UNIVERSITY", label: "대학" }, { value: "GRADUATE", label: "대학원" }, { value: "FRESHMAN", label: "새내기" },

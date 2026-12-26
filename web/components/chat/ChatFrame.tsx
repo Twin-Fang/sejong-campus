@@ -10,14 +10,16 @@ import { Skeleton, THREE } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import type { ChatDomain, ChatRoom, ChatRoomKind } from "@/lib/api";
-import { CHAT, CHAT_HOMES, noteOf, previewOf, refreshRooms, roomHref, roomTime, shortName, useChatRooms } from "@/lib/chat";
+import { isNamed, noteOf, previewOf, refreshRooms, roomHref, roomTime, shortName, useChatRooms } from "@/lib/chat";
+import { GATHER } from "@/lib/gather";
 import s from "./chat.module.css";
 import { CourseRooms } from "./CourseRooms";
 
-const TABS: { value: ChatDomain | null; label: string }[] = [{ value: null, label: "모두" }, { value: "COURSE", label: "과목" }, { value: "TEAM", label: "팀" }, { value: "FRIEND", label: "친구" }, { value: "MARKET", label: "장터" }, { value: "CLUB", label: "동아리" }];
-const KINDS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터", MARKET_GROUP: "장터", CLUB_GROUP: "동아리", CLUB_LEADER_GROUP: "동아리 회장단", FRIEND_DIRECT: "친구", COURSE_GROUP: "과목 채팅", TEAM_GROUP: "팀 채팅" };
+const TABS: { value: ChatDomain | null; label: string }[] = [{ value: null, label: "모두" }, { value: "COURSE", label: "과목" }, { value: "TEAM", label: "팀" }, { value: "GATHER", label: "같이 하기" }, { value: "FRIEND", label: "친구" }, { value: "MARKET", label: "장터" }, { value: "CLUB", label: "동아리" }];
+const KINDS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터", MARKET_GROUP: "장터", CLUB_GROUP: "동아리", CLUB_LEADER_GROUP: "동아리 회장단", FRIEND_DIRECT: "친구", COURSE_GROUP: "과목 채팅", TEAM_GROUP: "팀 채팅", GATHER_GROUP: "같이 하기" };
 
-const EMPTY: Record<"FRIEND" | "MARKET" | "CLUB", ReactNode> = {
+const EMPTY: Record<"GATHER" | "FRIEND" | "MARKET" | "CLUB", ReactNode> = {
+  GATHER: <><h2>함께하는 학생과 나눈 이야기가 여기에 모여요</h2><p>밥, 택시, 팀플을 같이할 사람을 찾아보세요.</p><Link href={GATHER} className={ui.btn}>같이 하기 보기</Link></>,
   FRIEND: <><h2>친구와 나눈 이야기가 여기에 모여요</h2><p>연락처를 몰라도 대화할 수 있어요.</p><Link href="/friends" className={ui.btn}>친구 보기</Link></>,
   MARKET: <><h2>거래하면서 나눈 이야기가 여기에 모여요</h2><p>마음에 드는 물건을 찾아 말을 걸어 보세요.</p><Link href="/market" className={ui.btn}>장터 보기</Link></>,
   CLUB: <><h2>동아리 사람들과 나눈 이야기가 여기에 모여요</h2><p>내 동아리에서 채팅방에 들어가 보세요.</p><Link href="/clubs/mine" className={ui.btn}>내 동아리 보기</Link></>,
@@ -26,7 +28,7 @@ const EMPTY: Record<"FRIEND" | "MARKET" | "CLUB", ReactNode> = {
 /** all은 모든 서비스가 섞인 목록이라 어느 채팅인지 함께 적는다 */
 function Row({ room, all, open }: { room: ChatRoom; all: boolean; open: boolean }) {
   const { lastMessage: last, unreadCount, kind } = room, direct = room.peer !== null, about = kind === "FRIEND_DIRECT" ? [] : kind === "CLUB_LEADER_GROUP" ? [all ? "" : KINDS[kind]] : [room.label, direct && room.title];
-  const said = last?.type === "MESSAGE" && last.sender && !direct && last.senderId !== room.myParticipantId && CHAT_HOMES[kind] === CHAT ? `${shortName(kind, last.sender)}: ` : "";
+  const said = last?.type === "MESSAGE" && last.sender && !direct && last.senderId !== room.myParticipantId && isNamed(kind) ? `${shortName(kind, last.sender)}: ` : "";
   const unread = open ? 0 : unreadCount;
   return (
     <li>

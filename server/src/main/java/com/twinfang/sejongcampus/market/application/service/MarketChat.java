@@ -14,7 +14,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** 장터 글의 채팅방. 중고거래와 심부름은 1:1, 공동구매와 같이 먹기는 글마다 하나인 단체방이다. 글을 잠근 뒤에 부른다 */
+/** 장터 글의 채팅방. 중고거래와 심부름은 1:1, 공동구매는 글마다 하나인 단체방이다. 글을 잠근 뒤에 부른다 */
 @Component
 @RequiredArgsConstructor
 class MarketChat {
@@ -23,7 +23,7 @@ class MarketChat {
   private final MarketItemRepository marketItemRepository;
 
   static boolean isGroup(MarketType type) {
-    return type == MarketType.GROUP_BUY || type == MarketType.MEAL;
+    return type == MarketType.GROUP_BUY;
   }
 
   /** 읽는 학생이 이 글로 대화할 방 */
