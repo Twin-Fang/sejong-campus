@@ -9,7 +9,7 @@ import '../../domain/entities/game.dart';
 import 'game_colors.dart';
 import 'game_stage.dart' show portionOf;
 
-const _size = 292.0;
+const _maxSize = 292.0;
 const _needleTop = 14.0;
 const _hub = 54.0;
 
@@ -49,16 +49,19 @@ class _WheelBoardState extends State<WheelBoard> {
   int? _under;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (_, constraints) => _wheel(min(_maxSize, constraints.maxWidth)));
+
+  Widget _wheel(double size) {
     final result = widget.result, items = result?.items ?? widget.items;
     final slices = _slicesOf(items);
     final end = result == null ? 0.0 : 360 - (slices[result.index].start + slices[result.index].size * result.at);
     final disc = RepaintBoundary(
-      child: CustomPaint(size: const Size.square(_size), painter: _DiscPainter(items)),
+      child: CustomPaint(size: Size.square(size), painter: _DiscPainter(items)),
     );
     return SizedBox(
       width: double.infinity,
-      height: _size + _needleTop,
+      height: size + _needleTop,
       child: ValueListenableBuilder(
         valueListenable: widget.elapsed,
         builder: (context, elapsed, child) {
@@ -73,7 +76,7 @@ class _WheelBoardState extends State<WheelBoard> {
                 child: Transform.rotate(angle: angle * pi / 180, child: child),
               ),
               Positioned(
-                top: _needleTop + (_size - _hub) / 2,
+                top: _needleTop + (size - _hub) / 2,
                 child: const DecoratedBox(
                   decoration: BoxDecoration(
                     color: AppColors.onSolid,

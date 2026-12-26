@@ -11,6 +11,9 @@ import '../../domain/game_rules.dart';
 import '../game_labels.dart';
 import 'game_parts.dart';
 
+/// 룰렛의 항목 한 줄에 이름과 숫자를 나란히 놓을 수 있는 폭.
+const _rowWidth = 340.0;
+
 /// 룰렛의 항목과 나올 확률.
 class WheelEditor extends StatefulWidget {
   const WheelEditor({super.key, required this.items, required this.onChanged});
@@ -112,36 +115,40 @@ class _WheelRow extends StatelessWidget {
     ];
     final percentText = Text('$percent%', textAlign: TextAlign.end, style: textTheme.bodyMedium);
     final remove = _RemoveButton(label: '$name 지우기', onPressed: onRemove);
-    // 큰 글자에서는 적는 칸이 좁아져 숫자를 아래로 내린다
-    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-      return Column(
-        spacing: AppSpace.s6,
-        children: [
-          Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 큰 글자나 좁은 화면에서는 적는 칸이 좁아져 숫자를 아래로 내린다
+        if (constraints.maxWidth < _rowWidth || MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+          return Column(
+            spacing: AppSpace.s6,
             children: [
-              Expanded(child: field),
-              remove,
+              Row(
+                children: [
+                  Expanded(child: field),
+                  remove,
+                ],
+              ),
+              Row(
+                spacing: AppSpace.s4,
+                children: [
+                  ...steps,
+                  Expanded(child: percentText),
+                ],
+              ),
             ],
-          ),
-          Row(
-            spacing: AppSpace.s4,
-            children: [
-              ...steps,
-              Expanded(child: percentText),
-            ],
-          ),
-        ],
-      );
-    }
-    return Row(
-      spacing: AppSpace.s4,
-      children: [
-        Expanded(child: field),
-        const SizedBox(width: AppSpace.s2),
-        ...steps,
-        SizedBox(width: 44, child: percentText),
-        remove,
-      ],
+          );
+        }
+        return Row(
+          spacing: AppSpace.s4,
+          children: [
+            Expanded(child: field),
+            const SizedBox(width: AppSpace.s2),
+            ...steps,
+            SizedBox(width: 44, child: percentText),
+            remove,
+          ],
+        );
+      },
     );
   }
 }

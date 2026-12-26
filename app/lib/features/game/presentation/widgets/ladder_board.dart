@@ -91,7 +91,7 @@ class LadderBoard extends StatelessWidget {
                 for (var i = 0; i < names.length; i++)
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
                       child: result == null
                           ? _Outcome(text: '?', isHit: false, style: style)
                           : _OpeningOutcome(
@@ -174,7 +174,7 @@ class _Outcome extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 54),
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: AppSpace.s8),
+      padding: const EdgeInsets.symmetric(horizontal: 1, vertical: AppSpace.s8),
       decoration: BoxDecoration(
         color: isHit ? colors.fgBrand : colors.bgNeutralWeak,
         borderRadius: BorderRadius.circular(AppRadius.r3),
