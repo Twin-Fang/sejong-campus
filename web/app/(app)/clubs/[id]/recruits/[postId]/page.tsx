@@ -10,10 +10,9 @@ import m from "@/components/market/market.module.css";
 import { useAskLeave } from "@/components/meet/useAskLeave";
 import ui from "@/components/ui.module.css";
 import { cancelRecruitForm, getRecruitForm, sendRecruitForm, type RecruitForm } from "@/lib/api";
-import { resultLabel } from "@/lib/club";
+import { recruitPeriod, recruitStart, resultLabel } from "@/lib/club";
 import { attempt, didAgo } from "@/lib/community";
 import { useKept } from "@/lib/kept";
-import { md, periodLabel } from "@/lib/notice";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 import { AnswerField } from "../../../AnswerField";
@@ -51,10 +50,11 @@ function Write({ form, onDirty, onDone, onClose }: { form: RecruitForm; onDirty:
   );
 }
 
-function stateOf({ application, joined, recruitStatus, startsOn }: RecruitForm): string {
+function stateOf(form: RecruitForm): string {
+  const { application, joined, recruitStatus } = form;
   if (application) return resultLabel(application.result);
   if (joined) return "이미 이 동아리의 부원이에요";
-  return recruitStatus === "UPCOMING" ? `${md(startsOn)}부터 지원할 수 있어요` : recruitStatus === "CLOSED" ? "모집이 끝났어요" : "";
+  return recruitStatus === "UPCOMING" ? `${recruitStart(form)}부터 지원할 수 있어요` : recruitStatus === "CLOSED" ? "모집이 끝났어요" : "";
 }
 
 /** 동아리에 지원하고, 낸 지원서와 결과를 본다 */
@@ -71,7 +71,7 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string; 
     <div className={s.page}>
       <button type="button" className={`${c.back} hit`} onClick={() => leave.ask(goBack)}><Icon name="arrow" />뒤로</button>
       <h1>{form.title}</h1>
-      <p className={s.note}><Link href={`/clubs/${id}`}>{form.clubName}</Link> · {form.endsOn ? periodLabel(form.startsOn, form.endsOn) : "언제든 지원할 수 있어요"}</p>
+      <p className={s.note}><Link href={`/clubs/${id}`}>{form.clubName}</Link> · {recruitPeriod(form)}</p>
       {state ? (
         <section className={s.section} role="status">
           <h2 className={application?.result === "ACCEPTED" ? s.hot : undefined}>{state}</h2>

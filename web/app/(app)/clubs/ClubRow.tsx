@@ -4,8 +4,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import type { ClubSummary } from "@/lib/api";
-import { divisionLabel, recruitLabel } from "@/lib/club";
-import { daysLeft } from "@/lib/notice";
+import { closesSoon, divisionLabel, lastDayOf, recruitEnd, recruitLabel } from "@/lib/club";
 import { ClubLogo } from "./ClubLogo";
 import s from "./clubs.module.css";
 
@@ -13,7 +12,7 @@ type Props = { club: ClubSummary; saved: boolean; save: (id: string, next: boole
 
 /** 동아리 한 줄. 소개와 분과는 자리가 넓은 묶음(.featured)에서만 보인다. */
 export function ClubRow({ club, saved, save, today }: Props) {
-  const { recruit } = club, soon = recruit?.status === "OPEN" && recruit.endsOn && daysLeft(recruit.endsOn, today) <= 3;
+  const { recruit } = club, soon = recruit && closesSoon(recruit, today);
   return (
     <li>
       <Link href={`/clubs/${club.id}`} className={s.club}>
@@ -22,7 +21,7 @@ export function ClubRow({ club, saved, save, today }: Props) {
           <strong>{club.name}</strong>
           {club.summary ? <small className={s.summary}>{club.summary}</small> : null}
           <small><span className={s.division}>{divisionLabel(club.division)} · </span>{[club.activity, club.room].filter(Boolean).join(" · ")}</small>
-          {recruit && (recruit.endsOn || recruit.status === "UPCOMING") ? <em className={soon ? s.hot : undefined}>{recruitLabel(recruit, today)}</em> : null}
+          {recruit && (recruit.endsOn || recruit.status === "UPCOMING") ? <em className={soon ? s.hot : undefined}>{recruitLabel(recruit, today)}{recruit.status === "OPEN" && recruit.endsTime && lastDayOf(recruit) !== today ? ` · ${recruitEnd(recruit)}` : ""}</em> : null}
         </span>
       </Link>
       <SaveButton documentId={club.id} initial={saved} change={save} />

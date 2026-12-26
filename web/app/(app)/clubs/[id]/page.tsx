@@ -7,8 +7,8 @@ import c from "@/components/community/community.module.css";
 import { SaveButton } from "@/components/SaveButton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { ApiError, getClub, getMyClubs, type Club, type ClubPost, type ClubRecruit, type MyClubs } from "@/lib/api";
-import { divisionLabel, kindLabel, recruitLabel, saveClub, seoulToday } from "@/lib/club";
+import { ApiError, getClub, getMyClubs, type Club, type ClubPost, type ClubRecruit, type MyClubs, type RecruitPeriod } from "@/lib/api";
+import { divisionLabel, kindLabel, recruitLabel, recruitPeriod, saveClub, seoulToday } from "@/lib/club";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
 import { md, pastDateLabel, periodLabel } from "@/lib/notice";
@@ -76,7 +76,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
         <section key={it.id} className={s.section}>
           <h2>{it.title}</h2>
           <p className={`${s.when} ${it.recruitStatus === "OPEN" ? s.hot : ""}`} style={{ margin: "2px 0 0" }}>
-            {recruitLabel({ status: it.recruitStatus, startsOn: it.startsOn, endsOn: it.endsOn } as ClubRecruit, today)}{it.endsOn ? ` · ${periodLabel(it.startsOn, it.endsOn)}` : ""}
+            {recruitLabel({ ...it, status: it.recruitStatus } as ClubRecruit, today)}{it.endsOn ? ` · ${recruitPeriod(it as RecruitPeriod)}` : ""}
           </p>
           <PostBody post={it} />
           {others.includes(it) ? <div className={s.acts}><Apply clubId={id} post={it} className={ui.btn} /></div> : null}
@@ -97,7 +97,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
       {past.length ? (
         <section className={s.section}>
           <h2>지난 모집</h2>
-          {past.map((it) => <details key={it.id} className={s.past}><summary>{it.title}<small>{it.startsOn!.slice(0, 4)}년 {periodLabel(it.startsOn, it.endsOn)}</small></summary><div><PostBody post={it} /></div></details>)}
+          {past.map((it) => <details key={it.id} className={s.past}><summary>{it.title}<small>{it.startsOn!.slice(0, 4)}년 {recruitPeriod(it as RecruitPeriod)}</small></summary><div><PostBody post={it} /></div></details>)}
         </section>
       ) : null}
       {club.sourceUrl && club.checkedOn ? <p className={s.note}>이름, 분과, 하는 일, 방은 <a href={club.sourceUrl} target="_blank" rel="noopener noreferrer">학교 페이지</a>에서 {pastDateLabel(club.checkedOn)}에 확인했어요.</p> : null}
