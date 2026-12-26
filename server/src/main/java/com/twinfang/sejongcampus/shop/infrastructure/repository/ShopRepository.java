@@ -1,10 +1,12 @@
 package com.twinfang.sejongcampus.shop.infrastructure.repository;
 
+import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.shop.application.dto.request.PlaceRequest;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopAreaResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopPlaceResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopResponse;
 import com.twinfang.sejongcampus.shop.core.ShopFilter;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +26,8 @@ public class ShopRepository {
 
   static final String FILTERED = """
        (CASE WHEN CAST(:kind AS text) IS NULL THEN :bars OR s.kind <> 'BAR' ELSE s.kind = :kind END
-        AND (CAST(:areaId AS uuid) IS NULL OR s.area_id = :areaId))""";
+        AND (CAST(:areaId AS uuid) IS NULL OR s.area_id = :areaId)
+        AND (s.place_id = ANY (CAST(:placeIds AS text[])) OR """ + SearchSql.matches("s.query") + "))";
   private static final String LISTED = " FROM shop s" + ShopSql.AREA + "WHERE s.listed_at IS NOT NULL AND s.hidden_reason IS NULL AND" + FILTERED;
   private static final String SAVED = " FROM shop s" + ShopSql.AREA + "JOIN shop_save v ON v.shop_id = s.id AND v.member_id = :viewerId WHERE " + ShopSql.SHOWN;
 
@@ -56,6 +59,8 @@ public class ShopRepository {
     params.put("kind", filter.kind() == null ? null : filter.kind().name());
     params.put("bars", filter.bars());
     params.put("areaId", filter.areaId());
+    params.put("placeIds", filter.placeIds().toArray(String[]::new));
+    params.put("patterns", ShopFilter.patterns(filter.query()));
     return params;
   }
 
@@ -74,11 +79,19 @@ public class ShopRepository {
         .param("placeIds", placeIds).param("viewerId", viewerId).query(ShopPlaceResponse.class).list();
   }
 
+  public record PlaceKey(UUID id, String placeId, String query) {
+  }
+
+  /** 카카오맵에서 다시 찾을 때 쓰는 값. 숨긴 가게는 빠진다 */
+  public List<PlaceKey> findPlaceKeys(Collection<UUID> ids) {
+    return jdbcClient.sql("SELECT id, place_id, query FROM shop WHERE id IN (:ids) AND hidden_reason IS NULL").param("ids", ids).query(PlaceKey.class).list();
+  }
+
   /** 많이 추천한 메뉴부터 준다 */
   public List<String> findMenus(UUID id) {
     return jdbcClient.sql("""
-            SELECT menu FROM shop_review WHERE shop_id = :id AND menu <> '' AND deleted_at IS NULL AND hidden_reason IS NULL
-            GROUP BY menu ORDER BY count(*) DESC, max(created_at) DESC LIMIT 3""")
+            SELECT w.menu FROM shop_review w WHERE w.shop_id = :id AND w.menu <> '' AND w.deleted_at IS NULL AND """ + " " + ShopSql.REVIEW_HIDDEN_REASON + """
+             IS NULL GROUP BY w.menu ORDER BY count(*) DESC, max(w.created_at) DESC LIMIT 3""")
         .param("id", id).query(String.class).list();
   }
 

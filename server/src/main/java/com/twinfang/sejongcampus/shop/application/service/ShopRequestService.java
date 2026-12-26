@@ -81,8 +81,7 @@ public class ShopRequestService {
     if (requestRepository.findOpenId(shop.id()).isPresent()) {
       throw new CustomException(ErrorCode.SHOP_REQUESTED);
     }
-    reviewService.clear(shop.id());
-    UUID reviewId = reviewService.write(shop.id(), memberId, request.review());
+    UUID reviewId = reviewService.writeForRequest(shop.id(), memberId, request.review());
     return requestRepository.create(shop.id(), memberId, reviewId, OPEN_HOURS);
   }
 
