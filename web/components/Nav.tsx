@@ -17,7 +17,7 @@ const STUDY: Tab = { href: "/study", label: "수업", icon: "calendar", also: ["
 export const PLACES: Tab[] = [
   { href: "/search", label: "질문", icon: "search" },
   STUDY,
-  { href: "/map", label: "지도", icon: "map" },
+  { href: "/map", label: "지도", icon: "map", also: ["/nearby"] },
   { href: "/community", label: "커뮤니티", icon: "community" },
   { href: "/knowledge", label: "내 브레인", icon: "knowledge" },
   { href: "/me", label: "내 정보", icon: "person" },
@@ -36,7 +36,7 @@ const ASK = "/search";
 export const isPlace = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 export const isInPlace = (path: string, { href, also = [] }: Tab) => [href, ...also].some((it) => isPlace(path, it));
 // 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이, 미니게임은 돌리기 버튼이, 시간표 짜기는 도구 줄이 아래에 붙는다. 서비스의 탭은 여기에 걸려도 메뉴를 보인다
-const WRITING = /^\/(chat|community|market|clubs\/chat|graduate\/recruits|games)\/.|^\/timetable$/;
+const WRITING = /^\/(chat|community|market|clubs\/chat|graduate\/recruits|games)\/.|^\/timetable$|^\/nearby\/new$/;
 /** 왼쪽의 뒤로 가기(60)와 사이(8). 서비스 안에서는 메뉴가 이만큼 오른쪽에 있다 */
 const SHIFT = 68;
 

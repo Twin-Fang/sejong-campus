@@ -40,6 +40,14 @@ public class ShopService {
   }
 
   @Transactional(readOnly = true)
+  public List<ShopResponse> getPins(ShopFilter filter, double[] bounds, int cell, UUID memberId) {
+    if (bounds.length != 4) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST);
+    }
+    return shopRepository.findPins(filter, bounds, cell, memberId);
+  }
+
+  @Transactional(readOnly = true)
   public ShopDetailResponse getShop(UUID id, UUID memberId) {
     ShopResponse shop = requireShop(id, memberId);
     return new ShopDetailResponse(shop, shopRepository.isMarked(ShopMark.AGAIN, shop.id(), memberId), shopRepository.isMarked(ShopMark.SAVE, shop.id(), memberId),

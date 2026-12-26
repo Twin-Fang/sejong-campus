@@ -1,7 +1,5 @@
 package com.twinfang.sejongcampus.shop.application.controller;
 
-import com.twinfang.sejongcampus.common.application.exception.CustomException;
-import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.shop.application.dto.request.ShopReportRequest;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopAreaResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopDealResponse;
@@ -52,23 +50,29 @@ public class ShopController {
     return dealService.getAll(memberId(jwt));
   }
 
-  /** kind를 고르지 않으면 술집을 빼고 준다. bars가 참이면 함께 준다. bounds는 지도에 보이는 남, 서, 북, 동이다 */
+  /** kind를 고르지 않으면 술집을 빼고 준다. bars가 참이면 함께 준다 */
   @GetMapping
   public PagedModel<ShopResponse> search(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "") String query,
       @RequestParam(required = false) UUID areaId, @RequestParam(required = false) ShopKind kind,
       @RequestParam(defaultValue = "false") boolean bars, @RequestParam(defaultValue = "false") boolean dealOnly,
-      @RequestParam(defaultValue = "false") boolean openNow, @RequestParam(required = false) double[] bounds,
-      @RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(200) int size) {
-    if (bounds != null && bounds.length != 4) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST);
-    }
-    return new PagedModel<>(shopService.search(new ShopFilter(query, areaId, kind, bars, dealOnly, openNow, false, bounds), memberId(jwt), page, size));
+      @RequestParam(defaultValue = "false") boolean openNow, @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(shopService.search(new ShopFilter(query, areaId, kind, bars, dealOnly, openNow, false), memberId(jwt), page, size));
+  }
+
+  /** 지도에 보일 가게. bounds는 지도에 보이는 남, 서, 북, 동이고 cell은 핀 하나가 차지하는 칸의 한 변(미터)이다. 칸마다 하나만 준다 */
+  @GetMapping("/pins")
+  public List<ShopResponse> getPins(@AuthenticationPrincipal Jwt jwt, @RequestParam double[] bounds, @RequestParam @Min(1) int cell,
+      @RequestParam(defaultValue = "") String query, @RequestParam(required = false) UUID areaId, @RequestParam(required = false) ShopKind kind,
+      @RequestParam(defaultValue = "false") boolean bars, @RequestParam(defaultValue = "false") boolean dealOnly,
+      @RequestParam(defaultValue = "false") boolean openNow) {
+    return shopService.getPins(new ShopFilter(query, areaId, kind, bars, dealOnly, openNow, false), bounds, cell, memberId(jwt));
   }
 
   @GetMapping("/saved")
   public PagedModel<ShopResponse> getSaved(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(shopService.search(new ShopFilter("", null, null, true, false, false, true, null), memberId(jwt), page, size));
+    return new PagedModel<>(shopService.search(new ShopFilter("", null, null, true, false, false, true), memberId(jwt), page, size));
   }
 
   @GetMapping("/{id}")

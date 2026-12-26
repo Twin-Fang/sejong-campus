@@ -31,7 +31,6 @@ public class ShopRepository {
         AND (CAST(:areaId AS uuid) IS NULL OR s.area_id = :areaId)
         AND (NOT :openNow OR """ + " " + ShopSql.OPEN + ")"
       + " AND (NOT :savedOnly OR EXISTS (SELECT 1 FROM shop_save v WHERE v.shop_id = s.id AND v.member_id = :viewerId))"
-      + " AND (NOT :bounded OR (s.latitude BETWEEN :south AND :north AND s.longitude BETWEEN :west AND :east))"
       + " AND (NOT :dealOnly OR " + ShopSql.HAS_DEAL + ") AND (s.closed_at IS NULL OR :savedOnly OR " + ShopSql.HAS_DEAL + ")"
       + " AND" + SearchSql.matches("s.name");
   // 또 갈래요가 많은 것, 한 줄이 있는 것, 학교에서 가까운 것 순서다
@@ -40,6 +39,15 @@ public class ShopRepository {
         EXISTS (SELECT 1 FROM shop_review w WHERE w.shop_id = s.id AND w.deleted_at IS NULL AND w.hidden_reason IS NULL) DESC,
         (s.latitude - 37.5503) ^ 2 + ((s.longitude - 127.0739) * 0.79) ^ 2 NULLS LAST, s.id LIMIT :limit OFFSET :offset""";
 
+  // DISTINCT ON과 ORDER BY의 식이 글자까지 같아야 해서 칸의 크기는 파라미터 대신 숫자로 넣는다.
+  // 지도를 한 변이 %1$d 미터인 칸으로 나누고 칸마다 하나를 고른다. 제휴하는 가게, 또 갈래요가 많은 가게, 한 줄이 있는 가게가 먼저다
+  private static final String PINS = "SELECT DISTINCT ON (floor(s.latitude * 111000 / %1$d), floor(s.longitude * 88200 / %1$d)) s.id" + FILTERED + """
+       AND s.latitude BETWEEN :south AND :north AND s.longitude BETWEEN :west AND :east
+      ORDER BY floor(s.latitude * 111000 / %1$d), floor(s.longitude * 88200 / %1$d), """ + " " + ShopSql.HAS_DEAL + """
+       DESC, (SELECT count(*) FROM shop_again g WHERE g.shop_id = s.id) DESC,
+        EXISTS (SELECT 1 FROM shop_review w WHERE w.shop_id = s.id AND w.deleted_at IS NULL AND w.hidden_reason IS NULL) DESC, s.id""";
+  private static final int MAX_PINS = 300;
+
   private final JdbcClient jdbcClient;
 
   public List<ShopAreaResponse> findAreas() {
@@ -47,8 +55,24 @@ public class ShopRepository {
   }
 
   public Page<ShopResponse> find(ShopFilter filter, UUID viewerId, Pageable pageable) {
+    Map<String, Object> params = params(filter, viewerId);
+    List<ShopResponse> shops = jdbcClient.sql("SELECT " + ShopSql.COLUMNS + FILTERED + ORDER)
+        .params(params).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
+        .query((rs, row) -> ShopSql.toShop(rs)).list();
+    return new PageImpl<>(shops, pageable, jdbcClient.sql("SELECT count(*)" + FILTERED).params(params).query(Long.class).single());
+  }
+
+  /** 지도에 겹치지 않게 보일 가게. bounds는 남, 서, 북, 동이고 cell은 칸의 한 변(미터)이다 */
+  public List<ShopResponse> findPins(ShopFilter filter, double[] bounds, int cell, UUID viewerId) {
+    return jdbcClient.sql("SELECT " + ShopSql.COLUMNS + " FROM shop s" + ShopSql.AREA + "WHERE s.id IN (" + PINS.formatted(cell) + ") ORDER BY " + ShopSql.HAS_DEAL + " DESC LIMIT :limit")
+        .params(params(filter, viewerId))
+        .param("south", bounds[0]).param("west", bounds[1]).param("north", bounds[2]).param("east", bounds[3])
+        .param("limit", MAX_PINS)
+        .query((rs, row) -> ShopSql.toShop(rs)).list();
+  }
+
+  private Map<String, Object> params(ShopFilter filter, UUID viewerId) {
     Map<String, Object> params = new HashMap<>();
-    double[] bounds = filter.bounds();
     params.put("viewerId", viewerId);
     params.put("kind", filter.kind() == null ? null : filter.kind().name());
     params.put("bars", filter.bars());
@@ -56,16 +80,8 @@ public class ShopRepository {
     params.put("openNow", filter.openNow());
     params.put("savedOnly", filter.savedOnly());
     params.put("dealOnly", filter.dealOnly());
-    params.put("bounded", bounds != null);
-    params.put("south", bounds == null ? 0 : bounds[0]);
-    params.put("west", bounds == null ? 0 : bounds[1]);
-    params.put("north", bounds == null ? 0 : bounds[2]);
-    params.put("east", bounds == null ? 0 : bounds[3]);
     params.put("patterns", patterns(filter.query()));
-    List<ShopResponse> shops = jdbcClient.sql("SELECT " + ShopSql.COLUMNS + FILTERED + ORDER)
-        .params(params).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
-        .query((rs, row) -> ShopSql.toShop(rs)).list();
-    return new PageImpl<>(shops, pageable, jdbcClient.sql("SELECT count(*)" + FILTERED).params(params).query(Long.class).single());
+    return params;
   }
 
   /** 합친 가게면 남긴 가게를 준다. 숨긴 가게는 없는 것과 같다 */

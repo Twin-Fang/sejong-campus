@@ -12,7 +12,7 @@ import s from "./community.module.css";
 type Step = "menu" | "report" | "block" | "delete";
 type Kind = CommunityTarget["kind"];
 
-const NOUNS: Record<Kind, string> = { posts: "글을", comments: "댓글을", feedPosts: "글을", feedComments: "댓글을", stories: "스토리를", members: "프로필을", accounts: "계정을" };
+const NOUNS: Record<Kind, string> = { posts: "글을", comments: "댓글을", feedPosts: "글을", feedComments: "댓글을", stories: "스토리를", members: "프로필을", accounts: "계정을", shopReviews: "한 줄을" };
 const DELETES: Partial<Record<Kind, string>> = { posts: "글에 달린 댓글도 함께 지워요. 되돌릴 수 없어요.", feedPosts: "사진과 댓글도 함께 지워요. 되돌릴 수 없어요." };
 
 /** 글이나 댓글의 점 세 개. 내 것이면 고치기와 지우기, 남의 것이면 신고와 차단이 나온다. onGone은 지우거나 차단해서 더 볼 수 없을 때 부른다. 올린 뒤에 고칠 수 없는 것이면 onEdit을 빼고, 남의 것인데 신고할 것이 없으면 reportable을 끈다. onToggle은 창이 열리고 닫힐 때 부른다. 지우는 방법이 다르면 onDelete를, 함께 지우는 것이 댓글이 아니면 deleteDesc를 준다. */
