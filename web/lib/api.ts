@@ -772,7 +772,7 @@ export type Story = { id: string; photo: FeedPhoto; content: string; audience: F
 export type StoryGroup = { author: FeedMember; mine: boolean; friend: boolean; seen: boolean; stories: Story[] };
 export type StoryViewer = { member: FeedMember; viewedAt: string };
 const feedPage = (path: string, size: number, cursor?: string | null) => request<FeedPageOf>("GET", `${FEED}${path}?${new URLSearchParams({ size: String(size), ...(cursor && { cursor }) })}`);
-export const photoUrl = ({ path }: FeedPhoto) => `${BASE_URL}${path}`;
+export const photoUrl = ({ path }: Pick<FeedPhoto, "path">) => `${BASE_URL}${path}`;
 export const getFeedPosts = (cursor?: string | null, size = 10) => feedPage("/posts", size, cursor);
 export const getSavedFeedPosts = (cursor?: string | null) => feedPage("/posts/saved", 30, cursor);
 export const getMemberFeedPosts = (memberId: string, cursor?: string | null) => feedPage(`/members/${encodeURIComponent(memberId)}/posts`, 30, cursor);
@@ -841,15 +841,20 @@ export const uploadMarketImage = (file: File) => {
 export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP";
 /** 채팅 목록을 나누는 서비스 */
 export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM";
+/** 답장한 메시지. content는 글이고, 글이 없으면 "사진"이나 파일 이름이다. 볼 수 없는 메시지면 모두 null이다 */
+export type ChatReply = { id: string; seq: number; senderId: string | null; sender: string; content: string } | { id: null; seq: null; senderId: null; sender: null; content: null };
+/** 답장한 스토리. 사라졌거나 지금 볼 수 없으면 모두 null이다 */
+export type ChatStory = { id: string; memberId: string; photoPath: string } | { id: null; memberId: null; photoPath: null };
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
   avatar: AvatarCode | null; /** 보낸 글에 문서 이름을 덧붙인 것이라 목록에만 쓴다. 대화에는 text와 documents를 그린다 */ content: string; text: string;
   /** 사진 */ files: Attachment[]; documents: Attachment[]; clientMessageId: string | null; createdAt: string;
+  /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null;
 };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
-  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
+  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; /** 프로필을 열 회원 id. 상대가 이름을 모두 보일 때만 있다 */ peerMemberId: string | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
   myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
 };
 export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
@@ -869,7 +874,7 @@ export const getChatRoom = (id: string) => request<ChatRoomDetail>("GET", `${CHA
 export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number; size?: number } = {}) =>
   request<{ messages: ChatMessage[]; hasMore: boolean }>("GET", `${CHAT}/${encodeURIComponent(roomId)}/messages?${new URLSearchParams(Object.entries(range).map(([name, seq]) => [name, String(seq)]))}`);
 /** 다시 보낼 때 같은 clientMessageId를 쓰면 한 번만 저장한다 */
-export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[]; documentIds: string[] }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
+export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[]; documentIds: string[]; replyToId?: string | null }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
 /** 사진과 문서를 받는 주소 */
 export const chatFileUrl = ({ roomId, id }: ChatMessage, fileId: string) => `${BASE_URL}${CHAT}/${roomId}/messages/${id}/files/${fileId}/content`;
 export const readChat = (roomId: string, seq: number) => request("PUT", `${CHAT}/${roomId}/read`, { seq });

@@ -13,16 +13,22 @@ import java.util.stream.Stream;
  * avatar는 익명으로 들어온 사람이면 null이다. HIDDEN이면 content는 안내이고 files와 documents는 비어 있다.
  * 앱은 모르는 type을 content만 적은 안내로 보이므로 HIDDEN을 모르는 앱에서도 빈 말풍선이 되지 않는다.
  * files는 사진만, documents는 문서만 담는다. documents를 모르는 앱에서도 무엇이 왔는지 보이게 content에는 문서 이름을 덧붙이고,
- * 보낸 그대로의 글은 text에 둔다. documents를 그리는 화면은 content 대신 text를 쓴다
+ * 보낸 그대로의 글은 text에 둔다. documents를 그리는 화면은 content 대신 text를 쓴다.
+ * reply는 답장한 메시지이고 답장이 아니면 null이다. story는 스토리에 한 답장이 아니면 null이다
  */
 public record ChatMessageResponse(UUID roomId, UUID id, long seq, ChatMessageType type, UUID senderId, String sender,
-    Avatar avatar, String content, String text, List<FileResponse> files, List<FileResponse> documents, UUID clientMessageId, Instant createdAt) {
+    Avatar avatar, String content, String text, List<FileResponse> files, List<FileResponse> documents, UUID clientMessageId, Instant createdAt,
+    ChatReplyResponse reply, ChatStoryResponse story) {
 
   public ChatMessageResponse withAttachments(List<FileResponse> attachments) {
     List<FileResponse> documents = attachments.stream().filter(file -> !file.fileType().isImage()).toList();
     String content = String.join("\n", Stream.concat(Stream.of(text).filter(it -> !it.isEmpty()),
         documents.stream().map(document -> "파일: " + document.originalName())).toList());
     return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text,
-        attachments.stream().filter(file -> file.fileType().isImage()).toList(), documents, clientMessageId, createdAt);
+        attachments.stream().filter(file -> file.fileType().isImage()).toList(), documents, clientMessageId, createdAt, reply, story);
+  }
+
+  public ChatMessageResponse withReferences(ChatReplyResponse reply, ChatStoryResponse story) {
+    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text, files, documents, clientMessageId, createdAt, reply, story);
   }
 }
