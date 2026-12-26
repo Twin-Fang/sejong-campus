@@ -3,7 +3,6 @@ package com.twinfang.sejongcampus.club.application.service;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubManagerRequest;
 import com.twinfang.sejongcampus.club.core.ClubGrade;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
-import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository.Managership;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -15,7 +14,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 운영진의 권한과 직책. 회장은 동아리마다 한 명이다 */
+/** 운영진의 권한. 회장은 동아리마다 한 명이다 */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -47,36 +46,37 @@ public class ClubManagerService {
   /** 스스로 그만둔다. 회장은 먼저 넘겨야 한다 */
   public void resign(UUID clubId, UUID memberId) {
     clubMemberRepository.lock(clubId);
-    if (clubAccess.requireManager(clubId, memberId).grade() == ClubGrade.PRESIDENT) {
+    if (clubAccess.requireManager(clubId, memberId) == ClubGrade.PRESIDENT) {
       throw new CustomException(ErrorCode.CLUB_PRESIDENT_CANNOT_LEAVE);
     }
     remove(clubId, memberId);
   }
 
-  /** 맡은 일과 권한을 받을 사람에게 넘기고 나는 운영진에서 빠진다. 받을 사람의 권한이 나보다 낮지 않으면 그대로 둔다 */
+  /** 권한을 받을 사람에게 넘기고 나는 운영진에서 빠진다. 받을 사람의 권한이 나보다 낮지 않으면 그대로 둔다 */
   public void transfer(UUID clubId, UUID memberId, String code) {
     clubMemberRepository.lock(clubId);
-    Managership mine = clubAccess.requireManager(clubId, memberId);
+    ClubGrade mine = clubAccess.requireManager(clubId, memberId);
     UUID receiverId = clubMemberRepository.findByCode(ClubCodes.normalize(code))
         .filter(id -> !id.equals(memberId))
         .orElseThrow(() -> new CustomException(ErrorCode.CLUB_TRANSFER_CODE_WRONG));
     remove(clubId, memberId);
-    ClubGrade current = clubMemberRepository.findManagership(clubId, receiverId).map(Managership::grade).orElse(null);
-    if (isHigher(mine.grade(), current)) {
-      clubMemberRepository.saveManager(clubId, receiverId, mine.role(), mine.grade());
-      notifyGrade(clubId, receiverId, mine.grade());
+    ClubGrade current = clubMemberRepository.findGrade(clubId, receiverId).orElse(null);
+    if (isHigher(mine, current)) {
+      clubMemberRepository.saveManager(clubId, receiverId, mine);
+      notifyGrade(clubId, receiverId, mine);
     }
   }
 
-  /** 신청을 승인한다. 결과는 부르는 쪽이 알린다. 그사이 운영진이 됐으면 그대로 둔다 */
-  void approve(UUID clubId, UUID memberId, String role) {
+  /** 신청을 승인한다. 결과는 부르는 쪽이 알린다. 그사이 같거나 높은 권한을 받았으면 그대로 둔다 */
+  void approve(UUID clubId, UUID memberId, ClubGrade grade) {
     clubMemberRepository.lock(clubId);
-    if (clubMemberRepository.findManagership(clubId, memberId).isPresent()) {
+    if (!isHigher(grade, clubMemberRepository.findGrade(clubId, memberId).orElse(null))) {
       return;
     }
-    ClubGrade grade = clubMemberRepository.findManagers(clubId).isEmpty() ? ClubGrade.PRESIDENT
-        : ClubGrade.of(role, clubMemberRepository.findPresidentId(clubId).isPresent());
-    clubMemberRepository.saveManager(clubId, memberId, role, grade);
+    if (grade == ClubGrade.PRESIDENT && clubMemberRepository.findPresidentId(clubId).isPresent()) {
+      throw new CustomException(ErrorCode.CLUB_PRESIDENT_EXISTS);
+    }
+    clubMemberRepository.saveManager(clubId, memberId, grade);
   }
 
   /** 권한은 부르는 쪽이 확인한다. 부원이나 운영진만 정할 수 있다 */
@@ -85,15 +85,12 @@ public class ClubManagerService {
     if (!clubAccess.isMember(clubId, memberId)) {
       throw notFound();
     }
-    Managership current = clubMemberRepository.findManagership(clubId, memberId).orElse(null);
-    ClubGrade before = current == null ? null : current.grade();
+    ClubGrade before = clubMemberRepository.findGrade(clubId, memberId).orElse(null);
     if (request.grade() == ClubGrade.PRESIDENT) {
       clubMemberRepository.findPresidentId(clubId).filter(id -> !id.equals(memberId))
-          .ifPresent(id -> clubMemberRepository.saveManager(clubId, id, ClubGrade.STAFF.getLabel(), ClubGrade.STAFF));
+          .ifPresent(id -> clubMemberRepository.saveManager(clubId, id, ClubGrade.STAFF));
     }
-    boolean written = request.role() != null && !request.role().isBlank();
-    String role = written ? request.role().strip() : before == request.grade() ? current.role() : request.grade().getLabel();
-    clubMemberRepository.saveManager(clubId, memberId, role, request.grade());
+    clubMemberRepository.saveManager(clubId, memberId, request.grade());
     if (isHigher(request.grade(), before)) {
       notifyGrade(clubId, memberId, request.grade());
     }

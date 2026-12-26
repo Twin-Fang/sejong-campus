@@ -8,7 +8,6 @@ import com.twinfang.sejongcampus.club.application.service.ClubAccess.Viewer;
 import com.twinfang.sejongcampus.club.core.ClubEventStatus;
 import com.twinfang.sejongcampus.club.core.ClubTaskType;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
-import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository.Managership;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubNoticeRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterRepository;
 import java.util.ArrayList;
@@ -45,7 +44,7 @@ public class ClubHomeService {
     List<ClubEventResponse> events = eventService.getEvents(clubId, viewer, false, 0, EVENTS_AND_POLLS).getContent();
     List<ClubPollResponse> polls = pollService.getOpenPolls(clubId, viewer, EVENTS_AND_POLLS);
     return new ClubHomeResponse(clubId, clubMemberRepository.getClubName(clubId),
-        clubMemberRepository.findManagership(clubId, memberId).map(Managership::grade).orElse(null), clubMemberRepository.countPeople(clubId),
+        clubMemberRepository.findGrade(clubId, memberId).orElse(null), clubMemberRepository.countPeople(clubId),
         noticeRepository.countUnread(clubId, memberId), findTasks(clubId, memberId, events, polls),
         noticeService.getNotices(clubId, viewer, 0, NOTICES).getContent(), events, polls);
   }

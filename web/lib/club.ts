@@ -14,6 +14,7 @@ export const divisionLabel = (division: ClubDivision) => DIVISIONS.find((it) => 
 export const kindLabel = (kind: ClubKind) => KINDS.find((it) => it.value === kind)!.label;
 export const APPLICATION_LABELS: Record<ClubApplicationStatus, string> = { PENDING: "확인하고 있어요", APPROVED: "승인했어요", REJECTED: "돌려보냈어요" };
 
+export const GRADES: ClubGrade[] = ["PRESIDENT", "VICE_PRESIDENT", "STAFF"];
 export const GRADE_LABELS: Record<ClubGrade, string> = { PRESIDENT: "회장", VICE_PRESIDENT: "부회장", STAFF: "운영진" };
 export const GRADE_ABOUT: Record<ClubGrade, string> = { PRESIDENT: "모든 일을 할 수 있어요", VICE_PRESIDENT: "운영진을 정하고 뺄 수 있어요", STAFF: "명부, 공지, 행사, 투표, 모집을 관리해요" };
 export const TRACKS = ["인문사회계열", "경상호텔관광계열", "자연생명계열", "IT계열", "공과계열", "예체능계열"];

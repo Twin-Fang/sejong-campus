@@ -96,6 +96,7 @@ public enum ErrorCode {
   CLUB_ALREADY_MANAGER(HttpStatus.CONFLICT, "이미 이 동아리의 운영진이에요."),
   CLUB_APPLICATION_PENDING(HttpStatus.CONFLICT, "이미 신청했어요. 확인하고 있어요."),
   CLUB_APPLICATION_HANDLED(HttpStatus.CONFLICT, "이미 처리한 신청이에요. 화면을 새로 고쳐 주세요."),
+  CLUB_PRESIDENT_EXISTS(HttpStatus.CONFLICT, "이미 회장이 있는 동아리예요. 회장을 먼저 바꾸거나 다른 권한으로 승인해 주세요."),
   CLUB_TRANSFER_CODE_WRONG(HttpStatus.BAD_REQUEST, "코드가 달라요. 받을 사람의 코드를 다시 확인해 주세요."),
   CLUB_LEADER_ONLY(HttpStatus.FORBIDDEN, "회장과 부회장만 할 수 있어요."),
   CLUB_PRESIDENT_ONLY(HttpStatus.FORBIDDEN, "회장만 할 수 있어요."),

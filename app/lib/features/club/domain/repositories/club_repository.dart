@@ -12,7 +12,7 @@ abstract interface class ClubRepository {
 
   Future<void> setSaved(String id, {required bool saved});
 
-  Future<void> apply({required String? clubId, required String role, required String evidence});
+  Future<void> apply({required String? clubId, required ClubGrade? grade, required String evidence});
 
   /// 숨긴 글까지 담은 동아리. 운영진만 받는다.
   Future<Club> getManaged(String id);
