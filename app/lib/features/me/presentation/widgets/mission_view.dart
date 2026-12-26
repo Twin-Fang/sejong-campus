@@ -2,19 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/line_icon.dart';
-import '../../../../core/widgets/notice_toast.dart';
+import '../../../menu/domain/entities/app_feature.dart';
+import '../../../promotion/domain/entities/promotion.dart';
+import '../../../promotion/promotion_providers.dart';
 import '../../domain/entities/mission.dart';
-import '../../me_providers.dart';
 import '../providers/me_data_providers.dart';
 import '../providers/me_open_provider.dart';
 import 'me_view.dart';
@@ -25,7 +24,7 @@ const _link = 4.0;
 const _rowLeast = 72.0;
 const _shownDays = 7;
 
-/// 연속 출석, 오늘의 미션, 처음 한 번, 이벤트. 받을 수 있는 것은 "받기"를 눌러야 들어온다.
+/// 연속 출석, 오늘의 미션, 처음 한 번, 이벤트로 가는 줄. 받을 수 있는 것은 "받기"를 눌러야 들어온다.
 class MissionView extends ConsumerWidget {
   const MissionView({super.key, required this.board, required this.onClaim});
 
@@ -36,14 +35,13 @@ class MissionView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final running = board.events.where((it) => it.state != MissionState.ended && it.state != MissionState.soldOut);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ..._streak(context),
         ..._list(context, '오늘의 미션', '밤 12시에 새로 열려요', board.daily),
         ..._list(context, '처음 한 번', '한 번만 받아요', board.once),
-        ..._list(context, '이벤트', running.isEmpty ? '' : '${running.length}개 진행 중', board.events),
+        const _PromotionLink(),
         const SizedBox(height: AppSpace.s28),
       ],
     );
@@ -157,13 +155,32 @@ class MissionView extends ConsumerWidget {
       const SizedBox(height: AppSpace.s8),
       for (final (index, mission) in missions.indexed) ...[
         if (index > 0) Divider(height: 1, color: context.colors.strokeWeak),
-        // method는 이벤트에만 있다
-        if (mission.method == null)
-          _MissionRow(key: ValueKey(mission.id), mission: mission, onClaim: onClaim)
-        else
-          _EventRow(key: ValueKey(mission.id), mission: mission, onClaim: onClaim),
+        _MissionRow(key: ValueKey(mission.id), mission: mission, onClaim: onClaim),
       ],
     ];
+  }
+}
+
+/// 이벤트는 이벤트 화면에 모여 있다. 수를 받지 못해도 갈 수 있게 한다.
+class _PromotionLink extends ConsumerWidget {
+  const _PromotionLink();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(promotionsProvider).value?.rows.where((it) => it.stage == PromotionStage.now).length ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.s28),
+      child: AppRow(
+        icon: AppFeature.promotions.icon,
+        label: AppFeature.promotions.label,
+        description: running > 0 ? '지금 $running개가 열려 있어요' : AppFeature.promotions.about,
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
+        onTap: () async {
+          await context.push(AppFeature.promotions.path);
+          if (context.mounted) ref.invalidate(missionsProvider);
+        },
+      ),
+    );
   }
 }
 
@@ -210,118 +227,21 @@ class _MissionRow extends ConsumerWidget {
   }
 }
 
-/// 이벤트 한 줄. 현장에서 받은 코드를 넣거나 링크를 열면 받을 수 있다.
-class _EventRow extends ConsumerStatefulWidget {
-  const _EventRow({super.key, required this.mission, required this.onClaim});
-
-  final Mission mission;
-  final ValueChanged<String>? onClaim;
-
-  @override
-  ConsumerState<_EventRow> createState() => _EventRowState();
-}
-
-class _EventRowState extends ConsumerState<_EventRow> {
-  final _code = TextEditingController();
-  bool _open = false;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _code.dispose();
-    super.dispose();
-  }
-
-  Future<void> _openLink() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    // 우리 앱의 화면을 여는 링크면 이 화면이 닫힐 수 있어, 닫혀도 참여를 남기게 먼저 꺼내 둔다
-    final container = ProviderScope.containerOf(context, listen: false);
-    try {
-      if (await openLink(context, widget.mission.url ?? '')) {
-        await container.read(meRepositoryProvider).openMissionLink(widget.mission.id);
-        container.invalidate(missionsProvider);
-      }
-    } catch (error) {
-      if (mounted) showErrorNotice(context, errorMessageOf(error));
-    }
-    if (mounted) setState(() => _busy = false);
-  }
-
-  Future<void> _sendCode() async {
-    if (_busy) return;
-    final code = _code.text.trim();
-    if (code.isEmpty) return showErrorNotice(context, '코드를 적어 주세요.');
-    setState(() => _busy = true);
-    try {
-      await ref.read(meRepositoryProvider).enterMissionCode(widget.mission.id, code);
-      if (!mounted) return;
-      showNotice(context, '확인했어요. 받기를 눌러 주세요.');
-      ref.invalidate(missionsProvider);
-      setState(() {
-        _open = false;
-        _busy = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      showErrorNotice(context, errorMessageOf(error));
-      setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mission = widget.mission;
-    return _RowLayout(
-      mission: mission,
-      onClaim: widget.onClaim,
-      todo: mission.method == 'CODE'
-          ? _RowButton(mission: mission, label: '코드 넣기', onPressed: () => setState(() => _open = !_open))
-          : _RowButton(mission: mission, label: '링크 열기', onPressed: _busy ? null : _openLink),
-      below: _open && mission.state == MissionState.todo
-          ? Row(
-              spacing: AppSpace.s8,
-              children: [
-                Expanded(
-                  child: MergeSemantics(
-                    child: Semantics(
-                      label: '행사 코드',
-                      child: AppTextField(
-                        hint: '현장에서 받은 코드',
-                        controller: _code,
-                        maxLength: 20,
-                        autofocus: true,
-                        onSubmitted: (_) => _sendCode(),
-                      ),
-                    ),
-                  ),
-                ),
-                _RowButton(mission: mission, label: '넣기', onPressed: _busy ? null : _sendCode, ready: true),
-              ],
-            )
-          : null,
-    );
-  }
-}
-
-/// 미션과 이벤트가 함께 쓰는 줄. [todo]는 아직 하지 않았을 때의 버튼이고 [below]는 줄 아래에 펴는 칸이다.
+/// 미션 한 줄의 모양. [todo]는 아직 하지 않았을 때의 버튼이다.
 class _RowLayout extends StatelessWidget {
-  const _RowLayout({required this.mission, required this.onClaim, required this.todo, this.below});
+  const _RowLayout({required this.mission, required this.onClaim, required this.todo});
 
   final Mission mission;
   final ValueChanged<String>? onClaim;
   final Widget todo;
-  final Widget? below;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final over = const {MissionState.claimed, MissionState.ended, MissionState.soldOut}.contains(mission.state);
-    final endsAt = mission.state == MissionState.ended ? null : mission.endsAt?.toUtc().add(const Duration(hours: 9));
     final detail = [
       if (mission.description.isNotEmpty) mission.description,
-      if (endsAt != null) '${endsAt.month}월 ${endsAt.day}일까지',
       '+${commaText(mission.amount)}',
     ].join(' · ');
     final texts = MergeSemantics(
@@ -354,14 +274,8 @@ class _RowLayout extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: _rowLeast),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
-        child: Column(
-          spacing: AppSpace.s8,
-          children: [
-            // 버튼이 없는 줄은 화면 낭독기가 끝난 상태까지 한 번에 읽는다
-            if (over) MergeSemantics(child: row) else row,
-            ?below,
-          ],
-        ),
+        // 버튼이 없는 줄은 화면 낭독기가 끝난 상태까지 한 번에 읽는다
+        child: over ? MergeSemantics(child: row) : row,
       ),
     );
   }

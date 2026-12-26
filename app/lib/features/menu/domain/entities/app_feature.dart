@@ -37,6 +37,14 @@ enum AppFeature {
     '간식 나눔 이벤트 티켓 학생회 당첨 야식 줄 응모 QR',
     isNew: true,
   ),
+  promotions(
+    '이벤트',
+    '/promotions',
+    FeatureKind.memberScreen,
+    '추첨과 선착순 경품, 크레딧을 받아요',
+    '기프티콘 응모 당첨 커피 쿠폰 선물 경품 추첨 세종캠퍼스',
+    isNew: true,
+  ),
   clubs('동아리', '/clubs', FeatureKind.screen, '모집 중인 동아리를 찾아봐요', '소모임 가입 부원 지원'),
   market(
     '장터',
@@ -121,6 +129,7 @@ const menuGroups = {
     AppFeature.friends,
     AppFeature.meets,
     AppFeature.events,
+    AppFeature.promotions,
     AppFeature.clubs,
     AppFeature.market,
   ],
@@ -140,9 +149,9 @@ const menuGroups = {
 /// 홈에 한 줄로 놓는 기능. 대학원 연구실은 대학원 모집 화면에서 간다.
 const homeShortcuts = [
   AppFeature.map,
+  AppFeature.promotions,
   AppFeature.cafeteria,
   AppFeature.clubs,
-  AppFeature.market,
   AppFeature.graduate,
   AppFeature.services,
 ];

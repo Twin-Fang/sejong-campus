@@ -13,6 +13,9 @@ import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
+import '../../../banner/banner_providers.dart';
+import '../../../banner/domain/entities/app_banner.dart';
+import '../../../banner/presentation/widgets/banner_slot.dart';
 import '../../../me/presentation/providers/current_classes_provider.dart';
 import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
@@ -33,6 +36,8 @@ import '../widgets/home_section.dart';
 import '../widgets/news_section.dart';
 import '../widgets/open_section.dart';
 import '../widgets/week_section.dart';
+
+const _bannerSlot = BannerSlot(BannerPlace.home, padding: EdgeInsets.all(AppSpace.s20), divided: true);
 
 /// 홈. 구역마다 따로 불러오고 따로 실패한다. 오늘 내 하루가 먼저 나오고, 긴 목록은 3건만 먼저 보인다.
 class HomePage extends ConsumerStatefulWidget {
@@ -65,6 +70,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       courseDeadlinesProvider,
       todoDayProvider,
       missionsProvider,
+      bannersProvider(BannerPlace.home),
     ]) {
       ref.invalidate(provider);
     }
@@ -105,7 +111,14 @@ class _HomePageState extends ConsumerState<HomePage> {
               WeekSection(onRetry: _refetch),
               if (loggedIn)
                 ..._mySections()
-              else ...const [ShortcutSection(), EventsSection(), CommunitySection(), OpenSection(), CalendarSection()],
+              else ...const [
+                ShortcutSection(),
+                _bannerSlot,
+                EventsSection(),
+                CommunitySection(),
+                OpenSection(),
+                CalendarSection(),
+              ],
               // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
               SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ],
@@ -124,7 +137,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
     return [
       const HomeGuide(),
-      for (final area in layout.areas)
+      for (final area in layout.areas) ...[
+        // 학생 소식을 숨긴 학생에게도 그 자리에 보인다
+        if (area == HomeArea.studentNews) _bannerSlot,
         if (!layout.hidden.contains(area))
           KeyedSubtree(
             key: ValueKey(area),
@@ -139,6 +154,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               HomeArea.calendar => const CalendarSection(),
             },
           ),
+      ],
     ];
   }
 }

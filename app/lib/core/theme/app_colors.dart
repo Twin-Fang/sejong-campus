@@ -91,6 +91,13 @@ class AppColors {
     todoTones: [Color(0xFFC3002F), Color(0xFF217CF9), Color(0xFF079171), Color(0xFF9B7821), Color(0xFF8969EA)],
   );
 
+  /// 이벤트와 배너에서 캐릭터 뒤에 까는 옅은 바탕. 웹의 promotion.module.css, banner.module.css와 같다.
+  static const artPink = Color(0xFFFBE1E6);
+  static const artYellow = Color(0xFFFDEFB9);
+  static const artBlue = Color(0xFFE2EDFC);
+  static const artPurple = Color(0xFFEFEAFE);
+  static const artGreen = Color(0xFFD9F6E9);
+
   /// 크림슨이나 지도의 번호처럼 진한 색 위에 얹는 글자와 아이콘.
   static const onSolid = Color(0xFFFFFFFF);
 }
