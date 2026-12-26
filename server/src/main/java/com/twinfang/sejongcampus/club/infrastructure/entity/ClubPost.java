@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.club.infrastructure.entity;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubPostRequest;
 import com.twinfang.sejongcampus.club.core.ClubPostType;
 import com.twinfang.sejongcampus.club.core.RecruitQuestion;
+import com.twinfang.sejongcampus.club.core.RecruitStatus;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,6 +11,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -51,7 +53,12 @@ public class ClubPost extends BaseEntity {
 
   private LocalDate startsOn;
 
+  // 모집 글에만 있다. 비어 있으면 하루 전체로 본다
+  private LocalTime startsTime;
+
   private LocalDate endsOn;
+
+  private LocalTime endsTime;
 
   private String target;
 
@@ -81,12 +88,27 @@ public class ClubPost extends BaseEntity {
     this.content = request.content();
     this.startsOn = request.startsOn();
     this.endsOn = request.endsOn();
+    this.startsTime = request.startsTime();
+    this.endsTime = request.endsTime();
     this.target = request.target();
     if (changesForm(request)) {
       this.applyQuestions = request.toQuestions();
     }
     this.applyMethod = isInApp() ? IN_APP_METHOD : request.applyMethod();
     this.linkUrl = isInApp() ? null : request.linkUrl();
+  }
+
+  public Instant getStartsAt() {
+    return RecruitStatus.startsAt(startsOn, startsTime);
+  }
+
+  public Instant getEndsAt() {
+    return RecruitStatus.endsAt(endsOn, endsTime);
+  }
+
+  /** 모집 글의 지금 상태. 소식에는 쓰지 않는다 */
+  public RecruitStatus getRecruitStatus() {
+    return RecruitStatus.of(getStartsAt(), getEndsAt(), Instant.now());
   }
 
   public boolean isInApp() {

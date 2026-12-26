@@ -112,6 +112,7 @@ public class AdminClubService {
 
   public void changeHidden(UUID postId, boolean hidden, String adminName) {
     ClubPost post = postRepository.findById(postId).orElseThrow(this::notFound);
+    clubMemberRepository.keepJoinClosed(post.getClubId());
     post.changeHidden(hidden, adminName);
     adminActionRepository.insert(adminName, hidden ? AdminActionType.CLUB_POST_HIDE : AdminActionType.CLUB_POST_RESTORE,
         post.getMemberId() == null ? "" : studentId(post.getMemberId()), clubName(post.getClubId()) + " · " + post.getTitle());
