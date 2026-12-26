@@ -37,7 +37,7 @@ function EntrySheet({ clubId, entry, busy, run, onClose }: { clubId: string; ent
       action={<Button variant="danger" disabled={busy || !changed || !track.trim()} onClick={() => void act(() => clubApi.editRoster(clubId, entry.id, { track: track.trim(), department: department.trim() || null }), "명부를 고쳤어요")}>저장하기</Button>}
       form={(
         <div className={m.form}>
-          {entry.correction ? <><p className={m.tip}><strong>고칠 점을 보냈어요</strong><br />{entry.correction}</p><div className={s.acts}><Button disabled={busy} onClick={() => void act(() => clubApi.resolveCorrection(clubId, entry.id), "고칠 점을 끝냈어요")}>고칠 점 끝내기</Button></div></> : null}
+          {entry.correction ? <><p className={m.tip}><strong>본인이 보낸 고칠 점</strong><br />{entry.correction}</p><div className={s.acts}><Button disabled={busy} onClick={() => void act(() => clubApi.resolveCorrection(clubId, entry.id), "고칠 점을 끝냈어요")}>고칠 점 끝내기</Button></div></> : null}
           <TextField label="계열" list="club-tracks" maxLength={50} autoComplete="off" value={track} onChange={(e) => setTrack(e.target.value)} />
           <datalist id="club-tracks">{TRACKS.map((it) => <option key={it} value={it} />)}</datalist>
           <TextField label="학과 (없어도 돼요)" maxLength={50} autoComplete="off" value={department} onChange={(e) => setDepartment(e.target.value)} />

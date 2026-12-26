@@ -22,7 +22,7 @@ export function InviteClubs({ hostId, invited, busy, onInvite, onClose }: { host
           <div className={s.options} role="group" aria-label="초대할 동아리">
             {shown.map((it) => <label key={it.id} className={s.option}><input type="checkbox" checked={picked.includes(it.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, it.id] : picked.filter((id) => id !== it.id))} /><span>{it.name}<small>{it.activity}</small></span></label>)}
           </div>
-          {error ? <p className={s.note} role="alert">동아리를 불러오지 못했어요. {error}</p> : clubs && !found.length ? <p className={s.note}>맞는 동아리를 찾지 못했어요. 다른 낱말로 찾아보세요.</p> : found.length > MAX ? <p className={s.note}>이름을 적으면 다른 동아리도 찾을 수 있어요.</p> : null}
+          {error ? <p className={s.note} role="alert">동아리를 불러오지 못했어요. {error}</p> : clubs && !open.some((it) => matches(it.name, it.activity)) ? <p className={s.note}>맞는 동아리를 찾지 못했어요. 다른 낱말로 찾아보세요.</p> : found.length > MAX ? <p className={s.note}>이름을 적으면 다른 동아리도 찾을 수 있어요.</p> : null}
         </>
       )} />
   );

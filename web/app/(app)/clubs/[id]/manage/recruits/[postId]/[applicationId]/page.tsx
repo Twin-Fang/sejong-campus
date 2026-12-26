@@ -41,7 +41,7 @@ export default function ApplicationPage({ params }: { params: Promise<{ id: stri
     <div className={s.page}>
       <BackLink className={`${c.back} hit`} home={`/clubs/${id}/manage/recruits/${postId}`} />
       <h1>{application.name}</h1>
-      <p className={s.note}>{[application.studentId, application.major, application.grade, `${whenLabel(application.submittedAt)}에 지원했어요`].filter(Boolean).join(" · ")}</p>
+      <p className={s.note}>{[application.studentId, application.major, application.grade && `${application.grade}학년`, `${whenLabel(application.submittedAt)}에 지원했어요`].filter(Boolean).join(" · ")}</p>
       <section className={s.section}>
         <h2>답</h2>
         {application.answers?.length ? <Answers answers={application.answers} /> : <p className={s.note}>질문 없이 받은 지원서예요.</p>}

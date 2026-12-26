@@ -44,7 +44,7 @@ export default function ApplicationsPage({ params }: { params: Promise<{ id: str
       {applications.length ? (
         <table className={s.table}>
           <thead><tr><th scope="col">이름</th><th scope="col">학번</th><th scope="col">학과</th><th scope="col">학년</th><th scope="col">지원한 때</th><th scope="col">메모</th><th scope="col">결과</th></tr></thead>
-          <tbody>{applications.map((it) => <tr key={it.id}><td><Link href={`${base}/recruits/${postId}/${it.id}`}>{it.name}</Link></td><td>{it.studentId}</td><td>{it.major}</td><td>{it.grade}</td><td>{whenLabel(it.submittedAt)}</td><td>{it.memo}</td><td className={it.decision ? undefined : s.hot}>{stateOf(it)}</td></tr>)}</tbody>
+          <tbody>{applications.map((it) => <tr key={it.id}><td><Link href={`${base}/recruits/${postId}/${it.id}`}>{it.name}</Link></td><td>{it.studentId}</td><td>{it.major}</td><td>{it.grade ? `${it.grade}학년` : null}</td><td>{whenLabel(it.submittedAt)}</td><td>{it.memo}</td><td className={it.decision ? undefined : s.hot}>{stateOf(it)}</td></tr>)}</tbody>
         </table>
       ) : <p className={s.quiet}>지원서가 오면 여기에 보여요.</p>}
       {dialog}

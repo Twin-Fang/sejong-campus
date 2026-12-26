@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useState } from "react";
-import { BackLink } from "@/components/BackLink";
+import { use, useCallback, useEffect, useState } from "react";
+import { useGoBack } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
+import { Icon } from "@/components/Icon";
 import m from "@/components/market/market.module.css";
 import { useAskLeave } from "@/components/meet/useAskLeave";
 import { TextField } from "@/components/TextField";
@@ -38,11 +39,12 @@ function Question({ question: { id, content, kind, options, required }, values, 
   );
 }
 
-/** 지원서를 쓰거나 고친다 */
-function Write({ form, onDone, onClose }: { form: RecruitForm; onDone: (message: string) => void; onClose?: () => void }) {
+/** 지원서를 쓰거나 고친다. 적은 것이 있는지는 onDirty로 알린다 */
+function Write({ form, onDirty, onDone, onClose }: { form: RecruitForm; onDirty: (dirty: boolean) => void; onDone: (message: string) => void; onClose?: () => void }) {
   const { clubId, postId, questions, application } = form, [first] = useState<Values>(() => Object.fromEntries(application?.answers.map((it) => [it.questionId, it.values]) ?? []));
   const [answers, setAnswers] = useKept("answers", first), [sending, setSending] = useState(false);
-  const { ask, dialog } = useAskLeave(!sending && JSON.stringify(answers) !== JSON.stringify(first), "지원하지 않고 나갈까요?", "적은 답이 사라져요.");
+  const dirty = !sending && JSON.stringify(answers) !== JSON.stringify(first);
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   const ready = questions.every((it) => !it.required || answers[it.id]?.some((value) => value.trim())) && !sending;
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -52,14 +54,13 @@ function Write({ form, onDone, onClose }: { form: RecruitForm; onDone: (message:
     else setSending(false);
   }
   return (
-    <form className={`${m.form} ${s.section}`} onSubmit={(e) => void send(e)}>
+    <form className={s.section} onSubmit={(e) => void send(e)}>
       <h2>{questions.length ? "질문" : "지원하기"}</h2>
-      {questions.length ? questions.map((it) => <Question key={it.id} question={it} values={answers[it.id] ?? []} onChange={(values) => setAnswers({ ...answers, [it.id]: values })} />) : <p className={s.note}>따로 답할 질문이 없어요. 바로 지원할 수 있어요.</p>}
+      {questions.length ? <div className={m.form}>{questions.map((it) => <Question key={it.id} question={it} values={answers[it.id] ?? []} onChange={(values) => setAnswers({ ...answers, [it.id]: values })} />)}</div> : <p className={s.note}>따로 답할 질문이 없어요. 바로 지원할 수 있어요.</p>}
       <div className={c.dock}>
         <Button type="submit" variant="main" disabled={!ready}>{sending ? "보내고 있어요" : application ? "고친 지원서 저장하기" : "지원하기"}</Button>
-        {onClose ? <Button variant="link" onClick={() => ask(onClose)}>고치지 않고 닫기</Button> : null}
+        {onClose ? <Button variant="link" onClick={onClose}>고치지 않고 닫기</Button> : null}
       </div>
-      {dialog}
     </form>
   );
 }
@@ -73,7 +74,8 @@ function stateOf({ application, joined, recruitStatus, startsOn }: RecruitForm):
 /** 동아리에 지원하고, 낸 지원서와 결과를 본다 */
 export default function RecruitPage({ params }: { params: Promise<{ id: string; postId: string }> }) {
   const { id, postId } = use(params), { value: form, failure, retry } = useLoad(useCallback(() => getRecruitForm(id, postId), [id, postId]));
-  const [editing, setEditing] = useState(false), { ask, dialog } = useConfirm();
+  const [editing, setEditing] = useState(false), [dirty, setDirty] = useState(false), { ask, dialog } = useConfirm(), goBack = useGoBack(`/clubs/${id}`);
+  const leave = useAskLeave(dirty, editing ? "저장하지 않고 나갈까요?" : "지원하지 않고 나갈까요?", editing ? "고친 답이 사라져요." : "적은 답이 사라져요.");
   if (failure) return <ClubFailed failure={failure} what="모집 글을" />;
   if (!form) return <ClubRowsSkeleton />;
   const { applicant, application } = form, state = stateOf(form);
@@ -81,7 +83,7 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string; 
   const cancel = () => ask({ title: "지원을 취소할까요?", desc: "낸 지원서를 지워요. 모집이 끝나기 전에는 다시 지원할 수 있어요.", label: "취소하기", run: async () => { if (await attempt(() => cancelRecruitForm(id, postId))) done("지원을 취소했어요"); } });
   return (
     <div className={s.page}>
-      <BackLink className={`${c.back} hit`} home={`/clubs/${id}`} />
+      <button type="button" className={`${c.back} hit`} onClick={() => leave.ask(goBack)}><Icon name="arrow" />뒤로</button>
       <h1>{form.title}</h1>
       <p className={s.note}><Link href={`/clubs/${id}`}>{form.clubName}</Link> · {form.endsOn ? periodLabel(form.startsOn, form.endsOn) : "언제든 지원할 수 있어요"}</p>
       {state ? (
@@ -95,10 +97,10 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string; 
         <section className={s.section}>
           <h2>내 정보</h2>
           <p className={s.note}>지원하면 운영진에게 이 정보와 답이 함께 보여요.</p>
-          <dl className={s.facts}>{[["학번", applicant.studentId], ["이름", applicant.name], ["학과", applicant.major], ["학년", applicant.grade]].map(([name, value]) => value ? <div key={name}><dt>{name}</dt><dd>{value}</dd></div> : null)}</dl>
+          <dl className={s.facts}>{[["학번", applicant.studentId], ["이름", applicant.name], ["학과", applicant.major], ["학년", applicant.grade && `${applicant.grade}학년`]].map(([name, value]) => value ? <div key={name}><dt>{name}</dt><dd>{value}</dd></div> : null)}</dl>
         </section>
       ) : null}
-      {form.canApply || editing ? <Write form={form} onDone={done} onClose={editing ? () => setEditing(false) : undefined} /> : application ? (
+      {form.canApply || editing ? <Write form={form} onDirty={setDirty} onDone={done} onClose={editing ? () => leave.ask(() => setEditing(false)) : undefined} /> : application ? (
         <section className={s.section}>
           <h2>내가 쓴 답</h2>
           {form.questions.length ? <Answers answers={form.questions.map((question) => ({ question, values: application.answers.find((it) => it.questionId === question.id)?.values ?? [] }))} /> : <p className={s.note}>따로 답할 질문이 없었어요.</p>}
@@ -106,6 +108,7 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string; 
         </section>
       ) : null}
       {dialog}
+      {leave.dialog}
     </div>
   );
 }
