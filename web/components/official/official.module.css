@@ -5,7 +5,7 @@
 .tick { fill: none; stroke: var(--seed-color-palette-static-white); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; vertical-align: bottom; }
 .name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.by { display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 0 8px; font-size: var(--font-14); line-height: 20px; opacity: .75; }
+.by.by { display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 0 8px; font-size: var(--font-14); line-height: 20px; opacity: .75; }
 .by svg { flex: none; }
 
 /* 누구 이름으로 올리는지 */
@@ -27,7 +27,7 @@
 .commenter { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; }
 .commenter > i { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--seed-color-fg-neutral); color: var(--seed-color-bg-layer-default); }
 .commenter:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; border-radius: 50%; }
-.as { color: var(--seed-color-fg-brand); font-weight: 700; }
+.as.as { color: var(--seed-color-fg-brand); font-weight: 700; }
 
 /* 프로필. 넓으면 왼쪽에 단체, 오른쪽에 올린 것을 둔다 */
 .profile { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 56px; max-width: 1080px; margin: 0 auto; padding: 16px 32px 72px; }
@@ -70,7 +70,8 @@
 
 @media (max-width: 760px) {
   .profile { display: block; padding: 8px 20px 32px; }
-  .side { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 16px; align-items: center; }
+  .side { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 16px; align-items: center; padding: 8px 0 4px; }
+  .side .story { margin-left: 6px; }
   .side > :is(.intro, .acts) { grid-column: 1 / -1; }
   .side .logo { width: 76px !important; height: 76px !important; font-size: 34px !important; }
   .profile h1 { margin: 0; font-size: 21px; line-height: 29px; }

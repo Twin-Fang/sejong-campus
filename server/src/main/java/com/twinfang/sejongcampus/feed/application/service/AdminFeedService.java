@@ -53,6 +53,10 @@ public class AdminFeedService {
 
   public void handle(FeedTarget target, UUID id, ReportAction action, String adminName) {
     Written written = requireReported(target, id);
+    if (written.accountId() != null && action != ReportAction.DISMISS) {
+      changeOfficialHidden(target, id, action == ReportAction.HIDE ? "신고를 받아 확인했어요" : null, adminName);
+      return;
+    }
     switch (action) {
       case HIDE -> targetRepository.setHidden(target, id, true, null);
       case RESTORE -> targetRepository.setHidden(target, id, false, null);

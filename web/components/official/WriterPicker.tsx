@@ -27,13 +27,13 @@ export function WriterRow(props: Props) {
   const me = useMe(), [open, setOpen] = useState(false), { accounts, value } = props;
   if (!accounts.length) return null;
   return (
-    <>
+    <div>
       <button type="button" className={s.writer} data-official={value ? "" : undefined} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {value ? <OfficialLogo name={value.name} url={value.logoUrl} size={40} /> : <Avatar code={me.avatar} size={40} />}
         <span><small>{value ? "공식 계정으로 올려요" : "내 이름으로 올려요"}</small><b>{value?.name ?? me.name}</b></span>
         <em>바꾸기</em>
       </button>
       {open ? <WriterSheet {...props} title="누구 이름으로 올릴까요?" onClose={() => setOpen(false)} /> : null}
-    </>
+    </div>
   );
 }

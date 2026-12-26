@@ -58,11 +58,13 @@ function Follow({ account, onCount }: { account: OfficialProfile; onCount: (chan
   const bell = () => run(() => setOfficialNotified(account.id, !notified), () => setNotified(!notified), notified ? "새 글 알림을 껐어요" : "새 글이 올라오면 알려 줄게요");
   if (!following) return <div className={s.acts}><Button variant="danger" disabled={busy} onClick={() => void follow()}>팔로우하기</Button></div>;
   return (
-    <div className={s.acts} data-two="">
-      <Button disabled={busy} onClick={() => setAsking(true)}>팔로우하고 있어요</Button>
-      <Button variant={notified ? undefined : "danger"} disabled={busy} onClick={() => void bell()}><Icon name="bell" size={20} />{notified ? "새 글 알림 끄기" : "새 글 알림 받기"}</Button>
+    <>
+      <div className={s.acts} data-two="">
+        <Button disabled={busy} onClick={() => setAsking(true)}>팔로우하고 있어요</Button>
+        <Button variant={notified ? undefined : "danger"} disabled={busy} onClick={() => void bell()}><Icon name="bell" size={20} />{notified ? "새 글 알림 끄기" : "새 글 알림 받기"}</Button>
+      </div>
       <Dialog open={asking} onClose={() => setAsking(false)} title="팔로우를 끊을까요?" actions={<><Button onClick={() => setAsking(false)}>닫기</Button><Button variant="danger" disabled={busy} onClick={() => void leave()}>팔로우 끊기</Button></>}>{account.name}의 새 글 알림도 함께 꺼요.</Dialog>
-    </div>
+    </>
   );
 }
 

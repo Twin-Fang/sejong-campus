@@ -63,7 +63,7 @@ export function FeedComments({ post, first, input, actions, onPostGone }: { post
       <div>
         <p className={s.name}><Link href={authorPath(it.author)}><AuthorName author={it.author} /></Link>{it.postAuthor ? <em>글쓴이</em> : null}<small>{ago(it.createdAt)}</small></p>
         <p>{it.content}</p>
-        <UploadedBy uploader={it.uploader} verb="남겼어요" />
+        <UploadedBy uploader={it.uploader} comment />
         <div className={c.commentActs}>
           <LikeButton key={`${it.liked}${it.likeCount}`} target={{ kind: "feedComments", id: it.id }} mine={false} liked={it.liked} count={it.likeCount} className={c.smallLike} size={17} />
           {isReply ? null : <button type="button" onClick={() => write({ reply: it })}>답글 쓰기</button>}

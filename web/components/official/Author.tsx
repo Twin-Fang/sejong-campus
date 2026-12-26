@@ -9,7 +9,7 @@ export const AuthorFace = ({ author, size }: { author: FeedMember; size: number 
 
 export const AuthorName = ({ author }: { author: FeedMember }) => (author.official ? <span className={s.name}><span>{author.name}</span><OfficialMark /></span> : author.name);
 
-/** 단체 이름으로 실제로 올린 학생. 서버가 같은 단체를 맡은 학생에게만 준다 */
-export function UploadedBy({ uploader, verb = "올렸어요" }: { uploader: Uploader | null; verb?: string }) {
-  return uploader ? <p className={s.by}><Icon name="lock" size={16} />{uploader.me ? "내가" : `${uploader.name} 님이`} {verb} · 다른 학생에게는 보이지 않아요</p> : null;
+/** 단체 이름으로 실제로 올린 학생. 서버가 같은 단체를 맡은 학생에게만 준다. 줄이 짧은 댓글에는 누가 남겼는지만 적는다 */
+export function UploadedBy({ uploader, comment = false }: { uploader: Uploader | null; comment?: boolean }) {
+  return uploader ? <p className={s.by}><Icon name="lock" size={16} />{uploader.me ? "내가" : `${uploader.name} 님이`} {comment ? "남겼어요" : "올렸어요 · 다른 학생에게는 보이지 않아요"}</p> : null;
 }
