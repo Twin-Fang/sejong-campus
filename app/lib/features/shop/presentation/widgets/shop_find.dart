@@ -166,7 +166,7 @@ class _ShopFindState extends ConsumerState<ShopFind> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text('어느 가게예요?', style: Theme.of(context).textTheme.headlineMedium)),
+        Semantics(header: true, child: Text(keepWords('어느 가게예요?'), style: Theme.of(context).textTheme.headlineMedium)),
         const SizedBox(height: AppSpace.s20),
         ShopSearchField(
           controller: _text,

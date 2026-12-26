@@ -76,10 +76,11 @@ class _NearbyPageState extends ConsumerState<NearbyPage> {
   }
 
   Future<void> _find(String query) async {
-    if (query == _query) return;
+    // 답을 받지 못했던 말은 다시 눌러 찾을 수 있다
+    if (query == _query && !(_search?.onlySaved ?? false)) return;
     _query = query;
     _search = query.isEmpty ? _noSearch : null;
-    if (context.mounted && _isBuilt) setState(() {});
+    if (_isBuilt) setState(() {});
     if (query.isEmpty) return;
     _Search found;
     try {
@@ -97,6 +98,8 @@ class _NearbyPageState extends ConsumerState<NearbyPage> {
 
   Future<void> _refresh() async {
     final book = ref.read(placeBookProvider.notifier);
+    if (_search?.onlySaved ?? false) await _find(_query);
+    if (!mounted) return;
     try {
       if (_showsDeals) {
         final deals = await ref.refresh(shopDealsProvider.future);

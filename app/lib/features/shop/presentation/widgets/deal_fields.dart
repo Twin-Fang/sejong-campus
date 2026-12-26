@@ -159,7 +159,7 @@ class PostingAs extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('공식 계정으로 올려요', style: textTheme.bodyMedium),
+                  Text(keepWords('공식 계정으로 올려요'), style: textTheme.bodyMedium),
                   Text(name, style: textTheme.bodyLarge),
                 ],
               ),
@@ -224,7 +224,7 @@ class _DealFieldsState extends ConsumerState<DealFields> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpace.s20,
       children: [
-        Semantics(header: true, child: Text('어떤 제휴예요?', style: Theme.of(context).textTheme.headlineMedium)),
+        Semantics(header: true, child: Text(keepWords('어떤 제휴예요?'), style: Theme.of(context).textTheme.headlineMedium)),
         if (shop == null)
           AppTextField(
             label: '제휴한 곳',
