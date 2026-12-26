@@ -15,9 +15,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -181,9 +183,12 @@ public class PromotionRepository {
         .query(UUID.class).list());
   }
 
-  public int countAlarms(UUID eventId) {
-    return jdbcClient.sql("SELECT count(*) FROM promotion_alarm WHERE event_id = :eventId").param("eventId", eventId)
-        .query(Integer.class).single();
+  public record AlarmCountRow(UUID eventId, int count) {
+  }
+
+  public Map<UUID, Integer> countAlarms() {
+    return jdbcClient.sql("SELECT event_id, count(*) AS count FROM promotion_alarm GROUP BY event_id").query(AlarmCountRow.class).list().stream()
+        .collect(Collectors.toMap(AlarmCountRow::eventId, AlarmCountRow::count));
   }
 
   /** 알림을 신청한 이벤트 가운데 before 전에 열리는 것 */
@@ -210,7 +215,7 @@ public class PromotionRepository {
     return statement
         .param("title", values.title()).param("description", values.description()).param("condition", values.condition().name())
         .param("startsAt", Timestamp.from(values.startsAt())).param("endsAt", Timestamp.from(values.endsAt()))
-        .param("announceAt", values.announceAt() == null ? null : Timestamp.from(values.announceAt()), Types.TIMESTAMP_WITH_TIMEZONE)
+        .param("announceAt", values.announceAt() == null ? null : Timestamp.from(values.announceAt()), Types.TIMESTAMP)
         .param("claimBy", Timestamp.from(values.claimBy()));
   }
 

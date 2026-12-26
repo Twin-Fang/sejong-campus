@@ -64,8 +64,8 @@ public class MissionService {
     }
   }
 
-  /** 이벤트 페이지에 보일 크레딧 이벤트. 아직 열리지 않은 것은 state가 ENDED다 */
-  public record ListedEvent(MissionEvent event, MissionState state) {
+  /** 이벤트 페이지에 보일 크레딧 이벤트. 아직 열리지 않은 것은 state가 ENDED다. soldOut은 줄 수 있는 만큼 모두 나갔다는 뜻이다 */
+  public record ListedEvent(MissionEvent event, MissionState state, boolean soldOut) {
   }
 
   @Transactional(readOnly = true)
@@ -220,11 +220,12 @@ public class MissionService {
     return eventRepository.findListed(memberId, endedSince).stream()
         .map(progress -> {
           MissionEvent event = progress.event();
+          boolean soldOut = progress.claims() >= event.claimLimit();
           MissionState state = claimed.contains(claimKey(event)) ? MissionState.CLAIMED
               : !event.isOpen(now) ? MissionState.ENDED
-              : progress.claims() >= event.claimLimit() ? MissionState.SOLD_OUT
+              : soldOut ? MissionState.SOLD_OUT
               : progress.done() ? MissionState.READY : MissionState.TODO;
-          return new ListedEvent(event, state);
+          return new ListedEvent(event, state, soldOut);
         })
         .toList();
   }

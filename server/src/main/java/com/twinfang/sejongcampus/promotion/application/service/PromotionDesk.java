@@ -79,7 +79,7 @@ public class PromotionDesk {
   }
 
   /** 이벤트를 올리거나 고친 뒤에도 부른다 */
-  synchronized void refresh() {
+  public synchronized void refresh() {
     promotions = promotionRepository.findEndingAfter(Instant.now().minus(KEEP_AFTER_CLOSE)).stream()
         .filter(it -> it.kind() == PromotionKind.FIRST_COME)
         .collect(Collectors.toUnmodifiableMap(Promotion::id, Function.identity()));

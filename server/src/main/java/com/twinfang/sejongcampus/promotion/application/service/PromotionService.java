@@ -7,7 +7,6 @@ import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.mission.application.service.MissionService.ListedEvent;
 import com.twinfang.sejongcampus.mission.application.service.MissionService;
 import com.twinfang.sejongcampus.mission.core.MissionEvent;
-import com.twinfang.sejongcampus.mission.core.MissionState;
 import com.twinfang.sejongcampus.promotion.application.dto.response.CreditEventResponse;
 import com.twinfang.sejongcampus.promotion.application.dto.response.MyPromotionResponse;
 import com.twinfang.sejongcampus.promotion.application.dto.response.PromotionEntryResponse.EntryResult;
@@ -78,7 +77,7 @@ public class PromotionService {
             MyPromotionResponse.of(it, entries.get(it.id()), winners.get(it.id()), now)));
     Stream<PromotionSummaryResponse> creditEvents = missionService.getListedEvents(memberId, now.minus(ENDED_VISIBLE)).stream()
         .map(it -> new PromotionSummaryResponse(it.event().id(), PromotionKind.CREDIT, it.event().title(), it.event().description(), null,
-            toStage(it, now), false, it.state() == MissionState.SOLD_OUT, it.event().startsAt(), it.event().endsAt(), null, null,
+            toStage(it, now), false, it.soldOut(), it.event().startsAt(), it.event().endsAt(), null, null,
             alarms.contains(it.event().id()), List.of(), toCredit(it), null));
     return new PromotionsResponse(now, Stream.concat(prizeEvents, creditEvents)
         .sorted(Comparator.comparing(PromotionSummaryResponse::endsAt).thenComparing(PromotionSummaryResponse::id)).toList());
@@ -158,7 +157,7 @@ public class PromotionService {
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     MissionEvent event = listed.event();
     return new PromotionResponse(now, id, PromotionKind.CREDIT, event.title(), event.description(), null, toStage(listed, now), false,
-        listed.state() == MissionState.SOLD_OUT, event.startsAt(), event.endsAt(), null, null, PromotionCondition.NONE, event.startsAt(), true,
+        listed.soldOut(), event.startsAt(), event.endsAt(), null, null, PromotionCondition.NONE, event.startsAt(), true,
         alarm, List.of(), null, null, toCredit(listed));
   }
 
@@ -190,7 +189,7 @@ public class PromotionService {
     if (now.isBefore(listed.event().startsAt())) {
       return PromotionStage.SOON;
     }
-    return listed.event().isOpen(now) && listed.state() != MissionState.SOLD_OUT ? PromotionStage.NOW : PromotionStage.ENDED;
+    return listed.event().isOpen(now) && !listed.soldOut() ? PromotionStage.NOW : PromotionStage.ENDED;
   }
 
   private CreditEventResponse toCredit(ListedEvent listed) {

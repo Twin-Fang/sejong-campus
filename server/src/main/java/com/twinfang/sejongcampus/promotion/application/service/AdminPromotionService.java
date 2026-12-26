@@ -73,17 +73,18 @@ public class AdminPromotionService {
     Map<UUID, List<Prize>> prizes = promotionRepository.findPrizes(promotions.stream().map(Promotion::id).toList()).stream()
         .collect(Collectors.groupingBy(Prize::promotionId));
     Map<UUID, Integer> entries = entryRepository.count();
+    Map<UUID, Integer> alarms = promotionRepository.countAlarms();
     Stream<AdminPromotionSummaryResponse> prizeEvents = promotions.stream().map(it -> new AdminPromotionSummaryResponse(it.id(), it.kind(),
         it.title(), it.startsAt(), it.endsAt(), it.stage(now), it.stoppedAt() != null, it.soldOut(now), it.drawnAt() != null,
         it.kind() == PromotionKind.RAFFLE && it.drawnAt() == null ? entries.getOrDefault(it.id(), 0) : it.applicantCount(), it.stock(),
-        promotionRepository.countAlarms(it.id()), prizes.getOrDefault(it.id(), List.of()).stream().mapToInt(this::countMissing).sum(), null));
+        alarms.getOrDefault(it.id(), 0), prizes.getOrDefault(it.id(), List.of()).stream().mapToInt(this::countMissing).sum(), null));
     Stream<AdminPromotionSummaryResponse> creditEvents = missionEventRepository.findAll().stream().map(it -> {
       MissionEvent event = it.event();
       boolean soldOut = it.participants() >= event.claimLimit();
       return new AdminPromotionSummaryResponse(event.id(), PromotionKind.CREDIT, event.title(), event.startsAt(), event.endsAt(),
           !event.enabled() || soldOut || !now.isBefore(event.endsAt()) ? PromotionStage.ENDED
               : now.isBefore(event.startsAt()) ? PromotionStage.SOON : PromotionStage.NOW,
-          !event.enabled(), soldOut, false, it.participants(), event.claimLimit(), promotionRepository.countAlarms(event.id()), 0, event);
+          !event.enabled(), soldOut, false, it.participants(), event.claimLimit(), alarms.getOrDefault(event.id(), 0), 0, event);
     });
     return Stream.concat(prizeEvents, creditEvents)
         .sorted(Comparator.comparing(AdminPromotionSummaryResponse::startsAt).reversed()).toList();
@@ -96,7 +97,7 @@ public class AdminPromotionService {
         .findFirst().map(FileResponse::url).orElse(null);
     int participants = promotion.kind() == PromotionKind.RAFFLE && promotion.drawnAt() == null
         ? entryRepository.count().getOrDefault(id, 0) : promotion.applicantCount();
-    return new AdminPromotionResponse(promotion, promotion.stage(Instant.now()), imageUrl, participants, promotionRepository.countAlarms(id),
+    return new AdminPromotionResponse(promotion, promotion.stage(Instant.now()), imageUrl, participants, promotionRepository.countAlarms().getOrDefault(id, 0),
         promotionRepository.findPrizes(List.of(id)), gifticonRepository.findForAdmin(id), winnerRepository.findPeople(id),
         promotionRepository.findDraws(id));
   }

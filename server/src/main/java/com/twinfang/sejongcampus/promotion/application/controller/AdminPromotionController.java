@@ -8,6 +8,7 @@ import com.twinfang.sejongcampus.promotion.application.dto.request.RedrawRequest
 import com.twinfang.sejongcampus.promotion.application.dto.response.AdminPromotionResponse;
 import com.twinfang.sejongcampus.promotion.application.dto.response.AdminPromotionSummaryResponse;
 import com.twinfang.sejongcampus.promotion.application.service.AdminPromotionService;
+import com.twinfang.sejongcampus.promotion.application.service.PromotionDesk;
 import com.twinfang.sejongcampus.promotion.infrastructure.repository.PromotionEntryRepository.ApplicantRow;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -41,6 +42,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class AdminPromotionController {
 
   private final AdminPromotionService promotionService;
+  private final PromotionDesk promotionDesk;
   private final AdminAuthService adminAuthService;
 
   @GetMapping
@@ -62,25 +64,30 @@ public class AdminPromotionController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public UUID create(@Valid @RequestBody PromotionRequest request, @AuthenticationPrincipal Jwt jwt) {
-    return promotionService.create(request, name(jwt));
+    UUID id = promotionService.create(request, name(jwt));
+    promotionDesk.refresh();
+    return id;
   }
 
   @PutMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void update(@PathVariable UUID id, @Valid @RequestBody PromotionRequest request, @AuthenticationPrincipal Jwt jwt) {
     promotionService.update(id, request, name(jwt));
+    promotionDesk.refresh();
   }
 
   @PostMapping("/{id}/stop")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void stop(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
     promotionService.setStopped(id, true, name(jwt));
+    promotionDesk.refresh();
   }
 
   @PostMapping("/{id}/resume")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void resume(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
     promotionService.setStopped(id, false, name(jwt));
+    promotionDesk.refresh();
   }
 
   @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -94,18 +101,21 @@ public class AdminPromotionController {
   public void addCodes(@PathVariable UUID id, @PathVariable UUID prizeId, @Valid @RequestBody GifticonCodesRequest request,
       @AuthenticationPrincipal Jwt jwt) {
     promotionService.addCodes(id, prizeId, request.codes(), name(jwt));
+    promotionDesk.refresh();
   }
 
   @PostMapping(value = "/{id}/prizes/{prizeId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void addImage(@PathVariable UUID id, @PathVariable UUID prizeId, @RequestParam MultipartFile file, @AuthenticationPrincipal Jwt jwt) {
     promotionService.addImage(id, prizeId, file, name(jwt));
+    promotionDesk.refresh();
   }
 
   @DeleteMapping("/{id}/gifticons/{gifticonId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void removeGifticon(@PathVariable UUID id, @PathVariable UUID gifticonId, @AuthenticationPrincipal Jwt jwt) {
     promotionService.removeGifticon(id, gifticonId, name(jwt));
+    promotionDesk.refresh();
   }
 
   @PostMapping("/{id}/winners/{winnerId}/redraw")
