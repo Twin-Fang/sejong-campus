@@ -183,6 +183,7 @@ class _MePageState extends ConsumerState<MePage> {
           academic: ref.watch(academicProvider),
           competency: ref.watch(competencyProvider),
           credit: ref.watch(creditProvider),
+          claimable: currentOf(ref.watch(missionsProvider))?.claimable ?? 0,
           onOpen: (view) => ref.read(meOpenProvider.notifier).view(view),
           onSaves: () => context.push('/saved'),
           onKnowledge: () => context.push('/knowledge'),

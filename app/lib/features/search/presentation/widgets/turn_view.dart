@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
@@ -138,6 +139,10 @@ class _TurnViewState extends State<TurnView> {
             ListReason.dailyLimit => '질문할 크레딧이 모자라요. 미션을 하면 크레딧을 더 받을 수 있어요. 지금은 관련 공지를 보여 드려요.',
             ListReason.budget => '지금은 답을 만들 수 없어요. 관련 공지 목록만 보여 드려요.',
           }, style: message),
+          if (answer.listReason == ListReason.dailyLimit) ...[
+            const SizedBox(height: AppSpace.s12),
+            AppButton(label: '미션 보러 가기', neutral: true, onPressed: () => context.push('/credit')),
+          ],
           const SizedBox(height: AppSpace.s8),
           answer.sources.isEmpty
               ? Text('관련 공지를 찾지 못했어요.', style: textTheme.bodyMedium)

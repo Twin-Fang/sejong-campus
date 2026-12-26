@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -14,6 +15,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
 import '../../../me/domain/entities/timetable.dart';
 import '../../../me/presentation/providers/me_data_providers.dart';
+import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../providers/week_provider.dart';
 import 'home_section.dart';
@@ -39,6 +41,7 @@ class _WeekSectionState extends ConsumerState<WeekSection> {
   Widget build(BuildContext context) {
     final week = ref.watch(weekProvider);
     final loggedIn = ref.watch(sessionTokenProvider) != null;
+    final claimable = currentOf(ref.watch(missionsProvider))?.claimable ?? 0;
     final textTheme = Theme.of(context).textTheme;
     final today = week.days.first;
     // 자정이 지나 고른 날이 띠에서 빠지면 오늘로 돌아온다
@@ -58,6 +61,15 @@ class _WeekSectionState extends ConsumerState<WeekSection> {
           ),
           if (!loggedIn) const SizedBox(height: AppSpace.s4),
           if (week.isLoading) const Skeleton(height: 68) else _Headline(week: week, loggedIn: loggedIn),
+          if (claimable > 0)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AppLinkButton(
+                label: '받을 수 있는 ${commaText(claimable)} 크레딧이 있어요',
+                arrow: true,
+                onPressed: () => context.push('/credit'),
+              ),
+            ),
           const SizedBox(height: AppSpace.s16),
           _DayStrip(
             days: week.days,
