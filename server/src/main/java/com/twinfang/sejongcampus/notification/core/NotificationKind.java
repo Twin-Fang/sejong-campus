@@ -74,6 +74,8 @@ public enum NotificationKind {
   EVENT_RESULT(NotificationDomain.EVENT, "당첨됐을 때", true),
   EVENT_SEAT(NotificationDomain.EVENT, "자리가 났을 때", true),
   EVENT_CANCELED(NotificationDomain.EVENT, "행사가 취소됐을 때", true),
+  PROMOTION_OPEN(NotificationDomain.EVENT, "세종캠퍼스 이벤트가 열리기 10분 전", true),
+  PROMOTION_RESULT(NotificationDomain.EVENT, "세종캠퍼스 이벤트의 결과와 경품 소식", true),
   SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
   SERVICE(NotificationDomain.SERVICE, "점검과 장애 안내", true);
 

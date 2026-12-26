@@ -113,6 +113,8 @@ public class NotificationSampleService {
       case EVENT_RESULT -> new Sample("별무리 천체 관측회에 당첨됐어요", "12월 30일 (수) 20:00 · 집현관 옥상", "/events");
       case EVENT_SEAT -> new Sample("기말고사 간식 나눔에 자리가 났어요", "10분 안에 오면 받을 수 있어요. 대양홀 앞 운동장", "/events");
       case EVENT_CANCELED -> new Sample("기말고사 간식 나눔 행사가 취소됐어요", "12월 28일 (월) 18:30 · 대양홀 앞 운동장", "/events");
+      case PROMOTION_OPEN -> new Sample("오후 세 시 커피 선착순 이벤트가 곧 열려요", "12월 28일 (월) 15:00에 열려요. 미리 들어와서 기다려 주세요.", "/promotions");
+      case PROMOTION_RESULT -> new Sample("축하해요, 당첨됐어요", "첫눈 기념 추첨에서 뽑혔어요. 커피 기프티콘, 12월 31일 (목) 12:00까지 받아 주세요.", "/promotions");
       case SHOWCASE_APPLICATION -> new Sample("내 서비스 소개를 공개했어요", "이제 학생들이 볼 수 있어요.", "/services/mine");
       case SERVICE -> new Sample("오늘 밤 점검해요", "밤 11시부터 30분 동안 앱을 쓸 수 없어요.", null);
     };

@@ -25,6 +25,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -61,6 +62,19 @@ public class MissionService {
           .filter(mission -> mission.view().state() == MissionState.READY)
           .toList();
     }
+  }
+
+  /** 이벤트 페이지에 보일 크레딧 이벤트. 아직 열리지 않은 것은 state가 ENDED다 */
+  public record ListedEvent(MissionEvent event, MissionState state) {
+  }
+
+  @Transactional(readOnly = true)
+  public List<ListedEvent> getListedEvents(UUID memberId, Instant endedSince) {
+    return findListedEvents(memberId, missionRepository.findClaimedKeys(creditService.missionClaimer(findMember(memberId))), endedSince);
+  }
+
+  public Optional<MissionEvent> findEvent(UUID id) {
+    return eventRepository.find(id);
   }
 
   @Transactional
@@ -191,18 +205,32 @@ public class MissionService {
 
   private List<Mission> loadEvents(UUID memberId, Set<String> claimed) {
     Instant now = Instant.now();
-    Set<UUID> done = Set.copyOf(eventRepository.findDoneIds(memberId));
-    return eventRepository.findVisible(now, now.minus(ENDED_VISIBLE)).stream()
-        .map(event -> {
-          String claimKey = "event:" + event.id();
-          MissionState state = claimed.contains(claimKey) ? MissionState.CLAIMED
-              : !event.isOpen(now) ? MissionState.ENDED
-              : eventRepository.countClaims(event.id()) >= event.claimLimit() ? MissionState.SOLD_OUT
-              : done.contains(event.id()) ? MissionState.READY : MissionState.TODO;
+    return findListedEvents(memberId, claimed, now.minus(ENDED_VISIBLE)).stream()
+        .filter(listed -> !listed.event().startsAt().isAfter(now))
+        .map(listed -> {
+          MissionEvent event = listed.event();
           return new Mission(new MissionResponse(event.id().toString(), event.title(), event.description(), event.reward(),
-              state, event.method(), event.url(), event.endsAt()), CreditHistoryType.EVENT, claimKey, event.id());
+              listed.state(), event.method(), event.url(), event.endsAt()), CreditHistoryType.EVENT, claimKey(event), event.id());
         })
         .toList();
+  }
+
+  private List<ListedEvent> findListedEvents(UUID memberId, Set<String> claimed, Instant endedSince) {
+    Instant now = Instant.now();
+    return eventRepository.findListed(memberId, endedSince).stream()
+        .map(progress -> {
+          MissionEvent event = progress.event();
+          MissionState state = claimed.contains(claimKey(event)) ? MissionState.CLAIMED
+              : !event.isOpen(now) ? MissionState.ENDED
+              : progress.claims() >= event.claimLimit() ? MissionState.SOLD_OUT
+              : progress.done() ? MissionState.READY : MissionState.TODO;
+          return new ListedEvent(event, state);
+        })
+        .toList();
+  }
+
+  private static String claimKey(MissionEvent event) {
+    return "event:" + event.id();
   }
 
   private void addMilestone(List<Milestone> milestones, List<Mission> streak, int day, SettingDefinition setting,
