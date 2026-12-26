@@ -22,7 +22,7 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   CREDIT_GIVE: "크레딧을 줬어요", CREDIT_TAKE: "크레딧을 회수했어요", PAYMENT_REFUND: "결제를 환불했어요",
   CLUB_MEMBER_ADD: "동아리 부원으로 넣었어요", CLUB_MEMBER_REMOVE: "동아리 부원에서 뺐어요", CLUB_MANAGER_REMOVE: "동아리 운영진에서 뺐어요", ENTRY_GROUP_MANAGER_ADD: "행사 단체를 맡겼어요", ENTRY_GROUP_MANAGER_REMOVE: "행사 단체를 맡은 사람에서 뺐어요",
   CLUB_APPLICATION_APPROVED: "동아리 운영진 신청을 승인했어요", CLUB_APPLICATION_REJECTED: "동아리 운영진 신청을 돌려보냈어요",
-  CLUB_MANAGER_CHANGE: "동아리 운영진의 권한을 정했어요", CLUB_ROSTER_EDIT: "동아리 명부를 고쳤어요", CLUB_ROSTER_RESET: "동아리 명부를 학교 정보로 되돌렸어요", CLUB_ROSTER_RESOLVE: "동아리 명부의 고칠 점을 끝냈어요",
+  CLUB_MANAGER_CHANGE: "동아리 운영진의 권한을 정했어요", CLUB_ROSTER_EDIT: "동아리 명부를 고쳤어요", CLUB_ROSTER_PHONE: "동아리 명부의 전화번호를 고쳤어요", CLUB_ROSTER_RESET: "동아리 명부를 학교 정보로 되돌렸어요", CLUB_ROSTER_RESOLVE: "동아리 명부의 고칠 점을 끝냈어요",
   CLUB_RECRUIT_VIEW: "동아리 지원서를 봤어요", CLUB_RECRUIT_DECIDE: "동아리 지원서의 합격 여부를 정했어요", CLUB_RECRUIT_MEMO: "동아리 지원서의 메모를 고쳤어요",
   INQUIRY_OPEN: "문의를 처리 전으로 돌렸어요", INQUIRY_IN_PROGRESS: "문의를 처리 중으로 바꿨어요", INQUIRY_DONE: "문의를 처리함으로 바꿨어요", INQUIRY_ANSWER: "문의에 답변했어요",
   SHOWCASE_PENDING: "세종 앱 모음 신청을 처리 전으로 돌렸어요", SHOWCASE_APPROVED: "세종 앱 모음에 공개했어요", SHOWCASE_REJECTED: "세종 앱 모음 신청을 돌려보냈어요", SHOWCASE_HIDDEN: "세종 앱 모음에서 숨겼어요",

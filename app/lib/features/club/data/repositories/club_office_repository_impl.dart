@@ -39,7 +39,8 @@ class ClubOfficeRepositoryImpl implements ClubOfficeRepository {
   Future<MyClubRoster> getMyRoster(String clubId) => _get(clubId, 'roster/me', myClubRosterFromJson);
 
   @override
-  Future<void> confirmRoster(String clubId) => _send('PUT', clubId, 'roster/me/confirmation');
+  Future<void> confirmRoster(String clubId, String phone) =>
+      _send('PUT', clubId, 'roster/me/confirmation', {'phone': phone});
 
   @override
   Future<void> requestCorrection(String clubId, String message) =>

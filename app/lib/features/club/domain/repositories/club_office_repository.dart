@@ -22,7 +22,8 @@ abstract interface class ClubOfficeRepository {
 
   Future<MyClubRoster> getMyRoster(String clubId);
 
-  Future<void> confirmRoster(String clubId);
+  /// 확인한 뒤에 전화번호만 고칠 때도 부른다.
+  Future<void> confirmRoster(String clubId, String phone);
 
   Future<void> requestCorrection(String clubId, String message);
 

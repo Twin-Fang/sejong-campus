@@ -16,6 +16,7 @@ ClubRosterEntry _entryFromJson(Map<String, dynamic> json) => (
   confirmed: json['confirmed'] as bool,
   enrollmentStatus: json['enrollmentStatus'] as String?,
   correction: json['correction'] as String?,
+  phone: json['phone'] as String?,
 );
 
 /// 서버의 ClubRosterResponse.
@@ -43,6 +44,8 @@ MyClubRoster myClubRosterFromJson(Map<String, dynamic> json) => (
   enrollmentStatus: json['enrollmentStatus'] as String?,
   confirmed: json['confirmed'] as bool,
   correction: json['correction'] as String?,
+  phone: json['phone'] as String?,
+  suggestedPhone: json['suggestedPhone'] as String?,
 );
 
 /// 서버의 RecruitApplicationResponse.

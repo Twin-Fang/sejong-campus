@@ -136,6 +136,8 @@ export const postAbout = (it: ClubPost, today: string) => it.recruitStatus
 
 export const rosterCount = ({ listed, unconfirmed, corrections }: ClubRoster["summary"]) => [`${listed}명`, unconfirmed ? `확인 전 ${unconfirmed}명` : "모두 확인했어요", corrections ? `고칠 점 ${corrections}개` : ""].filter(Boolean).join(" · ");
 export const confirmLabel = ({ confirmed, enrollmentStatus, correction }: ClubRosterEntry) => (confirmed ? `확인했어요${enrollmentStatus ? ` · ${enrollmentStatus}` : ""}` : correction ? "" : "확인 전이에요");
+/** 명부에서 번호를 찾을 때 견줄 글. 붙임표를 빼고 적어도 찾는다 */
+export const phoneWords = (phone: string | null) => (phone ? [phone, phone.replaceAll("-", "")] : []);
 /** 확인을 부탁하면 알림을 받을 사람 수 */
 export const rosterWaiting = ({ entries }: ClubRoster) => entries.filter((it) => !it.confirmed && !it.correction).length;
 
