@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMess
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Participant;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
@@ -57,7 +58,11 @@ public class ChatPinService {
   private UUID lock(UUID roomId, UUID memberId) {
     restrictionService.requireWritable(memberId);
     roomRepository.lock(roomId);
-    return roomService.requireParticipant(roomId, memberId).id();
+    Participant participant = roomService.requireParticipant(roomId, memberId);
+    if (participant.closed()) {
+      throw new CustomException(ErrorCode.CHAT_ROOM_CLOSED);
+    }
+    return participant.id();
   }
 
   private void notice(UUID roomId, UUID participantId, String content) {

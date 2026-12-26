@@ -20,13 +20,16 @@ import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomReposito
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.service.CommunityModerationService;
+import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -89,6 +92,33 @@ public class ChatRoomService {
     }
     enterGroup(kind, roomId, entrant);
     return roomId;
+  }
+
+  /** 들어올 사람을 서비스가 정하는 단체 방을 연다. 한 사람씩 들어왔다고 알리지 않고 notice 하나만 남긴다 */
+  public UUID openFixed(ChatRoomKind kind, UUID targetId, String title, Set<UUID> memberIds, String notice) {
+    UUID roomId = roomRepository.findOrCreate(kind, targetId, "", title);
+    memberIds.forEach(memberId -> roomRepository.enter(roomId, new ChatEntrant(memberId, AuthorDisplay.FULL)));
+    notice(roomId, notice);
+    return roomId;
+  }
+
+  /** openFixed로 연 방에 있는 사람을 맞춘다. 다른 변경과 엇갈리지 않게 memberIds는 방을 잠근 뒤에 읽는다. 닫은 방에서는 내보내기만 한다 */
+  public void matchMembers(UUID roomId, Supplier<Set<UUID>> memberIds) {
+    roomRepository.lock(roomId);
+    Set<UUID> expected = memberIds.get();
+    Set<UUID> present = roomRepository.findMembers(roomId).stream().filter(member -> !member.left()).map(ChatMember::memberId)
+        .collect(Collectors.toSet());
+    present.stream().filter(memberId -> !expected.contains(memberId)).forEach(memberId -> remove(roomId, memberId));
+    if (!roomRepository.isClosed(roomId)) {
+      expected.stream().filter(memberId -> !present.contains(memberId)).forEach(memberId ->
+          append(roomId, roomRepository.enter(roomId, new ChatEntrant(memberId, AuthorDisplay.FULL)), ChatMessageType.JOINED, ""));
+    }
+  }
+
+  /** 방에 있는 사람은 그대로 두고 더 보낼 수 없게 한다. 지난 대화는 볼 수 있다 */
+  public void stop(UUID roomId, String notice) {
+    notice(roomId, notice);
+    roomRepository.close(roomId);
   }
 
   /** 방에 있는 사람이 다른 회원을 부른다. 이미 있으면 false다. 스스로 나간 사람은 다시 불러들이지 않는다 */

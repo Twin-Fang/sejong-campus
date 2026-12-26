@@ -25,7 +25,7 @@ public class ChatMessageRepository {
 
   private static final String COLUMNS = """
       SELECT s.id, s.room_id, s.seq, s.type, s.sender_id, s.content, s.hidden, s.client_message_id, s.created_at,
-        s.reply_to_id, s.story_reply, s.story_id,
+        s.reply_to_id, s.story_reply, s.story_id, s.admin_name IS NOT NULL AS official,
         p.author_display, m.student_id, m.major, m.name AS member_name,
       """ + ChatSql.AVATAR + " ";
   private static final String JOIN_SENDER = """
@@ -39,6 +39,8 @@ public class ChatMessageRepository {
   private static final String FROM_VISIBLE = FROM_MINE + VISIBLE;
   // 고정한 메시지는 들어오기 전의 것이라도 보여 준다
   private static final String PINNED = "s.id = (SELECT pinned_message_id FROM chat_room WHERE id = me.room_id)";
+
+  private static final String OFFICIAL_NAME = "세종캠퍼스";
 
   private final JdbcClient jdbcClient;
 
@@ -72,6 +74,10 @@ public class ChatMessageRepository {
     jdbcClient.sql("UPDATE chat_message SET story_reply = TRUE, story_id = :storyId WHERE id = :id").param("storyId", storyId).param("id", id).update();
   }
 
+  public void markOfficial(UUID id, String adminName) {
+    jdbcClient.sql("UPDATE chat_message SET admin_name = :adminName WHERE id = :id").param("adminName", adminName).param("id", id).update();
+  }
+
   /** 이 메시지에 한 답장 */
   public List<UUID> findReplies(UUID id) {
     return jdbcClient.sql("SELECT id FROM chat_message WHERE reply_to_id = :id ORDER BY seq").param("id", id).query(UUID.class).list();
@@ -93,6 +99,16 @@ public class ChatMessageRepository {
         .param("clientMessageId", clientMessageId)
         .query(UUID.class)
         .optional();
+  }
+
+  public boolean existsOfficial(UUID roomId, UUID clientMessageId) {
+    return jdbcClient.sql("""
+            SELECT EXISTS (SELECT 1 FROM chat_message
+              WHERE room_id = :roomId AND client_message_id = :clientMessageId AND admin_name IS NOT NULL)""")
+        .param("roomId", roomId)
+        .param("clientMessageId", clientMessageId)
+        .query(Boolean.class)
+        .single();
   }
 
   /** 누가 볼 수 있는지 가리지 않고 찾는다 */
@@ -209,7 +225,8 @@ public class ChatMessageRepository {
   private ChatMessageResponse toMessage(ResultSet rs) throws SQLException {
     ChatMessageType type = ChatMessageType.valueOf(rs.getBoolean("hidden") ? "HIDDEN" : rs.getString("type"));
     UUID senderId = rs.getObject("sender_id", UUID.class);
-    String sender = ChatSql.label(rs);
+    boolean official = rs.getBoolean("official");
+    String sender = official ? OFFICIAL_NAME : ChatSql.label(rs);
     String content = switch (type) {
       case MESSAGE -> rs.getString("content");
       // 학생이 한 일이면 이름을 저장하지 않고 보여 줄 때 붙인다
@@ -224,6 +241,6 @@ public class ChatMessageRepository {
     return new ChatMessageResponse(rs.getObject("room_id", UUID.class), rs.getObject("id", UUID.class), rs.getLong("seq"), type,
         notice ? null : senderId, notice ? null : sender, notice ? null : ChatSql.avatar(rs), content, content, List.of(), List.of(), rs.getObject("client_message_id", UUID.class),
         rs.getTimestamp("created_at").toInstant(), message && replyToId != null ? ChatReplyResponse.ofId(replyToId) : null,
-        message && rs.getBoolean("story_reply") ? ChatStoryResponse.ofId(rs.getObject("story_id", UUID.class)) : null);
+        message && rs.getBoolean("story_reply") ? ChatStoryResponse.ofId(rs.getObject("story_id", UUID.class)) : null, official);
   }
 }

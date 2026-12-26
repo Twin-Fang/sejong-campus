@@ -12,6 +12,8 @@ public enum ChatRoomKind {
   MARKET_DIRECT(ChatDomain.MARKET, true, 2),
   MARKET_GROUP(ChatDomain.MARKET, false, 300),
   CLUB_GROUP(ChatDomain.CLUB, false, 300),
+  /** 세종캠퍼스와 동아리 회장단. 들어 있는 사람을 서버가 정해서 수를 막지 않는다 */
+  CLUB_LEADER_GROUP(ChatDomain.CLUB, false, Integer.MAX_VALUE),
   FRIEND_DIRECT(ChatDomain.FRIEND, true, 2),
   COURSE_GROUP(ChatDomain.COURSE, false, 300),
   TEAM_GROUP(ChatDomain.TEAM, false, 50);

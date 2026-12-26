@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.club.application.dto.response.ClubPollResponse;
 import com.twinfang.sejongcampus.club.application.service.ClubAccess.Viewer;
 import com.twinfang.sejongcampus.club.core.ClubEventStatus;
 import com.twinfang.sejongcampus.club.core.ClubTaskType;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubGuideRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubNoticeRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterRepository;
@@ -30,6 +31,7 @@ public class ClubHomeService {
   private final ClubMemberRepository clubMemberRepository;
   private final ClubRosterRepository rosterRepository;
   private final ClubNoticeRepository noticeRepository;
+  private final ClubGuideRepository guideRepository;
   private final ClubNoticeService noticeService;
   private final ClubEventService eventService;
   private final ClubPollService pollService;
@@ -51,6 +53,7 @@ public class ClubHomeService {
 
   private List<Task> findTasks(UUID clubId, UUID memberId, List<ClubEventResponse> events, List<ClubPollResponse> polls) {
     List<Task> tasks = new ArrayList<>();
+    guideRepository.findUnread(clubId, memberId).forEach(guide -> tasks.add(new Task(ClubTaskType.GUIDE, guide.id(), guide.title())));
     // 고칠 점을 남긴 명부는 운영진이 처리할 차례다
     rosterRepository.find(clubId, memberId).filter(row -> row.confirmedAt() == null && row.correction() == null)
         .ifPresent(row -> tasks.add(new Task(ClubTaskType.ROSTER_CONFIRM, null, null)));
