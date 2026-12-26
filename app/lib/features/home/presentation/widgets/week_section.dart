@@ -44,12 +44,19 @@ class _WeekSectionState extends ConsumerState<WeekSection> {
     // 자정이 지나 고른 날이 띠에서 빠지면 오늘로 돌아온다
     final selected = week.days.firstWhere((day) => day.date == _picked, orElse: () => today);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, AppSpace.s20),
+      padding: EdgeInsets.fromLTRB(AppSpace.s20, loggedIn ? 0 : AppSpace.s12, AppSpace.s20, AppSpace.s20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${monthDay(today.date)} ${_weekday(today.date)}요일', style: textTheme.bodyMedium),
-          const SizedBox(height: AppSpace.s4),
+          // 큰 글자에서는 버튼이 날짜 아래로 간다
+          OverflowBar(
+            alignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('${monthDay(today.date)} ${_weekday(today.date)}요일', style: textTheme.bodyMedium),
+              if (loggedIn) AppLinkButton(label: '홈 꾸미기', arrow: true, onPressed: () => context.push('/home/edit')),
+            ],
+          ),
+          if (!loggedIn) const SizedBox(height: AppSpace.s4),
           if (week.isLoading) const Skeleton(height: 68) else _Headline(week: week, loggedIn: loggedIn),
           const SizedBox(height: AppSpace.s16),
           _DayStrip(

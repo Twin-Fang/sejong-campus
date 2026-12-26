@@ -19,9 +19,8 @@
 name: PROJECT-FLUTTER-IOS-STORE-QUEUE
 
 on:
-  # 스토어 키를 Secret에 등록한 뒤 아래 주석을 풀면 자동으로 실행된다
-  # schedule:
-  #   - cron: "17 * * * *"
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../community/presentation/community_labels.dart';
@@ -71,10 +73,12 @@ class _MeetDoneState extends ConsumerState<MeetDone> {
                 Text('$startTime ~ $endTime', style: textTheme.headlineMedium?.copyWith(color: context.colors.fgBrand)),
               ]),
               const SectionGap(),
-              part([
-                Text('할 일에도 넣었어요', style: textTheme.bodyLarge),
-                Text(keepWords('참여한 사람의 $day에 함께 보여요.'), style: textTheme.bodyMedium),
-              ]),
+              AppRow(
+                label: '할 일에도 넣었어요',
+                description: keepWords('참여한 사람의 $day에 함께 보여요.'),
+                padding: const EdgeInsets.all(AppSpace.s20),
+                onTap: () => context.push('/todos?day=$date'),
+              ),
               const SectionGap(),
               if (able.isNotEmpty)
                 part([

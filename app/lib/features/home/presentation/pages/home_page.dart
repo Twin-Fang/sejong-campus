@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../community/presentation/providers/community_data_providers.dart';
 import '../../../chat/presentation/providers/chat_rooms_provider.dart';
 import '../../../course/presentation/providers/course_data_providers.dart';
 import '../../../course/presentation/widgets/course_sections.dart';
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/settings/app_settings.dart';
+import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -18,12 +18,15 @@ import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
+import '../../../todo/presentation/providers/todo_data_providers.dart';
+import '../../../todo/presentation/widgets/today_todos_section.dart';
 import '../../domain/entities/home_data.dart';
 import '../../domain/entities/home_layout.dart';
 import '../providers/home_data_providers.dart';
 import '../widgets/calendar_section.dart';
 import '../widgets/community_section.dart';
 import '../widgets/events_section.dart';
+import '../widgets/home_guide.dart';
 import '../widgets/home_section.dart';
 import '../widgets/news_section.dart';
 import '../widgets/open_section.dart';
@@ -57,6 +60,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       hasUnreadChatProvider,
       courseConnectionProvider,
       courseDeadlinesProvider,
+      todoDayProvider,
     ]) {
       ref.invalidate(provider);
     }
@@ -77,6 +81,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final loggedIn = ref.watch(sessionTokenProvider) != null;
+    final settings = ref.watch(appSettingsProvider);
     final page = AppRefreshView(
       onRefresh: _pull,
       slivers: [
@@ -85,6 +90,14 @@ class _HomePageState extends ConsumerState<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // 새 기능 말풍선이 떠 있는 동안 꾸미기 버튼을 가리지 않게 그만큼 내린다
+              if (loggedIn)
+                ListenableBuilder(
+                  listenable: settings,
+                  builder: (context, _) => SizedBox(
+                    height: settings.menuTip ? MediaQuery.textScalerOf(context).scale(AppSpace.s40 + AppSpace.s8) : 0,
+                  ),
+                ),
               WeekSection(onRetry: _refetch),
               if (loggedIn)
                 ..._mySections()
@@ -106,11 +119,13 @@ class _HomePageState extends ConsumerState<HomePage> {
       return const [HomeSection(title: '내 소식', child: Skeleton(height: 160))];
     }
     return [
+      const HomeGuide(),
       for (final area in layout.areas)
         if (!layout.hidden.contains(area))
           KeyedSubtree(
             key: ValueKey(area),
             child: switch (area) {
+              HomeArea.todos => const TodayTodosSection(),
               HomeArea.courses => const CourseDueSection(),
               HomeArea.news => NewsSection(topics: layout.topics),
               HomeArea.shortcuts => ShortcutSection(features: layout.shortcuts),
@@ -119,10 +134,6 @@ class _HomePageState extends ConsumerState<HomePage> {
               HomeArea.calendar => const CalendarSection(),
             },
           ),
-      // 내 소식을 숨겨도 다시 꾸밀 수 있게 끝에도 둔다
-      Center(
-        child: AppLinkButton(label: '홈 꾸미기', arrow: true, onPressed: () => context.push('/home/edit')),
-      ),
     ];
   }
 }

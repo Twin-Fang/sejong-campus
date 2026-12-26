@@ -6,42 +6,47 @@ import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { getClubs, getMyClubs, type ClubSummary, type MyClubs } from "@/lib/api";
-import { APPLICATION_LABELS } from "@/lib/club";
-import { reasonOf } from "@/lib/community";
+import { getClubHomes, getClubs, getMyClubs, getMyRecruits, type ClubHome, type ClubSummary, type MyClubs, type MyRecruit } from "@/lib/api";
+import { APPLICATION_LABELS, resultLabel, taskRow } from "@/lib/club";
+import { didAgo, reasonOf } from "@/lib/community";
 import { toast, toastError } from "@/lib/toast";
 import { ClubLogo } from "../ClubLogo";
 import s from "../clubs.module.css";
 import { ClubRowsSkeleton } from "../ClubSkeleton";
-import { MemberLinks } from "../MemberLinks";
+import { Row } from "../Rows";
 
 export default function MyClubsPage() {
-  const [found, setFound] = useState<{ mine: MyClubs; clubs: Map<string, ClubSummary> } | null>(null), [error, setError] = useState("");
+  const [found, setFound] = useState<{ mine: MyClubs; clubs: Map<string, ClubSummary>; homes: ClubHome[]; recruits: MyRecruit[] } | null>(null), [error, setError] = useState("");
   useEffect(() => {
     let alive = true;
-    Promise.all([getMyClubs(), getClubs()]).then(([mine, clubs]) => { if (alive) setFound({ mine, clubs: new Map(clubs.map((it) => [it.id, it])) }); }, (err) => { if (alive) setError(reasonOf(err)); });
+    Promise.all([getMyClubs(), getClubs(), getClubHomes(), getMyRecruits()]).then(([mine, clubs, homes, recruits]) => { if (alive) setFound({ mine, clubs: new Map(clubs.map((it) => [it.id, it])), homes, recruits }); }, (err) => { if (alive) setError(reasonOf(err)); });
     return () => { alive = false; };
   }, []);
   const copy = (code: string) => navigator.clipboard.writeText(code).then(() => toast("코드를 복사했어요"), () => toastError("코드를 길게 눌러 복사해 주세요."));
   if (error) return <div className={s.page}><h1 className={s.title}>내 동아리</h1><SectionFailed className={c.none} message={`내 동아리를 불러오지 못했어요. ${error}`} /></div>;
   if (!found) return <ClubRowsSkeleton mine />;
-  const { mine, clubs } = found, saved = mine.saved.map((id) => clubs.get(id)).filter((it) => it !== undefined), waiting = mine.applications.filter((it) => it.status !== "APPROVED");
+  const { mine, clubs, homes, recruits } = found, saved = mine.saved.map((id) => clubs.get(id)).filter((it) => it !== undefined), waiting = mine.applications.filter((it) => it.status !== "APPROVED");
+  const logo = (clubId: string, name: string) => <ClubLogo name={name} logo={clubs.get(clubId)?.logo ?? null} />;
+  const tasks = homes.flatMap((home) => [
+    ...home.tasks.map((it) => { const { title, about, href } = taskRow(home.clubId, it); return <Row key={href} href={href} title={title} about={home.name} state={about} todo />; }),
+    ...(home.unreadNotices ? [<Row key={`${home.clubId}-notices`} href={`/clubs/${home.clubId}/notices`} title={`새 공지 ${home.unreadNotices}개`} about={home.name} />] : []),
+  ]);
   return (
     <div className={s.page}>
       <h1 className={s.title}>내 동아리</h1>
+      {tasks.length ? <section className={s.section}><h2>내가 할 일 <small>{tasks.length}</small></h2><ul className={s.rows}>{tasks}</ul></section> : null}
       {mine.joined.length ? (
         <section className={s.section}>
           <h2>내가 속한 동아리</h2>
           <ul className={s.rows}>
-            {mine.joined.map((it) => (
-              <li key={it.clubId}>
-                <div className={s.post}>
-                  <Link href={`/clubs/${it.clubId}`} className={s.club} style={{ padding: 0 }}><ClubLogo name={it.name} logo={clubs.get(it.clubId)?.logo ?? null} /><span><strong>{it.name}</strong><small>{clubs.get(it.clubId)?.activity}</small></span></Link>
-                  <MemberLinks clubId={it.clubId} />
-                </div>
-              </li>
-            ))}
+            {mine.joined.map((it) => <Row key={it.clubId} href={`/clubs/${it.clubId}`} title={it.name} about={clubs.get(it.clubId)?.activity} lead={logo(it.clubId, it.name)} />)}
           </ul>
+        </section>
+      ) : null}
+      {recruits.length ? (
+        <section className={s.section}>
+          <h2>내 지원서 <small>{recruits.length}</small></h2>
+          <ul className={s.rows}>{recruits.map((it) => <Row key={it.id} href={`/clubs/${it.clubId}/recruits/${it.postId}`} title={it.clubName} about={`${it.title} · ${didAgo(it.submittedAt, "지원했어요")}`} state={resultLabel(it.result)} todo={it.result === "ACCEPTED"} />)}</ul>
         </section>
       ) : null}
       <section className={s.section}>
@@ -51,7 +56,7 @@ export default function MyClubsPage() {
       </section>
       <section className={s.section}>
         <h2>내가 운영하는 동아리</h2>
-        {mine.managed.length ? <ul className={s.rows}>{mine.managed.map((it) => <li key={it.clubId}><Link href={`/clubs/${it.clubId}/manage`} className={s.club}><ClubLogo name={it.name} logo={clubs.get(it.clubId)?.logo ?? null} /><span><strong>{it.name}</strong><small>{it.role}</small></span></Link></li>)}</ul>
+        {mine.managed.length ? <ul className={s.rows}>{mine.managed.map((it) => <li key={it.clubId}><Link href={`/clubs/${it.clubId}/manage`} className={s.club}>{logo(it.clubId, it.name)}<span><strong>{it.name}</strong><small>{it.role}</small></span></Link></li>)}</ul>
           : <p className={s.note}>운영진으로 신청하면 소개를 고치고 모집 글을 올릴 수 있어요.</p>}
         {waiting.length ? <ul className={s.rows}>{waiting.map((it) => <li key={it.id}><div className={s.post}><strong>{clubs.get(it.clubId)?.name}</strong><small>{it.role} 신청 · {APPLICATION_LABELS[it.status]}</small>{it.rejectReason ? <small>이유: {it.rejectReason}</small> : null}</div></li>)}</ul> : null}
         <div className={s.acts}><Link href="/clubs/apply" className={ui.btn}>운영진으로 신청하기</Link></div>

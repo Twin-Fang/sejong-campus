@@ -8,13 +8,13 @@ import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import { Sheet } from "@/components/community/Sheet";
 import { Dialog } from "@/components/Dialog";
-import { LoadFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { createClubChatRoom, deleteClubChatRoom, enterClubChatRoom, getClubChatRooms, renameClubChatRoom, type ClubChatRoom } from "@/lib/api";
 import { attempt } from "@/lib/community";
 import { toast } from "@/lib/toast";
 import s from "../../clubs.module.css";
+import { ClubFailed } from "../../ClubFailed";
 import { ClubRowsSkeleton } from "../../ClubSkeleton";
 import { CLUB_CHAT } from "../../service";
 import { useMemberPage } from "../../useMemberPage";
@@ -22,10 +22,10 @@ import { useMemberPage } from "../../useMemberPage";
 const MAX_NAME = 30;
 
 export default function ClubRoomsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params), router = useRouter(), { found, error, busy, run } = useMemberPage(id, getClubChatRooms);
+  const { id } = use(params), router = useRouter(), { found, failure, busy, run } = useMemberPage(id, getClubChatRooms);
   const [name, setName] = useState(""), [entering, setEntering] = useState(false);
   const [renaming, setRenaming] = useState<ClubChatRoom | null>(null), [nextName, setNextName] = useState(""), [dropping, setDropping] = useState<ClubChatRoom | null>(null);
-  if (error) return <LoadFailed title="채팅방을 불러오지 못했어요" desc={error} />;
+  if (failure) return <ClubFailed failure={failure} what="채팅방을" />;
   if (!found) return <ClubRowsSkeleton />;
   const { data: rooms, managed } = found;
   async function create(e: React.FormEvent) {

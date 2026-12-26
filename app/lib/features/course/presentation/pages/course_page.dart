@@ -8,7 +8,6 @@ import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -20,11 +19,11 @@ import '../../../community/presentation/widgets/content_menu.dart' show morePath
 import '../../../group_chat/presentation/widgets/course_chat_row.dart';
 import '../../../home/presentation/widgets/home_section.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
-import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/course.dart';
 import '../course_labels.dart';
 import '../providers/course_data_providers.dart';
 import '../widgets/post_rows.dart';
+import '../widgets/task_sheet.dart';
 
 // 할 일은 다섯, 글은 셋을 먼저 보인다
 const _todoPreview = 5;
@@ -161,61 +160,6 @@ class _TaskRow extends StatelessWidget {
 
   final CourseTask task;
 
-  Future<void> _open(BuildContext context) => showAppBottomSheet<void>(
-    context,
-    builder: (sheet) {
-      final textTheme = Theme.of(sheet).textTheme;
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpace.s8,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(keepWords(task.title), style: textTheme.titleLarge?.copyWith(fontSize: AppFont.s21)),
-                    Text(keepWords(_aboutText), style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16)),
-                    Text(_stateText, style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s8),
-            AppButton(
-              label: '집현캠퍼스에서 열기',
-              onPressed: () {
-                Navigator.pop(sheet);
-                openLink(context, task.url);
-              },
-            ),
-            AppButton(label: '닫기', neutral: true, onPressed: () => Navigator.pop(sheet)),
-          ],
-        ),
-      );
-    },
-  );
-
-  bool get _isDone => task.done == true;
-
-  String get _aboutText => switch (task.endsAt) {
-    null => '${task.kind.label} · 마감이 따로 없어요',
-    final at when isToday(at) => '${task.kind.label} · 오늘 ${clockText(at)}까지',
-    final at => '${task.kind.label} · ${dueTimeText(at)}까지',
-  };
-
-  /// 냈는지, 얼마나 남았는지.
-  String get _stateText {
-    if (_isDone) return task.kind.doneLabel;
-    final at = task.endsAt;
-    if (at == null) return '';
-    if (!task.isOpen) return '마감됐어요';
-    return daysLeft(seoulTime(at)) == 0 ? '오늘까지예요' : dueLeftText(at);
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -224,7 +168,7 @@ class _TaskRow extends StatelessWidget {
     final faded = isOver ? colors.fgSubtle : null;
     final at = task.endsAt;
     final state = Text(
-      _stateText,
+      taskStateText(task),
       style: textTheme.bodyMedium?.copyWith(
         fontWeight: AppFont.bold,
         color: faded ?? (at != null && isDueSoon(at) ? colors.fgBrand : colors.fgNeutral),
@@ -233,7 +177,7 @@ class _TaskRow extends StatelessWidget {
     final large = usesLargeText(context);
     return MergeSemantics(
       child: InkWell(
-        onTap: () => _open(context),
+        onTap: () => showTaskSheet(context, task),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
@@ -247,7 +191,7 @@ class _TaskRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(keepWords(task.title), style: textTheme.bodyLarge?.copyWith(color: faded)),
-                      Text(keepWords(_aboutText), style: textTheme.bodyMedium),
+                      Text(keepWords(taskAboutText(task)), style: textTheme.bodyMedium),
                       if (large) state,
                     ],
                   ),
