@@ -2,32 +2,26 @@ import { useRouter } from "next/navigation";
 import m from "@/components/market/market.module.css";
 import { TextField } from "@/components/TextField";
 import { clubApi, type ClubEvent } from "@/lib/api";
-import { fromInput } from "@/lib/club";
+import { checkEvent, eventFields, toEventInput } from "@/lib/club";
 import { useKept } from "@/lib/kept";
 import { toast } from "@/lib/toast";
-import { seoulTime } from "@/lib/when";
 import { ClubForm } from "./ClubForm";
 import s from "./clubs.module.css";
 
-const inputOf = (iso?: string | null) => (iso ? seoulTime(iso) : "");
-
 /** 행사 만들기. old를 주면 고친다 */
 export function EventForm({ clubId, old }: { clubId: string; old?: ClubEvent }) {
-  const router = useRouter(), first = { name: old?.name ?? "", place: old?.place ?? "", startsAt: inputOf(old?.startsAt), endsAt: inputOf(old?.endsAt), description: old?.description ?? "", answerable: old?.answerable ?? true, answerUntil: inputOf(old?.answerUntil) };
+  const router = useRouter(), first = eventFields(old);
   const [input, setInput] = useKept("event", first), { name, place, startsAt, endsAt, description, answerable, answerUntil } = input;
   const set = (next: Partial<typeof first>) => setInput({ ...input, ...next });
-  const badEnd = !!startsAt && !!endsAt && endsAt <= startsAt, badUntil = answerable && !!startsAt && !!answerUntil && answerUntil > startsAt;
+  const { badEnd, badUntil, ready } = checkEvent(input);
   async function save() {
-    const body = {
-      name: name.trim(), place: place.trim() || null, startsAt: fromInput(startsAt, old?.startsAt)!, endsAt: fromInput(endsAt, old?.endsAt), description: description.trim() || null,
-      answerable, answerUntil: answerable ? fromInput(answerUntil, old?.answerUntil) : null,
-    }, id = old?.id ?? (await clubApi.createEvent(clubId, body)).id;
+    const body = toEventInput(input, old), id = old?.id ?? (await clubApi.createEvent(clubId, body)).id;
     if (old) await clubApi.updateEvent(clubId, id, body);
     toast(old ? "행사를 고쳤어요" : "행사를 만들었어요");
     router.replace(`/clubs/${clubId}/events/${id}`);
   }
   return (
-    <ClubForm title={old ? "행사 고치기" : "행사 만들기"} submit={old ? "고친 행사 저장하기" : "행사 만들기"} dirty={JSON.stringify(input) !== JSON.stringify(first)} ready={!!name.trim() && !!startsAt && !badEnd && !badUntil} onSubmit={save}>
+    <ClubForm title={old ? "행사 고치기" : "행사 만들기"} submit={old ? "고친 행사 저장하기" : "행사 만들기"} dirty={JSON.stringify(input) !== JSON.stringify(first)} ready={ready} onSubmit={save}>
       <p className={m.tip}>{old ? "시간이나 장소를 바꾸면 부원에게 알려요." : "부원과 운영진에게만 보이고 알림이 가요. 만든 뒤에 다른 동아리를 초대할 수 있어요."}</p>
       <TextField label="행사 이름" placeholder="겨울 정기 공연" maxLength={60} value={name} onChange={(e) => set({ name: e.target.value })} />
       <TextField label="시작하는 때" type="datetime-local" value={startsAt} onChange={(e) => set({ startsAt: e.target.value })} />

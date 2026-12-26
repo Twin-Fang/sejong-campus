@@ -3,41 +3,25 @@
 import { Button, Modal, NativeSelect, Table, Textarea, TextInput } from "@mantine/core";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { addAdminClubMembers, adminFileUrl, deleteClubManager, getAdminClub, getClubApplications, getClubs, putClubApplicationStatus, putClubPostHidden, removeAdminClubMember, saveAdminClub, type AdminClub, type ClubApplicationRow, type ClubBasics, type ClubDivision, type ClubKind, type ClubMemberAdded } from "@/lib/api";
-import { addedLines, DIVISIONS, divisionLabel, KINDS, kindLabel, studentIdsOf } from "@/lib/club";
-import { toast, toastError } from "@/lib/toast";
-import { Deleted } from "../members/Deleted";
+import { getClubApplications, getClubs, putClubApplicationStatus, saveAdminClub, type ClubApplicationRow, type ClubBasics, type ClubDivision, type ClubKind } from "@/lib/api";
+import { DIVISIONS, divisionLabel, KINDS, kindLabel } from "@/lib/club";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { refreshPending } from "../AdminNav";
-import { useFail, useLoad } from "../useLoad";
+import { useLoad } from "../useLoad";
+import { useAct } from "./useAct";
 
 const EMPTY: ClubBasics = { name: "", division: "PERFORMANCE", kind: "CENTRAL", activity: "", room: null };
 const CLOSE = { "aria-label": "닫기" };
 
-/** 동아리 운영진 승인, 동아리 추가와 고치기, 글 숨기기 */
+/** 동아리 운영진 승인, 동아리 추가와 고치기 */
 export default function ClubsAdminPage() {
-  const fail = useFail(), applications = useLoad(getClubApplications), clubs = useLoad(getClubs);
-  const [busy, setBusy] = useState(false), [query, setQuery] = useState("");
+  const { busy, act } = useAct(), applications = useLoad(getClubApplications), clubs = useLoad(getClubs);
+  const [query, setQuery] = useState("");
   const [rejecting, setRejecting] = useState<ClubApplicationRow | null>(null), [reason, setReason] = useState("");
   /** id가 null이면 새 동아리다 */
-  const [editing, setEditing] = useState<{ id: string | null; basics: ClubBasics } | null>(null), [opened, setOpened] = useState<AdminClub | null>(null);
-  const [studentIds, setStudentIds] = useState(""), [added, setAdded] = useState<ClubMemberAdded | null>(null);
+  const [editing, setEditing] = useState<{ id: string | null; basics: ClubBasics } | null>(null);
 
-  async function act(action: () => Promise<unknown>, done?: string) {
-    setBusy(true);
-    try {
-      await action();
-      if (done) toast(done);
-      return true;
-    } catch (err) {
-      const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-      if (message) toastError(message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
   async function handle(row: ClubApplicationRow, rejectReason: string | null) {
     await act(() => putClubApplicationStatus(row.id, { status: rejectReason ? "REJECTED" : "APPROVED", rejectReason }), rejectReason ? "신청을 돌려보냈어요" : "운영진으로 승인했어요");
     setRejecting(null);
@@ -53,9 +37,6 @@ export default function ClubsAdminPage() {
       void clubs.reload();
     }
   }
-  const open = (id: string) => act(async () => { setStudentIds(""); setAdded(null); setOpened(await getAdminClub(id)); });
-  /** 열어 둔 동아리를 바꾸고 다시 읽는다 */
-  const changeOpened = (action: () => Promise<unknown>, done?: string) => act(async () => { await action(); if (opened) setOpened(await getAdminClub(opened.club.id)); }, done);
   const change = (next: Partial<ClubBasics>) => setEditing((now) => now && { ...now, basics: { ...now.basics, ...next } });
   const shown = clubs.data?.filter((it) => `${it.name} ${it.activity}`.toLowerCase().includes(query.trim().toLowerCase()));
   return (
@@ -96,7 +77,7 @@ export default function ClubsAdminPage() {
                   <Table.Td><Link href={`/clubs/${it.id}`}>{it.name}</Link></Table.Td><Table.Td>{divisionLabel(it.division)} · {kindLabel(it.kind)}</Table.Td><Table.Td>{it.activity}</Table.Td><Table.Td>{it.room ?? "-"}</Table.Td>
                   <Table.Td>
                     <Button size="compact-md" variant="default" mr={8} disabled={busy} onClick={() => setEditing({ id: it.id, basics: { name: it.name, division: it.division, kind: it.kind, activity: it.activity, room: it.room } })}>고치기</Button>
-                    <Button size="compact-md" variant="default" disabled={busy} onClick={() => void open(it.id)}>부원과 글 보기</Button>
+                    <Button component={Link} href={`/admin/clubs/${it.id}`} size="compact-md" variant="default">관리하기</Button>
                   </Table.Td>
                 </Table.Tr>
               ))}
@@ -118,44 +99,6 @@ export default function ClubsAdminPage() {
             <TextInput label="동아리방" description="없으면 비워 두세요" mt="sm" maxLength={30} value={editing.basics.room ?? ""} onChange={(e) => change({ room: e.currentTarget.value })} />
             <div className={s.confirm} style={{ marginTop: 16 }}><Button variant="default" onClick={() => setEditing(null)}>닫기</Button><Button type="submit" loading={busy}>저장하기</Button></div>
           </form>
-        ) : null}
-      </Modal>
-      <Modal opened={!!opened} onClose={() => setOpened(null)} title={opened?.club.name} size="lg" centered closeButtonProps={CLOSE}>
-        {opened ? (
-          <>
-            <strong>운영진</strong>
-            <ul className={s.list}>
-              {opened.managers.map((it) => <li key={it.id} className={s.row}><span>{it.name} · {it.studentId} · {it.role}</span><Button size="compact-md" variant="default" disabled={busy} onClick={() => void changeOpened(() => deleteClubManager(opened.club.id, it.memberId), "운영진에서 뺐어요")}>운영진에서 빼기</Button></li>)}
-              {opened.managers.length ? null : <li>신청을 승인하면 여기에 보여요</li>}
-            </ul>
-            <strong>부원 {opened.members.length}명</strong>
-            <ul className={s.list}>
-              {opened.members.map((it) => <li key={it.id} className={s.row}><span><Link href={`/admin/members/${it.memberId}`}>{it.name}</Link> · {it.studentId}{it.major ? ` · ${it.major}` : ""}</span><Button size="compact-md" variant="default" disabled={busy} onClick={() => void changeOpened(() => removeAdminClubMember(opened.club.id, it.memberId), "부원에서 뺐어요")}>부원에서 빼기</Button></li>)}
-              {opened.members.length ? null : <li>부원을 넣으면 여기에 보여요</li>}
-            </ul>
-            <form className={s.form} style={{ marginBottom: 24 }} onSubmit={(e) => { e.preventDefault(); void changeOpened(async () => { setAdded(await addAdminClubMembers(opened.club.id, studentIdsOf(studentIds))); setStudentIds(""); }); }}>
-              <Textarea label="부원으로 넣을 학번" description="여러 명이면 줄을 바꾸거나 쉼표로 나눠 붙여 넣어 주세요" autosize minRows={2} value={studentIds} onChange={(e) => setStudentIds(e.currentTarget.value)} />
-              {added ? <div role="status">{addedLines(added).map((it) => <div key={it}>{it}</div>)}</div> : null}
-              <div className={s.confirm}><Button type="submit" loading={busy} disabled={!studentIdsOf(studentIds).length}>부원으로 넣기</Button></div>
-            </form>
-            <strong>모집 글과 소식</strong>
-            <ul className={s.list}>
-              {opened.club.posts.map((it) => <li key={it.id} className={s.row}><span>{it.type === "RECRUIT" ? "모집" : "소식"} · {it.title}<br /><small className={s.answer}>{it.content}</small></span><Button size="compact-md" variant="default" disabled={busy} onClick={() => void changeOpened(() => putClubPostHidden(it.id, !it.hidden), it.hidden ? "글을 다시 보여요" : "글을 숨겼어요")}>{it.hidden ? "다시 보이기" : "숨기기"}</Button></li>)}
-              {opened.club.posts.length ? null : <li>운영진이 글을 올리면 여기에 보여요</li>}
-            </ul>
-            {opened.deletedPosts.length ? <>
-              <strong>지운 글 {opened.deletedPosts.length}개</strong>
-              <ul className={s.list}>
-                {opened.deletedPosts.map(({ post, deletedAt }) => (
-                  <li key={post.id}>
-                    {post.type === "RECRUIT" ? "모집" : "소식"} · {post.title}<br /><small className={s.answer}>{post.content}</small>
-                    {post.image ? <div><a href={adminFileUrl(post.image.url)} target="_blank" rel="noopener noreferrer">이미지 보기</a></div> : null}
-                    <p className={s.meta}><Deleted at={deletedAt} /></p>
-                  </li>
-                ))}
-              </ul>
-            </> : null}
-          </>
         ) : null}
       </Modal>
     </>

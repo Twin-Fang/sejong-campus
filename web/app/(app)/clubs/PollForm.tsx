@@ -2,21 +2,20 @@ import { useRouter } from "next/navigation";
 import m from "@/components/market/market.module.css";
 import { TextField } from "@/components/TextField";
 import { clubApi, type ClubPoll } from "@/lib/api";
-import { fromInput } from "@/lib/club";
+import { areOptionsReady, pollFields, toPollInput } from "@/lib/club";
 import { useKept } from "@/lib/kept";
 import { toast } from "@/lib/toast";
-import { seoulTime } from "@/lib/when";
 import { ClubForm } from "./ClubForm";
 import s from "./clubs.module.css";
-import { areOptionsReady, Options } from "./Options";
+import { Options } from "./Options";
 
 /** 투표 만들기. old를 주면 고치고, 누가 고른 뒤에는 마감만 바꾼다 */
 export function PollForm({ clubId, old }: { clubId: string; old?: ClubPoll }) {
-  const router = useRouter(), started = !!old?.answered, first = { question: old?.question ?? "", options: old?.options.map((it) => it.content) ?? ["", ""], multiple: old?.multiple ?? false, anonymous: old?.anonymous ?? false, closesAt: old?.closesAt ? seoulTime(old.closesAt) : "" };
+  const router = useRouter(), started = !!old?.answered, first = pollFields(old);
   const [input, setInput] = useKept("poll", first), { question, options, multiple, anonymous, closesAt } = input;
   const set = (next: Partial<typeof first>) => setInput({ ...input, ...next });
   async function save() {
-    const body = { question: question.trim(), options: options.map((it) => it.trim()), multiple, anonymous, closesAt: fromInput(closesAt, old?.closesAt) }, id = old?.id ?? (await clubApi.createPoll(clubId, body)).id;
+    const body = toPollInput(input, old), id = old?.id ?? (await clubApi.createPoll(clubId, body)).id;
     if (old) await clubApi.updatePoll(clubId, id, body);
     toast(old ? "투표를 고쳤어요" : "투표를 시작했어요");
     router.replace(`/clubs/${clubId}/polls/${id}`);
