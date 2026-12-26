@@ -34,6 +34,12 @@ public class OfficialNotices {
     publish(accountRepository.findOperators(account.id()).stream().map(Operator::memberId).toList(), title, body, PATH + "/" + account.id());
   }
 
+  /** 제휴의 소식을 맡은 학생 모두에게 보낸다. 같은 key는 한 번만 간다 */
+  public void notifyDeal(OfficialAccount account, String key, String title, String body) {
+    eventPublisher.publishEvent(new GroupNotificationRequested(accountRepository.findOperators(account.id()).stream().map(Operator::memberId).toList(),
+        NotificationKind.OFFICIAL_ACCOUNT, key, title, body, PATH + "/" + account.id() + "?tab=deals"));
+  }
+
   void notifyAdded(OfficialAccount account, UUID memberId) {
     publish(List.of(memberId), account.name() + " 운영자가 됐어요", "글과 스토리를 단체 이름으로 올릴 수 있어요. 원하지 않으면 그만둘 수 있어요.",
         PATH + "/" + account.id());

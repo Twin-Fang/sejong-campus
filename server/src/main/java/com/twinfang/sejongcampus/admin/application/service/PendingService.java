@@ -20,6 +20,7 @@ import com.twinfang.sejongcampus.official.infrastructure.repository.OfficialRepo
 import com.twinfang.sejongcampus.review.application.service.NoticeReviewService;
 import com.twinfang.sejongcampus.review.core.ReviewStatus;
 import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerReportRepository;
+import com.twinfang.sejongcampus.shop.infrastructure.repository.AdminShopRepository;
 import com.twinfang.sejongcampus.showcase.core.ShowcaseStatus;
 import com.twinfang.sejongcampus.showcase.infrastructure.repository.ShowcaseRepository;
 import com.twinfang.sejongcampus.studentnews.core.StudentNewsTab;
@@ -57,6 +58,7 @@ public class PendingService {
   private final StudentNewsRepository studentNewsRepository;
   private final StudentNewsReportRepository studentNewsReportRepository;
   private final AdminGameRepository adminGameRepository;
+  private final AdminShopRepository adminShopRepository;
 
   @Transactional(readOnly = true)
   public PendingResponse getPending() {
@@ -79,6 +81,7 @@ public class PendingService {
         officialReportRepository.countOpen(),
         studentNewsRepository.count(StudentNewsTab.PENDING),
         studentNewsReportRepository.countReported(true),
-        adminGameRepository.countReported());
+        adminGameRepository.countReported(),
+        adminShopRepository.findReports(null, true, COUNT_ONLY).getTotalElements());
   }
 }

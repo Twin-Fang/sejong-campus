@@ -795,11 +795,12 @@ export type Block = { id: string; author: string; createdAt: string };
 export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER";
 export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 /** 좋아요, 신고, 차단하는 대상 */
-export type CommunityTarget = { kind: "posts" | "comments" | "feedPosts" | "feedComments" | "stories" | "members" | "accounts"; id: string };
+export type CommunityTarget = { kind: "posts" | "comments" | "feedPosts" | "feedComments" | "stories" | "members" | "accounts" | "shopReviews"; id: string };
 type PostBody = { boardId: string; title: string; content: string; fileIds: string[] };
 const COMMUNITY = "/api/community", FEED = "/api/feed", STORIES = "/api/stories";
 const OFFICIAL = "/api/official-accounts";
-const TARGETS: Record<CommunityTarget["kind"], string> = { posts: `${COMMUNITY}/posts`, comments: `${COMMUNITY}/comments`, feedPosts: `${FEED}/posts`, feedComments: `${FEED}/comments`, stories: STORIES, members: `${FEED}/members`, accounts: OFFICIAL };
+const SHOPS = "/api/shops", SHOP_REVIEWS = "/api/shop-reviews";
+const TARGETS: Record<CommunityTarget["kind"], string> = { posts: `${COMMUNITY}/posts`, comments: `${COMMUNITY}/comments`, feedPosts: `${FEED}/posts`, feedComments: `${FEED}/comments`, stories: STORIES, members: `${FEED}/members`, accounts: OFFICIAL, shopReviews: SHOP_REVIEWS };
 const targetPath = ({ kind, id }: CommunityTarget) => `${TARGETS[kind]}/${encodeURIComponent(id)}`;
 export const consentCommunity = () => (MOCK ? mock.consentCommunity() : request("PUT", `${COMMUNITY}/consent`));
 export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
@@ -825,7 +826,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE" | "CLUB_EVENT_RECEIPT" | "CLUB_EVENT_PHOTO" | "STUDENT_NEWS_POSTER";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE" | "CLUB_EVENT_RECEIPT" | "CLUB_EVENT_PHOTO" | "STUDENT_NEWS_POSTER" | "SHOP_DEAL_IMAGE" | "SHOP_REVIEW_IMAGE";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);
@@ -1786,7 +1787,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports" | "shopReports", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -1851,6 +1852,93 @@ export type NotificationStat = { day: string; domain: string; label: string; tot
 export const getNotificationStats = () => request<NotificationStat[]>("GET", "/api/admin/notifications/stats");
 export const sendServiceMessage = (body: Pick<ServiceMessage, "title" | "body">) =>
   MOCK ? mockMessages.sendServiceMessage(body) : request<ServiceMessage>("POST", "/api/admin/service-messages", body);
+
+// 학교 주변의 제휴 매장과 맛집(#1022). 가게의 위치는 공공데이터에서 온 가게에만 있고, 여는 시각과 open은 관리자가 적은 가게에만 있다
+export type ShopKind = "MEAL" | "CAFE" | "BAR" | "ETC";
+export type ShopMood = "ALONE" | "GROUP" | "LATE_NIGHT" | "STUDY";
+export type ShopReportReason = "WRONG_INFO" | "CLOSED" | "DEAL_CHANGED" | "OTHER";
+export type ShopArea = { id: string; name: string; hidden: boolean };
+export type Shop = {
+  id: string; name: string; kind: ShopKind; areaId: string | null; area: string | null; address: string; latitude: number | null; longitude: number | null;
+  /** "11:00:00" */ opensAt: string | null; closesAt: string | null; open: boolean | null; ad: boolean; /** 문을 닫은 것으로 보이는 가게 */ closed: boolean; againCount: number;
+  /** 지금 하는 제휴의 내용 */ deal: string | null;
+};
+/** 학교 주변 매장이 아닌 제휴는 shop이 null이다. manage는 그 단체를 맡은 학생과 관리자에게만 온다. 학번은 관리자에게만 온다 */
+export type ShopDeal = {
+  id: string; name: string; shop: Shop | null; benefit: string; terms: string; endsOn: string | null; ended: boolean; photo: { id: string; url: string } | null;
+  account: { id: string; name: string; kind: string; logoUrl: string | null };
+  manage: { hiddenReason: string | null; uploader: { memberId: string | null; studentId: string | null; name: string } | null } | null;
+};
+export type ShopDetail = { shop: Shop; again: boolean; saved: boolean; menus: string[]; deals: ShopDeal[] };
+export type ShopReview = { id: string; author: string; anonymous: boolean; mine: boolean; content: string; menu: string; moods: ShopMood[]; photos: { id: string; url: string }[]; createdAt: string; hiddenReason: string | null };
+export type NewShop = { name: string; kind: ShopKind; areaId: string | null; address: string };
+export type ShopReviewInput = { shopId: string | null; newShop: NewShop | null; content: string; menu: string; moods: ShopMood[]; photoIds: string[]; authorDisplay: AuthorDisplay };
+/** shopId, newShop, name 가운데 하나만 준다 */
+export type ShopDealInput = { shopId: string | null; newShop: NewShop | null; name: string | null; areaId: string | null; benefit: string; terms: string; endsOn: string | null; photoId: string | null };
+export type ShopFilter = { query?: string; areaId?: string; kind?: ShopKind; /** 술집을 함께 */ bars?: boolean; dealOnly?: boolean; openNow?: boolean };
+/** 지도에 보이는 자리. bounds는 남, 서, 북, 동이고 cell은 핀 하나가 차지하는 칸의 한 변(미터)이다 */
+export type ShopSpot = { bounds: number[]; cell: number };
+export const getShopAreas = () => request<ShopArea[]>("GET", `${SHOPS}/areas`);
+export const getShopDeals = () => request<ShopDeal[]>("GET", `${SHOPS}/deals`);
+const shopParams = (filter: ShopFilter) => Object.fromEntries(Object.entries(filter).filter(([, value]) => value).map(([key, value]) => [key, String(value)]));
+export const getShops = (filter: ShopFilter, page = 0) => request<Paged<Shop>>("GET", `${SHOPS}?${new URLSearchParams({ ...shopParams(filter), page: String(page) })}`);
+/** 칸마다 하나씩만 와서 핀이 겹치지 않는다 */
+export const getShopPins = (filter: ShopFilter, { bounds, cell }: ShopSpot) => request<Shop[]>("GET", `${SHOPS}/pins?${new URLSearchParams({ ...shopParams(filter), bounds: bounds.join(), cell: String(cell) })}`);
+export const getSavedShops = (page = 0) => request<Paged<Shop>>("GET", `${SHOPS}/saved?page=${page}`);
+export const getShop = (id: string) => request<ShopDetail>("GET", `${SHOPS}/${encodeURIComponent(id)}`);
+export const setShopAgain = (id: string, on: boolean) => request(on ? "PUT" : "DELETE", `${SHOPS}/${id}/again`);
+export const setShopSaved = (id: string, on: boolean) => request(on ? "PUT" : "DELETE", `${SHOPS}/${id}/save`);
+export const reportShop = (id: string, reason: ShopReportReason, detail: string) => request("PUT", `${SHOPS}/${id}/report`, { reason, detail });
+const withPhotoUrls = (it: ShopReview): ShopReview => ({ ...it, photos: it.photos.map(({ id, url }) => ({ id, url: `${BASE_URL}${url}` })) });
+/** 내가 쓴 것이 맨 앞에 온다 */
+export const getShopReviews = async (shopId: string, page = 0) => {
+  const found = await request<Paged<ShopReview>>("GET", `${SHOP_REVIEWS}?shopId=${encodeURIComponent(shopId)}&page=${page}`);
+  return { ...found, content: found.content.map(withPhotoUrls) };
+};
+/** 추천한 가게의 id를 준다 */
+export const createShopReview = (body: ShopReviewInput) => request<{ id: string }>("POST", SHOP_REVIEWS, body);
+export const putShopReview = (id: string, body: ShopReviewInput) => request("PUT", `${SHOP_REVIEWS}/${id}`, body);
+export const deleteShopReview = (id: string) => request("DELETE", `${SHOP_REVIEWS}/${id}`);
+const accountDeals = (accountId: string) => `${OFFICIAL}/${encodeURIComponent(accountId)}/deals`;
+export const getAccountDeals = (accountId: string) => request<ShopDeal[]>("GET", accountDeals(accountId));
+export const createAccountDeals = (accountId: string, deals: ShopDealInput[]) => request("POST", accountDeals(accountId), { deals });
+export const putAccountDeal = (accountId: string, id: string, body: ShopDealInput) => request("PUT", `${accountDeals(accountId)}/${id}`, body);
+export const endAccountDeal = (accountId: string, id: string) => request("POST", `${accountDeals(accountId)}/${id}/end`);
+export const deleteAccountDeal = (accountId: string, id: string) => request("DELETE", `${accountDeals(accountId)}/${id}`);
+
+export type AdminShopState = "DEAL" | "REPORTED" | "ADDED" | "CLOSED" | "HIDDEN";
+type ShopPerson = { memberId: string; studentId: string; name: string };
+/** sourced는 공공데이터에서 온 가게다. addedBy는 목록에 없던 가게를 넣은 학생이다 */
+export type AdminShop = { shop: Shop; sourced: boolean; addedBy: ShopPerson | null; hiddenReason: string | null; reviewCount: number; openReports: number; createdAt: string };
+export type AdminShopReview = { id: string; writer: ShopPerson; authorDisplay: AuthorDisplay; content: string; menu: string; moods: ShopMood[]; files: Attachment[]; openReports: number; hiddenReason: string | null; deletedAt: string | null; createdAt: string };
+/** reviewId가 있으면 한 줄 평의 신고다 */
+export type AdminShopReport = { id: string; shopId: string; shopName: string; reviewId: string | null; content: string | null; reason: ReportReason | ShopReportReason; detail: string; reporter: Reporter | null; createdAt: string; handledAt: string | null; handledBy: string | null };
+export type AdminShopDetail = { detail: AdminShop; deals: ShopDeal[]; reviews: AdminShopReview[]; reports: AdminShopReport[]; actions: AdminAction[] };
+export type AdminShopInput = { name: string; kind: ShopKind; areaId: string | null; address: string; opensAt: string | null; closesAt: string | null; ad: boolean };
+const ADMIN_SHOPS = "/api/admin/shops";
+export const getAdminShops = ({ query = "", areaId, state }: { query?: string; areaId?: string | null; state?: AdminShopState | null }, page = 0) =>
+  request<Paged<AdminShop>>("GET", `${ADMIN_SHOPS}?${new URLSearchParams({ query, page: String(page), ...(areaId && { areaId }), ...(state && { state }) })}`);
+export const getAdminShopDeals = () => request<ShopDeal[]>("GET", `${ADMIN_SHOPS}/deals`);
+export const getAdminShopAreas = () => request<ShopArea[]>("GET", `${ADMIN_SHOPS}/areas`);
+export const getAdminShopReports = (open: boolean, page: number) => request<Paged<AdminShopReport>>("GET", `${ADMIN_SHOPS}/reports?open=${open}&page=${page}`);
+export const adminShopApi = {
+  get: (id: string) => request<AdminShopDetail>("GET", `${ADMIN_SHOPS}/${encodeURIComponent(id)}`),
+  create: (body: AdminShopInput) => request<{ id: string }>("POST", ADMIN_SHOPS, body),
+  update: (id: string, body: AdminShopInput) => request("PUT", `${ADMIN_SHOPS}/${id}`, body),
+  /** 까닭이 null이면 다시 보인다. 제휴와 한 줄 평도 같다 */
+  hide: (id: string, reason: string | null) => request("PUT", `${ADMIN_SHOPS}/${id}/hidden`, { reason }),
+  merge: (id: string, intoId: string) => request("POST", `${ADMIN_SHOPS}/${id}/merge`, { intoId }),
+  handleReports: (id: string) => request("PUT", `${ADMIN_SHOPS}/${id}/reports`),
+  createArea: (name: string) => request("POST", `${ADMIN_SHOPS}/areas`, { name, hidden: false }),
+  updateArea: ({ id, name, hidden }: ShopArea) => request("PUT", `${ADMIN_SHOPS}/areas/${id}`, { name, hidden }),
+  createDeal: (accountId: string, deal: ShopDealInput) => request<{ id: string }>("POST", `${ADMIN_SHOPS}/deals`, { accountId, deal }),
+  updateDeal: (id: string, deal: ShopDealInput) => request("PUT", `${ADMIN_SHOPS}/deals/${id}`, deal),
+  hideDeal: (id: string, reason: string | null) => request("PUT", `${ADMIN_SHOPS}/deals/${id}/hidden`, { reason }),
+  uploadPhoto: (file: File) => { const form = new FormData(); form.append("file", file); return request<UploadedImage>("POST", `${ADMIN_SHOPS}/deals/photos`, form); },
+  hideReview: (id: string, reason: string | null) => request("PUT", `${ADMIN_SHOPS}/reviews/${id}/hidden`, { reason }),
+  dismissReview: (id: string) => request("PUT", `${ADMIN_SHOPS}/reviews/${id}/reports`),
+  photoUrl: (review: AdminShopReview, fileId: string) => `${BASE_URL}${review.deletedAt ? `/api/admin/files/${fileId}/content` : `${ADMIN_SHOPS}/reviews/${review.id}/photos/${fileId}`}`,
+};
 
 // 회원 관리(#348). 회원을 찾아 저장된 데이터를 모두 보고 정지, 탈퇴를 처리한다.
 export type Paged<T> = { content: T[]; page: { size: number; number: number; totalElements: number; totalPages: number } };
