@@ -19,7 +19,7 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   PROFILE_HIDE: "프로필을 숨겼어요", PROFILE_RESTORE: "프로필을 다시 보이게 했어요", PROFILE_DISMISS: "프로필 신고를 문제없음으로 뒀어요",
   ANSWER_REPORT_OPEN: "AI 답변 신고를 처리 전으로 돌렸어요", ANSWER_REPORT_RESOLVED: "AI 답변 신고를 처리했어요", ANSWER_REPORT_DISMISSED: "AI 답변 신고를 문제없음으로 뒀어요",
   CREDIT_GIVE: "크레딧을 줬어요", CREDIT_TAKE: "크레딧을 회수했어요", PAYMENT_REFUND: "결제를 환불했어요",
-  CLUB_MEMBER_ADD: "동아리 부원으로 넣었어요", CLUB_MEMBER_REMOVE: "동아리 부원에서 뺐어요", CLUB_MANAGER_REMOVE: "동아리 운영진에서 뺐어요",
+  CLUB_MEMBER_ADD: "동아리 부원으로 넣었어요", CLUB_MEMBER_REMOVE: "동아리 부원에서 뺐어요", CLUB_MANAGER_REMOVE: "동아리 운영진에서 뺐어요", ENTRY_GROUP_MANAGER_ADD: "행사 단체를 맡겼어요", ENTRY_GROUP_MANAGER_REMOVE: "행사 단체를 맡은 사람에서 뺐어요",
   CLUB_APPLICATION_APPROVED: "동아리 운영진 신청을 승인했어요", CLUB_APPLICATION_REJECTED: "동아리 운영진 신청을 돌려보냈어요",
   CLUB_MANAGER_CHANGE: "동아리 운영진의 권한을 정했어요", CLUB_ROSTER_EDIT: "동아리 명부를 고쳤어요", CLUB_ROSTER_RESET: "동아리 명부를 학교 정보로 되돌렸어요", CLUB_ROSTER_RESOLVE: "동아리 명부의 고칠 점을 끝냈어요",
   CLUB_RECRUIT_VIEW: "동아리 지원서를 봤어요", CLUB_RECRUIT_DECIDE: "동아리 지원서의 합격 여부를 정했어요", CLUB_RECRUIT_MEMO: "동아리 지원서의 메모를 고쳤어요",
@@ -40,6 +40,7 @@ const SITE_TYPE: Record<string, string> = {
   CLUB_POST_HIDE: "동아리 글을 숨겼어요", CLUB_POST_RESTORE: "동아리 글을 다시 보이게 했어요",
   CLUB_POST_CREATE: "동아리 글을 올렸어요", CLUB_POST_UPDATE: "동아리 글을 고쳤어요", CLUB_POST_DELETE: "동아리 글을 지웠어요", CLUB_RECRUIT_SEND: "동아리 지원 결과를 보냈어요", CLUB_RECRUIT_DOWNLOAD: "동아리 지원서를 내려받았어요",
   NOTICE_CORRECT: "공지의 분야나 신청 기간을 고쳤어요", NOTICE_REVIEW_FIXED: "의심 공지를 수정함으로 뒀어요", NOTICE_REVIEW_DISMISSED: "의심 공지를 문제없음으로 뒀어요",
+  ENTRY_GROUP_CREATE: "행사 단체를 등록했어요", ENTRY_GROUP_UPDATE: "행사 단체 이름을 바꿨어요", ENTRY_EVENT_CANCEL: "행사를 취소했어요",
   CAMPUS_EVENT_UPDATE: "행사의 건물이나 표시를 바꿨어요", CURRICULUM_UPLOAD: "수강편람을 올렸어요", COURSE_ALIAS_UPDATE: "과목 별칭을 고쳤어요", SERVICE_MESSAGE_SEND: "서비스 공지를 보냈어요",
   EVENT_CREATE: "이벤트를 만들었어요", EVENT_UPDATE: "이벤트를 고쳤어요", POPUP_NOTICE_CREATE: "팝업 공지를 만들었어요", POPUP_NOTICE_UPDATE: "팝업 공지를 고쳤어요", SETTING_UPDATE: "설정을 바꿨어요", SETTING_ROLLBACK: "설정을 예전 값으로 되돌렸어요" };
 

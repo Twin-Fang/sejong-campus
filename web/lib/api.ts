@@ -229,7 +229,8 @@ export type GraduateSchool = { name: string; introduction: string | null; depart
 export type Professor = { id: string; name: string; position: string; departments: string[]; major: string; researchField: string; office: string; homepageUrl: string | null; sourceUrl: string; phdkimUrl: string | null };
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly reason: string, message: string) { super(message); }
+  /** retryAfter는 서버가 다시 보내도 된다고 알려 준 초다. 알려 주지 않았거나 읽지 못했으면 없다 */
+  constructor(readonly status: number, readonly reason: string, message: string, readonly retryAfter?: number) { super(message); }
 }
 
 /** 로그인이 풀린 것을 서버의 401로 알았을 때 window에 나는 이벤트. MeGate가 로그인으로 보내고 useKept가 적던 것을 남긴다. */
@@ -624,7 +625,7 @@ async function request<T = void>(method: string, path: string, body?: unknown): 
   if (!response.ok) {
     // 앞단(프록시)이 낸 오류는 JSON이 아닐 수 있다
     const error = await response.json().catch(() => null);
-    const failure = new ApiError(response.status, error?.reason ?? "NO_SERVER", error?.message ?? OFFLINE);
+    const failure = new ApiError(response.status, error?.reason ?? "NO_SERVER", error?.message ?? OFFLINE, Number(response.headers.get("Retry-After")) || undefined);
     if (isSignedOut(path, failure)) dispatchEvent(new Event(SIGNED_OUT));
     throw failure;
   }
@@ -940,6 +941,64 @@ export const leaveMeet = (id: string) => request("DELETE", `${meetPath(id)}/memb
 /** meetId는 이미 들어가 있을 때만 있다 */
 export const getMeetInvitation = (code: string) => request<{ name: string; creatorName: string; participantCount: number; meetId: string | null }>("GET", `${MEETS}/invitations/${encodeURIComponent(code)}`);
 export const joinMeet = (code: string) => request<{ id: string }>("POST", `${MEETS}/invitations/${encodeURIComponent(code)}`);
+
+// 행사 신청(#984). 시각은 모두 세계 표준시로 온다. serverTime으로 화면의 시계를 맞춘다
+export type EventHost = { type: "CLUB" | "GROUP"; id: string; name: string };
+/** immediate면 신청하는 순간 정하고, 아니면 마감한 뒤 정한다. 새 방식이 늘 수 있어 code를 나열하지 않는다 */
+export type EventMethod = { code: string; label: string; immediate: boolean };
+/** APPLIED는 아직 정하지 않은 것, MISSED는 늦어서 다음 순번에게 넘어간 것, EXCLUDED는 정지된 학생이라 뺀 것이다 */
+export type EntryState = "APPLIED" | "WAITING" | "WON" | "RECEIVED" | "CANCELED" | "MISSED" | "EXCLUDED";
+/** waitingOrder는 다음 순번에서 몇 번째인지, receiveBy는 이때까지 오지 않으면 다음 순번에게 넘어갈 수 있다는 뜻이다 */
+export type MyEntry = { state: EntryState; number: number; waitingOrder: number | null; receiveBy: string | null; receivedAt: string | null };
+type EventTimes = { opensAt: string; closesAt: string; receiveStartsAt: string; receiveEndsAt: string };
+/** entry는 내가 신청했을 때만 있다 */
+export type EventSummary = EventTimes & { id: string; hostType: EventHost["type"]; hostName: string; name: string; method: string; methodLabel: string; capacity: number; place: string; canceled: boolean; entry: MyEntry | null };
+/** receiveBy는 지금 당첨되면 이때까지 와야 한다는 뜻이고 정하지 않았으면 null이다. resultAt은 신청하는 순간 정하는 방식이면 null이다. departments가 비어 있으면 모든 학과다 */
+export type EntryEvent = EventSummary & {
+  serverTime: string; hostId: string; description: string | null; lateMinutes: number | null; receiveBy: string | null; leaveAllowed: boolean; departments: string[];
+  resultAt: string | null; decided: boolean; applicantCount: number | null; eligibility: "OK" | "ENROLLMENT" | "DEPARTMENT"; alarm: boolean;
+};
+/** 전에 신청한 사람이면 repeated이고 state가 비어 있다 */
+export type EntryResult = { serverTime: string; number: number; state: EntryState | null; waitingOrder: number | null; repeated: boolean };
+export type EventTicket = { serverTime: string; code: string; expiresAt: string; name: string; department: string };
+export type EventInput = EventTimes & { hostType: EventHost["type"]; hostId: string; name: string; description: string | null; place: string; capacity: number; method: string; lateMinutes: number | null; leaveAllowed: boolean; departments: string[] };
+/** late는 당첨됐지만 늦은 사람, openSeats는 취소해서 빈 자리, passable은 지금 넘기면 새로 당첨되는 사람 수다 */
+export type EventStatus = { serverTime: string; event: EventSummary; applied: number; received: number; notArrived: number; waiting: number; late: number; openSeats: number; passable: number };
+/** id는 회원이 아니라 신청이다 */
+export type EventPerson = { id: string; name: string; department: string; admissionYear: string; avatar: AvatarCode; number: number; state: EntryState; receivedAt: string | null };
+/** alreadyReceived면 전에 받은 사람이고 person.receivedAt이 그때다 */
+export type EventCheckIn = { alreadyReceived: boolean; person: EventPerson; received: number; capacity: number };
+const EVENTS = "/api/events", eventPath = (id: string) => `${EVENTS}/${encodeURIComponent(id)}`;
+export const getEvents = () => request<{ serverTime: string; available: EventSummary[]; mine: EventSummary[] }>("GET", EVENTS);
+export const getPastEvents = (page: number) => request<Paged<EventSummary>>("GET", `${EVENTS}/past?page=${page}`);
+/** 신청하기 전 한 시간 안에 한 번은 불러야 한다. 이때 서버가 신청할 수 있는 학생인지 확인해 둔다 */
+export const getEvent = (id: string) => request<EntryEvent>("GET", eventPath(id));
+export const applyToEvent = (id: string) => request<EntryResult>("POST", `${eventPath(id)}/entries`);
+export const cancelEntry = (id: string) => request("DELETE", `${eventPath(id)}/entries/me`);
+export const getEventTicket = (id: string) => request<EventTicket>("GET", `${eventPath(id)}/ticket`);
+export const setEventAlarm = (id: string, on: boolean) => request(on ? "PUT" : "DELETE", `${eventPath(id)}/alarm`);
+/** hosts가 비어 있으면 행사를 올릴 수 없는 학생이다 */
+export const getEventOptions = () => request<{ hosts: EventHost[]; methods: EventMethod[] }>("GET", `${EVENTS}/options`);
+export const getHostedEvents = (page: number) => request<Paged<EventSummary>>("GET", `${EVENTS}/hosted?page=${page}`);
+export const createEvent = (body: EventInput) => request<{ id: string }>("POST", EVENTS, body);
+export const putEvent = (id: string, body: EventInput) => request("PUT", eventPath(id), body);
+export const cancelEvent = (id: string) => request("POST", `${eventPath(id)}/cancel`);
+export const getEventStatus = (id: string) => request<EventStatus>("GET", `${eventPath(id)}/status`);
+export const getEventPeople = (id: string, q: string, page: number) => request<Paged<EventPerson>>("GET", `${eventPath(id)}/entries?${new URLSearchParams({ q, page: String(page) })}`);
+export const eventPeopleFileUrl = (id: string) => `${BASE_URL}${eventPath(id)}/entries/download`;
+export const passEventSeats = (id: string) => request<{ missed: number; promoted: number }>("POST", `${eventPath(id)}/pass`);
+export const checkInEntry = (id: string, entryId: string) => request<EventCheckIn>("POST", `${eventPath(id)}/check-ins`, { entryId });
+/** 학생회처럼 관리자가 등록한, 행사를 올릴 수 있는 단체 */
+export type EventGroup = { id: string; name: string; managers: { memberId: string; studentId: string; name: string; major: string | null }[] };
+const ADMIN_EVENTS = "/api/admin/events", EVENT_GROUPS = `${ADMIN_EVENTS}/groups`;
+export const getEventGroups = () => request<EventGroup[]>("GET", EVENT_GROUPS);
+export const createEventGroup = (name: string) => request<{ id: string }>("POST", EVENT_GROUPS, { name });
+export const renameEventGroup = (id: string, name: string) => request("PUT", `${EVENT_GROUPS}/${id}`, { name });
+export const addEventGroupManager = (id: string, studentId: string) => request("POST", `${EVENT_GROUPS}/${id}/managers`, { studentId });
+export const removeEventGroupManager = (id: string, memberId: string) => request("DELETE", `${EVENT_GROUPS}/${id}/managers/${memberId}`);
+export const getAdminEvents = (page: number) => request<Paged<EventSummary>>("GET", `${ADMIN_EVENTS}?page=${page}`);
+export const getAdminEventStatus = (id: string) => request<EventStatus>("GET", `${ADMIN_EVENTS}/${id}/status`);
+export const cancelEventByAdmin = (id: string) => request("POST", `${ADMIN_EVENTS}/${id}/cancel`);
 
 // 친구(#905). 목록, 요청, 받기는 위의 피드가 함께 쓴다
 const FRIENDS = "/api/friends";
