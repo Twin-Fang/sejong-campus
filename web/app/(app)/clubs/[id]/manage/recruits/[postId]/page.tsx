@@ -7,8 +7,7 @@ import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import ui from "@/components/ui.module.css";
 import { clubApi } from "@/lib/api";
-import { applicationCount, decidedCount, decisionState, sendAsk } from "@/lib/club";
-import { periodLabel } from "@/lib/notice";
+import { applicationCount, decidedCount, decisionState, recruitPeriod, sendAsk } from "@/lib/club";
 import { toast } from "@/lib/toast";
 import { whenLabel } from "@/lib/when";
 import s from "../../../../clubs.module.css";
@@ -23,7 +22,7 @@ export default function ApplicationsPage({ params }: { params: Promise<{ id: str
   const { found, failure, busy, run } = useMemberPage(id, useCallback((club: string) => clubApi.getApplications(club, postId), [postId]));
   if (failure) return <ClubFailed failure={failure} what="지원서를" />;
   if (!found) return <ClubRowsSkeleton />;
-  const { title, startsOn, endsOn, summary, applications } = found.data, ready = summary.readyAccepted + summary.readyRejected > 0;
+  const { title, summary, applications } = found.data, ready = summary.readyAccepted + summary.readyRejected > 0;
   const send = () => ask({
     ...sendAsk(summary), label: "보내기",
     run: () => run(async () => { const { accepted, rejected } = await clubApi.sendResults(id, postId); toast(accepted + rejected ? `${decidedCount(accepted, rejected)}에게 결과를 보냈어요` : "이미 모두 보냈어요"); }),
@@ -32,7 +31,7 @@ export default function ApplicationsPage({ params }: { params: Promise<{ id: str
     <div className={`${s.page} ${s.wide}`}>
       <BackLink className={`${c.back} hit`} home={`${base}/recruits`} />
       <h1>{title}</h1>
-      <p className={s.note}>{endsOn ? periodLabel(startsOn, endsOn) : "언제든 지원할 수 있어요"}<br />{applicationCount(summary)}</p>
+      <p className={s.note}>{recruitPeriod(found.data)}<br />{applicationCount(summary)}</p>
       <div className={s.acts}>
         {ready ? <Button variant="danger" disabled={busy} onClick={send}>결과 보내기</Button> : null}
         {summary.total ? <a href={clubApi.applicationsFileUrl(id, postId)} download className={ui.btn}>파일로 내려받기</a> : null}

@@ -5,12 +5,15 @@ import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepo
 import com.twinfang.sejongcampus.club.application.dto.request.ClubManagerRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubRosterEditRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubInviteResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.ClubJoinHandledResponse;
+import com.twinfang.sejongcampus.club.application.dto.response.ClubJoinRequestsResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterAskedResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubRosterResponse;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +27,7 @@ public class AdminClubManagementService {
 
   private final ClubManagerService clubManagerService;
   private final ClubInviteService clubInviteService;
+  private final ClubJoinService clubJoinService;
   private final ClubRosterService clubRosterService;
   private final ClubRepository clubRepository;
   private final MemberRepository memberRepository;
@@ -50,6 +54,25 @@ public class AdminClubManagementService {
   public void deleteInvite(UUID clubId, String adminName) {
     adminActionRepository.insert(adminName, AdminActionType.CLUB_INVITE_DELETE, clubName(clubId));
     clubInviteService.delete(clubId);
+  }
+
+  public void changeAccepting(UUID clubId, boolean accepting, String adminName) {
+    adminActionRepository.insert(adminName, accepting ? AdminActionType.CLUB_JOIN_OPEN : AdminActionType.CLUB_JOIN_CLOSE, clubName(clubId));
+    clubInviteService.changeAccepting(clubId, accepting);
+  }
+
+  @Transactional(readOnly = true)
+  public ClubJoinRequestsResponse getJoinRequests(UUID clubId) {
+    clubName(clubId);
+    return clubJoinService.getRequests(clubId);
+  }
+
+  public ClubJoinHandledResponse approveJoin(UUID clubId, List<UUID> ids, String adminName) {
+    return recordJoin(adminName, AdminActionType.CLUB_JOIN_APPROVE, clubJoinService.approve(clubId, ids), clubId);
+  }
+
+  public ClubJoinHandledResponse rejectJoin(UUID clubId, List<UUID> ids, String reason, String adminName) {
+    return recordJoin(adminName, AdminActionType.CLUB_JOIN_REJECT, clubJoinService.reject(clubId, ids, reason), clubId);
   }
 
   @Transactional(readOnly = true)
@@ -83,6 +106,11 @@ public class AdminClubManagementService {
 
   public void resolveCorrection(UUID clubId, UUID id, String adminName) {
     record(adminName, AdminActionType.CLUB_ROSTER_RESOLVE, clubRosterService.resolveCorrection(clubId, id), clubId);
+  }
+
+  private ClubJoinHandledResponse recordJoin(String adminName, AdminActionType type, List<UUID> memberIds, UUID clubId) {
+    memberIds.forEach(memberId -> record(adminName, type, memberId, clubId));
+    return new ClubJoinHandledResponse(memberIds.size());
   }
 
   private void record(String adminName, AdminActionType type, UUID memberId, UUID clubId) {

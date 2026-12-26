@@ -99,6 +99,8 @@ public class NotificationSampleService {
       case CLUB_RECRUIT_APPLIED -> new Sample(clubName(targets) + "에 새 지원서가 왔어요", "신입 부원을 모집해요", clubPath(targets));
       case CLUB_MEMBER -> new Sample(clubName(targets) + " 부원이 됐어요", "동아리에서 부원과 채팅방을 확인해 보세요.",
           clubPath(targets));
+      case CLUB_JOIN_REQUESTED -> new Sample(clubName(targets) + "에 가입 신청이 왔어요", "신청한 학생을 확인해 보세요.", clubPath(targets));
+      case CLUB_JOIN_RESULT -> new Sample(clubName(targets) + " 가입 신청을 확인했어요", "눌러서 결과를 확인해 보세요.", "/clubs/mine");
       case CLUB_MANAGER -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 부원과 명부를 관리할 수 있어요.", "/clubs/mine");
       case CLUB_ROSTER -> new Sample(clubName(targets) + " 명부를 확인해 주세요", "내 정보가 맞는지 보고 알려 주세요.",
           targets.club().map(club -> "/clubs/" + club.id() + "/roster/me").orElse("/clubs/mine"));

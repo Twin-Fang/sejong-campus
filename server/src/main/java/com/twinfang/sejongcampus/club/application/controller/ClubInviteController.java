@@ -1,11 +1,8 @@
 package com.twinfang.sejongcampus.club.application.controller;
 
-import com.twinfang.sejongcampus.club.application.dto.request.ClubJoinRequest;
-import com.twinfang.sejongcampus.club.application.dto.response.ClubInvitationResponse;
+import com.twinfang.sejongcampus.club.application.dto.request.ClubInviteAcceptingRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubInviteResponse;
 import com.twinfang.sejongcampus.club.application.service.ClubInviteService;
-import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
-import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,9 +12,9 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -46,15 +43,11 @@ public class ClubInviteController {
     clubInviteService.delete(clubId, memberId(jwt));
   }
 
-  @GetMapping("/invitation")
-  public ClubInvitationResponse getInvitation(@AuthenticationPrincipal Jwt jwt, @RequestParam String code) {
-    return clubInviteService.getInvitation(memberId(jwt), code);
-  }
-
-  /** 들어간 동아리의 id를 준다 */
-  @PostMapping("/invitation")
-  public CreatedResponse join(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ClubJoinRequest request) {
-    return new CreatedResponse(clubInviteService.join(memberId(jwt), request.code()));
+  /** 끄면 새 신청만 막는다. 링크 주소와 이미 들어온 신청은 그대로다 */
+  @PutMapping("/{clubId}/invite/accepting")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void changeAccepting(@PathVariable UUID clubId, @AuthenticationPrincipal Jwt jwt, @RequestBody ClubInviteAcceptingRequest request) {
+    clubInviteService.changeAccepting(clubId, memberId(jwt), request.accepting());
   }
 
   private UUID memberId(Jwt jwt) {
