@@ -83,9 +83,18 @@ function Closed({ account }: { account: OfficialProfile }) {
   return (
     <div className={s.closed}>
       <OfficialLogo name={account.name} url={account.logoUrl} size={84} />
-      <h1>지금은 볼 수 없는 계정이에요</h1>
-      {account.stopReason ? <p>까닭: {account.stopReason}</p> : null}
-      <p>올린 글은 그대로 보관하고 있어요. 다시 열리면 알려 줄게요.</p>
+      {account.deleted ? (
+        <>
+          <h1>세종캠퍼스가 이 계정을 닫았어요</h1>
+          <p>올린 글과 스토리, 학생 소식도 보이지 않아요. 궁금한 점은 문의해 주세요.</p>
+        </>
+      ) : (
+        <>
+          <h1>지금은 볼 수 없는 계정이에요</h1>
+          {account.stopReason ? <p>까닭: {account.stopReason}</p> : null}
+          <p>올린 글은 그대로 보관하고 있어요. 다시 열리면 알려 줄게요.</p>
+        </>
+      )}
       <Link href="/me/inquiries" className={`${ui.btn} ${ui.danger}`}>문의하기</Link>
     </div>
   );

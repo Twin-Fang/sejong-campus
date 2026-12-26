@@ -891,11 +891,11 @@ export const replyStory = (id: string, body: { clientMessageId: string; content:
 
 /** 공식 계정. 동아리는 CLUB, 관리자가 만든 단체는 GROUP이다. 글과 스토리는 회원의 것과 같은 주소로 받는다 */
 export type OfficialType = "CLUB" | "GROUP";
-export type MyOfficial = { id: string; type: OfficialType; name: string; logoUrl: string | null; role: string; open: boolean };
+export type MyOfficial = { id: string; type: OfficialType; name: string; logoUrl: string | null; role: string; open: boolean; /** 멈춘 것이 아니라 지운 계정 */ deleted: boolean };
 export type OfficialProfile = {
   id: string; type: OfficialType; kind: string; name: string; introduction: string; logoUrl: string | null; followerCount: number; postCount: number;
   following: boolean; notified: boolean; /** 내가 맡은 역할의 이름. 맡지 않았으면 null */ role: string | null; leader: boolean;
-  /** false면 맡은 학생에게만 온다 */ open: boolean; stopReason: string | null; hasStory: boolean; storySeen: boolean;
+  /** false면 맡은 학생에게만 온다 */ open: boolean; /** 멈춘 것이 아니라 지운 계정 */ deleted: boolean; stopReason: string | null; hasStory: boolean; storySeen: boolean;
 };
 export type OfficialOperator = { memberId: string; name: string; avatar: AvatarCode; role: string; me: boolean };
 const officialPath = (id: string, rest = "") => `${OFFICIAL}/${encodeURIComponent(id)}${rest}`;

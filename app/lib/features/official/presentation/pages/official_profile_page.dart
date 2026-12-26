@@ -238,7 +238,7 @@ class _ProfileState extends ConsumerState<_Profile> {
 
 String _withCommas(int count) => '$count'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
 
-/// 멈춘 계정. 맡은 학생에게만 보인다.
+/// 멈췄거나 지운 계정. 맡은 학생에게만 보인다.
 class _Closed extends StatelessWidget {
   const _Closed(this.account);
 
@@ -264,11 +264,19 @@ class _Closed extends StatelessWidget {
                         child: OfficialLogo(name: account.name, url: account.logoUrl, size: 84),
                       ),
                       const SizedBox(height: AppSpace.s8),
-                      Text(keepWords('지금은 볼 수 없는 계정이에요'), textAlign: TextAlign.center, style: textTheme.headlineSmall),
-                      if (account.stopReason case final reason?)
+                      Text(
+                        keepWords(account.deleted ? '세종캠퍼스가 이 계정을 닫았어요' : '지금은 볼 수 없는 계정이에요'),
+                        textAlign: TextAlign.center,
+                        style: textTheme.headlineSmall,
+                      ),
+                      if (account.stopReason case final reason? when !account.deleted)
                         Text(keepWords('까닭: $reason'), textAlign: TextAlign.center, style: textTheme.bodyLarge),
                       Text(
-                        keepWords('올린 글은 그대로 보관하고 있어요. 다시 열리면 알려 줄게요.'),
+                        keepWords(
+                          account.deleted
+                              ? '올린 글과 스토리, 학생 소식도 보이지 않아요. 궁금한 점은 문의해 주세요.'
+                              : '올린 글은 그대로 보관하고 있어요. 다시 열리면 알려 줄게요.',
+                        ),
                         textAlign: TextAlign.center,
                         style: textTheme.bodyLarge?.copyWith(color: context.colors.fgMuted),
                       ),

@@ -9,6 +9,7 @@ class OfficialAccount {
     required this.logoUrl,
     required this.role,
     required this.open,
+    required this.deleted,
   });
 
   final String id;
@@ -21,6 +22,9 @@ class OfficialAccount {
   /// 화면에 그대로 보이는 역할의 이름.
   final String role;
   final bool open;
+
+  /// 멈춘 것이 아니라 지운 계정인지.
+  final bool deleted;
 }
 
 /// 단체의 프로필.
@@ -39,6 +43,7 @@ class OfficialProfile {
     required this.role,
     required this.leader,
     required this.open,
+    required this.deleted,
     required this.stopReason,
     required this.hasStory,
     required this.storySeen,
@@ -67,13 +72,24 @@ class OfficialProfile {
 
   /// 거짓이면 맡은 학생에게만 온다. 까닭은 [stopReason]이다.
   final bool open;
+
+  /// 멈춘 것이 아니라 지운 계정인지.
+  final bool deleted;
   final String? stopReason;
   final bool hasStory;
   final bool storySeen;
 
   /// 이 단체의 이름으로 올릴 때 고를 계정. 맡지 않았으면 null이다.
   OfficialAccount? get account => switch (role) {
-    final role? => OfficialAccount(id: id, isClub: isClub, name: name, logoUrl: logoUrl, role: role, open: open),
+    final role? => OfficialAccount(
+      id: id,
+      isClub: isClub,
+      name: name,
+      logoUrl: logoUrl,
+      role: role,
+      open: open,
+      deleted: deleted,
+    ),
     null => null,
   };
 
@@ -91,6 +107,7 @@ class OfficialProfile {
     role: role,
     leader: leader,
     open: open,
+    deleted: deleted,
     stopReason: stopReason,
     hasStory: hasStory,
     storySeen: storySeen,

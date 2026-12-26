@@ -54,11 +54,11 @@ public class OfficialAccountService {
     return accountRepository.findAll().stream()
         .filter(it -> roles.containsKey(it.id()))
         .sorted(Comparator.comparing(OfficialAccount::name))
-        .map(it -> new OfficialSummaryResponse(it.id(), it.type(), it.name(), urlOf(logos.get(it.id())), roles.get(it.id()).getLabel(), it.open()))
+        .map(it -> new OfficialSummaryResponse(it.id(), it.type(), it.name(), urlOf(logos.get(it.id())), roles.get(it.id()).getLabel(), it.open(), it.deletedAt() != null))
         .toList();
   }
 
-  /** 멈췄거나 차단한 계정과 없는 계정을 구분해 알리지 않는다. 맡은 학생에게는 멈춘 계정도 준다 */
+  /** 멈췄거나 차단한 계정과 없는 계정을 구분해 알리지 않는다. 맡은 학생에게는 멈춘 계정과 지운 계정도 나눠서 준다 */
   @Transactional(readOnly = true)
   public OfficialProfileResponse getProfile(UUID id, UUID viewerId) {
     OfficialAccount account = accountRepository.find(id).orElseThrow(this::notFound);
@@ -71,7 +71,7 @@ public class OfficialAccountService {
     return new OfficialProfileResponse(id, account.type(), account.kind().getLabel(), account.name(), account.introduction(),
         urlOf(clubImages.find(FilePurpose.CLUB_LOGO, List.of(id)).get(id)), followRepository.count(id), postRepository.count(id, viewerId),
         notified.isPresent(), notified.orElse(false), role == null ? null : role.getLabel(), role == OfficialRole.LEADER, account.open(),
-        account.stopReason(), !stories.isEmpty(), stories.stream().allMatch(row -> row.story().seen()));
+        account.deletedAt() != null, account.stopReason(), !stories.isEmpty(), stories.stream().allMatch(row -> row.story().seen()));
   }
 
   /** 이름은 관리자만 바꾼다. 동아리의 소개와 로고는 동아리 화면에서 바꾼다 */
