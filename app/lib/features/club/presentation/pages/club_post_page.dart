@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/errors/app_exception.dart';
-import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_font.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
+import '../../../auth/presentation/keeps_draft.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../providers/club_data_providers.dart';
+import '../widgets/club_fields.dart';
 import '../widgets/club_form.dart';
 import '../widgets/club_image_field.dart';
+import '../widgets/club_parts.dart';
 import '../widgets/day_field.dart';
 import '../widgets/managed_club_view.dart';
+import '../widgets/questions_field.dart';
 
 /// 모집 글과 소식 쓰기. [postId]가 new면 [type]의 새 글이고, 아니면 그 글을 고친다.
-class ClubPostPage extends StatelessWidget {
+class ClubPostPage extends ConsumerWidget {
   const ClubPostPage({super.key, required this.id, required this.postId, required this.type});
 
   final String id;
@@ -25,61 +30,153 @@ class ClubPostPage extends StatelessWidget {
   final ClubPostType type;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isNew = postId == 'new';
+    final title = isNew ? (type == ClubPostType.recruit ? '모집 글 쓰기' : '소식 쓰기') : '글 고치기';
     return ManagedClubView(
       id: id,
-      title: isNew ? (type == ClubPostType.recruit ? '모집 글 쓰기' : '소식 쓰기') : '글 고치기',
+      title: title,
       builder: (club) {
         if (isNew) return _PostForm(club: club, type: type);
         final post = club.posts.where((it) => it.id == postId).firstOrNull;
-        return post == null
-            ? const MessageView(scene: SolidScene.lost, message: '글을 찾지 못했어요. 이미 지웠을 수 있어요.')
-            : _PostForm(club: club, type: post.type, initial: post);
+        if (post == null) {
+          return BackScaffold(
+            title: title,
+            body: const MessageView(scene: SolidScene.lost, message: '글을 찾지 못했어요. 이미 지웠을 수 있어요.'),
+          );
+        }
+        if (post.applyType != ClubApplyType.inApp) return _PostForm(club: club, type: post.type, initial: post);
+        // 이미 지원한 학생이 있으면 지원 방법과 질문을 바꿀 수 없어 먼저 본다
+        final applications = recruitApplicationsProvider((clubId: id, id: postId));
+        final async = ref.watch(applications);
+        if (async.value case final found?) {
+          return _PostForm(club: club, type: post.type, initial: post, locked: found.total > 0);
+        }
+        return BackScaffold(
+          title: title,
+          body: async.hasError && !async.isLoading
+              ? MessageView.error(async.error!, title: '모집 글을 불러오지 못했어요', onRetry: () => ref.invalidate(applications))
+              : const SkeletonForm(),
+        );
       },
     );
   }
 }
 
 class _PostForm extends ConsumerStatefulWidget {
-  const _PostForm({required this.club, required this.type, this.initial});
+  const _PostForm({required this.club, required this.type, this.initial, this.locked = false});
 
   final Club club;
   final ClubPostType type;
   final ClubPost? initial;
 
+  /// 이미 지원한 학생이 있어 지원 방법과 질문을 바꿀 수 없다.
+  final bool locked;
+
   @override
   ConsumerState<_PostForm> createState() => _PostFormState();
 }
 
-class _PostFormState extends ConsumerState<_PostForm> {
+class _PostFormState extends ConsumerState<_PostForm>
+    with KeepsDraft<_PostForm, Map<String, Object?>>, ClubDraft<_PostForm> {
   late final _title = TextEditingController(text: widget.initial?.title);
   late final _content = TextEditingController(text: widget.initial?.content);
   late final _target = TextEditingController(text: widget.initial?.target);
-  late final _applyMethod = TextEditingController(text: widget.initial?.applyMethod);
+  // 세종캠퍼스로 받는 글에는 서버가 넣은 안내가 들어 있다
+  late final _applyMethod = TextEditingController(
+    text: widget.initial?.applyType == ClubApplyType.inApp ? '' : widget.initial?.applyMethod,
+  );
   late final _linkUrl = TextEditingController(text: widget.initial?.linkUrl);
   late final _image = ClubImageController(widget.initial?.image);
-  late DateTime? _startsOn = widget.initial?.startsOn ?? (_isRecruit ? seoulNow() : null);
+  late DateTime? _startsOn = widget.initial?.startsOn ?? (_isRecruit ? _today() : null);
   late DateTime? _endsOn = widget.initial?.endsOn;
   late bool _always = _isRecruit && widget.initial != null && widget.initial!.endsOn == null;
+  late ClubApplyType _applyType = widget.initial?.applyType ?? ClubApplyType.inApp;
+  late List<QuestionDraft> _questions = [...?widget.initial?.questions.map(QuestionDraft.of)];
 
   bool get _isRecruit => widget.type == ClubPostType.recruit;
+
+  static DateTime _today() {
+    final now = seoulNow();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _image.addListener(redraw);
+  }
+
+  @override
+  String get draftName => 'club-post ${widget.club.basics.id} ${widget.initial?.id ?? widget.type.name}';
+
+  @override
+  Map<String, Object?> get draft => {
+    'title': _title.text,
+    'content': _content.text,
+    'target': _target.text,
+    'applyMethod': _applyMethod.text,
+    'linkUrl': _linkUrl.text,
+    'startsOn': _startsOn?.toIso8601String(),
+    'endsOn': _endsOn?.toIso8601String(),
+    'always': _always,
+    'applyType': _applyType.name,
+    'questions': [for (final question in _questions) question.toJson()],
+    'image': [_image.current?.id, _image.picked?.name],
+  };
+
+  // 새로 고른 포스터는 기기의 파일이라 남기지 않는다
+  @override
+  set draft(Map<String, Object?> kept) {
+    for (final (field, key) in [
+      (_title, 'title'),
+      (_content, 'content'),
+      (_target, 'target'),
+      (_applyMethod, 'applyMethod'),
+      (_linkUrl, 'linkUrl'),
+    ]) {
+      field.text = kept[key]! as String;
+    }
+    _startsOn = DateTime.tryParse(kept['startsOn'] as String? ?? '');
+    _endsOn = DateTime.tryParse(kept['endsOn'] as String? ?? '');
+    _always = kept['always']! as bool;
+    _applyType = ClubApplyType.values.byName(kept['applyType']! as String);
+    _questions = [for (final json in kept['questions']! as List) QuestionDraft.fromJson(json as Map<String, Object?>)];
+  }
 
   @override
   void dispose() {
     for (final controller in <ChangeNotifier>[_title, _content, _target, _applyMethod, _linkUrl, _image]) {
       controller.dispose();
     }
+    for (final question in _questions) {
+      question.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final endsOn = _always ? null : _endsOn;
-    if (_isRecruit && !_always && endsOn == null) {
-      throw const AppException(reason: 'INVALID_REQUEST', message: '끝나는 날을 고르거나 언제든 지원할 수 있게 켜 주세요.');
-    }
+  bool get _byLink => _isRecruit && _applyType == ClubApplyType.link;
+
+  /// 보낼 링크. 링크를 쓰지 않는 방법이면 비운다.
+  String get _link => !_isRecruit || _byLink ? _linkUrl.text.trim() : '';
+
+  bool get _isReady {
+    if (_title.text.trim().isEmpty || _isLinkWrong) return false;
+    if (!_isRecruit) return _content.text.trim().isNotEmpty;
+    final isApplicable = switch (_applyType) {
+      ClubApplyType.inApp => _questions.every((it) => it.isReady),
+      ClubApplyType.link => _link.isNotEmpty,
+      ClubApplyType.text => _applyMethod.text.trim().isNotEmpty,
+    };
+    return _startsOn != null && (_always || _endsOn != null) && isApplicable;
+  }
+
+  bool get _isLinkWrong => _link.isNotEmpty && !_link.startsWith('https://');
+
+  Future<String?> _send() async {
     final id = widget.club.basics.id, repository = ref.read(clubRepositoryProvider);
     final imageId = await _image.resolve((image) => repository.uploadPostImage(image.name, image.bytes));
+    final isInApp = _isRecruit && _applyType == ClubApplyType.inApp;
     await repository.savePost(
       id,
       widget.initial?.id,
@@ -88,32 +185,40 @@ class _PostFormState extends ConsumerState<_PostForm> {
         title: _title.text.trim(),
         content: _content.text.trim(),
         startsOn: _startsOn,
-        endsOn: endsOn,
-        target: _target.text.trim(),
-        applyMethod: _applyMethod.text.trim(),
-        linkUrl: _linkUrl.text.trim(),
+        endsOn: _always ? null : _endsOn,
+        target: _isRecruit ? _target.text.trim() : '',
+        applyMethod: _isRecruit && !isInApp ? _applyMethod.text.trim() : '',
+        linkUrl: _link,
         imageId: imageId,
+        applyType: _isRecruit ? _applyType : null,
+        questions: isInApp ? [for (final question in _questions) question.toQuestion()] : const [],
       ),
     );
     refreshClub(ref, id);
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
+    final isNew = widget.initial == null;
     return ClubForm(
-      submitLabel: widget.initial != null ? '고친 글 저장하기' : (_isRecruit ? '모집 글 올리기' : '소식 올리기'),
-      doneMessage: widget.initial == null ? '글을 올렸어요' : '글을 고쳤어요',
+      title: '${_isRecruit ? '모집 글' : '소식'} ${isNew ? '쓰기' : '고치기'}',
+      submitLabel: !isNew ? '고친 글 저장하기' : (_isRecruit ? '모집 글 올리기' : '소식 올리기'),
+      doneMessage: isNew ? '글을 올렸어요' : '글을 고쳤어요',
+      isDirty: isDirty,
+      isReady: _isReady,
       onSubmit: _send,
       children: [
-        Text(
-          keepWords('${widget.club.basics.name} 이름으로 올라가고 누구나 볼 수 있어요.'),
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        AppTextField(label: '제목', controller: _title, maxLength: 60),
+        ClubNote('${widget.club.basics.name} 이름으로 올라가고 누구나 볼 수 있어요.'),
+        AppTextField(label: '제목', controller: _title, maxLength: 60, onChanged: redraw),
         DayField(
           label: _isRecruit ? '시작하는 날' : '열리는 날 (없어도 돼요)',
           day: _startsOn,
-          onChanged: (day) => setState(() => _startsOn = day),
+          onChanged: (day) => setState(() {
+            _startsOn = day;
+            // 끝나는 날이 앞서게 되면 다시 고르게 비운다
+            if (day != null && (_endsOn?.isBefore(day) ?? false)) _endsOn = null;
+          }),
           clearable: !_isRecruit,
         ),
         if (!_always)
@@ -125,42 +230,68 @@ class _PostFormState extends ConsumerState<_PostForm> {
             onChanged: (day) => setState(() => _endsOn = day),
             clearable: !_isRecruit,
           ),
-        if (_isRecruit) ...[
-          AppSwitchRow(
-            label: '언제든 지원할 수 있어요',
-            description: '끄고 끝나는 날을 고르면 마감을 알려 드려요',
-            padding: EdgeInsets.zero,
-            value: _always,
-            onChanged: (always) => setState(() => _always = always),
-          ),
-          AppTextField(label: '대상 (없어도 돼요)', hint: '세종대 재학생 누구나', controller: _target, maxLength: 100),
+        if (_isRecruit) ..._recruitFields(),
+        if (!_isRecruit || _byLink)
           AppTextField(
-            label: '지원 방법',
-            hint: '구글폼을 내면 문자로 알려 드려요',
-            controller: _applyMethod,
-            maxLength: 300,
-            minLines: 2,
-            maxLines: 5,
-            keyboardType: TextInputType.multiline,
+            label: _isRecruit ? '지원 링크' : '링크 (없어도 돼요)',
+            hint: 'https://',
+            controller: _linkUrl,
+            maxLength: 500,
+            keyboardType: TextInputType.url,
+            onChanged: redraw,
           ),
-        ],
-        AppTextField(
-          label: _isRecruit ? '지원 링크' : '링크 (없어도 돼요)',
-          hint: 'https://',
-          controller: _linkUrl,
-          maxLength: 500,
-          keyboardType: TextInputType.url,
-        ),
-        AppTextField(
+        if (_isLinkWrong) const ClubFieldError('https://로 시작하는 주소를 적어 주세요.'),
+        ClubTextArea(
           label: _isRecruit ? '내용 (없어도 돼요)' : '내용',
           controller: _content,
           maxLength: 3000,
-          minLines: 5,
-          maxLines: 12,
-          keyboardType: TextInputType.multiline,
+          lines: 6,
+          onChanged: redraw,
         ),
         ClubImageField(label: '포스터', controller: _image),
       ],
     );
   }
+
+  List<Widget> _recruitFields() => [
+    AppSwitchRow(
+      label: '언제든 지원할 수 있어요',
+      description: '끄고 끝나는 날을 고르면 마감을 알려 드려요',
+      padding: EdgeInsets.zero,
+      value: _always,
+      onChanged: (always) => setState(() => _always = always),
+    ),
+    AppTextField(label: '대상 (없어도 돼요)', hint: '세종대 재학생 누구나', controller: _target, maxLength: 100, onChanged: redraw),
+    ClubLocked(
+      locked: widget.locked,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('지원을 어떻게 받을까요?', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
+          for (final type in ClubApplyType.values)
+            ClubChoice(
+              label: type.label,
+              about: type.about,
+              selected: type == _applyType,
+              onTap: () => setState(() => _applyType = type),
+            ),
+        ],
+      ),
+    ),
+    if (widget.locked) const ClubNote('이미 지원한 학생이 있어서 지원 방법과 질문은 바꿀 수 없어요.'),
+    if (_applyType == ClubApplyType.inApp)
+      ClubLocked(
+        locked: widget.locked,
+        child: QuestionsField(questions: _questions, isLocked: widget.locked, onChanged: redraw),
+      )
+    else
+      ClubTextArea(
+        label: _byLink ? '지원 방법 (없어도 돼요)' : '지원 방법',
+        hint: _byLink ? '구글폼을 내면 문자로 알려 드려요' : '학생회관 동아리방으로 와 주세요',
+        controller: _applyMethod,
+        maxLength: 300,
+        lines: 3,
+        onChanged: redraw,
+      ),
+  ];
 }
