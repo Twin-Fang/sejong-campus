@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../gather/presentation/gather_labels.dart' show contestGatherPath;
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
@@ -18,6 +19,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
 import '../../domain/entities/notice.dart';
+import '../../domain/entities/notice_category.dart';
 import '../../domain/entities/notice_detail.dart';
 import '../notice_labels.dart';
 import '../providers/notice_detail_provider.dart';
@@ -196,7 +198,18 @@ class _Body extends ConsumerWidget {
         if (!gone)
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
-            child: AppButton(label: '원문 보기', onPressed: () => openLink(context, detail.notice.url)),
+            child: Column(
+              spacing: AppSpace.s8,
+              children: [
+                AppButton(label: '원문 보기', onPressed: () => openLink(context, detail.notice.url)),
+                if (notice.category == NoticeCategory.contest && detail.applyState != ApplyState.closed)
+                  AppButton(
+                    label: '같이 나갈 사람 찾기',
+                    neutral: true,
+                    onPressed: () => context.push(contestGatherPath(notice.title, notice.applyEnd)),
+                  ),
+              ],
+            ),
           ),
       ],
     );

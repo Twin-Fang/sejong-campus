@@ -96,7 +96,7 @@ final recentPostsProvider =
     AsyncNotifierProvider.autoDispose<StudentValueNotifier<List<PostSummary>>, List<PostSummary>?>(
       () => StudentValueNotifier((ref) async {
         final found = await ref.watch(communityRepositoryProvider).getPosts(size: 50);
-        return found.items.where((post) => post.boardId != marketBoardId).toList();
+        return found.items.where((post) => !hasOwnPart(post.boardId)).toList();
       }),
     );
 

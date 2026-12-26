@@ -44,7 +44,7 @@ String roomName(ChatRoom room) => switch (room.peer) {
 String replyName(ChatRoom room, ChatReply reply) {
   final sender = reply.sender ?? '';
   if (reply.senderId == room.myParticipantId) return '나';
-  final hidesName = const {ChatDomain.market, ChatDomain.club, null}.contains(room.domain);
+  final hidesName = const {ChatDomain.market, ChatDomain.club, ChatDomain.gather, null}.contains(room.domain);
   return room.isGroup && hidesName ? sender : shortName(sender);
 }
 
@@ -67,6 +67,7 @@ String mixedLabel(ChatRoom room) => switch (room.domain) {
   ChatDomain.team => '팀 채팅',
   ChatDomain.course => ['과목 채팅', ?room.label].join(' · '),
   ChatDomain.market => ['장터', ?room.label, if (!room.isGroup) room.title].join(' · '),
+  ChatDomain.gather => ['같이 하기', ?room.label].join(' · '),
   ChatDomain.club when room.isOfficial => roomLabel(room),
   ChatDomain.club => ['동아리', ?room.label].join(' · '),
   null => roomLabel(room),
