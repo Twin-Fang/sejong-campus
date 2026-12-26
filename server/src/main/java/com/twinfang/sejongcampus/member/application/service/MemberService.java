@@ -165,6 +165,7 @@ public class MemberService {
     storedFileRepository.deleteWithdrawn(FilePurpose.FEED_IMAGE);
     storedFileRepository.deleteWithdrawn(FilePurpose.STORY_IMAGE);
     storedFileRepository.deleteWithdrawn(FilePurpose.INQUIRY_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.SHOP_REVIEW_IMAGE);
     storedFileRepository.deleteWithdrawn(FilePurpose.CLUB_EVENT_RECEIPT);
     storedFileRepository.deleteWithdrawn(FilePurpose.CLUB_EVENT_PHOTO);
     clubEventPaymentRepository.clearWithdrawn();
