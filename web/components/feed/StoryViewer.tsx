@@ -2,16 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FEED } from "@/app/(app)/community/service";
+import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { useGoBack } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import { Sheet } from "@/components/community/Sheet";
 import { Icon } from "@/components/Icon";
+import { AuthorFace, AuthorName, UploadedBy } from "@/components/official/Author";
 import { getStories, getStoryViewers, replyStory, viewStory, type Story, type StoryGroup } from "@/lib/api";
 import { ago, attempt } from "@/lib/community";
 import { markGone, markSeen, settleStories, useChanges, useKeys } from "@/lib/feed";
 import { useKept } from "@/lib/kept";
+import { authorLabel, authorPath } from "@/lib/official";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 import s from "./feed.module.css";
@@ -23,6 +26,9 @@ import { OnlyFriends } from "./PostParts";
 const HOLD_MS = 300;
 /** 아직 안 본 첫 스토리. 다 봤으면 처음부터 */
 const startOf = ({ stories }: StoryGroup) => Math.max(stories.findIndex((it) => !it.seen), 0);
+/** 단체의 것이 아닌 내 스토리 */
+const isMyOwn = ({ mine, author }: StoryGroup) => mine && !author.official;
+const nameOf = (group: StoryGroup) => (isMyOwn(group) ? "내" : `${authorLabel(group.author)}의`);
 const load = () => getStories().then((groups) => { settleStories(groups); return groups; });
 
 /** 친구의 스토리에 답장하는 칸. 보내면 친구와의 채팅에 남는다 */
@@ -51,8 +57,8 @@ function Reply({ story, onTyping }: { story: Story; onTyping: (typing: boolean) 
   );
 }
 
-/** 내 스토리를 본 학생. 나만 볼 수 있다 */
-function Viewers({ id, onToggle }: { id: string; onToggle: (open: boolean) => void }) {
+/** 내 스토리나 내가 맡은 단체의 스토리를 본 학생 */
+function Viewers({ id, official, onToggle }: { id: string; official: boolean; onToggle: (open: boolean) => void }) {
   const { value } = useLoad(useCallback(() => getStoryViewers(id), [id])), [open, setOpen] = useState(false);
   const toggle = (next: boolean) => { setOpen(next); onToggle(next); };
   if (!value) return null;
@@ -61,7 +67,7 @@ function Viewers({ id, onToggle }: { id: string; onToggle: (open: boolean) => vo
     <>
       <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => toggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} size={28} />)}</span>{value.length}명이 봤어요</button>
       {open ? (
-        <Sheet className={s.viewerSheet} title={`${value.length}명이 봤어요`} desc="본 사람은 나만 볼 수 있어요." onClose={() => toggle(false)}>
+        <Sheet className={s.viewerSheet} title={`${value.length}명이 봤어요`} desc={official ? "본 사람은 운영자에게만 보여요." : "본 사람은 나만 볼 수 있어요."} onClose={() => toggle(false)}>
           <ul className={s.viewerList}>{value.map(({ member, viewedAt }) => <li key={member.memberId}><Avatar code={member.avatar} size={40} /><span>{member.name}<small>{member.major}</small></span><small>{ago(viewedAt)}</small></li>)}</ul>
         </Sheet>
       ) : null}
@@ -117,9 +123,9 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
     const it = groups[index];
     if (!it) return null;
     const { author, stories } = it;
-    return <button type="button" className={`${s.neighbor} ${side}`} aria-label={`${it.mine ? "내" : `${author.name} 님의`} 스토리로 가기`} onClick={() => toGroup(index)}><Photo key={author.memberId} photo={stories[startOf(it)].photo} alt="" /><span><Avatar code={author.avatar} size={56} />{it.mine ? "내 스토리" : author.name}</span></button>;
+    return <button type="button" className={`${s.neighbor} ${side}`} aria-label={`${nameOf(it)} 스토리로 가기`} onClick={() => toGroup(index)}><Photo key={author.memberId} photo={stories[startOf(it)].photo} alt="" /><span><AuthorFace author={author} size={56} />{isMyOwn(it) ? "내 스토리" : author.name}</span></button>;
   };
-  const name = group.mine ? "내 스토리" : group.author.name;
+  const own = isMyOwn(group), official = !!group.author.official, name = own ? "내 스토리" : group.author.name;
   return (
     <div ref={root} className={s.stage}>
       {neighbor(at.group - 1, s.left)}
@@ -129,9 +135,9 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
           <div className={s.top}>
             <div className={s.bars} aria-hidden="true">{group.stories.map((it, i) => <i key={it.id} data-done={i < at.story ? "" : undefined}>{i === at.story ? <b key={story.id} style={{ animationPlayState: paused ? "paused" : "running" }} onAnimationEnd={next} /> : null}</i>)}</div>
             <div className={s.teller}>
-              <Avatar code={group.author.avatar} size={36} />
-              <p role="status"><b>{name}<span className={s.unseen}> 스토리 {group.stories.length}개 중 {at.story + 1}번째</span></b><small>{ago(story.createdAt)}{story.audience === "FRIENDS" ? <> · <OnlyFriends /></> : null}</small></p>
-              <ContentMenu key={story.id} target={{ kind: "stories", id: story.id }} mine={group.mine} anonymous={false} onGone={drop} onToggle={setBusy} />
+              <AuthorFace author={group.author} size={36} />
+              <p role="status"><b>{own ? name : <AuthorName author={group.author} />}<span className={s.unseen}> 스토리 {group.stories.length}개 중 {at.story + 1}번째</span></b><small>{ago(story.createdAt)}{story.audience === "FRIENDS" ? <> · <OnlyFriends /></> : null}</small></p>
+              <ContentMenu key={story.id} target={{ kind: "stories", id: story.id }} mine={group.mine} anonymous={false} official={official} onGone={drop} onToggle={setBusy} />
               <button type="button" aria-label={stopped ? "이어 보기" : "멈추기"} onMouseDown={(e) => e.preventDefault()} onClick={() => setStopped(!stopped)}><Icon name={stopped ? "play" : "pause"} /></button>
             </div>
           </div>
@@ -139,7 +145,8 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
           {at.group > 0 || at.story > 0 ? <button type="button" className={`${s.arrow} ${s.left}`} aria-label="이전 스토리" {...press(before)}><Icon name="next" /></button> : null}
           <button type="button" className={s.arrow} aria-label="다음 스토리" {...press(next)}><Icon name="next" /></button>
         </div>
-        <div className={s.foot}>{group.mine ? <Viewers key={story.id} id={story.id} onToggle={setBusy} /> : group.friend ? <Reply key={story.id} story={story} onTyping={setBusy} /> : null}</div>
+        <div className={s.foot}>{group.mine ? <Viewers key={story.id} id={story.id} official={official} onToggle={setBusy} /> : group.friend ? <Reply key={story.id} story={story} onTyping={setBusy} /> : null}{official ? <Link href={authorPath(group.author)} className={s.toProfile}>프로필 보기</Link> : null}</div>
+        <UploadedBy uploader={story.uploader} />
       </div>
       {neighbor(at.group + 1, "")}
     </div>

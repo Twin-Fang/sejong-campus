@@ -14,7 +14,7 @@ import { useMe } from "@/lib/me";
 
 type Mine = { posts: PostSummary[]; comments: MyComment[]; blocks: Block[] };
 
-/** 커뮤니티 활동: 내가 쓴 글, 내 댓글, 차단한 학생 */
+/** 커뮤니티 활동: 내가 쓴 글, 내 댓글, 차단한 학생과 계정 */
 export function CommunitySection() {
   const { communityConsented } = useMe();
   const [mine, setMine] = useState<Mine | null>(null), [error, setError] = useState("");
@@ -42,7 +42,7 @@ export function CommunitySection() {
         ) : <p className={account.none}>댓글을 쓰면 여기에 모여요.</p>}
       </section>
       <section>
-        <h2>차단한 학생</h2>
+        <h2>차단한 학생과 계정</h2>
         {mine.blocks.length ? <ul className={s.blocks}>{mine.blocks.map((b) => <li key={b.id}><span>{b.author}<small>{ago(b.createdAt)} 차단했어요</small></span><Button onClick={() => unblock(b.id)}>차단 풀기</Button></li>)}</ul>
           : <p className={account.none}>글이나 댓글의 점 세 개를 누르면 차단할 수 있어요.</p>}
       </section>

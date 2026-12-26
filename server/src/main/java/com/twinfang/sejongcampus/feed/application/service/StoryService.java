@@ -110,7 +110,7 @@ public class StoryService {
     Set<UUID> near = rows.stream().filter(StoryRow::near).map(row -> row.author().memberId()).collect(Collectors.toSet());
     return rows.stream().collect(Collectors.groupingBy(StoryRow::author)).values().stream()
         .map(group -> toGroup(group, files))
-        .sorted(Comparator.comparing(StoryGroupResponse::mine).reversed()
+        .sorted(Comparator.comparing((StoryGroupResponse group) -> group.mine() && group.author().official() == null).reversed()
             .thenComparing(StoryGroupResponse::seen)
             .thenComparing(group -> near.contains(group.author().memberId()), Comparator.reverseOrder())
             .thenComparing(group -> group.stories().getLast().createdAt(), Comparator.reverseOrder()))

@@ -11,6 +11,7 @@ import { ContentMenu } from "@/components/community/ContentMenu";
 import { NoPhotos } from "@/components/feed/Feed";
 import { PhotoGrid } from "@/components/feed/PhotoGrid";
 import { UploadCard } from "@/components/feed/Stories";
+import { MyOfficials } from "@/components/official/MyOfficials";
 import { ProfileReport } from "@/components/ProfileReport";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
@@ -92,7 +93,7 @@ function Profile({ profile, photos }: { profile: FeedProfile; photos: boolean })
       </header>
       {photos ? (
         <>
-          {mine ? <UploadCard /> : null}
+          {mine ? <><MyOfficials /><UploadCard /></> : null}
           <div className={c.tabs} role="group" aria-label="프로필에서 볼 것 고르기">
             {/* 고른 탭을 주소에 두어, 사진을 보고 뒤로 오면 보던 탭이 그대로다 */}
             {tabs.map((it) => <button key={it.value} type="button" aria-pressed={it.value === tab} onClick={() => history.replaceState(null, "", it.value === "photos" ? here : `${here}?tab=${it.value}`)}>{it.label}</button>)}

@@ -11,6 +11,7 @@ import { ApiError, getClub, getMyClubs, type Club, type ClubPost, type ClubRecru
 import { divisionLabel, kindLabel, recruitLabel, saveClub, seoulToday } from "@/lib/club";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
+import { ACCOUNTS } from "@/lib/official";
 import { md, pastDateLabel, periodLabel } from "@/lib/notice";
 import { seoulDate } from "@/lib/when";
 import { ClubLogo } from "../ClubLogo";
@@ -43,7 +44,7 @@ const Apply = ({ clubId, post, className }: { clubId: string; post: ClubPost; cl
   : <a href={post.linkUrl!} target="_blank" rel="noopener noreferrer" className={className}>지원하러 가기</a>;
 
 export default function ClubPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params), signedIn = !!useMaybeMe();
+  const { id } = use(params), me = useMaybeMe(), signedIn = !!me;
   const [found, setFound] = useState<{ club: Club; mine: MyClubs | null } | null>(null), [error, setError] = useState<unknown>(null), [today] = useState(seoulToday);
   useEffect(() => {
     let alive = true;
@@ -71,6 +72,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
       </div>
       <div className={s.name}><ClubLogo name={club.name} logo={club.logo} large /><div><h1>{club.name}</h1><p>{divisionLabel(club.division)}분과 · {kindLabel(club.kind)}</p></div></div>
       {club.summary ? <p className={s.lead}>{club.summary}</p> : null}
+      {me?.communityConsented ? <p className={s.note}><Link href={`${ACCOUNTS}/${id}`}>공식 계정에서 사진 보기</Link></p> : null}
       {member ? <MemberHome clubId={id} managed={managed} /> : null}
       {live.map((it) => (
         <section key={it.id} className={s.section}>

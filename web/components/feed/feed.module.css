@@ -63,6 +63,7 @@
 .ring img { position: relative; border: 0; background: none; }
 .ring[data-seen] { box-shadow: inset 0 0 0 1.5px var(--seed-color-palette-gray-400); }
 .ring[data-mine] { box-shadow: none; }
+.ring[data-official]::before { content: none; }
 .ring[data-sending] { background: conic-gradient(var(--seed-color-fg-brand) 40%, var(--seed-color-palette-gray-300) 0); box-shadow: none; animation: turn 1s linear infinite; }
 .ring[data-sending] img { animation: turn 1s linear infinite reverse; }
 .ring > i { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); box-shadow: 0 0 0 2.5px var(--seed-color-bg-layer-default); }
@@ -158,7 +159,8 @@
 .neighbor > span:last-child { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: var(--font-15); font-weight: 700; }
 /* 앞뒤 학생이 없어도 가운데 사진이 옆으로 밀리지 않게 한다 */
 .stage:not(:has(> .left))::before, .stage:not(:has(> .neighbor:last-child))::after { content: ""; flex: none; width: 200px; }
-.foot { flex: none; min-height: 48px; display: flex; align-items: center; }
+.foot { flex: none; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.toProfile { display: grid; place-items: center; min-height: 48px; padding: 0 20px; border-radius: 24px; color: inherit; font-size: var(--font-16); font-weight: 700; text-decoration: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .45); }
 .reply { flex: 1; display: flex; gap: 8px; min-width: 0; }
 .reply input { flex: 1; min-width: 0; height: 48px; padding: 0 20px; border: 0; border-radius: 24px; outline: 0; background: none; color: inherit; font: inherit; font-size: var(--font-16); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .45); }
 .reply input::placeholder { color: rgb(255 255 255 / .85); }
