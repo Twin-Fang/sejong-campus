@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../widgets/club_form.dart' show leaveTo;
 import '../widgets/club_invitation_view.dart';
@@ -20,7 +21,7 @@ class ClubJoinPage extends StatelessWidget {
         code: code,
         clubId: clubId,
         onClose: () => leaveTo(context, '/clubs'),
-        onOpen: (path) => path == myClubsPath ? context.go(path) : context.pushReplacement(path),
+        onOpen: (path) => path == myClubsPath ? context.go(path) : openInvited(context, path),
       ),
     ),
   );
