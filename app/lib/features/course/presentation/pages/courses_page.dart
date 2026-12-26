@@ -173,7 +173,8 @@ class _ConnectedState extends ConsumerState<_Connected> {
             ])
               if (rows.isNotEmpty) ...[
                 _heading(context, title),
-                for (final (index, course) in rows) _CourseRow(course, tone: index),
+                for (final (index, course) in rows)
+                  _CourseRow(course, tone: index, about: courseIdentityText(course, mine.hiddenInfo)),
               ],
           ],
           if (checkedAt != null)
@@ -255,15 +256,19 @@ class _FirstDue extends StatelessWidget {
 }
 
 class _CourseRow extends StatelessWidget {
-  const _CourseRow(this.course, {required this.tone});
+  const _CourseRow(this.course, {required this.tone, required this.about});
 
   final Course course;
   final int tone;
+
+  /// 학수번호, 분반, 교수님 이름. 보일 것이 없으면 빈 글이다.
+  final String about;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    final news = courseNewsText(course);
     return MergeSemantics(
       child: InkWell(
         onTap: () => context.push('/courses/${course.id}'),
@@ -282,10 +287,16 @@ class _CourseRow extends StatelessWidget {
                 ),
                 Expanded(
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       NewTitle(course.name, isNew: course.hasNew),
-                      Text(courseNewsText(course), style: textTheme.bodyMedium),
+                      if (about.isNotEmpty) Text(keepWords(about), style: textTheme.bodyMedium),
+                      if (news.isNotEmpty)
+                        Text(
+                          news,
+                          style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.bold, color: colors.fgNeutral),
+                        ),
                     ],
                   ),
                 ),

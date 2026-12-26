@@ -17,20 +17,44 @@ CourseConnection connectionFromJson(Map<String, dynamic> json) => (
 /// 서버의 EcampusCoursesResponse.
 MyCourses coursesFromJson(Map<String, dynamic> json) {
   final term = json['term'] as Map<String, dynamic>;
-  return (year: term['year'] as int, term: term['name'] as String, courses: _list(json['courses'], _courseFromJson));
+  return (
+    year: term['year'] as int,
+    term: term['name'] as String,
+    hiddenInfo: hiddenInfoFromJson(json),
+    courses: _list(json['courses'], _courseFromJson),
+  );
 }
+
+// 서버(EcampusCourseInfo)의 이름이다
+const courseInfoCodes = {
+  CourseInfo.courseNumber: 'COURSE_NUMBER',
+  CourseInfo.section: 'SECTION',
+  CourseInfo.instructor: 'INSTRUCTOR',
+};
+
+Set<CourseInfo> hiddenInfoFromJson(Map<String, dynamic> json) {
+  final hidden = json['hiddenInfo'] as List;
+  return {
+    for (final MapEntry(:key, :value) in courseInfoCodes.entries)
+      if (hidden.contains(value)) key,
+  };
+}
+
+Set<String> mutedKindsFromJson(Map<String, dynamic> json) => {...(json['mutedKinds'] as List).cast<String>()};
 
 Course _courseFromJson(Map<String, dynamic> json) => Course(
   id: json['id'] as int,
   name: json['name'] as String,
   courseNumber: json['courseNumber'] as String?,
   section: json['section'] as String?,
+  instructor: json['instructor'] as String?,
   extracurricular: json['extracurricular'] as bool,
   slots: _list(json['slots'], (slot) => (day: slot['day'] as String, start: slot['start'] as String)),
   room: json['room'] as String?,
   newNotices: json['newNoticeCount'] as int,
   newMaterials: json['newMaterialCount'] as int,
   todos: json['todoCount'] as int,
+  mutedKinds: mutedKindsFromJson(json),
   url: json['url'] as String,
 );
 
@@ -62,6 +86,7 @@ CoursePost _postFromJson(Map<String, dynamic> json) => CoursePost(
 /// 서버의 EcampusCourseDetailResponse.
 CourseDetail courseDetailFromJson(Map<String, dynamic> json) => (
   course: _courseFromJson(json['course'] as Map<String, dynamic>),
+  hiddenInfo: hiddenInfoFromJson(json),
   todos: tasksFromJson(json['todos']),
   notices: _list(json['notices'], _postFromJson),
   noticeCount: json['noticeCount'] as int,
