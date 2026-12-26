@@ -71,22 +71,50 @@ enum HomeStage {
   freshman(
     '1학년',
     [HomeTopic.freshman, HomeTopic.scholarship, HomeTopic.extracurricular],
-    [AppFeature.map, AppFeature.cafeteria, AppFeature.clubs, AppFeature.timetable, AppFeature.services],
+    [
+      AppFeature.map,
+      AppFeature.promotions,
+      AppFeature.cafeteria,
+      AppFeature.clubs,
+      AppFeature.timetable,
+      AppFeature.services,
+    ],
   ),
   middle(
     '2·3학년',
     [HomeTopic.department, HomeTopic.contest, HomeTopic.research],
-    [AppFeature.timetable, AppFeature.reviews, AppFeature.exams, AppFeature.clubs, AppFeature.map],
+    [
+      AppFeature.timetable,
+      AppFeature.promotions,
+      AppFeature.reviews,
+      AppFeature.exams,
+      AppFeature.clubs,
+      AppFeature.map,
+    ],
   ),
   senior(
     '4학년',
     [HomeTopic.internship, HomeTopic.education, HomeTopic.activity],
-    [AppFeature.timetable, AppFeature.reviews, AppFeature.map, AppFeature.cafeteria, AppFeature.services],
+    [
+      AppFeature.timetable,
+      AppFeature.promotions,
+      AppFeature.reviews,
+      AppFeature.map,
+      AppFeature.cafeteria,
+      AppFeature.services,
+    ],
   ),
   graduate(
     '대학원생',
     [HomeTopic.labs, HomeTopic.research, HomeTopic.scholarship],
-    [AppFeature.labs, AppFeature.graduate, AppFeature.classroom, AppFeature.cafeteria, AppFeature.map],
+    [
+      AppFeature.labs,
+      AppFeature.promotions,
+      AppFeature.graduate,
+      AppFeature.classroom,
+      AppFeature.cafeteria,
+      AppFeature.map,
+    ],
   );
 
   const HomeStage(this.label, this.topics, this.shortcuts);

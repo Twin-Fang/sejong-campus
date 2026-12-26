@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,22 +8,12 @@ import '../../../../core/network/dio_provider.dart';
 import '../../domain/entities/event.dart';
 import '../../domain/repositories/event_repository.dart';
 import '../../event_providers.dart';
+import 'send_with_retry.dart';
 import 'server_clock.dart';
 
-const _resyncGap = Duration(seconds: 5);
 const _revisitGap = Duration(seconds: 10);
 const _resultSpread = Duration(seconds: 20);
 const _resultAgain = Duration(minutes: 1);
-const _recheckFrom = Duration(minutes: 30);
-const _recheckTo = Duration(minutes: 2);
-
-const _tries = 6;
-// 서버가 두 대면 시계가 조금 다를 수 있다
-const _earlySeconds = .3;
-
-final _random = Random();
-
-Duration _part(Duration whole) => whole * _random.nextDouble();
 
 /// 행사 화면이 보는 것. [event]가 없으면 받는 중이거나([failure]가 null) 받지 못했다.
 /// [now]는 서버에 맞춘 지금이고, [problem]은 신청하지 못한 까닭이다.
@@ -44,8 +33,8 @@ class EventNotifier extends Notifier<EventView> {
   ServerClock? _clock;
   int _turn = 0;
   bool _isShown = true;
-  Stopwatch? _sinceResync;
-  Timer? _tick, _result, _recheck;
+  Timer? _result, _recheck;
+  late final _ticker = ServerTicker(onTick: _onTick, onDrift: refresh);
 
   @override
   EventView build() {
@@ -94,47 +83,35 @@ class EventNotifier extends Notifier<EventView> {
   );
 
   void _stopTimers() {
-    for (final timer in [_tick, _result, _recheck]) {
-      timer?.cancel();
-    }
+    _ticker.stop();
+    _result?.cancel();
+    _recheck?.cancel();
   }
 
   void _startTimers() {
     _stopTimers();
-    _onTick();
+    _ticker.start(_clock!, opensAt: state.event!.summary.times.opensAt);
     final event = state.event!, entry = event.entry, now = _clock!.now;
     if (entry?.state == EntryState.applied) {
       if (event.resultAt case final resultAt?) {
         // 모두 같은 순간에 묻지 않게 흩는다
         final left = resultAt.difference(now);
-        _result = Timer((left.isNegative ? _resultAgain : left) + _part(_resultSpread), refresh);
+        _result = Timer((left.isNegative ? _resultAgain : left) + randomPart(_resultSpread), refresh);
       }
     }
-    // 서버는 신청할 수 있는지 확인한 것을 한 시간만 기억한다. 일찍 열어 둔 화면은 여는 순간에 몰리지 않게 그 전에 흩어져 한 번 더 확인한다
     if (entry == null) {
-      final left = event.summary.times.opensAt.difference(now) - _recheckFrom;
-      if (left > Duration.zero) _recheck = Timer(left + _part(_recheckFrom - _recheckTo), refresh);
+      final delay = recheckDelay(event.summary.times.opensAt, now);
+      if (delay != null) _recheck = Timer(delay, refresh);
     }
   }
 
-  /// 초가 바뀔 때와 여는 때에 맞춰 다시 그린다.
-  void _onTick() {
-    final clock = _clock!, event = state.event!;
-    if (clock.hasDrifted && (_sinceResync == null || _sinceResync!.elapsed > _resyncGap)) {
-      _sinceResync = Stopwatch()..start();
-      refresh();
-    }
-    final now = clock.now;
-    state = (event: event, now: now, failure: state.failure, isApplying: state.isApplying, problem: state.problem);
-    const second = Duration.microsecondsPerSecond;
-    final toSecond = Duration(microseconds: second - now.microsecondsSinceEpoch % second);
-    final toOpen = event.summary.times.opensAt.difference(now);
-    // 타이머는 1밀리초보다 작은 값을 버려, 조금 일찍 울리지 않게 하나를 더한다
-    _tick = Timer(
-      (toOpen > Duration.zero && toOpen < toSecond ? toOpen : toSecond) + const Duration(milliseconds: 1),
-      _onTick,
-    );
-  }
+  void _onTick(DateTime now) => state = (
+    event: state.event,
+    now: now,
+    failure: state.failure,
+    isApplying: state.isApplying,
+    problem: state.problem,
+  );
 
   void _onHide() {
     _isShown = false;
@@ -155,7 +132,11 @@ class EventNotifier extends Notifier<EventView> {
     if (state.isApplying || state.event == null) return false;
     _set(isApplying: true);
     try {
-      final result = await _applyWithRetry();
+      final result = await sendWithRetry(
+        () => _repository.apply(_id),
+        recheck: () => _repository.getEvent(_id),
+        isAlive: () => ref.mounted,
+      );
       if (!ref.mounted) return false;
       final entryState = result.state;
       // 신청이 몰리는 때라 행사를 다시 읽지 않고 받은 답으로 그린다. 전에 신청한 사람이면 그사이 바뀌었을 수 있어 다시 읽는다
@@ -184,37 +165,6 @@ class EventNotifier extends Notifier<EventView> {
       if (error is AppException && (error.statusCode ?? 500) < 429) await refresh();
       return false;
     }
-  }
-
-  /// 몰려서 거절되거나 접속이 끊기면 조금씩 어긋나게 몇 번 다시 보낸다.
-  Future<EntryResult> _applyWithRetry() async {
-    var check = false;
-    for (var tries = 1; ; tries++) {
-      try {
-        if (check) await _repository.getEvent(_id);
-        check = false;
-        return await _repository.apply(_id);
-      } on AppException catch (error) {
-        final delay = _retryDelay(error);
-        if (delay == null || tries == _tries || !ref.mounted) rethrow;
-        check |= error.reason == 'ENTRY_CHECK_REQUIRED';
-        if (delay > 0) {
-          await Future<void>.delayed(
-            Duration(milliseconds: ((delay + _random.nextDouble() * delay * tries) * 1000).round()),
-          );
-        }
-      }
-    }
-  }
-
-  /// 몇 초 뒤에 다시 보낼지. 다시 보내도 달라지지 않는 거절이면 null이다.
-  double? _retryDelay(AppException error) {
-    if (error.reason == 'ENTRY_CHECK_REQUIRED') return 0;
-    if (error.reason == 'ENTRY_NOT_OPEN') return _earlySeconds;
-    final status = error.statusCode;
-    // 접속이 끊겼거나 앞단(프록시)이 낸 오류에는 Retry-After가 없다. 그때는 서버가 쓰는 값만큼 기다린다
-    if (status != null && status != 429 && status < 500) return null;
-    return (error.retryAfter ?? (error.reason == 'ENTRY_TOO_FAST' ? 10 : 1)).toDouble();
   }
 }
 
