@@ -22,12 +22,24 @@ const _pinPath =
 
 /// 글의 내용. 아래의 버튼은 화면이 놓는다.
 class GatheringBody extends StatelessWidget {
-  const GatheringBody({super.key, required this.detail, required this.onMeet});
+  const GatheringBody({
+    super.key,
+    required this.detail,
+    required this.busy,
+    required this.onMeet,
+    required this.onRemove,
+    required this.onRestore,
+  });
 
   final GatherDetail detail;
 
+  /// 서버에 보내는 동안 버튼을 막는다.
+  final bool busy;
+
   /// 함께하는 학생과 약속 시간을 정하러 간다.
-  final VoidCallback? onMeet;
+  final VoidCallback onMeet;
+  final ValueChanged<GatherMember> onRemove;
+  final ValueChanged<GatherRemoved> onRestore;
 
   Gathering get _item => detail.item;
   bool get _isInside => _item.isMine || _item.isJoined;
@@ -71,8 +83,15 @@ class GatheringBody extends StatelessWidget {
         ],
         const SectionGap(),
         _people(context),
+        if (detail.removedMembers case final removed when removed.isNotEmpty && !item.isFinished && !item.hasMet) ...[
+          const SectionGap(),
+          _Part(
+            title: '내보낸 학생 ${removed.length}명',
+            children: [RemovedMembers(removed, onRestore: onRestore, busy: busy)],
+          ),
+        ],
         if (item.fare case final fare?) ...[const SectionGap(), _fare(context, fare)],
-        if (_isTogether && !item.type.isMeeting) ...[const SectionGap(), _MeetRow(onTap: onMeet)],
+        if (_isTogether && !item.type.isMeeting) ...[const SectionGap(), _MeetRow(onTap: busy ? null : onMeet)],
         if (canStillPick) const DetailTip('지원받는 날이 지났어요. 지원한 학생은 모집을 마치기 전까지 고를 수 있어요.'),
       ],
     );
@@ -112,7 +131,7 @@ class GatheringBody extends StatelessWidget {
       if (!item.type.isMeeting) ('언제까지', text(item.timeText)),
       if (!item.type.isMeeting && item.place.isNotEmpty) ('모이는 때와 곳', text(item.place)),
       if (item.type == GatherType.course) ('과목', text(item.aboutText)),
-      if (item.isApproval && !_isInside && !item.isApplied)
+      if (item.isApproval && !_isInside && !item.isApplied && !item.isRemoved)
         ('지원', text(item.applicantCount > 0 ? '${item.applicantCount}명이 해보겠다고 했어요' : '첫 번째로 지원해 보세요')),
       (
         '올린 학생',
@@ -147,7 +166,12 @@ class GatheringBody extends StatelessWidget {
         if (item.roles.isNotEmpty) RoleProgress(item.roles),
         if (item.roles.isNotEmpty && showsTeam) const SizedBox(height: AppSpace.s24),
         if (showsTeam)
-          GatherTeam(detail: detail, showsEmpty: !item.isClosed && item.roles.isEmpty)
+          GatherTeam(
+            detail: detail,
+            showsEmpty: !item.isClosed && item.roles.isEmpty,
+            onRemove: item.isMine && !item.hasMet ? onRemove : null,
+            busy: busy,
+          )
         else if (item.roles.isEmpty)
           Text('${item.capacity}명 가운데 ${item.participantCount}명이 모였어요.', style: Theme.of(context).textTheme.bodyMedium),
       ],

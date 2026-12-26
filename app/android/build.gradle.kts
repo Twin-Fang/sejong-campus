@@ -2,6 +2,10 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // 카카오맵 SDK
+        maven("https://devrepo.kakao.com/nexus/repository/kakaomap-releases/") {
+            content { includeGroup("com.kakao.maps.open") }
+        }
     }
 }
 

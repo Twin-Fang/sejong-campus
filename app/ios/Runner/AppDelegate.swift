@@ -46,6 +46,7 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    KakaoMapFactory.register(with: engineBridge.applicationRegistrar)
     FlutterMethodChannel(
       name: "sejongcampus/app_icon",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
