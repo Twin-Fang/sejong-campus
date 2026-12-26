@@ -1,0 +1,7 @@
+.photo { display: block; flex: none; width: 52px; height: 52px; border-radius: var(--seed-radius-r2); object-fit: cover; background: var(--seed-color-bg-neutral-weak); }
+.name { display: flex; align-items: center; gap: 10px; min-width: 130px; white-space: normal; }
+.acts { display: flex; gap: 6px; justify-content: flex-end; }
+.files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.files img { display: block; width: 88px; height: 88px; border-radius: var(--seed-radius-r2); object-fit: cover; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 16px; align-items: start; }
+.reason { width: 110px; margin: 4px 0 0; white-space: normal; overflow-wrap: anywhere; }
