@@ -18,7 +18,7 @@
 .maker { margin: 4px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
 .summary { margin: 16px 0 0; font-size: var(--font-16); line-height: 25px; overflow-wrap: anywhere; }
 .pictures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 24px 0 0; padding: 16px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-neutral-weak); list-style: none; }
-.pictures img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+.pictures img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .dock { margin-top: 24px; }
 .dock > button, .dock > a { display: block; width: 100%; text-align: center; text-decoration: none; }
 .dock > p { margin: 0 0 12px; font-size: var(--font-15); line-height: 22px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
@@ -33,6 +33,7 @@
 .rows p[data-reason] { color: var(--seed-color-fg-critical); }
 .acts { display: flex; grid-column: 2; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .acts a { text-decoration: none; }
+.acts button:disabled { color: var(--seed-color-fg-neutral-subtle); cursor: default; }
 
 /* 그림 넣기. 학생의 신청과 관리자 화면이 함께 쓴다 */
 .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; margin: 12px 0 0; padding: 0; list-style: none; }
@@ -68,7 +69,7 @@
 .grid { display: grid; flex: 1; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; align-content: start; min-height: 0; margin: 0; padding: 4px 24px 12px; overflow-y: auto; list-style: none; }
 .grid button { display: block; width: 100%; padding: 6px; border: 0; border-radius: var(--seed-radius-r3); background: none; cursor: pointer; }
 .grid button:hover, .grid button[aria-pressed="true"] { background: var(--seed-color-bg-neutral-weak); }
-.grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+.grid img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
 .note { margin: 0; padding: 24px; font-size: var(--font-15); line-height: 23px; text-align: center; color: var(--seed-color-fg-neutral-muted); }
 
 .link:focus-visible, .card:focus-visible, .rows a:focus-visible, .about a:focus-visible, .items input:focus-visible, .moves button:focus-visible, .agree input:focus-visible, .sentLink:focus-visible, .preview button:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }

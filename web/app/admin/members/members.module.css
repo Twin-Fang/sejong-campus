@@ -21,6 +21,7 @@
 .panel h2 { margin: 0 0 12px; font-size: var(--font-16); font-weight: 800; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 20px; margin: 0; }
 .facts dt { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.facts a { color: inherit; text-underline-offset: 3px; }
 .facts dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .list { margin: 0; padding: 0; list-style: none; }
 .list > li { padding: 12px 0; overflow-wrap: anywhere; }
