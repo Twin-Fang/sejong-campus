@@ -31,6 +31,13 @@ class MainActivity : FlutterFragmentActivity() {
         .getActivityInfo(ComponentName(this, MainActivity::class.java), PackageManager.GET_META_DATA)
         .metaData
 
+    // 꺼졌던 앱을 최근 앱에서 다시 열면 처음에 켠 초대 링크가 또 와서, 닫은 초대가 다시 열린다
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val isFromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState != null || isFromHistory) intent.data = null
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/app_icon")

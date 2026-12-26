@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../widgets/invitation_view.dart';
 
@@ -17,7 +18,7 @@ class TeamJoinPage extends StatelessWidget {
       child: InvitationView(
         code: code,
         onClose: () => context.canPop() ? context.pop() : context.go('/'),
-        onJoined: (roomId) => context.pushReplacement('/chat/$roomId'),
+        onJoined: (roomId) => openInvited(context, '/chat/$roomId'),
       ),
     ),
   );

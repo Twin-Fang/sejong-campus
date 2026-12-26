@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/links/open_link.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../widgets/friend_code_view.dart';
 
@@ -17,7 +18,7 @@ class FriendAddPage extends StatelessWidget {
       child: FriendCodeView(
         code: code,
         onClose: () => context.canPop() ? context.pop() : context.go('/'),
-        onAdded: () => context.pushReplacement('/friends'),
+        onAdded: () => openInvited(context, '/friends'),
       ),
     ),
   );
