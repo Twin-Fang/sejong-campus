@@ -15,6 +15,7 @@ const _feedFriendsKey = 'feed_friends_only';
 const _storyFriendsKey = 'story_friends_only';
 const _hiddenPopupsKey = 'hidden_popups';
 const _usageStatsKey = 'usage_stats';
+const _homeGuideKey = 'home_guide';
 
 /// 시간표 칸에 과목명과 함께 보여 줄 수 있는 것.
 enum LessonField { code, room, instructor }
@@ -36,6 +37,7 @@ class AppSettings extends ChangeNotifier {
     this._storyFriendsOnly = false,
     this._hiddenPopups = const {},
     this._usageStats = true,
+    this._homeGuide = true,
   ]);
 
   static const _storage = FlutterSecureStorage();
@@ -47,6 +49,7 @@ class AppSettings extends ChangeNotifier {
   bool _storyFriendsOnly;
   Set<String> _hiddenPopups;
   bool _usageStats;
+  bool _homeGuide;
 
   // 메뉴의 새 기능 안내. 없으면 말풍선과 표시, 'closed'면 표시만, 'seen'이면 아무것도 없다
   String? _newMenu;
@@ -72,6 +75,9 @@ class AppSettings extends ChangeNotifier {
   /// 본 화면을 이용 통계로 보낼지. 끄기 전에는 보낸다.
   bool get usageStats => _usageStats;
 
+  /// 홈을 꾸밀 수 있다고 알릴지. 닫거나 꾸미러 가면 다시 나오지 않는다.
+  bool get homeGuide => _homeGuide;
+
   static Future<AppSettings> load() async {
     try {
       final [
@@ -85,6 +91,7 @@ class AppSettings extends ChangeNotifier {
         storyFriends,
         hiddenPopups,
         usageStats,
+        homeGuide,
       ] = await Future.wait([
         for (final key in const [
           _hapticsKey,
@@ -97,6 +104,7 @@ class AppSettings extends ChangeNotifier {
           _storyFriendsKey,
           _hiddenPopupsKey,
           _usageStatsKey,
+          _homeGuideKey,
         ])
           _storage.read(key: key),
       ]);
@@ -116,6 +124,7 @@ class AppSettings extends ChangeNotifier {
         storyFriends == 'true',
         {...?hiddenPopups?.split(',')},
         usageStats != 'false',
+        homeGuide != 'closed',
       );
     } catch (error) {
       debugPrint('앱 설정을 읽지 못함: ${error.runtimeType}');
@@ -140,6 +149,11 @@ class AppSettings extends ChangeNotifier {
   Future<void> closeMenuTip() {
     _newMenu = 'closed';
     return _save(_newMenuKey, 'closed');
+  }
+
+  Future<void> closeHomeGuide() {
+    _homeGuide = false;
+    return _save(_homeGuideKey, 'closed');
   }
 
   Future<void> seeNewMenu() async {
