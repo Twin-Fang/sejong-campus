@@ -41,14 +41,16 @@ public class ClubRosterService {
   @Transactional(readOnly = true)
   public MyClubRosterResponse getMine(UUID clubId, UUID memberId) {
     clubAccess.requireMember(clubId, memberId);
-    return MyClubRosterResponse.of(clubName(clubId), rosterRepository.find(clubId, memberId).orElseThrow(this::notFound));
+    RosterRow row = rosterRepository.find(clubId, memberId).orElseThrow(this::notFound);
+    String suggestedPhone = row.phone() == null ? rosterRepository.findOtherPhone(clubId, memberId).orElse(null) : null;
+    return MyClubRosterResponse.of(clubName(clubId), row, suggestedPhone);
   }
 
   /** 확인하면 운영진에게 재학 상태가 보인다 */
-  public void confirm(UUID clubId, UUID memberId) {
+  public void confirm(UUID clubId, UUID memberId, String phone) {
     clubMemberRepository.lock(clubId);
     clubAccess.requireMember(clubId, memberId);
-    rosterRepository.confirm(clubId, memberId);
+    rosterRepository.confirm(clubId, memberId, phone);
   }
 
   public void requestCorrection(UUID clubId, UUID memberId, String message) {
@@ -100,10 +102,10 @@ public class ClubRosterService {
     List<List<String>> rows = IntStream.range(0, entries.size()).mapToObj(index -> {
       Entry entry = entries.get(index);
       return Arrays.asList(String.valueOf(index + 1), entry.track(), entry.department(), entry.studentId(), entry.name(),
-          entry.confirmed() ? "확인" : "확인 전");
+          entry.phone(), entry.confirmed() ? "확인" : "확인 전");
     }).toList();
     return ClubCsv.of("%s_명부_%s.csv".formatted(clubName(clubId), LocalDate.now(SEOUL)),
-        List.of("번호", "계열", "학과", "학번", "이름", "확인 여부"), rows);
+        List.of("번호", "계열", "학과", "학번", "이름", "전화번호", "확인 여부"), rows);
   }
 
   /** 아직 확인하지 않은 사람에게 하루 한 번 알린다. 고칠 점을 남긴 사람은 운영진이 처리할 차례라 뺀다 */
