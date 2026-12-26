@@ -1,6 +1,6 @@
 import { Button, Group, Paper, Stack } from "@mantine/core";
 import type { ReactNode } from "react";
-import type { AdminClub, ClubName } from "@/lib/api";
+import type { AdminClub } from "@/lib/api";
 import { seoulToday } from "@/lib/club";
 import s from "../../members/members.module.css";
 
@@ -15,7 +15,7 @@ export const Waiting = ({ error, onBack }: { error: string; onBack?: () => void 
   : <p role="status">불러오고 있어요</p>;
 
 /** 접어 둔 이름 목록. 아무도 없으면 그리지 않는다. about은 이름 옆에 적는다(다른 동아리) */
-export const Names = ({ title, people }: { title: string; people: (ClubName & { about?: string })[] }) => people.length ? (
+export const Names = ({ title, people }: { title: string; people: { name: string; about?: string }[] }) => people.length ? (
   <details style={{ marginTop: 8 }}>
     <summary>{title} {people.length}명</summary>
     <ul className={s.list}>{people.map((it, i) => <li key={i}>{it.name}{it.about ? ` · ${it.about}` : ""}</li>)}</ul>

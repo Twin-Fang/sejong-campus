@@ -23,7 +23,7 @@ export const DISPLAYS: Record<ReportedContent["author"]["display"], string> = { 
 const DAYS = [{ value: 1, label: "1일" }, { value: 7, label: "7일" }, { value: 30, label: "30일" }, { value: null, label: "영구" }];
 
 const TARGETS = { POST: "글", COMMENT: "댓글", MESSAGE: "메시지", FEED_POST: "글", FEED_COMMENT: "댓글", STORY: "사진" };
-export const ROOMS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터 1:1 채팅", MARKET_GROUP: "장터 단체 채팅", CLUB_GROUP: "동아리 채팅", FRIEND_DIRECT: "친구 1:1 채팅", COURSE_GROUP: "과목 채팅", TEAM_GROUP: "팀 채팅" };
+export const ROOMS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터 1:1 채팅", MARKET_GROUP: "장터 단체 채팅", CLUB_GROUP: "동아리 채팅", CLUB_LEADER_GROUP: "동아리 회장단 채팅", FRIEND_DIRECT: "친구 1:1 채팅", COURSE_GROUP: "과목 채팅", TEAM_GROUP: "팀 채팅" };
 /** 방이 장터 글에 딸렸는지. 아니면 targetId가 글이 아니다 */
 export const isMarketRoom = (kind: ChatRoomKind) => kind === "MARKET_DIRECT" || kind === "MARKET_GROUP";
 
