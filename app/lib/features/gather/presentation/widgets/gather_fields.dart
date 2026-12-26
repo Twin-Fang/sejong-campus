@@ -87,6 +87,8 @@ Future<DateTime?> pickDay(BuildContext context, DateTime? current, {required int
     lastDate: last,
     cancelText: '닫기',
     confirmText: '고르기',
+    // 달력의 칸은 커지지 않아 글자를 더 키우면 날짜가 잘린다
+    builder: (_, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!),
   );
 }
 

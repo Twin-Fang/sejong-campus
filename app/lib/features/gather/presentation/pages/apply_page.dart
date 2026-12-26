@@ -173,11 +173,13 @@ class _ApplyState extends ConsumerState<_Apply> with KeepsDraft<_Apply, _Draft> 
             ),
             BottomDock(
               child: AppButton(
-                label: role != null
-                    ? '${role.name} 역할로 $verb'
-                    : _item.roles.isEmpty
-                    ? verb
-                    : '역할을 골라 주세요',
+                label: keepWords(
+                  role != null
+                      ? '${role.name} 역할로 $verb'
+                      : _item.roles.isEmpty
+                      ? verb
+                      : '역할을 골라 주세요',
+                ),
                 onPressed: isReady && !_busy ? _send : null,
               ),
             ),

@@ -274,6 +274,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       _Step.route when departure.isEmpty || destination.isEmpty => '출발과 도착을 골라 주세요',
       _Step.route when departure == destination => '출발과 도착을 다르게 골라 주세요',
       _Step.seats when _fareAmount > _maxFare => '예상 요금을 다시 확인해 주세요',
+      _Step.roles when _isNamingRole && _roleName.text.trim().isNotEmpty => '적은 역할을 더해 주세요',
       _Step.roles when _roles.isEmpty => '역할을 골라 주세요',
       _Step.course when _section == null => '과목을 골라 주세요',
       _Step.words when _title.text.trim().isEmpty => '제목을 적어 주세요',
@@ -439,7 +440,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
               children: [if (step == _Step.roles) MutedText(_subOf(step)!), ..._fieldsOf(step)],
             ),
         ],
-        dock: AppButton(label: lack ?? '고친 내용 올리기', onPressed: lack != null || _busy ? null : _send),
+        dock: AppButton(label: keepWords(lack ?? '고친 내용 올리기'), onPressed: lack != null || _busy ? null : _send),
       ),
     );
   }
@@ -470,7 +471,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         ],
         note: isLast ? '${type == GatherType.taxi ? '함께 타는' : '만나서 함께하는'} 일이라 학번, 학과, 이름의 첫 글자를 보여 줘요.' : null,
         dock: AppButton(
-          label: lack ?? _nextLabel(step, isLast: isLast),
+          label: keepWords(lack ?? _nextLabel(step, isLast: isLast)),
           neutral: step == _Step.similar,
           onPressed: lack != null || _busy ? null : _next,
         ),
@@ -670,6 +671,13 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     final left = _maxPeople - 1 - _roleTotal, typed = _roleName.text.trim();
     final isTaken = _roles.any((role) => role.name == typed);
     void add(String name) => setState(() => _roles = [..._roles, (name: name, capacity: 1)]);
+    final addTyped = typed.isEmpty || isTaken
+        ? null
+        : () {
+            _roleName.clear();
+            _isNamingRole = false;
+            add(typed);
+          };
     return [
       if (_roles.isNotEmpty)
         Column(
@@ -708,28 +716,22 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
             ],
           ),
         ),
-      if (_isNamingRole && _roles.length < _maxRoles && left > 0) ...[
-        AppTextField(
+      if (_isNamingRole && _roles.length < _maxRoles && left > 0)
+        LabeledField(
           label: '역할 이름',
-          hint: '예: 자료 조사',
-          controller: _roleName,
-          maxLength: 20,
-          autofocus: true,
-          onChanged: _redraw,
+          // 이름표를 함께 주면 화면 낭독기가 칸과 단추를 하나로 읽어 단추를 누를 수 없다
+          child: AppTextField(
+            hint: '예: 자료 조사',
+            controller: _roleName,
+            maxLength: 20,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onChanged: _redraw,
+            onSubmitted: (_) => addTyped?.call(),
+            // 자판이 올라와도 가리지 않게 칸 안에 둔다
+            suffixIcon: TextButton(onPressed: addTyped, child: Text(isTaken ? '이미 있어요' : '더하기')),
+          ),
         ),
-        AppButton(
-          label: isTaken ? '이미 있어요' : '더하기',
-          neutral: true,
-          onPressed: typed.isEmpty || isTaken
-              ? null
-              : () {
-                  add(typed);
-                  _roleName.clear();
-                  FocusScope.of(context).unfocus();
-                  setState(() => _isNamingRole = false);
-                },
-        ),
-      ],
     ];
   }
 

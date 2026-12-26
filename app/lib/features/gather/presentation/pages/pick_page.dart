@@ -171,9 +171,11 @@ class _PickState extends ConsumerState<_Pick> {
           BottomDock(
             note: '고르면 단체 채팅방에 들어와요.',
             child: AppButton(
-              label: chosen.isEmpty
-                  ? '함께할 학생을 골라 주세요'
-                  : '$names${chosen.length > 2 ? ' 외 ${chosen.length - 2}명' : ''}과 함께하기',
+              label: keepWords(
+                chosen.isEmpty
+                    ? '함께할 학생을 골라 주세요'
+                    : '$names${chosen.length > 2 ? ' 외 ${chosen.length - 2}명' : ''}과 함께하기',
+              ),
               onPressed: chosen.isEmpty || _busy ? null : _send,
             ),
           ),

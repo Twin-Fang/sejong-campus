@@ -112,7 +112,7 @@ class GatheringBody extends StatelessWidget {
       if (!item.type.isMeeting) ('언제까지', text(item.timeText)),
       if (!item.type.isMeeting && item.place.isNotEmpty) ('모이는 때와 곳', text(item.place)),
       if (item.type == GatherType.course) ('과목', text(item.aboutText)),
-      if (item.isApproval && !item.isMine && !item.isApplied)
+      if (item.isApproval && !_isInside && !item.isApplied)
         ('지원', text(item.applicantCount > 0 ? '${item.applicantCount}명이 해보겠다고 했어요' : '첫 번째로 지원해 보세요')),
       (
         '올린 학생',
