@@ -54,9 +54,13 @@ class AppTabBar extends StatefulWidget {
   State<AppTabBar> createState() => _AppTabBarState();
 }
 
-class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMixin {
+class _AppTabBarState extends State<AppTabBar> with TickerProviderStateMixin {
   final _searchIcon = GlobalKey();
   late final _change = AnimationController(vsync: this, value: 1);
+
+  // 끝 상태(1)에서 시작해 처음 보일 때는 움직이지 않는다
+  late final _select = AnimationController(vsync: this, duration: AppMotion.select, value: 1);
+  late final _ask = AnimationController(vsync: this, duration: AppMotion.select, value: 1);
 
   /// 바뀌기 전의 메뉴.
   List<AppTab> _old = const [];
@@ -89,7 +93,10 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
   @override
   void didUpdateWidget(AppTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.tabs.first.path == widget.tabs.first.path) return;
+    if (oldWidget.tabs.first.path == widget.tabs.first.path) {
+      if (oldWidget.currentIndex != widget.currentIndex) _play(_select);
+      return;
+    }
     _old = oldWidget.tabs;
     _oldIndex = oldWidget.currentIndex;
     _from = _shown;
@@ -101,10 +108,28 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
   @override
   void dispose() {
     _change.dispose();
+    _select.dispose();
+    _ask.dispose();
     super.dispose();
   }
 
-  void _openSearch() {
+  /// 동작 줄이기를 켰으면 움직이지 않는다.
+  Future<void> _play(AnimationController controller) async {
+    if (AppMotion.of(context, AppMotion.select) == Duration.zero) return;
+    await controller.forward(from: 0);
+  }
+
+  Widget _pop(AnimationController controller, double from, Widget child) => ScaleTransition(
+    scale: Tween(begin: from, end: 1.0).animate(CurvedAnimation(parent: controller, curve: AppMotion.spring)),
+    child: child,
+  );
+
+  Future<void> _openSearch() async {
+    // 물방울이 단추를 덮기 전에 톡 커지는 것이 보이게 잠깐 기다린다
+    if (_ask.isAnimating) return;
+    _play(_ask);
+    await Future<void>.delayed(AppMotion.of(context, AppMotion.fast));
+    if (!mounted) return;
     final box = _searchIcon.currentContext!.findRenderObject()! as RenderBox;
     widget.onSearch?.call(box.localToGlobal(box.size.center(Offset.zero)));
   }
@@ -135,7 +160,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
               int inNew(AppTab old) => widget.tabs.indexWhere((item) => item.path == old.path);
               Color colorOf(bool isCurrent) => isCurrent ? colors.fgBrand : colors.fgNeutral;
 
-              Widget tab(int index, Color color) {
+              Widget tab(int index, Color color, {bool isOn = false}) {
                 final item = widget.tabs[index];
                 // 두 메뉴에 다 있는 칸은 아래에서 따로 옮긴다
                 final isCarried = _old.any((old) => old.path == item.path);
@@ -145,7 +170,9 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                       : isCarried
                       ? 0
                       : coming,
-                  child: _Cell(tab: item, color: color),
+                  child: index == widget.currentIndex
+                      ? _pop(_select, AppMotion.selectFrom, _Cell(tab: item, color: color, isOn: isOn))
+                      : _Cell(tab: item, color: color, isOn: isOn),
                 );
               }
 
@@ -167,6 +194,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                       child: Center(
                         child: _Cell(
                           tab: _old[index],
+                          isOn: to < 0 ? index == _oldIndex : to == widget.currentIndex,
                           color: to < 0 ? color : Color.lerp(color, colorOf(to == widget.currentIndex), moved)!,
                         ),
                       ),
@@ -188,7 +216,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                         label: '뒤로',
                         scale: back,
                         onTap: widget.onBack,
-                        icon: LineIcon(_backPath, size: _buttonIcon, color: colors.fgNeutral, strokeWidth: 2.6),
+                        icon: LineIcon(_backPath, size: _buttonIcon, color: colors.fgNeutral),
                       ),
                     ),
                   if (search > 0)
@@ -203,7 +231,11 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                         icon: SizedBox.square(
                           key: _searchIcon,
                           dimension: _buttonIcon,
-                          child: AppSvg('assets/icons/search.svg', height: _buttonIcon, color: colors.fgBrand),
+                          child: _pop(
+                            _ask,
+                            AppMotion.askFrom,
+                            AppSvg('assets/icons/search.svg', height: _buttonIcon, color: colors.fgBrand),
+                          ),
                         ),
                       ),
                     ),
@@ -218,7 +250,7 @@ class _AppTabBarState extends State<AppTabBar> with SingleTickerProviderStateMix
                           GlassTab(
                             semanticLabel: item.hasBadge ? '${item.label}, 새 소식 있음' : item.label,
                             icon: tab(index, colors.fgNeutral),
-                            activeIcon: tab(index, colors.fgBrand),
+                            activeIcon: tab(index, colors.fgBrand, isOn: true),
                           ),
                       ],
                       selectedIndex: widget.currentIndex,
@@ -247,12 +279,21 @@ double _deviceButtons(BuildContext context) {
   return hasButtons ? MediaQuery.viewPaddingOf(context).bottom : 0;
 }
 
+/// 고르면 채운 그림(`_on`)으로 바꾸는 칸. 여기에 없는 그림은 색만 바뀐다.
+const _filled = {'home', 'timetable', 'community', 'person', 'feed', 'boards', 'chat', 'clubs', 'market'};
+
+String _asset(String icon, bool isOn) {
+  final name = icon.split('/').last.split('.').first;
+  return isOn && _filled.contains(name) ? 'assets/icons/${name}_on.svg' : icon;
+}
+
 /// 메뉴 한 칸의 그림과 이름.
 class _Cell extends StatelessWidget {
-  const _Cell({required this.tab, required this.color});
+  const _Cell({required this.tab, required this.color, required this.isOn});
 
   final AppTab tab;
   final Color color;
+  final bool isOn;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -264,7 +305,7 @@ class _Cell extends StatelessWidget {
           isLabelVisible: tab.hasBadge,
           smallSize: 8,
           backgroundColor: context.colors.fgBrand,
-          child: AppSvg(tab.icon, height: _tabIcon, color: color),
+          child: AppSvg(_asset(tab.icon, isOn), height: _tabIcon, color: color),
         ),
         Text(
           tab.label,
