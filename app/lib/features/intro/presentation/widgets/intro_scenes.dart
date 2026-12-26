@@ -396,6 +396,7 @@ class MarketScene extends StatelessWidget {
             isMine: false,
             isJoined: false,
             isApplied: false,
+            isRemoved: false,
             isSectionOnly: false,
             roles: const [],
           ),

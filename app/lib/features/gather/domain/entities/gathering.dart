@@ -47,6 +47,7 @@ class Gathering {
     required this.isMine,
     required this.isJoined,
     required this.isApplied,
+    required this.isRemoved,
     required this.isSectionOnly,
     required this.roles,
     this.departure,
@@ -91,6 +92,9 @@ class Gathering {
   /// 지원하고 기다린다.
   final bool isApplied;
 
+  /// 글쓴이가 나를 내보내 다시 참여할 수 없다.
+  final bool isRemoved;
+
   /// 택시에만 있다.
   final String? departure;
   final String? destination;
@@ -115,6 +119,9 @@ class Gathering {
 /// 함께하는 학생. [id]는 회원이 아니라 참여의 것이다.
 typedef GatherMember = ({String id, String name, Avatar avatar, String? role, bool isMe});
 
+/// 내보내서 다시 들어오지 못하는 학생. [id]는 회원이 아니라 내보낸 기록의 것이다.
+typedef GatherRemoved = ({int id, String name, Avatar avatar, DateTime removedAt});
+
 /// 지원하고 기다리는 학생. [profileId]는 프로필을 공개한 학생만 있다.
 typedef GatherApplicant = ({
   String id,
@@ -133,6 +140,7 @@ class GatherDetail {
     required this.authorAvatar,
     required this.members,
     required this.applicants,
+    required this.removedMembers,
     this.application,
   });
 
@@ -145,6 +153,9 @@ class GatherDetail {
 
   /// 글쓴이에게만 온다.
   final List<GatherApplicant> applicants;
+
+  /// 글쓴이에게만 온다. 최근에 내보낸 순서다.
+  final List<GatherRemoved> removedMembers;
 
   /// 내가 지원하고 기다릴 때만 있다.
   final ({String? roleId, String message})? application;

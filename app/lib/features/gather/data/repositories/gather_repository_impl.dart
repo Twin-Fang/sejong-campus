@@ -91,6 +91,14 @@ class GatherRepositoryImpl implements GatherRepository {
       guardRequest(() => _remote.put('${_item(id)}/selection', {'applicantIds': applicantIds}));
 
   @override
+  Future<void> removeMember(String id, String memberId) =>
+      guardRequest(() => _remote.delete('${_item(id)}/members/$memberId'));
+
+  @override
+  Future<void> restoreMember(String id, int removalId) =>
+      guardRequest(() => _remote.delete('${_item(id)}/removals/$removalId'));
+
+  @override
   Future<String> openChat(String id) =>
       guardRequest(() async => (await _remote.post('${_item(id)}/chat'))['id'] as String);
 

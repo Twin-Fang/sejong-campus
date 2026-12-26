@@ -69,6 +69,9 @@ String seatName(String name) {
 }
 
 extension GatheringLabel on Gathering {
+  /// "다시 참여할 수 있어요"의 낱말. 지원받는 글이면 지원이다.
+  String get joinWord => isApproval ? '지원' : '참여';
+
   /// "오늘 12:30", "1월 3일까지".
   String get timeText {
     if (type.isMeeting) return whenText(deadline);

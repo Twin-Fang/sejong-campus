@@ -173,6 +173,32 @@ class _DetailState extends ConsumerState<_Detail> {
     }
   }
 
+  Future<void> _remove(GatherMember member) async {
+    final after = _item.isFinished || _item.isOver
+        ? '모집이 끝나서 새로 모으려면 새 글을 올려야 해요.'
+        : '자리가 다시 열리고, 이 학생은 내가 풀어 줄 때까지 이 글에 다시 ${_item.joinWord}할 수 없어요.';
+    final confirmed = await showConfirmDialog(
+      context,
+      title: '${seatName(member.name)} 님을 내보낼까요?',
+      message: '단체 채팅방에서도 나가고, 내보낸 학생에게 알려요. $after',
+      confirmLabel: '내보내기',
+    );
+    if (confirmed && mounted) await _run((repository) => repository.removeMember(_item.id, member.id), '내보냈어요');
+  }
+
+  Future<void> _restore(GatherRemoved member) async {
+    final word = _item.joinWord;
+    final confirmed = await showConfirmDialog(
+      context,
+      title: '${seatName(member.name)} 님이 다시 $word할 수 있게 할까요?',
+      message: '바로 함께하게 되지는 않아요. 이 학생에게 알리고, 자리가 있으면 직접 다시 $word할 수 있어요.',
+      confirmLabel: '풀어 주기',
+    );
+    if (confirmed && mounted) {
+      await _run((repository) => repository.restoreMember(_item.id, member.id), '이제 다시 $word할 수 있어요');
+    }
+  }
+
   Future<void> _close() async {
     final confirmed = await showConfirmDialog(
       context,
@@ -194,7 +220,10 @@ class _DetailState extends ConsumerState<_Detail> {
             padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24),
             child: GatheringBody(
               detail: widget.detail,
-              onMeet: _busy ? null : () => _openRoom((roomId) => '/meets/new?room=$roomId'),
+              busy: _busy,
+              onMeet: () => _openRoom((roomId) => '/meets/new?room=$roomId'),
+              onRemove: _remove,
+              onRestore: _restore,
             ),
           ),
         ),
@@ -237,9 +266,9 @@ class _DetailState extends ConsumerState<_Detail> {
         buttons: [main('지원 취소하기', _withdraw, neutral: true)],
       );
     }
-    if (item.isClosed) {
+    if (item.isRemoved || item.isClosed) {
       return _dockOf(
-        note: '${item.state.label}. 지금은 다른 글을 둘러보세요.',
+        note: item.isRemoved ? '글쓴이가 내보내서 이 글에는 다시 ${item.joinWord}할 수 없어요.' : '${item.state.label}. 지금은 다른 글을 둘러보세요.',
         buttons: [main('다른 글 보기', () => context.push('$gatherPath?type=${item.type.code}'), neutral: true)],
       );
     }

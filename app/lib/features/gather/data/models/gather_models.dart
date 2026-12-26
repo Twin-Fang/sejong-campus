@@ -19,6 +19,7 @@ Gathering gatheringFromJson(Map<String, dynamic> json) => Gathering(
   isMine: json['mine'] as bool,
   isJoined: json['joined'] as bool,
   isApplied: json['applied'] as bool,
+  isRemoved: json['removed'] as bool,
   departure: json['departure'] as String?,
   destination: json['destination'] as String?,
   fare: json['fare'] as int?,
@@ -71,6 +72,15 @@ GatherDetail gatherDetailFromJson(Map<String, dynamic> json) => GatherDetail(
         message: row['message'] as String,
         appliedAt: DateTime.parse(row['appliedAt'] as String),
         profileId: row['profileId'] as String?,
+      ),
+  ],
+  removedMembers: [
+    for (final row in (json['removedMembers'] as List).cast<Map<String, dynamic>>())
+      (
+        id: row['id'] as int,
+        name: row['name'] as String,
+        avatar: Avatar.of(row['avatar']),
+        removedAt: DateTime.parse(row['removedAt'] as String),
       ),
   ],
   application: switch (json['application']) {

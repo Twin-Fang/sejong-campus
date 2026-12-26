@@ -43,6 +43,12 @@ abstract interface class GatherRepository {
 
   Future<void> select(String id, List<String> applicantIds);
 
+  /// 글쓴이가 함께하는 학생을 내보낸다. 단체 채팅방에서도 나간다. [memberId]는 [GatherMember]의 id다.
+  Future<void> removeMember(String id, String memberId);
+
+  /// 내보낸 학생이 이 글에 다시 참여할 수 있게 푼다. [removalId]는 [GatherRemoved]의 id다.
+  Future<void> restoreMember(String id, int removalId);
+
   /// 단체 채팅방을 열고 그 id를 돌려준다. 함께하는 학생만 연다.
   Future<String> openChat(String id);
 }
