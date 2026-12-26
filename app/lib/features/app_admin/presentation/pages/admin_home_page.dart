@@ -24,6 +24,7 @@ const _flagPath = 'M6 20V5M6 5h12l-2.5 4L18 13H6';
 const _clubPath =
     'M12 8a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2M7 20.5a5 5 0 0 1 10 0M5 4.5a1.7 1.7 0 1 0 0 3.4M19 4.5a1.7 1.7 0 1 1 0 3.4';
 const _gridPath = 'M5 4.5h5v6H5zM14 4.5h5v4h-5zM14 12.5h5v7h-5zM5 14.5h5v5H5z';
+const _pinPath = 'M9 4.5h6M10 4.5v6L8 14h8l-2-3.5v-6M12 14v5.5';
 const _phonePath =
     'M8 3.500h8a1.500 1.500 0 0 1 1.500 1.500v14a1.500 1.500 0 0 1-1.500 1.500H8A1.500 1.500 0 0 1 6.500 19V5A1.500 1.500 0 0 1 8 3.500ZM11 17.500h2';
 const _hornPath = 'M5 10v4h3l8 4V6l-8 4ZM19 10v4';
@@ -70,6 +71,7 @@ class AdminHomePage extends ConsumerWidget {
         (_flagPath, '신고', pending.reports, '/admin/reports'),
         (_clubPath, '동아리 신청', pending.clubs, '/admin/clubs'),
         (_gridPath, '세종 앱 모음 신청', pending.showcases, '/admin/showcases'),
+        (_pinPath, '학생 소식 신청', pending.studentNews, '/admin/student-news'),
       ])
         _Row(
           icon: icon,

@@ -129,6 +129,19 @@ class AdminRepository {
     {'status': reason == null ? 'APPROVED' : 'REJECTED', 'rejectReason': reason, 'version': application.version},
   );
 
+  Future<Paged<StudentNewsApplication>> getStudentNews(int page) => _guard(
+    () async => pagedFromJson(
+      await _getJson('/student-news', {'page': page, 'size': _pageSize}),
+      studentNewsApplicationFromJson,
+    ),
+  );
+
+  /// [reason]이 있으면 돌려보내고, 없으면 승인한다.
+  Future<void> handleStudentNews(StudentNewsApplication application, {String? reason}) => _handle(
+    '/student-news/${application.id}/status',
+    {'action': reason == null ? 'APPROVE' : 'REJECT', 'reason': reason, 'version': application.version},
+  );
+
   Future<void> _handle(String path, Json data) => _guard(() => _dio.put<void>('$adminRoot$path', data: data));
 
   Future<Paged<AdminReport>> getReports(ReportKind kind, int page, {required bool isHandled}) => _guard(() async {

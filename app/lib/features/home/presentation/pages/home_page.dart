@@ -18,6 +18,8 @@ import '../../../me/presentation/providers/me_data_providers.dart';
 import '../../../menu/presentation/widgets/shortcut_section.dart';
 import '../../../notifications/presentation/providers/notifications_provider.dart';
 import '../../../saves/presentation/providers/saves_provider.dart';
+import '../../../student_news/presentation/providers/student_news_data_providers.dart';
+import '../../../student_news/presentation/widgets/student_news_section.dart';
 import '../../../todo/presentation/providers/todo_data_providers.dart';
 import '../../../todo/presentation/widgets/today_todos_section.dart';
 import '../../domain/entities/home_data.dart';
@@ -56,6 +58,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       topicNoticesProvider,
       labRecruitsProvider,
       homePostsProvider,
+      studentNewsListProvider,
       unreadCountProvider,
       hasUnreadChatProvider,
       courseConnectionProvider,
@@ -129,6 +132,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               HomeArea.todos => const TodayTodosSection(),
               HomeArea.courses => const CourseDueSection(),
               HomeArea.news => NewsSection(topics: layout.topics),
+              HomeArea.studentNews => const StudentNewsSection(),
               HomeArea.shortcuts => ShortcutSection(features: layout.shortcuts),
               HomeArea.community => const CommunitySection(),
               HomeArea.events => const EventsSection(),

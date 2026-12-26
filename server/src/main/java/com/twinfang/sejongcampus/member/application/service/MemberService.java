@@ -21,6 +21,7 @@ import com.twinfang.sejongcampus.member.infrastructure.repository.MemberReposito
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import com.twinfang.sejongcampus.showcase.infrastructure.repository.ShowcaseRepository;
+import com.twinfang.sejongcampus.studentnews.application.service.StudentNewsCleaner;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -44,6 +45,7 @@ public class MemberService {
   private final ClubEventPaymentRepository clubEventPaymentRepository;
   private final ShowcaseRepository showcaseRepository;
   private final EmoticonApplicationService emoticonApplicationService;
+  private final StudentNewsCleaner studentNewsCleaner;
   private final StoredFileRepository storedFileRepository;
   private final FileProperties fileProperties;
 
@@ -153,6 +155,7 @@ public class MemberService {
   @Transactional
   public void withdraw(UUID memberId) {
     emoticonApplicationService.leave(memberId);
+    studentNewsCleaner.deletePersonal(memberId);
     memberRepository.deleteById(memberId);
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();

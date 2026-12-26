@@ -15,6 +15,10 @@ import com.twinfang.sejongcampus.showcase.application.dto.request.ShowcaseStatus
 import com.twinfang.sejongcampus.showcase.application.dto.response.AdminShowcaseResponse;
 import com.twinfang.sejongcampus.showcase.application.service.AdminShowcaseService;
 import com.twinfang.sejongcampus.showcase.core.ShowcaseStatus;
+import com.twinfang.sejongcampus.studentnews.application.dto.request.StudentNewsActionRequest;
+import com.twinfang.sejongcampus.studentnews.application.dto.response.AdminStudentNewsResponse;
+import com.twinfang.sejongcampus.studentnews.application.service.AdminStudentNewsService;
+import com.twinfang.sejongcampus.studentnews.core.StudentNewsTab;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -45,6 +49,7 @@ public class AppAdminRequestController {
   private final AdminInquiryService adminInquiryService;
   private final AdminClubService adminClubService;
   private final AdminShowcaseService adminShowcaseService;
+  private final AdminStudentNewsService adminStudentNewsService;
   private final FileDownload fileDownload;
 
   @GetMapping("/inquiries")
@@ -101,5 +106,24 @@ public class AppAdminRequestController {
   public AdminShowcaseResponse handleShowcaseApplication(@PathVariable UUID id, @Valid @RequestBody ShowcaseStatusRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     return adminShowcaseService.handleApplication(id, request, adminName);
+  }
+
+  @GetMapping("/student-news")
+  public PagedModel<AdminStudentNewsResponse> getStudentNewsApplications(
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(adminStudentNewsService.getNews(StudentNewsTab.PENDING, page, size));
+  }
+
+  @GetMapping("/student-news/{id}/posters/{posterId}")
+  public ResponseEntity<Resource> getStudentNewsPoster(@PathVariable UUID id, @PathVariable UUID posterId) {
+    return fileDownload.respond(adminStudentNewsService.getPoster(id, posterId), CacheControl.noStore());
+  }
+
+  @PutMapping("/student-news/{id}/status")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void handleStudentNewsApplication(@PathVariable UUID id, @Valid @RequestBody StudentNewsActionRequest request,
+      @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
+    adminStudentNewsService.handleApplication(id, request, adminName);
   }
 }

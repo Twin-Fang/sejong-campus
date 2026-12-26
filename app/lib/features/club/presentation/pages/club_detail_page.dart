@@ -12,6 +12,9 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../student_news/domain/entities/student_news.dart';
+import '../../../student_news/presentation/providers/student_news_data_providers.dart';
+import '../../../student_news/presentation/widgets/news_cell.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/club.dart';
 import '../club_labels.dart';
@@ -74,6 +77,10 @@ class _Detail extends ConsumerWidget {
     final past = recruits.where((post) => post.recruit!.status == RecruitStatus.closed).toList();
     final news = club.posts.where((post) => post.type == ClubPostType.news).toList();
     final isMember = managed || joined;
+    final shared = [
+      for (final it in ref.watch(studentNewsListProvider).value ?? const <StudentNews>[])
+        if (it.host.club?.id == basics.id) it,
+    ];
     // 부원은 세종캠퍼스 지원서를 낼 수 없다. 받는 글이 여럿이면 아래에 붙는 버튼은 첫 글의 것이고 나머지는 글마다 둔다
     final applicable = [
       for (final post in live)
@@ -137,6 +144,11 @@ class _Detail extends ConsumerWidget {
                 const SizedBox(height: AppSpace.s12),
                 Text(keepWords('동아리가 직접 쓴 소개를 기다리고 있어요.'), style: textTheme.bodyMedium),
                 _Link('운영진으로 신청하기', () => context.push('/clubs/apply?club=${basics.id}')),
+              ],
+              if (shared.isNotEmpty) ...[
+                const ClubHeading('학생 소식에 올렸어요'),
+                const SizedBox(height: AppSpace.s8),
+                NewsRail(shared, padding: 0),
               ],
               if (news.isNotEmpty) const ClubHeading('소식'),
               for (final post in news)

@@ -9,6 +9,8 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../router/locations.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../club/presentation/providers/club_data_providers.dart';
+import '../../../event/event_providers.dart';
+import '../../../event/presentation/widgets/community_events.dart';
 import '../../../feed/presentation/providers/feed_data_providers.dart';
 import '../../../feed/presentation/widgets/story_row.dart';
 import '../../../intro/presentation/widgets/guest_view.dart';
@@ -21,7 +23,7 @@ import '../widgets/home_part.dart';
 import '../widgets/home_photos.dart';
 import '../widgets/home_posts.dart';
 
-/// 커뮤니티의 첫 화면. 스토리와 새 사진, 글, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
+/// 커뮤니티의 첫 화면. 스토리와 새 사진, 글, 행사, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
 /// 글과 장터는 로그인하고 이용에 동의해야 보이고, 동아리는 언제나 보인다.
 class CommunityHomePage extends ConsumerWidget {
   const CommunityHomePage({super.key});
@@ -39,6 +41,7 @@ class CommunityHomePage extends ConsumerWidget {
         await Future.wait([
           for (final future in [
             ref.read(clubListProvider.future),
+            if (loggedIn) ref.read(eventsProvider.future),
             if (consented) ...[
               ref.read(homePostsProvider.future),
               ref.read(recentPostsProvider.future),
@@ -56,6 +59,7 @@ class CommunityHomePage extends ConsumerWidget {
         padding: EdgeInsets.only(bottom: AppSpace.s20 + MediaQuery.paddingOf(context).bottom),
         children: [
           if (loggedIn) const _Top() else const _Welcome(),
+          if (loggedIn) ...const [SectionGap(), CommunityEvents()],
           const SectionGap(),
           CommunityClubs(guest: !loggedIn),
           if (consented) ...const [SectionGap(), CommunityMarket()],
@@ -74,6 +78,7 @@ void refreshCommunityHome(WidgetRef ref) {
     ..invalidate(storiesProvider)
     ..invalidate(communityHeadProvider)
     ..invalidate(clubListProvider)
+    ..invalidate(eventsProvider)
     ..invalidate(communityMarketProvider);
 }
 

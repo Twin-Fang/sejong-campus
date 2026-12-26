@@ -58,12 +58,14 @@ import 'routes/clubs_routes.dart';
 import 'routes/community_routes.dart';
 import 'routes/course_routes.dart';
 import 'routes/exams_routes.dart';
+import 'routes/event_routes.dart';
 import 'routes/friend_routes.dart';
 import 'routes/inquiry_routes.dart';
 import 'routes/market_routes.dart';
 import 'routes/meet_routes.dart';
 import 'routes/reviews_routes.dart';
 import 'routes/showcases_routes.dart';
+import 'routes/student_news_routes.dart';
 import 'routes/emoticon_routes.dart';
 import 'routes/study_routes.dart';
 import 'routes/timetable_routes.dart';
@@ -130,7 +132,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/saved', builder: (_, _) => memberPage(session, GuestTab.saved, const SavedPage())),
       GoRoute(
         path: '/notices',
-        builder: (_, state) => NoticeListPage(category: state.extra as NoticeCategory?),
+        builder: (_, state) => NoticeListPage(
+          category: state.extra as NoticeCategory?,
+          isStudent: state.uri.queryParameters['tab'] == 'student',
+        ),
       ),
       GoRoute(
         path: '/notices/:id',
@@ -207,12 +212,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...courseRoutes(session),
       ...friendRoutes(session),
       ...meetRoutes(session),
+      ...eventRoutes(session),
       ...todoRoutes(session),
       ...communityRoutes(session),
       ...timetableRoutes(session),
       ...campusRoutes(session),
       ...studyRoutes(session),
       ...showcaseRoutes(session),
+      ...studentNewsRoutes(session),
       ...emoticonRoutes(session),
       // 게시된 문서와 같은 이름이다
       for (final name in const ['terms', 'privacy', 'account-deletion', 'support'])

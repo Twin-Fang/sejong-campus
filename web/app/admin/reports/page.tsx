@@ -8,8 +8,9 @@ import { usePending } from "../AdminNav";
 import s from "../notices/review.module.css";
 import { AnswerReportList } from "./AnswerReportList";
 import { ReportList } from "./ReportList";
+import { StudentNewsReportList } from "./StudentNewsReportList";
 
-const KINDS = [["COMMUNITY", "커뮤니티"], ["CHAT", "채팅"], ["FEED", "피드와 스토리"], ["ANSWER", "AI 답변"]] as const;
+const KINDS = [["COMMUNITY", "커뮤니티"], ["CHAT", "채팅"], ["FEED", "피드와 스토리"], ["ANSWER", "AI 답변"], ["STUDENT_NEWS", "학생 소식"]] as const;
 const TABS = [["OPEN", "처리 전"], ["HANDLED", "처리함"]] as const;
 
 function Reports() {
@@ -17,8 +18,8 @@ function Reports() {
   const router = useRouter(), asked = useSearchParams().get("kind"), kind = KINDS.find(([key]) => key === asked)?.[0] ?? "COMMUNITY";
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("OPEN");
   const pending = usePending();
-  const counts = { COMMUNITY: pending?.communityReports ?? 0, CHAT: pending?.chatReports ?? 0, FEED: pending?.feedReports ?? 0, ANSWER: pending?.answerReports ?? 0 };
-  const total = counts.COMMUNITY + counts.CHAT + counts.FEED + counts.ANSWER;
+  const counts = { COMMUNITY: pending?.communityReports ?? 0, CHAT: pending?.chatReports ?? 0, FEED: pending?.feedReports ?? 0, ANSWER: pending?.answerReports ?? 0, STUDENT_NEWS: pending?.studentNewsReports ?? 0 };
+  const total = counts.COMMUNITY + counts.CHAT + counts.FEED + counts.ANSWER + counts.STUDENT_NEWS;
   return (
     <>
       <h1 className={a.title}>{total ? `확인할 신고가 ${total}건 있어요` : pending ? "모두 확인했어요" : "신고"}</h1>
@@ -29,7 +30,7 @@ function Reports() {
         {TABS.map(([key, label]) => <Chip key={key} selected={tab === key} onClick={() => setTab(key)}>{label}</Chip>)}
       </div>
       {/* 탭마다 새로 만들어 앞 탭의 늦은 응답이 섞이지 않는다 */}
-      {kind === "ANSWER" ? <AnswerReportList key={tab} open={tab === "OPEN"} /> : <ReportList key={`${kind} ${tab}`} kind={kind} open={tab === "OPEN"} />}
+      {kind === "ANSWER" ? <AnswerReportList key={tab} open={tab === "OPEN"} /> : kind === "STUDENT_NEWS" ? <StudentNewsReportList key={tab} open={tab === "OPEN"} /> : <ReportList key={`${kind} ${tab}`} kind={kind} open={tab === "OPEN"} />}
     </>
   );
 }

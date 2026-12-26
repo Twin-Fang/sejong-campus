@@ -3,6 +3,8 @@ import '../../../auth/domain/entities/introduction.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../review/domain/entities/course_review.dart' show Paged;
 import '../../../search/domain/entities/answer_report_reason.dart';
+import '../../../student_news/data/models/student_news_model.dart';
+import '../../../student_news/presentation/student_news_labels.dart';
 import '../../domain/entities/admin.dart';
 import '../../domain/entities/admin_report.dart';
 
@@ -39,6 +41,7 @@ AdminPending pendingFromJson(Json json) {
     ]),
     clubs: sum(['clubApplications']),
     showcases: sum(['showcaseApplications']),
+    studentNews: sum(['studentNewsApplications']),
   );
 }
 
@@ -140,6 +143,23 @@ ShowcaseApplication showcaseFromJson(Json json) {
     urls: [?showcase['webUrl'] as String?, ?showcase['appUrl'] as String?],
     imageUrl: (showcase['image'] as Json?)?['url'] as String?,
     createdAt: DateTime.parse(json['createdAt'] as String),
+    version: json['version'] as int,
+  );
+}
+
+StudentNewsApplication studentNewsApplicationFromJson(Json json) {
+  final mine = myStudentNewsFromJson(json['detail'] as Json), edit = mine.edit, applicant = json['applicant'] as Json?;
+  final isEdit = edit != null && edit.reason == null, content = isEdit ? edit.content : mine.news.content;
+  return StudentNewsApplication(
+    id: mine.news.id,
+    content: content,
+    hostName: hostName(mine.news.host),
+    student: applicant == null ? null : '${applicant['studentId']} ${applicant['name']}',
+    posterPaths: [
+      for (final posterId in content.posterIds) '$adminRoot/student-news/${mine.news.id}/posters/$posterId',
+    ],
+    isEdit: isEdit,
+    appliedAt: DateTime.parse(json['appliedAt'] as String),
     version: json['version'] as int,
   );
 }

@@ -1,0 +1,14 @@
+/* 관리자의 학생 소식 */
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.thumb { width: 46px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 0 14px; align-items: start; }
+.posters { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.posters li { width: 200px; }
+.lines { margin: 0; }
+.lines div { display: grid; grid-template-columns: 96px minmax(0, 1fr); padding: 10px 0; font-size: var(--font-15); line-height: 23px; }
+.lines div + div { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.lines dt { color: var(--seed-color-fg-neutral-muted); }
+.lines dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.changed { margin-left: 8px; font-style: normal; font-size: var(--font-13); font-weight: 700; color: var(--seed-color-fg-brand); }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 12px; }
+@media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); } }

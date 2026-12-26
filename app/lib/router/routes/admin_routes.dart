@@ -13,6 +13,7 @@ import '../../features/app_admin/presentation/pages/admin_message_page.dart';
 import '../../features/app_admin/presentation/pages/admin_popups_page.dart';
 import '../../features/app_admin/presentation/pages/admin_report_page.dart';
 import '../../features/app_admin/presentation/pages/admin_reports_page.dart';
+import '../../features/app_admin/presentation/pages/admin_student_news_pages.dart';
 import '../../features/app_admin/presentation/pages/admin_unlock_page.dart';
 import '../../features/app_admin/presentation/pages/admin_versions_page.dart';
 import '../../features/app_admin/presentation/widgets/admin_parts.dart';
@@ -63,6 +64,12 @@ List<RouteBase> adminRoutes(AdminLock lock) {
       '/admin/club-application',
       '/admin/clubs',
       (application) => AdminClubPage(application: application),
+    ),
+    route('/admin/student-news', (_) => const AdminStudentNewsListPage()),
+    passed<StudentNewsApplication>(
+      '/admin/student-news-application',
+      '/admin/student-news',
+      (application) => AdminStudentNewsPage(application: application),
     ),
     route('/admin/showcases', (_) => const AdminShowcasesPage()),
     passed<ShowcaseApplication>(
