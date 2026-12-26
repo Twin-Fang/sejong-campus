@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import '../entities/student_news.dart';
 
-/// 학생과 동아리가 올리는 교내 소식. 실패하면 AppException을 던진다.
+/// 학생과 동아리, 단체가 올리는 교내 소식. 실패하면 AppException을 던진다.
 abstract interface class StudentNewsRepository {
   Future<List<StudentNews>> getLive();
 
@@ -11,7 +11,7 @@ abstract interface class StudentNewsRepository {
 
   Future<StudentNews> getOne(String id);
 
-  /// 내 이름으로 올린 것과 내가 운영하는 동아리의 것.
+  /// 내 이름으로 올린 것과 내가 운영하는 동아리, 맡은 단체의 것.
   Future<List<MyStudentNews>> getMine();
 
   Future<MyStudentNews> getMyOne(String id);

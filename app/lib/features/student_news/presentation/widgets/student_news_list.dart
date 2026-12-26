@@ -38,7 +38,7 @@ class _StudentNewsListState extends ConsumerState<StudentNewsList> {
       return MessageView(
         scene: SolidScene.saved,
         title: '로그인하면 학생 소식을 볼 수 있어요',
-        message: '학생과 동아리가 여는 공연, 전시, 대회를 알려 드려요.',
+        message: '학생과 동아리, 학생회가 여는 공연, 전시, 대회를 알려 드려요.',
         actionLabel: '로그인하기',
         onAction: () => context.push(loginLocation()),
       );

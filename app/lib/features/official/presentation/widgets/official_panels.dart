@@ -17,6 +17,7 @@ import '../../../event/presentation/widgets/event_rows.dart';
 import '../../../feed/presentation/feed_labels.dart' show newsPath;
 import '../../../me/presentation/widgets/detail_layout.dart' show currentOf;
 import '../../../student_news/presentation/providers/student_news_data_providers.dart';
+import '../../../student_news/presentation/student_news_labels.dart';
 import '../../../student_news/presentation/widgets/news_cell.dart';
 import '../../domain/entities/official.dart';
 import '../providers/official_data_providers.dart';
@@ -49,7 +50,7 @@ class OfficialEvents extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final eventsAsync = ref.watch(officialEventsProvider(id)), newsAsync = ref.watch(studentNewsListProvider);
     final events = currentOf(eventsAsync);
-    final news = newsAsync.value?.where((it) => it.host.club?.id == id).toList();
+    final news = newsAsync.value?.where((it) => hostAccountId(it.host) == id).toList();
     if (events != null && news != null && events.isEmpty && news.isEmpty) {
       return const EmptyView(icon: newsPath, title: '행사를 기다리고 있어요', message: '행사를 열면 여기에서 신청할 수 있어요.');
     }

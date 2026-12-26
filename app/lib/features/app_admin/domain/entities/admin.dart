@@ -163,6 +163,7 @@ class StudentNewsApplication {
   const StudentNewsApplication({
     required this.content,
     required this.hostName,
+    required this.isHostOpen,
     required this.student,
     required this.posterPaths,
     required this.isEdit,
@@ -176,6 +177,9 @@ class StudentNewsApplication {
 
   /// 다른 학생에게 보일 올린 이름.
   final String hostName;
+
+  /// 거짓이면 멈추거나 지운 계정이라 승인할 수 없다.
+  final bool isHostOpen;
 
   /// 신청한 학생의 학번과 이름. 탈퇴했으면 null이다.
   final String? student;

@@ -57,7 +57,7 @@ enum AppFeature {
     '학생 소식',
     '/notices?tab=student',
     FeatureKind.memberScreen,
-    '학생과 동아리가 여는 공연, 전시, 대회를 봐요',
+    '학생과 동아리, 학생회가 여는 공연, 전시, 대회를 봐요',
     '포스터 홍보 공연 전시회 대회 모집 교내 행사 에브리타임',
     isNew: true,
   ),

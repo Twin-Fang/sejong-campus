@@ -26,6 +26,8 @@ import '../../../community/domain/entities/post.dart' show AuthorDisplay;
 import '../../../community/presentation/community_labels.dart';
 import '../../../feed/presentation/photo_tools.dart';
 import '../../../market/presentation/widgets/form_fields.dart' show ChipField, WhenField;
+import '../../../official/domain/entities/official.dart';
+import '../../../official/official_providers.dart';
 import '../../domain/entities/student_news.dart';
 import '../../student_news_providers.dart';
 import '../providers/student_news_data_providers.dart';
@@ -42,6 +44,7 @@ typedef _Poster = ({String id, String path});
 /// 처음에 채워 둘 것.
 typedef _First = ({
   String? clubId,
+  String? groupId,
   StudentNewsKind? kind,
   String title,
   List<_Poster> posters,
@@ -54,6 +57,7 @@ typedef _First = ({
 
 const _First _empty = (
   clubId: null,
+  groupId: null,
   kind: null,
   title: '',
   posters: [],
@@ -64,47 +68,70 @@ const _First _empty = (
   linkUrl: '',
 );
 
+/// [clubs]와 [groups]는 이름을 고를 수 있는 동아리와 단체다.
+typedef _Start = ({_First first, List<ManagedClub> clubs, List<OfficialAccount> groups, MyStudentNews? old});
+
 typedef _Source = ({String? clubId, String? eventId, String? fromId, String? editId});
 
 /// 폼을 열 때 필요한 것. 고치면 그 소식을, 동아리 행사에서 왔으면 이름과 때와 장소를, 끝난 소식을 새로 올리면 그 내용을 채운다.
-final _startProvider = FutureProvider.autoDispose
-    .family<({_First first, List<ManagedClub> clubs, MyStudentNews? old}), _Source>((ref, source) async {
-      final repository = ref.watch(studentNewsRepositoryProvider);
-      if (source.editId case final id?) {
-        final old = await repository.getMyOne(id);
-        final posters = [for (final posterId in old.latest.posterIds) (id: posterId, path: posterPath(id, posterId))];
-        return (first: _firstOf(old, old.latest, posters), clubs: const <ManagedClub>[], old: old);
-      }
-      final clubs = (await ref.read(myClubsProvider.future))?.managed ?? const <ManagedClub>[];
-      if (source case (clubId: final clubId?, eventId: final eventId?, fromId: _, editId: _)) {
-        final event = await ref.read(clubEventProvider((clubId: clubId, id: eventId)).future);
-        // 부원에게 쓴 설명, 참가비, 신청서는 옮기지 않는다
-        final first = (
-          clubId: clubId,
-          kind: StudentNewsKind.gathering,
-          title: event.name,
-          posters: const <_Poster>[],
-          startsAt: event.startsAt,
-          endsAt: event.endsAt,
-          place: event.place ?? '',
-          description: '',
-          linkUrl: '',
-        );
-        return (first: first, clubs: clubs, old: null);
-      }
-      final fromId = source.fromId;
-      if (fromId == null) return (first: _empty, clubs: clubs, old: null);
-      final from = await repository.getMyOne(fromId), content = from.news.content;
-      // 포스터는 그 소식에 붙어 있어 새로 올린다. 때는 다시 고르게 비운다
-      final posters = [
-        for (final posterId in content.posterIds)
-          await _upload(ref, await repository.getPoster(posterPath(fromId, posterId))),
-      ];
-      return (first: _firstOf(from, content, posters, isAgain: true), clubs: clubs, old: null);
-    });
+final _startProvider = FutureProvider.autoDispose.family<_Start, _Source>((ref, source) async {
+  final repository = ref.watch(studentNewsRepositoryProvider);
+  if (source.editId case final id?) {
+    final old = await repository.getMyOne(id);
+    final posters = [for (final posterId in old.latest.posterIds) (id: posterId, path: posterPath(id, posterId))];
+    return (
+      first: _firstOf(old, old.latest, posters),
+      clubs: const <ManagedClub>[],
+      groups: const <OfficialAccount>[],
+      old: old,
+    );
+  }
+  final mine = await ref.read(myClubsProvider.future);
+  final officials = await ref.read(officialRepositoryProvider).getMine();
+  // 동아리의 계정은 동아리로 고른다. 멈춘 동아리나 단체의 이름으로는 올릴 수 없다
+  final open = [
+    for (final account in officials)
+      if (account.open) account,
+  ];
+  final clubs = [
+    for (final club in mine?.managed ?? const <ManagedClub>[])
+      if (open.any((account) => account.id == club.clubId)) club,
+  ];
+  final groups = [
+    for (final account in open)
+      if (!account.isClub) account,
+  ];
+  if (source case (clubId: final clubId?, eventId: final eventId?, fromId: _, editId: _)) {
+    final event = await ref.read(clubEventProvider((clubId: clubId, id: eventId)).future);
+    // 부원에게 쓴 설명, 참가비, 신청서는 옮기지 않는다
+    final first = (
+      clubId: clubs.any((club) => club.clubId == clubId) ? clubId : null,
+      groupId: null,
+      kind: StudentNewsKind.gathering,
+      title: event.name,
+      posters: const <_Poster>[],
+      startsAt: event.startsAt,
+      endsAt: event.endsAt,
+      place: event.place ?? '',
+      description: '',
+      linkUrl: '',
+    );
+    return (first: first, clubs: clubs, groups: groups, old: null);
+  }
+  final fromId = source.fromId;
+  if (fromId == null) return (first: _empty, clubs: clubs, groups: groups, old: null);
+  final from = await repository.getMyOne(fromId), content = from.news.content;
+  // 포스터는 그 소식에 붙어 있어 새로 올린다. 때는 다시 고르게 비운다
+  final posters = [
+    for (final posterId in content.posterIds)
+      await _upload(ref, await repository.getPoster(posterPath(fromId, posterId))),
+  ];
+  return (first: _firstOf(from, content, posters, isAgain: true), clubs: clubs, groups: groups, old: null);
+});
 
 _First _firstOf(MyStudentNews news, StudentNewsContent content, List<_Poster> posters, {bool isAgain = false}) => (
   clubId: news.news.host.club?.id,
+  groupId: news.news.host.group?.id,
   kind: content.kind,
   title: content.title,
   posters: posters,
@@ -133,7 +160,7 @@ class StudentNewsFormPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = _startProvider((clubId: clubId, eventId: eventId, fromId: fromId, editId: editId));
     final async = ref.watch(provider);
-    if (async.value case final start?) return _Form(first: start.first, clubs: start.clubs, old: start.old);
+    if (async.value case final start?) return _Form(start);
     return BackScaffold(
       title: editId == null ? '소식 올리기' : '소식 고치기',
       body: async.hasError && !async.isLoading
@@ -144,11 +171,12 @@ class StudentNewsFormPage extends ConsumerWidget {
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form({required this.first, required this.clubs, required this.old});
+  const _Form(this.start);
 
-  final _First first;
-  final List<ManagedClub> clubs;
-  final MyStudentNews? old;
+  final _Start start;
+
+  _First get first => start.first;
+  MyStudentNews? get old => start.old;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
@@ -158,6 +186,7 @@ enum _Step { name, poster, time }
 
 class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, Map<String, Object?>>, ClubDraft<_Form> {
   late String? _clubId = widget.first.clubId;
+  late String? _groupId = widget.first.groupId;
   late StudentNewsKind? _kind = widget.first.kind;
   late List<_Poster> _posters = widget.first.posters;
   late DateTime? _startsAt = widget.first.startsAt;
@@ -179,12 +208,14 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, Map<String,
   bool get _isLive => widget.old?.isLive ?? false;
 
   @override
-  String get draftName => 'student-news ${widget.old?.news.id} ${widget.first.clubId} ${widget.first.title}';
+  String get draftName =>
+      'student-news ${widget.old?.news.id} ${widget.first.clubId} ${widget.first.groupId} ${widget.first.title}';
 
   @override
   Map<String, Object?> get draft => {
     for (final MapEntry(:key, :value) in _fields.entries) key: value.text,
     'clubId': _clubId,
+    'groupId': _groupId,
     'kind': _kind?.name,
     'posters': [
       for (final poster in _posters) [poster.id, poster.path],
@@ -199,6 +230,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, Map<String,
       value.text = kept[key]! as String;
     }
     _clubId = kept['clubId'] as String?;
+    _groupId = kept['groupId'] as String?;
     _kind = StudentNewsKind.values.asNameMap()[kept['kind']];
     _posters = [
       for (final poster in kept['posters']! as List)
@@ -242,6 +274,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, Map<String,
     String? textOf(TextEditingController field) => field.text.trim().isEmpty ? null : field.text.trim();
     final id = await ref.read(studentNewsRepositoryProvider).save(widget.old?.news.id, (
       clubId: _clubId,
+      groupId: _groupId,
       content: StudentNewsContent(
         kind: _kind!,
         title: _title.text.trim(),
@@ -318,6 +351,11 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, Map<String,
     ],
   );
 
+  void _pickName({String? clubId, String? groupId}) => setState(() {
+    _clubId = clubId;
+    _groupId = groupId;
+  });
+
   /// 누구 이름으로 올릴지는 처음 신청할 때만 고른다.
   List<Widget> _nameFields() {
     final old = widget.old, me = ref.watch(meProvider).value;
@@ -342,15 +380,22 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, Map<String,
             ClubChoice(
               label: me == null ? '내 이름' : AuthorDisplay.full.nameOf(me),
               about: '다른 학생에게 이렇게 보여요',
-              selected: _clubId == null,
-              onTap: () => setState(() => _clubId = null),
+              selected: _clubId == null && _groupId == null,
+              onTap: () => _pickName(),
             ),
-            for (final club in widget.clubs)
+            for (final club in widget.start.clubs)
               ClubChoice(
                 label: club.name,
                 about: '운영하는 동아리',
                 selected: _clubId == club.clubId,
-                onTap: () => setState(() => _clubId = club.clubId),
+                onTap: () => _pickName(clubId: club.clubId),
+              ),
+            for (final group in widget.start.groups)
+              ClubChoice(
+                label: group.name,
+                about: '맡은 단체 · 내 이름은 다른 학생에게 보이지 않아요',
+                selected: _groupId == group.id,
+                onTap: () => _pickName(groupId: group.id),
               ),
           ],
         ),

@@ -154,6 +154,7 @@ StudentNewsApplication studentNewsApplicationFromJson(Json json) {
     id: mine.news.id,
     content: content,
     hostName: hostName(mine.news.host),
+    isHostOpen: json['hostOpen'] as bool,
     student: applicant == null ? null : '${applicant['studentId']} ${applicant['name']}',
     posterPaths: [
       for (final posterId in content.posterIds) '$adminRoot/student-news/${mine.news.id}/posters/$posterId',
@@ -278,7 +279,7 @@ AdminReport _chatReport(Json json, bool isHandled) {
 
 AdminReport _feedReport(Json json, bool isHandled) {
   final id = json['id'] as String, target = json['target'] as String, author = _authorFrom(json['author']);
-  final path = '$adminRoot/reports/feed/$target/$id';
+  final path = '$adminRoot/reports/feed/$target/$id', account = json['account'] as Json?;
   return AdminReport(
     kind: ReportKind.feed,
     id: id,
@@ -288,7 +289,8 @@ AdminReport _feedReport(Json json, bool isHandled) {
     content: json['content'] as String? ?? '',
     files: [for (final file in _list(json['files'])) _fileFromJson(file, '$path/files')],
     author: author.person,
-    authorNote: '',
+    account: account?['name'] as String?,
+    authorNote: account == null ? '' : '단체 이름으로 올렸어요',
     suspension: author.suspension,
     reasons: _reasonsFrom(json),
     isHidden: json['hidden'] as bool,

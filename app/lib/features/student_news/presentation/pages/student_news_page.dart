@@ -160,10 +160,12 @@ class _DetailState extends ConsumerState<_Detail> {
                           onPressed: () => openLink(context, linkUrl),
                         ),
                       ],
-                      if (news.host.club != null || news.host.member != null) ...[
+                      if (news.host.member != null || hostAccountId(news.host) != null) ...[
                         const SizedBox(height: AppSpace.s24),
                         Text(
-                          keepWords('${news.host.club != null ? '동아리가' : '학생이'} 올린 소식이에요. 학교 공지와는 달라요.'),
+                          keepWords(
+                            '${hostRole(news.host)}${news.host.member != null ? '이' : '가'} 올린 소식이에요. 학교 공지와는 달라요.',
+                          ),
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],

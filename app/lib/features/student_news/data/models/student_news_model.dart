@@ -1,4 +1,5 @@
 import '../../../feed/data/models/feed_models.dart';
+import '../../../official/data/models/official_models.dart';
 import '../../domain/entities/student_news.dart';
 
 final _kinds = StudentNewsKind.values.asNameMap();
@@ -18,6 +19,7 @@ StudentNewsContent studentNewsContentFromJson(Map<String, dynamic> json) => Stud
 StudentNews studentNewsFromJson(Map<String, dynamic> json) {
   final host = json['host'] as Map<String, dynamic>,
       club = host['club'] as Map<String, dynamic>?,
+      group = host['group'] as Map<String, dynamic>?,
       member = host['member'] as Map<String, dynamic>?;
   return StudentNews(
     id: json['id'] as String,
@@ -26,6 +28,14 @@ StudentNews studentNewsFromJson(Map<String, dynamic> json) {
       club: club == null
           ? null
           : (id: club['id'] as String, name: club['name'] as String, logoUrl: club['logoUrl'] as String?),
+      group: group == null
+          ? null
+          : (
+              id: group['id'] as String,
+              name: group['name'] as String,
+              kind: group['kind'] as String,
+              logoUrl: group['logoUrl'] as String?,
+            ),
       member: member == null ? null : feedMemberFromJson(member),
     ),
     saved: json['saved'] as bool,
@@ -46,6 +56,7 @@ MyStudentNews myStudentNewsFromJson(Map<String, dynamic> json) {
             content: studentNewsContentFromJson(edit['content'] as Map<String, dynamic>),
             reason: edit['reason'] as String?,
           ),
+    uploader: uploaderFromJson(json['uploader']),
   );
 }
 
@@ -54,6 +65,7 @@ Map<String, Object?> studentNewsRequestJson(StudentNewsInput input) {
   final content = input.content;
   return {
     'clubId': input.clubId,
+    'groupId': input.groupId,
     'kind': content.kind.name.toUpperCase(),
     'title': content.title,
     'startsAt': content.startsAt.toUtc().toIso8601String(),

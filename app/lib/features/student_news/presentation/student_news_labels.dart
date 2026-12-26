@@ -7,19 +7,29 @@ import '../domain/entities/student_news.dart';
 /// 포스터를 받는 주소. 볼 수 있는 학생에게만 준다.
 String posterPath(String id, String posterId) => '/api/student-news/$id/posters/$posterId';
 
-/// "별빛천문회", "22학번 컴퓨터공학과 가나다".
+/// "별빛천문회", "총학생회", "22학번 컴퓨터공학과 가나다".
 String hostName(StudentNewsHost host) {
-  final (:club, :member) = host;
-  if (club != null) return club.name;
+  final (:club, :group, :member) = host;
+  if (club?.name ?? group?.name case final name?) return name;
   if (member == null) return '세종캠퍼스';
   return [if (member.admissionYear.isNotEmpty) '${member.admissionYear}학번', ?member.major, member.name].join(' ');
 }
 
-String hostRole(StudentNewsHost host) => host.club != null
-    ? '동아리'
-    : host.member != null
-    ? '학생'
-    : '서비스';
+String hostRole(StudentNewsHost host) => switch (host) {
+  (club: _?, group: _, member: _) => '동아리',
+  (club: _, group: final group?, member: _) => group.kind,
+  (club: _, group: _, member: _?) => '학생',
+  _ => '서비스',
+};
+
+/// 올린 동아리나 단체의 공식 계정. 학생이나 세종캠퍼스가 올렸으면 null이다.
+String? hostAccountId(StudentNewsHost host) => host.club?.id ?? host.group?.id;
+
+/// "총학생회 · 내가 올렸어요". 실제로 올린 학생은 같은 단체를 맡은 학생에게만 온다.
+String mineHostText(MyStudentNews it) => [
+  hostName(it.news.host),
+  if (it.uploader case (:final name, :final me)) '${me ? '내가' : '$name 님이'} 올렸어요',
+].join(' · ');
 
 String _dated(DateTime at) => '${fullDay(seoulTime(at).toIso8601String())} ${clockText(at)}';
 
