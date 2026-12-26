@@ -140,16 +140,20 @@ public class PromotionWinnerRepository {
         .query(String.class).optional();
   }
 
-  /** 오래된 이벤트에서 누가 받았는지와 보내지 않은 받을 곳을 지운다. 기프티콘은 쓸 수 있는 날이 지난 뒤에 지운다 */
-  public void eraseOld(Instant before) {
-    jdbcClient.sql("DELETE FROM promotion_receiver r USING promotion_winner w WHERE w.id = r.winner_id AND w.claim_by < :before")
-        .param("before", Timestamp.from(before))
+  /** 받는 기한이 지난 지 오래됐는데 보내지 않은 받을 곳을 지운다 */
+  public void deleteOldReceivers(Instant claimedBefore) {
+    jdbcClient.sql("DELETE FROM promotion_receiver r USING promotion_winner w WHERE w.id = r.winner_id AND w.claim_by < :claimedBefore")
+        .param("claimedBefore", Timestamp.from(claimedBefore))
         .update();
+  }
+
+  /** 오래된 이벤트에서 누가 받았는지를 지운다. 기프티콘은 쓸 수 있는 날이 지난 지도 오래돼야 지운다 */
+  public void eraseOld(Instant claimedBefore, Instant usableBefore) {
     jdbcClient.sql("""
             UPDATE promotion_winner w SET member_id = NULL FROM promotion_prize z
-            WHERE z.id = w.prize_id AND w.member_id IS NOT NULL AND w.claim_by < :before
-              AND (z.use_until IS NULL OR w.gifticon_id IS NULL OR z.use_until < CAST(:before AS timestamptz)::date)""")
-        .param("before", Timestamp.from(before))
+            WHERE z.id = w.prize_id AND w.member_id IS NOT NULL AND w.claim_by < :claimedBefore
+              AND (z.use_until IS NULL OR w.gifticon_id IS NULL OR z.use_until < CAST(:usableBefore AS timestamptz)::date)""")
+        .param("claimedBefore", Timestamp.from(claimedBefore)).param("usableBefore", Timestamp.from(usableBefore))
         .update();
   }
 }

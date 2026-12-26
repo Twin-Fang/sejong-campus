@@ -12,12 +12,13 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 받는 기한이 지나고 30일이 지나면 응모 기록과 누가 받았는지를 지운다. 기프티콘은 쓸 수 있는 날까지 지난 뒤에 지운다 */
+/** 응모 기록과 누가 받았는지는 받는 기한이 지나고 90일 뒤에, 받을 곳과 기프티콘은 30일 뒤에 지운다. 기프티콘은 쓸 수 있는 날까지 지난 뒤에 지운다 */
 @Component
 @RequiredArgsConstructor
 class PromotionCleaner {
 
-  private static final Duration KEEP = Duration.ofDays(30);
+  private static final Duration KEEP_ENTRY = Duration.ofDays(90);
+  private static final Duration KEEP_PRIZE = Duration.ofDays(30);
 
   private final PromotionEntryRepository entryRepository;
   private final PromotionWinnerRepository winnerRepository;
@@ -27,9 +28,10 @@ class PromotionCleaner {
   @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT1H")
   @Transactional
   public void clean() {
-    Instant before = Instant.now().minus(KEEP);
-    entryRepository.deleteOld(before);
-    winnerRepository.eraseOld(before);
-    gifticonRepository.eraseOld(before).forEach(id -> fileService.deleteAll(FilePurpose.GIFTICON_IMAGE, id, false));
+    Instant now = Instant.now(), entryBefore = now.minus(KEEP_ENTRY), prizeBefore = now.minus(KEEP_PRIZE);
+    entryRepository.deleteOld(entryBefore);
+    winnerRepository.deleteOldReceivers(prizeBefore);
+    winnerRepository.eraseOld(entryBefore, prizeBefore);
+    gifticonRepository.eraseOld(prizeBefore).forEach(id -> fileService.deleteAll(FilePurpose.GIFTICON_IMAGE, id, false));
   }
 }
