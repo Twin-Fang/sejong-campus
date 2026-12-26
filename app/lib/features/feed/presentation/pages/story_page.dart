@@ -16,22 +16,25 @@ import '../story_style.dart';
 import '../widgets/story_student.dart';
 
 /// 스토리 보기. [memberId]의 것부터 열고, 옆으로 밀면 다음 학생이다. 내 스토리는 혼자 연다.
+/// [storyId]는 먼저 볼 스토리다. 채팅의 스토리 답장에서 온다.
 class StoryPage extends StatelessWidget {
-  const StoryPage({super.key, required this.memberId});
+  const StoryPage({super.key, required this.memberId, this.storyId});
 
   final String memberId;
+  final String? storyId;
 
   @override
   Widget build(BuildContext context) => CommunityGate(
     frame: (body) => BackScaffold(body: body),
-    builder: (_) => _Stories(memberId),
+    builder: (_) => _Stories(memberId, storyId),
   );
 }
 
 class _Stories extends ConsumerStatefulWidget {
-  const _Stories(this.memberId);
+  const _Stories(this.memberId, this.storyId);
 
   final String memberId;
+  final String? storyId;
 
   @override
   ConsumerState<_Stories> createState() => _StoriesState();
@@ -60,7 +63,13 @@ class _StoriesState extends ConsumerState<_Stories> {
     super.dispose();
   }
 
-  int _find(List<StoryGroup>? groups) => groups?.indexWhere((group) => group.author.id == widget.memberId) ?? -1;
+  int _find(List<StoryGroup>? groups) =>
+      groups?.indexWhere(
+        (group) =>
+            group.author.id == widget.memberId &&
+            (widget.storyId == null || group.stories.any((story) => story.id == widget.storyId)),
+      ) ??
+      -1;
 
   void _open(List<StoryGroup> found) {
     final first = found[_find(found)];
@@ -150,6 +159,7 @@ class _StoriesState extends ConsumerState<_Stories> {
               itemBuilder: (_, index) => StoryStudent(
                 key: ValueKey(groups[index].author.id),
                 group: groups[index],
+                storyId: widget.storyId,
                 active: index == _page && !_isSwiping && _drag == 0,
                 onNext: () => _move(index + 1),
                 onPrevious: index == 0 ? null : () => _move(index - 1),

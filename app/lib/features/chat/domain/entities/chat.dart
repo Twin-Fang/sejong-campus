@@ -25,6 +25,34 @@ class ChatDocument {
   final int sizeBytes;
 }
 
+/// 답장한 메시지. 숨겼거나 들어오기 전의 것처럼 볼 수 없으면 모든 값이 null이다.
+class ChatReply {
+  const ChatReply({this.id, this.seq, this.senderId, this.sender, this.content});
+
+  /// 이 메시지에 답장할 때 위에 보일 것. 서버가 주는 것과 같다.
+  ChatReply.of(ChatMessage message)
+    : this(
+        id: message.id,
+        seq: message.seq,
+        senderId: message.senderId,
+        sender: message.sender,
+        content: message.text.isNotEmpty
+            ? message.text
+            : message.photos.isNotEmpty
+            ? '사진'
+            : message.documents.firstOrNull?.name ?? '',
+      );
+
+  final String? id;
+  final int? seq;
+  final String? senderId;
+  final String? sender;
+  final String? content;
+}
+
+/// 답장한 스토리. 사라졌거나 지금 볼 수 없으면 모든 값이 null이다. [photo]는 사진을 받을 주소다.
+typedef ChatStory = ({String? id, String? memberId, String? photo});
+
 class ChatMessage {
   const ChatMessage({
     required this.roomId,
@@ -40,6 +68,8 @@ class ChatMessage {
     required this.createdAt,
     this.senderId,
     this.clientMessageId,
+    this.reply,
+    this.story,
   });
 
   final String roomId;
@@ -66,6 +96,12 @@ class ChatMessage {
   final String? clientMessageId;
   final DateTime createdAt;
 
+  /// 답장이 아니면 null이다.
+  final ChatReply? reply;
+
+  /// 스토리에 한 답장이 아니면 null이다.
+  final ChatStory? story;
+
   bool get isNote => type != ChatMessageType.message;
 }
 
@@ -82,6 +118,7 @@ class ChatRoom {
     required this.muted,
     required this.unreadCount,
     this.peer,
+    this.peerMemberId,
     this.label,
     this.lastMessage,
   });
@@ -96,6 +133,9 @@ class ChatRoom {
   /// 1:1 방의 상대. 단체 방이면 null이다.
   final String? peer;
   final Avatar peerAvatar;
+
+  /// 프로필을 열 회원 id. 상대가 이름을 모두 보인 방에서만 온다.
+  final String? peerMemberId;
 
   /// 단체 방에 있는 다른 사람. 두 명까지다.
   final List<Avatar> avatars;
@@ -167,6 +207,7 @@ class OutgoingMessage {
     this.photos = const [],
     this.documents = const [],
     this.uploadedIds = const [],
+    this.reply,
     this.failed = false,
   });
 
@@ -177,6 +218,9 @@ class OutgoingMessage {
 
   /// 이미 올린 것. 사진, 문서 차례다. 다시 보낼 때 또 올리지 않는다.
   final List<String> uploadedIds;
+
+  /// 답장할 메시지.
+  final ChatReply? reply;
   final bool failed;
 
   OutgoingMessage copyWith({List<String>? uploadedIds, bool? failed}) => OutgoingMessage(
@@ -185,6 +229,7 @@ class OutgoingMessage {
     photos: photos,
     documents: documents,
     uploadedIds: uploadedIds ?? this.uploadedIds,
+    reply: reply,
     failed: failed ?? this.failed,
   );
 }
