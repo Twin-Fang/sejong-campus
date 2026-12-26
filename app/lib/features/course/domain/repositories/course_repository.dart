@@ -21,6 +21,12 @@ abstract interface class CourseRepository {
 
   Future<CourseDetail> getCourse(int id);
 
+  /// 과목에 보일 정보를 바꾸고, 바꾼 뒤에 숨긴 것을 돌려준다.
+  Future<Set<CourseInfo>> setInfo(CourseInfo info, bool shown);
+
+  /// 과목 하나에서 [kinds]의 알림을 켜거나 끄고, 바꾼 뒤에 끈 것을 돌려준다.
+  Future<Set<String>> setNotifications(int courseId, Iterable<String> kinds, bool enabled);
+
   Future<CoursePosts> getPosts(int courseId, CoursePostKind kind, {required int page});
 
   Future<CoursePostDetail> getPost(String id);
