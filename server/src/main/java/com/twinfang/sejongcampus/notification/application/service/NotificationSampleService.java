@@ -111,6 +111,7 @@ public class NotificationSampleService {
       case EVENT_SEAT -> new Sample("기말고사 간식 나눔에 자리가 났어요", "10분 안에 오면 받을 수 있어요. 대양홀 앞 운동장", "/events");
       case EVENT_CANCELED -> new Sample("기말고사 간식 나눔 행사가 취소됐어요", "12월 28일 (월) 18:30 · 대양홀 앞 운동장", "/events");
       case SHOWCASE_APPLICATION -> new Sample("내 서비스 소개를 공개했어요", "이제 학생들이 볼 수 있어요.", "/services/mine");
+      case EMOTICON_APPLICATION -> new Sample("동그라미 친구들 이모티콘을 공개했어요", "이제 학생들이 받아서 쓸 수 있어요.", "/emoticons/applications");
       case SERVICE -> new Sample("오늘 밤 점검해요", "밤 11시부터 30분 동안 앱을 쓸 수 없어요.", null);
     };
   }

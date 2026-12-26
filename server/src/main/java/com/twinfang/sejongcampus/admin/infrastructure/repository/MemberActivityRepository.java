@@ -47,6 +47,8 @@ public class MemberActivityRepository {
       new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'세종 앱 모음에 올렸어요'", "t.name", "t.summary", "t.description",
           "showcase t WHERE true")
           .deletable("t.deleted_at", "t.id"),
+      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'이모티콘을 신청했어요'", "t.name", "t.maker", "t.summary",
+          "emoticon_pack t WHERE true"),
       new Source(MemberActivityKind.LIKE, "t.created_at", "t.member_id", "'글을 좋아해요'", "p.title", "b.name", "NULL",
           "community_post_like t JOIN community_post p ON p.id = t.post_id JOIN community_board b ON b.id = p.board_id WHERE true"),
       new Source(MemberActivityKind.LIKE, "t.created_at", "t.member_id", "'댓글을 좋아해요'", "p.title", "b.name", "NULL",

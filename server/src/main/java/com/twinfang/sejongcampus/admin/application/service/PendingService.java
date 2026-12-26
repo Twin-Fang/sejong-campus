@@ -7,6 +7,8 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubLeaderRoomRe
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
 import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
+import com.twinfang.sejongcampus.emoticon.core.EmoticonPackStatus;
+import com.twinfang.sejongcampus.emoticon.infrastructure.repository.EmoticonPackRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedReportRepository;
 import com.twinfang.sejongcampus.inquiry.core.InquiryStatus;
@@ -42,6 +44,7 @@ public class PendingService {
   private final ClubMemberRepository clubMemberRepository;
   private final ClubLeaderRoomRepository clubLeaderRoomRepository;
   private final ShowcaseRepository showcaseRepository;
+  private final EmoticonPackRepository emoticonPackRepository;
   private final CampusService campusService;
 
   @Transactional(readOnly = true)
@@ -59,6 +62,7 @@ public class PendingService {
         clubMemberRepository.findPending().size(),
         clubLeaderRoomRepository.countUnread(),
         showcaseRepository.findByStatusOrderByCreatedAtDescId(ShowcaseStatus.PENDING, COUNT_ONLY).getTotalElements(),
+        emoticonPackRepository.countByStatus(EmoticonPackStatus.PENDING),
         campusService.getAdminEvents().stream().filter(event -> !event.hidden() && event.buildings().isEmpty()).count());
   }
 }
