@@ -9,7 +9,7 @@ import { Sheet } from "@/components/community/Sheet";
 import { Face } from "@/components/Face";
 import { TextField } from "@/components/TextField";
 import { clubApi, getClubMembers, removeClubManager, type ClubGrade, type ClubPerson } from "@/lib/api";
-import { GRADE_LABELS } from "@/lib/club";
+import { GRADE_ABOUT, GRADE_LABELS } from "@/lib/club";
 import { attempt } from "@/lib/community";
 import { searchMatcher } from "@/lib/searchText";
 import { toast } from "@/lib/toast";
@@ -19,8 +19,6 @@ import { ClubRowsSkeleton } from "../../../ClubSkeleton";
 import { useConfirm } from "../../../useConfirm";
 import { useMemberPage } from "../../../useMemberPage";
 import { ManagedClub } from "../ManagedClub";
-
-const ABOUT: Record<ClubGrade, string> = { PRESIDENT: "모든 일을 할 수 있어요", VICE_PRESIDENT: "운영진을 정하고 뺄 수 있어요", STAFF: "명부, 공지, 행사, 투표, 모집을 관리해요" };
 
 /** 운영진으로 정할 부원을 찾는다 */
 function PickSheet({ people, onPick, onClose }: { people: ClubPerson[]; onPick: (person: ClubPerson) => void; onClose: () => void }) {
@@ -42,7 +40,7 @@ function GradeSheet({ person, mine, busy, onSave, onClose }: { person: ClubPerso
         <>
           <fieldset className={s.options} style={{ marginBottom: 16 }}>
             <legend>무엇을 맡겨요?</legend>
-            {grades.map((it) => <label key={it} className={s.option}><input type="radio" name="grade" checked={grade === it} onChange={() => setGrade(it)} /><span>{GRADE_LABELS[it]}<small>{ABOUT[it]}</small></span></label>)}
+            {grades.map((it) => <label key={it} className={s.option}><input type="radio" name="grade" checked={grade === it} onChange={() => setGrade(it)} /><span>{GRADE_LABELS[it]}<small>{GRADE_ABOUT[it]}</small></span></label>)}
           </fieldset>
           <TextField label="직책 이름 (없어도 돼요)" placeholder="총무" maxLength={20} autoComplete="off" value={role} onChange={(e) => setRole(e.target.value)} />
         </>
