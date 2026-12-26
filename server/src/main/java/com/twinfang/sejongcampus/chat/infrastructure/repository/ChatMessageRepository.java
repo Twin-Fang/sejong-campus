@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.chat.infrastructure.repository;
 
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatGameResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatPinResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatReplyResponse;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 /** 메시지를 읽고 쓰는 곳. 관리자가 보고 숨기는 것은 AdminChatRepository와 ChatReportRepository에 있다 */
 @Repository
@@ -26,7 +28,7 @@ public class ChatMessageRepository {
 
   private static final String COLUMNS = """
       SELECT s.id, s.room_id, s.seq, s.type, s.sender_id, s.content, s.hidden, s.client_message_id, s.created_at,
-        s.reply_to_id, s.story_reply, s.story_id, s.emoticon_id, s.admin_name IS NOT NULL AS official,
+        s.reply_to_id, s.story_reply, s.story_id, s.emoticon_id, s.game, s.admin_name IS NOT NULL AS official,
         p.author_display, m.student_id, m.major, m.name AS member_name,
       """ + ChatSql.AVATAR + " ";
   private static final String JOIN_SENDER = """
@@ -44,6 +46,7 @@ public class ChatMessageRepository {
   private static final String OFFICIAL_NAME = "세종캠퍼스";
 
   private final JdbcClient jdbcClient;
+  private final JsonMapper jsonMapper;
 
   /** 메시지를 받을 참여자. pushable은 숨긴 메시지가 아니고 알림을 끄지 않았고 아직 읽지 않은 다른 사람인지다 */
   public record Receiver(UUID memberId, boolean pushable) {
@@ -73,6 +76,11 @@ public class ChatMessageRepository {
 
   public void linkEmoticon(UUID id, UUID emoticonId) {
     jdbcClient.sql("UPDATE chat_message SET emoticon_id = :emoticonId WHERE id = :id").param("emoticonId", emoticonId).param("id", id).update();
+  }
+
+  public void linkGame(UUID id, ChatGameResponse game) {
+    jdbcClient.sql("UPDATE chat_message SET game = CAST(:game AS jsonb) WHERE id = :id").param("game", jsonMapper.writeValueAsString(game)).param("id", id)
+        .update();
   }
 
   public void linkStory(UUID id, UUID storyId) {
@@ -248,6 +256,7 @@ public class ChatMessageRepository {
         notice ? null : senderId, notice ? null : sender, notice ? null : ChatSql.avatar(rs), content, emoticonId == null ? content : "", List.of(), List.of(), rs.getObject("client_message_id", UUID.class),
         rs.getTimestamp("created_at").toInstant(), message && replyToId != null ? ChatReplyResponse.ofId(replyToId) : null,
         message && rs.getBoolean("story_reply") ? ChatStoryResponse.ofId(rs.getObject("story_id", UUID.class)) : null, official,
-        emoticonId == null ? null : SentEmoticonResponse.ofId(emoticonId));
+        emoticonId == null ? null : SentEmoticonResponse.ofId(emoticonId),
+        message && rs.getString("game") != null ? jsonMapper.readValue(rs.getString("game"), ChatGameResponse.class) : null);
   }
 }
