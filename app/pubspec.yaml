@@ -40,4 +40,5 @@ flutter:
     - assets/documents/
     - assets/icons/
     - assets/avatars/
+    - assets/sounds/
     - assets/splash/

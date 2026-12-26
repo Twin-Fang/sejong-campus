@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_font.dart';
-import '../../../core/widgets/image_viewer.dart';
+import '../../../core/widgets/save_photo.dart';
 import '../../../core/widgets/notice_toast.dart';
 import '../domain/entities/game.dart';
 import 'widgets/game_colors.dart';
@@ -14,7 +14,7 @@ const _margin = 88.0;
 const _row = 84.0;
 const _most = _width - _margin * 2;
 
-/// 결과를 그림으로 그려 저장한다. [room]은 같이 하는 방의 이름과 몇 번째인지다. 웹의 saveImage.ts와 같은 그림이다.
+/// 결과를 그림으로 그려 사진첩에 넣는다. [room]은 같이 하는 방의 이름과 몇 번째인지다. 웹의 saveImage.ts와 같은 그림이다.
 Future<void> saveResult(
   BuildContext context,
   GameType game,
@@ -78,5 +78,5 @@ Future<void> saveResult(
   image.dispose();
   if (!context.mounted) return;
   if (png == null) return showErrorNotice(context, '그림을 만들지 못했어요. 다시 시도해 주세요.');
-  await saveFile(context, (name: '${game.label}.png', contentType: 'image/png', bytes: png.buffer.asUint8List()));
+  await savePhoto(context, png.buffer.asUint8List());
 }

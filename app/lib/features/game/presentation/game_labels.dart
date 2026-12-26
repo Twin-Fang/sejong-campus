@@ -42,4 +42,6 @@ const alertPath = 'M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1';
 const plusPath = 'M12 5v14M5 12h14';
 const minusPath = 'M5 12h14';
 const removePath = 'M7 7l10 10M17 7L7 17';
+const soundOnPath = 'M5 9.5v5h3.5l4.5 4v-13l-4.5 4ZM16.5 9a4 4 0 0 1 0 6M18.8 6.5a7.5 7.5 0 0 1 0 11';
+const soundOffPath = 'M5 9.5v5h3.5l4.5 4v-13l-4.5 4ZM16.5 10l4 4M20.5 10l-4 4';
 const morePath = 'M6 12v.1M12 12v.1M18 12v.1';

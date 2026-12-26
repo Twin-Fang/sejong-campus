@@ -16,7 +16,9 @@ const _rows = 10;
 const _token = 13.0;
 
 // 웹의 Stage.tsx와 같은 움직임이다. 내려간 뒤에 덮어 둔 결과가 열린다
-const _travel = Duration(milliseconds: 3400);
+
+/// 끝까지 내려가는 시간.
+const ladderTravel = Duration(milliseconds: 3400);
 const _open = Duration(milliseconds: 260);
 
 /// 모든 화면에서 같은 빠르기로 내려가게, 가로 길이는 정해 둔 폭으로 잰다.
@@ -139,7 +141,7 @@ class _OpeningOutcome extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: elapsed,
     builder: (_, elapsed, child) {
-      final opened = portionOf(elapsed - _travel, _open);
+      final opened = portionOf(elapsed - ladderTravel, _open);
       return Stack(
         fit: StackFit.passthrough,
         children: [
@@ -222,7 +224,7 @@ class _LadderPainter extends CustomPainter {
     }
     canvas.drawPath(rails, _line(rail, 4));
     if (result == null) return;
-    final portion = portionOf(elapsed.value, _travel);
+    final portion = portionOf(elapsed.value, ladderTravel);
     final tokens = <(Offset, Color)>[];
     for (var i = 0; i < count; i++) {
       final path = ladderPath(result.rungs, i), color = personColors[i % personColors.length];
