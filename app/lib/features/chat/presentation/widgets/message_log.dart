@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
@@ -70,12 +70,15 @@ class MessageLog extends StatefulWidget {
 }
 
 class _MessageLogState extends State<MessageLog> {
-  static const _center = ValueKey('center');
+  final _center = GlobalKey();
 
   // 맨 아래의 빈자리는 기준 아래에 있어 새 메시지가 붙어도 보던 줄이 밀리지 않는다
   static const _end = -AppSpace.s12;
 
   final _scroll = ScrollController(initialScrollOffset: _end);
+
+  /// [_pivot]이 이 값이면 첫 메시지의 앞이 기준이다. 첫 메시지를 화면 맨 위에 붙여, 그 위로 빈 화면이 열리지 않는다.
+  static const _start = 'start';
 
   /// 기준 메시지. null이면 가장 최근 것이다.
   String? _pivot;
@@ -102,11 +105,15 @@ class _MessageLogState extends State<MessageLog> {
   int get _newer {
     final pivot = _pivot;
     if (pivot == null) return 0;
+    if (_isFromStart) return _count;
     for (var index = _count - 1; index >= 0; index--) {
       if (_keyAt(index) == pivot) return _count - 1 - index;
     }
     return 0;
   }
+
+  /// 이전 메시지가 더 있으면 첫 메시지가 아니다.
+  bool get _isFromStart => _pivot == _start && widget.onOlder == null;
 
   bool get _isAtEnd => !_scroll.hasClients || _scroll.offset < _scroll.position.minScrollExtent + _nearEnd;
 
@@ -143,12 +150,18 @@ class _MessageLogState extends State<MessageLog> {
     });
     _scroll.jumpTo(0);
     await WidgetsBinding.instance.endOfFrame;
-    final found = key.currentContext;
-    if (found != null && found.mounted) {
+    if (!mounted) return;
+    final older = _center.currentContext!.findRenderObject()! as RenderSliver;
+    if (widget.onOlder == null && older.geometry!.scrollExtent < _scroll.position.viewportDimension) {
+      setState(() => _pivot = _start);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    } else if (key.currentContext case final found?) {
       Scrollable.ensureVisible(found, alignment: .5);
-      // 화면 낭독기도 옮겨 간 메시지를 읽는다
-      found.findRenderObject()?.sendSemanticsEvent(const FocusSemanticEvent());
     }
+    // 화면 낭독기도 옮겨 간 메시지를 읽는다
+    key.currentContext?.findRenderObject()?.sendSemanticsEvent(const FocusSemanticEvent());
     _isGoing = false;
   }
 
@@ -223,6 +236,7 @@ class _MessageLogState extends State<MessageLog> {
             controller: _scroll,
             reverse: true,
             center: _center,
+            anchor: _isFromStart ? 1 : 0,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               // 기준 앞의 조각은 아래로 자란다

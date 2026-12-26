@@ -69,6 +69,7 @@ class ChatRoomPage extends ConsumerWidget {
       face: peer == null
           ? null
           : Semantics(
+              container: true, // 머리줄의 이름과 따로 누른다
               button: profile != null,
               label: profile == null ? null : '${peer.name} 프로필 보기',
               excludeSemantics: true,
