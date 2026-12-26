@@ -22,6 +22,7 @@ class AppColors {
     required this.shadow,
     required this.lessonTones,
     required this.lessonInks,
+    required this.todoTones,
   });
 
   final Color bgDefault;
@@ -49,6 +50,9 @@ class AppColors {
 
   /// [lessonTones] 위에 쓰는 과목명(팔레트의 800단계). 차례가 같다.
   final List<Color> lessonInks;
+
+  /// 할 일 분류의 색(팔레트의 700단계, 첫째는 크림슨). 번호가 서버에 저장되고 웹의 todo.module.css와 같다.
+  final List<Color> todoTones;
 
   static const light = AppColors._(
     bgDefault: Color(0xFFFFFFFF),
@@ -84,6 +88,7 @@ class AppColors {
       Color(0xFF6D50CB),
       Color(0xFF555D6D),
     ],
+    todoTones: [Color(0xFFC3002F), Color(0xFF217CF9), Color(0xFF079171), Color(0xFF9B7821), Color(0xFF8969EA)],
   );
 
   /// 크림슨이나 지도의 번호처럼 진한 색 위에 얹는 글자와 아이콘.

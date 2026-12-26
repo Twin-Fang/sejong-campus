@@ -96,7 +96,7 @@ class _RecruitApplicationsPageState extends ConsumerState<RecruitApplicationsPag
         ClubTapRow(
           title: it.name,
           about: [
-            [it.studentId, ?it.major, ?it.grade].join(' · '),
+            [it.studentId, ?it.major, ?gradeText(it.grade)].join(' · '),
             '${whenText(it.submittedAt)}에 지원했어요',
             if (it.memo.isNotEmpty) it.memo,
           ].join('\n'),

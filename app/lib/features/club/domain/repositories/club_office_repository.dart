@@ -27,7 +27,7 @@ abstract interface class ClubOfficeRepository {
   Future<void> requestCorrection(String clubId, String message);
 
   /// 회장으로 정하면 회장을 넘기는 것이다.
-  Future<void> changeManager(String clubId, String rowId, ClubGrade grade, String role);
+  Future<void> changeManager(String clubId, String rowId, ClubGrade grade);
 
   Future<void> removeManager(String clubId, String rowId);
 

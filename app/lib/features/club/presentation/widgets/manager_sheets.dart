@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/search_text.dart';
 import '../../../../core/theme/app_font.dart';
-import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/entities/club.dart';
 import 'club_parts.dart';
 import 'club_search_field.dart';
@@ -45,7 +43,7 @@ class _ManagerPickSheetState extends State<ManagerPickSheet> {
   }
 }
 
-/// 권한과 직책을 정한다. 부회장은 운영진까지만 정할 수 있다.
+/// 권한을 정한다. 부회장은 운영진까지만 정할 수 있다. 고른 권한으로 닫힌다.
 class ManagerGradeSheet extends StatefulWidget {
   const ManagerGradeSheet({super.key, required this.person, required this.mine});
 
@@ -60,43 +58,23 @@ class ManagerGradeSheet extends StatefulWidget {
 
 class _ManagerGradeSheetState extends State<ManagerGradeSheet> {
   late ClubGrade _grade = widget.person.grade ?? ClubGrade.staff;
-  // 권한 이름과 같은 직책은 따로 적은 것이 아니다
-  late final _role = TextEditingController(
-    text: widget.person.role == widget.person.grade?.label ? '' : widget.person.role,
-  );
-
-  @override
-  void dispose() {
-    _role.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final person = widget.person;
-    final grades = person.grade == ClubGrade.president
-        ? const [ClubGrade.president]
-        : widget.mine == ClubGrade.president
-        ? const [ClubGrade.vicePresident, ClubGrade.staff]
-        : const [ClubGrade.staff];
+    final before = widget.person.grade;
     return ClubSheet(
-      title: person.name,
-      actionLabel: person.grade == null ? '운영진으로 정하기' : '저장하기',
-      onAction: () {
-        final role = _role.text.trim();
-        Navigator.pop(context, (grade: _grade, role: role.isEmpty ? _grade.label : role));
-      },
+      title: widget.person.name,
+      actionLabel: before == null ? '운영진으로 정하기' : '저장하기',
+      onAction: _grade == before ? null : () => Navigator.pop(context, _grade),
       children: [
         Text('무엇을 맡겨요?', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
-        for (final grade in grades)
+        for (final grade in [if (widget.mine == ClubGrade.president) ClubGrade.vicePresident, ClubGrade.staff])
           ClubChoice(
             label: grade.label,
             about: grade.about,
             selected: grade == _grade,
             onTap: () => setState(() => _grade = grade),
           ),
-        const SizedBox(height: AppSpace.s16),
-        AppTextField(label: '직책 이름 (없어도 돼요)', hint: '총무', controller: _role, maxLength: 20),
       ],
     );
   }

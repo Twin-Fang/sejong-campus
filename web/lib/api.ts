@@ -404,16 +404,24 @@ export type ClubBasics = { name: string; division: ClubDivision; kind: ClubKind;
 export type ClubRecruit = { status: RecruitStatus; startsOn: string; endsOn: string | null };
 export type ClubSummary = ClubBasics & { id: string; summary: string | null; logo: UploadedImage | null; recruit: ClubRecruit | null };
 export type ClubPostType = "RECRUIT" | "NEWS";
+/** 지원을 받는 방법. 세종캠퍼스 지원서, 바깥 링크, 글에 적은 방법 */
+export type ClubApplyType = "IN_APP" | "LINK" | "TEXT";
+export type RecruitQuestionKind = "SHORT_TEXT" | "LONG_TEXT" | "SINGLE_CHOICE" | "MULTIPLE_CHOICE";
+/** options는 고르는 질문에만 있고 나머지는 빈 목록이다 */
+export type RecruitQuestionInput = { content: string; kind: RecruitQuestionKind; options: string[]; required: boolean };
+export type RecruitQuestion = RecruitQuestionInput & { id: string };
 type ClubPostFields = { type: ClubPostType; title: string; content: string; startsOn: string | null; endsOn: string | null; target: string | null; applyMethod: string | null; linkUrl: string | null };
-/** hidden은 관리자가 숨긴 글이고 운영진과 관리자에게만 온다 */
-export type ClubPost = ClubPostFields & { id: string; recruitStatus: RecruitStatus | null; image: UploadedImage | null; hidden: boolean; createdAt: string };
-export type ClubPostInput = ClubPostFields & { imageFileId: string | null };
+/** hidden은 관리자가 숨긴 글이고 운영진과 관리자에게만 온다. applyType은 모집 글에만, questions는 세종캠퍼스로 받는 글에만 있다 */
+export type ClubPost = ClubPostFields & { applyType: ClubApplyType | null; questions: RecruitQuestion[] | null; id: string; recruitStatus: RecruitStatus | null; image: UploadedImage | null; hidden: boolean; createdAt: string };
+export type ClubPostInput = ClubPostFields & { imageFileId: string | null; applyType: ClubApplyType | null; questions: RecruitQuestionInput[] };
 type ClubIntroduction = { description: string | null; meeting: string | null; fee: string | null; channelUrl: string | null };
 export type Club = Omit<ClubSummary, "recruit"> & ClubIntroduction & { sourceUrl: string | null; checkedOn: string | null; posts: ClubPost[] };
 export type ClubIntroductionInput = ClubIntroduction & { summary: string; logoFileId: string | null };
+/** 운영진의 권한: 운영진, 부회장, 회장 */
+export type ClubGrade = "STAFF" | "VICE_PRESIDENT" | "PRESIDENT";
 export type ClubApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type MyClubs = {
-  saved: string[]; /** 내가 부원인 동아리 */ joined: { clubId: string; name: string }[]; managed: { clubId: string; name: string; role: string }[];
+  saved: string[]; /** 내가 부원인 동아리 */ joined: { clubId: string; name: string }[]; managed: { clubId: string; name: string; role: string; grade: ClubGrade }[];
   applications: { id: string; clubId: string; role: string; status: ClubApplicationStatus; rejectReason: string | null; createdAt: string }[];
   /** 다른 운영진이 나에게 동아리를 넘길 때 적는 코드 */
   transferCode: string;
@@ -436,8 +444,8 @@ export const saveClubPost = (id: string, postId: string | null, body: ClubPostIn
   request<Club>(postId ? "PUT" : "POST", `${MY_CLUBS}/${id}/posts${postId ? `/${postId}` : ""}`, body);
 export const deleteClubPost = (id: string, postId: string) => request("DELETE", `${MY_CLUBS}/${id}/posts/${postId}`);
 export const transferClub = (id: string, code: string) => request("POST", `${MY_CLUBS}/${id}/transfer`, { code });
-/** 부원 명단의 한 줄. role은 운영진에게만, studentId는 운영진이 볼 때만 있다 */
-export type ClubPerson = { id: string; name: string; avatar: AvatarCode; role: string | null; studentId: string | null; mine: boolean; joinedAt: string };
+/** 부원 명단의 한 줄. role과 grade는 운영진에게만, studentId는 운영진이 볼 때만 있다 */
+export type ClubPerson = { id: string; name: string; avatar: AvatarCode; role: string | null; grade: ClubGrade | null; studentId: string | null; mine: boolean; joinedAt: string };
 export type ClubMembers = { managers: ClubPerson[]; members: ClubPerson[] };
 /** 넣은 학번, 이미 부원인 학번, 가입하지 않은 학번 */
 export type ClubMemberAdded = { added: string[]; already: string[]; unknown: string[] };
@@ -455,6 +463,118 @@ export const deleteClubChatRoom = (id: string, roomId: string) => request("DELET
 /** 들어가서 대화할 방의 id를 준다 */
 export const enterClubChatRoom = (id: string, roomId: string) => request<{ id: string }>("POST", `${MY_CLUBS}/${id}/chat-rooms/${roomId}/chat`);
 export const uploadClubImage = (purpose: "CLUB_LOGO" | "CLUB_POST_IMAGE", file: File) => uploadImage(purpose, file);
+/** 이름으로 보이는 한 사람. name은 "24학번 컴퓨터공학과 가나다" 꼴이다 */
+export type ClubName = { name: string; avatar: AvatarCode };
+/** 부원에게만 보이는 공지. content는 하나를 열 때만 있고, updatedAt은 고친 적이 없으면 null이다. readCount, total, remindedOn은 운영진에게만, unread는 운영진이 하나를 열 때만 온다 */
+export type ClubNotice = { id: string; title: string; content: string | null; author: string | null; createdAt: string; updatedAt: string | null; read: boolean; readCount: number | null; total: number | null; remindedOn: string | null; unread: ClubName[] | null };
+export type ClubNoticeInput = { title: string; content: string };
+/** 보고 있는 동아리가 여는 곳인지(HOST), 초대받아 답하기 전인지(PENDING), 함께하는지, 거절했는지 */
+export type ClubEventStatus = "HOST" | "PENDING" | "ACCEPTED" | "DECLINED";
+export type ClubAttendee = { person: ClubName; clubName: string };
+/** answerUntil이 null이면 시작할 때까지 답을 받는다. myAttending은 답하기 전이면 null, counts는 답을 받지 않으면 null이다. clubs는 여는 동아리가 맨 앞이다. people은 운영진이 하나를 열 때만 온다 */
+export type ClubEvent = {
+  id: string; name: string; place: string | null; startsAt: string; endsAt: string | null; description: string | null; canceled: boolean; answerable: boolean; answerUntil: string | null; answerOpen: boolean; myAttending: boolean | null;
+  status: ClubEventStatus; clubs: { clubId: string; name: string; status: ClubEventStatus; attending: number | null }[]; counts: { total: number; attending: number; absent: number } | null; remindedOn: string | null;
+  people: Record<"attending" | "absent" | "unanswered", ClubAttendee[]> | null;
+};
+export type ClubEventInput = { name: string; place: string | null; startsAt: string; endsAt: string | null; description: string | null; answerable: boolean; answerUntil: string | null };
+/** 결과를 볼 수 없으면(resultVisible) count가 null이다. voters는 하나를 열 때만 있고 익명이면 없다. people도 익명이면 운영진에게도 없다 */
+export type ClubPoll = {
+  id: string; question: string; multiple: boolean; anonymous: boolean; closesAt: string | null; closed: boolean; createdAt: string; total: number; answered: number; resultVisible: boolean;
+  options: { id: string; content: string; mine: boolean; count: number | null; voters: ClubName[] | null }[]; remindedOn: string | null; people: Record<"answered" | "unanswered", ClubName[]> | null;
+};
+export type ClubPollInput = { question: string; options: string[]; multiple: boolean; anonymous: boolean; closesAt: string | null };
+/** 동아리에서 내가 할 일. 명부 확인이면 id와 title이 null이다 */
+export type ClubTask = { type: "ROSTER_CONFIRM" | "EVENT_INVITATION" | "EVENT_ANSWER" | "POLL_ANSWER"; id: string | null; title: string | null };
+/** 부원이 보는 첫머리. grade는 부원이면 null이다. 공지는 최근 것, 행사는 다가오는 것, 투표는 진행 중인 것 몇 개만 온다 */
+export type ClubHome = { clubId: string; name: string; grade: ClubGrade | null; memberCount: number; unreadNotices: number; tasks: ClubTask[]; notices: ClubNotice[]; events: ClubEvent[]; polls: ClubPoll[] };
+/** 명부의 한 줄. track은 계열이다. enrollmentStatus는 본인이 확인하기 전에는 null, correction은 본인이 남긴 고칠 점, edited는 운영진이 계열과 학과를 고쳤는지다 */
+export type ClubRosterEntry = { id: string; studentId: string; name: string; track: string | null; department: string | null; edited: boolean; grade: ClubGrade | null; confirmed: boolean; enrollmentStatus: string | null; correction: string | null };
+/** excluded는 확인한 뒤 휴학, 졸업, 수료로 빠진 사람이다 */
+export type ClubRoster = { summary: { listed: number; unconfirmed: number; corrections: number; excluded: number }; entries: ClubRosterEntry[]; excluded: ClubRosterEntry[]; askedOn: string | null };
+export type RecruitDecision = "ACCEPTED" | "REJECTED";
+/** 운영진이 보는 지원서. answers는 하나를 열 때만 있고 답하지 않은 질문은 values가 비어 있다 */
+export type RecruitApplication = { id: string; studentId: string; name: string; major: string | null; grade: string | null; avatar: AvatarCode; submittedAt: string; decision: RecruitDecision | null; memo: string | null; resultSentAt: string | null; answers: { question: RecruitQuestion; values: string[] }[] | null };
+/** readyAccepted와 readyRejected는 정했지만 결과를 보내지 않은 수다 */
+export type RecruitApplications = { postId: string; title: string; startsOn: string; endsOn: string | null; summary: { total: number; undecided: number; readyAccepted: number; readyRejected: number; sent: number }; applications: RecruitApplication[] };
+
+/** 운영진이 하는 일. 관리자의 주소는 앞부분만 다르다 */
+const clubApiOf = (root: string) => {
+  const at = (...parts: string[]) => [root, ...parts.map(encodeURIComponent)].join("/");
+  return {
+    getNotices: (club: string, page: number) => request<Paged<ClubNotice>>("GET", `${at(club, "notices")}?page=${page}`),
+    getNotice: (club: string, id: string) => request<ClubNotice>("GET", at(club, "notices", id)),
+    createNotice: (club: string, body: ClubNoticeInput) => request<{ id: string }>("POST", at(club, "notices"), body),
+    updateNotice: (club: string, id: string, body: ClubNoticeInput) => request("PUT", at(club, "notices", id), body),
+    deleteNotice: (club: string, id: string) => request("DELETE", at(club, "notices", id)),
+    getEvents: (club: string, past: boolean, page: number) => request<Paged<ClubEvent>>("GET", `${at(club, "events")}?past=${past}&page=${page}`),
+    getEvent: (club: string, id: string) => request<ClubEvent>("GET", at(club, "events", id)),
+    createEvent: (club: string, body: ClubEventInput) => request<{ id: string }>("POST", at(club, "events"), body),
+    updateEvent: (club: string, id: string, body: ClubEventInput) => request("PUT", at(club, "events", id), body),
+    cancelEvent: (club: string, id: string) => request("POST", at(club, "events", id, "cancel")),
+    deleteEvent: (club: string, id: string) => request("DELETE", at(club, "events", id)),
+    inviteClubs: (club: string, id: string, clubIds: string[]) => request("POST", at(club, "events", id, "clubs"), { clubIds }),
+    removeEventClub: (club: string, id: string, invited: string) => request("DELETE", at(club, "events", id, "clubs", invited)),
+    /** accepted가 거짓이면 거절하거나, 함께하던 행사에서 빠진다 */
+    answerInvitation: (club: string, id: string, accepted: boolean) => request("PUT", at(club, "events", id, "invitation"), { accepted }),
+    getPolls: (club: string, page: number) => request<Paged<ClubPoll>>("GET", `${at(club, "polls")}?page=${page}`),
+    getPoll: (club: string, id: string) => request<ClubPoll>("GET", at(club, "polls", id)),
+    createPoll: (club: string, body: ClubPollInput) => request<{ id: string }>("POST", at(club, "polls"), body),
+    updatePoll: (club: string, id: string, body: ClubPollInput) => request("PUT", at(club, "polls", id), body),
+    closePoll: (club: string, id: string) => request("POST", at(club, "polls", id, "close")),
+    deletePoll: (club: string, id: string) => request("DELETE", at(club, "polls", id)),
+    /** 아직 읽지 않았거나 답하지 않은 사람에게 하루 한 번 다시 알린다 */
+    remind: (club: string, kind: "notices" | "events" | "polls", id: string) => request<{ reminded: number }>("POST", at(club, kind, id, "remind")),
+    getRoster: (club: string) => request<ClubRoster>("GET", at(club, "roster")),
+    rosterFileUrl: (club: string) => `${BASE_URL}${at(club, "roster", "download")}`,
+    askRoster: (club: string) => request<{ asked: number }>("POST", at(club, "roster", "ask")),
+    editRoster: (club: string, id: string, body: { track: string; department: string | null }) => request("PUT", at(club, "roster", id), body),
+    resetRoster: (club: string, id: string) => request("DELETE", at(club, "roster", id, "edit")),
+    resolveCorrection: (club: string, id: string) => request("DELETE", at(club, "roster", id, "correction")),
+    /** 회장으로 정하면 회장을 넘기는 것이다. role을 비우면 권한 이름으로 적는다 */
+    changeManager: (club: string, id: string, body: { grade: ClubGrade; role: string }) => request("PUT", at(club, "managers", id), body),
+    /** 초대 링크가 꺼져 있으면 path가 null이다 */
+    getInvite: (club: string) => request<{ path: string | null }>("GET", at(club, "invite")),
+    createInvite: (club: string) => request<{ path: string }>("POST", at(club, "invite")),
+    deleteInvite: (club: string) => request("DELETE", at(club, "invite")),
+    getApplications: (club: string, post: string) => request<RecruitApplications>("GET", at(club, "recruits", post, "applications")),
+    getApplication: (club: string, post: string, id: string) => request<RecruitApplication>("GET", at(club, "recruits", post, "applications", id)),
+    applicationsFileUrl: (club: string, post: string) => `${BASE_URL}${at(club, "recruits", post, "applications", "download")}`,
+    /** null이면 정한 것을 되돌린다 */
+    decide: (club: string, post: string, id: string, decision: RecruitDecision | null) => request("PUT", at(club, "recruits", post, "applications", id, "decision"), { decision }),
+    changeMemo: (club: string, post: string, id: string, memo: string) => request("PUT", at(club, "recruits", post, "applications", id, "memo"), { memo }),
+    sendResults: (club: string, post: string) => request<{ accepted: number; rejected: number }>("POST", at(club, "recruits", post, "applications", "send")),
+  };
+};
+export const clubApi = clubApiOf(MY_CLUBS);
+export const answerClubEvent = (club: string, id: string, attending: boolean) => request("PUT", `${MY_CLUBS}/${club}/events/${id}/answer`, { attending });
+/** 고른 보기 전부를 보낸다. 비어 있으면 고른 것을 취소한다 */
+export const answerClubPoll = (club: string, id: string, optionIds: string[]) => request(optionIds.length ? "PUT" : "DELETE", `${MY_CLUBS}/${club}/polls/${id}/answer`, optionIds.length ? { optionIds } : undefined);
+export const getClubHome = (club: string) => request<ClubHome>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/home`);
+export const getClubHomes = () => request<ClubHome[]>("GET", `${MY_CLUBS}/home`);
+/** rowId가 "me"면 스스로 그만둔다 */
+export const removeClubManager = (club: string, rowId: string) => request("DELETE", `${MY_CLUBS}/${club}/managers/${rowId}`);
+export type MyClubRoster = { clubName: string; studentId: string; name: string; track: string | null; department: string | null; enrollmentStatus: string | null; confirmed: boolean; correction: string | null };
+export const getMyClubRoster = (club: string) => request<MyClubRoster>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/roster/me`);
+export const confirmClubRoster = (club: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/confirmation`);
+export const correctClubRoster = (club: string, message: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/correction`, { message });
+/** 초대 링크를 연 학생이 들어가기 전에 보는 동아리. joined는 이미 부원이거나 운영진인지다 */
+export type ClubInvitation = { clubId: string; name: string; logo: UploadedImage | null; joined: boolean };
+export const getClubInvitation = (code: string) => request<ClubInvitation>("GET", `${MY_CLUBS}/invitation?code=${encodeURIComponent(code)}`);
+export const joinClub = (code: string) => request<{ id: string }>("POST", `${MY_CLUBS}/invitation`, { code });
+export type RecruitAnswer = { questionId: string; values: string[] };
+/** 지원하는 학생이 보는 지원서. applicant는 운영진에게 함께 보이는 내 정보, application은 내기 전이면 null이다. result는 결과를 보내기 전에는 늘 null이다 */
+export type RecruitForm = {
+  clubId: string; clubName: string; postId: string; title: string; startsOn: string; endsOn: string | null; recruitStatus: RecruitStatus; questions: RecruitQuestion[];
+  applicant: { studentId: string; name: string; major: string | null; grade: string | null }; joined: boolean; canApply: boolean;
+  application: { id: string; answers: RecruitAnswer[]; submittedAt: string; result: RecruitDecision | null; resultSentAt: string | null; canEdit: boolean; canCancel: boolean } | null;
+};
+export type MyRecruit = { id: string; clubId: string; clubName: string; postId: string; title: string; endsOn: string | null; recruitStatus: RecruitStatus; submittedAt: string; result: RecruitDecision | null; resultSentAt: string | null };
+export const getMyRecruits = () => request<MyRecruit[]>("GET", `${MY_CLUBS}/recruits`);
+export const getRecruitForm = (club: string, post: string) => request<RecruitForm>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/recruits/${encodeURIComponent(post)}`);
+/** edit이면 낸 지원서를 고친다 */
+export const sendRecruitForm = (club: string, post: string, answers: RecruitAnswer[], edit: boolean) => request(edit ? "PUT" : "POST", `${MY_CLUBS}/${club}/recruits/${post}/application`, { answers });
+export const cancelRecruitForm = (club: string, post: string) => request("DELETE", `${MY_CLUBS}/${club}/recruits/${post}/application`);
 export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; role: string }[]; members: { id: string; memberId: string; studentId: string; name: string; major: string | null; joinedAt: string }[]; deletedPosts: { post: Club["posts"][number]; deletedAt: string }[] };
 export type ClubApplicationRow = { id: string; clubId: string; clubName: string; studentId: string; memberName: string; major: string | null; role: string; evidence: string; createdAt: string };
 export const getAdminClub = (id: string) => request<AdminClub>("GET", `${ADMIN_CLUBS}/${id}`);
@@ -651,7 +771,7 @@ export type Story = { id: string; photo: FeedPhoto; content: string; audience: F
 export type StoryGroup = { author: FeedMember; mine: boolean; friend: boolean; seen: boolean; stories: Story[] };
 export type StoryViewer = { member: FeedMember; viewedAt: string };
 const feedPage = (path: string, size: number, cursor?: string | null) => request<FeedPageOf>("GET", `${FEED}${path}?${new URLSearchParams({ size: String(size), ...(cursor && { cursor }) })}`);
-export const photoUrl = ({ path }: FeedPhoto) => `${BASE_URL}${path}`;
+export const photoUrl = ({ path }: Pick<FeedPhoto, "path">) => `${BASE_URL}${path}`;
 export const getFeedPosts = (cursor?: string | null, size = 10) => feedPage("/posts", size, cursor);
 export const getSavedFeedPosts = (cursor?: string | null) => feedPage("/posts/saved", 30, cursor);
 export const getMemberFeedPosts = (memberId: string, cursor?: string | null) => feedPage(`/members/${encodeURIComponent(memberId)}/posts`, 30, cursor);
@@ -720,15 +840,20 @@ export const uploadMarketImage = (file: File) => {
 export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP";
 /** 채팅 목록을 나누는 서비스 */
 export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM";
+/** 답장한 메시지. content는 글이고, 글이 없으면 "사진"이나 파일 이름이다. 볼 수 없는 메시지면 모두 null이다 */
+export type ChatReply = { id: string; seq: number; senderId: string | null; sender: string; content: string } | { id: null; seq: null; senderId: null; sender: null; content: null };
+/** 답장한 스토리. 사라졌거나 지금 볼 수 없으면 모두 null이다 */
+export type ChatStory = { id: string; memberId: string; photoPath: string } | { id: null; memberId: null; photoPath: null };
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
   avatar: AvatarCode | null; /** 보낸 글에 문서 이름을 덧붙인 것이라 목록에만 쓴다. 대화에는 text와 documents를 그린다 */ content: string; text: string;
   /** 사진 */ files: Attachment[]; documents: Attachment[]; clientMessageId: string | null; createdAt: string;
+  /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null;
 };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
-  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
+  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; /** 프로필을 열 회원 id. 상대가 이름을 모두 보일 때만 있다 */ peerMemberId: string | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
   myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
 };
 export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
@@ -748,7 +873,7 @@ export const getChatRoom = (id: string) => request<ChatRoomDetail>("GET", `${CHA
 export const getChatMessages = (roomId: string, range: { beforeSeq?: number; afterSeq?: number; size?: number } = {}) =>
   request<{ messages: ChatMessage[]; hasMore: boolean }>("GET", `${CHAT}/${encodeURIComponent(roomId)}/messages?${new URLSearchParams(Object.entries(range).map(([name, seq]) => [name, String(seq)]))}`);
 /** 다시 보낼 때 같은 clientMessageId를 쓰면 한 번만 저장한다 */
-export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[]; documentIds: string[] }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
+export const sendChatMessage = (roomId: string, body: { clientMessageId: string; content: string; fileIds: string[]; documentIds: string[]; replyToId?: string | null }) => request<ChatMessage>("POST", `${CHAT}/${roomId}/messages`, body);
 /** 사진과 문서를 받는 주소 */
 export const chatFileUrl = ({ roomId, id }: ChatMessage, fileId: string) => `${BASE_URL}${CHAT}/${roomId}/messages/${id}/files/${fileId}/content`;
 export const readChat = (roomId: string, seq: number) => request("PUT", `${CHAT}/${roomId}/read`, { seq });

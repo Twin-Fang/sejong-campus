@@ -65,7 +65,7 @@ class _RosterEntrySheetState extends ConsumerState<RosterEntrySheet> with OneReq
           : () => _act(() => repository.editRoster(clubId, entry.id, track: track, department: department), '명부를 고쳤어요'),
       children: [
         if (entry.correction case final correction?) ...[
-          ClubTapRow(title: '고칠 점을 보냈어요', about: correction, onTap: null),
+          ClubTapRow(title: '본인이 보낸 고칠 점', about: correction, onTap: null),
           ClubButtons([
             (
               '고칠 점 끝내기',

@@ -128,7 +128,7 @@ class MyClubsPage extends ConsumerWidget {
         heading('내가 운영하는 동아리'),
         if (mine.managed.isEmpty) note('운영진으로 신청하면 소개를 고치고 모집 글을 올릴 수 있어요.'),
         for (final club in mine.managed)
-          AppRow(label: club.name, value: club.role, onTap: () => context.push('/clubs/${club.clubId}/manage')),
+          AppRow(label: club.name, value: club.grade.label, onTap: () => context.push('/clubs/${club.clubId}/manage')),
         for (final application in waiting) ...[
           AppRow(label: clubs[application.clubId]?.name ?? '', value: application.status.label),
           if (application.rejectReason case final reason?) note('이유: $reason'),

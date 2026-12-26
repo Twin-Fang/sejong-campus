@@ -199,7 +199,7 @@ class Club {
 
 typedef JoinedClub = ({String clubId, String name});
 
-typedef ManagedClub = ({String clubId, String name, String role, ClubGrade grade});
+typedef ManagedClub = ({String clubId, String name, ClubGrade grade});
 
 enum ClubApplicationStatus {
   pending('확인하고 있어요'),
@@ -244,7 +244,6 @@ class ClubPerson {
     required this.id,
     required this.name,
     required this.avatar,
-    required this.role,
     required this.grade,
     required this.studentId,
     required this.mine,
@@ -256,10 +255,7 @@ class ClubPerson {
   final String name;
   final Avatar avatar;
 
-  /// 운영진이 맡은 일. 부원이면 null이다.
-  final String? role;
-
-  /// 운영진에게만 있다.
+  /// 운영진의 권한. 부원이면 null이다.
   final ClubGrade? grade;
 
   /// 운영진이 볼 때만 있다.

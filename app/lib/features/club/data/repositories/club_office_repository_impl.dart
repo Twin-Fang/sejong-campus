@@ -46,8 +46,8 @@ class ClubOfficeRepositoryImpl implements ClubOfficeRepository {
       _send('PUT', clubId, 'roster/me/correction', {'message': message});
 
   @override
-  Future<void> changeManager(String clubId, String rowId, ClubGrade grade, String role) =>
-      _send('PUT', clubId, 'managers/$rowId', {'grade': grade.code, 'role': role});
+  Future<void> changeManager(String clubId, String rowId, ClubGrade grade) =>
+      _send('PUT', clubId, 'managers/$rowId', {'grade': grade.code});
 
   @override
   Future<void> removeManager(String clubId, String rowId) => _send('DELETE', clubId, 'managers/$rowId');

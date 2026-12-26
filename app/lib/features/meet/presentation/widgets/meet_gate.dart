@@ -12,7 +12,7 @@ class MeetGate extends ConsumerStatefulWidget {
 
   final Widget child;
 
-  /// 기다리는 동안 머리줄에 적는 이름.
+  /// 기다리는 동안 머리줄에 보이는 이름.
   final String title;
 
   @override

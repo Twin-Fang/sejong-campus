@@ -81,3 +81,6 @@ String resultLabel(RecruitDecision? result) => switch (result) {
   RecruitDecision.accepted => '합격했어요',
   RecruitDecision.rejected => '아쉽지만 함께하지 못해요',
 };
+
+/// 지원한 학생의 학년: "2학년". 모르면 null이다.
+String? gradeText(String? grade) => grade == null || grade.isEmpty ? null : '$grade학년';

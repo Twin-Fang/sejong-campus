@@ -38,13 +38,13 @@ class _ClubManagersPageState extends ConsumerState<ClubManagersPage> with OneReq
       showConfirmDialog(context, title: title, message: message, confirmLabel: label);
 
   Future<void> _change(ClubPerson person, ClubGrade mine) async {
-    final picked = await showAppBottomSheet<({ClubGrade grade, String role})>(
+    final picked = await showAppBottomSheet<ClubGrade>(
       context,
       builder: (_) => ManagerGradeSheet(person: person, mine: mine),
     );
     if (picked == null || !mounted) return;
     await _act(
-      () => _repository.changeManager(widget.id, person.id, picked.grade, picked.role),
+      () => _repository.changeManager(widget.id, person.id, picked),
       person.grade == null ? '운영진으로 정했어요' : '저장했어요',
     );
   }
@@ -56,10 +56,7 @@ class _ClubManagersPageState extends ConsumerState<ClubManagersPage> with OneReq
 
   Future<void> _handOver(ClubPerson person) async {
     if (await _ask('${person.name} 님에게 회장을 넘길까요?', '넘기면 나는 운영진이 돼요. 다시 맡으려면 새 회장이 넘겨 줘야 해요.', '넘기기')) {
-      await _act(
-        () => _repository.changeManager(widget.id, person.id, ClubGrade.president, ClubGrade.president.label),
-        '회장을 넘겼어요',
-      );
+      await _act(() => _repository.changeManager(widget.id, person.id, ClubGrade.president), '회장을 넘겼어요');
     }
   }
 
@@ -90,22 +87,17 @@ class _ClubManagersPageState extends ConsumerState<ClubManagersPage> with OneReq
       for (final person in people.managers) ...[
         ClubTapRow(
           title: person.name,
-          about: [
-            person.grade!.label,
-            if (person.role != person.grade!.label) ?person.role,
-            ?person.studentId,
-            if (person.mine) '나',
-          ].join(' · '),
+          about: [person.grade!.label, ?person.studentId, if (person.mine) '나'].join(' · '),
           lead: AvatarImage(person.avatar, size: 40),
           onTap: null,
         ),
-        if (isPresident || mine == ClubGrade.vicePresident && person.grade == ClubGrade.staff)
+        if (!person.mine && (isPresident || mine == ClubGrade.vicePresident && person.grade == ClubGrade.staff))
           ClubButtons([
-            (person.mine || !isPresident ? '직책 바꾸기' : '권한 바꾸기', isBusy ? null : () => _change(person, mine)),
-            if (!person.mine) ...[
-              if (isPresident) ('회장 넘기기', isBusy ? null : () => _handOver(person)),
-              ('빼기', isBusy ? null : () => _remove(person)),
+            if (isPresident) ...[
+              ('권한 바꾸기', isBusy ? null : () => _change(person, mine)),
+              ('회장 넘기기', isBusy ? null : () => _handOver(person)),
             ],
+            ('빼기', isBusy ? null : () => _remove(person)),
           ]),
       ],
       const SizedBox(height: AppSpace.s20),

@@ -62,7 +62,7 @@ class _PersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClubTapRow(
     title: person.name,
-    about: [?person.role, ?person.studentId, if (person.mine) '나'].join(' · '),
+    about: [?person.grade?.label, ?person.studentId, if (person.mine) '나'].join(' · '),
     lead: AvatarImage(person.avatar, size: 40),
     onTap: null,
   );

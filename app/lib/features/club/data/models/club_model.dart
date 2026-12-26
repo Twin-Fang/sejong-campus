@@ -100,12 +100,7 @@ MyClubs myClubsFromJson(Map<String, dynamic> json) => MyClubs(
   ],
   managed: [
     for (final row in (json['managed'] as List).cast<Map<String, dynamic>>())
-      (
-        clubId: row['clubId'] as String,
-        name: row['name'] as String,
-        role: row['role'] as String,
-        grade: gradeFromJson(row['grade'])!,
-      ),
+      (clubId: row['clubId'] as String, name: row['name'] as String, grade: gradeFromJson(row['grade'])!),
   ],
   applications: [
     for (final row in (json['applications'] as List).cast<Map<String, dynamic>>())
@@ -129,7 +124,6 @@ List<ClubPerson> _people(Object? rows) => [
       id: row['id'] as String,
       name: row['name'] as String,
       avatar: Avatar.of(row['avatar']),
-      role: row['role'] as String?,
       grade: gradeFromJson(row['grade']),
       studentId: row['studentId'] as String?,
       mine: row['mine'] as bool,

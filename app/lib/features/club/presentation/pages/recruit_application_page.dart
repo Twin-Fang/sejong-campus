@@ -9,6 +9,7 @@ import '../../../notice/presentation/notice_labels.dart';
 import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../../domain/entities/club_office.dart';
+import '../club_labels.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_fields.dart';
 import '../widgets/club_member_view.dart';
@@ -71,7 +72,7 @@ class _RecruitApplicationPageState extends ConsumerState<RecruitApplicationPage>
         [
           application.studentId,
           ?application.major,
-          ?application.grade,
+          ?gradeText(application.grade),
           '${whenText(application.submittedAt)}에 지원했어요',
         ].join(' · '),
       ),

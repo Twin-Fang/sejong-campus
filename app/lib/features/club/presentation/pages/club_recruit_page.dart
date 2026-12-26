@@ -163,7 +163,7 @@ List<Widget> applicantInfo(RecruitForm form) => [
   ClubFact('학번', form.applicant.studentId),
   ClubFact('이름', form.applicant.name),
   ClubFact('학과', form.applicant.major),
-  ClubFact('학년', form.applicant.grade),
+  ClubFact('학년', gradeText(form.applicant.grade)),
 ];
 
 /// 지원서를 쓰거나 고친다.
@@ -240,7 +240,7 @@ class _RecruitFormViewState extends ConsumerState<RecruitFormView>
       isDirty: isDirty,
       isReady: form.questions.every((it) => !it.required || answers[it.id]!.isNotEmpty),
       leaveTitle: edits ? '저장하지 않고 나갈까요?' : '지원하지 않고 나갈까요?',
-      leaveMessage: '적은 답이 사라져요.',
+      leaveMessage: edits ? '고친 답이 사라져요.' : '적은 답이 사라져요.',
       onSubmit: _send,
       children: [
         Column(

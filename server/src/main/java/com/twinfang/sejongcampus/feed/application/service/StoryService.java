@@ -1,6 +1,5 @@
 package com.twinfang.sejongcampus.feed.application.service;
 
-import com.twinfang.sejongcampus.chat.application.dto.request.ChatMessageRequest;
 import com.twinfang.sejongcampus.chat.application.service.ChatMessageService;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -34,8 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional
 public class StoryService {
-
-  private static final String REPLY_MARK = "스토리에 답장했어요\n\n";
 
   private final StoryRepository storyRepository;
   private final FeedTargetRepository targetRepository;
@@ -88,10 +85,10 @@ public class StoryService {
     return storyRepository.findViewers(id, memberId);
   }
 
-  /** 친구 채팅방에 답장을 보내고 그 방의 id를 준다. 스토리는 곧 사라지므로 사진을 함께 남기지 않는다 */
+  /** 친구 채팅방에 답장을 보내고 그 방의 id를 준다. 사진은 남기지 않고 스토리를 가리키기만 해서, 스토리가 사라지면 함께 보이지 않는다 */
   public UUID reply(UUID id, UUID memberId, StoryReplyRequest request) {
     UUID roomId = friendService.openChat(memberId, access.requireOthers(FeedTarget.STORY, id, memberId));
-    chatMessageService.send(roomId, memberId, new ChatMessageRequest(request.clientMessageId(), REPLY_MARK + request.content().strip(), null, null));
+    chatMessageService.replyToStory(roomId, memberId, request.clientMessageId(), request.content(), id);
     return roomId;
   }
 
@@ -107,10 +104,8 @@ public class StoryService {
   }
 
   private StoryGroupResponse toGroup(FeedMemberResponse author, List<StoryRow> rows, Map<UUID, List<FileResponse>> files, UUID viewerId) {
-    List<StoryResponse> stories = rows.stream().map(StoryRow::story).map(story -> {
-      UUID photoId = files.get(story.id()).getFirst().id();
-      return story.withPhoto(new FeedPhotoResponse(photoId, "/api/stories/" + story.id() + "/photos/" + photoId));
-    }).toList();
+    List<StoryResponse> stories = rows.stream().map(StoryRow::story)
+        .map(story -> story.withPhoto(FeedPhotoResponse.ofStory(story.id(), files.get(story.id()).getFirst().id()))).toList();
     return new StoryGroupResponse(author, author.memberId().equals(viewerId), rows.getFirst().friend(), stories.stream().allMatch(StoryResponse::seen), stories);
   }
 }
