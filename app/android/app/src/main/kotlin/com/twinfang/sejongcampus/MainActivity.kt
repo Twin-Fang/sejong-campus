@@ -11,6 +11,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -67,6 +70,10 @@ class MainActivity : FlutterFragmentActivity() {
                         setRecentsScreenshotEnabled(call.arguments as Boolean)
                         result.success(null)
                     }
+                    "setBright" -> {
+                        setBright(call.arguments as Boolean)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -105,6 +112,15 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
             }
+    }
+
+    // 이 창에만 걸려서 휴대폰의 밝기 설정은 바뀌지 않는다
+    private fun setBright(isOn: Boolean) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (isOn) window.addFlags(flag) else window.clearFlags(flag)
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (isOn) BRIGHTNESS_OVERRIDE_FULL else BRIGHTNESS_OVERRIDE_NONE
+        }
     }
 
     private fun toJpeg(png: ByteArray): ByteArray? {
