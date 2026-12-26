@@ -125,5 +125,6 @@ typedef ClubManageTasks = ({
   int corrections,
   int unconfirmed,
   List<RecruitApplications> recruits,
+  List<({String id, String title})> guides,
   List<({String id, String title})> invitations,
 });

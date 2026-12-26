@@ -71,6 +71,7 @@ ChatRoom chatRoomFromJson(Map<String, dynamic> json) => ChatRoom(
   myParticipantId: json['myParticipantId'] as String,
   muted: json['muted'] as bool,
   unreadCount: json['unreadCount'] as int,
+  closed: json['closed'] as bool,
   lastMessage: switch (json['lastMessage']) {
     final Map<String, dynamic> message => chatMessageFromJson(message),
     _ => null,

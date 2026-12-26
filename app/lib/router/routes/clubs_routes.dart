@@ -9,6 +9,7 @@ import '../../features/club/presentation/pages/club_apply_page.dart';
 import '../../features/club/presentation/pages/club_detail_page.dart';
 import '../../features/club/presentation/pages/club_event_form_page.dart';
 import '../../features/club/presentation/pages/club_event_page.dart';
+import '../../features/club/presentation/pages/club_guide_pages.dart';
 import '../../features/club/presentation/pages/club_introduction_page.dart';
 import '../../features/club/presentation/pages/club_invite_page.dart';
 import '../../features/club/presentation/pages/club_join_page.dart';
@@ -94,6 +95,8 @@ List<RouteBase> clubRoutes(SessionStore session) {
     route('/manage/roster', (id, _) => ClubRosterPage(id: id)),
     route('/manage/managers', (id, _) => ClubManagersPage(id: id)),
     route('/manage/invite', (id, _) => ClubInvitePage(id: id)),
+    route('/manage/guides', (id, _) => ClubGuidesPage(id: id)),
+    route('/manage/guides/:itemId', (id, state) => ClubGuidePage(id: id, guideId: state.pathParameters['itemId']!)),
     route('/manage/transfer', (id, _) => ClubTransferPage(id: id)),
     route('/manage/recruits', (id, _) => ClubRecruitsPage(id: id)),
     route(

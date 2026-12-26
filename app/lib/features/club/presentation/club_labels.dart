@@ -68,6 +68,7 @@ String pollEndText(ClubPoll poll) => poll.closed
 ({String title, String about, String path}) taskText(String clubId, ClubTask task) {
   final base = '/clubs/$clubId';
   return switch (task.type) {
+    ClubTaskType.guide => (title: task.title!, about: '세종캠퍼스에서 새 안내를 보냈어요', path: '$base/manage/guides/${task.id}'),
     ClubTaskType.rosterConfirm => (title: '내 명부 정보', about: '맞는지 확인해 주세요', path: '$base/roster/me'),
     ClubTaskType.pollAnswer => (title: task.title!, about: '투표에 답해 주세요', path: '$base/polls/${task.id}'),
     ClubTaskType.eventInvitation => (title: task.title!, about: '함께 여는 행사에 초대받았어요', path: '$base/events/${task.id}'),
