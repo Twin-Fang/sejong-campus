@@ -30,7 +30,8 @@
 .past { display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin-top: 28px; border-top: var(--thin); color: inherit; font-size: var(--font-16); font-weight: 700; text-decoration: none; }
 .more { padding: 20px 0; text-align: center; }
 
-/* 행사와 신청 */
+/* 행사와 신청. 바닥줄이 보이면 그 링크의 화면을 미리 받는다. 신청하는 순간에 받지 않게 바닥줄을 화면 밖에 둔다 */
+.tall { min-height: 100dvh; }
 .detail { display: grid; grid-template: "title panel" auto "facts panel" auto "facts dock" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; align-items: start; margin-top: 8px; }
 .title { grid-area: title; }
 .panel { grid-area: panel; padding-top: 24px; }

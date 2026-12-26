@@ -9,8 +9,8 @@ import { toastError } from "./toast";
 const RESYNC_GAP_MS = 5000, REVISIT_GAP_MS = 10_000, RESULT_SPREAD_MS = 20_000, RESULT_AGAIN_MS = 60_000, MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const RECHECK_FROM_MS = 30 * 60_000, RECHECK_TO_MS = 2 * 60_000;
 
-/** 서버에 맞춘 지금. 초가 바뀔 때마다 다시 그린다. 시계가 벌어지면 onDrift로 다시 맞추게 한다 */
-export function useServerNow(clock: ServerClock | null, onDrift: () => void): number {
+/** 서버에 맞춘 지금. 초가 바뀔 때와 opensAt에 다시 그린다. 시계가 벌어지면 onDrift로 다시 맞추게 한다 */
+function useServerNow(clock: ServerClock | null, opensAt: string | undefined, onDrift: () => void): number {
   const [now, setNow] = useState(0);
   useEffect(() => {
     if (!clock) return;
@@ -20,13 +20,14 @@ export function useServerNow(clock: ServerClock | null, onDrift: () => void): nu
       if (hasDrifted(clock) && performance.now() - askedAt > RESYNC_GAP_MS) { askedAt = performance.now(); onDrift(); }
       const at = nowOf(clock);
       setNow(at);
-      timer = setTimeout(tick, 1000 - (at % 1000) + 1);
+      const left = opensAt ? Date.parse(opensAt) - at : 0, second = 1000 - (at % 1000);
+      timer = setTimeout(tick, (left > 0 ? Math.min(left, second) : second) + 1);
     };
     timer = setTimeout(tick, 0);
     // 가려진 탭의 타이머는 늦게 울린다. 다시 볼 때 바로 맞춘다
     document.addEventListener("visibilitychange", tick);
     return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", tick); };
-  }, [clock, onDrift]);
+  }, [clock, opensAt, onDrift]);
   return Math.max(now, clock?.server ?? 0);
 }
 
@@ -35,9 +36,9 @@ export function useEvent(id: string) {
   const [found, setFound] = useState<{ event: EntryEvent; clock: ServerClock } | null>(null), [failure, setFailure] = useState<unknown>(null);
   const [applying, setApplying] = useState(false), [problem, setProblem] = useState(""), busy = useRef(false), turn = useRef(0), loadedAt = useRef(0);
   const refresh = useCallback(async () => {
-    const mine = ++turn.current, askedAt = performance.now();
+    const mine = ++turn.current;
     try {
-      const event = await getEvent(id), clock = syncClock(event.serverTime, askedAt);
+      const event = await getEvent(id), clock = syncClock(event.serverTime);
       if (mine !== turn.current) return;
       loadedAt.current = performance.now();
       setFound({ event, clock });
@@ -50,7 +51,7 @@ export function useEvent(id: string) {
   // 뒤에서 다시 읽다가 실패하면 보던 화면을 그대로 둔다
   const refreshQuietly = useCallback(() => { refresh().catch(() => {}); }, [refresh]);
   useEffect(refreshQuietly, [refreshQuietly]);
-  const now = useServerNow(found?.clock ?? null, refreshQuietly);
+  const now = useServerNow(found?.clock ?? null, found?.event.opensAt, refreshQuietly);
 
   const event = found?.event, clock = found?.clock, state = event?.entry?.state, resultAt = event?.resultAt;
   useEffect(() => {

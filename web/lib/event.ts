@@ -6,18 +6,15 @@ export const EVENTS = "/events";
 
 /** 서버 시각에 맞춘 시계. 기기 시각은 틀릴 수 있어 앞으로 흐른 시간만 기기에서 잰다 */
 export type ServerClock = { server: number; at: number; device: number };
-/** askedAt은 요청을 보낸 때의 performance.now()다. 응답이 오는 데 걸린 시간을 절반쯤으로 보고 더한다 */
-export function syncClock(serverTime: string, askedAt: number): ServerClock {
-  const at = performance.now();
-  return { server: Date.parse(serverTime) + (at - askedAt) / 2, at, device: Date.now() };
-}
+/** 응답이 오는 데 걸린 시간은 더하지 않는다. 더하면 여는 시각보다 일찍 열려 거절될 수 있고, 더하지 않으면 그만큼만 늦다 */
+export const syncClock = (serverTime: string): ServerClock => ({ server: Date.parse(serverTime), at: performance.now(), device: Date.now() });
 export const nowOf = ({ server, at }: ServerClock) => server + performance.now() - at;
 const DRIFT_MS = 2000;
 /** 기기가 잠들면 performance.now()가 멈출 수 있다. 두 시계의 흐름이 벌어졌으면 다시 맞춰야 한다 */
 export const hasDrifted = ({ at, device }: ServerClock) => Math.abs(Date.now() - device - (performance.now() - at)) > DRIFT_MS;
 
 const TRIES = 6;
-// 여는 시각은 맞췄지만 응답이 오간 시간만큼 이를 수 있다
+// 서버가 두 대면 시계가 조금 다를 수 있다
 const EARLY_SECONDS = 0.3;
 const wait = (seconds: number) => new Promise((done) => setTimeout(done, seconds * 1000));
 /** 몇 초 뒤에 다시 보낼지. 다시 보내도 달라지지 않는 거절이면 null이다 */

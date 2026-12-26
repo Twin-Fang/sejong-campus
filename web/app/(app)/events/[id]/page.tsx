@@ -30,7 +30,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
   const back = <BackLink className={`${c.back} hit`} label="행사" home={EVENTS} />;
   if (!event) {
     return (
-      <div className={s.page}>
+      <div className={`${s.page} ${s.tall}`}>
         {back}
         <Waiting><div className={s.detail}><div className={s.title}><p><Skeleton w="8em" /></p><h1><Skeleton w="70%" /></h1></div><div className={s.panel}><p><Skeleton w="7em" /></p><p className={s.big}><Skeleton w="60%" /></p></div><div className={s.info}><FactsSkeleton className={s.facts} count={4} /></div></div></Waiting>
       </div>
@@ -51,7 +51,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
   if (won && !fresh && open) {
     const late = entry.receiveBy !== null && Date.parse(entry.receiveBy) < now;
     return (
-      <div className={s.page}>
+      <div className={`${s.page} ${s.tall}`}>
         {back}
         <div className={s.won}>
           <Pass event={event} now={now} onGone={refresh} />
@@ -67,7 +67,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
     );
   }
   return (
-    <div className={s.page}>
+    <div className={`${s.page} ${s.tall}`}>
       {back}
       <div className={s.detail}>
         <div className={s.title}><p>{event.hostName} · {event.methodLabel}</p><h1>{event.name}</h1></div>
