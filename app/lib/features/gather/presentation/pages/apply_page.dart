@@ -105,9 +105,9 @@ class _ApplyState extends ConsumerState<_Apply> with KeepsDraft<_Apply, _Draft> 
       return;
     }
     setState(() => _busy = false);
-    // 그사이 모집이 끝났으면 적던 것을 보낼 곳이 없다
+    // 그사이 모집이 끝났거나 글쓴이가 나를 내보냈으면 적던 것을 보낼 곳이 없다
     final now = await ref.read(gatherDetailProvider(_item.id).future).then((it) => it.item, onError: (_) => _item);
-    if (mounted && now.isClosed) _close();
+    if (mounted && (now.isClosed || now.isRemoved)) _close();
   }
 
   @override

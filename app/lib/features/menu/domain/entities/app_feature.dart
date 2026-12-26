@@ -53,6 +53,14 @@ enum AppFeature {
     '기프티콘 응모 당첨 커피 쿠폰 선물 경품 추첨 세종캠퍼스',
     isNew: true,
   ),
+  nearby(
+    '학교 주변',
+    '/nearby',
+    FeatureKind.memberScreen,
+    '학생이 추천한 맛집과 제휴 매장을 봐요',
+    '제휴 할인 학생회 맛집 밥집 카페 술집 화양리 건대 군자 점심 저녁 회식 가게 식당 추천',
+    isNew: true,
+  ),
   clubs('동아리', '/clubs', FeatureKind.screen, '모집 중인 동아리를 찾아봐요', '소모임 가입 부원 지원'),
   market(
     '장터',
@@ -142,7 +150,14 @@ const menuGroups = {
     AppFeature.clubs,
     AppFeature.market,
   ],
-  '캠퍼스': [AppFeature.map, AppFeature.cafeteria, AppFeature.studentNews, AppFeature.services, AppFeature.freshman],
+  '캠퍼스': [
+    AppFeature.map,
+    AppFeature.nearby,
+    AppFeature.cafeteria,
+    AppFeature.studentNews,
+    AppFeature.services,
+    AppFeature.freshman,
+  ],
   '대학원': [AppFeature.graduate, AppFeature.labs, AppFeature.recruits],
   '마이': [
     AppFeature.search,

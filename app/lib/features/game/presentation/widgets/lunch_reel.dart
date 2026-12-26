@@ -19,6 +19,18 @@ const _curve = Cubic(.13, .68, .16, 1);
 const _overAt = .93;
 const _over = 14.0;
 
+/// 지난 시간에 메뉴판이 올라간 자리.
+double _offsetOf(LunchResult? result, Duration elapsed) {
+  final to = -((result?.index ?? 1) - 1) * _cell;
+  final at = _curve.transform(portionOf(elapsed, GameType.lunch.spinning));
+  if (at >= 1) return to;
+  final over = to - _over;
+  return at < _overAt ? over * at / _overAt : over + _over * (at - _overAt) / (1 - _overAt);
+}
+
+/// 지난 시간에 맨 위에 보이는 칸.
+int reelCellAt(LunchResult result, Duration elapsed) => (-_offsetOf(result, elapsed) / _cell).floor();
+
 /// 위로 돌다가 멈추는 메뉴판. 세 칸이 보이고 가운데가 고른 것이다.
 class LunchReel extends StatelessWidget {
   const LunchReel({super.key, required this.result, required this.foods, required this.elapsed});
@@ -33,7 +45,6 @@ class LunchReel extends StatelessWidget {
   Widget build(BuildContext context) {
     final cells =
         result?.reel ?? (foods.isEmpty ? const <Food>[] : [for (var i = 0; i < 3; i++) foods[i % foods.length]]);
-    final to = -((result?.index ?? 1) - 1) * _cell;
     final strip = Column(mainAxisSize: MainAxisSize.min, children: [for (final food in cells) _FoodCell(food)]);
     return SizedBox(
       height: _cell * 3,
@@ -57,7 +68,7 @@ class LunchReel extends StatelessWidget {
                       ValueListenableBuilder(
                         valueListenable: elapsed,
                         builder: (_, elapsed, child) =>
-                            Positioned(left: 0, right: 0, top: _offset(elapsed, to), child: child!),
+                            Positioned(left: 0, right: 0, top: _offsetOf(result, elapsed), child: child!),
                         child: RepaintBoundary(child: strip),
                       ),
                     const _Veil(isTop: true),
@@ -77,13 +88,6 @@ class LunchReel extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  double _offset(Duration elapsed, double to) {
-    final at = _curve.transform(portionOf(elapsed, GameType.lunch.spinning));
-    if (at >= 1) return to;
-    final over = to - _over;
-    return at < _overAt ? over * at / _overAt : over + _over * (at - _overAt) / (1 - _overAt);
   }
 }
 

@@ -17,6 +17,12 @@ val keyProperties = Properties().apply {
     if (keyPropertiesFile.exists()) keyPropertiesFile.inputStream().use { load(it) }
 }
 
+// 카카오맵의 네이티브 앱 키. app/.env(CI가 만든다)에서 이 한 줄만 읽고, 없으면 지도 자리만 빠진다
+val envFile = rootProject.file("../.env")
+val kakaoNativeAppKey = Properties().apply {
+    if (envFile.exists()) envFile.inputStream().use { load(it) }
+}.getProperty("KAKAO_NATIVE_APP_KEY", "").trim().trim('"', '\'')
+
 android {
     namespace = "com.twinfang.sejongcampus"
     compileSdk = flutter.compileSdkVersion
@@ -41,6 +47,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["kakaoNativeAppKey"] = kakaoNativeAppKey
     }
 
     signingConfigs {
@@ -67,6 +74,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    implementation("com.kakao.maps.open:android:2.15.2")
 }
 
 flutter {

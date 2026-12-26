@@ -3,29 +3,43 @@ package com.twinfang.sejongcampus
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.SoundPool
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import kotlin.concurrent.thread
 
 private const val QUIET_CHANNEL = "QUIET"
+// 사진첩에서 결과 이미지가 모이는 앨범
+private const val ALBUM = "세종캠퍼스"
 private const val SCHOOL_APP = "kr.ac.sejong.smartcampus"
 private val AVATARS = listOf("GATE", "S", "E", "J", "O", "N", "G")
 
 // 얼굴과 지문 확인(local_auth)이 FragmentActivity에서만 뜬다
 class MainActivity : FlutterFragmentActivity() {
+    // 미니게임의 짧은 소리. 소리를 처음 켤 때 만든다
+    private var soundPool: SoundPool? = null
+    private val sounds = mutableMapOf<String, Int>()
+
     // activity-alias로 켜면 alias의 meta-data를 읽어서 비어 있으므로, 항상 이 화면의 값을 읽는다
     override fun getMetaData(): Bundle? = packageManager
         .getActivityInfo(ComponentName(this, MainActivity::class.java), PackageManager.GET_META_DATA)
@@ -40,6 +54,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        registerKakaoMap(flutterEngine, this, lifecycle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/app_icon")
             .setMethodCallHandler { call, result ->
                 val avatar = call.arguments as? String
@@ -81,6 +96,16 @@ class MainActivity : FlutterFragmentActivity() {
                         setBright(call.arguments as Boolean)
                         result.success(null)
                     }
+                    "loadSounds" -> try {
+                        loadSounds(call.arguments<List<String>>()!!)
+                        result.success(null)
+                    } catch (error: IOException) {
+                        result.error("LOAD_SOUNDS_FAILED", error.message, null)
+                    }
+                    "playSound" -> {
+                        playSound(call.arguments as String)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -98,15 +123,21 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/photo")
             .setMethodCallHandler { call, result ->
                 val png = call.arguments as? ByteArray
-                if (call.method != "toJpeg" || png == null) {
-                    result.notImplemented()
-                } else {
-                    thread {
+                when {
+                    png == null -> result.notImplemented()
+                    call.method == "toJpeg" -> thread {
                         val jpeg = toJpeg(png)
                         runOnUiThread {
                             if (jpeg == null) result.error("TO_JPEG_FAILED", null, null) else result.success(jpeg)
                         }
                     }
+                    call.method == "save" -> thread {
+                        val isSaved = savePhoto(png)
+                        runOnUiThread {
+                            if (isSaved) result.success(null) else result.error("SAVE_FAILED", null, null)
+                        }
+                    }
+                    else -> result.notImplemented()
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/notifications")
@@ -127,6 +158,60 @@ class MainActivity : FlutterFragmentActivity() {
         if (isOn) window.addFlags(flag) else window.clearFlags(flag)
         window.attributes = window.attributes.apply {
             screenBrightness = if (isOn) BRIGHTNESS_OVERRIDE_FULL else BRIGHTNESS_OVERRIDE_NONE
+        }
+    }
+
+    override fun onDestroy() {
+        soundPool?.release()
+        super.onDestroy()
+    }
+
+    // 오디오 포커스를 얻지 않아 듣던 음악이 끊기지 않는다
+    private fun loadSounds(assets: List<String>) {
+        val pool = soundPool ?: SoundPool.Builder()
+            .setMaxStreams(4)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            .build()
+            .also { soundPool = it }
+        val loader = FlutterInjector.instance().flutterLoader()
+        (assets - sounds.keys).forEach { asset ->
+            sounds[asset] = this.assets.openFd(loader.getLookupKeyForAsset(asset)).use { pool.load(it, 1) }
+        }
+    }
+
+    // 게임 소리는 미디어 음량을 써서 무음과 진동에서도 난다. 직접 막는다
+    private fun playSound(asset: String) {
+        if (getSystemService(AudioManager::class.java).ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        sounds[asset]?.let { soundPool?.play(it, 1f, 1f, 0, 0, 1f) }
+    }
+
+    // Android 10부터 앱이 만든 사진은 권한 없이 사진첩에 넣을 수 있다
+    private fun savePhoto(png: ByteArray): Boolean {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "$ALBUM ${System.currentTimeMillis()}.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$ALBUM")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        return try {
+            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+            try {
+                contentResolver.openOutputStream(uri).use { (it ?: throw IOException()).write(png) }
+                contentResolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+                true
+            } catch (error: IOException) {
+                // 저장 공간이 모자라면 쓰다 만 사진을 지운다
+                contentResolver.delete(uri, null, null)
+                false
+            }
+        } catch (error: IllegalStateException) {
+            // 저장소를 쓸 수 없는 상태다
+            false
         }
     }
 

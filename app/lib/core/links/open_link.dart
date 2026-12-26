@@ -64,13 +64,14 @@ String? readGameQr(String text) {
   return uri != null && uri.host == _ourHost && _gameRoomPath.hasMatch(uri.path) ? uri.path : null;
 }
 
-/// 우리 초대 링크면 그 화면의 주소를 준다. 동아리는 가입 신청의 결과를 보는 주소(club)도 있다. 다른 주소면 null이다.
+/// 우리 초대나 미니게임 방의 링크면 그 화면의 주소를 준다. 동아리는 가입 신청의 결과를 보는 주소(club)도 있다. 다른 주소면 null이다.
 Uri? readInvite(Uri uri) {
   final club = uri.queryParameters['club'] ?? '';
   if (uri.host == _ourHost && uri.path == '/clubs/join' && club.isNotEmpty) {
     return Uri(path: uri.path, queryParameters: {'club': club});
   }
-  return readOurQr('$uri');
+  final room = readGameQr('$uri');
+  return room == null ? readOurQr('$uri') : Uri(path: room);
 }
 
 /// 우리 서비스의 주소면 앱 화면으로 가고, 바깥 주소면 앱 위에 뜨는 브라우저로 연다. 브라우저를 닫으면 보던 화면이 그대로 있다.

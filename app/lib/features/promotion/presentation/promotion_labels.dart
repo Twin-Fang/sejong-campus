@@ -57,11 +57,19 @@ String? mineText(PromotionSummary it) {
   return switch (mine?.state) {
     null => null,
     PromotionOutcome.applied => '응모했어요',
-    PromotionOutcome.won => mine!.claimedAt == null ? '${mine.prizeName}에 당첨됐어요' : '${mine.prizeName}, 받았어요',
+    PromotionOutcome.won => _wonText(mine!),
     PromotionOutcome.lost => '이번에는 당첨되지 않았어요',
     PromotionOutcome.canceled => '당첨이 취소됐어요',
     PromotionOutcome.claimEnded => '받는 기한이 지났어요',
   };
+}
+
+// 실물의 claimedAt은 받을 곳을 알려 준 때라 아직 받은 것이 아니다
+String _wonText(MyPromotion mine) {
+  final sentAt = mine.sentAt;
+  if (sentAt != null) return '${mine.prizeName}, ${monthDay(seoulTime(sentAt))}에 보냈어요';
+  if (mine.claimedAt == null) return '${mine.prizeName}에 당첨됐어요';
+  return '${mine.prizeName}, ${mine.delivery == PrizeDelivery.shipping ? '받을 곳을 알려 줬어요' : '받았어요'}';
 }
 
 /// 나의 결과. 응모하지 않았으면 발표했다고만 말한다.
@@ -71,14 +79,20 @@ String? mineText(PromotionSummary it) {
   return switch (mine?.state) {
     null => (big: '당첨한 학생을 뽑았어요', note: '응모하지 않은 이벤트예요'),
     PromotionOutcome.won when it.kind == PromotionKind.firstCome => (
-      big: '${mine!.number}번째로 받았어요',
-      note: mine.claimedAt != null || mine.delivery == PrizeDelivery.gifticon
+      big: '${mine!.number}번째로 ${mine.delivery == PrizeDelivery.shipping ? '당첨됐어요' : '받았어요'}',
+      note: mine.delivery != PrizeDelivery.shipping
           ? '${atText(mine.wonAt!, now)}에 받았어요'
-          : '$by까지 받을 곳을 알려 주세요',
+          : mine.claimedAt == null
+          ? '$by까지 받을 곳을 알려 주세요'
+          : null, // 바로 아래의 경품 자리에 같은 말이 있다
     ),
     PromotionOutcome.won => (
       big: '${mine!.prizeName}에 당첨됐어요',
-      note: mine.claimedAt == null ? '$by까지 받아 주세요' : '${atText(mine.claimedAt!, now)}에 받았어요',
+      note: mine.claimedAt == null
+          ? '$by까지 받아 주세요'
+          : mine.delivery == PrizeDelivery.shipping
+          ? null
+          : '${atText(mine.claimedAt!, now)}에 받았어요',
     ),
     PromotionOutcome.canceled => (big: '당첨이 취소됐어요', note: '까닭은 다시 뽑은 기록에 있어요'),
     PromotionOutcome.claimEnded => (big: '받는 기한이 지났어요', note: '$by까지 받을 수 있었어요'),

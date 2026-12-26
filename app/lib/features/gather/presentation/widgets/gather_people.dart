@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../auth/domain/entities/avatar.dart';
 import '../../../auth/presentation/widgets/avatar_image.dart';
+import '../../../market/presentation/market_labels.dart' show agoWith;
 import '../../../market/presentation/widgets/people_count.dart';
 import '../../domain/entities/gathering.dart';
 import '../gather_labels.dart';
@@ -15,15 +16,24 @@ const _columns = 4;
 // 이보다 많이 모으면 빈자리를 그리지 않는다
 const _maxSeats = 12;
 
-/// 함께하는 학생. [showsEmpty]면 남은 자리도 점선 칸으로 그린다.
+/// 함께하는 학생. [showsEmpty]면 남은 자리도 점선 칸으로 그린다. [onRemove]가 있으면 학생마다 내보내기를 둔다.
 class GatherTeam extends StatelessWidget {
-  const GatherTeam({super.key, required this.detail, this.joining = const [], this.showsEmpty = false});
+  const GatherTeam({
+    super.key,
+    required this.detail,
+    this.joining = const [],
+    this.showsEmpty = false,
+    this.onRemove,
+    this.busy = false,
+  });
 
   final GatherDetail detail;
 
   /// 글쓴이가 고르고 있는 학생.
   final List<GatherMember> joining;
   final bool showsEmpty;
+  final ValueChanged<GatherMember>? onRemove;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +41,15 @@ class GatherTeam extends StatelessWidget {
     final cells = [
       _cell(context, detail.authorAvatar, item.isMine ? '나' : seatName(item.author), '글쓴이'),
       for (final one in [...detail.members, ...joining])
-        _cell(context, one.avatar, one.isMe ? '나' : seatName(one.name), one.role),
+        if (onRemove case final onRemove?)
+          Column(
+            children: [
+              _cell(context, one.avatar, seatName(one.name), one.role),
+              GatherLink('내보내기', semantics: '${seatName(one.name)} 님 내보내기', onTap: busy ? null : () => onRemove(one)),
+            ],
+          )
+        else
+          _cell(context, one.avatar, one.isMe ? '나' : seatName(one.name), one.role),
       if (showsEmpty && item.capacity <= _maxSeats)
         for (var index = item.participantCount; index < item.capacity; index++) _cell(context, null, null, '빈자리'),
     ];
@@ -74,6 +92,77 @@ class GatherTeam extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// 학생 곁의 작은 행동. 글만 있고 밑줄이 있다.
+class GatherLink extends StatelessWidget {
+  const GatherLink(this.label, {super.key, required this.semantics, required this.onTap});
+
+  final String label;
+
+  /// 누구에게 하는 일인지까지 읽는 말.
+  final String semantics;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      foregroundColor: context.colors.fgMuted,
+      minimumSize: const Size(44, 44),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+    ),
+    child: Text(
+      label,
+      semanticsLabel: semantics,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(decoration: TextDecoration.underline),
+    ),
+  );
+}
+
+/// 글쓴이가 내보낸 학생. 글쓴이에게만 보인다.
+class RemovedMembers extends StatelessWidget {
+  const RemovedMembers(this.members, {super.key, required this.onRestore, required this.busy});
+
+  final List<GatherRemoved> members;
+  final ValueChanged<GatherRemoved> onRestore;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        for (final one in members)
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Row(
+              spacing: AppSpace.s12,
+              children: [
+                AvatarImage(one.avatar, size: 40),
+                Expanded(
+                  child: MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(seatName(one.name), style: textTheme.bodyLarge),
+                        Text(agoWith(one.removedAt, '내보냈어요'), style: textTheme.bodyMedium),
+                      ],
+                    ),
+                  ),
+                ),
+                GatherLink(
+                  '내보내기 풀기',
+                  semantics: '${seatName(one.name)} 님 내보내기 풀기',
+                  onTap: busy ? null : () => onRestore(one),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

@@ -24,6 +24,8 @@ import '../../../feed/presentation/start_upload.dart';
 import '../../../feed/presentation/widgets/feed_menu.dart';
 import '../../../feed/presentation/widgets/photo_grid.dart';
 import '../../../feed/presentation/widgets/upload_banner.dart';
+import '../../../shop/presentation/providers/shop_data_providers.dart' show accountDealsProvider;
+import '../../../shop/presentation/widgets/account_deals.dart';
 import '../../domain/entities/official.dart';
 import '../../official_providers.dart';
 import '../official_labels.dart';
@@ -33,7 +35,7 @@ import '../widgets/official_logo.dart';
 import '../widgets/official_panels.dart';
 import '../widgets/official_view.dart';
 
-enum _Tab { photos, events, recruits, about }
+enum _Tab { photos, events, deals, recruits, about }
 
 /// 단체의 프로필. [tab]은 먼저 볼 탭이고, 모르는 이름이면 사진이다.
 class OfficialProfilePage extends StatelessWidget {
@@ -77,6 +79,7 @@ class _ProfileState extends ConsumerState<_Profile> {
         ref.read(officialProfileProvider(_account.id).future),
         if (_tab == _Tab.photos) ref.read(feedListProvider(_query).notifier).refresh(),
         if (_tab == _Tab.events) refreshOfficialEvents(ref, _account.id),
+        if (_tab == _Tab.deals) ref.refresh(accountDealsProvider(_account.id).future),
       ]);
     } catch (error) {
       if (mounted) showErrorNotice(context, errorMessageOf(error));
@@ -126,6 +129,7 @@ class _ProfileState extends ConsumerState<_Profile> {
                 options: [
                   (_Tab.photos, _account.postCount == 0 ? '사진' : '사진 ${_account.postCount}'),
                   (_Tab.events, '행사'),
+                  (_Tab.deals, '제휴'),
                   if (_account.isClub) (_Tab.recruits, '모집'),
                   (_Tab.about, '소개'),
                 ],
@@ -137,6 +141,8 @@ class _ProfileState extends ConsumerState<_Profile> {
         ),
         if (_tab == _Tab.photos)
           PhotoGrid(query: _query, behind: accountPath(_account.id), empty: _empty())
+        else if (_tab == _Tab.deals)
+          AccountDeals(_account.id, path: accountPath(_account.id), isManaged: _account.role != null)
         else
           SliverToBoxAdapter(
             child: switch (_tab) {
