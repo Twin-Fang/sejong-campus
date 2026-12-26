@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/new_id.dart';
+import '../../../emoticon/domain/entities/emoticon.dart';
 import '../../chat_providers.dart';
 import '../../data/chat_socket.dart';
 import '../../domain/entities/chat.dart';
@@ -274,6 +275,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     List<PickedFile> photos = const [],
     List<PickedFile> documents = const [],
     ChatReply? reply,
+    Emoticon? emoticon,
   }) {
     final message = OutgoingMessage(
       clientMessageId: newId(),
@@ -281,6 +283,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
       photos: photos,
       documents: documents,
       reply: reply,
+      emoticon: emoticon,
     );
     _setOutgoing([...state.outgoing, message]);
     _queue(message);
