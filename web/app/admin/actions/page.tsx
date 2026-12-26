@@ -23,7 +23,6 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   CLUB_APPLICATION_APPROVED: "동아리 운영진 신청을 승인했어요", CLUB_APPLICATION_REJECTED: "동아리 운영진 신청을 돌려보냈어요",
   CLUB_MANAGER_CHANGE: "동아리 운영진의 권한을 정했어요", CLUB_ROSTER_EDIT: "동아리 명부를 고쳤어요", CLUB_ROSTER_RESET: "동아리 명부를 학교 정보로 되돌렸어요", CLUB_ROSTER_RESOLVE: "동아리 명부의 고칠 점을 끝냈어요",
   CLUB_RECRUIT_VIEW: "동아리 지원서를 봤어요", CLUB_RECRUIT_DECIDE: "동아리 지원서의 합격 여부를 정했어요", CLUB_RECRUIT_MEMO: "동아리 지원서의 메모를 고쳤어요",
-  CLUB_POST_HIDE: "동아리 글을 숨겼어요", CLUB_POST_RESTORE: "동아리 글을 다시 보이게 했어요",
   INQUIRY_OPEN: "문의를 처리 전으로 돌렸어요", INQUIRY_IN_PROGRESS: "문의를 처리 중으로 바꿨어요", INQUIRY_DONE: "문의를 처리함으로 바꿨어요", INQUIRY_ANSWER: "문의에 답변했어요",
   SHOWCASE_PENDING: "세종 앱 모음 신청을 처리 전으로 돌렸어요", SHOWCASE_APPROVED: "세종 앱 모음에 공개했어요", SHOWCASE_REJECTED: "세종 앱 모음 신청을 돌려보냈어요", SHOWCASE_HIDDEN: "세종 앱 모음에서 숨겼어요",
   SHOWCASE_AD_CREATE: "세종 앱 모음 광고를 넣었어요", SHOWCASE_AD_UPDATE: "세종 앱 모음 광고 기간을 바꿨어요", SHOWCASE_AD_DELETE: "세종 앱 모음 광고를 지웠어요" };
@@ -37,6 +36,8 @@ const SITE_TYPE: Record<string, string> = {
   CLUB_EVENT_CREATE: "동아리 행사를 만들었어요", CLUB_EVENT_UPDATE: "동아리 행사를 고쳤어요", CLUB_EVENT_CANCEL: "동아리 행사를 취소했어요", CLUB_EVENT_DELETE: "동아리 행사를 지웠어요", CLUB_EVENT_REMIND: "동아리 행사를 다시 알렸어요",
   CLUB_EVENT_INVITE: "동아리 행사에 다른 동아리를 초대했어요", CLUB_EVENT_CLUB_REMOVE: "동아리 행사에서 다른 동아리를 뺐어요", CLUB_EVENT_ACCEPT: "함께 여는 행사의 초대를 받아들였어요", CLUB_EVENT_DECLINE: "함께 여는 행사의 초대를 거절했어요",
   CLUB_POLL_CREATE: "동아리 투표를 만들었어요", CLUB_POLL_UPDATE: "동아리 투표를 고쳤어요", CLUB_POLL_CLOSE: "동아리 투표를 마감했어요", CLUB_POLL_DELETE: "동아리 투표를 지웠어요", CLUB_POLL_REMIND: "동아리 투표를 다시 알렸어요",
+  // 관리자가 쓴 글은 학생이 없다
+  CLUB_POST_HIDE: "동아리 글을 숨겼어요", CLUB_POST_RESTORE: "동아리 글을 다시 보이게 했어요",
   CLUB_POST_CREATE: "동아리 글을 올렸어요", CLUB_POST_UPDATE: "동아리 글을 고쳤어요", CLUB_POST_DELETE: "동아리 글을 지웠어요", CLUB_RECRUIT_SEND: "동아리 지원 결과를 보냈어요", CLUB_RECRUIT_DOWNLOAD: "동아리 지원서를 내려받았어요",
   NOTICE_CORRECT: "공지의 분야나 신청 기간을 고쳤어요", NOTICE_REVIEW_FIXED: "의심 공지를 수정함으로 뒀어요", NOTICE_REVIEW_DISMISSED: "의심 공지를 문제없음으로 뒀어요",
   CAMPUS_EVENT_UPDATE: "행사의 건물이나 표시를 바꿨어요", CURRICULUM_UPLOAD: "수강편람을 올렸어요", COURSE_ALIAS_UPDATE: "과목 별칭을 고쳤어요", SERVICE_MESSAGE_SEND: "서비스 공지를 보냈어요",

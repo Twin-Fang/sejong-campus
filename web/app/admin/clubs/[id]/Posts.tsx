@@ -17,7 +17,7 @@ export function Posts({ club, reload }: TabProps) {
               <li key={post.id}>
                 {post.type === "RECRUIT" ? "모집" : "소식"} · {post.title}<br /><small className={s.answer}>{post.content}</small>
                 {post.image ? <div><a href={adminFileUrl(post.image.url)} target="_blank" rel="noopener noreferrer">이미지 보기</a></div> : null}
-                <p className={s.meta}><Deleted at={deletedAt} /></p>
+                <div className={s.meta}><Deleted at={deletedAt} /></div>
               </li>
             ))}
           </ul>

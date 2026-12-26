@@ -44,7 +44,7 @@ export function Roster({ club: { club: { id }, managers, members }, reload }: Ta
   const table = (rows: ClubRosterEntry[]) => (
     <div className={s.scroll}>
       <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
-        <Table.Thead><Table.Tr><Table.Th>이름</Table.Th><Table.Th>학번</Table.Th><Table.Th>계열</Table.Th><Table.Th>학과</Table.Th><Table.Th>확인</Table.Th><Table.Th>고칠 점</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
+        <Table.Thead><Table.Tr><Table.Th>이름</Table.Th><Table.Th>학번</Table.Th><Table.Th>계열</Table.Th><Table.Th>학과</Table.Th><Table.Th>확인과 고칠 점</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
         <Table.Tbody>
           {rows.map((it) => {
             // 명부의 id는 명단의 줄이라, 회원 id는 학번으로 찾는다
@@ -52,8 +52,8 @@ export function Roster({ club: { club: { id }, managers, members }, reload }: Ta
             return (
               <Table.Tr key={it.id}>
                 <Table.Td>{person ? <Link href={`/admin/members/${person.memberId}`}>{it.name}</Link> : it.name}{it.grade ? <> <Badge color="gray" size="md">{GRADE_LABELS[it.grade]}</Badge></> : null}</Table.Td>
-                <Table.Td>{it.studentId}</Table.Td><Table.Td>{it.track ?? "-"}</Table.Td><Table.Td>{it.department ?? "-"}</Table.Td><Table.Td>{confirmLabel(it) || "-"}</Table.Td>
-                <Table.Td className={it.correction ? s.text : undefined}>{it.correction ?? "-"}</Table.Td>
+                <Table.Td>{it.studentId}</Table.Td><Table.Td>{it.track ?? "-"}</Table.Td><Table.Td>{it.department ?? "-"}</Table.Td>
+                <Table.Td className={it.correction ? s.text : undefined}>{it.correction ? `고칠 점: ${it.correction}` : confirmLabel(it)}</Table.Td>
                 <Table.Td>
                   <Button size="compact-md" variant="default" mr={8} disabled={busy} onClick={() => setEditing(it)}>명부 고치기</Button>
                   {member ? <Button size="compact-md" variant="default" disabled={busy} onClick={() => remove(member.memberId, it.name)}>부원에서 빼기</Button> : null}

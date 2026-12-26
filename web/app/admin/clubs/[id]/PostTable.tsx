@@ -11,7 +11,7 @@ import { PostForm } from "./PostForm";
 export function PostTable({ club: { club: { id, posts } }, reload, type, empty, onApplications }: Pick<TabProps, "club" | "reload"> & { type: ClubPostType; empty: string; onApplications?: (postId: string) => void }) {
   const { busy, act, ask, dialog } = useAct(), [today] = useState(seoulToday), [editing, setEditing] = useState<{ old?: ClubPost } | null>(null), rows = posts.filter((it) => it.type === type);
   const change = (action: () => Promise<unknown>, done: string) => act(async () => { await action(); await reload(); }, done);
-  const drop = (post: ClubPost) => ask({ title: "이 글을 지울까요?", desc: "학생과 운영진은 더 볼 수 없어요. 관리자는 지운 글에서 볼 수 있어요.", label: "지우기", run: () => change(() => adminClubApi.deletePost(id, post.id), "글을 지웠어요") });
+  const drop = (post: ClubPost) => ask({ title: "이 글을 지울까요?", desc: "되돌릴 수 없어요. 운영진이 쓴 글은 지운 글에 남고, 관리자가 쓴 글은 바로 사라져요.", label: "지우기", run: () => change(() => adminClubApi.deletePost(id, post.id), "글을 지웠어요") });
   if (editing) return <PostForm clubId={id} type={type} old={editing.old} onClose={() => setEditing(null)} onDone={() => { setEditing(null); void reload(); }} />;
   return (
     <>
