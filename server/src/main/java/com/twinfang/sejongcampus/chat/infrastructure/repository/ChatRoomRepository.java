@@ -36,7 +36,8 @@ public class ChatRoomRepository {
           SELECT gm.avatar FROM chat_participant g JOIN member gm ON gm.id = g.member_id
           WHERE g.room_id = r.id AND g.left_at IS NULL AND g.id <> me.id AND g.author_display <> 'ANONYMOUS'
           ORDER BY g.created_at, g.id LIMIT 2) shown) END AS group_avatars,
-        p.author_display, m.student_id, m.major, m.name AS member_name, """ + ChatSql.AVATAR + """
+        p.author_display, m.student_id, m.major, m.name AS member_name,
+        CASE WHEN p.author_display = 'FULL' THEN p.member_id END AS peer_member_id, """ + ChatSql.AVATAR + """
 
       FROM chat_participant me
       JOIN chat_room r ON r.id = me.room_id
@@ -312,7 +313,7 @@ public class ChatRoomRepository {
   private ChatRoomResponse toRoom(ResultSet rs) throws SQLException {
     ChatRoomKind kind = ChatRoomKind.valueOf(rs.getString("kind"));
     return new ChatRoomResponse(rs.getObject("id", UUID.class), kind, rs.getObject("target_id", UUID.class), rs.getString("title"),
-        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), groupAvatars(rs), null, rs.getInt("member_count"),
+        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), rs.getObject("peer_member_id", UUID.class), groupAvatars(rs), null, rs.getInt("member_count"),
         rs.getObject("my_participant_id", UUID.class),
         rs.getBoolean("muted"), rs.getLong("last_read_seq"), 0, null);
   }

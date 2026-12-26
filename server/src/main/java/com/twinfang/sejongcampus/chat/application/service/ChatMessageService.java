@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMess
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository.Receiver;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Participant;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Peer;
@@ -16,6 +17,7 @@ import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -32,6 +34,7 @@ public class ChatMessageService {
   private final ChatMessageRepository messageRepository;
   private final CommunityRestrictionService restrictionService;
   private final ChatFiles chatFiles;
+  private final ChatReferences chatReferences;
   private final ApplicationEventPublisher eventPublisher;
 
   /** 같은 clientMessageId로 다시 보내면 처음 저장한 메시지를 돌려준다 */
@@ -39,13 +42,22 @@ public class ChatMessageService {
     if (request.content().isBlank() && request.fileIds().isEmpty() && request.documentIds().isEmpty()) {
       throw new CustomException(ErrorCode.INVALID_REQUEST, "메시지를 적거나 사진, 파일을 골라 주세요.");
     }
+    return send(roomId, memberId, request, null);
+  }
+
+  /** 친구의 스토리에 한 답장을 두 사람의 방에 남긴다. 스토리를 볼 수 있는지는 부르는 쪽이 확인한다 */
+  public void replyToStory(UUID roomId, UUID memberId, UUID clientMessageId, String content, UUID storyId) {
+    send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null), storyId);
+  }
+
+  private ChatMessageResponse send(UUID roomId, UUID memberId, ChatMessageRequest request, UUID storyId) {
     restrictionService.requireWritable(memberId);
     // 잠근 뒤에 확인해야 나가기, 같은 메시지 다시 보내기와 겹치지 않는다
     roomRepository.lock(roomId);
     Participant sender = roomService.requireParticipant(roomId, memberId);
     UUID id = messageRepository.findSent(sender.id(), request.clientMessageId())
-        .orElseGet(() -> save(roomId, memberId, sender, request));
-    return getSaved(id);
+        .orElseGet(() -> save(roomId, memberId, sender, request, storyId));
+    return chatReferences.fill(List.of(getSaved(id)), memberId).getFirst();
   }
 
   /** afterSeq가 있으면 그 다음부터, 없으면 beforeSeq 앞의(없으면 가장 최근의) 메시지를 준다 */
@@ -56,7 +68,7 @@ public class ChatMessageService {
         ? messageRepository.findBefore(roomId, memberId, beforeSeq == null ? Long.MAX_VALUE : beforeSeq, size + 1)
         : messageRepository.findAfter(roomId, memberId, afterSeq, size + 1);
     List<ChatMessageResponse> messages = found.stream().limit(size).toList();
-    return new ChatMessagesResponse(chatFiles.fill(afterSeq == null ? messages.reversed() : messages), found.size() > size);
+    return new ChatMessagesResponse(chatReferences.fill(chatFiles.fill(afterSeq == null ? messages.reversed() : messages), memberId), found.size() > size);
   }
 
   @Transactional(readOnly = true)
@@ -75,17 +87,32 @@ public class ChatMessageService {
     messageRepository.report(messageId, memberId, request.reason(), request.detail() == null ? "" : request.detail().strip());
   }
 
-  /** 저장한 메시지 하나. 누가 볼 수 있는지는 부르는 쪽이 정한다 */
+  /** 저장한 메시지를 받을 사람마다 준다. 답장한 메시지와 스토리는 그 사람이 볼 수 있을 때만 담는다 */
   @Transactional(readOnly = true)
-  public ChatMessageResponse getSaved(UUID id) {
+  public Map<UUID, ChatMessageResponse> getReceived(UUID id) {
+    return chatReferences.fillFor(messageRepository.findReceivers(id).stream().map(Receiver::memberId).toList(), getSaved(id));
+  }
+
+  // reply와 story에는 아직 id만 있다
+  private ChatMessageResponse getSaved(UUID id) {
     return chatFiles.fill(List.of(messageRepository.find(id))).getFirst();
   }
 
-  private UUID save(UUID roomId, UUID memberId, Participant sender, ChatMessageRequest request) {
+  private UUID save(UUID roomId, UUID memberId, Participant sender, ChatMessageRequest request, UUID storyId) {
     if (sender.kind().isDirect()) {
       requireReachable(sender, memberId);
     }
+    UUID replyToId = request.replyToId();
+    if (replyToId != null && messageRepository.findRepliable(memberId, List.of(replyToId)).stream().noneMatch(found -> found.roomId().equals(roomId))) {
+      throw new CustomException(ErrorCode.CHAT_REPLY_UNAVAILABLE);
+    }
     UUID id = messageRepository.append(roomId, sender.id(), ChatMessageType.MESSAGE, request.content().strip(), request.clientMessageId());
+    if (replyToId != null) {
+      messageRepository.linkReply(id, replyToId);
+    }
+    if (storyId != null) {
+      messageRepository.linkStory(id, storyId);
+    }
     chatFiles.attach(id, memberId, request.fileIds(), request.documentIds());
     eventPublisher.publishEvent(new ChatMessageSaved(id));
     return id;

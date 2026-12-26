@@ -1,6 +1,5 @@
 package com.twinfang.sejongcampus.chat.application.service;
 
-import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatReadResponse;
 import com.twinfang.sejongcampus.chat.core.ChatChannel;
 import com.twinfang.sejongcampus.chat.core.ChatMember;
@@ -64,18 +63,19 @@ public class ChatPublisher {
     if (!brokerAvailable) {
       return;
     }
-    ChatMessageResponse message = deliver(saved.messageId());
-    if (message.type() == ChatMessageType.MESSAGE) {
-      rabbitTemplate.convertAndSend(PUSH_QUEUE, message.id().toString());
+    deliver(saved.messageId());
+    if (messageRepository.find(saved.messageId()).type() == ChatMessageType.MESSAGE) {
+      rabbitTemplate.convertAndSend(PUSH_QUEUE, saved.messageId().toString());
     }
   }
 
-  // 화면은 id가 같은 메시지를 새로 온 것으로 바꾼다
+  // 화면은 id가 같은 메시지를 새로 온 것으로 바꾼다. 이 메시지에 한 답장에도 내용이 담겨 있어 함께 보낸다
   @Async(ChatWebSocketConfig.PUBLISH_EXECUTOR)
   @TransactionalEventListener
   void publishChanged(ChatMessageChanged changed) {
     if (brokerAvailable) {
       deliver(changed.messageId());
+      messageRepository.findReplies(changed.messageId()).forEach(this::deliver);
     }
   }
 
@@ -92,10 +92,7 @@ public class ChatPublisher {
         .forEach(memberId -> messagingTemplate.convertAndSend(ChatChannel.ofReads(memberId), read));
   }
 
-  private ChatMessageResponse deliver(UUID messageId) {
-    ChatMessageResponse message = messageService.getSaved(messageId);
-    messageRepository.findReceivers(messageId)
-        .forEach(receiver -> messagingTemplate.convertAndSend(ChatChannel.of(receiver.memberId()), message));
-    return message;
+  private void deliver(UUID messageId) {
+    messageService.getReceived(messageId).forEach((memberId, message) -> messagingTemplate.convertAndSend(ChatChannel.of(memberId), message));
   }
 }

@@ -69,9 +69,9 @@ function Viewers({ id, onToggle }: { id: string; onToggle: (open: boolean) => vo
   );
 }
 
-function Player({ found, first, onClose }: { found: StoryGroup[]; first: number; onClose: () => void }) {
+function Player({ found, first, story: firstStory, onClose }: { found: StoryGroup[]; first: number; /** 먼저 볼 스토리의 자리 */ story: number; onClose: () => void }) {
   const groups = useChanges().liveStories(found), root = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState(() => ({ group: first, story: startOf(found[first]) }));
+  const [at, setAt] = useState({ group: first, story: firstStory });
   const [stopped, setStopped] = useState(false), [held, setHeld] = useState(false), [busy, setBusy] = useState(false), [hidden, setHidden] = useState(false), [ready, setReady] = useState("");
   const pressedAt = useRef(0);
   const group = groups[at.group], story = group?.stories[at.story], unseen = !!story && !group.mine && !story.seen;
@@ -146,14 +146,15 @@ function Player({ found, first, onClose }: { found: StoryGroup[]; first: number;
   );
 }
 
-/** 스토리 보기. 오른쪽과 왼쪽 화살표로 넘기고 스페이스로 멈추고 Esc로 닫는다 */
-export function StoryViewer({ memberId }: { memberId: string }) {
+/** 스토리 보기. 오른쪽과 왼쪽 화살표로 넘기고 스페이스로 멈추고 Esc로 닫는다. storyId가 있으면 그 스토리부터 보인다 */
+export function StoryViewer({ memberId, storyId }: { memberId: string; storyId?: string }) {
   const goBack = useGoBack(FEED), { value, error, retry } = useLoad(load);
   const first = value?.findIndex((it) => it.author.memberId === memberId) ?? -1;
+  const group = value?.[first], start = !group ? -1 : storyId ? group.stories.findIndex((it) => it.id === storyId) : startOf(group);
   return (
     <Overlay label="스토리" className={s.storyOver} onClose={goBack}>
       <button type="button" className={s.close} aria-label="닫기" onClick={goBack}><Icon name="no" size={28} /></button>
-      {value && first >= 0 ? <Player found={value} first={first} onClose={goBack} />
+      {value && start >= 0 ? <Player found={value} first={first} story={start} onClose={goBack} />
         : value ? <div className={s.notice}><p>지금은 볼 수 없는 스토리예요.<br />스토리는 24시간 동안만 보여요.</p><Button onClick={goBack}>뒤로 가기</Button></div>
           : error ? <div className={s.notice} role="alert"><p>스토리를 불러오지 못했어요. {error}</p><Button onClick={retry}>다시 시도하기</Button></div>
             : <p className={s.notice} role="status">불러오고 있어요</p>}

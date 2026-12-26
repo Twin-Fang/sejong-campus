@@ -8,9 +8,9 @@ import { Face } from "@/components/Face";
 import { Icon } from "@/components/Icon";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { ApiError, type ChatMessage, type ChatParticipant, type ChatRoom as Room } from "@/lib/api";
+import { ApiError, type ChatMessage, type ChatParticipant, type ChatReply, type ChatRoom as Room } from "@/lib/api";
 import { ACCEPT_DOCUMENTS, MAX_BYTES, sizeLabel } from "@/lib/attachments";
-import { noteOf, shortName } from "@/lib/chat";
+import { noteOf, replyOf, shortName } from "@/lib/chat";
 import { reasonOf } from "@/lib/community";
 import { useKept } from "@/lib/kept";
 import { MEETS } from "@/lib/meet";
@@ -18,44 +18,49 @@ import { toastError } from "@/lib/toast";
 import type { ChatRoomState, Outgoing } from "@/lib/useChatRoom";
 import { clock, fullDay, seoulTime } from "@/lib/when";
 import { Documents, Photos } from "./Files";
+import { Quote, StoryReply } from "./Quote";
 import { MessageMenu } from "./MessageMenu";
 import { Pinned } from "./Pinned";
 import { RoomMenu } from "./RoomMenu";
 import s from "./chat.module.css";
 
-const MAX_PHOTOS = 5, MAX_DOCUMENTS = 5, LONG_PRESS_MS = 500, MAX_LENGTH = 1000, NEAR_PX = 80, OLDER_PX = 200;
+const MAX_PHOTOS = 5, MAX_DOCUMENTS = 5, LONG_PRESS_MS = 500, MAX_LENGTH = 1000, NEAR_PX = 80, OLDER_PX = 200, FOUND_MS = 1800;
 
 /** 채팅방. top은 방 위에 붙는 이 서비스의 글 요약이고, leaveDesc는 나가면 어떻게 되는지 알리는 말이다. chat은 useChatRoom이 준다 */
 export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; home: string; top?: ReactNode; leaveDesc: string }) {
-  const { detail, error } = chat;
+  const { detail, error } = chat, [picked, setPicked] = useKept<ChatReply | null>("reply", null);
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <section className={s.room}><Missing title="채팅방을 찾지 못했어요" /></section>;
   if (error && !detail) return <section className={s.room}><LoadFailed title="채팅을 불러오지 못했어요" desc={reasonOf(error)} /></section>;
   if (!detail) return <section className={s.room} aria-busy="true"><Waiting><div className={s.top}><h2><Skeleton w="9em" /></h2></div><div className={s.log}>{THREE.map((i) => <p key={i} className={s.line}><Skeleton w="50%" h="42px" radius="16" /></p>)}</div></Waiting></section>;
   const { room, participants, pin } = detail, { peer } = room;
   const other = peer === null ? undefined : participants.find((it) => it.id !== room.myParticipantId);
   const closed = peer === null ? "" : !other ? "상대가 채팅방에서 나갔어요. 지난 대화는 볼 수 있어요." : other.blocked ? "내가 차단한 학생이에요. 내 정보에서 차단을 풀면 다시 대화할 수 있어요." : "";
+  const profile = !other?.blocked && room.peerMemberId ? `/members/${room.peerMemberId}` : null, face = <Face code={room.peerAvatar} size={36} />;
+  // 답장을 적는 동안 숨기거나 차단한 메시지면 답장을 그만둔다
+  const reply = picked && chat.messages.some((it) => it.id === picked.id && it.type === "MESSAGE") ? picked : null;
   const name = peer?.slice(peer.lastIndexOf(" ") + 1), about = peer?.slice(0, -(name?.length ?? 0)).trim();
   return (
     <section className={s.room} aria-label={peer ?? room.title}>
       <div className={s.top}>
         <Link href={home} className={s.back} aria-label="채팅 목록으로"><Icon name="left" /></Link>
+        {peer === null ? null : profile ? <Link href={profile} className={s.face} aria-label={`${name} 님 프로필 보기`}>{face}</Link> : <span className={s.face}>{face}</span>}
         {peer === null ? <h2>{room.title}<small>{!top && room.label ? `${room.label} · ` : ""}{room.memberCount}명이 함께 있어요</small></h2>
           : <h2><span className={s.wide}>{peer}</span><span className={s.narrow}>{about ? `${name} 님` : peer}{about ? <small>{about}</small> : null}</span></h2>}
         <RoomMenu chat={chat} detail={detail} home={home} leaveDesc={leaveDesc} />
       </div>
       {top}
       {pin ? <Pinned key={pin.message.id} pin={pin} room={room} /> : null}
-      <Log chat={chat} room={room} pinned={pin?.message.id} participants={participants} />
-      {closed ? <p className={s.closed}>{closed}</p> : <Write onSend={chat.send} />}
+      <Log chat={chat} room={room} pinned={pin?.message.id} participants={participants} profile={profile} onReply={closed ? undefined : (message) => setPicked(replyOf(message))} />
+      {closed ? <p className={s.closed}>{closed}</p> : <Write room={room} reply={reply} onCancel={() => setPicked(null)} onSend={(...sent) => { chat.send(...sent, reply); setPicked(null); }} />}
     </section>
   );
 }
 
-function Log({ chat, room, pinned, participants }: { chat: ChatRoomState; room: Room; /** 공지로 고정한 메시지 */ pinned?: string; participants: ChatParticipant[] }) {
+function Log({ chat, room, pinned, participants, profile, onReply }: { /** 1:1 방에서 상대의 프로필 주소 */ profile: string | null; /** 더 보낼 수 없는 방이면 없다 */ onReply?: (message: ChatMessage) => void; chat: ChatRoomState; room: Room; /** 공지로 고정한 메시지 */ pinned?: string; participants: ChatParticipant[] }) {
   const badges = new Map(participants.map((it) => [it.id, it.badge]));
   /** 아직 읽지 않은 사람 수. 보낸 사람과, 지금 보고 있는 나는 뺀다 */
   const unreadOf = ({ seq, senderId }: ChatMessage) => participants.filter((it) => it.lastReadSeq < seq && it.id !== senderId && it.id !== room.myParticipantId).length;
-  const { messages, outgoing, hasOlder, loadOlder } = chat;
+  const { messages, outgoing, hasOlder, loadOlder, loadUntil } = chat;
   const box = useRef<HTMLDivElement>(null), atEnd = useRef(true), before = useRef<{ first?: string; last?: string; sent: number; height: number }>({ sent: 0, height: 0 });
   const [unseen, setUnseen] = useState(false), [picked, setPicked] = useState<ChatMessage | null>(null);
   const first = messages[0]?.id, last = messages.at(-1)?.id, sent = outgoing.length;
@@ -80,6 +85,21 @@ function Log({ chat, room, pinned, participants }: { chat: ChatRoomState; room: 
     observer.observe(box.current!);
     return () => observer.disconnect();
   }, [failed]);
+  // 답장한 메시지로 옮겨 간다. 아직 받지 않은 옛것이면 거기까지 받은 뒤에 간다
+  const [target, setTarget] = useState<{ id: string; seq: number } | null>(null), going = useRef<typeof target>(null);
+  useEffect(() => {
+    if (!target || going.current === target) return;
+    const el = box.current!, line = el.querySelector<HTMLElement>(`[data-id="${target.id}"]`);
+    if (!line) {
+      if (hasOlder) void loadUntil(target.seq).then((loaded) => { if (!loaded) going.current = target; });
+      return;
+    }
+    going.current = target;
+    atEnd.current = false;
+    el.scrollTop += line.getBoundingClientRect().top - el.getBoundingClientRect().top - (el.clientHeight - line.offsetHeight) / 2;
+    line.focus({ preventScroll: true });
+    line.animate([{ background: "var(--seed-color-bg-brand-weak)" }, { background: "var(--seed-color-bg-brand-weak)", offset: .6 }, { background: "transparent" }], FOUND_MS);
+  });
   function scrolled() {
     const el = box.current!;
     atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_PX;
@@ -89,11 +109,11 @@ function Log({ chat, room, pinned, participants }: { chat: ChatRoomState; room: 
   return (
     <div className={s.body}>
       <div ref={box} className={s.log} role="log" aria-label="대화" tabIndex={0} onScroll={scrolled}>
-        {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={setPicked} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />)}
-        {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
+        {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={setPicked} onReply={onReply} onGo={setTarget} profile={profile} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />)}
+        {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} room={room} onGo={setTarget} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
       {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>새 메시지 보기<Icon name="down" size={18} /></button> : null}
-      {picked ? <MessageMenu message={picked} mine={picked.senderId === room.myParticipantId} pinned={picked.id === pinned} onClose={() => setPicked(null)} /> : null}
+      {picked ? <MessageMenu message={picked} mine={picked.senderId === room.myParticipantId} pinned={picked.id === pinned} onReply={onReply && (() => onReply(picked))} onClose={() => setPicked(null)} /> : null}
     </div>
   );
 }
@@ -104,8 +124,8 @@ const withMeetLinks = (text: string) => text.split(new RegExp(`(${location.origi
 /** 한 사람이 이어서 한 말인지 */
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a).slice(0, 10) === minute(b).slice(0, 10);
 
-function Line({ message, before, after, room, badge, unread, onPick }: { message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; onPick: (message: ChatMessage) => void }) {
-  const { type, text, avatar, createdAt } = message, me = message.senderId === room.myParticipantId, group = room.peer === null, sender = message.sender && shortName(room.kind, message.sender);
+function Line({ message, before, after, room, badge, unread, profile, onPick, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; onPick: (message: ChatMessage) => void }) {
+  const { type, text, avatar, createdAt, reply, story } = message, me = message.senderId === room.myParticipantId, group = room.peer === null, sender = message.sender && shortName(room.kind, message.sender);
   // 손가락으로는 길게 누르고, 마우스와 키보드로는 옆의 버튼을 누른다
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false);
   const stop = () => clearTimeout(pressing.current);
@@ -116,40 +136,46 @@ function Line({ message, before, after, room, badge, unread, onPick }: { message
   const day = !before || minute(before).slice(0, 10) !== minute(message).slice(0, 10) ? <p className={s.day}>{fullDay(createdAt)}</p> : null;
   if (type !== "MESSAGE") return <>{day}<p className={s.note}>{noteOf(room.kind, message)}</p></>;
   const starts = !joined(before, message), timed = !joined(message, after) || minute(message) !== minute(after!);
+  const face = <Face code={avatar} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
   const files = <><Photos message={message} /><Documents message={message} /></>;
   return (
     <>
       {day}
-      <div className={s.line} data-mine={me ? "" : undefined} data-starts={starts ? "" : undefined}>
-        {group && !me ? <span className={s.who}>{starts ? <Face code={avatar} size={36} /> : null}</span> : null}
+      <div className={s.line} data-id={message.id} tabIndex={-1} data-mine={me ? "" : undefined} data-starts={starts ? "" : undefined}>
+        {me ? null : <span className={s.who}>{!starts ? null : profile ? <Link href={profile} className={s.face} aria-label={`${sender} 님 프로필 보기`}>{face}</Link> : face}</span>}
         <div onPointerDown={press} onPointerUp={stop} onPointerCancel={stop} onPointerMove={stop} onTouchEnd={release}>
           {me ? <span className={s.hidden}>내가 보낸 메시지</span> : group && starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
-          {text ? files : null}
-          <div className={s.words}>{text ? <p>{withMeetLinks(text)}</p> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}</span> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></div>
+          {story ? <StoryReply story={story} /> : null}
+          {text ? files : quote ? <div className={s.words}><div className={s.bubble}>{quote}</div></div> : null}
+          <div className={s.words}>{text ? <div className={s.bubble}>{quote}<p>{withMeetLinks(text)}</p></div> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}</span> : null}{onReply ? <button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={18} /></button> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></div>
         </div>
       </div>
     </>
   );
 }
 
-function Sending({ message: { content, photos, documents, failed }, onResend, onDiscard }: { message: Outgoing; onResend: () => void; onDiscard: () => void }) {
+function Sending({ message: { content, photos, documents, reply, failed }, room, onGo, onResend, onDiscard }: { message: Outgoing; room: Room; onGo: (to: { id: string; seq: number }) => void; onResend: () => void; onDiscard: () => void }) {
+  const quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
   return (
     <div className={s.line} data-mine="" data-starts="" data-failed={failed ? "" : undefined} data-sending={failed ? undefined : ""}>
       <div>
+        {quote && !content ? <div className={s.words}><div className={s.bubble}>{quote}</div></div> : null}
         {photos.length ? <div className={s.photos}>{photos.map((it) => <span key={it.url}><img src={it.url} alt="" /></span>)}</div> : null}
         {documents.length ? <ul className={s.documents}>{documents.map((it) => <li key={it.name}><span><Icon name="paper" /><span><strong>{it.name}</strong><small>{sizeLabel(it.size)}</small></span></span></li>)}</ul> : null}
-        {content ? <div className={s.words}><p>{content}</p></div> : null}
+        {content ? <div className={s.words}><div className={s.bubble}>{quote}<p>{content}</p></div></div> : null}
         {failed ? <p className={s.failed} role="alert"><Icon name="alert" size={16} />보내지 못했어요<button type="button" onClick={onResend}>다시 보내기</button><button type="button" onClick={onDiscard}>지우기</button></p> : <span className={s.hidden}>보내고 있어요</span>}
       </div>
     </div>
   );
 }
 
-function Write({ onSend }: { onSend: (content: string, files?: File[], documents?: File[]) => void }) {
+function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 메시지 */ reply: ChatReply | null; onCancel: () => void; onSend: (content: string, files: File[], documents: File[]) => void }) {
   const [text, setText] = useKept("text", ""), photos = useRef<HTMLInputElement>(null), documents = useRef<HTMLInputElement>(null), [asking, setAsking] = useState(false), input = useRef<HTMLTextAreaElement>(null);
+  const replyId = reply?.id;
+  useEffect(() => { if (replyId) input.current?.focus(); }, [replyId]);
   function submit() {
     if (!text.trim()) return;
-    onSend(text.trim());
+    onSend(text.trim(), [], []);
     setText("");
     input.current?.focus();
   }
@@ -157,7 +183,7 @@ function Write({ onSend }: { onSend: (content: string, files?: File[], documents
     const files = [...(e.target.files ?? [])];
     e.target.value = ""; // 같은 사진을 다시 골라도 알 수 있게 비운다
     if (files.length > MAX_PHOTOS) toastError(`사진은 ${MAX_PHOTOS}장까지 보낼 수 있어요.`);
-    else if (files.length) onSend("", files);
+    else if (files.length) onSend("", files, []);
   }
   function pickDocuments(e: React.ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
@@ -169,11 +195,14 @@ function Write({ onSend }: { onSend: (content: string, files?: File[], documents
   const ask = (input: React.RefObject<HTMLInputElement | null>) => { input.current?.click(); setAsking(false); };
   // 한글을 조합하는 중의 엔터와, 화면 자판의 엔터는 보내지 않는다
   function key(e: React.KeyboardEvent) {
+    if (e.key === "Escape" && reply && !e.nativeEvent.isComposing) return onCancel();
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || matchMedia("(pointer: coarse)").matches) return;
     e.preventDefault();
     submit();
   }
   return (
+    <>
+    {reply ? <div className={s.replying}><Quote reply={reply} room={room} /><button type="button" aria-label="답장 그만두기" onClick={() => { onCancel(); input.current?.focus(); }}><Icon name="no" size={20} /></button></div> : null}
     <form className={s.write} onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <button type="button" className={s.photo} aria-label="사진이나 파일 보내기" onClick={() => setAsking(true)}><Icon name="plus" size={26} /></button>
       <input ref={photos} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label="보낼 사진 고르기" onChange={pick} />
@@ -187,5 +216,6 @@ function Write({ onSend }: { onSend: (content: string, files?: File[], documents
         </Sheet>
       ) : null}
     </form>
+    </>
   );
 }
