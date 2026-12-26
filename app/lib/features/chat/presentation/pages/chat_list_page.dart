@@ -131,6 +131,11 @@ class _RoomRow extends StatelessWidget {
                       spacing: AppSpace.s6,
                       children: [
                         Flexible(child: line(roomName(room), textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold))),
+                        if (room.isOfficial)
+                          Text(
+                            room.label ?? '',
+                            style: textTheme.labelSmall?.copyWith(color: colors.fgBrand, fontWeight: AppFont.bold),
+                          ),
                         if (room.isGroup)
                           Text(
                             '${room.memberCount}',

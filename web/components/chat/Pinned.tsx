@@ -24,7 +24,7 @@ export function Pinned({ pin: { message, pinnedBy }, room }: { pin: ChatPin; roo
         <span><strong className={open ? undefined : s.clip}>{open && message.text ? message.text : previewOf(message)}</strong><small>{shortName(room.kind, pinnedBy)} 님이 고정했어요</small></span>
         <Icon name="down" size={20} />
       </button>
-      {open ? <div><Photos message={message} /><Documents message={message} /><button type="button" className={s.unpin} disabled={busy} onClick={() => void unpin()}>공지 내리기</button></div> : null}
+      {open ? <div><Photos message={message} /><Documents message={message} />{room.closed ? null : <button type="button" className={s.unpin} disabled={busy} onClick={() => void unpin()}>공지 내리기</button>}</div> : null}
     </section>
   );
 }

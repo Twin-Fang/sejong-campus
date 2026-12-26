@@ -55,7 +55,11 @@ String roomPreview(ChatRoom room, ChatMessage last) =>
     : previewText(last);
 
 /// 한 서비스의 목록에서 방 아래에 적는 글.
-String roomLabel(ChatRoom room) => room.isGroup ? room.label ?? '단체 채팅' : [?room.label, room.title].join(' · ');
+String roomLabel(ChatRoom room) => room.isOfficial
+    ? '동아리 회장단'
+    : room.isGroup
+    ? room.label ?? '단체 채팅'
+    : [?room.label, room.title].join(' · ');
 
 /// 여러 서비스가 섞인 목록에서 방 아래에 적는 글.
 String mixedLabel(ChatRoom room) => switch (room.domain) {
@@ -63,6 +67,7 @@ String mixedLabel(ChatRoom room) => switch (room.domain) {
   ChatDomain.team => '팀 채팅',
   ChatDomain.course => ['과목 채팅', ?room.label].join(' · '),
   ChatDomain.market => ['장터', ?room.label, if (!room.isGroup) room.title].join(' · '),
+  ChatDomain.club when room.isOfficial => roomLabel(room),
   ChatDomain.club => ['동아리', ?room.label].join(' · '),
   null => roomLabel(room),
 };

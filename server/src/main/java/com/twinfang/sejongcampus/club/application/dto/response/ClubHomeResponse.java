@@ -12,7 +12,7 @@ import java.util.UUID;
 public record ClubHomeResponse(UUID clubId, String name, ClubGrade grade, int memberCount, int unreadNotices, List<Task> tasks,
     List<ClubNoticeResponse> notices, List<ClubEventResponse> events, List<ClubPollResponse> polls) {
 
-  /** id는 행사나 투표의 id이고, title은 그 이름이나 질문이다. 명부 확인이면 둘 다 null이다 */
+  /** id는 안내, 행사나 투표의 id이고, title은 그 제목이나 질문이다. 명부 확인이면 둘 다 null이다 */
   public record Task(ClubTaskType type, UUID id, String title) {
   }
 }

@@ -45,6 +45,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     { href: "/admin/market", label: "장터", icon: "tag" },
     { href: "/admin/chats", label: "채팅", icon: "chat" },
     { href: "/admin/clubs", label: "동아리", icon: "flag", pending: ["clubApplications"] },
+    { href: "/admin/club-leaders", label: "동아리 회장단", icon: "people", pending: ["clubLeaderMessages"] },
     { href: "/admin/services", label: "세종 앱 모음", icon: "grid", pending: ["showcaseApplications"] },
     { href: "/admin/events", label: "행사 신청", icon: "ticket" },
     { href: "/admin/campus", label: "지도 행사", icon: "map", pending: ["eventsWithoutBuilding"] },

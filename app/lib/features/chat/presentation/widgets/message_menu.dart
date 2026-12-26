@@ -30,9 +30,10 @@ Future<void> showMessageMenu(
     message: previewText(message).characters.take(80).toString(),
     choices: [
       if (onReply != null) (value: _Action.reply, label: '답장하기', detail: null),
-      isPinned
-          ? (value: _Action.unpin, label: '공지에서 내리기', detail: null)
-          : (value: _Action.pin, label: '공지로 고정하기', detail: null),
+      if (!detail.room.closed)
+        isPinned
+            ? (value: _Action.unpin, label: '공지에서 내리기', detail: null)
+            : (value: _Action.pin, label: '공지로 고정하기', detail: null),
       if (message.text.isNotEmpty) (value: _Action.copy, label: '글 복사하기', detail: null),
       if (message.senderId != null && message.senderId != detail.room.myParticipantId)
         (value: _Action.report, label: '신고하기', detail: null),

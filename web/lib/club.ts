@@ -47,6 +47,7 @@ export const pollWaits = (poll: ClubPoll) => !poll.closed && !poll.options.some(
 export function taskRow(clubId: string, { type, id, title }: ClubTask): { title: string; about: string; href: string } {
   const base = `/clubs/${clubId}`;
   if (type === "ROSTER_CONFIRM") return { title: "내 명부 정보", about: "맞는지 확인해 주세요", href: `${base}/roster/me` };
+  if (type === "GUIDE") return { title: title!, about: "세종캠퍼스에서 새 안내를 보냈어요", href: `${base}/manage/guides/${id}` };
   if (type === "POLL_ANSWER") return { title: title!, about: "투표에 답해 주세요", href: `${base}/polls/${id}` };
   return { title: title!, about: type === "EVENT_INVITATION" ? "함께 여는 행사에 초대받았어요" : "참석하는지 알려 주세요", href: `${base}/events/${id}` };
 }

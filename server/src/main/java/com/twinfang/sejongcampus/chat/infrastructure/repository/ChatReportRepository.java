@@ -100,7 +100,7 @@ public class ChatReportRepository {
   /** 가까운 것부터 준다. 들어옴, 나감 안내에는 이름이 있어 학생이 쓴 메시지만 준다 */
   public List<Nearby> findNearby(UUID messageId, boolean before, int limit) {
     return jdbcClient.sql("""
-            SELECT n.id, CASE WHEN n.sender_id IS NULL THEN 'WITHDRAWN' WHEN n.sender_id = c.sender_id THEN 'REPORTED' ELSE 'OTHER' END AS sender,
+            SELECT n.id, CASE WHEN n.admin_name IS NOT NULL THEN 'OTHER' WHEN n.sender_id IS NULL THEN 'WITHDRAWN' WHEN n.sender_id = c.sender_id THEN 'REPORTED' ELSE 'OTHER' END AS sender,
               n.content, n.created_at
             FROM chat_message c JOIN chat_message n ON n.room_id = c.room_id AND n.type = 'MESSAGE'
             WHERE c.id = :messageId AND n.seq\s""" + (before ? "< c.seq ORDER BY n.seq DESC" : "> c.seq ORDER BY n.seq") + " LIMIT :limit")
