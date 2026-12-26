@@ -1509,6 +1509,14 @@ export const saveAlertContact = (id: string | null, input: AlertContactInput): P
 export const deleteAlertContact = (id: string): Promise<void> => (MOCK ? mockAlerts.deleteAlertContact(id) : request("DELETE", `/api/admin/alert-contacts/${id}`));
 export const testAlertContact = (id: string) => (MOCK ? mockAlerts.testAlertContact() : request<AlertDelivery>("POST", `/api/admin/alert-contacts/${id}/test`));
 
+// 앱에서 관리 기능을 쓸 학생(#1009). lastOpenedAt은 앱에서 관리 화면을 마지막으로 연 때다
+export type AppAdminCandidate = { memberId: string; studentId: string; name: string; major: string | null };
+export type AppAdmin = AppAdminCandidate & { registeredBy: string; registeredAt: string; lastOpenedAt: string | null };
+export const getAppAdmins = () => request<AppAdmin[]>("GET", "/api/admin/app-admins");
+export const findAppAdminCandidate = (studentId: string) => request<AppAdminCandidate>("POST", "/api/admin/app-admins/candidate", { studentId });
+export const addAppAdmin = (memberId: string) => request("PUT", `/api/admin/app-admins/${memberId}`);
+export const removeAppAdmin = (memberId: string) => request("DELETE", `/api/admin/app-admins/${memberId}`);
+
 export const getServiceMessages = () => (MOCK ? mockMessages.getServiceMessages() : request<ServiceMessages>("GET", "/api/admin/service-messages"));
 /** 하루 동안 한 도메인에서 보낸 앱 알림(#642). noDevice는 기기가 없어 알림함에만 남은 것, waiting은 다시 보낼 것이다 */
 export type NotificationStat = { day: string; domain: string; label: string; total: number; sent: number; noDevice: number; failed: number; waiting: number };
