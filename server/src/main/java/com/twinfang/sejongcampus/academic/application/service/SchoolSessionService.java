@@ -56,6 +56,16 @@ public class SchoolSessionService {
     }
   }
 
+  // 학생이 부르지 않은 확인에만 쓴다. 이어 둔 접속이 없거나 답을 받지 못하면 새로 잇지 않고 비운다
+  public <T> Optional<T> callIfConnected(UUID memberId, Function<SisSession, T> work) {
+    try {
+      return sisSessionStore.find(memberService.getMember(memberId).getStudentId()).map(session -> request(session, work));
+    } catch (RuntimeException e) {
+      log.warn("이어 둔 접속으로 학교에 확인하지 못했습니다: {}", e.getClass().getSimpleName());
+      return Optional.empty();
+    }
+  }
+
   private SisSession reconnect(UUID memberId) {
     try {
       return schoolCredentialService.login(memberId, (studentId, password) ->

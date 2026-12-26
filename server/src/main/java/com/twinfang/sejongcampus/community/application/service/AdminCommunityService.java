@@ -110,9 +110,9 @@ public class AdminCommunityService {
       }
     }
     reportRepository.handle(target, id, adminName);
-    // POST_HIDE, COMMENT_RESTORE, MARKET_DISMISS처럼 대상과 한 일을 이은 이름이다
-    AdminActionType type = AdminActionType.valueOf((written.marketItem() ? "MARKET" : target.name()) + "_" + action);
-    adminActionRepository.insert(adminName, type, written.studentId(), written.title());
+    // POST_HIDE, COMMENT_RESTORE, MARKET_DISMISS, GATHER_HIDE처럼 대상과 한 일을 이은 이름이다
+    AdminActionType type = AdminActionType.valueOf((written.service() == null ? target.name() : written.service()) + "_" + action);
+    adminActionRepository.insert(adminName, type, written.studentId(), written.title(), "GATHER".equals(written.service()) ? id : null);
   }
 
   @Transactional(readOnly = true)

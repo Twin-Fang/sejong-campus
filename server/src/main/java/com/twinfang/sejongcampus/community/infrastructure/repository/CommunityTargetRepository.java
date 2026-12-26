@@ -18,8 +18,8 @@ public class CommunityTargetRepository {
   public record Author(UUID memberId, AuthorDisplay display) {
   }
 
-  /** 글이나 댓글을 쓴 학생과 그 글의 제목. marketItem은 장터 글일 때만 true이고 장터 글에 단 댓글은 false다 */
-  public record Written(String studentId, String title, boolean marketItem) {
+  /** 글이나 댓글을 쓴 학생과 그 글의 제목. service는 관리 기록의 이름에 쓰는 GATHER나 MARKET이고, 다른 글과 댓글이면 null이다 */
+  public record Written(String studentId, String title, String service) {
   }
 
   public Optional<Author> findVisibleAuthor(CommunityTarget target, UUID id, UUID viewerId) {
@@ -38,9 +38,10 @@ public class CommunityTargetRepository {
   // 지운 글과 댓글에 온 신고도 처리할 수 있게 지운 것도 찾는다
   public Optional<Written> findWritten(CommunityTarget target, UUID id) {
     String sql = switch (target) {
-      case POST -> "SELECT m.student_id, p.title, EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id) AS market_item"
+      case POST -> "SELECT m.student_id, p.title, CASE WHEN EXISTS (SELECT 1 FROM gathering g WHERE g.post_id = p.id) THEN 'GATHER'"
+          + " WHEN EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id) THEN 'MARKET' END AS service"
           + " FROM community_post p JOIN member m ON m.id = p.member_id WHERE p.id = :id";
-      case COMMENT -> "SELECT m.student_id, p.title, FALSE AS market_item FROM community_comment c"
+      case COMMENT -> "SELECT m.student_id, p.title, NULL AS service FROM community_comment c"
           + " JOIN community_post p ON p.id = c.post_id JOIN member m ON m.id = c.member_id"
           + " WHERE c.id = :id";
     };

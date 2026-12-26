@@ -3,9 +3,11 @@ package com.twinfang.sejongcampus.admin.infrastructure.repository;
 import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityResponse;
 import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
+import com.twinfang.sejongcampus.gather.core.GatherType;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -32,13 +34,16 @@ public class MemberActivityRepository {
         WHEN 'PRIVACY' THEN '개인정보 노출' WHEN 'PROHIBITED_TRADE' THEN '금지된 거래' WHEN 'WRONG' THEN '틀린 내용'
         WHEN 'OUTDATED' THEN '지난 정보' WHEN 'INAPPROPRIATE' THEN '부적절한 표현' WHEN 'OTHER' THEN '다른 이유' ELSE t.reason END""";
   private static final String MARKET_TYPE = """
-      CASE i.type WHEN 'USED_GOODS' THEN '중고거래' WHEN 'GROUP_BUY' THEN '공동구매' WHEN 'MEAL' THEN '같이 먹기' ELSE '심부름' END""";
+      CASE i.type WHEN 'USED_GOODS' THEN '중고거래' WHEN 'GROUP_BUY' THEN '공동구매' ELSE '심부름' END""";
+  private static final String GATHER_TYPE = Arrays.stream(GatherType.values())
+      .map(type -> "WHEN '%s' THEN '%s'".formatted(type, type.getLabel())).collect(Collectors.joining(" ", "CASE g.type ", " END"));
 
   // 표마다 회원이나 시각으로 먼저 좁히고 필요한 만큼만 읽은 뒤 합친다. 자리는 종류, 시각, 회원, 한 일, 대상, 덧붙이는 말, 쓴 글, 방, 읽는 표다
   private static final List<Source> SOURCES = List.of(
       new Source(MemberActivityKind.COMMUNITY, "p.created_at", "p.member_id", "'글을 썼어요'", "p.title",
           "concat_ws(' · ', b.name, " + DISPLAY.formatted("p") + ")", "p.content",
-          "community_post p JOIN community_board b ON b.id = p.board_id WHERE NOT EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id)")
+          "community_post p JOIN community_board b ON b.id = p.board_id WHERE NOT EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id)"
+              + " AND NOT EXISTS (SELECT 1 FROM gathering g WHERE g.post_id = p.id)")
           .deletable("p.deleted_at", "p.id"),
       new Source(MemberActivityKind.COMMUNITY, "c.created_at", "c.member_id", "'댓글을 썼어요'", "p.title",
           "concat_ws(' · ', b.name, " + DISPLAY.formatted("c") + ")", "c.content",
@@ -54,12 +59,20 @@ public class MemberActivityRepository {
               + " JOIN community_board b ON b.id = p.board_id WHERE true"),
       new Source(MemberActivityKind.MARKET, "p.created_at", "p.member_id", "'장터에 글을 올렸어요'", "p.title",
           "concat_ws(' · ', " + MARKET_TYPE + ", " + DISPLAY.formatted("p") + ")", "p.content",
-          "market_item i JOIN community_post p ON p.id = i.post_id WHERE true")
+          "market_item i JOIN community_post p ON p.id = i.post_id WHERE i.type <> 'MEAL'")
           .deletable("p.deleted_at", "p.id"),
       new Source(MemberActivityKind.MARKET, "t.created_at", "t.member_id",
           "CASE i.type WHEN 'ERRAND' THEN '심부름에 지원했어요' ELSE '참여했어요' END", "p.title",
           "concat_ws(' · ', " + MARKET_TYPE + ", CASE WHEN t.selected THEN '맡기로 했어요' END)", "NULL",
-          "market_participant t JOIN market_item i ON i.post_id = t.post_id JOIN community_post p ON p.id = i.post_id WHERE true"),
+          "market_participant t JOIN market_item i ON i.post_id = t.post_id JOIN community_post p ON p.id = i.post_id WHERE i.type <> 'MEAL'"),
+      new Source(MemberActivityKind.GATHER, "p.created_at", "p.member_id", "'같이 하기에 글을 올렸어요'", "p.title",
+          "concat_ws(' · ', " + GATHER_TYPE + ", CASE WHEN p.hidden THEN '숨겼어요' END)", "p.content",
+          "gathering g JOIN community_post p ON p.id = g.post_id WHERE true")
+          .deletable("p.deleted_at", "p.id"),
+      new Source(MemberActivityKind.GATHER, "t.created_at", "t.member_id",
+          "CASE WHEN g.approval THEN '지원했어요' ELSE '참여했어요' END", "p.title",
+          "concat_ws(' · ', " + GATHER_TYPE + ", CASE WHEN g.approval AND t.selected THEN '함께하기로 했어요' END)", "nullif(t.message, '')",
+          "gathering_participant t JOIN gathering g ON g.post_id = t.post_id JOIN community_post p ON p.id = g.post_id WHERE true"),
       // 단체 방은 다시 들어온 것까지 안내로 남고, 1:1 방은 처음 들어온 때만 남는다
       new Source(MemberActivityKind.CHAT, "p.created_at", "p.member_id", "'채팅방에 들어왔어요'", "r.title", "'1:1 채팅'", "NULL", "r.id",
           "chat_participant p JOIN chat_room r ON r.id = p.room_id WHERE r.direct_key <> ''"),

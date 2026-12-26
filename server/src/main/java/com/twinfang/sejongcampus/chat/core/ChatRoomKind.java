@@ -16,7 +16,9 @@ public enum ChatRoomKind {
   CLUB_LEADER_GROUP(ChatDomain.CLUB, false, Integer.MAX_VALUE),
   FRIEND_DIRECT(ChatDomain.FRIEND, true, 2),
   COURSE_GROUP(ChatDomain.COURSE, false, 300),
-  TEAM_GROUP(ChatDomain.TEAM, false, 50);
+  TEAM_GROUP(ChatDomain.TEAM, false, 50),
+  /** 같이 하기의 글마다 하나인 방 */
+  GATHER_GROUP(ChatDomain.GATHER, false, 300);
 
   private final ChatDomain domain;
   private final boolean direct;

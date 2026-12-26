@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import s from "@/components/classroom/classroom.module.css";
+import { PermitAlarm } from "@/components/classroom/PermitAlarm";
 import { ReservationInfo } from "@/components/classroom/ReservationInfo";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { SpaceReserved } from "@/components/classroom/SpaceReserved";
@@ -58,6 +59,7 @@ export default function ReservationsPage() {
         <p className={a.sub}>공간을 예약하면 여기에서 볼 수 있어요.</p>
         <Link href="/classrooms" className={`${ui.btn} ${ui.main} ${s.link}`}>공간 찾기</Link>
       </> : coming.map((it) => it.view)}
+      {classrooms.data?.some((r) => !isOver(r)) ? <section className={a.sec}><PermitAlarm /></section> : null}
       {past.length ? (
         <section className={a.sec}>
           <details className={s.past}>

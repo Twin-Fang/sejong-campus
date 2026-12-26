@@ -34,6 +34,7 @@ public class NotificationSampleRepository {
             SELECT p.id, p.title FROM community_post p JOIN community_board b ON b.id = p.board_id
             WHERE NOT p.hidden AND p.deleted_at IS NULL AND NOT b.hidden AND NOT b.freshman_only
               AND NOT EXISTS (SELECT 1 FROM market_item i WHERE i.post_id = p.id)
+              AND NOT EXISTS (SELECT 1 FROM gathering g WHERE g.post_id = p.id)
             ORDER BY p.created_at DESC LIMIT 1""")
         .query(SampleTarget.class)
         .optional();
@@ -42,7 +43,7 @@ public class NotificationSampleRepository {
   public Optional<SampleTarget> findMarketItem() {
     return jdbcClient.sql("""
             SELECT p.id, p.title FROM market_item i JOIN community_post p ON p.id = i.post_id
-            WHERE NOT p.hidden AND p.deleted_at IS NULL ORDER BY p.created_at DESC LIMIT 1""")
+            WHERE i.type <> 'MEAL' AND NOT p.hidden AND p.deleted_at IS NULL ORDER BY p.created_at DESC LIMIT 1""")
         .query(SampleTarget.class)
         .optional();
   }

@@ -4,6 +4,7 @@ import { Button, Paper, SegmentedControl, Table } from "@mantine/core";
 import { BarChart } from "@mantine/charts";
 import { useCallback, useState, type ReactNode } from "react";
 import { getAdminUsage, type AdminUsage, type Usage } from "@/lib/api";
+import { KINDS } from "@/lib/gather";
 import { typeOf } from "@/lib/market";
 import table from "../members/members.module.css";
 import { useLoad } from "../useLoad";
@@ -16,10 +17,12 @@ const metric = (key: string, label: string, unit = "개"): Metric => ({ key, lab
 const SERVICES: { title: string; metrics: Metric[] }[] = [
   { title: "장터", metrics: [
     metric("MARKET_POST_USED_GOODS", "중고거래 새 글"), metric("MARKET_POST_GROUP_BUY", "공동구매 새 글"),
-    metric("MARKET_POST_MEAL", "같이 먹기 새 글"), metric("MARKET_POST_ERRAND", "심부름 새 글"),
-    metric("MARKET_JOIN_GROUP_BUY", "공동구매 참여", "번"), metric("MARKET_JOIN_MEAL", "같이 먹기 참여", "번"), metric("MARKET_JOIN_ERRAND", "심부름 지원", "번"),
+    metric("MARKET_POST_ERRAND", "심부름 새 글"),
+    metric("MARKET_JOIN_GROUP_BUY", "공동구매 참여", "번"), metric("MARKET_JOIN_ERRAND", "심부름 지원", "번"),
   ] },
+  { title: "같이 하기", metrics: KINDS.flatMap((it) => [metric(`GATHER_POST_${it.value}`, `${it.label} 새 글`), metric(`GATHER_JOIN_${it.value}`, `${it.label} 참여와 지원`, "번")]) },
   { title: "채팅", metrics: [
+    metric("CHAT_MESSAGE_GATHER", "같이 하기 메시지"), metric("CHAT_STUDENT_GATHER", "같이 하기에서 대화한 학생", "명"), metric("CHAT_ROOM_GATHER", "대화가 있은 같이 하기 방"),
     metric("CHAT_MESSAGE_MARKET", "장터 메시지"), metric("CHAT_STUDENT_MARKET", "장터에서 대화한 학생", "명"), metric("CHAT_ROOM_MARKET", "대화가 있은 장터 방"),
     metric("CHAT_MESSAGE_CLUB", "동아리 메시지"), metric("CHAT_STUDENT_CLUB", "동아리에서 대화한 학생", "명"), metric("CHAT_ROOM_CLUB", "대화가 있은 동아리 방"),
     metric("CHAT_MESSAGE_COURSE", "과목 메시지"), metric("CHAT_STUDENT_COURSE", "과목에서 대화한 학생", "명"), metric("CHAT_ROOM_COURSE", "대화가 있은 과목 방"),

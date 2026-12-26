@@ -39,15 +39,14 @@ public class MarketItemRepository {
   // 이 게시판은 마이그레이션이 만든다
   public static final UUID BOARD_ID = UUID.fromString("5e1f0a3c-7b24-4c1d-9a60-181000000001");
 
-  static final String FROM = " FROM market_item i JOIN community_post p ON p.id = i.post_id JOIN member m ON m.id = p.member_id ";
+  // 같이 먹기는 같이 하기로 옮겼고(#987), 되돌릴 수 있게 원래 줄만 남아 있다
+  static final String FROM = " FROM market_item i JOIN community_post p ON p.id = i.post_id AND i.type <> 'MEAL' JOIN member m ON m.id = p.member_id ";
   // 책은 거래가 끝났을 때만 마감이다. 스케줄러 없이 읽을 때 계산한다
   static final String CLOSED = """
       (i.status = 'SOLD' OR coalesce(i.deadline <= now(), FALSE)
         OR coalesce((SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + 1 >= i.capacity, FALSE)
         OR EXISTS (SELECT 1 FROM market_participant a WHERE a.post_id = i.post_id AND a.selected))""";
   static final String NEWEST = "p.created_at DESC, p.id";
-  // 같이 먹기는 만날 시각이 가까운 것부터다. 마감된 글은 뒤에 둔다
-  private static final String MEETING_SOON = CLOSED + ", i.deadline, p.id";
   // SQL에 :viewerId가 있어야 한다. 관리자는 읽는 학생이 없어 null을 넣는다
   static final String COLUMNS = """
       SELECT i.*, p.title, p.content, p.member_id, p.author_display, p.created_at, m.student_id, m.major, m.name AS member_name, m.avatar,
@@ -72,7 +71,7 @@ public class MarketItemRepository {
   public Page<MarketItemSummaryResponse> findItems(List<MarketType> types, ItemCategory category, SearchQuery query, boolean onSaleOnly,
       UUID viewerId, Pageable pageable) {
     return find(condition(SearchSql.matches("p.title", "i.course")), filters(types, category, query, onSaleOnly), viewerId, pageable,
-        types.equals(List.of(MarketType.MEAL)) ? MEETING_SOON : NEWEST);
+        NEWEST);
   }
 
   // 검색어가 글자로 든 글은 findItems가 찾으므로 뺀다. 나머지 조건은 findItems와 같다
@@ -189,7 +188,8 @@ public class MarketItemRepository {
   public boolean leave(UUID postId, UUID memberId) {
     return jdbcClient.sql("""
             DELETE FROM market_participant WHERE post_id = :postId AND member_id = :memberId
-              AND EXISTS (SELECT 1 FROM community_post p WHERE p.id = :postId AND p.deleted_at IS NULL)""")
+              AND EXISTS (SELECT 1 FROM community_post p JOIN market_item i ON i.post_id = p.id
+                WHERE p.id = :postId AND p.deleted_at IS NULL AND i.type <> 'MEAL')""")
         .param("postId", postId).param("memberId", memberId)
         .update() > 0;
   }
