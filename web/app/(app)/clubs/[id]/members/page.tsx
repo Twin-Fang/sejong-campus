@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import { Face } from "@/components/Face";
 import { getClubMembers, removeClubMember, type ClubPerson } from "@/lib/api";
+import { GRADE_LABELS } from "@/lib/club";
 import { attempt } from "@/lib/community";
 import { toast } from "@/lib/toast";
 import s from "../../clubs.module.css";
@@ -16,7 +17,7 @@ import { useConfirm } from "../../useConfirm";
 import { useMemberPage } from "../../useMemberPage";
 
 const Person = ({ person }: { person: ClubPerson }) => (
-  <li><div className={s.club}><Face code={person.avatar} size={40} /><span><strong>{person.name}</strong><small>{[person.role, person.studentId, person.mine ? "나" : ""].filter(Boolean).join(" · ")}</small></span></div></li>
+  <li><div className={s.club}><Face code={person.avatar} size={40} /><span><strong>{person.name}</strong><small>{[person.grade && GRADE_LABELS[person.grade], person.studentId, person.mine ? "나" : ""].filter(Boolean).join(" · ")}</small></span></div></li>
 );
 
 export default function ClubMembersPage({ params }: { params: Promise<{ id: string }> }) {

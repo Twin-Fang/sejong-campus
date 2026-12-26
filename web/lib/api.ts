@@ -421,7 +421,7 @@ export type ClubIntroductionInput = ClubIntroduction & { summary: string; logoFi
 export type ClubGrade = "STAFF" | "VICE_PRESIDENT" | "PRESIDENT";
 export type ClubApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type MyClubs = {
-  saved: string[]; /** 내가 부원인 동아리 */ joined: { clubId: string; name: string }[]; managed: { clubId: string; name: string; role: string; grade: ClubGrade }[];
+  saved: string[]; /** 내가 부원인 동아리 */ joined: { clubId: string; name: string }[]; managed: { clubId: string; name: string; grade: ClubGrade }[];
   applications: { id: string; clubId: string; role: string; status: ClubApplicationStatus; rejectReason: string | null; createdAt: string }[];
   /** 다른 운영진이 나에게 동아리를 넘길 때 적는 코드 */
   transferCode: string;
@@ -440,8 +440,8 @@ export const applyClubManager = (body: { clubId: string; role: string; evidence:
 export const getManagedClub = (id: string) => request<Club>("GET", `${MY_CLUBS}/${encodeURIComponent(id)}`);
 export const putClubIntroduction = (id: string, body: ClubIntroductionInput) => request<Club>("PUT", `${MY_CLUBS}/${id}`, body);
 export const transferClub = (id: string, code: string) => request("POST", `${MY_CLUBS}/${id}/transfer`, { code });
-/** 부원 명단의 한 줄. role과 grade는 운영진에게만, studentId는 운영진이 볼 때만 있다 */
-export type ClubPerson = { id: string; name: string; avatar: AvatarCode; role: string | null; grade: ClubGrade | null; studentId: string | null; mine: boolean; joinedAt: string };
+/** 부원 명단의 한 줄. grade는 운영진에게만, studentId는 운영진이 볼 때만 있다 */
+export type ClubPerson = { id: string; name: string; avatar: AvatarCode; grade: ClubGrade | null; studentId: string | null; mine: boolean; joinedAt: string };
 export type ClubMembers = { managers: ClubPerson[]; members: ClubPerson[] };
 /** 넣은 학번, 이미 부원인 학번, 가입하지 않은 학번 */
 export type ClubMemberAdded = { added: string[]; already: string[]; unknown: string[] };
@@ -527,8 +527,8 @@ const clubApiOf = (root: string) => {
     editRoster: (club: string, id: string, body: { track: string; department: string | null }) => request("PUT", at(club, "roster", id), body),
     resetRoster: (club: string, id: string) => request("DELETE", at(club, "roster", id, "edit")),
     resolveCorrection: (club: string, id: string) => request("DELETE", at(club, "roster", id, "correction")),
-    /** 회장으로 정하면 회장을 넘기는 것이다. role을 비우면 권한 이름으로 적는다 */
-    changeManager: (club: string, id: string, body: { grade: ClubGrade; role: string }) => request("PUT", at(club, "managers", id), body),
+    /** 회장으로 정하면 회장을 넘기는 것이다 */
+    changeManager: (club: string, id: string, grade: ClubGrade) => request("PUT", at(club, "managers", id), { grade }),
     /** 초대 링크가 꺼져 있으면 path가 null이다 */
     getInvite: (club: string) => request<{ path: string | null }>("GET", at(club, "invite")),
     createInvite: (club: string) => request<{ path: string }>("POST", at(club, "invite")),
@@ -576,7 +576,7 @@ export const getRecruitForm = (club: string, post: string) => request<RecruitFor
 /** edit이면 낸 지원서를 고친다 */
 export const sendRecruitForm = (club: string, post: string, answers: RecruitAnswer[], edit: boolean) => request(edit ? "PUT" : "POST", `${MY_CLUBS}/${club}/recruits/${post}/application`, { answers });
 export const cancelRecruitForm = (club: string, post: string) => request("DELETE", `${MY_CLUBS}/${club}/recruits/${post}/application`);
-export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; role: string; grade: ClubGrade }[]; members: { id: string; memberId: string; studentId: string; name: string; major: string | null; joinedAt: string }[]; deletedPosts: { post: Club["posts"][number]; deletedAt: string }[] };
+export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; grade: ClubGrade }[]; members: { id: string; memberId: string; studentId: string; name: string; major: string | null; joinedAt: string }[]; deletedPosts: { post: Club["posts"][number]; deletedAt: string }[] };
 export type ClubApplicationRow = { id: string; clubId: string; clubName: string; studentId: string; memberName: string; major: string | null; role: string; evidence: string; createdAt: string };
 export const getAdminClub = (id: string) => request<AdminClub>("GET", `${ADMIN_CLUBS}/${id}`);
 export const saveAdminClub = (id: string | null, body: ClubBasics) => request<AdminClub>(id ? "PUT" : "POST", id ? `${ADMIN_CLUBS}/${id}` : ADMIN_CLUBS, body);
