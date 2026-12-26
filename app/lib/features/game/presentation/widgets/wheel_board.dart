@@ -29,6 +29,24 @@ List<({double start, double size})> _slicesOf(List<WheelItem> items) {
   return slices;
 }
 
+/// 지난 비율([portion])에 원판이 돈 각도.
+double _angleOf(WheelResult? result, List<({double start, double size})> slices, double portion) {
+  final end = result == null ? 0.0 : 360 - (slices[result.index].start + slices[result.index].size * result.at);
+  return portion >= 1 ? end : (end + 360 * _turns) * (1 - pow(1 - portion, _slowing));
+}
+
+/// 바늘 아래에 있는 칸.
+int _underOf(List<({double start, double size})> slices, double angle) {
+  final at = (360 - angle % 360) % 360;
+  return slices.lastIndexWhere((it) => it.start <= at);
+}
+
+/// 지난 시간에 바늘 아래에 있는 칸.
+int wheelSliceAt(WheelResult result, Duration elapsed) {
+  final slices = _slicesOf(result.items);
+  return _underOf(slices, _angleOf(result, slices, portionOf(elapsed, GameType.wheel.spinning)));
+}
+
 /// 바늘 아래에서 도는 원판. 칸의 크기는 나올 확률이다.
 class WheelBoard extends StatefulWidget {
   const WheelBoard({super.key, required this.result, required this.items, required this.elapsed});
@@ -55,7 +73,6 @@ class _WheelBoardState extends State<WheelBoard> {
   Widget _wheel(double size) {
     final result = widget.result, items = result?.items ?? widget.items;
     final slices = _slicesOf(items);
-    final end = result == null ? 0.0 : 360 - (slices[result.index].start + slices[result.index].size * result.at);
     final disc = RepaintBoundary(
       child: CustomPaint(size: Size.square(size), painter: _DiscPainter(items)),
     );
@@ -66,7 +83,7 @@ class _WheelBoardState extends State<WheelBoard> {
         valueListenable: widget.elapsed,
         builder: (context, elapsed, child) {
           final portion = result == null ? 1.0 : portionOf(elapsed, GameType.wheel.spinning);
-          final angle = portion >= 1 ? end : (end + 360 * _turns) * (1 - pow(1 - portion, _slowing));
+          final angle = _angleOf(result, slices, portion);
           _bounce(slices, angle, portion);
           return Stack(
             alignment: Alignment.topCenter,
@@ -105,8 +122,7 @@ class _WheelBoardState extends State<WheelBoard> {
       _under = null;
       return;
     }
-    final at = (360 - angle % 360) % 360;
-    final under = slices.lastIndexWhere((it) => it.start <= at);
+    final under = _underOf(slices, angle);
     _kick = _under != null && under != _under ? min(26, 14 + (1 - portion) * 14) : _kick * .86;
     _under = under;
   }

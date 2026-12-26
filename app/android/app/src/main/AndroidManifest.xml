@@ -37,7 +37,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
                 <data android:scheme="flutter-run"/>
             </intent-filter>
-            <!-- 앱으로 여는 초대 링크. 웹의 /.well-known/assetlinks.json이 이 앱을 확인해 준다 -->
+            <!-- 앱으로 여는 초대와 미니게임 방의 링크. 웹의 /.well-known/assetlinks.json이 이 앱을 확인해 준다 -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -48,6 +48,7 @@
                 <data android:path="/chat/join"/>
                 <data android:path="/friends/add"/>
                 <data android:path="/clubs/join"/>
+                <data android:pathAdvancedPattern="/games/rooms/[0-9a-f-]{36}"/>
             </intent-filter>
         </activity>
         <!-- 고른 캐릭터별 앱 아이콘. 한 번에 하나만 켜진다 (MainActivity.kt가 바꾼다) -->

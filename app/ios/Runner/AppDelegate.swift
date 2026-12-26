@@ -1,4 +1,6 @@
+import AVFoundation
 import Flutter
+import Photos
 import UIKit
 import UserNotifications
 
@@ -6,6 +8,12 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   /// 화면을 밝게 하기 전의 밝기. 휴대폰 전체의 밝기가 바뀌므로 직접 되돌려야 한다.
   private var brightnessBefore: CGFloat?
+
+  /// 미니게임의 짧은 소리. 이름은 앱 자산의 주소다.
+  private var sounds: [String: AVAudioPlayer] = [:]
+
+  /// 소리를 내는 동안 화면의 움직임이 멈칫하지 않게 따로 낸다.
+  private let soundQueue = DispatchQueue(label: "sejongcampus/sound", qos: .userInteractive)
 
   override func application(
     _ application: UIApplication,
@@ -70,11 +78,27 @@ import UserNotifications
       name: "sejongcampus/device",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { [weak self] call, result in
-      guard call.method == "setBright", let isOn = call.arguments as? Bool else {
-        return result(FlutterMethodNotImplemented)
+      switch call.method {
+      case "setBright":
+        self?.setBright(call.arguments as! Bool)
+        result(nil)
+      case "loadSounds":
+        do {
+          try self?.loadSounds(call.arguments as! [String])
+          result(nil)
+        } catch {
+          result(FlutterError(code: "LOAD_SOUNDS_FAILED", message: error.localizedDescription, details: nil))
+        }
+      case "playSound":
+        let sound = self?.sounds[call.arguments as! String]
+        self?.soundQueue.async {
+          sound?.currentTime = 0
+          sound?.play()
+        }
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
       }
-      self?.setBright(isOn)
-      result(nil)
     }
     FlutterMethodChannel(
       name: "sejongcampus/share",
@@ -92,9 +116,11 @@ import UserNotifications
       name: "sejongcampus/photo",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
-      guard call.method == "toJpeg", let png = call.arguments as? FlutterStandardTypedData else {
+      guard let png = call.arguments as? FlutterStandardTypedData else {
         return result(FlutterMethodNotImplemented)
       }
+      if call.method == "save" { return savePhoto(png.data, result) }
+      guard call.method == "toJpeg" else { return result(FlutterMethodNotImplemented) }
       DispatchQueue.global(qos: .userInitiated).async {
         let jpeg = UIImage(data: png.data)?.jpegData(compressionQuality: 0.85)
         DispatchQueue.main.async {
@@ -115,5 +141,29 @@ import UserNotifications
       screen?.brightness = brightness
       brightnessBefore = nil
     }
+  }
+
+  private func loadSounds(_ assets: [String]) throws {
+    // 무음 스위치를 따르고 듣던 음악과 함께 난다
+    try AVAudioSession.sharedInstance().setCategory(.ambient)
+    for asset in assets where sounds[asset] == nil {
+      let path = Bundle.main.path(forResource: FlutterDartProject.lookupKey(forAsset: asset), ofType: nil)
+      let sound = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path ?? asset))
+      sound.prepareToPlay()
+      sounds[asset] = sound
+    }
+  }
+}
+
+/// 사진첩에 넣기만 하는 권한을 묻고 넣는다. 사진첩의 사진은 읽지 않는다.
+private func savePhoto(_ png: Data, _ result: @escaping FlutterResult) {
+  let finish = { (code: String?) in
+    DispatchQueue.main.async { result(code.map { FlutterError(code: $0, message: nil, details: nil) }) }
+  }
+  PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+    guard status == .authorized || status == .limited else { return finish("DENIED") }
+    PHPhotoLibrary.shared().performChanges {
+      PHAssetCreationRequest.forAsset().addResource(with: .photo, data: png, options: nil)
+    } completionHandler: { isSaved, _ in finish(isSaved ? nil : "SAVE_FAILED") }
   }
 }

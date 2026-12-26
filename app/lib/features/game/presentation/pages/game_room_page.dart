@@ -33,6 +33,7 @@ import '../../domain/entities/game.dart';
 import '../../domain/game_rules.dart';
 import '../../game_providers.dart';
 import '../game_labels.dart';
+import '../game_sound.dart';
 import '../providers/game_nickname.dart';
 import '../providers/game_room_provider.dart';
 import '../save_result.dart';
@@ -203,6 +204,7 @@ class _GameRoomPageState extends ConsumerState<GameRoomPage> {
           : ['${room.players.length}명이 함께해요', if (view.watcherCount > 0) '${view.watcherCount}명이 구경해요'].join(' · '),
       onBack: context.canPop() ? null : _leavePage,
       actions: [
+        if (room != null) const GameSoundButton(),
         if (room != null && room.isJoined)
           IconButton(tooltip: '친구 부르기', onPressed: () => _invite(room), icon: const LineIcon(plusPath)),
         if (room != null)
