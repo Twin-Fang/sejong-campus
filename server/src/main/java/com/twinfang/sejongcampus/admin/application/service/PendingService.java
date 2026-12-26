@@ -20,6 +20,9 @@ import com.twinfang.sejongcampus.review.core.ReviewStatus;
 import com.twinfang.sejongcampus.search.infrastructure.repository.AnswerReportRepository;
 import com.twinfang.sejongcampus.showcase.core.ShowcaseStatus;
 import com.twinfang.sejongcampus.showcase.infrastructure.repository.ShowcaseRepository;
+import com.twinfang.sejongcampus.studentnews.core.StudentNewsTab;
+import com.twinfang.sejongcampus.studentnews.infrastructure.repository.StudentNewsReportRepository;
+import com.twinfang.sejongcampus.studentnews.infrastructure.repository.StudentNewsRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -48,6 +51,8 @@ public class PendingService {
   private final EmoticonPackRepository emoticonPackRepository;
   private final CampusService campusService;
   private final AdminGatherRepository adminGatherRepository;
+  private final StudentNewsRepository studentNewsRepository;
+  private final StudentNewsReportRepository studentNewsReportRepository;
 
   @Transactional(readOnly = true)
   public PendingResponse getPending() {
@@ -66,6 +71,8 @@ public class PendingService {
         showcaseRepository.findByStatusOrderByCreatedAtDescId(ShowcaseStatus.PENDING, COUNT_ONLY).getTotalElements(),
         emoticonPackRepository.countByStatus(EmoticonPackStatus.PENDING),
         campusService.getAdminEvents().stream().filter(event -> !event.hidden() && event.buildings().isEmpty()).count(),
-        adminGatherRepository.countReported());
+        adminGatherRepository.countReported(),
+        studentNewsRepository.count(StudentNewsTab.PENDING),
+        studentNewsReportRepository.countReported(true));
   }
 }

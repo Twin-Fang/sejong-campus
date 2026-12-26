@@ -116,6 +116,7 @@ public class NotificationSampleService {
       case PROMOTION_OPEN -> new Sample("오후 세 시 커피 선착순 이벤트가 곧 열려요", "12월 28일 (월) 15:00에 열려요. 미리 들어와서 기다려 주세요.", "/promotions");
       case PROMOTION_RESULT -> new Sample("축하해요, 당첨됐어요", "첫눈 기념 추첨에서 뽑혔어요. 커피 기프티콘, 12월 31일 (목) 12:00까지 받아 주세요.", "/promotions");
       case SHOWCASE_APPLICATION -> new Sample("내 서비스 소개를 공개했어요", "이제 학생들이 볼 수 있어요.", "/services/mine");
+      case STUDENT_NEWS_APPLICATION -> new Sample("겨울밤 작은 음악회 소식이 올라갔어요", "이제 다른 학생이 볼 수 있어요.", "/student-news/mine");
       case EMOTICON_APPLICATION -> new Sample("동그라미 친구들 이모티콘을 공개했어요", "이제 학생들이 받아서 쓸 수 있어요.", "/emoticons/applications");
       case SERVICE -> new Sample("오늘 밤 점검해요", "밤 11시부터 30분 동안 앱을 쓸 수 없어요.", null);
     };
