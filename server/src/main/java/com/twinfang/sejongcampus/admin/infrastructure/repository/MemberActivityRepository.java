@@ -92,6 +92,11 @@ public class MemberActivityRepository {
           "gathering_removal t JOIN community_post p ON p.id = t.post_id LEFT JOIN member o ON o.id = t.member_id WHERE true"),
       new Source(MemberActivityKind.GATHER, "t.created_at", "t.member_id", "'글쓴이가 내보냈어요'", "p.title", GATHER_TYPE, "NULL",
           "gathering_removal t JOIN gathering g ON g.post_id = t.post_id JOIN community_post p ON p.id = t.post_id WHERE true"),
+      new Source(MemberActivityKind.GATHER, "t.restored_at", "p.member_id", "'내보낸 학생이 다시 참여할 수 있게 풀었어요'", "p.title",
+          "coalesce(o.student_id || ' ' || o.name, '탈퇴한 학생')", "NULL",
+          "gathering_removal t JOIN community_post p ON p.id = t.post_id LEFT JOIN member o ON o.id = t.member_id WHERE t.restored_at IS NOT NULL"),
+      new Source(MemberActivityKind.GATHER, "t.restored_at", "t.member_id", "'글쓴이가 다시 참여할 수 있게 풀어 줬어요'", "p.title", GATHER_TYPE, "NULL",
+          "gathering_removal t JOIN gathering g ON g.post_id = t.post_id JOIN community_post p ON p.id = t.post_id WHERE t.restored_at IS NOT NULL"),
       // 단체 방은 다시 들어온 것까지 안내로 남고, 1:1 방은 처음 들어온 때만 남는다
       new Source(MemberActivityKind.CHAT, "p.created_at", "p.member_id", "'채팅방에 들어왔어요'", "r.title", "'1:1 채팅'", "NULL", "r.id",
           "chat_participant p JOIN chat_room r ON r.id = p.room_id WHERE r.direct_key <> ''"),

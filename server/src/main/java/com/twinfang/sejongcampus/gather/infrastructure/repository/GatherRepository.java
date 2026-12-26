@@ -52,7 +52,7 @@ public class GatherRepository {
         (SELECT count(*) FROM gathering_participant a WHERE a.post_id = g.post_id AND NOT a.selected) AS applicant_count,
         (SELECT a.selected FROM gathering_participant a WHERE a.post_id = g.post_id AND a.member_id = :viewerId) AS my_selected,
         coalesce(p.member_id = :viewerId, FALSE) AS mine,
-        EXISTS (SELECT 1 FROM gathering_removal x WHERE x.post_id = g.post_id AND x.member_id = :viewerId) AS removed,
+        EXISTS (SELECT 1 FROM gathering_removal x WHERE x.post_id = g.post_id AND x.member_id = :viewerId AND x.restored_at IS NULL) AS removed,
       """ + PARTICIPANT_COUNT + " AS participant_count, " + CLOSED + " AS closed";
   private static final String SELECT = COLUMNS + FROM;
   // 만나서 하는 일이라, 글쓴이가 나를 차단했으면 그 글도 보이지 않는다
@@ -67,6 +67,10 @@ public class GatherRepository {
   /** 참여하거나 지원한 학생. id는 회원이 아니라 참여의 것이다. profileOpen은 프로필을 공개했는지, blocked는 읽는 학생이 차단했는지다 */
   public record Participant(UUID id, UUID memberId, String name, Avatar avatar, UUID roleId, String message, boolean selected, Instant createdAt,
       boolean profileOpen, boolean blocked) {
+  }
+
+  /** 글쓴이가 내보내서 이 글에 다시 들어오지 못하는 학생. id는 내보낸 기록의 것이다 */
+  public record Removal(long id, UUID memberId, String name, Avatar avatar, Instant removedAt) {
   }
 
   /** 곧 만나는 글과 함께하는 모든 학생 */
@@ -233,13 +237,33 @@ public class GatherRepository {
         .update() > 0;
   }
 
-  public void recordRemoval(UUID postId, UUID memberId) {
-    jdbcClient.sql("INSERT INTO gathering_removal (post_id, member_id) VALUES (:postId, :memberId)")
+  /** 내보낸 기록의 id를 준다 */
+  public long recordRemoval(UUID postId, UUID memberId) {
+    return jdbcClient.sql("INSERT INTO gathering_removal (post_id, member_id) VALUES (:postId, :memberId) RETURNING id")
         .param("postId", postId).param("memberId", memberId)
-        .update();
+        .query(Long.class).single();
   }
 
-  /** 내보낸 때를 모두 준다. 내보낸 학생이 탈퇴해도 남아 있다 */
+  // 탈퇴한 학생은 다시 들어올 수 없고, 글쓴이가 차단한 학생에게는 글이 보이지 않아 뺀다
+  public List<Removal> findRemovals(UUID postId, UUID authorId) {
+    return jdbcClient.sql("""
+            SELECT t.id, t.member_id, t.created_at, m.student_id, m.major, m.name, m.avatar
+            FROM gathering_removal t JOIN member m ON m.id = t.member_id
+            WHERE t.post_id = :postId AND t.restored_at IS NULL
+              AND NOT EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = :authorId AND k.blocked_member_id = t.member_id AND NOT k.anonymous)
+            ORDER BY t.id DESC""")
+        .param("postId", postId).param("authorId", authorId)
+        .query((rs, row) -> new Removal(rs.getLong("id"), rs.getObject("member_id", UUID.class),
+            AuthorDisplay.PARTIAL.label(rs.getString("student_id"), rs.getString("major"), rs.getString("name"), null),
+            Avatar.valueOf(rs.getString("avatar")), rs.getTimestamp("created_at").toInstant()))
+        .list();
+  }
+
+  public void restore(long removalId) {
+    jdbcClient.sql("UPDATE gathering_removal SET restored_at = now() WHERE id = :id").param("id", removalId).update();
+  }
+
+  /** 내보낸 때를 모두 준다. 다시 풀었거나 내보낸 학생이 탈퇴해도 남아 있다 */
   public List<Instant> findRemovalTimes(UUID postId) {
     return jdbcClient.sql("SELECT created_at FROM gathering_removal WHERE post_id = :postId").param("postId", postId)
         .query((rs, row) -> rs.getTimestamp("created_at").toInstant()).list();

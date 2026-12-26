@@ -977,8 +977,10 @@ export type Gathering = {
 export type GatherMember = { id: string; name: string; avatar: AvatarCode; role: string | null; me: boolean };
 /** profileId는 프로필을 공개한 학생만 있다 */
 export type GatherApplicant = { id: string; name: string; avatar: AvatarCode; roleId: string | null; message: string; appliedAt: string; profileId: string | null };
-/** members는 글쓴이를 뺀 함께하는 학생이고, 지원받는 글이면 함께하는 학생에게만 온다. applicants는 글쓴이에게만, application은 내가 지원하고 기다릴 때만 온다 */
-export type GatherDetail = { item: Gathering; content: string; authorAvatar: AvatarCode; members: GatherMember[]; applicants: GatherApplicant[]; application: { roleId: string | null; message: string } | null };
+/** 내보내서 다시 들어오지 못하는 학생. id는 회원이 아니라 내보낸 기록의 것이다 */
+export type GatherRemoved = { id: number; name: string; avatar: AvatarCode; removedAt: string };
+/** members는 글쓴이를 뺀 함께하는 학생이고, 지원받는 글이면 함께하는 학생에게만 온다. applicants와 removedMembers는 글쓴이에게만, application은 내가 지원하고 기다릴 때만 온다 */
+export type GatherDetail = { item: Gathering; content: string; authorAvatar: AvatarCode; members: GatherMember[]; applicants: GatherApplicant[]; application: { roleId: string | null; message: string } | null; removedMembers: GatherRemoved[] };
 /** 종류에 없는 값은 서버가 버린다 */
 export type GatherInput = {
   type: GatherType; title: string; content: string; place: string; approval: boolean; capacity: number; deadline: string; roles: { name: string; capacity: number }[];
@@ -1005,6 +1007,8 @@ export const deleteGathering = (id: string) => request("DELETE", gatherPath(id))
 export const joinGathering = (id: string, body: { roleId?: string; message?: string } = {}) => request("PUT", `${gatherPath(id)}/participation`, body);
 /** 글쓴이가 함께하는 학생을 내보낸다. memberId는 GatherMember의 id다 */
 export const removeGatherMember = (id: string, memberId: string) => request("DELETE", `${gatherPath(id)}/members/${encodeURIComponent(memberId)}`);
+/** 내보낸 학생이 이 글에 다시 참여할 수 있게 푼다. removalId는 GatherRemoved의 id다 */
+export const restoreGatherMember = (id: string, removalId: number) => request("DELETE", `${gatherPath(id)}/removals/${removalId}`);
 export const leaveGathering = (id: string) => request("DELETE", `${gatherPath(id)}/participation`);
 export const selectApplicants = (id: string, applicantIds: string[]) => request("PUT", `${gatherPath(id)}/selection`, { applicantIds });
 /** 함께하는 학생의 단체 채팅방을 열거나 찾아 그 방의 id를 준다 */
@@ -2162,8 +2166,8 @@ export type AdminGatherDetail = {
   post: AdminGathering; content: string; rooms: AdminChatRoom[]; reports: AdminMarketDetail["reports"];
   /** selected가 거짓이면 지원하고 기다리는 학생이다 */
   participants: { memberId: string; studentId: string; name: string; major: string | null; role: string | null; message: string; selected: boolean; joinedAt: string }[];
-  /** 글쓴이가 내보낸 학생. 탈퇴했으면 removedAt만 있다 */
-  removals: { memberId: string | null; studentId: string | null; name: string | null; major: string | null; removedAt: string }[];
+  /** 글쓴이가 내보낸 학생. 탈퇴했으면 누구인지는 없다. restoredAt은 다시 참여할 수 있게 풀었을 때만 있다 */
+  removals: { memberId: string | null; studentId: string | null; name: string | null; major: string | null; removedAt: string; restoredAt: string | null }[];
   actions: { type: string; adminName: string; createdAt: string }[];
 };
 const ADMIN_GATHER = "/api/admin/gatherings";

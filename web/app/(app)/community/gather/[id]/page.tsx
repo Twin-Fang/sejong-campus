@@ -10,14 +10,14 @@ import c from "@/components/community/community.module.css";
 import { Dialog } from "@/components/Dialog";
 import { ApplyForm } from "@/components/gather/ApplyForm";
 import { FareNote, Shares } from "@/components/gather/Fare";
-import { Roles, shortName, Team } from "@/components/gather/People";
+import { Removed, Roles, shortName, Team } from "@/components/gather/People";
 import s from "@/components/gather/gather.module.css";
 import { Icon } from "@/components/Icon";
 import t from "@/components/market/trade.module.css";
 import { FactsSkeleton, Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { ApiError, closeGathering, deleteGathering, getGathering, joinGathering, leaveGathering, openGatherChat, removeGatherMember, type GatherDetail, type GatherMember } from "@/lib/api";
+import { ApiError, closeGathering, deleteGathering, getGathering, joinGathering, leaveGathering, openGatherChat, removeGatherMember, restoreGatherMember, type GatherDetail, type GatherMember, type GatherRemoved } from "@/lib/api";
 import { CHAT } from "@/lib/chat";
 import { attempt, didAgo, reasonOf } from "@/lib/community";
 import { GATHER, hasMet, isFull, isOver, kindOf, seatsText, shareOf, stateOf, timeOf } from "@/lib/gather";
@@ -31,7 +31,7 @@ type Ask = "leave" | "close";
 export default function GatheringPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params), router = useRouter();
   const [detail, setDetail] = useState<GatherDetail | null>(null), [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false), [ask, setAsk] = useState<Ask | null>(null), [applying, setApplying] = useState(false), [removing, setRemoving] = useState<GatherMember | null>(null);
+  const [busy, setBusy] = useState(false), [ask, setAsk] = useState<Ask | null>(null), [applying, setApplying] = useState(false), [removing, setRemoving] = useState<GatherMember | null>(null), [restoring, setRestoring] = useState<GatherRemoved | null>(null);
   useEffect(() => {
     let alive = true;
     getGathering(id).then((it) => { if (alive) setDetail(it); }, (err) => { if (alive) setError(err); });
@@ -40,8 +40,8 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <Missing title="글을 찾지 못했어요" />;
   if (error) return <LoadFailed title="글을 불러오지 못했어요" desc={reasonOf(error)} />;
   if (!detail) return <DetailSkeleton />;
-  const { item, content, application } = detail, { type, mine, joined, applied, approval, fare, participantCount, applicantCount } = item;
-  const kind = kindOf(type), state = stateOf(item), taxi = type === "TAXI", met = hasMet(item), inside = mine || joined, together = inside && participantCount > 1;
+  const { item, content, application, removedMembers } = detail, { type, mine, joined, applied, approval, fare, participantCount, applicantCount } = item;
+  const kind = kindOf(type), state = stateOf(item), taxi = type === "TAXI", met = hasMet(item), inside = mine || joined, together = inside && participantCount > 1, again = approval ? "지원" : "참여";
   // 모집 마감이 지나도 글쓴이가 마치기 전에는 고를 수 있다
   const choosing = mine && approval && !item.finished && !met && !isFull(item);
 
@@ -78,7 +78,7 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
     }
     if (joined) return { acts: <>{chat}{met ? null : link("참여 취소하기", () => setAsk("leave"))}</> };
     if (applied) return { note: item.finished || isFull(item) ? "글쓴이가 다른 학생과 함께하기로 했어요." : "글쓴이가 고르면 알려 드려요.", acts: <Button className={t.neutral} disabled={busy} onClick={() => setAsk("leave")}>지원 취소하기</Button> };
-    if (item.removed) return { note: `글쓴이가 내보내서 이 글에는 다시 ${approval ? "지원" : "참여"}할 수 없어요.`, acts: others };
+    if (item.removed) return { note: `글쓴이가 내보내서 이 글에는 다시 ${again}할 수 없어요.`, acts: others };
     if (item.closed) return { note: `${state.label}. 지금은 다른 글을 둘러보세요.`, acts: others };
     if (approval) return { note: "글쓴이가 고르면 단체 채팅방에 들어가요.", acts: main("지원하기", () => setApplying(true)) };
     return { note: "참여하면 단체 채팅방에 들어가요.", acts: main(taxi ? "같이 타기" : "참여하기", () => { if (item.roles.length) setApplying(true); else void join({}); }) };
@@ -114,6 +114,12 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
             {item.roles.length ? <Roles roles={item.roles} /> : null}
             {!approval || inside ? <Team detail={detail} empty={!item.closed && !item.roles.length} busy={busy} onRemove={mine && !met ? setRemoving : undefined} /> : item.roles.length ? null : <p className={s.sub}>{item.capacity}명 가운데 {participantCount}명이 모였어요.</p>}
           </section>
+          {removedMembers.length && !item.finished && !met ? (
+            <section>
+              <h2>내보낸 학생 {removedMembers.length}명</h2>
+              <Removed members={removedMembers} busy={busy} onRestore={setRestoring} />
+            </section>
+          ) : null}
           {taxi && fare ? (
             <section>
               <h2>예상 요금 {won(fare)}</h2>
@@ -140,7 +146,11 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
       </Dialog>
       <Dialog open={!!removing} onClose={() => setRemoving(null)} title={removing ? `${shortName(removing.name)} 님을 내보낼까요?` : ""}
         actions={<><Button onClick={() => setRemoving(null)}>닫기</Button><Button variant="danger" onClick={() => { const { id: memberId } = removing!; setRemoving(null); void run(() => removeGatherMember(id, memberId), "내보냈어요"); }}>내보내기</Button></>}>
-        단체 채팅방에서도 나가고, 내보낸 학생에게 알려요. {item.finished || isOver(item) ? "모집이 끝나서 새로 모으려면 새 글을 올려야 해요." : `자리가 다시 열리고, 이 학생은 이 글에 다시 ${approval ? "지원" : "참여"}할 수 없어요.`}
+        단체 채팅방에서도 나가고, 내보낸 학생에게 알려요. {item.finished || isOver(item) ? "모집이 끝나서 새로 모으려면 새 글을 올려야 해요." : `자리가 다시 열리고, 이 학생은 내가 풀어 줄 때까지 이 글에 다시 ${again}할 수 없어요.`}
+      </Dialog>
+      <Dialog open={!!restoring} onClose={() => setRestoring(null)} title={restoring ? `${shortName(restoring.name)} 님이 다시 ${again}할 수 있게 할까요?` : ""}
+        actions={<><Button onClick={() => setRestoring(null)}>닫기</Button><Button variant="main" onClick={() => { const { id: removalId } = restoring!; setRestoring(null); void run(() => restoreGatherMember(id, removalId), `이제 다시 ${again}할 수 있어요`); }}>풀어 주기</Button></>}>
+        바로 함께하게 되지는 않아요. 이 학생에게 알리고, 자리가 있으면 직접 다시 {again}할 수 있어요.
       </Dialog>
     </div>
   );

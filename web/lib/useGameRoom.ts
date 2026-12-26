@@ -70,10 +70,16 @@ export function useGameRoom(id: string, signedIn: boolean) {
   // 결과는 돌기 시작한 뒤에야 받을 수 있다
   const spin = seen?.room.spin ?? null, waiting = spin !== null && !spin.result;
   useEffect(() => {
-    if (!waiting || !seen) return;
-    const left = Date.parse(seen.room.spin!.startsAt) - nowOf(seen.clock), timer = setTimeout(refresh, left > 0 ? left : AGAIN_MS);
-    return () => clearTimeout(timer);
-  }, [waiting, seen, refresh]);
+    if (!waiting || !seen || over) return;
+    const left = Date.parse(seen.room.spin!.startsAt) - nowOf(seen.clock);
+    let alive = true, timer = setTimeout(ask, left > 0 ? left : AGAIN_MS);
+    // 받지 못하면 방이 바뀌지 않아 다시 묻는 곳이 없으니, 받을 때까지 1초마다 다시 묻는다
+    async function ask() {
+      await refresh();
+      if (alive) timer = setTimeout(ask, PULSE_MS);
+    }
+    return () => { alive = false; clearTimeout(timer); };
+  }, [waiting, seen, over, refresh]);
   const finish = useCallback(() => { setShown(known.current?.spinCount ?? 0); setMoving(null); }, []);
   return { room: seen?.room ?? null, failure, lost, watcherCount, shown, moving, waiting, put, refresh, finish };
 }

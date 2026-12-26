@@ -18,6 +18,7 @@ import com.twinfang.sejongcampus.gather.application.dto.response.GatherResponse;
 import com.twinfang.sejongcampus.gather.application.dto.response.GatherResponse.Applicant;
 import com.twinfang.sejongcampus.gather.application.dto.response.GatherResponse.Application;
 import com.twinfang.sejongcampus.gather.application.dto.response.GatherResponse.Member;
+import com.twinfang.sejongcampus.gather.application.dto.response.GatherResponse.RemovedMember;
 import com.twinfang.sejongcampus.gather.application.dto.response.GatherSummaryResponse;
 import com.twinfang.sejongcampus.gather.application.dto.response.GatherSummaryResponse.Role;
 import com.twinfang.sejongcampus.gather.application.dto.response.TaxiListResponse;
@@ -27,6 +28,7 @@ import com.twinfang.sejongcampus.gather.core.TaxiPlace;
 import com.twinfang.sejongcampus.gather.infrastructure.repository.GatherRepository;
 import com.twinfang.sejongcampus.gather.infrastructure.repository.GatherRepository.Detail;
 import com.twinfang.sejongcampus.gather.infrastructure.repository.GatherRepository.Participant;
+import com.twinfang.sejongcampus.gather.infrastructure.repository.GatherRepository.Removal;
 import com.twinfang.sejongcampus.groupchat.application.service.CourseChatService;
 import java.time.Duration;
 import java.time.Instant;
@@ -118,7 +120,9 @@ public class GatherService {
             it.profileOpen() ? it.memberId() : null)).toList();
     Application application = !item.applied() ? null : participants.stream().filter(it -> it.memberId().equals(memberId)).findFirst()
         .map(it -> new Application(it.roleId(), it.message())).orElse(null);
-    return new GatherResponse(item, detail.content(), detail.authorAvatar(), members, applicants, application);
+    List<RemovedMember> removedMembers = !item.mine() ? List.of() : gatherRepository.findRemovals(id, memberId).stream()
+        .map(it -> new RemovedMember(it.id(), it.name(), it.avatar(), it.removedAt())).toList();
+    return new GatherResponse(item, detail.content(), detail.authorAvatar(), members, applicants, application, removedMembers);
   }
 
   // 만나서 하는 일이라 이름은 늘 학번, 학과, 성까지 보인다
@@ -169,7 +173,7 @@ public class GatherService {
     finish(requireMine(id, memberId).item(), memberId, "글쓴이가 모집을 마쳤어요");
   }
 
-  /** 바로 참여하는 글이면 함께하게 되고, 지원받는 글이면 글쓴이가 고를 때까지 기다린다. 글쓴이가 내보낸 학생은 이 글에 다시 들어오지 못한다 */
+  /** 바로 참여하는 글이면 함께하게 되고, 지원받는 글이면 글쓴이가 고를 때까지 기다린다. 글쓴이가 내보낸 학생은 글쓴이가 풀기 전에는 이 글에 다시 들어오지 못한다 */
   public void join(UUID id, UUID memberId, GatherJoinRequest request) {
     restrictionService.requireWritable(memberId);
     gatherRepository.lock(id);
@@ -199,7 +203,7 @@ public class GatherService {
     gatherChat.enter(detail, memberId);
     if (item.participantCount() + 1 >= item.capacity()) {
       gatherChat.notice(id, FULL_NOTICE);
-      gatherNotifier.full(detail.authorId(), item);
+      gatherNotifier.full(detail.authorId(), item, memberId);
     } else {
       gatherNotifier.joined(detail.authorId(), item, memberId);
     }
@@ -264,9 +268,22 @@ public class GatherService {
         .map(Participant::memberId).findFirst()
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND, "이미 나간 학생이에요. 함께하는 학생을 다시 확인해 주세요."));
     gatherRepository.leave(id, removedId);
-    gatherRepository.recordRemoval(id, removedId);
+    long removalId = gatherRepository.recordRemoval(id, removedId);
     gatherChat.remove(id, removedId);
-    gatherNotifier.removed(removedId, item);
+    gatherNotifier.removed(removedId, item, removalId);
+  }
+
+  /** 글쓴이가 내보낸 학생을 다시 참여하거나 지원할 수 있게 푼다. 저절로 함께하게 되지는 않는다. 다시 모을 수 없는 글이면 풀 수 없다 */
+  public void restore(UUID id, UUID memberId, long removalId) {
+    gatherRepository.lock(id);
+    GatherSummaryResponse item = requireMine(id, memberId).item();
+    if (item.finished() || hasMet(item)) {
+      throw new CustomException(ErrorCode.MARKET_CLOSED, "모집을 마친 글이에요.");
+    }
+    Removal removal = gatherRepository.findRemovals(id, memberId).stream().filter(it -> it.id() == removalId).findFirst()
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND, "이미 풀었거나 탈퇴한 학생이에요. 내보낸 학생을 다시 확인해 주세요."));
+    gatherRepository.restore(removalId);
+    gatherNotifier.restored(removal.memberId(), item, removalId);
   }
 
   public UUID openChat(UUID id, UUID memberId) {
