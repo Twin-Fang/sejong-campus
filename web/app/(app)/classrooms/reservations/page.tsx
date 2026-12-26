@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { getReservations, getSpaceReservations, type SpaceReservation } from "@/lib/api";
 import { roomLabel, slotLabel } from "@/lib/classrooms";
 import { LIBRARY_URL, spaceLabel } from "@/lib/spaces";
+import { useToday } from "@/lib/useTodoDay";
 import a from "../../account.module.css";
 
 const ENDED: Record<SpaceReservation["status"], string> = { RESERVED: "", USED: "다 썼어요", CANCELED: "취소했어요", NO_SHOW: "예약부도" };
@@ -22,7 +23,7 @@ const ENDED: Record<SpaceReservation["status"], string> = { RESERVED: "", USED: 
 export default function ReservationsPage() {
   // 강의실은 수업과, 스터디룸과 S-Lounge는 학술정보원의 내역이라 따로 읽는다. 한쪽을 못 읽어도 다른 쪽은 보인다
   const classrooms = useSchool(getReservations, "reservations"), spaces = useSchool(getSpaceReservations, "spaces");
-  const [now] = useState(() => Date.now());
+  const [now] = useState(() => Date.now()), today = useToday();
   if (classrooms.disconnected || spaces.disconnected) return <SchoolConnect head={<BackLink className={s.back} />} onConnected={() => { classrooms.reload(); spaces.reload(); }} />;
   if (classrooms.error && spaces.error) return <LoadFailed title="내 예약을 불러오지 못했어요" desc={classrooms.error} />;
   const when = (r: { date: string; start: string }) => r.date + r.start;
@@ -48,6 +49,9 @@ export default function ReservationsPage() {
     <div className={a.page}>
       <BackLink className={s.back} />
       <h1>내 예약</h1>
+      {classrooms.data?.some((r) => r.date === today && !isOver(r)) ? (
+        <div className={s.today}><b>오늘은 사용허가서를 꼭 가져가 주세요</b>수업과에서 작성한 종이예요. 아직 작성하지 않았다면 학생회관 2층 수업과에 먼저 들러 주세요.</div>
+      ) : null}
       {failed.map((it) => <SectionFailed key={it.name} wide message={`${it.name} 예약을 불러오지 못했어요. ${it.error}`} onRetry={it.reload} />)}
       {spaces.data?.incomplete ? <div role="alert"><p className={a.none}>스터디룸과 S-Lounge 예약 중에 여기에서 보여 드리지 못한 것이 있어요. 학술정보원 홈페이지에서 확인해 주세요.</p><a className={`${ui.btn} ${s.wide}`} href={LIBRARY_URL} target="_blank" rel="noreferrer">학술정보원에서 확인하기</a></div> : null}
       {loading ? <p className={a.none} inert><Skeleton w="70%" /></p> : coming.length === 0 && !failed.length && !spaces.data?.incomplete ? <>

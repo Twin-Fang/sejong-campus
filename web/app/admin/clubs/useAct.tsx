@@ -4,7 +4,7 @@ import { toast, toastError } from "@/lib/toast";
 import s from "../members/members.module.css";
 import { useFail } from "../useLoad";
 
-type Ask = { title: string; desc: string; label: string; run: () => Promise<unknown> };
+type Ask = { title: string; desc: string; label: string; /** 하기 전에 한 번 더 물을 것 */ next?: Ask; run?: () => Promise<unknown> };
 
 /** 동아리를 바꾸는 일을 하고 결과를 알린다. 되돌리기 어려운 일은 ask로 한 번 더 묻는다 */
 export function useAct() {
@@ -23,10 +23,15 @@ export function useAct() {
       setBusy(false);
     }
   }
+  async function go() {
+    if (asked?.next) return setAsked(asked.next);
+    await asked?.run?.();
+    setOpen(false);
+  }
   const dialog = (
     <Modal opened={open} onClose={() => setOpen(false)} title={asked?.title} centered closeButtonProps={{ "aria-label": "닫기" }}>
       <p>{asked?.desc}</p>
-      <div className={s.confirm} style={{ marginTop: 16 }}><Button variant="default" onClick={() => setOpen(false)}>닫기</Button><Button loading={busy} onClick={() => void asked?.run().then(() => setOpen(false))}>{asked?.label}</Button></div>
+      <div className={s.confirm} style={{ marginTop: 16 }}><Button variant="default" onClick={() => setOpen(false)}>닫기</Button><Button loading={busy} onClick={() => void go()}>{asked?.label}</Button></div>
     </Modal>
   );
   return { busy, act, ask: (next: Ask) => { setAsked(next); setOpen(true); }, dialog };

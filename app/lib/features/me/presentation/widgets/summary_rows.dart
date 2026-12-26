@@ -25,6 +25,7 @@ class SummaryRows extends StatelessWidget {
     required this.academic,
     required this.competency,
     required this.credit,
+    required this.claimable,
     required this.onOpen,
     required this.onSaves,
     required this.onKnowledge,
@@ -36,6 +37,9 @@ class SummaryRows extends StatelessWidget {
   final AsyncValue<Academic?> academic;
   final AsyncValue<Competency?> competency;
   final AsyncValue<Credit?> credit;
+
+  /// 미션을 끝내 지금 받을 수 있는 크레딧.
+  final int claimable;
   final ValueChanged<MeView> onOpen;
   final VoidCallback onSaves;
   final VoidCallback onKnowledge;
@@ -78,7 +82,12 @@ class SummaryRows extends StatelessWidget {
         const Divider(),
         // 크레딧을 받지 못했으면 줄을 빼 둔다
         if (currentOf(credit) case final credit?) ...[
-          _Line(label: '크레딧', value: '${commaText(credit.balance)}크레딧이 있어요', onTap: onCredit),
+          _Line(
+            label: '크레딧과 미션',
+            value: claimable > 0 ? '받을 수 있는 ${commaText(claimable)} 크레딧이 있어요' : '${commaText(credit.balance)}크레딧이 있어요',
+            highlight: claimable > 0,
+            onTap: onCredit,
+          ),
           const Divider(),
         ],
         _Line(label: MeView.account.title, value: '관심 분야, 하고 싶은 일', onTap: () => onOpen(MeView.account)),

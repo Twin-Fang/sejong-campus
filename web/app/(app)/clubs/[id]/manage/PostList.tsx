@@ -30,7 +30,7 @@ export function PostList({ club, setClub, type }: { club: Club; setClub: (club: 
               <div className={s.post}>
                 <strong>{it.title}</strong>
                 <small>{postAbout(it, today)}</small>
-                {it.hidden ? <small>지금은 운영진만 볼 수 있어요.</small> : null}
+                {it.hidden ? <small>지금은 부원에게 보이지 않아요.</small> : null}
                 <div className={s.acts} style={{ marginBottom: 0 }}>{it.applyType === "IN_APP" ? <Link href={`${base}/recruits/${it.id}`} className={ui.btn}>지원서 보기</Link> : null}<Link href={`${base}/posts/${it.id}`} className={ui.btn}>고치기</Link><Button onClick={() => drop(it)}>지우기</Button></div>
               </div>
             </li>

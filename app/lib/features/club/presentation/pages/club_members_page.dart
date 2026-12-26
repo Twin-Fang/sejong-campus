@@ -28,7 +28,7 @@ class _ClubMembersPageState extends ConsumerState<ClubMembersPage> with OneReque
     final confirmed = await showConfirmDialog(
       context,
       title: '동아리에서 빠질까요?',
-      message: managed ? '부원 명단에서만 빠지고 운영진은 그대로예요.' : '이 동아리의 채팅방에서도 모두 나가요. 운영진이 다시 넣을 수 있어요.',
+      message: managed ? '부원 명단에서만 빠지고 운영진은 그대로예요.' : '이 동아리의 채팅방에서도 모두 나가요. 행사에 낸 신청서와 참가비 기록은 남아요. 운영진이 다시 넣을 수 있어요.',
       confirmLabel: '빠지기',
     );
     if (!confirmed) return;

@@ -18,7 +18,7 @@ export function NoticeForm({ clubId, old }: { clubId: string; old?: ClubNotice }
   }
   return (
     <ClubForm title={old ? "공지 고치기" : "공지 쓰기"} submit={old ? "고친 공지 저장하기" : "부원에게 공지 보내기"} dirty={title !== first.title || content !== first.content} ready={!!title.trim() && !!content.trim()} onSubmit={save}>
-      <p className={m.tip}>{old ? "고쳐도 알림을 다시 보내지 않아요." : "부원과 운영진에게만 보이고 알림이 가요."}</p>
+      <p className={m.tip}>{old ? "고쳐도 알림을 다시 보내지 않아요." : "부원과 운영진에게 보이고 알림이 가요."}</p>
       <TextField label="제목" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
       <label className={m.area}>내용<textarea rows={10} maxLength={2000} value={content} onChange={(e) => setContent(e.target.value)} /></label>
     </ClubForm>

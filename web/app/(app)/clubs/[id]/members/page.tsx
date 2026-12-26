@@ -26,7 +26,7 @@ export default function ClubMembersPage({ params }: { params: Promise<{ id: stri
   if (!found) return <ClubRowsSkeleton />;
   const { data: { managers, members }, managed, joined } = found;
   const leave = () => ask({
-    title: "동아리에서 빠질까요?", label: "빠지기", desc: managed ? "부원 명단에서만 빠지고 운영진은 그대로예요." : "이 동아리의 채팅방에서도 모두 나가요. 운영진이 다시 넣을 수 있어요.",
+    title: "동아리에서 빠질까요?", label: "빠지기", desc: managed ? "부원 명단에서만 빠지고 운영진은 그대로예요." : "이 동아리의 채팅방에서도 모두 나가요. 행사에 낸 신청서와 참가비 기록은 남아요. 운영진이 다시 넣을 수 있어요.",
     run: () => attempt(async () => { await removeClubMember(id, "me"); toast("부원에서 빠졌어요"); router.replace(`/clubs/${id}`); }),
   });
   return (

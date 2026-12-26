@@ -58,6 +58,9 @@ public class ClubEventRepository {
   public record Reminder(UUID eventId, String name, String place, Instant startsAt, UUID clubId, String hostName, UUID memberId) {
   }
 
+  public record PastForm(UUID id, String name, Instant startsAt) {
+  }
+
   /** past가 거짓이면 다가오는 행사를 가까운 것부터, 참이면 지난 행사를 최근 것부터 준다. memberId는 관리자가 보면 null이다 */
   public List<EventRow> findAll(UUID clubId, UUID memberId, boolean manager, boolean past, int limit, long offset) {
     return jdbcClient.sql(SELECT + VISIBLE + "AND (" + OVER + ") = :past ORDER BY e.starts_at " + (past ? "DESC" : "ASC")
@@ -192,6 +195,28 @@ public class ClubEventRepository {
         .update();
   }
 
+  public void deleteAnswer(UUID id, UUID memberId) {
+    jdbcClient.sql("DELETE FROM club_event_answer WHERE event_id = :id AND member_id = :memberId")
+        .param("id", id).param("memberId", memberId)
+        .update();
+  }
+
+  public boolean hasAttending(UUID id) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM club_event_answer WHERE event_id = :id AND attending)")
+        .param("id", id)
+        .query(Boolean.class).single();
+  }
+
+  /** 우리 동아리가 열었고 신청서에 질문이 있는 행사를 최근 것부터 준다 */
+  public List<PastForm> findPastForms(UUID clubId, int limit) {
+    return jdbcClient.sql("""
+            SELECT e.id, e.name, e.starts_at FROM club_event_form f JOIN club_event e ON e.id = f.event_id
+            JOIN club_event_club l ON l.event_id = e.id AND l.club_id = :clubId AND l.status = 'HOST'
+            WHERE jsonb_array_length(f.questions) > 0 ORDER BY e.starts_at DESC, e.id LIMIT :limit""")
+        .param("clubId", clubId).param("limit", limit)
+        .query(PastForm.class).list();
+  }
+
   public void markReminded(UUID id, UUID clubId, LocalDate today) {
     jdbcClient.sql("UPDATE club_event_club SET reminded_on = :today WHERE event_id = :id AND club_id = :clubId")
         .param("today", today).param("id", id).param("clubId", clubId)
@@ -208,11 +233,13 @@ public class ClubEventRepository {
     deleteOutsiders("a.event_id = :id", id);
   }
 
+  // 신청서로 받는 행사는 운영진이 나중에도 보므로 남긴다
   private void deleteOutsiders(String where, UUID id) {
     jdbcClient.sql("""
             DELETE FROM club_event_answer a WHERE %s AND NOT EXISTS (
               SELECT 1 FROM club_event_club l JOIN club_person p ON p.club_id = l.club_id
-              WHERE l.event_id = a.event_id AND p.member_id = a.member_id AND l.%s)""".formatted(where, JOINED))
+              WHERE l.event_id = a.event_id AND p.member_id = a.member_id AND l.%s)
+              AND NOT EXISTS (SELECT 1 FROM club_event_form f WHERE f.event_id = a.event_id)""".formatted(where, JOINED))
         .param("id", id)
         .update();
   }

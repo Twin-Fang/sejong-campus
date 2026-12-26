@@ -60,15 +60,24 @@ class QuestionDraft {
   }
 }
 
-/// 지원서의 질문을 만든다. 10개까지.
+/// 지원서와 참석 신청서의 질문을 만든다. 10개까지.
 class QuestionsField extends StatelessWidget {
-  const QuestionsField({super.key, required this.questions, required this.isLocked, required this.onChanged});
+  const QuestionsField({
+    super.key,
+    required this.questions,
+    required this.isLocked,
+    required this.onChanged,
+    this.isEvent = false,
+  });
 
   final List<QuestionDraft> questions;
 
   /// 바꿀 수 없으면 넣고 지우는 버튼을 숨긴다.
   final bool isLocked;
   final VoidCallback onChanged;
+
+  /// 행사의 참석 신청서면 사진도 받는다.
+  final bool isEvent;
 
   void _change(VoidCallback change) {
     change();
@@ -96,14 +105,17 @@ class QuestionsField extends StatelessWidget {
             ),
             AppTextField(
               label: '무엇을 물어볼까요?',
-              hint: '우리 동아리에 지원한 이유가 뭐예요?',
+              hint: isEvent ? '어떻게 갈까요?' : '우리 동아리에 지원한 이유가 뭐예요?',
               controller: question.content,
               maxLength: 100,
               onChanged: (_) => onChanged(),
             ),
             ChipField(
               label: '답하는 방법',
-              options: [for (final kind in RecruitQuestionKind.values) (kind, kind.label)],
+              options: [
+                for (final kind in RecruitQuestionKind.values)
+                  if (isEvent || kind != RecruitQuestionKind.photo) (kind, kind.label),
+              ],
               selected: question.kind,
               onSelect: (kind) => _change(() => question.kind = kind),
             ),

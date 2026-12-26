@@ -81,7 +81,7 @@ class _ClubManagersPageState extends ConsumerState<ClubManagersPage> with OneReq
 
   List<Widget> _content(ClubMembers people, MyClubs clubs) {
     final mine = clubs.gradeIn(widget.id);
-    if (mine == null) return const [ClubNote('운영진만 볼 수 있어요.')];
+    if (mine == null) return const [ClubNote('운영진이 되면 볼 수 있어요.')];
     final isPresident = mine == ClubGrade.president;
     return [
       for (final person in people.managers) ...[

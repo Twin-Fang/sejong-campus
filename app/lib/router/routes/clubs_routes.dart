@@ -7,6 +7,10 @@ import '../../features/club/presentation/club_service.dart';
 import '../../features/club/presentation/pages/club_activity_pages.dart';
 import '../../features/club/presentation/pages/club_apply_page.dart';
 import '../../features/club/presentation/pages/club_detail_page.dart';
+import '../../features/club/presentation/event_form_labels.dart' show PaymentFilter;
+import '../../features/club/presentation/pages/club_event_applicant_page.dart';
+import '../../features/club/presentation/pages/club_event_applicants_page.dart';
+import '../../features/club/presentation/pages/club_event_apply_page.dart';
 import '../../features/club/presentation/pages/club_event_form_page.dart';
 import '../../features/club/presentation/pages/club_event_page.dart';
 import '../../features/club/presentation/pages/club_guide_pages.dart';
@@ -82,6 +86,25 @@ List<RouteBase> clubRoutes(SessionStore session) {
     writing('/events/new', (id, _) => ClubEventFormPage(id: id)),
     route('/events/:itemId', (id, state) => ClubEventPage(id: id, eventId: state.pathParameters['itemId']!)),
     writing('/events/:itemId/edit', (id, state) => ClubEventFormPage(id: id, eventId: state.pathParameters['itemId'])),
+    writing(
+      '/events/:itemId/apply',
+      (id, state) => ClubEventApplyPage(id: id, eventId: state.pathParameters['itemId']!),
+    ),
+    route(
+      '/events/:itemId/applications',
+      (id, state) => ClubEventApplicantsPage(id: id, eventId: state.pathParameters['itemId']!),
+    ),
+    route(
+      '/events/:itemId/applications/:applicantId',
+      (id, state) => ClubEventApplicantPage(
+        // 다음 사람으로 바꿔 열 때 앞사람의 화면을 이어 쓰지 않는다
+        key: state.pageKey,
+        id: id,
+        eventId: state.pathParameters['itemId']!,
+        applicantId: state.pathParameters['applicantId']!,
+        filter: PaymentFilter.of(state.uri.queryParameters['state']),
+      ),
+    ),
     route('/polls', (id, _) => ClubPollsPage(id: id)),
     writing('/polls/new', (id, _) => ClubPollFormPage(id: id)),
     route('/polls/:itemId', (id, state) => ClubPollPage(id: id, pollId: state.pathParameters['itemId']!)),

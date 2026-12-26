@@ -1,5 +1,6 @@
 import '../../../auth/domain/entities/avatar.dart';
 import '../../domain/entities/club_activity.dart';
+import 'club_event_form_model.dart';
 import 'club_model.dart';
 
 const _taskTypes = {
@@ -53,6 +54,8 @@ ClubAttendee _attendeeFromJson(Map<String, dynamic> json) =>
 /// 서버의 ClubEventResponse.
 ClubEvent clubEventFromJson(Map<String, dynamic> json) {
   final counts = json['counts'] as Map<String, dynamic>?, people = json['people'] as Map<String, dynamic>?;
+  final form = json['form'] as Map<String, dynamic>?, review = json['review'] as Map<String, dynamic>?;
+  final application = json['myApplication'] as Map<String, dynamic>?;
   return ClubEvent(
     id: json['id'] as String,
     name: json['name'] as String,
@@ -86,6 +89,11 @@ ClubEvent clubEventFromJson(Map<String, dynamic> json) {
             absent: _list(people['absent'], _attendeeFromJson),
             unanswered: _list(people['unanswered'], _attendeeFromJson),
           ),
+    form: form == null ? null : clubEventFormFromJson(form),
+    myApplication: application == null ? null : myEventApplicationFromJson(application),
+    review: review == null
+        ? null
+        : (applied: review['applied'] as int, waiting: review['waiting'] as int, locked: review['locked'] as bool),
   );
 }
 
@@ -152,6 +160,7 @@ Map<String, dynamic> eventJson(ClubEventDraft draft) => {
   'description': filled(draft.description),
   'answerable': draft.answerable,
   'answerUntil': _instant(draft.answerUntil),
+  'form': eventFormJson(draft.form),
 };
 
 /// 서버의 ClubPollRequest.

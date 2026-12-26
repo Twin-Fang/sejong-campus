@@ -45,6 +45,8 @@ class ClubForm extends StatefulWidget {
     this.isReady = true,
     this.leaveTitle = '저장하지 않고 나갈까요?',
     this.leaveMessage = '적은 내용이 사라져요.',
+    this.onBack,
+    this.onNext,
   });
 
   final String title;
@@ -58,6 +60,12 @@ class ClubForm extends StatefulWidget {
 
   /// 끝나면 [doneMessage]를 알리고, 돌려준 주소로 바꾼다. null이면 앞 화면으로 돌아간다.
   final Future<String?> Function() onSubmit;
+
+  /// 여러 화면으로 나뉜 폼의 앞 화면. 없으면 이 화면에서 나간다.
+  final VoidCallback? onBack;
+
+  /// 여러 화면으로 나뉜 폼의 다음 화면. 있으면 [onSubmit]으로 보내지 않는다.
+  final VoidCallback? onNext;
 
   @override
   State<ClubForm> createState() => _ClubFormState();
@@ -97,7 +105,7 @@ class _ClubFormState extends State<ClubForm> {
     return BackScaffold(
       title: widget.title,
       // 적은 것이 없으면 밀어서 뒤로 가는 기본 동작을 그대로 쓴다
-      onBack: widget.isDirty || _sending ? _leave : null,
+      onBack: _sending ? _leave : widget.onBack ?? (widget.isDirty ? _leave : null),
       body: Column(
         children: [
           Expanded(
@@ -115,7 +123,7 @@ class _ClubFormState extends State<ClubForm> {
             padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
             child: AppButton(
               label: _sending ? '보내고 있어요' : widget.submitLabel,
-              onPressed: _sending || !widget.isReady ? null : _submit,
+              onPressed: _sending || !widget.isReady ? null : widget.onNext ?? _submit,
             ),
           ),
         ],

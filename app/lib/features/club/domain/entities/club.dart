@@ -63,7 +63,10 @@ enum RecruitQuestionKind {
   shortText('짧은 글', 'SHORT_TEXT'),
   longText('긴 글', 'LONG_TEXT'),
   singleChoice('하나 고르기', 'SINGLE_CHOICE'),
-  multipleChoice('여러 개 고르기', 'MULTIPLE_CHOICE');
+  multipleChoice('여러 개 고르기', 'MULTIPLE_CHOICE'),
+
+  /// 행사의 참석 신청서에만 쓰고, 답은 올린 파일의 id다.
+  photo('사진 올리기', 'PHOTO');
 
   const RecruitQuestionKind(this.label, this.code);
 
@@ -75,7 +78,7 @@ enum RecruitQuestionKind {
   bool get isChoice => this == singleChoice || this == multipleChoice;
 }
 
-/// 지원서의 질문. [options]는 고르는 질문에만 있다. 새로 만드는 질문은 [id]가 비어 있다.
+/// 지원서와 참석 신청서의 질문. [options]는 고르는 질문에만 있다. 새로 만드는 질문은 [id]가 비어 있다.
 typedef RecruitQuestion = ({String id, String content, RecruitQuestionKind kind, List<String> options, bool required});
 
 enum RecruitStatus { upcoming, open, closed }

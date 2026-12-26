@@ -61,6 +61,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       courseConnectionProvider,
       courseDeadlinesProvider,
       todoDayProvider,
+      missionsProvider,
     ]) {
       ref.invalidate(provider);
     }

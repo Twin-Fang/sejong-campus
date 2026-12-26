@@ -5,9 +5,6 @@ import com.twinfang.sejongcampus.club.application.dto.response.MyRecruitResponse
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitFormResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitFormResponse.Applicant;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitFormResponse.MyApplication;
-import com.twinfang.sejongcampus.club.core.RecruitAnswer;
-import com.twinfang.sejongcampus.club.core.RecruitQuestion;
-import com.twinfang.sejongcampus.club.core.RecruitQuestionKind;
 import com.twinfang.sejongcampus.club.core.RecruitStatus;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubPost;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubRecruitApplication;
@@ -23,11 +20,8 @@ import com.twinfang.sejongcampus.notification.application.service.GroupNotificat
 import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -84,7 +78,7 @@ public class ClubRecruitService {
     if (applicationRepository.findByPostIdAndMemberId(postId, memberId).isPresent()) {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_APPLIED);
     }
-    UUID id = applicationRepository.save(new ClubRecruitApplication(postId, memberId, check(post, request))).getId();
+    UUID id = applicationRepository.save(new ClubRecruitApplication(postId, memberId, RecruitAnswers.check(post.getApplyQuestions(), request.toAnswers()))).getId();
     // 글마다 하루 한 번만 알리도록 key에 날짜를 넣는다
     eventPublisher.publishEvent(new GroupNotificationRequested(clubMemberRepository.findManagers(clubId).stream().map(Manager::memberId).toList(),
         NotificationKind.CLUB_RECRUIT_APPLIED, "CLUB_RECRUIT_APPLIED:" + postId + ":" + LocalDate.now(ClubTimes.SEOUL),
@@ -94,7 +88,7 @@ public class ClubRecruitService {
 
   public void edit(UUID clubId, UUID postId, UUID memberId, RecruitApplicationRequest request) {
     ClubPost post = lockOpen(clubId, postId);
-    findUnsent(postId, memberId).submit(check(post, request));
+    findUnsent(postId, memberId).submit(RecruitAnswers.check(post.getApplyQuestions(), request.toAnswers()));
   }
 
   /** 관리자가 숨긴 글이어도 마감 전이면 취소할 수 있다 */
@@ -129,38 +123,6 @@ public class ClubRecruitService {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_RESULT_SENT);
     }
     return application;
-  }
-
-  /** 질문에 맞는 답인지 확인하고, 저장할 답을 질문 순서로 준다 */
-  private List<RecruitAnswer> check(ClubPost post, RecruitApplicationRequest request) {
-    Map<UUID, RecruitAnswer> answers = request.toAnswers().stream()
-        .collect(Collectors.toMap(RecruitAnswer::questionId, Function.identity(), (first, second) -> second));
-    List<RecruitQuestion> questions = post.getApplyQuestions();
-    if (!questions.stream().map(RecruitQuestion::id).toList().containsAll(answers.keySet())) {
-      throw new CustomException(ErrorCode.CLUB_RECRUIT_CHANGED);
-    }
-    questions.forEach(question -> check(question, answers.get(question.id())));
-    return questions.stream().map(RecruitQuestion::id).filter(answers::containsKey).map(answers::get).toList();
-  }
-
-  private void check(RecruitQuestion question, RecruitAnswer answer) {
-    if (answer == null) {
-      if (question.required()) {
-        throw invalid(question, "에 꼭 답해 주세요.");
-      }
-      return;
-    }
-    if (question.kind() != RecruitQuestionKind.MULTIPLE_CHOICE && answer.values().size() > 1) {
-      throw invalid(question, "은 답을 하나만 보내 주세요.");
-    }
-    if (question.kind().isChoice() ? !question.options().containsAll(answer.values())
-        : answer.values().getFirst().length() > question.kind().getMaxLength()) {
-      throw invalid(question, question.kind().isChoice() ? "은 보기에서 골라 주세요." : "은 %,d자까지 쓸 수 있어요.".formatted(question.kind().getMaxLength()));
-    }
-  }
-
-  private CustomException invalid(RecruitQuestion question, String message) {
-    return new CustomException(ErrorCode.INVALID_REQUEST, "'%s' 질문%s".formatted(question.content(), message));
   }
 
   private RecruitStatus statusOf(ClubPost post) {

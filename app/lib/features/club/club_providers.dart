@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/dio_provider.dart';
 import 'data/datasources/club_remote_data_source.dart';
 import 'data/repositories/club_activity_repository_impl.dart';
+import 'data/repositories/club_event_form_repository_impl.dart';
 import 'data/repositories/club_office_repository_impl.dart';
 import 'data/repositories/club_repository_impl.dart';
 import 'domain/repositories/club_activity_repository.dart';
+import 'domain/repositories/club_event_form_repository.dart';
 import 'domain/repositories/club_office_repository.dart';
 import 'domain/repositories/club_repository.dart';
 
@@ -16,6 +18,10 @@ final clubRepositoryProvider = Provider<ClubRepository>(
 
 final clubActivityRepositoryProvider = Provider<ClubActivityRepository>(
   (ref) => ClubActivityRepositoryImpl(ClubRemoteDataSource(ref.watch(dioProvider))),
+);
+
+final clubEventFormRepositoryProvider = Provider<ClubEventFormRepository>(
+  (ref) => ClubEventFormRepositoryImpl(ClubRemoteDataSource(ref.watch(dioProvider))),
 );
 
 final clubOfficeRepositoryProvider = Provider<ClubOfficeRepository>(
