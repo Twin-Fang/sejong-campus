@@ -13,17 +13,19 @@ import '../../../event/event_providers.dart';
 import '../../../event/presentation/widgets/community_events.dart';
 import '../../../feed/presentation/providers/feed_data_providers.dart';
 import '../../../feed/presentation/widgets/story_row.dart';
+import '../../../gather/presentation/providers/gather_data_providers.dart';
 import '../../../intro/presentation/widgets/guest_view.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../community_tab.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/home_clubs.dart';
+import '../widgets/home_gather.dart';
 import '../widgets/home_market.dart';
 import '../widgets/home_part.dart';
 import '../widgets/home_photos.dart';
 import '../widgets/home_posts.dart';
 
-/// 커뮤니티의 첫 화면. 스토리와 새 사진, 글, 행사, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
+/// 커뮤니티의 첫 화면. 스토리와 새 사진, 글, 같이 하기, 행사, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
 /// 글과 장터는 로그인하고 이용에 동의해야 보이고, 동아리는 언제나 보인다.
 class CommunityHomePage extends ConsumerWidget {
   const CommunityHomePage({super.key});
@@ -47,6 +49,7 @@ class CommunityHomePage extends ConsumerWidget {
               ref.read(recentPostsProvider.future),
               ref.read(storiesProvider.future),
               ref.read(feedListProvider(feedQuery).notifier).refresh(),
+              ref.read(homeGatheringsProvider.future),
               ref.read(communityMarketProvider.future),
             ],
           ])
@@ -59,6 +62,7 @@ class CommunityHomePage extends ConsumerWidget {
         padding: EdgeInsets.only(bottom: AppSpace.s20 + MediaQuery.paddingOf(context).bottom),
         children: [
           if (loggedIn) const _Top() else const _Welcome(),
+          if (consented) ...const [SectionGap(), CommunityGather()],
           if (loggedIn) ...const [SectionGap(), CommunityEvents()],
           const SectionGap(),
           CommunityClubs(guest: !loggedIn),
@@ -77,6 +81,7 @@ void refreshCommunityHome(WidgetRef ref) {
     ..invalidate(recentPostsProvider)
     ..invalidate(storiesProvider)
     ..invalidate(communityHeadProvider)
+    ..invalidate(homeGatheringsProvider)
     ..invalidate(clubListProvider)
     ..invalidate(eventsProvider)
     ..invalidate(communityMarketProvider);

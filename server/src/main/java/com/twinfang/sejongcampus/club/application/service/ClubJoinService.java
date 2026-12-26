@@ -13,6 +13,7 @@ import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.notification.application.service.GroupNotificationRequested;
 import com.twinfang.sejongcampus.notification.core.NotificationKind;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -27,7 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ClubJoinService {
 
-  private static final String DEFAULT_REJECT_REASON = "관심을 보내 줘서 고마워요. 다음에 함께할 수 있으면 좋겠어요.";
+  // 사용자가 정한 글이라 화면의 다른 글과 말투가 다르다
+  private static final String DEFAULT_REJECT_REASON = "관심을 가지고 지원해 주셔서 감사합니다. 아쉽게도 이번에는 함께하기 어렵게 되었습니다. "
+      + "귀한 시간을 내어 지원해 주신 점 다시 한번 감사드리며, 앞으로의 활동을 응원하겠습니다.";
 
   private final ClubAccess clubAccess;
   private final ClubMemberRepository clubMemberRepository;
@@ -135,8 +138,11 @@ public class ClubJoinService {
 
   private ClubInvitationResponse toInvitation(UUID clubId, UUID memberId) {
     MyRequest request = requestRepository.find(clubId, memberId).orElse(null);
+    boolean accepting = clubMemberRepository.isAcceptingJoinRequests(clubId);
+    // 초대 링크가 없으면 때가 돼도 받지 않는다
+    Instant opensAt = accepting || clubMemberRepository.findInviteCode(clubId).isEmpty() ? null : clubMemberRepository.getJoinState(clubId).changesAt();
     return new ClubInvitationResponse(clubId, clubMemberRepository.getClubName(clubId), clubImages.find(FilePurpose.CLUB_LOGO, List.of(clubId)).get(clubId),
-        clubAccess.isMember(clubId, memberId), clubMemberRepository.isAcceptingJoinRequests(clubId), request);
+        clubAccess.isMember(clubId, memberId), accepting, opensAt, request);
   }
 
   private void requireRequest(UUID clubId, UUID memberId) {

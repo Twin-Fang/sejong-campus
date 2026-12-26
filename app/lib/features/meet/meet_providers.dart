@@ -34,8 +34,16 @@ final meetInvitationProvider = FutureProvider.autoDispose.family<MeetInvitation,
   return ref.watch(meetRepositoryProvider).getInvitation(code);
 });
 
-/// 초대 링크를 보낼 수 있는 내 팀 채팅방.
-final meetTeamRoomsProvider = FutureProvider.autoDispose<List<ChatRoom>>((ref) {
+/// 초대 링크를 보낼 수 있는 내 팀 채팅방과 같이 하기의 방.
+final meetTeamRoomsProvider = FutureProvider.autoDispose<List<ChatRoom>>((ref) async {
   ref.watch(sessionTokenProvider);
-  return ref.watch(chatRepositoryProvider).getRooms(ChatDomain.team);
+  final repository = ref.watch(chatRepositoryProvider);
+  final found = await Future.wait([
+    for (final domain in const [ChatDomain.team, ChatDomain.gather]) repository.getRooms(domain),
+  ]);
+  return [
+    for (final rooms in found)
+      for (final room in rooms)
+        if (!room.closed) room,
+  ];
 });

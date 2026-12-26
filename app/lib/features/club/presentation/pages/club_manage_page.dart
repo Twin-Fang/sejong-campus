@@ -34,7 +34,7 @@ const _menu = [
   (path: 'notices', icon: _bellPath, label: '공지', about: '누가 읽었는지 봐요'),
   (path: 'events', icon: _calendarPath, label: '행사', about: '참석을 받고 다른 동아리를 초대해요'),
   (path: 'polls', icon: _barsPath, label: '투표', about: '부원의 의견을 모아요'),
-  (path: 'manage/recruits', icon: _flagPath, label: '모집과 지원서', about: '모집 글을 쓰고 지원서를 봐요'),
+  (path: 'manage/recruits', icon: _flagPath, label: '모집과 지원서', about: '모집 글과 지원서를 봐요'),
   (path: 'manage/managers', icon: _peoplePath, label: '운영진', about: '회장, 부회장, 운영진을 봐요'),
   (path: _guides, icon: _bellPath, label: '세종캠퍼스 안내', about: '세종캠퍼스가 보낸 안내를 다시 봐요'),
   (path: 'manage/invite', icon: _linkPath, label: '초대 링크', about: '링크로 가입 신청을 받아요'),

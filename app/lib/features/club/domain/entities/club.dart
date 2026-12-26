@@ -31,7 +31,7 @@ enum ClubPostType { recruit, news }
 
 /// 운영진의 권한. 뒤로 갈수록 할 수 있는 일이 많다.
 enum ClubGrade {
-  staff('운영진', 'STAFF', '명부, 공지, 행사, 투표, 모집을 관리해요'),
+  staff('운영진', 'STAFF', '명부, 공지, 행사, 투표, 지원서를 관리해요'),
   vicePresident('부회장', 'VICE_PRESIDENT', '운영진을 정하고 뺄 수 있어요'),
   president('회장', 'PRESIDENT', '모든 일을 할 수 있어요');
 
@@ -93,12 +93,6 @@ class RecruitPeriod {
   final String? startsTime;
   final DateTime? endsOn;
   final String? endsTime;
-
-  /// 지원할 수 있는 마지막 날. 0시에 마감하면 그 전날이다.
-  DateTime? get lastDay => switch (endsOn) {
-    final day? when endsTime == '00:00' => DateTime(day.year, day.month, day.day - 1),
-    final day => day,
-  };
 
   /// 시작과 마감을 견줄 때 쓰는 글.
   String get startKey => '${startsOn.toIso8601String().substring(0, 10)} ${startsTime ?? '00:00'}';

@@ -11,6 +11,12 @@ import '../../features/feed/presentation/pages/feed_post_page.dart';
 import '../../features/feed/presentation/pages/story_form_page.dart';
 import '../../features/feed/presentation/pages/story_page.dart';
 import '../../features/feed/presentation/photo_tools.dart';
+import '../../features/gather/domain/entities/gathering.dart';
+import '../../features/gather/presentation/pages/apply_page.dart';
+import '../../features/gather/presentation/pages/gather_form_page.dart';
+import '../../features/gather/presentation/pages/gather_page.dart';
+import '../../features/gather/presentation/pages/gathering_page.dart';
+import '../../features/gather/presentation/pages/pick_page.dart';
 import '../../features/intro/presentation/widgets/guest_view.dart';
 import '../member_page.dart';
 
@@ -19,7 +25,11 @@ List<RouteBase> communityRoutes(SessionStore session) => [
   // 글 id보다 먼저 두어야 내 활동과 글쓰기가 글로 읽히지 않는다
   GoRoute(
     path: '/community/activity',
-    builder: (_, _) => memberPage(session, GuestTab.community, const CommunityActivityPage()),
+    builder: (_, state) => memberPage(
+      session,
+      GuestTab.community,
+      CommunityActivityPage(tab: ActivityTab.of(state.uri.queryParameters['tab'])),
+    ),
   ),
   GoRoute(path: '/community/notifications', redirect: (_, _) => '/community/activity'),
   GoRoute(
@@ -28,6 +38,46 @@ List<RouteBase> communityRoutes(SessionStore session) => [
       final query = state.uri.queryParameters;
       return memberPage(session, GuestTab.community, PostFormPage(space: query['space'], boardId: query['board']));
     },
+  ),
+  // 같이 하기의 글은 서버(GatherNotifier)가 알림에 넣는 주소다
+  GoRoute(
+    path: '/community/gather',
+    builder: (_, state) => memberPage(
+      session,
+      GuestTab.gather,
+      GatherPage(key: state.pageKey, type: GatherType.of(state.uri.queryParameters['type'])),
+    ),
+  ),
+  GoRoute(
+    path: '/community/gather/write',
+    builder: (_, state) {
+      final query = state.uri.queryParameters;
+      return memberPage(
+        session,
+        GuestTab.gather,
+        GatherFormPage(
+          type: GatherType.of(query['type']),
+          title: query['title'],
+          until: DateTime.tryParse(query['until'] ?? ''),
+        ),
+      );
+    },
+  ),
+  GoRoute(
+    path: '/community/gather/:id',
+    builder: (_, state) => memberPage(session, GuestTab.gather, GatheringPage(id: state.pathParameters['id']!)),
+  ),
+  GoRoute(
+    path: '/community/gather/:id/apply',
+    builder: (_, state) => memberPage(session, GuestTab.gather, ApplyPage(id: state.pathParameters['id']!)),
+  ),
+  GoRoute(
+    path: '/community/gather/:id/pick',
+    builder: (_, state) => memberPage(session, GuestTab.gather, PickPage(id: state.pathParameters['id']!)),
+  ),
+  GoRoute(
+    path: '/community/gather/:id/edit',
+    builder: (_, state) => memberPage(session, GuestTab.gather, GatherEditPage(id: state.pathParameters['id']!)),
   ),
   GoRoute(
     path: '/community/feed/new',

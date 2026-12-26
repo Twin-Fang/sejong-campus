@@ -127,8 +127,9 @@ typedef MyRecruit = ({
   RecruitDecision? result,
 });
 
-/// 초대 링크. 없으면 [path]가 null이다. [isEnded]는 모집이 끝나서 가입 신청 받기가 저절로 꺼졌는지다.
-typedef ClubInvite = ({String? path, bool isAccepting, bool isEnded});
+/// 초대 링크. 없으면 [path]가 null이다. [isEnded]는 열린 모집이 없어서 가입 신청 받기가 저절로 꺼졌는지,
+/// [changesAt]은 모집에 맞춰 저절로 켜지거나 꺼질 때다.
+typedef ClubInvite = ({String? path, bool isAccepting, bool isEnded, DateTime? changesAt});
 
 typedef ClubJoinRequest = ({String id, String studentId, String name, String? major, DateTime requestedAt});
 

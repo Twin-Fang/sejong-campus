@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../gather/presentation/gather_labels.dart' show contestGatherPath;
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
@@ -54,8 +55,11 @@ class _OutsideListState extends ConsumerState<OutsideList> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Pick(pick: rows.first, first: true),
-                for (final pick in _more ? rest : rest.take(2)) ...[const Divider(), _Pick(pick: pick)],
+                _Pick(pick: rows.first, first: true, isContest: kind == PickKind.contest),
+                for (final pick in _more ? rest : rest.take(2)) ...[
+                  const Divider(),
+                  _Pick(pick: pick, isContest: kind == PickKind.contest),
+                ],
                 if (!_more && rest.length > 2)
                   AppButton(
                     label: '${rest.length - 2}개 더 보기',
@@ -72,9 +76,12 @@ class _OutsideListState extends ConsumerState<OutsideList> {
 }
 
 class _Pick extends StatelessWidget {
-  const _Pick({required this.pick, this.first = false});
+  const _Pick({required this.pick, required this.isContest, this.first = false});
 
   final ContestPick pick;
+
+  /// 공모전이면 제목과 마감을 채운 모집 글로 이어진다.
+  final bool isContest;
   final bool first;
 
   @override
@@ -111,6 +118,12 @@ class _Pick extends StatelessWidget {
             alignment: MainAxisAlignment.spaceBetween,
             children: [
               AppLinkButton(label: '자세히 보기', arrow: true, onPressed: () => context.push('/notices/${notice.id}')),
+              if (isContest && left != null && left >= 0)
+                AppLinkButton(
+                  label: '같이 나갈 사람 찾기',
+                  arrow: true,
+                  onPressed: () => context.push(contestGatherPath(notice.title, end)),
+                ),
               SaveButton(notice: notice),
             ],
           ),

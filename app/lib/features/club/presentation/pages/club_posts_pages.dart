@@ -24,7 +24,9 @@ class ClubRecruitsPage extends StatelessWidget {
     title: '모집과 지원서',
     what: '동아리를',
     provider: managedClubProvider(id),
-    builder: (club, _) => [_PostList(club: club, type: ClubPostType.recruit)],
+    builder: (club, mine) => [
+      _PostList(club: club, type: ClubPostType.recruit, isLeader: mine.gradeIn(id) != ClubGrade.staff),
+    ],
   );
 }
 
@@ -53,10 +55,13 @@ class ClubPublicPage extends StatelessWidget {
 }
 
 class _PostList extends ConsumerWidget {
-  const _PostList({required this.club, required this.type});
+  const _PostList({required this.club, required this.type, this.isLeader = true});
 
   final Club club;
   final ClubPostType type;
+
+  /// 모집 글은 회장과 부회장만 쓰고 지운다.
+  final bool isLeader;
 
   Future<void> _delete(BuildContext context, WidgetRef ref, ClubPost post) async {
     if (!await showConfirmDialog(context, title: '이 글을 지울까요?', message: '지우면 되돌릴 수 없어요.', confirmLabel: '지우기')) return;
@@ -94,10 +99,13 @@ class _PostList extends ConsumerWidget {
           ClubButtons([
             if (post.applyType == ClubApplyType.inApp) ('지원서 보기', () => context.push('$base/recruits/${post.id}')),
             ('고치기', () => context.push('$base/posts/${post.id}')),
-            ('지우기', () => _delete(context, ref, post)),
+            if (isLeader) ('지우기', () => _delete(context, ref, post)),
           ]),
         ],
-        ClubButtons([(write, () => context.push('$base/posts/new?type=${type.name}'))]),
+        if (isLeader)
+          ClubButtons([(write, () => context.push('$base/posts/new?type=${type.name}'))])
+        else
+          const ClubNote('모집 글은 회장과 부회장이 쓰고 지울 수 있어요.'),
       ],
     );
   }
