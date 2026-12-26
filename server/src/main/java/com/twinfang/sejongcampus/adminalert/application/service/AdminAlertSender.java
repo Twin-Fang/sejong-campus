@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.adminalert.infrastructure.client.AdminMailer;
 import com.twinfang.sejongcampus.adminalert.infrastructure.entity.AlertContact;
 import com.twinfang.sejongcampus.adminalert.infrastructure.repository.AlertContactRepository;
 import com.twinfang.sejongcampus.adminalert.infrastructure.repository.AlertCooldownRepository;
+import com.twinfang.sejongcampus.appadmin.infrastructure.repository.AppAdminRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.notification.application.service.NotificationSender;
 import com.twinfang.sejongcampus.notification.core.NotificationDomain;
@@ -33,6 +34,7 @@ public class AdminAlertSender {
   private final AlertCooldownRepository alertCooldownRepository;
   private final AdminMailer adminMailer;
   private final MemberRepository memberRepository;
+  private final AppAdminRepository appAdminRepository;
   private final NotificationSender notificationSender;
 
   @Value("${app.web.allowed-origins}")
@@ -41,7 +43,7 @@ public class AdminAlertSender {
   /** 급한 일. 같은 key는 1시간에 한 번만 보내고, 그동안 넘긴 횟수를 다음 알림에 적는다 */
   public void sendUrgent(String key, AdminAlert alert) {
     alertCooldownRepository.claim(key, COOLDOWN).ifPresent(skipped -> send(skipped == 0 ? alert
-        : new AdminAlert(alert.title(), alert.body() + "\n지난 알림 뒤로 %d번 더 있었어요.".formatted(skipped), alert.path())));
+        : new AdminAlert(alert.title(), alert.body() + "\n지난 알림 뒤로 %d번 더 있었어요.".formatted(skipped), alert.path(), alert.appPath())));
   }
 
   public void send(AdminAlert alert) {
@@ -77,11 +79,12 @@ public class AdminAlertSender {
     }
   }
 
-  // 관리자 화면은 웹에만 있어 path를 넣지 않고 알림 상세에서 내용을 보게 한다
+  // 앱에 관리 화면이 없는 사람에게는 path를 넣지 않아 알림함에서 내용만 보게 한다
   private int push(String studentId, AdminAlert alert) {
     return memberRepository.findByStudentIdAndConsentedAtIsNotNull(studentId)
         .map(member -> notificationSender.send(member.getId(), NotificationMessage.of(NotificationDomain.SERVICE,
-            "ADMIN_ALERT:" + UUID.randomUUID(), "[관리자] " + alert.title(), alert.body(), null)))
+            "ADMIN_ALERT:" + UUID.randomUUID(), "[관리자] " + alert.title(), alert.body(),
+            appAdminRepository.findName(member.getId()).isPresent() ? alert.appPath() : null)))
         .orElse(0);
   }
 }

@@ -178,10 +178,13 @@ public class SearchService {
 
   // 크레딧은 쌓이므로 학생마다 쓰는 양과 별개로 하루 AI 비용을 막는다. 두 답변을 만든 질문은 두 번으로 센다
   private boolean isOverDailyAnswers() {
+    return countAnswersToday() >= settingService.getInt(SettingDefinition.CHAT_DAILY_ANSWERS);
+  }
+
+  public long countAnswersToday() {
     Instant today = LocalDate.now(SEOUL).atStartOfDay(SEOUL).toInstant();
     return questionHistoryRepository.countByCreatedAtGreaterThanEqual(today)
-        + answerComparisonRepository.countByCreatedAtGreaterThanEqual(today)
-        >= settingService.getInt(SettingDefinition.CHAT_DAILY_ANSWERS);
+        + answerComparisonRepository.countByCreatedAtGreaterThanEqual(today);
   }
 
   // AI가 고르지 않는 목록이라 마감된 공지를 뒤로 보낸다

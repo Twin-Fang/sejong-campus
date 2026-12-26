@@ -58,6 +58,17 @@ public class AdminShowcaseService {
         ads.getOrDefault(showcase.getId(), List.of())));
   }
 
+  /** 처리 전인 신청을 승인하거나 돌려보내는 것만 한다. 이미 공개한 것을 내리는 일은 웹에서 한다 */
+  public AdminShowcaseResponse handleApplication(UUID id, ShowcaseStatusRequest request, String adminName) {
+    if (request.status() != ShowcaseStatus.APPROVED && request.status() != ShowcaseStatus.REJECTED) {
+      throw new CustomException(ErrorCode.APP_ADMIN_WEB_ONLY);
+    }
+    if (showcaseRepository.findById(id).orElseThrow(this::notFound).getStatus() != ShowcaseStatus.PENDING) {
+      throw new CustomException(ErrorCode.SHOWCASE_CHANGED);
+    }
+    return changeStatus(id, request, adminName);
+  }
+
   public AdminShowcaseResponse changeStatus(UUID id, ShowcaseStatusRequest request, String adminName) {
     Showcase showcase = showcaseRepository.findById(id).orElseThrow(this::notFound);
     if (showcase.getVersion() != request.version()) {

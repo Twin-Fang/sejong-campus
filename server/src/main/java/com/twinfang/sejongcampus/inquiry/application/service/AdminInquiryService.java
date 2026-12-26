@@ -50,6 +50,12 @@ public class AdminInquiryService {
   }
 
   @Transactional(readOnly = true)
+  public AdminInquiryResponse getInquiry(UUID id) {
+    Inquiry inquiry = inquiryRepository.findById(id).orElseThrow(this::notFound);
+    return toResponse(inquiry, memberRepository.findById(inquiry.getMemberId()).orElseThrow(this::notFound));
+  }
+
+  @Transactional(readOnly = true)
   public List<InquiryCountResponse> getCounts() {
     return inquiryRepository.countPending();
   }
@@ -80,6 +86,10 @@ public class AdminInquiryService {
     inquiryRepository.flush();
     Member member = memberRepository.findById(inquiry.getMemberId()).orElseThrow(this::notFound);
     adminActionRepository.insert(adminName, action, member.getStudentId(), inquiry.getType().getLabel());
+    return toResponse(inquiry, member);
+  }
+
+  private AdminInquiryResponse toResponse(Inquiry inquiry, Member member) {
     return AdminInquiryResponse.of(inquiry, inquiryImages.withImages(inquiry), member);
   }
 
