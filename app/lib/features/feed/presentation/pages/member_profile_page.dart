@@ -31,6 +31,7 @@ import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../me/presentation/providers/me_open_provider.dart';
 import '../../../me/presentation/widgets/me_view.dart';
+import '../../../official/presentation/widgets/my_officials_row.dart';
 import '../../domain/entities/feed_profile.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_providers.dart';
@@ -140,7 +141,7 @@ class _ProfileState extends ConsumerState<_Profile> {
     );
     if (blocks == null || !mounted) return;
     if (!blocks) return _removeFriend(profile);
-    await blockStudent(context, ref, widget.memberId, () => _repository.blockMember(widget.memberId), _leave);
+    await blockAuthor(context, ref, widget.memberId, () => _repository.blockMember(widget.memberId), _leave);
   }
 
   @override
@@ -203,6 +204,7 @@ class _ProfileState extends ConsumerState<_Profile> {
                 children: [for (final button in _buttons(profile)) Expanded(child: button)],
               ),
             ),
+            if (profile.mine) const MyOfficialsRow(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
               child: AppLineTabs(
@@ -220,7 +222,12 @@ class _ProfileState extends ConsumerState<_Profile> {
         if (_tab == _Tab.about)
           SliverToBoxAdapter(child: _about(profile, introduction))
         else
-          PhotoGrid(key: ValueKey(_query), query: _query, memberId: widget.memberId, empty: _empty(profile)),
+          PhotoGrid(
+            key: ValueKey(_query),
+            query: _query,
+            behind: '/members/${widget.memberId}',
+            empty: _empty(profile),
+          ),
         if (_tab == _Tab.photos && !profile.mine && profile.relation != FriendRelation.friend && profile.postCount > 0)
           SliverToBoxAdapter(
             child: Padding(

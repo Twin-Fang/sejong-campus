@@ -27,7 +27,14 @@ abstract interface class FeedRepository {
   /// 글에 붙이려고 먼저 올린다. 붙이지 않은 사진은 서버가 하루 뒤에 지운다. 사진의 id를 돌려준다.
   Future<String> uploadPhoto(Uint8List bytes, {required bool story});
 
-  Future<void> createPost(List<String> photoIds, String content, FeedRatio ratio, FeedAudience audience);
+  /// [accountId]가 있으면 그 단체의 이름으로 올린다. 댓글과 스토리도 같다.
+  Future<void> createPost(
+    List<String> photoIds,
+    String content,
+    FeedRatio ratio,
+    FeedAudience audience, {
+    String? accountId,
+  });
 
   Future<void> updatePost(String id, String content, FeedAudience audience);
 
@@ -38,14 +45,14 @@ abstract interface class FeedRepository {
   Future<List<FeedComment>> getComments(String postId);
 
   /// [parentId]가 있으면 그 댓글의 답글이다.
-  Future<void> createComment(String postId, String content, {String? parentId});
+  Future<void> createComment(String postId, String content, {String? parentId, String? accountId});
 
   Future<void> updateComment(String id, String content);
 
   /// 내 것이 먼저, 다음은 안 본 것부터 온다.
   Future<List<StoryGroup>> getStories();
 
-  Future<void> createStory(String photoId, String content, FeedAudience audience);
+  Future<void> createStory(String photoId, String content, FeedAudience audience, {String? accountId});
 
   Future<void> viewStory(String id);
 

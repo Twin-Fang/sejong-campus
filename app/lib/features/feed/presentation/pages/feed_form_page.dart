@@ -24,6 +24,10 @@ import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../community/presentation/widgets/pending_view.dart';
 import '../../../community/presentation/widgets/write_buttons.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
+import '../../../club/presentation/widgets/club_parts.dart' show ClubTapRow;
+import '../../../official/domain/entities/official.dart';
+import '../../../official/presentation/providers/official_data_providers.dart';
+import '../../../official/presentation/widgets/writer_picker.dart';
 import '../../domain/entities/feed_post.dart';
 import '../../feed_providers.dart';
 import '../feed_labels.dart';
@@ -43,34 +47,45 @@ const _thumbSize = 64.0;
 
 /// 피드에 올리기: 고른 사진을 자르고, 글과 보일 사람을 정한다.
 class FeedFormPage extends StatelessWidget {
-  const FeedFormPage({super.key, required this.photos});
+  const FeedFormPage({super.key, required this.picked});
 
-  /// 주소로 바로 열었으면 비어 있다.
-  final List<PhotoDraft> photos;
+  /// 주소로 바로 열었으면 사진이 없다.
+  final PickedUpload picked;
 
   @override
   Widget build(BuildContext context) => CommunityGate(
     frame: (body) => BackScaffold(title: '피드에 올리기', body: body),
-    builder: (_) => _Form(photos),
+    builder: (_) => _Form(picked),
   );
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form(this.photos);
+  const _Form(this.picked);
 
-  final List<PhotoDraft> photos;
+  final PickedUpload picked;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
 }
 
-typedef _Draft = ({List<PhotoDraft> photos, FeedRatio ratio, String content, FeedAudience audience, bool isWriting});
+typedef _Draft = ({
+  List<PhotoDraft> photos,
+  FeedRatio ratio,
+  String content,
+  FeedAudience audience,
+  OfficialAccount? account,
+  bool isWriting,
+});
 
 class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
-  late List<PhotoDraft> _photos = widget.photos;
+  late List<PhotoDraft> _photos = widget.picked.photos;
   int _index = 0;
   FeedRatio _ratio = FeedRatio.portrait;
   bool _isWriting = false;
+
+  /// 누구 이름으로 올릴지. 처음은 늘 내 이름(null)이고, 단체의 프로필에서 왔을 때만 그 단체다.
+  late OfficialAccount? _account = widget.picked.account;
+  bool _checking = false;
   final _content = TextEditingController();
   late FeedAudience _audience = ref.read(appSettingsProvider).friendsOnly(story: false)
       ? FeedAudience.friends
@@ -80,8 +95,14 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   String get draftName => '피드 올리기';
 
   @override
-  _Draft get draft =>
-      (photos: _photos, ratio: _ratio, content: _content.text, audience: _audience, isWriting: _isWriting);
+  _Draft get draft => (
+    photos: _photos,
+    ratio: _ratio,
+    content: _content.text,
+    audience: _audience,
+    account: _account,
+    isWriting: _isWriting,
+  );
 
   @override
   set draft(_Draft kept) {
@@ -89,6 +110,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     _ratio = kept.ratio;
     _content.text = kept.content;
     _audience = kept.audience;
+    _account = kept.account;
     _isWriting = kept.isWriting;
   }
 
@@ -130,6 +152,30 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
 
   void _close() => context.canPop() ? context.pop() : context.go(CommunityTab.feed.path);
 
+  /// 단체의 이름이면 한 번 더 묻고, 그사이 빠졌거나 멈췄으면 올리지 않는다. 내 이름으로 저절로 바꾸지 않는다.
+  Future<void> _submit() async {
+    final account = _account;
+    if (account == null) return _send();
+    if (!await confirmAsAccount(context, account, story: false) || !mounted) return;
+    setState(() => _checking = true);
+    final writable = await checkWritable(context, ref, account);
+    if (!mounted) return;
+    setState(() => _checking = false);
+    if (writable == null) return;
+    if (writable) return _send();
+    if (await askToWriteAsMe(context, account) && mounted) setState(() => _account = null);
+  }
+
+  Future<void> _openNews() async {
+    final leaves = await showConfirmDialog(
+      context,
+      title: '올리지 않고 나갈까요?',
+      message: '고른 사진과 적은 글이 사라져요.',
+      confirmLabel: '나가기',
+    );
+    if (leaves && mounted) context.pushReplacement('/student-news/new');
+  }
+
   void _send() {
     AppHaptics.success();
     ref.read(uploadProvider(false).notifier).start((
@@ -137,6 +183,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       content: _content.text,
       ratio: _ratio,
       audience: _audience,
+      account: _account,
     )).ignore();
     // 올라가는 것은 피드에서 보인다
     context.go(CommunityTab.feed.path);
@@ -151,14 +198,22 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       );
     }
     if (_isWriting) {
+      final account = _account;
+      // 맡은 단체가 있으면 누구 이름으로 올리는지 버튼에도 적는다
+      final hasAccounts = account != null || ref.watch(writableOfficialsProvider).isNotEmpty;
       return BackScaffold(
         title: '피드에 올리기',
         onBack: () => setState(() => _isWriting = false),
-        actions: [
-          SubmitButton(busy: false, onPressed: _send),
-          const SizedBox(width: AppSpace.s16),
-        ],
+        actions: hasAccounts
+            ? null
+            : [SubmitButton(busy: false, onPressed: _send), const SizedBox(width: AppSpace.s16)],
         body: _WriteBody(
+          isOfficial: account != null,
+          writer: WriterRow(selected: account, onChanged: (account) => setState(() => _account = account)),
+          onNews: _openNews,
+          submit: hasAccounts
+              ? AppButton(label: '${account?.name ?? '내'} 이름으로 올리기', onPressed: _checking ? null : _submit)
+              : null,
           photos: [for (final photo in _photos) PhotoThumb(photo, ratio: _ratio, size: _thumbSize)],
           content: _content,
           audience: _audience,
@@ -353,6 +408,7 @@ class _EditFormState extends ConsumerState<_EditForm> with KeepsDraft<_EditForm,
           ),
       ],
       content: _content,
+      isOfficial: widget.post.author.official != null,
       audience: _audience,
       onAudience: (audience) => setState(() => _audience = audience),
     ),
@@ -366,6 +422,10 @@ class _WriteBody extends StatelessWidget {
     required this.content,
     required this.audience,
     required this.onAudience,
+    required this.isOfficial,
+    this.writer,
+    this.onNews,
+    this.submit,
     this.note,
   });
 
@@ -373,16 +433,33 @@ class _WriteBody extends StatelessWidget {
   final TextEditingController content;
   final FeedAudience audience;
   final ValueChanged<FeedAudience> onAudience;
+
+  /// 단체의 이름으로 올린 것은 모두에게 보여서 보일 사람을 고르지 않는다.
+  final bool isOfficial;
+
+  /// 누구 이름으로 올리는지 고르는 줄. 올린 글을 고칠 때는 바꿀 수 없어 null이다.
+  final Widget? writer;
+
+  /// 학생 소식을 올리는 화면으로 간다.
+  final VoidCallback? onNews;
+
+  /// 화면 아래에 붙이는 버튼.
+  final Widget? submit;
   final String? note;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final style = textTheme.bodyLarge?.copyWith(height: 1.6, fontWeight: AppFont.regular);
-    return SingleChildScrollView(
+    final body = SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (writer case final writer?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+              child: writer,
+            ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
@@ -413,14 +490,44 @@ class _WriteBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppSpace.s8,
               children: [
-                Semantics(header: true, child: Text('누구에게 보여 줄까요?', style: textTheme.titleLarge)),
-                AudiencePicker(selected: audience, onSelect: onAudience),
+                if (!isOfficial) ...[
+                  Semantics(header: true, child: Text('누구에게 보여 줄까요?', style: textTheme.titleLarge)),
+                  AudiencePicker(selected: audience, onSelect: onAudience),
+                ] else ...[
+                  Semantics(header: true, child: Text('모두에게 보여요', style: textTheme.titleLarge)),
+                  Text(
+                    keepWords(
+                      writer == null
+                          ? '공식 계정의 글은 모든 학생이 볼 수 있어요.'
+                          : '공식 계정의 글은 모든 학생이 볼 수 있어요. 누가 올렸는지는 같은 단체의 운영자만 알 수 있고 다른 학생에게는 보이지 않아요.',
+                    ),
+                    style: textTheme.bodyMedium,
+                  ),
+                ],
+                if (onNews case final onNews?)
+                  ClubTapRow(
+                    title: '기간과 장소가 있는 행사예요?',
+                    about: '학생 소식에 올리면 날짜에 맞춰 찾을 수 있어요. 바로 보이지 않고 확인한 뒤에 올라가요.',
+                    lead: const LineIcon(newsPath),
+                    onTap: onNews,
+                  ),
                 if (note case final note?) Text(keepWords(note), style: textTheme.bodyMedium),
               ],
             ),
           ),
         ],
       ),
+    );
+    final submit = this.submit;
+    if (submit == null) return body;
+    return Column(
+      children: [
+        Expanded(child: body),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
+          child: submit,
+        ),
+      ],
     );
   }
 }

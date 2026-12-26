@@ -11,6 +11,8 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/content_menu.dart';
+import '../../../official/presentation/providers/official_data_providers.dart';
+import '../../../official/presentation/widgets/uploaded_by.dart';
 import '../../domain/entities/feed_post.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../feed_labels.dart';
@@ -75,11 +77,15 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
     ref,
     target: (kind: FeedTargetKind.post, id: _post.id),
     mine: _post.mine,
-    authorId: _post.author.id,
+    author: _post.author,
     onEdit: () => context.push('/community/feed/${_post.id}/edit'),
     onGone: () {
       _posts.removeWhere((post) => post.id == _post.id);
-      if (_post.mine) ref.invalidate(feedProfileProvider);
+      if (_post.mine) {
+        ref
+          ..invalidate(feedProfileProvider)
+          ..invalidate(officialProfileProvider);
+      }
       widget.onGone();
     },
   );
@@ -112,6 +118,10 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
         _photos(post),
         _actions(post),
         if (post.content.isNotEmpty) _content(post),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+          child: UploadedBy(post.uploader),
+        ),
         const SizedBox(height: AppSpace.s20),
       ],
     );
@@ -128,7 +138,7 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
             onPageChanged: (page) => setState(() => _page = page),
             itemBuilder: (_, index) => FeedPhoto(
               post.photos[index],
-              label: '${post.author.name} 님의 사진 ${post.photos.length}장 가운데 ${index + 1}번째',
+              label: '${authorLabel(post.author)}의 사진 ${post.photos.length}장 가운데 ${index + 1}번째',
             ),
           ),
           if (post.photos.length > 1)

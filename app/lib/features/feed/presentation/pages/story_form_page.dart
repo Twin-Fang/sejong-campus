@@ -17,11 +17,15 @@ import '../../../auth/presentation/keeps_draft.dart';
 import '../../../community/presentation/community_tab.dart';
 import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
+import '../../../official/domain/entities/official.dart';
+import '../../../official/presentation/providers/official_data_providers.dart';
+import '../../../official/presentation/widgets/writer_picker.dart';
 import '../../domain/entities/feed_post.dart';
 import '../feed_labels.dart';
 import '../photo_tools.dart';
 import '../providers/feed_data_providers.dart';
 import '../providers/upload_provider.dart';
+import '../start_upload.dart';
 import '../story_style.dart';
 import '../widgets/story_picture.dart';
 
@@ -30,46 +34,51 @@ const _maxContent = 100;
 
 /// 스토리에 올리기: 사진 한 장에 한마디를 적는다.
 class StoryFormPage extends StatelessWidget {
-  const StoryFormPage({super.key, required this.photo});
+  const StoryFormPage({super.key, required this.picked});
 
-  /// 주소로 바로 열었으면 null이다.
-  final PhotoDraft? photo;
+  /// 주소로 바로 열었으면 사진이 없다.
+  final PickedUpload picked;
 
   @override
   Widget build(BuildContext context) => CommunityGate(
     frame: (body) => BackScaffold(title: '스토리에 올리기', body: body),
-    builder: (_) => _Form(photo),
+    builder: (_) => _Form(picked),
   );
 }
 
 class _Form extends ConsumerStatefulWidget {
-  const _Form(this.photo);
+  const _Form(this.picked);
 
-  final PhotoDraft? photo;
+  final PickedUpload picked;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
 }
 
-typedef _Draft = ({PhotoDraft? photo, String content});
+typedef _Draft = ({PhotoDraft? photo, String content, OfficialAccount? account});
 
 class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
-  late PhotoDraft? _photo = widget.photo;
+  late PhotoDraft? _photo = widget.picked.photos.firstOrNull;
   final _content = TextEditingController();
   late FeedAudience _audience = ref.read(appSettingsProvider).friendsOnly(story: true)
       ? FeedAudience.friends
       : FeedAudience.all;
 
+  /// 누구 이름으로 올릴지. 처음은 늘 내 이름(null)이고, 단체의 프로필에서 왔을 때만 그 단체다.
+  late OfficialAccount? _account = widget.picked.account;
+  bool _checking = false;
+
   @override
   String get draftName => '스토리 올리기';
 
   @override
-  _Draft get draft => (photo: _photo, content: _content.text);
+  _Draft get draft => (photo: _photo, content: _content.text, account: _account);
 
   @override
   set draft(_Draft kept) {
     _photo = kept.photo;
     _content.text = kept.content;
+    _account = kept.account;
   }
 
   @override
@@ -114,6 +123,20 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
 
   void _close() => context.canPop() ? context.pop() : context.go(CommunityTab.feed.path);
 
+  /// 단체의 이름이면 한 번 더 묻고, 그사이 빠졌거나 멈췄으면 올리지 않는다. 내 이름으로 저절로 바꾸지 않는다.
+  Future<void> _submit() async {
+    final account = _account;
+    if (account == null) return _send();
+    if (!await confirmAsAccount(context, account, story: true) || !mounted) return;
+    setState(() => _checking = true);
+    final writable = await checkWritable(context, ref, account);
+    if (!mounted) return;
+    setState(() => _checking = false);
+    if (writable == null) return;
+    if (writable) return _send();
+    if (await askToWriteAsMe(context, account) && mounted) setState(() => _account = null);
+  }
+
   void _send() {
     AppHaptics.success();
     ref.read(uploadProvider(true).notifier).start((
@@ -121,6 +144,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       content: _content.text,
       ratio: null,
       audience: _audience,
+      account: _account,
     )).ignore();
     // 올라가는 것은 피드의 내 스토리 줄에서 보인다
     context.go(CommunityTab.feed.path);
@@ -137,6 +161,10 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         body: MessageView(message: '올릴 사진을 먼저 골라 주세요.', actionLabel: '사진 고르기', onAction: _pick),
       );
     }
+    final account = _account;
+    // 맡은 단체가 있으면 누구 이름으로 올리는지 버튼에도 적는다
+    final hasAccounts = account != null || ref.watch(writableOfficialsProvider).isNotEmpty;
+    final audience = account == null ? _audience : FeedAudience.all;
     final textTheme = Theme.of(context).textTheme;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return AnnotatedRegion(
@@ -208,25 +236,41 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
                   padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
                   child: Column(
                     children: [
+                      WriterRow(
+                        selected: account,
+                        onChanged: (account) => setState(() => _account = account),
+                        isDark: true,
+                      ),
                       Row(
                         spacing: AppSpace.s10,
                         children: [
-                          LineIcon(_audience.icon, color: AppColors.onSolid, strokeWidth: 2.2),
+                          LineIcon(audience.icon, color: AppColors.onSolid, strokeWidth: 2.2),
                           Expanded(
                             child: Text(
-                              _audience == FeedAudience.all ? '모두에게 보여요' : '친구에게만 보여요',
+                              audience == FeedAudience.all ? '모두에게 보여요' : '친구에게만 보여요',
                               style: textTheme.bodyLarge?.copyWith(color: AppColors.onSolid),
                             ),
                           ),
-                          TextButton(
-                            onPressed: _pickAudience,
-                            style: TextButton.styleFrom(foregroundColor: AppColors.onSolid),
-                            child: const Text('바꾸기', semanticsLabel: '보일 사람 바꾸기'),
-                          ),
+                          // 공식 계정의 스토리는 모두에게 보인다
+                          if (account == null)
+                            TextButton(
+                              onPressed: _pickAudience,
+                              style: TextButton.styleFrom(foregroundColor: AppColors.onSolid),
+                              child: const Text('바꾸기', semanticsLabel: '보일 사람 바꾸기'),
+                            )
+                          else
+                            const SizedBox(height: 48),
                         ],
                       ),
                       const SizedBox(height: AppSpace.s8),
-                      AppButton(label: '스토리에 올리기', onPressed: _send),
+                      AppButton(
+                        label: account != null
+                            ? '${account.name} 스토리에 올리기'
+                            : hasAccounts
+                            ? '내 이름으로 올리기'
+                            : '스토리에 올리기',
+                        onPressed: _checking ? null : _submit,
+                      ),
                     ],
                   ),
                 ),

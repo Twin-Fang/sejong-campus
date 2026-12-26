@@ -15,7 +15,7 @@ import '../../../community/presentation/providers/community_data_providers.dart'
 import '../../../community/presentation/widgets/post_row.dart';
 import 'detail_layout.dart';
 
-/// 커뮤니티 활동: 내가 쓴 글, 내 댓글, 차단한 학생.
+/// 커뮤니티 활동: 내가 쓴 글, 내 댓글, 차단한 학생과 계정.
 class CommunityView extends ConsumerWidget {
   const CommunityView({super.key, required this.me});
 
@@ -52,7 +52,7 @@ class CommunityView extends ConsumerWidget {
             children: [for (final comment in activity.comments) _CommentLine(comment: comment)],
           ),
           _Section(
-            title: '차단한 학생',
+            title: '차단한 학생과 계정',
             empty: '글이나 댓글의 점 세 개를 누르면 차단할 수 있어요.',
             children: [for (final block in activity.blocks) _BlockLine(key: ValueKey(block.id), block: block)],
           ),

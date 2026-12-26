@@ -40,15 +40,21 @@ class FeedRepositoryImpl implements FeedRepository {
       guardRequest(() async => (await _remote.upload(story ? 'STORY_IMAGE' : 'FEED_IMAGE', bytes))['id'] as String);
 
   @override
-  Future<void> createPost(List<String> photoIds, String content, FeedRatio ratio, FeedAudience audience) =>
-      guardRequest(
-        () => _remote.post('/feed/posts', {
-          'photoIds': photoIds,
-          'content': content,
-          'ratio': _code(ratio),
-          'audience': _code(audience),
-        }),
-      );
+  Future<void> createPost(
+    List<String> photoIds,
+    String content,
+    FeedRatio ratio,
+    FeedAudience audience, {
+    String? accountId,
+  }) => guardRequest(
+    () => _remote.post('/feed/posts', {
+      'photoIds': photoIds,
+      'content': content,
+      'ratio': _code(ratio),
+      'audience': _code(audience),
+      'accountId': accountId,
+    }),
+  );
 
   @override
   Future<void> updatePost(String id, String content, FeedAudience audience) =>
@@ -67,8 +73,9 @@ class FeedRepositoryImpl implements FeedRepository {
       guardRequest(() async => listFromJson(await _remote.getList('${_post(postId)}/comments'), feedCommentFromJson));
 
   @override
-  Future<void> createComment(String postId, String content, {String? parentId}) =>
-      guardRequest(() => _remote.post('${_post(postId)}/comments', {'parentId': parentId, 'content': content}));
+  Future<void> createComment(String postId, String content, {String? parentId, String? accountId}) => guardRequest(
+    () => _remote.post('${_post(postId)}/comments', {'parentId': parentId, 'content': content, 'accountId': accountId}),
+  );
 
   @override
   Future<void> updateComment(String id, String content) =>
@@ -79,8 +86,13 @@ class FeedRepositoryImpl implements FeedRepository {
       guardRequest(() async => listFromJson(await _remote.getList('/stories'), storyGroupFromJson));
 
   @override
-  Future<void> createStory(String photoId, String content, FeedAudience audience) => guardRequest(
-    () => _remote.post('/stories', {'photoId': photoId, 'content': content, 'audience': _code(audience)}),
+  Future<void> createStory(String photoId, String content, FeedAudience audience, {String? accountId}) => guardRequest(
+    () => _remote.post('/stories', {
+      'photoId': photoId,
+      'content': content,
+      'audience': _code(audience),
+      'accountId': accountId,
+    }),
   );
 
   @override

@@ -16,15 +16,20 @@ import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/presentation/keeps_draft.dart';
-import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../community/presentation/widgets/pending_view.dart';
+import '../../../official/domain/entities/official.dart';
+import '../../../official/presentation/providers/official_data_providers.dart';
+import '../../../official/presentation/widgets/uploaded_by.dart';
+import '../../../official/presentation/widgets/writer_picker.dart';
 import '../../domain/entities/feed_comment.dart';
+import '../../domain/entities/feed_post.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_providers.dart';
 import '../feed_labels.dart';
 import '../providers/feed_data_providers.dart';
+import 'author_face.dart';
 import 'feed_menu.dart';
 
 // 서버 FeedCommentCreateRequest의 @Size와 맞춘다
@@ -40,7 +45,7 @@ Future<void> showCommentSheet(BuildContext context, String postId) =>
 /// 댓글 칸이 하는 일. [isEdit]면 고치고 아니면 답글을 쓴다. 없으면 새 댓글이다.
 typedef _Task = ({FeedComment comment, bool isEdit});
 
-typedef _Draft = ({String text, _Task? task});
+typedef _Draft = ({String text, _Task? task, OfficialAccount? account});
 
 class _CommentSheet extends ConsumerStatefulWidget {
   const _CommentSheet(this.postId);
@@ -55,18 +60,31 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
   final _input = TextEditingController();
   final _focus = FocusNode();
   _Task? _task;
+
+  /// 누구 이름으로 남길지. 창을 열 때마다 내 이름(null)부터고, 창을 닫을 때까지 이어진다.
+  OfficialAccount? _account;
   bool _busy = false;
 
   @override
   String get draftName => '사진 댓글 ${widget.postId}';
 
   @override
-  _Draft get draft => (text: _input.text, task: _task);
+  _Draft get draft => (text: _input.text, task: _task, account: _account);
 
   @override
   set draft(_Draft kept) {
     _input.text = kept.text;
     _task = kept.task;
+    _account = kept.account;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 그사이 단체를 맡았거나 빠졌을 수 있다
+    Future.microtask(() {
+      if (mounted) ref.invalidate(myOfficialsProvider);
+    });
   }
 
   @override
@@ -93,13 +111,15 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
       context,
       () => task != null && task.isEdit
           ? repository.updateComment(task.comment.id, content)
-          : repository.createComment(widget.postId, content, parentId: task?.comment.id),
+          : repository.createComment(widget.postId, content, parentId: task?.comment.id, accountId: _account?.id),
     );
     if (!mounted) return;
     if (sent) {
       _start(null);
       await _reload();
     }
+    // 운영자에서 빠졌거나 계정이 멈췄으면 고를 수 있는 이름도 바뀐다
+    if (!sent && _account != null) ref.invalidate(myOfficialsProvider);
     if (mounted) setState(() => _busy = false);
   }
 
@@ -178,7 +198,11 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final style = textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular);
-    final task = _task;
+    final task = _task, account = _account;
+    // 친구에게만 보인 글에는 단체의 이름으로 남길 수 없고, 고칠 때는 이름을 바꿀 수 없다
+    final audience = ref.watch(feedPostsProvider.select((posts) => posts[widget.postId]?.audience));
+    final canPick = audience == FeedAudience.all && ref.watch(writableOfficialsProvider).isNotEmpty;
+    final picksWriter = (canPick || account != null) && !(task?.isEdit ?? false);
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.strokeWeak)),
@@ -193,17 +217,27 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
                 children: [
                   Expanded(
                     child: Text(
-                      task.isEdit ? '댓글을 고치고 있어요' : '${task.comment.author?.name} 님에게 답글을 쓰고 있어요',
+                      task.isEdit ? '댓글을 고치고 있어요' : '${authorLabel(task.comment.author!)}에게 답글을 쓰고 있어요',
                       style: textTheme.bodyMedium,
                     ),
                   ),
                   AppLinkButton(label: '그만두기', onPressed: _busy ? null : () => _start(null)),
                 ],
               ),
+            if (account != null && picksWriter)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpace.s6),
+                child: Text(
+                  keepWords('${account.name} 이름으로 남겨요'),
+                  style: textTheme.bodyMedium?.copyWith(color: colors.fgBrand, fontWeight: AppFont.bold),
+                ),
+              ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               spacing: AppSpace.s8,
               children: [
+                if (picksWriter)
+                  CommenterButton(selected: account, onChanged: (account) => setState(() => _account = account)),
                 Expanded(
                   child: TextField(
                     controller: _input,
@@ -269,7 +303,7 @@ class _Row extends ConsumerWidget {
     final router = GoRouter.of(context);
     // 프로필은 창 아래에 열려서 먼저 닫는다
     Navigator.pop(context);
-    router.push('/members/${comment.author!.id}');
+    router.push(authorPath(comment.author!));
   }
 
   @override
@@ -298,7 +332,7 @@ class _Row extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.s8),
-            child: AvatarImage(author.avatar, size: _avatar),
+            child: AuthorFace(author, size: _avatar),
           ),
           Expanded(
             child: Column(
@@ -313,8 +347,8 @@ class _Row extends ConsumerWidget {
                       link: true,
                       child: GestureDetector(
                         onTap: () => _openProfile(context),
-                        child: Text(
-                          author.name,
+                        child: AuthorName(
+                          author,
                           style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s14, fontWeight: AppFont.bold),
                         ),
                       ),
@@ -328,6 +362,7 @@ class _Row extends ConsumerWidget {
                   ],
                 ),
                 Text(keepWords(comment.content), style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular)),
+                UploadedBy(comment.uploader, isComment: true),
                 // 버튼의 그림이 댓글과 왼쪽 줄이 맞게 안쪽 여백만큼 당긴다
                 Transform.translate(
                   offset: const Offset(-AppSpace.s8, 0),
@@ -368,7 +403,7 @@ class _Row extends ConsumerWidget {
               ref,
               target: (kind: FeedTargetKind.comment, id: comment.id),
               mine: comment.mine,
-              authorId: author.id,
+              author: author,
               onEdit: onEdit,
               onGone: onGone,
             ),

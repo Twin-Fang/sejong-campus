@@ -13,7 +13,7 @@ import '../../domain/entities/feed_post.dart';
 import '../providers/upload_provider.dart';
 import 'photo_thumb.dart';
 
-/// 올리고 있는 피드와, 올리지 못한 피드나 스토리. 올리고 있는 스토리는 내 스토리의 줄로 보인다.
+/// 올리고 있는 피드와, 올리지 못한 피드나 스토리. 올리고 있는 내 스토리는 내 스토리의 줄로 보인다.
 class UploadBanner extends ConsumerWidget {
   const UploadBanner({super.key});
 
@@ -21,10 +21,13 @@ class UploadBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Column(
     children: [
       for (final story in const [true, false])
-        if (ref.watch(uploadProvider(story)) case final upload? when !story || upload.error != null)
+        if (ref.watch(uploadProvider(story)) case final upload?
+            when !story || upload.error != null || upload.draft.account != null)
           _Banner(
             upload,
-            onRetry: ref.read(uploadProvider(story).notifier).retry,
+            onRetry: upload.isLost
+                ? ref.read(uploadProvider(story).notifier).retryAsMe
+                : ref.read(uploadProvider(story).notifier).retry,
             onCancel: () => _cancel(context, ref, story),
           ),
     ],
@@ -54,7 +57,7 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final (:photos, content: _, :ratio, audience: _) = upload.draft;
+    final (:photos, content: _, :ratio, audience: _, :account) = upload.draft;
     final name = ratio == null ? '스토리' : '사진';
     final error = upload.error;
     final thumb = PhotoThumb(photos.first, ratio: ratio ?? FeedRatio.square, size: _size);
@@ -91,14 +94,25 @@ class _Banner extends StatelessWidget {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$name${ratio == null ? '를' : '을'} 올리지 못했어요', style: textTheme.bodyLarge),
+                        Text(
+                          keepWords(
+                            upload.isLost
+                                ? '${account!.name} 이름으로 올릴 수 없어요'
+                                : '$name${ratio == null ? '를' : '을'} 올리지 못했어요',
+                          ),
+                          style: textTheme.bodyLarge,
+                        ),
                         Text(keepWords('${errorMessageOf(error)} 사진과 글은 그대로 있어요.'), style: textTheme.bodyMedium),
                         const SizedBox(height: AppSpace.s10),
                         Wrap(
                           spacing: AppSpace.s8,
                           runSpacing: AppSpace.s8,
                           children: [
-                            AppButton(label: '다시 올리기', compact: true, onPressed: onRetry),
+                            AppButton(
+                              label: upload.isLost ? '내 이름으로 올리기' : '다시 올리기',
+                              compact: true,
+                              onPressed: onRetry,
+                            ),
                             AppButton(label: '그만두기', compact: true, neutral: true, onPressed: onCancel),
                           ],
                         ),
