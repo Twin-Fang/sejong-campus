@@ -60,7 +60,11 @@ class MyOfficialsPage extends ConsumerWidget {
           for (final account in mine)
             ClubTapRow(
               title: account.name,
-              about: '${account.role}${account.open ? '' : ' · 멈춰 있어요'}',
+              about: switch (account) {
+                OfficialAccount(open: true) => account.role,
+                OfficialAccount(deleted: true) => '${account.role} · 닫혔어요',
+                _ => '${account.role} · 멈춰 있어요',
+              },
               lead: OfficialLogo(name: account.name, url: account.logoUrl, size: 48),
               onTap: () => context.push(accountPath(account.id)),
             ),

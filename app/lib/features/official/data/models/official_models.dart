@@ -10,6 +10,7 @@ OfficialAccount officialAccountFromJson(Map<String, dynamic> json) => OfficialAc
   logoUrl: json['logoUrl'] as String?,
   role: json['role'] as String,
   open: json['open'] as bool,
+  deleted: json['deleted'] as bool? ?? false,
 );
 
 OfficialProfile officialProfileFromJson(Map<String, dynamic> json) => OfficialProfile(
@@ -26,6 +27,7 @@ OfficialProfile officialProfileFromJson(Map<String, dynamic> json) => OfficialPr
   role: json['role'] as String?,
   leader: json['leader'] as bool,
   open: json['open'] as bool,
+  deleted: json['deleted'] as bool? ?? false,
   stopReason: json['stopReason'] as String?,
   hasStory: json['hasStory'] as bool,
   storySeen: json['storySeen'] as bool,
