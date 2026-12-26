@@ -157,7 +157,7 @@ class _MessageLogState extends State<MessageLog> {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
       _scroll.jumpTo(_scroll.position.maxScrollExtent);
-    } else if (key.currentContext case final found?) {
+    } else if (key.currentContext case final found? when found.mounted) {
       Scrollable.ensureVisible(found, alignment: .5);
     }
     // 화면 낭독기도 옮겨 간 메시지를 읽는다
