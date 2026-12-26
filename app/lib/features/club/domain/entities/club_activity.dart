@@ -22,6 +22,9 @@ typedef ClubNotice = ({
   List<ClubName>? unread,
 });
 
+/// 세종캠퍼스가 회장과 부회장에게 보낸 안내. [content]는 하나를 열 때만 있다.
+typedef ClubGuide = ({String id, String title, String content, DateTime createdAt, bool read});
+
 /// 행사와 보고 있는 동아리의 사이. 여는 곳이거나, 초대받아 답하기 전이거나, 함께하거나, 거절했다.
 enum ClubEventStatus {
   host('여는 동아리예요'),
@@ -133,7 +136,8 @@ class ClubPoll {
   bool get isAnswered => options.any((it) => it.mine);
 }
 
-enum ClubTaskType { rosterConfirm, eventInvitation, eventAnswer, pollAnswer }
+/// guide는 회장과 부회장에게만 온다.
+enum ClubTaskType { guide, rosterConfirm, eventInvitation, eventAnswer, pollAnswer }
 
 /// 동아리에서 내가 할 일. 명부 확인이면 [id]와 [title]이 없다.
 typedef ClubTask = ({ClubTaskType type, String? id, String? title});

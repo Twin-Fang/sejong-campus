@@ -25,6 +25,7 @@
 .text strong { display: flex; align-items: center; gap: 6px; font-size: var(--font-16); line-height: 24px; }
 .text strong > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .text strong small { flex: none; font-size: var(--font-14); font-weight: 600; color: var(--seed-color-fg-neutral-subtle); }
+.text strong b { flex: none; font-size: var(--font-13); font-weight: 700; color: var(--seed-color-fg-brand); }
 .text strong svg { color: var(--seed-color-fg-neutral-subtle); }
 .text > span { min-height: 22px; font-size: var(--font-15); line-height: 22px; }
 .text > small { margin-top: 3px; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-muted); }

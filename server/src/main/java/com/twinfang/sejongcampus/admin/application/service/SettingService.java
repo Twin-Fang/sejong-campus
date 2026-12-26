@@ -23,7 +23,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +53,11 @@ public class SettingService {
   private final AdminActionRepository adminActionRepository;
 
   public List<SettingResponse> getSettings() {
-    return Arrays.stream(SettingDefinition.values())
+    return getSettings(List.of(SettingDefinition.values()));
+  }
+
+  public List<SettingResponse> getSettings(List<SettingDefinition> definitions) {
+    return definitions.stream()
         .map(definition -> toResponse(definition, settingRepository.findById(definition.getKey()).orElse(null)))
         .toList();
   }

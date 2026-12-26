@@ -58,7 +58,7 @@ class _RosterEntrySheetState extends ConsumerState<RosterEntrySheet> with OneReq
     final isChanged = track != (entry.track ?? '') || department != (entry.department ?? '');
     return ClubSheet(
       title: entry.name,
-      about: [entry.studentId, ?entry.grade?.label, ?entry.enrollmentStatus].join(' · '),
+      about: [entry.studentId, ?entry.phone, ?entry.grade?.label, ?entry.enrollmentStatus].join(' · '),
       actionLabel: '저장하기',
       onAction: isBusy || !isChanged || track.isEmpty
           ? null

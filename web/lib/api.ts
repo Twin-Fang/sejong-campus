@@ -483,11 +483,11 @@ export type ClubPoll = {
 };
 export type ClubPollInput = { question: string; options: string[]; multiple: boolean; anonymous: boolean; closesAt: string | null };
 /** 동아리에서 내가 할 일. 명부 확인이면 id와 title이 null이다 */
-export type ClubTask = { type: "ROSTER_CONFIRM" | "EVENT_INVITATION" | "EVENT_ANSWER" | "POLL_ANSWER"; id: string | null; title: string | null };
+export type ClubTask = { type: /** 회장과 부회장에게만 온다 */ "GUIDE" | "ROSTER_CONFIRM" | "EVENT_INVITATION" | "EVENT_ANSWER" | "POLL_ANSWER"; id: string | null; title: string | null };
 /** 부원이 보는 첫머리. grade는 부원이면 null이다. 공지는 최근 것, 행사는 다가오는 것, 투표는 진행 중인 것 몇 개만 온다 */
 export type ClubHome = { clubId: string; name: string; grade: ClubGrade | null; memberCount: number; unreadNotices: number; tasks: ClubTask[]; notices: ClubNotice[]; events: ClubEvent[]; polls: ClubPoll[] };
-/** 명부의 한 줄. track은 계열이다. enrollmentStatus는 본인이 확인하기 전에는 null, correction은 본인이 남긴 고칠 점, edited는 운영진이 계열과 학과를 고쳤는지다 */
-export type ClubRosterEntry = { id: string; studentId: string; name: string; track: string | null; department: string | null; edited: boolean; grade: ClubGrade | null; confirmed: boolean; enrollmentStatus: string | null; correction: string | null };
+/** 명부의 한 줄. track은 계열이다. enrollmentStatus는 본인이 확인하기 전에는 null, correction은 본인이 남긴 고칠 점, edited는 운영진이 계열과 학과를 고쳤는지, phone은 본인이 아직 적지 않았으면 null이다 */
+export type ClubRosterEntry = { id: string; studentId: string; name: string; track: string | null; department: string | null; edited: boolean; grade: ClubGrade | null; confirmed: boolean; enrollmentStatus: string | null; correction: string | null; phone: string | null };
 /** excluded는 확인한 뒤 휴학, 졸업, 수료로 빠진 사람이다 */
 export type ClubRoster = { summary: { listed: number; unconfirmed: number; corrections: number; excluded: number }; entries: ClubRosterEntry[]; excluded: ClubRosterEntry[]; askedOn: string | null };
 export type RecruitDecision = "ACCEPTED" | "REJECTED";
@@ -549,7 +549,43 @@ const clubApiOf = (root: string) => {
 };
 export const clubApi = clubApiOf(MY_CLUBS);
 /** changeManager의 id는 명단의 줄이 아니라 회원이다 */
-export const adminClubApi = clubApiOf(ADMIN_CLUBS);
+export const adminClubApi = {
+  ...clubApiOf(ADMIN_CLUBS),
+  /** 비우면 지운다. 본인이 확인했는지는 그대로다 */
+  changeRosterPhone: (club: string, id: string, phone: string | null) => request("PUT", `${ADMIN_CLUBS}/${encodeURIComponent(club)}/roster/${id}/phone`, { phone }),
+};
+/** 세종캠퍼스가 회장단에게 보낸 안내. content는 하나를 열 때만 있다 */
+export type ClubGuide = { id: string; title: string; content: string | null; createdAt: string; read: boolean };
+export const getClubGuides = (club: string, page: number) => request<Paged<ClubGuide>>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/guides?page=${page}`);
+/** 열면 읽은 것으로 남는다 */
+export const getClubGuide = (club: string, id: string) => request<ClubGuide>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/guides/${encodeURIComponent(id)}`);
+
+// 관리자가 동아리 회장단에게 하는 일(#1008)
+/** clubIds가 null이면 모든 동아리다 */
+export type ClubAudience = { presidentOnly: boolean; clubIds: string[] | null };
+/** emptyClubCount는 받을 사람이 없는 동아리 수다 */
+export type ClubAudienceCount = { clubCount: number; emptyClubCount: number; memberCount: number };
+/** clubs가 null이면 모든 동아리다. total은 지금의 회장단이라 보낼 때와 다를 수 있다. unread는 하나를 열 때만 있다 */
+export type AdminClubGuide = { id: string; title: string; content: string; presidentOnly: boolean; clubs: string[] | null; sentBy: string; createdAt: string; readCount: number; total: number; remindedOn: string | null; unread: { name: string; clubs: string }[] | null };
+/** 대화는 chatRoomId로 관리자의 채팅 API에서 읽는다 */
+export type ClubLeaderRoom = { id: string; chatRoomId: string; name: string; presidentOnly: boolean; clubs: string[] | null; memberCount: number; unreadCount: number; closed: boolean; lastMessageAt: string };
+const CLUB_LEADERS = "/api/admin/club-leaders";
+export const clubLeaderApi = {
+  count: (audience: ClubAudience) => request<ClubAudienceCount>("POST", `${CLUB_LEADERS}/audience`, audience),
+  getGuides: (page: number) => request<Paged<AdminClubGuide>>("GET", `${CLUB_LEADERS}/guides?page=${page}`),
+  getGuide: (id: string) => request<AdminClubGuide>("GET", `${CLUB_LEADERS}/guides/${encodeURIComponent(id)}`),
+  sendGuide: (body: { title: string; content: string; audience: ClubAudience }) => request<{ id: string }>("POST", `${CLUB_LEADERS}/guides`, body),
+  remindGuide: (id: string) => request<{ reminded: number }>("POST", `${CLUB_LEADERS}/guides/${id}/remind`),
+  deleteGuide: (id: string) => request("DELETE", `${CLUB_LEADERS}/guides/${id}`),
+  getRooms: () => request<ClubLeaderRoom[]>("GET", `${CLUB_LEADERS}/rooms`),
+  getRoom: (id: string) => request<ClubLeaderRoom>("GET", `${CLUB_LEADERS}/rooms/${encodeURIComponent(id)}`),
+  createRoom: (body: { name: string; audience: ClubAudience }) => request<ClubLeaderRoom>("POST", `${CLUB_LEADERS}/rooms`, body),
+  /** 다시 보낼 때 같은 clientMessageId를 쓰면 한 번만 저장한다 */
+  send: (id: string, body: { clientMessageId: string; content: string }) => request("POST", `${CLUB_LEADERS}/rooms/${id}/messages`, body),
+  read: (id: string, seq: number) => request("PUT", `${CLUB_LEADERS}/rooms/${id}/read`, { seq }),
+  closeRoom: (id: string) => request("POST", `${CLUB_LEADERS}/rooms/${id}/close`),
+};
+
 export const answerClubEvent = (club: string, id: string, attending: boolean) => request("PUT", `${MY_CLUBS}/${club}/events/${id}/answer`, { attending });
 /** 고른 보기 전부를 보낸다. 비어 있으면 고른 것을 취소한다 */
 export const answerClubPoll = (club: string, id: string, optionIds: string[]) => request(optionIds.length ? "PUT" : "DELETE", `${MY_CLUBS}/${club}/polls/${id}/answer`, optionIds.length ? { optionIds } : undefined);
@@ -557,9 +593,11 @@ export const getClubHome = (club: string) => request<ClubHome>("GET", `${MY_CLUB
 export const getClubHomes = () => request<ClubHome[]>("GET", `${MY_CLUBS}/home`);
 /** rowId가 "me"면 스스로 그만둔다 */
 export const removeClubManager = (club: string, rowId: string) => request("DELETE", `${MY_CLUBS}/${club}/managers/${rowId}`);
-export type MyClubRoster = { clubName: string; studentId: string; name: string; track: string | null; department: string | null; enrollmentStatus: string | null; confirmed: boolean; correction: string | null };
+/** suggestedPhone은 저장한 phone이 없을 때 미리 채울, 내가 다른 동아리 명부에 적은 번호다 */
+export type MyClubRoster = { clubName: string; studentId: string; name: string; track: string | null; department: string | null; enrollmentStatus: string | null; confirmed: boolean; correction: string | null; phone: string | null; suggestedPhone: string | null };
 export const getMyClubRoster = (club: string) => request<MyClubRoster>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/roster/me`);
-export const confirmClubRoster = (club: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/confirmation`);
+/** 확인한 뒤에 전화번호만 고칠 때도 부른다 */
+export const confirmClubRoster = (club: string, phone: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/confirmation`, { phone });
 export const correctClubRoster = (club: string, message: string) => request("PUT", `${MY_CLUBS}/${club}/roster/me/correction`, { message });
 /** 초대 링크를 연 학생이 들어가기 전에 보는 동아리. joined는 이미 부원이거나 운영진인지다 */
 export type ClubInvitation = { clubId: string; name: string; logo: UploadedImage | null; joined: boolean };
@@ -841,7 +879,7 @@ export const uploadMarketImage = (file: File) => {
   return request<UploadedImage>("POST", "/api/files?purpose=MARKET_IMAGE", form);
 };
 /** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
-export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP";
+export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | /** 세종캠퍼스와 동아리 회장단 */ "CLUB_LEADER_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP";
 /** 채팅 목록을 나누는 서비스 */
 export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM";
 /** 답장한 메시지. content는 글이고, 글이 없으면 "사진"이나 파일 이름이다. 볼 수 없는 메시지면 모두 null이다 */
@@ -853,12 +891,12 @@ export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
   avatar: AvatarCode | null; /** 보낸 글에 문서 이름을 덧붙인 것이라 목록에만 쓴다. 대화에는 text와 documents를 그린다 */ content: string; text: string;
   /** 사진 */ files: Attachment[]; documents: Attachment[]; clientMessageId: string | null; createdAt: string;
-  /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null;
+  /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null; /** 세종캠퍼스가 보낸 것. senderId와 avatar가 null이다 */ official: boolean;
 };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
   id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; /** 프로필을 열 회원 id. 상대가 이름을 모두 보일 때만 있다 */ peerMemberId: string | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
-  myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null;
+  myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null; /** 더 보낼 수 없고 지난 대화는 볼 수 있다 */ closed: boolean;
 };
 export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
 /** 실시간으로 온 읽음. 이 참여자가 seq까지 읽었다 */
@@ -1420,7 +1458,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "showcaseApplications" | "eventsWithoutBuilding", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "eventsWithoutBuilding", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -1470,6 +1508,14 @@ export const saveAlertContact = (id: string | null, input: AlertContactInput): P
   MOCK ? mockAlerts.saveAlertContact(id, input) : id ? request("PUT", `/api/admin/alert-contacts/${id}`, input) : request("POST", "/api/admin/alert-contacts", input);
 export const deleteAlertContact = (id: string): Promise<void> => (MOCK ? mockAlerts.deleteAlertContact(id) : request("DELETE", `/api/admin/alert-contacts/${id}`));
 export const testAlertContact = (id: string) => (MOCK ? mockAlerts.testAlertContact() : request<AlertDelivery>("POST", `/api/admin/alert-contacts/${id}/test`));
+
+// 앱에서 관리 기능을 쓸 학생(#1009). lastOpenedAt은 앱에서 관리 화면을 마지막으로 연 때다
+export type AppAdminCandidate = { memberId: string; studentId: string; name: string; major: string | null };
+export type AppAdmin = AppAdminCandidate & { registeredBy: string; registeredAt: string; lastOpenedAt: string | null };
+export const getAppAdmins = () => request<AppAdmin[]>("GET", "/api/admin/app-admins");
+export const findAppAdminCandidate = (studentId: string) => request<AppAdminCandidate>("POST", "/api/admin/app-admins/candidate", { studentId });
+export const addAppAdmin = (memberId: string) => request("PUT", `/api/admin/app-admins/${memberId}`);
+export const removeAppAdmin = (memberId: string) => request("DELETE", `/api/admin/app-admins/${memberId}`);
 
 export const getServiceMessages = () => (MOCK ? mockMessages.getServiceMessages() : request<ServiceMessages>("GET", "/api/admin/service-messages"));
 /** 하루 동안 한 도메인에서 보낸 앱 알림(#642). noDevice는 기기가 없어 알림함에만 남은 것, waiting은 다시 보낼 것이다 */
@@ -1600,7 +1646,7 @@ export const getReportedMessageContext = (id: string) => request<{ before: Repor
 /** members는 먼저 들어온 세 명이고 memberCount는 나간 사람까지 센다. 대화가 없었으면 lastMessageAt이 null이다 */
 export type AdminChatRoom = { id: string; kind: ChatRoomKind; targetId: string; title: string; members: string | null; memberCount: number; createdAt: string; lastMessageAt: string | null };
 /** 보낸 학생이 탈퇴했거나 NOTICE면 memberId, studentId, name이 null이다 */
-export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean };
+export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null };
 export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
 /** 방이 딸린 글이 사라졌으면 post가 null이다. joinedAt은 처음 들어온 때다 */
 export type AdminChatRoomDetail = {

@@ -9,16 +9,13 @@ import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getReservations, reserveClassroom, SCHOOL_LOGIN_REQUIRED, type Classroom, type ClassroomSlot, type Reservation } from "@/lib/api";
 import { roomLabel, slotLabel } from "@/lib/classrooms";
+import { dashed, PHONE } from "@/lib/phone";
 import { toastError } from "@/lib/toast";
 import { SchoolConnect } from "./SchoolConnect";
 import s from "./classroom.module.css";
 
 type Contact = { organization: string; professor: string; phone: string };
 const EMPTY: Contact = { organization: "", professor: "", phone: "" };
-const PHONE = /^01\d-\d{3,4}-\d{4}$/;
-
-/** 01012345678을 010-1234-5678로 */
-const dashed = (value: string) => value.replace(/\D/g, "").replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
 
 /** 고른 강의실을 신청한다. 단체, 지도교수, 전화번호는 가장 최근 예약에서 가져와 채운다. classNote는 이 시간의 내 수업이다. */
 export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room: Classroom; slot: ClassroomSlot; classNote: string | null; onBack: () => void; onReserved: (r: Reservation) => void }) {

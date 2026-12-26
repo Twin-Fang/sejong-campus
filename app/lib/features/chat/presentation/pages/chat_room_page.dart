@@ -44,8 +44,8 @@ typedef ChatService = ({
   /// 약속을 만드는 화면의 주소. 만들 수 없는 방이면 null이다.
   String? Function(ChatRoom room)? meetPath,
 
-  /// 나가면 어떻게 되는지 묻는 창에 적는 글.
-  String Function(WidgetRef ref, ChatRoom room) leaveMessage,
+  /// 나가면 어떻게 되는지 묻는 창에 적는 글. 스스로 나갈 수 없는 방이면 null이다.
+  String? Function(WidgetRef ref, ChatRoom room) leaveMessage,
 
   /// 나간 뒤에 그 서비스가 할 일.
   void Function(WidgetRef ref, ChatRoom room)? onLeft,
@@ -255,7 +255,8 @@ class _RoomState extends ConsumerState<_Room> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ?widget.serviceOf(detail.room.kind).top?.call(detail.room),
-        if (detail.pin case final pin?) PinnedNotice(pin: pin, onUnpin: () => attempt(context, notifier.unpin)),
+        if (detail.pin case final pin?)
+          PinnedNotice(pin: pin, onUnpin: detail.room.closed ? null : () => attempt(context, notifier.unpin)),
         Expanded(
           child: MessageLog(
             messages: state.messages,
@@ -289,8 +290,9 @@ class _RoomState extends ConsumerState<_Room> {
     );
   }
 
-  /// 1:1에서 더 보낼 수 없는 까닭.
+  /// 더 보낼 수 없는 까닭.
   String? _closedText(ChatRoomDetail detail) {
+    if (detail.room.closed) return '세종캠퍼스에서 닫은 채팅방이에요. 지난 대화는 볼 수 있어요.';
     if (detail.room.isGroup) return null;
     final other = _otherOf(detail);
     if (other == null) return '상대가 채팅방에서 나갔어요. 지난 대화는 볼 수 있어요.';

@@ -18,7 +18,7 @@ public class ClubRosterRepository {
 
   private static final String SELECT = """
       SELECT COALESCE(m.id, g.id) AS id, b.id AS member_id, b.student_id, b.name, b.major, b.enrollment_status, g.grade,
-        e.track, e.department, e.confirmed_at, e.correction
+        e.track, e.department, e.confirmed_at, e.correction, e.phone
       FROM (SELECT member_id FROM club_member WHERE club_id = :clubId
             UNION SELECT member_id FROM club_manager WHERE club_id = :clubId) p
       JOIN member b ON b.id = p.member_id
@@ -31,7 +31,7 @@ public class ClubRosterRepository {
 
   /** 재학 상태는 확인하지 않은 줄에도 있다. 본인이 아닌 사람에게 줄 때는 ClubRosterResponse로 바꿔 가린다 */
   public record RosterRow(UUID id, UUID memberId, String studentId, String name, String major, String enrollmentStatus, ClubGrade grade,
-      String track, String department, Instant confirmedAt, String correction) {
+      String track, String department, Instant confirmedAt, String correction, String phone) {
   }
 
   public List<RosterRow> findAll(UUID clubId) {
@@ -43,11 +43,29 @@ public class ClubRosterRepository {
         .query(RosterRow.class).optional();
   }
 
-  public void confirm(UUID clubId, UUID memberId) {
-    jdbcClient.sql("""
-            INSERT INTO club_roster_entry (club_id, member_id, confirmed_at) VALUES (:clubId, :memberId, now())
-            ON CONFLICT (club_id, member_id) DO UPDATE SET confirmed_at = now(), correction = NULL""")
+  /** 다른 동아리 명부에 가장 나중에 적은 번호 */
+  public Optional<String> findOtherPhone(UUID clubId, UUID memberId) {
+    return jdbcClient.sql("""
+            SELECT phone FROM club_roster_entry WHERE member_id = :memberId AND club_id <> :clubId AND phone IS NOT NULL
+            ORDER BY confirmed_at DESC NULLS LAST LIMIT 1""")
         .param("clubId", clubId).param("memberId", memberId)
+        .query(String.class).optional();
+  }
+
+  public void confirm(UUID clubId, UUID memberId, String phone) {
+    jdbcClient.sql("""
+            INSERT INTO club_roster_entry (club_id, member_id, confirmed_at, phone) VALUES (:clubId, :memberId, now(), :phone)
+            ON CONFLICT (club_id, member_id) DO UPDATE SET confirmed_at = now(), correction = NULL, phone = EXCLUDED.phone""")
+        .param("clubId", clubId).param("memberId", memberId).param("phone", phone)
+        .update();
+  }
+
+  /** 본인이 확인했는지는 그대로 둔다 */
+  public void changePhone(UUID clubId, UUID memberId, String phone) {
+    jdbcClient.sql("""
+            INSERT INTO club_roster_entry (club_id, member_id, phone) VALUES (:clubId, :memberId, :phone)
+            ON CONFLICT (club_id, member_id) DO UPDATE SET phone = EXCLUDED.phone""")
+        .param("clubId", clubId).param("memberId", memberId).param("phone", phone, Types.VARCHAR)
         .update();
   }
 

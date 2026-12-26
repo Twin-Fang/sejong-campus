@@ -18,7 +18,9 @@ class PinnedNotice extends StatefulWidget {
   const PinnedNotice({super.key, required this.pin, required this.onUnpin});
 
   final ChatPin pin;
-  final VoidCallback onUnpin;
+
+  /// 닫은 방이면 null이고 내릴 수 없다.
+  final VoidCallback? onUnpin;
 
   @override
   State<PinnedNotice> createState() => _PinnedNoticeState();
@@ -72,7 +74,8 @@ class _PinnedNoticeState extends State<PinnedNotice> {
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
                           ),
-                        if (_isOpen) AppLinkButton(label: '공지에서 내리기', onPressed: widget.onUnpin),
+                        if (_isOpen && widget.onUnpin != null)
+                          AppLinkButton(label: '공지에서 내리기', onPressed: widget.onUnpin!),
                       ],
                     ),
                   ),

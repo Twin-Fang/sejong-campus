@@ -24,6 +24,7 @@ public class ClubManagerService {
   private final ClubMemberRepository clubMemberRepository;
   private final ClubMembershipService membershipService;
   private final ClubRepository clubRepository;
+  private final ClubLeaderRoomService leaderRoomService;
   private final ApplicationEventPublisher eventPublisher;
 
   /** id는 회원이 아니라 명단의 줄이다. 회장으로 정하면 회장을 넘기는 것이고 나는 STAFF가 된다 */
@@ -63,6 +64,7 @@ public class ClubManagerService {
     ClubGrade current = clubMemberRepository.findGrade(clubId, receiverId).orElse(null);
     if (isHigher(mine, current)) {
       clubMemberRepository.saveManager(clubId, receiverId, mine);
+      leaderRoomService.matchMembers(clubId);
       notifyGrade(clubId, receiverId, mine);
     }
   }
@@ -77,6 +79,7 @@ public class ClubManagerService {
       throw new CustomException(ErrorCode.CLUB_PRESIDENT_EXISTS);
     }
     clubMemberRepository.saveManager(clubId, memberId, grade);
+    leaderRoomService.matchMembers(clubId);
   }
 
   /** 권한은 부르는 쪽이 확인한다. 부원이나 운영진만 정할 수 있다 */
@@ -91,6 +94,7 @@ public class ClubManagerService {
           .ifPresent(id -> clubMemberRepository.saveManager(clubId, id, ClubGrade.STAFF));
     }
     clubMemberRepository.saveManager(clubId, memberId, request.grade());
+    leaderRoomService.matchMembers(clubId);
     if (isHigher(request.grade(), before)) {
       notifyGrade(clubId, memberId, request.grade());
     }
@@ -103,6 +107,7 @@ public class ClubManagerService {
       throw notFound();
     }
     membershipService.clearOutsider(clubId, memberId);
+    leaderRoomService.matchMembers(clubId);
   }
 
   private boolean isHigher(ClubGrade grade, ClubGrade current) {
