@@ -1,6 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FEED } from "@/app/(app)/community/service";
 import { useGoBack } from "@/components/BackLink";
@@ -14,6 +15,7 @@ import { getMyOfficials, type FeedAudience, type FeedRatio, type MyOfficial } fr
 import { attempt } from "@/lib/community";
 import { crop, MAX_ZOOM, pick, viewOf, type Picked } from "@/lib/crop";
 import { keepAudience, lastAudience, ratioOf, RATIOS } from "@/lib/feed";
+import { NEWS } from "@/lib/studentNews";
 import { startUpload } from "@/lib/feedUpload";
 import { useKept } from "@/lib/kept";
 import { toastError } from "@/lib/toast";
@@ -56,11 +58,11 @@ function Cropper({ picked, ratio, onChange }: { picked: Picked; ratio: number; o
 
 /** 올리기. 사진 고르기, 자르기, 글, 보일 사람을 한 창에서 한다 */
 export function Upload() {
-  const goBack = useGoBack(FEED), input = useRef<HTMLInputElement>(null), params = useSearchParams();
+  const router = useRouter(), goBack = useGoBack(FEED), input = useRef<HTMLInputElement>(null), params = useSearchParams();
   const [to, setTo] = useState<"feed" | "story">(params.get("to") === "story" ? "story" : "feed");
   const [photos, setPhotos] = useState<Picked[]>([]), [at, setAt] = useState(0), [ratio, setRatio] = useState<FeedRatio>("PORTRAIT");
   const [text, setText] = useKept("text", ""), [say, setSay] = useKept("say", ""), [audience, setAudience] = useState<FeedAudience>(lastAudience);
-  const [busy, setBusy] = useState(false), [asking, setAsking] = useState(false), [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(false), [asking, setAsking] = useState<"back" | "news" | null>(null), [over, setOver] = useState(false);
   // 처음은 늘 내 이름이다. 단체의 프로필에서 왔을 때만 주소의 단체가 골라져 있다
   const { value: managed } = useLoad(getMyOfficials), accounts = (managed ?? []).filter((it) => it.open);
   const [picked, setPicked] = useState<MyOfficial | null>(), account = picked === undefined ? accounts.find((it) => it.id === params.get("as")) ?? null : picked;
@@ -116,7 +118,8 @@ export function Upload() {
     }
     setBusy(false);
   }
-  const leave = () => (photos.length || text.trim() || say.trim() ? setAsking(true) : goBack());
+  const dirty = photos.length > 0 || !!text.trim() || !!say.trim(), leave = () => (dirty ? setAsking("back") : goBack());
+  const goNews = () => router.replace(`${NEWS}/new`);
   const choose = () => input.current?.click();
   return (
     <Overlay label="사진 올리기" className={s.uploadOver} onClose={goBack} onAsk={leave}>
@@ -153,11 +156,12 @@ export function Upload() {
           {story ? <textarea key="story" className={s.edit} aria-label="한마디" placeholder="한마디를 적어 보세요" maxLength={100} rows={2} value={say} onChange={(e) => setSay(e.target.value)} />
             : <textarea key="feed" className={s.edit} aria-label="글" placeholder="어떤 사진인지 적어 보세요" maxLength={2000} rows={3} value={text} onChange={(e) => setText(e.target.value)} />}
           {account ? <div className={o.open}><b>모두에게 보여요</b><p>공식 계정의 {story ? "스토리는" : "글은"} 모든 학생이 볼 수 있어요. 누가 올렸는지는 같은 단체의 운영자만 알 수 있고 다른 학생에게는 보이지 않아요.</p></div> : <AudiencePicker value={audience} onChange={setAudience} />}
+          <Link href={`${NEWS}/new`} replace className={o.row} onClick={(e) => { if (dirty) { e.preventDefault(); setAsking("news"); } }}><Icon name="ticket" /><span><b>기간과 장소가 있는 행사예요?</b><small>학생 소식에 올리면 날짜에 맞춰 찾을 수 있어요. 바로 보이지 않고 확인한 뒤에 올라가요.</small></span><Icon name="next" size={20} /></Link>
           <p className={s.note}>사진에 담긴 위치 정보는 지우고 올려요.</p>
           <div className={s.submit}><Button onClick={leave}>닫기</Button><Button type="submit" variant="danger" disabled={!shown || busy}>{account ? `${account.name} ${story ? "스토리에" : "이름으로"} 올리기` : accounts.length ? "내 이름으로 올리기" : "올리기"}</Button></div>
         </div>
       </form>
-      <Dialog open={asking} onClose={() => setAsking(false)} title="올리지 않고 나갈까요?" actions={<><Button onClick={() => setAsking(false)}>닫기</Button><Button variant="danger" onClick={goBack}>나가기</Button></>}>고른 사진과 적은 글이 사라져요.</Dialog>
+      <Dialog open={asking !== null} onClose={() => setAsking(null)} title="올리지 않고 나갈까요?" actions={<><Button onClick={() => setAsking(null)}>닫기</Button><Button variant="danger" onClick={asking === "news" ? goNews : goBack}>나가기</Button></>}>고른 사진과 적은 글이 사라져요.</Dialog>
       <Dialog open={confirming} onClose={() => setConfirming(false)} title={`${account?.name} 이름으로 올릴까요?`} actions={<><Button onClick={() => setConfirming(false)}>닫기</Button><Button variant="danger" disabled={busy} onClick={() => void sendAsAccount()}>올리기</Button></>}>모든 학생에게 {account?.name} {story ? "스토리로 보여요." : "글로 보이고, 알림을 켠 학생에게 알려요."} 내 이름은 다른 학생에게 보이지 않아요.</Dialog>
       <Dialog open={lost} onClose={() => setLost(false)} title={`${account?.name} 이름으로 올릴 수 없어요`} actions={<><Button onClick={() => setLost(false)}>닫기</Button><Button variant="danger" onClick={() => { setPicked(null); setLost(false); }}>내 이름으로 바꾸기</Button></>}>조금 전에 운영자에서 빠졌거나 계정이 멈췄어요. 적은 글과 사진은 그대로 있어요. 내 이름으로 바꾸면 이어서 올릴 수 있어요.</Dialog>
     </Overlay>

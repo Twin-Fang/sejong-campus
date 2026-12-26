@@ -15,9 +15,11 @@ import { Icon } from "@/components/Icon";
 import { OfficialGate } from "@/components/official/OfficialGate";
 import { OfficialLogo, OfficialMark } from "@/components/official/OfficialLogo";
 import s from "@/components/official/official.module.css";
+import { NewsCell } from "@/components/studentNews/NewsCell";
+import n from "@/components/studentNews/studentNews.module.css";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { getClub, getMemberFeedPosts, getOfficialEvents, setOfficialFollow, setOfficialNotified, type OfficialProfile } from "@/lib/api";
+import { getClub, getMemberFeedPosts, getOfficialEvents, getStudentNewsList, setOfficialFollow, setOfficialNotified, type OfficialProfile } from "@/lib/api";
 import { attempt } from "@/lib/community";
 import { markGone, useOwn } from "@/lib/feed";
 import { periodLabel } from "@/lib/notice";
@@ -28,11 +30,19 @@ import { FEED } from "../../service";
 
 type Tab = "photos" | "events" | "recruits" | "about";
 
-function Events({ id }: { id: string }) {
-  const { value, error, retry } = useLoad(useCallback(() => getOfficialEvents(id), [id])), [now] = useState(Date.now);
+/** 신청받는 행사와 학생 소식. 학생 소식은 동아리의 이름으로만 올릴 수 있어 동아리의 것만 모은다 */
+function Events({ id, club }: { id: string; club: boolean }) {
+  const { value, error, retry } = useLoad(useCallback(() => Promise.all([getOfficialEvents(id), club ? getStudentNewsList() : []]), [id, club])), [now] = useState(Date.now);
   if (error) return <SectionFailed className={c.none} message={`행사를 불러오지 못했어요. ${error}`} onRetry={retry} />;
   if (!value) return <EventRowsSkeleton />;
-  return value.length ? <EventRows events={value} now={now} /> : <p className={c.none}>행사를 열면 여기에서 신청할 수 있어요.</p>;
+  const [events, all] = value, news = all.filter((it) => it.host.club?.id === id);
+  if (!events.length && !news.length) return <p className={c.none}>행사를 열면 여기에서 신청할 수 있어요.</p>;
+  return (
+    <>
+      {events.length ? <><h2 className={s.group}>신청받는 행사예요</h2><EventRows events={events} now={now} /></> : null}
+      {news.length ? <><h2 className={s.group}>학생 소식에 올렸어요</h2><ul className={n.grid}>{news.map((it) => <li key={it.id}><NewsCell news={it} /></li>)}</ul></> : null}
+    </>
+  );
 }
 
 /** 동아리가 지금 모집하는 글 */
@@ -88,7 +98,7 @@ function Profile({ account }: { account: OfficialProfile }) {
   const tab = tabs.find((it) => it.value === asked)?.value ?? "photos", face = <OfficialLogo name={name} url={logoUrl} size={112} />;
   const panels: Record<Tab, () => ReactNode> = {
     photos: () => <PhotoGrid load={load} empty={<p className={c.none}>사진을 올리면 여기에 모여요.</p>} />,
-    events: () => <Events id={id} />,
+    events: () => <Events id={id} club={club} />,
     recruits: () => <Recruits id={id} />,
     about: () => (
       <dl className={s.facts}>

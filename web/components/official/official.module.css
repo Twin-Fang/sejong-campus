@@ -5,7 +5,7 @@
 .tick { fill: none; stroke: var(--seed-color-palette-static-white); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; vertical-align: bottom; }
 .name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.by.by { display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 0 8px; font-size: var(--font-14); line-height: 20px; opacity: .75; }
+.by.by { display: flex; align-items: center; gap: 6px; margin: 0; padding-block: 6px 8px; font-size: var(--font-14); line-height: 20px; opacity: .75; }
 .by svg { flex: none; }
 
 /* 누구 이름으로 올리는지 */
@@ -50,6 +50,8 @@
 .closed p { margin: 0 0 4px; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); overflow-wrap: anywhere; }
 .closed > a { margin-top: 20px; padding: 14px 24px; text-decoration: none; }
 
+.group { margin: 20px 0 4px; font-size: var(--font-15); line-height: 23px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+
 /* 맡은 계정과 운영자 */
 .list { max-width: 640px; margin: 0 auto; padding: 16px 20px 72px; }
 .list h1 { margin: 12px 0 4px; font-size: 28px; line-height: 38px; font-weight: 800; letter-spacing: -0.02em; }
@@ -70,8 +72,8 @@
 
 @media (max-width: 760px) {
   .profile { display: block; padding: 8px 20px 32px; }
-  .side { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 16px; align-items: center; padding: 8px 0 4px; }
-  .side .story { margin-left: 6px; }
+  .side { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 16px; align-items: center; padding: 8px 0 4px; }
+  .side .story { margin: 0 6px; }
   .side > :is(.intro, .acts) { grid-column: 1 / -1; }
   .side .logo { width: 76px !important; height: 76px !important; font-size: 34px !important; }
   .profile h1 { margin: 0; font-size: 21px; line-height: 29px; }
