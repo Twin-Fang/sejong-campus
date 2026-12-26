@@ -40,15 +40,12 @@
 
 /* 토스트와 스낵바: 화면 위에서 내려온다 */
 .toaster { position: fixed; z-index: 20; inset: calc(16px + env(safe-area-inset-top)) 0 auto; display: flex; justify-content: center; width: auto; margin: 0; padding: 0 16px; border: 0; overflow: visible; background: none; color: inherit; pointer-events: none; }
-/* 서비스를 드나들 때의 알약: 들어갈 때는 휴대폰 머리줄(68px) 가운데, 돌아올 때는 하단 메뉴(아래에서 68px) 바로 위 */
-.toaster[data-move="enter"] { top: 0; height: 68px; align-items: center; }
-.toaster[data-move="return"] { inset: auto 0 calc(80px + env(safe-area-inset-bottom)); }
+/* 서비스를 드나들 때의 알약: 휴대폰 머리줄(68px) 가운데 */
+.toaster[data-move] { top: 0; height: 68px; align-items: center; }
 .movePill { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-brand-weak); color: var(--seed-color-fg-neutral); box-shadow: 0 4px 20px rgb(0 0 0 / .14); font-size: var(--font-14); line-height: 21px; font-weight: 700; white-space: nowrap; animation: toast-in .3s cubic-bezier(.3, 1.4, .5, 1); }
-[data-move="return"] > .movePill { animation-name: pill-in; }
 .movePill svg, .movePill b { color: var(--seed-color-fg-brand); }
 /* 로고 그림의 흰 바탕이 네모로 비치지 않게 한다 */
 .movePill img { mix-blend-mode: multiply; }
-@keyframes pill-in { from { opacity: 0; transform: translateY(100%); } }
 /* 아래의 머리줄을 가려도 누를 수 있게 버튼만 누름을 받는다 */
 .toast { --toast-mark: var(--seed-color-fg-positive); display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px; padding: 14px 16px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-positive-weak); color: var(--seed-color-fg-neutral); box-shadow: 0 8px 28px rgb(0 0 0 / .12); font-size: var(--font-16); line-height: 23px; font-weight: 600; word-break: keep-all; animation: toast-in .3s cubic-bezier(.3, 1.4, .5, 1); }
 .toast[data-kind="undone"] { --toast-mark: var(--seed-color-fg-neutral-subtle); background: var(--seed-color-bg-neutral-weak); }
@@ -62,7 +59,7 @@
 @keyframes toast-mark { from { stroke-dashoffset: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .toast, .toast path, .movePill, [data-move="return"] > .movePill { animation: none; }
+  .toast, .toast path, .movePill { animation: none; }
   .btn { transition: none; }
 }
 

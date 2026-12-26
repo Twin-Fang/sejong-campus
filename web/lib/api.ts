@@ -835,10 +835,12 @@ export const setSearchable = (searchable: boolean) => request<Me>("PUT", "/api/m
 // 집현캠퍼스의 내 과목(#902). url은 집현캠퍼스에서 여는 주소다
 /** passwordRequired면 학교가 저장한 비밀번호를 거절했다. checkedAt은 마지막으로 다 모은 때이고 아직 모으지 못했으면 null이다 */
 export type EcampusConnection = { connected: boolean; passwordRequired: boolean; collecting: boolean; connectedAt: string | null; checkedAt: string | null };
-/** courseNumber와 section이 모두 있어야 과목 채팅방과 이어진다. 시간표에서 찾지 못하면 slots가 비어 있다 */
+/** 과목 이름 아래에 보일지 고르는 정보 */
+export type CourseInfo = "COURSE_NUMBER" | "SECTION" | "INSTRUCTOR";
+/** courseNumber와 section이 모두 있어야 과목 채팅방과 이어진다. 시간표에서 찾지 못하면 slots가 비어 있다. mutedKinds는 이 과목에서 끈 알림이다 */
 export type EcampusCourse = {
-  id: number; name: string; courseNumber: string | null; section: string | null; extracurricular: boolean; slots: { day: string; start: string; end: string }[]; room: string | null;
-  newNoticeCount: number; newMaterialCount: number; todoCount: number; url: string;
+  id: number; name: string; courseNumber: string | null; section: string | null; extracurricular: boolean; slots: { day: string; start: string; end: string }[]; room: string | null; instructor: string | null;
+  newNoticeCount: number; newMaterialCount: number; todoCount: number; mutedKinds: string[]; url: string;
 };
 export type EcampusPostKind = "NOTICE" | "MATERIAL";
 /** readable이 아니면 url로 집현캠퍼스에서 연다 */
@@ -846,8 +848,8 @@ export type EcampusPost = { id: string; courseId: number; kind: EcampusPostKind;
 /** startsAt은 영상에만 있다. done은 냈거나 다 봤는지이고 집현캠퍼스가 알려 주지 않으면 null이다 */
 export type EcampusTask = { id: string; courseId: number; courseName: string; kind: "ASSIGNMENT" | "VIDEO"; title: string; startsAt: string | null; endsAt: string | null; done: boolean | null; url: string };
 /** todos는 끝내지 않은 것부터, notices와 materials는 새것부터 5개다 */
-export type EcampusCourseDetail = { course: EcampusCourse; todos: EcampusTask[]; notices: EcampusPost[]; noticeCount: number; materials: EcampusPost[]; materialCount: number };
-export type EcampusCourses = { term: { year: number; code: string; name: string }; checkedAt: string | null; courses: EcampusCourse[] };
+export type EcampusCourseDetail = { course: EcampusCourse; hiddenInfo: CourseInfo[]; todos: EcampusTask[]; notices: EcampusPost[]; noticeCount: number; materials: EcampusPost[]; materialCount: number };
+export type EcampusCourses = { term: { year: number; code: string; name: string }; checkedAt: string | null; hiddenInfo: CourseInfo[]; courses: EcampusCourse[] };
 /** content는 줄바꿈이 든 글자이고 attachments는 파일 이름이다 */
 export type EcampusPostDetail = { post: EcampusPost; courseName: string; postedAt: string | null; content: string; attachments: string[]; hasImages: boolean };
 const ECAMPUS = "/api/ecampus";
@@ -857,6 +859,10 @@ export const connectEcampus = () => request<EcampusConnection>("POST", `${ECAMPU
 export const disconnectEcampus = () => request("DELETE", `${ECAMPUS}/connection`);
 export const refreshEcampus = () => request<EcampusConnection>("POST", `${ECAMPUS}/refresh`);
 export const getEcampusCourses = () => request<EcampusCourses>("GET", `${ECAMPUS}/courses`);
+/** 보낸 것만 바뀐다. true면 보인다 */
+export const changeCourseInfo = (info: Partial<Record<CourseInfo, boolean>>) => request<{ hiddenInfo: CourseInfo[] }>("PATCH", `${ECAMPUS}/course-info`, { info });
+/** 보낸 것만 바뀐다. true면 받는다 */
+export const changeCourseNotifications = (id: number, kinds: Record<string, boolean>) => request<{ mutedKinds: string[] }>("PATCH", `${ECAMPUS}/courses/${id}/notifications`, { kinds });
 export const getEcampusDeadlines = () => request<EcampusTask[]>("GET", `${ECAMPUS}/deadlines`);
 export const getEcampusCourse = (id: string) => request<EcampusCourseDetail>("GET", `${ECAMPUS}/courses/${encodeURIComponent(id)}`);
 export const getEcampusPosts = (id: string, kind: EcampusPostKind, page: number) => request<PageOf<EcampusPost>>("GET", `${ECAMPUS}/courses/${encodeURIComponent(id)}/posts?kind=${kind}&page=${page}`);

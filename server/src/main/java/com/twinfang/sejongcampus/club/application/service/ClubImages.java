@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.club.application.service;
 
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
+import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
@@ -25,6 +27,10 @@ public class ClubImages {
   public void replace(FilePurpose purpose, UUID targetId, UUID memberId, UUID fileId) {
     FileResponse current = find(purpose, List.of(targetId)).get(targetId);
     if (current == null ? fileId != null : !current.id().equals(fileId)) {
+      if (memberId == null && fileId != null) {
+        // 관리자는 사진을 올릴 수 없어 그대로 두거나 뺀다
+        throw new CustomException(ErrorCode.FILE_NOT_USABLE);
+      }
       fileService.replace(purpose, targetId, memberId, Stream.ofNullable(fileId).toList());
     }
   }

@@ -22,7 +22,7 @@ export function Toaster() {
   }, [id]);
   const move = item?.move;
   return (
-    <div ref={ref} popover="manual" className={s.toaster} data-move={move && (move.isReturn ? "return" : "enter")} role="status" aria-live="polite">
+    <div ref={ref} popover="manual" className={s.toaster} data-move={move ? "" : undefined} role="status" aria-live="polite">
       {item && move ? (
         <div key={item.id} className={s.movePill}>
           {move.icon ? <Icon name={move.icon} size={18} /> : <Logo size={18} />}
