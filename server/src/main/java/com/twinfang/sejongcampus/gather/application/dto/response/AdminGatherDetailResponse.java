@@ -15,8 +15,8 @@ public record AdminGatherDetailResponse(AdminGatherItemResponse post, String con
       Instant joinedAt) {
   }
 
-  /** 내보낸 학생이 탈퇴했으면 removedAt만 있다 */
-  public record Removal(UUID memberId, String studentId, String name, String major, Instant removedAt) {
+  /** 내보낸 학생이 탈퇴했으면 누구인지는 없다. restoredAt은 글쓴이가 다시 참여할 수 있게 풀었을 때만 있다 */
+  public record Removal(UUID memberId, String studentId, String name, String major, Instant removedAt, Instant restoredAt) {
   }
 
   public record Action(String type, String adminName, Instant createdAt) {
