@@ -1,7 +1,5 @@
 package com.twinfang.sejongcampus.shop.infrastructure.repository;
 
-import com.twinfang.sejongcampus.common.core.SearchQuery;
-import com.twinfang.sejongcampus.common.core.SearchText;
 import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
@@ -11,6 +9,7 @@ import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopResponse
 import com.twinfang.sejongcampus.shop.application.dto.response.AdminShopReviewResponse;
 import com.twinfang.sejongcampus.shop.application.dto.response.ShopReportResponse;
 import com.twinfang.sejongcampus.shop.core.AdminShopState;
+import com.twinfang.sejongcampus.shop.core.ShopFilter;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -55,7 +54,7 @@ public class AdminShopRepository {
     Map<String, Object> params = new HashMap<>();
     params.put("areaId", areaId);
     params.put("state", state == null ? null : state.name());
-    params.put("patterns", patterns(query));
+    params.put("patterns", ShopFilter.patterns(query));
     List<AdminShopResponse> shops = jdbcClient.sql(SELECT + FROM + MATCHED + " ORDER BY open_reports DESC, s.created_at DESC, s.id LIMIT :limit OFFSET :offset")
         .params(params).param("viewerId", null).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query((rs, row) -> toShop(rs)).list();
@@ -129,12 +128,6 @@ public class AdminShopRepository {
 
   public void updateArea(UUID id, String name, boolean hidden) {
     jdbcClient.sql("UPDATE shop_area SET name = :name, hidden = :hidden WHERE id = :id").param("id", id).param("name", name).param("hidden", hidden).update();
-  }
-
-  /** 기호만 적은 검색어는 아무 가게와도 맞지 않는다 */
-  private String[] patterns(String query) {
-    List<String> words = SearchText.toWords(query);
-    return words.isEmpty() && !query.isBlank() ? SearchQuery.NOTHING.patternArray() : words.stream().map(SearchText::toPattern).toArray(String[]::new);
   }
 
   private AdminShopResponse toShop(ResultSet rs) throws SQLException {

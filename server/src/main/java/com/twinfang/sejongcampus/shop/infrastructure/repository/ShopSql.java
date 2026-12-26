@@ -21,6 +21,9 @@ final class ShopSql {
   /** 추천받는 중인 요청 */
   static final String REQUEST_OPEN = "(q.registered_at IS NULL AND q.closed_at IS NULL AND q.expires_at > now())";
   static final String OPEN_REQUEST = "(SELECT q.id FROM shop_request q WHERE q.shop_id = s.id AND " + REQUEST_OPEN + " LIMIT 1)";
+  /** 한 줄 평 w를 숨긴 까닭. 관리자가 내린 등록 요청의 한 줄 평도 숨긴 것과 같다 */
+  static final String REVIEW_HIDDEN_REASON =
+      "coalesce(w.hidden_reason, (SELECT q.closed_reason FROM shop_request q WHERE q.review_id = w.id AND q.closed_reason IS NOT NULL LIMIT 1))";
   static final String COLUMNS = """
       s.id AS shop_id, s.place_id, s.query, s.kind, s.area_id, r.name AS area, s.ad, s.listed_at IS NOT NULL AS listed,
         (SELECT count(*) FROM shop_again g WHERE g.shop_id = s.id) AS again_count, """

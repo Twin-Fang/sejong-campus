@@ -101,7 +101,7 @@ public class GatherService {
   @Transactional(readOnly = true)
   public List<GatherSummaryResponse> getSimilarTaxis(String destination, Instant departsAt, UUID memberId) {
     return gatherRepository.findSimilarTaxis(destination.strip(), departsAt.minus(SIMILAR_GAP), departsAt.plus(SIMILAR_GAP), memberId, MAX_TAXIS)
-        .stream().filter(item -> !item.joined()).toList();
+        .stream().filter(item -> !item.joined() && !item.removed()).toList();
   }
 
   @Transactional(readOnly = true)
@@ -169,7 +169,7 @@ public class GatherService {
     finish(requireMine(id, memberId).item(), memberId, "글쓴이가 모집을 마쳤어요");
   }
 
-  /** 바로 참여하는 글이면 함께하게 되고, 지원받는 글이면 글쓴이가 고를 때까지 기다린다 */
+  /** 바로 참여하는 글이면 함께하게 되고, 지원받는 글이면 글쓴이가 고를 때까지 기다린다. 글쓴이가 내보낸 학생은 이 글에 다시 들어오지 못한다 */
   public void join(UUID id, UUID memberId, GatherJoinRequest request) {
     restrictionService.requireWritable(memberId);
     gatherRepository.lock(id);
@@ -180,6 +180,9 @@ public class GatherService {
     }
     if (item.joined() || item.applied()) {
       return;
+    }
+    if (item.removed()) {
+      throw new CustomException(ErrorCode.GATHER_REMOVED);
     }
     if (item.closed()) {
       throw new CustomException(ErrorCode.MARKET_CLOSED);
@@ -246,7 +249,7 @@ public class GatherService {
     });
     if (item.participantCount() + chosen.size() == item.capacity()) {
       gatherChat.notice(id, FULL_NOTICE);
-      gatherNotifier.notSelected(waiting.stream().filter(it -> !chosen.contains(it)).map(Participant::memberId).toList(), item);
+      gatherNotifier.notSelected(waiting.stream().filter(it -> !chosen.contains(it)).toList(), item);
     }
   }
 
@@ -286,7 +289,7 @@ public class GatherService {
     gatherRepository.finish(item.id());
     gatherChat.notice(item.id(), notice);
     gatherNotifier.notSelected(gatherRepository.findParticipants(item.id(), viewerId).stream().filter(it -> !it.selected())
-        .map(Participant::memberId).toList(), item);
+        .toList(), item);
   }
 
   private boolean hasMet(GatherSummaryResponse item) {

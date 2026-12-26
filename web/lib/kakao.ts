@@ -1,4 +1,5 @@
 import { SIGNED_OUT } from "./api";
+import { searchMatcher } from "./searchText";
 
 /** 카카오맵 JavaScript 키. 없으면 지도 자리를 보이지 않고 가게도 찾지 않는다 */
 const KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY;
@@ -39,8 +40,10 @@ export type PlacePage = { places: Place[]; hasNext: boolean };
 /** 우리가 저장하는 것. 이것으로 다시 찾는다 */
 export type PlaceKey = { placeId: string; query: string };
 
-// 고를 때와 다시 찾을 때 조건이 같아야 같은 결과에서 같은 가게가 나온다. 1.5km면 건대입구역과 군자역까지 들어온다
-const RADIUS = 1500, SIZE = 15, MAX_PAGES = 3;
+// 고를 때와 다시 찾을 때 조건이 같아야 같은 결과에서 같은 가게가 나온다. 앱은 서버(KakaoLocalClient)로 찾으므로 그쪽과도 같아야 한다
+const RADIUS = 3000, SIZE = 15, MAX_PAGES = 3;
+// 서버가 목록을 거를 때 한 번에 받는 수(ShopController.MAX_PLACES)
+const MAX_IDS = 100;
 // 한꺼번에 많이 부르지 않게 차례를 기다린다
 const AT_ONCE = 3;
 let running = 0;
@@ -62,11 +65,12 @@ const search = (query: string, page: number) => inTurn(async () => {
 });
 
 // 같은 학생이 화면을 열어 둔 동안 같은 검색을 거듭하지 않게 둔다. 새로 고치거나 로그아웃하면 사라진다
-const pages = new Map<string, Promise<PlacePage>>(), known = new Map<string, Place | null>();
+const pages = new Map<string, Promise<PlacePage>>(), known = new Map<string, Place>(), missing = new Set<string>();
 /** 로그아웃하면 다른 학생이 이어서 쓰지 않게 지운다 */
 export function clearPlaces(): void {
   pages.clear();
   known.clear();
+  missing.clear();
 }
 if (typeof window !== "undefined") window.addEventListener(SIGNED_OUT, clearPlaces);
 
@@ -76,20 +80,39 @@ export function searchPlaces(query: string, page = 1): Promise<PlacePage> {
   if (kept) return kept;
   const found = search(query, page);
   pages.set(key, found);
-  found.catch(() => pages.delete(key));
+  found.then(({ places }) => places.forEach((it) => known.set(it.id, it)), () => pages.delete(key));
   return found;
 }
 
 const keyOf = ({ placeId, query }: PlaceKey) => `${placeId} ${query}`;
 /** 이미 찾은 가게. 찾지 못했던 가게면 null, 아직 찾기 전이면 undefined다 */
-export const knownPlace = (key: PlaceKey): Place | null | undefined => (HAS_MAP ? known.get(keyOf(key)) : null);
+export const knownPlace = (key: PlaceKey): Place | null | undefined => (HAS_MAP ? known.get(key.placeId) ?? (missing.has(keyOf(key)) ? null : undefined) : null);
 
 /** 저장한 검색어로 다시 찾아 ID가 같은 가게를 준다. 없으면 null이다 */
 export async function findPlace(key: PlaceKey): Promise<Place | null> {
   for (let page = 1; page <= MAX_PAGES; page++) {
     const { places, hasNext } = await searchPlaces(key.query, page), place = places.find((it) => it.id === key.placeId);
-    if (place || !hasNext) { known.set(keyOf(key), place ?? null); return place ?? null; }
+    if (place) return place;
+    if (!hasNext) break;
   }
-  known.set(keyOf(key), null);
+  missing.add(keyOf(key));
   return null;
+}
+
+// 지도가 답하지 않아도 목록은 보여야 한다
+const PATIENCE = 6_000;
+/** 친 말로 찾은 장소의 ID를 모두 준다. 카카오는 45곳까지만 주므로, 화면에 이미 이름이 보인 가게 가운데 맞는 것도 더한다 */
+export async function findPlaceIds(query: string): Promise<string[]> {
+  const search = async () => {
+    const ids: string[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const { places, hasNext } = await searchPlaces(query, page);
+      ids.push(...places.map((it) => it.id));
+      if (!hasNext) break;
+    }
+    return ids;
+  };
+  const late = new Promise<never>((_, fail) => setTimeout(() => fail(new Error("카카오맵이 답하지 않아요")), PATIENCE));
+  const found = await Promise.race([search(), late]), matches = searchMatcher(query), shown = [...known.values()].filter((it) => matches(it.name)).map((it) => it.id);
+  return [...new Set([...found, ...shown])].slice(0, MAX_IDS);
 }

@@ -25,13 +25,18 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class ShopReviewRepository {
 
-  // 추천 맛집이 아닌 가게의 글은 추천받는 중인 요청의 것만 남에게 보인다. 숨긴 글은 쓴 학생에게만 까닭과 함께 보인다. 차단은 커뮤니티의 글과 같은 규칙이다
+  /** 추천받는 중인 요청에 쓴 한 줄 평인지 */
+  private static final String REQUESTED = "EXISTS (SELECT 1 FROM shop_request q WHERE q.review_id = w.id AND " + ShopSql.REQUEST_OPEN + ")";
+  // 추천 맛집도 제휴 매장도 아닌 가게의 글은 추천받는 중인 요청의 것만 남에게 보인다. 숨긴 글은 쓴 학생에게만 까닭과 함께 보인다. 차단은 커뮤니티의 글과 같은 규칙이다
   private static final String VISIBLE = """
-       w.deleted_at IS NULL AND (w.hidden_reason IS NULL OR w.member_id = :viewerId)
+       w.deleted_at IS NULL AND (w.member_id = :viewerId OR """ + " " + ShopSql.REVIEW_HIDDEN_REASON + """
+         IS NULL)
         AND NOT EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = :viewerId
           AND k.blocked_member_id = w.member_id AND k.anonymous = (w.author_display = 'ANONYMOUS'))
-        AND EXISTS (SELECT 1 FROM shop s WHERE s.id = w.shop_id AND s.hidden_reason IS NULL AND (s.listed_at IS NOT NULL OR w.member_id = :viewerId
-          OR EXISTS (SELECT 1 FROM shop_request q WHERE q.review_id = w.id AND """ + " " + ShopSql.REQUEST_OPEN + ")))";
+        AND EXISTS (SELECT 1 FROM shop s WHERE s.id = w.shop_id AND s.hidden_reason IS NULL AND (w.member_id = :viewerId OR """ + " " + ShopSql.SHOWN + " OR " + REQUESTED + "))";
+
+  private static final String SELECT = "SELECT w.*, m.student_id, m.major, m.name, " + REQUESTED + " AS requested, " + ShopSql.REVIEW_HIDDEN_REASON
+      + " AS shown_reason FROM shop_review w JOIN member m ON m.id = w.member_id WHERE ";
 
   private final JdbcClient jdbcClient;
 
@@ -40,8 +45,7 @@ public class ShopReviewRepository {
 
   /** 내가 쓴 것을 먼저, 그다음은 나중에 쓴 것부터 준다 */
   public Page<ShopReviewResponse> find(UUID shopId, UUID viewerId, Pageable pageable) {
-    List<ShopReviewResponse> reviews = jdbcClient.sql("SELECT w.*, m.student_id, m.major, m.name FROM shop_review w JOIN member m ON m.id = w.member_id"
-            + " WHERE w.shop_id = :shopId AND " + VISIBLE + " ORDER BY (w.member_id = :viewerId) DESC, w.created_at DESC, w.id LIMIT :limit OFFSET :offset")
+    List<ShopReviewResponse> reviews = jdbcClient.sql(SELECT + "w.shop_id = :shopId AND " + VISIBLE + " ORDER BY (w.member_id = :viewerId) DESC, w.created_at DESC, w.id LIMIT :limit OFFSET :offset")
         .param("shopId", shopId).param("viewerId", viewerId).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query((rs, row) -> toReview(rs, viewerId)).list();
     long total = jdbcClient.sql("SELECT count(*) FROM shop_review w WHERE w.shop_id = :shopId AND " + VISIBLE)
@@ -51,7 +55,7 @@ public class ShopReviewRepository {
 
   /** 등록 요청에 함께 보일 한 줄 평 */
   public List<ShopReviewResponse> findVisible(Collection<UUID> ids, UUID viewerId) {
-    return ids.isEmpty() ? List.of() : jdbcClient.sql("SELECT w.*, m.student_id, m.major, m.name FROM shop_review w JOIN member m ON m.id = w.member_id WHERE w.id IN (:ids) AND " + VISIBLE)
+    return ids.isEmpty() ? List.of() : jdbcClient.sql(SELECT + "w.id IN (:ids) AND " + VISIBLE)
         .param("ids", ids).param("viewerId", viewerId).query((rs, row) -> toReview(rs, viewerId)).list();
   }
 
@@ -59,19 +63,23 @@ public class ShopReviewRepository {
     return jdbcClient.sql("SELECT shop_id FROM shop_review WHERE id = :id").param("id", id).query(UUID.class).single();
   }
 
-  /** 가게에 남아 있는 한 줄 평 */
-  public List<UUID> findIds(UUID shopId) {
-    return jdbcClient.sql("SELECT id FROM shop_review WHERE shop_id = :shopId AND deleted_at IS NULL").param("shopId", shopId).query(UUID.class).list();
-  }
-
   public Optional<Author> findVisibleAuthor(UUID id, UUID viewerId) {
     return jdbcClient.sql("SELECT w.member_id, w.author_display AS display FROM shop_review w WHERE w.id = :id AND " + VISIBLE)
         .param("id", id).param("viewerId", viewerId).query(Author.class).optional();
   }
 
-  public boolean hasMine(UUID shopId, UUID memberId) {
-    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM shop_review WHERE shop_id = :shopId AND member_id = :memberId AND deleted_at IS NULL)")
-        .param("shopId", shopId).param("memberId", memberId).query(Boolean.class).single();
+  public record Mine(UUID id, boolean hidden) {
+  }
+
+  /** 그 가게에 내가 쓴 한 줄 평. 한 가게에 하나다 */
+  public Optional<Mine> findMine(UUID shopId, UUID memberId) {
+    return jdbcClient.sql("SELECT w.id, " + ShopSql.REVIEW_HIDDEN_REASON + " IS NOT NULL AS hidden FROM shop_review w"
+            + " WHERE w.shop_id = :shopId AND w.member_id = :memberId AND w.deleted_at IS NULL")
+        .param("shopId", shopId).param("memberId", memberId).query(Mine.class).optional();
+  }
+
+  public boolean isRequested(UUID id) {
+    return jdbcClient.sql("SELECT " + REQUESTED + " FROM shop_review w WHERE w.id = :id").param("id", id).query(Boolean.class).single();
   }
 
   /** 지난 하루에 쓴 수. 지운 것도 센다 */
@@ -93,6 +101,11 @@ public class ShopReviewRepository {
     jdbcClient.sql("UPDATE shop_review SET content = :content, menu = :menu, moods = :moods WHERE id = :id")
         .param("id", id).param("content", request.content().strip()).param("menu", menuOf(request)).param("moods", moodsOf(request))
         .update();
+  }
+
+  /** 써 둔 한 줄 평으로 등록을 요청한다. 지금 쓴 것으로 보고 이름 표시도 새로 고른 대로 바꾼다 */
+  public void renew(UUID id, AuthorDisplay display) {
+    jdbcClient.sql("UPDATE shop_review SET author_display = :display, created_at = now() WHERE id = :id").param("id", id).param("display", display.name()).update();
   }
 
   public void delete(UUID id) {
@@ -129,6 +142,6 @@ public class ShopReviewRepository {
     AuthorDisplay display = AuthorDisplay.valueOf(rs.getString("author_display"));
     return new ShopReviewResponse(rs.getObject("id", UUID.class), display.label(rs.getString("student_id"), rs.getString("major"), rs.getString("name"), null),
         display == AuthorDisplay.ANONYMOUS, viewerId.equals(rs.getObject("member_id", UUID.class)), rs.getString("content"), rs.getString("menu"),
-        readMoods(rs), List.of(), rs.getTimestamp("created_at").toInstant(), rs.getString("hidden_reason"));
+        readMoods(rs), List.of(), rs.getTimestamp("created_at").toInstant(), rs.getString("shown_reason"), rs.getBoolean("requested"));
   }
 }

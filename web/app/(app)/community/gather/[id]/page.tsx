@@ -61,7 +61,7 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
     setBusy(true);
     if (!await attempt(async () => router.push(href((await openGatherChat(id)).id)))) setBusy(false);
   }
-  if (applying && !item.closed && !joined && !applied) return <ApplyForm item={item} busy={busy} onBack={() => setApplying(false)} onSubmit={(body) => void join(body)} />;
+  if (applying && !item.closed && !joined && !applied && !item.removed) return <ApplyForm item={item} busy={busy} onBack={() => setApplying(false)} onSubmit={(body) => void join(body)} />;
 
   const main = (label: string, onClick: () => void) => <Button variant="main" disabled={busy} onClick={onClick}>{label}</Button>;
   const link = (label: string, onClick: () => void) => <Button variant="link" disabled={busy} onClick={onClick}>{label}</Button>;
@@ -78,6 +78,7 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
     }
     if (joined) return { acts: <>{chat}{met ? null : link("참여 취소하기", () => setAsk("leave"))}</> };
     if (applied) return { note: item.finished || isFull(item) ? "글쓴이가 다른 학생과 함께하기로 했어요." : "글쓴이가 고르면 알려 드려요.", acts: <Button className={t.neutral} disabled={busy} onClick={() => setAsk("leave")}>지원 취소하기</Button> };
+    if (item.removed) return { note: `글쓴이가 내보내서 이 글에는 다시 ${approval ? "지원" : "참여"}할 수 없어요.`, acts: others };
     if (item.closed) return { note: `${state.label}. 지금은 다른 글을 둘러보세요.`, acts: others };
     if (approval) return { note: "글쓴이가 고르면 단체 채팅방에 들어가요.", acts: main("지원하기", () => setApplying(true)) };
     return { note: "참여하면 단체 채팅방에 들어가요.", acts: main(taxi ? "같이 타기" : "참여하기", () => { if (item.roles.length) setApplying(true); else void join({}); }) };
@@ -87,7 +88,7 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
     ...(kind.meeting ? [] : [["언제까지", timeOf(item)]] as [string, ReactNode][]),
     ...(!kind.meeting && item.place ? [["모이는 때와 곳", item.place]] as [string, ReactNode][] : []),
     ...(type === "COURSE" ? [["과목", `${item.courseName} ${item.section}분반${item.sectionOnly ? "에게만 보여요" : ""}`]] as [string, ReactNode][] : []),
-    ...(approval && !mine && !applied ? [["지원", applicantCount ? `${applicantCount}명이 해보겠다고 했어요` : "첫 번째로 지원해 보세요"]] as [string, ReactNode][] : []),
+    ...(approval && !mine && !applied && !item.removed ? [["지원", applicantCount ? `${applicantCount}명이 해보겠다고 했어요` : "첫 번째로 지원해 보세요"]] as [string, ReactNode][] : []),
     ["올린 학생", <span key="author">{mine ? "나" : item.author}<small>{didAgo(item.createdAt, "올렸어요")}</small></span>],
   ];
   const nowPeople = Math.max(inside || item.closed ? participantCount : participantCount + 1, 2);
@@ -139,7 +140,7 @@ export default function GatheringPage({ params }: { params: Promise<{ id: string
       </Dialog>
       <Dialog open={!!removing} onClose={() => setRemoving(null)} title={removing ? `${shortName(removing.name)} 님을 내보낼까요?` : ""}
         actions={<><Button onClick={() => setRemoving(null)}>닫기</Button><Button variant="danger" onClick={() => { const { id: memberId } = removing!; setRemoving(null); void run(() => removeGatherMember(id, memberId), "내보냈어요"); }}>내보내기</Button></>}>
-        단체 채팅방에서도 나가고, 내보낸 학생에게 알려요. {item.finished || isOver(item) ? "모집이 끝나서 새로 모으려면 새 글을 올려야 해요." : `자리가 다시 열리고, 이 학생도 다시 ${approval ? "지원" : "참여"}할 수 있어요.`}
+        단체 채팅방에서도 나가고, 내보낸 학생에게 알려요. {item.finished || isOver(item) ? "모집이 끝나서 새로 모으려면 새 글을 올려야 해요." : `자리가 다시 열리고, 이 학생은 이 글에 다시 ${approval ? "지원" : "참여"}할 수 없어요.`}
       </Dialog>
     </div>
   );
