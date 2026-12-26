@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/bright_screen.dart';
 import '../../../../core/widgets/qr_code.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/event.dart';
@@ -121,7 +122,7 @@ class _EventPassState extends ConsumerState<EventPass> {
             padding: const EdgeInsets.all(AppSpace.s12),
             decoration: BoxDecoration(color: AppColors.onSolid, borderRadius: BorderRadius.circular(AppRadius.r4)),
             child: switch (_code) {
-              final code? => QrCode(code, label: '현장에서 보여 줄 QR'),
+              final code? => BrightScreen(child: QrCode(code, label: '현장에서 보여 줄 QR')),
               _ when _failed => SizedBox.square(
                 dimension: _qrSize,
                 child: Center(
