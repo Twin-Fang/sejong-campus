@@ -10,7 +10,7 @@ const RESYNC_GAP_MS = 5000, REVISIT_GAP_MS = 10_000, RESULT_SPREAD_MS = 20_000, 
 const RECHECK_FROM_MS = 30 * 60_000, RECHECK_TO_MS = 2 * 60_000;
 
 /** 서버에 맞춘 지금. 초가 바뀔 때와 opensAt에 다시 그린다. 시계가 벌어지면 onDrift로 다시 맞추게 한다 */
-function useServerNow(clock: ServerClock | null, opensAt: string | undefined, onDrift: () => void): number {
+export function useServerNow(clock: ServerClock | null, opensAt: string | undefined, onDrift: () => void): number {
   const [now, setNow] = useState(0);
   useEffect(() => {
     if (!clock) return;
@@ -29,6 +29,17 @@ function useServerNow(clock: ServerClock | null, opensAt: string | undefined, on
     return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", tick); };
   }, [clock, opensAt, onDrift]);
   return Math.max(now, clock?.server ?? 0);
+}
+
+/** 서버는 신청할 수 있는지 확인한 것을 한 시간만 기억한다. 일찍 열어 둔 화면은 여는 순간에 몰리지 않게 그 전에 흩어져 한 번 더 확인한다 */
+export function useRecheck(clock: ServerClock | null, opensAt: string | undefined, recheck: () => void): void {
+  useEffect(() => {
+    if (!opensAt || !clock) return;
+    const left = Date.parse(opensAt) - nowOf(clock) - RECHECK_FROM_MS;
+    if (left <= 0 || left > MAX_TIMEOUT_MS) return;
+    const timer = setTimeout(recheck, left + Math.random() * (RECHECK_FROM_MS - RECHECK_TO_MS));
+    return () => clearTimeout(timer);
+  }, [opensAt, clock, recheck]);
 }
 
 /** 행사 하나와 내 신청. 서버에는 화면을 열 때와 누를 때만 묻는다. 결과가 바뀔 수 있는 때(다시 볼 때, 추첨 결과가 나오는 때)에만 한 번씩 더 읽는다 */
@@ -69,15 +80,7 @@ export function useEvent(id: string) {
     return () => clearTimeout(timer);
   }, [state, resultAt, clock, refreshQuietly]);
 
-  // 서버는 신청할 수 있는지 확인한 것을 한 시간만 기억한다. 일찍 열어 둔 화면은 여는 순간에 몰리지 않게 그 전에 흩어져 한 번 더 확인한다
-  const opensAt = state ? undefined : event?.opensAt;
-  useEffect(() => {
-    if (!opensAt || !clock) return;
-    const left = Date.parse(opensAt) - nowOf(clock) - RECHECK_FROM_MS;
-    if (left <= 0 || left > MAX_TIMEOUT_MS) return;
-    const timer = setTimeout(refreshQuietly, left + Math.random() * (RECHECK_FROM_MS - RECHECK_TO_MS));
-    return () => clearTimeout(timer);
-  }, [opensAt, clock, refreshQuietly]);
+  useRecheck(clock ?? null, state ? undefined : event?.opensAt, refreshQuietly);
 
   /** 신청한다. 여러 번 눌러도 답이 올 때까지 한 번만 보낸다 */
   async function apply(): Promise<void> {

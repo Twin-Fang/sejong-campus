@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import e from "@/components/event/event.module.css";
+import { BackLink } from "@/components/BackLink";
+import c from "@/components/community/community.module.css";
+import s from "@/components/promotion/promotion.module.css";
+import { PROMOTIONS } from "@/lib/promotion";
+
+export const metadata: Metadata = { title: "공식 규칙" };
+
+const RULES = [
+  ["여는 곳", "세종캠퍼스가 열어요. Apple과 Google은 이 이벤트를 후원하지 않고 어떤 방식으로도 관여하지 않아요."],
+  ["참여", "세종캠퍼스에 가입한 학생이면 돈이나 크레딧을 쓰지 않고 참여할 수 있어요. 한 사람이 이벤트마다 한 번이에요."],
+  ["추첨", "발표하는 때에 서버가 응모한 학생 가운데 무작위로 뽑아요. 세종캠퍼스를 만드는 사람도 응모할 수 있지만 당첨자를 고를 수는 없어요."],
+  ["선착순", "서버에 먼저 닿은 순서로 준비한 수만큼 줘요. 준비한 경품이 모두 나가면 끝나요."],
+  ["받는 기한", "이벤트 화면에 적힌 때까지 받아 주세요. 추첨은 기한이 지나거나 받지 않겠다고 한 경품을 남은 응모자 가운데 다시 뽑을 수 있어요. 다시 뽑은 경품과 까닭은 이벤트 화면에 남겨요."],
+  ["받은 학생", "입학 연도와 학과, 가운데를 가린 이름을 이벤트 화면에서 보여 줘요. 이름은 첫 글자와 끝 글자만, 두 글자 이름은 첫 글자만 보여요."],
+  ["세금", "비싼 경품은 세금 신고에 필요한 정보를 따로 물어볼 수 있어요."],
+  ["개인정보", "실물 경품을 보내려고 받은 연락처와 주소는 보낸 뒤 바로 지워요. 응모한 기록은 받는 기한이 지나고 30일 뒤에 지워요."],
+];
+
+export default function PromotionRulesPage() {
+  return (
+    <div className={e.page}>
+      <BackLink className={`${c.back} hit`} label="이벤트" home={PROMOTIONS} />
+      <h1>공식 규칙</h1>
+      <dl className={s.rules}>{RULES.map(([name, text]) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+    </div>
+  );
+}

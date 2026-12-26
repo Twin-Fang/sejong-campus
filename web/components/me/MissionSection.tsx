@@ -1,60 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import s from "@/app/(app)/account.module.css";
 import { Icon, type IconName } from "@/components/Icon";
 import { SectionFailed } from "@/components/state/AppStates";
-import { ApiError, claimMission, enterMissionCode, getMe, openMissionLink, type Mission, type MissionBoard } from "@/lib/api";
+import { getPromotions, type Mission, type MissionBoard } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
-import { flyCoins } from "@/lib/flyCoins";
-import { useSetMe } from "@/lib/me";
-import { loadMissions, setMissionBoard, useMissionBoard } from "@/lib/missions";
-import { toast, toastError } from "@/lib/toast";
+import { loadMissions, useMissionBoard } from "@/lib/missions";
+import { PROMOTIONS } from "@/lib/promotion";
+import { useLoad } from "@/lib/useLoad";
+import { useMissionClaim } from "@/lib/useMissionClaim";
 import c from "./missions.module.css";
 
 const number = (n: number) => n.toLocaleString("ko-KR");
-const day = (iso: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" }).format(new Date(iso));
-const LATER = "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
-const fail = (err: unknown) => toastError(err instanceof ApiError ? err.message : LATER);
 
 const ICONS: Record<string, IconName> = { visit: "door", ask: "search", save: "bookmark", profile: "person", timetable: "calendar", review: "star", courses: "book", friend: "people", feed: "photo", board: "board", chat: "talk", club: "flag" };
 // 아직 하지 않은 미션을 하러 갈 곳. #으로 시작하면 내 정보의 탭이다
 const GO: Record<string, string> = { ask: "/search", save: "/#open", profile: "#profile", timetable: "#time", review: "/reviews/write", courses: "/courses", friend: "/friends", feed: "/community", board: "/community/boards", chat: "/chat", club: "/clubs" };
 
-type Actions = { busy: boolean; claim: (id: string | null, from: DOMRect) => void; reload: () => Promise<void> };
+type Actions = { busy: boolean; claim: (id: string | null, from: DOMRect) => void };
 
-/** 크레딧 탭의 미션: 연속 출석, 오늘의 미션, 처음 한 번, 이벤트. 받을 수 있는 것은 "받기"를 눌러야 들어온다. */
+/** 크레딧 탭의 미션: 연속 출석, 오늘의 미션, 처음 한 번, 이벤트로 가는 줄. 받을 수 있는 것은 "받기"를 눌러야 들어온다. */
 export function MissionSection() {
-  const board = useMissionBoard(), setMe = useSetMe();
-  const [busy, setBusy] = useState(false);
+  const board = useMissionBoard(), { busy, claim } = useMissionClaim();
   const [failed, setFailed] = useState("");
   const reload = useCallback(() => loadMissions().then(() => setFailed(""), (err) => setFailed(reasonOf(err))), []);
   useEffect(() => { void reload(); }, [reload]);
 
-  async function claim(id: string | null, from: DOMRect) {
-    setBusy(true);
-    try {
-      const { amount, board: next } = await claimMission(id);
-      if (amount) await flyCoins(from);
-      setMissionBoard(next);
-      toast(amount ? `${number(amount)} 크레딧을 받았어요.` : "이미 받았거나 끝난 미션이에요.", amount ? "done" : "undone");
-      // 남은 크레딧과 받고 쓴 내역을 다시 받는다
-      const me = await getMe();
-      if (me) setMe(me);
-    } catch (err) {
-      fail(err);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   if (!board) {
     return failed ? <section className={s.sec}><h2>오늘의 미션</h2><SectionFailed message={`미션을 불러오지 못했어요. ${failed}`} onRetry={() => void reload()} /></section> : null;
   }
-  const actions = { busy, claim: (id: string | null, from: DOMRect) => void claim(id, from), reload };
+  const actions = { busy, claim: (id: string | null, from: DOMRect) => void claim(id, from) };
   const readyCount = [board.daily, board.once, board.events, board.streak.milestones].flat().filter((it) => it.state === "READY").length;
-  const running = board.events.filter((it) => it.state !== "ENDED" && it.state !== "SOLD_OUT").length;
   return (
     <>
       <Streak streak={board.streak} />
@@ -65,7 +43,7 @@ export function MissionSection() {
       ) : null}
       <List title="오늘의 미션" note="밤 12시에 새로 열려요" missions={board.daily} actions={actions} />
       <List title="처음 한 번" note="한 번만 받아요" missions={board.once} actions={actions} />
-      <List title="이벤트" note={running ? `${running}개 진행 중` : ""} missions={board.events} actions={actions} />
+      <PromotionLink />
     </>
   );
 }
@@ -108,30 +86,20 @@ function List({ title, note, missions, actions }: { title: string; note: string;
 }
 
 function Row({ mission, actions }: { mission: Mission; actions: Actions }) {
-  const { id, title, description, amount, state, method, endsAt } = mission;
-  const [open, setOpen] = useState(false);
-  const detail = [description, endsAt && state !== "ENDED" ? `${day(endsAt)}까지` : "", `+${number(amount)}`].filter(Boolean).join(" · ");
+  const { id, title, description, amount, state } = mission;
   return (
     <li data-state={state}>
-      <Icon name={method === "LINK" ? "flag" : method === "CODE" ? "grid" : ICONS[id] ?? "star"} size={28} />
-      <div><b>{title}</b><small>{detail}</small></div>
-      <Act mission={mission} actions={actions} open={open} toggle={() => setOpen(!open)} />
-      {open && state === "TODO" ? <CodeForm id={id} reload={actions.reload} /> : null}
+      <Icon name={ICONS[id] ?? "star"} size={28} />
+      <div><b>{title}</b><small>{[description, `+${number(amount)}`].filter(Boolean).join(" · ")}</small></div>
+      <Act mission={mission} actions={actions} />
     </li>
   );
 }
 
-function Act({ mission: { id, state, method, url }, actions, open, toggle }: { mission: Mission; actions: Actions; open: boolean; toggle: () => void }) {
+function Act({ mission: { id, state }, actions }: { mission: Mission; actions: Actions }) {
   if (state === "CLAIMED") return <span className={c.done}><Icon name="check" size={18} />받았어요</span>;
-  if (state === "ENDED") return <span className={c.done}>끝났어요</span>;
-  if (state === "SOLD_OUT") return <span className={c.done}>마감됐어요</span>;
   if (state === "READY") {
     return <button type="button" className={c.act} data-ready disabled={actions.busy} onClick={(e) => actions.claim(id, e.currentTarget.getBoundingClientRect())}>받기</button>;
-  }
-  if (method === "CODE") return <button type="button" className={c.act} aria-expanded={open} onClick={toggle}>코드 넣기</button>;
-  if (method === "LINK") {
-    // 새 창이 막히지 않게 a로 열고, 열었다는 것만 서버에 남긴다
-    return <a className={c.act} href={url ?? undefined} target="_blank" rel="noopener noreferrer" onClick={() => void openMissionLink(id).then(actions.reload, fail)}>링크 열기</a>;
   }
   const to = GO[id];
   if (!to) return <span />;
@@ -139,28 +107,13 @@ function Act({ mission: { id, state, method, url }, actions, open, toggle }: { m
   return to.startsWith("#") ? <a className={c.act} href={to}>하러 가기</a> : <Link className={c.act} href={to}>하러 가기</Link>;
 }
 
-function CodeForm({ id, reload }: { id: string; reload: () => Promise<void> }) {
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!code.trim()) return toastError("코드를 적어 주세요.");
-    setBusy(true);
-    try {
-      await enterMissionCode(id, code.trim());
-      toast("확인했어요. 받기를 눌러 주세요.");
-      await reload();
-    } catch (err) {
-      fail(err);
-    } finally {
-      setBusy(false);
-    }
-  }
+const loadRunning = () => getPromotions().then(({ promotions }) => promotions.filter((it) => it.stage === "NOW").length);
+/** 이벤트는 이벤트 화면에 모여 있다. 수를 받지 못해도 갈 수 있게 한다 */
+function PromotionLink() {
+  const { value } = useLoad(loadRunning);
   return (
-    <form className={c.code} onSubmit={(e) => void submit(e)}>
-      <input aria-label="행사 코드" placeholder="현장에서 받은 코드" autoComplete="off" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} />
-      <button type="submit" className={c.act} data-ready disabled={busy}>넣기</button>
-    </form>
+    <section className={s.sec}>
+      <Link className={`${c.promotion} hit`} href={PROMOTIONS}><Icon name="gift" size={28} /><span><b>이벤트</b><small>{value ? `지금 ${value}개가 열려 있어요` : "추첨과 선착순 경품, 크레딧을 받아요"}</small></span><Icon name="next" size={20} /></Link>
+    </section>
   );
 }
