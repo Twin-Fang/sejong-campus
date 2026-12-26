@@ -85,7 +85,8 @@ const Sent = ({ draft, live }: { draft: Draft; live: boolean }) => (
 export function NewsForm({ first, clubs, groups, old }: { first: Draft; clubs: MyClubs["managed"]; groups: MyOfficial[]; old?: MyStudentNews }) {
   const [step, setStep] = useState(1), [draft, setDraft] = useKept("student-news", first), [sending, setSending] = useState(false), [sent, setSent] = useState(false), goBack = useGoBack(MY_NEWS);
   const { ask, dialog } = useAskLeave(draft !== first && !sending && !sent, "신청하지 않고 나갈까요?", "적은 내용이 사라져요.");
-  const fields = { draft, set: (next: Partial<Draft>) => setDraft({ ...draft, ...next }) }, live = old?.status === "APPROVED";
+  // 포스터가 올라가는 동안에도 적을 수 있어 지금 값에 더한다
+  const fields = { draft, set: (next: Partial<Draft>) => setDraft((now) => ({ ...now, ...next })) }, live = old?.status === "APPROVED";
   const ready = step === 1 ? draft.kind !== null : step === 2 ? draft.posters.length > 0 && !!draft.title.trim() : !!draft.startsAt && !!draft.endsAt && !periodError(draft) && !linkError(draft) && !!draft.description.trim();
   const go = (next: number) => { setStep(next); scrollTo(0, 0); };
   async function submit(e: FormEvent) {
