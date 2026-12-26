@@ -60,6 +60,7 @@ public enum NotificationKind {
   CLUB_EVENT(NotificationDomain.CLUB, "행사 소식", true),
   CLUB_POLL(NotificationDomain.CLUB, "투표 소식", true),
   CLUB_ROSTER(NotificationDomain.CLUB, "동아리 명부 확인", true),
+  CLUB_GUIDE(NotificationDomain.CLUB, "세종캠퍼스가 보내는 운영 안내", true),
   CLUB_APPLICATION(NotificationDomain.CLUB, "운영진 신청 결과", true),
   FRIEND_REQUEST(NotificationDomain.FRIEND, "친구 요청을 받았을 때", true),
   FRIEND_ADDED(NotificationDomain.FRIEND, "친구가 됐을 때", true),

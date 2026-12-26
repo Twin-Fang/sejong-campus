@@ -64,6 +64,6 @@ public class ChatPushNotifier {
         .filter(memberId -> !viewers.contains(memberId) && settings.get(memberId).isOn(NotificationKind.CHAT_MESSAGE))
         .toList();
     notificationSender.sendMerged(receivers, NotificationMessage.of(NotificationDomain.CHAT, "CHAT:" + message.roomId(),
-        message.sender() + " 님이 메시지를 보냈어요", roomRepository.findTitle(message.roomId()), path(message.roomId())));
+        message.sender() + (message.official() ? "에서 메시지를 보냈어요" : " 님이 메시지를 보냈어요"), roomRepository.findTitle(message.roomId()), path(message.roomId())));
   }
 }

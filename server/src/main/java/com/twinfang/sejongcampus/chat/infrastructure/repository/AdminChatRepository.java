@@ -89,7 +89,7 @@ public class AdminChatRepository {
   public boolean hasWithdrawn(UUID roomId) {
     return jdbcClient.sql("""
             SELECT (r.direct_key <> '' AND (SELECT count(*) FROM chat_participant p WHERE p.room_id = r.id) < 2)
-              OR EXISTS (SELECT 1 FROM chat_message s WHERE s.room_id = r.id AND s.sender_id IS NULL AND s.type <> 'NOTICE')
+              OR EXISTS (SELECT 1 FROM chat_message s WHERE s.room_id = r.id AND s.sender_id IS NULL AND s.type <> 'NOTICE' AND s.admin_name IS NULL)
             FROM chat_room r WHERE r.id = :roomId""")
         .param("roomId", roomId)
         .query(Boolean.class)
@@ -99,7 +99,7 @@ public class AdminChatRepository {
   /** beforeSeq 바로 앞부터 번호가 작아지는 순서로 준다 */
   public List<Message> findMessages(UUID roomId, long beforeSeq, int limit) {
     return jdbcClient.sql("""
-            SELECT s.id, s.seq, s.type, s.content, s.hidden, s.created_at, m.id AS member_id, m.student_id, m.name
+            SELECT s.id, s.seq, s.type, s.content, s.hidden, s.created_at, s.admin_name, m.id AS member_id, m.student_id, m.name
             FROM chat_message s LEFT JOIN chat_participant p ON p.id = s.sender_id LEFT JOIN member m ON m.id = p.member_id
             WHERE s.room_id = :roomId AND s.seq < :beforeSeq ORDER BY s.seq DESC LIMIT :limit""")
         .param("roomId", roomId)
@@ -107,7 +107,7 @@ public class AdminChatRepository {
         .param("limit", limit)
         .query((rs, row) -> new Message(rs.getObject("id", UUID.class), rs.getLong("seq"), ChatMessageType.valueOf(rs.getString("type")),
             rs.getObject("member_id", UUID.class), rs.getString("student_id"), rs.getString("name"), rs.getString("content"),
-            rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), List.of()))
+            rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), List.of(), rs.getString("admin_name")))
         .list();
   }
 

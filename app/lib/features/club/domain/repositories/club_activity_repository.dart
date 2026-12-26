@@ -16,6 +16,12 @@ abstract interface class ClubActivityRepository {
   /// [id]가 null이면 새로 만든다. 만들거나 고친 것의 id를 돌려준다. 행사와 투표도 같다.
   Future<String> saveNotice(String clubId, String? id, ClubNoticeDraft draft);
 
+  /// 회장과 부회장만 받는다.
+  Future<Paged<ClubGuide>> getGuides(String clubId, int page);
+
+  /// 열면 읽은 것이 된다.
+  Future<ClubGuide> getGuide(String clubId, String id);
+
   Future<Paged<ClubEvent>> getEvents(String clubId, int page, {required bool past});
 
   Future<ClubEvent> getEvent(String clubId, String id);

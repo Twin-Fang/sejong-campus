@@ -52,7 +52,7 @@ final ChatService _campusChat = (
 
 /// 방의 종류(서버의 ChatRoomKind)가 딸린 서비스. 다른 서비스가 채팅을 쓰면 여기에 더한다.
 ChatService _serviceOf(String kind) => switch (kind) {
-  'CLUB_GROUP' => clubChat,
+  'CLUB_GROUP' || 'CLUB_LEADER_GROUP' => clubChat,
   'MARKET_DIRECT' || 'MARKET_GROUP' => marketChat,
   _ => _campusChat,
 };
