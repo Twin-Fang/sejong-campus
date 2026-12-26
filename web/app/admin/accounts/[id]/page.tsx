@@ -36,16 +36,16 @@ function Basics({ account, busy, change }: { account: AdminOfficial; busy: boole
 
 function Account({ account, actions, reload }: { account: AdminOfficial; actions: Awaited<ReturnType<typeof adminOfficialApi.getActions>>; reload: () => Promise<void> }) {
   const { id, name } = account, club = account.kind === "CLUB", state = stateOf(account), { busy, act, ask, dialog } = useAct(), [asked, setAsked] = useState<Asked | null>(null);
-  // 동아리의 학생 소식은 계정이 아니라 동아리의 것이라 그대로 둔다
-  const news = club ? "" : ", 학생 소식";
+  // 동아리의 학생 소식은 계정과 함께 숨기지만 완전히 지우지는 않는다
+  const kept = club ? " 동아리와 동아리의 학생 소식은 지우지 않아요. 학생 소식은 계정을 다시 열면 보여요." : "", news = club ? "" : ", 학생 소식";
   const change: Change = (action, done) => act(async () => { await action(); await reload(); refreshPending(); }, done);
   const student = { label: "학번", maxLength: 20, placeholder: "세종캠퍼스에 가입한 학생의 학번" };
   const leader = account.operators.find((it) => it.role === "LEADER");
   const askLeader = () => setAsked({ ...student, title: "대표를 정할까요?", desc: leader ? `지금 대표 ${leader.name} 님은 운영자로 남아요. 새 대표에게 알려요.` : "대표가 다른 운영자를 넣고 뺄 수 있어요. 새 대표에게 알려요.", action: "대표로 정하기", run: (value) => change(() => adminOfficialApi.changeLeader(id, value), "대표를 정했어요") });
   const askOperator = () => setAsked({ ...student, title: "운영자를 넣을까요?", desc: "바로 단체 이름으로 올릴 수 있고, 넣은 학생에게 알려요.", action: "운영자 넣기", run: (value) => change(() => adminOfficialApi.addOperator(id, value), "운영자를 넣었어요") });
-  const askStop = () => setAsked({ title: "계정을 멈출까요?", desc: `프로필, 글, 스토리, 제휴, 댓글${news}이 학생에게 보이지 않고 아무도 단체 이름으로 올릴 수 없어요. 언제든 다시 열 수 있어요.`, label: "까닭", placeholder: "예: 맡은 학생이 모두 졸업했어요", action: "멈추기", run: (value) => change(() => adminOfficialApi.stop(id, value), "계정을 멈췄어요") });
-  const askDelete = () => setAsked({ title: "계정을 지울까요?", desc: `바로 학생에게서 사라지고, 90일 뒤에 글, 제휴${news}, 사진을 완전히 지워요. 그 전에는 되돌릴 수 있어요.${club ? " 동아리는 그대로 남아요." : ""}`, label: `확인하려면 ${name}을(를) 그대로 적어 주세요`, word: name, action: "지우기", run: () => change(() => adminOfficialApi.remove(id), "계정을 지웠어요. 90일 안에 되돌릴 수 있어요") });
-  const askPurge = () => setAsked({ title: "바로 완전히 지울까요?", desc: `글, 스토리, 제휴, 댓글${news}, 사진, 팔로워를 지금 모두 지워요. 되돌릴 수 없어요. 누가 언제 왜 지웠는지는 관리 기록에 남아요.`, label: "까닭", placeholder: "예: 단체가 지워 달라고 했어요", action: "완전히 지우기", run: (value) => change(() => adminOfficialApi.purge(id, value), "완전히 지웠어요") });
+  const askStop = () => setAsked({ title: "계정을 멈출까요?", desc: `프로필, 글, 스토리, 제휴, 댓글, 학생 소식이 학생에게 보이지 않고 아무도 단체 이름으로 올릴 수 없어요. 언제든 다시 열 수 있어요.`, label: "까닭", placeholder: "예: 맡은 학생이 모두 졸업했어요", action: "멈추기", run: (value) => change(() => adminOfficialApi.stop(id, value), "계정을 멈췄어요") });
+  const askDelete = () => setAsked({ title: "계정을 지울까요?", desc: `학생 소식까지 바로 학생에게서 사라지고, 90일 뒤에 글, 제휴${news}, 사진을 완전히 지워요. 그 전에는 되돌릴 수 있어요.${kept}`, label: `확인하려면 ${name}을(를) 그대로 적어 주세요`, word: name, action: "지우기", run: () => change(() => adminOfficialApi.remove(id), "계정을 지웠어요. 90일 안에 되돌릴 수 있어요") });
+  const askPurge = () => setAsked({ title: "바로 완전히 지울까요?", desc: `글, 스토리, 제휴, 댓글${news}, 사진, 팔로워를 지금 모두 지워요. 되돌릴 수 없어요.${kept} 누가 언제 왜 지웠는지는 관리 기록에 남아요.`, label: "까닭", placeholder: "예: 단체가 지워 달라고 했어요", action: "완전히 지우기", run: (value) => change(() => adminOfficialApi.purge(id, value), "완전히 지웠어요") });
   return (
     <>
       <Link href="/admin/accounts" className={s.back}>공식 계정 목록으로</Link>
@@ -54,7 +54,7 @@ function Account({ account, actions, reload }: { account: AdminOfficial; actions
         <div className={s.acts}>
           {account.deletedAt ? (
             <>
-              <Button variant="default" disabled={busy} onClick={() => ask({ title: account.purgedAt ? "계정을 다시 열까요?" : "삭제를 되돌릴까요?", desc: account.purgedAt ? "지운 글은 돌아오지 않아요. 맡을 학생을 다시 정해 주세요." : `글과 스토리, 제휴, 댓글${news}이 다시 보여요.`, label: account.purgedAt ? "다시 열기" : "되돌리기", run: () => change(() => adminOfficialApi.restore(id), "계정을 되돌렸어요") })}>{account.purgedAt ? "다시 열기" : "삭제 되돌리기"}</Button>
+              <Button variant="default" disabled={busy} onClick={() => ask({ title: account.purgedAt ? "계정을 다시 열까요?" : "삭제를 되돌릴까요?", desc: account.purgedAt ? `지운 글은 돌아오지 않아요. ${club ? "동아리의 학생 소식은 다시 보여요." : "맡을 학생을 다시 정해 주세요."}` : account.stoppedAt ? "멈춘 계정으로 돌아와요. 다시 열면 학생에게 보여요." : "글과 스토리, 제휴, 댓글, 학생 소식이 다시 보여요.", label: account.purgedAt ? "다시 열기" : "되돌리기", run: () => change(() => adminOfficialApi.restore(id), "계정을 되돌렸어요") })}>{account.purgedAt ? "다시 열기" : "삭제 되돌리기"}</Button>
               {account.purgedAt ? null : <Button variant="default" disabled={busy} onClick={askPurge}>바로 완전히 지우기</Button>}
             </>
           ) : (

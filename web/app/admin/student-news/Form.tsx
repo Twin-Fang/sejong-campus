@@ -21,8 +21,9 @@ const upload = async (file: File) => ({ id: (await uploadAdminStudentNewsPoster(
 /** 소식을 만들거나 고친다. 확인을 거치지 않고 바로 바뀐다. self는 동아리나 단체를 고르지 않았을 때의 이름이고, group은 지금 올린 단체다. applicant는 동아리나 단체 이름 뒤에 가려진 학생이다 */
 export function StudentNewsAdminForm({ id, first, self, group, applicant }: { id?: string; first: Draft; self: string; group?: StudentNewsHost["group"]; applicant?: string }) {
   const router = useRouter(), { busy, act, ask, dialog } = useAct(), { data: clubs } = useLoad(getClubs), { data: accounts } = useLoad(getAdminOfficials), [draft, setDraft] = useState(first), set = (next: Partial<Draft>) => setDraft((now) => ({ ...now, ...next })); // 포스터가 올라가는 동안에도 적을 수 있어 지금 값에 더한다
-  // 멈춘 단체의 이름은 새로 고를 수 없지만 지금 올린 이름이면 그대로 둘 수 있다
-  const groups = (accounts ?? []).filter((it) => it.type === "GROUP" && (it.id === group?.id || (!it.stoppedAt && !it.deletedAt)));
+  // 멈춘 동아리나 단체의 이름은 새로 고를 수 없지만 지금 올린 이름이면 그대로 둘 수 있다
+  const closed = new Set((accounts ?? []).filter((it) => it.stoppedAt || it.deletedAt).map((it) => it.id)), openClubs = (clubs ?? []).filter((it) => it.id === first.clubId || !closed.has(it.id));
+  const groups = (accounts ?? []).filter((it) => it.type === "GROUP" && (it.id === group?.id || !closed.has(it.id)));
   // 이미 끝난 소식의 글자도 고칠 수 있게 지난 때는 막지 않는다
   const badPeriod = periodError(draft, 0), badLink = linkError(draft), ready = draft.kind && draft.title.trim() && draft.posters.length && draft.startsAt && draft.endsAt && !badPeriod && !badLink && draft.description.trim();
   async function save() {
@@ -42,7 +43,7 @@ export function StudentNewsAdminForm({ id, first, self, group, applicant }: { id
           <h2>{id ? "소식 고치기" : "소식 만들기"}</h2>
           <Stack>
             <Group grow align="start">
-              <Select label="올린 이름" searchable allowDeselect={false} data={[{ value: SELF, label: self }, ...(clubs ?? []).map((it) => ({ value: it.id, label: it.name })), ...groups.map((it) => ({ value: it.id, label: it.name }))]} value={draft.clubId ?? draft.groupId ?? SELF}
+              <Select label="올린 이름" searchable allowDeselect={false} data={[{ value: SELF, label: self }, ...openClubs.map((it) => ({ value: it.id, label: it.name })), ...groups.map((it) => ({ value: it.id, label: it.name }))]} value={draft.clubId ?? draft.groupId ?? SELF}
                 onChange={(next) => { const grouped = groups.some((it) => it.id === next); set({ clubId: next === SELF || grouped ? null : next, groupId: grouped ? next : null }); }} />
               <Select label="종류" allowDeselect={false} placeholder="종류를 골라 주세요" data={KINDS} value={draft.kind} onChange={(next) => set({ kind: next as StudentNewsKind })} />
             </Group>

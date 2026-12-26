@@ -175,8 +175,7 @@ public class AdminOfficialService {
       throw new CustomException(ErrorCode.OFFICIAL_EVENT_ONGOING);
     }
     accountRepository.delete(id);
-    notices.notifyOperators(account, account.name() + " 계정을 더 쓸 수 없어요", account.kind() == OfficialKind.CLUB ? "올린 글과 스토리도 보이지 않아요. 궁금한 점은 문의해 주세요."
-        : "올린 글과 스토리, 학생 소식도 보이지 않아요. 궁금한 점은 문의해 주세요.");
+    notices.notifyOperators(account, account.name() + " 계정을 더 쓸 수 없어요", "올린 글과 스토리, 학생 소식도 보이지 않아요. 궁금한 점은 문의해 주세요.");
     record(adminName, AdminActionType.OFFICIAL_DELETE, "", account, "");
   }
 

@@ -47,6 +47,11 @@ public record StudentNewsRequest(
     return clubId == null || groupId == null;
   }
 
+  /** 올릴 동아리나 단체의 계정. 본인 이름이면 null이다 */
+  public UUID hostId() {
+    return groupId == null ? clubId : groupId;
+  }
+
   public StudentNewsContent toContent() {
     return new StudentNewsContent(kind, title, startsAt, endsAt, place, description, linkUrl, posterIds);
   }
