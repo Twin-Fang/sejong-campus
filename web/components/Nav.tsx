@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icon, playHit } from "./Icon";
+import { TabIcon } from "./TabIcon";
 import { serviceOf, serviceTab, useTabDots, type Tab } from "./service";
 import { EASE, useLeaveService } from "./ServiceMove";
 import { useNewChat } from "@/lib/chat";
@@ -17,7 +18,7 @@ export const PLACES: Tab[] = [
   { href: "/search", label: "질문", icon: "search" },
   STUDY,
   { href: "/map", label: "지도", icon: "map" },
-  { href: "/community", label: "커뮤니티", icon: "chat" },
+  { href: "/community", label: "커뮤니티", icon: "community" },
   { href: "/knowledge", label: "내 브레인", icon: "knowledge" },
   { href: "/me", label: "내 정보", icon: "person" },
 ];
@@ -26,7 +27,7 @@ export const PLACES: Tab[] = [
 const TABS: Tab[] = [
   { href: "/", label: "홈", icon: "home" },
   STUDY,
-  { href: "/community", label: "커뮤니티", icon: "chat" },
+  { href: "/community", label: "커뮤니티", icon: "community" },
   { href: "/me", label: "내 정보", icon: "person" },
 ];
 const ASK = "/search";
@@ -54,7 +55,7 @@ export function TabBar() {
   // 메뉴가 바뀌면 앞의 칸을 그 자리에 잠깐 남겨 사라지게 한다. 메뉴가 없던 화면에서 왔으면 움직이지 않는다
   const [shown, setShown] = useState<{ tabs: Tab[]; hidden: boolean; before?: Tab[] }>({ tabs, hidden });
   if (shown.tabs !== tabs || shown.hidden !== hidden) setShown({ tabs, hidden, before: shown.tabs === tabs || hidden || shown.hidden ? undefined : shown.tabs });
-  const cells = useRef<HTMLDivElement>(null), before = shown.before;
+  const cells = useRef<HTMLDivElement>(null), before = shown.before, asking = useRef(0);
   useLayoutEffect(() => {
     if (!before || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const moved = ((before === TABS ? 0 : 1) - (tabs === TABS ? 0 : 1)) * SHIFT;
@@ -76,13 +77,13 @@ export function TabBar() {
       </div>
       {before ? (
         <div key={before[0].href} className={`${s.cells} ${s.gone}`} data-in={before === TABS ? undefined : ""} aria-hidden="true" onAnimationEnd={() => setShown({ tabs, hidden })}>
-          {before.map((t) => <span key={t.href}>{tabs.some((it) => it.href === t.href) ? null : <><Icon name={t.icon} size={24} />{t.label}</>}</span>)}
+          {before.map((t) => <span key={t.href}>{tabs.some((it) => it.href === t.href) ? null : <><TabIcon name={t.icon} on={false} />{t.label}</>}</span>)}
         </div>
       ) : null}
       <div ref={cells} className={s.cells} data-in={service ? "" : undefined}>
         {tabs.map((t, i) => (
           <Link key={t.href} href={t.href} className="hit" data-on={i === chosen ? "" : undefined} aria-current={i === chosen && current === t.href.split("?")[0] ? "page" : undefined} onClick={(e) => playHit(e.currentTarget)}>
-            <Icon name={t.icon} size={24} />{t.label}<NewDot tab={t} />
+            <TabIcon name={t.icon} on={i === chosen} />{t.label}<NewDot tab={t} />
           </Link>
         ))}
       </div>
@@ -90,9 +91,11 @@ export function TabBar() {
         onClick={(e) => {
           playHit(e.currentTarget);
           if (isPlace(current, ASK)) return;
-          // 돋보기에서 질문 화면이 원으로 퍼진다
+          // 돋보기가 톡 커진 것이 보인 뒤에 질문 화면이 원으로 퍼진다
           e.preventDefault();
-          revealFrom(e.currentTarget, () => { router.push(ASK); return drawn(ASK); });
+          const button = e.currentTarget, wait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180;
+          clearTimeout(asking.current);
+          asking.current = window.setTimeout(() => revealFrom(button, () => { router.push(ASK); return drawn(ASK); }), wait);
         }}>
         <Icon name="search" size={28} />
       </Link>
