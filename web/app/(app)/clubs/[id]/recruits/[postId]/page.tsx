@@ -8,15 +8,15 @@ import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import m from "@/components/market/market.module.css";
 import { useAskLeave } from "@/components/meet/useAskLeave";
-import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
-import { cancelRecruitForm, getRecruitForm, sendRecruitForm, type RecruitForm, type RecruitQuestion } from "@/lib/api";
+import { cancelRecruitForm, getRecruitForm, sendRecruitForm, type RecruitForm } from "@/lib/api";
 import { resultLabel } from "@/lib/club";
 import { attempt, didAgo } from "@/lib/community";
 import { useKept } from "@/lib/kept";
 import { md, periodLabel } from "@/lib/notice";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
+import { AnswerField } from "../../../AnswerField";
 import { Answers } from "../../../Answers";
 import s from "../../../clubs.module.css";
 import { ClubFailed } from "../../../ClubFailed";
@@ -24,20 +24,6 @@ import { ClubRowsSkeleton } from "../../../ClubSkeleton";
 import { useConfirm } from "../../../useConfirm";
 
 type Values = Record<string, string[]>;
-
-function Question({ question: { id, content, kind, options, required }, values, onChange }: { question: RecruitQuestion; values: string[]; onChange: (values: string[]) => void }) {
-  const label = required ? content : `${content} (답하지 않아도 돼요)`, write = (text: string) => onChange(text ? [text] : []);
-  if (kind === "SHORT_TEXT") return <TextField label={label} maxLength={100} value={values[0] ?? ""} onChange={(e) => write(e.target.value)} />;
-  if (kind === "LONG_TEXT") return <label className={m.area}>{label}<textarea rows={6} maxLength={1000} value={values[0] ?? ""} onChange={(e) => write(e.target.value)} /></label>;
-  // 꼭 답하지 않아도 되는 질문은 고른 것을 다시 풀 수 있어야 해서 라디오 대신 체크로 둔다
-  const many = kind === "MULTIPLE_CHOICE";
-  return (
-    <fieldset className={s.options} style={{ marginTop: 20 }}>
-      <legend>{label}{many ? " · 여러 개 고를 수 있어요" : required ? "" : " · 하나만 고를 수 있어요"}</legend>
-      {options.map((it) => <label key={it} className={s.option}><input type={many || !required ? "checkbox" : "radio"} name={id} checked={values.includes(it)} onChange={(e) => onChange(!e.target.checked ? values.filter((value) => value !== it) : many ? [...values, it] : [it])} /><span>{it}</span></label>)}
-    </fieldset>
-  );
-}
 
 /** 지원서를 쓰거나 고친다. 적은 것이 있는지는 onDirty로 알린다 */
 function Write({ form, onDirty, onDone, onClose }: { form: RecruitForm; onDirty: (dirty: boolean) => void; onDone: (message: string) => void; onClose?: () => void }) {
@@ -56,7 +42,7 @@ function Write({ form, onDirty, onDone, onClose }: { form: RecruitForm; onDirty:
   return (
     <form className={s.section} onSubmit={(e) => void send(e)}>
       <h2>{questions.length ? "질문" : "지원하기"}</h2>
-      {questions.length ? <div className={m.form}>{questions.map((it) => <Question key={it.id} question={it} values={answers[it.id] ?? []} onChange={(values) => setAnswers({ ...answers, [it.id]: values })} />)}</div> : <p className={s.note}>따로 답할 질문이 없어요. 바로 지원할 수 있어요.</p>}
+      {questions.length ? <div className={m.form}>{questions.map((it) => <AnswerField key={it.id} question={it} values={answers[it.id] ?? []} onChange={(values) => setAnswers({ ...answers, [it.id]: values })} />)}</div> : <p className={s.note}>따로 답할 질문이 없어요. 바로 지원할 수 있어요.</p>}
       <div className={c.dock}>
         <Button type="submit" variant="main" disabled={!ready}>{sending ? "보내고 있어요" : application ? "고친 지원서 저장하기" : "지원하기"}</Button>
         {onClose ? <Button variant="link" onClick={onClose}>고치지 않고 닫기</Button> : null}

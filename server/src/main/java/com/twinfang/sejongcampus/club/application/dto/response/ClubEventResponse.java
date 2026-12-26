@@ -29,8 +29,8 @@ public record ClubEventResponse(UUID id, String name, String place, Instant star
   public record People(List<Attendee> attending, List<Attendee> absent, List<Attendee> unanswered) {
   }
 
-  /** waiting은 참가비를 확인할 사람 수다 */
-  public record Review(long applied, long waiting) {
+  /** waiting은 참가비를 확인할 사람 수다. locked면 신청이나 참가비 기록이 있어 질문과 금액을 바꿀 수 없다 */
+  public record Review(long applied, long waiting, boolean locked) {
   }
 
   public record Attendee(ClubPersonResponse person, String clubName) {

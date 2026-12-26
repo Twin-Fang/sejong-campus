@@ -1,36 +1,13 @@
-import { Button, Checkbox, Group, Paper, Select, Stack, Textarea, TextInput } from "@mantine/core";
+import { Button, Checkbox, Group, Select, Textarea, TextInput } from "@mantine/core";
 import { useCallback, useState } from "react";
-import { adminClubApi, type ClubApplyType, type ClubPost, type ClubPostType, type RecruitQuestionInput, type RecruitQuestionKind } from "@/lib/api";
-import { APPLY_TYPES, checkPost, EMPTY_QUESTION, isChoice, postFields, QUESTION_KINDS, toPostInput } from "@/lib/club";
+import { adminClubApi, type ClubApplyType, type ClubPost, type ClubPostType } from "@/lib/api";
+import { APPLY_TYPES, checkPost, postFields, toPostInput } from "@/lib/club";
 import { useLoad } from "../../useLoad";
 import { useAct } from "../useAct";
-import { OptionInputs } from "./OptionInputs";
 import { Form, Waiting } from "./parts";
+import { Questions } from "./Questions";
 
-const MAX_QUESTIONS = 10;
 type Props = { clubId: string; type: ClubPostType; old?: ClubPost; onDone: () => void; onClose: () => void };
-
-function Questions({ questions, disabled, onChange }: { questions: RecruitQuestionInput[]; disabled: boolean; onChange: (questions: RecruitQuestionInput[]) => void }) {
-  return (
-    <>
-      {questions.map((it, i) => {
-        const set = (next: Partial<RecruitQuestionInput>) => onChange(questions.map((old, at) => (at === i ? { ...old, ...next } : old)));
-        return (
-          <Paper key={i} withBorder p="md" component="fieldset" disabled={disabled}>
-            <Stack>
-              <TextInput label={`질문 ${i + 1}`} required maxLength={100} autoComplete="off" value={it.content} onChange={(e) => set({ content: e.target.value })} />
-              <Select label="답하는 방법" allowDeselect={false} disabled={disabled} data={QUESTION_KINDS} value={it.kind} onChange={(kind) => set({ kind: kind as RecruitQuestionKind })} />
-              {isChoice(it.kind) ? <OptionInputs options={it.options} disabled={disabled} onChange={(options) => set({ options })} /> : null}
-              <Checkbox label="꼭 답해야 해요" checked={it.required} onChange={(e) => set({ required: e.target.checked })} />
-              {disabled ? null : <Group><Button variant="default" aria-label={`질문 ${i + 1} 지우기`} onClick={() => onChange(questions.filter((_, at) => at !== i))}>질문 지우기</Button></Group>}
-            </Stack>
-          </Paper>
-        );
-      })}
-      {questions.length < MAX_QUESTIONS && !disabled ? <Group><Button variant="default" onClick={() => onChange([...questions, EMPTY_QUESTION])}>질문 넣기</Button></Group> : null}
-    </>
-  );
-}
 
 /** locked면 이미 지원한 학생이 있어 지원 방법과 질문을 바꿀 수 없다. 관리자는 새 포스터를 붙일 수 없고 빼기만 한다 */
 function Fields({ clubId, type, old, locked = false, onDone, onClose }: Props & { locked?: boolean }) {

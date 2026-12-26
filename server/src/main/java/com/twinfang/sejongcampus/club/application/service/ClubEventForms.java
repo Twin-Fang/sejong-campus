@@ -103,7 +103,8 @@ class ClubEventForms {
   }
 
   Review review(UUID eventId) {
-    return new Review(applicationRepository.countByEventId(eventId), paymentRepository.countByEventIdAndStatus(eventId, ClubPaymentStatus.WAITING));
+    return new Review(applicationRepository.countByEventId(eventId), paymentRepository.countByEventIdAndStatus(eventId, ClubPaymentStatus.WAITING),
+        hasApplicants(eventId));
   }
 
   /** 참가비 기록마다 송금 캡처의 파일 id. 올리지 않았으면 없다 */
