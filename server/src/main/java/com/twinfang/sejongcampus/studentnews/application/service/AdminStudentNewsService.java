@@ -99,7 +99,7 @@ public class AdminStudentNewsService {
 
   /** 신청을 거치지 않고 바로 올라간다. clubId와 groupId가 비어 있으면 세종캠퍼스 이름이다 */
   public UUID create(StudentNewsRequest request, String adminName) {
-    requireOpen(request.groupId());
+    requireOpen(request.hostId());
     StudentNewsContent content = request.toContent();
     UUID id = newsRepository.create(FeedWriter.of(null, request.groupId()), request.clubId(), StudentNewsStatus.APPROVED, content);
     posters.keep(id, null, content);
@@ -110,8 +110,8 @@ public class AdminStudentNewsService {
   /** 확인받지 않고 바로 바뀐다. 확인할 고친 내용이 있으면 그 내용을 고친다 */
   public void update(UUID id, StudentNewsRequest request, String adminName) {
     NewsRow row = newsRepository.findForUpdate(id, null).filter(it -> it.deletedAt() == null).orElseThrow(this::notFound);
-    if (!Objects.equals(row.groupId(), request.groupId())) {
-      requireOpen(request.groupId());
+    if (!Objects.equals(row.hostId(), request.hostId())) {
+      requireOpen(request.hostId());
     }
     StudentNewsContent content = request.toContent();
     if (row.edit() != null && row.edit().reason() == null) {
@@ -158,9 +158,9 @@ public class AdminStudentNewsService {
         request.reason() == null ? title : title + " · " + request.reason());
   }
 
-  private void requireOpen(UUID groupId) {
-    if (groupId != null) {
-      officialAccess.requireOpen(groupId);
+  private void requireOpen(UUID hostId) {
+    if (hostId != null) {
+      officialAccess.requireOpen(hostId);
     }
   }
 
@@ -176,9 +176,9 @@ public class AdminStudentNewsService {
     };
   }
 
-  // 멈추거나 지운 단체의 신청은 승인해도 보이지 않으므로 다시 연 뒤에 승인한다
+  // 멈추거나 지운 동아리나 단체의 신청은 승인해도 보이지 않으므로 다시 연 뒤에 승인한다
   private void approve(NewsRow row) {
-    requireOpen(row.groupId());
+    requireOpen(row.hostId());
     if (!shown(row).endsAt().isAfter(Instant.now())) {
       throw new CustomException(ErrorCode.STUDENT_NEWS_APPLICATION_ENDED);
     }

@@ -35,8 +35,8 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class StudentNewsRepository {
 
-  /** 멈추거나 지웠거나 보는 학생이 차단한 단체의 소식이 아닌지 */
-  private static final String SHOWN = "(n.group_id IS NULL OR " + OfficialSql.VISIBLE + ")";
+  /** 멈추거나 지웠거나 보는 학생이 차단한 동아리나 단체의 소식이 아닌지 */
+  private static final String SHOWN = "(a.id IS NULL OR " + OfficialSql.VISIBLE + ")";
 
   // 신청한 회원은 고친 내용이 있으면 그것을 낸 회원이다
   private static final String SELECT = """
@@ -48,11 +48,9 @@ public class StudentNewsRepository {
         EXISTS (SELECT 1 FROM student_news_save s WHERE s.news_id = n.id AND s.member_id = :viewerId) AS saved,
         EXISTS (SELECT 1 FROM student_news_report r WHERE r.news_id = n.id AND r.member_id = :viewerId) AS reported,
         (SELECT count(*) FROM student_news_report r WHERE r.news_id = n.id AND r.handled_at IS NULL) AS open_reports,
-        coalesce(n.club_id IS NULL AND n.member_id = :viewerId, FALSE)
-          OR EXISTS (SELECT 1 FROM club_manager g WHERE g.club_id = n.club_id AND g.member_id = :viewerId)
-          OR """ + " " + OfficialSql.OPERATED + " AS mine, " + SHOWN + """
+        coalesce(n.club_id IS NULL AND n.member_id = :viewerId, FALSE) OR """ + " " + OfficialSql.OPERATED + " AS mine, " + SHOWN + """
          AS shown
-      FROM student_news n LEFT JOIN club c ON c.id = n.club_id LEFT JOIN member m ON m.id = n.member_id LEFT JOIN official_account a ON a.id = n.group_id
+      FROM student_news n LEFT JOIN club c ON c.id = n.club_id LEFT JOIN member m ON m.id = n.member_id LEFT JOIN official_account a ON a.id = coalesce(n.group_id, n.club_id)
         LEFT JOIN student_news_edit e ON e.news_id = n.id
         LEFT JOIN member u ON u.id = CASE WHEN e.news_id IS NULL THEN coalesce(n.member_id, n.posted_by) ELSE coalesce(e.member_id, e.posted_by) END
       """;
@@ -63,12 +61,17 @@ public class StudentNewsRepository {
 
   /**
    * member는 본인 이름으로 올렸을 때 보일 회원이고, clubId가 있으면 쓰지 않는다. applicant는 마지막으로 신청한 회원이다.
-   * hostOpen은 올린 단체가 멈추거나 지워지지 않았는지, shown은 보는 학생에게 보이는 단체인지다. 단체의 것이 아니면 늘 참이다
+   * hostOpen은 올린 동아리나 단체의 계정이 멈추거나 지워지지 않았는지, shown은 보는 학생에게 보이는 계정인지다. 본인이나 세종캠퍼스의 이름이면 늘 참이다
    */
   public record NewsRow(UUID id, UUID clubId, String clubName, UUID groupId, String groupName, OfficialKind groupKind, boolean hostOpen, boolean shown,
       FeedMemberResponse member, StudentNewsStatus status, StudentNewsContent content,
       String reason, long version, Instant appliedAt, Instant deletedAt, String deleteReason, Edit edit, Applicant applicant, boolean saved, boolean reported,
       int openReports, boolean mine) {
+
+    /** 올린 동아리나 단체의 계정. 본인이나 세종캠퍼스의 이름이면 null이다 */
+    public UUID hostId() {
+      return groupId == null ? clubId : groupId;
+    }
 
     public boolean live() {
       return approved() && content.endsAt().isAfter(Instant.now());
@@ -96,11 +99,10 @@ public class StudentNewsRepository {
         WHERE n.status = 'APPROVED' AND n.deleted_at IS NULL AND""" + " " + SHOWN + " ORDER BY n.ends_at <= now(), v.created_at DESC, n.id", viewerId, Map.of());
   }
 
-  /** 본인 이름으로 올린 것과 운영하는 동아리, 맡은 단체의 것. 멈춘 단체의 것은 다시 열릴 때까지 빠진다 */
+  /** 본인 이름으로 올린 것과 운영하는 동아리, 맡은 단체의 것. 멈춘 동아리나 단체의 것은 다시 열릴 때까지 빠진다 */
   public List<NewsRow> findMine(UUID viewerId) {
     return find("""
         WHERE n.deleted_at IS NULL AND ((n.club_id IS NULL AND n.member_id = :viewerId)
-          OR n.club_id IN (SELECT g.club_id FROM club_manager g WHERE g.member_id = :viewerId)
           OR (a.open AND""" + " " + OfficialSql.OPERATED + """
         ))
         ORDER BY greatest(n.applied_at, e.applied_at) DESC, n.id""", viewerId, Map.of());

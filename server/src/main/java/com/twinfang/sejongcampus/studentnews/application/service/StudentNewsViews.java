@@ -39,12 +39,12 @@ class StudentNewsViews {
   }
 
   private Map<UUID, FileResponse> findLogos(List<NewsRow> rows) {
-    List<UUID> hostIds = rows.stream().map(this::hostId).filter(Objects::nonNull).distinct().toList();
+    List<UUID> hostIds = rows.stream().map(NewsRow::hostId).filter(Objects::nonNull).distinct().toList();
     return hostIds.isEmpty() ? Map.of() : clubImages.find(FilePurpose.CLUB_LOGO, hostIds);
   }
 
   private StudentNewsResponse toResponse(NewsRow row, Map<UUID, FileResponse> logos) {
-    FileResponse logo = hostId(row) == null ? null : logos.get(hostId(row));
+    FileResponse logo = row.hostId() == null ? null : logos.get(row.hostId());
     return StudentNewsResponse.of(row.id(), row.content(), toHost(row, logo == null ? null : logo.url()), row.saved(), row.mine(), row.reported());
   }
 
@@ -53,10 +53,5 @@ class StudentNewsViews {
       return new Host(null, new Host.Group(row.groupId(), row.groupName(), row.groupKind().getLabel(), logoUrl), null);
     }
     return row.clubId() == null ? new Host(null, null, row.member()) : new Host(new Host.Club(row.clubId(), row.clubName(), logoUrl), null, null);
-  }
-
-  /** 로고가 있는 동아리나 단체 */
-  private UUID hostId(NewsRow row) {
-    return row.groupId() == null ? row.clubId() : row.groupId();
   }
 }

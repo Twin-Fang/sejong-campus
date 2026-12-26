@@ -2254,7 +2254,7 @@ export type StudentNewsTab = "PENDING" | "LIVE" | "REJECTED" | "ENDED" | "REMOVE
 export type StudentNewsAction = "APPROVE" | "REJECT" | "TAKE_DOWN" | "RESTORE" | "DELETE" | "PURGE" | "REPORT_DISMISS";
 /** applicant는 마지막으로 신청한 학생이고, 탈퇴했거나 관리자가 만들었으면 null이다. deleteReason이 비어 있으면 올린 사람이 지운 것이다. actions와 reports는 하나를 볼 때만 온다 */
 export type AdminStudentNews = {
-  detail: MyStudentNews; applicant: { memberId: string; studentId: string; name: string } | null; /** 거짓이면 올린 단체가 멈췄거나 지워져 보이지 않는다 */ hostOpen: boolean; version: number; appliedAt: string; deletedAt: string | null; deleteReason: string | null; purgeAt: string | null; openReports: number;
+  detail: MyStudentNews; applicant: { memberId: string; studentId: string; name: string } | null; /** 거짓이면 올린 동아리나 단체의 계정이 멈췄거나 지워져 보이지 않는다 */ hostOpen: boolean; version: number; appliedAt: string; deletedAt: string | null; deleteReason: string | null; purgeAt: string | null; openReports: number;
   actions: { type: string; adminName: string; detail: string; createdAt: string }[]; reports: { reason: StudentNewsReportReason; createdAt: string; handledAt: string | null; handledBy: string | null; reporter: Reporter | null }[];
 };
 export type ReportedStudentNews = { id: string; title: string; hostName: string; reasons: StudentNewsReportReason[]; reportedAt: string; handledAt: string | null; handledBy: string | null; visible: boolean };

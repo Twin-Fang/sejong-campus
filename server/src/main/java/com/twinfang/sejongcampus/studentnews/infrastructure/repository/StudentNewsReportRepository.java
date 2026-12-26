@@ -29,7 +29,7 @@ public class StudentNewsReportRepository {
           max(handled_at) AS handled_at, (array_agg(handled_by ORDER BY handled_at DESC NULLS LAST))[1] AS handled_by
         FROM student_news_report GROUP BY news_id
       ) t JOIN student_news n ON n.id = t.news_id LEFT JOIN club c ON c.id = n.club_id LEFT JOIN member m ON m.id = n.member_id
-        LEFT JOIN official_account a ON a.id = n.group_id
+        LEFT JOIN official_account a ON a.id = coalesce(n.group_id, n.club_id)
       WHERE t.open = :open
       """;
 
