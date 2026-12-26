@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
-import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -44,8 +43,9 @@ class _EmoticonPickerState extends ConsumerState<EmoticonPicker> {
   String? _chosen;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => Container(
     height: _height,
+    padding: const EdgeInsets.only(top: AppSpace.s8),
     child: FutureBuilder(
       future: _recentIds,
       builder: (context, recentIds) => switch (ref.watch(usableEmoticonsProvider)) {
@@ -207,9 +207,11 @@ class EmoticonPreview extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     alignment: Alignment.center,
     children: [
+      // 닫기가 그림이 아니라 화면의 오른쪽 끝에 놓이게 폭을 채운다
+      const SizedBox(width: double.infinity),
       Semantics(
         button: true,
-        label: keepWords('${emoticon.name} 이모티콘 보내기'),
+        label: '${emoticon.name} 이모티콘 보내기',
         excludeSemantics: true,
         onTap: onSend,
         child: GestureDetector(
