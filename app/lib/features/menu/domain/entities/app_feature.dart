@@ -10,6 +10,14 @@ enum AppFeature {
   readingRoom('열람실', '/reading-rooms', FeatureKind.screen, '도서관에 빈자리가 있는지 봐요', '자리 좌석 공부 학술정보원'),
   community('게시판', '/community?tab=boards', FeatureKind.tab, '세종대 학생끼리 묻고 이야기해요', '커뮤니티 글 익명 자유 새내기 댓글'),
   feed('피드', '/community?tab=feed', FeatureKind.tab, '사진과 스토리를 올리고 봐요', '인스타 커뮤니티 친구'),
+  gather(
+    '같이 하기',
+    '/community/gather',
+    FeatureKind.memberScreen,
+    '밥, 택시, 팀플을 같이할 사람을 모아요',
+    '같이 먹기 밥약 점심 저녁 택시 동승 합승 카풀 터미널 공항 프로젝트 공모전 스터디 조별 과제 팀원 모집 운동 취미',
+    isNew: true,
+  ),
   chat('채팅', '/chat', FeatureKind.memberScreen, '친구, 팀, 과목 채팅을 모아 봐요', '대화 메시지 톡 팀플 조별 과제 채팅방', isNew: true),
   emoticons(
     '이모티콘',
@@ -30,7 +38,13 @@ enum AppFeature {
     isNew: true,
   ),
   clubs('동아리', '/clubs', FeatureKind.screen, '모집 중인 동아리를 찾아봐요', '소모임 가입 부원 지원'),
-  market('장터', '/market', FeatureKind.memberScreen, '사고팔고, 같이 사고, 같이 먹어요', '중고 거래 전공책 교재 판매 팔기 사기 공동구매 공구 심부름 나눔 알바'),
+  market(
+    '장터',
+    '/market',
+    FeatureKind.memberScreen,
+    '사고팔고, 같이 사고, 심부름을 부탁해요',
+    '중고 거래 전공책 교재 판매 팔기 사기 공동구매 공구 심부름 나눔 알바',
+  ),
   studentNews(
     '학생 소식',
     '/notices?tab=student',
@@ -101,6 +115,7 @@ const menuGroups = {
   '커뮤니티': [
     AppFeature.community,
     AppFeature.feed,
+    AppFeature.gather,
     AppFeature.chat,
     AppFeature.emoticons,
     AppFeature.friends,

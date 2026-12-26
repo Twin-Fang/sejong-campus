@@ -176,6 +176,7 @@ const _displays = {'ANONYMOUS': '익명으로 썼어요', 'PARTIAL': '이름을 
 const _rooms = {
   'MARKET_DIRECT': '장터 1:1 채팅',
   'MARKET_GROUP': '장터 단체 채팅',
+  'GATHER_GROUP': '같이 하기 단체 채팅',
   'CLUB_GROUP': '동아리 채팅',
   'CLUB_LEADER_GROUP': '동아리 회장단 채팅',
   'FRIEND_DIRECT': '친구 1:1 채팅',

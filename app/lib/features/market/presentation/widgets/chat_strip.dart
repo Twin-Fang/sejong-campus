@@ -36,7 +36,6 @@ class ChatStrip extends ConsumerWidget {
     final price = textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold);
     final (about, title) = switch (item.type) {
       MarketType.groupBuy => ('1명에 ${item.priceText}', untilText(item.deadline!)),
-      MarketType.meal => (item.place, whenText(item.deadline!)),
       _ => (null, item.title),
     };
     return MergeSemantics(

@@ -7,7 +7,7 @@ import '../../../emoticon/domain/entities/emoticon.dart';
 enum ChatMessageType { message, joined, left, notice }
 
 /// 채팅 목록을 나누는 서비스. 이름은 서버의 ChatDomain과 같다.
-enum ChatDomain { market, club, friend, course, team }
+enum ChatDomain { market, club, friend, course, team, gather }
 
 class ChatPhoto {
   const ChatPhoto({required this.id, required this.name, required this.contentType});

@@ -143,7 +143,7 @@ class _HomeState extends ConsumerState<_Home> {
         ListenableBuilder(
           listenable: _input,
           builder: (context, _) => AppTextField(
-            hint: '물건, 메뉴, 할 일로 찾아보세요',
+            hint: '물건이나 할 일로 찾아보세요',
             controller: _input,
             textInputAction: TextInputAction.search,
             prefixIcon: Center(
@@ -257,7 +257,6 @@ class _HomeState extends ConsumerState<_Home> {
   String _summaryOf(MarketItem item) => switch (item.type) {
     MarketType.usedGoods => item.priceText,
     MarketType.groupBuy => '1명에 ${item.priceText}',
-    MarketType.meal => '${dayText(item.deadline!)} ${clockText(item.deadline!)}',
     MarketType.errand => '사례금 ${item.priceText}',
   };
 
@@ -292,13 +291,8 @@ class _HomeState extends ConsumerState<_Home> {
 
   /// 종류마다 몇 개씩. 글이 없는 종류는 빼고, 덩어리 사이를 굵은 선으로 나눈다.
   Widget _digest(Map<MarketType, List<MarketItem>> found) {
-    final meals = _byTime(found[MarketType.meal]!);
-    final today = meals.where((item) => isToday(item.deadline!)).toList();
     final sections = [
       (MarketType.usedGoods, '새로 올라온 물건', found[MarketType.usedGoods]!.take(8)),
-      today.isEmpty || _query.isNotEmpty
-          ? (MarketType.meal, '같이 먹어요', meals.take(3))
-          : (MarketType.meal, '오늘 같이 먹어요', today.take(3)),
       (MarketType.groupBuy, '같이 사면 싸요', found[MarketType.groupBuy]!.take(2)),
       (MarketType.errand, '도움이 필요해요', found[MarketType.errand]!.take(3)),
     ].where((section) => section.$3.isNotEmpty);
@@ -321,7 +315,11 @@ class _HomeState extends ConsumerState<_Home> {
           else
             Padding(
               padding: _side,
-              child: Column(children: _divided(items, showDay: today.isEmpty || _query.isNotEmpty)),
+              child: Column(
+                children: [
+                  for (final (index, item) in items.indexed) ...[if (index > 0) const Divider(), MarketRow(item)],
+                ],
+              ),
             ),
           const SizedBox(height: AppSpace.s20),
         ],
@@ -347,12 +345,6 @@ class _HomeState extends ConsumerState<_Home> {
         ),
       ),
     ],
-    MarketType.meal => [
-      SliverPadding(
-        padding: _side,
-        sliver: SliverList.list(children: _divided(_byTime(items), showDay: true)),
-      ),
-    ],
     _ => [
       SliverPadding(
         padding: _side,
@@ -364,33 +356,6 @@ class _HomeState extends ConsumerState<_Home> {
       ),
     ],
   };
-
-  /// 사이에 얇은 선을 둔 줄들. [showDay]면 같이 먹기를 날마다 나눠 "오늘", "내일"을 적는다.
-  List<Widget> _divided(Iterable<MarketItem> items, {required bool showDay}) {
-    final rows = <Widget>[];
-    String? day;
-    for (final item in items) {
-      final itemDay = showDay && item.type == MarketType.meal ? dayText(item.deadline!) : null;
-      if (itemDay != day) {
-        day = itemDay;
-        rows.add(
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(top: AppSpace.s16),
-              child: Semantics(header: true, child: Text(itemDay!, style: Theme.of(context).textTheme.titleLarge)),
-            ),
-          ),
-        );
-      } else if (rows.isNotEmpty) {
-        rows.add(const Divider());
-      }
-      rows.add(MarketRow(item));
-    }
-    return rows;
-  }
-
-  List<MarketItem> _byTime(List<MarketItem> meals) => [...meals]..sort((a, b) => a.deadline!.compareTo(b.deadline!));
 }
 
 /// 덩어리의 제목. 누르면 그 종류의 목록이 열린다.

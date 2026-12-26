@@ -4,6 +4,7 @@ import '../../core/network/session_store.dart';
 import '../../features/chat/presentation/pages/chat_room_page.dart';
 import '../../features/chat/presentation/pages/chats_page.dart';
 import '../../features/club/presentation/club_chat.dart';
+import '../../features/gather/presentation/gather_chat.dart';
 import '../../features/group_chat/presentation/pages/team_create_page.dart';
 import '../../features/group_chat/presentation/pages/team_invite_page.dart';
 import '../../features/group_chat/presentation/pages/team_join_page.dart';
@@ -54,5 +55,6 @@ final ChatService _campusChat = (
 ChatService _serviceOf(String kind) => switch (kind) {
   'CLUB_GROUP' || 'CLUB_LEADER_GROUP' => clubChat,
   'MARKET_DIRECT' || 'MARKET_GROUP' => marketChat,
+  'GATHER_GROUP' => gatherChat,
   _ => _campusChat,
 };

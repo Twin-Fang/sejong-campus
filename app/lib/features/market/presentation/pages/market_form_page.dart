@@ -175,7 +175,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   /// 다 적지 않았으면 null이다.
   MarketDraft? get _draft {
     final type = _type!;
-    final amount = type == MarketType.meal ? 0 : _amount;
+    final amount = _amount;
     final title = _title.text.trim(), place = _place.text.trim(), content = _content.text.trim();
     final link = _link.text.trim();
     if (amount == null || amount > _maxPrice || title.isEmpty) return null;
@@ -280,7 +280,6 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
                       ...switch (type) {
                         MarketType.usedGoods => _usedGoods(),
                         MarketType.groupBuy => _groupBuy(),
-                        MarketType.meal => _meal(),
                         MarketType.errand => _errand(),
                       },
                       if (_item == null) _nameField(),
@@ -335,15 +334,6 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     ?_lateError(),
     _text('나눌 곳', _place, maxLength: 50),
     _description('설명', hint: '어떻게 나누는지, 언제 도착하는지 적어 주세요'),
-  ];
-
-  List<Widget> _meal() => [
-    _text('제목', _title, maxLength: 100),
-    _when('언제 먹을까요?'),
-    ?_lateError(),
-    _text('어디에서 먹을까요?', _place, maxLength: 50),
-    _people('몇 명이 먹을까요? (나 포함)'),
-    _description('설명', hint: '어디에서 만날지, 어떤 자리인지 적어 주세요'),
   ];
 
   List<Widget> _errand() => [

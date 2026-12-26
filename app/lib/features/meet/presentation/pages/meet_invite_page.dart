@@ -21,7 +21,7 @@ import '../../meet_providers.dart';
 import '../meet_labels.dart';
 import '../widgets/meet_gone.dart';
 
-/// 약속에 부르기: 사람 고르기, 링크와 QR, 팀 채팅방에 링크 보내기. 팀 채팅방에서 만들러 왔으면([roomId]) 그 방에 바로 보낸다.
+/// 약속에 부르기: 사람 고르기, 링크와 QR, 채팅방에 링크 보내기. 팀이나 같이 하기의 채팅방에서 만들러 왔으면([roomId]) 그 방에 바로 보낸다.
 class MeetInvitePage extends ConsumerStatefulWidget {
   const MeetInvitePage({super.key, required this.id, required this.roomId});
 
@@ -88,7 +88,7 @@ class _MeetInvitePageState extends ConsumerState<MeetInvitePage> {
           if (meet != null) ...[
             if (rooms.isNotEmpty)
               AppButton(
-                label: '${from?.title ?? '팀 채팅방'}에 링크 보내기',
+                label: '${from?.title ?? '채팅방'}에 링크 보내기',
                 neutral: true,
                 onPressed: _busy
                     ? null
