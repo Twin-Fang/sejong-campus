@@ -51,6 +51,7 @@ const SITE_TYPE: Record<string, string> = {
   CAMPUS_EVENT_UPDATE: "행사의 건물이나 표시를 바꿨어요", CURRICULUM_UPLOAD: "수강편람을 올렸어요", COURSE_ALIAS_UPDATE: "과목 별칭을 고쳤어요", SERVICE_MESSAGE_SEND: "서비스 공지를 보냈어요",
   PROMOTION_CREATE: "경품 이벤트를 만들었어요", PROMOTION_UPDATE: "경품 이벤트를 고쳤어요", PROMOTION_STOP: "경품 이벤트를 멈췄어요", PROMOTION_RESUME: "경품 이벤트를 다시 열었어요", PROMOTION_GIFTICON_ADD: "기프티콘을 올렸어요", PROMOTION_GIFTICON_REMOVE: "기프티콘을 뺐어요",
   PROMOTION_REDRAW: "당첨을 취소하고 다시 뽑게 했어요", PROMOTION_RECEIVER_VIEW: "경품을 받을 곳을 봤어요", PROMOTION_SENT: "경품을 보냈다고 표시했어요",
+  BANNER_CREATE: "배너를 걸었어요", BANNER_TAKE_DOWN: "배너를 내렸어요",
   EVENT_CREATE: "크레딧 이벤트를 만들었어요", EVENT_UPDATE: "크레딧 이벤트를 고쳤어요", POPUP_NOTICE_CREATE: "팝업 공지를 만들었어요", POPUP_NOTICE_UPDATE: "팝업 공지를 고쳤어요", SETTING_UPDATE: "설정을 바꿨어요", SETTING_ROLLBACK: "설정을 예전 값으로 되돌렸어요" };
 
 export default function ActionsPage() {

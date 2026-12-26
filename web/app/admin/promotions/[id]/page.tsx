@@ -7,6 +7,7 @@ import { getAdminPromotion, putPromotionImage } from "@/lib/api";
 import { KIND_LABEL, CONDITIONS } from "@/lib/promotion";
 import { useAct } from "../../clubs/useAct";
 import { when } from "../../kstInput";
+import s from "../../members/members.module.css";
 import { useLoad } from "../../useLoad";
 import { PromotionForm } from "../PromotionForm";
 import { stateOf } from "../state";
@@ -28,7 +29,7 @@ export default function AdminPromotionPage({ params }: { params: Promise<{ id: s
   const facts = [["종류", KIND_LABEL[kind]], ["기간", `${when(promotion.startsAt)} ~ ${when(promotion.endsAt)}`], ...(promotion.announceAt ? [["발표", when(promotion.announceAt)]] : []), ["받는 기한", when(promotion.claimBy)], ["조건", promotion.condition === "NONE" ? "없음" : CONDITIONS[promotion.condition].label]];
   return (
     <Stack>
-      <p><Link href="/admin/promotions">이벤트 목록으로</Link></p>
+      <Link href="/admin/promotions" className={s.back}>이벤트 목록으로</Link>
       <Group justify="space-between"><div><h2 style={{ margin: 0 }}>{promotion.title}</h2><p>{state} · {count}</p></div><Button variant="default" onClick={() => setEditing(true)}>고치기</Button></Group>
       {missing && !(kind === "FIRST_COME" && stage !== "SOON") ? (
         <Alert color="orange" title={`기프티콘이 ${missing}개 모자라요`}>
