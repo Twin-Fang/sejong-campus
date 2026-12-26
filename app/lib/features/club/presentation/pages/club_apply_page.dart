@@ -15,6 +15,7 @@ import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_form.dart';
+import '../widgets/club_parts.dart';
 
 /// 운영진 신청. [clubId]를 주면 그 동아리를 골라 둔다.
 class ClubApplyPage extends ConsumerStatefulWidget {
@@ -28,34 +29,32 @@ class ClubApplyPage extends ConsumerStatefulWidget {
 
 class _ClubApplyPageState extends ConsumerState<ClubApplyPage>
     with KeepsDraft<ClubApplyPage, Map<String, Object?>>, ClubDraft<ClubApplyPage> {
-  final _role = TextEditingController(), _evidence = TextEditingController();
+  final _evidence = TextEditingController();
   late String? _clubId = widget.clubId;
+  ClubGrade? _grade;
 
   @override
   String get draftName => 'club-apply';
 
   @override
-  Map<String, Object?> get draft => {'club': _clubId, 'role': _role.text, 'evidence': _evidence.text};
+  Map<String, Object?> get draft => {'club': _clubId, 'grade': _grade?.name, 'evidence': _evidence.text};
 
   @override
   set draft(Map<String, Object?> kept) {
     _clubId = kept['club'] as String?;
-    _role.text = kept['role']! as String;
+    _grade = ClubGrade.values.asNameMap()[kept['grade']];
     _evidence.text = kept['evidence']! as String;
   }
 
   @override
   void dispose() {
-    _role.dispose();
     _evidence.dispose();
     super.dispose();
   }
 
   Future<String?> _send() async {
     // 고르지 않은 채 보내면 서버가 무엇을 채워야 하는지 알려 준다
-    await ref
-        .read(clubRepositoryProvider)
-        .apply(clubId: _clubId, role: _role.text.trim(), evidence: _evidence.text.trim());
+    await ref.read(clubRepositoryProvider).apply(clubId: _clubId, grade: _grade, evidence: _evidence.text.trim());
     ref.invalidate(myClubsProvider);
     return null;
   }
@@ -96,7 +95,14 @@ class _ClubApplyPageState extends ConsumerState<ClubApplyPage>
           items: [for (final club in clubs) DropdownMenuItem(value: club.id, child: Text(club.name))],
           onChanged: (id) => setState(() => _clubId = id),
         ),
-        AppTextField(label: '맡은 일', hint: '회장', controller: _role, maxLength: 20, onChanged: redraw),
+        Text('무엇을 맡고 있어요?', style: textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
+        for (final grade in ClubGrade.values.reversed)
+          ClubChoice(
+            label: grade.label,
+            about: grade.about,
+            selected: grade == _grade,
+            onTap: () => setState(() => _grade = grade),
+          ),
         AppTextField(
           label: '운영진인지 확인할 수 있는 내용',
           hint: '동아리 공식 채널 주소',

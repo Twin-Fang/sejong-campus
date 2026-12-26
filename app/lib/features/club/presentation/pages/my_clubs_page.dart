@@ -130,7 +130,10 @@ class MyClubsPage extends ConsumerWidget {
         for (final club in mine.managed)
           AppRow(label: club.name, value: club.grade.label, onTap: () => context.push('/clubs/${club.clubId}/manage')),
         for (final application in waiting) ...[
-          AppRow(label: clubs[application.clubId]?.name ?? '', value: application.status.label),
+          AppRow(
+            label: clubs[application.clubId]?.name ?? '',
+            value: '${application.role} 신청 · ${application.status.label}',
+          ),
           if (application.rejectReason case final reason?) note('이유: $reason'),
         ],
         padded(AppButton(label: '운영진으로 신청하기', neutral: true, onPressed: () => context.push('/clubs/apply'))),
