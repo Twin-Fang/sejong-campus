@@ -134,6 +134,13 @@ public class GatherController {
     gatherService.remove(id, memberId(jwt), participantId);
   }
 
+  /** 내보낸 학생이 이 글에 다시 참여할 수 있게 푼다. removalId는 글 하나의 removedMembers에 있는 id다 */
+  @DeleteMapping("/{id}/removals/{removalId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void restore(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable long removalId) {
+    gatherService.restore(id, memberId(jwt), removalId);
+  }
+
   /** 함께하는 학생의 단체 채팅방을 열거나 찾는다 */
   @PostMapping("/{id}/chat")
   public CreatedResponse openChat(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

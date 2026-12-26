@@ -100,11 +100,11 @@ export default function GatherItemPage() {
       {item.approval && waiting.length ? people("지원하고 기다리는 학생", waiting, "지원한 때", false) : null}
       {removals.length ? (
         <Paper withBorder component="section" className={s.panel}>
-          <h2>글쓴이가 내보낸 학생 {removals.length}명</h2>
+          <h2>글쓴이가 내보낸 기록 {removals.length}건</h2>
           <div className={s.scroll}>
             <Table className={s.table}>
-              <Table.Thead><Table.Tr>{["학생", "학과", "내보낸 때"].map((it) => <Table.Th key={it}>{it}</Table.Th>)}</Table.Tr></Table.Thead>
-              <Table.Tbody>{removals.map((it, i) => <Table.Tr key={i}><Table.Td>{it.memberId ? <Link href={`/admin/members/${it.memberId}`}>{it.studentId} {it.name}</Link> : "탈퇴한 학생"}</Table.Td><Table.Td>{it.major ?? "–"}</Table.Td><Table.Td>{fullTime(it.removedAt)}</Table.Td></Table.Tr>)}</Table.Tbody>
+              <Table.Thead><Table.Tr>{["학생", "학과", "내보낸 때", "다시 풀어 준 때"].map((it) => <Table.Th key={it}>{it}</Table.Th>)}</Table.Tr></Table.Thead>
+              <Table.Tbody>{removals.map((it, i) => <Table.Tr key={i}><Table.Td>{it.memberId ? <Link href={`/admin/members/${it.memberId}`}>{it.studentId} {it.name}</Link> : "탈퇴한 학생"}</Table.Td><Table.Td>{it.major ?? "–"}</Table.Td><Table.Td>{fullTime(it.removedAt)}</Table.Td><Table.Td>{it.restoredAt ? fullTime(it.restoredAt) : "–"}</Table.Td></Table.Tr>)}</Table.Tbody>
             </Table>
           </div>
         </Paper>

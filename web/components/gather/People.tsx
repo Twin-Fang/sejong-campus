@@ -1,6 +1,7 @@
 import { Face } from "@/components/Face";
 import t from "@/components/market/trade.module.css";
-import type { GatherDetail, GatherMember, GatherRole } from "@/lib/api";
+import type { GatherDetail, GatherMember, GatherRemoved, GatherRole } from "@/lib/api";
+import { didAgo } from "@/lib/community";
 import s from "./gather.module.css";
 
 const MAX_SEATS = 12;
@@ -15,6 +16,15 @@ export function Team({ detail: { item, authorAvatar, members }, empty, busy, onR
       <li><Face code={authorAvatar} size={64} />{item.mine ? "나" : shortName(item.author)}<small>글쓴이</small></li>
       {members.map((it) => <li key={it.id}><Face code={it.avatar} size={64} />{it.me ? "나" : shortName(it.name)}{it.role ? <small>{it.role}</small> : null}{onRemove ? <button type="button" disabled={busy} aria-label={`${shortName(it.name)} 님 내보내기`} onClick={() => onRemove(it)}>내보내기</button> : null}</li>)}
       {Array.from({ length: left }, (_, i) => <li key={i}><u aria-hidden="true" /><small>빈자리</small></li>)}
+    </ul>
+  );
+}
+
+/** 글쓴이가 내보낸 학생. 글쓴이에게만 보인다 */
+export function Removed({ members, busy, onRestore }: { members: GatherRemoved[]; busy: boolean; onRestore: (member: GatherRemoved) => void }) {
+  return (
+    <ul className={s.removed}>
+      {members.map((it) => <li key={it.id}><Face code={it.avatar} size={40} /><span>{shortName(it.name)}<small>{didAgo(it.removedAt, "내보냈어요")}</small></span><button type="button" disabled={busy} aria-label={`${shortName(it.name)} 님 내보내기 풀기`} onClick={() => onRestore(it)}>내보내기 풀기</button></li>)}
     </ul>
   );
 }

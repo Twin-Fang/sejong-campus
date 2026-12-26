@@ -82,7 +82,7 @@ public class AdminGatherRepository {
 
   public List<Removal> findRemovals(UUID postId) {
     return jdbcClient.sql("""
-            SELECT m.id AS member_id, m.student_id, m.name, m.major, t.created_at AS removed_at
+            SELECT m.id AS member_id, m.student_id, m.name, m.major, t.created_at AS removed_at, t.restored_at
             FROM gathering_removal t LEFT JOIN member m ON m.id = t.member_id WHERE t.post_id = :postId ORDER BY t.id DESC""")
         .param("postId", postId)
         .query(Removal.class)
