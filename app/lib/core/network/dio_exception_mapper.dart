@@ -14,5 +14,6 @@ AppException toAppException(DioException error) {
     statusCode: error.response?.statusCode,
     reason: reason is String ? reason : 'NO_SERVER',
     message: message is String ? message : _offlineMessage,
+    retryAfter: int.tryParse(error.response?.headers.value('retry-after') ?? ''),
   );
 }

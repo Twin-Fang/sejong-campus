@@ -6,8 +6,10 @@ import { BackLink } from "@/components/BackLink";
 import c from "@/components/community/community.module.css";
 import { SaveButton } from "@/components/SaveButton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
+import { NewsCell } from "@/components/studentNews/NewsCell";
+import n from "@/components/studentNews/studentNews.module.css";
 import ui from "@/components/ui.module.css";
-import { ApiError, getClub, getMyClubs, type Club, type ClubPost, type ClubRecruit, type MyClubs } from "@/lib/api";
+import { ApiError, getClub, getMyClubs, getStudentNewsList, type Club, type ClubPost, type ClubRecruit, type MyClubs, type StudentNews } from "@/lib/api";
 import { divisionLabel, kindLabel, recruitLabel, saveClub, seoulToday } from "@/lib/club";
 import { reasonOf } from "@/lib/community";
 import { useMaybeMe } from "@/lib/me";
@@ -45,16 +47,16 @@ const Apply = ({ clubId, post, className }: { clubId: string; post: ClubPost; cl
 
 export default function ClubPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params), me = useMaybeMe(), signedIn = !!me;
-  const [found, setFound] = useState<{ club: Club; mine: MyClubs | null } | null>(null), [error, setError] = useState<unknown>(null), [today] = useState(seoulToday);
+  const [found, setFound] = useState<{ club: Club; mine: MyClubs | null; /** 학생 소식에 올라가 있는 것 */ shared: StudentNews[] } | null>(null), [error, setError] = useState<unknown>(null), [today] = useState(seoulToday);
   useEffect(() => {
     let alive = true;
-    Promise.all([getClub(id), signedIn ? getMyClubs() : null]).then(([club, mine]) => { if (alive) setFound({ club, mine }); }, (err) => { if (alive) setError(err); });
+    Promise.all([getClub(id), signedIn ? getMyClubs() : null, signedIn ? getStudentNewsList().catch(() => []) : []]).then(([club, mine, shared]) => { if (alive) setFound({ club, mine, shared: shared.filter((it) => it.host.club?.id === id) }); }, (err) => { if (alive) setError(err); });
     return () => { alive = false; };
   }, [id, signedIn]);
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <Missing title="동아리를 찾지 못했어요" />;
   if (error) return <LoadFailed title="동아리를 불러오지 못했어요" desc={reasonOf(error)} />;
   if (!found) return <ClubSkeleton />;
-  const { club, mine } = found, recruits = club.posts.filter((it) => it.type === "RECRUIT"), news = club.posts.filter((it) => it.type === "NEWS");
+  const { club, mine, shared } = found, recruits = club.posts.filter((it) => it.type === "RECRUIT"), news = club.posts.filter((it) => it.type === "NEWS");
   const managed = !!mine?.managed.some((it) => it.clubId === id), member = managed || !!mine?.joined.some((it) => it.clubId === id);
   const live = recruits.filter((it) => it.recruitStatus !== "CLOSED"), past = recruits.filter((it) => it.recruitStatus === "CLOSED");
   // 부원은 세종캠퍼스 지원서를 낼 수 없다. 받는 글이 여럿이면 아래에 붙는 버튼은 첫 글의 것이고 나머지는 글마다 둔다
@@ -90,6 +92,7 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
         <Facts rows={facts} />
         {!club.summary && !managed ? <p className={s.note}>동아리가 직접 쓴 소개를 기다리고 있어요. 운영진이면 <Link href={`/clubs/apply?club=${id}`}>운영진으로 신청해</Link> 보세요.</p> : null}
       </section>
+      {shared.length ? <section className={s.section}><h2>학생 소식에 올렸어요</h2><ul className={n.rail} style={{ marginTop: 12 }}>{shared.map((it) => <li key={it.id}><NewsCell news={it} /></li>)}</ul></section> : null}
       {news.length ? (
         <section className={s.section}>
           <h2>소식</h2>

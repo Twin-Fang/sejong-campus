@@ -28,11 +28,12 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
   { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }, { href: "/admin/usage", label: "이용 현황", icon: "bars" }] },
   { group: "처리할 일", items: [
     { href: "/admin/inquiries", label: "문의", icon: "chat", pending: ["inquiries"] },
-    { href: "/admin/reports", label: "신고", icon: "flag", pending: ["communityReports", "chatReports", "feedReports", "answerReports"] },
+    { href: "/admin/reports", label: "신고", icon: "flag", pending: ["communityReports", "chatReports", "feedReports", "answerReports", "studentNewsReports"] },
     { href: "/admin/course-reviews", label: "강의평 신고", icon: "flag", pending: ["courseReviewReports"] },
     { href: "/admin/exams", label: "족보 신고", icon: "flag", pending: ["examReports"] },
     { href: "/admin/profiles", label: "프로필 신고", icon: "person", pending: ["profileReports"] },
     { href: "/admin/notices", label: "의심 공지", icon: "alert", pending: ["noticeReviews"] },
+    { href: "/admin/student-news", label: "학생 소식", icon: "tack", pending: ["studentNewsApplications"] },
   ] },
   { group: "회원", items: [
     { href: "/admin/members", label: "회원", icon: "person" },

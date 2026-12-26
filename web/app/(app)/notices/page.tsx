@@ -6,15 +6,22 @@ import { Suspense, useCallback, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import c from "@/components/community/community.module.css";
 import e from "@/components/exam/exam.module.css";
+import { Icon } from "@/components/Icon";
 import s from "@/components/review/review.module.css";
 import { CourseRowsSkeleton } from "@/components/review/ReviewSkeleton";
 import { SectionFailed } from "@/components/state/AppStates";
+import { NewsList } from "@/components/studentNews/NewsList";
+import n from "@/components/studentNews/studentNews.module.css";
+import ui from "@/components/ui.module.css";
 import { getNotices, type DocumentCard } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
 import { INTERESTS, interestIcon } from "@/lib/interests";
+import { useMaybeMe } from "@/lib/me";
 import { leftLabel } from "@/lib/notice";
 import { localDate } from "@/lib/saves";
+import { KINDS, MY_NEWS, NEWS, NEWS_LIST } from "@/lib/studentNews";
 import { toastError } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 
@@ -56,19 +63,35 @@ function NoticeList({ category }: { category: string | null }) {
 }
 
 /** 모은 공지 전체. 앱의 공지 화면에서 "전체"와 같다. 고른 분야는 주소에 남아 공지를 보고 돌아와도 그대로다. */
-function Notices() {
-  const router = useRouter(), asked = useSearchParams().get("category");
-  const category = asked && interestIcon(asked) ? asked : null;
+function SchoolNotices({ asked }: { asked: string | null }) {
+  const router = useRouter(), category = asked && interestIcon(asked) ? asked : null;
   const pick = (code: string | null) => router.replace(code ? `/notices?category=${code}` : "/notices", { scroll: false });
   return (
-    <div className={s.page}>
-      <BackLink className={`${s.back} hit`} />
-      <h1>공지</h1>
+    <>
       <p className={`${e.views} ${e.kinds}`} role="group" aria-label="분야 고르기">
         <Chip selected={!category} onClick={() => pick(null)}>전체</Chip>
         {INTERESTS.map(({ code, label }) => <Chip key={code} selected={category === code} onClick={() => pick(code)}>{label}</Chip>)}
       </p>
       <NoticeList key={category} category={category} />
+    </>
+  );
+}
+
+/** 학교 공지와 학생 소식을 나눠 본다. 어느 쪽인지와 고른 종류는 주소에 남는다 */
+function Notices() {
+  const router = useRouter(), query = useSearchParams(), me = useMaybeMe(), student = query.get("tab") === "student", kind = KINDS.find((it) => it.value === query.get("kind"))?.value ?? null;
+  return (
+    <div className={n.page}>
+      <BackLink className={`${s.back} hit`} />
+      <div className={n.top}>
+        <h1>공지</h1>
+        {student && me ? <div><Link href={MY_NEWS} className={ui.btn}>내가 올린 소식</Link><Link href={`${NEWS}/new`} className={`${ui.btn} ${ui.danger} ${n.wide}`}><Icon name="plus" size={18} />소식 올리기</Link></div> : null}
+      </div>
+      <div className={`${c.seg} ${n.seg}`} role="group" aria-label="공지 나누기">
+        <button type="button" aria-pressed={!student} onClick={() => router.replace("/notices", { scroll: false })}>학교 공지</button>
+        <button type="button" aria-pressed={student} onClick={() => router.replace(NEWS_LIST, { scroll: false })}>학생 소식</button>
+      </div>
+      {student ? <NewsList kind={kind} onKind={(next) => router.replace(next ? `${NEWS_LIST}&kind=${next}` : NEWS_LIST, { scroll: false })} /> : <SchoolNotices asked={query.get("category")} />}
     </div>
   );
 }

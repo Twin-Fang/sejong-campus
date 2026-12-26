@@ -93,8 +93,9 @@ public class FileService {
       throw new CustomException(ErrorCode.TOO_MANY_FILES, "파일은 " + purpose.getMaxCount() + "개까지 붙일 수 있어요.");
     }
     Map<UUID, StoredFile> files = fileRepository.findAllForAttach(fileIds).stream()
-        .filter(file -> file.getPurpose() == purpose && Objects.equals(ownerId, file.getOwnerId()))
-        .filter(file -> file.getTargetId() == null || file.getTargetId().equals(targetId))
+        .filter(file -> file.getPurpose() == purpose)
+        // 여러 사람이 함께 고치는 대상이면 이미 붙은 파일은 다른 사람이 올린 것일 수 있다
+        .filter(file -> file.getTargetId() == null ? Objects.equals(ownerId, file.getOwnerId()) : file.getTargetId().equals(targetId))
         .collect(Collectors.toMap(StoredFile::getId, Function.identity()));
     if (files.size() != fileIds.size()) {
       throw new CustomException(ErrorCode.FILE_NOT_USABLE);

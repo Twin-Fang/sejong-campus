@@ -52,6 +52,9 @@ public class MemberActivityRepository {
       new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'세종 앱 모음에 올렸어요'", "t.name", "t.summary", "t.description",
           "showcase t WHERE true")
           .deletable("t.deleted_at", "t.id"),
+      new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'학생 소식을 신청했어요'", "t.title", "c.name", "t.description",
+          "student_news t LEFT JOIN club c ON c.id = t.club_id WHERE true")
+          .deletable("t.deleted_at", "t.id"),
       new Source(MemberActivityKind.COMMUNITY, "t.created_at", "t.member_id", "'이모티콘을 신청했어요'", "t.name", "t.maker", "t.summary",
           "emoticon_pack t WHERE true"),
       new Source(MemberActivityKind.LIKE, "t.created_at", "t.member_id", "'글을 좋아해요'", "p.title", "b.name", "NULL",
@@ -120,6 +123,9 @@ public class MemberActivityRepository {
           "course_review_report t JOIN course_review v ON v.id = t.review_id WHERE true"),
       new Source(MemberActivityKind.REPORT, "t.created_at", "t.member_id", "'족보를 신고했어요'", "e.course_name", "t.reason", "NULL",
           "exam_report t JOIN exam_material e ON e.id = t.material_id WHERE true"),
+      new Source(MemberActivityKind.REPORT, "t.created_at", "t.member_id", "'학생 소식을 신고했어요'", "n.title",
+          "CASE t.reason WHEN 'AD' THEN '광고 같아요' WHEN 'FALSE_INFO' THEN '내용이 사실과 달라요' WHEN 'COPYRIGHT' THEN '다른 사람의 사진이나 그림이에요'"
+              + " ELSE '보기 불편한 내용이 있어요' END", "NULL", "student_news_report t JOIN student_news n ON n.id = t.news_id WHERE true"),
       new Source(MemberActivityKind.REPORT, "t.created_at", "q.member_id", "'AI 답변을 신고했어요'", "q.question", REASON, "NULL",
           "answer_report t JOIN question_history q ON q.id = t.question_history_id WHERE true"),
       new Source(MemberActivityKind.REPORT, "t.created_at", "t.member_id", "'학생을 차단했어요'",

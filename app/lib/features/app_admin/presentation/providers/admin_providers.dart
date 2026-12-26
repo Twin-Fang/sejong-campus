@@ -50,6 +50,10 @@ final adminShowcasesProvider = FutureProvider.autoDispose.family<Paged<ShowcaseA
   (ref, page) => _repository(ref).getShowcases(page),
 );
 
+final adminStudentNewsProvider = FutureProvider.autoDispose.family<Paged<StudentNewsApplication>, int>(
+  (ref, page) => _repository(ref).getStudentNews(page),
+);
+
 typedef ReportsKey = ({ReportKind kind, bool isHandled, int page});
 
 final adminReportsProvider = FutureProvider.autoDispose.family<Paged<AdminReport>, ReportsKey>(
@@ -86,5 +90,6 @@ void refreshAdminWork(ProviderContainer container) {
     ..invalidate(adminInquiryProvider)
     ..invalidate(adminReportsProvider)
     ..invalidate(adminClubsProvider)
-    ..invalidate(adminShowcasesProvider);
+    ..invalidate(adminShowcasesProvider)
+    ..invalidate(adminStudentNewsProvider);
 }

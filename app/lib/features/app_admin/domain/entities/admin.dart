@@ -1,11 +1,13 @@
 /// 앱 관리 화면의 값들. 서버의 `/api/app-admin/**`에서 온다.
 library;
 
+import '../../../student_news/domain/entities/student_news.dart' show StudentNewsContent;
+
 /// 처리할 일의 건수.
-typedef AdminPending = ({int inquiries, int reports, int clubs, int showcases});
+typedef AdminPending = ({int inquiries, int reports, int clubs, int showcases, int studentNews});
 
 extension AdminPendingTotal on AdminPending {
-  int get total => inquiries + reports + clubs + showcases;
+  int get total => inquiries + reports + clubs + showcases + studentNews;
 }
 
 /// 앱에서 바꿀 수 있는 설정의 이름.
@@ -154,6 +156,35 @@ class ClubApplication {
   final String? president;
   final String evidence;
   final DateTime createdAt;
+}
+
+/// 확인할 학생 소식. 올라간 소식을 고친 것([isEdit])이면 값은 고친 내용이다.
+class StudentNewsApplication {
+  const StudentNewsApplication({
+    required this.content,
+    required this.hostName,
+    required this.student,
+    required this.posterPaths,
+    required this.isEdit,
+    required this.id,
+    required this.appliedAt,
+    required this.version,
+  });
+
+  final String id;
+  final StudentNewsContent content;
+
+  /// 다른 학생에게 보일 올린 이름.
+  final String hostName;
+
+  /// 신청한 학생의 학번과 이름. 탈퇴했으면 null이다.
+  final String? student;
+
+  /// 관리자만 받는 주소.
+  final List<String> posterPaths;
+  final bool isEdit;
+  final DateTime appliedAt;
+  final int version;
 }
 
 class ShowcaseApplication {
