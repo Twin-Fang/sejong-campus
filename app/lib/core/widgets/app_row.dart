@@ -79,31 +79,48 @@ class AppSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final onChanged = this.onChanged;
-    void change(bool value) {
-      onChanged!(value);
-      AppHaptics.select();
-    }
-
     return MergeSemantics(
       child: _RowFrame(
         label: label,
         description: description,
         padding: padding,
-        onTap: onChanged == null ? null : () => change(!value),
-        children: [
-          Switch(
-            value: value,
-            onChanged: onChanged == null ? null : change,
-            activeThumbColor: colors.bgDefault,
-            activeTrackColor: colors.fgNeutral,
-            inactiveThumbColor: colors.bgFloating,
-            inactiveTrackColor: colors.fgPlaceholder,
-            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-          ),
-        ],
+        onTap: onChanged == null
+            ? null
+            : () {
+                onChanged(!value);
+                AppHaptics.select();
+              },
+        children: [AppSwitch(value: value, onChanged: onChanged)],
       ),
+    );
+  }
+}
+
+/// 켜고 끄는 스위치. 켜면 검정이다. [onChanged]가 null이면 바꿀 수 없다.
+class AppSwitch extends StatelessWidget {
+  const AppSwitch({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final onChanged = this.onChanged;
+    return Switch(
+      value: value,
+      onChanged: onChanged == null
+          ? null
+          : (value) {
+              onChanged(value);
+              AppHaptics.select();
+            },
+      activeThumbColor: colors.bgDefault,
+      activeTrackColor: colors.fgNeutral,
+      inactiveThumbColor: colors.bgFloating,
+      inactiveTrackColor: colors.fgPlaceholder,
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     );
   }
 }

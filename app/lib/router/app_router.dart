@@ -63,6 +63,7 @@ import 'routes/reviews_routes.dart';
 import 'routes/showcases_routes.dart';
 import 'routes/study_routes.dart';
 import 'routes/timetable_routes.dart';
+import 'routes/todo_routes.dart';
 
 const _notFoundPath = '/not-found';
 
@@ -201,6 +202,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...courseRoutes(session),
       ...friendRoutes(session),
       ...meetRoutes(session),
+      ...todoRoutes(session),
       ...communityRoutes(session),
       ...timetableRoutes(session),
       ...campusRoutes(session),
