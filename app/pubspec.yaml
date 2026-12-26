@@ -25,6 +25,7 @@ dependencies:
   stomp_dart_client: ^3.0.1 # 채팅의 실시간 연결(STOMP)
   pretty_qr_code: ^3.6.0 # QR 보이기
   mobile_scanner: ^7.5.1 # QR 찍기
+  local_auth: ^3.0.4 # 관리 화면을 열 때 얼굴, 지문, 휴대폰 암호 확인
 
 dev_dependencies:
   flutter_test:

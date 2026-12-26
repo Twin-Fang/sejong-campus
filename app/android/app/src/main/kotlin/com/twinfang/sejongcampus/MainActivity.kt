@@ -11,7 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
@@ -21,7 +21,8 @@ private const val QUIET_CHANNEL = "QUIET"
 private const val SCHOOL_APP = "kr.ac.sejong.smartcampus"
 private val AVATARS = listOf("GATE", "S", "E", "J", "O", "N", "G")
 
-class MainActivity : FlutterActivity() {
+// 얼굴과 지문 확인(local_auth)이 FragmentActivity에서만 뜬다
+class MainActivity : FlutterFragmentActivity() {
     // activity-alias로 켜면 alias의 meta-data를 읽어서 비어 있으므로, 항상 이 화면의 값을 읽는다
     override fun getMetaData(): Bundle? = packageManager
         .getActivityInfo(ComponentName(this, MainActivity::class.java), PackageManager.GET_META_DATA)
@@ -55,6 +56,15 @@ class MainActivity : FlutterActivity() {
                     "name" -> result.success("${Build.MODEL} (Android ${Build.VERSION.RELEASE})")
                     "openSettings" -> {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                        result.success(null)
+                    }
+                    "openSecuritySettings" -> {
+                        startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                        result.success(null)
+                    }
+                    // 최근 앱 화면에 관리 내용이 보이지 않게 한다. 화면 캡처는 막지 않는다
+                    "setRecentsVisible" -> {
+                        setRecentsScreenshotEnabled(call.arguments as Boolean)
                         result.success(null)
                     }
                     else -> result.notImplemented()

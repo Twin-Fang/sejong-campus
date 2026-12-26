@@ -12,6 +12,8 @@ import '../core/widgets/back_scaffold.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
+import '../features/app_admin/presentation/admin_lock.dart';
+import '../features/app_admin/presentation/providers/admin_providers.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/community/presentation/community_tab.dart';
@@ -49,6 +51,7 @@ import '../features/space/presentation/pages/space_page.dart';
 import '../features/study/presentation/pages/study_page.dart';
 import 'main_shell.dart';
 import 'member_page.dart';
+import 'routes/admin_routes.dart';
 import 'routes/campus_routes.dart';
 import 'routes/chat_routes.dart';
 import 'routes/clubs_routes.dart';
@@ -69,6 +72,7 @@ const _notFoundPath = '/not-found';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(sessionStoreProvider);
+  final adminLock = ref.watch(adminLockProvider);
   final router = GoRouter(
     initialLocation: ref.watch(appSettingsProvider).introSeen ? '/' : '/intro',
     // errorBuilder의 화면에서는 기기의 뒤로 가기가 듣지 않고 앱이 닫혀 따로 둔 화면으로 보낸다
@@ -215,6 +219,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           builder: (_, _) => DocumentPage(name: name),
         ),
       ...inquiryRoutes(session),
+      ...adminRoutes(adminLock),
       GoRoute(
         path: _notFoundPath,
         builder: (context, _) => BackScaffold(
@@ -255,6 +260,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   delegate.addListener(() {
     final path = delegate.currentConfiguration.lastOrNull?.matchedLocation;
     if (path != null) rememberScreen(path);
+    adminLock.isInside = path != null && isAdminPath(path);
     final shown = _shownIn(delegate.currentConfiguration);
     if (shown != null) analytics.showRoute(_routeOf(shown), shown.uri.path);
   });
