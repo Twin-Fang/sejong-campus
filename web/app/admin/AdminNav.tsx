@@ -55,6 +55,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     { href: "/admin/messages", label: "서비스 공지", icon: "bell" },
     { href: "/admin/popup-notices", label: "팝업 공지", icon: "flag" },
     { href: "/admin/alerts", label: "관리자 알림", icon: "alert" },
+    { href: "/admin/app-admins", label: "앱 관리자", icon: "person" },
     { href: "/admin/answer-feedback", label: "답변 평가", icon: "bars" },
     { href: "/admin/credits", label: "크레딧", icon: "coin" },
     { href: "/admin/payments", label: "결제", icon: "list" },
