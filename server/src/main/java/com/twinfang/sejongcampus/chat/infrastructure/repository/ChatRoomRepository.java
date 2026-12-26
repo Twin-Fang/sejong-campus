@@ -30,7 +30,7 @@ import org.springframework.stereotype.Repository;
 public class ChatRoomRepository {
 
   private static final String SELECT_ROOM = """
-      SELECT r.id, r.kind, r.target_id, r.title, me.id AS my_participant_id, me.muted, me.last_read_seq,
+      SELECT r.id, r.kind, r.target_id, r.title, r.closed_at IS NOT NULL AS closed, me.id AS my_participant_id, me.muted, me.last_read_seq,
         (SELECT count(*) FROM chat_participant c WHERE c.room_id = r.id AND c.left_at IS NULL) AS member_count,
         CASE WHEN r.direct_key = '' THEN (SELECT string_agg(shown.avatar, ',') FROM (
           SELECT gm.avatar FROM chat_participant g JOIN member gm ON gm.id = g.member_id
@@ -48,7 +48,7 @@ public class ChatRoomRepository {
 
   private final JdbcClient jdbcClient;
 
-  public record Participant(UUID id, ChatRoomKind kind, UUID targetId) {
+  public record Participant(UUID id, ChatRoomKind kind, UUID targetId, boolean closed) {
   }
 
   /** 1:1 방의 상대. recalled는 나간 뒤에 내가 다시 말을 걸었는지, blocked는 어느 쪽이든 차단했는지다 */
@@ -103,6 +103,14 @@ public class ChatRoomRepository {
     jdbcClient.sql("UPDATE chat_room SET title = :title WHERE id = :roomId").param("title", title).param("roomId", roomId).update();
   }
 
+  public void close(UUID roomId) {
+    jdbcClient.sql("UPDATE chat_room SET closed_at = now() WHERE id = :roomId").param("roomId", roomId).update();
+  }
+
+  public boolean isClosed(UUID roomId) {
+    return jdbcClient.sql("SELECT closed_at IS NOT NULL FROM chat_room WHERE id = :roomId").param("roomId", roomId).query(Boolean.class).single();
+  }
+
   public void leaveAll(UUID roomId) {
     jdbcClient.sql("UPDATE chat_participant SET left_at = now() WHERE room_id = :roomId AND left_at IS NULL").param("roomId", roomId).update();
   }
@@ -118,7 +126,7 @@ public class ChatRoomRepository {
 
   public Optional<Participant> findParticipant(UUID roomId, UUID memberId) {
     return jdbcClient.sql("""
-            SELECT p.id, r.kind, r.target_id FROM chat_participant p JOIN chat_room r ON r.id = p.room_id
+            SELECT p.id, r.kind, r.target_id, r.closed_at IS NOT NULL AS closed FROM chat_participant p JOIN chat_room r ON r.id = p.room_id
             WHERE p.room_id = :roomId AND p.member_id = :memberId AND p.left_at IS NULL""")
         .param("roomId", roomId)
         .param("memberId", memberId)
@@ -315,7 +323,7 @@ public class ChatRoomRepository {
     return new ChatRoomResponse(rs.getObject("id", UUID.class), kind, rs.getObject("target_id", UUID.class), rs.getString("title"),
         kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), rs.getObject("peer_member_id", UUID.class), groupAvatars(rs), null, rs.getInt("member_count"),
         rs.getObject("my_participant_id", UUID.class),
-        rs.getBoolean("muted"), rs.getLong("last_read_seq"), 0, null);
+        rs.getBoolean("muted"), rs.getLong("last_read_seq"), 0, null, rs.getBoolean("closed"));
   }
 
   private List<Avatar> groupAvatars(ResultSet rs) throws SQLException {

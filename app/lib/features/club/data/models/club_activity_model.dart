@@ -3,6 +3,7 @@ import '../../domain/entities/club_activity.dart';
 import 'club_model.dart';
 
 const _taskTypes = {
+  'GUIDE': ClubTaskType.guide,
   'ROSTER_CONFIRM': ClubTaskType.rosterConfirm,
   'EVENT_INVITATION': ClubTaskType.eventInvitation,
   'EVENT_ANSWER': ClubTaskType.eventAnswer,
@@ -32,6 +33,15 @@ ClubNotice clubNoticeFromJson(Map<String, dynamic> json) {
     unread: json['unread'] == null ? null : _list(json['unread'], _nameFromJson),
   );
 }
+
+/// 서버의 ClubGuideResponse.
+ClubGuide clubGuideFromJson(Map<String, dynamic> json) => (
+  id: json['id'] as String,
+  title: json['title'] as String,
+  content: json['content'] as String? ?? '',
+  createdAt: DateTime.parse(json['createdAt'] as String),
+  read: json['read'] as bool,
+);
 
 // 모르는 상태면 할 수 있는 일이 없는 쪽으로 본다
 ClubEventStatus _eventStatus(Object? value) =>

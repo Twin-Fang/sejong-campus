@@ -65,6 +65,16 @@ final clubNoticeProvider = FutureProvider.autoDispose.family<ClubNotice, ClubIte
   return ref.watch(clubActivityRepositoryProvider).getNotice(key.clubId, key.id);
 });
 
+final clubGuidesProvider = FutureProvider.autoDispose.family<Paged<ClubGuide>, ClubPageKey>((ref, key) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(clubActivityRepositoryProvider).getGuides(key.clubId, key.page);
+});
+
+final clubGuideProvider = FutureProvider.autoDispose.family<ClubGuide, ClubItemKey>((ref, key) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(clubActivityRepositoryProvider).getGuide(key.clubId, key.id);
+});
+
 final clubEventsProvider = FutureProvider.autoDispose.family<Paged<ClubEvent>, ({String clubId, int page, bool past})>((
   ref,
   key,
@@ -106,6 +116,10 @@ final clubManageTasksProvider = FutureProvider.autoDispose.family<ClubManageTask
     corrections: roster.corrections,
     unconfirmed: roster.unconfirmed,
     recruits: [...recruits.where((it) => it.undecided > 0)],
+    guides: [
+      for (final task in home.tasks)
+        if (task.type == ClubTaskType.guide) (id: task.id!, title: task.title!),
+    ],
     invitations: [
       for (final task in home.tasks)
         if (task.type == ClubTaskType.eventInvitation) (id: task.id!, title: task.title!),
@@ -156,6 +170,7 @@ void refreshActivity(WidgetRef ref) {
   ref.invalidate(clubHomeProvider);
   ref.invalidate(myClubWorkProvider);
   ref.invalidate(clubNoticesProvider);
+  ref.invalidate(clubGuidesProvider);
   ref.invalidate(clubEventsProvider);
   ref.invalidate(clubPollsProvider);
 }

@@ -22,7 +22,7 @@ import { ReportSheet } from "./MessageMenu";
 const REPORTABLE = 20;
 type Step = { name: "menu" | "members" | "messages" | "people" | "leave" } | { name: "reason"; message: ChatMessage } | { name: "block"; person: ChatParticipant };
 
-/** 채팅방의 점 세 개: 함께 있는 사람, 팀 채팅방에 초대하고 약속 시간 정하기, 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다 */
+/** 채팅방의 점 세 개(세종캠퍼스와 회장단의 방에는 나가기가 없다): 함께 있는 사람, 팀 채팅방에 초대하고 약속 시간 정하기, 알림, 신고, 차단, 나가기. 신고는 메시지 하나를 골라서 한다 */
 export function RoomMenu({ chat, detail: { room, participants }, home, leaveDesc }: { chat: ChatRoomState; detail: ChatRoomDetail; home: string; leaveDesc: string }) {
   const router = useRouter(), [step, setStep] = useState<Step | null>(null), [busy, setBusy] = useState(false);
   const close = () => setStep(null), group = room.peer === null;
@@ -52,7 +52,7 @@ export function RoomMenu({ chat, detail: { room, participants }, home, leaveDesc
           <button type="button" role="switch" aria-checked={!room.muted} disabled={busy} onClick={() => void mute()}>채팅 알림<i className={s.switch} aria-hidden="true" /></button>
           {said.length ? <button type="button" onClick={() => setStep({ name: "messages" })}>신고하기</button> : null}
           {others.length ? <button type="button" onClick={() => setStep(group ? { name: "people" } : { name: "block", person: others[0] })}>{group ? "차단하기" : "이 학생 차단하기"}</button> : null}
-          <button type="button" onClick={() => setStep({ name: "leave" })}>채팅방 나가기</button>
+          {room.kind === "CLUB_LEADER_GROUP" ? null : <button type="button" onClick={() => setStep({ name: "leave" })}>채팅방 나가기</button>}
         </Sheet>
       ) : null}
       {step?.name === "members" ? (

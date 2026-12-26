@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.admin.application.service;
 import com.twinfang.sejongcampus.admin.application.dto.response.PendingResponse;
 import com.twinfang.sejongcampus.campus.application.service.CampusService;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReportRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubLeaderRoomRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityReportRepository;
 import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
@@ -39,6 +40,7 @@ public class PendingService {
   private final ProfileReportRepository profileReportRepository;
   private final NoticeReviewService noticeReviewService;
   private final ClubMemberRepository clubMemberRepository;
+  private final ClubLeaderRoomRepository clubLeaderRoomRepository;
   private final ShowcaseRepository showcaseRepository;
   private final CampusService campusService;
 
@@ -55,6 +57,7 @@ public class PendingService {
         profileReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         noticeReviewService.getReviews(ReviewStatus.OPEN, 0, 1).getTotalElements(),
         clubMemberRepository.findPending().size(),
+        clubLeaderRoomRepository.countUnread(),
         showcaseRepository.findByStatusOrderByCreatedAtDescId(ShowcaseStatus.PENDING, COUNT_ONLY).getTotalElements(),
         campusService.getAdminEvents().stream().filter(event -> !event.hidden() && event.buildings().isEmpty()).count());
   }

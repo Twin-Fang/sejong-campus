@@ -37,6 +37,10 @@ public class ChatMessageService {
   private final ChatReferences chatReferences;
   private final ApplicationEventPublisher eventPublisher;
 
+  /** 동아리 회장단이 세종캠퍼스와의 방에 메시지를 보냈다 */
+  public record LeaderMessageSaved() {
+  }
+
   /** 같은 clientMessageId로 다시 보내면 처음 저장한 메시지를 돌려준다 */
   public ChatMessageResponse send(UUID roomId, UUID memberId, ChatMessageRequest request) {
     if (request.content().isBlank() && request.fileIds().isEmpty() && request.documentIds().isEmpty()) {
@@ -48,6 +52,21 @@ public class ChatMessageService {
   /** 친구의 스토리에 한 답장을 두 사람의 방에 남긴다. 스토리를 볼 수 있는지는 부르는 쪽이 확인한다 */
   public void replyToStory(UUID roomId, UUID memberId, UUID clientMessageId, String content, UUID storyId) {
     send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null), storyId);
+  }
+
+  /** 관리자가 세종캠퍼스 이름으로 보낸다. 같은 clientMessageId로 다시 보내면 false다 */
+  public boolean sendOfficial(UUID roomId, String adminName, UUID clientMessageId, String content) {
+    roomRepository.lock(roomId);
+    if (messageRepository.existsOfficial(roomId, clientMessageId)) {
+      return false;
+    }
+    if (roomRepository.isClosed(roomId)) {
+      throw new CustomException(ErrorCode.CHAT_ROOM_CLOSED);
+    }
+    UUID id = messageRepository.append(roomId, null, ChatMessageType.MESSAGE, content.strip(), clientMessageId);
+    messageRepository.markOfficial(id, adminName);
+    eventPublisher.publishEvent(new ChatMessageSaved(id));
+    return true;
   }
 
   private ChatMessageResponse send(UUID roomId, UUID memberId, ChatMessageRequest request, UUID storyId) {
@@ -78,7 +97,7 @@ public class ChatMessageService {
 
   public void report(UUID roomId, UUID memberId, UUID messageId, ReportRequest request) {
     ChatMessageResponse message = requireVisible(roomId, memberId, messageId);
-    if (message.type() != ChatMessageType.MESSAGE) {
+    if (message.type() != ChatMessageType.MESSAGE || message.official()) {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }
     if (roomService.requireParticipant(roomId, memberId).id().equals(message.senderId())) {
@@ -99,6 +118,9 @@ public class ChatMessageService {
   }
 
   private UUID save(UUID roomId, UUID memberId, Participant sender, ChatMessageRequest request, UUID storyId) {
+    if (sender.closed()) {
+      throw new CustomException(ErrorCode.CHAT_ROOM_CLOSED);
+    }
     if (sender.kind().isDirect()) {
       requireReachable(sender, memberId);
     }
@@ -115,6 +137,9 @@ public class ChatMessageService {
     }
     chatFiles.attach(id, memberId, request.fileIds(), request.documentIds());
     eventPublisher.publishEvent(new ChatMessageSaved(id));
+    if (sender.kind() == ChatRoomKind.CLUB_LEADER_GROUP) {
+      eventPublisher.publishEvent(new LeaderMessageSaved());
+    }
     return id;
   }
 

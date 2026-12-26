@@ -99,6 +99,7 @@ public class NotificationSampleService {
       case CLUB_NOTICE -> new Sample(clubName(targets) + " 공지가 새로 올라왔어요", "이번 주 정기 모임 안내", clubPath(targets));
       case CLUB_EVENT -> new Sample(clubName(targets) + " 행사가 내일이에요", "종강총회 · 12월 27일 (일) 18:00 · 학생회관", clubPath(targets));
       case CLUB_POLL -> new Sample(clubName(targets) + " 투표가 시작됐어요", "엠티 날짜를 골라 주세요", clubPath(targets));
+      case CLUB_GUIDE -> new Sample("세종캠퍼스에서 안내를 보냈어요", "새 학기 모집 글 쓰는 방법", clubPath(targets));
       case CLUB_APPLICATION -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 소개를 고치고 모집 글을 올릴 수 있어요.", "/clubs/mine");
       case FRIEND_REQUEST -> new Sample("세종이 님이 친구 요청을 보냈어요", "24학번 컴퓨터공학과", "/friends");
       case FRIEND_ADDED -> new Sample("세종이 님과 친구가 됐어요", "24학번 컴퓨터공학과", "/friends");

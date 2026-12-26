@@ -31,6 +31,13 @@ class ClubActivityRepositoryImpl implements ClubActivityRepository {
       _save(clubId, ClubActivity.notices, id, {'title': draft.title, 'content': draft.content});
 
   @override
+  Future<Paged<ClubGuide>> getGuides(String clubId, int page) =>
+      _page(clubId, 'guides', clubGuideFromJson, {'page': page});
+
+  @override
+  Future<ClubGuide> getGuide(String clubId, String id) => _get(clubId, 'guides/$id', clubGuideFromJson);
+
+  @override
   Future<Paged<ClubEvent>> getEvents(String clubId, int page, {required bool past}) =>
       _page(clubId, 'events', clubEventFromJson, {'page': page, 'past': past});
 

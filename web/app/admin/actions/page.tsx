@@ -37,6 +37,8 @@ const SITE_TYPE: Record<string, string> = {
   CLUB_EVENT_CREATE: "동아리 행사를 만들었어요", CLUB_EVENT_UPDATE: "동아리 행사를 고쳤어요", CLUB_EVENT_CANCEL: "동아리 행사를 취소했어요", CLUB_EVENT_DELETE: "동아리 행사를 지웠어요", CLUB_EVENT_REMIND: "동아리 행사를 다시 알렸어요",
   CLUB_EVENT_INVITE: "동아리 행사에 다른 동아리를 초대했어요", CLUB_EVENT_CLUB_REMOVE: "동아리 행사에서 다른 동아리를 뺐어요", CLUB_EVENT_ACCEPT: "함께 여는 행사의 초대를 받아들였어요", CLUB_EVENT_DECLINE: "함께 여는 행사의 초대를 거절했어요",
   CLUB_POLL_CREATE: "동아리 투표를 만들었어요", CLUB_POLL_UPDATE: "동아리 투표를 고쳤어요", CLUB_POLL_CLOSE: "동아리 투표를 마감했어요", CLUB_POLL_DELETE: "동아리 투표를 지웠어요", CLUB_POLL_REMIND: "동아리 투표를 다시 알렸어요",
+  CLUB_GUIDE_SEND: "동아리 회장단에게 안내를 보냈어요", CLUB_GUIDE_REMIND: "동아리 회장단에게 안내를 다시 알렸어요", CLUB_GUIDE_DELETE: "동아리 회장단에게 보낸 안내를 지웠어요",
+  CLUB_LEADER_ROOM_CREATE: "동아리 회장단과 채팅방을 열었어요", CLUB_LEADER_ROOM_MESSAGE: "동아리 회장단에게 메시지를 보냈어요", CLUB_LEADER_ROOM_CLOSE: "동아리 회장단과의 채팅방을 닫았어요",
   // 관리자가 쓴 글은 학생이 없다
   CLUB_POST_HIDE: "동아리 글을 숨겼어요", CLUB_POST_RESTORE: "동아리 글을 다시 보이게 했어요",
   CLUB_POST_CREATE: "동아리 글을 올렸어요", CLUB_POST_UPDATE: "동아리 글을 고쳤어요", CLUB_POST_DELETE: "동아리 글을 지웠어요", CLUB_RECRUIT_SEND: "동아리 지원 결과를 보냈어요", CLUB_RECRUIT_DOWNLOAD: "동아리 지원서를 내려받았어요",

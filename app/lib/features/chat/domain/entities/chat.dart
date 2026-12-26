@@ -117,6 +117,7 @@ class ChatRoom {
     required this.myParticipantId,
     required this.muted,
     required this.unreadCount,
+    required this.closed,
     this.peer,
     this.peerMemberId,
     this.label,
@@ -150,7 +151,13 @@ class ChatRoom {
   final int unreadCount;
   final ChatMessage? lastMessage;
 
+  /// 더 보낼 수 없고 지난 대화는 볼 수 있다.
+  final bool closed;
+
   bool get isGroup => peer == null;
+
+  /// 세종캠퍼스와 이야기하는 방. 이름표가 "세종캠퍼스"다.
+  bool get isOfficial => kind == 'CLUB_LEADER_GROUP';
 
   /// 이 버전의 앱이 모르는 종류면 null이다.
   ChatDomain? get domain => ChatDomain.values.asNameMap()[kind.split('_').first.toLowerCase()];

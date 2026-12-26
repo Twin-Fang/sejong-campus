@@ -24,8 +24,8 @@ export function ReportSheet({ message, onClose }: { message: ChatMessage; onClos
   );
 }
 
-/** 메시지 하나로 할 일: 답장, 공지로 고정, 글 복사, 신고. mine이면 신고가 없고, 더 보낼 수 없는 방이면 답장이 없다 */
-export function MessageMenu({ message, mine, pinned, onReply, onClose }: { message: ChatMessage; mine: boolean; pinned: boolean; onReply?: () => void; onClose: () => void }) {
+/** 메시지 하나로 할 일: 답장, 공지로 고정, 글 복사, 신고. 내 것이나 세종캠퍼스의 것이면 신고가 없고, 더 보낼 수 없는 방이면 답장이 없다. 닫은 방이면 고정도 없다 */
+export function MessageMenu({ message, mine, closed, pinned, onReply, onClose }: { message: ChatMessage; mine: boolean; closed: boolean; pinned: boolean; onReply?: () => void; onClose: () => void }) {
   const [reporting, setReporting] = useState(false), [busy, setBusy] = useState(false);
   async function pin() {
     setBusy(true);
@@ -38,9 +38,9 @@ export function MessageMenu({ message, mine, pinned, onReply, onClose }: { messa
     <Sheet title="이 메시지를 어떻게 할까요?" onClose={onClose}>
       <p className={s.quote}>{previewOf(message)}</p>
       {onReply ? <button type="button" onClick={() => { onClose(); onReply(); }}><span className={s.act}><Icon name="reply" />답장하기</span></button> : null}
-      {pinned ? null : <button type="button" disabled={busy} onClick={() => void pin()}><span className={s.act}><Icon name="tack" />공지로 고정하기</span></button>}
+      {pinned || closed ? null : <button type="button" disabled={busy} onClick={() => void pin()}><span className={s.act}><Icon name="tack" />공지로 고정하기</span></button>}
       {message.text ? <button type="button" onClick={() => void copy()}><span className={s.act}><Icon name="paper" />글 복사하기</span></button> : null}
-      {mine ? null : <button type="button" onClick={() => setReporting(true)}><span className={s.act}><Icon name="alert" />신고하기</span></button>}
+      {mine || message.official ? null : <button type="button" onClick={() => setReporting(true)}><span className={s.act}><Icon name="alert" />신고하기</span></button>}
     </Sheet>
   );
 }
