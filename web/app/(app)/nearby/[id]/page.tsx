@@ -20,7 +20,7 @@ import { LoadFailed, Missing } from "@/components/state/AppStates";
 import { ApiError, getShop, reportShop, setShopAgain, setShopSaved, type ShopDeal, type ShopDetail, type ShopReportReason } from "@/lib/api";
 import { attempt } from "@/lib/community";
 import { ACCOUNTS } from "@/lib/official";
-import { endsLabel, HOW, kindOf, NEARBY, pinOf, REQUESTS, SHOP_REASONS, wayUrl } from "@/lib/shop";
+import { endsLabel, HOW, kindOf, NEARBY, pinOf, REQUESTS, requestUrl, SHOP_REASONS, wayUrl } from "@/lib/shop";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 
@@ -58,7 +58,7 @@ function ShopMenu({ id }: { id: string }) {
   );
 }
 
-function Detail({ found }: { found: ShopDetail }) {
+function Detail({ found, reload }: { found: ShopDetail; reload: () => void }) {
   const { shop, menus, deals, requestId } = found, kind = kindOf(shop.kind), place = usePlace(shop), pin = pinOf(shop, place), name = place?.name ?? shop.query;
   const [again, setAgain] = useState(found.again), [saved, setSaved] = useState(found.saved), [busy, setBusy] = useState(false);
   const count = shop.againCount + Number(again) - Number(found.again), photo = deals.find((it) => it.photo && !it.ended)?.photo ?? null;
@@ -83,9 +83,10 @@ function Detail({ found }: { found: ShopDetail }) {
       {deals.filter((it, i) => !it.ended || i === 0).map((it) => <DealBox key={it.id} deal={it} />)}
       <InlineMap pin={pin} />
       <PlaceFacts shop={shop} place={place}>{menus.length ? <div><dt>추천 메뉴</dt><dd>{menus.join(", ")}</dd></div> : null}</PlaceFacts>
-      {shop.listed ? <Reviews shopId={shop.id} name={name} /> : (
+      <Reviews shopId={shop.id} name={name} onQuit={reload} />
+      {shop.listed ? null : (
         <section className={s.reviews}>
-          <header><h2>추천 맛집</h2>{requestId ? <Link href={`${REQUESTS}/${requestId}`}>추천하러 가기</Link> : <Link href={`${NEARBY}/new?shop=${shop.id}`}>맛집으로 추천하기</Link>}</header>
+          <header><h2>추천 맛집</h2>{requestId ? <Link href={`${REQUESTS}/${requestId}`}>추천하러 가기</Link> : <Link href={requestUrl(shop.id)}>맛집으로 추천하기</Link>}</header>
           <p className={s.none}>{requestId ? "맛집으로 등록하려고 다른 학생의 추천을 받고 있어요." : "제휴하는 매장이에요. 가 봤는데 좋았다면 맛집으로 추천해 보세요."}</p>
         </section>
       )}
@@ -95,9 +96,9 @@ function Detail({ found }: { found: ShopDetail }) {
 
 /** 가게 하나 */
 export default function ShopPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params), { value, error, failure } = useLoad(useCallback(() => getShop(id), [id]));
+  const { id } = use(params), { value, error, failure, retry } = useLoad(useCallback(() => getShop(id), [id]));
   if (failure instanceof ApiError && (failure.status === 404 || failure.status === 400)) return <Missing title="지금은 볼 수 없는 가게예요" />;
   if (error) return <LoadFailed title="가게를 불러오지 못했어요" desc={error} />;
   if (!value) return <div className={s.page}><Waiting><Skeleton h="200px" radius="16" /><h1 className={s.name}><Skeleton w="6em" /></h1></Waiting></div>;
-  return <Detail key={value.shop.id} found={value} />;
+  return <Detail key={value.shop.id} found={value} reload={retry} />;
 }

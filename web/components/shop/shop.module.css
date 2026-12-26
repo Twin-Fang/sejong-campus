@@ -120,6 +120,8 @@ a.deal:hover b, a.shop:hover b { text-decoration: underline; text-underline-offs
 .hint, .wrong { margin: 10px 0 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
 .wrong { color: var(--seed-color-fg-critical); }
 .search { display: flex; align-items: end; gap: 8px; margin-top: 20px; }
+/* 목록에서는 바로 아래에 탭이 온다 */
+.search[role="search"] { margin-bottom: 8px; }
 .search label { flex: 1; min-width: 0; }
 .search button { flex: none; min-height: 54px; }
 .finds { margin: 12px 0 0; padding: 0; list-style: none; }
