@@ -87,6 +87,10 @@ abstract final class FeedGlyph {
   static const more = 'M2 7.5h20M2 16.5h14';
   static const plus = 'M12 3v18M3 12h18';
   static const close = 'M3 3l18 18M21 3L3 21';
+  static const grid =
+      'M2.3.3h5v6.6h-5zM9.5.3h5v6.6h-5zM16.7.3h5v6.6h-5zM2.3 8.7h5v6.6h-5zM9.5 8.7h5v6.6h-5zM16.7 8.7h5v6.6h-5zM2.3 17.1h5v6.6h-5zM9.5 17.1h5v6.6h-5zM16.7 17.1h5v6.6h-5z';
+  static const card =
+      'M8 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3h-2l-4-2.5ZM12 8a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6.5 20.5a5.5 5.5 0 0 1 11 0';
   static const back = 'M15.5 3.5 7.5 12l8 8.5';
   static const next = 'M9 4l8 8-8 8';
   static const go = 'M3 12h18M14 5l7 7-7 7';

@@ -13,8 +13,8 @@ import '../../../../core/widgets/solid_scenes.dart';
 import '../../../community/presentation/community_tab.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../domain/entities/story.dart';
-import '../providers/feed_data_providers.dart';
 import '../feed_tone.dart';
+import '../providers/feed_data_providers.dart';
 import '../widgets/story_spot.dart';
 import '../widgets/story_student.dart';
 
