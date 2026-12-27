@@ -2,11 +2,14 @@ package com.twinfang.sejongcampus.feed.application.controller;
 
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
+import com.twinfang.sejongcampus.feed.application.dto.request.FeedShareRequest;
 import com.twinfang.sejongcampus.feed.application.dto.request.StoryCreateRequest;
 import com.twinfang.sejongcampus.feed.application.dto.request.StoryReplyRequest;
+import com.twinfang.sejongcampus.feed.application.dto.response.FeedShareResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryGroupResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryViewerResponse;
 import com.twinfang.sejongcampus.feed.application.service.FeedModerationService;
+import com.twinfang.sejongcampus.feed.application.service.FeedShareService;
 import com.twinfang.sejongcampus.feed.application.service.StoryService;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
@@ -35,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class StoryController {
 
   private final StoryService storyService;
+  private final FeedShareService shareService;
   private final FeedModerationService moderationService;
   private final FileDownload fileDownload;
 
@@ -69,6 +73,23 @@ public class StoryController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void view(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     storyService.view(id, memberId(jwt));
+  }
+
+  @PutMapping("/{id}/like")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void like(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    storyService.like(id, memberId(jwt));
+  }
+
+  @DeleteMapping("/{id}/like")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void unlike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    storyService.unlike(id, memberId(jwt));
+  }
+
+  @PostMapping("/{id}/share")
+  public FeedShareResponse share(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody FeedShareRequest request) {
+    return shareService.shareStory(id, memberId(jwt), request);
   }
 
   @GetMapping("/{id}/viewers")

@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.chat.application.service;
 
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatShareResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageContextResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageContextResponse.Message;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageResponse;
@@ -37,6 +38,7 @@ public class AdminChatReportService {
   private final ChatReportRepository reportRepository;
   private final AdminActionRepository adminActionRepository;
   private final ChatFiles chatFiles;
+  private final ChatReferences chatReferences;
   private final ChatPinService pinService;
   private final ApplicationEventPublisher eventPublisher;
 
@@ -47,8 +49,10 @@ public class AdminChatReportService {
     Map<UUID, List<Report>> reports = reportRepository.findReports(ids);
     Map<UUID, List<FileResponse>> files = chatFiles.find(ids);
     Map<UUID, SentEmoticonResponse> emoticons = chatFiles.findEmoticons(messages.map(ReportedMessageResponse::emoticon).stream(), true);
+    Map<UUID, AdminChatShareResponse> shares = chatReferences.findSharesForAdmin(messages.map(ReportedMessageResponse::shared).stream());
     return messages.map(message -> message.with(reports.get(message.id()), files.getOrDefault(message.id(), List.of()),
-        message.emoticon() == null ? null : emoticons.get(message.emoticon().id())));
+        message.emoticon() == null ? null : emoticons.get(message.emoticon().id()),
+        message.shared() == null ? null : shares.getOrDefault(message.shared().id(), message.shared())));
   }
 
   public ReportedMessageContextResponse getContext(UUID messageId, String adminName) {

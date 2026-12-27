@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.feed.infrastructure.repository;
 
+import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,12 +26,15 @@ public class FeedNotificationRepository {
       UUID parentReceiverId, String parentAccountName) {
   }
 
-  /** 글을 올린 학생이 볼 수 있는 학생의 좋아요만 센다. 하나도 없으면 비어 있다 */
-  public Optional<Likes> findLikes(UUID postId, UUID postAuthorId) {
-    return jdbcClient.sql("SELECT m.name AS latest_name, count(*) OVER () AS count FROM feed_post_like l JOIN member m ON m.id = l.member_id"
-            + " WHERE l.post_id = :postId AND m.id <> :viewerId AND " + FeedVisibility.MEMBER + " ORDER BY l.created_at DESC, m.id LIMIT 1")
-        .param("postId", postId)
-        .param("viewerId", postAuthorId)
+  /** 글이나 스토리를 올린 학생이 볼 수 있는 학생의 좋아요만 센다. 하나도 없으면 비어 있다 */
+  public Optional<Likes> findLikes(FeedTarget target, UUID id, UUID authorId) {
+    String likes = target == FeedTarget.STORY
+        ? "(SELECT member_id, liked_at AS created_at FROM story_view WHERE story_id = :id AND liked_at IS NOT NULL)"
+        : "(SELECT member_id, created_at FROM feed_post_like WHERE post_id = :id)";
+    return jdbcClient.sql("SELECT m.name AS latest_name, count(*) OVER () AS count FROM " + likes + " l JOIN member m ON m.id = l.member_id"
+            + " WHERE m.id <> :viewerId AND " + FeedVisibility.MEMBER + " ORDER BY l.created_at DESC, m.id LIMIT 1")
+        .param("id", id)
+        .param("viewerId", authorId)
         .query(Likes.class)
         .optional();
   }

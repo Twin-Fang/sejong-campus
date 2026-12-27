@@ -80,9 +80,10 @@ public class FeedReportRepository {
         .update();
   }
 
-  /** 관리자는 신고된 것만 보고 처리한다 */
-  public boolean exists(FeedTarget target, UUID id) {
-    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM feed_report WHERE " + target.getReportColumn() + " = :id)")
+  /** 관리자는 신고됐거나 채팅으로 보낸 것만 보고 처리한다 */
+  public boolean isReviewable(FeedTarget target, UUID id) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM feed_report WHERE " + target.getReportColumn() + " = :id)"
+            + " OR EXISTS (SELECT 1 FROM chat_message WHERE shared_id = :id)")
         .param("id", id)
         .query(Boolean.class)
         .single();

@@ -10,6 +10,7 @@ import { toastError } from "@/lib/toast";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { useFail } from "../useLoad";
+import { Shared } from "./Shared";
 
 const MOVES = { JOINED: "들어왔어요", LEFT: "나갔어요" };
 
@@ -19,7 +20,7 @@ function Message({ message: m }: { message: AdminChatMessage }) {
   return (
     <li data-hidden={m.hidden || undefined}>
       <p className={s.meta}>{sender} · {fullTime(m.createdAt)} {m.hidden ? <Badge color="crimson">숨긴 메시지</Badge> : null}</p>
-      {m.emoticon ? <Sent emoticon={m.emoticon} home="/admin/emoticons" /> : m.content ? <p>{m.content}</p> : null}
+      {m.shared ? <Shared shared={m.shared} /> : m.emoticon ? <Sent emoticon={m.emoticon} home="/admin/emoticons" /> : m.content ? <p>{m.content}</p> : null}
       <Attachments files={m.files} urlOf={(fileId) => adminChatPhotoUrl(m.id, fileId)} />
     </li>
   );

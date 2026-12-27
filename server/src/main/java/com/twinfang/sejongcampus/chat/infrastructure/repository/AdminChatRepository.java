@@ -100,7 +100,7 @@ public class AdminChatRepository {
   /** beforeSeq 바로 앞부터 번호가 작아지는 순서로 준다 */
   public List<Message> findMessages(UUID roomId, long beforeSeq, int limit) {
     return jdbcClient.sql("""
-            SELECT s.id, s.seq, s.type, s.content, s.hidden, s.created_at, s.admin_name, s.emoticon_id, m.id AS member_id, m.student_id, m.name
+            SELECT s.id, s.seq, s.type, s.content, s.hidden, s.created_at, s.admin_name, s.emoticon_id, s.shared_type, s.shared_id, m.id AS member_id, m.student_id, m.name
             FROM chat_message s LEFT JOIN chat_participant p ON p.id = s.sender_id LEFT JOIN member m ON m.id = p.member_id
             WHERE s.room_id = :roomId AND s.seq < :beforeSeq ORDER BY s.seq DESC LIMIT :limit""")
         .param("roomId", roomId)
@@ -109,7 +109,7 @@ public class AdminChatRepository {
         .query((rs, row) -> new Message(rs.getObject("id", UUID.class), rs.getLong("seq"), ChatMessageType.valueOf(rs.getString("type")),
             rs.getObject("member_id", UUID.class), rs.getString("student_id"), rs.getString("name"), rs.getString("content"),
             rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), List.of(), rs.getString("admin_name"),
-            Optional.ofNullable(rs.getObject("emoticon_id", UUID.class)).map(SentEmoticonResponse::ofId).orElse(null)))
+            Optional.ofNullable(rs.getObject("emoticon_id", UUID.class)).map(SentEmoticonResponse::ofId).orElse(null), ChatSql.adminShare(rs)))
         .list();
   }
 
