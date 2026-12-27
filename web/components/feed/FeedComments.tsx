@@ -110,7 +110,7 @@ export function FeedComments({ post, first, input, children, onPostGone }: { pos
         {doing ? <p>{doing}<button type="button" onClick={() => write({})}>그만두기</button></p> : null}
         {account && !writing.edit ? <p>{account.name} 이름으로 남겨요</p> : null}
         <div>
-          {accounts.length && !writing.edit ? <button type="button" className={o.commenter} aria-label={`${account?.name ?? me.name} 이름으로 남겨요. 누르면 바꿔요`} aria-haspopup="dialog" onClick={() => setPicking(true)}>{account ? <OfficialLogo name={account.name} url={account.logoUrl} size={32} /> : <span className={s.face}><Avatar code={me.avatar} size={22} /></span>}<i><Icon name="down" size={12} /></i></button>
+          {accounts.length && !writing.edit ? <button type="button" className={o.commenter} aria-label={`${account?.name ?? me.name} 이름으로 남겨요. 누르면 바꿔요`} aria-haspopup="dialog" onClick={() => setPicking(true)}><span className={s.face}>{account ? <OfficialLogo name={account.name} url={account.logoUrl} size={32} /> : <Avatar code={me.avatar} size={22} />}</span><i><Icon name="down" size={12} /></i></button>
             : <span className={`${s.face} ${s.phoneOnly}`}><Avatar code={me.avatar} size={22} /></span>}
           <textarea ref={input} rows={1} maxLength={1000} aria-label={writing.reply ? "답글" : "댓글"} placeholder={writing.reply ? "답글 달기..." : "댓글 달기..."} value={text} onChange={(e) => setText(e.target.value)} />
           <button type="submit" disabled={!text.trim() || sending}>게시</button>
