@@ -8,9 +8,9 @@ import { Avatar } from "@/components/Avatar";
 import { useGoBack } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Sheet } from "@/components/community/Sheet";
-import { Icon } from "@/components/Icon";
+import { Icon, playHit } from "@/components/Icon";
 import { AuthorName, UploadedBy } from "@/components/official/Author";
-import { getStories, getStoryViewers, replyStory, viewStory, type Story, type StoryGroup } from "@/lib/api";
+import { getStories, getStoryViewers, replyStory, setLike, viewStory, type Story, type StoryGroup } from "@/lib/api";
 import { ago, attempt } from "@/lib/community";
 import { markGone, markSeen, settleStories, useChanges, useKeys } from "@/lib/feed";
 import { useKept } from "@/lib/kept";
@@ -22,6 +22,7 @@ import { Glyph } from "./Glyph";
 import { Overlay } from "./Overlay";
 import { Photo } from "./Photo";
 import { Face, FeedMenu, OnlyFriends, shortAgo } from "./PostParts";
+import { SendSheet } from "./SendSheet";
 
 /** 이만큼 누르고 있으면 넘기지 않고 멈춘 것으로 본다 */
 const HOLD_MS = 300;
@@ -77,7 +78,7 @@ function Viewers({ id, official, onToggle }: { id: string; official: boolean; on
       <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => toggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} size={28} />)}</span>{value.length}명이 봤어요</button>
       {open ? (
         <Sheet className={s.viewerSheet} title={`${value.length}명이 봤어요`} desc={official ? "본 사람은 운영자에게만 보여요." : "본 사람은 나만 볼 수 있어요."} onClose={() => toggle(false)}>
-          <ul className={s.viewerList}>{value.map(({ member, viewedAt }) => <li key={member.memberId}><Avatar code={member.avatar} size={40} /><span>{member.name}<small>{member.major}</small></span><small>{ago(viewedAt)}</small></li>)}</ul>
+          <ul className={s.viewerList}>{value.map(({ member, viewedAt, liked }) => <li key={member.memberId}><i><Avatar code={member.avatar} size={40} />{liked ? <b role="img" aria-label="좋아요를 눌렀어요"><Glyph name="heart" size={12} /></b> : null}</i><span>{member.name}<small>{member.major}</small></span><small>{ago(viewedAt)}</small></li>)}</ul>
         </Sheet>
       ) : null}
     </>
@@ -88,9 +89,11 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
   const groups = useChanges().liveStories(found), root = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState({ group: first, story: firstStory });
   const [stopped, setStopped] = useState(false), [held, setHeld] = useState(false), [busy, setBusy] = useState(false), [hidden, setHidden] = useState(false), [ready, setReady] = useState("");
+  // 바꾼 것만 담는다. 다른 스토리를 보고 돌아와도 남는다
+  const [likes, setLikes] = useState<Record<string, boolean>>({}), liking = useRef(false), [sending, setSending] = useState(false);
   const pressedAt = useRef(0);
   const group = groups[at.group], story = group?.stories[at.story], unseen = !!story && !group.mine && !story.seen;
-  const paused = stopped || held || busy || hidden || ready !== story?.id;
+  const paused = stopped || held || busy || hidden || sending || ready !== story?.id;
 
   useEffect(() => {
     const look = () => setHidden(document.visibilityState !== "visible");
@@ -122,6 +125,16 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
     else if (groups[at.group + 1]) setAt({ group: left ? at.group + 1 : at.group, story: 0 });
     else onClose();
     markGone(group.mine ? story.id : group.author.memberId);
+  }
+  const liked = likes[story.id] ?? story.liked;
+  /** 바로 바뀌고 요청이 실패하면 되돌린다 */
+  async function like() {
+    if (liking.current) return;
+    liking.current = true;
+    const mark = (on: boolean) => setLikes((now) => ({ ...now, [story.id]: on }));
+    mark(!liked);
+    if (!(await attempt(() => setLike({ kind: "stories", id: story.id }, !liked)))) mark(liked);
+    liking.current = false;
   }
   const press = (action: () => void) => ({
     // 마우스로 눌러도 스페이스로 멈출 수 있게 초점을 가져가지 않는다
@@ -156,8 +169,14 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
           {at.group > 0 || at.story > 0 ? <button type="button" className={`${s.arrow} ${s.left}`} aria-label="이전 스토리" {...press(before)}><Icon name="next" /></button> : null}
           <button type="button" className={s.arrow} aria-label="다음 스토리" {...press(next)}><Icon name="next" /></button>
         </div>
-        <div className={s.foot}>{group.mine ? <Viewers key={story.id} id={story.id} official={official} onToggle={setBusy} /> : group.friend ? <Reply key={story.id} story={story} name={name} onTyping={setBusy} /> : null}{official ? <Link href={authorPath(group.author)} className={s.toProfile}>프로필 보기</Link> : null}</div>
+        <div className={s.foot}>{group.mine ? <Viewers key={story.id} id={story.id} official={official} onToggle={setBusy} /> : group.friend ? <Reply key={story.id} story={story} name={name} onTyping={setBusy} /> : null}{official ? <Link href={authorPath(group.author)} className={s.toProfile}>프로필 보기</Link> : null}
+          <div className={s.react}>
+            {group.mine ? null : <button type="button" aria-pressed={liked} aria-label="좋아요" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { playHit(e.currentTarget); void like(); }}><Glyph name="heart" /></button>}
+            <button type="button" aria-label="보내기" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.focus(); setSending(true); }}><Glyph name="plane" /></button>
+          </div>
+        </div>
         <UploadedBy uploader={story.uploader} />
+        {sending ? <SendSheet target={{ kind: "stories", id: story.id }} path={`/community/stories/${group.author.memberId}?story=${story.id}`} friendsOnly={story.audience === "FRIENDS"} onClose={() => setSending(false)} /> : null}
       </div>
     </div>
   );

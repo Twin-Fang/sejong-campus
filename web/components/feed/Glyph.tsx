@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 const GLYPHS = {
   heart: <path d="M12 21 3.7 12.7a5.4 5.4 0 0 1 0-7.6 5.3 5.3 0 0 1 7.5 0l.8.9.8-.9a5.3 5.3 0 0 1 7.5 0 5.4 5.4 0 0 1 0 7.6Z" />,
   comment: <path d="M20.2 16.6A9.4 9.4 0 1 0 16.6 20.2L21.4 21.4Z" />,
+  plane: <path d="M4.2 3.5h15.6a1.4 1.4 0 0 1 1.2 2.1l-7.9 14.2a1.4 1.4 0 0 1-2.6-.4L8.9 11.3 3.2 5.9a1.4 1.4 0 0 1 1-2.4ZM8.9 11.3l6-3.5" />,
+  share: <path d="M12 15.5V3M7.5 7 12 2.8 16.5 7M6 11H4.5v10h15V11H18" />,
+  check: <path d="m4 12.5 5.5 5.5L20 6.5" />,
   bookmark: <path d="M19.5 21 12 13.8 4.5 21V3h15Z" />,
   more: <path strokeWidth="3" d="M6 12v.01M12 12v.01M18 12v.01" />,
   plus: <path d="M12 3.5v17M3.5 12h17" />,

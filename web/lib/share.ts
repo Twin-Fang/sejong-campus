@@ -43,6 +43,15 @@ export function openInApp(path: string): boolean {
   return true;
 }
 
+export async function copyLink(url: string) {
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("링크를 복사했어요");
+  } catch {
+    toast("링크를 복사하지 못했어요. 다시 시도해 주세요.", "error");
+  }
+}
+
 /** 휴대폰의 공유 창을 띄우고, 공유 창이 없는 브라우저는 복사한다. */
 export async function share(url: string, failed: string, text?: string) {
   try {

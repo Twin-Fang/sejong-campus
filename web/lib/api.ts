@@ -867,10 +867,11 @@ export type FeedComment = { id: string; author: FeedMember | null; postAuthor: b
 export type FriendRelation = "NONE" | "REQUESTED" | "RECEIVED" | "FRIEND";
 /** introduction은 프로필을 공개한 학생과 나에게만 있다 */
 export type FeedProfile = { member: FeedMember; mine: boolean; relation: FriendRelation; introduction: Introduction | null; interests: string[]; postCount: number; hasStory: boolean; storySeen: boolean };
-export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; createdAt: string; expiresAt: string; uploader: Uploader | null };
+export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; liked: boolean; createdAt: string; expiresAt: string; uploader: Uploader | null };
 /** stories는 오래된 것부터다. friend면 답장할 수 있다 */
 export type StoryGroup = { author: FeedMember; mine: boolean; friend: boolean; seen: boolean; stories: Story[] };
-export type StoryViewer = { member: FeedMember; viewedAt: string };
+export type StoryViewer = { member: FeedMember; viewedAt: string; liked: boolean };
+export type ShareResult = { roomId: string | null; friendId: string | null; sent: boolean; message: string | null };
 const feedPage = (path: string, size: number, cursor?: string | null) => request<FeedPageOf>("GET", `${FEED}${path}?${new URLSearchParams({ size: String(size), ...(cursor && { cursor }) })}`);
 export const photoUrl = ({ path }: Pick<FeedPhoto, "path">) => `${BASE_URL}${path}`;
 export const getFeedPosts = (cursor?: string | null, size = 10) => feedPage("/posts", size, cursor);
@@ -888,6 +889,8 @@ export const getStories = () => request<StoryGroup[]>("GET", STORIES);
 export const createStory = (body: { photoId: string; content: string; audience: FeedAudience; accountId: string | null }) => request<{ id: string }>("POST", STORIES, body);
 export const viewStory = (id: string) => request("PUT", `${STORIES}/${id}/view`);
 export const getStoryViewers = (id: string) => request<StoryViewer[]>("GET", `${STORIES}/${id}/viewers`);
+/** 채팅으로 보낸다. 다시 보낼 때 같은 clientMessageId를 쓰면 이미 받은 곳에는 또 가지 않는다. 일부만 보내도 성공이라 곳마다 sent를 봐야 한다 */
+export const shareFeed = (target: CommunityTarget, body: { clientMessageId: string; roomIds: string[]; friendIds: string[]; content: string }) => request<{ results: ShareResult[] }>("POST", `${targetPath(target)}/share`, body);
 export const replyStory = (id: string, body: { clientMessageId: string; content: string }) => request("POST", `${STORIES}/${id}/reply`, body);
 
 /** 공식 계정. 동아리는 CLUB, 관리자가 만든 단체는 GROUP이다. 글과 스토리는 회원의 것과 같은 주소로 받는다 */

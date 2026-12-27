@@ -17,6 +17,7 @@ import { AudiencePicker } from "./AudiencePicker";
 import s from "./feed.module.css";
 import { Glyph } from "./Glyph";
 import { Photo } from "./Photo";
+import { SendSheet } from "./SendSheet";
 
 export const OnlyFriends = () => <em className={s.only}><Icon name="people" size={14} />친구에게만</em>;
 
@@ -128,16 +129,20 @@ export const PostUploader = ({ post }: { post: FeedPost }) => <UploadedBy upload
 /** 댓글까지 펼친 글의 주소. 휴대폰에서는 댓글만 보인다 */
 export const commentsPath = (id: string) => `/community/feed/${id}?comments=1`;
 
-/** 좋아요, 댓글, 저장. onComment가 없으면 댓글은 글로 가는 링크다 */
+/** 좋아요, 댓글, 보내기, 저장. onComment가 없으면 댓글은 글로 가는 링크다 */
 export function PostActions({ post, onComment }: { post: FeedPost; onComment?: () => void }) {
-  const { like, save } = useToggle(post), { liked, saved, likeCount, commentCount } = post;
+  const { like, save } = useToggle(post), { liked, saved, likeCount, commentCount } = post, [sending, setSending] = useState(false);
   const comment = <><Glyph name="comment" />{commentCount ? <span>{commentCount}</span> : null}</>;
   return (
+    <>
     <div className={s.acts}>
       <button type="button" aria-pressed={liked} aria-label={`좋아요 ${likeCount}개`} onClick={(e) => { playHit(e.currentTarget); void like(); }}><Glyph name="heart" />{likeCount ? <span>{likeCount}</span> : null}</button>
       {onComment ? <button type="button" aria-label="댓글 쓰기" onClick={onComment}>{comment}</button> : <Link href={commentsPath(post.id)} scroll={false} aria-label={`댓글 ${commentCount}개 보기`} onClick={(e) => e.currentTarget.focus({ preventScroll: true })}>{comment}</Link>}
+      <button type="button" aria-label="보내기" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.focus({ preventScroll: true }); setSending(true); }}><Glyph name="plane" /></button>
       <button type="button" className={s.keep} aria-pressed={saved} aria-label={saved ? "저장했어요. 누르면 저장을 풀어요" : "저장하기"} onClick={(e) => { playHit(e.currentTarget); void save(); }}><Glyph name="bookmark" /></button>
     </div>
+    {sending ? <SendSheet target={{ kind: "feedPosts", id: post.id }} path={`/community/feed/${post.id}`} friendsOnly={post.audience === "FRIENDS"} onClose={() => setSending(false)} /> : null}
+    </>
   );
 }
 
