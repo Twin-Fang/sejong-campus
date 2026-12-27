@@ -32,7 +32,7 @@ abstract final class ChatSize {
   static const swipeAction = 72.0;
 
   // 머리줄
-  static const barHeight = 48.0;
+  static const barHeight = 46.0;
   static const barTitle = 15.0;
   static const barCount = 15.0;
   static const barAbout = 12.0;

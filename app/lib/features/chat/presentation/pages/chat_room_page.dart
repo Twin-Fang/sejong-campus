@@ -182,7 +182,7 @@ class _RoomScaffold extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleLarge?.copyWith(fontSize: ChatSize.barTitle, height: 1.3),
+                          style: textTheme.titleLarge?.copyWith(fontSize: ChatSize.barTitle, height: 1.2),
                         ),
                       ),
                       if (count case final count?)
@@ -191,7 +191,7 @@ class _RoomScaffold extends StatelessWidget {
                           semanticsLabel: '$count명',
                           style: textTheme.bodyMedium?.copyWith(
                             fontSize: ChatSize.barCount,
-                            height: 1.3,
+                            height: 1.2,
                             color: colors.fgSubtle,
                           ),
                         ),
@@ -202,7 +202,7 @@ class _RoomScaffold extends StatelessWidget {
                       about,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(fontSize: ChatSize.barAbout, height: 1.3),
+                      style: textTheme.bodyMedium?.copyWith(fontSize: ChatSize.barAbout, height: 1.15),
                     ),
                 ],
               ),
