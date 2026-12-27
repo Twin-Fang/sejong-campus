@@ -13,7 +13,7 @@ public record StoryCreateRequest(
     @NotNull @Size(max = 100, message = "글은 100자까지 쓸 수 있어요.") String content,
     @NotNull(message = "누구에게 보여 줄지 골라 주세요.") FeedAudience audience,
     UUID accountId,
-    @NotNull @Size(max = 17, message = "스티커는 17개까지 얹을 수 있어요.") List<@NotNull @Valid StoryStickerRequest> stickers) {
+    @Size(max = 17, message = "스티커는 17개까지 얹을 수 있어요.") List<@NotNull @Valid StoryStickerRequest> stickers) {
 
   // 스티커를 모르는 이전 앱은 보내지 않는다
   public StoryCreateRequest {
