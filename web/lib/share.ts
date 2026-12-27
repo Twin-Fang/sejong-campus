@@ -1,3 +1,5 @@
+import { toast } from "@/lib/toast";
+
 // 링크로 주고받는 화면. 앱의 open_link.dart, apple-app-site-association, AndroidManifest.xml과 같이 고친다
 const ID = "[0-9a-f-]{36}";
 const SHARED = new RegExp(
@@ -39,4 +41,18 @@ export function openInApp(path: string): boolean {
   else if (/android/i.test(agent)) location.href = `intent://open${path}#Intent;scheme=sejongcampus;package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent(web)};end`;
   else location.href = `sejongcampus://open${path}`;
   return true;
+}
+
+/** 휴대폰의 공유 창을 띄우고, 공유 창이 없는 브라우저는 복사한다. */
+export async function share(url: string, failed: string, text?: string) {
+  try {
+    if (navigator.share) await navigator.share({ url, text });
+    else {
+      await navigator.clipboard.writeText(text ? `${text}\n${url}` : url);
+      toast("링크를 복사했어요");
+    }
+  } catch (err) {
+    // 공유 창을 그냥 닫은 것은 알리지 않는다
+    if (!(err instanceof DOMException && err.name === "AbortError")) toast(failed, "error");
+  }
 }

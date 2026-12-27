@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/links/open_link.dart';
+import '../../../../core/links/share_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_size.dart';
@@ -23,8 +24,10 @@ import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../friend_providers.dart';
 
 const _tick = Duration(seconds: 5);
+// 링크를 받은 친구가 누를 시간이 남게, 코드의 남은 시간이 이보다 적으면 새로 받는다
+const _minLeft = Duration(minutes: 5);
 
-/// 내 QR. 10분이 지나면 새 QR로 바뀐다.
+/// 내 QR. 코드는 10분 동안 쓸 수 있고, 5분이 지나면 새 QR로 바뀐다.
 class MyQrPage extends ConsumerStatefulWidget {
   const MyQrPage({super.key});
 
@@ -50,7 +53,8 @@ class _MyQrPageState extends ConsumerState<MyQrPage> {
   void _onTick() {
     final code = ref.read(myCodeProvider);
     if (code.isLoading) return;
-    if (code.value case final code? when !code.expiresAt.isAfter(DateTime.now())) ref.invalidate(myCodeProvider);
+    final renewAt = code.value?.expiresAt.subtract(_minLeft);
+    if (renewAt != null && !renewAt.isAfter(DateTime.now())) ref.invalidate(myCodeProvider);
     setState(() {});
   }
 
@@ -67,15 +71,19 @@ class _MyQrPageState extends ConsumerState<MyQrPage> {
         body: MessageView.error(async.error!, title: 'QR을 만들지 못했어요', onRetry: () => ref.invalidate(myCodeProvider)),
       );
     }
-    final left = code?.expiresAt.difference(DateTime.now()).inMinutes ?? 0;
+    final left = code?.expiresAt.difference(DateTime.now().add(_minLeft)).inMinutes ?? 0;
     return BackScaffold(
       title: '내 QR',
       body: AuthLayout(
         footer: [
+          AppButton(
+            label: '다른 앱으로 공유하기',
+            onPressed: code == null ? null : () => shareText('세종캠퍼스 친구 추가 링크예요. 5분 안에 눌러 주세요.\n${webUrl(code.path)}'),
+          ),
           AppButton(label: '친구 QR 찍기', neutral: true, onPressed: () => context.pushReplacement('/friends/scan')),
         ],
         children: [
-          const SizedBox(height: AppSpace.s24),
+          const SizedBox(height: AppSpace.s8),
           Center(
             child: Container(
               padding: const EdgeInsets.all(AppSpace.s24),
@@ -102,8 +110,8 @@ class _MyQrPageState extends ConsumerState<MyQrPage> {
               ),
             ),
           ),
-          const SizedBox(height: AppSpace.s24),
-          Text(keepWords('친구가 이 QR을 찍고 확인하면\n바로 친구가 돼요.'), textAlign: TextAlign.center, style: textTheme.bodyMedium),
+          const SizedBox(height: AppSpace.s8),
+          Text(keepWords('친구가 확인하면 바로 친구가 돼요.'), textAlign: TextAlign.center, style: textTheme.bodyMedium),
         ],
       ),
     );

@@ -117,9 +117,9 @@ export default function FriendsPage() {
             </button>
           </section>
         </div>
-        {wide ? <aside className={s.side} aria-label="내 QR"><MyQr /><p>친구가 휴대폰으로 이 QR을 찍고 확인하면 바로 친구가 돼요.</p></aside> : null}
+        {wide ? <aside className={s.side} aria-label="내 QR"><MyQr /><p>친구가 휴대폰으로 QR을 찍거나 링크를 눌러 확인하면 바로 친구가 돼요.</p></aside> : null}
       </div>
-      {qr ? <Sheet title="내 QR" desc="친구가 찍고 확인하면 바로 친구가 돼요." onClose={() => { setQr(false); retry(); }}><MyQr /></Sheet> : null}
+      {qr ? <Sheet title="내 QR" desc="친구가 QR을 찍거나 링크를 눌러 확인하면 바로 친구가 돼요." onClose={() => { setQr(false); retry(); }} form={<MyQr />} /> : null}
       {picked && !blocking ? (
         <Sheet key="menu" title={`${picked.name} 님`} onClose={() => setPicked(null)}>
           <button type="button" disabled={busy} onClick={() => void run(() => removeFriend(picked.memberId), "친구를 끊었어요", "undone")}>친구 끊기</button>

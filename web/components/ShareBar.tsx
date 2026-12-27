@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useSyncExternalStore } from "react";
 import { getReturnPath } from "@/lib/returnPath";
-import { invitePath, openInApp, sharedPath } from "@/lib/share";
+import { invitePath, openInApp, share, sharedPath } from "@/lib/share";
 import { toast } from "@/lib/toast";
 import s from "./ShareBar.module.css";
 
@@ -24,23 +24,9 @@ function Bar() {
   // 컴퓨터에는 열 앱이 없어 "공유하기"만 남는데, 로그인 화면과 초대 화면에는 그것도 없다
   if (!path || (!phone && (login || !shared))) return null;
 
-  async function share() {
-    const link = location.origin + path;
-    try {
-      if (navigator.share) await navigator.share({ url: link });
-      else {
-        await navigator.clipboard.writeText(link);
-        toast("링크를 복사했어요");
-      }
-    } catch (err) {
-      // 공유 창을 그냥 닫은 것은 알리지 않는다
-      if (!(err instanceof DOMException && err.name === "AbortError")) toast("지금은 공유하지 못했어요. 주소창의 주소를 복사해 주세요.", "error");
-    }
-  }
-
   return (
     <div className={s.bar} data-login={login || undefined} data-over={path.startsWith("/map") || undefined}>
-      {login || !shared ? null : <button type="button" onClick={() => void share()}>공유하기</button>}
+      {login || !shared ? null : <button type="button" onClick={() => void share(location.origin + path, "지금은 공유하지 못했어요. 주소창의 주소를 복사해 주세요.")}>공유하기</button>}
       {phone ? <button type="button" onClick={() => { if (!openInApp(path)) toast("메뉴에서 ‘외부 브라우저에서 열기’를 누르면 앱으로 갈 수 있어요."); }}>앱에서 열기</button> : null}
     </div>
   );
