@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/community/Sheet";
-import { Icon } from "@/components/Icon";
 import { pinChatMessage, reportChatMessage, type ChatMessage } from "@/lib/api";
-import { previewOf } from "@/lib/chat";
 import { attempt, REASONS } from "@/lib/community";
 import { toast, toastError } from "@/lib/toast";
 import s from "./chat.module.css";
@@ -24,23 +22,45 @@ export function ReportSheet({ message, onClose }: { message: ChatMessage; onClos
   );
 }
 
-/** 메시지 하나로 할 일: 답장, 공지로 고정, 글 복사, 신고. 내 것이나 세종캠퍼스의 것이면 신고가 없고, 더 보낼 수 없는 방이면 답장이 없다. 닫은 방이면 고정도 없다 */
-export function MessageMenu({ message, mine, closed, pinned, onReply, onClose }: { message: ChatMessage; mine: boolean; closed: boolean; pinned: boolean; onReply?: () => void; onClose: () => void }) {
-  const [reporting, setReporting] = useState(false), [busy, setBusy] = useState(false);
+/** 메뉴를 띄울 화면의 자리 */
+export type Spot = { x: number; y: number };
+const EDGE = 8;
+
+/** 메시지 하나로 할 일: 답장, 복사, 공지로 고정, 신고. 누른 자리에 뜬다. 내 것이나 세종캠퍼스의 것이면 신고가 없고, 더 보낼 수 없는 방이면 답장이 없다. 닫은 방이면 고정도 없다 */
+export function MessageMenu({ message, spot, mine, closed, pinned, onReply, onClose }: { message: ChatMessage; spot: Spot; mine: boolean; closed: boolean; pinned: boolean; onReply?: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null), [reporting, setReporting] = useState(false), [busy, setBusy] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!el.open) el.showModal();
+    // 화면 끝에 걸리면 반대쪽으로 편다
+    const fit = (at: number, size: number, end: number) => Math.max(EDGE, at + size > end - EDGE ? Math.min(at, end - EDGE) - size : at);
+    el.style.left = `${fit(spot.x, el.offsetWidth, innerWidth)}px`;
+    el.style.top = `${fit(spot.y, el.offsetHeight, innerHeight)}px`;
+  }, [spot]);
   async function pin() {
     setBusy(true);
     if (await attempt(() => pinChatMessage(message))) { onClose(); toast("공지로 고정했어요"); }
     else setBusy(false);
   }
   const copy = () => navigator.clipboard.writeText(message.text).then(() => { onClose(); toast("글을 복사했어요"); }, () => toastError("글을 복사하지 못했어요. 다시 시도해 주세요."));
+  function move(e: React.KeyboardEvent) {
+    const items = [...ref.current!.querySelectorAll<HTMLElement>("[role=menuitem]")], now = items.indexOf(document.activeElement as HTMLElement);
+    const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: -1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    items.at(to % items.length)?.focus();
+  }
   if (reporting) return <ReportSheet message={message} onClose={onClose} />;
+  const close = () => ref.current?.close();
   return (
-    <Sheet title="이 메시지를 어떻게 할까요?" onClose={onClose}>
-      <p className={s.quote}>{previewOf(message)}</p>
-      {onReply ? <button type="button" onClick={() => { onClose(); onReply(); }}><span className={s.act}><Icon name="reply" />답장하기</span></button> : null}
-      {pinned || closed ? null : <button type="button" disabled={busy} onClick={() => void pin()}><span className={s.act}><Icon name="tack" />공지로 고정하기</span></button>}
-      {message.text ? <button type="button" onClick={() => void copy()}><span className={s.act}><Icon name="paper" />글 복사하기</span></button> : null}
-      {mine || message.official ? null : <button type="button" onClick={() => setReporting(true)}><span className={s.act}><Icon name="alert" />신고하기</span></button>}
-    </Sheet>
+    <dialog ref={ref} className={s.menu} aria-label="메시지 메뉴" onClose={onClose} onKeyDown={move} onClick={(e) => { if (e.target === ref.current) close(); }} onContextMenu={(e) => { e.preventDefault(); if (e.target === ref.current) close(); }}>
+      <div role="menu">
+        {onReply ? <button type="button" role="menuitem" onClick={() => { onClose(); onReply(); }}>답장</button> : null}
+        {message.text ? <button type="button" role="menuitem" onClick={() => void copy()}>복사</button> : null}
+        {pinned || closed ? null : <button type="button" role="menuitem" disabled={busy} onClick={() => void pin()}>공지</button>}
+        {mine || message.official ? null : <button type="button" role="menuitem" onClick={() => setReporting(true)}>신고</button>}
+      </div>
+    </dialog>
   );
 }

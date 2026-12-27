@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { CHAT_SOCKET_URL, countUnreadChat, getChatRooms, type ChatDomain, type ChatMessage, type ChatRead, type ChatReply, type ChatRoom, type ChatRoomKind } from "./api";
 import { reasonOf } from "./community";
 import { nameOf } from "./market";
-import { dayLabel, clock, isToday } from "./when";
+import { dayLabel, isToday } from "./when";
 
 /** 모든 채팅의 목록. 친구, 과목, 팀 채팅방은 그 아래에 있다 */
 export const CHAT = "/chat";
@@ -105,8 +105,13 @@ export function connectChat(memberId: string, service: ChatScope): () => void {
   };
 }
 
-/** 목록의 때: "09:30", "어제", "12월 23일" */
-export const roomTime = (iso: string) => (isToday(iso) ? clock(iso) : dayLabel(iso));
+const TIME = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit", hour12: true }), DAY = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "full" });
+/** 말풍선 옆의 때: "오후 12:30" */
+export const chatTime = (iso: string) => TIME.format(new Date(iso));
+/** 날짜가 바뀐 자리: "2026년 12월 28일 월요일" */
+export const chatDay = (iso: string) => DAY.format(new Date(iso));
+/** 목록의 때: "오전 9:30", "어제", "12월 23일" */
+export const roomTime = (iso: string) => (isToday(iso) ? chatTime(iso) : dayLabel(iso));
 /** 들어오고 나간 것과 공지를 고정한 것을 알리는 말. "24학번 컴퓨터공학과 한세종 님이 들어왔어요"를 이름만으로 줄인다 */
 export const noteOf = (kind: ChatRoomKind, { content }: ChatMessage) => (isNamed(kind) ? content.replace(/^\d{2}학번 .*(?<= )(?=\S+ 님이 )/, "") : content);
 /** 이 메시지에 답장할 때 위에 보일 말. 서버가 주는 것과 같다 */

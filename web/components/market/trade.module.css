@@ -248,7 +248,7 @@
 @media (max-width: 360px) { .table { font-size: var(--font-12); } .table :is(img, u) { width: 56px; height: 56px; } }
 
 /* 채팅방 위의 글 요약 */
-.chatStrip { display: grid; flex: none; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 32px; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); color: inherit; text-decoration: none; }
+.chatStrip { display: grid; flex: none; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); color: inherit; text-decoration: none; }
 .chatStrip .pic { border-radius: var(--seed-radius-r2); }
 .chatStrip small { display: block; overflow: hidden; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-muted); white-space: nowrap; text-overflow: ellipsis; }
 .chatStrip strong { display: block; overflow: hidden; font-size: var(--font-15); line-height: 22px; white-space: nowrap; text-overflow: ellipsis; }
