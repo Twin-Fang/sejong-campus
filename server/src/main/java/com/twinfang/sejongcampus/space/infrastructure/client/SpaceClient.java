@@ -14,6 +14,7 @@ import com.twinfang.sejongcampus.space.core.SpaceReservation;
 import com.twinfang.sejongcampus.space.core.SpaceReservation.Status;
 import com.twinfang.sejongcampus.space.core.SpaceSlot;
 import com.twinfang.sejongcampus.space.infrastructure.properties.LibraryProperties;
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -21,7 +22,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -105,6 +105,7 @@ public class SpaceClient {
   private static final Pattern CLASS = Pattern.compile("class=[\"']([^\"']*)[\"']");
   private static final Pattern FUNCTION = Pattern.compile("(?:on\\w+\\s*=\\s*[\"']|javascript:)[^\"']*?([A-Za-z_]\\w*)\\s*\\(");
 
+  private final SchoolGate schoolGate;
   private final LibraryProperties libraryProperties;
   private final ReadingRoomLayouts readingRoomLayouts;
   // 빈 시간은 로그인하지 않고 읽는다
@@ -347,7 +348,7 @@ public class SpaceClient {
               .map(entry -> entry.getKey() + "=" + encode(entry.getValue())).collect(Collectors.joining("&")))));
       xml = response.statusCode() == 200 ? response.body() : "";
     } catch (CustomException e) {
-      throw new CustomException(unconfirmed);
+      throw SchoolGate.isHeld(e) ? e : new CustomException(unconfirmed);
     }
     Matcher code = RESULT_CODE.matcher(xml);
     if (!code.find()) {
@@ -377,7 +378,7 @@ public class SpaceClient {
 
   private HttpResponse<String> exchange(HttpClient client, HttpRequest.Builder request) {
     try {
-      return client.send(request.build(), BodyHandlers.ofString());
+      return schoolGate.send(client, request.build());
     } catch (IOException e) {
       log.warn("학술정보원에 연결하지 못했습니다: {}", e.getClass().getSimpleName());
       throw new CustomException(ErrorCode.SPACE_UNAVAILABLE);

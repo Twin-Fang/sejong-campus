@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.academic.core.AcademicData.Slot;
 import com.twinfang.sejongcampus.academic.core.AcademicData.Summary;
 import com.twinfang.sejongcampus.academic.core.Graduation;
 import com.twinfang.sejongcampus.academic.core.Term;
+import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
@@ -77,6 +78,9 @@ public class SisClient {
   private Graduation getGraduation(SisSession session) {
     try {
       return graduationReader.read(session);
+    } catch (CustomException e) {
+      // 요청이 밀려 보내지 못했다. 비워 두면 전에 받은 졸업 요건을 덮는다
+      throw e;
     } catch (RuntimeException e) {
       log.warn("졸업 요건을 받지 못했습니다: {}", e.getClass().getSimpleName());
       return null;

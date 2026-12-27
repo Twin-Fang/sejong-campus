@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.academic.infrastructure.client;
 
 import com.twinfang.sejongcampus.auth.core.SchoolLoginRejectedException;
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.HttpCookie;
@@ -10,7 +11,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -40,6 +40,7 @@ public class SisSession {
   private static final Duration READ_TIMEOUT = Duration.ofSeconds(15);
   private static final Pattern LOGIN_RESULT = Pattern.compile("var\\s+result\\s*=\\s*'([^']*)'");
 
+  private final SchoolGate schoolGate;
   private final JsonMapper jsonMapper;
   private final SejongSisParser parser = new SejongSisParser();
   private final CookieManager cookies = new CookieManager();
@@ -50,7 +51,8 @@ public class SisSession {
   private final JsonNode serviceUser;
   private final Instant connectedAt = Instant.now();
 
-  SisSession(JsonMapper jsonMapper, String studentId, String password) {
+  SisSession(SchoolGate schoolGate, JsonMapper jsonMapper, String studentId, String password) {
+    this.schoolGate = schoolGate;
     this.jsonMapper = jsonMapper;
     // 포털이 구형 암호 방식만 받는다
     SejongTlsSupport.ensureLegacyCipherEnabled();
@@ -193,7 +195,7 @@ public class SisSession {
 
   private String send(HttpRequest.Builder request) {
     try {
-      HttpResponse<String> response = httpClient.send(request.build(), BodyHandlers.ofString());
+      HttpResponse<String> response = schoolGate.send(httpClient, request.build());
       if (response.statusCode() != 200) {
         throw new IllegalStateException("학사정보시스템이 " + response.statusCode() + "로 답했습니다");
       }
