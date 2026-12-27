@@ -1,17 +1,15 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/theme/app_radius.dart';
-import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/leave_guard.dart';
@@ -23,28 +21,29 @@ import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/community_tab.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../community/presentation/widgets/pending_view.dart';
-import '../../../community/presentation/widgets/write_buttons.dart';
-import '../../../me/presentation/widgets/detail_layout.dart';
-import '../../../club/presentation/widgets/club_parts.dart' show ClubTapRow;
 import '../../../official/domain/entities/official.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
 import '../../../official/presentation/widgets/writer_picker.dart';
 import '../../domain/entities/feed_post.dart';
 import '../../feed_providers.dart';
 import '../feed_labels.dart';
+import '../feed_tone.dart';
 import '../photo_tools.dart';
 import '../providers/feed_data_providers.dart';
 import '../providers/upload_provider.dart';
 import '../start_upload.dart';
-import '../widgets/audience_picker.dart';
 import '../widgets/crop_view.dart';
 import '../widgets/feed_photo.dart';
 import '../widgets/photo_thumb.dart';
+import '../widgets/upload_parts.dart';
 
 // 서버 FeedPostCreateRequest의 @Size와 맞춘다
 const _maxContent = 2000;
 
-const _thumbSize = 64.0;
+/// 자르는 화면의 사진 칸(3:4), 아래의 작은 사진, 글 쓰는 화면의 사진 높이.
+const _stage = Size(380, 503);
+const _thumb = Size(34, 45);
+const _previewHeight = 250.0;
 
 /// 피드에 올리기: 고른 사진을 자르고, 글과 보일 사람을 정한다.
 class FeedFormPage extends StatelessWidget {
@@ -198,123 +197,291 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         body: MessageView(message: '올릴 사진을 먼저 골라 주세요.', actionLabel: '사진 고르기', onAction: _add),
       );
     }
-    if (_isWriting) {
-      final account = _account;
-      // 맡은 단체가 있으면 누구 이름으로 올리는지 버튼에도 적는다
-      final hasAccounts = account != null || ref.watch(writableOfficialsProvider).isNotEmpty;
-      return BackScaffold(
-        title: '피드에 올리기',
-        onBack: () => setState(() => _isWriting = false),
-        actions: hasAccounts
-            ? null
-            : [SubmitButton(busy: false, onPressed: _send), const SizedBox(width: AppSpace.s16)],
-        body: _WriteBody(
-          isOfficial: account != null,
-          writer: WriterRow(selected: account, onChanged: (account) => setState(() => _account = account)),
-          onNews: _openNews,
-          submit: hasAccounts
-              ? AppButton(label: keepWords('${account?.name ?? '내'} 이름으로 올리기'), onPressed: _checking ? null : _submit)
-              : null,
-          photos: [for (final photo in _photos) PhotoThumb(photo, ratio: _ratio, size: _thumbSize)],
-          content: _content,
-          audience: _audience,
-          onAudience: (audience) {
-            setState(() => _audience = audience);
-            ref.read(appSettingsProvider).setFriendsOnly(audience == FeedAudience.friends, story: false).ignore();
-          },
-          note: '사진에 담긴 위치 정보는 지우고 올려요.',
-        ),
-      );
-    }
-    return BackScaffold(
-      title: '자르기',
-      onBack: _leave,
-      actions: [
-        if (_photos.length > 1) TextButton(onPressed: _remove, child: const Text('이 사진 빼기')),
-        const SizedBox(width: AppSpace.s8),
-      ],
-      body: _cropBody(),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _isWriting ? _backToCrop() : _leave();
+      },
+      child: _isWriting ? _writePage() : _cropPage(),
     );
   }
 
-  Widget _cropBody() {
-    final colors = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (_, box) {
-              final size = applyBoxFit(BoxFit.contain, Size(_ratio.value, 1), box.biggest).destination;
-              return Center(
-                child: CropView(
-                  // 사진을 바꾸거나 비율, 칸의 크기가 달라지면 새로 만든다
-                  key: ValueKey((_photos[_index].bytes, size)),
-                  photo: _photos[_index],
-                  size: size,
-                  // 움직이는 동안 화면은 자르는 칸이 스스로 그린다
-                  onCrop: (crop) => _photos = [
-                    for (final (index, photo) in _photos.indexed) index == _index ? photo.withCrop(crop) : photo,
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-          child: AppLineTabs(
-            options: const [
-              (FeedRatio.portrait, '세로 4:5'),
-              (FeedRatio.square, '정사각형'),
-              (FeedRatio.landscape, '가로 5:4'),
-            ],
-            selected: _ratio,
-            onSelect: _setRatio,
-          ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s12),
-          child: Row(
-            spacing: AppSpace.s8,
-            children: [
-              for (final (index, photo) in _photos.indexed)
-                Semantics(
-                  button: true,
-                  selected: index == _index,
-                  label: '${index + 1}번째 사진 자르기',
-                  child: GestureDetector(
-                    onTap: () => setState(() => _index = index),
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSize.selectedStroke),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadius.r3 + AppSize.selectedStroke),
-                        border: Border.all(color: index == _index ? colors.fgBrand : Colors.transparent, width: 2),
-                      ),
-                      child: PhotoThumb(photo, ratio: _ratio, size: _thumbSize),
+  void _backToCrop() => setState(() => _isWriting = false);
+
+  Widget _writePage() {
+    final account = _account;
+    // 맡은 단체가 있으면 누구 이름으로 올리는지 버튼에도 적는다
+    final hasAccounts = account != null || ref.watch(writableOfficialsProvider).isNotEmpty;
+    return Scaffold(
+      backgroundColor: AppColors.onSolid,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              constraints: const BoxConstraints(minHeight: 54),
+              padding: const EdgeInsets.fromLTRB(15.5, 0, 15.5, 8),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Color(0xFFF0F0F0))),
+              ),
+              child: Row(
+                children: [
+                  UploadRoundButton(
+                    label: '뒤로',
+                    icon: FeedGlyph.back,
+                    onTap: _backToCrop,
+                    background: const Color(0xFFF9F9F9),
+                    color: FeedTone.ink,
+                  ),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text('새 게시물', textAlign: TextAlign.center, style: FeedText.s16.strong),
                     ),
                   ),
-                ),
-              if (_photos.length < maxFeedPhotos)
-                IconButton(
-                  tooltip: '사진 더 넣기',
-                  onPressed: _add,
-                  style: IconButton.styleFrom(
-                    fixedSize: const Size.square(_thumbSize),
-                    backgroundColor: colors.bgNeutralWeak,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r3)),
+                  const SizedBox(width: 44),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _WriteBody(
+                isOfficial: account != null,
+                isNew: true,
+                writer: WriterRow(selected: account, onChanged: (account) => setState(() => _account = account)),
+                onNews: _openNews,
+                photos: [
+                  for (final photo in _photos)
+                    PhotoThumb(
+                      photo,
+                      ratio: _ratio,
+                      size: _previewHeight * _ratio.value,
+                      height: _previewHeight,
+                      radius: 10,
+                    ),
+                ],
+                content: _content,
+                audience: _audience,
+                onAudience: (audience) {
+                  setState(() => _audience = audience);
+                  ref.read(appSettingsProvider).setFriendsOnly(audience == FeedAudience.friends, story: false).ignore();
+                },
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(15.5, 15, 15.5, 13),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFFF0F0F0))),
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _checking ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: FeedTone.go,
+                    disabledBackgroundColor: FeedTone.go.withValues(alpha: .4),
+                    disabledForegroundColor: AppColors.onSolid,
+                    minimumSize: const Size(0, 44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    textStyle: FeedText.s14.strong,
                   ),
-                  icon: LineIcon(plusPath, color: colors.fgSubtle),
+                  child: Text(hasAccounts ? keepWords('${account?.name ?? '내'} 이름으로 올리기') : '올리기'),
                 ),
-            ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cropPage() => AnnotatedRegion(
+    value: SystemUiOverlayStyle.light,
+    child: Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12.5, 12, 12.5, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: UploadRoundButton(
+                  label: '닫기',
+                  icon: FeedGlyph.close,
+                  onTap: _leave,
+                  background: _tool,
+                  iconSize: 20,
+                ),
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, box) {
+                  final stage = Size(min(_stage.width, box.maxWidth - 13), min(_stage.height, box.maxHeight));
+                  final size = applyBoxFit(BoxFit.contain, Size(_ratio.value, 1), stage).destination;
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: SizedBox.fromSize(
+                      size: stage,
+                      child: Center(
+                        child: CropView(
+                          // 사진을 바꾸거나 비율, 칸의 크기가 달라지면 새로 만든다
+                          key: ValueKey((_photos[_index].bytes, size)),
+                          photo: _photos[_index],
+                          size: size,
+                          // 움직이는 동안 화면은 자르는 칸이 스스로 그린다
+                          onCrop: (crop) => _photos = [
+                            for (final (index, photo) in _photos.indexed)
+                              index == _index ? photo.withCrop(crop) : photo,
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpace.s12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 18.5),
+              child: Row(
+                spacing: 7,
+                children: [
+                  for (final (ratio, label, icon) in _ratios)
+                    _ToolTile(label: label, icon: icon, isOn: ratio == _ratio, onTap: () => _setRatio(ratio)),
+                  if (_photos.length > 1) _ToolTile(label: '사진 빼기', icon: FeedGlyph.trash, isOn: null, onTap: _remove),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(17.5, 27, 17.5, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        spacing: 6,
+                        children: [
+                          for (final (index, photo) in _photos.indexed) _smallPhoto(index, photo),
+                          if (_photos.length < maxFeedPhotos)
+                            IconButton(
+                              tooltip: '사진 더 넣기',
+                              onPressed: _add,
+                              style: IconButton.styleFrom(
+                                fixedSize: _thumb,
+                                minimumSize: Size.zero,
+                                padding: EdgeInsets.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                backgroundColor: _tool,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                              ),
+                              icon: const LineIcon(FeedGlyph.plus, size: 14, color: AppColors.onSolid),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.s12),
+                  FilledButton(
+                    onPressed: () => setState(() => _isWriting = true),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: FeedTone.go,
+                      minimumSize: const Size(62, 42),
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: const StadiumBorder(),
+                      textStyle: FeedText.s12.strong,
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        Text('다음'),
+                        LineIcon(FeedGlyph.go, size: 14, color: AppColors.onSolid, strokeWidth: 2.4),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _smallPhoto(int index, PhotoDraft photo) => Semantics(
+    button: true,
+    selected: index == _index,
+    label: '${index + 1}번째 사진 자르기',
+    child: GestureDetector(
+      onTap: () => setState(() => _index = index),
+      child: Container(
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          border: index == _index ? Border.all(color: AppColors.onSolid, width: 2) : null,
+        ),
+        child: PhotoThumb(photo, ratio: _ratio, size: _thumb.width, height: _thumb.height, radius: 6),
+      ),
+    ),
+  );
+}
+
+/// 어두운 화면의 도구 바탕.
+const _tool = Color(0xFF1F1F1F);
+
+const _ratios = [
+  (FeedRatio.portrait, '세로 4:5', 'M6 3h12v18H6z'),
+  (FeedRatio.square, '정사각형', 'M4 4h16v16H4z'),
+  (FeedRatio.landscape, '가로 5:4', 'M3 6h18v12H3z'),
+];
+
+/// 사진 아래의 도구 하나. 고르는 도구가 아니면 [isOn]이 null이다.
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({required this.label, required this.icon, required this.isOn, required this.onTap});
+
+  final String label;
+  final String icon;
+  final bool? isOn;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isPicked = isOn ?? false, color = isPicked ? FeedTone.ink : AppColors.onSolid;
+    return Semantics(
+      button: true,
+      selected: isOn,
+      child: Material(
+        color: isPicked ? AppColors.onSolid : _tool,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            AppHaptics.select();
+            onTap();
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 54, minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  LineIcon(icon, size: 18, color: color),
+                  Text(
+                    label,
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
+                    style: FeedText.s12.copyWith(fontSize: 10, height: 1.4, color: color),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s12),
-          child: AppButton(label: '글 쓰러 가기', onPressed: () => setState(() => _isWriting = true)),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -394,8 +561,12 @@ class _EditFormState extends ConsumerState<_EditForm> with KeepsDraft<_EditForm,
   Widget build(BuildContext context) => BackScaffold(
     title: '고치기',
     actions: [
-      SubmitButton(busy: _busy, onPressed: _busy ? null : _save),
-      const SizedBox(width: AppSpace.s16),
+      TextButton(
+        onPressed: _busy ? null : _save,
+        style: TextButton.styleFrom(foregroundColor: FeedTone.link, textStyle: FeedText.s16.strong),
+        child: Text(_busy ? '올리고 있어요' : '올리기'),
+      ),
+      const SizedBox(width: AppSpace.s8),
     ],
     body: LeaveGuard(
       isChanged: () => _content.text != widget.post.content || _audience != widget.post.audience,
@@ -403,9 +574,10 @@ class _EditFormState extends ConsumerState<_EditForm> with KeepsDraft<_EditForm,
         photos: [
           for (final path in widget.post.photos)
             ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.r3),
-              child: SizedBox.square(
-                dimension: _thumbSize,
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: _previewHeight * widget.post.ratio.value,
+                height: _previewHeight,
                 child: FeedPhoto(path, label: '', small: true),
               ),
             ),
@@ -419,18 +591,17 @@ class _EditFormState extends ConsumerState<_EditForm> with KeepsDraft<_EditForm,
   );
 }
 
-/// 작은 사진들, 글, 보일 사람.
-class _WriteBody extends StatelessWidget {
+/// 사진, 글, 보일 사람. 새 글([isNew])과 고치기가 함께 쓴다.
+class _WriteBody extends ConsumerWidget {
   const _WriteBody({
     required this.photos,
     required this.content,
     required this.audience,
     required this.onAudience,
     required this.isOfficial,
+    this.isNew = false,
     this.writer,
     this.onNews,
-    this.submit,
-    this.note,
   });
 
   final List<Widget> photos;
@@ -440,6 +611,7 @@ class _WriteBody extends StatelessWidget {
 
   /// 단체의 이름으로 올린 것은 모두에게 보여서 보일 사람을 고르지 않는다.
   final bool isOfficial;
+  final bool isNew;
 
   /// 누구 이름으로 올리는지 고르는 줄. 올린 글을 고칠 때는 바꿀 수 없어 null이다.
   final Widget? writer;
@@ -447,91 +619,83 @@ class _WriteBody extends StatelessWidget {
   /// 학생 소식을 올리는 화면으로 간다.
   final VoidCallback? onNews;
 
-  /// 화면 아래에 붙이는 버튼.
-  final Widget? submit;
-  final String? note;
-
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final style = textTheme.bodyLarge?.copyWith(height: 1.6, fontWeight: AppFont.regular);
-    final body = SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (writer case final writer?)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-              child: writer,
-            ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
-            child: Row(spacing: AppSpace.s8, children: photos),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-            child: TextField(
-              controller: content,
-              maxLength: _maxContent,
-              minLines: 5,
-              maxLines: null,
-              // iOS의 여러 줄 칸에는 자판을 닫는 키가 없어 칸 밖을 누르면 닫는다
-              onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-              style: style,
-              decoration: InputDecoration(
-                hintText: '사진에 담긴 이야기를 적어 보세요',
-                hintStyle: style?.copyWith(color: context.colors.fgSubtle),
-                counterText: '',
-                border: InputBorder.none,
+  Widget build(BuildContext context, WidgetRef ref) {
+    // 창을 열기 전에 미리 받아 둔다
+    ref.watch(friendCountProvider);
+    return LayoutBuilder(
+      builder: (_, box) => SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 한두 장이면 가운데에, 많으면 옆으로 민다
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: box.maxWidth - 32),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: AppSpace.s8, children: photos),
               ),
             ),
-          ),
-          const SectionGap(),
-          Padding(
-            padding: const EdgeInsets.all(AppSpace.s20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpace.s8,
-              children: [
-                if (!isOfficial) ...[
-                  Semantics(header: true, child: Text('누구에게 보여 줄까요?', style: textTheme.titleLarge)),
-                  AudiencePicker(selected: audience, onSelect: onAudience),
-                ] else ...[
-                  Semantics(header: true, child: Text('모두에게 보여요', style: textTheme.titleLarge)),
-                  Text(
-                    keepWords(
-                      writer == null
-                          ? '공식 계정의 글은 모든 학생이 볼 수 있어요.'
-                          : '공식 계정의 글은 모든 학생이 볼 수 있어요. 누가 올렸는지는 같은 단체의 운영자만 알 수 있고 다른 학생에게는 보이지 않아요.',
-                    ),
-                    style: textTheme.bodyMedium,
-                  ),
-                ],
-                if (onNews case final onNews?)
-                  ClubTapRow(
-                    title: '기간과 장소가 있는 행사예요?',
-                    about: '학생 소식에 올리면 날짜에 맞춰 찾을 수 있어요. 바로 보이지 않고 확인한 뒤에 올라가요.',
-                    lead: const LineIcon(newsPath),
-                    onTap: onNews,
-                  ),
-                if (note case final note?) Text(keepWords(note), style: textTheme.bodyMedium),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(17.5, 6, 17.5, AppSpace.s12),
+              child: TextField(
+                controller: content,
+                maxLength: _maxContent,
+                minLines: 4,
+                maxLines: null,
+                // iOS의 여러 줄 칸에는 자판을 닫는 키가 없어 칸 밖을 누르면 닫는다
+                onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+                style: FeedText.s14,
+                cursorColor: FeedTone.go,
+                decoration: InputDecoration(
+                  hintText: '문구 추가...',
+                  hintStyle: FeedText.s14.tint(FeedTone.sub),
+                  counterText: '',
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                ),
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-    final submit = this.submit;
-    if (submit == null) return body;
-    return Column(
-      children: [
-        Expanded(child: body),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
-          child: submit,
+            if (writer case final writer?) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: writer),
+            if (isOfficial)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, AppSpace.s12, 16, AppSpace.s8),
+                child: Text(
+                  keepWords(
+                    isNew
+                        ? '공식 계정의 글은 모든 학생이 볼 수 있어요. 누가 올렸는지는 같은 단체의 운영자만 알 수 있고 다른 학생에게는 보이지 않아요.'
+                        : '공식 계정의 글은 모든 학생이 볼 수 있어요.',
+                  ),
+                  style: FeedText.s14.tint(FeedTone.sub),
+                ),
+              )
+            else
+              UploadRow(
+                icon: audience.icon,
+                title: '보일 사람',
+                value: audience.label,
+                onTap: () async {
+                  final picked = await pickAudience(context, ref, audience);
+                  if (picked != null) onAudience(picked);
+                },
+              ),
+            if (onNews case final onNews?)
+              UploadRow(
+                icon: newsPath,
+                title: '기간과 장소가 있는 행사예요?',
+                about: keepWords('학생 소식에 올리면 날짜에 맞춰 찾을 수 있어요. 바로 보이지 않고 확인한 뒤에 올라가요.'),
+                onTap: onNews,
+              ),
+            if (isNew)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, AppSpace.s8, 16, AppSpace.s16),
+                child: Text('사진에 담긴 위치 정보는 지우고 올려요.', style: FeedText.s12),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

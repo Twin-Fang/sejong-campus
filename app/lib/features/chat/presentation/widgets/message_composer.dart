@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,20 +8,26 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/pick_photos.dart';
-import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../emoticon/domain/entities/emoticon.dart';
 import '../../../emoticon/presentation/widgets/emoticon_picker.dart';
 import '../../../game/presentation/game_labels.dart' show createPath;
 import '../../domain/entities/chat.dart';
+import '../chat_icons.dart';
+import '../chat_sizes.dart';
+import 'message_line.dart' show documentPath;
 import 'message_quote.dart';
 
 const _addPath = 'M12 5v14M5 12h14';
 const _smilePath = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M9 10v.1M15 10v.1M8.5 14a4 4 0 0 0 7 0';
+const _photoPath =
+    'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5M15.5 9v.1';
+const _gamePath = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 4v16M5 8l14 8M19 8 5 16';
 const _closePath = 'M6 6l12 12M18 6L6 18';
 const _sendPath = 'M5 12h14M13 6l6 6-6 6';
 
@@ -28,19 +37,27 @@ const _maxFiles = 5;
 const _maxFileBytes = 10 * 1024 * 1024;
 const _documentTypes = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'hwp', 'hwpx'};
 
-enum _Added { photo, file, game }
+// 자판 위의 도구 줄만 뜬 것은 자판의 높이로 치지 않는다
+const _leastKeyboard = 200.0;
+
+/// 자판 자리에 여는 판.
+enum _Panel { add, emoticon }
 
 /// 화면 아래의 메시지 칸. 사진과 파일은 고르면 바로 보내고, 이모티콘은 크게 보인 뒤 한 번 더 누르면 보낸다.
 class MessageComposer extends StatefulWidget {
   const MessageComposer({
     super.key,
     required this.room,
+    required this.meetPath,
     required this.reply,
     required this.onCancelReply,
     required this.onSend,
   });
 
   final ChatRoom room;
+
+  /// 약속을 만드는 화면. 만들 수 없는 방이면 null이다.
+  final String? meetPath;
 
   /// 답장할 메시지.
   final ChatReply? reply;
@@ -52,22 +69,46 @@ class MessageComposer extends StatefulWidget {
   State<MessageComposer> createState() => MessageComposerState();
 }
 
-class MessageComposerState extends State<MessageComposer> {
+class MessageComposerState extends State<MessageComposer> with WidgetsBindingObserver {
+  /// 마지막으로 본 자판의 높이. 판도 이 높이로 열어 입력 칸이 움직이지 않게 한다.
+  static double _keyboard = ChatSize.keyboard;
+
   final _text = TextEditingController();
   final _focus = FocusNode();
   bool _picking = false;
 
-  /// 이모티콘 고르는 곳을 열었는지와, 보내기 전에 크게 보이는 것.
-  bool _isChoosing = false;
+  _Panel? _panel;
+
+  /// 판을 연 채 글 칸을 눌러 자판이 올라오는 중이다. 다 올라오면 판을 치운다.
+  Timer? _leaving;
+
+  /// 지금 자판이 가린 높이.
+  double _inset = 0;
+
+  /// 보내기 전에 크게 보이는 이모티콘.
   Emoticon? _emoticon;
 
   @override
   void initState() {
     super.initState();
-    // 키보드와 이모티콘을 함께 보이면 대화가 가려진다
+    WidgetsBinding.instance.addObserver(this);
     _focus.addListener(() {
-      if (_focus.hasFocus && _isChoosing) setState(() => _isChoosing = false);
+      // 자판이 붙은 기기에서는 화면의 자판이 올라오지 않으므로 기다렸다가 치운다
+      if (_focus.hasFocus && _panel != null) _leaving = Timer(AppMotion.slow, () => _show(null));
     });
+  }
+
+  // Scaffold가 자판의 높이를 빼고 주므로 화면에서 바로 읽는다
+  @override
+  void didChangeMetrics() {
+    final view = View.of(context);
+    final before = _inset;
+    setState(() => _inset = view.viewInsets.bottom / view.devicePixelRatio);
+    if (_panel == null) {
+      if (_inset > before && _inset > _leastKeyboard) _keyboard = _inset;
+    } else if (_leaving != null && _inset >= _keyboard) {
+      _show(null);
+    }
   }
 
   @override
@@ -79,31 +120,37 @@ class MessageComposerState extends State<MessageComposer> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _leaving?.cancel();
     _text.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  void _toggleChoosing() {
-    FocusManager.instance.primaryFocus?.unfocus();
+  void _show(_Panel? panel) {
+    _leaving?.cancel();
+    _leaving = null;
     setState(() {
-      _isChoosing = !_isChoosing;
+      _panel = panel;
       _emoticon = null;
     });
   }
 
-  /// 이모티콘 고르는 곳과 키보드를 내린다. 대화를 누를 때도 부른다.
+  void _toggle(_Panel panel) {
+    if (_panel == panel) return close();
+    FocusManager.instance.primaryFocus?.unfocus();
+    _show(panel);
+  }
+
+  /// 판과 자판을 내린다. 대화를 누를 때도 부른다.
   void close() {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _isChoosing = false;
-      _emoticon = null;
-    });
+    _show(null);
   }
 
   // 위에 창이나 다른 화면이 있으면 뒤로 가기는 그쪽의 것이다
   Future<bool> _closeOnBack() async {
-    if (!_isChoosing || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    if (_panel == null || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
     close();
     return true;
   }
@@ -120,24 +167,8 @@ class MessageComposerState extends State<MessageComposer> {
     _text.clear();
   }
 
-  Future<void> _add() async {
-    // 초점이 남아 있으면 고르고 난 뒤에 키보드가 다시 올라온다
-    FocusManager.instance.primaryFocus?.unfocus();
-    final added = await showChoiceSheet<_Added>(
-      context,
-      title: '무엇을 보낼까요?',
-      choices: const [
-        (value: _Added.photo, label: '사진', detail: null),
-        (value: _Added.file, label: '파일', detail: 'PDF, 문서, 발표 자료, 표, 한글 파일'),
-        (value: _Added.game, label: '미니게임', detail: '이 채팅방 사람들과 같이 해요'),
-      ],
-    );
-    if (added == null || !mounted) return;
-    if (added == _Added.game) {
-      await context.push(createPath(chatRoomId: widget.room.id));
-      return;
-    }
-    final isPhoto = added == _Added.photo;
+  Future<void> _pick({required bool isPhoto}) async {
+    close();
     setState(() => _picking = true);
     try {
       // 여러 확장자로 거르면 한글 파일(hwp)을 고를 수 없는 기기가 있어, 고른 뒤에 거른다
@@ -171,18 +202,15 @@ class MessageComposerState extends State<MessageComposer> {
 
   @override
   Widget build(BuildContext context) {
-    // 안드로이드의 뒤로 가기는 이모티콘만 닫는다. PopScope는 뒤로 밀기가 화면을 바로 닫지 않게 하고,
+    // 안드로이드의 뒤로 가기는 판만 닫는다. PopScope는 뒤로 밀기가 화면을 바로 닫지 않게 하고,
     // iOS에서는 밀어서 뒤로 가기가 막히므로 켜지 않는다
-    final blocksPop = _isChoosing && Theme.of(context).platform == TargetPlatform.android;
+    final blocksPop = _panel != null && Theme.of(context).platform == TargetPlatform.android;
     return BackButtonListener(
       onBackButtonPressed: _closeOnBack,
       child: PopScope(
         canPop: !blocksPop,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: context.colors.strokeWeak)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s8),
+        child: Padding(
+          padding: const EdgeInsets.only(top: ChatSize.writeTop),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -193,12 +221,16 @@ class MessageComposerState extends State<MessageComposer> {
                   onSend: () => _sendEmoticon(emoticon),
                   onClose: () => setState(() => _emoticon = null),
                 ),
-              _row(context),
-              if (_isChoosing)
-                EmoticonPicker(
-                  picked: _emoticon,
-                  onPick: (it) => it.id == _emoticon?.id ? _sendEmoticon(it) : setState(() => _emoticon = it),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: ChatSize.writeSide),
+                child: _row(context),
+              ),
+              SizedBox(
+                height: _panel == null
+                    ? max(ChatSize.writeBottom, _safe - ChatSize.writeIntoSafe - _inset)
+                    : ChatSize.writeBottom,
+              ),
+              if (_panel case final panel?) _panelBox(context, panel),
             ],
           ),
         ),
@@ -206,9 +238,49 @@ class MessageComposerState extends State<MessageComposer> {
     );
   }
 
+  /// 아래 안전 영역. 자판이 떠 있어도 그대로다.
+  double get _safe {
+    final view = View.of(context);
+    return view.viewPadding.bottom / view.devicePixelRatio;
+  }
+
+  /// 판. 자판이 내려가거나 올라오는 동안에는 자판이 비운 만큼만 보여 입력 칸이 제자리에 있다.
+  Widget _panelBox(BuildContext context, _Panel panel) {
+    return ClipRect(
+      child: SizedBox(
+        height: max(0, _keyboard - _inset),
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: _keyboard,
+          maxHeight: _keyboard,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(AppSpace.s8, 0, AppSpace.s8, _safe),
+            child: switch (panel) {
+              _Panel.emoticon => EmoticonPicker(
+                picked: _emoticon,
+                onPick: (it) => it.id == _emoticon?.id ? _sendEmoticon(it) : setState(() => _emoticon = it),
+              ),
+              _Panel.add => _AddPanel([
+                (label: '사진', icon: _photoPath, onTap: () => _pick(isPhoto: true)),
+                (label: '파일', icon: documentPath, onTap: () => _pick(isPhoto: false)),
+                (label: '미니게임', icon: _gamePath, onTap: () => _go(createPath(chatRoomId: widget.room.id))),
+                if (widget.meetPath case final path?) (label: '약속', icon: calendarPath, onTap: () => _go(path)),
+              ]),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _go(String path) {
+    close();
+    context.push(path);
+  }
+
   /// 누구의 어떤 말에 답하는지.
   Widget _replying(ChatReply reply) => Padding(
-    padding: const EdgeInsets.only(left: AppSpace.s12, bottom: AppSpace.s4),
+    padding: const EdgeInsets.only(left: AppSpace.s28, right: AppSpace.s14, bottom: AppSpace.s6),
     child: Row(
       spacing: AppSpace.s8,
       children: [
@@ -228,65 +300,137 @@ class MessageComposerState extends State<MessageComposer> {
 
   Widget _row(BuildContext context) {
     final colors = context.colors;
-    final style = Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular);
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.bubble),
-      borderSide: BorderSide.none,
+    final style = Theme.of(context).textTheme.bodyLarge
+        ?.copyWith(fontSize: ChatSize.bubbleFont, height: ChatSize.bubbleLine, fontWeight: AppFont.regular);
+    final isAdding = _panel == _Panel.add, isChoosing = _panel == _Panel.emoticon;
+    Widget circle(String path, {required Color color, required Color ink}) => Container(
+      width: ChatSize.send,
+      height: ChatSize.send,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: LineIcon(path, size: 20, color: ink),
     );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      spacing: AppSpace.s4,
-      children: [
-        IconButton(
-          tooltip: '사진이나 파일, 미니게임 보내기',
-          onPressed: _picking ? null : _add,
-          icon: LineIcon(_addPath, color: colors.fgMuted),
-        ),
-        Expanded(
-          child: TextField(
-            controller: _text,
-            focusNode: _focus,
-            minLines: 1,
-            maxLines: 4,
-            maxLength: _maxLength,
-            autocorrect: false,
-            textInputAction: TextInputAction.newline,
-            style: style,
-            decoration: InputDecoration(
-              hintText: '메시지를 적어 보세요',
-              hintStyle: style?.copyWith(color: colors.fgSubtle),
-              hintMaxLines: 1,
-              counterText: '',
-              isDense: true,
-              filled: true,
-              fillColor: colors.bgNeutralWeak,
-              contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
-              enabledBorder: border,
-              focusedBorder: border,
+    return Container(
+      constraints: const BoxConstraints(minHeight: ChatSize.writeHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: (ChatSize.writeHeight - ChatSize.button) / 2),
+      decoration: BoxDecoration(
+        color: colors.bgNeutralWeak,
+        borderRadius: BorderRadius.circular(ChatSize.writeRadius),
+        border: Border.all(color: colors.strokeWeak, strokeAlign: BorderSide.strokeAlignOutside),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          IconButton(
+            tooltip: isAdding ? '닫기' : '사진이나 파일, 미니게임 보내기',
+            style: _buttonStyle,
+            onPressed: _picking ? null : () => _toggle(_Panel.add),
+            icon: AnimatedRotation(
+              turns: isAdding ? 1 / 8 : 0,
+              duration: AppMotion.of(context, AppMotion.fast),
+              child: circle(_addPath, color: colors.bgFloating, ink: colors.fgNeutral),
+            ),
+          ),
+          Expanded(
+            child: TextField(
+              controller: _text,
+              focusNode: _focus,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: _maxLength,
+              autocorrect: false,
+              textInputAction: TextInputAction.newline,
+              style: style,
+              decoration: InputDecoration(
+                hintText: '메시지 입력',
+                hintStyle: style?.copyWith(color: colors.fgSubtle),
+                hintMaxLines: 1,
+                counterText: '',
+                isDense: true,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: 13),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: isChoosing ? '이모티콘 닫기' : '이모티콘 고르기',
+            style: _buttonStyle,
+            onPressed: () => _toggle(_Panel.emoticon),
+            icon: LineIcon(_smilePath, size: 26, color: isChoosing ? colors.fgBrand : colors.fgMuted),
+          ),
+          // 보낼 것이 있을 때만 나온다
+          ListenableBuilder(
+            listenable: _text,
+            builder: (context, _) => AnimatedSwitcher(
+              duration: AppMotion.of(context, AppMotion.fast),
+              transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+              child: _emoticon == null && _text.text.trim().isEmpty
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      tooltip: '보내기',
+                      style: _buttonStyle,
+                      onPressed: _send,
+                      icon: circle(_sendPath, color: colors.fgBrand, ink: AppColors.onSolid),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+final _buttonStyle = IconButton.styleFrom(
+  fixedSize: const Size.square(ChatSize.button),
+  minimumSize: Size.zero,
+  padding: EdgeInsets.zero,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+);
+
+typedef _Addable = ({String label, String icon, VoidCallback onTap});
+
+/// 더하기를 누르면 자판 자리에 나오는 판. 한 줄에 네 개씩 놓는다.
+class _AddPanel extends StatelessWidget {
+  const _AddPanel(this.items);
+
+  final List<_Addable> items;
+
+  @override
+  Widget build(BuildContext context) => GridView(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10, vertical: AppSpace.s20),
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 4,
+      mainAxisExtent: max(ChatSize.addRow, ChatSize.addCircle + MediaQuery.textScalerOf(context).scale(36)),
+    ),
+    children: [
+      for (final (:label, :icon, :onTap) in items)
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.r3),
+              onTap: onTap,
+              child: Column(
+                spacing: AppSpace.s6,
+                children: [
+                  Container(
+                    width: ChatSize.addCircle,
+                    height: ChatSize.addCircle,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: context.colors.bgNeutralWeak, shape: BoxShape.circle),
+                    child: LineIcon(icon),
+                  ),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontSize: ChatSize.addFont, color: context.colors.fgNeutral),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        IconButton(
-          tooltip: _isChoosing ? '이모티콘 닫기' : '이모티콘 고르기',
-          onPressed: _toggleChoosing,
-          icon: LineIcon(_smilePath, color: _isChoosing ? colors.fgBrand : colors.fgMuted),
-        ),
-        ListenableBuilder(
-          listenable: _text,
-          builder: (_, _) {
-            final canSend = _emoticon != null || _text.text.trim().isNotEmpty;
-            return IconButton(
-              tooltip: '보내기',
-              onPressed: canSend ? _send : null,
-              style: IconButton.styleFrom(
-                backgroundColor: colors.fgBrand,
-                disabledBackgroundColor: colors.fgBrand.withValues(alpha: .45),
-              ),
-              icon: const LineIcon(_sendPath, color: AppColors.onSolid),
-            );
-          },
-        ),
-      ],
-    );
-  }
+    ],
+  );
 }

@@ -4,24 +4,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../community/presentation/community_labels.dart';
-import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
 import '../../../student_news/presentation/providers/student_news_data_providers.dart';
 import '../../domain/entities/feed_member.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_providers.dart';
+import '../feed_tone.dart';
 import '../providers/feed_data_providers.dart';
+import 'feed_sheet.dart';
 
 enum _Action {
-  edit('고치기'),
-  delete('지우기'),
-  report('신고하기'),
-  block('이 학생 차단하기');
+  edit('고치기', FeedGlyph.edit),
+  delete('지우기', FeedGlyph.trash),
+  block('이 학생 차단하기', FeedGlyph.block),
+  report('신고하기', FeedGlyph.report);
 
-  const _Action(this.label);
+  const _Action(this.label, this.icon);
 
   final String label;
+  final String icon;
+
+  bool get isWarning => this == delete || this == report;
 }
 
 /// 글, 댓글, 스토리의 점 세 개. 내 것이면 고치기([onEdit]가 있을 때)와 지우기, 남의 것이면 신고와 차단이 나온다.
@@ -37,15 +41,16 @@ Future<void> openFeedMenu(
 }) async {
   final repository = ref.read(feedRepositoryProvider);
   final isOfficial = author.official != null;
-  final action = await showChoiceSheet(
-    context,
-    title: '무엇을 할까요?',
-    choices: [
-      for (final action
-          in mine ? [if (onEdit != null) _Action.edit, _Action.delete] : const [_Action.report, _Action.block])
-        (value: action, label: isOfficial && action == _Action.block ? '이 계정 차단하기' : action.label, detail: null),
-    ],
-  );
+  final action = await showFeedMenuSheet(context, [
+    for (final action
+        in mine ? [if (onEdit != null) _Action.edit, _Action.delete] : const [_Action.block, _Action.report])
+      (
+        value: action,
+        label: isOfficial && action == _Action.block ? '이 계정 차단하기' : action.label,
+        icon: action.icon,
+        isWarning: action.isWarning,
+      ),
+  ]);
   if (action == null || !context.mounted) return;
   switch (action) {
     case _Action.edit:

@@ -20,9 +20,6 @@ const _webPaths = {
   '/me#account': '/settings',
 };
 
-final _invite = RegExp(
-  '${RegExp.escape(webUrl(''))}(/meets/join\\?code=[A-Za-z0-9_-]+|/games/rooms/[0-9a-f-]{36}(?![0-9A-Za-z-]))',
-);
 final _gameRoomPath = RegExp(r'^/games/rooms/[0-9a-f-]{36}$');
 const _adminHome = '/admin';
 // 링크로 주고받는 화면의 웹 주소. web/lib/share.ts, apple-app-site-association, AndroidManifest.xml과 같이 고친다
@@ -39,20 +36,44 @@ final _feedPath = RegExp('^/community/(feed|stories)/');
 /// QR과 초대 링크에 담는 우리 서비스의 주소. [path]는 서버가 준 화면의 주소다.
 String webUrl(String path) => 'https://$_ourHost$path';
 
-/// 글에서 우리 약속의 초대 링크와 미니게임 방의 링크만 나눈다. 링크인 조각에는 앱 화면의 주소([path])가 있다.
-List<({String text, String? path})> splitInvites(String text) {
-  final parts = <({String text, String? path})>[];
-  text.splitMapJoin(
-    _invite,
-    onMatch: (match) {
-      parts.add((text: match[0]!, path: match[0]!.substring(webUrl('').length)));
-      return '';
-    },
-    onNonMatch: (rest) {
-      if (rest.isNotEmpty) parts.add((text: rest, path: null));
-      return '';
-    },
-  );
+// 글에서 주소를 찾는 규칙. 웹(web/lib/links.ts)과 같다
+final _url = RegExp('https?://[^\\s<>"“”‘’]+', caseSensitive: false);
+// 주소에 바로 붙여 쓴 조사. 앞이 한글이면 한글이 든 주소의 일부일 수 있어 그대로 둔다
+final _particle = RegExp(
+  r'(?<=[\w)\]}]|^https?://[^/]+/)(?:(?:에서|으로|에게|까지|부터|에|로)(?:는|도|만)?|이에요|예요|입니다|이랑|하고|이나|은|는|이|가|을|를|과|와|도|만|의|랑|나)$',
+  caseSensitive: false,
+);
+// "a.com참고"처럼 도메인 끝에 붙은 한글
+final _afterHost = RegExp(r'^(https?://[^\s/?#]*\.[a-z]{2,}(?::\d+)?)[가-힣][^/?#]*$', caseSensitive: false);
+final _punctuation = RegExp(r"[.,!?;:'…·~]+$");
+const _pairs = {')': '(', ']': '[', '}': '{'};
+
+/// 주소의 끝에 붙은 문장 부호, 짝이 없는 닫는 괄호, 조사를 뺀다.
+String _trimUrl(String found) {
+  var url = found.replaceFirstMapped(_afterHost, (match) => match[1]!);
+  for (var before = ''; before != url;) {
+    before = url;
+    url = url.replaceFirst(_punctuation, '').replaceFirst(_particle, '');
+    final last = url.substring(url.length - 1), open = _pairs[last];
+    if (open != null && last.allMatches(url).length > open.allMatches(url).length) {
+      url = url.substring(0, url.length - 1);
+    }
+  }
+  return url;
+}
+
+/// 글을 주소와 나머지로 나눈다.
+List<({String text, bool isUrl})> splitUrls(String text) {
+  final parts = <({String text, bool isUrl})>[];
+  var from = 0;
+  for (final match in _url.allMatches(text)) {
+    final url = _trimUrl(match[0]!);
+    if (Uri.tryParse(url)?.host.isEmpty ?? true) continue;
+    if (match.start > from) parts.add((text: text.substring(from, match.start), isUrl: false));
+    parts.add((text: url, isUrl: true));
+    from = match.start + url.length;
+  }
+  if (from < text.length) parts.add((text: text.substring(from), isUrl: false));
   return parts;
 }
 

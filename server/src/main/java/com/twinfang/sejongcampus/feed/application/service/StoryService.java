@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.feed.application.dto.response.FeedMemberRespons
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedPhotoResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryGroupResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryResponse;
+import com.twinfang.sejongcampus.feed.application.dto.response.StoryStickerResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryViewerResponse;
 import com.twinfang.sejongcampus.feed.application.service.FeedNotifier.FeedLiked;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
@@ -42,6 +43,7 @@ public class StoryService {
 
   private final StoryRepository storyRepository;
   private final FeedTargetRepository targetRepository;
+  private final StoryStickerService stickerService;
   private final FeedAccess access;
   private final OfficialAccess officialAccess;
   private final CommunityRestrictionService restrictionService;
@@ -53,12 +55,12 @@ public class StoryService {
   /** 내 것 다음에 안 본 것, 친구와 팔로우한 단체, 새것 순서로 준다 */
   @Transactional(readOnly = true)
   public List<StoryGroupResponse> getStories(UUID viewerId) {
-    return toGroups(storyRepository.find(viewerId, null));
+    return toGroups(storyRepository.find(viewerId, null), viewerId);
   }
 
   @Transactional(readOnly = true)
   public StoryGroupResponse getMemberStories(UUID authorId, UUID viewerId) {
-    return toGroups(storyRepository.find(viewerId, authorId)).stream().findFirst()
+    return toGroups(storyRepository.find(viewerId, authorId), viewerId).stream().findFirst()
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
@@ -76,6 +78,7 @@ public class StoryService {
     UUID id = storyRepository.create(FeedWriter.of(memberId, request.accountId()), request.content().strip(),
         FeedWriter.audienceOf(request.accountId(), request.audience()));
     fileService.replace(FilePurpose.STORY_IMAGE, id, memberId, List.of(request.photoId()));
+    stickerService.create(id, memberId, request.accountId(), request.stickers());
     return id;
   }
 
@@ -120,11 +123,13 @@ public class StoryService {
     return roomId;
   }
 
-  private List<StoryGroupResponse> toGroups(List<StoryRow> rows) {
+  private List<StoryGroupResponse> toGroups(List<StoryRow> rows, UUID viewerId) {
     Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.STORY_IMAGE, rows.stream().map(row -> row.story().id()).toList());
+    Map<UUID, List<StoryStickerResponse>> stickers = stickerService.findByStories(rows.stream().map(row -> row.story().id()).toList(),
+        rows.stream().filter(StoryRow::mine).map(row -> row.story().id()).toList(), viewerId);
     Set<UUID> near = rows.stream().filter(StoryRow::near).map(row -> row.author().memberId()).collect(Collectors.toSet());
     return rows.stream().collect(Collectors.groupingBy(StoryRow::author)).values().stream()
-        .map(group -> toGroup(group, files))
+        .map(group -> toGroup(group, files, stickers))
         .sorted(Comparator.comparing((StoryGroupResponse group) -> group.mine() && group.author().official() == null).reversed()
             .thenComparing(StoryGroupResponse::seen)
             .thenComparing(group -> near.contains(group.author().memberId()), Comparator.reverseOrder())
@@ -132,9 +137,9 @@ public class StoryService {
         .toList();
   }
 
-  private StoryGroupResponse toGroup(List<StoryRow> rows, Map<UUID, List<FileResponse>> files) {
+  private StoryGroupResponse toGroup(List<StoryRow> rows, Map<UUID, List<FileResponse>> files, Map<UUID, List<StoryStickerResponse>> stickers) {
     List<StoryResponse> stories = rows.stream().map(StoryRow::story)
-        .map(story -> story.withPhoto(FeedPhotoResponse.ofStory(story.id(), files.get(story.id()).getFirst().id()))).toList();
+        .map(story -> story.with(FeedPhotoResponse.ofStory(story.id(), files.get(story.id()).getFirst().id()), stickers.getOrDefault(story.id(), List.of()))).toList();
     StoryRow first = rows.getFirst();
     return new StoryGroupResponse(first.author(), first.mine(), first.friend(), stories.stream().allMatch(StoryResponse::seen), stories);
   }

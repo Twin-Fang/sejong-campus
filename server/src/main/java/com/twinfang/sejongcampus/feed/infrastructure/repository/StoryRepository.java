@@ -96,11 +96,12 @@ public class StoryRepository {
         .list();
   }
 
-  /** 올린 지 이틀이 지난 스토리와, 스토리가 없어진 사진을 지운다. 처리하지 않은 신고가 있거나 관리자가 지운 단체의 것이면 남긴다 */
+  /** 올린 지 이틀이 지난 스토리와, 스토리가 없어진 사진을 지운다. 스토리나 질문의 답에 처리하지 않은 신고가 있거나 관리자가 지운 단체의 것이면 남긴다 */
   public void deleteOld() {
     jdbcClient.sql("""
             DELETE FROM story s WHERE s.created_at < now() - INTERVAL '48 hours'
-              AND NOT EXISTS (SELECT 1 FROM feed_report t WHERE t.story_id = s.id AND t.handled_at IS NULL)
+              AND NOT EXISTS (SELECT 1 FROM feed_report t WHERE t.handled_at IS NULL AND (t.story_id = s.id
+                OR t.answer_id IN (SELECT r.id FROM story_sticker_answer r JOIN story_sticker k ON k.id = r.sticker_id WHERE k.story_id = s.id)))
               AND NOT EXISTS (SELECT 1 FROM official_account a WHERE a.id = s.account_id AND a.deleted_at IS NOT NULL)""").update();
     jdbcClient.sql("""
             UPDATE stored_file f SET kept = FALSE, deleted_at = coalesce(f.deleted_at, now())
@@ -112,6 +113,6 @@ public class StoryRepository {
     Instant createdAt = rs.getTimestamp("created_at").toInstant();
     boolean mine = rs.getBoolean("mine"), friend = rs.getBoolean("friend");
     return new StoryRow(authorSql.read(rs), mine, friend, friend || rs.getBoolean("followed"), new StoryResponse(rs.getObject("id", UUID.class), null, rs.getString("content"),
-        FeedAudience.valueOf(rs.getString("audience")), mine || rs.getBoolean("seen"), createdAt, createdAt.plus(StoryResponse.LIFETIME), FeedAuthorSql.readUploader(rs), rs.getBoolean("liked")));
+        FeedAudience.valueOf(rs.getString("audience")), mine || rs.getBoolean("seen"), createdAt, createdAt.plus(StoryResponse.LIFETIME), FeedAuthorSql.readUploader(rs), rs.getBoolean("liked"), List.of()));
   }
 }

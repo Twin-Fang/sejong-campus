@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,20 +13,26 @@ import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../community/presentation/community_labels.dart';
-import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
 import '../../../official/presentation/widgets/uploaded_by.dart';
 import '../../domain/entities/feed_post.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../feed_labels.dart';
+import '../feed_tone.dart';
 import '../providers/feed_data_providers.dart';
+import 'author_face.dart';
 import 'comment_sheet.dart';
 import 'feed_menu.dart';
 import 'feed_photo.dart';
-import 'member_head.dart';
+import 'pinch_zoom.dart';
+import 'story_ring.dart';
+import 'story_spot.dart';
 
-/// 이만큼 긴 글은 목록에서 줄여 보인다.
-const _foldLines = 3;
+/// 글과 아이콘의 양옆.
+const _side = 12.0;
+
+/// 장수 표시가 넘긴 뒤 머무는 시간.
+const _countStay = Duration(seconds: 3);
 
 /// 사진 글 하나: 올린 학생, 사진, 좋아요와 댓글과 저장, 글.
 class FeedPostCard extends ConsumerStatefulWidget {
@@ -43,8 +52,11 @@ class FeedPostCard extends ConsumerStatefulWidget {
 
 class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerProviderStateMixin {
   int _page = 0;
-  late bool _folded = widget.folded;
-  late final _heart = AnimationController(vsync: this, duration: AppMotion.slow);
+  late final _heart = AnimationController(vsync: this, duration: AppMotion.loop);
+
+  /// 사진을 넘긴 뒤 잠깐만 장수를 보인다.
+  bool _isCounting = false;
+  Timer? _countTimer;
 
   FeedPost get _post => widget.post;
 
@@ -52,6 +64,7 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
 
   @override
   void dispose() {
+    _countTimer?.cancel();
     _heart.dispose();
     super.dispose();
   }
@@ -63,7 +76,7 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
 
   // 두 번 눌러서는 좋아요를 풀지 않는다
   void _onDoubleTap() {
-    if (AppMotion.of(context, AppMotion.slow) != Duration.zero) _heart.forward(from: 0);
+    if (AppMotion.of(context, AppMotion.loop) != Duration.zero) _heart.forward(from: 0);
     if (!_post.liked) _like(true);
   }
 
@@ -90,40 +103,110 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
     },
   );
 
+  void _onPage(int page) {
+    _countTimer?.cancel();
+    _countTimer = Timer(_countStay, () => setState(() => _isCounting = false));
+    setState(() {
+      _page = page;
+      _isCounting = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final post = _post;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _head(post),
+        _photos(post),
+        if (post.photos.length > 1) _Dots(count: post.photos.length, at: _page),
+        _actions(post),
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s6, AppSpace.s8, AppSpace.s4),
-          child: Row(
+          padding: const EdgeInsets.symmetric(horizontal: _side),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: MemberHead(
-                  member: post.author,
-                  about: [?post.author.major, ago(post.createdAt)].join(' · '),
-                  audience: post.audience,
+              if (post.content.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3.5),
+                  child: _Caption(post: post, folded: widget.folded),
                 ),
-              ),
-              IconButton(
-                tooltip: '사진 더 보기',
-                onPressed: _openMenu,
-                icon: LineIcon(morePath, size: 22, color: context.colors.fgSubtle),
-              ),
+              Text(ago(post.createdAt), style: FeedText.s12),
+              UploadedBy(post.uploader),
             ],
           ),
         ),
-        _photos(post),
-        _actions(post),
-        if (post.content.isNotEmpty) _content(post),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-          child: UploadedBy(post.uploader),
-        ),
-        const SizedBox(height: AppSpace.s20),
+        const SizedBox(height: AppSpace.s4),
       ],
+    );
+  }
+
+  Widget _head(FeedPost post) {
+    final author = post.author;
+    final group = ref
+        .watch(storiesProvider)
+        .value
+        ?.where((group) => group.author.id == author.id && group.stories.isNotEmpty)
+        .firstOrNull;
+    void openProfile() => context.push(authorPath(author));
+    return Padding(
+      padding: const EdgeInsets.only(left: 7, top: 17, bottom: 3),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: group == null ? '${authorLabel(author)}의 프로필' : '${authorLabel(author)}의 스토리',
+            excludeSemantics: true,
+            onTap: group == null ? openProfile : () => context.push('/community/stories/${author.id}'),
+            child: GestureDetector(
+              onTap: group == null ? openProfile : () => context.push('/community/stories/${author.id}'),
+              child: StorySpot(
+                id: author.id,
+                child: StoryRing(author.avatar, face: 32, stroke: 2, gap: 2.5, seen: group?.seen, logo: logoOf(author)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 3.5),
+          Expanded(
+            child: MergeSemantics(
+              child: Semantics(
+                link: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: openProfile,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AuthorName(author, style: FeedText.s14.strong),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(ago(post.createdAt), style: FeedText.s12.tint(FeedTone.ink)),
+                          if (post.audience == FeedAudience.friends) ...[
+                            Text(' · ', style: FeedText.s12.tint(FeedTone.ink)),
+                            const FriendsOnly(color: FeedTone.ink),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: '사진 더 보기',
+            onPressed: _openMenu,
+            style: IconButton.styleFrom(
+              fixedSize: const Size(44, 44),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const LineIcon(FeedGlyph.more, color: FeedTone.ink),
+          ),
+        ],
+      ),
     );
   }
 
@@ -135,29 +218,35 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
         children: [
           PageView.builder(
             itemCount: post.photos.length,
-            onPageChanged: (page) => setState(() => _page = page),
-            itemBuilder: (_, index) => FeedPhoto(
-              post.photos[index],
-              label: '${authorLabel(post.author)}의 사진 ${post.photos.length}장 가운데 ${index + 1}번째',
+            onPageChanged: _onPage,
+            itemBuilder: (_, index) => PinchZoom(
+              child: FeedPhoto(
+                post.photos[index],
+                label: '${authorLabel(post.author)}의 사진 ${post.photos.length}장 가운데 ${index + 1}번째',
+              ),
             ),
           ),
           if (post.photos.length > 1)
             Positioned(
-              top: AppSpace.s12,
-              right: AppSpace.s12,
+              top: AppSpace.s14,
+              right: AppSpace.s14,
               child: ExcludeSemantics(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10, vertical: AppSpace.s4),
-                  decoration: ShapeDecoration(
-                    color: context.colors.fgNeutral.withValues(alpha: .65),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    '${_page + 1}/${post.photos.length}',
-                    style: const TextStyle(
-                      fontSize: AppFont.s12,
-                      fontWeight: AppFont.semibold,
-                      color: AppColors.onSolid,
+                child: AnimatedOpacity(
+                  opacity: _isCounting ? 1 : 0,
+                  duration: AppMotion.of(context, AppMotion.fast),
+                  child: Container(
+                    height: 26,
+                    constraints: const BoxConstraints(minWidth: 38),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10),
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: FeedTone.ink.withValues(alpha: .7),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      '${_page + 1}/${post.photos.length}',
+                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
+                      style: FeedText.s12.tint(AppColors.onSolid),
                     ),
                   ),
                 ),
@@ -171,16 +260,16 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
                   final at = _heart.value;
                   if (at == 0 || at == 1) return const SizedBox();
                   return Opacity(
-                    opacity: 1 - const Interval(.7, 1).transform(at),
-                    child: Transform.scale(scale: AppMotion.bounce.transform((at / .5).clamp(0, 1)), child: child),
+                    opacity: _heartOpacity.transform(at),
+                    child: Transform.scale(scale: _heartScale.transform(at), child: child),
                   );
                 },
                 // 밝은 사진에서도 보이게 조금 큰 어두운 하트를 뒤에 둔다
                 child: const Stack(
                   alignment: Alignment.center,
                   children: [
-                    LineIcon(heartPath, size: 128, color: Color(0x40000000), filled: true, strokeWidth: 1),
-                    LineIcon(heartPath, size: 120, color: AppColors.onSolid, filled: true, strokeWidth: 1),
+                    LineIcon(FeedGlyph.heart, size: 102, color: Color(0x33000000), filled: true, strokeWidth: 1),
+                    LineIcon(FeedGlyph.heart, size: 96, color: AppColors.onSolid, filled: true, strokeWidth: 1),
                   ],
                 ),
               ),
@@ -191,133 +280,258 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
     ),
   );
 
-  Widget _actions(FeedPost post) {
-    final colors = context.colors;
-    Widget action({
-      required String label,
-      required String path,
-      required VoidCallback? onTap,
-      int? count,
-      bool? toggled,
-      Color? color,
-    }) => Semantics(
-      button: true,
-      toggled: toggled,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: TextButton(
-        onPressed: onTap,
-        style: TextButton.styleFrom(
-          foregroundColor: color ?? colors.fgNeutral,
-          disabledForegroundColor: color ?? colors.fgNeutral,
-          minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
-          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: AppFont.s15),
+  Widget _actions(FeedPost post) => Padding(
+    padding: EdgeInsets.only(top: post.photos.length > 1 ? 1.5 : 3, bottom: 1.5),
+    child: Row(
+      children: [
+        _Action(
+          label: '좋아요 ${post.likeCount}',
+          path: FeedGlyph.heart,
+          size: 27,
+          count: post.likeCount,
+          toggled: post.liked,
+          color: post.liked ? FeedTone.like : FeedTone.ink,
+          left: 10,
+          onTap: () => _like(!post.liked),
         ),
+        _Action(
+          label: '댓글 ${post.commentCount}개 보기',
+          path: FeedGlyph.comment,
+          size: 27,
+          count: post.commentCount,
+          onTap: () => showCommentSheet(context, post.id),
+        ),
+        // 글 보내기(#1137)는 여기에 단추 하나로 더한다
+        const Spacer(),
+        _Action(
+          label: post.saved ? '저장했어요. 누르면 저장을 풀어요' : '저장하기',
+          path: FeedGlyph.bookmark,
+          size: 26,
+          toggled: post.saved,
+          left: 7.5,
+          onTap: _save,
+        ),
+      ],
+    ),
+  );
+}
+
+// 두 번 눌러 좋아요: 튀어 나와 머물다 작아지며 사라진다
+final _heartScale = TweenSequence([
+  TweenSequenceItem(tween: Tween(begin: .0, end: 1.2), weight: 15),
+  TweenSequenceItem(tween: Tween(begin: 1.2, end: .95), weight: 15),
+  TweenSequenceItem(tween: Tween(begin: .95, end: 1.0), weight: 15),
+  TweenSequenceItem(tween: ConstantTween(1.0), weight: 35),
+  TweenSequenceItem(tween: Tween(begin: 1.0, end: .0), weight: 20),
+]);
+final _heartOpacity = TweenSequence([
+  TweenSequenceItem(tween: Tween(begin: .0, end: .9), weight: 15),
+  TweenSequenceItem(tween: ConstantTween(.9), weight: 65),
+  TweenSequenceItem(tween: Tween(begin: .9, end: .0), weight: 20),
+]);
+
+/// 사진 아래의 아이콘 단추와 그 옆의 수. 켜지면 아이콘이 살짝 커졌다 돌아온다.
+class _Action extends StatelessWidget {
+  const _Action({
+    required this.label,
+    required this.path,
+    required this.size,
+    required this.onTap,
+    this.count = 0,
+    this.toggled,
+    this.color = FeedTone.ink,
+    this.left = 5,
+  });
+
+  final String label;
+  final String path;
+  final double size;
+  final VoidCallback onTap;
+  final int count;
+  final bool? toggled;
+  final Color color;
+  final double left;
+
+  static final _pop = TweenSequence([
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.2), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: 1.2, end: .95), weight: 25),
+    TweenSequenceItem(tween: Tween(begin: .95, end: 1.0), weight: 50),
+  ]);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    toggled: toggled,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        padding: EdgeInsets.only(left: left, right: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: AppSpace.s6,
+          spacing: 3.5,
           children: [
-            LineIcon(path, size: 26, color: color ?? colors.fgNeutral, filled: toggled ?? false),
-            if (count != null && count > 0) Text('$count'),
+            TweenAnimationBuilder(
+              key: ValueKey(toggled),
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: toggled ?? false ? AppMotion.of(context, AppMotion.select) : Duration.zero,
+              builder: (_, at, child) => Transform.scale(scale: _pop.transform(at), child: child),
+              child: LineIcon(path, size: size, color: color, filled: toggled ?? false),
+            ),
+            if (count > 0) Text('$count', style: FeedText.s14.strong),
           ],
         ),
       ),
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s4),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Row(
-            children: [
-              action(
-                label: '좋아요 ${post.likeCount}',
-                path: heartPath,
-                count: post.likeCount,
-                toggled: post.liked,
-                color: post.liked ? colors.fgBrand : null,
-                onTap: () => _like(!post.liked),
-              ),
-              action(
-                label: '댓글 ${post.commentCount}개 보기',
-                path: chatPath,
-                count: post.commentCount,
-                onTap: () => showCommentSheet(context, post.id),
-              ),
-              const Spacer(),
-              action(
-                label: post.saved ? '저장했어요. 누르면 저장을 풀어요' : '저장하기',
-                path: markPath,
-                toggled: post.saved,
-                onTap: _save,
-              ),
-            ],
-          ),
-          if (post.photos.length > 1)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpace.s6,
-              children: [
-                for (var index = 0; index < post.photos.length; index++)
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: index == _page ? colors.fgBrand : colors.strokeWeak,
-                    ),
-                  ),
-              ],
-            ),
-        ],
-      ),
-    );
+    ),
+  );
+}
+
+/// 여러 장 가운데 몇 번째인지. 다섯 장이 넘으면 지금 사진 둘레만 보이고 끝으로 갈수록 작아진다.
+class _Dots extends StatefulWidget {
+  const _Dots({required this.count, required this.at});
+
+  final int count;
+  final int at;
+
+  @override
+  State<_Dots> createState() => _DotsState();
+}
+
+class _DotsState extends State<_Dots> {
+  static const _pitch = 10.5;
+
+  /// 다섯 장까지는 모두, 넘으면 셋을 온전한 크기로 보인다.
+  late final _full = widget.count > 5 ? 3 : 5;
+
+  /// 온전한 크기로 보이는 첫 점.
+  int _first = 0;
+
+  @override
+  void didUpdateWidget(_Dots oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _first = _first.clamp(max(0, widget.at - _full + 1), widget.at);
   }
 
-  Widget _content(FeedPost post) {
-    final style = Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular);
-    final text = keepWords(post.content);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          var isLong = false;
-          if (_folded) {
-            final painter = TextPainter(
-              text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
-              textDirection: TextDirection.ltr,
-              textScaler: MediaQuery.textScalerOf(context),
-              maxLines: _foldLines,
-            )..layout(maxWidth: box.maxWidth);
-            isLong = painter.didExceedMaxLines;
-            painter.dispose();
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                text,
-                maxLines: isLong ? _foldLines : null,
-                overflow: isLong ? TextOverflow.ellipsis : null,
-                style: style,
-              ),
-              if (isLong)
-                TextButton(
-                  onPressed: () => setState(() => _folded = false),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.colors.fgSubtle,
-                    minimumSize: const Size(44, 44),
-                    padding: EdgeInsets.zero,
-                    alignment: Alignment.centerLeft,
-                  ),
-                  child: const Text('글 더 보기'),
+  double _sizeOf(int index) => switch (max(_first - index, index - (_first + _full - 1))) {
+    <= 0 => index == widget.at ? 7.5 : 7,
+    1 => 5,
+    2 => 2.5,
+    _ => 0,
+  };
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.only(top: 11.5),
+      child: SizedBox(
+        height: 8,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var index = 0; index < widget.count; index++)
+              AnimatedContainer(
+                duration: AppMotion.of(context, AppMotion.normal),
+                curve: Curves.easeOut,
+                width: _sizeOf(index) == 0 ? 0 : _pitch,
+                height: _sizeOf(index),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: index == widget.at ? FeedTone.go : FeedTone.line,
                 ),
-            ],
-          );
-        },
+              ),
+          ],
+        ),
       ),
+    ),
+  );
+}
+
+/// "이름 본문". 접혔으면 한 줄과 "더 보기"만 보이고 누르면 다 펼친다.
+class _Caption extends StatefulWidget {
+  const _Caption({required this.post, required this.folded});
+
+  final FeedPost post;
+  final bool folded;
+
+  @override
+  State<_Caption> createState() => _CaptionState();
+}
+
+class _CaptionState extends State<_Caption> {
+  static const _more = '더 보기';
+
+  late bool _folded = widget.folded;
+
+  TextSpan _span(String content, {bool isCut = false}) => TextSpan(
+    style: FeedText.s14,
+    children: [
+      TextSpan(
+        text: widget.post.author.name,
+        style: const TextStyle(fontWeight: AppFont.semibold),
+      ),
+      TextSpan(text: ' $content'),
+      if (isCut) ...const [
+        TextSpan(text: '... '),
+        TextSpan(
+          text: _more,
+          style: TextStyle(color: FeedTone.sub),
+        ),
+      ],
+    ],
+  );
+
+  /// 한 줄에 들어가게 자른 글. 다 들어가면 null이다.
+  String? _cut(BuildContext context, double width) {
+    final content = widget.post.content, firstLine = content.split('\n').first;
+    final painter = TextPainter(
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
     );
+    bool fits(TextSpan span) {
+      painter
+        ..text = span
+        ..layout(maxWidth: width);
+      return !painter.didExceedMaxLines;
+    }
+
+    try {
+      if (firstLine == content && fits(_span(content))) return null;
+      final letters = firstLine.characters;
+      var low = 0, high = letters.length;
+      while (low < high) {
+        final middle = (low + high + 1) ~/ 2;
+        fits(_span(letters.take(middle).string, isCut: true)) ? low = middle : high = middle - 1;
+      }
+      // 문장 끝에서 잘리면 마침표가 이어져 보인다
+      return letters.take(low).string.trimRight().replaceFirst(RegExp(r'\.+$'), '');
+    } finally {
+      painter.dispose();
+    }
   }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final cut = _folded ? _cut(context, box.maxWidth) : null;
+      if (cut == null) return Text.rich(_span(keepWords(widget.post.content)));
+      void unfold() => setState(() => _folded = false);
+      return Semantics(
+        button: true,
+        label: '${widget.post.author.name} ${widget.post.content}',
+        onTapHint: _more,
+        excludeSemantics: true,
+        onTap: unfold,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: unfold,
+          child: Text.rich(_span(cut, isCut: true), maxLines: 1, overflow: TextOverflow.clip),
+        ),
+      );
+    },
+  );
 }

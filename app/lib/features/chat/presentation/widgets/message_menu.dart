@@ -4,49 +4,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../community/presentation/community_labels.dart';
-import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/content_menu.dart' show askReport;
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
-import '../chat_labels.dart';
+import '../chat_icons.dart';
 import '../providers/chat_room_provider.dart';
+import 'chat_menu.dart';
 
-enum _Action { reply, pin, unpin, copy, report }
+const _copyPath = 'M9 9h10v10H9ZM15 9V5H5v10h4';
 
-/// 메시지를 길게 눌렀을 때: 답장하기, 공지로 고정하기, 글 복사하기, 신고하기.
+enum _Action { copy, reply, pin, report }
+
+/// 메시지를 길게 눌렀을 때 그 자리([near])에 뜨는 메뉴: 복사, 답장, 공지, 신고. 공지에서 내리는 것은 대화 위의 공지에서 한다.
 /// 더 보낼 수 없는 방이면 [onReply]가 null이고 답장이 없다.
 Future<void> showMessageMenu(
   BuildContext context,
   WidgetRef ref,
   ChatRoomDetail detail,
-  ChatMessage message, {
+  ChatMessage message,
+  Rect near, {
   required VoidCallback? onReply,
 }) async {
   final notifier = ref.read(chatRoomProvider(message.roomId).notifier);
   final isPinned = detail.pin?.message.id == message.id;
-  final action = await showChoiceSheet<_Action>(
-    context,
-    title: '이 메시지를 어떻게 할까요?',
-    message: previewText(message).characters.take(80).toString(),
-    choices: [
-      if (onReply != null) (value: _Action.reply, label: '답장하기', detail: null),
-      if (!detail.room.closed)
-        isPinned
-            ? (value: _Action.unpin, label: '공지에서 내리기', detail: null)
-            : (value: _Action.pin, label: '공지로 고정하기', detail: null),
-      if (message.text.isNotEmpty) (value: _Action.copy, label: '글 복사하기', detail: null),
-      if (message.senderId != null && message.senderId != detail.room.myParticipantId)
-        (value: _Action.report, label: '신고하기', detail: null),
-    ],
-  );
+  final action = await showChatMenu(context, near, [
+    if (message.text.isNotEmpty) (_Action.copy, '복사', _copyPath),
+    if (onReply != null) (_Action.reply, '답장', replyPath),
+    if (!detail.room.closed && !isPinned) (_Action.pin, '공지', hornPath),
+    if (message.senderId != null && message.senderId != detail.room.myParticipantId) (_Action.report, '신고', alertPath),
+  ], atEnd: message.senderId == detail.room.myParticipantId);
   if (action == null || !context.mounted) return;
   switch (action) {
     case _Action.reply:
       onReply?.call();
     case _Action.pin:
       await attempt(context, () => notifier.pin(message));
-    case _Action.unpin:
-      await attempt(context, notifier.unpin);
     case _Action.copy:
       await Clipboard.setData(ClipboardData(text: message.text));
       if (context.mounted) showNotice(context, '글을 복사했어요');

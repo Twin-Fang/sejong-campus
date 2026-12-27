@@ -15,7 +15,10 @@ import '../member_page.dart';
 /// 모든 채팅과 팀 채팅방 만들기, 채팅방의 주소. 채팅방의 주소는 서버가 알림에 넣는 것과 같다.
 /// 장터와 동아리의 채팅 목록은 그 서비스의 탭에도 있다.
 List<RouteBase> chatRoutes(SessionStore session) => [
-  GoRoute(path: '/chat', builder: (_, _) => memberPage(session, GuestTab.chat, const ChatsPage())),
+  GoRoute(
+    path: '/chat',
+    builder: (_, _) => memberPage(session, GuestTab.chat, const ChatsPage(serviceOf: chatServiceOf)),
+  ),
   // 아래의 /chat/:id보다 먼저 있어야 방의 id로 읽히지 않는다
   GoRoute(path: '/chat/new', builder: (_, _) => memberPage(session, GuestTab.chat, const TeamCreatePage())),
   GoRoute(
@@ -36,7 +39,7 @@ List<RouteBase> chatRoutes(SessionStore session) => [
     builder: (_, state) => memberPage(
       session,
       GuestTab.chat,
-      ChatRoomPage(key: state.pageKey, id: state.pathParameters['id']!, serviceOf: _serviceOf),
+      ChatRoomPage(key: state.pageKey, id: state.pathParameters['id']!, serviceOf: chatServiceOf),
     ),
   ),
 ];
@@ -52,7 +55,7 @@ final ChatService _campusChat = (
 );
 
 /// 방의 종류(서버의 ChatRoomKind)가 딸린 서비스. 다른 서비스가 채팅을 쓰면 여기에 더한다.
-ChatService _serviceOf(String kind) => switch (kind) {
+ChatService chatServiceOf(String kind) => switch (kind) {
   'CLUB_GROUP' || 'CLUB_LEADER_GROUP' => clubChat,
   'MARKET_DIRECT' || 'MARKET_GROUP' => marketChat,
   'GATHER_GROUP' => gatherChat,

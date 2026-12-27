@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../photo_tools.dart';
 
 /// 손가락으로 옮기고 키워 남길 자리를 정한다. 사진이 칸 밖으로 비지 않는다.
@@ -24,6 +25,9 @@ class CropView extends StatefulWidget {
 
 class _CropViewState extends State<CropView> {
   late final TransformationController _controller;
+
+  /// 손을 대고 있는지. 그동안만 가는 선을 보인다.
+  bool _isMoving = false;
 
   /// 키우지 않았을 때 칸을 꽉 채우는 사진의 크기.
   late final Size _photo;
@@ -74,6 +78,8 @@ class _CropViewState extends State<CropView> {
             constrained: false,
             minScale: 1,
             maxScale: CropView._maxZoom,
+            onInteractionStart: (_) => setState(() => _isMoving = true),
+            onInteractionEnd: (_) => setState(() => _isMoving = false),
             child: SizedBox.fromSize(
               size: _photo,
               child: Image.memory(
@@ -85,7 +91,13 @@ class _CropViewState extends State<CropView> {
               ),
             ),
           ),
-          const IgnorePointer(child: CustomPaint(painter: _GridPainter())),
+          IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _isMoving ? 1 : 0,
+              duration: AppMotion.of(context, AppMotion.fast),
+              child: const CustomPaint(painter: _GridPainter()),
+            ),
+          ),
         ],
       ),
     ),

@@ -7,9 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/back_button.dart';
+import '../../../../core/widgets/edge_swipe_back.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -21,14 +21,16 @@ import '../../../emoticon/presentation/providers/recent_emoticons.dart';
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
+import '../chat_sizes.dart';
 import '../providers/chat_room_provider.dart';
 import '../providers/chat_rooms_provider.dart';
-import '../widgets/chat_face.dart';
+import '../widgets/chat_theme.dart';
 import '../widgets/message_composer.dart';
 import '../widgets/message_log.dart';
 import '../widgets/message_menu.dart';
 import '../widgets/pinned_notice.dart';
 import '../widgets/room_menu.dart';
+import '../widgets/round_button.dart';
 
 const _viewingInterval = Duration(seconds: 20);
 
@@ -37,7 +39,7 @@ typedef ChatService = ({
   /// 채팅 목록의 주소. 지나온 화면이 없을 때 돌아갈 곳이다.
   String home,
 
-  /// 대화 위에 붙는 글 요약. 없으면 머리줄에 방의 이름표를 함께 적는다.
+  /// 대화 위에 붙는 글 요약. 없으면 머리줄의 이름 아래에 방의 이름표를 적는다.
   Widget Function(ChatRoom room)? top,
 
   /// 사람을 부르는 화면의 주소. 부를 수 없는 방이면 null이다.
@@ -67,47 +69,149 @@ class ChatRoomPage extends ConsumerWidget {
     final service = room == null ? null : serviceOf(room.kind);
     final peer = room?.peer == null ? null : splitName(room!.peer!);
     final profile = detail == null ? null : _profilePath(detail);
-    return BackScaffold(
-      face: peer == null
-          ? null
-          : Semantics(
-              container: true, // 머리줄의 이름과 따로 누른다
-              button: profile != null,
-              label: profile == null ? null : '${peer.name} 프로필 보기',
-              excludeSemantics: true,
-              onTap: profile == null ? null : () => context.push(profile),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: profile == null ? null : () => context.push(profile),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, AppSpace.s4, AppSpace.s10, AppSpace.s4),
-                  child: SenderFace(name: room!.peer!, avatar: room.peerAvatar, size: AppSize.avatarHeader),
-                ),
+    return ChatTheme(
+      child: _RoomScaffold(
+        title: peer?.name ?? room?.title ?? '채팅',
+        count: room == null || !room.isGroup ? null : room.memberCount,
+        about: peer?.about ?? (service?.top == null ? room?.label : null),
+        onProfile: profile == null ? null : () => context.push(profile),
+        home: service?.home ?? '/',
+        menu: detail == null
+            ? null
+            : RoomMenu(
+                detail: detail,
+                invitePath: service!.invitePath(detail.room),
+                meetPath: service.meetPath?.call(detail.room),
+                leaveMessage: () => service.leaveMessage(ref, detail.room),
+                onLeft: () {
+                  service.onLeft?.call(ref, detail.room);
+                  context.canPop() ? context.pop() : context.go(service.home);
+                },
+              ),
+        body: CommunityGate(
+          failed: '채팅을 불러오지 못했어요',
+          frame: (body) => SafeArea(top: false, child: body),
+          builder: (_) => _Room(id: id, serviceOf: serviceOf),
+        ),
+      ),
+    );
+  }
+}
+
+/// 채팅방의 틀. 가운데에 이름과 인원, 오른쪽에 서랍 단추가 있다. 지나온 화면이 없으면 뒤로 갈 때 [home]으로 간다.
+class _RoomScaffold extends StatelessWidget {
+  const _RoomScaffold({
+    required this.title,
+    required this.count,
+    required this.about,
+    required this.onProfile,
+    required this.home,
+    required this.menu,
+    required this.body,
+  });
+
+  final String title;
+
+  /// 단체 방에 있는 사람 수.
+  final int? count;
+
+  /// 이름 아래의 작은 글. 상대의 학번과 학과나 방의 이름표다.
+  final String? about;
+
+  /// 이름을 누르면 상대의 프로필을 연다.
+  final VoidCallback? onProfile;
+  final String home;
+  final Widget? menu;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    final canPop = context.canPop();
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(home);
+      },
+      child: EdgeSwipeBack(
+        enabled: !canPop,
+        child: Scaffold(
+          appBar: AppBar(
+            toolbarHeight: ChatSize.barHeight,
+            centerTitle: true,
+            // 대화를 올려도 머리줄은 그대로다. 듣고 있으면 새 메시지가 와서 자리를 옮길 때 그리는 중에 다시 그리려 한다
+            notificationPredicate: (_) => false,
+            leadingWidth: ChatSize.button + AppSpace.s16,
+            leading: Align(
+              alignment: Alignment.centerRight,
+              child: IconButtonTheme(
+                data: IconButtonThemeData(style: roundButtonStyle(context)),
+                child: AppBackButton(onPressed: () => canPop ? context.pop() : context.go(home)),
               ),
             ),
-      title: peer?.name ?? room?.title ?? '채팅',
-      subtitle: room == null
-          ? null
-          : room.isGroup
-          ? [if (service!.top == null) ?room.label, '${room.memberCount}명이 함께 있어요'].join(' · ')
-          : peer!.about,
-      onBack: service == null || context.canPop() ? null : () => context.go(service.home),
-      actions: [
-        if (detail != null)
-          RoomMenu(
-            detail: detail,
-            invitePath: service!.invitePath(detail.room),
-            meetPath: service.meetPath?.call(detail.room),
-            leaveMessage: () => service.leaveMessage(ref, detail.room),
-            onLeft: () {
-              service.onLeft?.call(ref, detail.room);
-              context.canPop() ? context.pop() : context.go(service.home);
-            },
+            title: _title(context),
+            actionsPadding: const EdgeInsets.only(right: AppSpace.s16),
+            actions: [?menu],
           ),
-      ],
-      body: CommunityGate(
-        failed: '채팅을 불러오지 못했어요',
-        builder: (_) => _Room(id: id, serviceOf: serviceOf),
+          body: body,
+        ),
+      ),
+    );
+  }
+
+  Widget _title(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    // 머리줄의 높이가 정해져 있어 더 키우면 두 줄이 잘린다
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: MergeSemantics(
+        child: Semantics(
+          hint: onProfile == null ? null : '프로필 보기',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onProfile,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: ChatSize.button),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: AppSpace.s6,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleLarge?.copyWith(fontSize: ChatSize.barTitle, height: 1.2),
+                        ),
+                      ),
+                      if (count case final count?)
+                        Text(
+                          '$count',
+                          semanticsLabel: '$count명',
+                          style: textTheme.bodyMedium?.copyWith(
+                            fontSize: ChatSize.barCount,
+                            height: 1.2,
+                            color: colors.fgSubtle,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (about case final about?)
+                    Text(
+                      about,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(fontSize: ChatSize.barAbout, height: 1.15),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -237,17 +341,20 @@ class _RoomState extends ConsumerState<_Room> {
     final state = ref.watch(provider);
     final detail = state.detail;
     if (detail == null) {
-      return switch (state.error) {
-        null => const _RoomSkeleton(),
-        AppException(statusCode: 400 || 404) => MessageView(
-          scene: SolidScene.lost,
-          title: '채팅방을 찾지 못했어요',
-          message: '나갔거나 없는 채팅방이에요.',
-          actionLabel: '뒤로 가기',
-          onAction: () => context.canPop() ? context.pop() : context.go('/'),
-        ),
-        final error => MessageView.error(error, onRetry: ref.read(provider.notifier).load),
-      };
+      return SafeArea(
+        top: false,
+        child: switch (state.error) {
+          null => const _RoomSkeleton(),
+          AppException(statusCode: 400 || 404) => MessageView(
+            scene: SolidScene.lost,
+            title: '채팅방을 찾지 못했어요',
+            message: '나갔거나 없는 채팅방이에요.',
+            actionLabel: '뒤로 가기',
+            onAction: () => context.canPop() ? context.pop() : context.go('/'),
+          ),
+          final error => MessageView.error(error, onRetry: ref.read(provider.notifier).load),
+        },
+      );
     }
     final notifier = ref.read(provider.notifier);
     final closed = _closedText(detail);
@@ -259,34 +366,54 @@ class _RoomState extends ConsumerState<_Room> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ?widget.serviceOf(detail.room.kind).top?.call(detail.room),
-        if (detail.pin case final pin?)
-          PinnedNotice(pin: pin, onUnpin: detail.room.closed ? null : () => attempt(context, notifier.unpin)),
         Expanded(
           // 스크롤, 길게 누르기, 말풍선 안의 누르기가 먼저라 빈 곳과 글을 누를 때만 온다
-          child: GestureDetector(
-            excludeFromSemantics: true,
-            onTap: () => _composer.currentState?.close(),
-            child: MessageLog(
-              messages: state.messages,
-              outgoing: state.outgoing,
-              room: detail.room,
-              participants: detail.participants,
-              badges: {for (final one in detail.participants) one.id: ?one.badge},
-              onOlder: state.hasOlder ? () => attempt(context, notifier.loadOlder) : null,
-              onResend: notifier.resend,
-              onDiscard: notifier.discard,
-              onHold: (message) =>
-                  showMessageMenu(context, ref, detail, message, onReply: closed == null ? () => pick(message) : null),
-              onReply: closed == null ? pick : null,
-              onProfile: profile == null ? null : () => context.push(profile),
-              onLoadUntil: (seq) => attempt(context, () => notifier.loadUntil(seq)),
-            ),
+          child: Stack(
+            children: [
+              GestureDetector(
+                excludeFromSemantics: true,
+                onTap: () => _composer.currentState?.close(),
+                child: MessageLog(
+                  top: detail.pin == null ? 0 : ChatSize.cardHeight,
+                  messages: state.messages,
+                  outgoing: state.outgoing,
+                  room: detail.room,
+                  participants: detail.participants,
+                  badges: {for (final one in detail.participants) one.id: ?one.badge},
+                  onOlder: state.hasOlder ? () => attempt(context, notifier.loadOlder) : null,
+                  onResend: notifier.resend,
+                  onDiscard: notifier.discard,
+                  onHold: (message, near) => showMessageMenu(
+                    context,
+                    ref,
+                    detail,
+                    message,
+                    near,
+                    onReply: closed == null ? () => pick(message) : null,
+                  ),
+                  onReply: closed == null ? pick : null,
+                  onProfile: profile == null ? null : () => context.push(profile),
+                  onLoadUntil: (seq) => attempt(context, () => notifier.loadUntil(seq)),
+                ),
+              ),
+              if (detail.pin case final pin?)
+                Positioned(
+                  left: ChatSize.cardSide,
+                  right: ChatSize.cardSide,
+                  top: 0,
+                  child: PinnedNotice(
+                    pin: pin,
+                    onUnpin: detail.room.closed ? null : () => attempt(context, notifier.unpin),
+                  ),
+                ),
+            ],
           ),
         ),
         if (closed == null)
           MessageComposer(
             key: _composer,
             room: detail.room,
+            meetPath: widget.serviceOf(detail.room.kind).meetPath?.call(detail.room),
             reply: reply,
             onCancelReply: () => setState(() => _reply = null),
             onSend: (content, {photos = const [], documents = const [], emoticon}) {
@@ -297,7 +424,7 @@ class _RoomState extends ConsumerState<_Room> {
             },
           )
         else
-          _Closed(closed),
+          SafeArea(top: false, child: _Closed(closed)),
       ],
     );
   }
@@ -337,7 +464,7 @@ class _RoomSkeleton extends StatelessWidget {
       for (final (width, mine) in const [(180.0, false), (140.0, true), (220.0, false), (160.0, true)]) ...[
         Align(
           alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-          child: Skeleton(width: width, height: 42, radius: 22),
+          child: Skeleton(width: width, height: 35, radius: ChatSize.bubbleRadius),
         ),
         const SizedBox(height: AppSpace.s12),
       ],

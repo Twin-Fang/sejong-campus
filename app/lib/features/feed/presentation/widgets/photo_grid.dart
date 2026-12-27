@@ -17,8 +17,9 @@ import 'list_tail.dart';
 
 const _delegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 3,
-  mainAxisSpacing: AppSpace.s2,
-  crossAxisSpacing: AppSpace.s2,
+  mainAxisSpacing: 1,
+  crossAxisSpacing: 1,
+  childAspectRatio: 3 / 4,
 );
 
 /// 세 칸씩 모아 보는 사진. 누르면 글이 열린다.
@@ -47,11 +48,11 @@ class PhotoGrid extends ConsumerWidget {
           ),
         );
       }
-      return SliverGrid.count(
-        crossAxisCount: 3,
-        mainAxisSpacing: AppSpace.s2,
-        crossAxisSpacing: AppSpace.s2,
-        children: [for (var index = 0; index < 6; index++) const Skeleton(height: double.infinity, radius: 0)],
+      return SliverGrid(
+        gridDelegate: _delegate,
+        delegate: SliverChildListDelegate.fixed([
+          for (var index = 0; index < 6; index++) const Skeleton(height: double.infinity, radius: 0),
+        ]),
       );
     }
     final all = ref.watch(feedPostsProvider);
