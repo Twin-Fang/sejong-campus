@@ -70,7 +70,7 @@ export function PostDetail({ id, over = false }: { id: string; over?: boolean })
   // 주소가 글 번호 모양이 아니면 400, 지웠거나 볼 수 없는 글이면 404다
   const missing = error instanceof ApiError && (error.status === 404 || error.status === 400);
   const content = found ? <Detail {...found} talk={talk} onGone={goBack} /> : <WaitingPost />;
-  const bar = <header className={s.bar}><button type="button" aria-label="뒤로" onClick={goBack}><Glyph name="back" /></button><b>{talk ? "댓글" : "게시물"}</b></header>;
+  const bar = <header className={s.bar} data-own-bar={over ? undefined : ""}><button type="button" aria-label="뒤로" onClick={goBack}><Glyph name="back" /></button><b>{talk ? "댓글" : "게시물"}</b></header>;
   if (!over) {
     if (error) return missing ? <Missing title="글을 찾지 못했어요" /> : <LoadFailed title="글을 불러오지 못했어요" desc={reasonOf(error)} />;
     return <div className={`${s.alone} ${s.tone}`}><BackLink className={`${c.back} hit`} home={FEED} />{bar}{content}</div>;

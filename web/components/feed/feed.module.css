@@ -487,6 +487,8 @@ p.viewers { font-weight: 400; cursor: default; }
   .fields > :is(.audience, .toNews, div:has(> b + p)) { margin-top: 12px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); background: var(--seed-color-bg-layer-default); }
   .fields > .note { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
+/* iPhone은 글자가 16px보다 작은 칸을 누르면 화면을 키운다. 줄 높이는 그대로라 칸의 크기는 같다 */
+@media (pointer: coarse) { .say textarea, .reply > input, .fields .edit { font-size: var(--font-16); } }
 @media (prefers-reduced-motion: reduce) {
   .photos ul { scroll-behavior: auto; }
   .burst { animation-timing-function: step-end; }

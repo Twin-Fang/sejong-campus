@@ -71,6 +71,12 @@ function About({ introduction, interests, memberId, mine }: { introduction: Intr
   );
 }
 
+/** 휴대폰의 머리줄 */
+function Bar({ name }: { name?: string }) {
+  const goBack = useGoBack();
+  return <header className={feed.bar} data-own-bar=""><button type="button" aria-label="뒤로" onClick={goBack}><Glyph name="back" /></button><b aria-hidden="true">{name}</b></header>;
+}
+
 function Profile({ profile, photos }: { profile: FeedProfile; photos: boolean }) {
   const { member, mine, relation, introduction, interests, postCount, hasStory, storySeen } = profile, id = member.memberId;
   const path = usePathname(), here = `/members/${id}`, asked = useOwn(path === here, useSearchParams().get("tab")), goBack = useGoBack();
@@ -81,7 +87,7 @@ function Profile({ profile, photos }: { profile: FeedProfile; photos: boolean })
   return (
     <div className={`${n.page} ${feed.tone} ${photos ? s.wide : ""}`}>
       <div className={s.top}><BackLink className={`${n.back} hit`} /></div>
-      <header className={`${feed.bar} ${s.bar}`}><button type="button" aria-label="뒤로" onClick={goBack}><Glyph name="back" /></button><b aria-hidden="true">{member.name}</b></header>
+      {photos ? <Bar name={member.name} /> : null}
       <header className={s.head}>
         <div className={s.avatar}>{hasStory ? <Link href={`/community/stories/${id}`} scroll={false} className={feed.ring} data-seen={storySeen || undefined} aria-label={mine ? "내 스토리 보기" : `${member.name} 님의 스토리 보기`} onClick={(e) => e.currentTarget.focus({ preventScroll: true })}>{face}</Link> : face}</div>
         <div className={s.title}><h1>{member.name}</h1>{photos && !mine ? <FeedMenu target={{ kind: "members", id }} mine={false} anonymous={false} reportable={introduction !== null} onGone={() => { markGone(id); goBack(); }} /> : null}</div>
@@ -130,6 +136,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
   if (!profile) return (
     <div className={`${n.page} ${photos ? s.wide : ""}`} aria-busy="true">
       <div className={s.top}><BackLink className={`${n.back} hit`} /></div>
+      {photos ? <Bar /> : null}
       <Waiting>
         <div className={s.head}>
           <div className={s.avatar}><Skeleton w="100%" h="100%" radius="full" /></div>

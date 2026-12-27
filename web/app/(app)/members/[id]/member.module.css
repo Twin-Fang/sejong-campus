@@ -40,8 +40,8 @@ div:not(.wide) > .head { padding: 16px 0 24px; }
 }
 @media (max-width: 760px) {
   div.wide { max-width: none; padding: 0 20px 32px; }
-  .wide > .top, .bar:not(.wide > *) { display: none; }
-  .bar { margin: 0 -20px; }
+  .wide > .top { display: none; }
+  .wide > [data-own-bar] { margin: 0 -20px; }
   .head { --face: 77px; grid-template-areas: "face title" "face count" "school school" "headline headline" "acts acts"; grid-template-rows: auto 1fr auto auto auto; margin: 0 -4px; padding: 35px 0 24px; }
   .title { margin-top: 5px; }
   .title h1 { font-size: var(--font-14); line-height: 18px; font-weight: 600; }
