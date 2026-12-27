@@ -27,6 +27,7 @@ import { ChatFace, RoomFace } from "./ChatFace";
 import { Documents, Photos } from "./Files";
 import { Quote, StoryReply } from "./Quote";
 import { MessageMenu, type Spot } from "./MessageMenu";
+import { SharedCard } from "./SharedCard";
 import { Pinned } from "./Pinned";
 import { RoomMenu } from "./RoomMenu";
 import s from "./chat.module.css";
@@ -164,8 +165,8 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
   const starts = !joined(before, message), timed = !joined(message, after);
   const face = message.official ? <Logo /> : <ChatFace code={avatar} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
   // 미니게임은 카드로 보인다. text에는 같은 내용이 글로 있다
-  const text = game ? "" : message.text;
-  const files = game ? <GameCard game={game} /> : emoticon ? <Sent emoticon={emoticon} /> : <><Photos message={message} /><Documents message={message} /></>;
+  const text = game || message.shared ? "" : message.text;
+  const files = message.shared ? <SharedCard shared={message.shared} /> : game ? <GameCard game={game} /> : emoticon ? <Sent emoticon={emoticon} /> : <><Photos message={message} /><Documents message={message} /></>;
   return (
     <>
       {day}
