@@ -118,7 +118,11 @@ class CommentRow extends ConsumerWidget {
                 child: Wrap(
                   spacing: AppSpace.s6,
                   children: [
-                    AuthorName(comment.author, profileId: comment.authorProfileId, style: CommunityText.name),
+                    AuthorName(
+                      keepWords(comment.author),
+                      profileId: comment.authorProfileId,
+                      style: CommunityText.name,
+                    ),
                     if (comment.postAuthor) Text('글쓴이', style: CommunityText.name.copyWith(color: colors.fgBrand)),
                   ],
                 ),

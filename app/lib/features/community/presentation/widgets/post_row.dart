@@ -246,7 +246,7 @@ class _Meta extends StatelessWidget {
     final items = [
       ...counts,
       Text(ago(post.createdAt), style: style),
-      Text(post.author, style: style),
+      Text(keepWords(post.author), style: style),
       if (showBoard) Text(boardLabel ?? post.boardName, style: style),
     ];
     return Wrap(

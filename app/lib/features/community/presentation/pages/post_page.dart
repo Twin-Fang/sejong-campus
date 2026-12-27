@@ -250,7 +250,7 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: AppSpace.s4,
                 children: [
-                  AuthorName(post.author, profileId: post.authorProfileId, style: CommunityText.name),
+                  AuthorName(keepWords(post.author), profileId: post.authorProfileId, style: CommunityText.name),
                   Text(ago(post.createdAt), style: CommunityText.meta),
                 ],
               ),
