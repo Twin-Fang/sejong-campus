@@ -1,5 +1,6 @@
-// 35가지 기능을 3D 브레인으로 잇고, 스크롤하면 기능 하나로 다가가 화면을 꺼내 보인다.
-// 기능 이름과 아이콘은 위의 목록에서, 영상은 .live의 figure에서 가져온다. 움직임을 끄면 figure가 그대로 보인다.
+// 기능을 다 펼쳐 보이다가, 스크롤하면 아이콘들이 날아가 3D 브레인이 되고, 하나씩 다가가 화면을 꺼내 보인다.
+// 기능 이름과 아이콘은 .all 목록에서, 영상은 .live의 figure에서 가져온다. 기능이 늘면 목록에만 더하면 된다.
+// 움직임을 끄면 .all 목록과 figure가 그대로 보인다.
 (() => {
   if (!document.documentElement.classList.contains('mo')) return;
   const section = document.querySelector('.live');
@@ -42,7 +43,6 @@
   const find = name => nodes.findIndex(n => n.name === name && n.kind === 'leaf');
   across.forEach(([a, b]) => { const i = find(a), j = find(b); if (i > 0 && j > 0) links.push([i, j]); });
 
-  const total = nodes.filter(n => n.kind === 'leaf').length;
   const orbit = el('div', 'orbit');
   const canvas = el('canvas', 'net'), layer = el('div', 'nodes');
   canvas.setAttribute('aria-hidden', 'true');
@@ -57,58 +57,69 @@
   orbit.append(canvas, layer, cap, ...screens.map(s => s.fig));
   section.replaceChildren(orbit);
   section.classList.add('graph');
-  // 처음과 끝에 한 칸씩을 더한다
-  const steps = tour.length + 2;
-  section.style.height = `calc(${steps * 62}svh + 100svh)`;
+  document.querySelector('.all').hidden = true;
+  // 스크롤 한 칸 단위: 펼친 목록 → 브레인으로 모임 → 전체 → 기능 하나씩 → 끝
+  const HOLD = .8, MORPH = 1.2, units = HOLD + MORPH + tour.length + 2;
+  section.style.height = `calc(${units * 62}svh + 100svh)`;
 
   const ctx = canvas.getContext('2d');
-  let w = 0, h = 0, yaw = .6, pitch = -.15, zoom = 1, focus = 0, current = -2, raf = 0, last = 0, spin = 0;
+  let w = 0, h = 0, yaw = .6, pitch = -.15, zoom = 1, focus = 0, morph = 0, current = -1, raf = 0, last = 0, spin = 0;
   const resize = () => {
     const d = devicePixelRatio || 1;
     w = orbit.clientWidth; h = orbit.clientHeight;
     canvas.width = w * d; canvas.height = h * d;
     ctx.setTransform(d, 0, 0, d, 0, 0);
+    spread();
   };
-  const stepNow = () => {
+  const spread = () => {
+    const narrow = w < 761, cols = narrow ? 6 : 9, side = narrow ? 0 : 110, head = narrow ? 18 : 0, gap = narrow ? 4 : 8;
+    const width = Math.min(w - (narrow ? 16 : 48), 1180), left = (w - width) / 2, top = narrow ? 122 : 150;
+    const hubs = nodes.filter(n => n.kind === 'hub');
+    const members = hubs.map(hub => nodes.filter(n => n.kind === 'leaf' && n.group === hub.group));
+    const rows = members.reduce((n, list) => n + Math.ceil(list.length / cols), 0);
+    const row = Math.min(92, (h - top - 12 - hubs.length * (head + gap)) / rows), cell = (width - side) / cols;
+    orbit.style.setProperty('--cell', `${cell - 4}px`);
+    let y = top;
+    hubs.forEach((hub, g) => {
+      hub.gx = narrow ? left + 34 : left + 46; hub.gy = y + (narrow ? head / 2 : row / 2);
+      y += head;
+      members[g].forEach((n, i) => { n.gx = left + side + cell * (i % cols + .5); n.gy = y + row * (Math.floor(i / cols) + .5); });
+      y += row * Math.ceil(members[g].length / cols) + gap;
+    });
+  };
+  const scrolled = () => {
     const r = section.getBoundingClientRect(), top = document.querySelector('.top').offsetHeight;
-    return Math.min(steps - 1, Math.floor(unit((top - r.top) / (r.height - orbit.offsetHeight)) * steps));
+    return unit((top - r.top) / (r.height - orbit.offsetHeight)) * units;
   };
+  // 0 펼친 목록, 1 전체 브레인, 2부터 기능 하나씩, 마지막은 끝
+  const stepAt = u => u < HOLD + MORPH ? 0 : Math.min(tour.length + 2, 1 + Math.floor(u - HOLD - MORPH));
   const show = step => {
     current = step;
-    const s = screens[step - 1];
+    const s = screens[step - 2];
     screens.forEach(x => {
       const video = x.fig.querySelector('video');
       if (x === s) { video.currentTime = 0; video.play().catch(() => {}); }
       else video.pause();
     });
-    const next = screens[step];
+    const next = screens[step - 1];
     if (next) next.fig.querySelector('video').preload = 'auto';
     cap.classList.remove('go');
     void cap.offsetWidth;
     cap.classList.add('go');
     cap.classList.toggle('mid', !s);
-    if (s) {
-      const n = nodes[s.node];
-      tag.textContent = `${s.web ? '웹' : '앱'} · ${groups[n.group].name}`;
-      title.textContent = s.fig.querySelector('figcaption').textContent;
-      about.textContent = n.about;
-    } else if (step <= 0) {
-      tag.textContent = `${total}가지 기능`;
-      title.textContent = '전부 이어져 있어요';
-      about.textContent = '스크롤하면 하나씩 꺼내 보여 드려요';
-    } else {
-      tag.textContent = '앱과 웹';
-      title.textContent = '한 계정으로 이어서 써요';
-      about.textContent = `${total}가지가 하나의 캠퍼스 브레인에서 만나요`;
-    }
+    const say = (a, b, c) => { tag.textContent = a; title.innerHTML = b; about.textContent = c; };
+    if (s) say(`${s.web ? '웹' : '앱'} · ${groups[nodes[s.node].group].name}`, s.fig.querySelector('figcaption').textContent, nodes[s.node].about);
+    else if (step === 0) say('', '뭘 좋아할지 몰라서 <br>다 준비해 봤어요!', '');
+    else if (step === 1) say('', '전부 이어져 있어요', '하나씩 꺼내 보여 드릴게요');
+    else say('앱과 웹', '한 계정으로 이어서 써요', '앱에서도 웹에서도 하나의 캠퍼스 브레인에서 만나요');
   };
 
   const frame = now => {
     const dt = Math.min(.05, (now - last) / 1000 || .016);
     last = now;
-    const step = stepNow();
+    const u = scrolled(), step = stepAt(u);
     if (step !== current) show(step);
-    const s = screens[step - 1], ease = 1 - Math.pow(.002, dt);
+    const s = screens[step - 2], ease = 1 - Math.pow(.002, dt);
     spin += dt;
     // 고른 점이 앞으로 오게 돌린다. 고른 것이 없으면 천천히 돈다
     let ty = yaw + dt * .22, tp = -.18 + Math.sin(spin * .4) * .06;
@@ -121,6 +132,10 @@
     pitch += (tp - pitch) * ease;
     focus += ((s ? 1 : 0) - focus) * ease;
     zoom += ((s ? 1.18 : 1) - zoom) * ease;
+    morph += (unit((u - HOLD) / MORPH) - morph) * ease;
+    orbit.classList.toggle('grid', morph < .45);
+    const dusk = unit((morph - .1) / .7);
+    orbit.style.background = `rgb(${[26, 28, 32].map(v => Math.round(mix(255, v, dusk)))})`;
 
     const narrow = w < 761;
     const base = narrow ? Math.min(w * .36, h * .21) : Math.min(w * .27, h * .38);
@@ -137,14 +152,19 @@
       n.z = z2; n.p = p;
       const lit = !active || n === active || i === 0 || i === active.hub;
       const depth = n.kind === 'core' ? 1 : .28 + .72 * unit((z2 + 1) / 2);
-      n.el.style.transform = `translate(${n.x}px,${n.y}px) translate(-50%,-50%) scale(${p * (narrow ? .8 : 1) * (n === active ? 1.45 : 1)})`;
-      n.el.style.opacity = n.kind === 'core' && active ? .7 : lit ? depth : depth * .45;
+      // 점마다 조금씩 늦게 출발해서 차례로 날아간다
+      const t = unit(morph * 1.5 - (i / nodes.length) * .5), m = t * t * (3 - 2 * t);
+      if (n.kind !== 'core') { n.x = mix(n.gx, n.x, m); n.y = mix(n.gy, n.y, m); }
+      const size = mix(1, p * (narrow ? .8 : 1) * (n === active ? 1.45 : 1), m);
+      n.el.style.transform = `translate(${n.x}px,${n.y}px) translate(-50%,-50%) scale(${size})`;
+      n.el.style.opacity = n.kind === 'core' ? m * (active ? .7 : 1) : mix(1, lit ? depth : depth * .45, m);
       n.el.style.zIndex = n === active ? 999 : Math.round((z2 + 2) * 100);
       n.el.classList.toggle('on', n === active);
       n.el.classList.toggle('lit', !!active && n.group === active.group);
     });
 
     ctx.clearRect(0, 0, w, h);
+    ctx.globalAlpha = unit((morph - .5) * 2);
     links.forEach(([a, b], k) => {
       const m = nodes[a], n = nodes[b];
       const hot = active && (n === active || m === active || (a === 0 && b === active.hub));
@@ -159,6 +179,7 @@
       ctx.beginPath(); ctx.arc(mix(m.x, n.x, t), mix(m.y, n.y, t), hot ? 3.5 : 2, 0, 7); ctx.fill();
     });
 
+    ctx.globalAlpha = 1;
     // 화면은 점에서 자라 나오고, 다음으로 넘어가면 점으로 돌아간다
     screens.forEach(x => {
       x.k += ((x === s ? 1 : 0) - x.k) * ease;
@@ -182,7 +203,7 @@
   new IntersectionObserver(([e]) => {
     if (e.isIntersecting && !raf) raf = requestAnimationFrame(frame);
     if (!e.isIntersecting && raf) {
-      cancelAnimationFrame(raf); raf = 0; current = -2;
+      cancelAnimationFrame(raf); raf = 0; current = -1;
       screens.forEach(x => x.fig.querySelector('video').pause());
     }
   }).observe(section);
