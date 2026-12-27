@@ -55,6 +55,7 @@
 .act[data-side="left"] { left: 0; font-weight: 500; }
 .act[data-side="right"] { right: 0; }
 .slider { position: absolute; z-index: 2; top: 209.5px; left: -14px; width: 44px; height: 264px; transition: transform .2s; }
+.slider[data-keys] { top: 64px; height: 200px; }
 .slider::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 16px; translate: -50%; background: rgb(255 255 255 / .35); clip-path: polygon(0 0, 100% 0, 58% 100%, 42% 100%); }
 .slider:is(:active, :focus-within, :hover) { transform: translateX(24px); }
 .slider input { position: absolute; inset: 0; width: 44px; height: 100%; margin: 0; appearance: none; background: none; writing-mode: vertical-lr; direction: rtl; cursor: pointer; touch-action: none; }
@@ -119,8 +120,8 @@
 /* 그리기 */
 .paper { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: 20px; touch-action: none; cursor: none; }
 .paper > i { position: absolute; border: 1px solid #fff; border-radius: 50%; translate: -50% -50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .5); pointer-events: none; }
-.pens { position: absolute; z-index: 2; top: 4.5px; left: 50%; display: flex; translate: -50%; }
-.editor .pens button { display: grid; place-items: center; width: 46px; height: 44px; }
+.pens { position: absolute; z-index: 2; top: 4.5px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+.editor .pens button { pointer-events: auto; display: grid; place-items: center; width: 46px; height: 44px; }
 .pens i { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; filter: drop-shadow(0 0 2px rgb(0 0 0 / .35)); }
 .pens [aria-pressed="true"] i { background: #fff; color: #1a1a1a; }
 .under { position: absolute; z-index: 2; left: 0; right: 0; bottom: -43px; --from: 7.5px; }

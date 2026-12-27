@@ -44,7 +44,7 @@ export function StoryText({ root, draft, scale, covered, onChange, onDropper }: 
         <div className={s.mirror} style={style} aria-hidden="true">{draft.text.split("\n").map((it, i) => <div key={i}>{it}</div>)}</div>
         <textarea className={s.typing} style={style} autoFocus aria-label="사진에 얹을 글자" maxLength={MAX_LENGTH} value={draft.text} autoComplete="off" spellCheck={false} onChange={(e) => set({ text: e.target.value })} />
       </div>
-      <SizeSlider label="글자 크기" min={MIN_SIZE} max={MAX_SIZE} value={draft.size} onChange={(size) => set({ size })} />
+      <SizeSlider label="글자 크기" min={MIN_SIZE} max={MAX_SIZE} value={draft.size} raised={covered > 0} onChange={(size) => set({ size })} />
       <div className={s.textBars} style={covered ? { bottom: covered - 34.5 + 8 } : undefined} onMouseDown={keep}>
         {panel === "font"
           ? <Carousel<FontId> label="글꼴" className={s.fonts} value={draft.font} onChange={(font) => set({ font })} options={FONTS.map(({ id, name }) => ({ id, name, node: <span style={named ? { fontFamily: `"story-${id}-name"` } : undefined}>{name}</span> }))} />

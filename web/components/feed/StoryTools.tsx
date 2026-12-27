@@ -6,8 +6,8 @@ import { Glyph } from "./Glyph";
 import s from "./storyEditor.module.css";
 
 /** 왼쪽 끝에 반쯤 숨은 크기 막대. 위로 갈수록 크다 */
-export function SizeSlider({ label, min, max, step = 1, value, onChange }: { label: string; min: number; max: number; step?: number; value: number; onChange: (value: number) => void }) {
-  return <label className={s.slider}><input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /></label>;
+export function SizeSlider({ label, min, max, step = 1, value, raised, onChange }: { label: string; min: number; max: number; step?: number; value: number; /** 자판이 있어 위로 올리고 줄인다 */ raised?: boolean; onChange: (value: number) => void }) {
+  return <label className={s.slider} data-keys={raised || undefined}><input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} /></label>;
 }
 
 /** 스포이트와 색 아홉 개씩 세 쪽 */
