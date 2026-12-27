@@ -6,20 +6,21 @@ import { OfficialLogo } from "@/components/official/OfficialLogo";
 import type { FeedAudience, MyOfficial } from "@/lib/api";
 import { PHOTO_TYPES, pick, type Picked } from "@/lib/crop";
 import { useMe } from "@/lib/me";
-import { compose, draw, HEIGHT, loadFont, shrink, STYLES, WIDTH, type Art, type Item } from "@/lib/story";
+import { compose, draw, HEIGHT, loadFont, shrink, STYLES, WIDTH, type Art, type Item, type Stroke } from "@/lib/story";
 import { toast, toastError } from "@/lib/toast";
 import { Glyph } from "./Glyph";
 import { DragGuide, StoryBoard } from "./StoryBoard";
+import { BRUSH, StoryDraw } from "./StoryDraw";
 import { FrameCaption, StickerSheet, type Pick } from "./StoryStickers";
 import { layText, StoryText, type TextItem } from "./StoryText";
 import { ColorPicker } from "./StoryTools";
 import s from "./storyEditor.module.css";
 
-type Mode = "text" | "stickers" | "frame";
+type Mode = "text" | "stickers" | "frame" | "draw";
 /** 글자를 쓰는 자리의 위와 아래에 남기는 높이(px). 위는 단추, 아래는 고르는 줄과 도구 막대다 */
 const ABOVE = 78, BELOW = 60;
 /** 도구를 닫으면 초점이 돌아갈 단추 */
-const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker" };
+const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker", draw: "draw" };
 /** 얹는 사진의 긴 변 */
 const STICKER_EDGE = 1280;
 
@@ -52,6 +53,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   const [mode, setMode] = useState<Mode | null>(null), [draft, setDraft] = useState<Item | null>(null);
   const [scale, setScale] = useState(0), [, setFonts] = useState(0), [open, setOpen] = useState(false), [menu, setMenu] = useState(false), [busy, setBusy] = useState(false), [picking, setPicking] = useState(false);
   const [drag, setDrag] = useState<{ id: string; over: boolean } | null>(null);
+  const [brush, setBrush] = useState(BRUSH), [live, setLive] = useState<Stroke | null>(null);
   const covered = useCovered(), me = useMe();
 
   useLayoutEffect(() => {
@@ -78,7 +80,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   useLayoutEffect(() => {
     shown.current = laid();
     const items = drag?.over ? art.items.map((it) => (it.id === drag.id ? { ...it, scale: it.scale * 0.35 } : it)) : art.items;
-    draw(canvas.current!.getContext("2d")!, picked, { ...art, items }, { draft: picking ? null : shown.current });
+    draw(canvas.current!.getContext("2d")!, picked, { ...art, items }, { draft: picking ? null : shown.current, live });
   });
 
   function close() {
@@ -105,6 +107,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   function pickColor(color: string) {
     stopPicking();
     if (draft?.kind === "text") setDraft({ ...draft, color });
+    else setBrush({ ...brush, color });
   }
   /** 고른 스티커를 가운데에 얹는다 */
   async function stick(picked: Pick) {
@@ -207,17 +210,19 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
             <ul className={s.tools} data-open={open || undefined}>
               {tool("text", "글자", <b aria-hidden="true">Aa</b>, () => write())}
               {tool("sticker", "스티커", <Glyph name="sticker" />, () => { setMenu(false); setMode("stickers"); })}
+              {tool("draw", "그리기", <Glyph name="scribble" />, () => { setMenu(false); setMode("draw"); })}
               {open ? tool("more", "더 보기", <Glyph name="more" />, () => setMenu(!menu), menu) : null}
               <li><button type="button" className={s.fold} aria-label={open ? "도구 접기" : "도구 더 보기"} aria-expanded={open} onClick={() => { setOpen(!open); setMenu(false); }}><Glyph name={open ? "up" : "down"} size={16} /></button></li>
             </ul>
             {menu ? (
-              <div className={s.menu} style={{ "--at": 2 } as React.CSSProperties}>
+              <div className={s.menu} style={{ "--at": 3 } as React.CSSProperties}>
                 <button type="button" disabled={busy} onClick={() => void save()}><Glyph name="download" />저장하기</button>
               </div>
             ) : null}
           </>
         ) : null}
         {picking ? <ColorPicker canvas={canvas} onPick={pickColor} /> : null}
+        {mode === "draw" ? <StoryDraw brush={brush} onBrush={setBrush} scale={scale} live={live} onLive={setLive} onStroke={(stroke) => setArt((it) => ({ ...it, strokes: [...it.strokes, stroke] }))} canUndo={art.strokes.length > 0} onUndo={() => setArt((it) => ({ ...it, strokes: it.strokes.slice(0, -1) }))} onDone={close} onDropper={startPicking} /> : null}
         {mode === "frame" && draft?.kind === "frame" ? (
           <>
             <FrameCaption root={typing} draft={draft} scale={scale} onChange={setDraft} onDone={() => void done()} />
