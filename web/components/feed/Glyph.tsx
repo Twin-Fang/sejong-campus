@@ -9,6 +9,8 @@ const GLYPHS = {
   plus: <path d="M12 3.5v17M3.5 12h17" />,
   back: <path d="M15.5 3.5 7.5 12l8 8.5" />,
   close: <path strokeWidth="2.6" d="m3.5 3.5 17 17M20.5 3.5l-17 17" />,
+  pause: <path fill="currentColor" strokeWidth="1" d="M4 2.5h5v19H4ZM15 2.5h5v19h-5Z" />,
+  play: <path fill="currentColor" d="M5 3v18l15-9Z" />,
 } satisfies Record<string, ReactNode>;
 
 export function Glyph({ name, size = 24 }: { name: keyof typeof GLYPHS; size?: number }) {
