@@ -1,0 +1,356 @@
+{
+  "login.headline": {
+    "ko": "흩어진 학교 소식을 나에게 이어 드릴게요",
+    "en": "All your campus news, brought together for you",
+    "ja": "散らばった大学の情報を、まとめてお届けします",
+    "zh": "把分散的校园消息，汇总给你"
+  },
+  "login.tagline": {
+    "ko": "마감과 지원 자격까지 챙겨 드려요.",
+    "en": "We'll keep track of deadlines and eligibility, too.",
+    "ja": "締め切りや応募資格までチェックします。",
+    "zh": "截止时间和申请资格也帮你留意。"
+  },
+  "login.withPortal": {
+    "ko": "세종대 포털 계정으로 로그인하기",
+    "en": "Log in with your Sejong portal account",
+    "ja": "世宗大学ポータルのアカウントでログイン",
+    "zh": "使用世宗大学门户账号登录"
+  },
+  "login.title": {
+    "ko": "로그인",
+    "en": "Log in",
+    "ja": "ログイン",
+    "zh": "登录"
+  },
+  "login.description": {
+    "ko": "세종대 포털 계정으로 로그인해요.",
+    "en": "Use your Sejong portal account to log in.",
+    "ja": "世宗大学ポータルのアカウントでログインします。",
+    "zh": "使用世宗大学门户账号登录。"
+  },
+  "login.id": {
+    "ko": "학번 또는 교번",
+    "en": "Student or staff ID number",
+    "ja": "学籍番号または教職員番号",
+    "zh": "学号或工号"
+  },
+  "login.password": {
+    "ko": "포털 비밀번호",
+    "en": "Portal password",
+    "ja": "ポータルのパスワード",
+    "zh": "门户密码"
+  },
+  "login.submit": {
+    "ko": "로그인하기",
+    "en": "Log in",
+    "ja": "ログイン",
+    "zh": "登录"
+  },
+  "login.busy": {
+    "ko": "로그인하고 있어요",
+    "en": "Logging you in",
+    "ja": "ログインしています",
+    "zh": "正在登录"
+  },
+  "login.idEmpty": {
+    "ko": "학번이나 교번을 입력해 주세요.",
+    "en": "Enter your student or staff ID number.",
+    "ja": "学籍番号または教職員番号を入力してください。",
+    "zh": "请输入学号或工号。"
+  },
+  "login.passwordEmpty": {
+    "ko": "포털 비밀번호를 입력해 주세요.",
+    "en": "Enter your portal password.",
+    "ja": "ポータルのパスワードを入力してください。",
+    "zh": "请输入门户密码。"
+  },
+  "login.humanEmpty": {
+    "ko": "사람인지 먼저 확인해 주세요.",
+    "en": "First, confirm that you're human.",
+    "ja": "先に、ロボットではないことを確認してください。",
+    "zh": "请先完成真人验证。"
+  },
+  "login.human": {
+    "ko": "사람이에요",
+    "en": "I'm human",
+    "ja": "私は人間です",
+    "zh": "我是真人"
+  },
+  "login.failed": {
+    "ko": "지금은 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "en": "We couldn't log you in right now. Try again in a moment.",
+    "ja": "ログインできませんでした。しばらくしてからもう一度お試しください。",
+    "zh": "暂时无法登录，请稍后再试。"
+  },
+  "login.wrong": {
+    "ko": "학번이나 비밀번호가 달라요. 여러 번 틀리면 학교 포털 계정이 잠길 수 있어요.",
+    "en": "Your student ID number or password is incorrect. Too many wrong attempts could lock your Sejong portal account.",
+    "ja": "学籍番号またはパスワードが違います。何度も間違えると、大学ポータルのアカウントがロックされることがあります。",
+    "zh": "学号或密码不正确。多次输错可能会导致学校门户账号被锁定。"
+  },
+  "login.tooMany": {
+    "ko": "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.",
+    "en": "You can log in again tomorrow. You've used all 3 attempts for today.",
+    "ja": "明日もう一度ログインできます。今日の3回分をすべて使いました。",
+    "zh": "明天可以再次登录。今天的3次机会已经用完了。"
+  },
+  "login.locked": {
+    "ko": "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요.",
+    "en": "Your Sejong portal account is locked. Reset your password on the portal to log in.",
+    "ja": "大学ポータルのアカウントがロックされています。ポータルでパスワードを再設定するとログインできます。",
+    "zh": "学校门户账号已被锁定。在门户重置密码后即可登录。"
+  },
+  "login.unavailable": {
+    "ko": "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "en": "We couldn't connect to the Sejong portal. Try again in a moment.",
+    "ja": "大学ポータルに接続できませんでした。しばらくしてからもう一度お試しください。",
+    "zh": "无法连接学校门户，请稍后再试。"
+  },
+  "login.suspended": {
+    "ko": "이용이 정지된 계정이에요. 정지가 끝나면 다시 로그인할 수 있어요.",
+    "en": "This account is suspended. You can log in again once the suspension ends.",
+    "ja": "利用停止中のアカウントです。停止期間が終わると、またログインできます。",
+    "zh": "该账号已被停用。停用期结束后可以再次登录。"
+  },
+  "login.expired": {
+    "ko": "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요.",
+    "en": "Your session timed out, so you'll need to start over. Log in again.",
+    "ja": "時間が経過したため、最初からやり直す必要があります。もう一度ログインしてください。",
+    "zh": "已超时，需要重新开始。请再次登录。"
+  },
+  "login.terms": {
+    "ko": "로그인하면 이용약관과 개인정보처리방침에 동의하게 돼요.",
+    "en": "By logging in, you agree to the Terms of Service and Privacy Policy.",
+    "ja": "ログインすると、利用規約とプライバシーポリシーに同意したことになります。",
+    "zh": "登录即表示你同意用户协议和隐私政策。"
+  },
+  "consent.title": {
+    "ko": "반가워요. 이 정보를 저장해도 될까요?",
+    "en": "Nice to meet you. Is it OK if we save this information?",
+    "ja": "はじめまして。この情報を保存してもいいですか？",
+    "zh": "很高兴见到你。可以保存这些信息吗？"
+  },
+  "consent.agree": {
+    "ko": "동의하고 계속하기",
+    "en": "Agree and continue",
+    "ja": "同意して続ける",
+    "zh": "同意并继续"
+  },
+  "consent.decline": {
+    "ko": "동의하지 않고 나가기",
+    "en": "Leave without agreeing",
+    "ja": "同意せずに終了する",
+    "zh": "不同意并退出"
+  },
+  "consent.privacy": {
+    "ko": "개인정보처리방침 보기",
+    "en": "View Privacy Policy",
+    "ja": "プライバシーポリシーを見る",
+    "zh": "查看隐私政策"
+  },
+  "consent.useNews": {
+    "context": "동의 화면에서 앱이 내 정보를 어디에 쓰는지 설명하는 제목. 이 일을 하는 쪽은 앱이다",
+    "ko": "나에게 맞는 소식을 골라요",
+    "en": "We pick news that fits you",
+    "ja": "ぴったりのお知らせをお届けします",
+    "zh": "为你挑选合适的消息"
+  },
+  "consent.useNewsDetail": {
+    "ko": "학교 포털의 학번, 이름, 학과, 학년, 재학 상태",
+    "en": "Your student ID number, name, department, year, and enrollment status from the Sejong portal",
+    "ja": "大学ポータルの学籍番号、氏名、学科、学年、在籍状況",
+    "zh": "来自学校门户的学号、姓名、院系、年级和学籍状态"
+  },
+  "consent.useReconnect": {
+    "context": "동의 화면에서 앱이 내 정보를 어디에 쓰는지 설명하는 제목. 이 일을 하는 쪽은 앱이다",
+    "ko": "학교와 연결이 끊기면 다시 이어요",
+    "en": "We reconnect you if your link to the school drops",
+    "ja": "大学との接続が切れたら、つなぎ直します",
+    "zh": "与学校的连接断开时，为你重新连接"
+  },
+  "consent.useReconnectDetail": {
+    "ko": "학교 포털의 비밀번호(암호화해서 보관)",
+    "en": "Your Sejong portal password (stored encrypted)",
+    "ja": "大学ポータルのパスワード（暗号化して保管）",
+    "zh": "学校门户的密码（加密保存）"
+  },
+  "consent.useGrades": {
+    "context": "동의 화면에서 앱이 내 정보를 어디에 쓰는지 설명하는 제목. 이 일을 하는 쪽은 앱이다",
+    "ko": "내 성적과 졸업 요건을 보여 줘요",
+    "en": "We show your grades and graduation requirements",
+    "ja": "自分の成績と卒業要件を表示します",
+    "zh": "为你显示成绩和毕业要求"
+  },
+  "consent.useCompetency": {
+    "context": "동의 화면에서 앱이 내 정보를 어디에 쓰는지 설명하는 제목. 이 일을 하는 쪽은 앱이다",
+    "ko": "내 역량 점수를 비교해요",
+    "en": "We compare your competency scores",
+    "ja": "自分のコンピテンシースコアを比べます",
+    "zh": "为你比较能力分数"
+  },
+  "consent.useHistory": {
+    "context": "동의 화면에서 앱이 내 정보를 어디에 쓰는지 설명하는 제목. 이 일을 하는 쪽은 앱이다",
+    "ko": "지난 질문을 다시 보여 줘요",
+    "en": "We show your past questions again",
+    "ja": "過去の質問をもう一度表示します",
+    "zh": "再次显示你以前的提问"
+  },
+  "consent.useAi": {
+    "context": "동의 화면에서 앱이 내 정보를 어디에 쓰는지 설명하는 제목. 이 일을 하는 쪽은 앱이다",
+    "ko": "답변과 추천을 만들 때 AI에 보내요",
+    "en": "We send info to AI to create answers and recommendations",
+    "ja": "回答やおすすめを作るときにAIへ送ります",
+    "zh": "生成回答和推荐时发送给AI"
+  },
+  "consent.useAiDetail": {
+    "ko": "질문, 학과, 하고 싶은 일, 남은 졸업 요건을 Anthropic에 보내요. 보통 30일 안에 지워지고, 이용 정책을 어긴 글은 더 오래 남을 수 있어요.",
+    "en": "We send your questions, department, career goal, and remaining graduation requirements to Anthropic. They're usually deleted within 30 days, but anything that violates the usage policy may be kept longer.",
+    "ja": "質問、学科、やりたい仕事、残りの卒業要件をAnthropicに送ります。通常は30日以内に削除されますが、利用ポリシーに違反した内容はより長く残ることがあります。",
+    "zh": "我们会把你的提问、院系、想做的工作和剩余毕业要求发送给Anthropic。通常会在30天内删除，但违反使用政策的内容可能会保留更久。"
+  },
+  "interest.title": {
+    "ko": "어떤 소식이 궁금해요?",
+    "en": "What kind of news are you interested in?",
+    "ja": "どんなお知らせが気になりますか？",
+    "zh": "你想了解哪些消息？"
+  },
+  "interest.description": {
+    "ko": "하나만 골라도 돼요.",
+    "en": "You can pick just one.",
+    "ja": "1つだけ選んでも大丈夫です。",
+    "zh": "只选一个也可以。"
+  },
+  "interest.more": {
+    "ko": "다른 분야 더 보기",
+    "en": "See more topics",
+    "ja": "ほかの分野を見る",
+    "zh": "查看更多领域"
+  },
+  "interest.next": {
+    "ko": "{count}개 골랐어요 · 다음",
+    "en": "{count} selected · Next",
+    "ja": "{count}個選択中・次へ",
+    "zh": "已选{count}个 · 下一步"
+  },
+  "goal.title": {
+    "ko": "어떤 일을 하고 싶어요?",
+    "en": "What kind of work do you want to do?",
+    "ja": "どんな仕事がしたいですか？",
+    "zh": "你想做什么工作？"
+  },
+  "goal.description": {
+    "ko": "적어 두면 맞는 소식을 먼저 챙겨 드려요.",
+    "en": "Tell us, and we'll show you matching news first.",
+    "ja": "入力しておくと、ぴったりのお知らせを優先してお届けします。",
+    "zh": "填写后，我们会优先为你推送相关消息。"
+  },
+  "goal.hint": {
+    "ko": "예: 백엔드 개발자",
+    "en": "e.g. Backend developer",
+    "ja": "例：バックエンドエンジニア",
+    "zh": "例如：后端开发工程师"
+  },
+  "more.title": {
+    "ko": "더 알려 주면 바로 확인해 드려요",
+    "en": "Tell us more, and we'll check right away",
+    "ja": "もう少し教えてもらえれば、すぐに確認します",
+    "zh": "补充一些信息，马上为你确认"
+  },
+  "more.description": {
+    "ko": "공지마다 내가 지원할 수 있는지 알려 드려요. 넣고 싶은 것만 넣어도 돼요. 내 정보에서 언제든 고치거나 지울 수 있어요.",
+    "en": "For each notice, we'll tell you whether you can apply. Add only what you want. You can edit or delete it anytime in My info.",
+    "ja": "お知らせごとに、応募できるかどうかをお伝えします。入れたいものだけで大丈夫です。マイ情報でいつでも変更や削除ができます。",
+    "zh": "我们会告诉你是否符合每条通知的申请条件。只填想填的就可以。你可以随时在“我的信息”中修改或删除。"
+  },
+  "more.next": {
+    "ko": "{count}개 넣었어요 · 다음",
+    "en": "{count} added · Next",
+    "ja": "{count}個入力済み・次へ",
+    "zh": "已填写{count}项 · 下一步"
+  },
+  "more.clear": {
+    "ko": "적은 값 지우기",
+    "en": "Clear entry",
+    "ja": "入力した値を消す",
+    "zh": "清除填写的内容"
+  },
+  "more.add": {
+    "ko": "넣기",
+    "en": "Add",
+    "ja": "入力する",
+    "zh": "填写"
+  },
+  "more.sameMajor": {
+    "ko": "주전공과 같은 학과는 빼고 저장했어요.",
+    "en": "Saved. We left out the department that's the same as your primary major.",
+    "ja": "主専攻と同じ学科は除いて保存しました。",
+    "zh": "已保存，与主专业相同的院系除外。"
+  },
+  "more.majorFailed": {
+    "ko": "복수전공·부전공은 저장하지 못했어요. 내 정보에서 다시 넣어 주세요.",
+    "en": "We couldn't save your double major or minor. Add it again in My info.",
+    "ja": "複数専攻・副専攻は保存できませんでした。マイ情報でもう一度入力してください。",
+    "zh": "双专业和辅修未能保存。请在“我的信息”中重新填写。"
+  },
+  "more.notFound": {
+    "ko": "맞는 학과를 찾지 못했어요. 이름을 다시 확인해 주세요.",
+    "en": "We couldn't find a matching department. Check the name again.",
+    "ja": "一致する学科が見つかりませんでした。名前をもう一度確認してください。",
+    "zh": "没有找到匹配的院系。请再次确认名称。"
+  },
+  "step.previous": {
+    "ko": "이전",
+    "en": "Back",
+    "ja": "戻る",
+    "zh": "上一步"
+  },
+  "step.next": {
+    "ko": "다음",
+    "en": "Next",
+    "ja": "次へ",
+    "zh": "下一步"
+  },
+  "step.skip": {
+    "ko": "건너뛰기",
+    "en": "Skip",
+    "ja": "スキップ",
+    "zh": "跳过"
+  },
+  "step.save": {
+    "ko": "저장하기",
+    "en": "Save",
+    "ja": "保存する",
+    "zh": "保存"
+  },
+  "step.progress": {
+    "ko": "{total}단계 중 {step}단계",
+    "en": "Step {step} of {total}",
+    "ja": "全{total}ステップ中{step}ステップ目",
+    "zh": "第{step}步，共{total}步"
+  },
+  "done.title": {
+    "ko": "준비됐어요",
+    "en": "You're all set",
+    "ja": "準備ができました",
+    "zh": "准备好了"
+  },
+  "done.description": {
+    "ko": "{topic} 소식부터 챙겨 드릴게요.",
+    "en": "We'll start with {topic} news.",
+    "ja": "まずは{topic}のお知らせからお届けします。",
+    "zh": "先为你推送{topic}的消息。"
+  },
+  "done.start": {
+    "ko": "시작하기",
+    "en": "Get started",
+    "ja": "はじめる",
+    "zh": "开始使用"
+  },
+  "signup.failed": {
+    "ko": "지금은 가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "en": "We couldn't sign you up right now. Try again in a moment.",
+    "ja": "登録できませんでした。しばらくしてからもう一度お試しください。",
+    "zh": "暂时无法注册，请稍后再试。"
+  }
+}

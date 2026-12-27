@@ -147,7 +147,7 @@
   {"kind": "term", "ko": "계절학기", "en": "summer/winter session", "ja": "季節学期", "zh": "假期学期", "official": []},
   {"kind": "term", "ko": "학사일정", "en": "Academic Calendar", "ja": "学事日程", "zh": "校历", "official": ["ja"], "note": "영어 사이트의 메뉴는 Academics Calendar인데 어법이 맞지 않아 고쳤다"},
   {"kind": "term", "ko": "등록금", "en": "tuition", "ja": "授業料", "zh": "学费", "official": ["ja", "zh"]},
-  {"kind": "term", "ko": "조교", "en": "teaching assistant", "ja": "ティーチングアシスタント", "zh": "助教", "official": []},
+  {"kind": "term", "ko": "조교", "en": "assistant", "ja": "アシスタント", "zh": "助教", "official": [], "note": "수업조교(TA)와 연구조교(RA)를 모두 가리킨다. 일본어 助教는 교수 직급이라 쓰지 않는다"},
   {"kind": "term", "ko": "학사정보시스템", "en": "Academic Information System", "ja": "学事情報システム", "zh": "教务信息系统", "official": ["en"], "note": "학교 중국어 공지는 学士信息系统으로 적지만 学士는 학사 학위라는 뜻이라 따르지 않는다"},
   {"kind": "term", "ko": "학교 포털", "en": "Sejong portal", "ja": "大学ポータル", "zh": "学校门户", "official": ["en"]},
   {"kind": "term", "ko": "두드림", "en": "Do Dream", "ja": "ドゥドリーム", "zh": "Do Dream", "official": [], "note": "비교과 프로그램 사이트 이름"},
@@ -164,5 +164,6 @@
   {"kind": "term", "ko": "장터", "en": "Marketplace", "ja": "フリマ", "zh": "二手市场", "official": []},
   {"kind": "term", "ko": "탈퇴", "en": "delete account", "ja": "退会", "zh": "注销账号", "official": [], "note": "log out으로 옮기지 않는다"},
   {"kind": "term", "ko": "공지", "en": "notice", "ja": "お知らせ", "zh": "通知", "official": ["en"]},
-  {"kind": "term", "ko": "마감", "en": "deadline", "ja": "締め切り", "zh": "截止", "official": []}
+  {"kind": "term", "ko": "마감", "en": "deadline", "ja": "締め切り", "zh": "截止", "official": []},
+  {"kind": "term", "ko": "비교과", "en": "extracurricular", "ja": "課外", "zh": "课外", "official": []}
 ]
