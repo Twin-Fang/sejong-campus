@@ -42,3 +42,8 @@ flutter:
     - assets/avatars/
     - assets/sounds/
     - assets/splash/
+    # 카카오맵 SDK의 고지문. SDK 버전을 올릴 때 함께 바꾼다
+    - path: assets/licenses/kakao_maps_android.txt # https://apis.map.kakao.com/android_v2/license/
+      platforms: [android]
+    - path: assets/licenses/kakao_maps_ios.txt # KakaoMapsSDK-SPM의 notice.md
+      platforms: [ios]
