@@ -23,7 +23,7 @@ class FeedPostPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BackScaffold(
-    title: '사진',
+    title: '게시물',
     body: CommunityGate(builder: (_) => _Post(id)),
   );
 }
