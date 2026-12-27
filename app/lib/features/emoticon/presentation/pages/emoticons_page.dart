@@ -10,6 +10,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -69,33 +70,30 @@ class _EmoticonsPageState extends ConsumerState<EmoticonsPage> {
       body: WriteScaffold(
         label: '이모티콘 만들기',
         onWrite: () => context.push('/emoticons/new'),
-        body: RefreshIndicator(
+        body: AppRefreshView.list(
           onRefresh: _refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, writeButtonSpace),
-            children: [
-              Text(keepWords('마음에 드는 이모티콘을 받아 채팅에서 보내 보세요.'), style: Theme.of(context).textTheme.bodyMedium),
-              const SizedBox(height: AppSpace.s16),
-              Wrap(
-                spacing: AppSpace.s8,
-                runSpacing: AppSpace.s8,
-                children: [
-                  for (final sort in EmoticonSort.values)
-                    AppChip(
-                      label: sort.label,
-                      selected: _sort == sort,
-                      onTap: () => setState(() {
-                        _visited.add(_sort);
-                        _sort = sort;
-                      }),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.s20),
-              ..._list(state),
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, writeButtonSpace),
+          children: [
+            Text(keepWords('마음에 드는 이모티콘을 받아 채팅에서 보내 보세요.'), style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: AppSpace.s16),
+            Wrap(
+              spacing: AppSpace.s8,
+              runSpacing: AppSpace.s8,
+              children: [
+                for (final sort in EmoticonSort.values)
+                  AppChip(
+                    label: sort.label,
+                    selected: _sort == sort,
+                    onTap: () => setState(() {
+                      _visited.add(_sort);
+                      _sort = sort;
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpace.s20),
+            ..._list(state),
+          ],
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -83,63 +84,60 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       child: WriteScaffold(
         label: '글쓰기',
         onWrite: writable ? () => context.push('$write') : null,
-        body: RefreshIndicator(
+        body: AppRefreshView(
           onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              SliverList.list(
-                children: [
-                  if (widget.searching)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s4),
-                      child: AppTextField(
-                        hint: '제목이나 내용으로 찾아보세요',
-                        controller: _input,
-                        textInputAction: TextInputAction.search,
-                        autofocus: true,
-                        onSubmitted: (text) => setState(() => _query = text.trim()),
-                      ),
-                    ),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverList.list(
+              children: [
+                if (widget.searching)
                   Padding(
-                    padding: _side,
-                    child: AppLineTabs(
-                      options: const [(null, '전체'), ...spaces],
-                      selected: _space,
-                      onSelect: (space) => setState(() {
-                        _space = space;
-                        _boardId = null;
-                      }),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s4),
+                    child: AppTextField(
+                      hint: '제목이나 내용으로 찾아보세요',
+                      controller: _input,
+                      textInputAction: TextInputAction.search,
+                      autofocus: true,
+                      onSubmitted: (text) => setState(() => _query = text.trim()),
                     ),
                   ),
-                  Padding(
-                    padding: head.hasError && !head.hasValue
-                        ? const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s20, AppSpace.s20, 0)
-                        : EdgeInsets.zero,
-                    child: Loadable(
-                      value: head,
-                      onRetry: () => ref.invalidate(communityHeadProvider),
-                      errorText: '게시판을 불러오지 못했어요',
-                      loading: const SizedBox(),
-                      builder: (_) => topics.isEmpty ? const SizedBox() : _topicChips(topics, picked),
-                    ),
+                Padding(
+                  padding: _side,
+                  child: AppLineTabs(
+                    options: const [(null, '전체'), ...spaces],
+                    selected: _space,
+                    onSelect: (space) => setState(() {
+                      _space = space;
+                      _boardId = null;
+                    }),
                   ),
-                  if (_space == freshmanSpace && !writable)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, 0),
-                      child: MutedText('올해 입학한 학번만 글을 쓸 수 있어요. 댓글은 누구나 달 수 있어요.'),
-                    ),
-                ],
-              ),
-              SliverPadding(
-                padding: _side,
-                sliver: _posts(topics, writable: writable),
-              ),
-              // 글쓰기 버튼이 마지막 글을 가리지 않게 비운다
-              SliverToBoxAdapter(child: SizedBox(height: writeButtonSpace + MediaQuery.paddingOf(context).bottom)),
-            ],
-          ),
+                ),
+                Padding(
+                  padding: head.hasError && !head.hasValue
+                      ? const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s20, AppSpace.s20, 0)
+                      : EdgeInsets.zero,
+                  child: Loadable(
+                    value: head,
+                    onRetry: () => ref.invalidate(communityHeadProvider),
+                    errorText: '게시판을 불러오지 못했어요',
+                    loading: const SizedBox(),
+                    builder: (_) => topics.isEmpty ? const SizedBox() : _topicChips(topics, picked),
+                  ),
+                ),
+                if (_space == freshmanSpace && !writable)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, 0),
+                    child: MutedText('올해 입학한 학번만 글을 쓸 수 있어요. 댓글은 누구나 달 수 있어요.'),
+                  ),
+              ],
+            ),
+            SliverPadding(
+              padding: _side,
+              sliver: _posts(topics, writable: writable),
+            ),
+            // 글쓰기 버튼이 마지막 글을 가리지 않게 비운다
+            SliverToBoxAdapter(child: SizedBox(height: writeButtonSpace + MediaQuery.paddingOf(context).bottom)),
+          ],
         ),
       ),
     );

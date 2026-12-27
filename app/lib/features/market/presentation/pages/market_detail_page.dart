@@ -9,6 +9,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -177,18 +178,15 @@ class _DetailState extends ConsumerState<_Detail> {
     return Column(
       children: [
         Expanded(
-          child: RefreshIndicator(
+          child: AppRefreshView.box(
             onRefresh: _refresh,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (picking) ..._picking() else DetailBody(detail: _detail),
-                  if (_detail.mine && _item.type == MarketType.usedGoods) _statusChips(),
-                ],
-              ),
+            padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (picking) ..._picking() else DetailBody(detail: _detail),
+                if (_detail.mine && _item.type == MarketType.usedGoods) _statusChips(),
+              ],
             ),
           ),
         ),

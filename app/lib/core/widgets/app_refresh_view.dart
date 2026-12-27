@@ -22,6 +22,34 @@ class AppRefreshView extends StatelessWidget {
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
   });
 
+  /// `ListView` 자리에 쓴다.
+  AppRefreshView.list({
+    super.key,
+    required this.onRefresh,
+    required List<Widget> children,
+    EdgeInsetsGeometry padding = EdgeInsets.zero,
+    this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+  }) : slivers = [
+         SliverPadding(
+           padding: padding,
+           sliver: SliverList.list(children: children),
+         ),
+       ];
+
+  /// `SingleChildScrollView` 자리에 쓴다.
+  AppRefreshView.box({
+    super.key,
+    required this.onRefresh,
+    required Widget child,
+    EdgeInsetsGeometry padding = EdgeInsets.zero,
+  }) : keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+       slivers = [
+         SliverPadding(
+           padding: padding,
+           sliver: SliverToBoxAdapter(child: child),
+         ),
+       ];
+
   final Future<void> Function() onRefresh;
   final List<Widget> slivers;
   final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;

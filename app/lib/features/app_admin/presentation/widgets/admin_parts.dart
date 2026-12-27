@@ -9,6 +9,7 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -55,12 +56,9 @@ class AdminScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     // 글자를 크게 쓰면 버튼과 안내가 화면을 다 덮어, 내용의 끝에 이어 둔다
     final isPinned = !isLargeText(context) && footer.isNotEmpty;
-    final list = ListView(
-      physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      children: [...children, if (!isPinned && footer.isNotEmpty) _footer()],
-    );
+    const padding = EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24);
+    const dismiss = ScrollViewKeyboardDismissBehavior.onDrag;
+    final rows = [...children, if (!isPinned && footer.isNotEmpty) _footer()];
     return BackScaffold(
       title: title,
       actions: actions,
@@ -68,7 +66,14 @@ class AdminScaffold extends StatelessWidget {
       body: Column(
         children: [
           Expanded(
-            child: onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list),
+            child: onRefresh == null
+                ? ListView(padding: padding, keyboardDismissBehavior: dismiss, children: rows)
+                : AppRefreshView.list(
+                    onRefresh: onRefresh!,
+                    padding: padding,
+                    keyboardDismissBehavior: dismiss,
+                    children: rows,
+                  ),
           ),
           if (isPinned) _footer(),
         ],

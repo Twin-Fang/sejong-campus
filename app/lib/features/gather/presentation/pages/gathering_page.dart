@@ -6,6 +6,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -213,18 +214,15 @@ class _DetailState extends ConsumerState<_Detail> {
   Widget build(BuildContext context) => Column(
     children: [
       Expanded(
-        child: RefreshIndicator(
+        child: AppRefreshView.box(
           onRefresh: _refresh,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24),
-            child: GatheringBody(
-              detail: widget.detail,
-              busy: _busy,
-              onMeet: () => _openRoom((roomId) => '/meets/new?room=$roomId'),
-              onRemove: _remove,
-              onRestore: _restore,
-            ),
+          padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24),
+          child: GatheringBody(
+            detail: widget.detail,
+            busy: _busy,
+            onMeet: () => _openRoom((roomId) => '/meets/new?room=$roomId'),
+            onRemove: _remove,
+            onRestore: _restore,
           ),
         ),
       ),

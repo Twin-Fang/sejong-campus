@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -44,18 +45,15 @@ class ClubMemberView<T> extends ConsumerWidget {
         (AsyncValue(value: final data?, hasError: false), AsyncValue(value: final mine?)) => Column(
           children: [
             Expanded(
-              child: RefreshIndicator(
+              child: AppRefreshView.list(
                 onRefresh: () async {
                   ref.invalidate(provider);
                   ref.invalidate(myClubsProvider);
                   await ref.read(myClubsProvider.future).then((_) {}, onError: (_) {});
                 },
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(AppSpace.s20),
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  children: builder(data, mine),
-                ),
+                padding: const EdgeInsets.all(AppSpace.s20),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                children: builder(data, mine),
               ),
             ),
             if (bottom?.call(data) case final bottom?)

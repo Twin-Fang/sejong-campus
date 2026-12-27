@@ -6,6 +6,7 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../router/locations.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../club/presentation/providers/club_data_providers.dart';
@@ -36,7 +37,7 @@ class CommunityHomePage extends ConsumerWidget {
     final consented = ref.watch(consentedProvider);
     final me = ref.watch(meProvider);
     final isLocked = loggedIn && !me.isReloading && me.value?.communityConsented == false;
-    return RefreshIndicator(
+    return AppRefreshView.list(
       onRefresh: () async {
         refreshCommunityHome(ref);
         // 실패하면 보던 것을 그대로 둔다
@@ -56,20 +57,17 @@ class CommunityHomePage extends ConsumerWidget {
             future.then((_) {}, onError: (_) {}),
         ]);
       },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
-        padding: EdgeInsets.only(bottom: AppSpace.s20 + MediaQuery.paddingOf(context).bottom),
-        children: [
-          if (loggedIn) const _Top() else const _Welcome(),
-          if (consented) ...const [SectionGap(), CommunityGather()],
-          if (loggedIn) ...const [SectionGap(), CommunityEvents()],
-          const SectionGap(),
-          CommunityClubs(guest: !loggedIn),
-          if (consented) ...const [SectionGap(), CommunityMarket()],
-          if (isLocked) ...const [SectionGap(), LockedMarket()],
-        ],
-      ),
+      // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
+      padding: EdgeInsets.only(bottom: AppSpace.s20 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        if (loggedIn) const _Top() else const _Welcome(),
+        if (consented) ...const [SectionGap(), CommunityGather()],
+        if (loggedIn) ...const [SectionGap(), CommunityEvents()],
+        const SectionGap(),
+        CommunityClubs(guest: !loggedIn),
+        if (consented) ...const [SectionGap(), CommunityMarket()],
+        if (isLocked) ...const [SectionGap(), LockedMarket()],
+      ],
     );
   }
 }

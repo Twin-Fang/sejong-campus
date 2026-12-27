@@ -6,6 +6,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -73,27 +74,24 @@ class _Rooms extends ConsumerWidget {
             )
           : const SkeletonList(row: SkeletonRow(leading: 48, lines: [.5, .8, .4]));
     }
-    return RefreshIndicator(
+    return AppRefreshView(
       onRefresh: () => _refresh(context, ref),
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          if (rooms.isNotEmpty) ...[
-            SliverList.separated(
-              itemCount: rooms.length,
-              separatorBuilder: (_, _) => const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
-              itemBuilder: (_, index) => _RoomRow(rooms[index], isMixed: domain == null),
-            ),
-            if (footer != null) const SliverToBoxAdapter(child: SectionGap()),
-          ],
-          if (footer != null) SliverToBoxAdapter(child: footer),
-          if (rooms.isEmpty && empty != null)
-            SliverFillRemaining(hasScrollBody: false, child: empty)
-          else
-            // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
-            SliverToBoxAdapter(child: SizedBox(height: AppSpace.s24 + MediaQuery.paddingOf(context).bottom)),
+      slivers: [
+        if (rooms.isNotEmpty) ...[
+          SliverList.separated(
+            itemCount: rooms.length,
+            separatorBuilder: (_, _) => const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
+            itemBuilder: (_, index) => _RoomRow(rooms[index], isMixed: domain == null),
+          ),
+          if (footer != null) const SliverToBoxAdapter(child: SectionGap()),
         ],
-      ),
+        if (footer != null) SliverToBoxAdapter(child: footer),
+        if (rooms.isEmpty && empty != null)
+          SliverFillRemaining(hasScrollBody: false, child: empty)
+        else
+          // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
+          SliverToBoxAdapter(child: SizedBox(height: AppSpace.s24 + MediaQuery.paddingOf(context).bottom)),
+      ],
     );
   }
 }

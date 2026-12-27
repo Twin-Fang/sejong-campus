@@ -8,6 +8,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -62,47 +63,44 @@ class _ReviewsPageState extends ConsumerState<ReviewsPage> {
       body: Column(
         children: [
           Expanded(
-            child: RefreshIndicator(
+            child: AppRefreshView.list(
               onRefresh: _refresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(AppSpace.s20),
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                children: [
-                  Text('수업을 들은 학생만 쓸 수 있어요. 누가 썼는지는 보이지 않아요.', style: textTheme.bodyMedium),
-                  const SizedBox(height: AppSpace.s20),
-                  AppTextField(
-                    label: '강의 찾기',
-                    hint: '과목이나 교수 이름',
-                    textInputAction: TextInputAction.search,
-                    onChanged: _onTyped,
-                  ),
-                  const SizedBox(height: AppSpace.s14),
+              padding: const EdgeInsets.all(AppSpace.s20),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                Text('수업을 들은 학생만 쓸 수 있어요. 누가 썼는지는 보이지 않아요.', style: textTheme.bodyMedium),
+                const SizedBox(height: AppSpace.s20),
+                AppTextField(
+                  label: '강의 찾기',
+                  hint: '과목이나 교수 이름',
+                  textInputAction: TextInputAction.search,
+                  onChanged: _onTyped,
+                ),
+                const SizedBox(height: AppSpace.s14),
+                Loadable(
+                  value: ref.watch(reviewedCoursesProvider(_query)),
+                  onRetry: () => ref.invalidate(reviewedCoursesProvider(_query)),
+                  builder: _courses,
+                ),
+                // 내가 쓴 글이 있거나 불러오지 못했을 때만 보인다
+                if (mine.value?.isNotEmpty ?? mine.hasError) ...[
+                  const SizedBox(height: AppSpace.s32),
+                  Text('내가 쓴 강의평', style: textTheme.titleLarge),
                   Loadable(
-                    value: ref.watch(reviewedCoursesProvider(_query)),
-                    onRetry: () => ref.invalidate(reviewedCoursesProvider(_query)),
-                    builder: _courses,
-                  ),
-                  // 내가 쓴 글이 있거나 불러오지 못했을 때만 보인다
-                  if (mine.value?.isNotEmpty ?? mine.hasError) ...[
-                    const SizedBox(height: AppSpace.s32),
-                    Text('내가 쓴 강의평', style: textTheme.titleLarge),
-                    Loadable(
-                      value: mine,
-                      onRetry: () => ref.invalidate(myReviewsProvider),
-                      builder: (reviews) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (index, review) in reviews.indexed) ...[
-                            if (index > 0) const Divider(),
-                            ReviewItem(key: ValueKey(review.id), review: review, showCourse: true),
-                          ],
+                    value: mine,
+                    onRetry: () => ref.invalidate(myReviewsProvider),
+                    builder: (reviews) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, review) in reviews.indexed) ...[
+                          if (index > 0) const Divider(),
+                          ReviewItem(key: ValueKey(review.id), review: review, showCourse: true),
                         ],
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
           Padding(

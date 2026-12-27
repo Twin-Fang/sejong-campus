@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/entities/club.dart';
@@ -16,15 +17,12 @@ class ClubsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(clubListProvider)) {
-    AsyncValue(value: final clubs?) => RefreshIndicator(
+    AsyncValue(value: final clubs?) => AppRefreshView.list(
       // 실패하면 보던 목록을 그대로 둔다
       onRefresh: () => ref.refresh(clubListProvider.future).then((_) {}, onError: (_) {}),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.all(AppSpace.s20).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
-        children: children(clubs),
-      ),
+      padding: const EdgeInsets.all(AppSpace.s20).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      children: children(clubs),
     ),
     AsyncValue(isLoading: true) => SkeletonList(
       header: skeletonHeader,

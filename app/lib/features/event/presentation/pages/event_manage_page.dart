@@ -11,6 +11,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/image_viewer.dart' show saveFile;
@@ -185,25 +186,22 @@ class _EventManagePageState extends ConsumerState<EventManagePage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: RefreshIndicator(
+              child: AppRefreshView.list(
                 onRefresh: () async {
                   ref.invalidate(eventPeopleProvider);
                   await _refresh();
                 },
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.only(bottom: AppSpace.s24),
-                  children: [
-                    _Head(status),
+                padding: const EdgeInsets.only(bottom: AppSpace.s24),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  _Head(status),
+                  const SectionGap(),
+                  if (status.passable > 0 && !isOver) ...[
+                    _Seats(status, onPass: _busy ? null : () => _pass(status)),
                     const SectionGap(),
-                    if (status.passable > 0 && !isOver) ...[
-                      _Seats(status, onPass: _busy ? null : () => _pass(status)),
-                      const SectionGap(),
-                    ],
-                    EventPeople(eventId: widget.id, isClosed: event.canceled, onDone: _refresh),
                   ],
-                ),
+                  EventPeople(eventId: widget.id, isClosed: event.canceled, onDone: _refresh),
+                ],
               ),
             ),
             if (!isOver)

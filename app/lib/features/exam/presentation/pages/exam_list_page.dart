@@ -8,6 +8,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -82,95 +83,92 @@ class _ExamListPageState extends ConsumerState<ExamListPage> {
       body: Column(
         children: [
           Expanded(
-            child: RefreshIndicator(
+            child: AppRefreshView.list(
               onRefresh: _refresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: AppSpace.s12,
-                      children: [
-                        Text('시험 자료를 크레딧으로 사고팔아요. 한 번 사면 계속 받을 수 있어요.', style: textTheme.bodyMedium),
-                        Wrap(
-                          spacing: AppSpace.s8,
-                          runSpacing: AppSpace.s8,
-                          children: [
-                            for (final view in ExamView.values)
-                              AppChip(
-                                label: view.label,
-                                selected: _filter.view == view,
-                                onTap: () =>
-                                    setState(() => _filter = (view: view, query: _filter.query, kind: _filter.kind)),
-                              ),
-                          ],
-                        ),
-                        AppTextField(
-                          hint: '과목이나 교수 이름',
-                          controller: _input,
-                          textInputAction: TextInputAction.search,
-                          onChanged: _search,
-                        ),
-                        Wrap(
-                          spacing: AppSpace.s8,
-                          runSpacing: AppSpace.s8,
-                          children: [
-                            for (final kind in ExamKind.values)
-                              AppChip(
-                                label: kind.label,
-                                selected: _filter.kind == kind,
-                                onTap: () => setState(
-                                  () => _filter = (
-                                    view: _filter.view,
-                                    query: _filter.query,
-                                    kind: _filter.kind == kind ? null : kind,
-                                  ),
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s12),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpace.s12,
+                    children: [
+                      Text('시험 자료를 크레딧으로 사고팔아요. 한 번 사면 계속 받을 수 있어요.', style: textTheme.bodyMedium),
+                      Wrap(
+                        spacing: AppSpace.s8,
+                        runSpacing: AppSpace.s8,
+                        children: [
+                          for (final view in ExamView.values)
+                            AppChip(
+                              label: view.label,
+                              selected: _filter.view == view,
+                              onTap: () =>
+                                  setState(() => _filter = (view: view, query: _filter.query, kind: _filter.kind)),
+                            ),
+                        ],
+                      ),
+                      AppTextField(
+                        hint: '과목이나 교수 이름',
+                        controller: _input,
+                        textInputAction: TextInputAction.search,
+                        onChanged: _search,
+                      ),
+                      Wrap(
+                        spacing: AppSpace.s8,
+                        runSpacing: AppSpace.s8,
+                        children: [
+                          for (final kind in ExamKind.values)
+                            AppChip(
+                              label: kind.label,
+                              selected: _filter.kind == kind,
+                              onTap: () => setState(
+                                () => _filter = (
+                                  view: _filter.view,
+                                  query: _filter.query,
+                                  kind: _filter.kind == kind ? null : kind,
                                 ),
                               ),
-                          ],
+                            ),
+                        ],
+                      ),
+                      if (list != null)
+                        Text(
+                          list.total > 0
+                              ? '자료 ${list.total}개'
+                              : _filter.query.isNotEmpty || _filter.kind != null
+                              ? '맞는 자료를 찾지 못했어요. 다른 말로 찾아보세요.'
+                              : _filter.view.empty,
+                          style: textTheme.bodyMedium,
                         ),
-                        if (list != null)
-                          Text(
-                            list.total > 0
-                                ? '자료 ${list.total}개'
-                                : _filter.query.isNotEmpty || _filter.kind != null
-                                ? '맞는 자료를 찾지 못했어요. 다른 말로 찾아보세요.'
-                                : _filter.view.empty,
-                            style: textTheme.bodyMedium,
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                  if (list != null) ...[
-                    for (final exam in list.rows)
-                      ExamTile(exam: exam, note: _noteOf(exam), onTap: () => context.push('/exams/${exam.id}')),
-                    if (list.next < list.pages)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-                        child: AppLinkButton(label: '더 보기', onPressed: _more),
-                      ),
-                  ] else if (async.hasError && !async.isLoading)
+                ),
+                if (list != null) ...[
+                  for (final exam in list.rows)
+                    ExamTile(exam: exam, note: _noteOf(exam), onTap: () => context.push('/exams/${exam.id}')),
+                  if (list.next < list.pages)
                     Padding(
-                      padding: const EdgeInsets.all(AppSpace.s20),
-                      child: SectionFailed(
-                        '자료를 불러오지 못했어요. ${errorMessageOf(async.error!)}',
-                        onRetry: () => ref.invalidate(examListProvider(_filter)),
-                      ),
-                    )
-                  else
-                    const SizedBox(
-                      height: 320,
-                      child: SkeletonList(row: SkeletonRow(lines: [.6, .5, .7], trailing: 48)),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+                      child: AppLinkButton(label: '더 보기', onPressed: _more),
                     ),
-                  Center(
-                    child: AppLinkButton(label: '저작권 삭제 요청', arrow: true, onPressed: () => context.push('/takedown')),
+                ] else if (async.hasError && !async.isLoading)
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpace.s20),
+                    child: SectionFailed(
+                      '자료를 불러오지 못했어요. ${errorMessageOf(async.error!)}',
+                      onRetry: () => ref.invalidate(examListProvider(_filter)),
+                    ),
+                  )
+                else
+                  const SizedBox(
+                    height: 320,
+                    child: SkeletonList(row: SkeletonRow(lines: [.6, .5, .7], trailing: 48)),
                   ),
-                ],
-              ),
+                Center(
+                  child: AppLinkButton(label: '저작권 삭제 요청', arrow: true, onPressed: () => context.push('/takedown')),
+                ),
+              ],
             ),
           ),
           Padding(

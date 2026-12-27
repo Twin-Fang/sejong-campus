@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -33,13 +34,16 @@ class MyClubsPage extends ConsumerWidget {
     }
 
     return switch ((mine.value, clubs.value, work.value)) {
-      (final mine?, final clubs?, final work?) => RefreshIndicator(
+      (final mine?, final clubs?, final work?) => _content(
+        context,
+        mine,
+        work,
+        {for (final club in clubs) club.id: club},
         // 실패하면 보던 목록을 그대로 둔다
         onRefresh: () {
           reload();
           return ref.read(myClubsProvider.future).then((_) {}, onError: (_) {});
         },
-        child: _content(context, mine, work, {for (final club in clubs) club.id: club}),
       ),
       // 떠 있는 하단 메뉴가 버튼을 가리지 않게 비운다
       _ when error != null => Padding(
@@ -54,8 +58,9 @@ class MyClubsPage extends ConsumerWidget {
     BuildContext context,
     MyClubs mine,
     ({List<ClubHome> homes, List<MyRecruit> recruits}) work,
-    Map<String, ClubSummary> clubs,
-  ) {
+    Map<String, ClubSummary> clubs, {
+    required Future<void> Function() onRefresh,
+  }) {
     final textTheme = Theme.of(context).textTheme;
     final saved = [for (final id in mine.saved) ?clubs[id]];
     final waiting = mine.applications.where((it) => it.status != ClubApplicationStatus.approved);
@@ -78,8 +83,8 @@ class MyClubsPage extends ConsumerWidget {
           ),
       ],
     ];
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return AppRefreshView.list(
+      onRefresh: onRefresh,
       // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
       padding: EdgeInsets.only(top: AppSpace.s12, bottom: AppSpace.s12 + MediaQuery.paddingOf(context).bottom),
       children: [

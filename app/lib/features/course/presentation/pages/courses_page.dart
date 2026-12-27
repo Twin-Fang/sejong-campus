@@ -9,6 +9,7 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/empty_view.dart';
@@ -126,67 +127,64 @@ class _ConnectedState extends ConsumerState<_Connected> {
     }
     if (mine.courses.isEmpty && !connection.passwordRequired) return _noCourses(mine);
     final dues = groupDues(deadlines);
-    return RefreshIndicator(
+    return AppRefreshView.list(
       onRefresh: _refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: AppSpace.s32),
-        children: [
-          if (connection.passwordRequired) ...[
-            const _Reconnect(),
-            const SectionGap(),
-            if (checkedAt != null && dues.isNotEmpty) ...[
-              _heading(context, '${monthDay(seoulTime(checkedAt))}까지 받은 마감'),
-              Padding(padding: _side, child: DueRows(dues)),
-            ],
-          ] else if (dues.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(AppSpace.s20),
-              child: Text('지금 낼 과제와 볼 영상을 모두 마쳤어요.', style: Theme.of(context).textTheme.bodyMedium),
-            )
-          else ...[
-            _FirstDue(dues.first),
-            Padding(
-              padding: _side,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DueRows([...(_isOpen ? dues : dues.take(_previewCount)).skip(1)]),
-                  if (!_isOpen && dues.length > _previewCount) ...[
-                    const SizedBox(height: AppSpace.s8),
-                    AppButton(
-                      label: '${dues.length - _previewCount}개 더 보기',
-                      neutral: true,
-                      onPressed: () => setState(() => _isOpen = true),
-                    ),
-                  ],
+      padding: const EdgeInsets.only(bottom: AppSpace.s32),
+      children: [
+        if (connection.passwordRequired) ...[
+          const _Reconnect(),
+          const SectionGap(),
+          if (checkedAt != null && dues.isNotEmpty) ...[
+            _heading(context, '${monthDay(seoulTime(checkedAt))}까지 받은 마감'),
+            Padding(padding: _side, child: DueRows(dues)),
+          ],
+        ] else if (dues.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.s20),
+            child: Text('지금 낼 과제와 볼 영상을 모두 마쳤어요.', style: Theme.of(context).textTheme.bodyMedium),
+          )
+        else ...[
+          _FirstDue(dues.first),
+          Padding(
+            padding: _side,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DueRows([...(_isOpen ? dues : dues.take(_previewCount)).skip(1)]),
+                if (!_isOpen && dues.length > _previewCount) ...[
+                  const SizedBox(height: AppSpace.s8),
+                  AppButton(
+                    label: '${dues.length - _previewCount}개 더 보기',
+                    neutral: true,
+                    onPressed: () => setState(() => _isOpen = true),
+                  ),
                 ],
-              ),
-            ),
-          ],
-          if (!connection.passwordRequired) ...[
-            const SizedBox(height: AppSpace.s20),
-            const SectionGap(),
-            for (final (title, rows) in [
-              ('과목', mine.courses.indexed.where((it) => !it.$2.extracurricular)),
-              ('비교과', mine.courses.indexed.where((it) => it.$2.extracurricular)),
-            ])
-              if (rows.isNotEmpty) ...[
-                _heading(context, title),
-                for (final (index, course) in rows)
-                  _CourseRow(course, tone: index, about: courseIdentityText(course, mine.hiddenInfo)),
               ],
-          ],
-          if (checkedAt != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s28, AppSpace.s20, 0),
-              child: Text(
-                '${mine.year}년 ${mine.term} · ${checkedText(checkedAt)}',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
-              ),
             ),
+          ),
         ],
-      ),
+        if (!connection.passwordRequired) ...[
+          const SizedBox(height: AppSpace.s20),
+          const SectionGap(),
+          for (final (title, rows) in [
+            ('과목', mine.courses.indexed.where((it) => !it.$2.extracurricular)),
+            ('비교과', mine.courses.indexed.where((it) => it.$2.extracurricular)),
+          ])
+            if (rows.isNotEmpty) ...[
+              _heading(context, title),
+              for (final (index, course) in rows)
+                _CourseRow(course, tone: index, about: courseIdentityText(course, mine.hiddenInfo)),
+            ],
+        ],
+        if (checkedAt != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s28, AppSpace.s20, 0),
+            child: Text(
+              '${mine.year}년 ${mine.term} · ${checkedText(checkedAt)}',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
+            ),
+          ),
+      ],
     );
   }
 

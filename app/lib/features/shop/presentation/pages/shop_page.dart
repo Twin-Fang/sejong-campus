@@ -11,6 +11,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -191,24 +192,21 @@ class _ShopState extends ConsumerState<_Shop> with BringsPlace<_Shop> {
         ),
         const SizedBox(width: AppSpace.s8),
       ],
-      body: RefreshIndicator(
+      body: AppRefreshView.box(
         onRefresh: _refresh,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: AppSpace.s32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ShopHead(shop, photo: photo),
-              _acts(shop),
-              // 하고 있는 제휴가 없을 때만 끝난 제휴 하나를 보인다
-              for (final (index, deal) in deals.indexed)
-                if (!deal.isEnded || index == 0) _DealBox(deal),
-              ShopWhere(shop, menus: menus),
-              ShopReviews(shop.id),
-              if (!shop.isListed) ..._recommend(shop, requestId),
-            ],
-          ),
+        padding: const EdgeInsets.only(bottom: AppSpace.s32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ShopHead(shop, photo: photo),
+            _acts(shop),
+            // 하고 있는 제휴가 없을 때만 끝난 제휴 하나를 보인다
+            for (final (index, deal) in deals.indexed)
+              if (!deal.isEnded || index == 0) _DealBox(deal),
+            ShopWhere(shop, menus: menus),
+            ShopReviews(shop.id),
+            if (!shop.isListed) ..._recommend(shop, requestId),
+          ],
         ),
       ),
     );

@@ -10,6 +10,7 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -50,15 +51,18 @@ class MyStudentNewsListPage extends ConsumerWidget {
           title: '학생 소식을 올려 보세요',
           message: '공연, 전시, 대회를 학교 학생에게 알릴 수 있어요.',
         ),
-        AsyncValue(value: final list?, isReloading: false) => RefreshIndicator(
+        AsyncValue(value: final list?, isReloading: false) => AppRefreshView(
           onRefresh: () => ref.refresh(myStudentNewsListProvider.future).then<void>((_) {}, onError: (_) {}),
-          child: ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: writeButtonSpace),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
-            itemBuilder: (_, index) => _MyRow(list[index]),
-          ),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.only(bottom: writeButtonSpace),
+              sliver: SliverList.separated(
+                itemCount: list.length,
+                separatorBuilder: (_, _) => const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
+                itemBuilder: (_, index) => _MyRow(list[index]),
+              ),
+            ),
+          ],
         ),
         AsyncValue(isLoading: true) => const SkeletonList(),
         AsyncValue(:final error?) => MessageView.error(

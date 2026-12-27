@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_view.dart';
@@ -110,81 +111,77 @@ class FriendsPage extends ConsumerWidget {
         ),
       );
     } else {
-      list = RefreshIndicator(
+      list = AppRefreshView.list(
         onRefresh: () async {
           refreshFriends(container);
           await ref.read(friendsProvider.future).then<void>((_) {}, onError: (_) {});
         },
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: AppSpace.s32),
-          children: [
-            if (requests.received.isNotEmpty) ...[
-              _Heading('받은 요청 ${requests.received.length}'),
-              for (final one in requests.received)
-                StudentRow(
-                  avatar: one.avatar,
-                  name: one.name,
-                  about: one.about,
-                  trailing: [
-                    AppButton(
-                      label: '거절하기',
-                      neutral: true,
-                      compact: true,
-                      onPressed: () => _change(context, () => repository.remove(one.memberId), '요청을 거절했어요'),
-                    ),
-                    AppButton(
-                      label: '받기',
-                      compact: true,
-                      onPressed: () =>
-                          _change(context, () => repository.accept(one.memberId), '${one.name} 님과 친구가 됐어요'),
-                    ),
-                  ],
-                ),
-              const SizedBox(height: AppSpace.s12),
-              const SectionGap(),
-            ],
-            _Heading('친구 ${friends.length}'),
-            if (friends.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
-                child: Text('요청을 받으면 친구가 여기에 보여요.', style: Theme.of(context).textTheme.bodyMedium),
-              ),
-            for (final one in friends)
+        padding: const EdgeInsets.only(bottom: AppSpace.s32),
+        children: [
+          if (requests.received.isNotEmpty) ...[
+            _Heading('받은 요청 ${requests.received.length}'),
+            for (final one in requests.received)
               StudentRow(
                 avatar: one.avatar,
                 name: one.name,
                 about: one.about,
-                onTap: () => _more(context, ref, one),
                 trailing: [
-                  IconButton(
-                    tooltip: '${one.name} 님과 대화하기',
-                    onPressed: () => _chat(context, ref, one),
-                    icon: LineIcon(chatIconPath, color: context.colors.fgMuted),
+                  AppButton(
+                    label: '거절하기',
+                    neutral: true,
+                    compact: true,
+                    onPressed: () => _change(context, () => repository.remove(one.memberId), '요청을 거절했어요'),
+                  ),
+                  AppButton(
+                    label: '받기',
+                    compact: true,
+                    onPressed: () => _change(context, () => repository.accept(one.memberId), '${one.name} 님과 친구가 됐어요'),
                   ),
                 ],
               ),
-            if (requests.sent.isNotEmpty) ...[
-              const SizedBox(height: AppSpace.s12),
-              const SectionGap(),
-              _Heading('보낸 요청 ${requests.sent.length}'),
-              for (final one in requests.sent)
-                StudentRow(
-                  avatar: one.avatar,
-                  name: one.name,
-                  about: one.about,
-                  trailing: [
-                    AppButton(
-                      label: '요청 거두기',
-                      neutral: true,
-                      compact: true,
-                      onPressed: () => _change(context, () => repository.remove(one.memberId), '요청을 거뒀어요'),
-                    ),
-                  ],
-                ),
-            ],
+            const SizedBox(height: AppSpace.s12),
+            const SectionGap(),
           ],
-        ),
+          _Heading('친구 ${friends.length}'),
+          if (friends.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s8),
+              child: Text('요청을 받으면 친구가 여기에 보여요.', style: Theme.of(context).textTheme.bodyMedium),
+            ),
+          for (final one in friends)
+            StudentRow(
+              avatar: one.avatar,
+              name: one.name,
+              about: one.about,
+              onTap: () => _more(context, ref, one),
+              trailing: [
+                IconButton(
+                  tooltip: '${one.name} 님과 대화하기',
+                  onPressed: () => _chat(context, ref, one),
+                  icon: LineIcon(chatIconPath, color: context.colors.fgMuted),
+                ),
+              ],
+            ),
+          if (requests.sent.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.s12),
+            const SectionGap(),
+            _Heading('보낸 요청 ${requests.sent.length}'),
+            for (final one in requests.sent)
+              StudentRow(
+                avatar: one.avatar,
+                name: one.name,
+                about: one.about,
+                trailing: [
+                  AppButton(
+                    label: '요청 거두기',
+                    neutral: true,
+                    compact: true,
+                    onPressed: () => _change(context, () => repository.remove(one.memberId), '요청을 거뒀어요'),
+                  ),
+                ],
+              ),
+          ],
+        ],
       );
     }
     return BackScaffold(
