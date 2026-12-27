@@ -12,7 +12,6 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
-import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
@@ -25,16 +24,18 @@ import '../../../game/presentation/widgets/game_card.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
+import '../chat_icons.dart';
 import '../chat_labels.dart';
+import '../chat_sizes.dart';
 import '../providers/chat_room_provider.dart';
+import 'bubble_shape.dart';
 import 'chat_face.dart';
+import 'chat_menu.dart';
 import 'message_quote.dart';
 import 'swipe_to_reply.dart';
 
 const _alertPath = 'M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1';
-const documentPath = 'M7 3.500h7l4.500 4.500V20.500H7ZM14 3.500V8h4.500M10 12.500h5.500M10 16h5.500';
-const _faceSize = 36.0;
-const _photoSize = 148.0;
+const documentPath = 'M7 3.5h7l4.5 4.5V20.5H7ZM14 3.5V8h4.5M10 12.5h5.5M10 16h5.5';
 
 /// 대화의 한 줄. 앞뒤 메시지에 따라 날짜, 이름, 시각을 붙인다.
 class MessageLine extends StatelessWidget {
@@ -63,7 +64,9 @@ class MessageLine extends StatelessWidget {
 
   /// 아직 읽지 않은 사람 수.
   final int unread;
-  final VoidCallback onHold;
+
+  /// 길게 눌렀다. 누른 줄의 자리를 준다.
+  final ValueChanged<Rect> onHold;
 
   /// 더 보낼 수 없는 방이면 null이다.
   final VoidCallback? onReply;
@@ -85,9 +88,10 @@ class MessageLine extends StatelessWidget {
     final before = this.before, after = this.after;
     final isNewDay = before == null || chatDayText(before.createdAt) != chatDayText(message.createdAt);
     final starts = isNewDay || !_isJoined(before, message);
-    final isTimed =
-        after == null || !_isJoined(message, after) || clockText(message.createdAt) != clockText(after.createdAt);
-    final line = message.isNote ? _Note(message.content) : _found(_message(context, starts: starts, isTimed: isTimed));
+    final isTimed = after == null || !_isJoined(message, after);
+    final line = message.isNote
+        ? _Note(noteText(room, message))
+        : _found(_message(context, starts: starts, isTimed: isTimed));
     return isNewDay
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,7 +114,7 @@ class MessageLine extends StatelessWidget {
       child: Semantics(
         label: _mine
             ? '내가 보낸 메시지'
-            : room.isGroup && starts
+            : starts
             ? null
             : shortName(message.sender),
         customSemanticsActions: {
@@ -124,11 +128,8 @@ class MessageLine extends StatelessWidget {
         child: SwipeToReply(
           mine: _mine,
           onReply: onReply,
-          child: GestureDetector(
-            onLongPress: () {
-              AppHaptics.select();
-              onHold();
-            },
+          child: HoldSpot(
+            onHold: onHold,
             child: _Bubbles(
               message: message,
               room: room,
@@ -151,13 +152,13 @@ class MessageLine extends StatelessWidget {
 
   Widget _found(Widget line) => found == null ? line : _Found(key: ValueKey(found), child: line);
 
-  /// 한 사람이 같은 날 이어서 한 말인지.
+  /// 한 사람이 같은 분에 이어서 한 말인지. 분이 바뀌면 얼굴과 이름이 다시 나온다.
   static bool _isJoined(ChatMessage a, ChatMessage b) =>
       !a.isNote &&
       !b.isNote &&
       a.senderId == b.senderId &&
       a.sender == b.sender &&
-      chatDayText(a.createdAt) == chatDayText(b.createdAt);
+      seoulTime(a.createdAt) == seoulTime(b.createdAt);
 }
 
 /// 답장에서 옮겨 온 메시지를 잠깐 색으로 짚어 준다.
@@ -180,7 +181,7 @@ class _Found extends StatelessWidget {
   }
 }
 
-/// 날짜와 들어오고 나간 안내. 가운데에 작게 적는다.
+/// 날짜와 들어오고 나간 안내. 가운데의 알약에 작게 적는다.
 class _Note extends StatelessWidget {
   const _Note(this.text, {this.isDay = false});
 
@@ -189,13 +190,29 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s10),
-    child: Text(
-      keepWords(text),
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: isDay ? context.colors.fgSubtle : context.colors.fgMuted,
-        fontWeight: isDay ? AppFont.semibold : null,
+    padding: const EdgeInsets.fromLTRB(ChatSize.side, ChatSize.startGap, ChatSize.side, 0),
+    child: Center(
+      child: Container(
+        padding: ChatSize.pillPadding,
+        decoration: BoxDecoration(
+          color: context.colors.bgNeutralWeak,
+          borderRadius: BorderRadius.circular(ChatSize.pillRadius),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpace.s4,
+          children: [
+            if (isDay) LineIcon(calendarPath, size: 14, color: context.colors.fgMuted),
+            Flexible(
+              child: Text(
+                keepWords(text),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(fontSize: ChatSize.pillFont, height: 16 / 12, color: context.colors.fgMuted),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -237,7 +254,7 @@ class _Bubbles extends StatelessWidget {
       final reply? => _BubbleQuote(reply: reply, room: room, onGo: onGo),
       null => null,
     };
-    final small = textTheme.labelSmall?.copyWith(fontSize: AppFont.s12, color: context.colors.fgSubtle);
+    final small = textTheme.labelSmall?.copyWith(fontSize: ChatSize.meta, height: 1.25, color: context.colors.fgSubtle);
     final side = unread > 0 || isTimed
         ? Column(
             mainAxisSize: MainAxisSize.min,
@@ -249,18 +266,13 @@ class _Bubbles extends StatelessWidget {
                   semanticsLabel: '$unread명이 아직 안 읽었어요',
                   style: small?.copyWith(color: context.colors.fgBrand, fontWeight: AppFont.bold),
                 ),
-              if (isTimed) Text(clockText(message.createdAt), style: small),
+              if (isTimed) Text(chatClockText(message.createdAt), style: small),
             ],
           )
         : null;
     final photos = message.photos.isEmpty
         ? null
-        : Wrap(
-            spacing: AppSpace.s4,
-            runSpacing: AppSpace.s4,
-            alignment: mine ? WrapAlignment.end : WrapAlignment.start,
-            children: [for (final photo in message.photos) _Photo(message: message, photo: photo)],
-          );
+        : _PhotoGrid([for (final photo in message.photos) _Photo(message: message, photo: photo)]);
     // 미니게임은 카드로 보인다. text에는 같은 내용이 글로 있다
     final text = message.game == null ? message.text : '';
     final parts = [
@@ -269,35 +281,36 @@ class _Bubbles extends StatelessWidget {
       if (message.game case final game?) GameCard(game, onEnter: onGame),
       if (message.emoticon case final emoticon?) _Emoticon(emoticon, onTap: onEmoticon),
       ?photos,
-      if (text.isNotEmpty) _Bubble(text, mine: mine, quote: quote),
-      for (final document in message.documents) _Document(message: message, document: document, mine: mine),
+      // 꼬리는 처음 한 말이 글일 때만 붙는다
+      if (text.isNotEmpty) _Bubble(text, mine: mine, quote: quote, hasTail: starts && message.photos.isEmpty),
+      for (final document in message.documents) _Document(message: message, document: document),
     ];
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpace.s20, starts ? AppSpace.s10 : AppSpace.s4, AppSpace.s20, 0),
+      padding: EdgeInsets.fromLTRB(ChatSize.side, starts ? ChatSize.startGap : ChatSize.joinedGap, ChatSize.side, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpace.s8,
+        spacing: ChatSize.faceGap,
         children: [
           if (!mine)
             SizedBox(
-              width: _faceSize,
+              width: ChatSize.face,
               child: starts
                   ? GestureDetector(
                       excludeFromSemantics: true,
                       onTap: onProfile,
-                      child: SenderFace(name: message.sender, avatar: message.avatar, size: _faceSize),
+                      child: SenderFace(name: message.sender, avatar: message.avatar, size: ChatSize.face),
                     )
                   : null,
             ),
           Expanded(
             child: Column(
               crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-              spacing: AppSpace.s4,
+              spacing: ChatSize.joinedGap,
               children: [
-                if (room.isGroup && !mine && starts)
+                if (!mine && starts)
                   Text.rich(
                     TextSpan(
-                      text: message.sender,
+                      text: senderName(room, message.sender),
                       children: [
                         if (badge != null)
                           TextSpan(
@@ -306,7 +319,11 @@ class _Bubbles extends StatelessWidget {
                           ),
                       ],
                     ),
-                    style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
+                    style: textTheme.labelSmall?.copyWith(
+                      fontSize: ChatSize.name,
+                      height: 1.5,
+                      color: context.colors.fgMuted,
+                    ),
                   ),
                 // 안 읽은 수와 시각은 마지막 것에만 붙인다
                 for (final (index, part) in parts.indexed)
@@ -332,23 +349,12 @@ class _WithSide extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
     crossAxisAlignment: CrossAxisAlignment.end,
-    spacing: AppSpace.s6,
+    spacing: ChatSize.metaGap,
     children: [
       if (mine) ?side,
       Flexible(child: child),
       if (!mine) ?side,
     ],
-  );
-}
-
-/// 보낸 쪽의 아래 모서리만 뾰족하다.
-BorderRadius _bubbleShape({required bool mine}) {
-  const round = Radius.circular(AppRadius.bubble), tail = Radius.circular(AppRadius.r2);
-  return BorderRadius.only(
-    topLeft: round,
-    topRight: round,
-    bottomLeft: mine ? round : tail,
-    bottomRight: mine ? tail : round,
   );
 }
 
@@ -369,14 +375,16 @@ class _BubbleQuote extends StatelessWidget {
   );
 }
 
-/// 글 말풍선. 우리 약속의 초대 링크와 미니게임 방의 링크만 눌러서 열 수 있다. [quote]는 답장한 메시지이고, 사진이나 파일로 한 답장이면 글이 비어 있다.
+/// 글 말풍선. 주소는 눌러서 열 수 있다. [quote]는 답장한 메시지이고, 사진이나 파일로 한 답장이면 글이 비어 있다.
 class _Bubble extends StatefulWidget {
   // 목록에서 자리가 밀려도 다른 글의 링크를 물려받지 않게 글로 구별한다
-  _Bubble(this.text, {required this.mine, this.quote, this.failed = false}) : super(key: ValueKey(text));
+  _Bubble(this.text, {required this.mine, this.quote, this.hasTail = false, this.failed = false})
+    : super(key: ValueKey(text));
 
   final String text;
   final bool mine;
   final Widget? quote;
+  final bool hasTail;
   final bool failed;
 
   @override
@@ -385,11 +393,11 @@ class _Bubble extends StatefulWidget {
 
 class _BubbleState extends State<_Bubble> {
   late final _parts = [
-    for (final (:text, :path) in splitInvites(widget.text))
-      (text: text, tap: path == null ? null : (TapGestureRecognizer()..onTap = () => _open(path))),
+    for (final (:text, :isUrl) in splitUrls(widget.text))
+      (text: text, tap: isUrl ? (TapGestureRecognizer()..onTap = () => _open(text)) : null),
   ];
 
-  void _open(String path) => openLink(context, path);
+  void _open(String url) => openLink(context, url);
 
   @override
   void dispose() {
@@ -409,7 +417,7 @@ class _BubbleState extends State<_Bubble> {
         children: [
           for (final (:text, :tap) in _parts)
             tap == null
-                ? TextSpan(text: keepWords(text))
+                ? TextSpan(text: text)
                 : TextSpan(
                     text: text,
                     recognizer: tap,
@@ -419,14 +427,15 @@ class _BubbleState extends State<_Bubble> {
       ),
     );
     final quote = widget.quote;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s8),
-      decoration: BoxDecoration(
-        color: failed ? colors.bgBrandWeak : (mine ? colors.fgBrand : colors.bgNeutralWeak),
-        borderRadius: _bubbleShape(mine: mine),
-      ),
+    final bubble = Padding(
+      padding: ChatSize.bubblePadding,
       child: DefaultTextStyle.merge(
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular, color: color),
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          fontSize: ChatSize.bubbleFont,
+          height: ChatSize.bubbleLine,
+          fontWeight: AppFont.regular,
+          color: color,
+        ),
         child: quote == null
             ? text
             : widget.text.isEmpty
@@ -437,11 +446,24 @@ class _BubbleState extends State<_Bubble> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     quote,
-                    Divider(height: AppSpace.s16, color: color.withValues(alpha: .24)),
+                    Divider(height: AppSpace.s12, color: color.withValues(alpha: .24)),
                     text,
                   ],
                 ),
               ),
+      ),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * (mine ? ChatSize.myMost : ChatSize.theirMost),
+      ),
+      child: CustomPaint(
+        painter: BubbleShape(
+          color: failed ? colors.bgBrandWeak : (mine ? colors.fgBrand : colors.bgNeutralWeak),
+          mine: mine,
+          hasTail: widget.hasTail,
+        ),
+        child: bubble,
       ),
     );
   }
@@ -449,11 +471,10 @@ class _BubbleState extends State<_Bubble> {
 
 /// 받은 문서. 누르면 받아서 저장할 곳을 고른다.
 class _Document extends ConsumerStatefulWidget {
-  const _Document({required this.message, required this.document, required this.mine});
+  const _Document({required this.message, required this.document});
 
   final ChatMessage message;
   final ChatDocument document;
-  final bool mine;
 
   @override
   ConsumerState<_Document> createState() => _DocumentState();
@@ -478,49 +499,82 @@ class _DocumentState extends ConsumerState<_Document> {
   Widget build(BuildContext context) => _DocumentFrame(
     name: widget.document.name,
     detail: _busy ? '받고 있어요' : '${sizeLabel(widget.document.sizeBytes)} · 눌러서 받기',
-    mine: widget.mine,
     onTap: _busy ? null : _save,
   );
 }
 
 class _DocumentFrame extends StatelessWidget {
-  const _DocumentFrame({required this.name, required this.detail, required this.mine, this.onTap});
+  const _DocumentFrame({required this.name, required this.detail, this.onTap});
 
   final String name;
   final String detail;
-  final bool mine;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final shape = _bubbleShape(mine: mine);
-    return Material(
-      shape: RoundedRectangleBorder(
-        borderRadius: shape,
-        side: BorderSide(color: context.colors.strokeWeak),
-      ),
-      child: InkWell(
-        borderRadius: shape,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: AppSpace.s10,
-            children: [
-              const LineIcon(documentPath),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, style: textTheme.bodyLarge),
-                    Text(keepWords(detail), style: textTheme.bodyMedium),
-                  ],
+    final radius = BorderRadius.circular(ChatSize.bubbleRadius);
+    return SizedBox(
+      width: ChatSize.document,
+      child: Material(
+        color: context.colors.bgNeutralWeak,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s12),
+            child: Row(
+              spacing: AppSpace.s10,
+              children: [
+                const LineIcon(documentPath),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s14, height: 1.3),
+                      ),
+                      Text(keepWords(detail), style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s12)),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 사진 묶음. 여러 장이면 한 칸에 격자로 붙인다: 2장과 3장은 한 줄, 4장은 둘씩, 5장은 위 두 장과 아래 세 장이다.
+class _PhotoGrid extends StatelessWidget {
+  const _PhotoGrid(this.photos);
+
+  final List<Widget> photos;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = photos.length > 3 ? 2 : photos.length;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: ChatSize.photo),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(ChatSize.bubbleRadius),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: ChatSize.photoGap,
+          children: [
+            for (final row in [photos.take(first), photos.skip(first)])
+              if (row.isNotEmpty)
+                Row(
+                  spacing: ChatSize.photoGap,
+                  children: [for (final photo in row) Expanded(child: AspectRatio(aspectRatio: 1, child: photo))],
+                ),
+          ],
         ),
       ),
     );
@@ -563,7 +617,7 @@ Widget _image(BuildContext context, Uint8List bytes) => Image.memory(
   bytes,
   fit: BoxFit.cover,
   // 원본 크기로 풀면 대화에서 메모리를 많이 쓴다
-  cacheWidth: (_photoSize * MediaQuery.devicePixelRatioOf(context)).round(),
+  cacheWidth: (ChatSize.photo * MediaQuery.devicePixelRatioOf(context)).round(),
   gaplessPlayback: true,
   excludeFromSemantics: true,
   errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -575,10 +629,7 @@ class _PhotoFrame extends StatelessWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(AppRadius.bubble),
-    child: Container(width: _photoSize, height: _photoSize, color: context.colors.bgNeutralWeak, child: child),
-  );
+  Widget build(BuildContext context) => Container(color: context.colors.bgNeutralWeak, child: child);
 }
 
 /// 말풍선 없이 크게 보이는 이모티콘. 누르면 그 묶음이 열린다.
@@ -631,10 +682,10 @@ class OutgoingLine extends StatelessWidget {
     final OutgoingMessage(:content, :photos, :documents, :reply, :emoticon, :failed) = message;
     final quote = reply == null ? null : _BubbleQuote(reply: reply, room: room, onGo: () => onGo(reply));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s10, AppSpace.s20, 0),
+      padding: const EdgeInsets.fromLTRB(ChatSize.side, ChatSize.startGap, ChatSize.side, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
-        spacing: AppSpace.s4,
+        spacing: ChatSize.joinedGap,
         children: [
           Semantics(
             label: failed ? null : '보내고 있어요',
@@ -642,21 +693,16 @@ class OutgoingLine extends StatelessWidget {
               opacity: failed ? 1 : .6,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: AppSpace.s4,
+                spacing: ChatSize.joinedGap,
                 children: [
                   if (content.isEmpty && quote != null) _Bubble('', mine: true, quote: quote, failed: failed),
                   if (emoticon != null)
                     EmoticonImage(emoticon.url, size: emoticonMessageSize, label: '${emoticon.name} 이모티콘'),
                   if (photos.isNotEmpty)
-                    Wrap(
-                      spacing: AppSpace.s4,
-                      runSpacing: AppSpace.s4,
-                      alignment: WrapAlignment.end,
-                      children: [for (final photo in photos) _PhotoFrame(child: _image(context, photo.bytes))],
-                    ),
-                  if (content.isNotEmpty) _Bubble(content, mine: true, quote: quote, failed: failed),
+                    _PhotoGrid([for (final photo in photos) _PhotoFrame(child: _image(context, photo.bytes))]),
+                  if (content.isNotEmpty) _Bubble(content, mine: true, quote: quote, hasTail: true, failed: failed),
                   for (final document in documents)
-                    _DocumentFrame(name: document.name, detail: sizeLabel(document.bytes.length), mine: true),
+                    _DocumentFrame(name: document.name, detail: sizeLabel(document.bytes.length)),
                 ],
               ),
             ),

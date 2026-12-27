@@ -73,6 +73,30 @@ class ChatRoomsNotifier extends AsyncNotifier<List<ChatRoom>> implements ChatLis
     // 늦게 온 앞의 답은 버린다
     if (ref.mounted && mine == _latest) state = AsyncData(rooms);
   }
+
+  Future<void> setMuted(ChatRoom room, {required bool muted}) async {
+    await ref.read(chatRepositoryProvider).setMuted(room.id, muted: muted);
+    if (ref.mounted) refreshChatRooms(ref, from: this);
+  }
+
+  Future<void> leave(ChatRoom room) async {
+    await ref.read(chatRepositoryProvider).leave(room.id);
+    if (ref.mounted) refreshChatRooms(ref, from: this);
+  }
+}
+
+/// 방이 바뀐 뒤 열려 있는 목록과 본체 머리줄의 점을 다시 받는다.
+/// 목록이 부르면 자신을 [from]으로 준다. 자기 ref로 자신을 읽을 수 없다.
+void refreshChatRooms(Ref ref, {ChatRoomsNotifier? from}) {
+  for (final domain in [null, ...ChatDomain.values]) {
+    final rooms = chatRoomsProvider(domain);
+    if (from != null && from._domain == domain) {
+      from.refresh().ignore();
+    } else if (ref.exists(rooms)) {
+      ref.read(rooms.notifier).refresh().ignore();
+    }
+  }
+  ref.invalidate(hasUnreadChatProvider);
 }
 
 /// 본체 머리줄의 점. 탭을 보는 내내 실시간 연결을 잡지 않게, 화면으로 돌아오거나 푸시가 왔을 때만 다시 받는다.
