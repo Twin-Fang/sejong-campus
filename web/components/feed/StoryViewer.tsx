@@ -78,7 +78,7 @@ function Viewers({ id, official, onToggle }: { id: string; official: boolean; on
       <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => toggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} size={28} />)}</span>{value.length}명이 봤어요</button>
       {open ? (
         <Sheet className={s.viewerSheet} title={`${value.length}명이 봤어요`} desc={official ? "본 사람은 운영자에게만 보여요." : "본 사람은 나만 볼 수 있어요."} onClose={() => toggle(false)}>
-          <ul className={s.viewerList}>{value.map(({ member, viewedAt, liked }) => <li key={member.memberId}><i><Avatar code={member.avatar} size={40} />{liked ? <b role="img" aria-label="좋아요를 눌렀어요"><Glyph name="heart" size={12} /></b> : null}</i><span>{member.name}<small>{member.major}</small></span><small>{ago(viewedAt)}</small></li>)}</ul>
+          <ul className={s.viewerList}>{value.map(({ member, viewedAt, liked }) => <li key={member.memberId}><i><Face author={member} size={40} />{liked ? <b role="img" aria-label="좋아요를 눌렀어요"><Glyph name="heart" size={12} /></b> : null}</i><span>{member.name}<small>{member.major}</small></span><small>{ago(viewedAt)}</small></li>)}</ul>
         </Sheet>
       ) : null}
     </>

@@ -284,7 +284,8 @@ p.viewers { font-weight: 400; cursor: default; }
 .viewerList { max-height: 50dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .viewerList li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); font-size: var(--font-16); line-height: 24px; font-weight: 600; }
 .viewerList i { position: relative; display: flex; }
-.viewerList li i > b { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--seed-color-bg-layer-default); color: #ff3040; }
+.viewerList li i > b { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--seed-color-bg-layer-default); }
+.viewerList li i > b > svg { color: #ff3040; }
 .viewerList i path { fill: currentColor; }
 .viewerList span { flex: 1; min-width: 0; }
 .viewerList li > small { font-weight: 400; }
