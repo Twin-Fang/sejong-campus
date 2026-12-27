@@ -141,7 +141,7 @@ List<ChatReactor> chatReactorsFromJson(List<dynamic> json) => [
 // 공감이 생기기 전 버전의 서버는 주지 않는다
 ChatReactions _reactionsFromJson(Map<String, dynamic> json) => ChatReactions({
   for (final row in (json['reactions'] as List? ?? const []).cast<Map<String, dynamic>>())
-    if (ChatReactionType.of(row['type']) case final type?) type: row['count'] as int,
+    ?ChatReactionType.of(row['type']): row['count'] as int,
 }, ChatReactionType.of(json['myReaction']));
 
 /// 서버의 ChatMessagesResponse.

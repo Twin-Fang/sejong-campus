@@ -115,42 +115,41 @@ class MessageReactions extends StatelessWidget {
     final ChatReactions(:counts, :mine) = reactions;
     final isMyMessage = message.senderId == room.myParticipantId;
     final isShown = counts.isNotEmpty && !message.isNote;
-    // 달리고 사라질 때 아래의 말이 갑자기 밀리지 않게 한다
-    return AnimatedSize(
-      duration: AppMotion.of(context, AppMotion.fast),
-      curve: AppMotion.enter,
-      alignment: Alignment.topCenter,
-      child: !isShown
-          ? const SizedBox(width: double.infinity)
-          : Padding(
-              padding: EdgeInsets.fromLTRB(
-                isMyMessage ? ChatSize.side : ChatSize.side + ChatSize.face + ChatSize.faceGap,
-                ChatSize.reactionGap,
-                ChatSize.side,
-                0,
-              ),
-              child: Wrap(
-                alignment: isMyMessage ? WrapAlignment.end : WrapAlignment.start,
-                spacing: ChatSize.reactionGap,
-                runSpacing: ChatSize.reactionGap,
-                children: [
-                  for (final MapEntry(key: type, value: count) in counts.entries)
-                    _Pill(
-                      key: ValueKey(type),
-                      type: type,
-                      count: count,
-                      isMine: type == mine,
-                      onTap: type == mine
-                          ? () => onReact(null)
-                          : canReact
-                          ? () => onReact(type)
-                          : null,
-                      onHold: () => _showReactors(context),
-                    ),
-                ],
-              ),
+    final duration = AppMotion.of(context, AppMotion.fast);
+    final pills = !isShown
+        ? const SizedBox(width: double.infinity)
+        : Padding(
+            padding: EdgeInsets.fromLTRB(
+              isMyMessage ? ChatSize.side : ChatSize.side + ChatSize.face + ChatSize.faceGap,
+              ChatSize.reactionGap,
+              ChatSize.side,
+              0,
             ),
-    );
+            child: Wrap(
+              alignment: isMyMessage ? WrapAlignment.end : WrapAlignment.start,
+              spacing: ChatSize.reactionGap,
+              runSpacing: ChatSize.reactionGap,
+              children: [
+                for (final MapEntry(key: type, value: count) in counts.entries)
+                  _Pill(
+                    key: ValueKey(type),
+                    type: type,
+                    count: count,
+                    isMine: type == mine,
+                    onTap: type == mine
+                        ? () => onReact(null)
+                        : canReact
+                        ? () => onReact(type)
+                        : null,
+                    onHold: () => _showReactors(context),
+                  ),
+              ],
+            ),
+          );
+    // 길이가 0이면 AnimatedSize가 배치하는 중에 다시 배치하려다 오류를 낸다
+    if (duration == Duration.zero) return pills;
+    // 달리고 사라질 때 아래의 말이 갑자기 밀리지 않게 한다
+    return AnimatedSize(duration: duration, curve: AppMotion.enter, alignment: Alignment.topCenter, child: pills);
   }
 }
 
