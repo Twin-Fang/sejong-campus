@@ -142,8 +142,26 @@ public class CommunityPostRepository {
         .list();
   }
 
+  public Page<PostSummaryResponse> findScraps(UUID viewerId, Pageable pageable) {
+    String scraps = "JOIN community_post_scrap s ON s.post_id = p.id AND s.member_id = :viewerId WHERE " + CommunityVisibility.POST;
+    List<PostSummaryResponse> posts = jdbcClient.sql(SELECT_POST + scraps + " ORDER BY s.created_at DESC, p.id LIMIT :limit OFFSET :offset")
+        .param("viewerId", viewerId)
+        .param("limit", pageable.getPageSize())
+        .param("offset", pageable.getOffset())
+        .query((rs, row) -> toSummary(rs))
+        .list();
+    long total = jdbcClient.sql("SELECT count(*) FROM community_post p " + scraps)
+        .param("viewerId", viewerId)
+        .query(Long.class)
+        .single();
+    return new PageImpl<>(posts, pageable, total);
+  }
+
   public Optional<PostDetailResponse> findPost(UUID postId, UUID viewerId) {
-    return jdbcClient.sql(SELECT_POST + "WHERE p.id = :postId AND " + CommunityVisibility.POST)
+    return jdbcClient.sql("""
+            SELECT d.*, (SELECT count(*) FROM community_post_scrap s WHERE s.post_id = d.id) AS scrap_count,
+              EXISTS (SELECT 1 FROM community_post_scrap s WHERE s.post_id = d.id AND s.member_id = :viewerId) AS scrapped
+            FROM (""" + SELECT_POST + "WHERE p.id = :postId AND " + CommunityVisibility.POST + ") d")
         .param("postId", postId)
         .param("viewerId", viewerId)
         .query((rs, row) -> new PostDetailResponse(
@@ -151,7 +169,7 @@ public class CommunityPostRepository {
             rs.getString("title"), rs.getString("content"), author(rs), display(rs),
             viewerId.equals(rs.getObject("member_id", UUID.class)), isLiked(postId, viewerId),
             rs.getInt("like_count"), rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(),
-            rs.getObject("author_profile_id", UUID.class), List.of()))
+            rs.getObject("author_profile_id", UUID.class), List.of(), rs.getBoolean("scrapped"), rs.getInt("scrap_count")))
         .optional();
   }
 
@@ -205,6 +223,29 @@ public class CommunityPostRepository {
 
   public void unlike(UUID postId, UUID memberId) {
     jdbcClient.sql("DELETE FROM community_post_like WHERE post_id = :postId AND member_id = :memberId")
+        .param("postId", postId)
+        .param("memberId", memberId)
+        .update();
+  }
+
+  // 장터와 같이 하기의 글이면 스크랩하지 않고 false를 돌려준다
+  public boolean scrap(UUID postId, UUID memberId) {
+    boolean scrappable = jdbcClient.sql("SELECT board_id NOT IN (:serviceBoardIds) FROM community_post WHERE id = :postId")
+        .param("serviceBoardIds", SERVICE_BOARD_IDS)
+        .param("postId", postId)
+        .query(Boolean.class)
+        .single();
+    if (scrappable) {
+      jdbcClient.sql("INSERT INTO community_post_scrap (post_id, member_id) VALUES (:postId, :memberId) ON CONFLICT DO NOTHING")
+          .param("postId", postId)
+          .param("memberId", memberId)
+          .update();
+    }
+    return scrappable;
+  }
+
+  public void unscrap(UUID postId, UUID memberId) {
+    jdbcClient.sql("DELETE FROM community_post_scrap WHERE post_id = :postId AND member_id = :memberId")
         .param("postId", postId)
         .param("memberId", memberId)
         .update();

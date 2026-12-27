@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.community.application.dto.response.CreatedRespo
 import com.twinfang.sejongcampus.coursereview.application.dto.request.CourseReviewRequest;
 import com.twinfang.sejongcampus.coursereview.application.dto.request.ReviewReportRequest;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseOverviewResponse;
+import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseRatingResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseReviewResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseSummaryResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.WritableCoursesResponse;
@@ -48,6 +49,16 @@ public class CourseReviewController {
   public PagedModel<CourseReviewResponse> getReviews(@AuthenticationPrincipal Jwt jwt, @RequestParam String courseNumber,
       @RequestParam String instructor, @RequestParam(defaultValue = "0") @Min(0) int page) {
     return new PagedModel<>(reviewService.getReviews(courseNumber, instructor, memberId(jwt), page));
+  }
+
+  @GetMapping("/summary")
+  public CourseRatingResponse getRating(@RequestParam String courseNumber, @RequestParam String instructor) {
+    return reviewService.getRating(courseNumber, instructor);
+  }
+
+  @GetMapping("/recent")
+  public PagedModel<CourseReviewResponse> getRecentReviews(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "0") @Min(0) int page) {
+    return new PagedModel<>(reviewService.getRecentReviews(memberId(jwt), page));
   }
 
   @GetMapping("/overview")

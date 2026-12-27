@@ -82,6 +82,17 @@ public class MarketService {
     return withImages(marketItemRepository.findJoined(memberId, PageRequest.of(page, size)));
   }
 
+  @Transactional(readOnly = true)
+  public Page<MarketItemSummaryResponse> getLiked(UUID memberId, int page, int size) {
+    return withImages(marketItemRepository.findLiked(memberId, PageRequest.of(page, size)));
+  }
+
+  @Transactional(readOnly = true)
+  public List<MarketItemSummaryResponse> getSimilarTo(UUID id, UUID memberId) {
+    findItem(id, memberId);
+    return withImages(new PageImpl<>(marketItemRepository.findSimilarTo(id, memberId))).getContent();
+  }
+
   private Page<MarketItemSummaryResponse> withImages(Page<MarketItemSummaryResponse> items) {
     Map<UUID, List<FileResponse>> images = fileService.findByTargets(FilePurpose.MARKET_IMAGE,
         items.stream().map(MarketItemSummaryResponse::id).toList());
