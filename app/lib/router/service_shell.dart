@@ -12,6 +12,7 @@ import '../core/theme/app_space.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/notice_toast.dart';
+import '../core/widgets/tab_scroll.dart';
 import '../features/chat/presentation/providers/chat_rooms_provider.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
 import 'app_menu.dart';
@@ -236,7 +237,10 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
                   ),
               ],
               currentIndex: _index,
-              onTap: _select,
+              onTap: (index) {
+                if (index == _index) scrollToTop(context, _scrolls[index]);
+                _select(index);
+              },
               onBack: () => Navigator.maybePop(context),
             )
           : AppTabBar(

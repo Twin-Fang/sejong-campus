@@ -82,7 +82,14 @@ export function TabBar() {
       ) : null}
       <div ref={cells} className={s.cells} data-in={service ? "" : undefined}>
         {tabs.map((t, i) => (
-          <Link key={t.href} href={t.href} className="hit" data-on={i === chosen ? "" : undefined} aria-current={i === chosen && current === t.href.split("?")[0] ? "page" : undefined} onClick={(e) => playHit(e.currentTarget)}>
+          <Link key={t.href} href={t.href} className="hit" data-on={i === chosen ? "" : undefined} aria-current={i === chosen && current === t.href.split("?")[0] ? "page" : undefined}
+            onClick={(e) => {
+              playHit(e.currentTarget);
+              // 보고 있는 화면의 칸을 다시 누르면 맨 위로 간다
+              if (i !== chosen || current !== t.href.split("?")[0]) return;
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+            }}>
             <TabIcon name={t.icon} on={i === chosen} />{t.label}<NewDot tab={t} />
           </Link>
         ))}

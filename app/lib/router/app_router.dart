@@ -12,6 +12,7 @@ import '../core/widgets/back_scaffold.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
+import '../core/widgets/tab_scroll.dart';
 import '../features/app_admin/presentation/admin_lock.dart';
 import '../features/app_admin/presentation/providers/admin_providers.dart';
 import '../features/auth/presentation/pages/login_page.dart';
@@ -309,7 +310,10 @@ StatefulShellBranch _tab(
         path: path,
         pageBuilder: (_, state) => NoTransitionPage(
           key: state.pageKey,
-          child: tabPage(session, page(state), guest: guest),
+          child: PrimaryScrollController(
+            controller: tabScroll(path),
+            child: tabPage(session, page(state), guest: guest),
+          ),
         ),
       ),
     ],

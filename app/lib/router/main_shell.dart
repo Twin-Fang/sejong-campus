@@ -11,6 +11,7 @@ import '../core/widgets/back_button.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/line_icon.dart';
 import '../core/widgets/notice_toast.dart';
+import '../core/widgets/tab_scroll.dart';
 import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
@@ -176,6 +177,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                 currentIndex: menu.index,
                 onTap: (index) {
                   AppHaptics.select();
+                  if (index == menu.index) scrollToTop(context, tabScroll(menu.tabs[index].path));
                   if (inCommunity) {
                     context.go(menu.tabs[index].path);
                   } else {
