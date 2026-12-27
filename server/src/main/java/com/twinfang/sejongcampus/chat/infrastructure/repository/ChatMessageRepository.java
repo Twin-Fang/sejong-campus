@@ -269,6 +269,6 @@ public class ChatMessageRepository {
         emoticonId == null ? null : SentEmoticonResponse.ofId(emoticonId),
         message && rs.getString("game") != null ? jsonMapper.readValue(rs.getString("game"), ChatGameResponse.class) : null,
         message && rs.getString("shared_type") != null
-            ? ChatShareResponse.ofId(ChatShareType.valueOf(rs.getString("shared_type")), rs.getObject("shared_id", UUID.class)) : null);
+            ? ChatShareResponse.ofId(ChatShareType.valueOf(rs.getString("shared_type")), rs.getObject("shared_id", UUID.class)) : null, List.of(), null);
   }
 }

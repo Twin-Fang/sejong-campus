@@ -13,10 +13,11 @@ public record AdminChatMessagesResponse(List<Message> messages, boolean hasMore)
   /** 보낸 학생이 탈퇴했거나 NOTICE면 memberId가 null이다. 세종캠퍼스 이름으로 보냈으면 adminName이 보낸 관리자다 */
   public record Message(UUID id, long seq, ChatMessageType type, UUID memberId, String studentId, String name, String content,
       boolean hidden, Instant createdAt, List<FileResponse> files, String adminName,
-      SentEmoticonResponse emoticon, AdminChatShareResponse shared) {
+      SentEmoticonResponse emoticon, AdminChatShareResponse shared, List<AdminChatReactionResponse> reactions) {
 
-    public Message with(List<FileResponse> files, SentEmoticonResponse emoticon, AdminChatShareResponse shared) {
-      return new Message(id, seq, type, memberId, studentId, name, content, hidden, createdAt, files, adminName, emoticon, shared);
+    public Message with(List<FileResponse> files, SentEmoticonResponse emoticon, AdminChatShareResponse shared,
+        List<AdminChatReactionResponse> reactions) {
+      return new Message(id, seq, type, memberId, studentId, name, content, hidden, createdAt, files, adminName, emoticon, shared, reactions);
     }
   }
 }

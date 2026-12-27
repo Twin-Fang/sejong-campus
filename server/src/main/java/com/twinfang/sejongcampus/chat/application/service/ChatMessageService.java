@@ -177,15 +177,8 @@ public class ChatMessageService {
 
   /** 나간 상대라도 글에서 다시 말을 걸었으면 이 메시지부터 볼 수 있게 들어온다. 친구 방에서는 친구일 때만 보낸다 */
   private void requireReachable(Participant sender, UUID memberId) {
-    Peer peer = roomRepository.findPeer(sender.id())
-        .filter(found -> !found.left() || (found.recalled() && roomService.isOpen(sender.kind(), sender.targetId(), memberId)))
-        .orElseThrow(() -> new CustomException(ErrorCode.CHAT_PEER_LEFT));
-    if (peer.blocked()) {
-      throw new CustomException(ErrorCode.CHAT_BLOCKED);
-    }
-    if (sender.kind() == ChatRoomKind.FRIEND_DIRECT && !roomService.isOpen(sender.kind(), sender.targetId(), memberId)) {
-      throw new CustomException(ErrorCode.FRIEND_ONLY);
-    }
+    Peer peer = roomService.requireSendable(sender, memberId, roomRepository.findPeer(sender.id())
+        .filter(found -> !found.left() || (found.recalled() && roomService.isOpen(sender.kind(), sender.targetId(), memberId))));
     if (peer.left()) {
       roomRepository.reenter(peer.id());
     }
