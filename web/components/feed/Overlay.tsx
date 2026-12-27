@@ -16,7 +16,7 @@ export function Overlay({ label, className, onClose, onAsk, children }: { label:
   }, []);
   const ask = () => (onAsk ? onAsk() : ref.current?.close());
   return (
-    <dialog ref={ref} tabIndex={-1} className={`${s.over} ${className}`} aria-label={label}
+    <dialog ref={ref} tabIndex={-1} className={`${s.over} ${s.tone} ${className}`} aria-label={label}
       onCancel={(e) => { if (onAsk && e.target === ref.current) { e.preventDefault(); onAsk(); } }}
       onClose={(e) => { if (e.target === ref.current && !ref.current.open && !left.current) { if (onAsk) { ref.current.showModal(); onAsk(); } else onClose(); } }}
       onClick={(e) => { if (e.target === ref.current) ask(); }}>

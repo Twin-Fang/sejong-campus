@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { Skeleton } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
-import { AuthorFace } from "@/components/official/Author";
 import { getStories } from "@/lib/api";
 import { settleStories, useChanges, useFresh } from "@/lib/feed";
 import { retryUpload, stopUpload, uploadAsMe, useUpload } from "@/lib/feedUpload";
 import { useMe } from "@/lib/me";
 import { authorLabel } from "@/lib/official";
 import s from "./feed.module.css";
+import { Face } from "./PostParts";
 
 export const NEW_STORY = "/community/upload?to=story";
 const load = () => getStories().then((groups) => { settleStories(groups); return groups; });
@@ -41,24 +42,40 @@ export function Stories() {
   const me = useMe(), upload = useUpload(), { liveStories } = useChanges(), { value, error, retry } = useFresh(load);
   const groups = liveStories(value ?? []), mine = groups.find((it) => it.mine && !it.author.official), sending = upload?.to === "story" && !upload.account && !upload.failed;
   const open = (e: React.MouseEvent<HTMLAnchorElement>) => e.currentTarget.focus({ preventScroll: true }); // Safari는 누른 링크에 초점을 주지 않아 닫은 뒤 돌아올 자리를 모른다
+  const list = useRef<HTMLUListElement>(null), [ends, setEnds] = useState({ left: false, right: false });
+  // 더 볼 것이 있는 쪽에만 화살표를 둔다
+  function look() {
+    const el = list.current;
+    if (el) setEnds({ left: el.scrollLeft > 1, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+  }
+  useEffect(() => {
+    const seen = new ResizeObserver(look), el = list.current;
+    if (el) [el, ...el.children].forEach((it) => seen.observe(it));
+    return () => seen.disconnect();
+  }, [groups.length]);
+  const slide = (way: number) => list.current?.scrollBy({ left: way * list.current.clientWidth * 0.8, behavior: "smooth" });
   return (
-    <section className={s.strip} data-strip aria-label="스토리">
+    <section className={`${s.strip} ${s.tone}`} data-strip aria-label="스토리">
       {error ? <SectionFailed className={s.stripFailed} message={`스토리를 불러오지 못했어요. ${error}`} onRetry={retry} /> : (
-        <ul>
+        <div>
+        <ul ref={list} onScroll={look}>
           <li>
             <Link href={mine ? `/community/stories/${me.id}` : NEW_STORY} scroll={false} onClick={open} aria-label={mine ? "내 스토리 보기" : "내 스토리 올리기"}>
-              <span className={s.ring} data-mine={mine ? undefined : ""} data-seen="" data-sending={sending || undefined}><Avatar code={me.avatar} size={40} />{mine || sending ? null : <i><Icon name="plus" size={14} /></i>}</span>내 스토리
+              <span className={`${s.ring} ${s.face}`} data-mine={mine ? undefined : ""} data-seen="" data-sending={sending || undefined}><Avatar code={me.avatar} size={50} />{mine || sending ? null : <i><Icon name="plus" size={12} /></i>}</span><span className={s.who}>내 스토리</span>
             </Link>
           </li>
-          {!value ? [0, 1, 2, 3].map((i) => <li key={i} inert><span><span className={s.ring}><Skeleton w="58px" h="58px" radius="full" /></span><Skeleton w="3em" /></span></li>) : null}
+          {!value ? [0, 1, 2, 3].map((i) => <li key={i} inert><span><span className={s.ring} data-mine=""><Skeleton w="74px" h="74px" radius="full" /></span><Skeleton w="3em" /></span></li>) : null}
           {groups.filter((it) => it !== mine).map(({ author, seen }) => (
             <li key={author.memberId}>
-              <Link href={`/community/stories/${author.memberId}`} scroll={false} onClick={open} aria-label={`${authorLabel(author)}의 ${seen ? "본" : "새"} 스토리`} data-seen={seen ? "" : undefined}>
-                <span className={s.ring} data-seen={seen ? "" : undefined} data-official={author.official ? "" : undefined}><AuthorFace author={author} size={author.official ? 58 : 40} /></span><span className={s.who}>{author.name}</span>
+              <Link href={`/community/stories/${author.memberId}`} scroll={false} onClick={open} aria-label={`${authorLabel(author)}의 ${seen ? "본" : "새"} 스토리`}>
+                <span className={s.ring} data-seen={seen ? "" : undefined}><Face author={author} size={74} /></span><span className={s.who}>{author.name}</span>
               </Link>
             </li>
           ))}
         </ul>
+        {ends.left ? <button type="button" className={`${s.slide} ${s.left}`} aria-label="앞의 스토리 보기" onClick={() => slide(-1)}><Icon name="next" /></button> : null}
+        {ends.right ? <button type="button" className={s.slide} aria-label="다음 스토리 보기" onClick={() => slide(1)}><Icon name="next" /></button> : null}
+        </div>
       )}
       <UploadCard />
     </section>
