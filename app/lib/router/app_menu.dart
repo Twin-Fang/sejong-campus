@@ -4,10 +4,10 @@ import '../features/community/presentation/community_tab.dart';
 
 /// 하단 탭의 화면들. 라우터의 갈래와 같은 순서이고, 오른쪽에 질문 단추가 따로 놓인다.
 const places = [
-  (path: '/', label: '홈', icon: 'assets/icons/home.svg'),
-  (path: '/study', label: '수업', icon: 'assets/icons/timetable.svg'),
-  (path: '/community', label: '커뮤니티', icon: 'assets/icons/community.svg'),
-  (path: '/me', label: '내 정보', icon: 'assets/icons/person.svg'),
+  (path: '/', label: '홈', icon: 'assets/icons/tab_home.svg'),
+  (path: '/study', label: '수업', icon: 'assets/icons/tab_study.svg'),
+  (path: '/community', label: '커뮤니티', icon: 'assets/icons/tab_community.svg'),
+  (path: '/me', label: '내 정보', icon: 'assets/icons/tab_person.svg'),
 ];
 
 /// 본체와 커뮤니티로 옮겨 갈 때 알리는 이름과 그림.

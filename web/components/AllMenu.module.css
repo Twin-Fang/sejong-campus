@@ -28,7 +28,7 @@
 .menu h3 { margin: 0 0 10px; font-size: var(--font-14); line-height: 20px; font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
 .menu ul { margin: 0; padding: 0; list-style: none; }
 .groups a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; font-size: var(--font-17); font-weight: 600; color: inherit; text-decoration: none; }
-.groups a > svg { flex: none; }
+.groups a > img { flex: none; }
 .groups a > span { min-width: 0; }
 .groups small { display: block; font-size: var(--font-14); line-height: 20px; font-weight: 500; color: var(--seed-color-fg-neutral-muted); word-break: keep-all; }
 .none { display: grid; justify-items: center; gap: 8px; padding: 32px 0; text-align: center; word-break: keep-all; }

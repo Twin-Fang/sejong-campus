@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_haptics.dart';
+import '../theme/app_size.dart';
 import '../theme/app_space.dart';
 import 'app_svg.dart';
 import 'line_icon.dart';
@@ -157,7 +158,8 @@ class _RowFrame extends StatelessWidget {
               if (icon case final icon?)
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpace.s4),
-                  child: AppSvg(icon, height: 24),
+                  // 색 아이콘은 선 아이콘보다 크게 그려야 모양이 보인다
+                  child: AppSvg(icon, height: icon.startsWith('assets/icons/menu/') ? AppSize.menuIcon : AppSize.rowIcon),
                 ),
               Expanded(
                 child: Column(
