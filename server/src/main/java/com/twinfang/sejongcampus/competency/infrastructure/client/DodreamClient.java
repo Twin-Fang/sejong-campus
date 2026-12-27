@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.competency.infrastructure.client;
 
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.competency.core.Competency.Score;
 import java.time.Duration;
@@ -32,12 +33,13 @@ public class DodreamClient {
   private final RestClient restClient;
   private final JsonMapper jsonMapper;
 
-  public DodreamClient(JsonMapper jsonMapper) {
+  public DodreamClient(JsonMapper jsonMapper, SchoolGate schoolGate) {
     this.jsonMapper = jsonMapper;
     SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
     requestFactory.setConnectTimeout(CONNECT_TIMEOUT);
     requestFactory.setReadTimeout(READ_TIMEOUT);
-    this.restClient = RestClient.builder().baseUrl(BASE_URL).requestFactory(requestFactory).build();
+    this.restClient = RestClient.builder().baseUrl(BASE_URL).requestFactory(requestFactory)
+        .requestInterceptor(schoolGate.interceptor()).build();
   }
 
   public Competency getCompetency(String studentId, String password) {

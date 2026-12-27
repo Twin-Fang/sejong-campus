@@ -9,6 +9,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -117,7 +118,11 @@ class _EvaluationPageState extends ConsumerState<EvaluationPage> {
     }
     return PopScope(
       canPop: _sending == null,
-      child: BackScaffold(title: '학교 강의평가', onBack: _sending == null ? null : () {}, body: body),
+      child: BackScaffold(
+        title: '학교 강의평가',
+        onBack: _sending == null ? null : () {},
+        body: LeaveGuard(isChanged: () => _sending == null && _confirmed.isNotEmpty, child: body),
+      ),
     );
   }
 

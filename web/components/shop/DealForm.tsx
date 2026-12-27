@@ -8,7 +8,7 @@ import c from "@/components/community/community.module.css";
 import { Sheet } from "@/components/community/Sheet";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
-import { useAskLeave } from "@/components/meet/useAskLeave";
+import { useAskLeave } from "@/components/LeaveGuard";
 import { OfficialLogo } from "@/components/official/OfficialLogo";
 import { TextField } from "@/components/TextField";
 import { createAccountDeals, putAccountDeal, uploadAttachment, uploadedUrl, type OfficialProfile, type ShopArea, type ShopDeal, type ShopDealInput } from "@/lib/api";

@@ -13,7 +13,7 @@ import { useKept } from "@/lib/kept";
 import { DAY_MINUTES, dayText, seoulNow, SLOT_MINUTES, toMinute, toTime } from "@/lib/meet";
 import { toastError } from "@/lib/toast";
 import s from "./meet.module.css";
-import { useAskLeave } from "./useAskLeave";
+import { useAskLeave } from "@/components/LeaveGuard";
 
 const MAX_NAME = 30, MAX_DAYS = 14;
 const TIMES = Array.from({ length: DAY_MINUTES / SLOT_MINUTES + 1 }, (_, i) => toTime(i * SLOT_MINUTES));

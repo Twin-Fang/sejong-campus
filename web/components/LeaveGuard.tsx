@@ -13,12 +13,11 @@ let ask: ((go: Go) => void) | null = null;
 /** 링크가 아닌 버튼으로 화면을 떠날 때 쓴다. 적던 것이 있으면 먼저 묻고, 없으면 바로 간다. */
 export const leaveWith = (go: Go) => (ask ? ask(go) : go());
 
-/** 글쓰기 화면에 두면, 적은 것(now)이 처음 값(from)과 다를 때 나가기 전에 묻는다: 뒤로 가기, 링크, 탭 닫기. 올린 뒤의 router.replace와 로그인이 풀려 옮겨 가는 것은 묻지 않는다. */
-export function LeaveGuard({ now, from }: { now: unknown[]; from: unknown[] }) {
+/** 적은 것이 있을 때(dirty) 나가기 전에 묻는다: 뒤로 가기, 링크, 탭 닫기. 올린 뒤의 router.replace와 로그인이 풀려 옮겨 가는 것은 묻지 않는다. dirty인 동안에는 dialog를 꼭 그린다. */
+export function useAskLeave(dirty: boolean, title: string, desc: string, stay = "닫기") {
   const [held, setHeld] = useState<{ go: Go } | null>(null);
-  const changed = JSON.stringify(now) !== JSON.stringify(from);
   useEffect(() => {
-    if (!changed) return;
+    if (!dirty) return;
     let leaving = false;
     const hold = (go: Go) => setHeld({ go: () => { leaving = true; ask = null; go(); } });
     const onClick = (e: MouseEvent) => {
@@ -48,11 +47,17 @@ export function LeaveGuard({ now, from }: { now: unknown[]; from: unknown[] }) {
       window.removeEventListener("beforeunload", onUnload);
       navigation?.removeEventListener("navigate", onNavigate);
     };
-  }, [changed]);
-  return (
-    <Dialog open={held !== null} onClose={() => setHeld(null)} title="쓰던 글을 두고 나갈까요?" actions={<>
-      <Button onClick={() => setHeld(null)}>계속 쓰기</Button>
+  }, [dirty]);
+  const dialog = (
+    <Dialog open={held !== null} onClose={() => setHeld(null)} title={title} actions={<>
+      <Button onClick={() => setHeld(null)}>{stay}</Button>
       <Button variant="danger" onClick={() => { setHeld(null); held?.go(); }}>나가기</Button>
-    </>}>지금 나가면 적은 내용이 사라져요.</Dialog>
+    </>}>{desc}</Dialog>
   );
+  return { ask: leaveWith, dialog };
+}
+
+/** 글쓰기 화면에 두면, 적은 것(now)이 처음 값(from)과 다를 때 나가기 전에 묻는다. 문구를 화면에 맞추려면 useAskLeave를 쓴다. */
+export function LeaveGuard({ now, from }: { now: unknown[]; from: unknown[] }) {
+  return useAskLeave(JSON.stringify(now) !== JSON.stringify(from), "쓰던 글을 두고 나갈까요?", "지금 나가면 적은 내용이 사라져요.", "계속 쓰기").dialog;
 }

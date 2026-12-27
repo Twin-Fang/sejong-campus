@@ -9,13 +9,13 @@ import com.twinfang.sejongcampus.classics.core.ClassicProgress.Area;
 import com.twinfang.sejongcampus.classics.core.ClassicReservation;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -72,6 +72,7 @@ public class ClassicClient {
   private static final Pattern NUMBER = Pattern.compile("\\d+");
   private static final Pattern ALERT = Pattern.compile("alert\\(\\s*[\"']([^\"']+)[\"']");
 
+  private final SchoolGate schoolGate;
   private final ClassicBookCatalog catalog;
   private final JsonMapper jsonMapper;
 
@@ -305,7 +306,7 @@ public class ClassicClient {
   private HttpResponse<String> exchange(SisSession session, HttpRequest.Builder request) {
     HttpResponse<String> response;
     try {
-      response = session.portalClient().send(request.build(), BodyHandlers.ofString());
+      response = schoolGate.send(session.portalClient(), request.build());
     } catch (IOException e) {
       log.warn("고전독서인증센터에 연결하지 못했습니다: {}", e.getClass().getSimpleName());
       throw new CustomException(ErrorCode.CLASSICS_UNAVAILABLE);

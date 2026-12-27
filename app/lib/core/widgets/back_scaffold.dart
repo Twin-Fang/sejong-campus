@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../links/open_link.dart';
+import '../links/share_text.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'back_button.dart';
 import 'edge_swipe_back.dart';
 import 'leave_guard.dart';
+import 'line_icon.dart';
 
-/// 뒤로 가기 머리줄이 있는 화면(상세, 로그인). 지나온 화면이 없으면 홈으로 간다.
+/// 뒤로 가기 머리줄이 있는 화면(상세, 로그인). 지나온 화면이 없으면 홈으로 간다. 링크로 주고받는 화면이면 공유 버튼이 붙는다.
 /// [onBack]을 주면 머리줄과 기기의 뒤로 가기가 모두 그 일을 한다. 내용에 [LeaveGuard]가 있으면 그 전에 묻는다.
 class BackScaffold extends StatefulWidget {
   const BackScaffold({
@@ -66,6 +69,8 @@ class BackScaffoldState extends State<BackScaffold> {
   Widget build(BuildContext context) {
     final BackScaffold(:body, :title, :subtitle, :actions, :overPicture) = widget;
     final intercepts = widget.onBack != null || _isChanged != null;
+    // 사진 보기처럼 주소가 없는 화면에서는 주소를 읽지 않는다
+    final url = ModalRoute.of(context)?.settings is Page ? shareUrl(GoRouterState.of(context).uri) : null;
     return PopScope(
       canPop: !intercepts && context.canPop(),
       onPopInvokedWithResult: (didPop, _) {
@@ -91,7 +96,15 @@ class BackScaffoldState extends State<BackScaffold> {
                       Flexible(child: _title(context, title, subtitle)),
                     ],
                   ),
-            actions: actions,
+            actions: [
+              if (url != null)
+                IconButton(
+                  tooltip: '공유하기',
+                  onPressed: () => shareText(url),
+                  icon: const LineIcon('M12 15V4M7.5 8.5 12 4l4.5 4.5M7 11H5.5v9h13v-9H17'),
+                ),
+              ...?actions,
+            ],
           ),
           body: overPicture ? body : SafeArea(top: false, child: body),
         ),

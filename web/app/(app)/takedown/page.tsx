@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import e from "@/components/exam/exam.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import s from "@/components/review/review.module.css";
 import { TextField } from "@/components/TextField";
 import { ApiError, findTakedownTargets, requestTakedown, type TakedownTarget } from "@/lib/api";
@@ -55,6 +56,7 @@ export default function TakedownPage() {
   return (
     <div className={s.page}>
       <BackLink className={`${s.back} hit`} />
+      <LeaveGuard now={[name, email, reason]} from={["", "", ""]} />
       <h1>저작권 삭제 요청</h1>
       <p className={s.about}>내 시험 문제나 강의 자료가 족보에 올라왔다면 알려 주세요. 요청을 받으면 바로 숨겨요.</p>
       {!picked ? <>

@@ -6,6 +6,7 @@ import { ImagePicker } from "@/app/(app)/clubs/ImagePicker";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import { OfficialGate } from "@/components/official/OfficialGate";
 import { OfficialLogo } from "@/components/official/OfficialLogo";
 import s from "@/components/official/official.module.css";
@@ -26,6 +27,7 @@ function EditForm({ account }: { account: OfficialProfile }) {
   return (
     <div className={s.list}>
       <BackLink className={`${c.back} hit`} home={`${ACCOUNTS}/${account.id}`} />
+      <LeaveGuard now={[introduction, logo]} from={[account.introduction, null]} />
       <h1>로고와 소개 고치기</h1>
       <p>이름을 바꾸려면 문의해 주세요.</p>
       <form className={s.form} onSubmit={save}>

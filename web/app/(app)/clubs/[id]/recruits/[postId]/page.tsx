@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import m from "@/components/market/market.module.css";
-import { useAskLeave } from "@/components/meet/useAskLeave";
+import { useAskLeave } from "@/components/LeaveGuard";
 import ui from "@/components/ui.module.css";
 import { cancelRecruitForm, getRecruitForm, sendRecruitForm, type RecruitForm } from "@/lib/api";
 import { recruitPeriod, recruitStart, resultLabel } from "@/lib/club";

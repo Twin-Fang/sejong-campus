@@ -22,6 +22,8 @@ import com.twinfang.sejongcampus.academic.infrastructure.entity.AcademicRecord;
 import com.twinfang.sejongcampus.academic.infrastructure.repository.AcademicRecordRepository;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -63,9 +65,11 @@ public class AcademicService {
     academicRecordRepository.deleteById(memberId);
   }
 
+  // 동의한 회원이고, 받은 적이 없거나 받은 지 fresh가 지났는지
   @Transactional(readOnly = true)
-  public boolean isConsented(UUID memberId) {
-    return academicRecordRepository.existsById(memberId);
+  public boolean isStale(UUID memberId, Duration fresh) {
+    return academicRecordRepository.findById(memberId)
+        .filter(found -> found.getFetchedAt() == null || found.getFetchedAt().plus(fresh).isBefore(Instant.now())).isPresent();
   }
 
   // 받는 사이에 탈퇴했거나 동의를 철회한 회원이면 버린다

@@ -7,6 +7,7 @@ import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { useSchool } from "@/components/classroom/useSchool";
 import { Dialog } from "@/components/Dialog";
 import { EvaluationCourseForm } from "@/components/evaluation/EvaluationCourseForm";
+import { LeaveGuard, leaveWith } from "@/components/LeaveGuard";
 import e from "@/components/evaluation/evaluation.module.css";
 import { PrefixForm } from "@/components/evaluation/PrefixForm";
 import s from "@/components/review/review.module.css";
@@ -24,15 +25,22 @@ export default function EvaluationPage() {
   const [picked, setPicked] = useState<EvaluationCourse | null>(null);
   const [confirmed, setConfirmed] = useState<Record<string, EvaluationInput>>({});
   const [failed, setFailed] = useState<Record<string, string>>({});
+  const [dirty, setDirty] = useState(false);
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState("");
 
   if (disconnected) return <SchoolConnect onConnected={reload} />;
   if (error) return <LoadFailed title="강의평가를 불러오지 못했어요" desc={error} />;
+  // 확인한 답도 학교에 등록하기 전에 나가면 사라진다. 목록으로 돌아갈 때는 고치던 과목이 있을 때만 묻는다
+  const guard = <LeaveGuard now={[dirty, Object.keys(confirmed).length]} from={[false, 0]} />;
   if (picked) {
+    const back = () => setPicked(null);
     return (
-      <EvaluationCourseForm course={picked} first={confirmed[courseKey(picked)]} onBack={() => setPicked(null)}
-        onConfirm={(input) => { setConfirmed({ ...confirmed, [courseKey(picked)]: input }); setPicked(null); window.scrollTo(0, 0); }} />
+      <>
+        {guard}
+        <EvaluationCourseForm course={picked} first={confirmed[courseKey(picked)]} onDirty={setDirty} onBack={() => (dirty ? leaveWith(back) : back())}
+          onConfirm={(input) => { setConfirmed({ ...confirmed, [courseKey(picked)]: input }); setPicked(null); window.scrollTo(0, 0); }} />
+      </>
     );
   }
   const left = data?.courses.filter(hasLeft) ?? [];
@@ -64,6 +72,7 @@ export default function EvaluationPage() {
   return (
     <div className={s.page}>
       <BackLink className={`${s.back} hit`} />
+      {guard}
       <h1>학교 강의평가</h1>
       {sending || loading || !data ? <>
         <p className={s.about} role="status">{sending ? `${sending} 과목을 등록하고 있어요` : "학교에서 남은 과목을 찾고 있어요"}</p>

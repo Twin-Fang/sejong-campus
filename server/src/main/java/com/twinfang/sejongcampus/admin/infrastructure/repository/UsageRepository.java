@@ -20,8 +20,6 @@ public class UsageRepository {
       .map(kind -> "WHEN '%s' THEN '%s'".formatted(kind, kind.getDomain())).collect(Collectors.joining(" ", "CASE r.kind ", " END"));
   private static final String CHAT_MESSAGE =
       "chat_message s JOIN chat_room r ON r.id = s.room_id LEFT JOIN chat_participant a ON a.id = s.sender_id WHERE s.type = 'MESSAGE'";
-  // 화면을 채우려고 넣은 예시 강의평과 족보는 학생이 쓴 것이 아니다
-  private static final String NOT_SAMPLE = "NOT EXISTS (SELECT 1 FROM member m WHERE m.id = %s AND m.student_id LIKE 'sample-%%')";
 
   // 자리는 이름, 시각, 세는 것, 읽는 표다
   private static final List<Source> SOURCES = List.of(
@@ -40,8 +38,8 @@ public class UsageRepository {
       new Source("'CLUB_SAVE'", "t.created_at", "*", "saved_club t WHERE true"),
       new Source("'CLUB_MEMBER'", "t.created_at", "*", "club_member t WHERE true"),
       new Source("'QUESTION'", "t.created_at", "*", "question_history t WHERE true"),
-      new Source("'COURSE_REVIEW'", "t.created_at", "*", "course_review t WHERE " + NOT_SAMPLE.formatted("t.member_id")),
-      new Source("'EXAM_POST'", "t.created_at", "*", "exam_material t WHERE " + NOT_SAMPLE.formatted("t.seller_id")),
+      new Source("'COURSE_REVIEW'", "t.created_at", "*", "course_review t WHERE true"),
+      new Source("'EXAM_POST'", "t.created_at", "*", "exam_material t WHERE true"),
       new Source("'EXAM_PURCHASE'", "t.created_at", "*", "exam_purchase t WHERE true"));
   private static final String SQL = SOURCES.stream().map(Source::select).collect(Collectors.joining(" UNION ALL "));
 

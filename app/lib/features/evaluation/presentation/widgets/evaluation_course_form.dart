@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../classroom/presentation/providers/classroom_data_providers.dart';
@@ -72,6 +73,14 @@ class _FieldsState extends ConsumerState<_Fields> {
   late final TextEditingController _extra;
   late bool _secret;
   late bool _anonymous;
+  late final String _first;
+
+  String get _now => [
+    _answers,
+    for (final field in [..._written.expand((it) => it), _good, _improve, _extra]) field.text,
+    _secret,
+    _anonymous,
+  ].toString();
 
   @override
   void initState() {
@@ -98,6 +107,7 @@ class _FieldsState extends ConsumerState<_Fields> {
     _extra = TextEditingController(text: opinion?.extra);
     _secret = opinion?.secret ?? true;
     _anonymous = opinion?.anonymous ?? true;
+    _first = _now;
   }
 
   @override
@@ -139,44 +149,47 @@ class _FieldsState extends ConsumerState<_Fields> {
         ...survey.questions.where((it) => !_answers[index].containsKey(it.number)),
     ].length;
     final short = hasOpinion && [_good, _improve].any((it) => OpinionInput.lengthOf(it.text) < OpinionInput.minLength);
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpace.s20),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              MutedText(
-                draft != null
-                    ? '내 강의평으로 채울 수 있는 답만 넣었어요. 하나씩 확인하고 나머지를 골라 주세요.'
-                    : form.reviewed
-                    ? '답을 확인하고 나머지를 채워 주세요.'
-                    : '강의평을 먼저 쓰면 답과 의견의 초안을 채워 드려요. 바로 답해도 돼요.',
-              ),
-              for (final (index, survey) in form.surveys.indexed) ..._survey(index, survey),
-              if (hasOpinion) ..._opinion(),
-            ],
+    return LeaveGuard(
+      isChanged: () => _now != _first,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpace.s20),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                MutedText(
+                  draft != null
+                      ? '내 강의평으로 채울 수 있는 답만 넣었어요. 하나씩 확인하고 나머지를 골라 주세요.'
+                      : form.reviewed
+                      ? '답을 확인하고 나머지를 채워 주세요.'
+                      : '강의평을 먼저 쓰면 답과 의견의 초안을 채워 드려요. 바로 답해도 돼요.',
+                ),
+                for (final (index, survey) in form.surveys.indexed) ..._survey(index, survey),
+                if (hasOpinion) ..._opinion(),
+              ],
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpace.s8,
-            children: [
-              MutedText(
-                empty > 0
-                    ? '문항 $empty개를 더 골라 주세요.'
-                    : short
-                    ? '좋았던 점과 개선할 점을 빈칸 빼고 ${OpinionInput.minLength}자 넘게 적어 주세요.'
-                    : '아직 학교에 보내지 않아요. 목록에서 한 번에 등록해요.',
-                center: true,
-              ),
-              AppButton(label: '확인했어요', onPressed: empty > 0 || short ? null : _confirm),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpace.s8,
+              children: [
+                MutedText(
+                  empty > 0
+                      ? '문항 $empty개를 더 골라 주세요.'
+                      : short
+                      ? '좋았던 점과 개선할 점을 빈칸 빼고 ${OpinionInput.minLength}자 넘게 적어 주세요.'
+                      : '아직 학교에 보내지 않아요. 목록에서 한 번에 등록해요.',
+                  center: true,
+                ),
+                AppButton(label: '확인했어요', onPressed: empty > 0 || short ? null : _confirm),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

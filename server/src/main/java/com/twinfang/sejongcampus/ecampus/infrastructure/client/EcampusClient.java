@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.auth.application.service.ReviewAccount;
 import com.twinfang.sejongcampus.auth.application.service.SchoolCredentialService;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import com.twinfang.sejongcampus.ecampus.core.EcampusPage.Article;
 import com.twinfang.sejongcampus.ecampus.core.EcampusPage.Course;
 import com.twinfang.sejongcampus.ecampus.core.EcampusPage.CourseHome;
@@ -20,7 +21,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Semaphore;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -62,13 +61,11 @@ public class EcampusClient {
   private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
   private static final Duration READ_TIMEOUT = Duration.ofSeconds(20);
   private static final Duration IDLE_LIMIT = Duration.ofHours(2);
-  // 학교에 무리를 주지 않게 모든 요청이 함께 지킨다
-  private static final int CONCURRENT_REQUESTS = 2;
-  private static final long REQUEST_GAP_MILLIS = 300;
 
   private record Session(CookieManager cookies, Instant usedAt) {
   }
 
+  private final SchoolGate schoolGate;
   private final SchoolCredentialService schoolCredentialService;
   private final SisSessionStore sisSessionStore;
   private final MemberService memberService;
@@ -77,7 +74,6 @@ public class EcampusClient {
   private String baseUrl;
 
   private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
-  private final Semaphore requests = new Semaphore(CONCURRENT_REQUESTS, true);
   // 접속마다 HttpClient를 만들면 스레드도 함께 늘어, 하나를 같이 쓰고 쿠키만 회원마다 둔다
   private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
       .followRedirects(HttpClient.Redirect.NEVER).connectTimeout(CONNECT_TIMEOUT).build();
@@ -223,14 +219,10 @@ public class EcampusClient {
   }
 
   private HttpResponse<String> send(CookieManager cookies, HttpRequest.Builder request) {
-    boolean acquired = false;
     try {
-      requests.acquire();
-      acquired = true;
       cookies.get(request.build().uri(), Map.of()).getOrDefault("Cookie", List.of()).forEach(cookie -> request.header("Cookie", cookie));
-      HttpResponse<String> response = http.send(request.build(), BodyHandlers.ofString());
+      HttpResponse<String> response = schoolGate.send(http, request.build());
       cookies.put(response.uri(), response.headers().map());
-      Thread.sleep(REQUEST_GAP_MILLIS);
       log.debug("집현캠퍼스 {} {} {}", response.request().method(), response.uri().getPath(), response.statusCode());
       if (response.statusCode() >= 500) {
         log.warn("집현캠퍼스가 {}로 답했습니다", response.statusCode());
@@ -243,10 +235,6 @@ public class EcampusClient {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new CustomException(ErrorCode.ECAMPUS_UNAVAILABLE);
-    } finally {
-      if (acquired) {
-        requests.release();
-      }
     }
   }
 

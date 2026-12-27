@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.competency.application.service;
 
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import com.twinfang.sejongcampus.competency.core.Competency;
 import com.twinfang.sejongcampus.competency.infrastructure.client.DodreamClient;
 import java.util.Optional;
@@ -15,13 +16,14 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CompetencyCollector {
 
+  private final SchoolGate schoolGate;
   private final DodreamClient dodreamClient;
 
   // 점수를 못 받아도 로그인은 그대로 되어야 하므로 실패하면 비워서 돌려준다
   @Async
   public CompletableFuture<Optional<Competency>> collect(String studentId, String password) {
     try {
-      return CompletableFuture.completedFuture(Optional.of(dodreamClient.getCompetency(studentId, password)));
+      return CompletableFuture.completedFuture(Optional.of(schoolGate.inBackground(() -> dodreamClient.getCompetency(studentId, password))));
     } catch (RuntimeException e) {
       // 응답이나 입력값이 섞일 수 있는 예외 메시지는 남기지 않는다
       log.warn("두드림 역량 점수를 받지 못했습니다: {}", e.getClass().getSimpleName());

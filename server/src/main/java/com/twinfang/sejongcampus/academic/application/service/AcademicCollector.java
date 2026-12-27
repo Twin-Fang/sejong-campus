@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.academic.application.service;
 import com.twinfang.sejongcampus.academic.core.AcademicData;
 import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.academic.infrastructure.client.SisClient;
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Optional;
@@ -20,6 +21,7 @@ public class AcademicCollector {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
+  private final SchoolGate schoolGate;
   private final SisClient sisClient;
 
   public AcademicData getNow(String studentId, String password) {
@@ -30,7 +32,7 @@ public class AcademicCollector {
   @Async
   public CompletableFuture<Optional<AcademicData>> collect(String studentId, String password) {
     try {
-      return CompletableFuture.completedFuture(Optional.of(getNow(studentId, password)));
+      return CompletableFuture.completedFuture(Optional.of(schoolGate.inBackground(() -> getNow(studentId, password))));
     } catch (RuntimeException e) {
       // 응답이나 입력값이 섞일 수 있는 예외 메시지는 남기지 않는다
       log.warn("학사정보시스템의 성적을 받지 못했습니다: {}", e.getClass().getSimpleName());

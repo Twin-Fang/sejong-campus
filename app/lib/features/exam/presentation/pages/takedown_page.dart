@@ -9,6 +9,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../domain/entities/exam.dart';
@@ -95,7 +96,11 @@ class _TakedownPageState extends ConsumerState<TakedownPage> {
               onAction: () => context.go('/'),
             )
           : picked == null
-          ? _targets()
+          // 자료를 고르고 돌아와도 적은 것은 남아 있어, 화면을 나갈 때만 묻는다
+          ? LeaveGuard(
+              isChanged: () => [_name, _email, _reason].any((field) => field.text.trim().isNotEmpty),
+              child: _targets(),
+            )
           : _form(picked),
     );
   }

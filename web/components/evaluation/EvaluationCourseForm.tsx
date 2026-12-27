@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { useSchool } from "@/components/classroom/useSchool";
@@ -14,7 +14,7 @@ import { courseKey, loadPrefix, OPINION_MIN, opinionLength, withPrefix, type Eva
 import { useKept } from "@/lib/kept";
 import e from "./evaluation.module.css";
 
-type Props = { course: EvaluationCourse; first?: EvaluationInput; onBack: () => void; onConfirm: (input: EvaluationInput) => void };
+type Props = { course: EvaluationCourse; first?: EvaluationInput; /** 고친 것이 있는지 */ onDirty: (dirty: boolean) => void; onBack: () => void; onConfirm: (input: EvaluationInput) => void };
 type Loaded = { form: EvaluationForm; draft: EvaluationDraft | null };
 
 /** 과목 하나의 문항과 의견. 여기서는 확인만 하고 학교에 보내지 않는다. */
@@ -52,8 +52,9 @@ function start({ course, form, draft, first }: Props & Loaded): EvaluationInput 
 }
 
 function Fields(props: Props & Loaded) {
-  const { course, form, draft, onConfirm } = props;
-  const [input, setInput] = useKept<EvaluationInput>(`${courseKey(props.course)} input`, start(props));
+  const { course, form, draft, onDirty, onConfirm } = props, [begin] = useState(() => start(props));
+  const [input, setInput] = useKept<EvaluationInput>(`${courseKey(props.course)} input`, begin), dirty = JSON.stringify(input) !== JSON.stringify(begin);
+  useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   const { surveys, opinion } = input;
   const setSurvey = (index: number, change: Partial<EvaluationInput["surveys"][number]>) => setInput({ ...input, surveys: surveys.map((it, i) => (i === index ? { ...it, ...change } : it)) });
   const setOpinion = (change: Partial<NonNullable<EvaluationInput["opinion"]>>) => opinion && setInput({ ...input, opinion: { ...opinion, ...change } });

@@ -81,6 +81,14 @@ export function useMeet(id: string, autoSave: boolean) {
     const left = latest.current;
     if (left) void sending.current.then(() => saveMeetSlots(id, left)).catch((err) => toastError(`내 시간을 저장하지 못했어요. ${reasonOf(err)}`));
   }, [id]);
+  // 탭을 닫으면 위처럼 남길 수 없어, 저장을 마칠 때까지 브라우저가 묻는다
+  const unsaved = autoSave && draft !== null && !problem;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [unsaved]);
 
   const me = meet?.participants.find((it) => it.me);
   return {

@@ -6,6 +6,7 @@ import a from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import { Icon } from "@/components/Icon";
+import { LeaveGuard, leaveWith } from "@/components/LeaveGuard";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, reserveSpace, SCHOOL_LOGIN_REQUIRED, type Companion, type SpaceReservation, type SpaceRoom } from "@/lib/api";
@@ -51,10 +52,15 @@ export function SpaceApply({ room, slot, hours, onBack, onReserved }: { room: Sp
     }
   }
 
-  const back = <button type="button" className={s.back} onClick={onBack}><Icon name="arrow" />뒤로</button>;
-  if (reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect head={back} onConnected={() => setReason("")} />;
   // 신청이 됐는지 모를 때와 이미 찬 시간에는 같은 신청을 다시 보내지 않게 한다
   const unconfirmed = ["RESERVATION_UNCONFIRMED", "NO_SERVER"].includes(reason);
+  const back = (
+    <>
+      {unconfirmed ? null : <LeaveGuard now={rows.filter((r) => r.studentId || r.name)} from={[]} />}
+      <button type="button" className={s.back} onClick={() => leaveWith(onBack)}><Icon name="arrow" />뒤로</button>
+    </>
+  );
+  if (reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect head={back} onConnected={() => setReason("")} />;
   return (
     <form className={a.page} noValidate onSubmit={submit}>
       {back}

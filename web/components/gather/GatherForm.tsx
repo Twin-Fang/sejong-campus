@@ -8,6 +8,7 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import c from "@/components/community/community.module.css";
 import { Icon, type IconName } from "@/components/Icon";
+import { useAskLeave } from "@/components/LeaveGuard";
 import m from "@/components/market/market.module.css";
 import t from "@/components/market/trade.module.css";
 import { Skeleton } from "@/components/Skeleton";
@@ -110,12 +111,16 @@ function RoleFields({ draft, set }: { draft: Draft; set: (patch: Partial<Draft>)
   );
 }
 
+/** 나가면 사라질 것. 종류만 고르면 정해지는 값은 새 글에서 뺀다 */
+const written = (draft: Draft, editing: boolean) => JSON.stringify(editing ? draft : { ...draft, type: null, approval: false, capacity: 0 });
+
 /** 글 올리기와 고치기. 올릴 때는 하나씩 묻고, detail을 주면 그 글의 내용을 한 화면에 모아 고친다. given은 공모전처럼 다른 화면에서 채워 온 값이다 */
 export function GatherForm({ detail, given = {} }: { detail?: GatherDetail; given?: { type?: GatherType; title?: string; until?: string } }) {
   const router = useRouter(), goBack = useGoBack(detail ? `${GATHER}/${detail.item.id}` : GATHER), places = useLoad(getTaxiPlaces);
-  const [draft, setDraft] = useKept<Draft>("draft", draftOf(detail, given)), [at, setAt] = useKept("step", 0);
+  const [first] = useState(() => draftOf(detail, given)), [draft, setDraft] = useKept<Draft>("draft", first), [at, setAt] = useKept("step", 0);
   const [similar, setSimilar] = useState<Gathering[]>([]), [busy, setBusy] = useState(false);
   const set = (patch: Partial<Draft>) => setDraft((now) => ({ ...now, ...patch })), { type } = draft;
+  const { dialog } = useAskLeave(!busy && written(draft, !!detail) !== written(first, !!detail), detail ? "저장하지 않고 나갈까요?" : "올리지 않고 나갈까요?", detail ? "고친 내용이 사라져요." : "적은 내용이 사라져요.");
 
   if (!type) {
     return (
@@ -123,6 +128,7 @@ export function GatherForm({ detail, given = {} }: { detail?: GatherDetail; give
         <button type="button" className={`${c.back} hit`} onClick={goBack}><Icon name="arrow" />같이 하기</button>
         <h1>무엇을 같이 할까요?</h1>
         <ul className={t.kinds}>{KINDS.map((it) => <li key={it.value}><button type="button" onClick={() => { set({ type: it.value, approval: !!it.roles, capacity: 4 }); setAt(0); }}><Icon name={it.icon} size={28} /><span><strong>{it.label}</strong><small>{it.desc}</small></span><Icon name="next" size={20} /></button></li>)}</ul>
+        {dialog}
       </div>
     );
   }
@@ -212,6 +218,7 @@ export function GatherForm({ detail, given = {} }: { detail?: GatherDetail; give
         <h1>글 고치기</h1>
         {steps.map((it) => <div key={it} className={s.fields}>{it === "roles" ? <p className={s.sub}>{fields.roles.sub}</p> : null}{fields[it].body}</div>)}
         <div className={t.dock}><div><Button type="submit" variant="main" disabled={busy || !!lack}>{lack ?? "고친 내용 올리기"}</Button></div></div>
+        {dialog}
       </form>
     );
   }
@@ -231,6 +238,7 @@ export function GatherForm({ detail, given = {} }: { detail?: GatherDetail; give
         {body}
         <div className={t.dock}>{last ? <p>{type === "TAXI" ? "함께 타는 일이라" : "만나서 함께하는 일이라"} 학번, 학과, 이름의 첫 글자를 보여 줘요.</p> : null}<div><Button type="submit" variant={step === "similar" ? "neutral" : "main"} disabled={busy || !!lacks[step]}>{label}</Button></div></div>
       </div>
+      {dialog}
     </form>
   );
 }
