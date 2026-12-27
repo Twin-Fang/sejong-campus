@@ -22,6 +22,8 @@
 .info small { display: block; font-size: var(--font-15); font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
 .info ul { margin: 0; padding: 0; list-style: none; }
 .info li + li { margin-top: 8px; }
+.answers li { padding: 8px 0; }
+.answers .acts { margin-top: 6px; }
 .nearby { margin-top: 16px; }
 .nearby ol { margin: 0; padding: 0; list-style: none; }
 .nearby li { padding: 10px 12px; font-size: var(--font-16); line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
