@@ -26,7 +26,7 @@ import { seoulTime } from "@/lib/when";
 import { ChatFace, RoomFace } from "./ChatFace";
 import { Documents, Photos } from "./Files";
 import { Quote, StoryReply } from "./Quote";
-import { actsOf, MessageMenu, type Acts, type Spot } from "./MessageMenu";
+import { actsOf, MessageMenu, ONLY_REACT, type Acts, type Spot } from "./MessageMenu";
 import { SharedCard } from "./SharedCard";
 import { Pinned } from "./Pinned";
 import { Reactions, ReactorSheet } from "./Reactions";
@@ -57,7 +57,7 @@ export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; 
           <h2>{peer === null ? room.title : about ? name : peer}</h2>
           {peer === null ? <p><Icon name="person" size={14} /><span>{room.memberCount}<span className={s.hidden}>명</span></span>{!top && room.label ? <small>{room.label}</small> : null}</p> : about ? <p>{about}</p> : null}
         </div>
-        <RoomMenu chat={chat} detail={detail} home={home} leaveDesc={leaveDesc} />
+        <RoomMenu chat={chat} detail={detail} about={peer !== null ? about || null : top ? null : room.label} home={home} leaveDesc={leaveDesc} />
       </div>
       {top}
       <Log chat={chat} room={room} pin={pin} participants={participants} profile={profile} onReply={closed ? undefined : (message) => setPicked(replyOf(message))} />
@@ -136,7 +136,7 @@ function Log({ chat, room, pin, participants, profile, onReply }: { /** 1:1 방�
     <div className={s.body}>
       {pin ? <Pinned key={pin.message.id} pin={pin} room={room} /> : null}
       <div ref={box} className={s.log} role="log" aria-label="대화" tabIndex={0} onScroll={scrolled} onLoadCapture={loaded}>
-        {messages.map((it, i) => { const acts = actsOf(it, { mine: it.senderId === room.myParticipantId, closed: room.closed, pinned: it.id === pin?.message.id, sendable: !!onReply }); return <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={acts ? (spot) => setPicked({ message: it, spot, acts }) : undefined} onReact={(type) => void chat.react(it, type)} onReactors={() => setAsked(it.id)} onGrow={grown} onReply={onReply} onGo={setTarget} profile={profile} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />; })}
+        {messages.map((it, i) => { const acts = actsOf(it, { mine: it.senderId === room.myParticipantId, closed: room.closed, pinned: it.id === pin?.message.id, sendable: !!onReply }); return <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={acts ? (spot, reactOnly) => setPicked({ message: it, spot, acts: reactOnly ? ONLY_REACT : acts }) : undefined} onReact={(type) => void chat.react(it, type)} onReactors={() => setAsked(it.id)} onGrow={grown} onReply={onReply} onGo={setTarget} profile={profile} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />; })}
         {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} room={room} onGo={setTarget} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
       {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>{unseen.official ? <Logo size={24} /> : <ChatFace code={unseen.avatar} size={24} />}<span className={s.hidden}>새 메시지 보기</span><strong>{unseen.sender && shortName(room.kind, unseen.sender)}</strong><span>{previewOf(unseen)}</span><Icon name="down" size={18} /></button>
@@ -147,6 +147,8 @@ function Log({ chat, room, pin, participants, profile, onReply }: { /** 1:1 방�
   );
 }
 
+/** 누른 단추의 바로 아래 */
+const under = (e: React.MouseEvent): Spot => { const { left, bottom } = e.currentTarget.getBoundingClientRect(); return { x: left, y: bottom + 4 }; };
 const minute = (message: ChatMessage) => seoulTime(message.createdAt);
 /** 메시지 안의 주소를 누를 수 있게 한다. 우리 화면은 여기서, 바깥은 새 창으로 연다 */
 const withLinks = (text: string) => splitUrls(text).map((part, i) => {
@@ -157,7 +159,7 @@ const withLinks = (text: string) => splitUrls(text).map((part, i) => {
 /** 한 사람이 같은 분에 이어서 한 말인지. 분이 바뀌면 얼굴과 이름이 다시 나온다 */
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a) === minute(b);
 
-function Line({ message, before, after, room, badge, unread, profile, onPick, onReact, onReactors, onGrow, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; /** 이 메시지로 할 일이 없으면 없다 */ onPick?: (spot: Spot) => void; onReact: (type: ChatReactionType | null) => void; onReactors: () => void; onGrow: (line: Element, by: number) => void }) {
+function Line({ message, before, after, room, badge, unread, profile, onPick, onReact, onReactors, onGrow, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; /** 이 메시지로 할 일이 없으면 없다. reactOnly면 공감 줄만 연다 */ onPick?: (spot: Spot, reactOnly?: boolean) => void; onReact: (type: ChatReactionType | null) => void; onReactors: () => void; onGrow: (line: Element, by: number) => void }) {
   const { type, avatar, createdAt, reply, story, emoticon, game } = message, me = message.senderId === room.myParticipantId, sender = message.sender && shortName(room.kind, message.sender);
   // 손가락으로는 길게 누르고, 마우스는 오른쪽을 누르거나 옆의 버튼을, 키보드로는 옆의 버튼을 누른다. 달린 공감을 그렇게 누르면 누가 했는지 보인다
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false), selected = useRef(false);
@@ -185,7 +187,7 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
           {me ? <span className={s.hidden}>내가 보낸 메시지</span> : starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
           {story ? <StoryReply story={story} /> : null}
           {text ? files : quote ? <div className={s.words}><div className={s.bubble}>{quote}</div></div> : null}
-          <div className={s.words} data-said="">{text ? <div className={s.bubble} data-tail={starts && !message.files.length && !message.documents.length ? "" : undefined}>{quote}<p>{withLinks(text)}</p></div> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{chatTime(createdAt)}</time> : null}</span> : null}<span className={s.picks}>{onReply ? <button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={18} /></button> : null}{onPick ? <button type="button" className={s.pick} aria-label="메시지 더 보기" aria-haspopup="menu" onClick={(e) => { const { left, bottom } = e.currentTarget.getBoundingClientRect(); onPick({ x: left, y: bottom + 4 }); }}><Icon name="more" size={18} /></button> : null}</span></div>
+          <div className={s.words} data-said="">{text ? <div className={s.bubble} data-tail={starts && !message.files.length && !message.documents.length ? "" : undefined}>{quote}<p>{withLinks(text)}</p></div> : <div>{files}</div>}<span className={s.beside}>{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{chatTime(createdAt)}</time> : null}</span> : null}{onPick ? <span className={s.picks}>{onReply ? <><button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={16} /></button><button type="button" className={s.pick} aria-label="공감하기" aria-haspopup="menu" onClick={(e) => onPick(under(e), true)}><Icon name="smilePlus" size={16} /></button></> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" aria-haspopup="menu" onClick={(e) => onPick(under(e))}><Icon name="more" size={16} /></button></span> : null}</span></div>
           <Reactions message={message} canReact={!!onReply} onReact={onReact} onGrow={onGrow} />
         </div>
       </div>
@@ -259,10 +261,11 @@ function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 �
   }
   return (
     <>
+    <div className={s.compose}>
     {reply ? <div className={s.replying}><Quote reply={reply} room={room} /><button type="button" aria-label="답장 그만두기" onClick={() => { onCancel(); input.current?.focus(); }}><Icon name="no" size={20} /></button></div> : null}
     {emoticon ? <Preview emoticon={emoticon} onSend={() => sendEmoticon(emoticon)} onClose={() => setEmoticon(null)} /> : null}
     <form className={s.write} onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <textarea ref={input} rows={1} maxLength={MAX_LENGTH} aria-label="메시지" placeholder="메시지 입력" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} onFocus={() => { if (matchMedia("(pointer: coarse)").matches) setChoosing(false); }} />
+      <textarea ref={input} rows={1} maxLength={MAX_LENGTH} aria-label="메시지" placeholder={reply ? "답장 메시지 입력" : "메시지 입력"} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} onFocus={() => { if (matchMedia("(pointer: coarse)").matches) setChoosing(false); }} />
       <button type="button" className={s.tool} aria-label="사진이나 파일 보내기" onClick={() => setAsking(true)}><Icon name="plus" size={22} /></button>
       <button type="button" className={s.tool} aria-label={choosing ? "이모티콘 닫기" : "이모티콘 고르기"} aria-expanded={choosing} onClick={() => { setChoosing(!choosing); setEmoticon(null); }}><Icon name="smile" size={22} /></button>
       <button type="button" className={`${s.tool} ${s.file}`} aria-label="파일 보내기" onClick={() => documents.current?.click()}><Icon name="paper" size={22} /></button>
@@ -277,6 +280,7 @@ function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 �
         </Sheet>
       ) : null}
     </form>
+    </div>
     {choosing ? <Picker picked={emoticon} onPick={(it) => (it.id === emoticon?.id ? sendEmoticon(it) : setEmoticon(it))} /> : null}
     </>
   );
