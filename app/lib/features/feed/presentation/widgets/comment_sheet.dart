@@ -213,7 +213,6 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
   }
 
   Widget _composer() {
-    final colors = context.colors;
     final task = _task, account = _account;
     // 친구에게만 보인 글에는 단체의 이름으로 남길 수 없고, 고칠 때는 이름을 바꿀 수 없다
     final audience = ref.watch(feedPostsProvider.select((posts) => posts[widget.postId]?.audience));
@@ -283,7 +282,7 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
             if (account != null && picksWriter)
               Padding(
                 padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s6),
-                child: Text(keepWords('${account.name} 이름으로 남겨요'), style: FeedText.s14.strong.tint(colors.fgBrand)),
+                child: Text(keepWords('${account.name} 이름으로 남겨요'), style: FeedText.s14.strong.tint(FeedTone.go)),
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
