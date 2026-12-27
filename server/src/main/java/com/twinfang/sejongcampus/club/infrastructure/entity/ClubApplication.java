@@ -48,7 +48,11 @@ public class ClubApplication extends BaseEntity {
   public ClubApplication(UUID memberId, ClubApplicationRequest request) {
     this.memberId = memberId;
     this.clubId = request.clubId();
-    changeGrade(request.grade());
+    if (request.grade() == null) {
+      this.role = request.role();
+    } else {
+      changeGrade(request.grade());
+    }
     this.evidence = request.evidence();
   }
 
