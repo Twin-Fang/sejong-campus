@@ -61,6 +61,16 @@ class ChatRepositoryImpl implements ChatRepository {
       guardRequest(() => _remote.getFile('${_message(message)}/files/$fileId/content'));
 
   @override
+  Future<void> react(ChatMessage message, ChatReactionType? type) => guardRequest(() {
+    final path = '${_message(message)}/reaction';
+    return type == null ? _remote.delete(path) : _remote.put(path, {'type': type.code});
+  });
+
+  @override
+  Future<List<ChatReactor>> getReactors(ChatMessage message) =>
+      guardRequest(() async => chatReactorsFromJson(await _remote.getList('${_message(message)}/reactions')));
+
+  @override
   Future<void> pin(ChatMessage message) => guardRequest(() => _remote.put('${_message(message)}/pin'));
 
   @override

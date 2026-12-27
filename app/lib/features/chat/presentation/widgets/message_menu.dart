@@ -10,13 +10,14 @@ import '../../domain/entities/chat.dart';
 import '../chat_icons.dart';
 import '../providers/chat_room_provider.dart';
 import 'chat_menu.dart';
+import 'message_reactions.dart';
 
 const _copyPath = 'M9 9h10v10H9ZM15 9V5H5v10h4';
 
 enum _Action { copy, reply, pin, report }
 
-/// 메시지를 길게 눌렀을 때 그 자리([near])에 뜨는 메뉴: 복사, 답장, 공지, 신고. 공지에서 내리는 것은 대화 위의 공지에서 한다.
-/// 더 보낼 수 없는 방이면 [onReply]가 null이고 답장이 없다.
+/// 메시지를 길게 눌렀을 때 그 자리([near])에 뜨는 메뉴: 복사, 답장, 공지, 신고. 공감 줄이 따로 붙는다. 공지에서 내리는 것은 대화 위의 공지에서 한다.
+/// 더 보낼 수 없는 방이면 [onReply]와 [onReact]가 null이고 답장과 공감이 없다. [reaction]은 내가 한 공감이고, 다시 고르면 거둔다.
 Future<void> showMessageMenu(
   BuildContext context,
   WidgetRef ref,
@@ -24,17 +25,29 @@ Future<void> showMessageMenu(
   ChatMessage message,
   Rect near, {
   required VoidCallback? onReply,
+  required ValueChanged<ChatReactionType?>? onReact,
+  required ChatReactionType? reaction,
 }) async {
   final notifier = ref.read(chatRoomProvider(message.roomId).notifier);
   final isPinned = detail.pin?.message.id == message.id;
-  final action = await showChatMenu(context, near, [
-    if (message.text.isNotEmpty) (_Action.copy, '복사', _copyPath),
-    if (onReply != null) (_Action.reply, '답장', replyPath),
-    if (!detail.room.closed && !isPinned) (_Action.pin, '공지', hornPath),
-    if (message.senderId != null && message.senderId != detail.room.myParticipantId) (_Action.report, '신고', alertPath),
-  ], atEnd: message.senderId == detail.room.myParticipantId);
-  if (action == null || !context.mounted) return;
-  switch (action) {
+  final isMine = message.senderId == detail.room.myParticipantId;
+  final picked = await showChatMenu<Object>(
+    context,
+    near,
+    [
+      // 카드로 보이는 메시지의 글은 안내뿐이다
+      if (message.text.isNotEmpty && message.game == null && !message.isShared) (_Action.copy, '복사', _copyPath),
+      if (onReply != null) (_Action.reply, '답장', replyPath),
+      if (!detail.room.closed && !isPinned) (_Action.pin, '공지', hornPath),
+      if (message.senderId != null && !isMine) (_Action.report, '신고', alertPath),
+    ],
+    atEnd: isMine,
+    panel: onReact == null ? null : ReactionPicker(mine: reaction),
+  );
+  if (picked == null || !context.mounted) return;
+  switch (picked) {
+    case final ChatReactionType type:
+      onReact?.call(type == reaction ? null : type);
     case _Action.reply:
       onReply?.call();
     case _Action.pin:

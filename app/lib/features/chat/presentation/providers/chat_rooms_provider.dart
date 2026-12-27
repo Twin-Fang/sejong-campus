@@ -59,6 +59,9 @@ class ChatRoomsNotifier extends AsyncNotifier<List<ChatRoom>> implements ChatLis
   void onRead(ChatRead read) {}
 
   @override
+  void onReaction(ChatReactionChange change) {}
+
+  @override
   void onConnected() => _refreshSoon();
 
   void _refreshSoon() => _waiting ??= Timer(_refreshDelay, () {

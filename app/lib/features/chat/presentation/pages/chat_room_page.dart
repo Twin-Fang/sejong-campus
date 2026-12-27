@@ -288,11 +288,9 @@ class _RoomState extends ConsumerState<_Room> {
     _viewing?.cancel();
     _viewing = Timer.periodic(_viewingInterval, (_) => _tell(viewing: true));
     ref.read(chatRoomProvider(widget.id).notifier).catchUp();
-    // 보고 있다고 알리기 전의 읽음은 오지 않으므로, 알린 뒤에 다시 받아 맞춘다
+    // 보고 있다고 알리기 전의 읽음과 공감은 오지 않으므로, 알린 뒤에 다시 받아 맞춘다
     _telling.then((_) {
-      if (mounted && ref.read(chatRoomProvider(widget.id)).detail != null) {
-        ref.read(chatRoomProvider(widget.id).notifier).reloadDetail().ignore();
-      }
+      if (mounted) ref.read(chatRoomProvider(widget.id).notifier).catchUp();
     });
     _read();
   }
@@ -361,6 +359,7 @@ class _RoomState extends ConsumerState<_Room> {
     final profile = _profilePath(detail);
     // 답장을 적는 동안 숨기거나 차단한 메시지면 답장을 그만둔다
     final reply = state.messages.any((it) => it.id == _reply?.id && !it.isNote) ? _reply : null;
+    void react(ChatMessage message, ChatReactionType? type) => attempt(context, () => notifier.react(message, type));
     void pick(ChatMessage message) => setState(() => _reply = ChatReply.of(message));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -390,7 +389,12 @@ class _RoomState extends ConsumerState<_Room> {
                     message,
                     near,
                     onReply: closed == null ? () => pick(message) : null,
+                    onReact: closed == null ? (type) => react(message, type) : null,
+                    reaction: state.reactionsOf(message).mine,
                   ),
+                  reactionsOf: state.reactionsOf,
+                  onReact: react,
+                  canReact: closed == null,
                   onReply: closed == null ? pick : null,
                   onProfile: profile == null ? null : () => context.push(profile),
                   onLoadUntil: (seq) => attempt(context, () => notifier.loadUntil(seq)),
