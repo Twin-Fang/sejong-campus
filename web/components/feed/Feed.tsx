@@ -15,26 +15,25 @@ import { Skeleton, Waiting } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getFeedPosts, getFriends, type FeedPost } from "@/lib/api";
+import { ago } from "@/lib/community";
 import { useMe } from "@/lib/me";
 import { useLoad } from "@/lib/useLoad";
 import s from "./feed.module.css";
+import { Glyph } from "./Glyph";
 import { usePosts } from "./PhotoGrid";
-import { Photos, PostActions, PostHead, PostUploader } from "./PostParts";
+import { Caption, Photos, PostActions, PostHead, PostUploader } from "./PostParts";
 import { Stories } from "./Stories";
 
-const LONG = 100;
-
 function Card({ post }: { post: FeedPost }) {
-  const [at, setAt] = useState(0), [open, setOpen] = useState(false), { content } = post;
-  const long = content.length > LONG || content.split("\n").length > 3;
+  const [at, setAt] = useState(0);
   return (
     <li>
       <article className={s.card}>
         <PostHead post={post} />
-        <Photos post={post} at={at} onAt={setAt} href={`/community/feed/${post.id}`} />
-        <PostActions post={post} at={at} />
-        {content ? <p className={s.text} data-short={long && !open ? "" : undefined}>{content}</p> : null}
-        {long && !open ? <button type="button" className={s.unfold} onClick={() => setOpen(true)}>더 보기</button> : null}
+        <Photos post={post} at={at} onAt={setAt} />
+        <PostActions post={post} />
+        <Caption post={post} />
+        <small className={s.date}>{ago(post.createdAt)}</small>
         <PostUploader post={post} />
       </article>
     </li>
@@ -48,7 +47,7 @@ export function NoPhotos({ about }: { about: string }) {
 function Posts() {
   const { posts, error, retry, more } = usePosts(getFeedPosts);
   if (error) return <SectionFailed className={c.none} message={`피드를 불러오지 못했어요. ${error}`} onRetry={retry} />;
-  if (!posts) return <Waiting><div className={s.card}><div className={s.by}><Skeleton w="36px" h="36px" /><span><b><Skeleton w="5em" /></b><small><Skeleton w="9em" /></small></span></div><div className={s.photos} style={{ "--ratio": 0.8 } as React.CSSProperties} /></div></Waiting>;
+  if (!posts) return <Waiting><div className={s.card}><div className={s.by}><span className={s.byLink}><Skeleton w="32px" h="32px" radius="full" /><Skeleton w="7em" /></span></div><div className={s.photos} style={{ "--ratio": 0.8 } as React.CSSProperties} /></div></Waiting>;
   if (!posts.length) return <NoPhotos about="학교에서 본 풍경이나 오늘 먹은 점심도 좋아요." />;
   return <><ul className={s.cards}>{posts.map((it) => <Card key={it.id} post={it} />)}</ul>{more}</>;
 }
@@ -57,7 +56,7 @@ function Aside() {
   const me = useMe(), { value: friends } = useLoad(getFriends), { value: latest } = useLoad(loadLatest);
   return (
     <aside className={`${s.aside} ${h.home}`}>
-      <Link href={`/members/${me.id}`} className={s.me}><Avatar code={me.avatar} size={48} /><span><b>{me.name}</b>{friends ? <small>친구 {friends.length}명</small> : null}</span></Link>
+      <Link href={`/members/${me.id}`} className={s.me}><span className={s.face}><Avatar code={me.avatar} size={30} /></span><span><b>{me.name}</b>{friends ? <small>친구 {friends.length}명</small> : null}</span></Link>
       <MyOfficials />
       <Clubs always={false} />
       {latest?.length ? <section className={h.side}><Head title="새 글" more="게시판" href="/community/boards" /><PostRows posts={latest.slice(0, 3)} /></section> : null}
@@ -69,11 +68,14 @@ function Aside() {
 export function Feed() {
   const wide = useMediaQuery("(min-width: 1024px)");
   return (
-    <div className={s.feed}>
+    <div className={`${s.feed} ${s.tone}`}>
       <div>
-        <header className={s.head}><h1>피드</h1><Link href="/community/upload" scroll={false} className={s.add} onClick={(e) => e.currentTarget.focus({ preventScroll: true })}><Icon name="plus" size={22} /><span>사진 올리기</span></Link></header>
+        <h1 className={s.unseen}>피드</h1>
         <Stories />
-        <Posts />
+        <div className={s.column}>
+          <Link href="/community/upload" scroll={false} className={s.add} aria-label="사진 올리기" title="사진 올리기" onClick={(e) => e.currentTarget.focus({ preventScroll: true })}><Glyph name="plus" /></Link>
+          <Posts />
+        </div>
       </div>
       {wide ? <Aside /> : null}
     </div>

@@ -121,8 +121,9 @@ function Profile({ account }: { account: OfficialProfile }) {
   };
   return (
     <div className={s.profile}>
-      <div className={s.top}>
+      <div className={s.top} data-own-bar="below">
         <BackLink className={`${c.back} hit`} home={FEED} />
+        <b aria-hidden="true">{name}</b>
         {role ? null : <ContentMenu target={{ kind: "accounts", id }} mine={false} anonymous={false} official onGone={() => { markGone(id); goBack(); }} />}
       </div>
       <section className={s.side} aria-label="단체 소개">
