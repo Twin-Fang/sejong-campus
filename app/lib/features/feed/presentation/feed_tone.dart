@@ -86,6 +86,7 @@ abstract final class FeedGlyph {
   /// 길이가 다른 두 줄.
   static const more = 'M2 7.5h20M2 16.5h14';
   static const plus = 'M12 3v18M3 12h18';
+  static const close = 'M3 3l18 18M21 3L3 21';
   static const send = 'M12 20V4M5 11l7-7 7 7';
   static const edit = 'M4 20l1-5L16.5 3.5a2 2 0 0 1 2.9 0l1.1 1.1a2 2 0 0 1 0 2.9L9 19ZM14 6l4 4';
   static const trash =

@@ -18,6 +18,7 @@ import '../providers/upload_provider.dart';
 import '../start_upload.dart';
 import 'author_face.dart';
 import 'story_ring.dart';
+import 'story_spot.dart';
 
 const _face = 80.0;
 const _ring = 93.0;
@@ -55,7 +56,15 @@ class StoryRow extends ConsumerWidget {
                       name: group.author.name,
                       faded: group.seen,
                       onTap: () => context.push('/community/stories/${group.author.id}'),
-                      child: StoryRing(group.author.avatar, face: _face, seen: group.seen, logo: logoOf(group.author)),
+                      child: StorySpot(
+                        id: group.author.id,
+                        child: StoryRing(
+                          group.author.avatar,
+                          face: _face,
+                          seen: group.seen,
+                          logo: logoOf(group.author),
+                        ),
+                      ),
                     ),
               ],
       ),
@@ -85,36 +94,39 @@ class _Mine extends ConsumerWidget {
       onTap: group == null
           ? () => startUpload(context, ref, story: true)
           : () => context.push('/community/stories/${group.author.id}'),
-      child: Stack(
-        children: [
-          TweenAnimationBuilder(
-            tween: Tween(end: isUploading ? upload.progress : 0.0),
-            duration: AppMotion.of(context, AppMotion.slow),
-            builder: (_, progress, _) => StoryRing(
-              avatar,
-              face: _face,
-              // 내 것은 새로 볼 것이 없어 회색 줄이다
-              seen: group == null ? null : true,
-              progress: isUploading ? progress : null,
-            ),
-          ),
-          if (group == null && !isUploading)
-            Positioned(
-              right: 4,
-              bottom: 4,
-              // 흰 테두리까지 30, 원은 24
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: FeedTone.badge,
-                  border: Border.all(color: context.colors.bgDefault, width: 3),
-                ),
-                child: const Center(child: LineIcon(plusPath, size: 16, color: AppColors.onSolid, strokeWidth: 3)),
+      child: StorySpot(
+        id: group?.author.id ?? '',
+        child: Stack(
+          children: [
+            TweenAnimationBuilder(
+              tween: Tween(end: isUploading ? upload.progress : 0.0),
+              duration: AppMotion.of(context, AppMotion.slow),
+              builder: (_, progress, _) => StoryRing(
+                avatar,
+                face: _face,
+                // 내 것은 새로 볼 것이 없어 회색 줄이다
+                seen: group == null ? null : true,
+                progress: isUploading ? progress : null,
               ),
             ),
-        ],
+            if (group == null && !isUploading)
+              Positioned(
+                right: 4,
+                bottom: 4,
+                // 흰 테두리까지 30, 원은 24
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: FeedTone.badge,
+                    border: Border.all(color: context.colors.bgDefault, width: 3),
+                  ),
+                  child: const Center(child: LineIcon(plusPath, size: 16, color: AppColors.onSolid, strokeWidth: 3)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

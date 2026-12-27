@@ -26,6 +26,7 @@ import '../photo_tools.dart';
 import '../providers/feed_data_providers.dart';
 import '../providers/upload_provider.dart';
 import '../start_upload.dart';
+import '../feed_tone.dart';
 import '../story_style.dart';
 import '../widgets/story_picture.dart';
 
@@ -175,7 +176,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
           if (!didPop) _leave();
         },
         child: Scaffold(
-          backgroundColor: storyBackground,
+          backgroundColor: FeedTone.night,
           resizeToAvoidBottomInset: false,
           body: Column(
             children: [

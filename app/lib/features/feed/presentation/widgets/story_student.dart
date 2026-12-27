@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +12,6 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/new_id.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -18,25 +19,31 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../community/presentation/community_labels.dart';
-import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
 import '../../../official/presentation/widgets/uploaded_by.dart';
+import '../../domain/entities/feed_post.dart';
 import '../../domain/entities/story.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_providers.dart';
 import '../feed_labels.dart';
+import '../feed_tone.dart';
 import '../providers/feed_data_providers.dart';
 import '../story_style.dart';
+import 'author_face.dart';
 import 'feed_menu.dart';
-import 'member_head.dart';
 import 'story_picture.dart';
 import 'story_viewers.dart';
 
 /// 사진 한 장이 머무는 시간.
 const _stay = Duration(seconds: 5);
 
-/// 아래 줄(답장, 본 사람)의 높이.
-const _footer = 72.0;
+/// 이만큼 누르고 있으면 넘기지 않고 멈춘 것으로 보고 진행 줄과 단추를 숨긴다.
+const _holdAfter = Duration(milliseconds: 200);
+const _hide = Duration(milliseconds: 150);
+
+/// 아래 줄(답장, 본 사람)의 높이와 사진과의 사이.
+const _footer = 44.0;
+const _footerGap = 8.5;
 
 // 서버 StoryReplyRequest의 @Size와 맞춘다
 const _maxReply = 900;
@@ -51,6 +58,7 @@ class StoryStudent extends ConsumerStatefulWidget {
     required this.group,
     required this.storyId,
     required this.active,
+    required this.raised,
     required this.onNext,
     required this.onPrevious,
     required this.onClose,
@@ -61,6 +69,9 @@ class StoryStudent extends ConsumerStatefulWidget {
   /// 먼저 볼 스토리. 이 학생의 것이 아니거나 null이면 아직 안 본 것부터 본다.
   final String? storyId;
   final bool active;
+
+  /// 화면을 위로 밀 때마다 바뀐다.
+  final Listenable raised;
 
   /// 마지막 사진 다음과 첫 사진 앞. 앞 학생이 없으면 null이다.
   final VoidCallback onNext;
@@ -85,6 +96,11 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
   late int _index = _first;
   bool _isSending = false;
 
+  /// 누르고 있어 진행 줄과 단추를 숨겼는지.
+  bool _isHidden = false;
+  Timer? _hideTimer;
+  final _viewers = GlobalKey<StoryViewersButtonState>();
+
   /// 다시 보낼 때 같은 값을 써야 답장이 두 번 가지 않는다.
   String _replyId = newId();
 
@@ -104,6 +120,16 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
       onResume: () => _pause(_Pause.background, false),
     );
     _focus.addListener(() => _pause(_Pause.typing, _focus.hasFocus));
+    widget.raised.addListener(_onRaised);
+  }
+
+  void _onRaised() {
+    if (!widget.active) return;
+    if (widget.group.mine) {
+      _viewers.currentState?.open();
+    } else if (widget.group.friend) {
+      _focus.requestFocus();
+    }
   }
 
   @override
@@ -125,6 +151,8 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
 
   @override
   void dispose() {
+    widget.raised.removeListener(_onRaised);
+    _hideTimer?.cancel();
     _lifecycle.dispose();
     _time.dispose();
     _reply.dispose();
@@ -191,9 +219,35 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
     _run();
   }
 
+  void _onDown(PointerDownEvent event) {
+    if (_focus.hasFocus) return;
+    _pause(_Pause.hold, true);
+    _pressedAt = event.position;
+    _hideTimer = Timer(_holdAfter, () => setState(() => _isHidden = true));
+  }
+
+  // 옆이나 아래로 밀기 시작했으면 멈추기만 하고 숨기지 않는다
+  void _onMove(PointerMoveEvent event) {
+    if ((event.position - _pressedAt).distance > kTouchSlop) _hideTimer?.cancel();
+  }
+
+  void _onUp(PointerEvent _) {
+    _hideTimer?.cancel();
+    // 놓은 것이 넘기기로 이어지지 않게, 누름을 다 처리한 뒤에 되돌린다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _isHidden = false;
+      _pause(_Pause.hold, false);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  Offset _pressedAt = Offset.zero;
+
   void _onTap(TapUpDetails details) {
+    if (_isHidden) return;
     if (_focus.hasFocus) return _focus.unfocus();
-    details.localPosition.dx < context.size!.width * .3 ? _previous() : _next();
+    details.localPosition.dx < context.size!.width / 3 ? _previous() : _next();
   }
 
   Future<void> _withSheet(Future<void> Function() open) async {
@@ -219,13 +273,14 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
     ),
   );
 
-  Future<void> _send() async {
+  Future<void> _send(String text) async {
+    if (_isSending) return;
     setState(() => _isSending = true);
     final router = GoRouter.of(context);
     String? room;
     final sent = await attempt(
       context,
-      () async => room = await ref.read(feedRepositoryProvider).replyStory(_story.id, _replyId, _reply.text),
+      () async => room = await ref.read(feedRepositoryProvider).replyStory(_story.id, _replyId, text),
     );
     if (!mounted) return;
     setState(() => _isSending = false);
@@ -249,21 +304,27 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
         _tellSeen();
       });
     }
-    final media = MediaQuery.of(context);
-    final isHeld = _pauses.contains(_Pause.hold);
+    final media = MediaQuery.of(context), top = media.viewPadding.top;
+    final isTyping = _focus.hasFocus;
+    // 9:16이 기준이고, 낮은 화면에서는 아래 줄이 늘 보이게 사진을 줄인다
+    final below = max(media.viewPadding.bottom, AppSpace.s8) + _footer + _footerGap;
+    final height = min(media.size.width * 16 / 9, media.size.height - top - below);
     Widget chrome(Widget child) => IgnorePointer(
-      ignoring: isHeld,
-      child: AnimatedOpacity(opacity: isHeld ? 0 : 1, duration: AppMotion.of(context, AppMotion.fast), child: child),
+      ignoring: _isHidden,
+      child: AnimatedOpacity(opacity: _isHidden ? 0 : 1, duration: AppMotion.of(context, _hide), child: child),
     );
     return Scaffold(
-      backgroundColor: storyBackground,
+      backgroundColor: FeedTone.night,
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          Positioned.fill(
-            bottom: _footer + media.viewPadding.bottom,
+          Positioned(
+            top: top,
+            left: 0,
+            right: 0,
+            height: height,
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.r4)),
+              borderRadius: BorderRadius.circular(AppRadius.r2),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -273,14 +334,17 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
                     onTapHint: '다음 사진 보기',
                     onTap: _next,
                     customSemanticsActions: {const CustomSemanticsAction(label: '이전 사진 보기'): _previous},
-                    child: GestureDetector(
-                      excludeFromSemantics: true,
-                      behavior: HitTestBehavior.opaque,
-                      onTapUp: _onTap,
-                      onLongPressStart: (_) => _pause(_Pause.hold, true),
-                      onLongPressEnd: (_) => _pause(_Pause.hold, false),
-                      onLongPressCancel: () => _pause(_Pause.hold, false),
-                      child: ColoredBox(color: Colors.black, child: _picture(photo, story)),
+                    child: Listener(
+                      onPointerDown: _onDown,
+                      onPointerMove: _onMove,
+                      onPointerUp: _onUp,
+                      onPointerCancel: _onUp,
+                      child: GestureDetector(
+                        excludeFromSemantics: true,
+                        behavior: HitTestBehavior.opaque,
+                        onTapUp: _onTap,
+                        child: ColoredBox(color: Colors.black, child: _picture(photo, story)),
+                      ),
                     ),
                   ),
                   chrome(const Stack(children: [StoryShade()])),
@@ -291,54 +355,50 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
                       bottom: AppSpace.s24,
                       child: IgnorePointer(
                         child: ExcludeSemantics(
-                          child: chrome(
-                            Text(
-                              keepWords(story.content),
-                              style: storyTextStyle,
-                              textScaler: media.textScaler.clamp(maxScaleFactor: 1.6),
-                            ),
+                          child: Text(
+                            keepWords(story.content),
+                            style: storyTextStyle,
+                            textScaler: media.textScaler.clamp(maxScaleFactor: 1.6),
                           ),
                         ),
                       ),
                     ),
                   Positioned(
-                    top: media.viewPadding.top + AppSpace.s4,
+                    top: AppSpace.s8,
                     left: 0,
                     right: 0,
-                    child: chrome(_header(story)),
+                    // 한 줄에 이름과 시간과 단추가 함께 있어 더 키우면 이름이 잘린다
+                    child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.4, child: chrome(_header(story))),
                   ),
-                  if (isHeld)
-                    Center(
-                      child: Container(
-                        padding: const EdgeInsets.all(AppSpace.s16),
-                        decoration: const BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
-                        child: const LineIcon('M9 6v12M15 6v12', size: 36, color: AppColors.onSolid, strokeWidth: 3.4),
-                      ),
-                    ),
                 ],
               ),
             ),
           ),
-          Positioned(
-            left: AppSpace.s16,
-            right: AppSpace.s16,
-            bottom: max(media.viewPadding.bottom, media.viewInsets.bottom),
-            child: chrome(
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: _footer),
-                child: Center(
-                  heightFactor: 1,
-                  child: group.mine
-                      ? StoryViewersButton(
-                          storyId: story.id,
-                          isOfficial: group.author.official != null,
-                          onOpen: _withSheet,
-                        )
-                      : group.friend
-                      ? _replyField()
-                      : null,
-                ),
+          if (isTyping)
+            Positioned.fill(
+              child: GestureDetector(
+                excludeFromSemantics: true,
+                onTap: _focus.unfocus,
+                child: ColoredBox(color: Colors.black.withValues(alpha: .6)),
               ),
+            ),
+          Positioned(
+            left: 18.5,
+            right: 18.5,
+            // 자판이 없으면 사진 바로 아래, 있으면 자판 바로 위다
+            top: isTyping ? null : top + height + _footerGap,
+            bottom: isTyping ? max(media.viewInsets.bottom, media.viewPadding.bottom) + AppSpace.s8 : null,
+            child: chrome(
+              group.mine
+                  ? StoryViewersButton(
+                      key: _viewers,
+                      storyId: story.id,
+                      isOfficial: group.author.official != null,
+                      onOpen: _withSheet,
+                    )
+                  : group.friend
+                  ? _replyRow(isTyping: isTyping)
+                  : const SizedBox.shrink(),
             ),
           ),
         ],
@@ -368,15 +428,16 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
   }
 
   Widget _header(Story story) {
-    final group = widget.group;
+    final group = widget.group, author = group.author;
+    final name = FeedText.s14.strong.tint(AppColors.onSolid), dim = AppColors.onSolid.withValues(alpha: .7);
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
           child: AnimatedBuilder(
             animation: _time,
             builder: (_, _) => Row(
-              spacing: AppSpace.s4,
+              spacing: 3,
               children: [
                 for (var index = 0; index < group.stories.length; index++)
                   Expanded(
@@ -388,100 +449,177 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
                           : 0,
                       minHeight: 3,
                       borderRadius: BorderRadius.circular(2),
-                      color: AppColors.onSolid,
-                      backgroundColor: AppColors.onSolid.withValues(alpha: .4),
+                      color: AppColors.onSolid.withValues(alpha: .8),
+                      backgroundColor: AppColors.onSolid.withValues(alpha: .3),
                     ),
                   ),
               ],
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: AppSpace.s16, right: AppSpace.s4),
-          child: Row(
-            children: [
-              Expanded(
-                child: MemberHead(
-                  member: group.author,
-                  name: group.isMyOwn ? '내 스토리' : null,
-                  about: ago(story.createdAt),
-                  audience: story.audience,
-                  color: AppColors.onSolid,
+        const SizedBox(height: 1.5),
+        Row(
+          children: [
+            Expanded(
+              child: MergeSemantics(
+                child: Semantics(
+                  link: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => context.push(authorPath(author)),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(11.5, AppSpace.s6, 0, AppSpace.s6),
+                      child: Row(
+                        children: [
+                          AuthorFace(author, size: 32),
+                          const SizedBox(width: 12.5),
+                          Flexible(
+                            child: group.isMyOwn
+                                ? Text('내 스토리', maxLines: 1, overflow: TextOverflow.ellipsis, style: name)
+                                : AuthorName(author, style: name),
+                          ),
+                          const SizedBox(width: AppSpace.s8),
+                          Text(ago(story.createdAt).replaceFirst(' 전', ''), style: FeedText.s14.tint(dim)),
+                          if (story.audience == FeedAudience.friends) ...[
+                            const SizedBox(width: AppSpace.s8),
+                            const Flexible(child: FriendsOnly(color: AppColors.onSolid)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              IconButton(
-                tooltip: '스토리 더 보기',
-                onPressed: _openMenu,
-                icon: const LineIcon(morePath, color: AppColors.onSolid, strokeWidth: 2.8),
-              ),
-              IconButton(
-                tooltip: '닫기',
-                onPressed: widget.onClose,
-                icon: const LineIcon(closePath, color: AppColors.onSolid, strokeWidth: 2.4),
-              ),
-            ],
-          ),
+            ),
+            _headButton('스토리 더 보기', FeedGlyph.more, 22, _openMenu),
+            _headButton('닫기', FeedGlyph.close, 24, widget.onClose),
+          ],
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
           child: UploadedBy(story.uploader, color: AppColors.onSolid),
         ),
       ],
     );
   }
 
-  Widget _replyField() {
-    final style = Theme.of(context).textTheme.bodyLarge
-        ?.copyWith(fontWeight: AppFont.regular, color: AppColors.onSolid);
-    OutlineInputBorder border(double alpha) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.composer),
-      borderSide: BorderSide(color: AppColors.onSolid.withValues(alpha: alpha), width: 1.5),
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
-      child: ValueListenableBuilder(
-        valueListenable: _reply,
-        builder: (_, value, _) => Row(
+  Widget _headButton(String label, String icon, double size, VoidCallback onTap) => IconButton(
+    tooltip: label,
+    onPressed: onTap,
+    style: IconButton.styleFrom(
+      fixedSize: const Size(40, 44),
+      minimumSize: Size.zero,
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    icon: LineIcon(icon, size: size, color: AppColors.onSolid),
+  );
+
+  /// 답장 칸. 스토리 하트와 보내기(#1137)는 이 줄의 오른쪽에 하나씩 더한다.
+  Widget _replyRow({required bool isTyping}) => ValueListenableBuilder(
+    valueListenable: _reply,
+    builder: (_, value, _) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isTyping && value.text.isEmpty) _QuickEmojis(onPick: _isSending ? null : _send),
+        Row(
           crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: AppSpace.s8,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _reply,
-                focusNode: _focus,
-                minLines: 1,
-                maxLines: 4,
-                maxLength: _maxReply,
-                style: style,
-                cursorColor: AppColors.onSolid,
-                decoration: InputDecoration(
-                  hintText: '답장을 적어 보세요',
-                  hintStyle: style?.copyWith(color: AppColors.onSolid.withValues(alpha: .8)),
-                  counterText: '',
-                  isDense: true,
-                  filled: true,
-                  fillColor: storyBackground,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s14),
-                  enabledBorder: border(.5),
-                  focusedBorder: border(1),
-                ),
-              ),
-            ),
-            if (_focus.hasFocus || value.text.isNotEmpty)
-              FilledButton(
-                onPressed: _isSending || value.text.trim().isEmpty ? null : _send,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(72, 52),
-                  shape: const StadiumBorder(),
-                  disabledBackgroundColor: const Color(0xFF3A3D44),
-                  disabledForegroundColor: AppColors.onSolid.withValues(alpha: .6),
-                  textStyle: Theme.of(context).textTheme.labelLarge,
-                ),
-                child: const Text('보내기'),
-              ),
-          ],
+          children: [Expanded(child: _replyField(value.text))],
         ),
-      ),
+      ],
+    ),
+  );
+
+  Widget _replyField(String text) {
+    final style = FeedText.s14.tint(AppColors.onSolid);
+    const border = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(_footer / 2)),
+      borderSide: BorderSide(color: Color(0xFF484A4C)),
+    );
+    return Stack(
+      alignment: Alignment.bottomRight,
+      children: [
+        TextField(
+          controller: _reply,
+          focusNode: _focus,
+          minLines: 1,
+          maxLines: 4,
+          maxLength: _maxReply,
+          style: style,
+          cursorColor: AppColors.onSolid,
+          decoration: InputDecoration(
+            hintText: '답장을 적어 보세요',
+            hintStyle: style,
+            counterText: '',
+            isDense: true,
+            filled: true,
+            fillColor: FeedTone.night,
+            contentPadding: EdgeInsets.fromLTRB(16, 13, text.trim().isEmpty ? 16 : 76, 13),
+            enabledBorder: border,
+            focusedBorder: border,
+          ),
+        ),
+        if (text.trim().isNotEmpty)
+          TextButton(
+            onPressed: _isSending ? null : () => _send(text),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.onSolid,
+              disabledForegroundColor: AppColors.onSolid.withValues(alpha: .5),
+              minimumSize: const Size(64, _footer),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: FeedText.s14.strong,
+            ),
+            child: const Text('보내기'),
+          ),
+      ],
     );
   }
+}
+
+/// 답장 칸을 누르면 나오는 빠른 공감. 누르면 그 이모지를 바로 답장으로 보낸다.
+class _QuickEmojis extends StatelessWidget {
+  const _QuickEmojis({required this.onPick});
+
+  static const _inRow = 4;
+
+  final ValueChanged<String>? onPick;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.s40),
+    child: Column(
+      children: [
+        Text('빠른 공감', style: FeedText.s14.strong.tint(AppColors.onSolid)),
+        const SizedBox(height: AppSpace.s16),
+        for (var from = 0; from < storyEmojis.length; from += _inRow)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (final emoji in storyEmojis.skip(from).take(_inRow))
+                Semantics(
+                  button: true,
+                  label: '$emoji 보내기',
+                  excludeSemantics: true,
+                  onTap: onPick == null ? null : () => onPick!(emoji),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onPick == null ? null : () => onPick!(emoji),
+                    child: SizedBox(
+                      width: 80,
+                      height: 72,
+                      child: Center(
+                        child: Text(
+                          emoji,
+                          textScaler: TextScaler.noScaling,
+                          style: const TextStyle(fontSize: 44, height: 1),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    ),
+  );
 }

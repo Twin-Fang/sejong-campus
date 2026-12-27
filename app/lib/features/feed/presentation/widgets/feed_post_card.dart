@@ -26,6 +26,7 @@ import 'feed_menu.dart';
 import 'feed_photo.dart';
 import 'pinch_zoom.dart';
 import 'story_ring.dart';
+import 'story_spot.dart';
 
 /// 글과 아이콘의 양옆.
 const _side = 12.0;
@@ -160,7 +161,10 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
             onTap: group == null ? openProfile : () => context.push('/community/stories/${author.id}'),
             child: GestureDetector(
               onTap: group == null ? openProfile : () => context.push('/community/stories/${author.id}'),
-              child: StoryRing(author.avatar, face: 32, stroke: 2, gap: 2.5, seen: group?.seen, logo: logoOf(author)),
+              child: StorySpot(
+                id: author.id,
+                child: StoryRing(author.avatar, face: 32, stroke: 2, gap: 2.5, seen: group?.seen, logo: logoOf(author)),
+              ),
             ),
           ),
           const SizedBox(width: 3.5),
