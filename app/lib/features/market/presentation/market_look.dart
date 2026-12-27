@@ -45,6 +45,7 @@ abstract final class MarketSize {
   // 글 보기
   static const shade = 130.0;
   static const avatar = 43.0;
+  static const heart = 30.0;
   static const status = 40.0;
 
   // 아래 단추
@@ -60,6 +61,7 @@ abstract final class MarketSize {
   static const uploadRadius = 4.0;
 
   // 내 거래
+  static const cardHeart = 26.0;
   static const cardRadius = 16.0;
   static const cardPad = 16.0;
   static const cardButton = 36.0;
@@ -85,6 +87,9 @@ abstract final class MarketText {
 
   static final name = _of(16, 22, AppFont.regular, _colors.fgNeutral);
   static final sub = _of(13, 18, AppFont.regular, _colors.fgSubtle);
+  static final count = _of(14, 18, AppFont.regular, _colors.fgSubtle);
+  static final cellName = _of(14, 20, AppFont.regular, _colors.fgNeutral);
+  static final cellPrice = _of(15, 22, AppFont.bold, _colors.fgNeutral);
   static final price = _of(16, 22, AppFont.bold, _colors.fgNeutral);
   static final priceNote = _of(13, 22, AppFont.regular, _colors.fgMuted);
   static final badge = _of(11, 19, AppFont.bold, AppColors.onSolid);

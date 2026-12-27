@@ -24,6 +24,7 @@ import '../../market_providers.dart';
 import '../market_labels.dart';
 import '../market_look.dart';
 import '../providers/market_data_providers.dart';
+import '../widgets/heart_button.dart';
 import '../widgets/market_parts.dart';
 import '../widgets/market_tile.dart';
 
@@ -32,7 +33,8 @@ const _bagPath = 'M6 8.5h12l1 11.5H5ZM9 11V7.5a3 3 0 0 1 6 0V11';
 enum _Tab {
   going('진행 중', '안 쓰는 물건부터 올려 보세요', '올린 글과 지원한 학생을 여기에서 모아 봐요.'),
   done('끝난 글', '아직 끝난 글이 없어요', '거래를 마치거나 마감된 글이 여기에 모여요.'),
-  joined('참여한 글', '같이 사고 부탁도 들어줘 보세요', '참여하거나 지원한 글을 여기에서 모아 봐요.');
+  joined('참여한 글', '같이 사고 부탁도 들어줘 보세요', '참여하거나 지원한 글을 여기에서 모아 봐요.'),
+  liked('관심', '마음에 드는 글에 하트를 눌러 보세요', '관심을 누른 글을 여기에서 모아 봐요.');
 
   const _Tab(this.label, this.emptyTitle, this.emptyMessage);
 
@@ -70,11 +72,16 @@ class _TradesState extends ConsumerState<_Trades> {
     try {
       ref
         ..invalidate(myMarketItemsProvider)
-        ..invalidate(joinedMarketItemsProvider);
-      await (ref.read(myMarketItemsProvider.future), ref.read(joinedMarketItemsProvider.future)).wait;
-    } on ParallelWaitError catch (error) {
-      final (mine, joined) = error.errors as (AsyncError?, AsyncError?);
-      if (mounted) showErrorNotice(context, errorMessageOf((mine ?? joined)!.error));
+        ..invalidate(joinedMarketItemsProvider)
+        ..invalidate(likedMarketItemsProvider);
+      await Future.wait([
+        ref.read(myMarketItemsProvider.future),
+        ref.read(joinedMarketItemsProvider.future),
+        ref.read(likedMarketItemsProvider.future),
+      ]);
+    } catch (error) {
+      // 보던 목록은 그대로 두고 실패만 알린다
+      if (mounted) showErrorNotice(context, errorMessageOf(error));
     }
   }
 
@@ -118,10 +125,13 @@ class _TradesState extends ConsumerState<_Trades> {
 
   @override
   Widget build(BuildContext context) {
-    final mineState = ref.watch(myMarketItemsProvider), joinedState = ref.watch(joinedMarketItemsProvider);
-    final mine = currentOf(mineState), joined = currentOf(joinedState);
-    final lists = mine == null || joined == null ? null : _sort(mine, joined);
-    final failed = [mineState, joinedState].where((state) => state.hasError && !state.isLoading).firstOrNull;
+    final states = [
+      for (final provider in [myMarketItemsProvider, joinedMarketItemsProvider, likedMarketItemsProvider])
+        ref.watch(provider),
+    ];
+    final [mine, joined, liked] = [for (final state in states) currentOf(state)];
+    final lists = mine == null || joined == null || liked == null ? null : _sort(mine, joined, liked);
+    final failed = states.where((state) => state.hasError && !state.isLoading).firstOrNull;
     return Scaffold(
       backgroundColor: context.colors.bgBasement,
       appBar: AppBar(
@@ -159,7 +169,8 @@ class _TradesState extends ConsumerState<_Trades> {
                   failed.error!,
                   onRetry: () => ref
                     ..invalidate(myMarketItemsProvider)
-                    ..invalidate(joinedMarketItemsProvider),
+                    ..invalidate(joinedMarketItemsProvider)
+                    ..invalidate(likedMarketItemsProvider),
                 ),
               ),
             )
@@ -182,13 +193,27 @@ class _TradesState extends ConsumerState<_Trades> {
   }
 
   /// 지금 할 일이 있는 글과 아직 끝나지 않은 글이 먼저다.
-  Map<_Tab, List<MarketItem>> _sort(List<MarketItem> mine, List<MarketItem> joined) {
+  Map<_Tab, List<MarketItem>> _sort(List<MarketItem> mine, List<MarketItem> joined, List<MarketItem> liked) {
     final going = mine.where((item) => !_isDone(item));
     return {
       _Tab.going: [...going.where((item) => _taskOf(item) != null), ...going.where((item) => _taskOf(item) == null)],
       _Tab.done: mine.where(_isDone).toList(),
       _Tab.joined: [...joined.where((item) => !_isDone(item)), ...joined.where(_isDone)],
+      _Tab.liked: liked,
     };
+  }
+
+  /// 관심은 하트를 빼면 카드가 남아 있어도 수가 바로 준다.
+  int _countOf(_Tab tab, List<MarketItem> items) {
+    if (tab != _Tab.liked) return items.length;
+    final likes = ref.watch(marketLikesProvider);
+    return items.where((item) => likes[item.id] ?? item.liked).length;
+  }
+
+  void _select(_Tab tab) {
+    // 잘못 뺀 것을 다시 누를 수 있게, 하트를 뺀 글은 다른 칩으로 갈 때까지 남겨 둔다
+    if (_tab == _Tab.liked && tab != _tab) ref.invalidate(likedMarketItemsProvider);
+    setState(() => _tab = tab);
   }
 
   Widget _chips(Map<_Tab, List<MarketItem>>? lists) => SingleChildScrollView(
@@ -199,12 +224,12 @@ class _TradesState extends ConsumerState<_Trades> {
       children: [
         for (final tab in _Tab.values)
           MarketChip(
-            label: lists == null ? tab.label : '${tab.label} ${lists[tab]!.length}',
+            label: lists == null ? tab.label : '${tab.label} ${_countOf(tab, lists[tab]!)}',
             selected: tab == _tab,
             height: MarketSize.mineChip,
             // 바탕이 회색이라 칩은 그보다 조금 짙게 둔다
             color: context.colors.strokeWeak.withValues(alpha: .05),
-            onTap: () => setState(() => _tab = tab),
+            onTap: () => _select(tab),
           ),
       ],
     ),
@@ -214,7 +239,7 @@ class _TradesState extends ConsumerState<_Trades> {
     final (label, onAction) = switch (_tab) {
       _Tab.going => ('글 올리기', () => context.push('/market/write')),
       _Tab.done => (null, null),
-      _Tab.joined => ('새로 올라온 글 보기', () => openServiceTab(context, '/market')),
+      _Tab.joined || _Tab.liked => ('새로 올라온 글 보기', () => openServiceTab(context, '/market')),
     };
     return EmptyView(
       icon: _bagPath,
@@ -229,6 +254,13 @@ class _TradesState extends ConsumerState<_Trades> {
     if (_tab == _Tab.joined) {
       final (line, isHot) = _nextOf(item);
       return _TradeCard(item: item, line: line, isHot: isHot);
+    }
+    if (_tab == _Tab.liked) {
+      return _TradeCard(
+        item: item,
+        line: item.type == MarketType.groupBuy && !item.closed ? item.gatheredText : null,
+        isLiked: true,
+      );
     }
     final task = _tab == _Tab.going ? _taskOf(item) : null;
     return _TradeCard(
@@ -304,17 +336,21 @@ class _TradeCard extends StatelessWidget {
   const _TradeCard({
     required this.item,
     required this.line,
-    required this.isHot,
+    this.isHot = false,
+    this.isLiked = false,
     this.hasMenu = false,
     this.onMenu,
     this.action,
   });
 
   final MarketItem item;
-  final String line;
+  final String? line;
 
   /// 내가 할 일이라 짙은 크림슨으로 보인다.
   final bool isHot;
+
+  /// 관심을 누른 글이라 하트를 두고, 상태는 금액 앞의 띠로 보인다.
+  final bool isLiked;
   final bool hasMenu;
   final VoidCallback? onMenu;
   final (String, VoidCallback?)? action;
@@ -322,75 +358,71 @@ class _TradeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => context.push('/market/${item.id}'),
-      child: _CardBox(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      text: keepWords('${item.type.label} · '),
-                      children: [
-                        TextSpan(
-                          text: keepWords(line),
-                          style: isHot ? TextStyle(color: colors.fgBrand) : null,
-                        ),
-                      ],
-                    ),
-                    style: MarketText.cardState.copyWith(color: _isDone(item) ? colors.fgMuted : null),
-                  ),
-                ),
-                if (hasMenu) _menuButton(colors),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s10),
-            Semantics(
-              button: true,
-              child: MergeSemantics(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: MarketSize.cardGap,
-                  children: [
-                    TilePhoto(item, size: MarketSize.cardPhoto),
-                    Expanded(child: TileText(item, isCard: true)),
-                  ],
-                ),
-              ),
-            ),
-            if (action case (final label, final onPressed)) ...[
-              const SizedBox(height: AppSpace.s16),
-              _button(colors, label, onPressed),
-            ],
-          ],
+    return Stack(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => context.push('/market/${item.id}'),
+          child: _CardBox(child: _content(colors)),
         ),
-      ),
+        // 누르는 칸은 44인데 첫 줄은 글자만큼이라, 카드의 여백까지 걸쳐 놓는다
+        Positioned(
+          top: AppSpace.s4,
+          right: AppSpace.s4,
+          child: isLiked ? HeartButton(item, size: MarketSize.cardHeart) : (hasMenu ? _menu(colors) : const SizedBox()),
+        ),
+      ],
     );
   }
 
-  // 누르는 칸은 44인데 줄 높이는 글자만큼이라, 카드의 여백 쪽으로 넘쳐 놓는다
-  Widget _menuButton(AppColors colors) => Semantics(
-    button: true,
-    label: '${item.title} 더 보기',
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onMenu,
-      child: SizedBox(
-        width: MarketSize.touch,
-        height: 20,
-        child: OverflowBox(
-          maxHeight: MarketSize.touch,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: RotatedBox(quarterTurns: 1, child: LineIcon(morePath, size: 20, color: colors.fgMuted)),
+  Widget _content(AppColors colors) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: EdgeInsets.only(right: isLiked || hasMenu ? AppSpace.s32 : 0),
+        child: Text.rich(
+          TextSpan(
+            text: item.type.label,
+            children: [
+              if (line case final line?) ...[
+                const TextSpan(text: ' · '),
+                TextSpan(
+                  text: keepWords(line),
+                  style: isHot ? TextStyle(color: colors.fgBrand) : null,
+                ),
+              ],
+            ],
+          ),
+          style: MarketText.cardState.copyWith(color: _isDone(item) ? colors.fgMuted : null),
+        ),
+      ),
+      const SizedBox(height: AppSpace.s10),
+      Semantics(
+        button: true,
+        child: MergeSemantics(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: MarketSize.cardGap,
+            children: [
+              TilePhoto(item, size: MarketSize.cardPhoto),
+              Expanded(child: TileText(item, isCard: true, badge: isLiked)),
+            ],
           ),
         ),
       ),
-    ),
+      if (action case (final label, final onPressed)) ...[
+        const SizedBox(height: AppSpace.s16),
+        _button(colors, label, onPressed),
+      ],
+    ],
+  );
+
+  Widget _menu(AppColors colors) => IconButton(
+    tooltip: '${item.title} 더 보기',
+    constraints: const BoxConstraints.tightFor(width: MarketSize.touch, height: MarketSize.touch),
+    style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+    onPressed: onMenu,
+    icon: RotatedBox(quarterTurns: 1, child: LineIcon(morePath, size: 20, color: colors.fgMuted)),
   );
 
   Widget _button(AppColors colors, String label, VoidCallback? onPressed) => Semantics(

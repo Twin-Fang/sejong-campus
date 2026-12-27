@@ -4,18 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import '../market_look.dart';
+import 'item_counts.dart';
 import 'market_parts.dart';
 import 'market_photo.dart';
-
-const _peoplePath =
-    'M9 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.4a3 3 0 0 1 0 5.2M17 14.2a5.5 5.5 0 0 1 3.5 4.8';
 
 /// 목록의 한 줄. 심부름은 사진이 없어 글만 넓게 쓰고, 종류가 섞인 목록([mixed])이면 종류 이름도 적는다.
 class MarketTile extends StatelessWidget {
@@ -33,7 +30,6 @@ class MarketTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasPhoto = item.type != MarketType.errand;
-    final people = _people;
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -54,18 +50,7 @@ class MarketTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         TileText(item, mixed: mixed),
-                        if (people != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: AppSpace.s4),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              spacing: 3,
-                              children: [
-                                LineIcon(_peoplePath, size: 16, color: context.colors.fgPlaceholder),
-                                Flexible(child: Text(people, style: MarketText.sub)),
-                              ],
-                            ),
-                          ),
+                        ItemCounts(item, people: _people),
                       ],
                     ),
                   ),
@@ -79,12 +64,15 @@ class MarketTile extends StatelessWidget {
   }
 }
 
-/// 테두리가 있는 네모 사진.
+/// 테두리가 있는 사진.
 class TilePhoto extends StatelessWidget {
-  const TilePhoto(this.item, {super.key, required this.size, this.iconSize = 26});
+  const TilePhoto(this.item, {super.key, this.size, this.ratio = 1, this.iconSize = 26});
 
   final MarketItem item;
-  final double size;
+
+  /// 없으면 부모의 폭에 맞춘다.
+  final double? size;
+  final double ratio;
   final double iconSize;
 
   @override
@@ -94,17 +82,20 @@ class TilePhoto extends StatelessWidget {
       borderRadius: BorderRadius.circular(MarketSize.photoRadius),
       border: Border.all(color: context.colors.strokeWeak),
     ),
-    child: MarketPhoto(item, size: size, radius: MarketSize.photoRadius, iconSize: iconSize),
+    child: MarketPhoto(item, size: size, ratio: ratio, radius: MarketSize.photoRadius, iconSize: iconSize),
   );
 }
 
-/// 제목, 장소와 때, 금액. 내 거래의 카드([isCard])에서는 제목이 한 줄이고 띠가 없다.
+/// 제목, 장소와 때, 금액. 내 거래의 카드([isCard])에서는 제목이 한 줄이고 금액 옆에 수가 있다.
 class TileText extends StatelessWidget {
-  const TileText(this.item, {super.key, this.mixed = false, this.isCard = false});
+  const TileText(this.item, {super.key, this.mixed = false, this.isCard = false, this.badge = true});
 
   final MarketItem item;
   final bool mixed;
   final bool isCard;
+
+  /// 받지 않는 글의 띠를 금액 앞에 둔다.
+  final bool badge;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -119,7 +110,18 @@ class TileText extends StatelessWidget {
       const SizedBox(height: AppSpace.s2),
       _where(context),
       const SizedBox(height: AppSpace.s2),
-      PriceLine(item, badge: !isCard),
+      if (isCard)
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpace.s8,
+          children: [
+            PriceLine(item, badge: badge),
+            ItemCounts(item),
+          ],
+        )
+      else
+        PriceLine(item, badge: badge),
     ],
   );
 

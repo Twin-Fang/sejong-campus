@@ -6,9 +6,17 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 
-/// 글의 네모난 첫 사진. 사진이 없으면 종류의 그림을 둔다. [size]가 없으면 부모의 폭에 맞춘다.
+/// 글의 첫 사진. 사진이 없으면 종류의 그림을 둔다. [size]가 없으면 부모의 폭에 맞춘다.
 class MarketPhoto extends StatelessWidget {
-  const MarketPhoto(this.item, {super.key, this.size, this.url, this.radius = AppRadius.r3, this.iconSize = 26});
+  const MarketPhoto(
+    this.item, {
+    super.key,
+    this.size,
+    this.url,
+    this.ratio = 1,
+    this.radius = AppRadius.r3,
+    this.iconSize = 26,
+  });
 
   final MarketItem item;
   final double? size;
@@ -16,6 +24,8 @@ class MarketPhoto extends StatelessWidget {
   /// 상세의 첫 사진. 목록에서 받은 글에는 [item]에 들어 있다.
   final String? url;
 
+  /// 폭을 높이로 나눈 값.
+  final double ratio;
   final double radius;
 
   /// 사진이 없을 때의 그림 크기.
@@ -31,7 +41,7 @@ class MarketPhoto extends StatelessWidget {
       child: SizedBox(
         width: size,
         child: AspectRatio(
-          aspectRatio: 1,
+          aspectRatio: ratio,
           child: ColoredBox(
             color: colors.bgNeutralWeak,
             child: url == null

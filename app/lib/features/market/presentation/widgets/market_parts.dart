@@ -98,13 +98,16 @@ class StateBadge extends StatelessWidget {
 
 /// 띠와 금액의 줄. 공동구매는 "1명에", 심부름은 "사례금"을 앞에 적는다.
 class PriceLine extends StatelessWidget {
-  const PriceLine(this.item, {super.key, this.badge = true, this.large = false});
+  const PriceLine(this.item, {super.key, this.badge = true, this.large = false, this.style});
 
   final MarketItem item;
   final bool badge;
 
   /// 글 보기의 큰 금액.
   final bool large;
+
+  /// 없으면 목록의 금액 글자다.
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -116,7 +119,7 @@ class PriceLine extends StatelessWidget {
         TextSpan(
           text: item.priceNote == null ? null : '${item.priceNote} ',
           style: large ? MarketText.costNote : MarketText.priceNote,
-          children: [TextSpan(text: item.priceText, style: large ? MarketText.cost : MarketText.price)],
+          children: [TextSpan(text: item.priceText, style: large ? MarketText.cost : style ?? MarketText.price)],
         ),
       ),
     ],
@@ -168,12 +171,15 @@ class MarketButton extends StatelessWidget {
 
 /// 화면 아래에 붙은 단추의 자리.
 class MarketDock extends StatelessWidget {
-  const MarketDock({super.key, required this.child, this.line = true});
+  const MarketDock({super.key, required this.child, this.line = true, this.left = MarketSize.side});
 
   final Widget child;
 
   /// 위에 얇은 선을 둔다.
   final bool line;
+
+  /// 왼쪽 여백. 하트가 앞에 있으면 누르는 칸이 넓은 만큼 줄인다.
+  final double left;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -183,10 +189,7 @@ class MarketDock extends StatelessWidget {
     ),
     child: SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: MarketSize.side, vertical: AppSpace.s12),
-        child: child,
-      ),
+      child: Padding(padding: EdgeInsets.fromLTRB(left, AppSpace.s12, MarketSize.side, AppSpace.s8), child: child),
     ),
   );
 }

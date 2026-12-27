@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../community/community_providers.dart';
+import '../../../community/domain/entities/moderation.dart';
 import '../../../community/presentation/widgets/similar_posts.dart';
 import '../../domain/entities/market_item.dart';
 import '../../market_providers.dart';
@@ -63,6 +65,54 @@ final joinedMarketItemsProvider = FutureProvider.autoDispose<List<MarketItem>>((
   return ref.watch(marketRepositoryProvider).getJoined();
 });
 
+final likedMarketItemsProvider = FutureProvider.autoDispose<List<MarketItem>>((ref) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(marketRepositoryProvider).getLiked();
+});
+
+/// 글 보기 아래의 비슷한 글.
+final itemsLikeProvider = FutureProvider.autoDispose.family<List<MarketItem>, String>((ref, id) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(marketRepositoryProvider).getItemsLike(id);
+});
+
+/// 이 기기에서 바꾼 관심. 받은 글의 값보다 먼저다. 화면마다 다시 받지 않아도 하트와 수가 함께 바뀐다.
+final marketLikesProvider = NotifierProvider<MarketLikes, Map<String, bool>>(MarketLikes.new);
+
+class MarketLikes extends Notifier<Map<String, bool>> {
+  final _sending = <String>{};
+
+  @override
+  Map<String, bool> build() {
+    ref.watch(sessionTokenProvider);
+    return const {};
+  }
+
+  /// 바로 바꾸고 요청이 실패하면 되돌린다. 보내는 중인 글은 다시 받지 않는다.
+  Future<void> set(String id, {required bool liked}) async {
+    if (!_sending.add(id)) return;
+    final before = state;
+    state = {...before, id: liked};
+    try {
+      await ref.read(communityRepositoryProvider).setLike((kind: TargetKind.post, id: id), liked: liked);
+    } catch (_) {
+      state = {...state}..remove(id);
+      if (before[id] case final kept?) state = {...state, id: kept};
+      rethrow;
+    } finally {
+      _sending.remove(id);
+    }
+  }
+}
+
+extension WatchLikes on WidgetRef {
+  /// 지금 보일 관심과 그 수.
+  ({bool liked, int count}) watchLikes(MarketItem item) {
+    final liked = watch(marketLikesProvider.select((likes) => likes[item.id])) ?? item.liked;
+    return (liked: liked, count: item.likeCount + (liked ? 1 : 0) - (item.liked ? 1 : 0));
+  }
+}
+
 final marketDetailProvider = FutureProvider.autoDispose.family<MarketDetail, String>((ref, id) {
   ref.watch(sessionTokenProvider);
   return ref.watch(marketRepositoryProvider).getItem(id);
@@ -74,6 +124,7 @@ void refreshMarket(WidgetRef ref, [String? id]) {
     ..invalidate(marketListProvider)
     ..invalidate(similarMarketItemsProvider)
     ..invalidate(myMarketItemsProvider)
-    ..invalidate(joinedMarketItemsProvider);
+    ..invalidate(joinedMarketItemsProvider)
+    ..invalidate(likedMarketItemsProvider);
   if (id != null) ref.invalidate(marketDetailProvider(id));
 }

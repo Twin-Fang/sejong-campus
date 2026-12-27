@@ -27,10 +27,12 @@ import '../market_labels.dart';
 import '../market_look.dart';
 import '../providers/market_data_providers.dart';
 import '../widgets/applicant_list.dart';
+import '../widgets/heart_button.dart';
 import '../widgets/market_detail_body.dart';
 import '../widgets/market_gallery.dart';
 import '../widgets/market_parts.dart';
 import '../widgets/market_scaffold.dart';
+import '../widgets/similar_items.dart';
 
 /// 글 하나. 사진이 맨 위에 있고, 주 버튼은 아래에 붙어 있다.
 class MarketDetailPage extends ConsumerWidget {
@@ -113,7 +115,9 @@ class _DetailState extends ConsumerState<_Detail> {
 
   Future<void> _refresh() async {
     try {
-      ref.invalidate(marketDetailProvider(_item.id));
+      ref
+        ..invalidate(marketDetailProvider(_item.id))
+        ..invalidate(itemsLikeProvider(_item.id));
       await ref.read(marketDetailProvider(_item.id).future);
     } catch (error) {
       // 보던 내용은 그대로 두고 실패만 알린다
@@ -214,6 +218,7 @@ class _DetailState extends ConsumerState<_Detail> {
                       applicants: _detail.mine && _isErrand && _detail.participants.isNotEmpty ? _applicants() : null,
                       note: note,
                     ),
+                    SimilarItems(of: _item),
                   ],
                 ),
               ),
@@ -255,10 +260,15 @@ class _DetailState extends ConsumerState<_Detail> {
   /// "25학번 이야기학과 서**"의 "서**".
   String _callName(MarketParticipant one) => one.name.split(' ').last;
 
-  /// 글쓴이의 버튼. 중고거래는 제목 위의 거래 상태로 바꾸고, 산 사람마다 다른 방은 채팅 탭에서 본다.
+  /// 글쓴이의 버튼. 중고거래는 제목 위의 거래 상태로 바꾸고, 산 사람마다 다른 방은 채팅 목록에서 본다.
   _Dock _ownerDock() {
     final picked = _picked;
-    if (_item.type == MarketType.usedGoods) return _dockOf();
+    if (_item.type == MarketType.usedGoods) {
+      final chats = _item.chatCount;
+      return chats == 0
+          ? _dockOf()
+          : _dockOf(action: ('대화 중인 채팅 $chats', () => context.go(marketChatPath)), isQuiet: true);
+    }
     if (_item.isSold) {
       final reopens = !_item.isPast && _assigned == null;
       return _dockOf(
@@ -346,20 +356,30 @@ class _DetailState extends ConsumerState<_Detail> {
     return (
       note: note,
       dock: MarketDock(
-        child: isLarge
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSpace.s8,
-                children: buttons.reversed.toList(),
-              )
-            : Row(
-                spacing: AppSpace.s8,
-                children: [
-                  ...buttons.take(buttons.length - 1),
-                  Expanded(child: buttons.last),
-                ],
-              ),
+        left: _detail.mine ? MarketSize.side : AppSpace.s8,
+        child: Row(
+          spacing: AppSpace.s2,
+          children: [
+            if (!_detail.mine)
+              HeartButton(_item, size: MarketSize.heart, onDone: () => ref.invalidate(likedMarketItemsProvider)),
+            Expanded(
+              child: isLarge
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpace.s8,
+                      children: buttons.reversed.toList(),
+                    )
+                  : Row(
+                      spacing: AppSpace.s8,
+                      children: [
+                        ...buttons.take(buttons.length - 1),
+                        Expanded(child: buttons.last),
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

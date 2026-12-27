@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
@@ -12,6 +13,7 @@ import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import '../market_look.dart';
+import '../providers/market_data_providers.dart';
 import 'detail_body.dart';
 import 'market_parts.dart';
 import 'people_count.dart';
@@ -20,7 +22,7 @@ const _nextPath = 'M9 6l6 6-6 6';
 const _downPath = 'm6 9 6 6 6-6';
 
 /// 글쓴이, 제목, 금액, 본문의 차례로 보이는 글의 내용. 사진과 아래 단추는 화면이 놓는다.
-class MarketDetailBody extends StatelessWidget {
+class MarketDetailBody extends ConsumerWidget {
   const MarketDetailBody({super.key, required this.detail, this.onStatus, this.applicants, this.note});
 
   final MarketDetail detail;
@@ -38,7 +40,7 @@ class MarketDetailBody extends StatelessWidget {
   bool get _hasStatus => detail.mine && _item.type == MarketType.usedGoods;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
     padding: const EdgeInsets.fromLTRB(MarketSize.side, 0, MarketSize.side, AppSpace.s24),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -60,6 +62,7 @@ class MarketDetailBody extends StatelessWidget {
           const SizedBox(height: AppSpace.s12),
           Text(keepWords(detail.content), style: MarketText.content),
         ],
+        _tally(ref.watchLikes(_item).count),
         DetailFacts(_facts(context), padding: const EdgeInsets.only(top: AppSpace.s20)),
         if (applicants case final applicants?) ...[const SizedBox(height: AppSpace.s28), applicants],
         if (note case final note?) ...[
@@ -69,6 +72,17 @@ class MarketDetailBody extends StatelessWidget {
       ],
     ),
   );
+
+  /// "채팅 2 · 관심 3". 0인 것은 적지 않는다.
+  Widget _tally(int likes) {
+    final text = [if (_item.chatCount > 0) '채팅 ${_item.chatCount}', if (likes > 0) '관심 $likes'].join(' · ');
+    return text.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s24),
+            child: Text(text, style: MarketText.meta),
+          );
+  }
 
   /// "25학번 이야기학과 서**"에서 이름을 위에, 나머지를 아래에 적는다.
   Widget _author() {

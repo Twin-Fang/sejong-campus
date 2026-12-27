@@ -6,8 +6,8 @@ import '../../domain/repositories/market_repository.dart';
 import '../datasources/market_remote_data_source.dart';
 import '../models/market_models.dart';
 
-// 내 거래는 할 일이 있는 글을 위로 모으느라 한 번에 받는다. 서버가 한 번에 주는 가장 큰 수다
-const _mineSize = {'size': 100};
+// 서버가 한 번에 주는 가장 큰 수다
+const _mostSize = 100;
 
 String _typesOf(MarketType? type) => [
   for (final each in type == null ? MarketType.values : [type]) each.code,
@@ -50,12 +50,30 @@ class MarketRepositoryImpl implements MarketRepository {
   );
 
   @override
-  Future<List<MarketItem>> getMine() =>
-      guardRequest(() async => marketItemsFromJson(await _remote.getMine(_mineSize)).items);
+  Future<List<MarketItem>> getMine() => _getAll(_remote.getMine);
 
   @override
-  Future<List<MarketItem>> getJoined() =>
-      guardRequest(() async => marketItemsFromJson(await _remote.getJoined(_mineSize)).items);
+  Future<List<MarketItem>> getJoined() => _getAll(_remote.getJoined);
+
+  @override
+  Future<List<MarketItem>> getLiked() => _getAll(_remote.getLiked);
+
+  /// 마지막 장까지 모두 받는다. 받는 사이에 밀린 글은 한 번만 넣는다.
+  Future<List<MarketItem>> _getAll(Future<Map<String, dynamic>> Function(Map<String, Object?> query) get) =>
+      guardRequest(() async {
+        final found = <String, MarketItem>{};
+        for (var page = 0; ; page++) {
+          final now = marketItemsFromJson(await get({'page': page, 'size': _mostSize}));
+          for (final item in now.items) {
+            found[item.id] = item;
+          }
+          if ((page + 1) * _mostSize >= now.total) return found.values.toList();
+        }
+      });
+
+  @override
+  Future<List<MarketItem>> getItemsLike(String id) =>
+      guardRequest(() async => listFromJson(await _remote.getItemsLike(id), marketItemFromJson));
 
   @override
   Future<MarketDetail> getItem(String id) => guardRequest(() async => marketDetailFromJson(await _remote.getItem(id)));

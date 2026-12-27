@@ -19,9 +19,16 @@ abstract interface class MarketRepository {
     required String query,
   });
 
+  // 내 거래는 칩에 수를 적고 할 일이 있는 글을 위로 모으느라 모두 받는다
   Future<List<MarketItem>> getMine();
 
   Future<List<MarketItem>> getJoined();
+
+  /// 관심을 누른 글.
+  Future<List<MarketItem>> getLiked();
+
+  /// 이 글과 비슷한 글. 가까운 순서로 6개까지다.
+  Future<List<MarketItem>> getItemsLike(String id);
 
   Future<MarketDetail> getItem(String id);
 
