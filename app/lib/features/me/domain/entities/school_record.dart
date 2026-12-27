@@ -13,7 +13,16 @@ typedef Payment = ({int tuition, int deducted, int billed, int paid});
 typedef Scholarship = ({String name, String source, String method, int amount, DateTime? paidOn});
 
 /// 학교에서 바로 읽은 이번 학기 성적. 성적 조회 기간이 아니면 [open]이 false이고 [courses]가 비어 있다.
-typedef CurrentGrades = ({bool open, Term? term, DateTime? to, List<GradedCourse> courses});
+/// [averageGrade]와 [earnedCredits]는 공개된 과목 [countedCourses]개로 계산한 값이고, 평점이 있는 과목이 없으면 [averageGrade]가 null이다.
+typedef CurrentGrades = ({
+  bool open,
+  Term? term,
+  DateTime? to,
+  num? averageGrade,
+  num earnedCredits,
+  int countedCourses,
+  List<GradedCourse> courses,
+});
 
 enum GradeState { posted, notPosted, evaluationRequired }
 

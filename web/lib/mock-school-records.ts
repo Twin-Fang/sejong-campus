@@ -20,10 +20,10 @@ export async function getSchoolFinance(): Promise<SchoolFinance> {
 export async function getCurrentGrades(): Promise<CurrentGrades> {
   checkSchool();
   const term = { year: 2026, ...SECOND }, period = { term, from: "2026-12-22", to: "2027-01-05" };
-  if (isCase("grades-closed")) return wait({ ...period, open: false, courses: [] });
+  if (isCase("grades-closed")) return wait({ ...period, open: false, averageGrade: null, earnedCredits: 0, countedCourses: 0, courses: [] });
   const items = (weights: number[], scores: number[]) => ["중간고사", "기말고사", "수시및과제", "출석"].map((name, i) => ({ name, weight: weights[i], score: scores[i] }));
   const hidden = { grade: null, score: null, items: [] };
-  return wait({ ...period, open: true, courses: [
+  return wait({ ...period, open: true, averageGrade: 3.75, earnedCredits: 6, countedCourses: 2, courses: [
     { courseNumber: "000001", name: "운영체제", category: "전필", credits: 3, state: "POSTED", grade: "A0", score: 90.5, items: items([30, 40, 20, 10], [85, 90, 95, 100]) },
     { courseNumber: "000002", name: "데이터베이스", category: "전선", credits: 3, state: "POSTED", grade: "B+", score: 86, items: items([35, 35, 20, 10], [80, 84, 93, 100]) },
     { courseNumber: "000003", name: "인공지능", category: "전선", credits: 3, state: "NOT_POSTED", ...hidden },

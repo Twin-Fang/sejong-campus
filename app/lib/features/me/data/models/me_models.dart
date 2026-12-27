@@ -80,6 +80,9 @@ CurrentGrades currentGradesFromJson(Map<String, dynamic> json) => (
   open: json['open'] as bool,
   term: json['term'] == null ? null : _term(json['term']),
   to: _date(json['to']),
+  averageGrade: json['averageGrade'] as num?,
+  earnedCredits: json['earnedCredits'] as num,
+  countedCourses: json['countedCourses'] as int,
   courses: _list(
     json['courses'],
     (row) => (

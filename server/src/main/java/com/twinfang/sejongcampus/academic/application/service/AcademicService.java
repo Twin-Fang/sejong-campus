@@ -22,7 +22,6 @@ import com.twinfang.sejongcampus.academic.infrastructure.entity.AcademicRecord;
 import com.twinfang.sejongcampus.academic.infrastructure.repository.AcademicRecordRepository;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,8 +43,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AcademicService {
 
-  // 평점 평균에는 F를 넣고 P와 NP를 뺀다
-  private static final Set<String> UNGRADED = Set.of("P", "NP");
   // 졸업 요건의 항목과 수강 내역의 이수구분. 학교 표기를 확인하지 못한 전공기초와 복수전공, 연계전공은 맞추지 않는다
   private static final Map<String, String> MAJOR_CATEGORIES = Map.of("전공필수", "전필", "전공선택", "전선");
   private static final String TOTAL_CREDIT = "총학점";
@@ -182,23 +179,8 @@ public class AcademicService {
         .collect(Collectors.groupingBy(
             CompletedCourse::term, () -> new TreeMap<Term, List<CompletedCourse>>(Comparator.reverseOrder()), Collectors.toList()))
         .entrySet().stream()
-        .map(entry -> new Semester(entry.getKey(), averageGrade(entry.getValue()),
-            sumCredits(entry.getValue().stream().filter(CompletedCourse::isEarned).toList()), entry.getValue()))
+        .map(entry -> new Semester(entry.getKey(), AcademicData.averageGrade(entry.getValue()),
+            AcademicData.earnedCredits(entry.getValue()), entry.getValue()))
         .toList();
-  }
-
-  private BigDecimal averageGrade(List<CompletedCourse> courses) {
-    List<CompletedCourse> graded = courses.stream()
-        .filter(course -> !UNGRADED.contains(course.grade()) && course.gradePoint() != null).toList();
-    BigDecimal credits = sumCredits(graded);
-    if (credits.signum() == 0) {
-      return null;
-    }
-    return graded.stream().map(course -> course.gradePoint().multiply(course.credits()))
-        .reduce(BigDecimal.ZERO, BigDecimal::add).divide(credits, 2, RoundingMode.HALF_UP);
-  }
-
-  private BigDecimal sumCredits(List<CompletedCourse> courses) {
-    return courses.stream().map(CompletedCourse::credits).reduce(BigDecimal.ZERO, BigDecimal::add);
   }
 }

@@ -57,7 +57,16 @@ class CurrentGradesSection extends ConsumerWidget {
     if (!grades.open) return const [MutedText('학교가 성적 조회 기간을 열면 여기에 보여요.')];
     if (grades.courses.isEmpty) return const [MutedText('이번 학기에 듣는 강의가 없어요.')];
     final to = grades.to;
+    final counted = grades.countedCourses;
     return [
+      if (counted > 0) ...[
+        const SizedBox(height: AppSpace.s8),
+        BigNumbers([
+          (label: '학기 평균 평점', value: gradeText(grades.averageGrade)),
+          (label: '취득 학점', value: creditText(grades.earnedCredits)),
+        ]),
+        if (counted < grades.courses.length) MutedText('${grades.courses.length}과목 중 $counted과목 기준이에요.'),
+      ],
       for (final course in grades.courses) _Course(course: course),
       if (grades.courses.any((it) => it.state == GradeState.evaluationRequired))
         Align(

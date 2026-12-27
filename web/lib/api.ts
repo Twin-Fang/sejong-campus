@@ -79,9 +79,10 @@ export type SchoolFinance = {
   scholarshipTotal: number;
   semesters: { term: Term; payment: { tuition: number; deducted: number; billed: number; paid: number } | null; scholarships: { name: string; source: string; method: string; amount: number; paidOn: string | null }[] }[];
 };
-/** 학교에서 바로 읽은 이번 학기 성적. 성적 조회 기간이 아니면 open이 거짓이고 courses가 비어 있다. POSTED가 아닌 과목은 grade와 score가 null이다. 점수는 100점 만점이고 weight는 총점에 들어가는 비율(%)이다. */
+/** 학교에서 바로 읽은 이번 학기 성적. 성적 조회 기간이 아니면 open이 거짓이고 courses가 비어 있다. POSTED가 아닌 과목은 grade와 score가 null이다. averageGrade와 earnedCredits는 공개된 과목 countedCourses개로 계산한 값이고, 평점이 있는 과목이 없으면 averageGrade가 null이다. 점수는 100점 만점이고 weight는 총점에 들어가는 비율(%)이다. */
 export type CurrentGrades = {
   open: boolean; term: Term | null; from: string | null; to: string | null;
+  averageGrade: number | null; earnedCredits: number; countedCourses: number;
   courses: { courseNumber: string; name: string; category: string; credits: number; state: "POSTED" | "NOT_POSTED" | "EVALUATION_REQUIRED"; grade: string | null; score: number | null; items: { name: string; weight: number; score: number | null }[] }[];
 };
 /** AI가 졸업까지 남은 요건을 보고 정리한 할 일. 할 일이 없으면 steps가 비어 있다. */
