@@ -49,10 +49,10 @@ class MessageComposer extends StatefulWidget {
   final void Function(String content, {List<PickedFile> photos, List<PickedFile> documents, Emoticon? emoticon}) onSend;
 
   @override
-  State<MessageComposer> createState() => _MessageComposerState();
+  State<MessageComposer> createState() => MessageComposerState();
 }
 
-class _MessageComposerState extends State<MessageComposer> {
+class MessageComposerState extends State<MessageComposer> {
   final _text = TextEditingController();
   final _focus = FocusNode();
   bool _picking = false;
@@ -90,6 +90,22 @@ class _MessageComposerState extends State<MessageComposer> {
       _isChoosing = !_isChoosing;
       _emoticon = null;
     });
+  }
+
+  /// 이모티콘 고르는 곳과 키보드를 내린다. 대화를 누를 때도 부른다.
+  void close() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _isChoosing = false;
+      _emoticon = null;
+    });
+  }
+
+  // 위에 창이나 다른 화면이 있으면 뒤로 가기는 그쪽의 것이다
+  Future<bool> _closeOnBack() async {
+    if (!_isChoosing || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    close();
+    return true;
   }
 
   void _sendEmoticon(Emoticon emoticon) {
@@ -155,28 +171,37 @@ class _MessageComposerState extends State<MessageComposer> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: context.colors.strokeWeak)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.reply case final reply?) _replying(reply),
-          if (_emoticon case final emoticon?)
-            EmoticonPreview(
-              emoticon: emoticon,
-              onSend: () => _sendEmoticon(emoticon),
-              onClose: () => setState(() => _emoticon = null),
-            ),
-          _row(context),
-          if (_isChoosing)
-            EmoticonPicker(
-              picked: _emoticon,
-              onPick: (it) => it.id == _emoticon?.id ? _sendEmoticon(it) : setState(() => _emoticon = it),
-            ),
-        ],
+    // 안드로이드의 뒤로 가기는 이모티콘만 닫는다. PopScope는 뒤로 밀기가 화면을 바로 닫지 않게 하고,
+    // iOS에서는 밀어서 뒤로 가기가 막히므로 켜지 않는다
+    final blocksPop = _isChoosing && Theme.of(context).platform == TargetPlatform.android;
+    return BackButtonListener(
+      onBackButtonPressed: _closeOnBack,
+      child: PopScope(
+        canPop: !blocksPop,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: context.colors.strokeWeak)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.reply case final reply?) _replying(reply),
+              if (_emoticon case final emoticon?)
+                EmoticonPreview(
+                  emoticon: emoticon,
+                  onSend: () => _sendEmoticon(emoticon),
+                  onClose: () => setState(() => _emoticon = null),
+                ),
+              _row(context),
+              if (_isChoosing)
+                EmoticonPicker(
+                  picked: _emoticon,
+                  onPick: (it) => it.id == _emoticon?.id ? _sendEmoticon(it) : setState(() => _emoticon = it),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

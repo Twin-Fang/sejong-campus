@@ -184,6 +184,14 @@ function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 �
   const me = useMe(), [choosing, setChoosing] = useState(false), [emoticon, setEmoticon] = useState<Emoticon | null>(null);
   const replyId = reply?.id;
   useEffect(() => { if (replyId) input.current?.focus(); }, [replyId]);
+  // 대화를 누르면 이모티콘을 닫는다. 대화는 옆의 Log가 그려 문서에서 누름을 받는다
+  const opened = choosing || !!emoticon;
+  useEffect(() => {
+    if (!opened) return;
+    const close = (e: MouseEvent) => { if (!(e.target as Element).closest('[role="log"]')) return; setChoosing(false); setEmoticon(null); };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [opened]);
   function sendEmoticon(picked: Emoticon) {
     onSend("", [], [], picked);
     addRecent(me.id, picked.id);
