@@ -10,6 +10,7 @@ class Story {
     required this.content,
     required this.audience,
     required this.seen,
+    required this.liked,
     required this.createdAt,
     this.uploader,
   });
@@ -21,8 +22,22 @@ class Story {
 
   /// 내 스토리는 늘 참이다.
   final bool seen;
+
+  /// 내가 하트를 눌렀다.
+  final bool liked;
   final DateTime createdAt;
   final Uploader? uploader;
+
+  Story copyWith({bool? seen, bool? liked}) => Story(
+    id: id,
+    photo: photo,
+    content: content,
+    audience: audience,
+    seen: seen ?? this.seen,
+    liked: liked ?? this.liked,
+    createdAt: createdAt,
+    uploader: uploader,
+  );
 }
 
 /// 한 학생이나 단체의 스토리. [stories]는 오래된 것부터이고 비어 있지 않다.
@@ -44,4 +59,5 @@ class StoryGroup {
   bool get seen => stories.every((story) => story.seen);
 }
 
-typedef StoryViewer = ({FeedMember member, DateTime viewedAt});
+/// 내 스토리를 본 사람. [liked]면 하트도 눌렀다.
+typedef StoryViewer = ({FeedMember member, DateTime viewedAt, bool liked});

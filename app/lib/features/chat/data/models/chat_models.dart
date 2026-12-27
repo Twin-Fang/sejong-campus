@@ -65,9 +65,25 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
     _ => null,
   },
   game: sharedGameFromJson(json['game']),
-  isShared: json['shared'] != null,
+  shared: _sharedFromJson(json['shared']),
   reactions: _reactionsFromJson(json),
 );
+
+/// 서버의 ChatSharedResponse. 이 버전의 앱이 모르는 종류면 null이고 글로 보인다.
+ChatShared? _sharedFromJson(Object? json) => switch (json) {
+  final Map<String, dynamic> it when const {'FEED_POST', 'STORY'}.contains(it['type']) => ChatShared(
+    isStory: it['type'] == 'STORY',
+    id: it['id'] as String?,
+    memberId: it['memberId'] as String?,
+    name: it['name'] as String?,
+    avatar: Avatar.of(it['avatar']),
+    isOfficial: it['official'] as bool,
+    logoUrl: it['logoUrl'] as String?,
+    photo: it['photoPath'] as String?,
+    content: it['content'] as String?,
+  ),
+  _ => null,
+};
 
 /// 서버의 ChatRoomResponse.
 ChatRoom chatRoomFromJson(Map<String, dynamic> json) => ChatRoom(

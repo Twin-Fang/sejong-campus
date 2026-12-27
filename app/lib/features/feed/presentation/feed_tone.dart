@@ -81,6 +81,11 @@ abstract final class FeedGlyph {
   static const heart =
       'M12 21 3.7 12.7a5.4 5.4 0 0 1 0-7.6 5.3 5.3 0 0 1 7.5 0l.8.9.8-.9a5.3 5.3 0 0 1 7.5 0 5.4 5.4 0 0 1 0 7.6Z';
   static const comment = 'M20.2 16.6A9.4 9.4 0 1 0 16.6 20.2L21.4 21.4Z';
+  static const plane =
+      'M4.2 3.5h15.6a1.4 1.4 0 0 1 1.2 2.1l-7.9 14.2a1.4 1.4 0 0 1-2.6-.4L8.9 11.3 3.2 5.9a1.4 1.4 0 0 1 1-2.4ZM8.9 11.3l6-3.5';
+  static const link =
+      'M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1.2 1.2M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1.2-1.2';
+  static const share = 'M12 15.5V3M7.5 7 12 2.8 16.5 7M6 11H4.5v10h15V11H18';
   static const bookmark = 'M19.5 21 12 13.8 4.5 21V3h15Z';
 
   /// 길이가 다른 두 줄.
