@@ -148,7 +148,6 @@ class MessageLine extends StatelessWidget {
       ),
     );
     return SwipeToReply(
-      mine: _mine,
       onReply: onReply,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [line, reactions]),
     );
