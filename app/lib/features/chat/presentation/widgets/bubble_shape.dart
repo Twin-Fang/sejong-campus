@@ -20,19 +20,16 @@ class BubbleShape extends CustomPainter {
         ..translate(size.width, 0)
         ..scale(-1, 1);
     }
-    canvas
-      ..translate(-ChatSize.tail, 0)
-      ..drawPath(
-        Path()
-          ..moveTo(0, 2)
-          ..quadraticBezierTo(5, 3.4, 9, 3)
-          ..lineTo(13, 13)
-          ..lineTo(3, 13)
-          ..lineTo(3, 12)
-          ..quadraticBezierTo(3, 6, 0, 2)
-          ..close(),
-        paint,
-      );
+    canvas.drawPath(
+      Path()
+        ..moveTo(-ChatSize.tail, 1)
+        ..quadraticBezierTo(3, 2.2, 8, 1.6)
+        ..lineTo(12, 12)
+        ..lineTo(1.9, 7.5)
+        ..quadraticBezierTo(.6, 3.5, -ChatSize.tail, 1)
+        ..close(),
+      paint,
+    );
   }
 
   @override

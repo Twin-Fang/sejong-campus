@@ -7,8 +7,11 @@ import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/content_menu.dart' show askReport;
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
+import '../chat_icons.dart';
 import '../providers/chat_room_provider.dart';
 import 'chat_menu.dart';
+
+const _copyPath = 'M9 9h10v10H9ZM15 9V5H5v10h4';
 
 enum _Action { reply, copy, pin, report }
 
@@ -25,10 +28,10 @@ Future<void> showMessageMenu(
   final notifier = ref.read(chatRoomProvider(message.roomId).notifier);
   final isPinned = detail.pin?.message.id == message.id;
   final action = await showChatMenu(context, near, [
-    if (onReply != null) (_Action.reply, '답장'),
-    if (message.text.isNotEmpty) (_Action.copy, '복사'),
-    if (!detail.room.closed && !isPinned) (_Action.pin, '공지'),
-    if (message.senderId != null && message.senderId != detail.room.myParticipantId) (_Action.report, '신고'),
+    if (onReply != null) (_Action.reply, '답장', replyPath),
+    if (message.text.isNotEmpty) (_Action.copy, '복사', _copyPath),
+    if (!detail.room.closed && !isPinned) (_Action.pin, '공지', hornPath),
+    if (message.senderId != null && message.senderId != detail.room.myParticipantId) (_Action.report, '신고', alertPath),
   ], atEnd: message.senderId == detail.room.myParticipantId);
   if (action == null || !context.mounted) return;
   switch (action) {

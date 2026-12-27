@@ -29,6 +29,7 @@ import '../widgets/message_log.dart';
 import '../widgets/message_menu.dart';
 import '../widgets/pinned_notice.dart';
 import '../widgets/room_menu.dart';
+import '../widgets/round_button.dart';
 
 const _viewingInterval = Duration(seconds: 20);
 
@@ -87,6 +88,7 @@ class ChatRoomPage extends ConsumerWidget {
             ),
       body: CommunityGate(
         failed: '채팅을 불러오지 못했어요',
+        frame: (body) => SafeArea(top: false, child: body),
         builder: (_) => _Room(id: id, serviceOf: serviceOf),
       ),
     );
@@ -134,11 +136,19 @@ class _RoomScaffold extends StatelessWidget {
             toolbarHeight: ChatSize.barHeight,
             centerTitle: true,
             scrolledUnderElevation: 0,
-            leading: AppBackButton(onPressed: () => canPop ? context.pop() : context.go(home)),
+            leadingWidth: ChatSize.button + AppSpace.s16,
+            leading: Align(
+              alignment: Alignment.centerRight,
+              child: IconButtonTheme(
+                data: IconButtonThemeData(style: roundButtonStyle(context)),
+                child: AppBackButton(onPressed: () => canPop ? context.pop() : context.go(home)),
+              ),
+            ),
             title: _title(context),
+            actionsPadding: const EdgeInsets.only(right: AppSpace.s16),
             actions: [?menu],
           ),
-          body: SafeArea(top: false, child: body),
+          body: body,
         ),
       ),
     );
@@ -327,17 +337,20 @@ class _RoomState extends ConsumerState<_Room> {
     final state = ref.watch(provider);
     final detail = state.detail;
     if (detail == null) {
-      return switch (state.error) {
-        null => const _RoomSkeleton(),
-        AppException(statusCode: 400 || 404) => MessageView(
-          scene: SolidScene.lost,
-          title: '채팅방을 찾지 못했어요',
-          message: '나갔거나 없는 채팅방이에요.',
-          actionLabel: '뒤로 가기',
-          onAction: () => context.canPop() ? context.pop() : context.go('/'),
-        ),
-        final error => MessageView.error(error, onRetry: ref.read(provider.notifier).load),
-      };
+      return SafeArea(
+        top: false,
+        child: switch (state.error) {
+          null => const _RoomSkeleton(),
+          AppException(statusCode: 400 || 404) => MessageView(
+            scene: SolidScene.lost,
+            title: '채팅방을 찾지 못했어요',
+            message: '나갔거나 없는 채팅방이에요.',
+            actionLabel: '뒤로 가기',
+            onAction: () => context.canPop() ? context.pop() : context.go('/'),
+          ),
+          final error => MessageView.error(error, onRetry: ref.read(provider.notifier).load),
+        },
+      );
     }
     final notifier = ref.read(provider.notifier);
     final closed = _closedText(detail);
@@ -407,7 +420,7 @@ class _RoomState extends ConsumerState<_Room> {
             },
           )
         else
-          _Closed(closed),
+          SafeArea(top: false, child: _Closed(closed)),
       ],
     );
   }

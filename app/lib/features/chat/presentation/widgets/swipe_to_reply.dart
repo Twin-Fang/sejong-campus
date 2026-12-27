@@ -7,8 +7,7 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
-
-const _replyPath = 'M6 5v7a3 3 0 0 0 3 3h9M14 11l4 4-4 4';
+import '../chat_icons.dart';
 
 /// 이만큼 밀고 놓으면 답장한다.
 const _enough = 56.0;
@@ -70,7 +69,7 @@ class _SwipeToReplyState extends State<SwipeToReply> {
                 alignment: widget.mine ? Alignment.centerRight : Alignment.centerLeft,
                 child: Opacity(
                   opacity: max(0, _moved * 2 / _enough - 1).clamp(0, 1).toDouble(),
-                  child: LineIcon(_replyPath, color: context.colors.fgMuted),
+                  child: LineIcon(replyPath, color: context.colors.fgMuted),
                 ),
               ),
             ),

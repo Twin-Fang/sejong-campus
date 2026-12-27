@@ -101,7 +101,7 @@ class _Chip extends StatelessWidget {
                       color: isSelected ? AppColors.onSolid : colors.fgNeutral,
                     ),
                   ),
-                  if (count > 0) UnreadBadge(count, label: '방 $count개'),
+                  if (count > 0) UnreadBadge(count, label: '방 $count개', size: ChatSize.kindBadge),
                 ],
               ),
             ),

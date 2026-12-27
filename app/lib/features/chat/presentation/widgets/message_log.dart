@@ -11,6 +11,7 @@ import '../chat_sizes.dart';
 import 'chat_face.dart';
 import 'floating_card.dart';
 import 'message_line.dart';
+import 'round_button.dart';
 
 const _downPath = 'm6 9 6 6 6-6';
 
@@ -280,8 +281,8 @@ class _MessageLogState extends State<MessageLog> {
           )
         else if (_isAway)
           Positioned(
-            right: ChatSize.cardSide,
-            bottom: ChatSize.cardSide,
+            right: ChatSize.toEndSide,
+            bottom: ChatSize.toEndBottom,
             child: _ToEndButton(onTap: () => setState(_goToEnd)),
           ),
       ],
@@ -352,13 +353,7 @@ class _ToEndButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: '맨 아래로',
     onPressed: onTap,
-    style: IconButton.styleFrom(
-      fixedSize: const Size.square(ChatSize.toEnd),
-      backgroundColor: context.colors.bgFloating,
-      shadowColor: context.colors.shadow,
-      elevation: 4,
-      side: BorderSide(color: context.colors.strokeWeak),
-    ),
+    style: roundButtonStyle(context, size: ChatSize.toEnd),
     icon: const LineIcon(_downPath, size: 22),
   );
 }

@@ -24,7 +24,6 @@ import '../../../game/presentation/widgets/game_card.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
-import '../chat_icons.dart';
 import '../chat_labels.dart';
 import '../chat_sizes.dart';
 import '../providers/chat_room_provider.dart';
@@ -33,8 +32,8 @@ import 'chat_face.dart';
 import 'chat_menu.dart';
 import 'message_quote.dart';
 import 'swipe_to_reply.dart';
+import '../chat_icons.dart';
 
-const _alertPath = 'M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1';
 const documentPath = 'M7 3.5h7l4.5 4.5V20.5H7ZM14 3.5V8h4.5M10 12.5h5.5M10 16h5.5';
 
 /// 대화의 한 줄. 앞뒤 메시지에 따라 날짜, 이름, 시각을 붙인다.
@@ -95,7 +94,7 @@ class MessageLine extends StatelessWidget {
     return isNewDay
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [_Note(chatDayText(message.createdAt), isDay: true), line],
+            children: [_Note(chatDayText(message.createdAt)), line],
           )
         : line;
   }
@@ -183,10 +182,9 @@ class _Found extends StatelessWidget {
 
 /// 날짜와 들어오고 나간 안내. 가운데의 알약에 작게 적는다.
 class _Note extends StatelessWidget {
-  const _Note(this.text, {this.isDay = false});
+  const _Note(this.text);
 
   final String text;
-  final bool isDay;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -198,20 +196,11 @@ class _Note extends StatelessWidget {
           color: context.colors.bgNeutralWeak,
           borderRadius: BorderRadius.circular(ChatSize.pillRadius),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpace.s4,
-          children: [
-            if (isDay) LineIcon(calendarPath, size: 14, color: context.colors.fgMuted),
-            Flexible(
-              child: Text(
-                keepWords(text),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(fontSize: ChatSize.pillFont, height: 16 / 12, color: context.colors.fgMuted),
-              ),
-            ),
-          ],
+        child: Text(
+          keepWords(text),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(fontSize: ChatSize.pillFont, height: 16 / 11, color: context.colors.fgMuted),
         ),
       ),
     ),
@@ -305,7 +294,7 @@ class _Bubbles extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-              spacing: ChatSize.joinedGap,
+              spacing: ChatSize.nameGap,
               children: [
                 if (!mine && starts)
                   Text.rich(
@@ -321,13 +310,19 @@ class _Bubbles extends StatelessWidget {
                     ),
                     style: textTheme.labelSmall?.copyWith(
                       fontSize: ChatSize.name,
-                      height: 1.5,
+                      height: ChatSize.nameLine,
                       color: context.colors.fgMuted,
                     ),
                   ),
-                // 안 읽은 수와 시각은 마지막 것에만 붙인다
-                for (final (index, part) in parts.indexed)
-                  _WithSide(part, side: index == parts.length - 1 ? side : null, mine: mine),
+                Column(
+                  crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                  spacing: ChatSize.joinedGap,
+                  children: [
+                    // 안 읽은 수와 시각은 마지막 것에만 붙인다
+                    for (final (index, part) in parts.indexed)
+                      _WithSide(part, side: index == parts.length - 1 ? side : null, mine: mine),
+                  ],
+                ),
               ],
             ),
           ),
@@ -446,7 +441,9 @@ class _BubbleState extends State<_Bubble> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     quote,
-                    Divider(height: AppSpace.s12, color: color.withValues(alpha: .24)),
+                    const SizedBox(height: AppSpace.s14),
+                    Divider(color: color.withValues(alpha: .24)),
+                    const SizedBox(height: AppSpace.s10),
                     text,
                   ],
                 ),
@@ -455,7 +452,8 @@ class _BubbleState extends State<_Bubble> {
     );
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width * (mine ? ChatSize.myMost : ChatSize.theirMost),
+        minWidth: ChatSize.bubbleLeast,
+        maxWidth: MediaQuery.sizeOf(context).width * ChatSize.bubbleMost,
       ),
       child: CustomPaint(
         painter: BubbleShape(
@@ -733,7 +731,7 @@ class OutgoingLine extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: AppSpace.s4,
       children: [
-        LineIcon(_alertPath, size: 16, color: colors.fgCritical),
+        LineIcon(alertPath, size: 16, color: colors.fgCritical),
         Semantics(
           liveRegion: true,
           child: Text('보내지 못했어요', style: style?.copyWith(color: colors.fgCritical)),

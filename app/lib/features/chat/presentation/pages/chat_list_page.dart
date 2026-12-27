@@ -130,8 +130,9 @@ class _RoomsState extends ConsumerState<_Rooms> {
       open: _open,
       actions: actions,
       child: HoldSpot(
-        onHold: (near) async =>
-            (await showChatMenu(context, near, [for (final action in actions) (action.onTap, action.label)]))?.call(),
+        onHold: (near) async => (await showChatMenu(context, near, [
+          for (final action in actions) (action.onTap, action.label, action.icon),
+        ]))?.call(),
         child: _RoomRow(room, isMixed: widget.domain == null),
       ),
     );
@@ -201,76 +202,82 @@ class _RoomRow extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: ChatSize.listSide, vertical: ChatSize.rowPadding),
             child: Row(
-              spacing: ChatSize.listFaceGap,
+              spacing: AppSpace.s12,
               children: [
-                ChatFace(room, size: ChatSize.listFace),
                 Expanded(
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: ChatSize.listFaceGap,
                     children: [
-                      Row(
-                        spacing: AppSpace.s8,
-                        children: [
-                          Expanded(
-                            child: Row(
-                              spacing: AppSpace.s4,
-                              children: [
-                                Flexible(
-                                  child: line(
-                                    roomName(room),
-                                    textTheme.bodyLarge?.copyWith(fontSize: ChatSize.listName, height: 1.35),
-                                  ),
-                                ),
-                                if (room.isGroup)
-                                  Text(
-                                    '${room.memberCount}',
-                                    semanticsLabel: '${room.memberCount}명',
-                                    style: faint?.copyWith(fontSize: ChatSize.listCount),
-                                  ),
-                                if (room.muted)
-                                  Semantics(
-                                    label: '알림 꺼짐',
-                                    child: LineIcon(mutePath, size: ChatSize.listMute, color: colors.fgSubtle),
-                                  ),
-                                if (tag != null)
-                                  ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: ChatSize.listTagWidth),
-                                    child: line(tag, faint?.copyWith(fontSize: ChatSize.listTag)),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (last != null)
-                            Text(roomTimeText(last.createdAt), style: faint?.copyWith(fontSize: ChatSize.listTime)),
-                        ],
-                      ),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: AppSpace.s12,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (last != null)
-                                  line(
-                                    roomPreview(room, last),
-                                    textTheme.bodyMedium?.copyWith(
-                                      fontSize: ChatSize.listPreview,
-                                      height: ChatSize.listPreviewLine,
+                      ChatFace(room, size: ChatSize.listFace),
+                      Expanded(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: ChatSize.listFace),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                spacing: AppSpace.s4,
+                                children: [
+                                  Flexible(
+                                    child: line(
+                                      roomName(room),
+                                      textTheme.bodyLarge?.copyWith(fontSize: ChatSize.listName, height: 1.35),
                                     ),
-                                    lines: about == null ? 2 : 1,
                                   ),
-                                if (about != null) line(about, faint?.copyWith(fontSize: ChatSize.listTag)),
-                              ],
-                            ),
+                                  if (room.isGroup)
+                                    Text(
+                                      '${room.memberCount}',
+                                      semanticsLabel: '${room.memberCount}명',
+                                      style: faint?.copyWith(fontSize: ChatSize.listCount),
+                                    ),
+                                  if (room.muted)
+                                    Semantics(
+                                      label: '알림 꺼짐',
+                                      child: LineIcon(mutePath, size: ChatSize.listMute, color: colors.fgSubtle),
+                                    ),
+                                  if (tag != null)
+                                    ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: ChatSize.listTagWidth),
+                                      child: line(tag, faint?.copyWith(fontSize: ChatSize.listTag)),
+                                    ),
+                                ],
+                              ),
+                              if (last != null)
+                                line(
+                                  roomPreview(room, last),
+                                  textTheme.bodyMedium?.copyWith(
+                                    fontSize: ChatSize.listPreview,
+                                    height: ChatSize.listPreviewLine,
+                                  ),
+                                  lines: about == null ? 2 : 1,
+                                ),
+                              if (about != null) line(about, faint?.copyWith(fontSize: ChatSize.listTag)),
+                            ],
                           ),
-                          if (room.unreadCount > 0)
-                            UnreadBadge(room.unreadCount, label: '읽지 않은 메시지 ${room.unreadCount}개'),
-                        ],
+                        ),
                       ),
                     ],
                   ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      last == null ? '' : roomTimeText(last.createdAt),
+                      style: faint?.copyWith(fontSize: ChatSize.listTime),
+                    ),
+                    Visibility(
+                      visible: room.unreadCount > 0,
+                      // 읽어도 시각의 자리가 움직이지 않게 한다
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: UnreadBadge(room.unreadCount, label: '읽지 않은 메시지 ${room.unreadCount}개'),
+                    ),
+                  ],
                 ),
               ],
             ),

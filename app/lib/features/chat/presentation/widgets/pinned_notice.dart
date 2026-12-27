@@ -11,8 +11,8 @@ import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
 import '../chat_sizes.dart';
 import 'floating_card.dart';
+import '../chat_icons.dart';
 
-const _hornPath = 'M4.5 10v4h3l8.5 4.5v-13L7.5 10ZM8.5 14l1 5h2.5l-.8-3.6M19 9.5a3.5 3.5 0 0 1 0 5';
 const _openPath = 'M6 9.5l6 6 6-6';
 const _closePath = 'M6 14.5l6-6 6 6';
 
@@ -61,7 +61,7 @@ class _PinnedNoticeState extends State<PinnedNotice> {
                 crossAxisAlignment: _isOpen ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                 spacing: AppSpace.s8,
                 children: [
-                  const LineIcon(_hornPath, size: 20),
+                  const LineIcon(hornPath, size: 20),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

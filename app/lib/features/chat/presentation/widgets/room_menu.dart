@@ -20,11 +20,11 @@ import '../chat_sizes.dart';
 import '../providers/chat_room_provider.dart';
 import 'chat_face.dart';
 import 'message_menu.dart';
+import 'round_button.dart';
 
 const _addPath = 'M12 5v14M5 12h14';
 const _listPath = 'M5 7h14M5 12h14M5 17h14';
 const _morePath = 'M6 12v.1M12 12v.1M18 12v.1';
-const _alertPath = 'M12 4.5 20.5 19h-17ZM12 10.5v3.5M12 16.6v.1';
 
 // 신고할 메시지는 최근 것부터 이만큼 보인다
 const _maxReportable = 20;
@@ -126,8 +126,12 @@ class RoomMenu extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      IconButton(tooltip: '채팅방 서랍 열기', onPressed: () => _open(context, ref), icon: const LineIcon(_listPath));
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    tooltip: '채팅방 서랍 열기',
+    style: roundButtonStyle(context),
+    onPressed: () => _open(context, ref),
+    icon: const LineIcon(_listPath, size: 22),
+  );
 }
 
 class _Drawer extends StatelessWidget {
@@ -230,7 +234,7 @@ class _Drawer extends StatelessWidget {
                         for (final one in participants) _person(context, one),
                         const SizedBox(height: AppSpace.s8),
                         const Divider(),
-                        if (onReport case final onReport?) row(_alertPath, '신고하기', onReport),
+                        if (onReport case final onReport?) row(alertPath, '신고하기', onReport),
                       ],
                     ),
                   ),
