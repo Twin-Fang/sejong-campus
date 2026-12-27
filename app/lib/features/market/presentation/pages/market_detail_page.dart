@@ -351,8 +351,8 @@ class _DetailState extends ConsumerState<_Detail> {
       ...main,
     ];
     if (buttons.isEmpty) return (note: note, dock: null);
-    // 큰 글자에서는 버튼 이름이 끊기지 않게 위아래로 놓는다
-    final isLarge = MediaQuery.textScalerOf(context).scale(1) > 1.2;
+    // 큰 글자에서는 버튼 이름이 끊기지 않게 위아래로 놓는다. 폭 360에서 하트와 두 단추가 한 줄에 들어가는 크기까지다
+    final isLarge = MediaQuery.textScalerOf(context).scale(1) > 1.1;
     return (
       note: note,
       dock: MarketDock(
