@@ -615,6 +615,7 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
           cursorColor: AppColors.onSolid,
           decoration: InputDecoration(
             hintText: '답장을 적어 보세요',
+            hintMaxLines: 1,
             hintStyle: style,
             counterText: '',
             isDense: true,
