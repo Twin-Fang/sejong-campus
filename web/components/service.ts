@@ -1,3 +1,4 @@
+import type { SolidName } from "./TabIcon";
 import { useSyncExternalStore } from "react";
 import { CLUBS } from "@/app/(app)/clubs/service";
 import { COMMUNITY } from "@/app/(app)/community/service";
@@ -8,6 +9,8 @@ import { isPlace } from "./Nav";
 
 export type Tab = {
   href: string; label: string; icon: IconName;
+  /** 본체 하단 메뉴의 면 그림. 있으면 [icon] 대신 그린다 */
+  solid?: SolidName;
   /** 넓은 화면의 이름. 서비스 이름이 바로 옆에 있어 첫 탭이 같은 말을 되풀이할 때 쓴다 */
   wideLabel?: string;
   /** 어느 탭의 주소도 아닌 하위 화면(글 상세와 글쓰기)에서 켜 둘 탭. 없으면 첫 탭이다 */

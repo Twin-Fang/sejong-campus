@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { graduationAnswer } from "@/components/me/SummaryRows";
 import { Skeleton } from "@/components/Skeleton";
 import ui from "@/components/ui.module.css";
@@ -14,17 +14,18 @@ import { useMaybeMe } from "@/lib/me";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 import { useLoad } from "@/lib/useLoad";
 import { nextClass, onVacation, thisTerm, type ThisTerm } from "@/lib/timetable";
+import { MenuIcon } from "@/components/MenuIcon";
 import s from "./study.module.css";
 
-const TOOLS: { title: string; items: { href: string; label: string; about: string; icon: IconName }[] }[] = [
+const TOOLS: { title: string; items: { href: string; label: string; about: string; icon: string }[] }[] = [
   { title: "수강 준비", items: [
-    { href: "/timetable", label: "시간표 짜기", about: "강의를 골라 시간표를 만들어요", icon: "calendar" },
-    { href: "/registration", label: "수강신청 연습", about: "실제 화면처럼 미리 해 봐요", icon: "clock" },
-    { href: "/reviews", label: "강의평", about: "먼저 들은 학생의 평가를 봐요", icon: "star" },
+    { href: "/timetable", label: "시간표 짜기", about: "강의를 골라 시간표를 만들어요", icon: "timetable" },
+    { href: "/registration", label: "수강신청 연습", about: "실제 화면처럼 미리 해 봐요", icon: "registration" },
+    { href: "/reviews", label: "강의평", about: "먼저 들은 학생의 평가를 봐요", icon: "reviews" },
   ] },
   { title: "공부", items: [
-    { href: "/exams", label: "족보", about: "시험 자료를 보고 올려요", icon: "paper" },
-    { href: "/classrooms", label: "공간 예약", about: "빈 강의실과 스터디룸을 찾아 예약해요", icon: "door" },
+    { href: "/exams", label: "족보", about: "시험 자료를 보고 올려요", icon: "exams" },
+    { href: "/classrooms", label: "공간 예약", about: "빈 강의실과 스터디룸을 찾아 예약해요", icon: "classroom" },
   ] },
 ];
 
@@ -63,7 +64,7 @@ function MyCourses() {
   return (
     <section className={s.tools}>
       {value?.length ? <><h2>가까운 마감</h2><Deadlines tasks={value} /></> : null}
-      <Link href={COURSES}><Icon name="book" /><span><b>내 과목</b><small>{error ? "과목 공지와 마감을 봐요" : value === null ? "집현캠퍼스를 연결해 공지와 마감을 봐요" : "과목마다 새 공지와 할 일을 봐요"}</small></span><Icon name="arrow" size={20} /></Link>
+      <Link href={COURSES}><MenuIcon name="courses" /><span><b>내 과목</b><small>{error ? "과목 공지와 마감을 봐요" : value === null ? "집현캠퍼스를 연결해 공지와 마감을 봐요" : "과목마다 새 공지와 할 일을 봐요"}</small></span><Icon name="arrow" size={20} /></Link>
     </section>
   );
 }
@@ -92,11 +93,11 @@ export default function StudyPage() {
         <section key={group.title} className={s.tools}>
           <h2>{group.title}</h2>
           <ul>
-            {group.items.map((it) => <li key={it.href}><Link href={it.href}><Icon name={it.icon} /><span><b>{it.label}</b><small>{it.about}</small></span><Icon name="arrow" size={20} /></Link></li>)}
+            {group.items.map((it) => <li key={it.href}><Link href={it.href}><MenuIcon name={it.icon} /><span><b>{it.label}</b><small>{it.about}</small></span><Icon name="arrow" size={20} /></Link></li>)}
           </ul>
         </section>
       ))}
-      {result ? <section className={s.tools}><Link href="/me#grades"><Icon name="cap" /><span><b>성적과 졸업 요건</b><small>{graduationAnswer(result)}</small></span><Icon name="arrow" size={20} /></Link></section> : null}
+      {result ? <section className={s.tools}><Link href="/me#grades"><MenuIcon name="graduate" /><span><b>성적과 졸업 요건</b><small>{graduationAnswer(result)}</small></span><Icon name="arrow" size={20} /></Link></section> : null}
     </div>
   );
 }

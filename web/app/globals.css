@@ -71,6 +71,8 @@ button { font: inherit; }
 @keyframes ic-hop { 35% { transform: translateY(-4px) scaleY(1.06); } 65% { transform: translateY(1px) scaleY(.94); } }
 @keyframes ic-nudge { 50% { transform: translateX(5px); } }
 @keyframes ic-pop { 40% { transform: scale(1.2); } 70% { transform: scale(.94); } }
+/* 메뉴의 색 아이콘은 선 아이콘의 hop처럼 움직인다 */
+.hit:hover .menu-ic, .is-go .menu-ic { animation: ic-hop .55s var(--ease-bounce); }
 .hit:hover [data-a], .is-go [data-a] { animation-duration: .55s; animation-timing-function: var(--ease-bounce); }
 .hit:hover [data-a="wiggle"], .is-go [data-a="wiggle"] { animation-name: ic-wiggle; }
 .hit:hover [data-a="hop"], .is-go [data-a="hop"] { animation-name: ic-hop; }
@@ -78,6 +80,6 @@ button { font: inherit; }
 .hit:hover [data-a="pop"], .is-go [data-a="pop"] { animation-name: ic-pop; }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-a] { animation: none !important; }
+  [data-a], .menu-ic { animation: none !important; }
   ::view-transition-new(root) { animation: none; }
 }

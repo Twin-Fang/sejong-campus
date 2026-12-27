@@ -7,6 +7,7 @@ import { setDraftQuestion } from "@/lib/ask";
 import { searchMatcher } from "@/lib/searchText";
 import { currentFeature, FEATURE_GROUPS } from "./features";
 import { Icon } from "./Icon";
+import { MenuIcon } from "./MenuIcon";
 import s from "./AllMenu.module.css";
 import ui from "./ui.module.css";
 
@@ -60,7 +61,7 @@ export function AllMenu() {
               <h3>{g.title}</h3>
               <ul>
                 {g.items.map((f) => (
-                  <li key={f.href}><Link href={f.href} className="hit" aria-current={f.href === current ? "page" : undefined}><Icon name={f.icon} /><span><span className={s.name}>{f.label}{f.isNew && news !== "seen" ? <em className={s.badge}>새로 나왔어요</em> : null}</span><small>{f.about}</small></span></Link></li>
+                  <li key={f.href}><Link href={f.href} className="hit" aria-current={f.href === current ? "page" : undefined}><MenuIcon name={f.icon} /><span><span className={s.name}>{f.label}{f.isNew && news !== "seen" ? <em className={s.badge}>새로 나왔어요</em> : null}</span><small>{f.about}</small></span></Link></li>
                 ))}
               </ul>
             </section>

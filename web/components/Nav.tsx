@@ -11,7 +11,7 @@ import { useNewChat } from "@/lib/chat";
 import { drawn, revealFrom } from "@/lib/reveal";
 import s from "./Nav.module.css";
 
-const STUDY: Tab = { href: "/study", label: "수업", icon: "calendar", also: ["/courses", "/timetable", "/registration", "/reviews", "/exams", "/classrooms"] };
+const STUDY: Tab = { href: "/study", label: "수업", icon: "calendar", solid: "study", also: ["/courses", "/timetable", "/registration", "/reviews", "/exams", "/classrooms"] };
 
 /** 넓은 화면의 위쪽 메뉴와 바닥 메뉴 */
 export const PLACES: Tab[] = [
@@ -25,10 +25,10 @@ export const PLACES: Tab[] = [
 
 /** 아래 메뉴. 앱의 하단 탭과 순서와 이름이 같다 */
 const TABS: Tab[] = [
-  { href: "/", label: "홈", icon: "home" },
+  { href: "/", label: "홈", icon: "home", solid: "home" },
   STUDY,
-  { href: "/community", label: "커뮤니티", icon: "community" },
-  { href: "/me", label: "내 정보", icon: "person" },
+  { href: "/community", label: "커뮤니티", icon: "community", solid: "community" },
+  { href: "/me", label: "내 정보", icon: "person", solid: "person" },
 ];
 const ASK = "/search";
 
@@ -77,7 +77,7 @@ export function TabBar() {
       </div>
       {before ? (
         <div key={before[0].href} className={`${s.cells} ${s.gone}`} data-in={before === TABS ? undefined : ""} aria-hidden="true" onAnimationEnd={() => setShown({ tabs, hidden })}>
-          {before.map((t) => <span key={t.href}>{tabs.some((it) => it.href === t.href) ? null : <><TabIcon name={t.icon} on={false} />{t.label}</>}</span>)}
+          {before.map((t) => <span key={t.href}>{tabs.some((it) => it.href === t.href) ? null : <><TabIcon name={t.icon} solid={t.solid} on={false} />{t.label}</>}</span>)}
         </div>
       ) : null}
       <div ref={cells} className={s.cells} data-in={service ? "" : undefined}>
@@ -90,7 +90,7 @@ export function TabBar() {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
             }}>
-            <TabIcon name={t.icon} on={i === chosen} />{t.label}<NewDot tab={t} />
+            <TabIcon name={t.icon} solid={t.solid} on={i === chosen} />{t.label}<NewDot tab={t} />
           </Link>
         ))}
       </div>

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { SHORTCUTS, WIDE_SHORTCUTS, type Feature } from "@/components/features";
-import { Icon, playHit } from "@/components/Icon";
+import { playHit } from "@/components/Icon";
+import { MenuIcon } from "@/components/MenuIcon";
 import s from "@/app/(app)/home.module.css";
 
 const List = ({ items, className }: { items: Feature[]; className: string }) => (
   <ul className={className}>
     {items.map((f) => (
-      <li key={f.href}><Link href={f.href} className="hit" onClick={(e) => playHit(e.currentTarget)}><Icon name={f.icon} size={28} />{f.label}</Link></li>
+      <li key={f.href}><Link href={f.href} className="hit" onClick={(e) => playHit(e.currentTarget)}><MenuIcon name={f.icon} />{f.label}</Link></li>
     ))}
   </ul>
 );
