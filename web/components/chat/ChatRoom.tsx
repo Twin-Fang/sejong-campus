@@ -237,12 +237,13 @@ function Write({ room, reply, onCancel, onSend }: { room: Room; /** 답장할 �
     {reply ? <div className={s.replying}><Quote reply={reply} room={room} /><button type="button" aria-label="답장 그만두기" onClick={() => { onCancel(); input.current?.focus(); }}><Icon name="no" size={20} /></button></div> : null}
     {emoticon ? <Preview emoticon={emoticon} onSend={() => sendEmoticon(emoticon)} onClose={() => setEmoticon(null)} /> : null}
     <form className={s.write} onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <button type="button" className={s.photo} aria-label="사진이나 파일 보내기" onClick={() => setAsking(true)}><Icon name="plus" size={26} /></button>
+      <textarea ref={input} rows={1} maxLength={MAX_LENGTH} aria-label="메시지" placeholder="메시지 입력" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} onFocus={() => { if (matchMedia("(pointer: coarse)").matches) setChoosing(false); }} />
+      <button type="button" className={s.tool} aria-label="사진이나 파일 보내기" onClick={() => setAsking(true)}><Icon name="plus" size={22} /></button>
+      <button type="button" className={s.tool} aria-label={choosing ? "이모티콘 닫기" : "이모티콘 고르기"} aria-expanded={choosing} onClick={() => { setChoosing(!choosing); setEmoticon(null); }}><Icon name="smile" size={22} /></button>
+      <button type="button" className={`${s.tool} ${s.file}`} aria-label="파일 보내기" onClick={() => documents.current?.click()}><Icon name="paper" size={22} /></button>
+      <button type="submit" className={s.send} disabled={!emoticon && !text.trim()}><span>전송</span><Icon name="arrow" size={20} /></button>
       <input ref={photos} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden aria-label="보낼 사진 고르기" onChange={pick} />
       <input ref={documents} type="file" accept={ACCEPT_DOCUMENTS} multiple hidden aria-label="보낼 파일 고르기" onChange={pickDocuments} />
-      <textarea ref={input} rows={1} maxLength={MAX_LENGTH} aria-label="메시지" placeholder="메시지를 적어 보세요" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={key} onFocus={() => { if (matchMedia("(pointer: coarse)").matches) setChoosing(false); }} />
-      <button type="button" className={s.photo} aria-label={choosing ? "이모티콘 닫기" : "이모티콘 고르기"} aria-expanded={choosing} onClick={() => { setChoosing(!choosing); setEmoticon(null); }}><Icon name="smile" size={26} /></button>
-      <button type="submit" className={s.send} aria-label="보내기" disabled={!emoticon && !text.trim()}><Icon name="arrow" /></button>
       {asking ? (
         <Sheet title="무엇을 보낼까요?" onClose={() => setAsking(false)}>
           <button type="button" onClick={() => ask(photos)}><span className={s.act}><Icon name="photo" />사진</span></button>
