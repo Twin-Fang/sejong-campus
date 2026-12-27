@@ -15,7 +15,7 @@ class UnreadBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    constraints: BoxConstraints(minWidth: size, minHeight: size),
+    constraints: BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(size), minHeight: size),
     padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
     decoration: ShapeDecoration(color: context.colors.fgBrand, shape: const StadiumBorder()),
     child: Text(

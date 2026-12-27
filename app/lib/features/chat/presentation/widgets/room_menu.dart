@@ -267,7 +267,7 @@ class _Drawer extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: ChatSize.drawerRow),
       child: Padding(
-        padding: const EdgeInsets.only(left: AppSpace.s16, right: AppSpace.s4),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s4, AppSpace.s4, AppSpace.s4),
         child: Row(
           spacing: AppSpace.s10,
           children: [

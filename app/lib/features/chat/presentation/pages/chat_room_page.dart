@@ -135,7 +135,8 @@ class _RoomScaffold extends StatelessWidget {
           appBar: AppBar(
             toolbarHeight: ChatSize.barHeight,
             centerTitle: true,
-            scrolledUnderElevation: 0,
+            // 대화를 올려도 머리줄은 그대로다. 듣고 있으면 새 메시지가 와서 자리를 옮길 때 그리는 중에 다시 그리려 한다
+            notificationPredicate: (_) => false,
             leadingWidth: ChatSize.button + AppSpace.s16,
             leading: Align(
               alignment: Alignment.centerRight,

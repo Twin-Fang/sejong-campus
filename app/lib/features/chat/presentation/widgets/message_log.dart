@@ -185,6 +185,10 @@ class _MessageLogState extends State<MessageLog> {
     _unseen = null;
     _isAway = false;
     if (_scroll.hasClients) _scroll.jumpTo(_end);
+    // 목록이 화면 밖의 줄 높이를 잘못 알고 자리를 고치면 맨 아래에서 밀려난다. 다 그린 뒤에 한 번 더 맞춘다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pivot == null && !_isGoing && _scroll.offset != _end) _scroll.jumpTo(_end);
+    });
   }
 
   bool _onScroll(ScrollNotification notification) {

@@ -254,7 +254,7 @@ class MessageComposerState extends State<MessageComposer> with WidgetsBindingObs
           minHeight: _keyboard,
           maxHeight: _keyboard,
           child: Padding(
-            padding: EdgeInsets.only(bottom: _safe),
+            padding: EdgeInsets.fromLTRB(AppSpace.s8, 0, AppSpace.s8, _safe),
             child: switch (panel) {
               _Panel.emoticon => EmoticonPicker(
                 picked: _emoticon,
