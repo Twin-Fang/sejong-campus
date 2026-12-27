@@ -24,6 +24,20 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<!-- 앱 전용 주소. 웹의 "앱에서 열기"가 sejongcampus://open/웹 주소로 부른다 -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.twinfang.sejongcampus</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>sejongcampus</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>
