@@ -2107,8 +2107,8 @@ export const getFeedReports = (open: boolean, size: number) =>
     .then((r): Paged<ReportedContent> => ({ ...r, content: r.content.map((it) => ({ ...it, marketPostId: null, gatherPostId: null, boardName: it.target === "STORY" ? "스토리" : "피드",
       title: it.target === "STORY" ? "스토리" : it.target === "FEED_POST" ? "피드 사진" : it.postContent || "글 없이 올린 사진" })) }));
 /** 사진까지 지우고 되돌릴 수 없다 */
-export const deleteReportedFeed = (content: ReportedContent) => request("DELETE", reportPath(content));
-export const reportedFileUrl = (report: ReportedContent | ReportedMessage, fileId: string) => {
+export const deleteReportedFeed = (content: ReportTarget) => request("DELETE", reportPath(content));
+export const reportedFileUrl = (report: ReportTarget & Pick<ReportedContent, "files">, fileId: string) => {
   const { target, id, files } = report, url = files.find((file) => file.id === fileId)?.url;
   return url ? adminFileUrl(url) : `${BASE_URL}${target === "MESSAGE" || isFeedTarget(target) ? reportPath(report) : `/api/admin/community/posts/${id}`}/files/${fileId}/content`;
 };
@@ -2116,7 +2116,12 @@ export const reportedFileUrl = (report: ReportedContent | ReportedMessage, fileI
 export const adminFileUrl = (url: string) => (url.startsWith("/") ? BASE_URL + url : url);
 export const handleReport = (content: ReportTarget, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", reportPath(content), { action });
 /** 신고된 채팅 메시지 하나. title과 targetId는 방이 딸린 글의 것이고, 보낸 학생이 탈퇴했으면 author가 null이다 */
-export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; emoticon: SentEmoticon | null };
+export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; emoticon: SentEmoticon | null; shared: AdminShared | null };
+/** 채팅으로 보낸 글이나 스토리. official이면 memberId와 name은 단체의 것이다. 줄까지 사라졌으면 memberId가 null이고, 사진까지 지웠으면 photo가 null이다 */
+export type AdminShared = {
+  type: Exclude<FeedTarget, "FEED_COMMENT">; id: string; memberId: string | null; studentId: string | null; name: string | null; official: boolean; /** 본문의 앞 100자 */ content: string | null;
+  hidden: boolean; deletedAt: string | null; /** 24시간이 지난 스토리 */ expired: boolean; photo: Attachment | null;
+};
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; documentCount: number; createdAt: string };
 const CHAT_REPORTS = "/api/admin/chat/reports";
 export const getChatReports = (open: boolean, size: number) =>
@@ -2128,7 +2133,7 @@ export const getReportedMessageContext = (id: string) => request<{ before: Repor
 /** members는 먼저 들어온 세 명이고 memberCount는 나간 사람까지 센다. 대화가 없었으면 lastMessageAt이 null이다 */
 export type AdminChatRoom = { id: string; kind: ChatRoomKind; targetId: string; title: string; members: string | null; memberCount: number; createdAt: string; lastMessageAt: string | null };
 /** 보낸 학생이 탈퇴했거나 NOTICE면 memberId, studentId, name이 null이다 */
-export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt" | "emoticon"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null };
+export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt" | "emoticon"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null; shared: AdminShared | null };
 export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
 /** 방이 딸린 글이 사라졌으면 post가 null이다. joinedAt은 처음 들어온 때다 */
 export type AdminChatRoomDetail = {

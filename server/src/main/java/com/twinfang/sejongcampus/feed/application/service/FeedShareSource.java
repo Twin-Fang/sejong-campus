@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.feed.application.service;
 
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatShareResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatShareResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatShareSource;
 import com.twinfang.sejongcampus.chat.core.ChatShareType;
@@ -31,7 +32,7 @@ class FeedShareSource implements ChatShareSource {
   @Override
   public Map<UUID, ChatShareResponse> findVisible(ChatShareType type, Collection<UUID> ids, UUID viewerId) {
     List<Card> cards = shareRepository.findVisible(toTarget(type), ids, viewerId);
-    Map<UUID, List<FileResponse>> files = fileService.findByTargets(type == ChatShareType.STORY ? FilePurpose.STORY_IMAGE : FilePurpose.FEED_IMAGE,
+    Map<UUID, List<FileResponse>> files = fileService.findByTargets(purpose(type),
         cards.stream().map(Card::id).toList());
     return cards.stream().collect(Collectors.toMap(Card::id, card -> toResponse(type, card, files.getOrDefault(card.id(), List.of()))));
   }
@@ -39,6 +40,19 @@ class FeedShareSource implements ChatShareSource {
   @Override
   public Set<UUID> findViewers(ChatShareType type, UUID id, Collection<UUID> memberIds) {
     return Set.copyOf(shareRepository.findViewers(toTarget(type), id, memberIds));
+  }
+
+  @Override
+  public Map<UUID, AdminChatShareResponse> findForAdmin(ChatShareType type, Collection<UUID> ids) {
+    Map<UUID, List<FileResponse>> files = fileService.findByTargets(purpose(type), ids);
+    // 학생이 지운 글에 남긴 사진
+    Map<UUID, List<FileResponse>> kept = fileService.findKept(ids);
+    return shareRepository.findForAdmin(type, toTarget(type), ids).stream().collect(Collectors.toMap(AdminChatShareResponse::id,
+        share -> share.withPhoto((share.deletedAt() == null ? files : kept).getOrDefault(share.id(), List.of()).stream().findFirst().orElse(null))));
+  }
+
+  private FilePurpose purpose(ChatShareType type) {
+    return type == ChatShareType.STORY ? FilePurpose.STORY_IMAGE : FilePurpose.FEED_IMAGE;
   }
 
   private ChatShareResponse toResponse(ChatShareType type, Card card, List<FileResponse> files) {

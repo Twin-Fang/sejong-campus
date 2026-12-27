@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.chat.application.service;
 
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatShareResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatReplyResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatShareResponse;
@@ -15,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -75,6 +77,15 @@ class ChatReferences {
         .collect(Collectors.groupingBy(ChatShareResponse::type, Collectors.mapping(ChatShareResponse::id, Collectors.toSet())))
         .entrySet().stream()
         .flatMap(entry -> shareSource.findVisible(entry.getKey(), entry.getValue(), viewerId).entrySet().stream())
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+  }
+
+  /** 관리자에게 보일 카드. null은 보낸 글이 없는 메시지다. 사라진 것은 빠진다 */
+  Map<UUID, AdminChatShareResponse> findSharesForAdmin(Stream<AdminChatShareResponse> shares) {
+    return shares.filter(Objects::nonNull)
+        .collect(Collectors.groupingBy(AdminChatShareResponse::type, Collectors.mapping(AdminChatShareResponse::id, Collectors.toSet())))
+        .entrySet().stream()
+        .flatMap(entry -> shareSource.findForAdmin(entry.getKey(), entry.getValue()).entrySet().stream())
         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
   }
 

@@ -1,7 +1,10 @@
 package com.twinfang.sejongcampus.feed.infrastructure.repository;
 
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatShareResponse;
+import com.twinfang.sejongcampus.chat.core.ChatShareType;
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedMemberResponse;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
+import java.sql.Timestamp;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -40,6 +43,23 @@ public class FeedShareRepository {
         .param("memberIds", memberIds)
         .param("id", id)
         .query(UUID.class)
+        .list();
+  }
+
+  /** 누가 볼 수 있는지 가리지 않고 찾는다 */
+  public List<AdminChatShareResponse> findForAdmin(ChatShareType type, FeedTarget target, Collection<UUID> ids) {
+    return jdbcClient.sql("SELECT t.id, left(t.content, :length) AS content, t.hidden, t.deleted_at, a.id IS NOT NULL AS official, coalesce(a.id, m.id) AS author_id,"
+            + " coalesce(a.name, m.name) AS author_name, m.student_id, :story AND t.created_at <= now() - INTERVAL '24 hours' AS expired"
+            + " FROM " + target.getTable() + " t" + FeedAuthorSql.join("t") + "WHERE t.id IN (:ids)")
+        .param("length", PREVIEW_LENGTH)
+        .param("story", target == FeedTarget.STORY)
+        .param("ids", ids)
+        .query((rs, row) -> {
+          Timestamp deletedAt = rs.getTimestamp("deleted_at");
+          return new AdminChatShareResponse(type, rs.getObject("id", UUID.class), rs.getObject("author_id", UUID.class), rs.getString("student_id"),
+              rs.getString("author_name"), rs.getBoolean("official"), rs.getString("content"), rs.getBoolean("hidden"),
+              deletedAt == null ? null : deletedAt.toInstant(), rs.getBoolean("expired"), null);
+        })
         .list();
   }
 
