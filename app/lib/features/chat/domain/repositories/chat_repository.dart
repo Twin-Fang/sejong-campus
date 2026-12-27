@@ -27,6 +27,12 @@ abstract interface class ChatRepository {
   /// 메시지의 사진이나 문서.
   Future<Uint8List> getFile(ChatMessage message, String fileId);
 
+  /// 공감한다. 다른 공감을 했으면 바뀌고, [type]이 null이면 거둔다.
+  Future<void> react(ChatMessage message, ChatReactionType? type);
+
+  /// 공감한 사람. 먼저 한 사람부터.
+  Future<List<ChatReactor>> getReactors(ChatMessage message);
+
   /// 방의 공지로 고정한다. 앞의 공지는 내려간다.
   Future<void> pin(ChatMessage message);
 

@@ -76,6 +76,14 @@ abstract final class ChatSize {
   static const toEndSide = 20.0;
   static const toEndBottom = 3.0;
 
+  // 공감. 달린 공감의 모양은 재지 못한 값이다
+  static const reactionPick = 24.0;
+  static const reactionPicked = 36.0;
+  static const reactionIcon = 16.0;
+  static const reactionFont = 12.0;
+  static const reactionGap = 4.0;
+  static const reactionLeast = Size(44, 26);
+
   // 입력 칸
   static const button = 44.0;
   static const writeSide = 20.0;
@@ -102,6 +110,9 @@ abstract final class ChatSize {
   static const menuLeft = 62.0;
   static const menuRight = 20.0;
   static const menuRow = 44.0;
+
+  /// 메뉴와 공감 줄의 사이.
+  static const menuPanelGap = 5.0;
   static const menuFont = 15.0;
   static const menuRadius = 12.0;
   static const drawer = .82;

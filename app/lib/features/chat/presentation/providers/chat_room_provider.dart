@@ -30,6 +30,7 @@ class ChatRoomState {
     this.hasOlder = false,
     this.outgoing = const [],
     this.rejection,
+    this.reactions = const {},
   });
 
   /// 처음 받기 전에는 null이다.
@@ -44,6 +45,11 @@ class ChatRoomState {
   /// 서버가 방금 메시지를 거절한 까닭. 같은 까닭이 이어져도 다시 알리게 메시지마다 새 값이다.
   final ({String message, String clientMessageId})? rejection;
 
+  /// 메시지를 받은 뒤에 바뀐 공감. 메시지 id마다다.
+  final Map<String, ChatReactions> reactions;
+
+  ChatReactions reactionsOf(ChatMessage message) => reactions[message.id] ?? message.reactions;
+
   ChatRoomState copyWith({
     ChatRoomDetail? detail,
     Object? error,
@@ -51,6 +57,7 @@ class ChatRoomState {
     bool? hasOlder,
     List<OutgoingMessage>? outgoing,
     ({String message, String clientMessageId})? rejection,
+    Map<String, ChatReactions>? reactions,
   }) => ChatRoomState(
     detail: detail ?? this.detail,
     error: error ?? this.error,
@@ -58,6 +65,7 @@ class ChatRoomState {
     hasOlder: hasOlder ?? this.hasOlder,
     outgoing: outgoing ?? this.outgoing,
     rejection: rejection ?? this.rejection,
+    reactions: reactions ?? this.reactions,
   );
 }
 
@@ -68,6 +76,11 @@ final chatRoomProvider = NotifierProvider.autoDispose.family<ChatRoomNotifier, C
 /// 메시지의 사진.
 final chatPhotoProvider = FutureProvider.autoDispose.family<Uint8List, ({ChatMessage message, String photoId})>(
   (ref, key) => ref.watch(chatRepositoryProvider).getFile(key.message, key.photoId),
+);
+
+/// 메시지에 공감한 사람.
+final chatReactorsProvider = FutureProvider.autoDispose.family<List<ChatReactor>, ChatMessage>(
+  (ref, message) => ref.watch(chatRepositoryProvider).getReactors(message),
 );
 
 /// 채팅방 하나. 처음에 최근 메시지를 받고, 그 뒤는 실시간으로 받으며 빠진 것은 번호로 이어 받는다.
@@ -84,6 +97,16 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   /// 다음에 이어 받을 때 화면에 있는 것도 다시 받는다.
   bool _recheck = false;
   Future<void>? _loadingOlder;
+
+  /// 메시지를 받은 뒤에 바뀐 공감과, 그것이 몇 번째로 바뀐 것인지. 메시지를 그보다 늦게 다시 받으면 지운다.
+  final _changed = <String, ({int order, ChatReactions reactions})>{};
+  int _order = 0;
+
+  /// 메시지마다 실시간으로 온 가장 큰 version.
+  final _versions = <String, int>{};
+
+  /// 아직 서버에 다 보내지 못한 내 공감. 먼저 화면에 보인다.
+  final _reacting = <String, ChatReactionType?>{};
   Future<void> _sending = Future.value();
 
   /// 보내지 못한 메시지가 있으면 방을 나갔다 와도 남게 붙잡아 둔다.
@@ -106,6 +129,9 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     _highest = 0;
     _recheck = false;
     _unsent = null;
+    _changed.clear();
+    _versions.clear();
+    _reacting.clear();
     Future.microtask(load);
     return const ChatRoomState();
   }
@@ -113,11 +139,11 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   /// 처음 받거나, 실패한 뒤 다시 받는다.
   Future<void> load() async {
     if (!ref.mounted) return;
-    state = ChatRoomState(messages: state.messages, outgoing: state.outgoing);
+    state = ChatRoomState(messages: state.messages, outgoing: state.outgoing, reactions: state.reactions);
     try {
       await reload();
       // 받는 동안 온 것이 있으면 이어 받는다
-      if (ref.mounted && _highest > (_filled ?? 0)) _fillSoon();
+      if (ref.mounted && (_recheck || _highest > (_filled ?? 0))) _fillSoon();
     } catch (error) {
       if (ref.mounted) state = state.copyWith(error: error);
     }
@@ -125,6 +151,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
 
   /// 최근 메시지부터 새로 채운다. 차단한 뒤에는 그 참여자의 id를 주어 이미 받은 말도 뺀다.
   Future<void> reload({String? blockedId}) async {
+    final since = _order;
     final (detail, page) = await (_repository.getRoom(_roomId), _repository.getMessages(_roomId)).wait
         // 화면은 묶인 오류를 모르므로 앞의 것 하나를 준다
         .onError<ParallelWaitError<dynamic, (AsyncError?, AsyncError?)>>(
@@ -138,6 +165,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
       messages: _merge(page.messages, newer),
       hasOlder: page.hasMore,
       outgoing: state.outgoing,
+      reactions: _reactionsAfter(page.messages, since),
     );
     _filled = max(_filled ?? 0, last);
   }
@@ -186,25 +214,77 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   }
 
   @override
+  void onReaction(ChatReactionChange change) {
+    if (change.roomId != _roomId || change.version <= (_versions[change.messageId] ?? 0)) return;
+    _versions[change.messageId] = change.version;
+    _change(change.messageId, change.reactions);
+  }
+
+  void _change(String messageId, ChatReactions reactions) {
+    _changed[messageId] = (order: ++_order, reactions: reactions);
+    _showReactions();
+  }
+
+  void _showReactions() => state = state.copyWith(reactions: _reactionsAfter(const [], _order));
+
+  /// [_order]가 [since]일 때 부탁해서 받은 [messages]에 이미 담긴 것을 지우고, 화면에 보일 공감을 준다.
+  Map<String, ChatReactions> _reactionsAfter(List<ChatMessage> messages, int since) {
+    final received = {for (final it in messages) it.id: it.reactions};
+    _changed.removeWhere((id, it) => received.containsKey(id) && it.order <= since);
+    return {
+      for (final MapEntry(:key, :value) in _changed.entries) key: value.reactions,
+      for (final MapEntry(:key, :value) in _reacting.entries)
+        key: (_changed[key]?.reactions ?? received[key] ?? _reactionsOfMessage(key)).react(value),
+    };
+  }
+
+  ChatReactions _reactionsOfMessage(String id) =>
+      state.messages.where((it) => it.id == id).firstOrNull?.reactions ?? ChatReactions.none;
+
+  /// 공감하거나([type]) 거둔다(null). 바로 보이고, 실패하면 되돌리고 던진다. 이어서 바꾸면 앞의 것이 끝난 뒤 마지막 것만 보낸다.
+  Future<void> react(ChatMessage message, ChatReactionType? type) async {
+    final id = message.id;
+    final isSending = _reacting.containsKey(id);
+    _reacting[id] = type;
+    _showReactions();
+    if (isSending) return;
+    try {
+      ChatReactionType? sent;
+      do {
+        sent = _reacting[id];
+        await _repository.react(message, sent);
+        if (!ref.mounted) return;
+        _change(id, (_changed[id]?.reactions ?? _reactionsOfMessage(id)).react(sent));
+      } while (_reacting[id] != sent);
+    } finally {
+      _reacting.remove(id);
+      if (ref.mounted) _showReactions();
+    }
+  }
+
+  @override
   void onConnected() => catchUp();
 
   /// 연결이 끊겼거나 앱이 뒤에 있던 동안의 것을 이어 받는다. 그동안 숨기거나 다시 보인 메시지와, 드나든 사람도 맞춘다.
   void catchUp() {
+    // 처음 받는 중이면 다 받은 뒤에 한 번 더 받는다
+    _recheck = true;
     if (_filled == null) {
       if (state.error != null) load();
       return;
     }
-    _recheck = true;
     _fillSoon();
     reloadDetail().ignore();
   }
 
   void _receive(ChatMessage message) {
     _highest = max(_highest, message.seq);
+    // 숨겼다가 다시 보인 것이면 그동안 바뀐 공감이 메시지에 담겨 온다
+    if (state.messages.any((it) => it.id == message.id && it.isNote)) _changed.remove(message.id);
     // 아직 받지 않은 이전 메시지를 숨긴 것이면 넘긴다. 끼워 넣으면 그 사이를 받지 못한다
     final first = state.messages.firstOrNull;
     if (first == null || message.seq >= first.seq) {
-      state = state.copyWith(messages: _merge(state.messages, [message]));
+      state = state.copyWith(messages: _merge(state.messages, [message]), reactions: _reactionsAfter(const [], _order));
     }
     if (message.clientMessageId case final id?) {
       _setOutgoing([...state.outgoing.where((it) => it.clientMessageId != id)]);
@@ -226,6 +306,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     final until = _highest;
     final first = _recheck ? state.messages.firstOrNull : null;
     _recheck = false;
+    final since = _order;
     try {
       final page = await _repository.getMessages(
         _roomId,
@@ -237,7 +318,10 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
       if (page.hasMore) {
         await reload();
       } else if (page.messages.isNotEmpty) {
-        state = state.copyWith(messages: _merge(state.messages, page.messages));
+        state = state.copyWith(
+          messages: _merge(state.messages, page.messages),
+          reactions: _reactionsAfter(page.messages, since),
+        );
       }
       _filled = [_filled ?? 0, until, page.messages.lastOrNull?.seq ?? 0].reduce(max);
     } on AppException catch (error) {
@@ -257,9 +341,14 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   Future<void> _fetchOlder(int? size) async {
     final first = state.messages.firstOrNull;
     if (!state.hasOlder || first == null) return;
+    final since = _order;
     final page = await _repository.getMessages(_roomId, beforeSeq: first.seq, size: size);
     if (ref.mounted) {
-      state = state.copyWith(messages: _merge(page.messages, state.messages), hasOlder: page.hasMore);
+      state = state.copyWith(
+        messages: _merge(page.messages, state.messages),
+        hasOlder: page.hasMore,
+        reactions: _reactionsAfter(page.messages, since),
+      );
     }
   }
 
