@@ -1,0 +1,88 @@
+/* 글 목록의 줄, 글 하나, 댓글. 배치와 크기는 이슈 #1149에서 잰 기준표를 따르고 색은 우리 것을 쓴다 */
+.item { border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.row { display: flex; align-items: center; gap: 12px; padding: 16px 0 14px; color: inherit; text-decoration: none; }
+.row > span { flex: 1; min-width: 0; }
+.row strong { display: block; font-size: var(--font-15); line-height: 20px; font-weight: 700; }
+a.row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.row p { display: -webkit-box; overflow: hidden; margin: 0; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--font-15); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.row img { flex: none; border-radius: 10px; object-fit: cover; background: var(--seed-color-bg-neutral-weak); }
+.meta { display: flex; align-items: center; gap: 8px; white-space: nowrap; margin-top: 9px; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
+.meta > span { display: flex; align-items: center; gap: 3px; }
+.meta [data-like] { color: var(--seed-color-fg-brand); }
+.meta [data-comment] { color: var(--seed-color-fg-neutral-muted); }
+.meta small { font-size: inherit; }
+.meta [data-name] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 수 다음부터 세로 선으로 나눈다 */
+.meta > * + small::before { content: ""; display: inline-block; width: 1px; height: 8px; margin-right: 8px; background: var(--seed-color-stroke-neutral-weak); }
+
+/* 글 하나 */
+.top { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-right: -12px; }
+.top > b { position: absolute; left: 50%; max-width: 60%; font-size: var(--font-13); line-height: 18px; font-weight: 700; transform: translateX(calc(-50% - 6px)); }
+.article { padding-bottom: 18px; }
+.writer { display: flex; gap: 9px; margin: 11px 0 0; }
+.writer > span { flex: 1; min-width: 0; margin-top: -1px; }
+.writer :is(b, small) { display: block; }
+.writer b { font-size: var(--font-15); line-height: 20px; font-weight: 700; }
+.writer small { margin-top: 3px; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-subtle); }
+.face { flex: none; border-radius: 6px; background: var(--seed-color-palette-gray-500); fill: var(--seed-color-palette-static-white); }
+article.article h1, div.article h1 { margin: 8px 0 0; font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: 0; }
+.content { margin: 7px 0 0; font-size: var(--font-15); line-height: 20px; white-space: pre-wrap; }
+.content + div { margin: 16px 0 0; }
+
+.actions { display: flex; margin: 0 -20px; padding: 0 15px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.actions button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 51px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-subtle); font-size: var(--font-14); font-weight: 700; cursor: pointer; }
+.actions button:disabled, .acts button:disabled { cursor: default; }
+:is(.actions, .acts) button[aria-pressed="true"] { color: var(--seed-color-fg-brand); }
+:is(.actions, .acts) button[aria-pressed="true"] path, .comments [data-on] path { fill: currentColor; }
+
+/* 댓글 */
+.comments { margin: 0 -20px; padding: 0 20px; border-top: 8px solid var(--seed-color-bg-neutral-weak); }
+.comments h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.comments ul { margin: 0; padding: 0; list-style: none; }
+.comments > ul > li { padding: 14px 0 15px; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
+.comments p { margin: 4px 0 0; font-size: var(--font-15); line-height: 20px; white-space: pre-wrap; }
+.comments p.none { padding: 40px 0; }
+.comments p.gone { margin: 0; }
+.comments p:is(.none, .gone) { color: var(--seed-color-fg-neutral-subtle); }
+.comments small { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: var(--font-13); line-height: 18px; color: var(--seed-color-fg-neutral-subtle); }
+.comments small > span { display: flex; align-items: center; gap: 2px; color: var(--seed-color-fg-brand); font-variant-numeric: tabular-nums; }
+.by { display: flex; gap: 8px; }
+.by > span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 6px; padding: 2px 0; font-size: var(--font-15); line-height: 20px; }
+.by b { font-weight: 700; }
+.by em { font-style: normal; font-weight: 700; color: var(--seed-color-fg-brand); }
+/* 답글, 좋아요, 메뉴 묶음. 보이는 칸은 110×24이고 누르는 칸은 저마다 44×44로 묶음 밖까지 나간다 */
+.acts { --w: 110px; --out: 11px; --lines: 33.3% 50%, 66.6% 50%; position: relative; flex: none; display: flex; width: var(--w); height: 24px; border-radius: var(--seed-radius-r1); background: linear-gradient(var(--seed-color-stroke-neutral-weak) 0 0), linear-gradient(var(--seed-color-stroke-neutral-weak) 0 0); background-color: var(--seed-color-bg-neutral-weak); background-position: var(--lines); background-repeat: no-repeat; background-size: 1px 8px; }
+.acts > button { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--seed-color-fg-neutral-subtle); cursor: pointer; }
+.acts > button:first-of-type { margin-left: calc(-1 * var(--out)); }
+.acts > button:first-of-type svg { left: 7px; }
+.acts > button:last-of-type svg { left: -7px; }
+.acts svg { position: relative; }
+.comments ul ul { margin-top: 14px; }
+.comments ul ul li { position: relative; margin: 0 -8px 0 21px; }
+.comments ul ul li + li { margin-top: 8px; }
+.comments ul ul li > svg { position: absolute; left: -26px; top: 4px; stroke-width: 1.6; color: var(--seed-color-fg-neutral-subtle); }
+.comments ul ul li > div { padding: 8px; border-radius: 10px; background: var(--seed-color-bg-neutral-weak); }
+.comments ul ul small { margin-top: 5px; }
+.comments ul ul .acts { --w: 73px; --out: 7.5px; --lines: 50% 50%; background-color: var(--seed-color-bg-layer-default); }
+.comments ul ul .acts > button:first-of-type svg { left: 4px; }
+.comments ul ul .acts > button:last-of-type svg { left: -4px; }
+
+/* 댓글 칸은 화면 아래에 붙어 있다 */
+.say { position: sticky; bottom: 0; z-index: 5; margin: 0 -20px; padding: 8px 8px 20px; background: var(--seed-color-bg-layer-default); }
+.say > p { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 0 12px; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.say > p button { flex: none; min-height: 44px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.say > div { display: flex; align-items: flex-end; min-height: 48px; padding-left: 15px; border-radius: 16px; background: var(--seed-color-bg-neutral-weak); }
+.say > div:has(textarea:focus-visible) { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.as { flex: none; display: flex; align-items: center; gap: 2px; min-width: 50px; min-height: 48px; padding: 0; border: 0; background: none; font-size: var(--font-12); font-weight: 700; color: var(--seed-color-fg-brand); cursor: pointer; }
+/* 16px보다 작으면 iPhone의 브라우저가 누를 때 화면을 키운다 */
+.say textarea { flex: 1; min-width: 0; max-height: 140px; padding: 12px 0; border: 0; outline: 0; resize: none; field-sizing: content; background: none; color: inherit; font: inherit; font-size: var(--font-16); line-height: 24px; }
+.say textarea::placeholder { color: var(--seed-color-fg-neutral-subtle); }
+.send { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-brand); cursor: pointer; }
+.send:disabled { color: var(--seed-color-fg-neutral-subtle); cursor: default; }
+
+:is(.row, .actions button, .acts > button, .as, .send, .say > p button):focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+
+@media (max-width: 760px) {
+  .item { margin: 0 -20px; padding: 0 20px; }
+  .say { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+}

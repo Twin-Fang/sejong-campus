@@ -26,7 +26,7 @@ function Invite({ title, about, href, label }: { title: string; about: string; h
 
 const LoginFirst = () => <Invite title="로그인하면 커뮤니티를 쓸 수 있어요" about="세종대 학생끼리 묻고 이야기해요." href="/login" label="로그인하고 시작하기" />;
 
-/** 커뮤니티 첫 화면. 스토리와 새 사진, 인기 글과 새 글을 보고 같이 하기, 행사, 동아리, 장터로 들어간다. 동아리는 로그인하거나 이용 규칙에 동의하기 전에도 보인다. */
+/** 커뮤니티 첫 화면. 스토리와 새 사진, 게시판, 인기 글, 최근 강의평을 보고 같이 하기, 행사, 동아리, 장터로 들어간다. 동아리는 로그인하거나 이용 규칙에 동의하기 전에도 보인다. */
 function Home() {
   const me = useMaybeMe(), consented = !!me?.communityConsented;
   return (
