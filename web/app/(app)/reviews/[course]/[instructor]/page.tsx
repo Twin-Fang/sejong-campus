@@ -1,18 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BackLink } from "@/components/BackLink";
-import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
+import c from "@/components/review/courseReview.module.css";
 import s from "@/components/review/review.module.css";
 import { CourseOverview } from "@/components/review/CourseOverview";
+import { CourseSummary } from "@/components/review/CourseSummary";
 import { NextCourses } from "@/components/review/NextCourses";
 import { ReviewItem } from "@/components/review/ReviewItem";
 import { CourseReviewsSkeleton } from "@/components/review/ReviewSkeleton";
+import { ReviewTop } from "@/components/review/ReviewTop";
 import { LoadFailed } from "@/components/state/AppStates";
-import { ApiError, getCourseReviews, type CourseReview } from "@/lib/api";
+import { ApiError, getCourseReviews, getWritableCourses, type CourseReview } from "@/lib/api";
 import { findCourseName } from "@/lib/courseReview";
 import { toastError } from "@/lib/toast";
+import { useLoad } from "@/lib/useLoad";
 
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
 
@@ -23,6 +27,8 @@ export default function CourseReviewsPage() {
   const [found, setFound] = useState<{ name: string; rows: CourseReview[]; total: number; pages: number; next: number } | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  // 받지 못하면 쓰기 단추만 빠진다. 강의평 첫 화면에서도 쓸 수 있다
+  const canWrite = useLoad(getWritableCourses).value?.courses.some((it) => it.courseNumber === course && !it.reviewed);
   useEffect(() => {
     let alive = true;
     async function load() {
@@ -47,13 +53,14 @@ export default function CourseReviewsPage() {
   }
   return (
     <div className={s.page}>
-      <BackLink className={`${s.back} hit`} />
-      <h1>{found.name}<small>{instructor} 교수님</small></h1>
+      <ReviewTop>{found.name}<small>{instructor} 교수님</small></ReviewTop>
+      <CourseSummary key={version} course={course} instructor={instructor} />
       <CourseOverview courseNumber={course} />
-      <p className={s.count}>{found.total ? `강의평 ${found.total}개` : "아직 볼 수 있는 강의평이 없어요."}</p>
-      <ul className={s.list}>{found.rows.map((it) => <ReviewItem key={it.id} review={it} onChange={() => setVersion((n) => n + 1)} />)}</ul>
-      {found.next < found.pages ? <Button variant="link" onClick={() => void more()}>더 보기</Button> : null}
+      {found.total ? null : <p className={s.count}>아직 볼 수 있는 강의평이 없어요.</p>}
+      <ul className={c.reviews}>{found.rows.map((it) => <ReviewItem key={it.id} review={it} onChange={() => setVersion((n) => n + 1)} />)}</ul>
+      {found.next < found.pages ? <button type="button" className={c.more} onClick={() => void more()}>강의평 더 보기</button> : null}
       <NextCourses course={course} instructor={instructor} />
+      {canWrite ? <Link href={`/reviews/write?course=${encodeURIComponent(course)}`} className={c.write}><Icon name="pen" size={18} />강의평 쓰기</Link> : null}
     </div>
   );
 }

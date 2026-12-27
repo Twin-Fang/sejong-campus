@@ -310,16 +310,22 @@ export type Grading = "GENEROUS" | "MEDIUM" | "STRICT";
 export type Attendance = "NONE" | "ROLL_CALL" | "ASSIGNED_SEAT" | "ELECTRONIC" | "MIXED";
 /** 고르지 않아도 되는 항목. 고르지 않았으면 null이다. */
 export type ReviewDetails = { teamwork: Teamwork | null; grading: Grading | null; attendance: Attendance | null; term: Term | null };
-export type CourseReviewInput = { courseNumber: string; instructor: string; rating: number; workload: Workload; exam: ExamStyle; content: string };
-export type CourseReview = CourseReviewInput & { id: string; courseName: string; likeCount: number; liked: boolean; mine: boolean; hidden: boolean; createdAt: string };
+export type CourseReviewInput = { courseNumber: string; instructor: string; rating: number; workload: Workload; exam: ExamStyle; content: string } & Omit<ReviewDetails, "term"> & { term: Pick<Term, "year" | "code"> | null };
+export type CourseReview = Omit<CourseReviewInput, "term"> & ReviewDetails & { id: string; courseName: string; likeCount: number; liked: boolean; mine: boolean; hidden: boolean; createdAt: string };
 /** 학교에서 수강 내역을 아직 받지 않았으면 received가 false다. */
-export type WritableCourses = { received: boolean; courses: { courseNumber: string; name: string; termName: string; reviewed: boolean }[] };
+export type WritableCourses = { received: boolean; /** 고를 수 있는 수강 학기. 최근부터다 */ terms: Term[]; courses: { courseNumber: string; name: string; termName: string; term: Term; reviewed: boolean }[] };
+/** 항목마다 고른 사람 수. 고르지 않은 글은 세지 않는다 */
+export type CourseReviewSummary = { averageRating: number | null; reviewCount: number; ratings: Record<1 | 2 | 3 | 4 | 5, number>; workload: Record<Workload, number>; exam: Record<ExamStyle, number>; teamwork: Record<Teamwork, number>; grading: Record<Grading, number>; attendance: Record<Attendance, number> };
 /** 이유를 글로 적는 신고 하나 */
 export type ReasonReport = { reason: string; createdAt: string; reporter: Reporter | null };
 export type ReportedReview = ReviewDetails & { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null; deletedAt: string | null };
 export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
 export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
   request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
+export const getCourseReviewSummary = (courseNumber: string, instructor: string) =>
+  request<CourseReviewSummary>("GET", `/api/course-reviews/summary?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}`);
+/** 최근에 올린 강의평. 과목을 가리지 않는다 */
+export const getRecentCourseReviews = (page: number) => request<Paged<CourseReview>>("GET", `/api/course-reviews/recent?page=${page}`);
 /** 학교 교과과정에 적힌 과목 개요. 없거나 학교에서 받지 못하면 null이다. */
 export const getCourseOverview = (courseNumber: string) => request<{ overview: string | null }>("GET", `/api/course-reviews/overview?courseNumber=${encodeURIComponent(courseNumber)}`);
 export const getMyCourseReviews = () => request<CourseReview[]>("GET", "/api/course-reviews/mine");
