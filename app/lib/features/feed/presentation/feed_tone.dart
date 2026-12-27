@@ -1,0 +1,81 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_font.dart';
+
+/// 피드와 스토리 안에서만 쓰는 색. 앱의 테마와 따로 두고 여기 한곳에 모은다.
+abstract final class FeedTone {
+  static const ink = Color(0xFF0C1014);
+  static const sub = Color(0xFF6A717A);
+  static const line = Color(0xFFDBDFE5);
+  static const fill = Color(0xFFF0F2F6);
+  static const like = Color(0xFFFF3040);
+
+  /// 지금 보는 사진의 점과 주 버튼.
+  static const go = Color(0xFF465DFF);
+  static const link = Color(0xFF394EEE);
+  static const warn = Color(0xFFF7201D);
+  static const badge = Color(0xFF202228);
+  static const handle = Color(0xFF6C7580);
+
+  /// 판과 창 뒤의 어두운 막.
+  static const veil = Color(0xAB000000);
+
+  /// 스토리와 올리기의 어두운 바탕.
+  static const night = Color(0xFF0B1013);
+
+  /// 안 본 스토리의 줄. 위에서 시계 방향으로 돈다.
+  static const unseen = [
+    Color(0xFFE101A8),
+    Color(0xFFD300C5),
+    Color(0xFFE101A8),
+    Color(0xFFFE0169),
+    Color(0xFFFFA100),
+    Color(0xFFFFC500),
+    Color(0xFFFFA300),
+    Color(0xFFFF3C4A),
+    Color(0xFFE101A8),
+  ];
+}
+
+/// 피드와 스토리의 글자. 이름의 숫자가 크기다.
+abstract final class FeedText {
+  static const s14 = TextStyle(
+    fontSize: AppFont.s14,
+    height: 18 / 14,
+    letterSpacing: 0,
+    fontWeight: AppFont.regular,
+    color: FeedTone.ink,
+  );
+  static const s12 = TextStyle(
+    fontSize: AppFont.s12,
+    height: 16 / 12,
+    letterSpacing: 0,
+    fontWeight: AppFont.regular,
+    color: FeedTone.sub,
+  );
+  static const s16 = TextStyle(
+    fontSize: AppFont.s16,
+    height: 22 / 16,
+    letterSpacing: 0,
+    fontWeight: AppFont.regular,
+    color: FeedTone.ink,
+  );
+}
+
+extension FeedTextWeight on TextStyle {
+  TextStyle get strong => copyWith(fontWeight: AppFont.semibold);
+
+  TextStyle tint(Color color) => copyWith(color: color);
+}
+
+/// 피드와 스토리의 아이콘. 앱의 다른 아이콘보다 크고 24 칸을 채운다.
+abstract final class FeedGlyph {
+  static const heart =
+      'M12 21 3.7 12.7a5.4 5.4 0 0 1 0-7.6 5.3 5.3 0 0 1 7.5 0l.8.9.8-.9a5.3 5.3 0 0 1 7.5 0 5.4 5.4 0 0 1 0 7.6Z';
+  static const comment = 'M20.2 16.6A9.4 9.4 0 1 0 16.6 20.2L21.4 21.4Z';
+  static const bookmark = 'M19.5 21 12 13.8 4.5 21V3h15Z';
+
+  /// 길이가 다른 두 줄.
+  static const more = 'M2 7.5h20M2 16.5h14';
+  static const plus = 'M12 3v18M3 12h18';
+}

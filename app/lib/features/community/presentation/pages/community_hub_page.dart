@@ -11,9 +11,11 @@ import '../../../../core/widgets/tab_scroll.dart';
 import '../../../chat/presentation/pages/chats_page.dart';
 import '../../../chat/presentation/providers/chat_rooms_provider.dart';
 import '../../../feed/presentation/feed_labels.dart';
+import '../../../feed/presentation/feed_tone.dart';
 import '../../../feed/presentation/pages/feed_tab_page.dart';
 import '../../../feed/presentation/providers/feed_data_providers.dart';
 import '../../../feed/presentation/start_upload.dart';
+import '../../../feed/presentation/widgets/feed_bar.dart';
 import '../../../intro/presentation/widgets/guest_view.dart';
 import '../../../menu/presentation/widgets/menu_button.dart';
 import '../community_tab.dart';
@@ -78,29 +80,9 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
       child: PrimaryScrollController(
         controller: tabScroll(tab.path),
         child: Scaffold(
-          appBar: AppBar(
-            titleSpacing: AppSpace.s20,
-            title: Semantics(header: true, child: Text(tab.label, style: Theme.of(context).textTheme.headlineSmall)),
-            actions: [
-              if (tab == CommunityTab.chat) ...[
-                if (loggedIn) ...const [FriendsButton(), NewTeamChatButton()],
-              ] else if (ref.watch(consentedProvider))
-                const _ActivityButton(),
-              if (tab == CommunityTab.boards && ref.watch(consentedProvider))
-                IconButton(
-                  tooltip: _searching ? '검색 닫기' : '글 검색',
-                  onPressed: () => setState(() => _searching = !_searching),
-                  icon: LineIcon(_searching ? closePath : _searchPath),
-                ),
-              if (tab == CommunityTab.feed && ref.watch(consentedProvider))
-                IconButton(
-                  tooltip: '사진 올리기',
-                  onPressed: () => chooseUpload(context, ref),
-                  icon: const LineIcon(plusPath),
-                ),
-              const MenuButton(),
-            ],
-          ),
+          appBar: tab == CommunityTab.feed
+              ? FeedBar(child: _bar(context, tab, loggedIn))
+              : _bar(context, tab, loggedIn),
           // 탭마다 따로 두어야 상태 막대나 켜진 탭을 눌렀을 때 보고 있는 탭만 맨 위로 간다
           body: IndexedStack(
             index: tab.index,
@@ -114,6 +96,40 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
           ),
         ),
       ),
+    );
+  }
+
+  AppBar _bar(BuildContext context, CommunityTab tab, bool loggedIn) {
+    final isFeed = tab == CommunityTab.feed, consented = ref.watch(consentedProvider);
+    return AppBar(
+      titleSpacing: AppSpace.s20,
+      toolbarHeight: isFeed ? feedBarHeight : null,
+      centerTitle: isFeed ? true : null,
+      leadingWidth: isFeed ? 62 : null,
+      leading: isFeed && consented
+          ? Padding(
+              padding: const EdgeInsets.only(left: AppSpace.s14),
+              child: IconButton(
+                tooltip: '사진 올리기',
+                onPressed: () => chooseUpload(context, ref),
+                icon: const LineIcon(FeedGlyph.plus, color: FeedTone.ink),
+              ),
+            )
+          : null,
+      title: Semantics(header: true, child: Text(tab.label, style: Theme.of(context).textTheme.headlineSmall)),
+      actions: [
+        if (tab == CommunityTab.chat) ...[
+          if (loggedIn) ...const [FriendsButton(), NewTeamChatButton()],
+        ] else if (consented)
+          const _ActivityButton(),
+        if (tab == CommunityTab.boards && consented)
+          IconButton(
+            tooltip: _searching ? '검색 닫기' : '글 검색',
+            onPressed: () => setState(() => _searching = !_searching),
+            icon: LineIcon(_searching ? closePath : _searchPath),
+          ),
+        const MenuButton(),
+      ],
     );
   }
 

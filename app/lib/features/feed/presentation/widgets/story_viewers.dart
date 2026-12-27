@@ -65,7 +65,7 @@ class StoryViewersButton extends ConsumerWidget {
                   for (final (index, viewer) in faces.indexed)
                     Positioned(
                       left: index * _face * .6,
-                      child: StoryRing(viewer.member.avatar, size: _face),
+                      child: RoundFace(viewer.member.avatar, size: _face),
                     ),
                 ],
               ),

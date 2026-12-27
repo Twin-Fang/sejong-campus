@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -13,14 +12,16 @@ import '../../../auth/domain/entities/avatar.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/story.dart';
 import '../feed_labels.dart';
+import '../feed_tone.dart';
 import '../providers/feed_data_providers.dart';
 import '../providers/upload_provider.dart';
 import '../start_upload.dart';
 import 'author_face.dart';
 import 'story_ring.dart';
 
-const _ringSize = 68.0;
-const _itemWidth = 80.0;
+const _face = 80.0;
+const _ring = 93.0;
+const _itemWidth = 105.0;
 
 /// 옆으로 미는 스토리 줄. 내 것이 맨 앞이고, 올린 것이 없으면 눌러서 올린다.
 class StoryRow extends ConsumerWidget {
@@ -39,7 +40,7 @@ class StoryRow extends ConsumerWidget {
     final mine = groups?.where((group) => group.isMyOwn).firstOrNull;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(AppSpace.s14, AppSpace.s4, AppSpace.s14, AppSpace.s12),
+      padding: const EdgeInsets.only(top: 3),
       physics: groups == null ? const NeverScrollableScrollPhysics() : null,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,12 +55,7 @@ class StoryRow extends ConsumerWidget {
                       name: group.author.name,
                       faded: group.seen,
                       onTap: () => context.push('/community/stories/${group.author.id}'),
-                      child: StoryRing(
-                        group.author.avatar,
-                        size: _ringSize,
-                        seen: group.seen,
-                        logo: group.author.official == null ? null : (size) => AuthorFace(group.author, size: size),
-                      ),
+                      child: StoryRing(group.author.avatar, face: _face, seen: group.seen, logo: logoOf(group.author)),
                     ),
               ],
       ),
@@ -96,7 +92,7 @@ class _Mine extends ConsumerWidget {
             duration: AppMotion.of(context, AppMotion.slow),
             builder: (_, progress, _) => StoryRing(
               avatar,
-              size: _ringSize,
+              face: _face,
               // 내 것은 새로 볼 것이 없어 회색 줄이다
               seen: group == null ? null : true,
               progress: isUploading ? progress : null,
@@ -104,17 +100,18 @@ class _Mine extends ConsumerWidget {
           ),
           if (group == null && !isUploading)
             Positioned(
-              right: 0,
-              bottom: 0,
+              right: 4,
+              bottom: 4,
+              // 흰 테두리까지 30, 원은 24
               child: Container(
-                width: 24,
-                height: 24,
+                width: 30,
+                height: 30,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: context.colors.fgBrand,
-                  border: Border.all(color: context.colors.bgDefault, width: 2),
+                  color: FeedTone.badge,
+                  border: Border.all(color: context.colors.bgDefault, width: 3),
                 ),
-                child: const Center(child: LineIcon(plusPath, size: 14, color: AppColors.onSolid, strokeWidth: 3.2)),
+                child: const Center(child: LineIcon(plusPath, size: 16, color: AppColors.onSolid, strokeWidth: 3)),
               ),
             ),
         ],
@@ -144,7 +141,7 @@ class _Item extends StatelessWidget {
       child: SizedBox(
         width: _itemWidth,
         child: Column(
-          spacing: AppSpace.s6,
+          spacing: AppSpace.s2,
           children: [
             child,
             Text(
@@ -153,10 +150,7 @@ class _Item extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               // 칸이 좁아 더 키우면 이름이 잘린다
               textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontWeight: AppFont.semibold,
-                color: faded ? context.colors.fgSubtle : context.colors.fgNeutral,
-              ),
+              style: faded ? FeedText.s12 : FeedText.s12.tint(FeedTone.ink),
             ),
           ],
         ),
@@ -172,9 +166,14 @@ class _Waiting extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox(
     width: _itemWidth,
     child: Column(
-      spacing: AppSpace.s8,
+      spacing: AppSpace.s4,
       children: [
-        Skeleton(width: _ringSize, height: _ringSize, radius: _ringSize / 2),
+        SizedBox.square(
+          dimension: _ring,
+          child: Center(
+            child: Skeleton(width: _face, height: _face, radius: _face / 2),
+          ),
+        ),
         Skeleton(width: 44, height: 12),
       ],
     ),
