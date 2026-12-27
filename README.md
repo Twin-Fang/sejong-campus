@@ -1,15 +1,15 @@
 # 세종캠퍼스
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## 최신 버전 : v0.71.0 (2026-12-27)
+## 최신 버전 : v0.72.0 (2026-12-27)
 
 [![세캠: 흩어진 세종대 소식을 한곳에](https://twin-fang.github.io/sejong-campus/assets/og.jpg)](https://twin-fang.github.io/sejong-campus/)
 
 세종대학교의 흩어진 공지와 프로그램을 모아 취향에 맞게 추천해 주는 서비스예요. 궁금한 것을 물어보면 학교 공지를 근거로 답해요.
 
-**[소개 페이지 보기](https://twin-fang.github.io/sejong-campus/)** | **[웹으로 쓰기](https://www.sejong-campus.chuseok22.com/)**
+**[소개 페이지 보기](https://twin-fang.github.io/sejong-campus/)** | **[웹으로 쓰기](https://www.sejong-campus.chuseok22.com/)** | **[App Store에서 받기](https://apps.apple.com/kr/app/id6851184927)**
 
-iOS와 Android 앱은 출시를 준비하고 있어요.
+iPhone 앱은 App Store에서 받을 수 있어요. Android 앱은 출시를 준비하고 있어요.
 
 ## 주요 기능
 

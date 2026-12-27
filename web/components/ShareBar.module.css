@@ -1,0 +1,7 @@
+/* 화면 위의 오른쪽 글자 버튼. 칸이나 띠를 두지 않는다 */
+.bar { display: flex; justify-content: flex-end; gap: 4px; max-width: 1040px; margin: 0 auto; padding: 4px 12px 0; }
+.bar button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--seed-color-fg-neutral-muted); font: inherit; font-size: var(--font-14); font-weight: 600; cursor: pointer; }
+.bar[data-login] { justify-content: center; }
+/* 지도는 화면 높이를 꽉 채워 자리를 차지하지 않고 위 가운데에 얹는다(왼쪽에는 목록, 오른쪽에는 지도 버튼이 있다) */
+.bar[data-over] { position: absolute; left: 0; right: 0; z-index: 3; justify-content: center; pointer-events: none; }
+.bar[data-over] button { pointer-events: auto; background: var(--seed-color-bg-layer-default); border-radius: var(--seed-radius-full); padding: 0 14px; }

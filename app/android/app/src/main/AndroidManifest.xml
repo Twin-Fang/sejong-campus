@@ -37,7 +37,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
                 <data android:scheme="flutter-run"/>
             </intent-filter>
-            <!-- 앱으로 여는 초대와 미니게임 방의 링크. 웹의 /.well-known/assetlinks.json이 이 앱을 확인해 준다 -->
+            <!-- 앱으로 여는 초대, 미니게임 방, 공유한 화면의 링크. 웹의 /.well-known/assetlinks.json이 이 앱을 확인해 준다 -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -49,6 +49,40 @@
                 <data android:path="/friends/add"/>
                 <data android:path="/clubs/join"/>
                 <data android:pathAdvancedPattern="/games/rooms/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/notices/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/events/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/market/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/clubs/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/services/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/promotions/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/student-news/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/nearby/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/exams/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/community/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/community/feed/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/community/gather/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/community/accounts/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/graduate/recruits/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/graduate/labs/[^/]+"/>
+                <data android:pathAdvancedPattern="/reviews/[^/]+/[^/]+"/>
+                <data android:path="/cafeteria"/>
+                <data android:path="/classrooms"/>
+                <data android:path="/classrooms/study"/>
+                <data android:path="/classrooms/lounge"/>
+                <data android:path="/classrooms/reading"/>
+                <data android:path="/map"/>
+                <data android:path="/freshman"/>
+                <data android:path="/games"/>
+                <data android:path="/games/lunch"/>
+                <data android:path="/games/ladder"/>
+                <data android:path="/games/wheel"/>
+            </intent-filter>
+            <!-- 앱 전용 주소. 카카오톡처럼 앱 안의 브라우저에서 웹의 "앱에서 열기"가 부른다 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="sejongcampus" android:host="open"/>
             </intent-filter>
         </activity>
         <!-- 고른 캐릭터별 앱 아이콘. 한 번에 하나만 켜진다 (MainActivity.kt가 바꾼다) -->

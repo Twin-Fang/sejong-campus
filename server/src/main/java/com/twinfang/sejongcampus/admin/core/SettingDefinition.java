@@ -117,7 +117,7 @@ public enum SettingDefinition {
   APP_IOS_MIN_VERSION("app.ios.min-version", "앱", "iOS 최소 버전", "이보다 낮은 앱은 업데이트해야 쓸 수 있어요. 예: 1.2.0",
       SettingType.TEXT, "0.0.0", List.of(), null, null, Constants.MIN_VERSION_WARNING),
   APP_IOS_STORE_URL("app.ios.store-url", "앱", "App Store 주소", "업데이트할 때 여는 주소. https://로 시작해요",
-      SettingType.TEXT, ""),
+      SettingType.TEXT, "https://apps.apple.com/kr/app/id6851184927"),
   APP_IOS_UPDATE_MESSAGE("app.ios.update-message", "앱", "iOS 업데이트 안내", "업데이트 화면에 보이는 글",
       SettingType.TEXT, Constants.UPDATE_MESSAGE),
   APP_IOS_SCHOOL_APP_URL("app.ios.school-app-url", "앱", "아이폰의 세종대 앱을 여는 주소",

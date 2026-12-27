@@ -25,6 +25,15 @@ final _invite = RegExp(
 );
 final _gameRoomPath = RegExp(r'^/games/rooms/[0-9a-f-]{36}$');
 const _adminHome = '/admin';
+// 링크로 주고받는 화면의 웹 주소. web/lib/share.ts, apple-app-site-association, AndroidManifest.xml과 같이 고친다
+const _id = '[0-9a-f-]{36}';
+final _sharedPath = RegExp(
+  '^(?:/(?:notices|events|market|clubs|services|promotions|student-news|nearby|exams)/$_id'
+  '|/community/(?:(?:feed|gather|accounts)/)?$_id'
+  '|/graduate/(?:recruits/$_id|labs/[^/]+)'
+  '|/reviews/[^/]+/[^/]+'
+  r'|/(?:cafeteria|classrooms(?:/(?:study|lounge|reading))?|map|freshman|games(?:/(?:lunch|ladder|wheel))?))$',
+);
 final _feedPath = RegExp('^/community/(feed|stories)/');
 
 /// QR과 초대 링크에 담는 우리 서비스의 주소. [path]는 서버가 준 화면의 주소다.
@@ -72,6 +81,27 @@ Uri? readInvite(Uri uri) {
   }
   final room = readGameQr('$uri');
   return room == null ? readOurQr('$uri') : Uri(path: room);
+}
+
+/// 링크로 주고받는 화면이면 그 주소를 준다. 건물을 고른 지도와 빈 강의실만 ? 뒤를 남긴다.
+Uri? _readShared(Uri uri) {
+  if (!_sharedPath.hasMatch(uri.path)) return null;
+  final building = uri.queryParameters['building'];
+  return Uri(path: uri.path, queryParameters: building == null ? null : {'building': building});
+}
+
+/// 다른 앱에서 받은 링크가 여는 화면의 주소. 앱 전용 주소(sejongcampus://open/웹 주소)도 같이 읽는다. 열지 않는 링크면 null이다.
+Uri? readLink(Uri uri) {
+  final web = uri.scheme == 'sejongcampus' && uri.host == 'open' ? uri.replace(scheme: 'https', host: _ourHost) : uri;
+  return web.host == _ourHost ? readInvite(web) ?? _readShared(web) : null;
+}
+
+/// 앱에서 보는 화면을 다른 사람에게 보낼 주소. 본인만 보는 화면처럼 공유하지 않는 화면이면 null이다.
+String? shareUrl(Uri location) {
+  // 열람실은 웹과 주소가 다르고, 열람실 하나는 웹에 화면이 없어 목록으로 보낸다
+  final path = location.path.startsWith('/reading-rooms') ? '/classrooms/reading' : location.path;
+  final shared = _readShared(location.replace(path: path));
+  return shared == null ? null : webUrl('$shared');
 }
 
 /// 우리 서비스의 주소면 앱 화면으로 가고, 바깥 주소면 앱 위에 뜨는 브라우저로 연다. 브라우저를 닫으면 보던 화면이 그대로 있다.
