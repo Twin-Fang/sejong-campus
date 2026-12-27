@@ -102,8 +102,8 @@
 .fit li:hover { transform: translateY(-4px); }
 .fit li[data-big] { grid-column: span 2; grid-row: span 2; }
 .fit a { display: flex; flex-direction: column; align-items: flex-start; height: 100%; padding: 24px; color: inherit; text-decoration: none; }
-.fit :global(.gi) { width: 40px; height: 40px; color: var(--seed-color-fg-neutral-subtle); }
-.fit li[data-on] :global(.gi) { color: var(--seed-color-fg-brand); }
+.fit :global(.gi) { width: 40px; height: 40px; filter: grayscale(1); opacity: .45; }
+.fit li[data-on] :global(.gi) { filter: none; opacity: 1; }
 .what { margin-top: auto; padding-top: 28px; font-size: 19px; line-height: 26px; font-weight: 700; min-width: 0; }
 .what small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; font-size: var(--font-14); line-height: 20px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
 .what small b { font-weight: 700; color: var(--seed-color-fg-neutral); }
@@ -112,7 +112,7 @@
 .fit em[data-plain] { color: var(--seed-color-fg-neutral-subtle); font-weight: 600; }
 .fit li > button { position: absolute; top: 14px; right: 14px; }
 .fit li[data-big] a { padding: clamp(24px, 3vw, 40px); }
-.fit li[data-big] :global(.gi) { width: 64px; height: 64px; stroke-width: 1.6; }
+.fit li[data-big] :global(.gi) { width: 64px; height: 64px; }
 .fit li[data-big] .what { font-size: clamp(26px, 3vw, 40px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
 .fit li[data-big] .what small { margin-top: 14px; font-size: var(--font-17); line-height: 24px; letter-spacing: 0; }
 .fit li[data-big] .what small svg { width: 20px; height: 20px; }
@@ -124,7 +124,9 @@
 .pre svg { width: 20px; height: 20px; stroke-width: 3; }
 /* 구역에서 크림슨으로 채운 것은 하나뿐이다: 지원할 수 있는 큰 칸 */
 .fit li[data-big][data-on] { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
-.fit li[data-big][data-on] :global(.gi), .fit li[data-big][data-on] em, .fit li[data-big][data-on] small b, .fit li[data-big][data-on] > button { color: var(--seed-color-palette-static-white); }
+/* 크림슨 바탕에서는 색 아이콘이 묻혀 흰 원 위에 놓는다 */
+.fit li[data-big][data-on] :global(.gi) { box-sizing: border-box; padding: 10px; border-radius: 50%; background: var(--seed-color-palette-static-white); }
+.fit li[data-big][data-on] em, .fit li[data-big][data-on] small b, .fit li[data-big][data-on] > button { color: var(--seed-color-palette-static-white); }
 .fit li[data-big][data-on] small { color: color-mix(in srgb, var(--seed-color-palette-static-white) 82%, transparent); }
 
 /* 내 지식(풀블리드): 화면 폭을 다 쓰는 띠. 띠 안에서는 바탕색을 띠 색으로 바꿔 그래프의 글자 테두리가 맞게 한다 */

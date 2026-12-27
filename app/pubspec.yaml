@@ -40,6 +40,7 @@ flutter:
     - assets/documents/
     - assets/icons/
     - assets/icons/menu/
+    - assets/icons/category/
     - assets/avatars/
     - assets/sounds/
     - assets/splash/

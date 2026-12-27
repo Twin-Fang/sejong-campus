@@ -12,18 +12,18 @@ final clubService = Service(
   name: '동아리',
   icon: 'assets/icons/clubs.svg',
   tabs: [
-    const ServiceTab(label: '홈', icon: 'assets/icons/home.svg', path: '/clubs', page: ClubHomePage()),
-    const ServiceTab(label: '찾기', icon: 'assets/icons/search.svg', path: '/clubs/find', page: ClubFindPage()),
+    const ServiceTab(label: '홈', icon: 'assets/icons/tab_home.svg', path: '/clubs', page: ClubHomePage()),
+    const ServiceTab(label: '찾기', icon: 'assets/icons/tab_search.svg', path: '/clubs/find', page: ClubFindPage()),
     const ServiceTab(
       label: '내 동아리',
-      icon: 'assets/icons/clubs.svg',
+      icon: 'assets/icons/tab_clubs.svg',
       path: '/clubs/mine',
       page: MyClubsPage(),
       guest: GuestTab.clubs,
     ),
     ServiceTab(
       label: '채팅',
-      icon: 'assets/icons/chat.svg',
+      icon: 'assets/icons/tab_chat.svg',
       path: clubChatPath,
       page: const ClubChatList(),
       guest: GuestTab.chat,

@@ -7,7 +7,6 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/notice_category.dart';
 import 'category_icon.dart';
 
@@ -119,7 +118,7 @@ class _InterestRaysState extends State<InterestRays> with SingleTickerProviderSt
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              LineIcon(category.iconPath, color: colors.fgBrand),
+              CategoryIcon(category),
               Text(
                 category.label,
                 maxLines: 1,

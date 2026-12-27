@@ -22,6 +22,8 @@
 .hub text.sub { font-size: var(--font-12); font-weight: 600; fill: var(--seed-color-fg-neutral-muted); }
 .glyph { fill: none; stroke: var(--seed-color-fg-neutral-subtle); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .lit .glyph { stroke: var(--seed-color-fg-brand); }
+.art { filter: grayscale(1); opacity: .45; }
+.lit .art { filter: none; opacity: 1; }
 
 .dot { fill: var(--seed-color-bg-layer-default); stroke: var(--seed-color-fg-neutral-subtle); stroke-width: 2; transform-box: fill-box; transform-origin: center; transition: transform .2s var(--ease-bounce-strong); }
 .leaf[data-kind="SAVED"] .dot { fill: var(--seed-color-fg-brand); stroke: var(--seed-color-fg-brand); }

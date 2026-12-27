@@ -279,14 +279,6 @@ double _deviceButtons(BuildContext context) {
   return hasButtons ? MediaQuery.viewPaddingOf(context).bottom : 0;
 }
 
-/// 고르면 채운 그림(`_on`)으로 바꾸는 칸. 여기에 없는 그림은 색만 바뀐다.
-const _filled = {'home', 'community', 'feed', 'boards', 'chat', 'clubs', 'market'};
-
-String _asset(String icon, bool isOn) {
-  final name = icon.split('/').last.split('.').first;
-  return isOn && _filled.contains(name) ? 'assets/icons/${name}_on.svg' : icon;
-}
-
 /// 메뉴 한 칸의 그림과 이름.
 class _Cell extends StatelessWidget {
   const _Cell({required this.tab, required this.color, required this.isOn});
@@ -305,7 +297,7 @@ class _Cell extends StatelessWidget {
           isLabelVisible: tab.hasBadge,
           smallSize: 8,
           backgroundColor: context.colors.fgBrand,
-          child: AppSvg(_asset(tab.icon, isOn), height: _tabIcon, color: color),
+          child: AppSvg(tab.icon, height: _tabIcon, color: color),
         ),
         Text(
           tab.label,

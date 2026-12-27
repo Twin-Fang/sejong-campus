@@ -92,8 +92,8 @@ button.verdict { cursor: pointer; }
 /* 분야 모아 보기 */
 .cat { max-width: 820px; padding-bottom: 72px; }
 .cathead { margin-top: 28px; }
-.cathead :global(.gi) { width: 56px; height: 56px; stroke-width: 1.7; color: var(--seed-color-fg-neutral-subtle); }
-.cathead[data-on] :global(.gi) { color: var(--seed-color-fg-brand); }
+.cathead :global(.gi) { width: 56px; height: 56px; filter: grayscale(1); opacity: .45; }
+.cathead[data-on] :global(.gi) { filter: none; opacity: 1; }
 .cathead h1 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; margin: 16px 0 0; }
 .cathead p { margin: 12px 0 0; font-size: var(--font-17); line-height: 26px; color: var(--seed-color-fg-neutral-muted); }
 .add { margin-top: 20px; font-size: var(--font-16); font-weight: 700; padding: 12px 18px; border: 0; border-radius: var(--seed-radius-r3_5); cursor: pointer; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }

@@ -28,7 +28,7 @@ export function KnowledgeTree({ groups, fresh, when, hot, onHot }: { groups: Kno
     <svg className={s.tree} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="내 브레인 그래프" onPointerLeave={() => onHot(null)}>
       {groups.slice(0, ANGLES.length).map((g, i) => {
         const a = ANGLES[i], x = cx + R1 * Math.cos(rad(a)), y = cy + R1 * Math.sin(rad(a)), leaves = g.notices.slice(0, MAX_LEAVES), ty = a < 0 ? y - 28 : y + 38;
-        const say = `${g.label} · ${g.chosen ? "내가 고른 관심 분야예요" : "고르지 않았지만 자주 열어 봤어요"}`, icon = interestIcon(g.code);
+        const say = `${g.label} · ${g.chosen ? "내가 고른 관심 분야예요" : "고르지 않았지만 자주 열어 봤어요"}`, known = interestIcon(g.code) !== undefined;
         return (
           <g key={g.code}>
             <path className={`${s.line} ${g.chosen ? "" : s.dash} ${dim(g.code)}`} pathLength={1} d={`M${cx} ${cy}L${n(x)} ${n(y)}`} />
@@ -52,7 +52,7 @@ export function KnowledgeTree({ groups, fresh, when, hot, onHot }: { groups: Kno
               <rect className={s.hit} x={n(x - 52)} y={n(Math.min(y, ty) - 22)} width={104} height={n(Math.abs(ty - y) + (g.chosen ? 48 : 64))} />
               <circle className={s.bg} cx={n(x)} cy={n(y)} r={21} />
               {/* 중첩 svg에 바로 scale을 걸면 확대 기준점이 어긋나 아이콘이 옆으로 밀려서 g로 감싼다 */}
-              {icon ? <g className="gi"><svg x={n(x - 15)} y={n(y - 15)} width={30} height={30} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg></g> : null}
+              {known ? <g className="gi"><image href={`/icons/category/${g.code.toLowerCase()}.svg`} x={n(x - 15)} y={n(y - 15)} width={30} height={30} /></g> : null}
               <text x={n(x)} y={n(ty)} textAnchor="middle">{g.label}</text>
               {g.chosen ? null : <text className={s.sub} x={n(x)} y={n(ty + 17)} textAnchor="middle">자주 열어 봤어요</text>}
             </g>
