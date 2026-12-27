@@ -14,6 +14,9 @@ const GLYPHS = {
   zoom: <path d="M10.5 3a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M16 16l5 5M10.5 7.5v6M7.5 10.5h6" />,
   stack: <path d="M7 3h9a4 4 0 0 1 4 4v9M4 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />,
   photos: <path strokeWidth=".5" d="M9 4.5 3 5a1.6 1.6 0 0 0-1.5 1.7l.6 8A1.6 1.6 0 0 0 3.8 16.2l5.7-.4M2 13.5l2.8-2.9 2.2 2.2 2-2.3M5 8.3v.01M11 7.5h9.5A1.7 1.7 0 0 1 22.2 9.2v9a1.7 1.7 0 0 1-1.7 1.7H11a1.7 1.7 0 0 1-1.7-1.7v-9A1.7 1.7 0 0 1 11 7.5ZM9.5 17l3.5-3.5 3 3 2-2 4 4M18.5 11v.01M15.5 7l-.3-1.2A1.6 1.6 0 0 0 13.5 4.2L9 4.5" />,
+  // 프로필의 사진과 소개
+  grid: <path fill="currentColor" stroke="none" d="M3 3h5v5H3zM9.5 3h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zM9.5 9.5h5v5h-5zM16 9.5h5v5h-5zM3 16h5v5H3zM9.5 16h5v5h-5zM16 16h5v5h-5z" />,
+  card: <path d="M8 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3h-2l-4-2.5ZM12 8a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6.5 20.5a5.5 5.5 0 0 1 11 0" />,
   close: <path d="m3.5 3.5 17 17M20.5 3.5l-17 17" />,
   pause: <path fill="currentColor" strokeWidth="1" d="M4 2.5h5v19H4ZM15 2.5h5v19h-5Z" />,
   play: <path fill="currentColor" d="M5 3v18l15-9Z" />,

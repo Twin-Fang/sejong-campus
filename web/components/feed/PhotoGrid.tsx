@@ -11,6 +11,7 @@ import type { FeedPageOf, FeedPost } from "@/lib/api";
 import { attempt } from "@/lib/community";
 import { settlePosts, useChanges, useFresh } from "@/lib/feed";
 import s from "./feed.module.css";
+import { Glyph } from "./Glyph";
 import { Photo } from "./Photo";
 
 /** 피드 글을 이어서 받는다. load는 렌더할 때마다 바뀌지 않는 함수여야 한다 */
@@ -36,6 +37,7 @@ const Tile = ({ post }: { post: FeedPost }) => (
       {post.photos[0] ? <Photo photo={post.photos[0]} alt={post.content.slice(0, 60) || `${post.author.name} 님의 사진`} /> : null}
       {post.audience === "FRIENDS" ? <i className={s.left} role="img" aria-label="친구에게만"><Icon name="people" size={20} /></i> : null}
       {post.photos.length > 1 ? <i role="img" aria-label={`사진 ${post.photos.length}장`}><Icon name="layers" size={20} /></i> : null}
+      <span className={s.shade}><span><Glyph name="heart" size={19} /><span className={s.unseen}>좋아요</span>{post.likeCount}</span>{post.commentCount ? <span><Glyph name="comment" size={19} /><span className={s.unseen}>댓글</span>{post.commentCount}</span> : null}</span>
     </Link>
   </li>
 );

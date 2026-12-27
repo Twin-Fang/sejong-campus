@@ -125,11 +125,17 @@
 .news b { display: block; margin-top: 6px; overflow: hidden; font-size: var(--font-14); line-height: 20px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 프로필의 사진 */
-.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
-.grid li { aspect-ratio: 1; overflow: hidden; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border-radius: 6px 6px 0 0; list-style: none; }
+.grid li { aspect-ratio: 3 / 4; overflow: hidden; }
 .grid a { position: relative; display: block; height: 100%; }
 .grid i { position: absolute; top: 8px; right: 8px; color: var(--seed-color-palette-static-white); filter: drop-shadow(0 1px 3px rgb(0 15 51 / .7)); }
 .grid i.left { right: auto; left: 8px; }
+/* 올리거나 초점이 가면 좋아요와 댓글 수를 보인다 */
+.shade { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 30px; background: rgb(0 0 0 / .7); color: var(--seed-color-palette-static-white); font-size: var(--font-16); line-height: 18px; font-weight: 700; opacity: 0; }
+.shade > span { display: flex; align-items: center; gap: 7px; }
+.shade path { fill: currentColor; }
+.grid a:focus-visible .shade { opacity: 1; }
+@media (hover: hover) { .grid a:hover .shade { opacity: 1; } }
 .grid a:focus-visible, .news a:focus-visible { outline: 3px solid var(--seed-color-fg-neutral); outline-offset: -3px; }
 
 /* 점 세 개의 메뉴(pick)와, 이어서 묻는 창 */
@@ -385,7 +391,7 @@ p.viewers { font-weight: 400; cursor: default; }
   .cards > li + li { margin-top: 18px; }
   .news { margin: 0 -20px; padding: 2px 20px 4px; gap: 8px; }
   .news li { flex: none; width: 132px; }
-  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 2px -20px 0; }
+  .grid { margin: 0 -20px; border-radius: 0; }
 
   /* 메뉴는 점 세 개 바로 아래의 작은 판이다. 밖을 누르면 닫힌다 */
   .menu.menu.pick { width: 266px; margin: min(var(--bottom) - 2px, 100dvh - 180px) 8px auto auto; border-radius: 20px; box-shadow: 0 4px 24px rgb(12 16 20 / .2); }
