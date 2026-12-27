@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -66,52 +67,49 @@ class _TradesState extends ConsumerState<_Trades> {
   Widget build(BuildContext context) {
     final found = ref.watch(_provider);
     final items = currentOf(found);
-    return RefreshIndicator(
+    return AppRefreshView(
       onRefresh: _refresh,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
+      slivers: [
+        SliverPadding(
+          padding: _side,
+          sliver: SliverToBoxAdapter(
+            child: AppLineTabs(
+              options: const [(false, '올린 글'), (true, '참여한 글')],
+              selected: _joined,
+              onSelect: (joined) => setState(() => _joined = joined),
+            ),
+          ),
+        ),
+        if (items != null)
+          if (items.isEmpty)
+            SliverFillRemaining(hasScrollBody: false, child: _empty())
+          else ...[
+            SliverList.list(children: _joined ? _joinedRows(items) : _myRows(items)),
+            // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
+            SliverToBoxAdapter(child: SizedBox(height: AppSpace.s24 + MediaQuery.paddingOf(context).bottom)),
+          ]
+        else if (found.hasError && !found.isLoading)
+          SliverFillRemaining(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+              child: MessageView.error(found.error!, onRetry: () => ref.invalidate(_provider)),
+            ),
+          )
+        else
           SliverPadding(
             padding: _side,
             sliver: SliverToBoxAdapter(
-              child: AppLineTabs(
-                options: const [(false, '올린 글'), (true, '참여한 글')],
-                selected: _joined,
-                onSelect: (joined) => setState(() => _joined = joined),
-              ),
-            ),
-          ),
-          if (items != null)
-            if (items.isEmpty)
-              SliverFillRemaining(hasScrollBody: false, child: _empty())
-            else ...[
-              SliverList.list(children: _joined ? _joinedRows(items) : _myRows(items)),
-              // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
-              SliverToBoxAdapter(child: SizedBox(height: AppSpace.s24 + MediaQuery.paddingOf(context).bottom)),
-            ]
-          else if (found.hasError && !found.isLoading)
-            SliverFillRemaining(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-                child: MessageView.error(found.error!, onRetry: () => ref.invalidate(_provider)),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: _side,
-              sliver: SliverToBoxAdapter(
-                child: Semantics(
-                  label: '불러오고 있어요',
-                  child: Column(
-                    children: [
-                      for (var index = 0; index < 5; index++) const SkeletonRow(leading: 56, lines: [.3, .7, .5]),
-                    ],
-                  ),
+              child: Semantics(
+                label: '불러오고 있어요',
+                child: Column(
+                  children: [
+                    for (var index = 0; index < 5; index++) const SkeletonRow(leading: 56, lines: [.3, .7, .5]),
+                  ],
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 

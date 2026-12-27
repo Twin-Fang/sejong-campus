@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -45,33 +46,30 @@ class MyOfficialsPage extends ConsumerWidget {
         message: '단체의 대표가 운영자로 넣거나 동아리의 운영진이 되면 여기에 보여요.',
       );
     }
-    return RefreshIndicator(
+    return AppRefreshView.list(
       onRefresh: () => ref.refresh(myOfficialsProvider.future).then<void>((_) {}, onError: (_) {}),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpace.s20),
-        children: [
-          Semantics(
-            header: true,
-            child: Text('${mine.length}개를 맡고 있어요', style: Theme.of(context).textTheme.headlineMedium),
+      padding: const EdgeInsets.all(AppSpace.s20),
+      children: [
+        Semantics(
+          header: true,
+          child: Text('${mine.length}개를 맡고 있어요', style: Theme.of(context).textTheme.headlineMedium),
+        ),
+        const ClubNote('글을 올릴 때 내 이름과 단체 이름 가운데 골라요.'),
+        const SizedBox(height: AppSpace.s8),
+        for (final account in mine)
+          ClubTapRow(
+            title: account.name,
+            about: switch (account) {
+              OfficialAccount(open: true) => account.role,
+              OfficialAccount(deleted: true) => '${account.role} · 닫혔어요',
+              _ => '${account.role} · 멈춰 있어요',
+            },
+            lead: OfficialLogo(name: account.name, url: account.logoUrl, size: 48),
+            onTap: () => context.push(accountPath(account.id)),
           ),
-          const ClubNote('글을 올릴 때 내 이름과 단체 이름 가운데 골라요.'),
-          const SizedBox(height: AppSpace.s8),
-          for (final account in mine)
-            ClubTapRow(
-              title: account.name,
-              about: switch (account) {
-                OfficialAccount(open: true) => account.role,
-                OfficialAccount(deleted: true) => '${account.role} · 닫혔어요',
-                _ => '${account.role} · 멈춰 있어요',
-              },
-              lead: OfficialLogo(name: account.name, url: account.logoUrl, size: 48),
-              onTap: () => context.push(accountPath(account.id)),
-            ),
-          const SizedBox(height: AppSpace.s12),
-          const ClubNote('역할이 바뀌어도 내 계정과 내 이름으로 올린 글은 그대로예요.'),
-        ],
-      ),
+        const SizedBox(height: AppSpace.s12),
+        const ClubNote('역할이 바뀌어도 내 계정과 내 이름으로 올린 글은 그대로예요.'),
+      ],
     );
   }
 }

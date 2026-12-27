@@ -8,6 +8,7 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -101,28 +102,25 @@ class _RequestState extends ConsumerState<_Request> with BringsPlace<_Request> {
   Widget build(BuildContext context) {
     final ShopRequest(:shop, :review) = _request;
     return BackScaffold(
-      body: RefreshIndicator(
+      body: AppRefreshView.box(
         onRefresh: _refresh,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: AppSpace.s32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ShopHead(shop),
-              const SizedBox(height: AppSpace.s4),
-              ShopBox(children: _votes()),
-              ShopWhere(shop),
-              const ShopSectionTitle('추천한 까닭'),
-              if (review != null)
-                ReviewItem(review)
-              else
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s16),
-                  child: ShopHint('지금은 볼 수 없는 한 줄이에요.'),
-                ),
-            ],
-          ),
+        padding: const EdgeInsets.only(bottom: AppSpace.s32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ShopHead(shop),
+            const SizedBox(height: AppSpace.s4),
+            ShopBox(children: _votes()),
+            ShopWhere(shop),
+            const ShopSectionTitle('추천한 까닭'),
+            if (review != null)
+              ReviewItem(review)
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s16),
+                child: ShopHint('지금은 볼 수 없는 한 줄이에요.'),
+              ),
+          ],
         ),
       ),
     );

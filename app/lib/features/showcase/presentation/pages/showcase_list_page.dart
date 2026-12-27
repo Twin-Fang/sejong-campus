@@ -10,6 +10,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -59,9 +60,7 @@ class _ShowcaseListPageState extends ConsumerState<ShowcaseListPage> {
       body: switch (list) {
         AsyncValue(value: final data?) => Column(
           children: [
-            Expanded(
-              child: RefreshIndicator(onRefresh: _refresh, child: _content(data)),
-            ),
+            Expanded(child: _content(data)),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
               child: AppButton(label: '내 앱 올리기', onPressed: _apply),
@@ -92,8 +91,8 @@ class _ShowcaseListPageState extends ConsumerState<ShowcaseListPage> {
       for (final showcase in data.showcases)
         if (_category == null || showcase.category == _category) showcase,
     ];
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return AppRefreshView.list(
+      onRefresh: _refresh,
       padding: const EdgeInsets.all(AppSpace.s20),
       children: [
         Text(keepWords('세종대 생활에 쓸 만한 앱과 웹을 모았어요. 직접 만든 것도 올려 보세요.'), style: textTheme.bodyMedium),

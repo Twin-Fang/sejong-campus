@@ -5,6 +5,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/section_failed.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/write_scaffold.dart';
@@ -38,31 +39,28 @@ class _ClubPagedListState<T> extends ConsumerState<ClubPagedList<T>> {
   Widget build(BuildContext context) {
     final pages = [for (var page = 0; page < _pages; page++) ref.watch(widget.page(page))];
     final last = pages.last;
-    return RefreshIndicator(
+    return AppRefreshView.list(
       onRefresh: _refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        // 쓰기 버튼이 목록의 끝을 가리지 않게 비운다
-        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, writeButtonSpace),
-        children: [
-          for (final page in pages) ...[for (final item in page.value?.items ?? const []) widget.row(item as T)],
-          if (last.hasError && !last.isLoading)
-            SectionFailed(
-              '${widget.what} 불러오지 못했어요. ${errorMessageOf(last.error!)}',
-              onRetry: () => ref.invalidate(widget.page(_pages - 1)),
-            )
-          else if (last.value case final page?) ...[
-            if (_pages == 1 && page.items.isEmpty)
-              Text(keepWords(widget.empty), style: Theme.of(context).textTheme.bodyLarge),
-            if (_pages < page.totalPages)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpace.s12),
-                child: AppButton(label: '더 보기', neutral: true, onPressed: () => setState(() => _pages++)),
-              ),
-          ] else
-            for (var i = 0; i < 3; i++) const SkeletonRow(lines: [.6, .8]),
-        ],
-      ),
+      // 쓰기 버튼이 목록의 끝을 가리지 않게 비운다
+      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, writeButtonSpace),
+      children: [
+        for (final page in pages) ...[for (final item in page.value?.items ?? const []) widget.row(item as T)],
+        if (last.hasError && !last.isLoading)
+          SectionFailed(
+            '${widget.what} 불러오지 못했어요. ${errorMessageOf(last.error!)}',
+            onRetry: () => ref.invalidate(widget.page(_pages - 1)),
+          )
+        else if (last.value case final page?) ...[
+          if (_pages == 1 && page.items.isEmpty)
+            Text(keepWords(widget.empty), style: Theme.of(context).textTheme.bodyLarge),
+          if (_pages < page.totalPages)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s12),
+              child: AppButton(label: '더 보기', neutral: true, onPressed: () => setState(() => _pages++)),
+            ),
+        ] else
+          for (var i = 0; i < 3; i++) const SkeletonRow(lines: [.6, .8]),
+      ],
     );
   }
 }

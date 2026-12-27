@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -37,10 +38,7 @@ class CourseReviewsPage extends ConsumerWidget {
     return BackScaffold(
       title: '강의평',
       body: switch (ref.watch(courseReviewsProvider(_course))) {
-        AsyncValue(value: final found?, isReloading: false) => RefreshIndicator(
-          onRefresh: () => _refresh(context, ref),
-          child: _list(context, ref, found),
-        ),
+        AsyncValue(value: final found?, isReloading: false) => _list(context, ref, found),
         AsyncValue(:final error?, isLoading: false) => MessageView.error(
           error,
           title: '강의평을 불러오지 못했어요',
@@ -68,8 +66,8 @@ class CourseReviewsPage extends ConsumerWidget {
 
   Widget _list(BuildContext context, WidgetRef ref, Paged<CourseReview> found) {
     final textTheme = Theme.of(context).textTheme;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return AppRefreshView.list(
+      onRefresh: () => _refresh(context, ref),
       padding: const EdgeInsets.all(AppSpace.s20),
       children: [
         _name(ref, found.items.firstOrNull?.courseName, textTheme.headlineMedium),

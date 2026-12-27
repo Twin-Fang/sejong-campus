@@ -7,6 +7,7 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_scroll_tabs.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
@@ -166,26 +167,23 @@ class _GatherState extends ConsumerState<_Gather> {
             onSelect: _select,
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: AppRefreshView.list(
+              // 다른 종류를 고르면 처음부터 보인다
+              key: ValueKey((_type, _query, _destination)),
               onRefresh: _refresh,
-              child: ListView(
-                // 다른 종류를 고르면 처음부터 보인다
-                key: ValueKey((_type, _query, _destination)),
-                physics: const AlwaysScrollableScrollPhysics(),
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                // 글 올리기 버튼이 마지막 글을 가리지 않게 비운다
-                padding: const EdgeInsets.only(bottom: writeButtonSpace),
-                children: [
-                  if (_isTaxi) _destinationPart(),
-                  if (_isTaxi && _destination.isNotEmpty)
-                    _TaxisTo(_destination)
-                  else
-                    for (final (index, filter) in _filters.indexed) ...[
-                      if (index > 0) const SectionGap(),
-                      _Shelf(filter: filter, onReset: _toggleSearch),
-                    ],
-                ],
-              ),
+              // 글 올리기 버튼이 마지막 글을 가리지 않게 비운다
+              padding: const EdgeInsets.only(bottom: writeButtonSpace),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                if (_isTaxi) _destinationPart(),
+                if (_isTaxi && _destination.isNotEmpty)
+                  _TaxisTo(_destination)
+                else
+                  for (final (index, filter) in _filters.indexed) ...[
+                    if (index > 0) const SectionGap(),
+                    _Shelf(filter: filter, onReset: _toggleSearch),
+                  ],
+              ],
             ),
           ),
         ],

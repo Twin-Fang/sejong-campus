@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -120,16 +121,13 @@ class _HomeState extends ConsumerState<_Home> {
       label: '글 올리기',
       // 찾는 글이 없을 때는 가운데 버튼 하나만 둔다
       onWrite: _foundNothing ? null : () => context.push('/market/write'),
-      body: RefreshIndicator(
+      body: AppRefreshView(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverToBoxAdapter(child: _header()),
-            ..._results(),
-          ],
-        ),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverToBoxAdapter(child: _header()),
+          ..._results(),
+        ],
       ),
     );
   }

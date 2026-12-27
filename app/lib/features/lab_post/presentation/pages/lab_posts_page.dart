@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
@@ -90,18 +91,15 @@ class _PostsState extends ConsumerState<_Posts> {
     child: WriteScaffold(
       label: '글쓰기',
       onWrite: () => context.push(Uri(path: '$_path/write', queryParameters: {'lab': ?_labId}).toString()),
-      body: RefreshIndicator(
+      body: AppRefreshView(
         onRefresh: _refresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverToBoxAdapter(child: _filters()),
-            _results(),
-            // 글쓰기 버튼이 마지막 글을 가리지 않게 비운다
-            const SliverToBoxAdapter(child: SizedBox(height: writeButtonSpace)),
-          ],
-        ),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverToBoxAdapter(child: _filters()),
+          _results(),
+          // 글쓰기 버튼이 마지막 글을 가리지 않게 비운다
+          const SliverToBoxAdapter(child: SizedBox(height: writeButtonSpace)),
+        ],
       ),
     ),
   );

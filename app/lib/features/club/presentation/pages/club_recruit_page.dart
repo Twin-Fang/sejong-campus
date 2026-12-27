@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -79,37 +80,34 @@ class _ClubRecruitPageState extends ConsumerState<ClubRecruitPage> with OneReque
     final isAccepted = application?.result == RecruitDecision.accepted;
     return BackScaffold(
       title: '지원하기',
-      body: RefreshIndicator(
+      body: AppRefreshView.list(
         onRefresh: () => ref.refresh(recruitFormProvider(_key).future).then((_) {}, onError: (_) {}),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(AppSpace.s20),
-          children: [
-            ...recruitHead(context, form),
-            Semantics(liveRegion: true, child: ClubHeading(_stateOf(form), isHot: isAccepted)),
-            if (isAccepted) ...[
-              ClubNote('이제 ${form.clubName} 부원이에요. 공지와 행사를 확인해 보세요.'),
-              ClubButtons([('동아리 보기', () => context.push('/clubs/${widget.id}'))]),
-            ] else if (application != null)
-              ClubNote(
-                '${didAgo(application.submittedAt, '지원했어요.')}${application.result == null ? ' 결과가 나오면 알려 드려요.' : ''}',
-              ),
-            if (application != null) ...[
-              ...applicantInfo(form),
-              const ClubHeading('내가 쓴 답'),
-              if (form.questions.isEmpty) const ClubNote('따로 답할 질문이 없었어요.'),
-              RecruitAnswers([
-                for (final question in form.questions)
-                  (question: question, values: application.answers[question.id] ?? const []),
-              ]),
-              ClubButtons([
-                if (application.canEdit && form.questions.isNotEmpty)
-                  ('지원서 고치기', () => context.push('/clubs/${widget.id}/recruits/${widget.postId}/edit')),
-                if (application.canCancel) ('지원 취소하기', isBusy ? null : _cancel),
-              ]),
-            ],
+        padding: const EdgeInsets.all(AppSpace.s20),
+        children: [
+          ...recruitHead(context, form),
+          Semantics(liveRegion: true, child: ClubHeading(_stateOf(form), isHot: isAccepted)),
+          if (isAccepted) ...[
+            ClubNote('이제 ${form.clubName} 부원이에요. 공지와 행사를 확인해 보세요.'),
+            ClubButtons([('동아리 보기', () => context.push('/clubs/${widget.id}'))]),
+          ] else if (application != null)
+            ClubNote(
+              '${didAgo(application.submittedAt, '지원했어요.')}${application.result == null ? ' 결과가 나오면 알려 드려요.' : ''}',
+            ),
+          if (application != null) ...[
+            ...applicantInfo(form),
+            const ClubHeading('내가 쓴 답'),
+            if (form.questions.isEmpty) const ClubNote('따로 답할 질문이 없었어요.'),
+            RecruitAnswers([
+              for (final question in form.questions)
+                (question: question, values: application.answers[question.id] ?? const []),
+            ]),
+            ClubButtons([
+              if (application.canEdit && form.questions.isNotEmpty)
+                ('지원서 고치기', () => context.push('/clubs/${widget.id}/recruits/${widget.postId}/edit')),
+              if (application.canCancel) ('지원 취소하기', isBusy ? null : _cancel),
+            ]),
           ],
-        ),
+        ],
       ),
     );
   }

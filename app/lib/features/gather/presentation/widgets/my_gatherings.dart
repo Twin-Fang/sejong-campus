@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../community/presentation/widgets/pending_view.dart';
@@ -65,28 +66,25 @@ class MyGatherings extends ConsumerWidget {
       (title: '올린 글', items: mine, noteOf: _mineNote),
       (title: '참여한 글', items: joined, noteOf: _joinedNote),
     ].where((part) => part.items.isNotEmpty);
-    return RefreshIndicator(
+    return AppRefreshView.list(
+      key: const PageStorageKey('my-gatherings'),
       onRefresh: () => _refresh(context, ref),
-      child: ListView(
-        key: const PageStorageKey('my-gatherings'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: AppSpace.s24),
-        children: [
-          for (final (index, part) in parts.indexed) ...[
-            if (index > 0) const SectionGap(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s20, AppSpace.s20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(header: true, child: Text(part.title, style: Theme.of(context).textTheme.titleLarge)),
-                  GatherRows(part.items, noteOf: part.noteOf),
-                ],
-              ),
+      padding: const EdgeInsets.only(bottom: AppSpace.s24),
+      children: [
+        for (final (index, part) in parts.indexed) ...[
+          if (index > 0) const SectionGap(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s20, AppSpace.s20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(header: true, child: Text(part.title, style: Theme.of(context).textTheme.titleLarge)),
+                GatherRows(part.items, noteOf: part.noteOf),
+              ],
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
