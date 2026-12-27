@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.academic.infrastructure.client;
 import com.twinfang.sejongcampus.academic.infrastructure.client.EvaluationClient.BoardCourse;
 import com.twinfang.sejongcampus.academic.infrastructure.client.EvaluationClient.Opened;
 import com.twinfang.sejongcampus.evaluation.core.Opinion;
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.HttpCookie;
@@ -11,7 +12,6 @@ import java.net.URLEncoder;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -30,6 +30,7 @@ public class OpinionBoardClient {
   private static final Duration READ_TIMEOUT = Duration.ofSeconds(15);
   private static final String TITLE = "강의의견";
 
+  private final SchoolGate schoolGate;
   private final EvaluationClient evaluationClient;
 
   // 쓰기 화면이 열리는 것까지 확인한 뒤에 부르는 값. 여기까지는 학교에 아무것도 남지 않는다
@@ -108,7 +109,7 @@ public class OpinionBoardClient {
 
   private HttpResponse<String> send(SisSession session, HttpRequest.Builder request) {
     try {
-      HttpResponse<String> response = session.portalClient().send(request.build(), BodyHandlers.ofString());
+      HttpResponse<String> response = schoolGate.send(session.portalClient(), request.build());
       if (response.statusCode() != 200) {
         throw new IllegalStateException("강의의견 게시판이 " + response.statusCode() + "로 답했습니다");
       }

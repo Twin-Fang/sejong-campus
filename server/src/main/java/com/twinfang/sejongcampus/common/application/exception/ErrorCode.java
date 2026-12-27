@@ -29,6 +29,8 @@ public enum ErrorCode {
   TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요."),
   ACCOUNT_LOCKED(HttpStatus.LOCKED, "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요."),
   PORTAL_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요."),
+  SCHOOL_BUSY(HttpStatus.SERVICE_UNAVAILABLE, "지금 학교에 접속하는 학생이 많아요. 잠시 뒤 다시 시도해 주세요."),
+  SCHOOL_PAUSED(HttpStatus.SERVICE_UNAVAILABLE, "학교 사이트가 답하지 않아 잠시 쉬고 있어요. 5분 뒤에 다시 시도해 주세요."),
   SCHOOL_LOGIN_REQUIRED(HttpStatus.PRECONDITION_REQUIRED, "학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 할 수 있어요."),
   REVIEW_ACCOUNT(HttpStatus.FORBIDDEN, "심사용 계정은 학교에 연결하지 않아요. 다른 기능은 그대로 쓸 수 있어요."),
   INVALID_CLASSROOM_TIME(HttpStatus.BAD_REQUEST, "내일부터 30분 단위로 고를 수 있어요. 날짜와 시간을 다시 확인해 주세요."),

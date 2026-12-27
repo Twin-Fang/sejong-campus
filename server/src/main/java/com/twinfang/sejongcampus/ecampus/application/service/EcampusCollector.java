@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.ecampus.application.service;
 import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import com.twinfang.sejongcampus.ecampus.core.EcampusPage.Board;
 import com.twinfang.sejongcampus.ecampus.core.EcampusPage.CourseHome;
 import com.twinfang.sejongcampus.ecampus.core.EcampusPage.Post;
@@ -46,6 +47,7 @@ public class EcampusCollector {
   private static final Duration FRESH = Duration.ofMinutes(10);
   private static final int MAX_FAILURES = 3;
 
+  private final SchoolGate schoolGate;
   private final EcampusClient ecampusClient;
   private final EcampusCollectRepository repository;
   private final EcampusNotifier ecampusNotifier;
@@ -62,7 +64,8 @@ public class EcampusCollector {
     }
     try {
       boolean inTerm = classTimeService.isInTerm(LocalDate.now(SEOUL));
-      collect(repository.findDueMembers(Instant.now().minus(inTerm ? TERM_INTERVAL : VACATION_INTERVAL)));
+      List<UUID> dueMembers = repository.findDueMembers(Instant.now().minus(inTerm ? TERM_INTERVAL : VACATION_INTERVAL));
+      schoolGate.inBackground(() -> collect(dueMembers));
       ecampusNotifier.sendNewPosts();
       repository.deleteUnusedCourses();
     } finally {
@@ -172,6 +175,6 @@ public class EcampusCollector {
   }
 
   private static boolean isUnavailable(RuntimeException e) {
-    return e instanceof CustomException known && known.getErrorCode() == ErrorCode.ECAMPUS_UNAVAILABLE;
+    return e instanceof CustomException known && (known.getErrorCode() == ErrorCode.ECAMPUS_UNAVAILABLE || SchoolGate.isHeld(known));
   }
 }

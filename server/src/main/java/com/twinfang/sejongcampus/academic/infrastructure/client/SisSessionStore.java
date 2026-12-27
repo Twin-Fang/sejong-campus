@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.academic.infrastructure.client;
 
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -20,12 +21,13 @@ public class SisSessionStore {
   private record Entry(SisSession session, Instant usedAt) {
   }
 
+  private final SchoolGate schoolGate;
   private final JsonMapper jsonMapper;
   private final Map<String, Entry> entries = new ConcurrentHashMap<>();
 
   public SisSession connect(String studentId, String password) {
     entries.values().removeIf(this::isExpired);
-    SisSession session = new SisSession(jsonMapper, studentId, password);
+    SisSession session = new SisSession(schoolGate, jsonMapper, studentId, password);
     entries.put(studentId, new Entry(session, Instant.now()));
     return session;
   }

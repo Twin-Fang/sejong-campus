@@ -8,7 +8,10 @@ import com.twinfang.sejongcampus.auth.application.dto.request.SignupRequest;
 import com.twinfang.sejongcampus.auth.application.service.SignupTicketStore.Pending;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyCollector;
 import com.twinfang.sejongcampus.competency.application.service.CompetencyService;
+import com.twinfang.sejongcampus.common.infrastructure.client.SchoolGate;
 import com.twinfang.sejongcampus.member.core.PortalProfile;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -21,6 +24,7 @@ import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
 import kr.suhsaechan.sejongpeia.auth.model.SejongAuthResult;
 import kr.suhsaechan.sejongpeia.auth.service.SuhSejongAuthEngine;
+import kr.suhsaechan.sejongpeia.common.exception.SejongAuthErrorCode;
 import kr.suhsaechan.sejongpeia.common.exception.SejongAuthException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +35,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthService {
 
+  private static final Duration FRESH = Duration.ofHours(6);
+
+  private final SchoolGate schoolGate;
   private final SuhSejongAuthEngine sejongAuthEngine;
   private final MemberService memberService;
   private final LoginAttemptLimiter loginAttemptLimiter;
@@ -66,16 +73,17 @@ public class AuthService {
     }
   }
 
-  // 역량 점수나 성적에 동의한 회원이면 로그인할 때마다 새로 받는다. 로그인은 기다리지 않는다
+  // 역량 점수나 성적에 동의한 회원이면 받은 지 오래됐을 때 로그인하면서 새로 받는다. 로그인은 기다리지 않는다
+  // 이번 학기 성적은 여기서 받지 않고 화면을 열 때마다 학교에서 읽으므로, 게시 기간에도 늦지 않는다
   public Optional<Member> findMember(PortalProfile profile, String password) {
     Optional<Member> member = memberService.refreshConsented(profile);
     if (reviewAccount.matches(profile.studentId())) {
       return member;
     }
     member.ifPresent(found -> schoolCredentialService.save(found.getId(), password));
-    member.filter(found -> found.getCompetencyConsentedAt() != null)
+    member.filter(found -> found.getCompetencyConsentedAt() != null && isStale(found.getCompetencyFetchedAt()))
         .ifPresent(found -> saveWhenCollected(found, competencyCollector.collect(profile.studentId(), password), competencyService::save));
-    member.filter(found -> academicService.isConsented(found.getId()))
+    member.filter(found -> academicService.isStale(found.getId(), FRESH))
         .ifPresent(found -> saveWhenCollected(found, academicCollector.collect(profile.studentId(), password), academicService::save));
     return member;
   }
@@ -124,6 +132,8 @@ public class AuthService {
     AcademicData data;
     try {
       data = academicCollector.getNow(studentId, password);
+    } catch (CustomException e) {
+      throw e;
     } catch (RuntimeException e) {
       // 응답이나 입력값이 섞일 수 있는 예외 메시지는 남기지 않는다
       log.warn("학사정보시스템의 성적을 받지 못했습니다: {}", e.getClass().getSimpleName());
@@ -141,10 +151,21 @@ public class AuthService {
     schoolCredentialService.save(memberId, password);
     try {
       sisSessionStore.connect(studentId, password);
+    } catch (CustomException e) {
+      throw e;
     } catch (RuntimeException e) {
       log.warn("학사정보시스템에 접속하지 못했습니다: {}", e.getClass().getSimpleName());
       throw new CustomException(ErrorCode.PORTAL_UNAVAILABLE);
     }
+  }
+
+  private static boolean isStale(Instant fetchedAt) {
+    return fetchedAt == null || fetchedAt.plus(FRESH).isBefore(Instant.now());
+  }
+
+  private static boolean isUnreachable(RuntimeException e) {
+    return e instanceof SejongAuthException failed && (failed.getErrorCode() == SejongAuthErrorCode.CONNECTION_FAILED
+        || failed.getErrorCode() == SejongAuthErrorCode.CONNECTION_TIMEOUT);
   }
 
   private void requireNotSuspended(String studentId) {
@@ -163,7 +184,7 @@ public class AuthService {
 
   private SejongAuthResult authenticate(String studentId, String password) {
     try {
-      return sejongAuthEngine.authenticate(studentId, password);
+      return schoolGate.call(SchoolGate.PORTAL, () -> sejongAuthEngine.authenticate(studentId, password), AuthService::isUnreachable);
     } catch (SejongAuthException e) {
       log.warn("학교 인증 실패: {}", e.getErrorCode());
       throw new CustomException(switch (e.getErrorCode()) {
