@@ -25,6 +25,7 @@ import 'comment_sheet.dart';
 import 'feed_menu.dart';
 import 'feed_photo.dart';
 import 'pinch_zoom.dart';
+import 'pop_icon.dart';
 import 'story_ring.dart';
 import 'story_spot.dart';
 
@@ -352,12 +353,6 @@ class _Action extends StatelessWidget {
   final Color color;
   final double left;
 
-  static final _pop = TweenSequence([
-    TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.2), weight: 25),
-    TweenSequenceItem(tween: Tween(begin: 1.2, end: .95), weight: 25),
-    TweenSequenceItem(tween: Tween(begin: .95, end: 1.0), weight: 50),
-  ]);
-
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -375,13 +370,7 @@ class _Action extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 3.5,
           children: [
-            TweenAnimationBuilder(
-              key: ValueKey(toggled),
-              tween: Tween(begin: 0.0, end: 1.0),
-              duration: toggled ?? false ? AppMotion.of(context, AppMotion.select) : Duration.zero,
-              builder: (_, at, child) => Transform.scale(scale: _pop.transform(at), child: child),
-              child: LineIcon(path, size: size, color: color, filled: toggled ?? false),
-            ),
+            PopIcon(path, size: size, color: color, on: toggled ?? false),
             if (count > 0) Text('$count', style: FeedText.s14.strong),
           ],
         ),

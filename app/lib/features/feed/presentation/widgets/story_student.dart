@@ -31,6 +31,7 @@ import '../providers/feed_data_providers.dart';
 import '../story_style.dart';
 import 'author_face.dart';
 import 'feed_menu.dart';
+import 'pop_icon.dart';
 import 'story_picture.dart';
 import 'story_viewers.dart';
 
@@ -304,6 +305,15 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
         _tellSeen();
       });
     }
+    // 보는 동안의 차례([group])는 연 때의 것이라, 하트는 목록의 지금 값을 읽는다
+    final liked =
+        ref.watch(
+          storiesProvider.select(
+            (stories) =>
+                stories.value?.expand((group) => group.stories).where((it) => it.id == story.id).firstOrNull?.liked,
+          ),
+        ) ??
+        story.liked;
     final media = MediaQuery.of(context), top = media.viewPadding.top;
     final isTyping = _focus.hasFocus;
     // 9:16이 기준이고, 낮은 화면에서는 아래 줄이 늘 보이게 사진을 줄인다
@@ -386,7 +396,8 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
             // 앞에 막과 이모지가 끼어들어도 답장 칸이 새로 만들어지면 자판이 올라오지 않는다
             key: const ValueKey('footer'),
             left: 18.5,
-            right: 18.5,
+            // 하트의 누르는 자리는 그림보다 넓어 더 오른쪽까지 간다
+            right: isTyping ? 18.5 : 5.5,
             // 자판이 없으면 사진 바로 아래, 있으면 자판 바로 위다
             top: isTyping ? null : top + height + _footerGap,
             bottom: isTyping ? max(media.viewInsets.bottom, media.viewPadding.bottom) + AppSpace.s8 : null,
@@ -399,8 +410,8 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
                       onOpen: _withSheet,
                     )
                   : group.friend
-                  ? _replyRow(isTyping: isTyping)
-                  : const SizedBox.shrink(),
+                  ? _replyRow(isTyping: isTyping, liked: liked)
+                  : Row(mainAxisAlignment: MainAxisAlignment.end, children: [_likeButton(liked)]),
             ),
           ),
         ],
@@ -517,8 +528,8 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
     icon: LineIcon(icon, size: size, color: AppColors.onSolid),
   );
 
-  /// 답장 칸. 스토리 하트와 보내기(#1137)는 이 줄의 오른쪽에 하나씩 더한다.
-  Widget _replyRow({required bool isTyping}) => ValueListenableBuilder(
+  /// 답장 칸과 하트. 답장을 적는 동안에는 칸이 하트의 자리까지 넓어진다.
+  Widget _replyRow({required bool isTyping, required bool liked}) => ValueListenableBuilder(
     valueListenable: _reply,
     builder: (_, value, _) => Column(
       mainAxisSize: MainAxisSize.min,
@@ -526,9 +537,48 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
         if (isTyping && value.text.isEmpty) _QuickEmojis(onPick: _isSending ? null : _send),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
-          children: [Expanded(child: _replyField(value.text))],
+          children: [
+            Expanded(child: _replyField(value.text)),
+            if (!isTyping) ...[const SizedBox(width: 11), _likeButton(liked)],
+          ],
         ),
       ],
+    ),
+  );
+
+  Widget _likeButton(bool liked) {
+    final id = _story.id;
+    return _footButton(
+      '좋아요',
+      PopIcon(
+        FeedGlyph.heart,
+        key: ValueKey(id),
+        size: 26,
+        color: liked ? FeedTone.like : AppColors.onSolid,
+        on: liked,
+      ),
+      () {
+        AppHaptics.light();
+        attempt(context, () => ref.read(storiesProvider.notifier).setLiked(id, liked: !liked));
+      },
+      toggled: liked,
+    );
+  }
+
+  Widget _footButton(String label, Widget icon, VoidCallback onTap, {bool? toggled}) => Semantics(
+    button: true,
+    toggled: toggled,
+    label: label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 40,
+        height: _footer,
+        child: Center(child: icon),
+      ),
     ),
   );
 
