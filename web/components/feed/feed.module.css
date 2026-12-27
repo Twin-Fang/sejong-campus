@@ -333,6 +333,10 @@ p.viewers { font-weight: 400; cursor: default; }
 .uploadOver { margin: auto; }
 .upload { --c: min(100vw - 372px, 100dvh - 219px); display: grid; grid-template: 43px var(--c) / var(--c); overflow: hidden; border-radius: 24px; background: var(--seed-color-bg-layer-default); }
 .upload[data-step="write"] { grid-template-columns: var(--c) 340px; }
+/* 스토리 꾸미기는 머리줄과 사진 칸 대신 storyEditor.module.css의 판이 온다 */
+.upload.upload[data-step="edit"] { display: block; min-height: 0; border-radius: 0; background: none; }
+.uploadOver:has([data-step="edit"]) { width: 100vw; height: 100dvh; background: #1a1a1a; }
+.upload[data-step="edit"] > :is(.steps, .canvas), .uploadOver:has([data-step="edit"]) > .close { display: none; }
 .steps { grid-column: 1 / -1; position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
 .steps h2 { position: absolute; inset: 0 72px; margin: auto; height: 20px; font-size: var(--font-16); line-height: 20px; font-weight: 600; text-align: center; }
 .steps button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: var(--font-14); line-height: 18px; font-weight: 500; cursor: pointer; }

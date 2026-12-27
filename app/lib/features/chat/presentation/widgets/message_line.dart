@@ -50,6 +50,7 @@ class MessageLine extends StatelessWidget {
     required this.onHold,
     required this.onReply,
     required this.onGo,
+    required this.reactions,
     required this.onProfile,
     this.found,
   });
@@ -73,6 +74,9 @@ class MessageLine extends StatelessWidget {
 
   /// 답장한 메시지로 옮겨 간다.
   final ValueChanged<ChatReply> onGo;
+
+  /// 말풍선 아래에 달린 공감. 메시지와 따로 읽고 누른다.
+  final Widget reactions;
 
   /// 1:1 방에서 상대의 프로필을 연다. 이름을 가린 방이면 null이다.
   final VoidCallback? onProfile;
@@ -109,7 +113,7 @@ class MessageLine extends StatelessWidget {
     void openGame() => openLink(context, roomPath(game!.roomId));
     final profile = _mine || !starts ? null : onProfile;
     // 화면 낭독기가 메시지를 읽는 자리에서 길게 누를 수 있게 하나로 묶는다. 안에서 누르는 것은 동작으로 고른다
-    return MergeSemantics(
+    final line = MergeSemantics(
       key: found,
       child: Semantics(
         label: _mine
@@ -125,28 +129,29 @@ class MessageLine extends StatelessWidget {
           if (game != null && game.number == null) const CustomSemanticsAction(label: '미니게임 방에 들어가기'): openGame,
           const CustomSemanticsAction(label: '프로필 보기'): ?profile,
         },
-        child: SwipeToReply(
-          mine: _mine,
-          onReply: onReply,
-          child: HoldSpot(
-            onHold: onHold,
-            child: _Bubbles(
-              message: message,
-              room: room,
-              mine: _mine,
-              badge: badge,
-              unread: unread,
-              starts: starts,
-              isTimed: isTimed,
-              onGo: go,
-              onStory: openStory,
-              onEmoticon: openEmoticon,
-              onGame: openGame,
-              onProfile: profile,
-            ),
+        child: HoldSpot(
+          onHold: onHold,
+          child: _Bubbles(
+            message: message,
+            room: room,
+            mine: _mine,
+            badge: badge,
+            unread: unread,
+            starts: starts,
+            isTimed: isTimed,
+            onGo: go,
+            onStory: openStory,
+            onEmoticon: openEmoticon,
+            onGame: openGame,
+            onProfile: profile,
           ),
         ),
       ),
+    );
+    return SwipeToReply(
+      mine: _mine,
+      onReply: onReply,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [line, reactions]),
     );
   }
 

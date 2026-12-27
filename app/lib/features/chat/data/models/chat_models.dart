@@ -66,6 +66,7 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
   },
   game: sharedGameFromJson(json['game']),
   shared: _sharedFromJson(json['shared']),
+  reactions: _reactionsFromJson(json),
 );
 
 /// 서버의 ChatSharedResponse. 이 버전의 앱이 모르는 종류면 null이고 글로 보인다.
@@ -132,6 +133,32 @@ ChatRoomDetail chatRoomDetailFromJson(Map<String, dynamic> json) => (
 /// 서버의 ChatReadResponse.
 ChatRead chatReadFromJson(Map<String, dynamic> json) =>
     (roomId: json['roomId'] as String, participantId: json['participantId'] as String, seq: json['seq'] as int);
+
+/// 서버의 ChatReactionEventResponse.
+ChatReactionChange chatReactionChangeFromJson(Map<String, dynamic> json) => (
+  roomId: json['roomId'] as String,
+  messageId: json['messageId'] as String,
+  version: json['version'] as int,
+  reactions: _reactionsFromJson(json),
+);
+
+/// 서버의 ChatReactorResponse. 모르는 종류의 공감은 뺀다.
+List<ChatReactor> chatReactorsFromJson(List<dynamic> json) => [
+  for (final row in json.cast<Map<String, dynamic>>())
+    if (ChatReactionType.of(row['type']) case final type?)
+      (
+        participantId: row['participantId'] as String,
+        name: row['name'] as String,
+        avatar: Avatar.of(row['avatar']),
+        type: type,
+      ),
+];
+
+// 공감이 생기기 전 버전의 서버는 주지 않는다
+ChatReactions _reactionsFromJson(Map<String, dynamic> json) => ChatReactions({
+  for (final row in (json['reactions'] as List? ?? const []).cast<Map<String, dynamic>>())
+    ?ChatReactionType.of(row['type']): row['count'] as int,
+}, ChatReactionType.of(json['myReaction']));
 
 /// 서버의 ChatMessagesResponse.
 ChatPage chatPageFromJson(Map<String, dynamic> json) => (

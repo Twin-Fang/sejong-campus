@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRead, type ChatReply, type ChatRoomDetail, type Emoticon } from "./api";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatReactionType, type ChatRead, type ChatReply, type ChatRoomDetail, type Emoticon } from "./api";
 import { prepare } from "./attachments";
 import { listenChat, refreshRooms, refreshUnread, setViewing } from "./chat";
 import { attempt, reasonOf } from "./community";
 import { useKept } from "./kept";
 import { toastError } from "./toast";
+import { useReactions } from "./useReactions";
 
 /** 보내는 중이거나 보내지 못한 메시지. fileIds와 documentIds는 이미 올린 것이라 다시 보낼 때 또 올리지 않는다 */
 export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; documents: File[]; documentIds: string[]; reply: ChatReply | null; emoticon: Emoticon | null; failed: boolean };
@@ -36,7 +37,7 @@ export function useChatRoom(roomId: string) {
   const [messages, setMessages] = useState<ChatMessage[]>([]), [hasOlder, setHasOlder] = useState(false), [outgoing, setOutgoing] = useKept<Outgoing[]>("outgoing", []);
   // 보내다 로그인이 풀려 남은 메시지는 다시 보내기를 누르게 한다
   useEffect(() => { setOutgoing((now) => now.map((it) => ({ ...it, failed: true }))); }, [setOutgoing]);
-  const visible = useVisible();
+  const visible = useVisible(), { show, mark, received, hidden, heard, react } = useReactions();
   // filled까지는 빠진 번호가 없는지 이미 확인했다. 처음 받기 전에는 null이다
   const filled = useRef<number | null>(null), highest = useRef(0), filling = useRef<ReturnType<typeof setTimeout>>(undefined);
   // 화면에 있는 메시지의 가장 작은 번호. 다시 연결되면 여기부터 다시 받아 끊긴 동안 숨기거나 다시 보인 것도 맞춘다
@@ -45,13 +46,17 @@ export function useChatRoom(roomId: string) {
 
   const reloadRoom = useCallback(() => getChatRoom(roomId).then((room) => setDetail((now) => keepReads(now, room)), setError), [roomId]);
   /** 최근 메시지부터 새로 채운다. 차단한 뒤에는 그 참여자의 id를 주어 이미 받은 말도 뺀다 */
-  const reload = useCallback((blockedId?: string) => Promise.all([getChatRoom(roomId), getChatMessages(roomId)]).then(([room, page]) => {
-    const last = page.messages.at(-1)?.seq ?? 0;
-    setDetail((now) => keepReads(now, room));
-    setMessages((now) => merge(page.messages, now.filter((it) => it.seq > last && it.senderId !== blockedId)));
-    setHasOlder(page.hasMore);
-    filled.current = Math.max(filled.current ?? 0, last);
-  }), [roomId]);
+  const reload = useCallback((blockedId?: string) => {
+    const since = mark();
+    return Promise.all([getChatRoom(roomId), getChatMessages(roomId)]).then(([room, page]) => {
+      const last = page.messages.at(-1)?.seq ?? 0;
+      setDetail((now) => keepReads(now, room));
+      setMessages((now) => merge(page.messages, now.filter((it) => it.seq > last && it.senderId !== blockedId)));
+      received(page.messages, since);
+      setHasOlder(page.hasMore);
+      filled.current = Math.max(filled.current ?? 0, last);
+    });
+  }, [roomId, mark, received]);
   /** 빠진 번호를 한 번 이어 받는다. 차단한 사람의 번호는 받아도 비어 있으므로 그 뒤로는 다시 묻지 않는다 */
   const fillSoon = useCallback(() => {
     filling.current ??= setTimeout(async () => {
@@ -59,26 +64,31 @@ export function useChatRoom(roomId: string) {
       if (filled.current === null) return;
       const until = highest.current, afterSeq = recheck.current && lowest.current ? lowest.current - 1 : filled.current;
       recheck.current = false;
+      const since = mark();
       try {
         const page = await getChatMessages(roomId, { afterSeq, size: MAX_PAGE });
         if (page.hasMore) await reload(); // 오래 끊겨 많이 쌓였으면 최근 것부터 다시 보인다
-        else setMessages((now) => merge(now, page.messages));
+        else {
+          setMessages((now) => merge(now, page.messages));
+          received(page.messages, since);
+        }
         filled.current = Math.max(filled.current, until, page.messages.at(-1)?.seq ?? 0);
       } catch (err) {
         // 연결이 끊긴 것이면 다시 연결될 때 또 받는다
         if (err instanceof ApiError && err.status === 404) setError(err);
       }
     }, FILL_DELAY_MS);
-  }, [roomId, reload]);
+  }, [roomId, reload, mark, received]);
   const receive = useCallback((message: ChatMessage) => {
     highest.current = Math.max(highest.current, message.seq);
+    if (message.type === "HIDDEN") hidden(message.id);
     // 아직 받지 않은 이전 메시지를 숨긴 것이면 넘긴다. 끼워 넣으면 그 사이를 받지 못한다
     setMessages((now) => (now.length && message.seq < now[0].seq ? now : merge(now, [message])));
     if (message.clientMessageId) setOutgoing((now) => now.filter((it) => it.clientMessageId !== message.clientMessageId));
     if (filled.current === null) return;
     if (message.seq === filled.current + 1) filled.current = message.seq;
     else if (message.seq > filled.current) fillSoon();
-  }, [fillSoon, setOutgoing]);
+  }, [fillSoon, setOutgoing, hidden]);
 
   useEffect(() => {
     const stop = listenChat({
@@ -89,12 +99,13 @@ export function useChatRoom(roomId: string) {
         if (message.type === "JOINED" || message.type === "LEFT" || message.type === "NOTICE") void reloadRoom();
       },
       read: (read) => { if (read.roomId === roomId) setDetail((now) => applyRead(now, read)); },
+      react: (change) => { if (change.roomId === roomId) heard(change); },
       connect: () => { recheck.current = true; fillSoon(); void reloadRoom(); },
     });
     // 받는 동안 온 것이 있으면 이어 받는다
     reload().then(() => { if (highest.current > (filled.current ?? 0)) fillSoon(); }, setError);
     return () => { stop(); clearTimeout(filling.current); filling.current = undefined; };
-  }, [roomId, receive, reload, reloadRoom, fillSoon]);
+  }, [roomId, receive, reload, reloadRoom, fillSoon, heard]);
 
   const ready = detail !== null, last = messages.at(-1)?.seq, first = messages[0]?.seq ?? 0;
   useEffect(() => { lowest.current = first; }, [first]);
@@ -115,6 +126,7 @@ export function useChatRoom(roomId: string) {
   async function loadUntil(seq: number, size = MAX_PAGE) {
     if (loadingOlder.current || !hasOlder) return true;
     loadingOlder.current = true;
+    const since = mark();
     const done = await attempt(async () => {
       let from = messages[0].seq, more = true, found: ChatMessage[] = [];
       while (more && from > seq) {
@@ -124,6 +136,7 @@ export function useChatRoom(roomId: string) {
         from = page.messages[0]?.seq ?? 0;
       }
       setMessages((now) => merge(now, found));
+      received(found, since);
       setHasOlder(more);
     });
     loadingOlder.current = false;
@@ -159,5 +172,8 @@ export function useChatRoom(roomId: string) {
     message.photos.forEach((it) => URL.revokeObjectURL(it.url));
     setOutgoing((now) => now.filter((it) => it.clientMessageId !== message.clientMessageId));
   }
-  return { detail, error, messages, hasOlder, outgoing, loadOlder, loadUntil, send, resend, discard, reload, reloadRoom };
+  /** 거절당하면 닫혔거나 상대가 나간 방일 수 있어 방을 다시 받는다 */
+  const reactTo = async (message: ChatMessage, type: ChatReactionType | null) => { if (!await attempt(() => react(message, type))) void reloadRoom(); };
+  const shown = useMemo(() => messages.map(show), [messages, show]);
+  return { detail, error, messages: shown, react: reactTo, hasOlder, outgoing, loadOlder, loadUntil, send, resend, discard, reload, reloadRoom };
 }

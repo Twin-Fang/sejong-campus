@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { ApiError, type ChatMessage, type ChatParticipant, type ChatPin, type ChatReply, type ChatRoom as Room, type Emoticon } from "@/lib/api";
+import { ApiError, type ChatMessage, type ChatParticipant, type ChatPin, type ChatReactionType, type ChatReply, type ChatRoom as Room, type Emoticon } from "@/lib/api";
 import { ACCEPT_DOCUMENTS, MAX_BYTES, sizeLabel } from "@/lib/attachments";
 import { chatDay, chatTime, noteOf, previewOf, replyOf, shortName } from "@/lib/chat";
 import { reasonOf } from "@/lib/community";
@@ -26,9 +26,10 @@ import { seoulTime } from "@/lib/when";
 import { ChatFace, RoomFace } from "./ChatFace";
 import { Documents, Photos } from "./Files";
 import { Quote, StoryReply } from "./Quote";
-import { MessageMenu, type Spot } from "./MessageMenu";
+import { actsOf, MessageMenu, type Acts, type Spot } from "./MessageMenu";
 import { SharedCard } from "./SharedCard";
 import { Pinned } from "./Pinned";
+import { Reactions, ReactorSheet } from "./Reactions";
 import { RoomMenu } from "./RoomMenu";
 import s from "./chat.module.css";
 
@@ -71,8 +72,9 @@ function Log({ chat, room, pin, participants, profile, onReply }: { /** 1:1 방�
   const unreadOf = ({ seq, senderId }: ChatMessage) => participants.filter((it) => it.lastReadSeq < seq && it.id !== senderId && it.id !== room.myParticipantId).length;
   const { messages, outgoing, hasOlder, loadOlder, loadUntil } = chat;
   const box = useRef<HTMLDivElement>(null), atEnd = useRef(true), before = useRef<{ first?: string; last?: string; sent: number; height: number }>({ sent: 0, height: 0 });
-  const [unseen, setUnseen] = useState<ChatMessage | null>(null), [away, setAway] = useState(false), [picked, setPicked] = useState<{ message: ChatMessage; spot: Spot } | null>(null);
+  const [unseen, setUnseen] = useState<ChatMessage | null>(null), [away, setAway] = useState(false), [picked, setPicked] = useState<{ message: ChatMessage; spot: Spot; acts: Acts } | null>(null), [asked, setAsked] = useState<string | null>(null);
   const first = messages[0]?.id, last = messages.at(-1)?.id, sent = outgoing.length;
+  const reactors = messages.find((it) => it.id === asked && it.reactions.length);
   const toEnd = () => { const el = box.current; if (el) el.scrollTop = el.scrollHeight; };
   // 위에 이전 메시지가 붙으면 늘어난 만큼 내려 보던 자리를 지킨다. 맨 아래를 보고 있거나 내가 보냈으면 맨 아래로 간다
   useLayoutEffect(() => {
@@ -125,16 +127,22 @@ function Log({ chat, room, pin, participants, profile, onReply }: { /** 1:1 방�
     else if (target.getBoundingClientRect().top < el.getBoundingClientRect().top) el.scrollTop += target.offsetHeight - target.offsetWidth;
     before.current.height = el.scrollHeight;
   }
+  // 보던 자리보다 위의 메시지에 공감이 달리거나 없어지면 그만큼 옮긴다
+  function grown(line: Element, by: number) {
+    const el = box.current!;
+    if (!atEnd.current && line.getBoundingClientRect().bottom < el.getBoundingClientRect().top + Math.max(by, 0)) el.scrollTop += by;
+  }
   return (
     <div className={s.body}>
       {pin ? <Pinned key={pin.message.id} pin={pin} room={room} /> : null}
       <div ref={box} className={s.log} role="log" aria-label="대화" tabIndex={0} onScroll={scrolled} onLoadCapture={loaded}>
-        {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={(message, spot) => setPicked({ message, spot })} onReply={onReply} onGo={setTarget} profile={profile} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />)}
+        {messages.map((it, i) => { const acts = actsOf(it, { mine: it.senderId === room.myParticipantId, closed: room.closed, pinned: it.id === pin?.message.id, sendable: !!onReply }); return <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={acts ? (spot) => setPicked({ message: it, spot, acts }) : undefined} onReact={(type) => void chat.react(it, type)} onReactors={() => setAsked(it.id)} onGrow={grown} onReply={onReply} onGo={setTarget} profile={profile} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />; })}
         {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} room={room} onGo={setTarget} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
       {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>{unseen.official ? <Logo size={24} /> : <ChatFace code={unseen.avatar} size={24} />}<span className={s.hidden}>새 메시지 보기</span><strong>{unseen.sender && shortName(room.kind, unseen.sender)}</strong><span>{previewOf(unseen)}</span><Icon name="down" size={18} /></button>
         : away ? <button type="button" className={s.toEnd} aria-label="맨 아래로" onClick={toEnd}><Icon name="down" size={22} /></button> : null}
-      {picked ? <MessageMenu {...picked} mine={picked.message.senderId === room.myParticipantId} closed={room.closed} pinned={picked.message.id === pin?.message.id} onReply={onReply && (() => onReply(picked.message))} onClose={() => setPicked(null)} /> : null}
+      {picked ? <MessageMenu {...picked} mine={picked.message.senderId === room.myParticipantId} onReact={(type) => void chat.react(picked.message, type)} onReactors={() => setAsked(picked.message.id)} onReply={() => onReply?.(picked.message)} onClose={() => setPicked(null)} /> : null}
+      {reactors ? <ReactorSheet message={reactors} room={room} onClose={() => setAsked(null)} /> : null}
     </div>
   );
 }
@@ -149,14 +157,15 @@ const withLinks = (text: string) => splitUrls(text).map((part, i) => {
 /** 한 사람이 같은 분에 이어서 한 말인지. 분이 바뀌면 얼굴과 이름이 다시 나온다 */
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a) === minute(b);
 
-function Line({ message, before, after, room, badge, unread, profile, onPick, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; onPick: (message: ChatMessage, spot: Spot) => void }) {
+function Line({ message, before, after, room, badge, unread, profile, onPick, onReact, onReactors, onGrow, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; /** 이 메시지로 할 일이 없으면 없다 */ onPick?: (spot: Spot) => void; onReact: (type: ChatReactionType | null) => void; onReactors: () => void; onGrow: (line: Element, by: number) => void }) {
   const { type, avatar, createdAt, reply, story, emoticon, game } = message, me = message.senderId === room.myParticipantId, sender = message.sender && shortName(room.kind, message.sender);
-  // 손가락으로는 길게 누르고, 마우스는 오른쪽을 누르거나 옆의 버튼을, 키보드로는 옆의 버튼을 누른다
+  // 손가락으로는 길게 누르고, 마우스는 오른쪽을 누르거나 옆의 버튼을, 키보드로는 옆의 버튼을 누른다. 달린 공감을 그렇게 누르면 누가 했는지 보인다
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false), selected = useRef(false);
+  const opens = (target: EventTarget) => ((target as Element).closest("[data-reactions]") ? onReactors : onPick);
   const stop = () => clearTimeout(pressing.current);
-  const press = (e: React.PointerEvent) => { pressed.current = false; const selection = getSelection(); selected.current = !!selection?.toString() && selection.containsNode(e.target as Node, true); if (e.pointerType === "touch") { const spot = { x: e.clientX, y: e.clientY }; pressing.current = setTimeout(() => { pressed.current = true; onPick(message, spot); }, LONG_PRESS_MS); } };
+  const press = (e: React.PointerEvent) => { pressed.current = false; const selection = getSelection(); selected.current = !!selection?.toString() && selection.containsNode(e.target as Node, true); const open = opens(e.target); if (open && e.pointerType === "touch") { const spot = { x: e.clientX, y: e.clientY }; pressing.current = setTimeout(() => { pressed.current = true; open(spot); }, LONG_PRESS_MS); } };
   // 골라 둔 글을 누르면 브라우저의 메뉴를 그대로 쓴다. 오른쪽을 누르면 낱말을 저절로 고르는 브라우저가 있어 누르기 전의 것을 본다
-  const context = (e: React.MouseEvent) => { if (!pressed.current && selected.current) return; e.preventDefault(); stop(); if (!pressed.current) onPick(message, { x: e.clientX, y: e.clientY }); pressed.current = true; };
+  const context = (e: React.MouseEvent) => { const open = opens(e.target); if (!open || (!pressed.current && selected.current)) return; e.preventDefault(); stop(); if (!pressed.current) open({ x: e.clientX, y: e.clientY }); pressed.current = true; };
   // 손을 뗄 때의 누름이 방금 뜬 창의 바깥을 눌러 닫지 않게 한다
   const release = (e: React.TouchEvent) => { if (pressed.current) e.preventDefault(); };
   useEffect(() => () => clearTimeout(pressing.current), []);
@@ -176,7 +185,8 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
           {me ? <span className={s.hidden}>내가 보낸 메시지</span> : starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
           {story ? <StoryReply story={story} /> : null}
           {text ? files : quote ? <div className={s.words}><div className={s.bubble}>{quote}</div></div> : null}
-          <div className={s.words}>{text ? <div className={s.bubble} data-tail={starts && !message.files.length && !message.documents.length ? "" : undefined}>{quote}<p>{withLinks(text)}</p></div> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{chatTime(createdAt)}</time> : null}</span> : null}<span className={s.picks}>{onReply ? <button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={18} /></button> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" aria-haspopup="menu" onClick={(e) => { const { left, bottom } = e.currentTarget.getBoundingClientRect(); onPick(message, { x: left, y: bottom + 4 }); }}><Icon name="more" size={18} /></button></span></div>
+          <div className={s.words} data-said="">{text ? <div className={s.bubble} data-tail={starts && !message.files.length && !message.documents.length ? "" : undefined}>{quote}<p>{withLinks(text)}</p></div> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{chatTime(createdAt)}</time> : null}</span> : null}<span className={s.picks}>{onReply ? <button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={18} /></button> : null}{onPick ? <button type="button" className={s.pick} aria-label="메시지 더 보기" aria-haspopup="menu" onClick={(e) => { const { left, bottom } = e.currentTarget.getBoundingClientRect(); onPick({ x: left, y: bottom + 4 }); }}><Icon name="more" size={18} /></button> : null}</span></div>
+          <Reactions message={message} canReact={!!onReply} onReact={onReact} onGrow={onGrow} />
         </div>
       </div>
     </>
