@@ -256,6 +256,10 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
         if (!ref.mounted) return;
         _change(id, (_changed[id]?.reactions ?? _reactionsOfMessage(id)).react(sent));
       } while (_reacting[id] != sent);
+    } on AppException {
+      // 닫혔거나 상대가 나간 방일 수 있다
+      if (ref.mounted) reloadDetail().ignore();
+      rethrow;
     } finally {
       _reacting.remove(id);
       if (ref.mounted) _showReactions();
