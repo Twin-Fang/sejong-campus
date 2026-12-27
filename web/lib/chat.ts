@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CHAT_SOCKET_URL, countUnreadChat, getChatRooms, type ChatDomain, type ChatMessage, type ChatRead, type ChatReply, type ChatRoom, type ChatRoomKind } from "./api";
+import { CHAT_SOCKET_URL, countUnreadChat, getChatRooms, type ChatDomain, type ChatMessage, type ChatReactionChange, type ChatRead, type ChatReply, type ChatRoom, type ChatRoomKind } from "./api";
 import { reasonOf } from "./community";
 import { nameOf } from "./market";
 import { dayLabel, isToday } from "./when";
@@ -62,15 +62,15 @@ function refreshSoon() {
 }
 
 /** 실시간으로 온 메시지와, 연결되거나 다시 연결된 때를 듣는다 */
-type Listener = { message: (message: ChatMessage) => void; /** 보고 있는 방에서 누가 읽었다 */ read: (read: ChatRead) => void; connect: () => void };
+type Listener = { message: (message: ChatMessage) => void; /** 보고 있는 방에서 누가 읽었다 */ read: (read: ChatRead) => void; /** 보고 있는 방에서 누가 공감했다 */ react: (change: ChatReactionChange) => void; connect: () => void };
 const listeners = new Set<Listener>();
 export const listenChat = (listener: Listener) => { listeners.add(listener); return () => void listeners.delete(listener); };
 
-const HEARTBEAT_MS = 10_000, MAX_RETRY_MS = 30_000;
+const HEARTBEAT_MS = 10_000, MAX_RETRY_MS = 30_000, REFUSE_MS = 5_000;
 /** 실시간 연결. 모든 방의 메시지가 회원마다 하나인 채널로 온다. 돌려주는 함수를 부르면 끊는다 */
 export function connectChat(memberId: string, service: ChatScope): () => void {
   scope = service;
-  let stop = () => {}, stopped = false;
+  let stop = () => {}, stopped = false, refused = false, connectedAt = 0;
   void refreshRooms();
   void import("@stomp/stompjs").then(({ Client, ReconnectionTimeMode, TickerStrategy }) => {
     if (stopped) return;
@@ -80,7 +80,10 @@ export function connectChat(memberId: string, service: ChatScope): () => void {
       heartbeatIncoming: HEARTBEAT_MS, heartbeatOutgoing: HEARTBEAT_MS, heartbeatStrategy: TickerStrategy.Worker,
       // 서버가 다시 켜질 때 모두 한꺼번에 몰리지 않게 처음 간격을 흩고, 실패할 때마다 두 배로 늘린다
       reconnectDelay: 1000 + Math.random() * 2000, maxReconnectDelay: MAX_RETRY_MS, reconnectTimeMode: ReconnectionTimeMode.EXPONENTIAL,
+      // 배포하는 동안 이전 서버에 닿으면 모르는 공감 채널을 거절하며 연결을 끊는다. 다음 연결에서는 공감을 빼고 메시지와 읽음을 받고, 그다음에 다시 물어본다
+      onStompError: () => { refused = Date.now() - connectedAt < REFUSE_MS; },
       onConnect: () => {
+        connectedAt = Date.now();
         client.subscribe(`/topic/sejong-campus.chat.${memberId}`, (frame) => {
           const message = JSON.parse(frame.body) as ChatMessage;
           listeners.forEach((it) => it.message(message));
@@ -90,6 +93,11 @@ export function connectChat(memberId: string, service: ChatScope): () => void {
           const read = JSON.parse(frame.body) as ChatRead;
           listeners.forEach((it) => it.read(read));
         });
+        if (!refused) client.subscribe(`/topic/sejong-campus.chat-reaction.${memberId}`, (frame) => {
+          const change = JSON.parse(frame.body) as ChatReactionChange;
+          listeners.forEach((it) => it.react(change));
+        });
+        refused = false;
         listeners.forEach((it) => it.connect());
         void refreshRooms();
       },

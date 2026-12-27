@@ -1029,6 +1029,12 @@ export type ChatReply = { id: string; seq: number; senderId: string | null; send
 export type ChatStory = { id: string; memberId: string; photoPath: string } | { id: null; memberId: null; photoPath: null };
 /** 보낸 피드의 글이나 스토리. memberId는 단체(official)면 단체의 id다. 지웠거나 지금 볼 수 없으면 type 말고는 비어 있다 */
 export type ChatShared = { type: "FEED_POST" | "STORY" } & ({ id: string; memberId: string; name: string; avatar: AvatarCode | null; official: boolean; logoUrl: string | null; photoPath: string; content: string } | { id: null });
+/** 메시지의 공감. 서버가 주는 순서와 같다 */
+export const REACTIONS = [
+  { type: "HEART", name: "하트", icon: "/reactions/heart.svg" }, { type: "THUMBS_UP", name: "엄지", icon: "/reactions/thumbs_up.svg" }, { type: "CHECK", name: "확인", icon: "/reactions/check.svg" },
+  { type: "LAUGH", name: "웃음", icon: "/reactions/laugh.svg" }, { type: "SURPRISED", name: "놀람", icon: "/reactions/surprised.svg" }, { type: "SAD", name: "슬픔", icon: "/reactions/sad.svg" },
+] as const;
+export type ChatReactionType = (typeof REACTIONS)[number]["type"];
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
@@ -1038,6 +1044,7 @@ export type ChatMessage = {
   /** 이모티콘 메시지가 아니면 null. 이모티콘이면 content는 "이모티콘"이고 text는 비어 있다 */ emoticon: SentEmoticon | null;
   /** 미니게임의 방이나 결과를 보낸 메시지가 아니면 null. text에는 같은 내용이 글로 있다 */ game: ChatGame | null;
   /** 피드의 글이나 스토리를 보낸 메시지가 아니면 null. content와 text는 카드를 모르는 앱에 보일 말이다 */ shared: ChatShared | null;
+  /** 정해진 순서로 온다. 내가 차단한 사람의 것은 세지 않아 보는 사람마다 수가 다를 수 있다 */ reactions: { type: ChatReactionType; count: number }[]; myReaction: ChatReactionType | null;
 };
 /** 채팅방에 보낸 미니게임. number가 null이면 방을, 아니면 그 번째 결과를 보낸 것이다 */
 export type ChatGame = { roomId: string; game: GameType; name: string; number: number | null; title: string | null; detail: string | null };
@@ -1049,6 +1056,9 @@ export type ChatRoom = {
 export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
 /** 실시간으로 온 읽음. 이 참여자가 seq까지 읽었다 */
 export type ChatRead = { roomId: string; participantId: string; seq: number };
+/** 실시간으로 온 공감. 바뀐 것만이 아니라 그 메시지의 공감 전부다 */
+export type ChatReactionChange = Pick<ChatMessage, "roomId" | "reactions" | "myReaction"> & { messageId: string; version: number };
+export type ChatReactor = { participantId: string; name: string; avatar: AvatarCode | null; type: ChatReactionType };
 /** 고정한 공지. 바뀌면 NOTICE 메시지가 온다 */
 export type ChatPin = { message: ChatMessage; pinnedBy: string; pinnedAt: string };
 export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[]; pin: ChatPin | null };
@@ -1097,6 +1107,10 @@ export const readChat = (roomId: string, seq: number) => request("PUT", `${CHAT}
 export const setChatMuted = (roomId: string, muted: boolean) => request("PUT", `${CHAT}/${roomId}/muted`, { muted });
 export const setChatViewing = (roomId: string, viewing: boolean) => request(viewing ? "PUT" : "DELETE", `${CHAT}/${roomId}/viewing`);
 export const reportChatMessage = ({ roomId, id }: ChatMessage, reason: ReportReason) => request("PUT", `${CHAT}/${roomId}/messages/${id}/report`, { reason });
+/** 다른 공감을 했으면 바꾸고, null이면 취소한다 */
+export const putChatReaction = ({ roomId, id }: ChatMessage, type: ChatReactionType | null) => request(type ? "PUT" : "DELETE", `${CHAT}/${roomId}/messages/${id}/reaction`, type ? { type } : undefined);
+/** 먼저 공감한 사람부터 온다 */
+export const getChatReactors = (roomId: string, messageId: string) => request<ChatReactor[]>("GET", `${CHAT}/${roomId}/messages/${messageId}/reactions`);
 export const blockChatParticipant = (roomId: string, participantId: string) => request("PUT", `${CHAT}/${roomId}/participants/${participantId}/block`);
 export const leaveChat = (roomId: string) => request("DELETE", `${CHAT}/${roomId}/participants/me`);
 /** 방에 하나뿐이라 다른 메시지를 고정하면 바뀐다 */
@@ -2146,7 +2160,7 @@ export const getReportedMessageContext = (id: string) => request<{ before: Repor
 /** members는 먼저 들어온 세 명이고 memberCount는 나간 사람까지 센다. 대화가 없었으면 lastMessageAt이 null이다 */
 export type AdminChatRoom = { id: string; kind: ChatRoomKind; targetId: string; title: string; members: string | null; memberCount: number; createdAt: string; lastMessageAt: string | null };
 /** 보낸 학생이 탈퇴했거나 NOTICE면 memberId, studentId, name이 null이다 */
-export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt" | "emoticon"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null; shared: AdminShared | null };
+export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt" | "emoticon"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null; shared: AdminShared | null; reactions: { type: ChatReactionType; count: number; members: { memberId: string; studentId: string; name: string }[] }[] };
 export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
 /** 방이 딸린 글이 사라졌으면 post가 null이다. joinedAt은 처음 들어온 때다 */
 export type AdminChatRoomDetail = {
