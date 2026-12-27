@@ -59,10 +59,10 @@
 .acts { display: flex; align-items: center; margin: 2px 0 0 6px; padding-right: 6px; }
 .acts > :is(a, button) { display: flex; align-items: center; gap: 6px; min-width: 40px; height: 44px; padding: 0 6px; border: 0; background: none; color: inherit; font-size: var(--font-14); line-height: 18px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .acts > :is(a, button):hover { opacity: .6; }
-[aria-pressed="true"]:is(.acts > *, .commentLike) path { fill: currentColor; }
-[aria-pressed="true"]:is(.acts > :first-child, .commentLike) { color: var(--like); opacity: 1; }
+[aria-pressed="true"]:is(.acts > *, .commentLike, .react > *) path { fill: currentColor; }
+[aria-pressed="true"]:is(.acts > :first-child, .commentLike, .react > *) { color: var(--like); opacity: 1; }
 [aria-pressed="true"]:is(.acts > :first-child) span { color: var(--seed-color-fg-neutral); }
-:is(.acts > *, .commentLike):global(.is-go) svg { animation: tap .45s ease-out; }
+:is(.acts > *, .commentLike, .react > *):global(.is-go) svg { animation: tap .45s ease-out; }
 @keyframes tap { 25% { transform: scale(1.2); } 50% { transform: scale(.95); } }
 .acts > .keep { justify-content: flex-end; margin-left: auto; }
 .text { margin: 0; padding: 2px 12px 0; font-size: var(--font-14); line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -104,6 +104,7 @@
 .slide svg { background: var(--seed-color-palette-static-white); color: var(--seed-color-fg-neutral-subtle); box-shadow: 0 1px 6px rgb(12 16 20 / .2); }
 .strip a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); border-radius: var(--seed-radius-r3); }
 .stripFailed { padding: 20px 0; }
+@keyframes rise { from { transform: translateY(100%); } }
 @keyframes turn { to { rotate: 1turn; } }
 .uploading { display: flex; gap: 12px; padding: 0 0 20px; }
 .uploading > img { flex: none; border-radius: var(--seed-radius-r3); object-fit: cover; }
@@ -259,7 +260,12 @@
 .neighbor small { margin-top: 2px; font-size: inherit; }
 .foot { position: absolute; z-index: 2; inset: auto 16px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
 .story > p { position: absolute; top: 100%; left: 8px; }
-.toProfile { display: grid; place-items: center; min-height: 44px; margin-left: auto; padding: 0 20px; border: 1px solid #dbdbdb; border-radius: 22px; color: inherit; font-size: var(--font-14); font-weight: 600; text-decoration: none; }
+.toProfile { display: grid; place-items: center; min-height: 44px; padding: 0 20px; border: 1px solid #dbdbdb; border-radius: 22px; color: inherit; font-size: var(--font-14); font-weight: 600; text-decoration: none; }
+/* 하트와 보내기. 답장을 적는 동안에는 칸이 그 자리까지 넓어진다 */
+.react { flex: none; display: flex; margin-left: auto; }
+.reply + .react { margin-left: -8px; }
+.react > button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.foot:has(.quick) .react { display: none; }
 .reply { flex: 1; display: flex; align-items: center; min-width: 0; height: 44px; border: 1px solid #dbdbdb; border-radius: 22px; }
 .reply > input { position: relative; flex: 1; min-width: 0; height: 100%; padding: 0 20px; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: var(--font-14); }
 .reply > input::placeholder { color: #dbdbdb; }
@@ -277,11 +283,51 @@ p.viewers { font-weight: 400; cursor: default; }
 .viewers img + img { margin-left: -8px; }
 .viewerList { max-height: 50dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .viewerList li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); font-size: var(--font-16); line-height: 24px; font-weight: 600; }
+.viewerList i { position: relative; display: flex; }
+.viewerList li i > b { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--seed-color-bg-layer-default); }
+.viewerList li i > b > svg { color: #ff3040; }
+.viewerList i path { fill: currentColor; }
 .viewerList span { flex: 1; min-width: 0; }
 .viewerList li > small { font-weight: 400; }
 .notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; height: 100%; margin: 0; padding: 20px; text-align: center; font-size: var(--font-16); line-height: 24px; }
 .storyOver :is(button, a):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @media (min-width: 1100px) { .viewerSheet { margin: 96px 24px auto auto; width: 310px; } .viewerSheet::backdrop { opacity: 0; } }
+
+/* 보내기 판. 넓은 화면은 가운데 창, 휴대폰은 아래에서 올라온다 */
+.send { width: min(548px, 100vw - 40px); height: min(923px, 100dvh - 40px); margin: auto; overflow: hidden; border-radius: 24px; background: var(--seed-color-bg-layer-default); }
+.sendBox { display: grid; grid-template: 64px auto auto minmax(0, 1fr) auto / 80px minmax(0, 1fr); height: 100%; }
+.sendBox > * { grid-column: 1 / -1; }
+.sendBox h2 { grid-area: 1 / 1 / 2 / -1; margin: 18px auto auto; font-size: var(--font-16); line-height: 20px; font-weight: 700; }
+.sendBox .sendClose { grid-area: 1 / 1; margin: 6px 0 0 18px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.grip { display: none; }
+.sendFind { grid-row: 2; display: flex; align-items: center; height: 38px; margin: 0 16px; padding: 0 16px; border-radius: 6px; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral-subtle); }
+.sendFind input { flex: 1; min-width: 0; height: 100%; padding: 0 8px; border: 0; outline: 0; background: none; color: var(--seed-color-fg-neutral); font: inherit; font-size: var(--font-14); }
+.sendFind:focus-within { box-shadow: inset 0 0 0 1px var(--seed-color-fg-neutral-subtle); }
+.sendNote { grid-row: 3; margin: 0; padding: 10px 16px 0; font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-subtle); }
+.places { grid-row: 4; overflow-y: auto; overscroll-behavior: contain; padding: 20px 14px 0; }
+.places ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 0; margin: 0; padding: 0; list-style: none; }
+.places li > * { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 4px; border: 0; background: none; color: inherit; font-size: var(--font-12); line-height: 16px; }
+.places li > button { cursor: pointer; }
+.places li > button:disabled { opacity: .5; cursor: default; }
+.places small { margin-top: -8px; font-size: inherit; color: var(--seed-color-fg-neutral-subtle); }
+.places > p, .places > div { margin: 0; padding: 40px 16px; text-align: center; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
+.places p > a { display: flex; }
+.placeFace { position: relative; width: 74px; height: 74px; }
+.placeFace > .face { width: 100%; height: 100%; }
+.placeFace[data-pair] > .face { position: absolute; width: 56px; height: 56px; }
+.placeFace[data-pair] > .face:nth-child(2) { right: 2px; bottom: 2px; box-shadow: inset 0 0 0 1px var(--seed-color-stroke-neutral-weak), 0 0 0 2px var(--seed-color-bg-layer-default); }
+.placeFace > i { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--seed-color-bg-layer-default); border-radius: 50%; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.placeName { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.sendMore { grid-row: 5; display: flex; gap: 24px; min-height: 121px; padding: 16px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.sendMore button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 52px; padding: 0; border: 0; background: none; color: inherit; font-size: var(--font-12); line-height: 16px; white-space: nowrap; cursor: pointer; }
+.sendMore span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--seed-color-bg-neutral-weak); }
+.sendWrite { grid-row: 5; padding: 0 16px 16px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.sendWrite > div { max-height: 96px; margin-top: 12px; overflow-y: auto; font-size: var(--font-12); line-height: 16px; color: var(--warn); }
+.sendWrite p { margin: 2px 0 0; color: var(--seed-color-fg-neutral-muted); }
+.sendWrite input { display: block; width: 100%; height: 48px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: var(--font-14); }
+.sendWrite button { width: 100%; height: 44px; border: 0; border-radius: 8px; background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); font-size: var(--font-14); font-weight: 600; cursor: pointer; }
+.sendWrite button:disabled { opacity: .5; cursor: default; }
+.send :is(button, a):focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 
 /* 올리기. 고르기, 자르기(crop), 글쓰기(write)의 차례다. --c는 사진 칸의 한 변이다 */
 .uploadOver { margin: auto; }
@@ -456,6 +502,24 @@ p.viewers { font-weight: 400; cursor: default; }
   .foot { position: relative; inset: auto; margin: 13px 8px 0; }
   .quick { inset: auto -9px 56px; height: var(--photo); padding-bottom: 24px; border-radius: 4px; }
 
+  .send { width: 100vw; height: fit-content; margin: auto 0 0; border-radius: 24px 24px 0 0; animation: rise .25s ease-out; }
+  .sendBox { grid-template: 27px 44px auto minmax(0, 1fr) auto / minmax(0, 1fr) 65px; height: 61dvh; transition: height .2s ease-out; }
+  .sendBox[data-tall] { height: calc(100dvh - 59px); }
+  .grip { grid-row: 1; display: grid; place-items: center; touch-action: none; }
+  .grip::before { content: ""; width: 33px; height: 3px; border-radius: 2px; background: var(--seed-color-stroke-neutral-weak); }
+  .sendBox h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sendBox .sendClose { grid-area: 2 / 2; place-self: center; margin: 0; background: var(--fill); }
+  .sendClose > svg { width: 16px; }
+  .sendFind { grid-area: 2 / 1; height: 44px; margin: 0 0 0 14px; border-radius: 22px; background: var(--fill); }
+  .sendFind input { font-size: var(--font-16); }
+  .places { padding: 21px 14px 0; }
+  .places ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 0; }
+  .places li > * { gap: 10px; }
+  .sendMore { gap: 4px; min-height: 0; padding: 19px 11px 34px; }
+  .sendMore button { gap: 8px; width: 80px; }
+  .sendWrite { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .sendMore span { width: 66px; height: 66px; background: var(--fill); }
+
   .upload { --c: 100vw; grid-template: 44px auto 1fr / 100vw; align-content: start; min-height: 100%; overflow: visible; border-radius: 0; }
   .upload[data-step="pick"] { grid-template-rows: 44px 1fr; }
   .uploadOver .close { display: none; }
@@ -488,11 +552,11 @@ p.viewers { font-weight: 400; cursor: default; }
   .fields > .note { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 }
 /* iPhone은 글자가 16px보다 작은 칸을 누르면 화면을 키운다. 줄 높이는 그대로라 칸의 크기는 같다 */
-@media (pointer: coarse) { .say textarea, .reply > input, .fields .edit { font-size: var(--font-16); } }
+@media (pointer: coarse) { .sendFind input, .sendWrite input, .say textarea, .reply > input, .fields .edit { font-size: var(--font-16); } }
 @media (prefers-reduced-motion: reduce) {
   .photos ul { scroll-behavior: auto; }
   .burst { animation-timing-function: step-end; }
-  :is(.acts > *, .commentLike):global(.is-go) svg { animation: none; }
+  :is(.acts > *, .commentLike, .react > *):global(.is-go) svg, .send { animation: none; }
   /* 저절로 넘어가지 않고 직접 넘긴다 */
   .bars b, .ring[data-sending]::before { animation: none; }
 }

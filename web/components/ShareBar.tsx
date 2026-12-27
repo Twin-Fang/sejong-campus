@@ -22,11 +22,13 @@ function Bar() {
   const login = current === "/login", url = login ? getReturnPath() : `${current}?${search}`;
   const shared = sharedPath(url), path = shared ?? invitePath(url), phone = /android|iphone|ipad|ipod/i.test(agent);
   // 컴퓨터에는 열 앱이 없어 "공유하기"만 남는데, 로그인 화면과 초대 화면에는 그것도 없다
-  if (!path || (!phone && (login || !shared))) return null;
+  // 피드의 글은 글 아래의 종이비행기로 보낸다
+  const shares = !login && shared && !shared.startsWith("/community/feed/");
+  if (!path || (!phone && !shares)) return null;
 
   return (
     <div className={s.bar} data-login={login || undefined} data-over={path.startsWith("/map") || undefined}>
-      {login || !shared ? null : <button type="button" onClick={() => void share(location.origin + path, "지금은 공유하지 못했어요. 주소창의 주소를 복사해 주세요.")}>공유하기</button>}
+      {!shares ? null : <button type="button" onClick={() => void share(location.origin + path, "지금은 공유하지 못했어요. 주소창의 주소를 복사해 주세요.")}>공유하기</button>}
       {phone ? <button type="button" onClick={() => { if (!openInApp(path)) toast("메뉴에서 ‘외부 브라우저에서 열기’를 누르면 앱으로 갈 수 있어요."); }}>앱에서 열기</button> : null}
     </div>
   );
