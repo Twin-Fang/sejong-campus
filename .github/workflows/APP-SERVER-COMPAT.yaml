@@ -1,0 +1,39 @@
+# 스토어에 나간 앱이 배포할 서버에서도 되는지 릴리스 PR에서 확인한다.
+# 릴리스 PR은 열리면 바로 병합되므로 배포를 막지는 못하고 알리기만 한다. PR을 만들기 전에 scripts/check_app_compat.py를 먼저 돌린다
+name: APP-SERVER-COMPAT
+
+on:
+  push:
+    branches: ["*#1122*"]
+  pull_request:
+    branches: ["main"]
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check:
+    name: Check the store app against the server
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Compare
+        run: |
+          set +e
+          python3 scripts/check_app_compat.py > result.md 2>&1
+          code=$?
+          cat result.md | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+      - name: Comment on the pull request
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body-file result.md
