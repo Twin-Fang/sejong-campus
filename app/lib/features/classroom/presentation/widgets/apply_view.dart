@@ -8,6 +8,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../classroom_providers.dart';
@@ -34,6 +35,9 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
   final _organization = TextEditingController();
   final _professor = TextEditingController();
   final _phone = TextEditingController();
+
+  /// 지난 예약에서 가져온 단체, 지도교수, 전화번호.
+  String _filled = '';
 
   /// null이면 지난 예약을 읽는 중이다.
   bool? _editing;
@@ -67,11 +71,14 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
       _organization.text = last.form.organization;
       _professor.text = last.form.professor;
       _phone.text = last.form.phone;
+      _filled = _contact;
     }
     setState(
       () => _editing = _organization.text.isEmpty || _professor.text.isEmpty || !phonePattern.hasMatch(_phone.text),
     );
   }
+
+  String get _contact => [_organization, _professor, _phone].map((field) => field.text).join();
 
   bool get _ready => !_busy && _read && _editing != null && _purpose.text.trim().isNotEmpty;
 
@@ -131,8 +138,15 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (isSchoolDisconnected(_error)) return SchoolConnectView(onConnected: () => setState(() => _error = null));
+  Widget build(BuildContext context) => LeaveGuard(
+    // 신청이 됐는지 모를 때는 다시 적을 것이 없어 묻지 않는다
+    isChanged: () => _canRetry && (_purpose.text.trim().isNotEmpty || _contact != _filled),
+    child: isSchoolDisconnected(_error)
+        ? SchoolConnectView(onConnected: () => setState(() => _error = null))
+        : _form(context),
+  );
+
+  Widget _form(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final slot = widget.slot;
     return AuthLayout(

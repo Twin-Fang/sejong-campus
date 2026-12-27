@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
 import { Face } from "@/components/Face";
 import { Icon } from "@/components/Icon";
+import { useAskLeave } from "@/components/LeaveGuard";
 import m from "@/components/market/market.module.css";
 import t from "@/components/market/trade.module.css";
 import type { Gathering } from "@/lib/api";
@@ -22,10 +23,11 @@ export function ApplyForm({ item, busy, onBack, onSubmit }: { item: Gathering; b
   const me = useMe(), open = item.roles.filter((it) => it.count < it.capacity);
   const [roleId, setRole] = useState(open.length === 1 ? open[0].id : ""), [message, setMessage] = useKept("message", "");
   const role = open.find((it) => it.id === roleId), ready = (!item.roles.length || !!role) && (!item.approval || !!message.trim());
+  const { ask, dialog } = useAskLeave(!busy && !!message.trim(), "지원하지 않고 나갈까요?", "적은 한마디가 사라져요.");
   const verb = item.approval ? "지원하기" : "참여하기";
   return (
     <form className={`${t.detail} ${s.apply}`} onSubmit={(e) => { e.preventDefault(); if (ready && !busy) onSubmit({ ...(role && { roleId: role.id }), ...(item.approval && { message: message.trim() }) }); }}>
-      <button type="button" className={`${c.back} hit`} onClick={onBack}><Icon name="arrow" />{item.title}</button>
+      <button type="button" className={`${c.back} hit`} onClick={() => ask(onBack)}><Icon name="arrow" />{item.title}</button>
       {item.roles.length ? (
         <>
           <h1>어떤 역할을 해볼래요?</h1>
@@ -45,6 +47,7 @@ export function ApplyForm({ item, busy, onBack, onSubmit }: { item: Gathering; b
         </>
       ) : null}
       <div className={t.dock}><div><Button type="submit" variant="main" disabled={!ready || busy}>{role ? `${role.name} 역할로 ${verb}` : item.roles.length ? "역할을 골라 주세요" : verb}</Button></div></div>
+      {dialog}
     </form>
   );
 }

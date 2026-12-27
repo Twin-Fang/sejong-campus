@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
@@ -68,6 +69,7 @@ function Receiver({ onSave }: { onSave: (body: { name: string; phone: string; ad
   }
   return (
     <div className={s.sec}>
+      <LeaveGuard now={[name, phone, address]} from={["", "", ""]} />
       <h2>어디로 보낼까요?</h2>
       <p className={s.sub}>경품을 보내는 데만 쓰고, 보낸 뒤 바로 지워요.</p>
       <form className={`${s.form} ${s.sec}`} onSubmit={(e) => void submit(e)}>

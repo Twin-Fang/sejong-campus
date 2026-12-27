@@ -9,7 +9,7 @@ import w from "@/app/(app)/clubs/clubs.module.css";
 import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import m from "@/components/market/market.module.css";
-import { useAskLeave } from "@/components/meet/useAskLeave";
+import { useAskLeave } from "@/components/LeaveGuard";
 import { StepBar } from "@/components/StepBar";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
