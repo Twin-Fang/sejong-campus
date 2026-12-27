@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.club.infrastructure.repository;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.twinfang.sejongcampus.club.core.ClubGrade;
 import com.twinfang.sejongcampus.club.core.ClubJoinClosedBy;
 import com.twinfang.sejongcampus.member.core.Avatar;
@@ -37,6 +38,12 @@ public class ClubMemberRepository {
   }
 
   public record ManagedClub(UUID clubId, String name, ClubGrade grade) {
+
+    /** 0.70.0 앱은 grade를 모르고 role을 꼭 읽는다. 앱의 최소 버전을 0.72.0으로 올린 뒤 지운다 */
+    @JsonProperty
+    public String role() {
+      return grade.getLabel();
+    }
   }
 
   /** 관리자가 보는 부원 */
