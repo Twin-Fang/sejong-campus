@@ -73,7 +73,8 @@
   section.classList.add('graph');
   document.querySelector('.all').hidden = true;
   // 스크롤 한 칸 단위: 펼친 목록 → 브레인으로 모임 → 전체 → 기능 하나씩 → 끝
-  const HOLD = .8, MORPH = 3.2, FOLD = 1.2, units = HOLD + MORPH + tour.length + 2 + FOLD;
+  // STEP은 기능 하나에 머무는 스크롤 칸 수다. 그동안 스크롤한 만큼 폰 화면이 움직인다
+  const HOLD = .8, MORPH = 3.2, FOLD = 1.2, STEP = 2.2, TOUR = HOLD + MORPH + 1, units = TOUR + tour.length * STEP + 1 + FOLD;
   section.style.height = `calc(${units * 62}svh + 100svh)`;
 
   const ctx = canvas.getContext('2d');
@@ -107,17 +108,24 @@
     return unit((top - r.top) / (r.height - orbit.offsetHeight)) * units;
   };
   // 0 펼친 목록, 1 전체 브레인, 2부터 기능 하나씩, 마지막은 끝
-  const stepAt = u => u < HOLD + MORPH ? 0 : Math.min(tour.length + 2, 1 + Math.floor(u - HOLD - MORPH));
+  const stepAt = u => u < HOLD + MORPH ? 0 : u < TOUR ? 1 : Math.min(tour.length + 2, 2 + Math.floor((u - TOUR) / STEP));
+  // 통째로 받아 두어야 되감기와 건너뛰기가 끊기지 않는다(범위 요청이 안 되는 서버에서도)
+  const load = x => {
+    if (!x || x.loaded) return;
+    x.loaded = true;
+    const video = x.fig.querySelector('video');
+    fetch(video.getAttribute('src')).then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(blob => {
+      video.preload = 'auto';
+      video.src = URL.createObjectURL(blob);
+      // iOS는 한 번 재생해야 멈춘 영상의 장면을 그린다
+      video.play().then(() => video.pause()).catch(() => {});
+    }).catch(() => { x.loaded = false; });
+  };
   const show = step => {
     current = step;
     const s = screens[step - 2];
-    screens.forEach(x => {
-      const video = x.fig.querySelector('video');
-      if (x === s) { video.currentTime = 0; video.play().catch(() => {}); }
-      else video.pause();
-    });
-    const next = screens[step - 1];
-    if (next) next.fig.querySelector('video').preload = 'auto';
+    [s, screens[step - 1], screens[step - 3]].forEach(load);
+    if (s) s.at = null;
     cap.classList.remove('cappop');
     void cap.offsetWidth;
     cap.classList.add('cappop');
@@ -262,6 +270,15 @@
     });
 
     ctx.globalAlpha = 1;
+    // 스크롤한 만큼 화면이 넘어간다. 올리면 거꾸로 돌아간다
+    if (s) {
+      const video = s.fig.querySelector('video');
+      if (video.readyState) {
+        const p = unit(((u - TOUR) / STEP - (step - 2) - .08) / .84), to = p * (video.duration - .05);
+        s.at = s.at === null ? to : s.at + (to - s.at) * (1 - Math.pow(.001, dt));
+        if (!video.seeking && Math.abs(video.currentTime - s.at) > 1 / 30) video.currentTime = s.at;
+      }
+    }
     // 접힐 때는 선과 신호도 함께 옅어진다
     canvas.style.opacity = 1 - fold;
     // 화면은 점에서 자라 나오고, 다음으로 넘어가면 점으로 돌아간다
@@ -288,7 +305,6 @@
     if (e.isIntersecting && !raf) raf = requestAnimationFrame(frame);
     if (!e.isIntersecting && raf) {
       cancelAnimationFrame(raf); raf = 0; current = -1;
-      screens.forEach(x => x.fig.querySelector('video').pause());
     }
   }).observe(section);
 })();
