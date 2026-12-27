@@ -8,6 +8,8 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatStoryResponse
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository.Receiver;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReactionRepository;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReactionRepository.Summary;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -20,12 +22,13 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** 메시지가 가리키는 다른 메시지, 스토리, 피드의 글. 보는 사람이 볼 수 있는 것만 채우고 나머지는 비운다 */
+/** 메시지가 가리키는 다른 메시지, 스토리, 피드의 글과 메시지의 공감. 보는 사람이 볼 수 있는 것만 채우고 나머지는 비운다 */
 @Component
 @RequiredArgsConstructor
 class ChatReferences {
 
   private final ChatMessageRepository messageRepository;
+  private final ChatReactionRepository reactionRepository;
   private final ChatFiles chatFiles;
   private final ChatStorySource storySource;
   private final ChatShareSource shareSource;
@@ -38,15 +41,28 @@ class ChatReferences {
             .collect(Collectors.toMap(ChatMessageResponse::id, ChatReplyResponse::of));
     Map<UUID, ChatStoryResponse> stories = storyIds.isEmpty() ? Map.of() : storySource.findVisible(storyIds, viewerId);
     Map<UUID, ChatShareResponse> shares = findShares(messages, viewerId);
-    return messages.stream().map(message -> message.withReferences(
+    Map<UUID, Summary> reactions = reactionRepository.findByMessages(viewerId, messages.stream().map(ChatMessageResponse::id).toList());
+    return messages.stream().map(message -> withReactions(message.withReferences(
         message.reply() == null ? null : replies.getOrDefault(message.reply().id(), ChatReplyResponse.UNAVAILABLE),
         message.story() == null ? null : message.story().id() == null ? ChatStoryResponse.UNAVAILABLE
             : stories.getOrDefault(message.story().id(), ChatStoryResponse.UNAVAILABLE),
-        message.shared() == null ? null : shares.getOrDefault(message.shared().id(), ChatShareResponse.ofId(message.shared().type(), null)))).toList();
+        message.shared() == null ? null : shares.getOrDefault(message.shared().id(), ChatShareResponse.ofId(message.shared().type(), null))),
+        reactions.get(message.id()))).toList();
   }
 
   /** 같은 메시지를 받을 사람마다 채운다. 방에 사람이 많아도 사람마다 따로 묻지 않는다 */
   Map<UUID, ChatMessageResponse> fillFor(Collection<UUID> receiverIds, ChatMessageResponse message) {
+    Map<UUID, Summary> reactions = reactionRepository.findByViewers(message.id(), receiverIds);
+    return fillReferencesFor(receiverIds, message).entrySet().stream()
+        .collect(Collectors.toMap(Map.Entry::getKey, entry -> withReactions(entry.getValue(), reactions.get(entry.getKey()))));
+  }
+
+  private ChatMessageResponse withReactions(ChatMessageResponse message, Summary reactions) {
+    Summary summary = reactions == null ? Summary.EMPTY : reactions;
+    return message.withReactions(summary.counts(), summary.mine());
+  }
+
+  private Map<UUID, ChatMessageResponse> fillReferencesFor(Collection<UUID> receiverIds, ChatMessageResponse message) {
     if (message.shared() != null) {
       return fillShareFor(receiverIds, message);
     }

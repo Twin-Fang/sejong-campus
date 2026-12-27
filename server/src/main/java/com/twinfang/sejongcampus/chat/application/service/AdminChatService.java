@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessagesResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessagesResponse.Message;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatReactionResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomDetailResponse.Participant;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomResponse;
@@ -11,6 +12,7 @@ import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatShareRes
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminMemberChatResponse;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.AdminChatRepository;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatReactionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.emoticon.application.dto.response.SentEmoticonResponse;
@@ -34,6 +36,7 @@ public class AdminChatService {
   private static final int MESSAGE_LIMIT = 50;
 
   private final AdminChatRepository chatRepository;
+  private final ChatReactionRepository reactionRepository;
   private final AdminActionRepository adminActionRepository;
   private final ChatFiles chatFiles;
   private final ChatReferences chatReferences;
@@ -64,10 +67,12 @@ public class AdminChatService {
     Map<UUID, List<FileResponse>> files = chatFiles.find(messages.stream().map(Message::id).toList());
     Map<UUID, SentEmoticonResponse> emoticons = chatFiles.findEmoticons(messages.stream().map(Message::emoticon), true);
     Map<UUID, AdminChatShareResponse> shares = chatReferences.findSharesForAdmin(messages.stream().map(Message::shared));
+    Map<UUID, List<AdminChatReactionResponse>> reactions = reactionRepository.findForAdmin(messages.stream().map(Message::id).toList());
     return new AdminChatMessagesResponse(
         messages.stream().map(message -> message.with(files.getOrDefault(message.id(), List.of()),
             message.emoticon() == null ? null : emoticons.get(message.emoticon().id()),
-            message.shared() == null ? null : shares.getOrDefault(message.shared().id(), message.shared()))).toList(),
+            message.shared() == null ? null : shares.getOrDefault(message.shared().id(), message.shared()),
+            reactions.getOrDefault(message.id(), List.of()))).toList(),
         found.size() > MESSAGE_LIMIT);
   }
 

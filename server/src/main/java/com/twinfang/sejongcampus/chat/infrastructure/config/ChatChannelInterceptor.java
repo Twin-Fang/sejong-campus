@@ -44,7 +44,8 @@ class ChatChannelInterceptor implements ChannelInterceptor {
 
   private void requireOwnChannel(Message<?> message, StompHeaderAccessor accessor) {
     UUID memberId = accessor.getUser() == null ? null : UUID.fromString(accessor.getUser().getName());
-    if (memberId == null || !Set.of(ChatChannel.of(memberId), ChatChannel.ofReads(memberId)).contains(String.valueOf(accessor.getDestination()))) {
+    if (memberId == null || !Set.of(ChatChannel.of(memberId), ChatChannel.ofReads(memberId), ChatChannel.ofReactions(memberId))
+        .contains(String.valueOf(accessor.getDestination()))) {
       throw new MessageDeliveryException(message, "자기 채널만 구독할 수 있습니다");
     }
   }
