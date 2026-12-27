@@ -2165,8 +2165,8 @@ export const getAdminMemberChats = (memberId: string, page: number) => request<P
 // 모든 장터 글(#758). 숨긴 글과 학생이 지운 글도 온다
 /** 숨긴 글은 마감됐어도 HIDDEN이고, 지운 글은 늘 DELETED다 */
 export type AdminMarketState = "OPEN" | "CLOSED" | "HIDDEN" | "DELETED";
-/** memberId, studentId, name, major는 글쓴이고 item.author는 학생에게 보이는 이름이다. openReportCount는 처리 전인 신고의 수다 */
-export type AdminMarketItem = { item: MarketItem & { commentCount: number }; hidden: boolean; memberId: string; studentId: string; name: string; major: string | null; reportCount: number; openReportCount: number; deletedAt: string | null };
+/** memberId, studentId, name, major는 글쓴이고 item.author는 학생에게 보이는 이름이다. openReportCount는 처리 전인 신고의 수다. chatCount는 학생이 한 번이라도 말한 방만 센다 */
+export type AdminMarketItem = { item: MarketItem & { commentCount: number; likeCount: number; chatCount: number }; hidden: boolean; memberId: string; studentId: string; name: string; major: string | null; reportCount: number; openReportCount: number; deletedAt: string | null };
 export type AdminMarketDetail = {
   post: AdminMarketItem; content: string; images: (Attachment & { url: string })[]; rooms: AdminChatRoom[];
   participants: { memberId: string; studentId: string; name: string; major: string | null; selected: boolean; joinedAt: string }[];
