@@ -120,8 +120,8 @@ enum AppFeature {
   /// 새로 메뉴에 올린 기능. 메뉴를 한 번 보기 전까지 표시가 붙는다.
   final bool isNew;
 
-  // 그림 파일의 이름은 값의 이름과 같다. 하단 탭에 있는 것은 그 그림을 함께 쓴다
-  String get icon => 'assets/icons/$name.svg';
+  // 그림 파일의 이름은 값의 이름과 같다. 웹의 public/icons/menu와 같은 그림이다
+  String get icon => 'assets/icons/menu/$name.svg';
 }
 
 const menuGroups = {

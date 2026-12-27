@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
@@ -61,7 +62,7 @@ class _Shortcut extends ConsumerWidget {
           child: Column(
             spacing: AppSpace.s8,
             children: [
-              AppSvg(feature.icon, height: 28),
+              AppSvg(feature.icon, height: AppSize.menuIcon),
               Text(
                 keepWords(feature.label),
                 textAlign: TextAlign.center,

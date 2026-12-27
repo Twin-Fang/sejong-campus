@@ -280,7 +280,7 @@ double _deviceButtons(BuildContext context) {
 }
 
 /// 고르면 채운 그림(`_on`)으로 바꾸는 칸. 여기에 없는 그림은 색만 바뀐다.
-const _filled = {'home', 'timetable', 'community', 'person', 'feed', 'boards', 'chat', 'clubs', 'market'};
+const _filled = {'home', 'community', 'feed', 'boards', 'chat', 'clubs', 'market'};
 
 String _asset(String icon, bool isOn) {
   final name = icon.split('/').last.split('.').first;
