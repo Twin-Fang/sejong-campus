@@ -305,13 +305,18 @@ export const adjustCredit = (memberId: string, amount: number, reason: string) =
 export type ReviewedCourse = { courseNumber: string; courseName: string; instructor: string; averageRating: number; reviewCount: number };
 export type Workload = "LOW" | "MEDIUM" | "HIGH";
 export type ExamStyle = "NONE" | "ONCE" | "TWICE" | "MORE";
+export type Teamwork = "NONE" | "MEDIUM" | "HIGH";
+export type Grading = "GENEROUS" | "MEDIUM" | "STRICT";
+export type Attendance = "NONE" | "ROLL_CALL" | "ASSIGNED_SEAT" | "ELECTRONIC" | "MIXED";
+/** 고르지 않아도 되는 항목. 고르지 않았으면 null이다. */
+export type ReviewDetails = { teamwork: Teamwork | null; grading: Grading | null; attendance: Attendance | null; term: Term | null };
 export type CourseReviewInput = { courseNumber: string; instructor: string; rating: number; workload: Workload; exam: ExamStyle; content: string };
 export type CourseReview = CourseReviewInput & { id: string; courseName: string; likeCount: number; liked: boolean; mine: boolean; hidden: boolean; createdAt: string };
 /** 학교에서 수강 내역을 아직 받지 않았으면 received가 false다. */
 export type WritableCourses = { received: boolean; courses: { courseNumber: string; name: string; termName: string; reviewed: boolean }[] };
 /** 이유를 글로 적는 신고 하나 */
 export type ReasonReport = { reason: string; createdAt: string; reporter: Reporter | null };
-export type ReportedReview = { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null; deletedAt: string | null };
+export type ReportedReview = ReviewDetails & { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null; deletedAt: string | null };
 export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
 export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
   request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
@@ -928,11 +933,12 @@ export type SaleStatus = "ON_SALE" | "RESERVED" | "SOLD";
  * price는 가격, 1명이 낼 돈, 사례금이다. deadline은 공동구매의 마감, 심부름을 끝낼 시각이다.
  * participantCount는 인원(capacity)이 있는 종류면 글쓴이까지 센 수, 심부름이면 지원한 학생 수다.
  * closed는 거래를 마쳤거나 인원이 찼거나 시간이 지났거나 심부름을 맡겼다는 뜻이다. joined와 selected는 내가 참여했는지, 심부름을 맡았는지다.
+ * liked는 내가 관심을 눌렀는지, chatCount는 학생이 한 번이라도 말한 채팅방의 수다. 관심은 커뮤니티 글의 좋아요(setLike)로 누른다.
  */
 export type MarketItem = {
   id: string; type: MarketType; category: ItemCategory | null; title: string; course: string; price: number; condition: BookCondition; brandNew: boolean; place: string;
   linkUrl: string | null; capacity: number | null; participantCount: number; deadline: string | null; status: SaleStatus; closed: boolean; joined: boolean; selected: boolean;
-  author: string; createdAt: string; imageUrl: string | null;
+  author: string; createdAt: string; imageUrl: string | null; likeCount: number; liked: boolean; chatCount: number;
 };
 /** 참여하거나 지원한 학생. 글쓴이에게만 온다 */
 export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar: AvatarCode };
@@ -946,8 +952,14 @@ export const getMarketItems = ({ types, category, query = "", onSaleOnly = true 
   request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ type: types.join(","), ...(category && { category }), query, onSaleOnly: String(onSaleOnly), page: String(page), size: String(size) })}`);
 export const getSimilarMarketItems = ({ types, category, query = "", onSaleOnly = true }: MarketFilter) =>
   request<MarketItem[]>("GET", `${MARKET}/similar?${new URLSearchParams({ type: types.join(","), ...(category && { category }), query, onSaleOnly: String(onSaleOnly) })}`);
-/** 내가 올린 글(mine)과 참여한 글(joined) */
-export const getMyMarketItems = (kind: "mine" | "joined") => request<PageOf<MarketItem>>("GET", `${MARKET}/${kind}?size=100`);
+/** 내가 올린 글(mine), 참여한 글(joined), 관심을 누른 글(liked). 진행 중과 끝난 글로 나누고 수를 적어야 해서 모두 받는다 */
+export async function getMyMarketItems(kind: "mine" | "joined" | "liked"): Promise<MarketItem[]> {
+  const size = 100, read = (page: number) => request<PageOf<MarketItem>>("GET", `${MARKET}/${kind}?page=${page}&size=${size}`);
+  const first = await read(0), rest = await Promise.all(Array.from({ length: Math.ceil(first.page.totalElements / size) - 1 }, (_, i) => read(i + 1)));
+  return [first, ...rest].flatMap((it) => it.content);
+}
+/** 이 글과 비슷한 글. 최대 6개다 */
+export const getItemsLike = (id: string) => request<MarketItem[]>("GET", `${MARKET}/${encodeURIComponent(id)}/similar`);
 export const getMarketItem = (id: string) => request<MarketDetail>("GET", `${MARKET}/${encodeURIComponent(id)}`);
 export const createMarketItem = (body: MarketInput) => request<{ id: string }>("POST", MARKET, body);
 export const putMarketItem = (id: string, body: MarketInput) => request("PUT", `${MARKET}/${id}`, body);
@@ -2165,7 +2177,7 @@ export const getAdminMemberChats = (memberId: string, page: number) => request<P
 // 모든 장터 글(#758). 숨긴 글과 학생이 지운 글도 온다
 /** 숨긴 글은 마감됐어도 HIDDEN이고, 지운 글은 늘 DELETED다 */
 export type AdminMarketState = "OPEN" | "CLOSED" | "HIDDEN" | "DELETED";
-/** memberId, studentId, name, major는 글쓴이고 item.author는 학생에게 보이는 이름이다. openReportCount는 처리 전인 신고의 수다 */
+/** memberId, studentId, name, major는 글쓴이고 item.author는 학생에게 보이는 이름이다. openReportCount는 처리 전인 신고의 수다. chatCount는 학생이 한 번이라도 말한 방만 센다 */
 export type AdminMarketItem = { item: MarketItem & { commentCount: number }; hidden: boolean; memberId: string; studentId: string; name: string; major: string | null; reportCount: number; openReportCount: number; deletedAt: string | null };
 export type AdminMarketDetail = {
   post: AdminMarketItem; content: string; images: (Attachment & { url: string })[]; rooms: AdminChatRoom[];

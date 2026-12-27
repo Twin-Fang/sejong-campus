@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.timetable.infrastructure.client.LectureReader;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,17 @@ public class TakenCourseService {
           .forEach(entry -> taken.putIfAbsent(entry.getKey(), entry.getValue()));
     }
     return taken;
+  }
+
+  // 이번 학기와 수강 내역이 있는 학기. 최근 학기부터 준다
+  public List<Term> findTerms(UUID memberId) {
+    AcademicResponse.Result result = academicService.getAcademic(memberId).result();
+    if (result == null) {
+      return List.of();
+    }
+    TreeSet<Term> terms = new TreeSet<>(result.semesters().stream().map(AcademicResponse.Semester::term).toList());
+    terms.add(result.currentTerm());
+    return List.copyOf(terms.descendingSet());
   }
 
   public Taken require(UUID memberId, String courseNumber) {

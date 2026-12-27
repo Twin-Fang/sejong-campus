@@ -36,14 +36,15 @@ export default function MarketPage() {
       <PagedList key={`${type} ${state} ${prohibitedOnly} ${query}`} load={load} unit="개" empty={query || type || state || prohibitedOnly ? "조건에 맞는 글이 없어요. 다른 조건으로 찾아보세요" : "학생이 장터에 글을 올리면 여기에 보여요"}>
         {(rows) => (
           <div className={s.scroll}>
-            <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
-              <Table.Thead><Table.Tr>{["글", "종류", "상태", "글쓴이", "신고", "올린 때"].map((x) => <Table.Th key={x}>{x}</Table.Th>)}</Table.Tr></Table.Thead>
+            <Table className={s.table} verticalSpacing="sm" horizontalSpacing="sm" withTableBorder>
+              <Table.Thead><Table.Tr>{["글", "종류", "상태", "글쓴이", "관심", "채팅", "신고", "올린 때"].map((x) => <Table.Th key={x}>{x}</Table.Th>)}</Table.Tr></Table.Thead>
               <Table.Tbody>
                 {rows.map(({ item, hidden, memberId, studentId, name, reportCount, openReportCount, deletedAt }) => (
                   <Table.Tr key={item.id}>
                     <Table.Td className={s.text}><Link href={`/admin/market/${item.id}`}>{item.title}</Link></Table.Td><Table.Td>{typeOf(item.type).label}</Table.Td>
                     <Table.Td>{deletedAt ? <Deleted at={deletedAt} /> : hidden ? <Badge color="crimson">숨긴 글</Badge> : stateOf(item).label}</Table.Td>
                     <Table.Td><Link href={`/admin/members/${memberId}`}>{studentId} {name}</Link></Table.Td>
+                    <Table.Td>{item.likeCount}명</Table.Td><Table.Td>{item.chatCount}개</Table.Td>
                     <Table.Td>{reportCount ? `${reportCount}건` : "–"} {openReportCount ? <Badge color="orange">처리 전 {openReportCount}</Badge> : null}</Table.Td>
                     <Table.Td>{fullTime(item.createdAt)}</Table.Td>
                   </Table.Tr>

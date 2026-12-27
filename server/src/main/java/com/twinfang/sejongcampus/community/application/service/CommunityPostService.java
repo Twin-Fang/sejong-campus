@@ -66,6 +66,11 @@ public class CommunityPostService {
   }
 
   @Transactional(readOnly = true)
+  public Page<PostSummaryResponse> getScraps(UUID memberId, int page, int size) {
+    return postRepository.findScraps(memberId, PageRequest.of(page, size));
+  }
+
+  @Transactional(readOnly = true)
   public List<PostSummaryResponse> getPopular(BoardSpace space, UUID excludeId, UUID memberId) {
     return postRepository.findPopular(space, excludeId, memberId, POPULAR_COUNT);
   }
@@ -136,6 +141,17 @@ public class CommunityPostService {
 
   public void unlike(UUID postId, UUID memberId) {
     postRepository.unlike(postId, memberId);
+  }
+
+  public void scrap(UUID postId, UUID memberId) {
+    requirePost(postId, memberId);
+    if (!postRepository.scrap(postId, memberId)) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "커뮤니티 글만 스크랩할 수 있어요.");
+    }
+  }
+
+  public void unscrap(UUID postId, UUID memberId) {
+    postRepository.unscrap(postId, memberId);
   }
 
   private void requireGeneralBoard(UUID boardId) {
