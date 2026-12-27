@@ -22,6 +22,18 @@ export const Price = ({ item, badge }: { item: MarketItem; badge?: boolean }) =>
   <span className={n.price}>{badge ? <StateBadge item={item} /> : null}{item.type === "USED_GOODS" ? priceText(item.price) : <><small>{PRICE_NOTE[item.type]}</small>{won(item.price)}</>}</span>
 );
 
+/** 대화한 채팅방과 관심의 수. 0인 것은 숨기고, 모인 사람(people)이 있으면 앞에 적는다 */
+export function Counts({ item: { chatCount, likeCount }, people }: { item: MarketItem; people?: string | null }) {
+  if (!people && !chatCount && !likeCount) return null;
+  return (
+    <span className={n.counts}>
+      {people ? <span><Icon name="people" size={16} />{people}</span> : null}
+      {chatCount ? <span role="img" aria-label={`채팅 ${chatCount}개`}><Icon name="chat" size={17} />{chatCount}</span> : null}
+      {likeCount ? <span role="img" aria-label={`관심 ${likeCount}개`}><Icon name="heart" size={18} />{likeCount}</span> : null}
+    </span>
+  );
+}
+
 /** 목록의 한 줄. 심부름은 사진이 없어 글만 넓게 쓰고, 종류가 섞인 목록(mixed)이면 종류 이름도 적는다 */
 function ItemRow({ item, mixed }: { item: MarketItem; mixed?: boolean }) {
   const { type, title, place, deadline, closed, participantCount } = item, used = type === "USED_GOODS", errand = type === "ERRAND";
@@ -33,7 +45,7 @@ function ItemRow({ item, mixed }: { item: MarketItem; mixed?: boolean }) {
         <span className={n.name}>{title}</span>
         <span className={n.sub}>{mixed ? <span>{typeOf(type).label}</span> : null}<span className={n.place}>{place}</span><span data-hot={!closed && deadline !== null && isToday(deadline) ? "" : undefined}>{used ? ago(item.createdAt) : untilLabel(deadline!)}</span></span>
         <Price item={item} badge />
-        {used || !people ? null : <span className={n.people}><Icon name="people" size={16} />{people}</span>}
+        <Counts item={item} people={used ? null : people} />
       </span>
     </Link>
   );

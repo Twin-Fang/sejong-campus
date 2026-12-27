@@ -11,9 +11,11 @@ import { Dialog } from "@/components/Dialog";
 import { Face } from "@/components/Face";
 import { Icon } from "@/components/Icon";
 import { Gallery } from "@/components/market/Gallery";
+import { Heart } from "@/components/market/Heart";
 import { PRICE_NOTE, StateBadge } from "@/components/market/ItemRow";
 import { Bar } from "@/components/market/Items";
 import { Applicants, Joined } from "@/components/market/People";
+import { SimilarItems } from "@/components/market/SimilarItems";
 import n from "@/components/market/item.module.css";
 import s from "@/components/market/trade.module.css";
 import { FactsSkeleton, Skeleton, Waiting } from "@/components/Skeleton";
@@ -74,7 +76,7 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
   /** 아래에 붙는 단추와 글 끝의 안내 */
   function dock(): { note?: string; acts: ReactNode } | null {
     if (mine) {
-      if (type === "USED_GOODS") return null;
+      if (type === "USED_GOODS") return item.chatCount ? { acts: <Link href={MARKET_CHAT} className={ui.btn}>대화 중인 채팅 {item.chatCount}</Link> } : null;
       if (sold) return past ? null : { acts: side(errand ? "다시 찾기" : "다시 모집하기", () => void change("ON_SALE", "다시 받고 있어요")) };
       if (errand) {
         if (picked && picked !== chosen) return { note: "맡기면 1:1 채팅이 열려요. 다른 학생에게는 모집을 마쳤다고 보여요.", acts: main(`${nameOf(picked.name)} 님에게 맡기기`, () => void run(() => selectParticipant(id, picked.id), `${nameOf(picked.name)} 님에게 맡겼어요`)) };
@@ -97,6 +99,7 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
   }
   const bottom = dock(), hot = !closed && deadline !== null && isToday(deadline);
   const note = errand && !mine && !joined && !closed ? "글쓴이가 나를 고르면 1:1 채팅이 열려요. 사례금은 일을 마친 뒤 직접 받아요." : bottom?.note;
+  const counts = [item.chatCount ? `채팅 ${item.chatCount}` : "", item.likeCount ? `관심 ${item.likeCount}` : ""].filter(Boolean).join(" · ");
   const facts: [string, ReactNode][] = [
     ...(item.course ? [["과목", item.course]] as [string, ReactNode][] : []),
     ...(deadline ? [[errand ? "언제까지" : "마감", <span key="until" data-hot={hot ? "" : undefined}>{whenLabel(deadline)}까지</span>]] as [string, ReactNode][] : []),
@@ -105,7 +108,7 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
     ...(errand && !mine ? [["지원", item.participantCount ? `${item.participantCount}명이 해보겠다고 했어요` : "첫 번째로 지원해 보세요"]] as [string, ReactNode][] : []),
   ];
   return (
-    <Frame label={kind.label} photos={images.length ? <Gallery title={item.title} images={images} /> : null}
+    <Frame label={kind.label} photos={images.length ? <Gallery title={item.title} images={images} /> : null} after={<SimilarItems of={item} />}
       menu={<ContentMenu target={{ kind: "posts", id }} mine={mine} anonymous={false} icon={<span className={n.dots}><Icon name="more" /></span>} onEdit={() => router.push(`/market/${id}/edit`)} onGone={() => router.replace("/market")} onDelete={() => deleteMarketItem(id)}
         deleteDesc={type === "USED_GOODS" ? "되돌릴 수 없어요." : "참여한 기록도 함께 지워요. 되돌릴 수 없어요."} />}>
       <div className={n.author}><Face code={detail.authorAvatar} size={43} /><span><b>{name}</b>{from ? <small>{from}</small> : null}</span></div>
@@ -117,11 +120,12 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
       </p>
       {type === "GROUP_BUY" ? <div className={s.progress}><p><b>{gathered(item)}이 모였어요</b><span>{closed ? state.label : `${left}명 더 모이면 주문해요`}</span></p><Bar item={item} /></div> : null}
       <p className={n.content}>{content}</p>
+      {counts ? <p className={n.tally}>{counts}</p> : null}
       <dl className={s.facts}>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {mine && errand ? <Applicants participants={participants} picked={picked?.id} onPick={setChoice} locked={busy || sold} /> : null}
       {mine && type === "GROUP_BUY" && participants.length ? <Joined participants={participants} /> : null}
       {note ? <p className={n.note}>{note}</p> : null}
-      {bottom ? <div className={n.dock}>{bottom.acts}</div> : null}
+      {bottom ? <div className={n.dock}>{mine ? null : <Heart item={item} size={30} onChange={(next) => setDetail((now) => now && { ...now, item: { ...now.item, ...next } })} />}{bottom.acts}</div> : null}
       {picking ? (
         <Sheet title="거래 상태를 골라 주세요" onClose={() => setPicking(false)}>
           {STATUSES.map((it) => <button key={it.value} type="button" aria-pressed={it.value === status} onClick={() => { setPicking(false); if (it.value !== status) void change(it.value, `거래 상태를 바꿨어요: ${it.label}`); }}>{it.label}{it.value === status ? <Icon name="check" size={20} /> : null}</button>)}
@@ -135,8 +139,8 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
   );
 }
 
-/** 머리줄과 사진, 글의 자리. 휴대폰에서는 머리줄이 사진 위에 비쳐 있다가 사진을 지나면 흰 바탕이 된다. */
-function Frame({ label, menu, photos, children }: { label?: string; menu?: ReactNode; photos?: ReactNode; children: ReactNode }) {
+/** 머리줄과 사진, 글의 자리. after는 글 아래에 넓게 놓인다. 휴대폰에서는 머리줄이 사진 위에 비쳐 있다가 사진을 지나면 흰 바탕이 된다. */
+function Frame({ label, menu, photos, after, children }: { label?: string; menu?: ReactNode; photos?: ReactNode; after?: ReactNode; children: ReactNode }) {
   const goBack = useGoBack("/market"), top = useRef<HTMLDivElement>(null), [over, setOver] = useState(true), has = !!photos;
   useEffect(() => {
     if (!has) return;
@@ -152,6 +156,7 @@ function Frame({ label, menu, photos, children }: { label?: string; menu?: React
         {has ? <div ref={top}>{photos}</div> : null}
         <div className={n.info}>{children}</div>
       </article>
+      {after}
     </div>
   );
 }

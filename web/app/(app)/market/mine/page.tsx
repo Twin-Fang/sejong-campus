@@ -8,7 +8,8 @@ import c from "@/components/community/community.module.css";
 import { Sheet } from "@/components/community/Sheet";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
-import { Price } from "@/components/market/ItemRow";
+import { Heart, type Liked } from "@/components/market/Heart";
+import { Counts, Price } from "@/components/market/ItemRow";
 import { Thumb } from "@/components/market/Items";
 import n from "@/components/market/item.module.css";
 import s from "@/components/market/trade.module.css";
@@ -20,12 +21,13 @@ import { ago, attempt, reasonOf } from "@/lib/community";
 import { gathered, isPast, seatsLeft, stateOf, STATUSES, typeOf, untilLabel } from "@/lib/market";
 import { toast } from "@/lib/toast";
 
-type Tab = "going" | "done" | "joined";
-const TABS: { value: Tab; label: string }[] = [{ value: "going", label: "진행 중" }, { value: "done", label: "끝난 글" }, { value: "joined", label: "참여한 글" }];
+type Tab = "going" | "done" | "joined" | "liked";
+const TABS: { value: Tab; label: string }[] = [{ value: "going", label: "진행 중" }, { value: "done", label: "끝난 글" }, { value: "joined", label: "참여한 글" }, { value: "liked", label: "관심" }];
 const EMPTY: Record<Tab, { title: string; desc: string }> = {
   going: { title: "안 쓰는 물건부터 올려 보세요", desc: "올린 글과 지원한 학생을 여기에서 모아 봐요." },
   done: { title: "아직 끝난 글이 없어요", desc: "거래를 마치거나 마감된 글이 여기에 모여요." },
   joined: { title: "같이 사고 부탁도 들어줘 보세요", desc: "참여하거나 지원한 글을 여기에서 모아 봐요." },
+  liked: { title: "마음에 드는 글에 하트를 눌러 보세요", desc: "관심을 누른 글을 여기에서 모아 봐요." },
 };
 const isDone = (item: MarketItem) => item.status === "SOLD" || (item.type !== "GROUP_BUY" && isPast(item.deadline));
 
@@ -52,22 +54,22 @@ function changesOf(item: MarketItem): { to: SaleStatus; label: string }[] {
   return isPast(item.deadline) ? [] : [{ to: "ON_SALE", label: errand ? "다시 찾기" : "다시 모집하기" }];
 }
 
-/** 글 하나의 카드. 맨 위에 지금 상태를, 할 일이 있으면 아래에 단추(action)를 둔다 */
-function Card({ item, line, hot, onMenu, action }: { item: MarketItem; line: string; hot?: boolean; onMenu?: () => void; action?: ReactNode }) {
+/** 글 하나의 카드. 맨 위에 지금 상태(line)를, 할 일이 있으면 아래에 단추(action)를 둔다. 관심을 누른 글(onLike)은 하트를 두고 상태를 금액 앞의 띠로 보인다 */
+function Card({ item, line, hot, onMenu, onLike, action }: { item: MarketItem; line?: string; hot?: boolean; onMenu?: () => void; onLike?: (next: Liked) => void; action?: ReactNode }) {
   return (
     <li className={n.card} data-done={isDone(item) ? "" : undefined}>
-      <header><p>{typeOf(item.type).label} · <span data-hot={hot ? "" : undefined}>{line}</span></p>{onMenu ? <button type="button" aria-label={`${item.title} 더 보기`} aria-haspopup="dialog" onClick={onMenu}><Icon name="more" size={20} /></button> : null}</header>
+      <header><p>{typeOf(item.type).label}{line ? <> · <span data-hot={hot ? "" : undefined}>{line}</span></> : null}</p>{onLike ? <Heart item={item} size={26} onChange={onLike} /> : null}{onMenu ? <button type="button" aria-label={`${item.title} 더 보기`} aria-haspopup="dialog" onClick={onMenu}><Icon name="more" size={20} /></button> : null}</header>
       <Link href={`/market/${item.id}`}>
         <span className={n.photo}><Thumb item={item} /></span>
-        <span className={n.text}><span className={n.name}>{item.title}</span><span className={n.sub}><span className={n.place}>{item.place}</span><span>{item.deadline ? untilLabel(item.deadline) : ago(item.createdAt)}</span></span><Price item={item} /></span>
+        <span className={n.text}><span className={n.name}>{item.title}</span><span className={n.sub}><span className={n.place}>{item.place}</span><span>{item.deadline ? untilLabel(item.deadline) : ago(item.createdAt)}</span></span><span className={n.foot}><Price item={item} badge={!!onLike} /><Counts item={item} /></span></span>
       </Link>
       {action}
     </li>
   );
 }
 
-type Lists = { mine: MarketItem[]; joined: MarketItem[] };
-const load = (): Promise<Lists> => Promise.all([getMyMarketItems("mine"), getMyMarketItems("joined")]).then(([mine, joined]) => ({ mine: mine.content, joined: joined.content }));
+type Lists = { mine: MarketItem[]; joined: MarketItem[]; liked: MarketItem[] };
+const load = (): Promise<Lists> => Promise.all([getMyMarketItems("mine"), getMyMarketItems("joined"), getMyMarketItems("liked")]).then(([mine, joined, liked]) => ({ mine, joined, liked }));
 
 function Mine() {
   const router = useRouter(), asked = useSearchParams().get("tab"), tab = TABS.find((it) => it.value === asked)?.value ?? "going";
@@ -91,9 +93,18 @@ function Mine() {
   const items: Record<Tab, MarketItem[]> = {
     going: [...going.filter(taskOf), ...going.filter((it) => !taskOf(it))], done: lists?.mine.filter(isDone) ?? [],
     joined: [...joined.filter((it) => !isDone(it)), ...joined.filter(isDone)],
+    liked: lists?.liked ?? [],
   };
+  const countOf = (it: Tab) => (it === "liked" ? items.liked.filter((item) => item.liked) : items[it]).length;
+  // 잘못 뺀 것을 다시 누를 수 있게, 뺀 글은 다른 칩으로 갈 때까지 남겨 둔다
+  const like = (id: string, next: Liked) => setLists((now) => now && { ...now, liked: now.liked.map((it) => (it.id === id ? { ...it, ...next } : it)) });
+  function open(next: Tab) {
+    setLists((now) => now && { ...now, liked: now.liked.filter((it) => it.liked) });
+    router.replace(next === "going" ? "/market/mine" : `/market/mine?tab=${next}`, { scroll: false });
+  }
   function card(item: MarketItem) {
     if (tab === "joined") return <Card key={item.id} item={item} {...nextOf(item)} />;
+    if (tab === "liked") return <Card key={item.id} item={item} line={item.type === "GROUP_BUY" && !item.closed ? gathered(item) : undefined} onLike={(next) => like(item.id, next)} />;
     const task = tab === "going" ? taskOf(item) : null;
     return (
       <Card key={item.id} item={item} line={task?.line ?? (item.type === "GROUP_BUY" && !item.closed ? gathered(item) : stateOf(item).label)} hot={!!task} onMenu={() => setMenu(item)}
@@ -104,14 +115,14 @@ function Mine() {
     <div className={n.mine}>
       <h1>내 거래</h1>
       <div className={n.kinds} role="group" aria-label="내 거래 고르기">
-        {TABS.map((it) => <button key={it.value} type="button" aria-pressed={it.value === tab} onClick={() => router.replace(it.value === "going" ? "/market/mine" : `/market/mine?tab=${it.value}`, { scroll: false })}>{it.label}{lists ? ` ${items[it.value].length}` : ""}</button>)}
+        {TABS.map((it) => <button key={it.value} type="button" aria-pressed={it.value === tab} onClick={() => open(it.value)}>{it.label}{lists ? ` ${countOf(it.value)}` : ""}</button>)}
       </div>
       {error ? <SectionFailed className={c.none} message={`내 거래를 불러오지 못했어요. ${error}`} /> : !lists ? <CardsSkeleton /> : items[tab].length ? <ul className={n.cards}>{items[tab].map(card)}</ul> : (
         <div className={s.blank}>
           <Icon name="bag" size={40} />
           <h2>{EMPTY[tab].title}</h2>
           <p>{EMPTY[tab].desc}</p>
-          {tab === "going" ? <Link href="/market/write" className={ui.btn}>글 올리기</Link> : tab === "joined" ? <Link href="/market" className={ui.btn}>새로 올라온 글 보기</Link> : null}
+          {tab === "going" ? <Link href="/market/write" className={ui.btn}>글 올리기</Link> : tab === "joined" || tab === "liked" ? <Link href="/market" className={ui.btn}>새로 올라온 글 보기</Link> : null}
         </div>
       )}
       {menu ? (
