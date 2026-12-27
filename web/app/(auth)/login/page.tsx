@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
+import { ShareBar } from "@/components/ShareBar";
 import { TextField } from "@/components/TextField";
 import { ApiError, login } from "@/lib/api";
 import { getReturnPath } from "@/lib/returnPath";
@@ -82,6 +83,7 @@ export default function LoginPage() {
         <p className={`${s.sub} ${s.terms}`}>
           로그인하면 <a href={TERMS_URL} target="_blank" rel="noreferrer">이용약관</a>과 <a href={PRIVACY_URL} target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하게 돼요.
         </p>
+        <ShareBar />
       </form>
     </AuthPanel>
   );
