@@ -10,7 +10,5 @@ export const isToday = (iso: string) => daysFromToday(iso) === 0;
 const NAMES: Record<number, string | undefined> = { [-1]: "어제", 0: "오늘", 1: "내일" };
 /** "어제", "오늘", "내일", "12월 28일" */
 export const dayLabel = (iso: string) => NAMES[daysFromToday(iso)] ?? md(seoulTime(iso));
-/** "12월 25일 금요일" */
-export const fullDay = (iso: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "long" }).format(new Date(iso));
 /** "오늘 09:30", "12월 23일 18:00" */
 export const whenLabel = (iso: string) => `${dayLabel(iso)} ${clock(iso)}`;

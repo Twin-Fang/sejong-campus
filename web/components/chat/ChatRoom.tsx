@@ -6,15 +6,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Sheet } from "@/components/community/Sheet";
 import { Picker, Preview } from "@/components/emoticon/Picker";
 import { Picture, Sent } from "@/components/emoticon/Sent";
-import { Face } from "@/components/Face";
 import { GameCard } from "@/components/game/GameCard";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
-import { ApiError, type ChatMessage, type ChatParticipant, type ChatReply, type ChatRoom as Room, type Emoticon } from "@/lib/api";
+import { ApiError, type ChatMessage, type ChatParticipant, type ChatPin, type ChatReply, type ChatRoom as Room, type Emoticon } from "@/lib/api";
 import { ACCEPT_DOCUMENTS, MAX_BYTES, sizeLabel } from "@/lib/attachments";
-import { noteOf, replyOf, shortName } from "@/lib/chat";
+import { chatDay, chatTime, noteOf, previewOf, replyOf, shortName } from "@/lib/chat";
 import { reasonOf } from "@/lib/community";
 import { addRecent } from "@/lib/emoticon";
 import { GAMES } from "@/lib/game";
@@ -23,7 +22,8 @@ import { useMe } from "@/lib/me";
 import { MEETS } from "@/lib/meet";
 import { toastError } from "@/lib/toast";
 import type { ChatRoomState, Outgoing } from "@/lib/useChatRoom";
-import { clock, fullDay, seoulTime } from "@/lib/when";
+import { seoulTime } from "@/lib/when";
+import { ChatFace, RoomFace } from "./ChatFace";
 import { Documents, Photos } from "./Files";
 import { Quote, StoryReply } from "./Quote";
 import { MessageMenu } from "./MessageMenu";
@@ -38,11 +38,11 @@ export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; 
   const { detail, error } = chat, [picked, setPicked] = useKept<ChatReply | null>("reply", null);
   if (error instanceof ApiError && (error.status === 404 || error.status === 400)) return <section className={s.room}><Missing title="채팅방을 찾지 못했어요" /></section>;
   if (error && !detail) return <section className={s.room}><LoadFailed title="채팅을 불러오지 못했어요" desc={reasonOf(error)} /></section>;
-  if (!detail) return <section className={s.room} aria-busy="true"><Waiting><div className={s.top}><h2><Skeleton w="9em" /></h2></div><div className={s.log}>{THREE.map((i) => <p key={i} className={s.line}><Skeleton w="50%" h="42px" radius="16" /></p>)}</div></Waiting></section>;
+  if (!detail) return <section className={s.room} aria-busy="true"><Waiting><div className={s.top}><div className={s.title}><h2><Skeleton w="9em" /></h2></div></div><div className={s.log}>{THREE.map((i) => <p key={i} className={s.line}><Skeleton w="50%" h="31px" /></p>)}</div></Waiting></section>;
   const { room, participants, pin } = detail, { peer } = room;
   const other = peer === null ? undefined : participants.find((it) => it.id !== room.myParticipantId);
   const closed = room.closed ? "세종캠퍼스에서 닫은 채팅방이에요. 지난 대화는 볼 수 있어요." : peer === null ? "" : !other ? "상대가 채팅방에서 나갔어요. 지난 대화는 볼 수 있어요." : other.blocked ? "내가 차단한 학생이에요. 내 정보에서 차단을 풀면 다시 대화할 수 있어요." : "";
-  const profile = !other?.blocked && room.peerMemberId ? `/members/${room.peerMemberId}` : null, face = <Face code={room.peerAvatar} size={36} />;
+  const profile = !other?.blocked && room.peerMemberId ? `/members/${room.peerMemberId}` : null, face = <RoomFace room={room} size={40} />;
   // 답장을 적는 동안 숨기거나 차단한 메시지면 답장을 그만둔다
   const reply = picked && chat.messages.some((it) => it.id === picked.id && it.type === "MESSAGE") ? picked : null;
   const name = peer?.slice(peer.lastIndexOf(" ") + 1), about = peer?.slice(0, -(name?.length ?? 0)).trim();
@@ -50,26 +50,27 @@ export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; 
     <section className={s.room} aria-label={peer ?? room.title}>
       <div className={s.top}>
         <Link href={home} className={s.back} aria-label="채팅 목록으로"><Icon name="left" /></Link>
-        {peer === null ? null : profile ? <Link href={profile} className={s.face} aria-label={`${name} 님 프로필 보기`}>{face}</Link> : <span className={s.face}>{face}</span>}
-        {peer === null ? <h2>{room.title}<small>{!top && room.label ? `${room.label} · ` : ""}{room.memberCount}명이 함께 있어요</small></h2>
-          : <h2><span className={s.wide}>{peer}</span><span className={s.narrow}>{about ? `${name} 님` : peer}{about ? <small>{about}</small> : null}</span></h2>}
+        {profile ? <Link href={profile} className={s.face} aria-label={`${name} 님 프로필 보기`}>{face}</Link> : <span className={s.face}>{face}</span>}
+        <div className={s.title} data-group={peer === null ? "" : undefined}>
+          <h2>{peer === null ? room.title : about ? name : peer}</h2>
+          {peer === null ? <p><Icon name="person" size={14} /><span>{room.memberCount}<span className={s.hidden}>명</span></span>{!top && room.label ? <small>{room.label}</small> : null}</p> : about ? <p>{about}</p> : null}
+        </div>
         <RoomMenu chat={chat} detail={detail} home={home} leaveDesc={leaveDesc} />
       </div>
       {top}
-      {pin ? <Pinned key={pin.message.id} pin={pin} room={room} /> : null}
-      <Log chat={chat} room={room} pinned={pin?.message.id} participants={participants} profile={profile} onReply={closed ? undefined : (message) => setPicked(replyOf(message))} />
+      <Log chat={chat} room={room} pin={pin} participants={participants} profile={profile} onReply={closed ? undefined : (message) => setPicked(replyOf(message))} />
       {closed ? <p className={s.closed}>{closed}</p> : <Write room={room} reply={reply} onCancel={() => setPicked(null)} onSend={(content, files, documents, emoticon) => { chat.send(content, files, documents, reply, emoticon); setPicked(null); }} />}
     </section>
   );
 }
 
-function Log({ chat, room, pinned, participants, profile, onReply }: { /** 1:1 방에서 상대의 프로필 주소 */ profile: string | null; /** 더 보낼 수 없는 방이면 없다 */ onReply?: (message: ChatMessage) => void; chat: ChatRoomState; room: Room; /** 공지로 고정한 메시지 */ pinned?: string; participants: ChatParticipant[] }) {
+function Log({ chat, room, pin, participants, profile, onReply }: { /** 1:1 방에서 상대의 프로필 주소 */ profile: string | null; /** 더 보낼 수 없는 방이면 없다 */ onReply?: (message: ChatMessage) => void; chat: ChatRoomState; room: Room; /** 고정한 공지. 대화 위에 떠 있다 */ pin: ChatPin | null; participants: ChatParticipant[] }) {
   const badges = new Map(participants.map((it) => [it.id, it.badge]));
   /** 아직 읽지 않은 사람 수. 보낸 사람과, 지금 보고 있는 나는 뺀다 */
   const unreadOf = ({ seq, senderId }: ChatMessage) => participants.filter((it) => it.lastReadSeq < seq && it.id !== senderId && it.id !== room.myParticipantId).length;
   const { messages, outgoing, hasOlder, loadOlder, loadUntil } = chat;
   const box = useRef<HTMLDivElement>(null), atEnd = useRef(true), before = useRef<{ first?: string; last?: string; sent: number; height: number }>({ sent: 0, height: 0 });
-  const [unseen, setUnseen] = useState(false), [picked, setPicked] = useState<ChatMessage | null>(null);
+  const [unseen, setUnseen] = useState<ChatMessage | null>(null), [away, setAway] = useState(false), [picked, setPicked] = useState<ChatMessage | null>(null);
   const first = messages[0]?.id, last = messages.at(-1)?.id, sent = outgoing.length;
   const toEnd = () => { const el = box.current; if (el) el.scrollTop = el.scrollHeight; };
   // 위에 이전 메시지가 붙으면 늘어난 만큼 내려 보던 자리를 지킨다. 맨 아래를 보고 있거나 내가 보냈으면 맨 아래로 간다
@@ -79,7 +80,8 @@ function Log({ chat, room, pinned, participants, profile, onReply }: { /** 1:1 �
     if (atEnd.current || sent > was.sent) toEnd();
     else {
       if (first !== was.first) el.scrollTop += el.scrollHeight - was.height;
-      if (last !== was.last) setUnseen(true);
+      const newest = messages.at(-1);
+      if (last !== was.last && newest?.type === "MESSAGE") setUnseen(newest);
     }
     before.current = { first, last, sent, height: el.scrollHeight };
   }, [first, last, sent, messages]);
@@ -110,17 +112,20 @@ function Log({ chat, room, pinned, participants, profile, onReply }: { /** 1:1 �
   function scrolled() {
     const el = box.current!;
     atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_PX;
-    if (atEnd.current) setUnseen(false);
+    setAway(!atEnd.current);
+    if (atEnd.current) setUnseen(null);
     if (el.scrollTop < OLDER_PX && hasOlder) void loadOlder();
   }
   return (
     <div className={s.body}>
+      {pin ? <Pinned key={pin.message.id} pin={pin} room={room} /> : null}
       <div ref={box} className={s.log} role="log" aria-label="대화" tabIndex={0} onScroll={scrolled}>
         {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={setPicked} onReply={onReply} onGo={setTarget} profile={profile} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />)}
         {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} room={room} onGo={setTarget} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
-      {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>새 메시지 보기<Icon name="down" size={18} /></button> : null}
-      {picked ? <MessageMenu message={picked} mine={picked.senderId === room.myParticipantId} closed={room.closed} pinned={picked.id === pinned} onReply={onReply && (() => onReply(picked))} onClose={() => setPicked(null)} /> : null}
+      {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>{unseen.official ? <Logo size={24} /> : <ChatFace code={unseen.avatar} size={24} />}<span className={s.hidden}>새 메시지 보기</span><strong>{unseen.sender && shortName(room.kind, unseen.sender)}</strong><span>{previewOf(unseen)}</span><Icon name="down" size={18} /></button>
+        : away ? <button type="button" className={s.toEnd} aria-label="맨 아래로" onClick={toEnd}><Icon name="down" size={22} /></button> : null}
+      {picked ? <MessageMenu message={picked} mine={picked.senderId === room.myParticipantId} closed={room.closed} pinned={picked.id === pin?.message.id} onReply={onReply && (() => onReply(picked))} onClose={() => setPicked(null)} /> : null}
     </div>
   );
 }
@@ -128,11 +133,11 @@ function Log({ chat, room, pinned, participants, profile, onReply }: { /** 1:1 �
 const minute = (message: ChatMessage) => seoulTime(message.createdAt);
 /** 메시지 안의 약속 초대 링크만 누를 수 있게 한다 */
 const withMeetLinks = (text: string) => text.split(new RegExp(`(${location.origin}${MEETS}/join\\?code=[\\w-]+)`)).map((part, i) => (i % 2 ? <Link key={i} href={part.slice(location.origin.length)}>{part}</Link> : part));
-/** 한 사람이 이어서 한 말인지 */
-const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a).slice(0, 10) === minute(b).slice(0, 10);
+/** 한 사람이 같은 분에 이어서 한 말인지. 분이 바뀌면 얼굴과 이름이 다시 나온다 */
+const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a) === minute(b);
 
 function Line({ message, before, after, room, badge, unread, profile, onPick, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; onPick: (message: ChatMessage) => void }) {
-  const { type, avatar, createdAt, reply, story, emoticon, game } = message, me = message.senderId === room.myParticipantId, group = room.peer === null, sender = message.sender && shortName(room.kind, message.sender);
+  const { type, avatar, createdAt, reply, story, emoticon, game } = message, me = message.senderId === room.myParticipantId, sender = message.sender && shortName(room.kind, message.sender);
   // 손가락으로는 길게 누르고, 마우스와 키보드로는 옆의 버튼을 누른다
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false);
   const stop = () => clearTimeout(pressing.current);
@@ -140,10 +145,10 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
   // 손을 뗄 때의 누름이 방금 뜬 창의 바깥을 눌러 닫지 않게 한다
   const release = (e: React.TouchEvent) => { if (pressed.current) e.preventDefault(); };
   useEffect(() => () => clearTimeout(pressing.current), []);
-  const day = !before || minute(before).slice(0, 10) !== minute(message).slice(0, 10) ? <p className={s.day}>{fullDay(createdAt)}</p> : null;
+  const day = !before || minute(before).slice(0, 10) !== minute(message).slice(0, 10) ? <p className={s.day}><Icon name="calendar" size={13} />{chatDay(createdAt)}</p> : null;
   if (type !== "MESSAGE") return <>{day}<p className={s.note}>{noteOf(room.kind, message)}</p></>;
-  const starts = !joined(before, message), timed = !joined(message, after) || minute(message) !== minute(after!);
-  const face = message.official ? <Logo /> : <Face code={avatar} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
+  const starts = !joined(before, message), timed = !joined(message, after);
+  const face = message.official ? <Logo /> : <ChatFace code={avatar} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
   // 미니게임은 카드로 보인다. text에는 같은 내용이 글로 있다
   const text = game ? "" : message.text;
   const files = game ? <GameCard game={game} /> : emoticon ? <Sent emoticon={emoticon} /> : <><Photos message={message} /><Documents message={message} /></>;
@@ -153,10 +158,10 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
       <div className={s.line} data-id={message.id} tabIndex={-1} data-mine={me ? "" : undefined} data-starts={starts ? "" : undefined}>
         {me ? null : <span className={s.who}>{!starts ? null : profile ? <Link href={profile} className={s.face} aria-label={`${sender} 님 프로필 보기`}>{face}</Link> : face}</span>}
         <div onPointerDown={press} onPointerUp={stop} onPointerCancel={stop} onPointerMove={stop} onTouchEnd={release}>
-          {me ? <span className={s.hidden}>내가 보낸 메시지</span> : group && starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
+          {me ? <span className={s.hidden}>내가 보낸 메시지</span> : starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
           {story ? <StoryReply story={story} /> : null}
           {text ? files : quote ? <div className={s.words}><div className={s.bubble}>{quote}</div></div> : null}
-          <div className={s.words}>{text ? <div className={s.bubble}>{quote}<p>{withMeetLinks(text)}</p></div> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{clock(createdAt)}</time> : null}</span> : null}{onReply ? <button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={18} /></button> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></div>
+          <div className={s.words}>{text ? <div className={s.bubble} data-tail={starts && !message.files.length && !message.documents.length ? "" : undefined}>{quote}<p>{withMeetLinks(text)}</p></div> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{chatTime(createdAt)}</time> : null}</span> : null}<span className={s.picks}>{onReply ? <button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={18} /></button> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" onClick={() => onPick(message)}><Icon name="more" size={18} /></button></span></div>
         </div>
       </div>
     </>
@@ -170,9 +175,9 @@ function Sending({ message: { content, photos, documents, reply, emoticon, faile
       <div>
         {quote && !content ? <div className={s.words}><div className={s.bubble}>{quote}</div></div> : null}
         {emoticon ? <Picture emoticon={emoticon} /> : null}
-        {photos.length ? <div className={s.photos}>{photos.map((it) => <span key={it.url}><img src={it.url} alt="" /></span>)}</div> : null}
+        {photos.length ? <div className={s.photos} data-count={photos.length}>{photos.map((it) => <span key={it.url}><img src={it.url} alt="" /></span>)}</div> : null}
         {documents.length ? <ul className={s.documents}>{documents.map((it) => <li key={it.name}><span><Icon name="paper" /><span><strong>{it.name}</strong><small>{sizeLabel(it.size)}</small></span></span></li>)}</ul> : null}
-        {content ? <div className={s.words}><div className={s.bubble}>{quote}<p>{content}</p></div></div> : null}
+        {content ? <div className={s.words}><div className={s.bubble} data-tail="">{quote}<p>{content}</p></div></div> : null}
         {failed ? <p className={s.failed} role="alert"><Icon name="alert" size={16} />보내지 못했어요<button type="button" onClick={onResend}>다시 보내기</button><button type="button" onClick={onDiscard}>지우기</button></p> : <span className={s.hidden}>보내고 있어요</span>}
       </div>
     </div>
