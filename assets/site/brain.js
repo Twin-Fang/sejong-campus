@@ -17,7 +17,7 @@
     items: [...g.querySelectorAll('li')].map(li => ({
       name: li.querySelector('b').textContent,
       about: li.querySelector('span').textContent,
-      icon: li.querySelector('svg').outerHTML,
+      icon: li.querySelector('.ic').outerHTML,
     })),
   }));
   const clips = new Map([...section.querySelectorAll('figure')].map(f => [f.dataset.node, f]));
@@ -205,7 +205,6 @@
       }
       n.el.style.opacity = mix(mix(1, .45 + .55 * unit(near), b), final, g);
       n.icon.style.boxShadow = glow > .02 ? `0 0 0 ${glow * 5}px rgb(195 0 47/.25),0 0 ${glow * 26}px ${glow * 6}px rgb(195 0 47/.55)` : '';
-      n.icon.style.color = glow > .45 ? '#c3002f' : '';
       // 선이 닿기 전에는 꺼져 있다가, 닿는 순간 켜진다
       n.lit = unit((spark - .22 - n.order * .45) / .26);
       const dim = morph > .55 && n.lit < 1;
