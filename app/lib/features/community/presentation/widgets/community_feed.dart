@@ -131,10 +131,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
                   ),
               ],
             ),
-            SliverPadding(
-              padding: _side,
-              sliver: _posts(topics, writable: writable),
-            ),
+            _posts(topics, writable: writable),
             // 글쓰기 버튼이 마지막 글을 가리지 않게 비운다
             SliverToBoxAdapter(child: SizedBox(height: writeButtonSpace + MediaQuery.paddingOf(context).bottom)),
           ],
@@ -173,17 +170,17 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       return SliverList.list(children: const [_Loading(), _Loading(), _Loading()]);
     }
     if (found == null) {
-      return SliverList.list(
-        children: [
-          const SizedBox(height: AppSpace.s32),
-          SectionFailed('글을 불러오지 못했어요. ${errorMessageOf(async.error!)}', onRetry: _refresh),
-        ],
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s32, AppSpace.s20, 0),
+          child: SectionFailed('글을 불러오지 못했어요. ${errorMessageOf(async.error!)}', onRetry: _refresh),
+        ),
       );
     }
     if (found.items.isEmpty && close.isEmpty) {
       return SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpace.s40),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s40),
           child: Text(switch (_query) {
             '' => writable ? '첫 글을 써 보세요.' : '글이 올라오면 여기에 모여요.',
             _ => '맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요.',
@@ -195,6 +192,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
       post: post,
       showBoard: _boardId == null,
       boardLabel: topics.where((board) => board.id == post.boardId).firstOrNull?.topic,
+      side: AppSpace.s20,
     );
     return SliverMainAxisGroup(
       slivers: [
@@ -207,7 +205,10 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
         if (close.isNotEmpty)
           SliverList.list(
             children: [
-              SimilarTitle(count: close.length, alone: found.items.isEmpty),
+              Padding(
+                padding: _side,
+                child: SimilarTitle(count: close.length, alone: found.items.isEmpty),
+              ),
               for (final post in close) rowOf(post),
             ],
           ),
@@ -221,11 +222,11 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: AppSpace.s20),
+    padding: EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s20),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSpace.s10,
-      children: [Skeleton(width: 200, height: 22), Skeleton(), Skeleton(width: 140)],
+      spacing: AppSpace.s14,
+      children: [Skeleton(width: 200), Skeleton(), Skeleton(width: 140)],
     ),
   );
 }

@@ -22,6 +22,7 @@ class BackScaffold extends StatefulWidget {
     this.onBack,
     this.actions,
     this.overPicture = false,
+    this.closes = false,
   });
 
   final Widget body;
@@ -39,6 +40,9 @@ class BackScaffold extends StatefulWidget {
 
   /// 내용이 화면을 가득 채우는 그림이라 머리줄이 그 위에 떠 있다. 안전 영역은 내용이 챙긴다.
   final bool overPicture;
+
+  /// 글쓰기처럼 덮어서 여는 화면이라 뒤로 가기를 닫기(X) 모양으로 그린다.
+  final bool closes;
 
   @override
   State<BackScaffold> createState() => BackScaffoldState();
@@ -84,7 +88,7 @@ class BackScaffoldState extends State<BackScaffold> {
             backgroundColor: overPicture ? Colors.transparent : null,
             // 투명한 머리줄은 어두운 바탕으로 보고 흰 아이콘을 그려, 어두운 아이콘으로 정해 준다
             systemOverlayStyle: overPicture ? systemBarStyle : null,
-            leading: AppBackButton(onPressed: _back),
+            leading: AppBackButton(onPressed: _back, closes: widget.closes),
             titleSpacing: 0,
             title: title == null
                 ? null

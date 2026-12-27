@@ -4,23 +4,23 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/appear.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../lab_post/presentation/widgets/lab_facts.dart';
-import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../community_providers.dart';
 import '../../domain/entities/comment.dart';
 import '../../domain/entities/moderation.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
+import '../community_text.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/attachments.dart';
 import '../widgets/author_name.dart';
@@ -28,9 +28,11 @@ import '../widgets/comment_composer.dart';
 import '../widgets/comment_row.dart';
 import '../widgets/community_gate.dart';
 import '../widgets/content_menu.dart';
-import '../widgets/like_button.dart';
+import '../widgets/like_scope.dart';
 import '../widgets/next_posts.dart';
 import '../widgets/pending_view.dart';
+import '../widgets/post_row.dart' show chatPath;
+import '../widgets/writer_face.dart';
 
 /// 글 상세. 글과 댓글은 위에서 스크롤하고 댓글 칸은 화면 아래에 붙어 있다.
 class PostPage extends StatelessWidget {
@@ -42,10 +44,9 @@ class PostPage extends StatelessWidget {
   final bool justPosted;
 
   @override
-  Widget build(BuildContext context) => BackScaffold(
-    body: CommunityGate(
-      builder: (me) => _Thread(id: id, me: me, justPosted: justPosted),
-    ),
+  Widget build(BuildContext context) => CommunityGate(
+    frame: (body) => BackScaffold(body: body),
+    builder: (me) => _Thread(id: id, me: me, justPosted: justPosted),
   );
 }
 
@@ -146,14 +147,35 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
     if (thread == null) {
       // 주소가 글 번호 모양이 아니면 400, 지웠거나 볼 수 없는 글이면 404다
       if (async.error case AppException(statusCode: 404 || 400) when !async.isLoading) {
-        return MessageView(
-          message: '글을 찾지 못했어요\n지웠거나 볼 수 없는 글이에요.',
-          actionLabel: '커뮤니티로 가기',
-          onAction: () => context.go('/community'),
+        return BackScaffold(
+          body: MessageView(
+            message: '글을 찾지 못했어요\n지웠거나 볼 수 없는 글이에요.',
+            actionLabel: '커뮤니티로 가기',
+            onAction: () => context.go('/community'),
+          ),
         );
       }
-      return PendingView(async: async, failed: '글을 불러오지 못했어요', onRetry: () => ref.invalidate(provider));
+      return BackScaffold(
+        body: PendingView(async: async, failed: '글을 불러오지 못했어요', onRetry: () => ref.invalidate(provider)),
+      );
     }
+    final post = thread.post;
+    return BackScaffold(
+      title: post.boardName,
+      actions: [
+        ContentMenu(
+          target: (kind: TargetKind.post, id: post.id),
+          mine: post.mine,
+          anonymous: post.authorDisplay == AuthorDisplay.anonymous,
+          onEdit: () => _edit(post),
+          onGone: _leave,
+        ),
+      ],
+      body: _body(thread),
+    );
+  }
+
+  Widget _body(PostThread thread) {
     return Column(
       children: [
         Expanded(
@@ -168,7 +190,8 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _article(thread.post),
-                      const SectionGap(),
+                      _actions(thread),
+                      const Divider(),
                       _comments(thread.comments),
                       NextPosts((id: widget.id, boardId: thread.post.boardId, justPosted: widget.justPosted)),
                     ],
@@ -207,68 +230,84 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
     }
   }
 
-  Widget _article(Post post) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    final target = (kind: TargetKind.post, id: post.id);
-    final meta = textTheme.bodyMedium?.copyWith(fontSize: AppFont.s15);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _article(Post post) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpace.s8,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: AppSpace.s2),
+              child: WriterFace(size: 36),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpace.s4,
+                children: [
+                  AuthorName(post.author, profileId: post.authorProfileId, style: CommunityText.name),
+                  Text(ago(post.createdAt), style: CommunityText.meta),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.s8),
+        Semantics(header: true, child: Text(keepWords(post.title), style: CommunityText.postTitle)),
+        const SizedBox(height: AppSpace.s8),
+        if (post.boardId == labBoardId) ...[LabFacts(postId: post.id), const SizedBox(height: AppSpace.s20)],
+        Text(keepWords(post.content), style: CommunityText.body),
+        if (post.files.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.s20),
+          Attachments(postId: post.id, files: post.files),
+        ],
+      ],
+    ),
+  );
+
+  /// 본문 아래의 줄. 단추를 더하면 폭을 똑같이 나눈다.
+  Widget _actions(PostThread thread) {
+    final PostThread(:post, :comments) = thread;
+    final count = comments.fold(0, (sum, comment) => sum + (comment.deleted ? 0 : 1) + comment.replies.length);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.colors.strokeWeak)),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  post.boardName,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontSize: AppFont.s15,
-                    fontWeight: AppFont.bold,
-                    color: colors.fgBrand,
-                  ),
+          Expanded(
+            child: LikeScope(
+              target: (kind: TargetKind.post, id: post.id),
+              mine: post.mine,
+              liked: post.liked,
+              count: post.likeCount,
+              builder: (_, likes) => Semantics(
+                toggled: likes.on,
+                child: _ActionButton(
+                  path: heartPath,
+                  label: likeLabel(likes.total),
+                  active: likes.on,
+                  onPressed: likes.toggle,
                 ),
               ),
-              ContentMenu(
-                target: target,
-                mine: post.mine,
-                anonymous: post.authorDisplay == AuthorDisplay.anonymous,
-                onEdit: () => _edit(post),
-                onGone: _leave,
-              ),
-            ],
+            ),
           ),
-          Semantics(
-            header: true,
-            child: Text(keepWords(post.title), style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22)),
+          Expanded(
+            child: _ActionButton(
+              path: chatPath,
+              label: count == 0 ? '댓글' : '댓글 $count',
+              onPressed: _focus.requestFocus,
+            ),
           ),
-          const SizedBox(height: AppSpace.s8),
-          Wrap(
-            children: [
-              AuthorName(post.author, profileId: post.authorProfileId, style: meta),
-              Text(' · ${ago(post.createdAt)}', style: meta),
-            ],
-          ),
-          const SizedBox(height: AppSpace.s20),
-          if (post.boardId == labBoardId) ...[LabFacts(postId: post.id), const SizedBox(height: AppSpace.s20)],
-          Text(
-            keepWords(post.content),
-            style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s16, height: 1.65, fontWeight: AppFont.regular),
-          ),
-          if (post.files.isNotEmpty) ...[
-            const SizedBox(height: AppSpace.s20),
-            Attachments(postId: post.id, files: post.files),
-          ],
-          const SizedBox(height: AppSpace.s20),
-          LikeButton(target: target, mine: post.mine, liked: post.liked, count: post.likeCount),
         ],
       ),
     );
   }
 
   Widget _comments(List<Comment> comments) {
-    final textTheme = Theme.of(context).textTheme;
-    final count = comments.fold(0, (sum, comment) => sum + (comment.deleted ? 0 : 1) + comment.replies.length);
     Widget row(Comment comment, {bool isReply = false}) => CommentRow(
       key: ValueKey(comment.id),
       comment: comment,
@@ -278,20 +317,53 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
       onGone: _afterGone,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s20, AppSpace.s20, AppSpace.s24),
+      padding: const EdgeInsets.only(bottom: AppSpace.s24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text('댓글 $count', style: textTheme.titleLarge)),
           if (comments.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpace.s32),
-              child: Text('첫 댓글을 남겨 보세요.', style: textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16)),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s32),
+              child: Text('첫 댓글을 남겨 보세요.', style: CommunityText.preview),
             ),
           for (final comment in comments) ...[
             row(comment),
             for (final reply in comment.replies) row(reply, isReply: true),
+            if (comment.replies.isNotEmpty) const SizedBox(height: AppSpace.s8),
+            const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({required this.path, required this.label, required this.onPressed, this.active = false});
+
+  final String path;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? context.colors.fgBrand : context.colors.fgSubtle;
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        disabledForegroundColor: color,
+        minimumSize: const Size(0, 52),
+        shape: const RoundedRectangleBorder(),
+        textStyle: CommunityText.action,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpace.s4,
+        children: [
+          LineIcon(path, size: 20, color: color, filled: active),
+          Flexible(child: Text(label)),
         ],
       ),
     );
