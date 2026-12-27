@@ -24,6 +24,7 @@ import '../chat_labels.dart';
 import '../chat_sizes.dart';
 import '../providers/chat_room_provider.dart';
 import '../providers/chat_rooms_provider.dart';
+import '../widgets/chat_theme.dart';
 import '../widgets/message_composer.dart';
 import '../widgets/message_log.dart';
 import '../widgets/message_menu.dart';
@@ -68,28 +69,30 @@ class ChatRoomPage extends ConsumerWidget {
     final service = room == null ? null : serviceOf(room.kind);
     final peer = room?.peer == null ? null : splitName(room!.peer!);
     final profile = detail == null ? null : _profilePath(detail);
-    return _RoomScaffold(
-      title: peer?.name ?? room?.title ?? '채팅',
-      count: room == null || !room.isGroup ? null : room.memberCount,
-      about: peer?.about ?? (service?.top == null ? room?.label : null),
-      onProfile: profile == null ? null : () => context.push(profile),
-      home: service?.home ?? '/',
-      menu: detail == null
-          ? null
-          : RoomMenu(
-              detail: detail,
-              invitePath: service!.invitePath(detail.room),
-              meetPath: service.meetPath?.call(detail.room),
-              leaveMessage: () => service.leaveMessage(ref, detail.room),
-              onLeft: () {
-                service.onLeft?.call(ref, detail.room);
-                context.canPop() ? context.pop() : context.go(service.home);
-              },
-            ),
-      body: CommunityGate(
-        failed: '채팅을 불러오지 못했어요',
-        frame: (body) => SafeArea(top: false, child: body),
-        builder: (_) => _Room(id: id, serviceOf: serviceOf),
+    return ChatTheme(
+      child: _RoomScaffold(
+        title: peer?.name ?? room?.title ?? '채팅',
+        count: room == null || !room.isGroup ? null : room.memberCount,
+        about: peer?.about ?? (service?.top == null ? room?.label : null),
+        onProfile: profile == null ? null : () => context.push(profile),
+        home: service?.home ?? '/',
+        menu: detail == null
+            ? null
+            : RoomMenu(
+                detail: detail,
+                invitePath: service!.invitePath(detail.room),
+                meetPath: service.meetPath?.call(detail.room),
+                leaveMessage: () => service.leaveMessage(ref, detail.room),
+                onLeft: () {
+                  service.onLeft?.call(ref, detail.room);
+                  context.canPop() ? context.pop() : context.go(service.home);
+                },
+              ),
+        body: CommunityGate(
+          failed: '채팅을 불러오지 못했어요',
+          frame: (body) => SafeArea(top: false, child: body),
+          builder: (_) => _Room(id: id, serviceOf: serviceOf),
+        ),
       ),
     );
   }

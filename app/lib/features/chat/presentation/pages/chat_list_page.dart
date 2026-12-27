@@ -21,6 +21,7 @@ import '../providers/chat_rooms_provider.dart';
 import '../widgets/chat_face.dart';
 import '../widgets/chat_kinds.dart';
 import '../widgets/chat_menu.dart';
+import '../widgets/chat_theme.dart';
 import '../widgets/room_menu.dart' show askToLeaveRoom;
 import '../widgets/swipe_actions.dart';
 import '../widgets/unread_badge.dart';
@@ -56,7 +57,9 @@ class ChatListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CommunityGate(
     failed: '채팅을 불러오지 못했어요',
-    builder: (_) => _Rooms(domain: domain, only: only, serviceOf: serviceOf, empty: empty, footer: footer),
+    builder: (_) => ChatTheme(
+      child: _Rooms(domain: domain, only: only, serviceOf: serviceOf, empty: empty, footer: footer),
+    ),
   );
 }
 

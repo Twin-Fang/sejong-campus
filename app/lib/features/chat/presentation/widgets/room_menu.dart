@@ -19,6 +19,7 @@ import '../chat_labels.dart';
 import '../chat_sizes.dart';
 import '../providers/chat_room_provider.dart';
 import 'chat_face.dart';
+import 'chat_theme.dart';
 import 'message_menu.dart';
 import 'round_button.dart';
 
@@ -78,13 +79,15 @@ class RoomMenu extends ConsumerWidget {
         ),
         child: child,
       ),
-      pageBuilder: (_, _, _) => _Drawer(
-        detail: detail,
-        onInvite: invitePath == null ? null : () => context.push(invitePath!),
-        onMeet: meetPath == null ? null : () => context.push(meetPath!),
-        onReport: said.isEmpty ? null : () => _pickAndReport(context, ref, [...said.take(_maxReportable)]),
-        onBlock: (person) => _block(context, ref, person),
-        onLeave: leaving == null ? null : () => _leave(context, ref, leaving),
+      pageBuilder: (_, _, _) => ChatTheme(
+        child: _Drawer(
+          detail: detail,
+          onInvite: invitePath == null ? null : () => context.push(invitePath!),
+          onMeet: meetPath == null ? null : () => context.push(meetPath!),
+          onReport: said.isEmpty ? null : () => _pickAndReport(context, ref, [...said.take(_maxReportable)]),
+          onBlock: (person) => _block(context, ref, person),
+          onLeave: leaving == null ? null : () => _leave(context, ref, leaving),
+        ),
       ),
     );
     if (context.mounted) action?.call();

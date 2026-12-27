@@ -16,6 +16,7 @@ import '../../../group_chat/presentation/widgets/course_chat_row.dart';
 import '../../domain/entities/chat.dart';
 import '../providers/chat_rooms_provider.dart';
 import '../widgets/chat_kinds.dart';
+import '../widgets/chat_theme.dart';
 import 'chat_list_page.dart';
 import 'chat_room_page.dart' show ChatService;
 
@@ -129,10 +130,12 @@ class _ChatsViewState extends ConsumerState<ChatsView> {
       onReturn: () => ref.invalidate(courseChatsProvider),
       child: Column(
         children: [
-          ChatKinds(
-            selected: _kind,
-            unread: rooms?.where((room) => room.unreadCount > 0).length ?? 0,
-            onSelect: (kind) => setState(() => _kind = kind),
+          ChatTheme(
+            child: ChatKinds(
+              selected: _kind,
+              unread: rooms?.where((room) => room.unreadCount > 0).length ?? 0,
+              onSelect: (kind) => setState(() => _kind = kind),
+            ),
           ),
           Expanded(
             child: ChatListPage.all(
