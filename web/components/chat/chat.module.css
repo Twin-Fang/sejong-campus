@@ -136,6 +136,16 @@ button.quoted:hover > strong { text-decoration: underline; text-underline-offset
 .documents small { display: block; font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-muted); }
 .documents + .words { margin-top: 5px; }
 .line[data-mine] :is(.photos, .documents) { justify-self: end; margin-left: auto; }
+/* 달린 공감 */
+.reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.line[data-mine] .reactions { justify-content: flex-end; }
+.reaction { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 26px; padding: 0 7px; border: 1px solid transparent; border-radius: 13px; background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; cursor: pointer; animation: appear .15s; }
+.reaction[data-on] { border-color: var(--seed-color-fg-brand); background: var(--seed-color-bg-brand-weak); color: var(--seed-color-fg-brand); font-weight: 700; }
+.reaction[aria-disabled="true"] { cursor: default; }
+.reactors { max-height: 50dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.reactor { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; font-size: var(--font-15); line-height: 21px; }
+.reactor > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.reactor > img:last-child { flex: none; }
 /* 마우스를 올리거나 키보드로 옮겨 가면 나타난다 */
 .picks { display: flex; flex: none; }
 .pick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--seed-color-fg-neutral-subtle); opacity: 0; cursor: pointer; }
@@ -144,8 +154,8 @@ button.quoted:hover > strong { text-decoration: underline; text-underline-offset
 .pick + .pick { margin-left: -6px; }
 .line[data-mine] .picks { flex-direction: row-reverse; }
 .line[data-mine] .pick + .pick { margin: 0 -6px 0 0; }
-/* 대화 칸이 좁으면 단추가 들어갈 자리가 없어 시각 위에 겹친다 */
-@container (max-width: 560px) { .picks { position: absolute; bottom: 0; left: 100%; } .line[data-mine] .picks { right: 100%; left: auto; } .words:hover .meta, .words:has(.pick:focus-visible) .meta { visibility: hidden; } }
+/* 대화 칸이 좁으면 단추를 띄우고, 옆에 자리가 없으면 시각 위에 겹친다. 50은 단추 둘, 45는 얼굴과 그 옆의 폭이다 */
+@container (max-width: 560px) { .picks { position: absolute; bottom: 0; left: min(100%, 100cqw - 95px); } .line[data-mine] .picks { right: min(100%, 100cqw - 50px); left: auto; } .words:hover .meta, .words:has(.pick:focus-visible) .meta { visibility: hidden; } }
 .line:focus { outline: 0; }
 .failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 6px; margin: 0; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-critical); }
 .failed button { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: var(--font-14); font-weight: 700; color: var(--seed-color-fg-neutral); cursor: pointer; }
@@ -186,10 +196,21 @@ button.quoted:hover > strong { text-decoration: underline; text-underline-offset
 .choices button > span { min-width: 0; }
 .clip { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* 메시지 메뉴: 누른 자리에 뜬다. 자리는 MessageMenu가 정한다 */
-.menu { width: 160px; margin: 0; padding: 6px 0; border: 0; border-radius: var(--seed-radius-r2); background: var(--seed-color-bg-layer-default); box-shadow: 0 0 0 1px var(--seed-color-stroke-neutral-weak), 0 6px 18px rgb(0 0 0 / .16); color: var(--seed-color-fg-neutral); }
+.menu { width: 160px; margin: 0; padding: 6px 0; border: 0; outline: 0; border-radius: var(--seed-radius-r2); background: var(--seed-color-bg-layer-default); box-shadow: 0 0 0 1px var(--seed-color-stroke-neutral-weak), 0 6px 18px rgb(0 0 0 / .16); color: var(--seed-color-fg-neutral); }
 .menu::backdrop { background: none; }
+.menu svg { display: none; }
 .menu button { display: block; width: 100%; min-height: 32px; padding: 0 14px; border: 0; outline: 0; background: none; color: inherit; font-size: var(--font-13); text-align: left; cursor: pointer; }
 .menu button:is(:hover, :focus-visible) { background: var(--seed-color-bg-neutral-weak); }
+.menu:has(.picker) { width: 220px; }
+.picker { display: flex; padding: 0 8px; }
+.menu .picker button { display: grid; flex: 1; place-items: center; min-width: 0; min-height: 36px; padding: 0; border: 0; border-radius: var(--seed-radius-r2); }
+.picker span { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: 50%; }
+/* 키보드로 고르는 칸은 동그라미에 보인다 */
+.menu .picker button:is(:hover, :focus-visible) { background: none; }
+.picker button:hover span { background: var(--seed-color-bg-neutral-weak); }
+.picker button:focus-visible span { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -1px; }
+.picker [aria-checked="true"] span { border-color: var(--seed-color-fg-brand); background: var(--seed-color-bg-brand-weak); }
+.picker + div { margin-top: 6px; padding-top: 6px; border-top: var(--thin); }
 
 /* 채팅방 서랍 */
 .drawer { display: flex; flex-direction: column; width: 280px; max-width: 82vw; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; background: var(--seed-color-bg-layer-default); color: var(--seed-color-fg-neutral); animation: slide .2s ease-out; }
@@ -216,7 +237,7 @@ button.quoted:hover > strong { text-decoration: underline; text-underline-offset
 [aria-checked="true"] > .switch::after { transform: translateX(20px); }
 
 .row:focus-visible, .drawerRow:focus-visible, .drawer footer button:focus-visible, .log:focus-visible, .tool:focus-visible, .pin > button:focus-visible, .photos a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
-.kinds button:focus-visible, .back:focus-visible, .face:focus-visible, .quoted:focus-visible, .story a:focus-visible, .replying > button:focus-visible, .send:focus-visible, .unseen:focus-visible, .failed button:focus-visible, .toEnd:focus-visible, .documents a:focus-visible, .pick:focus-visible, .unpin:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.kinds button:focus-visible, .back:focus-visible, .face:focus-visible, .quoted:focus-visible, .story a:focus-visible, .replying > button:focus-visible, .send:focus-visible, .unseen:focus-visible, .failed button:focus-visible, .toEnd:focus-visible, .documents a:focus-visible, .pick:focus-visible, .reaction:focus-visible, .unpin:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 
 @media (max-width: 1023px) { .frame { grid-template-columns: 280px minmax(0, 1fr); } .courses { padding-inline: 20px; } }
 @media (max-width: 760px) {
@@ -227,35 +248,92 @@ button.quoted:hover > strong { text-decoration: underline; text-underline-offset
   .head[data-service] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   /* 대화는 머리줄까지 덮는다 */
   .room { position: fixed; z-index: 8; inset: 0; height: 100dvh; background: var(--seed-color-bg-layer-default); }
+  /* 여기부터는 iPhone 카카오톡을 잰 값이다. 얼굴의 크기는 부품이 정해 주어서 !important로 바꾼다 */
+  .frame { --preview: 14px; --preview-line: 19px; --say: 15px; --say-line: 18px; --bubble: 8px 10px; --corner: 15px; --photo: 272px; }
+  .head { padding: 6px 6px 0 16px; }
+  .head h1 { font-size: 22px; line-height: 28px; }
+  .kinds { padding: 6px 16px; }
+  .kinds button { height: 38px; padding: 0 16px; border-radius: 19px; font-size: var(--font-14); font-weight: 600; }
+  .kinds button::after { inset: -3px 0; }
+  .kinds b { min-width: 16px; margin: 0 0 0 2px; padding: 0 4px; line-height: 16px; }
+  .row { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; height: auto; min-height: 66px; padding: 8px 16px; }
+  .row > :first-child { align-self: start; margin-top: 1px; }
+  .row > .portrait { --size: 48px !important; }
+  .row > .pair { width: 48px !important; height: 48px !important; }
+  .pair > .portrait { --size: 32px !important; }
+  :is(.row, .who) .portrait > * { width: 100% !important; height: 100% !important; }
+  .text strong { font-size: var(--font-16); line-height: 22px; }
+  .text strong small { font-size: inherit; }
+  .side { align-self: center; align-content: start; min-height: 34px; margin: 0; }
+  .side b { margin-top: 1px; }
+
   /* 가운데에 이름과 인원, 왼쪽에 뒤로, 오른쪽에 메뉴 */
-  .frame { --preview: 14px; --preview-line: 18px; --say: 16px; --say-line: 20px; --bubble: 7px 10px 8px; --corner: 15px; --photo: 240px; }
   .top { height: 56px; padding: 0 6px; }
   .top .face { display: none; }
   .title { text-align: center; }
-  .title h2 { font-size: var(--font-17); line-height: 22px; font-weight: 700; }
+  .title h2 { line-height: 22px; font-weight: 700; }
   .title[data-group] { display: flex; justify-content: center; align-items: baseline; gap: 5px; }
-  .title[data-group] p { flex: none; font-size: var(--font-16); line-height: 22px; color: var(--seed-color-fg-neutral-subtle); }
+  .title[data-group] p { flex: none; font-size: var(--font-15); line-height: 22px; color: var(--seed-color-fg-neutral-subtle); }
   .title[data-group] :is(svg, small) { display: none; }
   .back { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; }
-  .log { padding: 0 10px 12px; }
-  /* 모서리가 더 둥글어 꼬리도 그만큼 길게 이어 붙인다 */
-  .bubble[data-tail]::before { width: 14px; height: 14px; clip-path: path("M0 2Q5 3.4 9 3L13 13H3V12Q3 6 0 2Z"); }
-  .replying { padding: 6px 6px 0 14px; }
-  /* 한 줄: 더하기, 글 칸, 글 칸 안 오른쪽의 이모티콘, 글이 있을 때만 나오는 전송 */
-  .write { grid-template-columns: 44px minmax(0, 1fr) 44px auto; align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
-  .write textarea { grid-area: 1 / 2 / 2 / 4; min-height: 0; margin: 2px 0; padding: 10px 44px 10px 14px; border-radius: var(--radius-22); background: var(--seed-color-bg-neutral-weak); }
-  .tool { grid-area: 1 / 1; }
+
+  /* 입력 칸은 떠 있고 대화가 그 뒤로 지나간다. under는 입력 칸 아래의 빈자리, behind는 대화가 입력 칸 뒤로 더 내려가는 만큼이다 */
+  .room { --under: max(12px, calc(env(safe-area-inset-bottom) - 5px)); --behind: 0px; }
+  .room:has(> .write) { --behind: calc(47px + var(--under)); }
+  .room:has(> .write + section) { --under: 12px; }
+  .body { margin-bottom: calc(-1 * var(--behind)); }
+  .log { gap: 6px; padding: 0 10px calc(var(--behind) + 18px); }
+  .day, .note { margin-top: 6px; padding: 5px 13px; border-radius: 13px; font-size: 11px; }
+  .day > svg { display: none; }
+  .line { gap: 8px; }
+  .line[data-starts], .words + .words { margin-top: 6px; }
+  .who { width: 34px; }
+  .who .portrait { --size: 34px !important; }
+  .name { margin-bottom: 4px; line-height: 14px; }
+  .bubble, .line[data-mine] .bubble { min-width: 35px; max-width: min(520px, 69vw); }
+  .bubble > p:only-child { width: fit-content; margin-inline: auto; }
+  .bubble[data-tail]::before { left: -2px; width: 14px; height: 14px; clip-path: path("M0 1.2Q3.5 1.6 6.8 4L14 14H2V9Q2 5 0 1.2Z"); }
+  .line[data-mine] .bubble[data-tail]::before { right: -2px; }
+  .words time { font-size: 10px; line-height: 13px; }
+  /* 한 장은 원본 비율로 보인다. 받기 전에는 정사각형이고, 아주 긴 사진은 위아래를 자른다 */
+  .photos[data-count="1"] > * { aspect-ratio: auto; }
+  .photos[data-count="1"] img { height: auto; max-height: 484px; aspect-ratio: auto 1; }
+  .unseen { right: 20px; bottom: calc(var(--behind) + 9px); left: 20px; }
+  .toEnd { right: 20px; bottom: calc(var(--behind) + 9px); width: 39px; height: 39px; }
+
+  .replying { position: relative; margin: 0 20px 6px; padding: 4px 4px 4px 15px; border: 0; border-radius: var(--corner); background: var(--seed-color-bg-layer-default); box-shadow: var(--float); }
+  /* 알약 하나에 더하기, 글, 이모티콘, 글이 있을 때만 나오는 전송이 있다. 글이 늘면 위로 자란다. 글자가 16보다 작으면 iPhone이 화면을 키운다 */
+  .write { position: relative; grid-template-columns: 46px minmax(0, 1fr) 44px auto; align-items: end; margin: 0 20px var(--under); padding: 0 1px 0 0; border: 0; border-radius: 23.5px; background: color-mix(in srgb, var(--seed-color-bg-neutral-weak) 92%, transparent); box-shadow: var(--float); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .write textarea { grid-area: 1 / 2; align-self: center; min-height: 0; margin: 0; padding: 13.5px 4px 13.5px 2px; font-size: var(--font-16); line-height: 20px; }
+  .tool { grid-area: 1 / 1; height: 47px; }
+  .tool:first-of-type::before { content: ""; grid-area: 1 / 1; width: 32px; height: 32px; border-radius: 50%; background: var(--seed-color-bg-layer-default); }
+  .tool:first-of-type > svg { grid-area: 1 / 1; }
   .tool + .tool { grid-area: 1 / 3; }
+  .tool + .tool > svg { width: 29px !important; height: 29px !important; stroke-width: 1.5; }
   .tool.file { display: none; }
-  .send { grid-area: 1 / 4; display: grid; place-items: center; width: 36px; height: 36px; margin: 0 4px 4px 6px; border-radius: 50%; animation: appear .15s; }
-  .send::after { inset: -4px; }
+  .send { grid-area: 1 / 4; display: grid; place-items: center; align-self: end; width: 32px; height: 32px; margin: 0 7px 7.5px 1px; border-radius: 50%; animation: appear .15s; }
+  .send::after { inset: -6px; }
   .send:disabled { display: none; }
   .send > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .send > svg { display: block; }
 }
-@media (pointer: coarse) { .menu { width: 220px; border-radius: var(--seed-radius-r3); } .menu button { min-height: 44px; font-size: var(--font-15); } }
+@media (pointer: coarse) { .reaction::after { content: ""; position: absolute; inset: -12px 0 -6px; } .menu .picker button { min-height: 44px; } .menu, .menu:has(.picker) { width: 220px; border-radius: var(--seed-radius-r3); } .menu button { min-height: 44px; font-size: var(--font-15); } }
+/* 자판이 올라오면 홈 줄이 없다 */
+@media (max-width: 760px) and (pointer: coarse) { .room:has(> .write textarea:focus) { --under: 12px; } }
+@media (max-width: 760px) {
+  .menu, .menu:has(.picker) { width: 260px; padding: 0; overflow: visible; background: none; box-shadow: none; }
+  /* 공감 줄은 말풍선에 가까운 쪽에 떨어져 있다: 내 말은 메뉴 아래, 상대의 말은 위 */
+  .menu > div { display: flex; flex-direction: column; gap: 5px; }
+  .menu > [data-mine] { flex-direction: column-reverse; }
+  .menu > div > div { overflow: hidden; margin: 0; padding: 0; border: 0; border-radius: 12px; background: var(--seed-color-bg-layer-default); box-shadow: 0 0 0 1px var(--seed-color-stroke-neutral-weak), 0 6px 18px rgb(0 0 0 / .16); }
+  .menu .picker button { min-height: 44px; border: 0; }
+  .picker span { width: 36px; height: 36px; }
+  .menu button { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 15px; font-size: var(--font-15); }
+  .menu button + button { border-top: var(--thin); }
+  .menu svg { display: block; }
+}
 /* 손가락으로는 길게 눌러 메뉴를 연다. 글자 고르기가 먼저 뜨지 않게 한다 */
 @media (pointer: coarse) { .line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .picks { position: absolute; pointer-events: none; } }
 @keyframes slide { from { transform: translateX(100%); } }
 @keyframes appear { from { opacity: 0; transform: scale(.6); } }
-@media (prefers-reduced-motion: reduce) { .send, .drawer { animation: none; } .switch, .switch::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .send, .drawer, .reaction { animation: none; } .switch, .switch::after { transition: none; } }

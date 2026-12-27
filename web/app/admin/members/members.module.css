@@ -28,6 +28,9 @@
 .list > li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
 .list a { font-weight: 700; color: inherit; text-underline-offset: 3px; }
 .list p { margin: 4px 0 0; white-space: pre-line; }
+.reactions { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; font-size: var(--font-14); line-height: 20px; list-style: none; }
+.reactions li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.list .reactions a { font-weight: 400; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
 .list > li[data-hidden] { padding-inline: 12px; background: var(--seed-color-bg-neutral-weak); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

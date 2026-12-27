@@ -71,6 +71,9 @@ public class AdminOfficialService {
 
   @Transactional(readOnly = true)
   public Page<AdminOfficialContentResponse> getContents(UUID id, FeedTarget target, int page, int size) {
+    if (target == FeedTarget.STORY_ANSWER) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST);
+    }
     Page<AdminOfficialContentResponse> found = contentRepository.find(id, target, PageRequest.of(page, size));
     if (target == FeedTarget.FEED_COMMENT) {
       return found;

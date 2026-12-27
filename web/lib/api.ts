@@ -305,16 +305,27 @@ export const adjustCredit = (memberId: string, amount: number, reason: string) =
 export type ReviewedCourse = { courseNumber: string; courseName: string; instructor: string; averageRating: number; reviewCount: number };
 export type Workload = "LOW" | "MEDIUM" | "HIGH";
 export type ExamStyle = "NONE" | "ONCE" | "TWICE" | "MORE";
-export type CourseReviewInput = { courseNumber: string; instructor: string; rating: number; workload: Workload; exam: ExamStyle; content: string };
-export type CourseReview = CourseReviewInput & { id: string; courseName: string; likeCount: number; liked: boolean; mine: boolean; hidden: boolean; createdAt: string };
+export type Teamwork = "NONE" | "MEDIUM" | "HIGH";
+export type Grading = "GENEROUS" | "MEDIUM" | "STRICT";
+export type Attendance = "NONE" | "ROLL_CALL" | "ASSIGNED_SEAT" | "ELECTRONIC" | "MIXED";
+/** 고르지 않아도 되는 항목. 고르지 않았으면 null이다. */
+export type ReviewDetails = { teamwork: Teamwork | null; grading: Grading | null; attendance: Attendance | null; term: Term | null };
+export type CourseReviewInput = { courseNumber: string; instructor: string; rating: number; workload: Workload; exam: ExamStyle; content: string } & Omit<ReviewDetails, "term"> & { term: Pick<Term, "year" | "code"> | null };
+export type CourseReview = Omit<CourseReviewInput, "term"> & ReviewDetails & { id: string; courseName: string; likeCount: number; liked: boolean; mine: boolean; hidden: boolean; createdAt: string };
 /** 학교에서 수강 내역을 아직 받지 않았으면 received가 false다. */
-export type WritableCourses = { received: boolean; courses: { courseNumber: string; name: string; termName: string; reviewed: boolean }[] };
+export type WritableCourses = { received: boolean; /** 고를 수 있는 수강 학기. 최근부터다 */ terms: Term[]; courses: { courseNumber: string; name: string; termName: string; term: Term; reviewed: boolean }[] };
+/** 항목마다 고른 사람 수. 고르지 않은 글은 세지 않는다 */
+export type CourseReviewSummary = { averageRating: number | null; reviewCount: number; ratings: Record<1 | 2 | 3 | 4 | 5, number>; workload: Record<Workload, number>; exam: Record<ExamStyle, number>; teamwork: Record<Teamwork, number>; grading: Record<Grading, number>; attendance: Record<Attendance, number> };
 /** 이유를 글로 적는 신고 하나 */
 export type ReasonReport = { reason: string; createdAt: string; reporter: Reporter | null };
-export type ReportedReview = { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null; deletedAt: string | null };
+export type ReportedReview = ReviewDetails & { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null; deletedAt: string | null };
 export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
 export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
   request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
+export const getCourseReviewSummary = (courseNumber: string, instructor: string) =>
+  request<CourseReviewSummary>("GET", `/api/course-reviews/summary?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}`);
+/** 최근에 올린 강의평. 과목을 가리지 않는다 */
+export const getRecentCourseReviews = (page: number) => request<Paged<CourseReview>>("GET", `/api/course-reviews/recent?page=${page}`);
 /** 학교 교과과정에 적힌 과목 개요. 없거나 학교에서 받지 못하면 null이다. */
 export const getCourseOverview = (courseNumber: string) => request<{ overview: string | null }>("GET", `/api/course-reviews/overview?courseNumber=${encodeURIComponent(courseNumber)}`);
 export const getMyCourseReviews = () => request<CourseReview[]>("GET", "/api/course-reviews/mine");
@@ -784,7 +795,7 @@ export type PostSummary = { id: string; boardId: string; boardName: string; titl
 /** 글에 붙인 파일 */
 export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number; url?: string | null };
 /** authorProfileId는 이름을 공개하고 쓴 작성자가 프로필도 공개했을 때만 있다. */
-export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
+export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean; scrapped: boolean; scrapCount: number };
 /** deleted면 답글만 남은 자리라 author와 content가 null이다. */
 export type Comment = {
   id: string; author: string | null; authorProfileId: string | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number;
@@ -823,6 +834,8 @@ export function getPopularPosts({ space, excludeId }: { space?: BoardSpace; excl
   return request<PostSummary[]>("GET", `${COMMUNITY}/posts/popular?${params}`);
 }
 export const getMyPosts = () => request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts/mine?size=100`);
+/** 스크랩한 글. 최근에 스크랩한 순서다 */
+export const getScraps = () => request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts/scraps?size=100`);
 export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNITY}/comments/mine?size=100`);
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
@@ -843,6 +856,7 @@ export const createComment = (postId: string, body: { parentId: string | null; c
 export const putComment = (id: string, content: string) => request("PUT", `${COMMUNITY}/comments/${id}`, { content });
 export const deleteContent = (target: CommunityTarget) => (MOCK ? mockLabs.deleteContent(target) : request("DELETE", targetPath(target)));
 export const setLike = (target: CommunityTarget, liked: boolean) => (MOCK ? mockLabs.setLike(target, liked) : request(liked ? "PUT" : "DELETE", `${targetPath(target)}/like`));
+export const setScrap = (postId: string, on: boolean) => request(on ? "PUT" : "DELETE", `${COMMUNITY}/posts/${encodeURIComponent(postId)}/scrap`);
 /** 프로필(members)은 소개를 신고하는 것이라 주소가 다르다 */
 export const reportContent = (target: CommunityTarget, reason: ReportReason) => (target.kind === "members" ? reportProfile(target.id, reason) : request("PUT", `${targetPath(target)}/report`, { reason }));
 export const blockAuthor = (target: CommunityTarget) => request("PUT", `${targetPath(target)}/block`);
@@ -928,11 +942,12 @@ export type SaleStatus = "ON_SALE" | "RESERVED" | "SOLD";
  * price는 가격, 1명이 낼 돈, 사례금이다. deadline은 공동구매의 마감, 심부름을 끝낼 시각이다.
  * participantCount는 인원(capacity)이 있는 종류면 글쓴이까지 센 수, 심부름이면 지원한 학생 수다.
  * closed는 거래를 마쳤거나 인원이 찼거나 시간이 지났거나 심부름을 맡겼다는 뜻이다. joined와 selected는 내가 참여했는지, 심부름을 맡았는지다.
+ * liked는 내가 관심을 눌렀는지, chatCount는 학생이 한 번이라도 말한 채팅방의 수다. 관심은 커뮤니티 글의 좋아요(setLike)로 누른다.
  */
 export type MarketItem = {
   id: string; type: MarketType; category: ItemCategory | null; title: string; course: string; price: number; condition: BookCondition; brandNew: boolean; place: string;
   linkUrl: string | null; capacity: number | null; participantCount: number; deadline: string | null; status: SaleStatus; closed: boolean; joined: boolean; selected: boolean;
-  author: string; createdAt: string; imageUrl: string | null;
+  author: string; createdAt: string; imageUrl: string | null; likeCount: number; liked: boolean; chatCount: number;
 };
 /** 참여하거나 지원한 학생. 글쓴이에게만 온다 */
 export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar: AvatarCode };
@@ -946,8 +961,14 @@ export const getMarketItems = ({ types, category, query = "", onSaleOnly = true 
   request<PageOf<MarketItem>>("GET", `${MARKET}?${new URLSearchParams({ type: types.join(","), ...(category && { category }), query, onSaleOnly: String(onSaleOnly), page: String(page), size: String(size) })}`);
 export const getSimilarMarketItems = ({ types, category, query = "", onSaleOnly = true }: MarketFilter) =>
   request<MarketItem[]>("GET", `${MARKET}/similar?${new URLSearchParams({ type: types.join(","), ...(category && { category }), query, onSaleOnly: String(onSaleOnly) })}`);
-/** 내가 올린 글(mine)과 참여한 글(joined) */
-export const getMyMarketItems = (kind: "mine" | "joined") => request<PageOf<MarketItem>>("GET", `${MARKET}/${kind}?size=100`);
+/** 내가 올린 글(mine), 참여한 글(joined), 관심을 누른 글(liked). 진행 중과 끝난 글로 나누고 수를 적어야 해서 모두 받는다 */
+export async function getMyMarketItems(kind: "mine" | "joined" | "liked"): Promise<MarketItem[]> {
+  const size = 100, read = (page: number) => request<PageOf<MarketItem>>("GET", `${MARKET}/${kind}?page=${page}&size=${size}`);
+  const first = await read(0), rest = await Promise.all(Array.from({ length: Math.ceil(first.page.totalElements / size) - 1 }, (_, i) => read(i + 1)));
+  return [first, ...rest].flatMap((it) => it.content);
+}
+/** 이 글과 비슷한 글. 최대 6개다 */
+export const getItemsLike = (id: string) => request<MarketItem[]>("GET", `${MARKET}/${encodeURIComponent(id)}/similar`);
 export const getMarketItem = (id: string) => request<MarketDetail>("GET", `${MARKET}/${encodeURIComponent(id)}`);
 export const createMarketItem = (body: MarketInput) => request<{ id: string }>("POST", MARKET, body);
 export const putMarketItem = (id: string, body: MarketInput) => request("PUT", `${MARKET}/${id}`, body);
@@ -1029,6 +1050,12 @@ export type ChatReply = { id: string; seq: number; senderId: string | null; send
 export type ChatStory = { id: string; memberId: string; photoPath: string } | { id: null; memberId: null; photoPath: null };
 /** 보낸 피드의 글이나 스토리. memberId는 단체(official)면 단체의 id다. 지웠거나 지금 볼 수 없으면 type 말고는 비어 있다 */
 export type ChatShared = { type: "FEED_POST" | "STORY" } & ({ id: string; memberId: string; name: string; avatar: AvatarCode | null; official: boolean; logoUrl: string | null; photoPath: string; content: string } | { id: null });
+/** 메시지의 공감. 서버가 주는 순서와 같다 */
+export const REACTIONS = [
+  { type: "HEART", name: "하트", icon: "/reactions/heart.svg" }, { type: "THUMBS_UP", name: "엄지", icon: "/reactions/thumbs_up.svg" }, { type: "CHECK", name: "확인", icon: "/reactions/check.svg" },
+  { type: "LAUGH", name: "웃음", icon: "/reactions/laugh.svg" }, { type: "SURPRISED", name: "놀람", icon: "/reactions/surprised.svg" }, { type: "SAD", name: "슬픔", icon: "/reactions/sad.svg" },
+] as const;
+export type ChatReactionType = (typeof REACTIONS)[number]["type"];
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
@@ -1038,6 +1065,7 @@ export type ChatMessage = {
   /** 이모티콘 메시지가 아니면 null. 이모티콘이면 content는 "이모티콘"이고 text는 비어 있다 */ emoticon: SentEmoticon | null;
   /** 미니게임의 방이나 결과를 보낸 메시지가 아니면 null. text에는 같은 내용이 글로 있다 */ game: ChatGame | null;
   /** 피드의 글이나 스토리를 보낸 메시지가 아니면 null. content와 text는 카드를 모르는 앱에 보일 말이다 */ shared: ChatShared | null;
+  /** 정해진 순서로 온다. 내가 차단한 사람의 것은 세지 않아 보는 사람마다 수가 다를 수 있다 */ reactions: { type: ChatReactionType; count: number }[]; myReaction: ChatReactionType | null;
 };
 /** 채팅방에 보낸 미니게임. number가 null이면 방을, 아니면 그 번째 결과를 보낸 것이다 */
 export type ChatGame = { roomId: string; game: GameType; name: string; number: number | null; title: string | null; detail: string | null };
@@ -1049,6 +1077,9 @@ export type ChatRoom = {
 export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
 /** 실시간으로 온 읽음. 이 참여자가 seq까지 읽었다 */
 export type ChatRead = { roomId: string; participantId: string; seq: number };
+/** 실시간으로 온 공감. 바뀐 것만이 아니라 그 메시지의 공감 전부다 */
+export type ChatReactionChange = Pick<ChatMessage, "roomId" | "reactions" | "myReaction"> & { messageId: string; version: number };
+export type ChatReactor = { participantId: string; name: string; avatar: AvatarCode | null; type: ChatReactionType };
 /** 고정한 공지. 바뀌면 NOTICE 메시지가 온다 */
 export type ChatPin = { message: ChatMessage; pinnedBy: string; pinnedAt: string };
 export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[]; pin: ChatPin | null };
@@ -1097,6 +1128,10 @@ export const readChat = (roomId: string, seq: number) => request("PUT", `${CHAT}
 export const setChatMuted = (roomId: string, muted: boolean) => request("PUT", `${CHAT}/${roomId}/muted`, { muted });
 export const setChatViewing = (roomId: string, viewing: boolean) => request(viewing ? "PUT" : "DELETE", `${CHAT}/${roomId}/viewing`);
 export const reportChatMessage = ({ roomId, id }: ChatMessage, reason: ReportReason) => request("PUT", `${CHAT}/${roomId}/messages/${id}/report`, { reason });
+/** 다른 공감을 했으면 바꾸고, null이면 취소한다 */
+export const putChatReaction = ({ roomId, id }: ChatMessage, type: ChatReactionType | null) => request(type ? "PUT" : "DELETE", `${CHAT}/${roomId}/messages/${id}/reaction`, type ? { type } : undefined);
+/** 먼저 공감한 사람부터 온다 */
+export const getChatReactors = (roomId: string, messageId: string) => request<ChatReactor[]>("GET", `${CHAT}/${roomId}/messages/${messageId}/reactions`);
 export const blockChatParticipant = (roomId: string, participantId: string) => request("PUT", `${CHAT}/${roomId}/participants/${participantId}/block`);
 export const leaveChat = (roomId: string) => request("DELETE", `${CHAT}/${roomId}/participants/me`);
 /** 방에 하나뿐이라 다른 메시지를 고정하면 바뀐다 */
@@ -2050,8 +2085,15 @@ export type ReportedContent = {
   /** 학생이 지웠을 때만 있다 */
   deletedAt: string | null;
   handledAt: string | null; handledBy: string | null; files: Attachment[];
+  /** 스토리에 얹은 것. 스토리에만 있다 */ stickers?: AdminSticker[];
 };
-export type FeedTarget = "FEED_POST" | "FEED_COMMENT" | "STORY";
+export type FeedTarget = "FEED_POST" | "FEED_COMMENT" | "STORY" | "STORY_ANSWER";
+type StickerStudent = { memberId: string; studentId: string; name: string };
+/** 스토리의 눌러서 답하는 스티커. answers는 질문의 답이고 숨기거나 지운 것도 온다 */
+export type AdminSticker = {
+  id: string; type: "MENTION" | "LINK" | "POLL" | "QUESTION" | "REACTION" | "SLIDER"; text: string; url: string | null; emoji: string | null; options: string[]; mention: StickerStudent | null;
+  answers: { id: string; member: StickerStudent; content: string; hidden: boolean; deletedAt: string | null; createdAt: string }[];
+};
 // 공식 계정(#1021). 동아리는 이름과 맡은 학생을 동아리 화면에서 바꾼다
 export type OfficialKind = "COUNCIL" | "COLLEGE" | "DEPARTMENT" | "OTHER" | "CLUB";
 export type OfficialRole = "PRESIDENT" | "VICE_PRESIDENT" | "STAFF" | "LEADER" | "OPERATOR";
@@ -2107,10 +2149,10 @@ const reportPath = ({ target, id }: ReportTarget) => (target === "MESSAGE" ? `${
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
 const FEED_REPORTS = "/api/admin/feed/reports";
-export const isFeedTarget = (target: string): target is FeedTarget => target === "FEED_POST" || target === "FEED_COMMENT" || target === "STORY";
+export const isFeedTarget = (target: string): target is FeedTarget => target === "FEED_POST" || target === "FEED_COMMENT" || target === "STORY" || target === "STORY_ANSWER";
 export const getFeedReports = (open: boolean, size: number) =>
   request<Paged<Omit<ReportedContent, "title" | "boardName" | "marketPostId" | "gatherPostId"> & { postContent: string | null }>>("GET", `${FEED_REPORTS}?open=${open}&page=0&size=${size}`)
-    .then((r): Paged<ReportedContent> => ({ ...r, content: r.content.map((it) => ({ ...it, marketPostId: null, gatherPostId: null, boardName: it.target === "STORY" ? "스토리" : "피드",
+    .then((r): Paged<ReportedContent> => ({ ...r, content: r.content.map((it) => ({ ...it, marketPostId: null, gatherPostId: null, boardName: it.target === "STORY" || it.target === "STORY_ANSWER" ? "스토리" : "피드",
       title: it.target === "STORY" ? "스토리" : it.target === "FEED_POST" ? "피드 사진" : it.postContent || "글 없이 올린 사진" })) }));
 /** 사진까지 지우고 되돌릴 수 없다 */
 export const deleteReportedFeed = (content: ReportTarget) => request("DELETE", reportPath(content));
@@ -2125,7 +2167,7 @@ export const handleReport = (content: ReportTarget, action: "HIDE" | "RESTORE" |
 export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; emoticon: SentEmoticon | null; shared: AdminShared | null };
 /** 채팅으로 보낸 글이나 스토리. official이면 memberId와 name은 단체의 것이다. 줄까지 사라졌으면 memberId가 null이고, 사진까지 지웠으면 photo가 null이다 */
 export type AdminShared = {
-  type: Exclude<FeedTarget, "FEED_COMMENT">; id: string; memberId: string | null; studentId: string | null; name: string | null; official: boolean; /** 본문의 앞 100자 */ content: string | null;
+  type: Exclude<FeedTarget, "FEED_COMMENT" | "STORY_ANSWER">; id: string; memberId: string | null; studentId: string | null; name: string | null; official: boolean; /** 본문의 앞 100자 */ content: string | null;
   hidden: boolean; deletedAt: string | null; /** 24시간이 지난 스토리 */ expired: boolean; photo: Attachment | null;
 };
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; documentCount: number; createdAt: string };
@@ -2139,7 +2181,7 @@ export const getReportedMessageContext = (id: string) => request<{ before: Repor
 /** members는 먼저 들어온 세 명이고 memberCount는 나간 사람까지 센다. 대화가 없었으면 lastMessageAt이 null이다 */
 export type AdminChatRoom = { id: string; kind: ChatRoomKind; targetId: string; title: string; members: string | null; memberCount: number; createdAt: string; lastMessageAt: string | null };
 /** 보낸 학생이 탈퇴했거나 NOTICE면 memberId, studentId, name이 null이다 */
-export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt" | "emoticon"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null; shared: AdminShared | null };
+export type AdminChatMessage = Pick<ChatMessage, "id" | "seq" | "content" | "files" | "createdAt" | "emoticon"> & { type: Exclude<ChatMessage["type"], "HIDDEN">; memberId: string | null; studentId: string | null; name: string | null; hidden: boolean; /** 세종캠퍼스 이름으로 보낸 관리자 */ adminName: string | null; shared: AdminShared | null; reactions: { type: ChatReactionType; count: number; members: { memberId: string; studentId: string; name: string }[] }[] };
 export type AdminChatMessages = { messages: AdminChatMessage[]; hasMore: boolean };
 /** 방이 딸린 글이 사라졌으면 post가 null이다. joinedAt은 처음 들어온 때다 */
 export type AdminChatRoomDetail = {
@@ -2158,7 +2200,7 @@ export const getAdminMemberChats = (memberId: string, page: number) => request<P
 // 모든 장터 글(#758). 숨긴 글과 학생이 지운 글도 온다
 /** 숨긴 글은 마감됐어도 HIDDEN이고, 지운 글은 늘 DELETED다 */
 export type AdminMarketState = "OPEN" | "CLOSED" | "HIDDEN" | "DELETED";
-/** memberId, studentId, name, major는 글쓴이고 item.author는 학생에게 보이는 이름이다. openReportCount는 처리 전인 신고의 수다 */
+/** memberId, studentId, name, major는 글쓴이고 item.author는 학생에게 보이는 이름이다. openReportCount는 처리 전인 신고의 수다. chatCount는 학생이 한 번이라도 말한 방만 센다 */
 export type AdminMarketItem = { item: MarketItem & { commentCount: number }; hidden: boolean; memberId: string; studentId: string; name: string; major: string | null; reportCount: number; openReportCount: number; deletedAt: string | null };
 export type AdminMarketDetail = {
   post: AdminMarketItem; content: string; images: (Attachment & { url: string })[]; rooms: AdminChatRoom[];

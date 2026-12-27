@@ -10,7 +10,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-// 좋아요를 받은 학생에게 크레딧을 준다. 같은 학생이 같은 글에 다시 눌러도 한 번만 주고, 내가 쓴 것에는 누를 수 없다
+// 좋아요를 받은 학생에게 크레딧을 준다. 같은 학생이 같은 글에 다시 눌러도 한 번만 주고, 내가 쓴 것에는 누를 수 없다.
+// 장터 글의 좋아요는 물건을 담아 두는 관심이라 크레딧을 주지 않는다
 @Component
 @RequiredArgsConstructor
 public class CommunityLikeReward {
@@ -25,6 +26,9 @@ public class CommunityLikeReward {
         .ifPresent(authorId -> {
           if (authorId.equals(likerId)) {
             throw new CustomException(ErrorCode.OWN_CONTENT);
+          }
+          if (targetRepository.findWritten(target, id).filter(written -> "MARKET".equals(written.service())).isPresent()) {
+            return;
           }
           creditService.reward(authorId, CreditHistoryType.LIKE,
               "like:" + target.name().toLowerCase() + ":" + id + ":" + likerId, null);

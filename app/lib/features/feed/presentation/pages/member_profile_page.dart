@@ -7,10 +7,7 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
@@ -18,16 +15,15 @@ import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../auth/domain/entities/introduction.dart';
 import '../../../auth/presentation/pages/public_profile_page.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
-import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../auth/presentation/widgets/profile_report.dart';
 import '../../../auth/presentation/widgets/profile_sections.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/providers/community_data_providers.dart';
-import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../me/presentation/providers/me_open_provider.dart';
 import '../../../me/presentation/widgets/me_view.dart';
@@ -36,10 +32,14 @@ import '../../domain/entities/feed_profile.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_providers.dart';
 import '../feed_labels.dart';
+import '../feed_tone.dart';
 import '../providers/feed_data_providers.dart';
 import '../start_upload.dart';
 import '../widgets/feed_menu.dart';
+import '../widgets/feed_sheet.dart';
 import '../widgets/photo_grid.dart';
+import '../widgets/story_ring.dart';
+import '../widgets/story_spot.dart';
 
 /// 학생의 프로필. 커뮤니티를 쓰는 학생에게는 사진까지, 아니면 공개한 소개만 보인다.
 class MemberProfilePage extends ConsumerWidget {
@@ -52,7 +52,7 @@ class MemberProfilePage extends ConsumerWidget {
     if (ref.watch(consentedProvider)) return _Profile(memberId);
     final me = ref.watch(meProvider);
     // 커뮤니티를 쓰는 학생인지 아직 모른다
-    if (me.isLoading) return const BackScaffold(title: '프로필', body: ProfileSkeleton());
+    if (me.isLoading) return const BackScaffold(title: '프로필', body: _Skeleton());
     return PublicProfilePage(memberId: memberId);
   }
 }
@@ -131,14 +131,10 @@ class _ProfileState extends ConsumerState<_Profile> {
 
   Future<void> _openMenu(FeedProfile profile) async {
     final isFriend = profile.relation == FriendRelation.friend;
-    final blocks = await showChoiceSheet(
-      context,
-      title: '무엇을 할까요?',
-      choices: [
-        if (isFriend) (value: false, label: '친구 끊기', detail: null),
-        (value: true, label: '이 학생 차단하기', detail: null),
-      ],
-    );
+    final blocks = await showFeedMenuSheet(context, [
+      if (isFriend) (value: false, label: '친구 끊기', icon: personPath, isWarning: false),
+      (value: true, label: '이 학생 차단하기', icon: FeedGlyph.block, isWarning: true),
+    ]);
     if (blocks == null || !mounted) return;
     if (!blocks) return _removeFriend(profile);
     await blockAuthor(context, ref, widget.memberId, () => _repository.blockMember(widget.memberId), _leave);
@@ -165,16 +161,16 @@ class _ProfileState extends ConsumerState<_Profile> {
             )
           : MessageView.error(error, title: '프로필을 불러오지 못했어요', onRetry: _reload);
     } else {
-      body = const ProfileSkeleton();
+      body = const _Skeleton();
     }
     return BackScaffold(
-      title: '프로필',
+      title: profile?.member.name ?? '프로필',
       actions: [
         if (profile != null && !profile.mine)
           IconButton(
             tooltip: '프로필 더 보기',
             onPressed: () => _openMenu(profile),
-            icon: LineIcon(morePath, color: context.colors.fgSubtle),
+            icon: LineIcon(morePath, color: FeedTone.ink, strokeWidth: 3),
           ),
         const SizedBox(width: AppSpace.s8),
       ],
@@ -183,41 +179,39 @@ class _ProfileState extends ConsumerState<_Profile> {
   }
 
   Widget _content(FeedProfile profile) {
-    final member = profile.member;
-    final introduction = profile.introduction;
+    final introduction = profile.introduction, headline = introduction?.headline ?? '';
     return AppRefreshView(
       onRefresh: _refresh,
       slivers: [
         SliverList.list(
           children: [
-            const SizedBox(height: AppSpace.s8),
-            ProfileTop(
-              avatar: _avatar(profile),
-              name: member.name,
-              about: aboutOf(member),
-              headline: introduction?.headline ?? '',
-            ),
+            _head(profile),
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s16, AppSpace.s20, AppSpace.s20),
-              child: Row(
-                spacing: AppSpace.s8,
-                children: [for (final button in _buttons(profile)) Expanded(child: button)],
+              padding: const EdgeInsets.fromLTRB(_side, AppSpace.s12, _side, 0),
+              child: Text(aboutOf(profile.member), style: FeedText.s14.tint(FeedTone.sub)),
+            ),
+            if (headline.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _side),
+                child: Text(keepWords(headline), style: FeedText.s14),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(_side, AppSpace.s8, _side, AppSpace.s2),
+              child: Row(spacing: 5, children: [for (final button in _buttons(profile)) Expanded(child: button)]),
             ),
             if (profile.mine) const MyOfficialsRow(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-              child: AppLineTabs(
-                options: [
-                  (_Tab.photos, profile.postCount == 0 ? '사진' : '사진 ${profile.postCount}'),
-                  if (profile.mine) (_Tab.saved, '저장'),
-                  (_Tab.about, '소개'),
-                ],
-                selected: _tab,
-                onSelect: (tab) => setState(() => _tab = tab),
-              ),
-            ),
           ],
+        ),
+        PinnedHeaderSliver(
+          child: _Tabs(
+            tabs: [
+              (_Tab.photos, FeedGlyph.grid, '사진'),
+              if (profile.mine) (_Tab.saved, FeedGlyph.bookmark, '저장'),
+              (_Tab.about, FeedGlyph.card, '소개'),
+            ],
+            selected: _tab,
+            onSelect: (tab) => setState(() => _tab = tab),
+          ),
         ),
         if (_tab == _Tab.about)
           SliverToBoxAdapter(child: _about(profile, introduction))
@@ -235,7 +229,7 @@ class _ProfileState extends ConsumerState<_Profile> {
               child: Text(
                 keepWords('친구가 되면 친구에게만 보인 사진도 볼 수 있어요.'),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: FeedText.s14.tint(FeedTone.sub),
               ),
             ),
           ),
@@ -244,32 +238,60 @@ class _ProfileState extends ConsumerState<_Profile> {
     );
   }
 
+  /// 왼쪽에 얼굴, 오른쪽에 이름과 게시물 수.
+  Widget _head(FeedProfile profile) => Padding(
+    padding: const EdgeInsets.fromLTRB(_side - _ringSpace, 0, _side, 0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _avatar(profile),
+        const SizedBox(width: 20 - _ringSpace),
+        Expanded(
+          child: Padding(
+            // 원본도 남의 프로필은 글이 조금 더 아래에 있다
+            padding: EdgeInsets.only(top: _ringSpace + (profile.mine ? -1 : 7)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(profile.member.name, style: FeedText.s14.strong),
+                const SizedBox(height: AppSpace.s10),
+                MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${profile.postCount}', style: FeedText.s16.strong.copyWith(height: 18 / 16)),
+                      const Text('게시물', style: FeedText.s14),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   /// 볼 스토리가 있으면 줄을 두르고, 누르면 스토리가 열린다.
   Widget _avatar(FeedProfile profile) {
-    final avatar = AvatarImage(profile.member.avatar, size: AppSize.avatarLarge);
-    if (!profile.hasStory) return avatar;
-    final colors = context.colors;
     final id = widget.memberId;
+    final face = StorySpot(
+      id: id,
+      child: StoryRing(
+        profile.member.avatar,
+        face: 88,
+        gap: _ringSpace - 3,
+        seen: profile.hasStory ? profile.mine || profile.storySeen : null,
+      ),
+    );
+    if (!profile.hasStory) return face;
     void open() => openScreen(GoRouter.of(context), '/community/stories/$id', behind: '/members/$id');
     return Semantics(
       button: true,
       label: '${profile.member.name} 님의 스토리 보기',
       excludeSemantics: true,
       onTap: open,
-      child: GestureDetector(
-        onTap: open,
-        child: Container(
-          padding: const EdgeInsets.all(AppSpace.s4 + AppSize.selectedStroke),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSize.avatarLarge * AppSize.avatarRadius + 7),
-            border: Border.all(
-              color: profile.mine || profile.storySeen ? colors.strokeWeak : colors.fgBrand,
-              width: AppSize.selectedStroke,
-            ),
-          ),
-          child: avatar,
-        ),
-      ),
+      child: GestureDetector(onTap: open, child: face),
     );
   }
 
@@ -277,37 +299,36 @@ class _ProfileState extends ConsumerState<_Profile> {
     final id = widget.memberId;
     if (profile.mine) {
       return [
-        AppButton(
+        _Button(
           label: '프로필 고치기',
-          neutral: true,
-          onPressed: () {
+          onTap: () {
             ref.read(meOpenProvider.notifier).view(MeView.profile);
             context.go('/me');
           },
         ),
         // 사진이 없으면 아래에 큰 안내가 있다
-        if (profile.postCount > 0) AppButton(label: '사진 올리기', onPressed: () => startUpload(context, ref, story: false)),
+        if (profile.postCount > 0) _Button(label: '사진 올리기', onTap: () => startUpload(context, ref, story: false)),
       ];
     }
     return switch (profile.relation) {
       FriendRelation.none => [
-        AppButton(
+        _Button(
           label: '친구 추가하기',
-          onPressed: _busy ? null : () => _changeFriend(() => _repository.requestFriend(id), '친구 요청을 보냈어요'),
+          isMain: true,
+          onTap: _busy ? null : () => _changeFriend(() => _repository.requestFriend(id), '친구 요청을 보냈어요'),
         ),
       ],
-      FriendRelation.requested => [
-        AppButton(label: '친구 요청을 보냈어요', neutral: true, onPressed: _busy ? null : () => _removeFriend(profile)),
-      ],
+      FriendRelation.requested => [_Button(label: '친구 요청을 보냈어요', onTap: _busy ? null : () => _removeFriend(profile))],
       FriendRelation.received => [
-        AppButton(
+        _Button(
           label: '친구 요청 받기',
-          onPressed: _busy ? null : () => _changeFriend(() => _repository.acceptFriend(id), '친구가 됐어요'),
+          isMain: true,
+          onTap: _busy ? null : () => _changeFriend(() => _repository.acceptFriend(id), '친구가 됐어요'),
         ),
       ],
       FriendRelation.friend => [
-        AppButton(label: '친구예요', neutral: true, onPressed: _busy ? null : () => _removeFriend(profile)),
-        AppButton(label: '채팅하기', onPressed: _busy ? null : _openChat),
+        _Button(label: '친구예요', onTap: _busy ? null : () => _removeFriend(profile)),
+        _Button(label: '채팅하기', onTap: _busy ? null : _openChat),
       ],
     };
   }
@@ -350,4 +371,132 @@ class _ProfileState extends ConsumerState<_Profile> {
       ],
     );
   }
+}
+
+/// 양옆의 여백과, 얼굴 둘레에서 스토리 줄이 차지하는 폭.
+const _side = 15.5;
+const _ringSpace = 6.0;
+
+/// 프로필의 낮은 단추. 보이는 높이는 32이고 누르는 자리는 위아래로 6씩 더 넓다.
+class _Button extends StatelessWidget {
+  const _Button({required this.label, required this.onTap, this.isMain = false});
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool isMain;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 32),
+        margin: const EdgeInsets.symmetric(vertical: AppSpace.s6),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s6, vertical: AppSpace.s4),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: isMain ? FeedTone.go : FeedTone.fill, borderRadius: BorderRadius.circular(8)),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: FeedText.s14.strong.tint(isMain ? AppColors.onSolid : FeedTone.ink),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 아이콘만 있는 탭. 내리면 머리줄 아래에 붙는다.
+class _Tabs extends StatelessWidget {
+  const _Tabs({required this.tabs, required this.selected, required this.onSelect});
+
+  final List<(_Tab, String, String)> tabs;
+  final _Tab selected;
+  final ValueChanged<_Tab> onSelect;
+
+  /// 사진 격자는 칸을 꽉 채운 그림이라 다른 아이콘보다 작게 둔다.
+  double _iconSize(String icon) => icon == FeedGlyph.grid ? 24 : 27;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: AppColors.onSolid,
+      border: Border(bottom: BorderSide(color: FeedTone.fill)),
+    ),
+    child: Row(
+      children: [
+        for (final (tab, icon, label) in tabs)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: tab == selected,
+              label: label,
+              excludeSemantics: true,
+              onTap: () => onSelect(tab),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (tab == selected) return;
+                  AppHaptics.select();
+                  onSelect(tab);
+                },
+                child: SizedBox(
+                  height: 48,
+                  child: Stack(
+                    alignment: Alignment.bottomCenter,
+                    children: [
+                      Positioned(
+                        top: 26 - _iconSize(icon) / 2,
+                        child: LineIcon(
+                          icon,
+                          size: _iconSize(icon),
+                          color: tab == selected ? FeedTone.ink : FeedTone.sub,
+                          filled: icon == FeedGlyph.grid,
+                          strokeWidth: icon == FeedGlyph.grid ? .6 : 2,
+                        ),
+                      ),
+                      if (tab == selected) const SizedBox(width: 65, height: 2, child: ColoredBox(color: FeedTone.ink)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// 프로필을 불러오는 동안의 자리.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '불러오고 있어요',
+    child: const Padding(
+      padding: EdgeInsets.fromLTRB(_side, _ringSpace, _side, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpace.s12,
+        children: [
+          Row(
+            spacing: 20,
+            children: [
+              Skeleton(width: 88, height: 88, radius: 44),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSpace.s8,
+                children: [Skeleton(width: 60, height: 14), Skeleton(width: 40, height: 28)],
+              ),
+            ],
+          ),
+          Skeleton(width: 150, height: 14),
+          Skeleton(height: 32, radius: 8),
+        ],
+      ),
+    ),
+  );
 }

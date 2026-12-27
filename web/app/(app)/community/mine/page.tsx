@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import s from "@/components/community/community.module.css";
-import { PostRow } from "@/components/community/PostRow";
+import { PostRow, PostRowsSkeleton } from "@/components/community/PostRow";
 import { GatherRow, RowsSkeleton } from "@/components/gather/GatherRow";
 import g from "@/components/gather/gather.module.css";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { getCommunityNotifications, getMyGatherings, getMyPosts, type CommunityNotification, type Gathering, type PageOf } from "@/lib/api";
+import { getCommunityNotifications, getMyGatherings, getMyPosts, getScraps, type CommunityNotification, type Gathering, type PageOf, type PostSummary } from "@/lib/api";
 import { ago, attempt } from "@/lib/community";
 import { GATHER, hasMet, isFull } from "@/lib/gather";
 import { useLoad } from "@/lib/useLoad";
@@ -59,11 +59,12 @@ function AlertsTab() {
   return <Alerts first={value} />;
 }
 
-function PostsTab() {
-  const { value, error, retry } = useLoad(getMyPosts);
-  if (error) return <SectionFailed className={s.none} message={`내가 쓴 글을 불러오지 못했어요. ${error}`} onRetry={retry} />;
-  if (!value) return <Waiting><ul className={s.rows}>{THREE.map((i) => <li key={i}><div className={s.row}><strong><Skeleton w="60%" /></strong><p><Skeleton /></p><span className={s.meta}><Skeleton w="45%" /></span></div></li>)}</ul></Waiting>;
-  if (!value.content.length) return <div className={s.none}><p>첫 글을 써 보세요.</p><Link href="/community/write" className={ui.btn}>글쓰기</Link></div>;
+/** 내가 쓴 글이나 스크랩한 글. name은 불러오지 못했을 때 부르는 이름이고, children은 글이 없을 때 보인다 */
+function PostsTab({ load, name, children }: { load: () => Promise<PageOf<PostSummary>>; name: string; children: ReactNode }) {
+  const { value, error, retry } = useLoad(load);
+  if (error) return <SectionFailed className={s.none} message={`${name}을 불러오지 못했어요. ${error}`} onRetry={retry} />;
+  if (!value) return <Waiting><PostRowsSkeleton /></Waiting>;
+  if (!value.content.length) return <div className={s.none}>{children}</div>;
   return <ul className={s.rows}>{value.content.map((p) => <PostRow key={p.id} post={p} showBoard />)}</ul>;
 }
 
@@ -84,18 +85,22 @@ function GatherTab() {
 }
 
 function Activity() {
-  const tab = useSearchParams().get("tab"), posts = tab === "posts", gather = tab === "gather", unread = useUnread();
+  const tab = useSearchParams().get("tab"), posts = tab === "posts", scraps = tab === "scraps", gather = tab === "gather", unread = useUnread();
   // 고른 탭을 주소에 두어, 글을 보고 뒤로 오면 보던 탭이 그대로다
   const show = (next: string) => history.replaceState(null, "", next);
   return (
     <div className={s.notices}>
       <header><h1>내 활동</h1></header>
       <div className={s.tabs} role="group" aria-label="내 활동 고르기">
-        <button type="button" aria-pressed={!posts && !gather} onClick={() => show(ACTIVITY)}>알림{unread ? ` ${unread}` : ""}</button>
+        <button type="button" aria-pressed={!posts && !scraps && !gather} onClick={() => show(ACTIVITY)}>알림{unread ? ` ${unread}` : ""}</button>
         <button type="button" aria-pressed={posts} onClick={() => show(`${ACTIVITY}?tab=posts`)}>내가 쓴 글</button>
+        <button type="button" aria-pressed={scraps} onClick={() => show(`${ACTIVITY}?tab=scraps`)}>스크랩한 글</button>
         <button type="button" aria-pressed={gather} onClick={() => show(`${ACTIVITY}?tab=gather`)}>같이 하기</button>
       </div>
-      {gather ? <GatherTab /> : posts ? <PostsTab /> : <AlertsTab />}
+      {gather ? <GatherTab />
+        : posts ? <PostsTab key="posts" load={getMyPosts} name="내가 쓴 글"><p>첫 글을 써 보세요.</p><Link href="/community/write" className={ui.btn}>글쓰기</Link></PostsTab>
+        : scraps ? <PostsTab key="scraps" load={getScraps} name="스크랩한 글"><p>글 아래의 스크랩을 누르면 여기에 모여요.</p><Link href="/community/boards" className={ui.btn}>게시판 보기</Link></PostsTab>
+        : <AlertsTab />}
     </div>
   );
 }

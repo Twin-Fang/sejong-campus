@@ -4,6 +4,7 @@ import { Button, SegmentedControl, Table } from "@mantine/core";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getReportedReviews, moderateReview } from "@/lib/api";
+import { detailLabels } from "@/lib/courseReview";
 import { toast, toastError } from "@/lib/toast";
 import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
@@ -48,7 +49,7 @@ export default function CourseReviewReportsPage() {
                 {rows.map((x) => (
                   <Table.Tr key={x.id}>
                     <Table.Td>{x.courseName}<br />{x.instructor} · {x.rating}점</Table.Td>
-                    <Table.Td className={s.text}>{x.content}{x.deletedAt ? <div><Deleted at={x.deletedAt} /></div> : null}</Table.Td>
+                    <Table.Td className={s.text}>{x.content}{detailLabels(x).map(([name, label]) => <div key={name}>{name}: {label}</div>)}{x.deletedAt ? <div><Deleted at={x.deletedAt} /></div> : null}</Table.Td>
                     <Table.Td><Link href={`/admin/members/${x.memberId}`}>{x.studentId} {x.name}</Link></Table.Td>
                     <Table.Td>{x.reports.map((r, i) => <div key={i}>{r.reason} · <ReporterLink reporter={r.reporter} /></div>)}</Table.Td>
                     <Table.Td>

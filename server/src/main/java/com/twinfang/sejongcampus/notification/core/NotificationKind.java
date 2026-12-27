@@ -47,6 +47,8 @@ public enum NotificationKind {
   FEED_LIKE(NotificationDomain.COMMUNITY, "내 사진의 좋아요", true),
   FEED_COMMENT(NotificationDomain.COMMUNITY, "내 사진의 댓글", true),
   FEED_REPLY(NotificationDomain.COMMUNITY, "사진에 쓴 내 댓글의 답글", true),
+  STORY_MENTION(NotificationDomain.COMMUNITY, "스토리에서 나를 언급했을 때", true),
+  STORY_ANSWER(NotificationDomain.COMMUNITY, "내 스토리의 설문과 질문에 온 답", true),
   OFFICIAL_POST(NotificationDomain.COMMUNITY, "알림을 켠 공식 계정의 새 글", true),
   OFFICIAL_ACCOUNT(NotificationDomain.COMMUNITY, "내가 맡은 공식 계정의 소식", true),
   GATHER_UPDATE(NotificationDomain.COMMUNITY, "같이 하기의 지원, 참여, 선택 소식", true),

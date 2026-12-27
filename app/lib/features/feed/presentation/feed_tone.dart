@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_font.dart';
+
+/// 피드와 스토리 안에서만 쓰는 색. 앱의 테마와 따로 두고 여기 한곳에 모은다.
+abstract final class FeedTone {
+  static const ink = Color(0xFF0C1014);
+  static const sub = Color(0xFF6A717A);
+  static const line = Color(0xFFDBDFE5);
+  static const fill = Color(0xFFF0F2F6);
+  static const like = Color(0xFFFF3040);
+
+  /// 지금 보는 사진의 점과 주 버튼.
+  static const go = Color(0xFF465DFF);
+  static const link = Color(0xFF394EEE);
+  static const warn = Color(0xFFF7201D);
+  static const badge = Color(0xFF202228);
+  static const handle = Color(0xFF6C7580);
+
+  /// 판과 창 뒤의 어두운 막.
+  static const veil = Color(0xAB000000);
+
+  /// 스토리와 올리기의 어두운 바탕.
+  static const night = Color(0xFF0B1013);
+
+  /// 안 본 스토리의 줄. 위에서 시계 방향으로 돈다.
+  static const unseen = [
+    Color(0xFFE101A8),
+    Color(0xFFD300C5),
+    Color(0xFFE101A8),
+    Color(0xFFFE0169),
+    Color(0xFFFFA100),
+    Color(0xFFFFC500),
+    Color(0xFFFFA300),
+    Color(0xFFFF3C4A),
+    Color(0xFFE101A8),
+  ];
+}
+
+/// 피드와 스토리의 글자. 이름의 숫자가 크기다.
+abstract final class FeedText {
+  static const s14 = TextStyle(
+    fontSize: AppFont.s14,
+    height: 18 / 14,
+    letterSpacing: 0,
+    fontWeight: AppFont.regular,
+    color: FeedTone.ink,
+  );
+  static const s12 = TextStyle(
+    fontSize: AppFont.s12,
+    height: 16 / 12,
+    letterSpacing: 0,
+    fontWeight: AppFont.regular,
+    color: FeedTone.sub,
+  );
+  static const s16 = TextStyle(
+    fontSize: AppFont.s16,
+    height: 22 / 16,
+    letterSpacing: 0,
+    fontWeight: AppFont.regular,
+    color: FeedTone.ink,
+  );
+}
+
+extension FeedTextWeight on TextStyle {
+  TextStyle get strong => copyWith(fontWeight: AppFont.semibold);
+
+  TextStyle get medium => copyWith(fontWeight: FontWeight.w500);
+
+  TextStyle tint(Color color) => copyWith(color: color);
+}
+
+/// 댓글 칸 위에서 한 번에 넣는 이모지.
+const commentEmojis = ['❤️', '🙌', '🔥', '👏', '😢', '😍', '😮', '😂'];
+
+/// 스토리의 답장 칸에서 바로 보내는 이모지. 웹과 같다.
+const storyEmojis = ['😂', '😮', '😍', '😢', '👏', '🔥', '🎉', '💯'];
+
+/// 피드와 스토리의 아이콘. 앱의 다른 아이콘보다 크고 24 칸을 채운다.
+abstract final class FeedGlyph {
+  static const heart =
+      'M12 21 3.7 12.7a5.4 5.4 0 0 1 0-7.6 5.3 5.3 0 0 1 7.5 0l.8.9.8-.9a5.3 5.3 0 0 1 7.5 0 5.4 5.4 0 0 1 0 7.6Z';
+  static const comment = 'M20.2 16.6A9.4 9.4 0 1 0 16.6 20.2L21.4 21.4Z';
+  static const bookmark = 'M19.5 21 12 13.8 4.5 21V3h15Z';
+
+  /// 길이가 다른 두 줄.
+  static const more = 'M2 7.5h20M2 16.5h14';
+  static const plus = 'M12 3v18M3 12h18';
+  static const close = 'M3 3l18 18M21 3L3 21';
+  static const grid =
+      'M2.3.3h5v6.6h-5zM9.5.3h5v6.6h-5zM16.7.3h5v6.6h-5zM2.3 8.7h5v6.6h-5zM9.5 8.7h5v6.6h-5zM16.7 8.7h5v6.6h-5zM2.3 17.1h5v6.6h-5zM9.5 17.1h5v6.6h-5zM16.7 17.1h5v6.6h-5z';
+  static const card =
+      'M8 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3h-2l-4-2.5ZM12 8a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6.5 20.5a5.5 5.5 0 0 1 11 0';
+  static const back = 'M15.5 3.5 7.5 12l8 8.5';
+  static const next = 'M9 4l8 8-8 8';
+  static const go = 'M3 12h18M14 5l7 7-7 7';
+  static const send = 'M12 20V4M5 11l7-7 7 7';
+  static const edit = 'M4 20l1-5L16.5 3.5a2 2 0 0 1 2.9 0l1.1 1.1a2 2 0 0 1 0 2.9L9 19ZM14 6l4 4';
+  static const trash =
+      'M4 6.5h16M9 6.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.5M6 6.5 7 20a1.2 1.2 0 0 0 1.2 1h7.6A1.2 1.2 0 0 0 17 20l1-13.5M10 11v6M14 11v6';
+  static const report =
+      'M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-3l-3 3-3-3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM12 7v4.5M12 14.6v.1';
+  static const block = 'M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19M5.5 5.5l13 13';
+}

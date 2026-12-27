@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,28 +8,26 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../../community/presentation/community_tab.dart';
-import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../official/domain/entities/official.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
 import '../../../official/presentation/widgets/writer_picker.dart';
 import '../../domain/entities/feed_post.dart';
 import '../feed_labels.dart';
+import '../feed_tone.dart';
 import '../photo_tools.dart';
-import '../providers/feed_data_providers.dart';
 import '../providers/upload_provider.dart';
 import '../start_upload.dart';
 import '../story_style.dart';
 import '../widgets/story_picture.dart';
+import '../widgets/upload_parts.dart';
 
 // 서버 StoryCreateRequest의 @Size와 맞춘다
 const _maxContent = 100;
@@ -92,20 +92,10 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     if (mounted && photos.isNotEmpty) setState(() => _photo = photos.single);
   }
 
-  Future<void> _pickAudience() async {
-    final friends = ref.read(friendCountProvider).value;
-    final picked = await showChoiceSheet(
-      context,
-      title: '누구에게 보여 줄까요?',
-      selected: _audience,
-      choices: [
-        for (final audience in FeedAudience.values)
-          (value: audience, label: audience.label, detail: audience.detail(friends)),
-      ],
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _audience = picked);
-    ref.read(appSettingsProvider).setFriendsOnly(picked == FeedAudience.friends, story: true).ignore();
+  void _setAudience(FeedAudience audience) {
+    AppHaptics.select();
+    setState(() => _audience = audience);
+    ref.read(appSettingsProvider).setFriendsOnly(audience == FeedAudience.friends, story: true).ignore();
   }
 
   Future<void> _leave() async {
@@ -152,8 +142,6 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
 
   @override
   Widget build(BuildContext context) {
-    // 바꾸기를 누르기 전에 미리 받아 둔다
-    ref.watch(friendCountProvider);
     final photo = _photo;
     if (photo == null) {
       return BackScaffold(
@@ -164,8 +152,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     final account = _account;
     // 맡은 단체가 있으면 누구 이름으로 올리는지 버튼에도 적는다
     final hasAccounts = account != null || ref.watch(writableOfficialsProvider).isNotEmpty;
-    final audience = account == null ? _audience : FeedAudience.all;
-    final textTheme = Theme.of(context).textTheme;
+    final full = MediaQuery.sizeOf(context), top = MediaQuery.viewPaddingOf(context).top;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return AnnotatedRegion(
       value: SystemUiOverlayStyle.light,
@@ -175,121 +162,161 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
           if (!didPop) _leave();
         },
         child: Scaffold(
-          backgroundColor: storyBackground,
+          backgroundColor: Colors.black,
           resizeToAvoidBottomInset: false,
-          body: Column(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.r4)),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      GestureDetector(
-                        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-                        child: ColoredBox(
-                          color: Colors.black,
-                          child: StoryPicture(photo.bytes, key: ValueKey(photo.bytes)),
-                        ),
-                      ),
-                      const StoryShade(),
-                      Positioned(
-                        top: MediaQuery.paddingOf(context).top + AppSpace.s4,
-                        left: AppSpace.s8,
-                        child: IconButton(
-                          tooltip: '닫기',
-                          onPressed: _leave,
-                          icon: const LineIcon(closePath, size: 26, color: AppColors.onSolid, strokeWidth: 2.6),
-                        ),
-                      ),
-                      Positioned(
-                        left: AppSpace.s20,
-                        right: AppSpace.s20,
-                        // 사진 아래의 버튼들을 뺀 만큼만 키보드 위로 올린다
-                        bottom: keyboard == 0 ? AppSpace.s12 : (keyboard - _footerOf(context)).clamp(AppSpace.s12, 600),
-                        child: TextField(
-                          controller: _content,
-                          maxLength: _maxContent,
-                          minLines: 1,
-                          maxLines: 4,
-                          textInputAction: TextInputAction.done,
-                          style: storyTextStyle,
-                          cursorColor: AppColors.onSolid,
-                          decoration: InputDecoration(
-                            hintText: '한마디를 적어 보세요',
-                            hintStyle: storyTextStyle.copyWith(color: AppColors.onSolid.withValues(alpha: .8)),
-                            counterText: '',
-                            border: InputBorder.none,
-                          ),
-                        ),
-                      ),
-                    ],
+          body: Padding(
+            padding: EdgeInsets.only(top: top),
+            child: Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (_, box) {
+                      final height = min(box.maxWidth * 16 / 9, box.maxHeight);
+                      // 사진 아래의 버튼들을 뺀 만큼만 키보드 위로 올린다
+                      final covered = keyboard - (full.height - top - height);
+                      return Align(
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(height: height, child: _picture(photo, max(0, covered))),
+                      );
+                    },
                   ),
                 ),
-              ),
-              SafeArea(
-                top: false,
-                // 키보드가 떠도 사진의 자리가 바뀌지 않는다
-                maintainBottomViewPadding: true,
-                child: Padding(
-                  key: _footer,
-                  padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
-                  // 큰 글자에서도 사진이 보일 자리를 남긴다
-                  child: MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.6,
-                    child: Column(
-                      children: [
-                        WriterRow(
-                          selected: account,
-                          onChanged: (account) => setState(() => _account = account),
-                          isDark: true,
-                        ),
-                        Row(
-                          spacing: AppSpace.s10,
-                          children: [
-                            LineIcon(audience.icon, color: AppColors.onSolid, strokeWidth: 2.2),
-                            Expanded(
-                              child: Text(
-                                audience == FeedAudience.all ? '모두에게 보여요' : '친구에게만 보여요',
-                                style: textTheme.bodyLarge?.copyWith(color: AppColors.onSolid),
-                              ),
+                SafeArea(
+                  top: false,
+                  // 키보드가 떠도 사진의 자리가 바뀌지 않는다
+                  maintainBottomViewPadding: true,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(9.5, 11, 11.5, AppSpace.s4),
+                    // 큰 글자에서도 사진이 보일 자리를 남긴다
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.4,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: AppSpace.s8,
+                        children: [
+                          if (hasAccounts)
+                            WriterRow(
+                              selected: account,
+                              onChanged: (account) => setState(() => _account = account),
+                              isDark: true,
                             ),
-                            // 공식 계정의 스토리는 모두에게 보인다
-                            if (account == null)
-                              TextButton(
-                                onPressed: _pickAudience,
-                                style: TextButton.styleFrom(foregroundColor: AppColors.onSolid),
-                                child: const Text('바꾸기', semanticsLabel: '보일 사람 바꾸기'),
-                              )
-                            else
-                              const SizedBox(height: 48),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpace.s8),
-                        AppButton(
-                          label: account != null
-                              ? '${account.name} 스토리에 올리기'
-                              : hasAccounts
-                              ? '내 이름으로 올리기'
-                              : '스토리에 올리기',
-                          onPressed: _checking ? null : _submit,
-                        ),
-                      ],
+                          _shareRow(account),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  final _footer = GlobalKey();
+  Widget _picture(PhotoDraft photo, double lift) => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: ColoredBox(
+            color: Colors.black,
+            child: StoryPicture(photo.bytes, key: ValueKey(photo.bytes)),
+          ),
+        ),
+        const StoryShade(),
+        Positioned(
+          top: 12,
+          left: 11.5,
+          child: UploadRoundButton(label: '닫기', icon: FeedGlyph.close, onTap: _leave, iconSize: 20),
+        ),
+        // 꾸미기 도구(#1138)는 이 층의 오른쪽 위에 둔다
+        Positioned(
+          left: AppSpace.s20,
+          right: AppSpace.s20,
+          bottom: lift + AppSpace.s12,
+          child: TextField(
+            controller: _content,
+            maxLength: _maxContent,
+            minLines: 1,
+            maxLines: 4,
+            textInputAction: TextInputAction.done,
+            style: storyTextStyle,
+            cursorColor: AppColors.onSolid,
+            decoration: InputDecoration(
+              hintText: '한마디를 적어 보세요',
+              hintStyle: storyTextStyle.copyWith(color: AppColors.onSolid.withValues(alpha: .8)),
+              counterText: '',
+              border: InputBorder.none,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
-  double _footerOf(BuildContext context) =>
-      ((_footer.currentContext?.findRenderObject() as RenderBox?)?.size.height ?? 0) +
-      MediaQuery.viewPaddingOf(context).bottom -
-      AppSpace.s12;
+  /// 누구에게 보일지와 올리기 단추. 공식 계정의 스토리는 모두에게 보여서 고르지 않는다.
+  Widget _shareRow(OfficialAccount? account) => Row(
+    spacing: 6,
+    children: [
+      if (account != null)
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10),
+            child: Text('모두에게 보여요', style: FeedText.s14.strong.tint(AppColors.onSolid)),
+          ),
+        )
+      else
+        for (final audience in FeedAudience.values)
+          Expanded(
+            child: _AudiencePill(
+              audience: audience,
+              isPicked: audience == _audience,
+              onTap: () => _setAudience(audience),
+            ),
+          ),
+      UploadRoundButton(
+        label: account == null ? '스토리에 올리기' : '${account.name} 스토리에 올리기',
+        icon: FeedGlyph.go,
+        onTap: _checking ? null : _submit,
+        background: FeedTone.go,
+      ),
+    ],
+  );
+}
+
+/// "모두"와 "친구에게만" 가운데 하나. 고른 것은 흰 테두리를 두른다.
+class _AudiencePill extends StatelessWidget {
+  const _AudiencePill({required this.audience, required this.isPicked, required this.onTap});
+
+  final FeedAudience audience;
+  final bool isPicked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: isPicked,
+    child: Material(
+      color: const Color(0xFF2F2F31),
+      shape: StadiumBorder(side: isPicked ? const BorderSide(color: AppColors.onSolid, width: 1.5) : BorderSide.none),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 45),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: AppSpace.s6,
+            children: [
+              LineIcon(audience.icon, size: 20, color: AppColors.onSolid),
+              Flexible(child: Text(audience.label, style: FeedText.s12.strong.tint(AppColors.onSolid))),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

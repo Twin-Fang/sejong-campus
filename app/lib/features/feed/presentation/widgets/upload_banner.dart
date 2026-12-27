@@ -10,6 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../domain/entities/feed_post.dart';
+import '../feed_tone.dart';
 import '../providers/upload_provider.dart';
 import 'photo_thumb.dart';
 
@@ -60,9 +61,9 @@ class _Banner extends StatelessWidget {
     final (:photos, content: _, :ratio, audience: _, :account) = upload.draft;
     final name = ratio == null ? '스토리' : '사진';
     final error = upload.error;
-    final thumb = PhotoThumb(photos.first, ratio: ratio ?? FeedRatio.square, size: _size);
+    final thumb = PhotoThumb(photos.first, ratio: ratio ?? FeedRatio.square, size: _size, radius: 6);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, AppSpace.s16),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s12, AppSpace.s12, AppSpace.s12, 0),
       child: Semantics(
         container: true,
         liveRegion: true,
@@ -85,7 +86,7 @@ class _Banner extends StatelessWidget {
                             value: value,
                             minHeight: 4,
                             borderRadius: BorderRadius.circular(AppRadius.r1),
-                            color: colors.fgBrand,
+                            color: FeedTone.go,
                             backgroundColor: colors.bgNeutralWeak,
                           ),
                         ),

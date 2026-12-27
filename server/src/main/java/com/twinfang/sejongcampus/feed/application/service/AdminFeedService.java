@@ -5,11 +5,13 @@ import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepo
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.core.ReportAction;
+import com.twinfang.sejongcampus.feed.application.dto.response.AdminStickerResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.ReportedFeedResponse;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedReportRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository.Written;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.StoryStickerRepository;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
@@ -34,6 +36,7 @@ public class AdminFeedService {
 
   private final FeedReportRepository reportRepository;
   private final FeedTargetRepository targetRepository;
+  private final StoryStickerRepository stickerRepository;
   private final StoredFileRepository storedFileRepository;
   private final FileService fileService;
   private final AdminActionRepository adminActionRepository;
@@ -47,8 +50,10 @@ public class AdminFeedService {
     Map<UUID, List<FileResponse>> posts = fileService.findByTargets(FilePurpose.FEED_IMAGE, ids);
     Map<UUID, List<FileResponse>> stories = fileService.findByTargets(FilePurpose.STORY_IMAGE, ids);
     Map<UUID, List<FileResponse>> kept = fileService.findKept(ids);
+    Map<UUID, List<AdminStickerResponse>> stickers = stickerRepository.findForAdmin(ids);
     return reports.map(report -> report.withFiles(
-        (report.deletedAt() != null ? kept : report.target() == FeedTarget.STORY ? stories : posts).getOrDefault(report.id(), List.of())));
+        (report.deletedAt() != null ? kept : report.target() == FeedTarget.STORY ? stories : posts).getOrDefault(report.id(), List.of()))
+        .withStickers(stickers.getOrDefault(report.id(), List.of())));
   }
 
   public void handle(FeedTarget target, UUID id, ReportAction action, String adminName) {
