@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { layout, type Box, type Hub, type Leaf, type Point, type Shape } from "@/lib/knowledge";
+import { interestIcon } from "@/lib/interests";
 import s from "./graph.module.css";
 
 const PAD = 4;
@@ -140,7 +141,9 @@ export function GraphCanvas({ hubs, leaves, closed, shape, zoom, selected, sheet
           <g key={h.id} className={`${s.node} ${s.hub} ${h.dash ? s.dashed : ""} ${h.on ? s.lit : ""} ${selected === h.id ? s.sel : ""} ${dim(h.id)}`} {...press(h.id, `${h.label} ${h.ids.length}건`)}>
             <circle className={s.hit} r={36} />
             <circle className={s.bg} data-size="" r={23} />
-            <path className={s.glyph} d={h.icon} transform="translate(-13.2,-13.2) scale(1.1)" />
+            {h.id.startsWith("cat-") && interestIcon(h.id.slice(4)) ? (
+              <image className={s.art} href={`/icons/category/${h.id.slice(4).toLowerCase()}.svg`} x={-13} y={-13} width={26} height={26} />
+            ) : <path className={s.glyph} d={h.icon} transform="translate(-13.2,-13.2) scale(1.1)" />}
             <text data-size="" y={42}>{h.label}</text>
             {h.sub ? <text data-size="" className={s.sub} y={58}>{h.sub}</text> : null}
           </g>
