@@ -23,7 +23,7 @@ function Message({ message: m }: { message: AdminChatMessage }) {
       <p className={s.meta}>{sender} · {fullTime(m.createdAt)} {m.hidden ? <Badge color="crimson">숨긴 메시지</Badge> : null}</p>
       {m.shared ? <Shared shared={m.shared} /> : m.emoticon ? <Sent emoticon={m.emoticon} home="/admin/emoticons" /> : m.content ? <p>{m.content}</p> : null}
       <Attachments files={m.files} urlOf={(fileId) => adminChatPhotoUrl(m.id, fileId)} />
-      {m.reactions.length ? <ul className={s.reactions} aria-label="공감">{m.reactions.map(({ type, count, members }) => <li key={type}><ReactionIcon type={type} size={16} alt={REACTIONS.find((it) => it.type === type)!.name} /><b>{count}</b>{members.map((it) => <Link key={it.memberId} href={`/admin/members/${it.memberId}`}>{it.studentId} {it.name}</Link>)}</li>)}</ul> : null}
+      {m.reactions?.length ? <ul className={s.reactions} aria-label="공감">{m.reactions.map(({ type, count, members }) => <li key={type}><ReactionIcon type={type} size={16} alt={REACTIONS.find((it) => it.type === type)!.name} /><b>{count}</b>{members.map((it) => <Link key={it.memberId} href={`/admin/members/${it.memberId}`}>{it.studentId} {it.name}</Link>)}</li>)}</ul> : null}
     </li>
   );
 }
