@@ -35,6 +35,14 @@ abstract class PagedNotifier<T> extends AsyncNotifier<Paged<T>> {
   }
 }
 
+mixin _ShowsLiked on PagedNotifier<CourseReview> {
+  void showLiked(String id, bool liked) {
+    final now = state.value;
+    if (now == null) return;
+    state = AsyncData(now.withItems([for (final it in now.items) it.id == id ? it.withLiked(liked) : it]));
+  }
+}
+
 /// 검색어별 강의 목록.
 final reviewedCoursesProvider = AsyncNotifierProvider.autoDispose
     .family<ReviewedCoursesNotifier, Paged<ReviewedCourse>, String>(ReviewedCoursesNotifier.new);
@@ -55,7 +63,7 @@ typedef CourseKey = ({String courseNumber, String instructor});
 final courseReviewsProvider = AsyncNotifierProvider.autoDispose
     .family<CourseReviewsNotifier, Paged<CourseReview>, CourseKey>(CourseReviewsNotifier.new);
 
-class CourseReviewsNotifier extends PagedNotifier<CourseReview> {
+class CourseReviewsNotifier extends PagedNotifier<CourseReview> with _ShowsLiked {
   CourseReviewsNotifier(this.course);
 
   final CourseKey course;
@@ -68,11 +76,25 @@ class CourseReviewsNotifier extends PagedNotifier<CourseReview> {
   Future<void> setLiked(String id, bool liked) async {
     await ref.read(reviewRepositoryProvider).setLiked(id, liked: liked);
     if (!ref.mounted) return;
-    final now = state.value;
-    if (now == null) return;
-    state = AsyncData(now.withItems([for (final it in now.items) it.id == id ? it.withLiked(liked) : it]));
+    showLiked(id, liked);
+    if (ref.exists(recentReviewsProvider)) ref.read(recentReviewsProvider.notifier).showLiked(id, liked);
   }
 }
+
+/// 모든 강의의 최근 강의평. 커뮤니티 첫 화면도 쓴다.
+final recentReviewsProvider = AsyncNotifierProvider.autoDispose<RecentReviewsNotifier, Paged<CourseReview>>(
+  RecentReviewsNotifier.new,
+);
+
+class RecentReviewsNotifier extends PagedNotifier<CourseReview> with _ShowsLiked {
+  @override
+  Future<Paged<CourseReview>> fetch(ReviewRepository repository, int page) => repository.getRecent(page: page);
+}
+
+final courseSummaryProvider = FutureProvider.autoDispose.family<CourseSummary, CourseKey>((ref, course) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(reviewRepositoryProvider).getSummary(course.courseNumber, course.instructor);
+});
 
 final courseOverviewProvider = FutureProvider.autoDispose.family<String?, String>((ref, courseNumber) {
   ref.watch(sessionTokenProvider);
@@ -110,6 +132,8 @@ final instructorsProvider = FutureProvider.autoDispose.family<List<String>, Stri
 void invalidateReviews(ProviderContainer container) => container
   ..invalidate(reviewedCoursesProvider)
   ..invalidate(courseReviewsProvider)
+  ..invalidate(courseSummaryProvider)
+  ..invalidate(recentReviewsProvider)
   ..invalidate(myReviewsProvider)
   ..invalidate(writableCoursesProvider)
   ..invalidate(meProvider);
