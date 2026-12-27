@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../community/presentation/widgets/similar_posts.dart';
 import '../../domain/entities/market_item.dart';
 import '../../market_providers.dart';
 
@@ -40,15 +41,19 @@ class MarketListNotifier extends AsyncNotifier<MarketItems> {
 
   Future<MarketItems> _fetch(int page) => ref
       .read(marketRepositoryProvider)
-      .getItems(
-        type: filter.type,
-        category: filter.category,
-        query: filter.query,
-        page: page,
-        // 서버가 먹는 시각 순서로 주지 않아 많이 받아서 화면이 줄을 세운다
-        size: filter.type == MarketType.meal ? 100 : 20,
-      );
+      .getItems(type: filter.type, category: filter.category, query: filter.query, page: page, size: 20);
 }
+
+/// type이 null이면 모든 종류다.
+typedef SimilarFilter = ({MarketType? type, ItemCategory? category, String query});
+
+final similarMarketItemsProvider = FutureProvider.autoDispose.family<List<MarketItem>, SimilarFilter>((ref, filter) {
+  ref.watch(sessionTokenProvider);
+  return ref
+      .watch(marketRepositoryProvider)
+      .getSimilarItems(type: filter.type, category: filter.category, query: filter.query)
+      .timeout(similarTimeout);
+});
 
 final myMarketItemsProvider = FutureProvider.autoDispose<List<MarketItem>>((ref) {
   ref.watch(sessionTokenProvider);
@@ -69,6 +74,7 @@ final marketDetailProvider = FutureProvider.autoDispose.family<MarketDetail, Str
 void refreshMarket(WidgetRef ref, [String? id]) {
   ref
     ..invalidate(marketListProvider)
+    ..invalidate(similarMarketItemsProvider)
     ..invalidate(myMarketItemsProvider)
     ..invalidate(joinedMarketItemsProvider);
   if (id != null) ref.invalidate(marketDetailProvider(id));

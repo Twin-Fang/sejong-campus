@@ -45,6 +45,14 @@ class CommunityRepositoryImpl implements CommunityRepository {
   });
 
   @override
+  Future<List<PostSummary>> getSimilarPosts({String? space, String? boardId, required String query}) => guardRequest(
+    () async => listFromJson(
+      await _remote.getList('/posts/similar', {'space': ?space, 'boardId': ?boardId, 'query': query}),
+      postSummaryFromJson,
+    ),
+  );
+
+  @override
   Future<List<PostSummary>> getPopularPosts({String? space, String? excludeId}) => guardRequest(
     () async => listFromJson(
       await _remote.getList('/posts/popular', {'space': ?space, 'excludeId': ?excludeId}),

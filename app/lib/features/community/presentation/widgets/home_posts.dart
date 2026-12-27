@@ -43,7 +43,7 @@ class CommunityPosts extends ConsumerWidget {
     }
     final found = popular.value;
     final best = found != null && found.isPopular
-        ? found.posts.where((post) => post.boardId != marketBoardId).toList()
+        ? found.posts.where((post) => !hasOwnPart(post.boardId)).toList()
         : const <PostSummary>[];
     final bestIds = {for (final post in best) post.id};
     final fresh = [...?recent.value?.where((post) => !bestIds.contains(post.id))];

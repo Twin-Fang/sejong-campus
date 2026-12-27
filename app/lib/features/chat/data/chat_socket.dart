@@ -17,6 +17,9 @@ const _maxDelaySeconds = 30;
 abstract interface class ChatListener {
   void onMessage(ChatMessage message);
 
+  /// 보고 있는 방에서 누가 읽었다.
+  void onRead(ChatRead read);
+
   /// 끊긴 동안의 것은 오지 않으므로 듣는 쪽이 이어 받는다.
   void onConnected();
 }
@@ -81,6 +84,7 @@ class ChatSocket {
           _timer = null;
           _failures = 0;
           client.subscribe(destination: '/topic/sejong-campus.chat.$_memberId', callback: _receive);
+          client.subscribe(destination: '/topic/sejong-campus.chat-read.$_memberId', callback: _receiveRead);
           for (final listener in [..._listeners]) {
             listener.onConnected();
           }
@@ -106,6 +110,13 @@ class ChatSocket {
     final message = chatMessageFromJson(jsonDecode(frame.body!) as Map<String, dynamic>);
     for (final listener in [..._listeners]) {
       listener.onMessage(message);
+    }
+  }
+
+  void _receiveRead(StompFrame frame) {
+    final read = chatReadFromJson(jsonDecode(frame.body!) as Map<String, dynamic>);
+    for (final listener in [..._listeners]) {
+      listener.onRead(read);
     }
   }
 }

@@ -11,7 +11,7 @@ npm install
 NEXT_PUBLIC_MOCK=1 npm run dev -- --port 3100
 ```
 
-http://localhost:3100 을 연다. `NEXT_PUBLIC_MOCK=1`을 주지 않으면 서버를 부른다. 서버 주소는 `NEXT_PUBLIC_API_BASE_URL`이고, 비우면 개발은 `http://localhost:8080`, 운영 빌드는 `https://api.sejong-campus.chuseok22.com`이다. 서버를 부를 때는 3000번 포트로 띄운다(서버 dev 설정이 허용하는 주소).
+http://localhost:3100 을 연다. `NEXT_PUBLIC_MOCK=1`을 주지 않으면 서버를 부른다. 서버 주소는 `NEXT_PUBLIC_API_BASE_URL`이고, 비우면 개발은 `http://localhost:8080`, 운영 빌드는 `https://api.sejong-campus.chuseok22.com`이다. 학교 주변의 지도는 `NEXT_PUBLIC_KAKAO_MAP_KEY`(카카오맵 JavaScript 키)가 있을 때만 보이고, 카카오에 등록한 주소에서만 나온다. 서버를 부를 때는 3000번 포트로 띄운다(서버 dev 설정이 허용하는 주소).
 
 | 명령 | 하는 일 |
 |---|---|

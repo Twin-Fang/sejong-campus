@@ -22,6 +22,8 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_row.dart';
 import '../../../app_status/presentation/open_attendance.dart';
+import '../../../classroom/presentation/providers/classroom_data_providers.dart' show isSchoolDisconnected;
+import '../../../classroom/presentation/widgets/school_connect_view.dart';
 import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../me/domain/entities/academic.dart' show CurrentCourse;
 import '../../../me/presentation/widgets/formats.dart';
@@ -62,6 +64,10 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
   late bool _searching = _query.isNotEmpty;
   bool _busy = false;
   Lecture? _preview;
+  bool _importing = false;
+
+  /// 학교 접속이 끊겨 비밀번호를 다시 받아야 한다.
+  bool _disconnected = false;
 
   TimetablesNotifier get _notifier => ref.read(timetablesProvider.notifier);
 
@@ -112,6 +118,31 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
     if (mounted) showNotice(context, '대표 시간표로 정했어요');
   });
 
+  Future<void> _importTaken() => _run(() async {
+    setState(() => _importing = true);
+    try {
+      final fresh = await _notifier.importTaken();
+      if (!mounted) return;
+      if (fresh.isEmpty) return showNotice(context, '들은 시간표를 이미 모두 가져왔어요');
+      // 가져온 것 가운데 가장 최근 학기를 연다
+      final terms = ref.read(timetablesProvider).requireValue.terms;
+      final newest = terms.firstWhere((term) => fresh.any((row) => _isFor(row, term)));
+      setState(() {
+        _term = newest;
+        _pickedId = fresh.firstWhere((row) => _isFor(row, newest)).id;
+        _closeSearch();
+      });
+      showNotice(context, '들은 시간표 ${fresh.length}개를 가져왔어요');
+    } catch (error) {
+      if (!isSchoolDisconnected(error)) rethrow;
+      if (mounted) setState(() => _disconnected = true);
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  });
+
+  bool _isFor(Timetable timetable, Term term) => timetable.year == term.year && timetable.termCode == term.code;
+
   Future<void> _attend() async {
     if (await openAttendance(ProviderScope.containerOf(context)) || await openSchoolAppStore() || !mounted) return;
     showErrorNotice(context, '스토어를 열지 못했어요. 스토어에서 세종대학교 통합 모바일 앱을 찾아 주세요.');
@@ -136,6 +167,7 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
   Future<void> _choose(Timetables data, Term term, String? pickedId) async {
     final pick = await showTimetablePicker(context, data, term, pickedId);
     if (pick == null || !mounted) return;
+    if (pick.isImport) return _importTaken();
     setState(() {
       _term = pick.term;
       _pickedId = pick.id;
@@ -207,6 +239,18 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
                 onRetry: () => ref.invalidate(timetablesProvider),
               )
             : const _Waiting(),
+      );
+    }
+    if (_disconnected) {
+      return BackScaffold(
+        title: title,
+        onBack: () => setState(() => _disconnected = false),
+        body: SchoolConnectView(
+          onConnected: () {
+            setState(() => _disconnected = false);
+            _importTaken();
+          },
+        ),
       );
     }
     final (:terms, :timetables, attending: _) = data;
@@ -375,7 +419,13 @@ class _TimetablePageState extends ConsumerState<TimetablePage> {
           style: textTheme.bodyMedium,
         ),
         if (lectures.isEmpty && !isPast && !_searching)
-          _Start(term: term, onWizard: _busy ? null : () => _openWizard(term), onSearch: _openSearch)
+          _Start(
+            term: term,
+            onWizard: _busy ? null : () => _openWizard(term),
+            onSearch: _openSearch,
+            onImport: _busy ? null : _importTaken,
+            importing: _importing,
+          )
         else ...[
           const SizedBox(height: AppSpace.s12),
           ListenableBuilder(
@@ -488,11 +538,19 @@ class _Tool extends StatelessWidget {
 
 /// 아직 넣은 강의가 없을 때 무엇부터 할지 고른다.
 class _Start extends StatelessWidget {
-  const _Start({required this.term, required this.onWizard, required this.onSearch});
+  const _Start({
+    required this.term,
+    required this.onWizard,
+    required this.onSearch,
+    required this.onImport,
+    required this.importing,
+  });
 
   final Term term;
   final VoidCallback? onWizard;
   final VoidCallback onSearch;
+  final VoidCallback? onImport;
+  final bool importing;
 
   @override
   Widget build(BuildContext context) {
@@ -508,6 +566,15 @@ class _Start extends StatelessWidget {
         _choice(context, _wandPath, '마법사로 만들기', '원하는 것을 적으면 겹치지 않게 만들어요.', context.colors.bgBrandWeak, onWizard),
         const SizedBox(height: AppSpace.s10),
         _choice(context, _searchPath, '직접 강의 찾기', '과목이나 교수 이름으로 찾아 넣어요.', context.colors.bgNeutralWeak, onSearch),
+        const SizedBox(height: AppSpace.s10),
+        _choice(
+          context,
+          _clockPath,
+          importing ? '가져오고 있어요' : '지난 시간표 가져오기',
+          '학교에서 들은 과목을 학기별로 가져와요.',
+          context.colors.bgNeutralWeak,
+          onImport,
+        ),
       ],
     );
   }

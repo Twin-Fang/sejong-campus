@@ -1,0 +1,19 @@
+/* 점심 메뉴의 음식과 종류 */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 0 16px; align-items: start; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools > :first-child { flex: 1 1 220px; }
+.name { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+.thumb { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: #fdefb9; }
+.thumb > * { width: 42px; height: 42px; border-radius: 10px; }
+.kinds { margin: 0 0 12px; padding: 0; list-style: none; }
+.kinds li { display: flex; align-items: center; gap: 4px; }
+.kinds li > button:first-child { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: var(--font-15); font-weight: 600; text-align: left; cursor: pointer; }
+.kinds li > button:first-child[aria-pressed="true"] { background: var(--seed-color-bg-brand-weak); color: var(--seed-color-fg-brand); }
+.kinds span { flex: 1; overflow-wrap: anywhere; }
+.kinds i { width: 10px; height: 10px; border-radius: 50%; }
+.kinds b { font-size: var(--font-14); font-variant-numeric: tabular-nums; }
+.picture { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.found p { margin: 4px 0; font-size: var(--font-14); line-height: 21px; }
+.found [data-ok] { font-weight: 700; color: var(--seed-color-fg-positive); }
+.found [data-bad] { color: var(--seed-color-fg-critical); }
+@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }

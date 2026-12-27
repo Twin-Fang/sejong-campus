@@ -12,6 +12,13 @@ abstract interface class MarketRepository {
     required int size,
   });
 
+  /// 글자로는 맞지 않지만 뜻이 비슷한 글. 가까운 순서로 10개까지이고, AI가 답하지 못하면 비어 있다. [type]이 null이면 모든 종류다.
+  Future<List<MarketItem>> getSimilarItems({
+    required MarketType? type,
+    required ItemCategory? category,
+    required String query,
+  });
+
   Future<List<MarketItem>> getMine();
 
   Future<List<MarketItem>> getJoined();
@@ -25,7 +32,7 @@ abstract interface class MarketRepository {
 
   Future<void> setStatus(String id, SaleStatus status);
 
-  /// 공동구매와 같이 먹기에 참여하거나 심부름에 지원한다.
+  /// 공동구매에 참여하거나 심부름에 지원한다.
   Future<void> join(String id);
 
   Future<void> leave(String id);

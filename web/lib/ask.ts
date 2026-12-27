@@ -14,7 +14,13 @@ export function takePendingQuestion(): string | null {
 // 질문 화면을 열 때 칸에 채워 둘 글. 질문 횟수를 쓰므로 바로 묻지 않고, 학생이 보고 보낸다.
 let draft: string | null = null;
 export const getDraftQuestion = () => draft ?? "";
-export const setDraftQuestion = (question: string) => { draft = question; };
+const DRAFTED = "question-draft";
+export const setDraftQuestion = (question: string) => { draft = question; dispatchEvent(new Event(DRAFTED)); };
+/** 질문 화면을 보고 있을 때 전체 메뉴에서 글을 넘기면 알린다. 화면이 새로 열리지 않아서다 */
+export function onDraftQuestion(changed: () => void) {
+  addEventListener(DRAFTED, changed);
+  return () => removeEventListener(DRAFTED, changed);
+}
 export const clearDraftQuestion = () => { draft = null; };
 
 /** 물어보고 아직 화면에 보여 주지 못한 질문. 답을 만드는 동안 다른 화면에 다녀와도 다시 묻지 않고 이어서 기다린다. */

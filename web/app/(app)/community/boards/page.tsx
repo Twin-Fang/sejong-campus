@@ -8,9 +8,10 @@ import { Chip } from "@/components/Chip";
 import { PostRow } from "@/components/community/PostRow";
 import s from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
+import { SimilarPosts, useSimilar } from "@/components/Similar";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
-import { getBoards, getPosts, type Board, type BoardSpace, type PageOf, type PostSummary } from "@/lib/api";
+import { getBoards, getPosts, getSimilarPosts, type Board, type BoardSpace, type PageOf, type PostSummary } from "@/lib/api";
 import { attempt, BOARD_HOMES, canWrite, reasonOf, SPACES, topicOf } from "@/lib/community";
 import { useLoad } from "@/lib/useLoad";
 
@@ -20,6 +21,7 @@ const WaitingPosts = () => <ul className={s.rows} inert>{THREE.map((i) => <li ke
 function PostList({ space, board, query, boards, empty }: { space: BoardSpace | null; board: string | null; query: string; boards: Board[]; empty: string }) {
   const [found, setFound] = useState<PageOf<PostSummary> | null>(null);
   const [error, setError] = useState(""), [pages, setPages] = useState(1), [loading, setLoading] = useState(false);
+  const similar = useSimilar(query, (q) => getSimilarPosts({ space, board }, q));
   useEffect(() => {
     let alive = true;
     getPosts({ space, board }, query, 0).then((page) => { if (alive) setFound(page); }, (err) => { if (alive) setError(reasonOf(err)); });
@@ -36,14 +38,16 @@ function PostList({ space, board, query, boards, empty }: { space: BoardSpace | 
     setLoading(false);
   }
   if (error) return <SectionFailed className={s.none} message={`글을 불러오지 못했어요. ${error}`} />;
-  if (!found) return <WaitingPosts />;
-  if (!found.content.length) return <p className={s.none}>{query ? "맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요." : empty}</p>;
+  if (!found || (!found.content.length && !similar)) return <WaitingPosts />;
+  if (!found.content.length && !similar?.length) return <p className={s.none}>{query ? "맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요." : empty}</p>;
   // 공간 안에서는 "대학원 자유"를 "자유"로 짧게 부른다
   const labelOf = (id: string) => { const its = space && boards.find((b) => b.id === id); return its ? topicOf(its) : undefined; };
+  const rowsOf = (posts: PostSummary[]) => <ul className={s.rows}>{posts.map((p) => <PostRow key={p.id} post={p} showBoard={!board} boardLabel={labelOf(p.boardId)} />)}</ul>;
   return (
     <>
-      <ul className={s.rows}>{found.content.map((p) => <PostRow key={p.id} post={p} showBoard={!board} boardLabel={labelOf(p.boardId)} />)}</ul>
+      {rowsOf(found.content)}
       {pages * 20 < found.page.totalElements ? <div className={s.more}><Button disabled={loading} onClick={more}>글 더 보기</Button></div> : null}
+      <SimilarPosts items={similar ?? []} alone={!found.content.length}>{rowsOf}</SimilarPosts>
     </>
   );
 }

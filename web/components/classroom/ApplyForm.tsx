@@ -9,16 +9,13 @@ import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getReservations, reserveClassroom, SCHOOL_LOGIN_REQUIRED, type Classroom, type ClassroomSlot, type Reservation } from "@/lib/api";
 import { roomLabel, slotLabel } from "@/lib/classrooms";
+import { dashed, PHONE } from "@/lib/phone";
 import { toastError } from "@/lib/toast";
 import { SchoolConnect } from "./SchoolConnect";
 import s from "./classroom.module.css";
 
 type Contact = { organization: string; professor: string; phone: string };
 const EMPTY: Contact = { organization: "", professor: "", phone: "" };
-const PHONE = /^01\d-\d{3,4}-\d{4}$/;
-
-/** 01012345678을 010-1234-5678로 */
-const dashed = (value: string) => value.replace(/\D/g, "").replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
 
 /** 고른 강의실을 신청한다. 단체, 지도교수, 전화번호는 가장 최근 예약에서 가져와 채운다. classNote는 이 시간의 내 수업이다. */
 export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room: Classroom; slot: ClassroomSlot; classNote: string | null; onBack: () => void; onReserved: (r: Reservation) => void }) {
@@ -89,6 +86,7 @@ export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room:
           <li>학교 수업이나 중요한 행사와 겹치면 예약이 취소될 수 있어요.</li>
           <li>방학에는 냉난방을 쓰기 어려울 수 있어요.</li>
           <li>강의실을 쓰기 전까지 수업과에 들러 사용허가서를 작성해야 해요.</li>
+          <li>사용하는 날에는 작성한 사용허가서를 꼭 가져가 주세요.</li>
           <li>신청한 뒤에는 이 화면에서 취소할 수 없어요. 취소하려면 수업과에 알려 주세요.</li>
         </ul>
         <label className={s.check}><input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />유의사항을 읽었어요</label>

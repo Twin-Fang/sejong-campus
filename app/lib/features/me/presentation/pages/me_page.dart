@@ -10,6 +10,8 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../app_admin/presentation/providers/admin_providers.dart';
+import '../../../app_admin/presentation/widgets/admin_entry.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/domain/entities/profile.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
@@ -79,6 +81,7 @@ class _MePageState extends ConsumerState<MePage> {
     ref.invalidate(creditProvider);
     ref.invalidate(missionsProvider);
     ref.invalidate(savesProvider);
+    ref.invalidate(adminPendingProvider);
   }
 
   @override
@@ -169,7 +172,12 @@ class _MePageState extends ConsumerState<MePage> {
       padding: EdgeInsets.only(top: AppSpace.s16, bottom: AppSpace.s24 + _bottom),
       children: [
         ProfileRow(me: me, onOpen: () => ref.read(meOpenProvider.notifier).view(MeView.profile)),
-        const SizedBox(height: AppSpace.s12),
+        if (me.appAdmin) ...[
+          const SizedBox(height: AppSpace.s12),
+          const Divider(),
+          const AdminEntry(),
+        ] else
+          const SizedBox(height: AppSpace.s12),
         const SectionGap(),
         const SizedBox(height: AppSpace.s16),
         EligibleNow(
@@ -185,10 +193,12 @@ class _MePageState extends ConsumerState<MePage> {
           academic: ref.watch(academicProvider),
           competency: ref.watch(competencyProvider),
           credit: ref.watch(creditProvider),
+          claimable: currentOf(ref.watch(missionsProvider))?.claimable ?? 0,
           onOpen: (view) => ref.read(meOpenProvider.notifier).view(view),
           onSaves: () => context.push('/saved'),
           onKnowledge: () => context.push('/knowledge'),
           onCredit: () => context.push('/credit'),
+          onFriends: () => context.push('/friends'),
         ),
       ],
     );

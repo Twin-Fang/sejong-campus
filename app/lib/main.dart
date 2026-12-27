@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/intro/presentation/widgets/gate_zoom.dart';
 import 'features/intro/presentation/widgets/splash_overlay.dart';
+import 'core/licenses/kakao_maps_license.dart';
+import 'core/links/invite_links.dart';
 import 'core/push/push_system.dart';
 import 'core/widgets/notice_toast.dart';
 import 'features/notifications/presentation/providers/notifications_provider.dart';
@@ -17,15 +19,22 @@ import 'core/network/dio_provider.dart';
 import 'core/network/session_store.dart';
 import 'core/push/push_device.dart';
 import 'core/theme/app_theme.dart';
+import 'features/app_admin/presentation/admin_lock.dart';
+import 'features/app_admin/presentation/widgets/admin_cover.dart';
 import 'features/app_status/presentation/widgets/app_gate.dart';
 import 'features/auth/domain/entities/avatar.dart';
 import 'features/chat/presentation/providers/chat_rooms_provider.dart';
 import 'features/auth/presentation/providers/me_provider.dart';
+import 'features/event/presentation/providers/event_provider.dart';
+import 'features/friend/friend_providers.dart';
 import 'features/notifications/presentation/open_notification.dart';
+import 'features/promotion/presentation/providers/promotion_provider.dart';
 import 'router/app_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(kakaoMapsLicense);
+  final inviteLinks = InviteLinks();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // 첫 화면부터 로그인 여부를 알 수 있게 저장된 값을 먼저 읽는다
   final (session, settings) = await (SessionStore.load(), AppSettings.load()).wait;
@@ -35,6 +44,7 @@ Future<void> main() async {
     overrides: [sessionStoreProvider.overrideWithValue(session), appSettingsProvider.overrideWithValue(settings)],
   );
   runApp(UncontrolledProviderScope(container: container, child: const SejongCampusApp()));
+  inviteLinks.start(container.read(appRouterProvider));
   // 고른 캐릭터를 앱 아이콘에 반영한다. 로그아웃하면 정문, 읽는 중이거나 못 읽었으면 그대로 둔다
   final appIcon = AppIcon();
   container.listen(meProvider, (_, me) {
@@ -60,6 +70,10 @@ Future<void> main() async {
 void _receive(ProviderContainer container, String title, Map<String, dynamic> data) {
   container.invalidate(unreadCountProvider);
   container.invalidate(notificationsProvider);
+  container.invalidate(hasUnreadChatProvider);
+  if (data['path'] == '/friends') refreshFriends(container);
+  refreshOpenEvent(container, data['path']);
+  refreshOpenPromotion(container, data['path']);
   // 보고 있는 채팅방의 메시지는 화면에 이미 나온다
   if (data['path'] == '/chat/${container.read(viewingRoomProvider)}') return;
   final router = container.read(appRouterProvider);
@@ -95,7 +109,12 @@ class SejongCampusApp extends ConsumerWidget {
           value: systemBarStyle,
           child: NoticeHost(
             child: SplashOverlay(
-              child: GateZoom(child: AppGate(child: child!)),
+              child: GateZoom(
+                child: AppGate(
+                  onOpenAdmin: () => router.push(adminHome),
+                  child: AdminCover(router: router, child: child!),
+                ),
+              ),
             ),
           ),
         ),

@@ -6,12 +6,12 @@ import { Icon } from "@/components/Icon";
 import { Turn, type TurnData } from "@/components/search/Turn";
 import { SectionFailed } from "@/components/state/AppStates";
 import { ApiError, getSaves, getSearchHistory, search } from "@/lib/api";
-import { clearAsked, clearDraftQuestion, getAsked, getDraftQuestion, nextQuestionId, setAsked, takePendingQuestion, type Asked } from "@/lib/ask";
+import { clearAsked, clearDraftQuestion, getAsked, getDraftQuestion, nextQuestionId, onDraftQuestion, setAsked, takePendingQuestion, type Asked } from "@/lib/ask";
 import { reasonOf } from "@/lib/community";
 import { useMe, useSetMe } from "@/lib/me";
 import s from "./search.module.css";
 
-const EXAMPLE = "이번 주에 마감하는 장학금 알려줘";
+const EXAMPLES = ["이번 주에 마감하는 장학금 알려줘", "시간표는 어디에서 짜?", "안 쓰는 책을 팔고 싶어"];
 const FAILED = "지금은 답을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 
 // 질문과 답은 서버에 남고, 화면에 들어오면 지난 것을 불러와 이어서 보여 준다. 주소와 브라우저 저장소에는 넣지 않는다.
@@ -23,7 +23,7 @@ export default function SearchPage() {
   });
   const [question, setQuestion] = useState(getDraftQuestion);
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
-  const [exampleUsed, setExampleUsed] = useState(false);
+  const [used, setUsed] = useState<string[]>([]);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -80,6 +80,12 @@ export default function SearchPage() {
     clearDraftQuestion();
     return () => { shown.current = false; };
   }, [ask, loadHistory, memberId, wait]);
+  useEffect(() => onDraftQuestion(() => {
+    setQuestion(getDraftQuestion());
+    clearDraftQuestion();
+    // 전체 메뉴가 닫히며 초점을 돌려준 뒤에 옮긴다
+    setTimeout(() => input.current?.focus());
+  }), []);
   // 새 차례가 붙으면 그 차례로 화면을 옮긴다
   useEffect(() => {
     if (turns.length) thread.current?.lastElementChild?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -96,7 +102,7 @@ export default function SearchPage() {
         {historyLoaded && turns.length === 0 ? <p className={s.sub}>물어본 질문과 답이 여기에 모여요.</p> : null}
         {rows.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => run(t.id, t.question)} />)}
       </div>
-      <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { if (q === EXAMPLE) setExampleUsed(true); ask(q); }} busy={busy} examples={exampleUsed ? [] : [EXAMPLE]} inputRef={input}>
+      <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { setUsed([...used, q]); ask(q); }} busy={busy} examples={EXAMPLES.filter((it) => !used.includes(it))} inputRef={input}>
         <p className={composerNote}><span>질문마다 따로 답해요</span><span className={s.credit}><Icon name="coin" size={16} />남은 크레딧 <b>{me.credit.toLocaleString("ko-KR")}</b> · 질문 {me.remainingToday.toLocaleString("ko-KR")}번</span></p>
       </Composer>
     </div>

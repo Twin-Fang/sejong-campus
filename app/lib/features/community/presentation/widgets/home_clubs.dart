@@ -69,7 +69,7 @@ List<ClubSummary> _openOf(List<ClubSummary> clubs) {
   final open = clubs.where((club) => club.recruit?.status == RecruitStatus.open);
   return [
     ...open.where((club) => club.recruit!.endsOn != null).toList()
-      ..sort((a, b) => a.recruit!.endsOn!.compareTo(b.recruit!.endsOn!)),
+      ..sort((a, b) => a.recruit!.endKey!.compareTo(b.recruit!.endKey!)),
     ...open.where((club) => club.recruit!.endsOn == null),
   ];
 }

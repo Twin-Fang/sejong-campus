@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/search_text.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
@@ -49,23 +50,25 @@ class _ClubFinderState extends State<_ClubFinder> {
   _KindTab _kind = _KindTab.all;
   String _query = '';
 
-  bool _matches(ClubSummary club) =>
-      (_division == null || club.division == _division) &&
-      _kind.kinds.contains(club.kind) &&
-      '${club.name} ${club.activity} ${club.summary ?? ''}'.toLowerCase().contains(_query);
-
   @override
   Widget build(BuildContext context) => ClubsView(skeletonHeader: const [SkeletonFilter()], children: _content);
 
   List<Widget> _content(List<ClubSummary> clubs) {
     final textTheme = Theme.of(context).textTheme;
-    final shown = clubs.where(_matches).toList();
+    final matches = searchMatcher(_query);
+    final shown = [
+      for (final club in clubs)
+        if ((_division == null || club.division == _division) &&
+            _kind.kinds.contains(club.kind) &&
+            matches([club.name, club.activity, club.summary ?? '']))
+          club,
+    ];
     bool isOpen(ClubSummary club) => club.recruit?.status == RecruitStatus.open;
     return [
       AppTextField(
         hint: '동아리 이름이나 하는 일',
         textInputAction: TextInputAction.search,
-        onChanged: (text) => setState(() => _query = text.trim().toLowerCase()),
+        onChanged: (text) => setState(() => _query = text),
       ),
       const SizedBox(height: AppSpace.s8),
       AppLineTabs(

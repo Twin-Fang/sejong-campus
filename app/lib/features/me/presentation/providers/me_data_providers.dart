@@ -45,7 +45,8 @@ final creditProvider = _ofStudent((repository) => repository.getCredit(0));
 /// 오늘의 미션. 내 정보를 다시 받으면(질문해 크레딧이 줄었을 때 등) 함께 다시 받는다. 로그인하지 않았으면 null이다.
 final missionsProvider = FutureProvider.autoDispose((ref) async {
   if (ref.watch(sessionTokenProvider) == null) return null;
-  ref.watch(meProvider.select((me) => me.value));
+  // watch로 받으면 그동안 값이 비어 목록이 사라지고 보던 곳이 맨 위로 튄다
+  ref.listen(meProvider.select((me) => me.value), (_, _) => ref.invalidateSelf());
   return ref.watch(meRepositoryProvider).getMissions();
 });
 

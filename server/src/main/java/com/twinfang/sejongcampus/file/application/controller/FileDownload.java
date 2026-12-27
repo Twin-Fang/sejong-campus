@@ -18,6 +18,15 @@ public class FileDownload {
 
   private final FileService fileService;
 
+  /** 볼 수 있는지가 바뀌는 사진. 기기에 남은 사진도 매번 서버에 물은 뒤에 보여 주고, 그대로면 304라 다시 받지 않는다. 원래 파일 이름에는 올린 학생의 이름이 들어 있을 수 있어 뺀다 */
+  public ResponseEntity<Resource> respondRechecked(StoredFile file) {
+    return ResponseEntity.ok()
+        .contentType(MediaType.parseMediaType(file.getFileType().getContentType()))
+        .cacheControl(CacheControl.noCache().cachePrivate())
+        .eTag(file.getId().toString())
+        .body(fileService.load(file));
+  }
+
   // 문서는 브라우저가 바로 열지 않고 원래 이름으로 내려받게 한다
   public ResponseEntity<Resource> respond(StoredFile file, CacheControl cacheControl) {
     ContentDisposition disposition = (file.getFileType().isImage() ? ContentDisposition.inline() : ContentDisposition.attachment())

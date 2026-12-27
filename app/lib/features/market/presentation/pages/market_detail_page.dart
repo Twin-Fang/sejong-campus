@@ -320,7 +320,6 @@ class _DetailState extends ConsumerState<_Detail> {
         isQuiet: true,
         note: switch (_item.type) {
           MarketType.errand => _item.selected ? '사례금은 일을 마친 뒤 직접 받아요.' : '글쓴이가 고르고 있어요.',
-          MarketType.meal => '${whenText(_item.deadline!)}에 만나요.',
           _ => '돈은 물건을 나눌 때 글쓴이에게 직접 줘요.',
         },
       );
@@ -332,7 +331,6 @@ class _DetailState extends ConsumerState<_Detail> {
     }
     return switch (_item.type) {
       MarketType.errand => _dockOf(action: ('해볼게요', _join)),
-      MarketType.meal => _dockOf(action: ('참여하기', _join), note: '참여하면 단체 채팅방에 들어가요.'),
       _ => _dockOf(action: ('참여하기', _join), note: '돈은 물건을 나눌 때 글쓴이에게 직접 줘요.'),
     };
   }

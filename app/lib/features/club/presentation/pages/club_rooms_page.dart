@@ -93,11 +93,11 @@ class _ClubRoomsPageState extends ConsumerState<ClubRoomsPage> with OneRequest {
 
   @override
   Widget build(BuildContext context) =>
-      ClubMemberView(title: '채팅방', provider: clubChatRoomsProvider(widget.id), builder: _content);
+      ClubMemberView(title: '채팅방', what: '채팅방을', provider: clubChatRoomsProvider(widget.id), builder: _content);
 
   List<Widget> _content(List<ClubChatRoom> rooms, MyClubs mine) {
     final textTheme = Theme.of(context).textTheme;
-    final managed = mine.managed.any((it) => it.clubId == widget.id);
+    final managed = mine.gradeIn(widget.id) != null;
     return [
       if (rooms.isEmpty)
         Text(

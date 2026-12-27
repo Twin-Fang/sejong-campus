@@ -117,7 +117,7 @@ public class TimetableWizardService {
   public WizardConditionResponse readCondition(UUID memberId, WizardConditionRequest request) {
     List<Lecture> all = timetableService.getLectures(timetableService.getTerm(request.year(), request.termCode()));
     String text = workerClient.maskQuestion(request.text());
-    CreditHistory payment = creditService.payForQuestion(memberId)
+    CreditHistory payment = creditService.payForQuestion(memberId, request.price())
         .orElseThrow(() -> new CustomException(ErrorCode.INSUFFICIENT_CREDIT));
     try {
       TimetableWish wish = workerClient.readTimetableWish(text, request.condition());

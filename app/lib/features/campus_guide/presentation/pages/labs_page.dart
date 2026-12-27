@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
+import '../../../../core/search_text.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -14,15 +18,7 @@ import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/professor.dart';
 import '../providers/campus_guide_data_providers.dart';
 
-final _spaces = RegExp(r'\s+');
-
-/// 띄어 쓴 낱말이 이름이나 연구분야에 모두 들어 있는지 본다.
-bool _matches(Professor professor, String query) {
-  final text = '${professor.name} ${professor.researchField}'.toLowerCase();
-  return query.toLowerCase().trim().split(_spaces).every(text.contains);
-}
-
-/// 연구실 찾기.
+/// 연구실 찾기. 글자가 맞는 교수를 바로 보이고, 뜻이 비슷한 교수는 서버에 물어 아래에 더한다.
 class LabsPage extends ConsumerStatefulWidget {
   const LabsPage({super.key});
 
@@ -33,9 +29,20 @@ class LabsPage extends ConsumerStatefulWidget {
 class _LabsPageState extends ConsumerState<LabsPage> {
   final _query = TextEditingController();
   String _department = '';
+  // 뜻이 비슷한 교수를 서버에 물은 검색어
+  String _asked = '';
+  Timer? _typing;
+
+  // 다 적을 때까지 잠깐 기다렸다가 묻는다
+  void _onTyped(String value) {
+    _typing?.cancel();
+    _typing = Timer(AppMotion.normal, () => setState(() => _asked = value.trim()));
+    setState(() {});
+  }
 
   @override
   void dispose() {
+    _typing?.cancel();
     _query.dispose();
     super.dispose();
   }
@@ -63,10 +70,27 @@ class _LabsPageState extends ConsumerState<LabsPage> {
 
   Widget _body(List<Professor> rows) {
     final departments = {for (final p in rows) ...p.departments}.toList()..sort();
-    final found = [
+    final inDepartment = [
       for (final p in rows)
-        if ((_department.isEmpty || p.departments.contains(_department)) && _matches(p, _query.text)) p,
+        if (_department.isEmpty || p.departments.contains(_department)) p,
     ];
+    final query = _query.text.trim();
+    final matches = searchMatcher(query);
+    final found = [
+      for (final p in inDepartment)
+        if (matches([p.name, p.researchField])) p,
+    ];
+    final similar = _asked.isEmpty ? null : ref.watch(similarProfessorIdsProvider(_asked));
+    final waiting = query.isNotEmpty && (query != _asked || similar!.isLoading);
+    // 받지 못해도 글자로 찾은 결과가 있어 알리지 않는다
+    final ids = query.isEmpty || waiting ? const <String>[] : similar!.value ?? const <String>[];
+    final close = [
+      for (final id in ids)
+        for (final p in inDepartment)
+          if (p.id == id && !found.contains(p)) p,
+    ];
+    final nothing = rows.isNotEmpty && found.isEmpty && close.isEmpty && !waiting;
+    final textTheme = Theme.of(context).textTheme;
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s8),
       child: Column(
@@ -90,29 +114,43 @@ class _LabsPageState extends ConsumerState<LabsPage> {
             controller: _query,
             maxLength: 40,
             textInputAction: TextInputAction.search,
-            onChanged: (_) => setState(() {}),
+            onChanged: _onTyped,
           ),
           if (rows.isEmpty)
             const MutedText('연구실 정보를 모으고 있어요. 나중에 다시 열어 주세요.')
-          else if (found.isEmpty)
-            const MutedText('맞는 연구실을 찾지 못했어요. 다른 낱말로 찾거나 학과를 바꿔 보세요.')
+          else if (found.isNotEmpty)
+            Text('교수 ${found.length}명을 찾았어요', style: textTheme.titleLarge)
+          else if (close.isNotEmpty)
+            Text('대신 연구분야가 비슷한 교수 ${close.length}명을 찾았어요', style: textTheme.titleLarge)
+          else if (waiting)
+            const MutedText('찾고 있어요')
           else
-            Text('교수 ${found.length}명을 찾았어요', style: Theme.of(context).textTheme.titleLarge),
+            const MutedText('맞는 연구실을 찾지 못했어요. 다른 낱말로 찾거나 학과를 바꿔 보세요.'),
         ],
       ),
     );
+    final items = [
+      header,
+      for (final p in found) _ProfessorRow(p),
+      if (found.isNotEmpty && close.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s28, AppSpace.s20, AppSpace.s8),
+          child: Text('연구분야가 비슷한 교수도 ${close.length}명 있어요', style: textTheme.titleLarge),
+        ),
+      for (final p in close) _ProfessorRow(p),
+    ];
     return Column(
       children: [
         Expanded(
           child: ListView.separated(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.only(bottom: AppSpace.s32),
-            itemCount: found.length + 1,
+            itemCount: items.length,
             separatorBuilder: (_, _) => const Divider(indent: AppSpace.s20, endIndent: AppSpace.s20),
-            itemBuilder: (_, index) => index == 0 ? header : _ProfessorRow(found[index - 1]),
+            itemBuilder: (_, index) => items[index],
           ),
         ),
-        if (rows.isNotEmpty && found.isEmpty)
+        if (nothing)
           Padding(
             padding: const EdgeInsets.all(AppSpace.s20),
             child: AppButton(
@@ -120,6 +158,7 @@ class _LabsPageState extends ConsumerState<LabsPage> {
               onPressed: () => setState(() {
                 _department = '';
                 _query.clear();
+                _asked = '';
               }),
             ),
           ),

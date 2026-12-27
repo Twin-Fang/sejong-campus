@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.community.infrastructure.repository;
 
+import com.twinfang.sejongcampus.common.core.SearchQuery;
+import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.application.dto.request.PostCreateRequest;
 import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.BoardResponse;
@@ -7,10 +9,14 @@ import com.twinfang.sejongcampus.community.application.dto.response.PostDetailRe
 import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryResponse;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.community.core.BoardSpace;
+import com.twinfang.sejongcampus.gather.infrastructure.repository.GatherRepository;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +49,7 @@ public class CommunityPostRepository {
       JOIN member m ON m.id = p.member_id
       """;
   private static final int PREVIEW_LENGTH = 100;
+  private static final List<UUID> SERVICE_BOARD_IDS = List.of(MarketItemRepository.BOARD_ID, GatherRepository.BOARD_ID);
 
   private final JdbcClient jdbcClient;
 
@@ -68,43 +75,58 @@ public class CommunityPostRepository {
         .single();
   }
 
-  // space, boardId, query, authorId는 비어 있으면 거르지 않는다. 장터는 다른 서비스라 게시판이나 작성자를 고르지 않으면 뺀다
-  public Page<PostSummaryResponse> findPosts(BoardSpace space, UUID boardId, String query, UUID authorId, UUID viewerId, Pageable pageable) {
-    String where = """
-        WHERE (CAST(:boardId AS uuid) IS NULL OR p.board_id = :boardId)
-          AND (CAST(:boardId AS uuid) IS NOT NULL OR CAST(:authorId AS uuid) IS NOT NULL OR p.board_id <> :marketBoardId)
-          AND (CAST(:space AS text) IS NULL OR p.board_id IN (SELECT id FROM community_board WHERE space = :space))
-          AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId)
-          AND (CAST(:query AS text) IS NULL OR strpos(lower(p.title || ' ' || p.content), lower(:query)) > 0)
-          AND """ + CommunityVisibility.POST;
+  // space, boardId, query, authorId는 비어 있으면 거르지 않는다. 장터와 같이 하기는 따로 보여 줘서 게시판이나 작성자를 고르지 않으면 뺀다
+  public Page<PostSummaryResponse> findPosts(BoardSpace space, UUID boardId, SearchQuery query, UUID authorId, UUID viewerId, Pageable pageable) {
+    String where = where(SearchSql.matches("p.title", "p.content"));
+    Map<String, Object> params = filters(space, boardId, query, authorId, viewerId);
     List<PostSummaryResponse> posts = jdbcClient.sql(SELECT_POST + where + " ORDER BY p.created_at DESC, p.id LIMIT :limit OFFSET :offset")
-        .param("space", space == null ? null : space.name())
-        .param("boardId", boardId)
-        .param("marketBoardId", MarketItemRepository.BOARD_ID)
-        .param("authorId", authorId)
-        .param("query", query)
-        .param("viewerId", viewerId)
+        .params(params)
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query((rs, row) -> toSummary(rs))
         .list();
     long total = jdbcClient.sql("SELECT count(*) FROM community_post p " + where)
-        .param("space", space == null ? null : space.name())
-        .param("boardId", boardId)
-        .param("marketBoardId", MarketItemRepository.BOARD_ID)
-        .param("authorId", authorId)
-        .param("query", query)
-        .param("viewerId", viewerId)
+        .params(params)
         .query(Long.class)
         .single();
     return new PageImpl<>(posts, pageable, total);
   }
 
-  // 최근 7일 글 중 좋아요를 하나라도 받은 글. 장터 글은 뺀다. space와 excludeId는 비어 있으면 거르지 않는다
+  // 검색어가 글자로 든 글은 findPosts가 찾으므로 뺀다. 나머지 조건은 findPosts와 같다
+  public List<PostSummaryResponse> findSimilar(BoardSpace space, UUID boardId, SearchQuery query, float[] embedding, UUID viewerId) {
+    return jdbcClient.sql(SELECT_POST + SimilarPostSql.JOIN + where(" NOT" + SearchSql.matches("p.title", "p.content"))
+            + " AND" + SimilarPostSql.CONDITION + SimilarPostSql.NEAREST)
+        .params(filters(space, boardId, query, null, viewerId))
+        .param("embedding", Arrays.toString(embedding))
+        .query((rs, row) -> toSummary(rs))
+        .list();
+  }
+
+  private static String where(String match) {
+    return """
+        WHERE (CAST(:boardId AS uuid) IS NULL OR p.board_id = :boardId)
+          AND (CAST(:boardId AS uuid) IS NOT NULL OR CAST(:authorId AS uuid) IS NOT NULL OR p.board_id NOT IN (:serviceBoardIds))
+          AND (CAST(:space AS text) IS NULL OR p.board_id IN (SELECT id FROM community_board WHERE space = :space))
+          AND (CAST(:authorId AS uuid) IS NULL OR p.member_id = :authorId)
+          AND """ + match + "AND " + CommunityVisibility.POST;
+  }
+
+  private static Map<String, Object> filters(BoardSpace space, UUID boardId, SearchQuery query, UUID authorId, UUID viewerId) {
+    Map<String, Object> params = new HashMap<>();
+    params.put("space", space == null ? null : space.name());
+    params.put("boardId", boardId);
+    params.put("serviceBoardIds", SERVICE_BOARD_IDS);
+    params.put("authorId", authorId);
+    params.put("patterns", query.patternArray());
+    params.put("viewerId", viewerId);
+    return params;
+  }
+
+  // 최근 7일 글 중 좋아요를 하나라도 받은 글. 장터와 같이 하기의 글은 뺀다. space와 excludeId는 비어 있으면 거르지 않는다
   public List<PostSummaryResponse> findPopular(BoardSpace space, UUID excludeId, UUID viewerId, int limit) {
     return jdbcClient.sql("SELECT * FROM (" + SELECT_POST + """
             WHERE p.created_at >= now() - INTERVAL '7 days'
-              AND p.board_id <> :marketBoardId
+              AND p.board_id NOT IN (:serviceBoardIds)
               AND (CAST(:space AS text) IS NULL OR b.space = :space)
               AND (CAST(:excludeId AS uuid) IS NULL OR p.id <> :excludeId)
               AND """ + CommunityVisibility.POST + """
@@ -112,7 +134,7 @@ public class CommunityPostRepository {
             WHERE like_count > 0
             ORDER BY like_count DESC, comment_count DESC, created_at DESC LIMIT :limit""")
         .param("space", space == null ? null : space.name())
-        .param("marketBoardId", MarketItemRepository.BOARD_ID)
+        .param("serviceBoardIds", SERVICE_BOARD_IDS)
         .param("excludeId", excludeId)
         .param("viewerId", viewerId)
         .param("limit", limit)

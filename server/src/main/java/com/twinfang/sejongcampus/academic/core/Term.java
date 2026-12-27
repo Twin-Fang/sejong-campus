@@ -20,6 +20,11 @@ public record Term(int year, String code, String name) implements Comparable<Ter
     return "10".equals(code) ? new Term(year, "20", "2학기") : new Term(year + 1, "10", "1학기");
   }
 
+  // 계절학기가 아닌 1학기와 2학기
+  public boolean isRegular() {
+    return "10".equals(code) || "20".equals(code);
+  }
+
   @Override
   public int compareTo(Term other) {
     return Comparator.comparingInt(Term::year).thenComparing(Term::code).compare(this, other);

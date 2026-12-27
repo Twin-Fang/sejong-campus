@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
+import '../../../../core/phone.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -15,13 +16,6 @@ import '../classroom_labels.dart';
 import '../providers/classroom_data_providers.dart';
 import 'reservation_parts.dart';
 import 'school_connect_view.dart';
-
-final _phonePattern = RegExp(r'^01\d-\d{3,4}-\d{4}$');
-
-/// 01012345678을 010-1234-5678로
-String _dashed(String value) => value
-    .replaceAll(RegExp(r'\D'), '')
-    .replaceFirstMapped(RegExp(r'^(\d{3})(\d{3,4})(\d{4})$'), (m) => '${m[1]}-${m[2]}-${m[3]}');
 
 /// 고른 강의실을 신청한다. 단체, 지도교수, 전화번호는 가장 최근 예약에서 가져와 채운다.
 class ApplyView extends ConsumerStatefulWidget {
@@ -75,7 +69,7 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
       _phone.text = last.form.phone;
     }
     setState(
-      () => _editing = _organization.text.isEmpty || _professor.text.isEmpty || !_phonePattern.hasMatch(_phone.text),
+      () => _editing = _organization.text.isEmpty || _professor.text.isEmpty || !phonePattern.hasMatch(_phone.text),
     );
   }
 
@@ -88,12 +82,12 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
       purpose: _purpose.text.trim(),
       organization: _organization.text.trim(),
       professor: _professor.text.trim(),
-      phone: _dashed(_phone.text),
+      phone: dashed(_phone.text),
     );
     if (form.organization.isEmpty || form.professor.isEmpty) {
       return showErrorNotice(context, '소속 단체와 지도교수를 적어 주세요.');
     }
-    if (!_phonePattern.hasMatch(form.phone)) {
+    if (!phonePattern.hasMatch(form.phone)) {
       return showErrorNotice(context, '전화번호를 010-0000-0000처럼 적어 주세요.');
     }
     setState(() {
@@ -190,6 +184,7 @@ class _ApplyViewState extends ConsumerState<ApplyView> {
             '학교 수업이나 중요한 행사와 겹치면 예약이 취소될 수 있어요.',
             '방학에는 냉난방을 쓰기 어려울 수 있어요.',
             '강의실을 쓰기 전까지 수업과에 들러 사용허가서를 작성해야 해요.',
+            '사용하는 날에는 작성한 사용허가서를 꼭 가져가 주세요.',
             '신청한 뒤에는 앱에서 취소할 수 없어요. 취소하려면 수업과에 알려 주세요.',
           ],
           read: _read,

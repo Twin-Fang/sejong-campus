@@ -27,6 +27,7 @@ import java.util.Collection;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -44,6 +45,8 @@ public class FileService {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
   private static final int MAX_UPLOADS_PER_DAY = 50;
+  // 묶음 하나에 그림이 24개라 다른 파일과 따로 센다
+  private static final int MAX_EMOTICONS_PER_DAY = 150;
   private static final int MAX_NAME_LENGTH = 255;
 
   private final StoredFileRepository fileRepository;
@@ -52,10 +55,20 @@ public class FileService {
   private final ImageMetadataCleaner imageMetadataCleaner;
   private final FileProperties fileProperties;
 
+  /** 관리자가 올리면 ownerId가 null이고 하루에 올리는 수를 세지 않는다 */
   public FileResponse upload(UUID ownerId, FilePurpose purpose, MultipartFile upload) {
-    if (fileRepository.countByOwnerIdAndCreatedAtAfter(ownerId, Instant.now().minus(Duration.ofDays(1))) >= MAX_UPLOADS_PER_DAY) {
+    if (ownerId != null && isOverLimit(ownerId, purpose)) {
       throw new CustomException(ErrorCode.TOO_MANY_UPLOADS);
     }
+    return toResponse(save(ownerId, purpose, null, upload));
+  }
+
+  /** 관리자가 올려 바로 대상에 붙인다. 올린 회원은 없다 */
+  public void saveByAdmin(FilePurpose purpose, UUID targetId, MultipartFile upload) {
+    save(null, purpose, targetId, upload);
+  }
+
+  private StoredFile save(UUID ownerId, FilePurpose purpose, UUID targetId, MultipartFile upload) {
     String originalName = cleanName(upload.getOriginalFilename());
     try {
       Path temp = Files.createTempFile("upload-", null);
@@ -63,7 +76,9 @@ public class FileService {
         Files.copy(upload.getInputStream(), temp, StandardCopyOption.REPLACE_EXISTING);
         FileType type = fileValidator.validate(purpose, originalName, temp);
         imageMetadataCleaner.clean(type, temp);
-        return toResponse(store(new StoredFile(ownerId, purpose, newKey(purpose, type), originalName, type, Files.size(temp), sha256(temp)), temp));
+        StoredFile file = new StoredFile(ownerId, purpose, newKey(purpose, type), originalName, type, Files.size(temp), sha256(temp));
+        file.attach(targetId, 0);
+        return store(file, temp);
       } finally {
         Files.deleteIfExists(temp);
       }
@@ -78,8 +93,9 @@ public class FileService {
       throw new CustomException(ErrorCode.TOO_MANY_FILES, "파일은 " + purpose.getMaxCount() + "개까지 붙일 수 있어요.");
     }
     Map<UUID, StoredFile> files = fileRepository.findAllForAttach(fileIds).stream()
-        .filter(file -> file.getPurpose() == purpose && ownerId.equals(file.getOwnerId()))
-        .filter(file -> file.getTargetId() == null || file.getTargetId().equals(targetId))
+        .filter(file -> file.getPurpose() == purpose)
+        // 여러 사람이 함께 고치는 대상이면 이미 붙은 파일은 다른 사람이 올린 것일 수 있다
+        .filter(file -> file.getTargetId() == null ? Objects.equals(ownerId, file.getOwnerId()) : file.getTargetId().equals(targetId))
         .collect(Collectors.toMap(StoredFile::getId, Function.identity()));
     if (files.size() != fileIds.size()) {
       throw new CustomException(ErrorCode.FILE_NOT_USABLE);
@@ -122,7 +138,10 @@ public class FileService {
 
   @Transactional(readOnly = true)
   public StoredFile getMine(UUID id, UUID ownerId) {
-    return fileRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, ownerId).orElseThrow(this::notFound);
+    // 올린 스토리의 사진은 24시간이 지나면 본인도 받을 수 없어서 여기서 주지 않는다
+    return fileRepository.findByIdAndOwnerIdAndDeletedAtIsNull(id, ownerId)
+        .filter(file -> file.getPurpose() != FilePurpose.STORY_IMAGE || file.getTargetId() == null)
+        .orElseThrow(this::notFound);
   }
 
   /** 대상에 붙어 있는 파일. 대상을 볼 수 있는지는 부르는 쪽이 확인한다 */
@@ -148,6 +167,13 @@ public class FileService {
       throw new IllegalStateException("저장소에 파일이 없습니다: " + file.getStorageKey());
     }
     return resource;
+  }
+
+  private boolean isOverLimit(UUID ownerId, FilePurpose purpose) {
+    Instant after = Instant.now().minus(Duration.ofDays(1));
+    return purpose == FilePurpose.EMOTICON_IMAGE
+        ? fileRepository.countByOwnerIdAndPurposeAndCreatedAtAfter(ownerId, purpose, after) >= MAX_EMOTICONS_PER_DAY
+        : fileRepository.countByOwnerIdAndPurposeNotAndCreatedAtAfter(ownerId, FilePurpose.EMOTICON_IMAGE, after) >= MAX_UPLOADS_PER_DAY;
   }
 
   private List<StoredFile> find(FilePurpose purpose, UUID targetId) {
@@ -200,7 +226,7 @@ public class FileService {
     if (file.isKept()) {
       return "/api/admin/files/" + file.getId() + "/content";
     }
-    return file.getPurpose().isPublic() ? StringUtils.trimTrailingCharacter(fileProperties.publicBaseUrl(), '/') + "/" + file.getStorageKey() : null;
+    return file.getPurpose().isPublic() ? fileProperties.publicUrl(file.getStorageKey()) : null;
   }
 
   private CustomException notFound() {

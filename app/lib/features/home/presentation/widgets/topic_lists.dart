@@ -3,16 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
-import '../../../../core/links/open_link.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../campus_guide/domain/entities/freshman_tip.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../../notice/presentation/widgets/loadable.dart';
 import '../../../saves/presentation/widgets/save_button.dart';
-import '../../domain/entities/freshman_tip.dart';
 import '../../domain/entities/home_layout.dart';
 import '../providers/home_data_providers.dart';
 import '../providers/retry_student.dart';
@@ -107,15 +106,27 @@ class LabRecruitList extends ConsumerWidget {
   }
 }
 
-/// 1학년이 챙길 일. 누르면 학교의 원문을 연다.
+/// 1학년이 챙길 일. 누르면 신입생 꿀팁의 그 자리를 연다.
 class FreshmanList extends StatelessWidget {
   const FreshmanList({super.key});
 
   @override
-  Widget build(BuildContext context) => _MoreRows([
-    for (final tip in freshmanTips)
-      _TextRow(title: tip.title, detail: tip.text, onTap: () => openLink(context, tip.source)),
-  ]);
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _MoreRows([
+        for (final tip in homeFreshmanTips)
+          _TextRow(
+            title: tip.title,
+            detail: tip.text,
+            onTap: () => context.push('/freshman', extra: tip),
+          ),
+      ]),
+      Center(
+        child: AppLinkButton(label: '신입생 꿀팁 모두 보기', arrow: true, onPressed: () => context.push('/freshman')),
+      ),
+    ],
+  );
 }
 
 /// 3줄을 먼저 보이고 나머지는 펼친다.

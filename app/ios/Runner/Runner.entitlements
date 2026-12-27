@@ -5,5 +5,10 @@
 	<!-- 빌드 설정이 채운다: Debug는 development, 배포 빌드는 production -->
 	<key>aps-environment</key>
 	<string>$(APS_ENVIRONMENT)</string>
+	<!-- 앱으로 여는 초대 링크. 주소는 웹의 apple-app-site-association이 정한다 -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:www.sejong-campus.chuseok22.com</string>
+	</array>
 </dict>
 </plist>

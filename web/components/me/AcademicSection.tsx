@@ -64,7 +64,7 @@ export function AcademicSection({ part, timetables, found, failed, onChange }: {
   );
 }
 
-/** 비밀번호를 저장하지 않아서 받을 때마다 확인한다 */
+/** 본인이 받는 것인지 받을 때마다 비밀번호로 확인한다 */
 function ReceiveForm({ label, busy, onBusy, onReceived }: { label: string; busy: "receive" | "withdraw" | null; onBusy: (value: "receive" | null) => void; onReceived: (value: Academic) => void }) {
   const [password, setPassword] = useState("");
   async function submit(e: FormEvent) {
@@ -85,7 +85,7 @@ function ReceiveForm({ label, busy, onBusy, onReceived }: { label: string; busy:
     <form className={a.receive} noValidate onSubmit={submit}>
       <TextField label="포털 비밀번호" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <Button type="submit" variant="main" disabled={busy !== null}>{busy === "receive" ? "받는 중이에요" : label}</Button>
-      <p className={a.note}>비밀번호는 성적을 받는 데만 쓰고 저장하지 않아요.</p>
+      <p className={a.note}>비밀번호는 암호화해서 보관하고, 학교에서 내 정보를 받을 때만 써요.</p>
     </form>
   );
 }

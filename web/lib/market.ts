@@ -7,7 +7,6 @@ export const MARKET_BOARD_ID = "5e1f0a3c-7b24-4c1d-9a60-181000000001";
 export const TYPES: { value: MarketType; label: string; icon: IconName; desc: string }[] = [
   { value: "USED_GOODS", label: "중고거래", icon: "tag", desc: "쓰던 물건이나 새 제품을 팔아요" },
   { value: "GROUP_BUY", label: "공동구매", icon: "box", desc: "여럿이 모여 싸게 사고 나눠요" },
-  { value: "MEAL", label: "같이 먹기", icon: "meal", desc: "같이 밥 먹을 사람을 구해요" },
   { value: "ERRAND", label: "심부름", icon: "todo", desc: "사례금을 주고 부탁해요" },
 ];
 export const ALL_TYPES = TYPES.map((it) => it.value);
@@ -29,7 +28,7 @@ export const nameOf = (author: string) => author.slice(author.lastIndexOf(" ") +
 export const untilLabel = (iso: string) => `${[0, 1].includes(daysFromToday(iso)) ? whenLabel(iso) : dayLabel(iso)}까지`;
 export const isPast = (iso: string | null, now = Date.now()) => iso !== null && Date.parse(iso) <= now;
 
-const COUNTS = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
+export const COUNTS = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
 export const seatsLeft = ({ capacity, participantCount }: MarketItem) => (capacity ?? 0) - participantCount;
 export const seatsLabel = (left: number) => (left > 0 ? `${COUNTS[left] ?? left} 자리 남았어요` : "자리가 모두 찼어요");
 export const gathered = (item: MarketItem) => `${item.capacity}명 중 ${item.participantCount}명`;
@@ -48,6 +47,5 @@ export function summaryOf(item: MarketItem): string {
   if (item.closed) return stateOf(item).label;
   if (item.type === "USED_GOODS") return `${item.status === "RESERVED" ? "예약 중 · " : ""}${priceText(item.price)}`;
   if (item.type === "GROUP_BUY") return `1명에 ${won(item.price)} · ${gathered(item)}`;
-  if (item.type === "MEAL") return `${whenLabel(item.deadline!)} · ${seatsLabel(seatsLeft(item))}`;
   return `사례금 ${won(item.price)} · ${untilLabel(item.deadline!)}`;
 }

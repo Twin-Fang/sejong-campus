@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
 import '../../../../core/keep_words.dart';
-import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
@@ -15,9 +14,10 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/section_failed.dart';
-import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/credit.dart';
+import '../../domain/entities/mission.dart';
 import '../../me_providers.dart';
+import '../claim_mission.dart';
 import '../providers/me_data_providers.dart';
 import '../widgets/detail_layout.dart';
 import '../widgets/mission_view.dart';
@@ -52,21 +52,10 @@ class _CreditPageState extends ConsumerState<CreditPage> {
   }
 
   Future<void> _claim(String? id) async {
+    // 버튼이 꺼지기 전에 연달아 누른 것은 버린다
+    if (_claiming) return;
     setState(() => _claiming = true);
-    try {
-      final amount = await ref.read(meRepositoryProvider).claimMission(id);
-      if (!mounted) return;
-      if (amount > 0) AppHaptics.success();
-      amount > 0
-          ? showNotice(context, '${commaText(amount)} 크레딧을 받았어요.')
-          : showErrorNotice(context, '이미 받았거나 끝난 미션이에요.');
-      // 남은 크레딧, 내역, 머리줄, 미션을 다시 받는다
-      ref.invalidate(meProvider);
-      ref.invalidate(creditProvider);
-      ref.invalidate(missionsProvider);
-    } catch (error) {
-      if (mounted) showErrorNotice(context, errorMessageOf(error));
-    }
+    await claimMission(context, ref, id);
     if (mounted) setState(() => _claiming = false);
   }
 
@@ -117,6 +106,12 @@ class _CreditPageState extends ConsumerState<CreditPage> {
     }
     final board = currentOf(ref.watch(missionsProvider));
     final claimable = board?.claimable ?? 0;
+    final readyCount = board == null
+        ? 0
+        : [
+            for (final mission in [...board.daily, ...board.once, ...board.events]) mission.state,
+            for (final milestone in board.milestones) milestone.state,
+          ].where((state) => state == MissionState.ready).length;
     return BackScaffold(
       title: '크레딧',
       body: Column(
@@ -127,7 +122,7 @@ class _CreditPageState extends ConsumerState<CreditPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s12),
               child: AppButton(
-                label: '${commaText(claimable)} 크레딧 받기',
+                label: '${commaText(claimable)} 크레딧 ${readyCount > 1 ? '한 번에 ' : ''}받기',
                 onPressed: _claiming ? null : () => _claim(null),
               ),
             ),

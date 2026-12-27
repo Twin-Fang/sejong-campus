@@ -14,11 +14,14 @@ import s from "./notifications.module.css";
 /** 받은 때: "12월 25일 11:20" */
 export const receivedAt = (iso: string) => `${md(seoulTime(iso))} ${clock(iso)}`;
 
+// 관리자 알림의 주소(/admin)는 앱의 관리 화면이라 웹에서는 열지 않는다
+const opens = (path: string) => path !== "/admin" && !path.startsWith("/admin/");
+
 // 열 화면이 있으면 그 화면을, 공지가 여럿이면 그 공지들을 연다. 둘 다 없는 안내는 읽음으로만 바꾼다
 function Row({ item }: { item: InboxItem }) {
   const inside = <><strong>{item.title}</strong><p>{item.body}</p><small>{receivedAt(item.createdAt)}</small></>;
   const read = () => { if (!item.read) markRead(item.id); };
-  const href = item.path ?? (item.noticeCount > 0 ? `${INBOX}/${item.id}` : null);
+  const href = item.path && opens(item.path) ? item.path : (item.noticeCount > 0 ? `${INBOX}/${item.id}` : null);
   return (
     <li data-new={item.read ? undefined : ""}>
       {href ? <Link href={href} onClick={read}>{inside}</Link> : item.read ? <div>{inside}</div> : <button type="button" onClick={read}>{inside}</button>}

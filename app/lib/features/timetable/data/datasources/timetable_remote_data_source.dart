@@ -39,6 +39,12 @@ class TimetableRemoteDataSource {
   Future<Map<String, dynamic>> plan(Map<String, dynamic> body) async =>
       (await _dio.post<Map<String, dynamic>>('$_path/wizard', data: body)).data!;
 
+  // 학교에서 학기마다 받아 오는 동안 기다린다
+  Future<Map<String, dynamic>> importTaken() async => (await _dio.post<Map<String, dynamic>>(
+    '$_path/import',
+    options: Options(receiveTimeout: const Duration(seconds: 60)),
+  )).data!;
+
   Future<void> setMain(String id) => _dio.put<void>('$_path/${Uri.encodeComponent(id)}/main');
 
   Future<void> delete(String id) => _dio.delete<void>('$_path/${Uri.encodeComponent(id)}');

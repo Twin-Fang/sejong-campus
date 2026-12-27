@@ -9,7 +9,6 @@ extension MarketTypeLook on MarketType {
   String get icon => switch (this) {
     MarketType.usedGoods => 'M4.5 5.5h7l8 8-6.5 6.5-8.5-8.5ZM8.7 9.7v.1',
     MarketType.groupBuy => 'M4.5 8 12 4l7.5 4v8L12 20l-7.5-4ZM4.5 8l7.5 4 7.5-4M12 12v8',
-    MarketType.meal => 'M7 4v16M4 4v4a3 3 0 0 0 6 0V4M17 20v-6M17 14V4c-2 1-3 3.2-3 6v4Z',
     MarketType.errand => 'M9 5.5H6.5a1 1 0 0 0-1 1V19a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1H15M9 4h6v3.5H9ZM9 13.5l2.2 2.2 4-4.2',
   };
 
@@ -17,7 +16,6 @@ extension MarketTypeLook on MarketType {
   String get hint => switch (this) {
     MarketType.usedGoods => '쓰던 물건이나 새 제품을 팔아요',
     MarketType.groupBuy => '여럿이 모여 싸게 사고 나눠요',
-    MarketType.meal => '같이 밥 먹을 사람을 구해요',
     MarketType.errand => '사례금을 주고 부탁해요',
   };
 

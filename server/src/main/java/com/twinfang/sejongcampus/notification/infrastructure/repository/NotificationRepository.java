@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.notification.infrastructure.repository;
 
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationResponse;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationStatResponse;
+import com.twinfang.sejongcampus.notification.application.dto.response.SentNotificationResponse;
 import com.twinfang.sejongcampus.notification.core.NotificationMessage;
 import com.twinfang.sejongcampus.notification.core.PushStatus;
 import java.sql.Timestamp;
@@ -22,6 +23,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class NotificationRepository {
 
+  /** 관리자가 보낸 테스트 알림의 key는 이 글자로 시작한다 */
+  public static final String TEST_KEY = "ADMIN_TEST:";
+
   private final JdbcClient jdbcClient;
 
   // 읽기 전에 또 오면 수를 늘리고 맨 위로 올린다. 읽은 뒤에 오면 1개부터 다시 센다
@@ -31,6 +35,17 @@ public class NotificationRepository {
         message_count = CASE WHEN notification.read_at IS NULL THEN notification.message_count + 1 ELSE 1 END,
         body = CASE WHEN notification.read_at IS NULL
           THEN excluded.body || ' · 새 메시지 ' || notification.message_count + 1 || '개' ELSE excluded.body END
+      """;
+
+  // 읽지 않은 알림은 글만 바꾸고, 읽은 뒤에 내용이 달라졌을 때만 새 알림처럼 다시 보낸다
+  private static final String REPLACE = """
+      DO UPDATE SET title = excluded.title, body = excluded.body, read_at = NULL,
+        created_at = CASE WHEN notification.read_at IS NULL THEN notification.created_at ELSE excluded.created_at END,
+        delivered = CASE WHEN notification.read_at IS NULL THEN notification.delivered ELSE 0 END,
+        push_status = CASE WHEN notification.read_at IS NULL THEN notification.push_status ELSE excluded.push_status END,
+        push_attempts = CASE WHEN notification.read_at IS NULL THEN notification.push_attempts ELSE excluded.push_attempts END,
+        pushed_at = CASE WHEN notification.read_at IS NULL THEN notification.pushed_at ELSE excluded.pushed_at END
+      WHERE notification.title <> excluded.title
       """;
 
   /** 푸시로 보낼 알림. attempts는 이번을 합친 시도 횟수다 */
@@ -48,6 +63,11 @@ public class NotificationRepository {
   /** create와 같지만, 같은 key로 이미 알린 학생에게는 그 알림을 새 내용으로 바꾸고 몇 번째 메시지인지 본문에 적는다 */
   public List<Outgoing> merge(Collection<UUID> memberIds, NotificationMessage message) {
     return save(memberIds, message, MERGE);
+  }
+
+  /** create와 같지만, 같은 key로 이미 알린 학생에게는 그 알림의 내용을 바꾼다 */
+  public List<Outgoing> replace(Collection<UUID> memberIds, NotificationMessage message) {
+    return save(memberIds, message, REPLACE);
   }
 
   // 여러 스레드가 같은 학생들의 알림을 함께 바꿔도 서로 기다리다 멈추지 않게 학생 순서를 맞춘다
@@ -120,11 +140,29 @@ public class NotificationRepository {
         .param("offset", pageable.getOffset())
         .query(NotificationResponse.class)
         .list();
-    long total = jdbcClient.sql("SELECT count(*) FROM notification WHERE member_id = :memberId")
+    return new PageImpl<>(notifications, pageable, count(memberId));
+  }
+
+  private long count(UUID memberId) {
+    return jdbcClient.sql("SELECT count(*) FROM notification WHERE member_id = :memberId")
         .param("memberId", memberId)
         .query(Long.class)
         .single();
-    return new PageImpl<>(notifications, pageable, total);
+  }
+
+  /** 관리자가 보는 한 회원의 알림과 푸시 결과 */
+  public Page<SentNotificationResponse> findSent(UUID memberId, Pageable pageable) {
+    List<SentNotificationResponse> sent = jdbcClient.sql("""
+            SELECT id, domain, title, body, path, push_status, delivered, read_at IS NOT NULL AS read,
+              starts_with(sent_key, :testKey) AS test, created_at
+            FROM notification WHERE member_id = :memberId ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
+        .param("testKey", TEST_KEY)
+        .param("memberId", memberId)
+        .param("limit", pageable.getPageSize())
+        .param("offset", pageable.getOffset())
+        .query(SentNotificationResponse.class)
+        .list();
+    return new PageImpl<>(sent, pageable, count(memberId));
   }
 
   public Optional<NotificationResponse> findOne(UUID memberId, UUID id) {

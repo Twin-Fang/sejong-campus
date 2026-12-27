@@ -3,6 +3,9 @@ package com.twinfang.sejongcampus.timetable.application.service;
 import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.common.core.SearchQuery;
+import com.twinfang.sejongcampus.common.core.SearchText;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.timetable.application.dto.request.TimetableRequest;
@@ -11,6 +14,7 @@ import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesRe
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.Attending;
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.TimetableResponse;
 import com.twinfang.sejongcampus.timetable.core.Lecture;
+import com.twinfang.sejongcampus.timetable.core.Lecture.Slot;
 import com.twinfang.sejongcampus.timetable.infrastructure.client.LectureReader;
 import com.twinfang.sejongcampus.timetable.infrastructure.entity.Timetable;
 import com.twinfang.sejongcampus.timetable.infrastructure.repository.TimetableRepository;
@@ -19,11 +23,11 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -43,21 +47,34 @@ public class TimetableService {
   private final MemberService memberService;
   private final ClassTimeService classTimeService;
   private final CourseReviewRepository reviewRepository;
+  private final SearchQueryService searchQueryService;
+
+  // 정렬하면서 다시 계산하지 않게 검색 순서를 함께 둔다
+  private record Found(Lecture lecture, int order) {
+  }
 
   // 찾는 말이 없으면 내 학과의 강의를 보여 준다. 띄어 쓴 말은 모두 들어 있어야 한다
   public LectureSearchResponse search(UUID memberId, int year, String termCode, String query, int limit) {
     String major = Objects.requireNonNullElse(memberService.getMember(memberId).getMajor(), "");
-    List<String> words = Stream.of((query.isBlank() ? major : query).strip().split("\\s+")).map(this::normalize).toList();
+    SearchQuery searchQuery = searchQueryService.parse(query.isBlank() ? major : query);
+    Predicate<String> matches = SearchQuery.matcher(searchQuery.patterns());
+    Predicate<String> matchesLiterally = SearchQuery.matcher(searchQuery.literals());
     List<Lecture> found = getLectures(getTerm(year, termCode)).stream()
-        .filter(lecture -> {
-          String text = normalize(String.join("|", lecture.name(), lecture.instructor(), lecture.department(),
+        .flatMap(lecture -> {
+          String text = SearchText.normalize(String.join("|", lecture.name(), lecture.instructor(), lecture.department(),
               lecture.courseNumber(), lecture.category()));
-          return words.stream().allMatch(text::contains);
+          if (!matches.test(text)) {
+            return Stream.empty();
+          }
+          // 적은 글자가 그대로 있는 강의를 별칭으로 찾은 강의보다, 과목 이름이 맞는 강의를 학과나 교수만 맞는 강의보다 먼저 보여 준다
+          String name = SearchText.normalize(lecture.name());
+          int order = matchesLiterally.test(text) ? (matchesLiterally.test(name) ? 0 : 1) : (matches.test(name) ? 2 : 3);
+          return Stream.of(new Found(lecture, order));
         })
-        // 학과 이름만 맞는 강의보다 과목 이름이 맞는 강의를 먼저 보여 준다
-        .sorted(Comparator.comparing((Lecture lecture) -> !words.stream().allMatch(normalize(lecture.name())::contains))
-            .thenComparing(lecture -> !lecture.department().equals(major))
-            .thenComparing(Lecture::name).thenComparing(Lecture::department).thenComparing(Lecture::section))
+        .sorted(Comparator.comparingInt(Found::order)
+            .thenComparing(Found::lecture, Comparator.comparing((Lecture lecture) -> !lecture.department().equals(major))
+                .thenComparing(Lecture::name).thenComparing(Lecture::department).thenComparing(Lecture::section)))
+        .map(Found::lecture)
         .toList();
     List<Lecture> shown = found.stream().limit(Math.clamp(limit, 1, SEARCH_LIMIT)).toList();
     return new LectureSearchResponse(found.size(), shown,
@@ -89,14 +106,31 @@ public class TimetableService {
         .findFirst().orElse(null);
   }
 
+  /** 날짜마다 대표 시간표의 수업 시간. 수업이 없는 날과 시간표가 없는 학기는 빈 목록이다 */
+  public Map<LocalDate, List<Slot>> findClasses(UUID memberId, List<LocalDate> dates) {
+    List<Timetable> mine = timetableRepository.findByMemberIdOrderByCreatedAt(memberId);
+    return dates.stream().collect(Collectors.toMap(Function.identity(), date -> findClasses(mine, date)));
+  }
+
+  private List<Slot> findClasses(List<Timetable> mine, LocalDate date) {
+    Term term = Term.at(date);
+    List<String> keys = Timetable.findMain(mine.stream().filter(it -> it.isFor(term)).toList())
+        .map(Timetable::getLectureKeys).orElse(List.of());
+    if (keys.isEmpty() || !classTimeService.isClassDay(date)) {
+      return List.of();
+    }
+    return lectureReader.getLectures(term).stream().filter(lecture -> keys.contains(lecture.key()))
+        .flatMap(lecture -> classTimeService.findSlots(lecture, date).stream()).toList();
+  }
+
   public TimetableResponse create(UUID memberId, TimetableRequest request) {
     Term term = getTerm(request.year(), request.termCode());
-    if (timetableRepository.countByMemberId(memberId) >= TIMETABLE_LIMIT) {
+    if (timetableRepository.countByMemberIdAndImportedFalse(memberId) >= TIMETABLE_LIMIT) {
       throw new CustomException(ErrorCode.TIMETABLE_LIMIT);
     }
     checkLectures(term, request.lectureKeys(), List.of());
     return toResponse(timetableRepository.save(
-        new Timetable(memberId, term, request.name().strip(), request.lectureKeys())), term);
+        new Timetable(memberId, term, request.name().strip(), request.lectureKeys(), false)), term);
   }
 
   public TimetableResponse update(UUID memberId, UUID id, TimetableRequest request) {
@@ -176,11 +210,7 @@ public class TimetableService {
   }
 
   // 시간표는 정규 학기에만 만든다
-  private Term toTerm(Timetable timetable) {
+  Term toTerm(Timetable timetable) {
     return new Term(timetable.getYear(), timetable.getTermCode(), "10".equals(timetable.getTermCode()) ? "1학기" : "2학기");
-  }
-
-  private String normalize(String value) {
-    return value.replaceAll("\\s", "").toLowerCase(Locale.ROOT);
   }
 }

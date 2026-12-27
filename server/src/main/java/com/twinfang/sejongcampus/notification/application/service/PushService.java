@@ -12,10 +12,12 @@ import com.twinfang.sejongcampus.notification.infrastructure.repository.PushDevi
 import com.twinfang.sejongcampus.notification.infrastructure.repository.PushDeviceRepository.Device;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -54,20 +56,38 @@ public class PushService {
     LocalTime now = LocalTime.now(SEOUL);
     List<Push> pushes = notifications.stream()
         .flatMap(notification -> devices.getOrDefault(notification.memberId(), List.of()).stream()
-            .map(device -> new Push(notification.id(), device.token(), notification.title(), notification.body(),
-                notification.domain(), settings.get(notification.memberId()).isQuietAt(now), device.unread(),
-                toThreadId(notification), toData(notification))))
+            .map(device -> toPush(notification, device, settings.get(notification.memberId()).isQuietAt(now))))
         .toList();
-    List<Delivery> deliveries = pushClient.send(pushes);
-    List<String> expired = deliveries.stream().filter(delivery -> delivery.outcome() == Outcome.EXPIRED).map(delivery -> delivery.push().token()).toList();
-    if (!expired.isEmpty()) {
-      pushDeviceRepository.delete(expired);
-    }
+    List<Delivery> deliveries = deliver(pushes);
     Map<UUID, List<Delivery>> grouped = deliveries.stream().collect(Collectors.groupingBy(delivery -> delivery.push().notificationId()));
     return notifications.stream().collect(Collectors.toMap(Outgoing::id, notification -> {
       List<Delivery> results = grouped.getOrDefault(notification.id(), List.of());
       return new PushResult(count(results, Outcome.SENT), count(results, Outcome.FAILED));
     }));
+  }
+
+  /** 고른 기기에만 보내고 기기마다의 결과를 준다. 그 학생의 기기가 아니면 보내지 않는다 */
+  public Map<UUID, Outcome> send(Outgoing notification, Collection<UUID> deviceIds) {
+    boolean quiet = notificationSettingService.findAll(List.of(notification.memberId())).get(notification.memberId()).isQuietAt(LocalTime.now(SEOUL));
+    Map<String, Device> devices = pushDeviceRepository.findDevices(List.of(notification.memberId())).stream()
+        .filter(device -> deviceIds.contains(device.id()))
+        .collect(Collectors.toMap(Device::token, Function.identity()));
+    List<Push> pushes = devices.values().stream().map(device -> toPush(notification, device, quiet)).toList();
+    return deliver(pushes).stream().collect(Collectors.toMap(delivery -> devices.get(delivery.push().token()).id(), Delivery::outcome));
+  }
+
+  private List<Delivery> deliver(List<Push> pushes) {
+    List<Delivery> deliveries = pushClient.send(pushes);
+    List<String> expired = deliveries.stream().filter(delivery -> delivery.outcome() == Outcome.EXPIRED).map(delivery -> delivery.push().token()).toList();
+    if (!expired.isEmpty()) {
+      pushDeviceRepository.delete(expired);
+    }
+    return deliveries;
+  }
+
+  private Push toPush(Outgoing notification, Device device, boolean quiet) {
+    return new Push(notification.id(), device.token(), notification.title(), notification.body(), notification.domain(), quiet,
+        device.unread(), toThreadId(notification), toData(notification));
   }
 
   private int count(List<Delivery> deliveries, Outcome outcome) {

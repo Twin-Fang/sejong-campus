@@ -1,10 +1,12 @@
 package com.twinfang.sejongcampus.member.application.controller;
 
 import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
+import com.twinfang.sejongcampus.appadmin.application.service.AppAdminService;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.member.application.dto.request.AddInterestRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.AvatarRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
+import com.twinfang.sejongcampus.member.application.dto.request.SearchableRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.core.HomeLayout;
@@ -36,6 +38,7 @@ public class MeController {
   private final MemberService memberService;
   private final SessionCookie sessionCookie;
   private final CreditService creditService;
+  private final AppAdminService appAdminService;
 
   @GetMapping
   public MemberResponse getMe(@AuthenticationPrincipal Jwt jwt) {
@@ -62,6 +65,11 @@ public class MeController {
     return toResponse(memberService.updateHomeLayout(memberId(jwt), request), jwt);
   }
 
+  @PutMapping("/searchable")
+  public MemberResponse updateSearchable(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SearchableRequest request) {
+    return toResponse(memberService.updateSearchable(memberId(jwt), request.searchable()), jwt);
+  }
+
   @PostMapping("/interests")
   public MemberResponse addInterest(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AddInterestRequest request) {
     return toResponse(memberService.addInterest(memberId(jwt), request.code()), jwt);
@@ -79,7 +87,7 @@ public class MeController {
   }
 
   private MemberResponse toResponse(Member member, Jwt jwt) {
-    return MemberResponse.of(member, jwt.getExpiresAt(), creditService.visit(member));
+    return MemberResponse.of(member, jwt.getExpiresAt(), creditService.visit(member), appAdminService.isAdmin(member.getId()));
   }
 
   private UUID memberId(Jwt jwt) {

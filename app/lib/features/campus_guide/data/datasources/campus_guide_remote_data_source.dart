@@ -12,6 +12,9 @@ class CampusGuideRemoteDataSource {
 
   Future<List<dynamic>> getProfessors() => _list('/api/campus/professors');
 
+  Future<List<dynamic>> getSimilarProfessorIds(String query) =>
+      _list('/api/campus/professors/similar', {'query': query});
+
   Future<Map<String, dynamic>> getProfessor(String id) async =>
       (await _dio.get<Map<String, dynamic>>('/api/campus/professors/${Uri.encodeComponent(id)}')).data!;
 

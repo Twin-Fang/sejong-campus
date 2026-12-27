@@ -278,19 +278,13 @@ MissionBoard missionBoardFromJson(Map<String, dynamic> json) {
   );
 }
 
-Mission _mission(Map<String, dynamic> row) {
-  final endsAt = row['endsAt'] as String?;
-  return (
-    id: row['id'] as String,
-    title: row['title'] as String,
-    description: row['description'] as String,
-    amount: row['amount'] as int,
-    state: _missionState(row['state'] as String),
-    method: row['method'] as String?,
-    url: row['url'] as String?,
-    endsAt: endsAt == null ? null : DateTime.parse(endsAt),
-  );
-}
+Mission _mission(Map<String, dynamic> row) => (
+  id: row['id'] as String,
+  title: row['title'] as String,
+  description: row['description'] as String,
+  amount: row['amount'] as int,
+  state: _missionState(row['state'] as String),
+);
 
 MissionState _missionState(String state) => switch (state) {
   'READY' => MissionState.ready,

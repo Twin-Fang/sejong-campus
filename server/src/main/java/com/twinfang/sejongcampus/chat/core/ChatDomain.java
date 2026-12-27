@@ -3,5 +3,9 @@ package com.twinfang.sejongcampus.chat.core;
 /** 채팅 목록을 나누는 서비스 */
 public enum ChatDomain {
   MARKET,
-  CLUB
+  CLUB,
+  FRIEND,
+  COURSE,
+  TEAM,
+  GATHER
 }

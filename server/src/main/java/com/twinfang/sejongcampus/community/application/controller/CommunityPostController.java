@@ -13,6 +13,7 @@ import com.twinfang.sejongcampus.member.application.service.MemberService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -59,10 +60,19 @@ public class CommunityPostController {
   public PagedModel<PostSummaryResponse> getPosts(@AuthenticationPrincipal Jwt jwt,
       @RequestParam(required = false) BoardSpace space,
       @RequestParam(required = false) UUID boardId,
-      @RequestParam(required = false) String query,
+      @RequestParam(required = false) @Size(max = 100) String query,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
     return new PagedModel<>(postService.getPosts(space, boardId, query, memberId(jwt), page, size));
+  }
+
+  // 글자로는 맞지 않지만 뜻이 비슷한 글을 가까운 순서로 준다. 입력을 멈춘 뒤에 부른다
+  @GetMapping("/posts/similar")
+  public List<PostSummaryResponse> getSimilar(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(required = false) BoardSpace space,
+      @RequestParam(required = false) UUID boardId,
+      @RequestParam @Size(max = 100) String query) {
+    return postService.getSimilar(space, boardId, query, memberId(jwt));
   }
 
   @GetMapping("/posts/popular")

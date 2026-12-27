@@ -13,12 +13,12 @@ class NotificationDomain {
   NotificationDomain withEnabled(bool enabled) =>
       NotificationDomain(code: code, label: label, enabled: enabled, kinds: kinds);
 
-  NotificationDomain withKind(String kindCode, bool enabled) => NotificationDomain(
+  NotificationDomain withKinds(Map<String, bool> changes) => NotificationDomain(
     code: code,
     label: label,
-    enabled: this.enabled,
+    enabled: enabled,
     kinds: [
-      for (final kind in kinds) kind.code == kindCode ? (code: kind.code, label: kind.label, enabled: enabled) : kind,
+      for (final kind in kinds) (code: kind.code, label: kind.label, enabled: changes[kind.code] ?? kind.enabled),
     ],
   );
 }

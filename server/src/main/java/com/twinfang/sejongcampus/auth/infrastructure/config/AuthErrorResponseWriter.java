@@ -21,8 +21,12 @@ public class AuthErrorResponseWriter implements AuthenticationEntryPoint {
   @Override
   public void commence(HttpServletRequest request, HttpServletResponse response,
       AuthenticationException authException) throws IOException {
-    response.setStatus(ErrorCode.UNAUTHORIZED.getHttpStatus().value());
+    write(response, ErrorCode.UNAUTHORIZED);
+  }
+
+  public void write(HttpServletResponse response, ErrorCode errorCode) throws IOException {
+    response.setStatus(errorCode.getHttpStatus().value());
     response.setContentType("application/json;charset=UTF-8");
-    response.getOutputStream().write(jsonMapper.writeValueAsBytes(ErrorResponse.of(ErrorCode.UNAUTHORIZED)));
+    response.getOutputStream().write(jsonMapper.writeValueAsBytes(ErrorResponse.of(errorCode)));
   }
 }

@@ -12,9 +12,8 @@ import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.AdminChatRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.emoticon.application.dto.response.SentEmoticonResponse;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
-import com.twinfang.sejongcampus.file.application.service.FileService;
-import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +34,7 @@ public class AdminChatService {
 
   private final AdminChatRepository chatRepository;
   private final AdminActionRepository adminActionRepository;
-  private final FileService fileService;
+  private final ChatFiles chatFiles;
   private final ChatRoomService chatRoomService;
 
   @Transactional(readOnly = true)
@@ -60,15 +59,17 @@ public class AdminChatService {
   public AdminChatMessagesResponse getMessages(UUID roomId, long beforeSeq) {
     List<Message> found = chatRepository.findMessages(roomId, beforeSeq, MESSAGE_LIMIT + 1);
     List<Message> messages = found.stream().limit(MESSAGE_LIMIT).toList().reversed();
-    Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.CHAT_IMAGE, messages.stream().map(Message::id).toList());
+    Map<UUID, List<FileResponse>> files = chatFiles.find(messages.stream().map(Message::id).toList());
+    Map<UUID, SentEmoticonResponse> emoticons = chatFiles.findEmoticons(messages.stream().map(Message::emoticon), true);
     return new AdminChatMessagesResponse(
-        messages.stream().map(message -> message.withFiles(files.getOrDefault(message.id(), List.of()))).toList(),
+        messages.stream().map(message -> message.with(files.getOrDefault(message.id(), List.of()),
+            message.emoticon() == null ? null : emoticons.get(message.emoticon().id()))).toList(),
         found.size() > MESSAGE_LIMIT);
   }
 
   @Transactional(readOnly = true)
   public StoredFile getFile(UUID messageId, UUID fileId) {
-    return fileService.getAttached(FilePurpose.CHAT_IMAGE, messageId, fileId);
+    return chatFiles.get(messageId, fileId);
   }
 
   @Transactional(readOnly = true)

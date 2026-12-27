@@ -3,21 +3,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BannerSlot } from "@/components/banner/BannerSlot";
 import { Composer } from "@/components/Composer";
 import { BuildingNames } from "@/components/home/BuildingNames";
 import { Calendar } from "@/components/home/Calendar";
 import { Outside, type ContestRows, type OutsideKind } from "@/components/home/Contests";
+import { CourseDeadlines } from "@/components/home/CourseDeadlines";
 import { FitNotices } from "@/components/home/FitNotices";
 import { BuildingsSkeleton, CalendarSkeleton, TodaySkeleton } from "@/components/home/HomeSkeleton";
 import { MyKnowledge } from "@/components/home/MyKnowledge";
 import { OpenNotices, type OpenView } from "@/components/home/OpenNotices";
 import { ScrollSpy } from "@/components/home/ScrollSpy";
 import { Shortcuts } from "@/components/home/Shortcuts";
+import { TodayTodos } from "@/components/home/TodayTodos";
 import { UpcomingNotices } from "@/components/home/UpcomingNotices";
 import { TodayCampus } from "@/components/home/TodayCampus";
 import { Icon } from "@/components/Icon";
 import { CampusMap, type MapController } from "@/components/map/CampusMap";
 import { SectionFailed } from "@/components/state/AppStates";
+import { HomeNews } from "@/components/studentNews/HomeNews";
 import { campusBuildings, getActivities, getCampusMap, getContests, getHome, getSaves, SAVES_CHANGED, type CampusMapData, type HomeData } from "@/lib/api";
 import { setPendingQuestion } from "@/lib/ask";
 import { liveMap } from "@/lib/campus";
@@ -139,6 +143,9 @@ export default function HomePage() {
         <p className={s.osm}>© OpenStreetMap contributors</p>
       </section>
       <Shortcuts />
+      <BannerSlot place="HOME" />
+      {me ? <HomeNews /> : null}
+      {student ? <><TodayTodos /><CourseDeadlines /></> : null}
       {campus && home ? <TodayCampus events={campus.events.now} closing={home.closingToday ?? []} due={due} failed={failed} onPoint={setPointed} /> : <TodaySkeleton />}
       {schedule?.length === 0 ? null : campus && home && schedule ? <Calendar rows={schedule} /> : <CalendarSkeleton />}
       {campus && open.total > 0 ? <OpenNotices key={me?.major ?? ""} first={open} categories={open.categories} major={me?.major} left={popped ? leftOpen : null} onView={(view) => { leftOpen = view; }} /> : null}

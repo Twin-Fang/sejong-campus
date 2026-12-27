@@ -55,3 +55,35 @@ class DayField extends StatelessWidget {
     );
   }
 }
+
+/// 누르면 시계가 뜨는 시각 칸. [time]은 "18:30" 꼴이다.
+class ClockField extends StatelessWidget {
+  const ClockField({super.key, required this.label, required this.time, required this.onChanged});
+
+  final String label;
+  final String time;
+  final ValueChanged<String> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final [hour, minute] = time.split(':').map(int.parse).toList();
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: hour, minute: minute),
+      cancelText: '닫기',
+      confirmText: '고르기',
+    );
+    if (picked == null || !context.mounted) return;
+    String two(int value) => '$value'.padLeft(2, '0');
+    onChanged('${two(picked.hour)}:${two(picked.minute)}');
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppSpace.s8,
+    children: [
+      Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
+      AppButton(label: time, neutral: true, onPressed: () => _pick(context)),
+    ],
+  );
+}

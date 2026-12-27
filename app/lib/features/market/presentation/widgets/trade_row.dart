@@ -12,7 +12,7 @@ import 'market_photo.dart';
 
 const _nextPath = 'M9 6l6 6-6 6';
 
-/// 내 거래의 글 하나와 지금 상태. [actionLabel]이 있으면 화살표 대신 바로 누를 버튼이 붙는다.
+/// 여러 종류가 섞인 목록의 글 하나와 지금 상태. [actionLabel]이 있으면 화살표 대신 바로 누를 버튼이 붙는다.
 class TradeRow extends StatelessWidget {
   const TradeRow({
     super.key,

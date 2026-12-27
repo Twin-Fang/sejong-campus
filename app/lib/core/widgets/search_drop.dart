@@ -54,7 +54,7 @@ void paintSearchIcon(Canvas canvas, Offset center, double size, Color color) {
     ..color = color
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
-    ..strokeWidth = 2.6 * scale;
+    ..strokeWidth = 2 * scale;
   // assets/icons/search.svg와 같은 그림
   Offset at(double x, double y) => center + Offset(x - 12, y - 12) * scale;
   canvas

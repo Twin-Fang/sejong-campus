@@ -1,9 +1,12 @@
 package com.twinfang.sejongcampus.member.application.service;
 
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubEventPaymentRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
+import com.twinfang.sejongcampus.emoticon.application.service.EmoticonApplicationService;
+import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedCommentRepository;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.properties.FileProperties;
 import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
@@ -18,6 +21,7 @@ import com.twinfang.sejongcampus.member.infrastructure.repository.MemberReposito
 import com.twinfang.sejongcampus.member.infrastructure.repository.ProfileReportRepository;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationSettingRepository;
 import com.twinfang.sejongcampus.showcase.infrastructure.repository.ShowcaseRepository;
+import com.twinfang.sejongcampus.studentnews.application.service.StudentNewsCleaner;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -36,8 +40,12 @@ public class MemberService {
   private final NotificationSettingRepository notificationSettingRepository;
   private final ProfileReportRepository profileReportRepository;
   private final CommunityCommentRepository communityCommentRepository;
+  private final FeedCommentRepository feedCommentRepository;
   private final ClubPostRepository clubPostRepository;
+  private final ClubEventPaymentRepository clubEventPaymentRepository;
   private final ShowcaseRepository showcaseRepository;
+  private final EmoticonApplicationService emoticonApplicationService;
+  private final StudentNewsCleaner studentNewsCleaner;
   private final StoredFileRepository storedFileRepository;
   private final FileProperties fileProperties;
 
@@ -100,6 +108,13 @@ public class MemberService {
     return member;
   }
 
+  @Transactional
+  public Member updateSearchable(UUID memberId, boolean searchable) {
+    Member member = getMember(memberId);
+    member.changeSearchable(searchable);
+    return member;
+  }
+
   // 비공개이거나 관리자가 가린 회원과 없는 회원을 구분해 알리지 않는다
   @Transactional(readOnly = true)
   public Member getPublishedMember(UUID memberId) {
@@ -139,12 +154,21 @@ public class MemberService {
 
   @Transactional
   public void withdraw(UUID memberId) {
+    emoticonApplicationService.leave(memberId);
+    studentNewsCleaner.deletePersonal(memberId);
     memberRepository.deleteById(memberId);
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
+    feedCommentRepository.clearWithdrawn();
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
     storedFileRepository.deleteWithdrawn(FilePurpose.MARKET_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.FEED_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.STORY_IMAGE);
     storedFileRepository.deleteWithdrawn(FilePurpose.INQUIRY_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.SHOP_REVIEW_IMAGE);
+    storedFileRepository.deleteWithdrawn(FilePurpose.CLUB_EVENT_RECEIPT);
+    storedFileRepository.deleteWithdrawn(FilePurpose.CLUB_EVENT_PHOTO);
+    clubEventPaymentRepository.clearWithdrawn();
     // 탈퇴 전에 지워서 관리자만 보던 것도 남기지 않는다
     clubPostRepository.purgeWithdrawn();
     showcaseRepository.purgeWithdrawn();

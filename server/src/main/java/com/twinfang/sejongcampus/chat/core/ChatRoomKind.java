@@ -9,14 +9,23 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum ChatRoomKind {
-  MARKET_DIRECT(ChatDomain.MARKET, true),
-  MARKET_GROUP(ChatDomain.MARKET, false),
-  CLUB_GROUP(ChatDomain.CLUB, false);
+  MARKET_DIRECT(ChatDomain.MARKET, true, 2),
+  MARKET_GROUP(ChatDomain.MARKET, false, 300),
+  CLUB_GROUP(ChatDomain.CLUB, false, 300),
+  /** 세종캠퍼스와 동아리 회장단. 들어 있는 사람을 서버가 정해서 수를 막지 않는다 */
+  CLUB_LEADER_GROUP(ChatDomain.CLUB, false, Integer.MAX_VALUE),
+  FRIEND_DIRECT(ChatDomain.FRIEND, true, 2),
+  COURSE_GROUP(ChatDomain.COURSE, false, 300),
+  TEAM_GROUP(ChatDomain.TEAM, false, 50),
+  /** 같이 하기의 글마다 하나인 방 */
+  GATHER_GROUP(ChatDomain.GATHER, false, 300);
 
   private final ChatDomain domain;
   private final boolean direct;
+  private final int maxParticipants;
 
+  /** domain이 null이면 모두다 */
   public static List<ChatRoomKind> of(ChatDomain domain) {
-    return Arrays.stream(values()).filter(kind -> kind.domain == domain).toList();
+    return Arrays.stream(values()).filter(kind -> domain == null || kind.domain == domain).toList();
   }
 }

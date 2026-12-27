@@ -46,6 +46,27 @@ public class ProfessorRepository {
         .optional();
   }
 
+  // text는 SearchText.normalize로 바꾼 글이다
+  public boolean existsNameStartingWith(String text) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM professor WHERE starts_with(search_text(name), :text))")
+        .param("text", text)
+        .query(Boolean.class)
+        .single();
+  }
+
+  // 가까운 순서다
+  public List<String> findSimilarKeys(float[] embedding, double maxDistance, int limit) {
+    return jdbcClient.sql("""
+            SELECT md5(source_url || ' ' || name) AS professor_key FROM professor
+            WHERE embedding <=> CAST(:embedding AS vector) <= :maxDistance
+            GROUP BY professor_key ORDER BY min(embedding <=> CAST(:embedding AS vector)) LIMIT :limit""")
+        .param("embedding", Arrays.toString(embedding))
+        .param("maxDistance", maxDistance)
+        .param("limit", limit)
+        .query(String.class)
+        .list();
+  }
+
   public Instant findCollectedAt() {
     return jdbcClient.sql("SELECT created_at FROM professor ORDER BY created_at DESC LIMIT 1")
         .query(OffsetDateTime.class)

@@ -5,6 +5,7 @@ enum AuthorDisplay { anonymous, partial, full }
 
 // 글쓰기와 고치기를 따로 만든 화면에서 하는 게시판. 웹의 BOARD_HOMES와 같은 값이다
 const marketBoardId = '5e1f0a3c-7b24-4c1d-9a60-181000000001';
+const gatherBoardId = '5e1f0a3c-7b24-4c1d-9a60-987000000001';
 const labBoardId = '5e1f0a3c-7b24-4c1d-9a60-174000000001';
 
 // 서버의 BoardSpace 값
@@ -12,7 +13,10 @@ const universitySpace = 'UNIVERSITY';
 const graduateSpace = 'GRADUATE';
 const freshmanSpace = 'FRESHMAN';
 
-bool hasOwnForm(String? boardId) => boardId == marketBoardId || boardId == labBoardId;
+bool hasOwnForm(String? boardId) => const {marketBoardId, gatherBoardId, labBoardId}.contains(boardId);
+
+/// 첫 화면에 따로 모아 보이는 글이라 인기 글과 새 글에서는 뺀다.
+bool hasOwnPart(String boardId) => boardId == marketBoardId || boardId == gatherBoardId;
 
 class Board {
   const Board({

@@ -6,6 +6,7 @@ export const MARKET_CHAT = "/market/chat";
 /** 서비스 틀에 넘기는 장터의 이름과 메뉴 */
 export const MARKET: Service = {
   name: "장터",
+  icon: "bag",
   tabs: [
     { href: "/market", label: "홈", icon: "home" },
     { href: "/market/mine", label: "내 거래", icon: "bag" },

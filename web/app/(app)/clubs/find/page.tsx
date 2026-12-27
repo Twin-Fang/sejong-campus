@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { Chip } from "@/components/Chip";
 import c from "@/components/community/community.module.css";
 import { byRecruit, DIVISIONS } from "@/lib/club";
+import { searchMatcher } from "@/lib/searchText";
 import { ClubRow, ClubsFailed, ClubsWaiting } from "../ClubRow";
 import s from "../clubs.module.css";
 import { useClubs } from "../useClubs";
@@ -28,8 +29,8 @@ function Find() {
     const to = new URLSearchParams(Object.entries({ d: division, k: kind.value, q: query, ...next }).filter((it): it is [string, string] => !!it[1] && it[1] !== "all"));
     history.replaceState(null, "", to.size ? `/clubs/find?${to}` : "/clubs/find");
   }
-  const word = query.trim().toLowerCase();
-  const shown = clubs?.filter((it) => (!division || it.division === division) && kind.kinds.includes(it.kind) && (!word || `${it.name} ${it.activity} ${it.summary ?? ""}`.toLowerCase().includes(word)));
+  const matches = searchMatcher(query);
+  const shown = clubs?.filter((it) => (!division || it.division === division) && kind.kinds.includes(it.kind) && matches(it.name, it.activity, it.summary ?? ""));
   const { dated, anytime, upcoming, others } = byRecruit(shown ?? []), list = [...dated, ...anytime, ...upcoming, ...others];
   return (
     <div className={`${s.page} ${s.wide}`}>

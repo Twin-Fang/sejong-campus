@@ -32,7 +32,8 @@ public class CommunityReportRepository {
       ) t
       LEFT JOIN community_comment c ON c.id = t.comment_id
       JOIN community_post p ON p.id = coalesce(t.post_id, c.post_id)
-      LEFT JOIN market_item i ON i.post_id = p.id
+      LEFT JOIN gathering g ON g.post_id = p.id
+      LEFT JOIN market_item i ON i.post_id = p.id AND g.post_id IS NULL
       JOIN community_board b ON b.id = p.board_id
       JOIN member m ON m.id = CASE WHEN c.id IS NULL THEN p.member_id ELSE c.member_id END
       """ + ReportedAuthorSql.JOIN_SUSPENSION + """
@@ -54,7 +55,7 @@ public class CommunityReportRepository {
 
   public Page<ReportedContentResponse> find(boolean open, Pageable pageable) {
     List<ReportedContentResponse> contents = jdbcClient.sql("""
-            SELECT t.comment_id, p.id AS post_id, i.post_id AS market_post_id, b.name AS board_name, p.title, coalesce(c.content, p.content) AS content,
+            SELECT t.comment_id, p.id AS post_id, i.post_id AS market_post_id, g.post_id AS gather_post_id, b.name AS board_name, p.title, coalesce(c.content, p.content) AS content,
               coalesce(c.hidden, p.hidden) AS hidden, coalesce(c.created_at, p.created_at) AS created_at,
               CASE WHEN c.id IS NULL THEN p.deleted_at ELSE c.deleted_at END AS deleted_at,
               coalesce(c.author_display, p.author_display) AS author_display,
@@ -101,6 +102,7 @@ public class CommunityReportRepository {
     UUID commentId = rs.getObject("comment_id", UUID.class);
     return new ReportedContentResponse(commentId == null ? CommunityTarget.POST : CommunityTarget.COMMENT,
         commentId == null ? rs.getObject("post_id", UUID.class) : commentId, rs.getObject("market_post_id", UUID.class),
+        rs.getObject("gather_post_id", UUID.class),
         rs.getString("board_name"), rs.getString("title"),
         rs.getString("content"), rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), ReportedAuthorSql.read(rs), List.of(),
         toInstant(rs.getTimestamp("handled_at")), rs.getString("handled_by"), List.of(),

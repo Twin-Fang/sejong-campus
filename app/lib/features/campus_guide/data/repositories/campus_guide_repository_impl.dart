@@ -23,6 +23,10 @@ class CampusGuideRepositoryImpl implements CampusGuideRepository {
   Future<List<Professor>> getProfessors() => _rows(_remote.getProfessors, professorFromJson);
 
   @override
+  Future<List<String>> getSimilarProfessorIds(String query) =>
+      guardRequest(() async => (await _remote.getSimilarProfessorIds(query)).cast<String>());
+
+  @override
   Future<Professor> getProfessor(String id) =>
       guardRequest(() async => professorFromJson(await _remote.getProfessor(id)));
 

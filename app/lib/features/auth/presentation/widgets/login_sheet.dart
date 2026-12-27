@@ -91,8 +91,6 @@ class _LoginSheetState extends ConsumerState<LoginSheet> {
                     obscureText: true,
                     onSubmitted: (_) => _submit(),
                   ),
-                  const SizedBox(height: AppSpace.s12),
-                  Text(keepWords('비밀번호는 학생 확인에만 쓰고 저장하지 않아요.'), style: textTheme.bodyMedium),
                 ],
               ),
             ),

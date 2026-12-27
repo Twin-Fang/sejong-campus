@@ -1,13 +1,17 @@
 package com.twinfang.sejongcampus.chat.application.service;
 
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatPinResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatReadResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageSaved;
+import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatReadChanged;
 import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.chat.core.ChatEntrant;
 import com.twinfang.sejongcampus.chat.core.ChatGroup;
 import com.twinfang.sejongcampus.chat.core.ChatLeft;
+import com.twinfang.sejongcampus.chat.core.ChatMember;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
@@ -15,14 +19,17 @@ import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomReposito
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Participant;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
-import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityBlockRepository;
+import com.twinfang.sejongcampus.community.application.service.CommunityModerationService;
+import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -44,12 +51,13 @@ import org.springframework.util.DigestUtils;
 @Transactional
 public class ChatRoomService {
 
-  private static final int MAX_PARTICIPANTS = 300;
   private static final int MAX_UNREAD = 100;
 
   private final ChatRoomRepository roomRepository;
   private final ChatMessageRepository messageRepository;
-  private final CommunityBlockRepository blockRepository;
+  private final ChatFiles chatFiles;
+  private final ChatReferences chatReferences;
+  private final CommunityModerationService moderationService;
   private final NotificationRepository notificationRepository;
   private final ApplicationEventPublisher eventPublisher;
   private final List<ChatRoomOwner> owners;
@@ -82,11 +90,56 @@ public class ChatRoomService {
     if (roomRepository.findParticipant(roomId, entrant.memberId()).isPresent()) {
       return roomId;
     }
-    if (roomRepository.countParticipants(roomId) >= MAX_PARTICIPANTS) {
-      throw new CustomException(ErrorCode.CHAT_ROOM_FULL);
-    }
-    append(roomId, roomRepository.enter(roomId, entrant), ChatMessageType.JOINED, "");
+    enterGroup(kind, roomId, entrant);
     return roomId;
+  }
+
+  /** 들어올 사람을 서비스가 정하는 단체 방을 연다. 한 사람씩 들어왔다고 알리지 않고 notice 하나만 남긴다 */
+  public UUID openFixed(ChatRoomKind kind, UUID targetId, String title, Set<UUID> memberIds, String notice) {
+    UUID roomId = roomRepository.findOrCreate(kind, targetId, "", title);
+    memberIds.forEach(memberId -> roomRepository.enter(roomId, new ChatEntrant(memberId, AuthorDisplay.FULL)));
+    notice(roomId, notice);
+    return roomId;
+  }
+
+  /** openFixed로 연 방에 있는 사람을 맞춘다. 다른 변경과 엇갈리지 않게 memberIds는 방을 잠근 뒤에 읽는다. 닫은 방에서는 내보내기만 한다 */
+  public void matchMembers(UUID roomId, Supplier<Set<UUID>> memberIds) {
+    roomRepository.lock(roomId);
+    Set<UUID> expected = memberIds.get();
+    Set<UUID> present = roomRepository.findMembers(roomId).stream().filter(member -> !member.left()).map(ChatMember::memberId)
+        .collect(Collectors.toSet());
+    present.stream().filter(memberId -> !expected.contains(memberId)).forEach(memberId -> remove(roomId, memberId));
+    if (!roomRepository.isClosed(roomId)) {
+      expected.stream().filter(memberId -> !present.contains(memberId)).forEach(memberId ->
+          append(roomId, roomRepository.enter(roomId, new ChatEntrant(memberId, AuthorDisplay.FULL)), ChatMessageType.JOINED, ""));
+    }
+  }
+
+  /** 방에 있는 사람은 그대로 두고 더 보낼 수 없게 한다. 지난 대화는 볼 수 있다 */
+  public void stop(UUID roomId, String notice) {
+    notice(roomId, notice);
+    roomRepository.close(roomId);
+  }
+
+  /** 방에 있는 사람이 다른 회원을 부른다. 이미 있으면 false다. 스스로 나간 사람은 다시 불러들이지 않는다 */
+  public boolean invite(ChatRoomKind kind, UUID roomId, ChatEntrant entrant) {
+    roomRepository.lock(roomId);
+    Optional<ChatMember> member = roomRepository.findMembers(roomId).stream()
+        .filter(found -> found.memberId().equals(entrant.memberId())).findFirst();
+    if (member.isPresent()) {
+      if (member.get().left()) {
+        throw new CustomException(ErrorCode.CHAT_MEMBER_LEFT);
+      }
+      return false;
+    }
+    enterGroup(kind, roomId, entrant);
+    return true;
+  }
+
+  /** 방에 들어온 적이 있는 회원 */
+  @Transactional(readOnly = true)
+  public List<ChatMember> findMembers(UUID roomId) {
+    return roomRepository.findMembers(roomId);
   }
 
   /** 이 대상을 두고 한 번이라도 말이 오간 방. 1:1 방은 여러 개일 수 있다 */
@@ -156,14 +209,21 @@ public class ChatRoomService {
     append(roomId, null, ChatMessageType.NOTICE, content);
   }
 
+  /** domain이 null이면 모든 서비스의 방을 준다 */
   @Transactional(readOnly = true)
   public Page<ChatRoomResponse> getRooms(UUID memberId, ChatDomain domain, int page, int size) {
     Page<ChatRoomResponse> rooms = roomRepository.findRooms(memberId, domain, PageRequest.of(page, size));
     List<UUID> roomIds = rooms.map(ChatRoomResponse::id).toList();
     Map<UUID, Integer> unread = messageRepository.countUnread(memberId, roomIds, MAX_UNREAD);
-    Map<UUID, ChatMessageResponse> last = messageRepository.findLast(memberId, roomIds);
-    Map<UUID, String> labels = roomIds.isEmpty() ? Map.of() : owner(domain).findLabels(rooms.map(ChatRoomResponse::targetId).toList());
+    Map<UUID, ChatMessageResponse> last = findLast(memberId, roomIds);
+    Map<UUID, String> labels = findLabels(rooms.getContent());
     return rooms.map(room -> room.with(labels.get(room.targetId()), unread.getOrDefault(room.id(), 0), last.get(room.id())));
+  }
+
+  @Transactional(readOnly = true)
+  public int countUnread(UUID memberId) {
+    return messageRepository.countUnread(memberId, roomRepository.findUnreadRoomIds(memberId), MAX_UNREAD).values().stream()
+        .mapToInt(Integer::intValue).sum();
   }
 
   @Transactional(readOnly = true)
@@ -174,11 +234,13 @@ public class ChatRoomService {
     Map<UUID, String> badges = room.kind().isDirect() ? Map.of() : owner(room.kind().getDomain()).findBadges(room.targetId());
     return new ChatRoomDetailResponse(room.with(findLabel(room.kind(), room.targetId()),
         messageRepository.countUnread(memberId, roomIds, MAX_UNREAD).getOrDefault(roomId, 0),
-        messageRepository.findLast(memberId, roomIds).get(roomId)), roomRepository.findParticipants(roomId, memberId, open, badges));
+        findLast(memberId, roomIds).get(roomId)), roomRepository.findParticipants(roomId, memberId, open, badges), findPin(roomId, memberId));
   }
 
   public void read(UUID roomId, UUID memberId, long seq) {
-    roomRepository.read(requireParticipant(roomId, memberId).id(), seq);
+    UUID participantId = requireParticipant(roomId, memberId).id();
+    roomRepository.read(participantId, seq)
+        .ifPresent(read -> eventPublisher.publishEvent(new ChatReadChanged(new ChatReadResponse(roomId, participantId, read))));
     notificationRepository.readByPath(memberId, ChatPushNotifier.path(roomId));
   }
 
@@ -192,13 +254,40 @@ public class ChatRoomService {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }
     ChatEntrant blocked = roomRepository.findEntrant(roomId, participantId).orElseThrow(this::notFound);
-    blockRepository.create(memberId, blocked.memberId(), blocked.display());
+    moderationService.block(memberId, blocked.memberId(), blocked.display());
   }
 
   /** 방에 없는 사람에게는 방이 있는지도 알리지 않는다 */
   @Transactional(readOnly = true)
   public Participant requireParticipant(UUID roomId, UUID memberId) {
     return roomRepository.findParticipant(roomId, memberId).orElseThrow(this::notFound);
+  }
+
+  private void enterGroup(ChatRoomKind kind, UUID roomId, ChatEntrant entrant) {
+    if (roomRepository.countParticipants(roomId) >= kind.getMaxParticipants()) {
+      throw new CustomException(ErrorCode.CHAT_ROOM_FULL,
+          "대화방에 " + kind.getMaxParticipants() + "명이 모두 들어왔어요. 자리가 나면 들어올 수 있어요.");
+    }
+    append(roomId, roomRepository.enter(roomId, entrant), ChatMessageType.JOINED, "");
+  }
+
+  private Map<UUID, ChatMessageResponse> findLast(UUID memberId, List<UUID> roomIds) {
+    return chatReferences.fill(chatFiles.fill(messageRepository.findLast(memberId, roomIds)), memberId).stream()
+        .collect(Collectors.toMap(ChatMessageResponse::roomId, Function.identity()));
+  }
+
+  private ChatPinResponse findPin(UUID roomId, UUID memberId) {
+    return messageRepository.findPin(roomId, memberId)
+        .map(pin -> pin.withMessage(chatReferences.fill(chatFiles.fill(List.of(pin.message())), memberId).getFirst()))
+        .orElse(null);
+  }
+
+  private Map<UUID, String> findLabels(List<ChatRoomResponse> rooms) {
+    Map<ChatDomain, List<UUID>> targetIds = rooms.stream()
+        .collect(Collectors.groupingBy(room -> room.kind().getDomain(), Collectors.mapping(ChatRoomResponse::targetId, Collectors.toList())));
+    return targetIds.entrySet().stream()
+        .flatMap(entry -> owner(entry.getKey()).findLabels(entry.getValue()).entrySet().stream())
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (first, same) -> first));
   }
 
   private ChatRoomOwner owner(ChatDomain domain) {

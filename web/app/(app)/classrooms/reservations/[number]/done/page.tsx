@@ -15,7 +15,7 @@ export default function ReservedPage() {
       {(r) => (
         <div className={a.page}>
           <h1>{r.confirmed ? "예약이 확정됐어요" : "예약을 신청했어요"}</h1>
-          <p className={a.sub}>{r.confirmed ? "이제 한 가지만 더 하면 돼요." : "학교가 확인하면 확정돼요. 그동안 할 일이 있어요."}</p>
+          <p className={a.sub}>{r.confirmed ? "이제 사용허가서만 준비하면 돼요." : "학교가 확인하면 확정돼요. 그동안 할 일이 있어요."}</p>
           <div className={s.booked}>
             <strong>{slotLabel(r)}</strong>
             <p>{roomLabel(r)} · {r.people}명</p>

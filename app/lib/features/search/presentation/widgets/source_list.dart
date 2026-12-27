@@ -60,7 +60,8 @@ class SourceList extends ConsumerWidget {
     if (source.documentId != null) {
       return '${source.category?.label ?? '공지'} · 공지 보기';
     }
-    return '${source.description} · ${source.url.startsWith('/') ? '메뉴 보기' : '연구실 보기'}';
+    final action = source.url == '/cafeteria' ? '메뉴 보기' : (source.url.startsWith('/') ? '화면 열기' : '연구실 보기');
+    return '${source.description} · $action';
   }
 
   @override

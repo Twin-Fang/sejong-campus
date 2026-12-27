@@ -15,7 +15,7 @@ public interface TimetableRepository extends JpaRepository<Timetable, UUID> {
 
   Optional<Timetable> findByIdAndMemberId(UUID id, UUID memberId);
 
-  int countByMemberId(UUID memberId);
+  int countByMemberIdAndImportedFalse(UUID memberId);
 
   List<Timetable> findByYearAndTermCodeOrderByCreatedAt(int year, String termCode);
 

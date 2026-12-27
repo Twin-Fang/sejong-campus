@@ -7,7 +7,7 @@
 .tip button { min-height: 44px; padding: 0 0 0 16px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--font-14); font-weight: 600; cursor: pointer; }
 .tip button + button { display: grid; place-items: center; padding: 0 14px 0 10px; }
 /* 자리가 모자라면 표시가 이름 아래로 내려간다 */
-.fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; padding: 4px 0; word-break: keep-all; }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; word-break: keep-all; }
 .badge { flex: none; padding: 2px 8px; border-radius: var(--seed-radius-full); background: var(--seed-color-bg-brand-weak); color: var(--seed-color-fg-brand); font-size: var(--font-12); font-style: normal; font-weight: 700; white-space: nowrap; }
 
 /* 머리줄(76px) 아래로 펼친다. 닫혔을 때 display를 건드리지 않게 [open]에만 모양을 준다 */
@@ -17,12 +17,26 @@
 .menu::backdrop { background: linear-gradient(transparent 76px, color-mix(in srgb, var(--seed-color-palette-static-black) 45%, transparent) 76px); }
 @keyframes drop { from { opacity: 0; transform: translateY(-12px); } }
 .head { display: none; }
-.groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+.search { display: flex; align-items: center; max-width: 480px; margin-bottom: 32px; padding: 0 14px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral-muted); }
+.search:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.search input { flex: 1; min-width: 0; min-height: 48px; padding: 0 0 0 10px; border: 0; outline: 0; background: none; color: var(--seed-color-fg-neutral); font: inherit; font-size: var(--font-16); appearance: none; }
+.search input::placeholder { color: var(--seed-color-fg-neutral-subtle); }
+.search input::-webkit-search-cancel-button { display: none; }
+/* 짧은 묶음은 한 단에 함께 담아 아래가 비지 않게 한다 */
+.groups { columns: 4 220px; column-gap: 32px; }
+.groups section { break-inside: avoid; padding-bottom: 28px; }
 .menu h3 { margin: 0 0 10px; font-size: var(--font-14); line-height: 20px; font-weight: 700; color: var(--seed-color-fg-neutral-subtle); }
 .menu ul { margin: 0; padding: 0; list-style: none; }
-.menu a { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: var(--font-17); font-weight: 600; color: inherit; text-decoration: none; }
-.menu a:hover, .menu a[aria-current="page"] { color: var(--seed-color-fg-brand); }
-.menu a[aria-current="page"] { font-weight: 700; }
+.groups a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; font-size: var(--font-17); font-weight: 600; color: inherit; text-decoration: none; }
+.groups a > svg { flex: none; }
+.groups a > span { min-width: 0; }
+.groups small { display: block; font-size: var(--font-14); line-height: 20px; font-weight: 500; color: var(--seed-color-fg-neutral-muted); word-break: keep-all; }
+.none { display: grid; justify-items: center; gap: 8px; padding: 32px 0; text-align: center; word-break: keep-all; }
+.none h3 { margin: 0; font-size: var(--font-18); line-height: 26px; color: inherit; }
+.none p { margin: 0 0 12px; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.none a { text-decoration: none; }
+.groups a:hover, .groups a[aria-current="page"] { color: var(--seed-color-fg-brand); }
+.groups a[aria-current="page"] { font-weight: 700; }
 
 @media (max-width: 760px) {
   .open { width: 40px; padding: 0; justify-content: center; }
@@ -33,11 +47,10 @@
   .head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; height: 68px; background: inherit; }
   .head h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
   .head button { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-  .groups { grid-template-columns: 1fr; gap: 0; }
+  .groups { columns: 1; }
   .groups section { padding: 18px 0 10px; }
   .groups section + section { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
   .menu h3 { margin-bottom: 4px; }
-  .menu ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
-  .menu a { gap: 10px; font-size: var(--font-16); }
+  .search { max-width: none; margin: 4px 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .menu[open] { animation: none; } }

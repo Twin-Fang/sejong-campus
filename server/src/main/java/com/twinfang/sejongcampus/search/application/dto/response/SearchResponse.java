@@ -30,7 +30,8 @@ public record SearchResponse(Status status, ListReason listReason, List<Sentence
   public record Sentence(String text, List<String> sources) {
   }
 
-  // 교수면 documentId와 category가 null이고 description에 학과와 연구실 위치를 넣는다. 공지면 description이 null이다
+  // 교수면 documentId와 category가 null이고 description에 학과와 연구실 위치를 넣는다. 공지면 description이 null이다.
+  // 우리 기능과 교내 식당이면 url이 /로 시작하는 우리 화면의 주소다
   public record Source(String sid, UUID documentId, String title, String url, SourceStatus status, Interest category,
       String description) {
   }

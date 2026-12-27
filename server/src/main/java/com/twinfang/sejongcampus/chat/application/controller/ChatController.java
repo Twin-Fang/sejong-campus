@@ -7,8 +7,10 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageRespon
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessagesResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatUnreadCountResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatActivity;
 import com.twinfang.sejongcampus.chat.application.service.ChatMessageService;
+import com.twinfang.sejongcampus.chat.application.service.ChatPinService;
 import com.twinfang.sejongcampus.chat.application.service.ChatRoomService;
 import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
@@ -44,16 +46,22 @@ public class ChatController {
 
   private final ChatRoomService roomService;
   private final ChatMessageService messageService;
+  private final ChatPinService pinService;
   private final ChatActivity chatActivity;
   private final FileDownload fileDownload;
 
-  // 동아리 방이 생기기 전의 앱과 웹은 domain을 보내지 않으므로 전처럼 장터 방만 준다
+  /** domain이 없으면 모든 서비스의 방을 준다 */
   @GetMapping
   public PagedModel<ChatRoomResponse> getRooms(@AuthenticationPrincipal Jwt jwt,
-      @RequestParam(defaultValue = "MARKET") ChatDomain domain,
+      @RequestParam(required = false) ChatDomain domain,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
     return new PagedModel<>(roomService.getRooms(memberId(jwt), domain, page, size));
+  }
+
+  @GetMapping("/unread-count")
+  public ChatUnreadCountResponse countUnread(@AuthenticationPrincipal Jwt jwt) {
+    return new ChatUnreadCountResponse(roomService.countUnread(memberId(jwt)));
   }
 
   @GetMapping("/{roomId}")
@@ -102,6 +110,21 @@ public class ChatController {
   public void report(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID roomId, @PathVariable UUID messageId,
       @Valid @RequestBody ReportRequest request) {
     messageService.report(roomId, memberId(jwt), messageId, request);
+  }
+
+  /** 방에 하나뿐이라 다른 메시지를 고정하면 바뀐다 */
+  @PutMapping("/{roomId}/messages/{messageId}/pin")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void pin(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID roomId, @PathVariable UUID messageId) {
+    chatActivity.requireNotFlooding(memberId(jwt));
+    pinService.pin(roomId, memberId(jwt), messageId);
+  }
+
+  @DeleteMapping("/{roomId}/pin")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void unpin(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID roomId) {
+    chatActivity.requireNotFlooding(memberId(jwt));
+    pinService.unpin(roomId, memberId(jwt));
   }
 
   @PutMapping("/{roomId}/read")

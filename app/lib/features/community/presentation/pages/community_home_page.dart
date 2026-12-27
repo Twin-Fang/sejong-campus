@@ -9,16 +9,23 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../router/locations.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../club/presentation/providers/club_data_providers.dart';
+import '../../../event/event_providers.dart';
+import '../../../event/presentation/widgets/community_events.dart';
+import '../../../feed/presentation/providers/feed_data_providers.dart';
+import '../../../feed/presentation/widgets/story_row.dart';
+import '../../../gather/presentation/providers/gather_data_providers.dart';
 import '../../../intro/presentation/widgets/guest_view.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../community_tab.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/home_clubs.dart';
+import '../widgets/home_gather.dart';
 import '../widgets/home_market.dart';
 import '../widgets/home_part.dart';
+import '../widgets/home_photos.dart';
 import '../widgets/home_posts.dart';
 
-/// 커뮤니티의 첫 화면. 글, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
+/// 커뮤니티의 첫 화면. 스토리와 새 사진, 글, 같이 하기, 행사, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
 /// 글과 장터는 로그인하고 이용에 동의해야 보이고, 동아리는 언제나 보인다.
 class CommunityHomePage extends ConsumerWidget {
   const CommunityHomePage({super.key});
@@ -36,9 +43,13 @@ class CommunityHomePage extends ConsumerWidget {
         await Future.wait([
           for (final future in [
             ref.read(clubListProvider.future),
+            if (loggedIn) ref.read(eventsProvider.future),
             if (consented) ...[
               ref.read(homePostsProvider.future),
               ref.read(recentPostsProvider.future),
+              ref.read(storiesProvider.future),
+              ref.read(feedListProvider(feedQuery).notifier).refresh(),
+              ref.read(homeGatheringsProvider.future),
               ref.read(communityMarketProvider.future),
             ],
           ])
@@ -51,6 +62,8 @@ class CommunityHomePage extends ConsumerWidget {
         padding: EdgeInsets.only(bottom: AppSpace.s20 + MediaQuery.paddingOf(context).bottom),
         children: [
           if (loggedIn) const _Top() else const _Welcome(),
+          if (consented) ...const [SectionGap(), CommunityGather()],
+          if (loggedIn) ...const [SectionGap(), CommunityEvents()],
           const SectionGap(),
           CommunityClubs(guest: !loggedIn),
           if (consented) ...const [SectionGap(), CommunityMarket()],
@@ -61,13 +74,16 @@ class CommunityHomePage extends ConsumerWidget {
   }
 }
 
-/// 첫 화면에 보이는 것을 모두 다시 받는다. 하단 메뉴의 새 알림 점도 바뀐다.
+/// 첫 화면에 보이는 것을 모두 다시 받는다. 머리줄의 새 알림 점도 바뀐다.
 void refreshCommunityHome(WidgetRef ref) {
   ref
     ..invalidate(homePostsProvider)
     ..invalidate(recentPostsProvider)
+    ..invalidate(storiesProvider)
     ..invalidate(communityHeadProvider)
+    ..invalidate(homeGatheringsProvider)
     ..invalidate(clubListProvider)
+    ..invalidate(eventsProvider)
     ..invalidate(communityMarketProvider);
 }
 
@@ -92,7 +108,10 @@ class _Top extends ConsumerWidget {
     value: ref.watch(meProvider),
     onRetry: () => ref.invalidate(meProvider),
     builder: (me) => me?.communityConsented ?? false
-        ? const CommunityPosts()
+        ? const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [StoryRow(), HomePhotos(), CommunityPosts()],
+          )
         : _Invite(
             title: '세종대 학생만 쓰는 커뮤니티예요',
             message: '이용 규칙에 동의하면 글을 읽고 쓸 수 있어요.',

@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.club.infrastructure.entity;
 
 import com.twinfang.sejongcampus.club.application.dto.request.ClubApplicationRequest;
 import com.twinfang.sejongcampus.club.core.ClubApplicationStatus;
+import com.twinfang.sejongcampus.club.core.ClubGrade;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -24,8 +25,12 @@ public class ClubApplication extends BaseEntity {
   @Column(nullable = false, updatable = false)
   private UUID memberId;
 
+  // 권한의 이름. 권한을 고르기 전에 낸 신청은 직접 적은 글이고 grade가 비어 있다
   @Column(nullable = false)
   private String role;
+
+  @Enumerated(EnumType.STRING)
+  private ClubGrade grade;
 
   @Column(nullable = false)
   private String evidence;
@@ -43,13 +48,28 @@ public class ClubApplication extends BaseEntity {
   public ClubApplication(UUID memberId, ClubApplicationRequest request) {
     this.memberId = memberId;
     this.clubId = request.clubId();
-    this.role = request.role();
+    changeGrade(request.grade());
     this.evidence = request.evidence();
   }
 
-  public void handle(ClubApplicationStatus status, String rejectReason, String adminName) {
+  /** 승인하면 준 권한을 남긴다 */
+  public void approve(ClubGrade grade, String adminName) {
+    changeGrade(grade);
+    handle(ClubApplicationStatus.APPROVED, null, adminName);
+  }
+
+  public void reject(String reason, String adminName) {
+    handle(ClubApplicationStatus.REJECTED, reason, adminName);
+  }
+
+  private void changeGrade(ClubGrade grade) {
+    this.grade = grade;
+    this.role = grade.getLabel();
+  }
+
+  private void handle(ClubApplicationStatus status, String rejectReason, String adminName) {
     this.status = status;
-    this.rejectReason = status == ClubApplicationStatus.REJECTED ? rejectReason : null;
+    this.rejectReason = rejectReason;
     this.handledAt = Instant.now();
     this.handledBy = adminName;
   }

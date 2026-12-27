@@ -1,7 +1,7 @@
 name: sejongcampus
 description: "세종캠퍼스 iOS, Android 앱"
 publish_to: 'none'
-version: 0.62.0+72
+version: 0.71.0+82
 
 environment:
   sdk: ^3.13.7
@@ -19,9 +19,13 @@ dependencies:
   url_launcher: ^6.3.3 # 원문 링크를 브라우저로 열기
   firebase_core: ^5.3.0 # Firebase 연결
   firebase_messaging: ^17.2.0 # 푸시 알림 받기
+  firebase_analytics: ^13.2.0 # 화면별 이용 통계(GA4)
   file_picker: ^13.6.3
   liquid_glass_widgets: ^1.33.0 # 하단 메뉴의 리퀴드 글라스
   stomp_dart_client: ^3.0.1 # 채팅의 실시간 연결(STOMP)
+  pretty_qr_code: ^3.6.0 # QR 보이기
+  mobile_scanner: ^7.5.1 # QR 찍기
+  local_auth: ^3.0.4 # 관리 화면을 열 때 얼굴, 지문, 휴대폰 암호 확인
 
 dev_dependencies:
   flutter_test:
@@ -36,4 +40,10 @@ flutter:
     - assets/documents/
     - assets/icons/
     - assets/avatars/
+    - assets/sounds/
     - assets/splash/
+    # 카카오맵 SDK의 고지문. SDK 버전을 올릴 때 함께 바꾼다
+    - path: assets/licenses/kakao_maps_android.txt # https://apis.map.kakao.com/android_v2/license/
+      platforms: [android]
+    - path: assets/licenses/kakao_maps_ios.txt # KakaoMapsSDK-SPM의 notice.md
+      platforms: [ios]

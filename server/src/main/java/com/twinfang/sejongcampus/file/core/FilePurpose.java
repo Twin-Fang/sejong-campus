@@ -12,12 +12,27 @@ import org.springframework.util.unit.DataSize;
 public enum FilePurpose {
 
   SHOWCASE_IMAGE("showcase", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  EMOTICON_IMAGE("emoticon", true, EnumSet.of(FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(1), 1),
   CLUB_LOGO("club-logo", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   CLUB_POST_IMAGE("club", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   MARKET_IMAGE("market", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 5),
   COMMUNITY_ATTACHMENT("community", false, EnumSet.allOf(FileType.class), DataSize.ofMegabytes(10), 5),
   CHAT_IMAGE("chat", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
+  CHAT_FILE("chat-file", false, EnumSet.of(FileType.PDF, FileType.DOC, FileType.DOCX, FileType.XLS, FileType.XLSX, FileType.PPT, FileType.PPTX,
+      FileType.HWP, FileType.HWPX), DataSize.ofMegabytes(10), 5),
   INQUIRY_IMAGE("inquiry", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
+  FEED_IMAGE("feed", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
+  STORY_IMAGE("story", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
+  CLUB_EVENT_RECEIPT("club-receipt", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
+  CLUB_EVENT_PHOTO("club-event", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
+  PROMOTION_IMAGE("promotion", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  // 한 장 한 장은 5장까지지만, 고친 소식을 확인하는 동안에는 올라간 것과 함께 붙어 있다
+  STUDENT_NEWS_POSTER("student-news", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
+  BANNER_IMAGE("banner", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  GAME_FOOD_IMAGE("game-food", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  SHOP_DEAL_IMAGE("shop-deal", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  SHOP_REVIEW_IMAGE("shop-review", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
+  GIFTICON_IMAGE("gifticon", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
   EXAM_MATERIAL("exam", false, EnumSet.of(FileType.PDF, FileType.JPG, FileType.PNG), DataSize.ofMegabytes(10), 5);
 
   private final String folder;

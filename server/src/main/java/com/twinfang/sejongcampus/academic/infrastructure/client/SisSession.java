@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.academic.infrastructure.client;
 
+import com.twinfang.sejongcampus.auth.core.SchoolLoginRejectedException;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.HttpCookie;
@@ -166,8 +167,12 @@ public class SisSession {
             .map(entry -> entry.getKey() + "=" + encode(entry.getValue()))
             .collect(Collectors.joining("&")))));
     Matcher result = LOGIN_RESULT.matcher(page);
-    if (!result.find() || !"OK".equals(result.group(1))) {
-      throw new IllegalStateException("학사정보시스템 로그인이 거절됐습니다");
+    if (!result.find()) {
+      throw new IllegalStateException("학사정보시스템 로그인 결과를 읽지 못했습니다");
+    }
+    // 틀린 비밀번호, 잠긴 계정, 끝난 계정이 모두 OK가 아닌 값으로 온다
+    if (!"OK".equals(result.group(1))) {
+      throw new SchoolLoginRejectedException();
     }
     send(request(SIS_URL + SSO_PATH).header("Referer", PORTAL_URL).GET());
   }

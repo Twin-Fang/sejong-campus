@@ -19,6 +19,8 @@ public class CorsConfig {
     configuration.setAllowedOrigins(allowedOrigins);
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
     configuration.setAllowedHeaders(List.of(HttpHeaders.CONTENT_TYPE));
+    // 웹은 주소가 달라 열어 주지 않으면 다시 보낼 때를 읽지 못한다
+    configuration.setExposedHeaders(List.of(HttpHeaders.RETRY_AFTER));
     configuration.setAllowCredentials(true);
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/api/**", configuration);

@@ -1,0 +1,62 @@
+/* 친구와 팀 채팅방에 부를 학생. 시안 #903의 값이다 */
+.page { --thin: 1px solid var(--seed-color-stroke-neutral-weak); max-width: 1104px; margin: 0 auto; padding: 28px 32px 72px; }
+.narrow { max-width: 624px; }
+.page h1 { margin: 0; font-size: clamp(26px, 3.4vw, 28px); line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; }
+.page h2 { margin: 0 0 8px; font-size: 21px; line-height: 30px; font-weight: 800; }
+.about { margin: 6px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0 72px; align-items: start; margin-top: 32px; }
+.part + .part { margin-top: 36px; }
+.part ul, .people { margin: 0; padding: 0; list-style: none; }
+.find { display: flex; gap: 8px; }
+.find input { flex: 1; min-width: 0; min-height: 52px; padding: 12px 16px; border: 0; border-radius: var(--seed-radius-r3_5); outline: 0; background: var(--seed-color-bg-neutral-weak); color: inherit; font: inherit; font-size: var(--font-16); }
+.find input::placeholder { color: var(--seed-color-fg-neutral-subtle); }
+.find input:focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.note { margin: 12px 0 0; font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+
+.person { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; }
+.person > span:not(:first-child, .acts) { flex: 1; min-width: 0; }
+.person strong { display: block; font-size: var(--font-16); line-height: 24px; font-weight: 600; }
+.person a { color: inherit; text-decoration: none; }
+.person a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.person small { display: block; font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.person button { flex: none; min-height: 44px; }
+.person button:disabled { color: var(--seed-color-fg-neutral-subtle); cursor: default; }
+.acts { display: flex; flex: none; gap: 6px; }
+
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 64px; padding: 8px 0; border: 0; background: none; color: inherit; font-size: var(--font-16); line-height: 24px; font-weight: 600; text-align: left; cursor: pointer; }
+.setting small { display: block; font-size: var(--font-14); line-height: 21px; font-weight: 400; color: var(--seed-color-fg-neutral-muted); }
+
+.side { text-align: center; }
+.card { display: grid; justify-items: center; gap: 10px; width: 288px; max-width: 100%; margin: 0 auto; padding: 24px 28px; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: var(--radius-28); }
+.card strong { font-size: var(--font-18); line-height: 26px; }
+.card small, .side > p { font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.side > p { margin: 16px 0 0; }
+.qr { display: block; width: 228px; max-width: 100%; height: auto; }
+
+/* 한 가지만 묻는 화면: 초대 링크와 친구의 QR을 연 때 */
+.ask { display: grid; justify-items: center; max-width: 440px; margin: 0 auto; padding: 88px 20px 72px; text-align: center; }
+.ask h1 { margin: 18px 0 0; font-size: 26px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em; }
+.ask p { margin: 8px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.ask > button, .ask > a { margin-top: 28px; }
+.ask > :is(button, a) + :is(button, a) { margin-top: 8px; }
+.ask a { text-decoration: none; }
+
+/* 고르기 */
+.tabs { margin-top: 20px; }
+.page .course { margin: 20px 0 4px; font-size: var(--font-14); line-height: 20px; font-weight: 700; color: var(--seed-color-fg-neutral-muted); }
+.people label { cursor: pointer; }
+.people label:has(input:disabled) { cursor: default; }
+.people input { appearance: none; flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0; border: 2px solid var(--seed-color-stroke-neutral-weak); border-radius: 50%; cursor: inherit; }
+.people input:checked { border-color: var(--seed-color-fg-brand); background: var(--seed-color-fg-brand); }
+.people input:checked::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid var(--seed-color-palette-static-white); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
+.people input:disabled { visibility: hidden; }
+.people input:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
+.dock { position: sticky; bottom: 0; z-index: 2; display: grid; justify-items: center; gap: 4px; margin-top: 20px; padding: 12px 0 calc(16px + env(safe-area-inset-bottom)); background: var(--seed-color-bg-layer-default); }
+.dock a { text-decoration: none; }
+.chosen { display: flex; flex-wrap: wrap; gap: 16px 20px; margin: 24px 0 0; padding: 0; list-style: none; }
+.chosen li { display: grid; justify-items: center; gap: 6px; width: 64px; font-size: var(--font-14); line-height: 20px; font-weight: 600; text-align: center; }
+.invite { display: grid; justify-items: center; margin-top: 28px; text-align: center; }
+.invite > button:first-of-type { max-width: 360px; margin-top: 16px; }
+
+@media (max-width: 1023px) { .cols { grid-template-columns: minmax(0, 1fr) 288px; gap: 0 36px; } }
+@media (max-width: 760px) { .page { padding: 8px 20px 40px; } .cols { display: block; margin-top: 20px; } .ask { padding-top: 48px; } }

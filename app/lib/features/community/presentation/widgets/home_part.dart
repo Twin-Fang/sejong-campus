@@ -13,7 +13,14 @@ const _nextPath = 'M9 6l6 6-6 6';
 
 /// 첫 화면에서 따로 받고 따로 실패하는 부분. 옆으로 미는 줄이 화면 끝까지 가도록, 받은 내용의 옆 여백은 [builder]가 둔다.
 class HomePart<T> extends StatelessWidget {
-  const HomePart({super.key, required this.value, required this.onRetry, required this.builder, this.errorText});
+  const HomePart({
+    super.key,
+    required this.value,
+    required this.onRetry,
+    required this.builder,
+    this.errorText,
+    this.loading,
+  });
 
   final AsyncValue<T> value;
   final VoidCallback onRetry;
@@ -22,12 +29,15 @@ class HomePart<T> extends StatelessWidget {
   /// 무엇을 받지 못했는지 알리는 글. 없으면 서버가 알려 준 까닭이다.
   final String? errorText;
 
+  /// 없으면 덩어리 세 줄이다.
+  final Widget? loading;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: value.hasValue && !value.isReloading
         ? EdgeInsets.zero
         : const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-    child: Loadable(value: value, onRetry: onRetry, errorText: errorText, builder: builder),
+    child: Loadable(value: value, onRetry: onRetry, errorText: errorText, loading: loading, builder: builder),
   );
 }
 

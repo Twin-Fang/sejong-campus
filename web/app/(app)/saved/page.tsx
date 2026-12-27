@@ -6,8 +6,10 @@ import { SaveButton } from "@/components/SaveButton";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { StateScreen } from "@/components/state/StateScreen";
+import { NewsCell } from "@/components/studentNews/NewsCell";
+import n from "@/components/studentNews/studentNews.module.css";
 import ui from "@/components/ui.module.css";
-import { ApiError, getSaves, type SaveCard, recordView } from "@/lib/api";
+import { ApiError, getSavedStudentNews, getSaves, type SaveCard, recordView, type StudentNews } from "@/lib/api";
 import { interestIcon, interestLabel } from "@/lib/interests";
 import { STATUS_LABEL } from "@/lib/notice";
 import { dueLabel, groupSaves, localDate } from "@/lib/saves";
@@ -31,14 +33,15 @@ function Row({ card, today, tail }: { card: SaveCard; today: string; tail: "cate
 
 export default function SavedPage() {
   const [rows, setRows] = useState<SaveCard[] | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(""), [news, setNews] = useState<StudentNews[]>([]);
   const [today] = useState(() => localDate());
   useEffect(() => {
-    getSaves().then(setRows, (err) => setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요."));
+    // 학생 소식은 받지 못해도 저장한 공지를 보는 데 지장이 없다
+    Promise.all([getSaves(), getSavedStudentNews().catch(() => [])]).then(([saves, found]) => { setNews(found); return saves; }).then(setRows, (err) => setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요."));
   }, []);
 
   if (error) return <LoadFailed title="저장한 공지를 불러오지 못했어요" desc={error} />;
-  if (rows?.length === 0) {
+  if (rows?.length === 0 && !news.length) {
     return (
       <StateScreen
         tabs art="saved" title="마음에 드는 공지를 저장해 보세요" desc="답이나 지도에서 책갈피를 누르면 여기에 모여요."
@@ -92,6 +95,7 @@ export default function SavedPage() {
           ) : null}
         </div>
       ) : null}
+      {news.length ? <section className={n.group}><h2>학생 소식</h2><ul className={n.grid}>{news.map((it) => <li key={it.id}><NewsCell news={it} /></li>)}</ul></section> : null}
     </div>
   );
 }

@@ -63,3 +63,26 @@ class GateArt extends StatelessWidget {
     ],
   );
 }
+
+/// 나란히 선 캐릭터들. 하나씩 번갈아 기울인다. 옆의 글을 꾸밀 뿐이라 화면 낭독기가 읽지 않는다.
+class LetterRow extends StatelessWidget {
+  const LetterRow(this.letters, {super.key, required this.height});
+
+  static const _left = -.12, _right = .16;
+
+  /// 한 글자가 캐릭터 하나다.
+  final String letters;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final (index, letter) in letters.split('').indexed)
+        Transform.rotate(
+          angle: index.isEven ? _left : _right,
+          child: LetterArt(letter, height: height),
+        ),
+    ],
+  );
+}

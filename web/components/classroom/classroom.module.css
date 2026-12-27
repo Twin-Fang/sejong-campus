@@ -49,6 +49,8 @@ h2.title.title { margin: 28px 0 0; font-size: var(--font-18); font-weight: 700; 
 .form .hint { margin: -8px 0 0; }
 
 .status { margin: 0; font-size: var(--font-16); font-weight: 700; color: var(--seed-color-fg-brand); }
+.today { margin-top: 20px; padding: 16px 20px; border-radius: var(--seed-radius-r4); background: var(--seed-color-bg-brand-weak); font-size: var(--font-15); line-height: 23px; color: var(--seed-color-fg-neutral-muted); }
+.today b { display: block; margin-bottom: 4px; font-size: var(--font-18); line-height: 26px; color: var(--seed-color-fg-brand); }
 .guide { margin-top: 20px; padding-top: 24px; border-top: var(--thin); }
 .visit { list-style: none; margin: 12px 0 0; padding: 0; counter-reset: visit; }
 .visit li { counter-increment: visit; display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 12px 0; font-size: var(--font-17); line-height: 32px; font-weight: 700; }

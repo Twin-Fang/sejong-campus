@@ -24,6 +24,8 @@ class Me {
     this.introduction,
     this.profileHidden = false,
     this.homeLayout,
+    this.searchable = true,
+    this.appAdmin = false,
   });
 
   final String id;
@@ -62,4 +64,10 @@ class Me {
 
   /// 아직 홈을 꾸미지 않았으면 null이다.
   final HomeLayout? homeLayout;
+
+  /// 다른 학생이 학번이나 이름으로 나를 찾을 수 있다.
+  final bool searchable;
+
+  /// 앱에서 관리 기능을 쓰도록 등록한 학생이다. 메뉴를 보일 때만 쓰고, 권한은 요청마다 서버가 확인한다.
+  final bool appAdmin;
 }

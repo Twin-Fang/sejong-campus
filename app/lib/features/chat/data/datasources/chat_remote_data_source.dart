@@ -24,8 +24,9 @@ class ChatRemoteDataSource {
 
   Future<Uint8List> getFile(String path) => getBytes(_dio, '$_rooms$path');
 
-  Future<Map<String, dynamic>> upload(String name, Uint8List bytes) async => (await _dio.post<Map<String, dynamic>>(
-    '/api/files',
-    data: FormData.fromMap({'purpose': 'CHAT_IMAGE', 'file': MultipartFile.fromBytes(bytes, filename: name)}),
-  )).data!;
+  Future<Map<String, dynamic>> upload(String purpose, String name, Uint8List bytes) async =>
+      (await _dio.post<Map<String, dynamic>>(
+        '/api/files',
+        data: FormData.fromMap({'purpose': purpose, 'file': MultipartFile.fromBytes(bytes, filename: name)}),
+      )).data!;
 }

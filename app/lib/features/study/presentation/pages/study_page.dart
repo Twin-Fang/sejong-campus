@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_row.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../router/locations.dart';
+import '../../../course/presentation/widgets/course_sections.dart';
 import '../../../me/domain/entities/academic.dart';
 import '../../../me/domain/entities/timetable.dart';
 import '../../../me/presentation/providers/current_classes_provider.dart';
@@ -40,7 +41,7 @@ const _tools = {
 
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
-/// 하단 탭의 수업. 오늘 수업이 먼저 나오고, 수업에 쓰는 기능과 졸업까지 남은 학점이 이어진다.
+/// 하단 탭의 수업. 오늘 수업과 내 과목이 먼저 나오고, 수업에 쓰는 기능과 졸업까지 남은 학점이 이어진다.
 class StudyPage extends ConsumerWidget {
   const StudyPage({super.key});
 
@@ -54,6 +55,7 @@ class StudyPage extends ConsumerWidget {
         ref.invalidate(academicProvider);
         ref.invalidate(mainClassesProvider);
         ref.invalidate(calendarProvider);
+        refreshCourses(ref);
       },
       child: ListView(
         // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
@@ -61,6 +63,7 @@ class StudyPage extends ConsumerWidget {
         children: [
           if (loggedIn) const _Today() else const _Guest(),
           const SizedBox(height: AppSpace.s8),
+          if (loggedIn) const MyCoursesSection(),
           for (final MapEntry(key: title, value: tools) in _tools.entries) ...[
             SettingsHeading(title),
             for (final (feature, description) in tools)

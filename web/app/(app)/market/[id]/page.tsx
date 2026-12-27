@@ -11,19 +11,19 @@ import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import { Gallery } from "@/components/market/Gallery";
 import { Bar, Thumb } from "@/components/market/Items";
-import { Applicants, Joined, Seats } from "@/components/market/People";
+import { Applicants, Joined } from "@/components/market/People";
 import s from "@/components/market/trade.module.css";
 import { Skeleton, FactsSkeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed, Missing } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { ApiError, deleteMarketItem, getMarketItem, openMarketChat, putSaleStatus, selectParticipant, setParticipation, type MarketDetail, type SaleStatus } from "@/lib/api";
 import { attempt, didAgo, reasonOf } from "@/lib/community";
-import { CATEGORIES, gathered, isPast, labelOf, nameOf, priceText, seatsLabel, seatsLeft, stateOf, STATUSES, typeOf, won } from "@/lib/market";
+import { CATEGORIES, gathered, isPast, labelOf, nameOf, priceText, seatsLeft, stateOf, STATUSES, typeOf, won } from "@/lib/market";
 import { toast } from "@/lib/toast";
-import { clock, isToday, whenLabel } from "@/lib/when";
+import { isToday, whenLabel } from "@/lib/when";
 import { MARKET_CHAT } from "../service";
 
-/** 취소를 묻는 말. 공동구매와 같이 먹기는 참여, 심부름은 지원이거나 맡은 일이다 */
+/** 취소를 묻는 말. 공동구매는 참여, 심부름은 지원이거나 맡은 일이다 */
 const LEAVE = {
   join: { title: "참여를 취소할까요?", desc: "단체 채팅방에서도 나가요. 마감 전에는 다시 참여할 수 있어요.", button: "참여 취소하기", done: "참여를 취소했어요" },
   apply: { title: "지원을 취소할까요?", desc: "마감 전에는 다시 지원할 수 있어요.", button: "지원 취소하기", done: "지원을 취소했어요" },
@@ -88,7 +88,7 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
     if (closed) return { note: `${state.label}. 지금은 다른 글을 둘러보세요.`, acts: others };
     const join = (label: string, done: string) => main(label, () => void run(() => setParticipation(id, true), done));
     if (errand) return { acts: join("해볼게요", "지원했어요. 글쓴이가 고르면 알 수 있어요.") };
-    return { note: type === "MEAL" ? "참여하면 단체 채팅방에 들어가요." : "돈은 물건을 나눌 때 글쓴이에게 직접 줘요.", acts: join("참여하기", "참여했어요") };
+    return { note: "돈은 물건을 나눌 때 글쓴이에게 직접 줘요.", acts: join("참여하기", "참여했어요") };
   }
   const bottom = dock(), bar = bottom ? <div className={s.dock}>{bottom.note ? <p>{bottom.note}</p> : null}<div>{bottom.acts}</div></div> : null;
   const hot = !closed && deadline !== null && isToday(deadline);
@@ -96,7 +96,7 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
     ...(type === "USED_GOODS" ? [["분류", `${item.category ? `${labelOf(CATEGORIES, item.category)} · ` : ""}${item.brandNew ? "새 제품" : "쓰던 물건"}`]] as [string, ReactNode][] : []),
     ...(item.course ? [["과목", item.course]] as [string, ReactNode][] : []),
     ...(type === "GROUP_BUY" || errand ? [[errand ? "언제까지" : "마감", <span key="until" data-hot={hot ? "" : undefined}>{whenLabel(deadline!)}까지</span>]] as [string, ReactNode][] : []),
-    ...(type === "MEAL" ? [] : [[{ USED_GOODS: "만날 곳", GROUP_BUY: "나눌 곳", ERRAND: "장소" }[type], item.place]] as [string, ReactNode][]),
+    [{ USED_GOODS: "만날 곳", GROUP_BUY: "나눌 곳", ERRAND: "장소" }[type], item.place],
     ...(item.linkUrl ? [["상품", <a key="link" href={item.linkUrl} target="_blank" rel="noopener noreferrer">판매 페이지 보기<Icon name="next" size={18} /></a>]] as [string, ReactNode][] : []),
     ...(errand && !mine ? [["지원", item.participantCount ? `${item.participantCount}명이 해보겠다고 했어요` : "첫 번째로 지원해 보세요"]] as [string, ReactNode][] : []),
     [type === "USED_GOODS" ? "판매자" : "올린 학생", <span key="author">{item.author}<small>{didAgo(item.createdAt, "올렸어요")}</small></span>],
@@ -115,18 +115,11 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
           <div className={s.titleLine}>
             <div>
               <h1>{item.title}</h1>
-              {type === "MEAL" ? null : <p className={s.big}>{type === "GROUP_BUY" ? <small>1명에 </small> : errand ? <small>사례금 </small> : null}{type === "USED_GOODS" ? priceText(price) : won(price)}</p>}
+              <p className={s.big}>{type === "GROUP_BUY" ? <small>1명에 </small> : errand ? <small>사례금 </small> : null}{type === "USED_GOODS" ? priceText(price) : won(price)}</p>
             </div>
             {type === "GROUP_BUY" && images.length === 1 ? <Thumb item={{ ...item, imageUrl: images[0].url }} /> : null}
           </div>
           {type === "GROUP_BUY" ? <div className={s.progress}><p><b>{gathered(item)}이 모였어요</b><span>{closed ? state.label : `${left}명 더 모이면 주문해요`}</span></p><Bar item={item} /></div> : null}
-          {type === "MEAL" ? (
-            <>
-              <div className={s.when}><p><Icon name="clock" />{whenLabel(deadline!)}</p><p><Icon name="pin" />{item.place}</p></div>
-              <h2 className={s.left}>{closed ? state.label : seatsLabel(left)}</h2>
-              <Seats item={item} participants={participants} authorAvatar={detail.authorAvatar} />
-            </>
-          ) : null}
           <dl className={s.facts}>{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           {mine && type === "USED_GOODS" ? (
             <section className={s.status}>
@@ -141,7 +134,6 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
         <div className={s.words}>
           <h2>설명</h2>
           <p>{content}</p>
-          {type === "MEAL" ? <p className={s.tip}>먹은 만큼 각자 내요. {clock(deadline!)}이 지나면 모집을 마쳐요.</p> : null}
           {errand && !mine && !closed ? <p className={s.tip}>글쓴이가 나를 고르면 1:1 채팅이 열려요. 사례금은 일을 마친 뒤 직접 받아요.</p> : null}
         </div>
         {mine && errand ? <Applicants participants={participants} picked={picked?.id} onPick={setChoice} locked={busy || sold} /> : null}

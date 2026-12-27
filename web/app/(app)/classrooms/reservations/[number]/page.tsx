@@ -31,6 +31,7 @@ export default function PermitPage() {
             </tbody>
           </table>
           <p className={a.sub}>학생회관 2층 수업과 · 강의실을 쓰기 전까지</p>
+          <p className={s.status}>사용하는 날에는 작성한 사용허가서를 꼭 가져가 주세요.</p>
         </div>
       )}
     </OneReservation>

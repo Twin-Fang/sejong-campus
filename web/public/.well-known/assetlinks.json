@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.twinfang.sejongcampus",
+      "sha256_cert_fingerprints": [
+        "5B:73:E3:BB:B3:60:FC:D5:11:AB:36:BB:C3:EF:FF:04:CC:5A:DD:94:3D:54:C5:37:69:4F:ED:EE:2C:87:E9:44",
+        "2E:61:BD:AE:85:89:7E:F0:E1:8D:A0:A5:F8:B6:45:7A:C2:7E:6E:62:C0:F0:A4:38:77:16:9D:A4:47:64:09:39",
+        "7E:F3:B5:08:3B:6B:C0:A5:A1:FA:CD:A4:87:87:29:81:58:EF:B6:37:40:F6:F7:C7:5B:58:B7:12:C6:34:70:FA"
+      ]
+    }
+  }
+]

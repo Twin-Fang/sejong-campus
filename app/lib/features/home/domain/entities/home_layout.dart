@@ -47,7 +47,10 @@ const topicGroups = {
 
 /// 순서를 바꾸거나 숨길 수 있는 홈의 구역. 맨 위의 오늘은 언제나 보인다. 값의 이름이 서버에 저장된다.
 enum HomeArea {
+  todos('오늘의 할 일', 'todos'),
+  courses('과목 마감', 'classics'),
   news('내 소식', 'boards'),
+  studentNews('학생 소식', 'studentNews'),
   shortcuts('바로가기', 'services'),
   community('커뮤니티', 'community'),
   events('지금 진행 중', 'map'),
@@ -68,22 +71,50 @@ enum HomeStage {
   freshman(
     '1학년',
     [HomeTopic.freshman, HomeTopic.scholarship, HomeTopic.extracurricular],
-    [AppFeature.map, AppFeature.cafeteria, AppFeature.clubs, AppFeature.timetable, AppFeature.services],
+    [
+      AppFeature.map,
+      AppFeature.promotions,
+      AppFeature.cafeteria,
+      AppFeature.clubs,
+      AppFeature.timetable,
+      AppFeature.services,
+    ],
   ),
   middle(
     '2·3학년',
     [HomeTopic.department, HomeTopic.contest, HomeTopic.research],
-    [AppFeature.timetable, AppFeature.reviews, AppFeature.exams, AppFeature.clubs, AppFeature.map],
+    [
+      AppFeature.timetable,
+      AppFeature.promotions,
+      AppFeature.reviews,
+      AppFeature.exams,
+      AppFeature.clubs,
+      AppFeature.map,
+    ],
   ),
   senior(
     '4학년',
     [HomeTopic.internship, HomeTopic.education, HomeTopic.activity],
-    [AppFeature.timetable, AppFeature.reviews, AppFeature.map, AppFeature.cafeteria, AppFeature.services],
+    [
+      AppFeature.timetable,
+      AppFeature.promotions,
+      AppFeature.reviews,
+      AppFeature.map,
+      AppFeature.cafeteria,
+      AppFeature.services,
+    ],
   ),
   graduate(
     '대학원생',
     [HomeTopic.labs, HomeTopic.research, HomeTopic.scholarship],
-    [AppFeature.labs, AppFeature.graduate, AppFeature.classroom, AppFeature.cafeteria, AppFeature.map],
+    [
+      AppFeature.labs,
+      AppFeature.promotions,
+      AppFeature.graduate,
+      AppFeature.classroom,
+      AppFeature.cafeteria,
+      AppFeature.map,
+    ],
   );
 
   const HomeStage(this.label, this.topics, this.shortcuts);

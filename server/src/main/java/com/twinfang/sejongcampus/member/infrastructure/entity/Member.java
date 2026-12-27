@@ -87,6 +87,10 @@ public class Member extends BaseEntity {
   @Column(nullable = false)
   private boolean profileHidden;
 
+  // 다른 학생이 학번이나 이름으로 친구를 찾을 때 나오는지
+  @Column(nullable = false)
+  private boolean searchable = true;
+
   // 비어 있으면 아직 커뮤니티 이용에 동의하지 않은 회원이다
   private Instant communityConsentedAt;
 
@@ -149,6 +153,10 @@ public class Member extends BaseEntity {
 
   public void changeProfileHidden(boolean hidden) {
     this.profileHidden = hidden;
+  }
+
+  public void changeSearchable(boolean searchable) {
+    this.searchable = searchable;
   }
 
   public void updateProfile(ProfileRequest profile) {

@@ -13,8 +13,8 @@ export function SourceList({ rowKey, sources, saved, on }: { rowKey: string; sou
       {sources.map((src, i) => (
         <li key={src.sid} id={sourceRowId(rowKey, i + 1)} data-on={on === i + 1 ? "" : undefined}>
           <b>{i + 1}</b>
-          {/* 앱 안 주소는 교내 식당이다 */}
-          {src.url.startsWith("/") ? <Link href={src.url}>{src.title}<small>{src.description} · 메뉴 보기</small></Link> : (
+          {/* 우리 화면의 주소는 교내 식당 메뉴이거나 기능 안내다 */}
+          {src.url.startsWith("/") ? <Link href={src.url}>{src.title}<small>{src.description} · {src.url === "/cafeteria" ? "메뉴 보기" : "화면 열기"}</small></Link> : (
             <a href={src.url} target="_blank" rel="noopener noreferrer" onClick={() => { if (src.documentId !== null) recordView(src.documentId); }}>
               {src.title}{src.status === "EXPIRED" ? <> <em>마감됐어요</em></> : null}
               <small>{src.documentId === null ? `${src.description} · 교수진 페이지 보기` : `${interestLabel(src.category)} · 원문 보기`}</small>

@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/new_id.dart';
+import '../../../emoticon/domain/entities/emoticon.dart';
 import '../../chat_providers.dart';
 import '../../data/chat_socket.dart';
 import '../../domain/entities/chat.dart';
@@ -65,7 +67,7 @@ final chatRoomProvider = NotifierProvider.autoDispose.family<ChatRoomNotifier, C
 
 /// 메시지의 사진.
 final chatPhotoProvider = FutureProvider.autoDispose.family<Uint8List, ({ChatMessage message, String photoId})>(
-  (ref, key) => ref.watch(chatRepositoryProvider).getPhoto(key.message, key.photoId),
+  (ref, key) => ref.watch(chatRepositoryProvider).getFile(key.message, key.photoId),
 );
 
 /// 채팅방 하나. 처음에 최근 메시지를 받고, 그 뒤는 실시간으로 받으며 빠진 것은 번호로 이어 받는다.
@@ -81,7 +83,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
 
   /// 다음에 이어 받을 때 화면에 있는 것도 다시 받는다.
   bool _recheck = false;
-  bool _loadingOlder = false;
+  Future<void>? _loadingOlder;
   Future<void> _sending = Future.value();
 
   /// 보내지 못한 메시지가 있으면 방을 나갔다 와도 남게 붙잡아 둔다.
@@ -132,7 +134,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     final last = page.messages.lastOrNull?.seq ?? 0;
     final newer = state.messages.where((it) => it.seq > last && it.senderId != blockedId);
     state = ChatRoomState(
-      detail: detail,
+      detail: _keepReads(detail),
       messages: _merge(page.messages, newer),
       hasOlder: page.hasMore,
       outgoing: state.outgoing,
@@ -144,7 +146,7 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   Future<void> reloadDetail() async {
     try {
       final detail = await _repository.getRoom(_roomId);
-      if (ref.mounted) state = state.copyWith(detail: detail);
+      if (ref.mounted) state = state.copyWith(detail: _keepReads(detail));
     } on AppException catch (error) {
       if (ref.mounted) _closeIfGone(error);
     }
@@ -154,7 +156,33 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   void onMessage(ChatMessage message) {
     if (message.roomId != _roomId) return;
     _receive(message);
-    if (message.type == ChatMessageType.joined || message.type == ChatMessageType.left) reloadDetail().ignore();
+    // 안내가 오면 드나든 사람이나 고정한 공지가 바뀐 것이다
+    if (message.isNote) reloadDetail().ignore();
+  }
+
+  @override
+  void onRead(ChatRead read) {
+    final detail = state.detail;
+    if (read.roomId != _roomId || detail == null) return;
+    state = state.copyWith(
+      detail: (
+        room: detail.room,
+        participants: [
+          for (final one in detail.participants) one.id == read.participantId ? one.readUpTo(read.seq) : one,
+        ],
+        pin: detail.pin,
+      ),
+    );
+  }
+
+  /// 방을 받는 동안 실시간으로 온 읽음을 잃지 않는다.
+  ChatRoomDetail _keepReads(ChatRoomDetail detail) {
+    final reads = {for (final one in state.detail?.participants ?? const <ChatParticipant>[]) one.id: one.lastReadSeq};
+    return (
+      room: detail.room,
+      participants: [for (final one in detail.participants) one.readUpTo(reads[one.id] ?? 0)],
+      pin: detail.pin,
+    );
   }
 
   @override
@@ -223,22 +251,40 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
     if (error.statusCode == 404) state = ChatRoomState(error: error);
   }
 
-  Future<void> loadOlder() async {
+  /// 이미 받는 중이면 그것을 기다린다.
+  Future<void> loadOlder({int? size}) => _loadingOlder ??= _fetchOlder(size).whenComplete(() => _loadingOlder = null);
+
+  Future<void> _fetchOlder(int? size) async {
     final first = state.messages.firstOrNull;
-    if (_loadingOlder || !state.hasOlder || first == null) return;
-    _loadingOlder = true;
-    try {
-      final page = await _repository.getMessages(_roomId, beforeSeq: first.seq);
-      if (ref.mounted) {
-        state = state.copyWith(messages: _merge(page.messages, state.messages), hasOlder: page.hasMore);
-      }
-    } finally {
-      _loadingOlder = false;
+    if (!state.hasOlder || first == null) return;
+    final page = await _repository.getMessages(_roomId, beforeSeq: first.seq, size: size);
+    if (ref.mounted) {
+      state = state.copyWith(messages: _merge(page.messages, state.messages), hasOlder: page.hasMore);
     }
   }
 
-  void send(String content, [List<PickedPhoto> photos = const []]) {
-    final message = OutgoingMessage(clientMessageId: _newId(), content: content, photos: photos);
+  /// [seq]의 메시지까지 이전 것을 이어 받는다.
+  Future<void> loadUntil(int seq) async {
+    while (ref.mounted && state.hasOlder && state.messages.isNotEmpty && state.messages.first.seq > seq) {
+      await loadOlder(size: _maxPage);
+    }
+  }
+
+  void send(
+    String content, {
+    List<PickedFile> photos = const [],
+    List<PickedFile> documents = const [],
+    ChatReply? reply,
+    Emoticon? emoticon,
+  }) {
+    final message = OutgoingMessage(
+      clientMessageId: newId(),
+      content: content,
+      photos: photos,
+      documents: documents,
+      reply: reply,
+      emoticon: emoticon,
+    );
     _setOutgoing([...state.outgoing, message]);
     _queue(message);
   }
@@ -257,8 +303,12 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   Future<void> _deliver(OutgoingMessage message) async {
     var sent = message;
     try {
-      for (final photo in message.photos.skip(message.uploadedIds.length)) {
-        sent = sent.copyWith(uploadedIds: [...sent.uploadedIds, await _repository.uploadPhoto(photo)]);
+      final uploads = [
+        for (final photo in message.photos) () => _repository.uploadPhoto(photo),
+        for (final document in message.documents) () => _repository.uploadDocument(document),
+      ];
+      for (final upload in uploads.skip(message.uploadedIds.length)) {
+        sent = sent.copyWith(uploadedIds: [...sent.uploadedIds, await upload()]);
       }
       final saved = await _repository.send(_roomId, sent);
       if (ref.mounted) _receive(saved);
@@ -299,10 +349,22 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   }
 
   void _refreshRooms() {
-    for (final domain in ChatDomain.values) {
+    for (final domain in [null, ...ChatDomain.values]) {
       final rooms = chatRoomsProvider(domain);
       if (ref.exists(rooms)) ref.read(rooms.notifier).refresh().ignore();
     }
+    ref.invalidate(hasUnreadChatProvider);
+  }
+
+  /// 공지로 고정한다. 바뀐 공지와 안내를 이어 받는다.
+  Future<void> pin(ChatMessage message) async {
+    await _repository.pin(message);
+    if (ref.mounted) catchUp();
+  }
+
+  Future<void> unpin() async {
+    await _repository.unpin(_roomId);
+    if (ref.mounted) catchUp();
   }
 
   Future<void> setMuted({required bool muted}) async {
@@ -321,16 +383,4 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   static List<ChatMessage> _merge(Iterable<ChatMessage> now, Iterable<ChatMessage> next) =>
       {for (final it in now) it.id: it, for (final it in next) it.id: it}.values.toList()
         ..sort((a, b) => a.seq.compareTo(b.seq));
-}
-
-/// 무작위 UUID(버전 4).
-String _newId() {
-  final random = Random.secure();
-  final bytes = [for (var index = 0; index < 16; index++) random.nextInt(256)];
-  bytes[6] = bytes[6] & 0x0f | 0x40;
-  bytes[8] = bytes[8] & 0x3f | 0x80;
-  final hex = [for (final byte in bytes) byte.toRadixString(16).padLeft(2, '0')].join();
-  return [
-    for (final (start, end) in const [(0, 8), (8, 12), (12, 16), (16, 20), (20, 32)]) hex.substring(start, end),
-  ].join('-');
 }

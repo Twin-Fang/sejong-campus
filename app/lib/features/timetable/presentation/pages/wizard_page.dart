@@ -116,6 +116,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
         AppHaptics.error();
         showErrorNotice(context, errorMessageOf(error));
       }
+      if (error is AppException && error.reason == 'CREDIT_PRICE_CHANGED') await _reloadPrice();
     } finally {
       if (mounted) {
         setState(() {
@@ -123,6 +124,28 @@ class _WizardPageState extends ConsumerState<WizardPage> {
           _reading = false;
         });
       }
+    }
+  }
+
+  // 고른 과목과 조건은 두고 가격만 다시 받는다
+  Future<void> _reloadPrice() async {
+    try {
+      final price = (await _repository.startWizard(_term!)).price;
+      final now = _start;
+      if (!mounted || now == null) return;
+      setState(
+        () => _start = (
+          grade: now.grade,
+          known: now.known,
+          verified: now.verified,
+          scheduled: now.scheduled,
+          price: price,
+          required: now.required,
+          suggested: now.suggested,
+        ),
+      );
+    } catch (_) {
+      // 받지 못해도 서버가 다시 막아 다른 금액을 쓰지 않는다
     }
   }
 
@@ -150,7 +173,7 @@ class _WizardPageState extends ConsumerState<WizardPage> {
     if (text.isEmpty) return;
     FocusScope.of(context).unfocus();
     setState(() => _reading = true);
-    final wish = await _repository.readWish(_term!, text, _condition);
+    final wish = await _repository.readWish(_term!, text, _condition, _start!.price);
     if (!mounted) return;
     final has = {for (final it in _picked) it.courseNumber};
     setState(() {

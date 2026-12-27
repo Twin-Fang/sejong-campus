@@ -29,14 +29,20 @@ public class MissionEventRepository {
         .optional();
   }
 
-  // 학생에게 보이는 이벤트: 켜져 있고 시작했으며, 끝난 지 오래되지 않은 것
-  public List<MissionEvent> findVisible(Instant now, Instant endedSince) {
+  // 이벤트와 지금까지 받은 수, 이 학생이 끝냈는지
+  public record EventProgress(MissionEvent event, int claims, boolean done) {
+  }
+
+  // 켜져 있고 끝난 지 오래되지 않은 이벤트. 아직 열리지 않은 것도 있다
+  public List<EventProgress> findListed(UUID memberId, Instant endedSince) {
     return jdbcClient.sql("""
-            SELECT * FROM mission_event WHERE enabled AND starts_at <= :now AND ends_at > :endedSince
-            ORDER BY ends_at, id""")
-        .param("now", time(now))
+            SELECT e.*, (SELECT count(*) FROM mission_claim c WHERE c.event_id = e.id) AS claims,
+              EXISTS (SELECT 1 FROM mission_event_progress p WHERE p.event_id = e.id AND p.member_id = :memberId
+                AND p.done_at IS NOT NULL) AS done
+            FROM mission_event e WHERE e.enabled AND e.ends_at > :endedSince ORDER BY e.ends_at, e.id""")
+        .param("memberId", memberId)
         .param("endedSince", time(endedSince))
-        .query((rs, row) -> toEvent(rs))
+        .query((rs, row) -> new EventProgress(toEvent(rs), rs.getInt("claims"), rs.getBoolean("done")))
         .list();
   }
 
@@ -78,14 +84,6 @@ public class MissionEventRepository {
         .param("id", id)
         .query(Integer.class)
         .single();
-  }
-
-  // 이 학생이 끝낸 이벤트
-  public List<UUID> findDoneIds(UUID memberId) {
-    return jdbcClient.sql("SELECT event_id FROM mission_event_progress WHERE member_id = :memberId AND done_at IS NOT NULL")
-        .param("memberId", memberId)
-        .query(UUID.class)
-        .list();
   }
 
   public void markDone(UUID eventId, UUID memberId) {

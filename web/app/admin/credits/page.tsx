@@ -37,7 +37,7 @@ export default function CreditsPage() {
   }
   return (
     <>
-      <p className={s.lead}>학생의 크레딧을 확인하고 지급하거나 회수해요. 가입 크레딧, 일일 보상, 질문 가격, 하루 AI 답변 수는 <Link href="/admin/settings">설정</Link>에서 바꿔요.</p>
+      <p className={s.lead}>학생의 크레딧을 확인하고 지급하거나 회수해요. 주고 쓰는 금액은 <Link href="/admin/settings">설정</Link>의 크레딧 받기, 크레딧 미션, 크레딧 쓰기에서 바꾸고, 저장하면 학생 화면과 챗봇 안내에도 바로 반영돼요.</p>
       <Summary onGranted={() => setGrants((n) => n + 1)} />
       <form className={s.find} onSubmit={(e) => void find(e)}>
         <TextInput label="학번이나 이름" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />

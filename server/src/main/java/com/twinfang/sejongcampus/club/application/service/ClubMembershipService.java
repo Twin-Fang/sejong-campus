@@ -3,8 +3,13 @@ package com.twinfang.sejongcampus.club.application.service;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubMemberAddedResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubMembersResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubMembersResponse.Person;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubEventRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubNoticeRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPollRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRecruitApplicationRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRosterRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
@@ -33,6 +38,11 @@ public class ClubMembershipService {
   private final ClubAccess clubAccess;
   private final ClubMemberRepository clubMemberRepository;
   private final ClubChatService clubChatService;
+  private final ClubRosterRepository clubRosterRepository;
+  private final ClubNoticeRepository clubNoticeRepository;
+  private final ClubEventRepository clubEventRepository;
+  private final ClubPollRepository clubPollRepository;
+  private final ClubRecruitApplicationRepository recruitApplicationRepository;
   private final MemberRepository memberRepository;
   private final ClubRepository clubRepository;
   private final ApplicationEventPublisher eventPublisher;
@@ -76,6 +86,13 @@ public class ClubMembershipService {
     return new ClubMemberAddedResponse(added, already, unknown);
   }
 
+  /** 가입을 승인한다. 권한은 부르는 쪽이 확인한다. 새로 부원이 된 학생에게만 알린다 */
+  void addAll(UUID clubId, List<UUID> memberIds) {
+    String clubName = clubMemberRepository.getClubName(clubId);
+    memberIds.stream().filter(memberId -> clubMemberRepository.addMember(clubId, memberId))
+        .forEach(memberId -> eventPublisher.publishEvent(toNotification(memberId, clubId, clubName)));
+  }
+
   // 빠졌다가 다시 들어와도 알리도록 key를 매번 새로 만든다
   private NotificationRequested toNotification(UUID memberId, UUID clubId, String clubName) {
     return new NotificationRequested(memberId, NotificationKind.CLUB_MEMBER, "CLUB_MEMBER:" + UUID.randomUUID(),
@@ -92,7 +109,20 @@ public class ClubMembershipService {
   public boolean remove(UUID clubId, UUID memberId) {
     clubMemberRepository.lock(clubId);
     boolean removed = clubMemberRepository.removeMember(clubId, memberId);
-    clubChatService.removeOutsider(clubId, memberId);
+    clearOutsider(clubId, memberId);
     return removed;
+  }
+
+  /**
+   * 부원에서 빠지거나 운영진을 그만둔 뒤에 부른다. 이제 부원도 운영진도 아니면 채팅방에서 내보내고 명부, 공지, 행사, 투표에 남긴 것과 합격한 지원서를 지운다.
+   * 신청서로 받은 행사의 답, 송금 캡처, 참가비 기록은 회계에 쓰므로 남긴다
+   */
+  void clearOutsider(UUID clubId, UUID memberId) {
+    clubChatService.removeOutsider(clubId, memberId);
+    clubRosterRepository.deleteOutsider(clubId, memberId);
+    clubNoticeRepository.deleteOutsider(clubId, memberId);
+    clubEventRepository.deleteOutsiderAnswers(memberId);
+    clubPollRepository.deleteOutsider(clubId, memberId);
+    recruitApplicationRepository.deleteOutsider(clubId, memberId);
   }
 }

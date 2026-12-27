@@ -26,6 +26,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationQueriesSchemes</key>
@@ -70,7 +74,13 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>관리 화면을 열 때 본인인지 확인해요.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>친구, 채팅방, 행사의 QR을 찍을 때 카메라를 써요.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>올릴 사진을 고를 때 사진 보관함을 써요.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>미니게임 결과 이미지를 사진첩에 넣을 때 써요.</string>
 </dict>
 </plist>

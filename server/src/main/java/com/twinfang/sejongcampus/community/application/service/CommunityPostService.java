@@ -10,11 +10,14 @@ import com.twinfang.sejongcampus.community.application.dto.response.PostSummaryR
 import com.twinfang.sejongcampus.community.core.BoardSpace;
 import com.twinfang.sejongcampus.community.core.CommunityTarget;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityPostRepository;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import com.twinfang.sejongcampus.gather.infrastructure.repository.GatherRepository;
 import com.twinfang.sejongcampus.labpost.infrastructure.repository.LabPostRepository;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository;
+import com.twinfang.sejongcampus.search.application.service.SimilarSearch;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -31,12 +35,14 @@ public class CommunityPostService {
 
   private static final int POPULAR_COUNT = 3;
   // 가격이나 지원 방법처럼 따로 받는 값이 있어 전용 API로만 쓰는 게시판
-  private static final Set<UUID> DEDICATED_BOARD_IDS = Set.of(MarketItemRepository.BOARD_ID, LabPostRepository.BOARD_ID);
+  private static final Set<UUID> DEDICATED_BOARD_IDS = Set.of(MarketItemRepository.BOARD_ID, LabPostRepository.BOARD_ID, GatherRepository.BOARD_ID);
 
   private final CommunityPostRepository postRepository;
   private final CommunityRestrictionService restrictionService;
   private final CommunityLikeReward likeReward;
   private final FileService fileService;
+  private final SearchQueryService searchQueryService;
+  private final SimilarSearch similarSearch;
 
   @Transactional(readOnly = true)
   public List<BoardResponse> getBoards(UUID memberId) {
@@ -45,13 +51,18 @@ public class CommunityPostService {
 
   @Transactional(readOnly = true)
   public Page<PostSummaryResponse> getPosts(BoardSpace space, UUID boardId, String query, UUID memberId, int page, int size) {
-    String keyword = query == null || query.isBlank() ? null : query.strip();
-    return postRepository.findPosts(space, boardId, keyword, null, memberId, PageRequest.of(page, size));
+    return postRepository.findPosts(space, boardId, searchQueryService.parse(query), null, memberId, PageRequest.of(page, size));
+  }
+
+  // AI 서버를 기다리는 동안 DB 연결을 잡고 있지 않게 트랜잭션 없이 읽는다
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  public List<PostSummaryResponse> getSimilar(BoardSpace space, UUID boardId, String query, UUID memberId) {
+    return similarSearch.find(query, embedding -> postRepository.findSimilar(space, boardId, searchQueryService.parse(query), embedding, memberId));
   }
 
   @Transactional(readOnly = true)
   public Page<PostSummaryResponse> getMyPosts(UUID memberId, int page, int size) {
-    return postRepository.findPosts(null, null, null, memberId, memberId, PageRequest.of(page, size));
+    return postRepository.findPosts(null, null, searchQueryService.parse(null), memberId, memberId, PageRequest.of(page, size));
   }
 
   @Transactional(readOnly = true)
@@ -129,7 +140,7 @@ public class CommunityPostService {
 
   private void requireGeneralBoard(UUID boardId) {
     if (DEDICATED_BOARD_IDS.contains(boardId)) {
-      throw new CustomException(ErrorCode.INVALID_REQUEST, "장터와 연구실 모집 글은 각 화면에서 쓰거나 고칠 수 있어요.");
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "장터, 같이 하기, 연구실 모집 글은 각 화면에서 쓰거나 고칠 수 있어요.");
     }
   }
 

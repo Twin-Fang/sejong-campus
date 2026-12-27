@@ -17,6 +17,9 @@ abstract interface class CommunityRepository {
   /// 최신순. [space]와 [boardId]가 null이면 그 조건을 걸지 않고, [query]가 비었으면 검색하지 않는다.
   Future<Paged<PostSummary>> getPosts({String? space, String? boardId, String query, int page, int size});
 
+  /// 글자로는 맞지 않지만 뜻이 비슷한 글. 가까운 순서로 10개까지이고, AI가 답하지 못하면 비어 있다.
+  Future<List<PostSummary>> getSimilarPosts({String? space, String? boardId, required String query});
+
   /// 최근 7일의 인기 글을 최대 3개 준다. [space]가 null이면 모든 공간이고, [excludeId]는 뺄 글이다.
   Future<List<PostSummary>> getPopularPosts({String? space, String? excludeId});
 

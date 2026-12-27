@@ -1,0 +1,1220 @@
+{
+ "0015172981b565f4": {
+  "back": "해당 계정은 사용이 정지되었습니다. 정지 기간이 끝난 후 다시 로그인할 수 있습니다.",
+  "reason": "'停用'은 이용 정지를 뜻하며 뒤에 정지 기간 종료 후 로그인할 수 있다고 분명히 안내합니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0109e3db5739ae8f": {
+  "back": "이전 단계",
+  "reason": "'이전 단계'라는 뜻의 버튼 표현으로 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "01729437de415b52": {
+  "back": "돌아가기",
+  "reason": "이전 화면으로 돌아가는 버튼에 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "02991174c050a5c7": {
+  "back": "당신의 모든 캠퍼스 소식을 당신을 위해 한데 모았습니다",
+  "reason": "흩어진 학교 소식을 모아 준다는 뜻이 그대로이고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "037fae03a37e02bb": {
+  "back": "학교 포털의 비밀번호(암호화 저장)",
+  "reason": "학교 포털 비밀번호를 암호화해 저장한다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "03acf00251681bd0": {
+  "back": "포털 비밀번호를 입력하세요.",
+  "reason": "포털 비밀번호를 입력하라는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "05a975ea0de80478": {
+  "back": "대학 포털에 접속할 수 없었습니다. 잠시 후 다시 한번 시도해 주세요.",
+  "reason": "원문과 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0701b73597cab99f": {
+  "back": "시간이 경과했기 때문에 처음부터 다시 해야 합니다. 다시 한번 로그인해 주세요.",
+  "reason": "원문과 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0768cd1750d24fdf": {
+  "back": "하나만 골라도 됩니다.",
+  "reason": "하나만 골라도 된다는 뜻이 그대로입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "082c114275dc25ca": {
+  "back": "제{step}단계, 총 {total}단계",
+  "reason": "'제 {step}단계, 총 {total}단계'라는 뜻으로 원문과 같고 앱에서 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "09271b097d9028f7": {
+  "back": "{count}개 선택 중・다음으로",
+  "reason": "선택한 개수와 다음 단계 안내가 같고 앱에서 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0964333978d9c818": {
+  "back": "동의하고 계속하기",
+  "reason": "버튼 문구로 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0b1a630a3b36e04b": {
+  "back": "뒤로",
+  "reason": "이전 화면으로 가는 버튼에 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0d4e70d70d8c19aa": {
+  "back": "지금은 가입시켜 드릴 수 없었습니다. 잠시 후 다시 시도해 주세요.",
+  "reason": "지금은 가입 처리가 안 됐으니 잠시 뒤 다시 시도하라는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0d897d7ee054d10e": {
+  "back": "건너뛰기",
+  "reason": "'건너뛰기' 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0da9cffee8007425": {
+  "back": "복수전공과 부전공이 저장되지 못했습니다. ‘내 정보’에서 다시 작성해 주세요.",
+  "reason": "저장 실패와 '내 정보'에서 다시 입력하라는 안내가 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "0ff832690be2be17": {
+  "back": "정보를 조금 보충해 주시면, 바로 확인해 드립니다",
+  "reason": "정보를 더 알려 주면 바로 확인해 준다는 뜻이 같고 중국어도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "10f935d281f0152f": {
+  "back": "세종 포털에서 가져온 당신의 학번, 이름, 학과, 학년, 재학 상태",
+  "reason": "항목이 모두 같고, '학교 포털'을 용어집대로 세종 포털로 옮겨 같은 대상을 가리킵니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "120abbcf02bf0cca": {
+  "back": "이 계정은 정지되었습니다. 정지가 끝나면 다시 로그인할 수 있습니다.",
+  "reason": "계정 정지와 정지 해제 후 로그인 가능하다는 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "14ac7a5562c63800": {
+  "back": "일치하는 학과(원/계열)를 찾지 못했습니다. 명칭을 다시 확인해 주세요.",
+  "reason": "원문과 뜻이 같고 자연스러운 중국어입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "15af12c900e37310": {
+  "back": "저는 사람입니다",
+  "reason": "'I'm human'은 사람 인증 버튼에 쓰는 자연스러운 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "163d52f282148865": {
+  "back": "로그인",
+  "reason": "'登录'은 로그인의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "1bd0c566722c201e": {
+  "back": "공지마다 응모할 수 있는지 여부를 알려 드립니다. 넣고 싶은 것만으로 괜찮습니다. 마이 정보에서 언제든지 변경이나 삭제를 할 수 있습니다.",
+  "reason": "내용이 모두 같고 일본어로 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "1c3b45181b72d3c9": {
+  "back": "마감일과 자격 요건도 저희가 챙겨 드리겠습니다.",
+  "reason": "마감일과 지원 자격을 챙겨 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "1e3bf1e6879ae634": {
+  "back": "사용 시작",
+  "reason": "'사용 시작'이라는 뜻으로 시작 버튼에 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "21de67635d056dbe": {
+  "back": "예: 백엔드 개발 엔지니어",
+  "reason": "'백엔드 개발 엔지니어'라는 흔한 직무명으로 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "22611c4aacc434f4": {
+  "back": "학번 또는 비밀번호가 올바르지 않습니다. 여러 번 잘못 입력하면 학교 포털 계정이 잠길 수 있습니다.",
+  "reason": "내용이 원문과 일치하고 중국어 표현이 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "22a4ee68a6ed01a7": {
+  "back": "포털 비밀번호를 입력해 주세요.",
+  "reason": "원문과 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "2450f4ebfd1c8d75": {
+  "back": "어떤 소식을 알고 싶나요?",
+  "reason": "어떤 소식을 알고 싶은지 묻는 같은 뜻이며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "24bc0335ed2a43eb": {
+  "back": "학교와의 연결이 끊어지면 다시 연결해 드립니다",
+  "reason": "학교 연결이 끊기면 앱이 다시 이어 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "25606663fdc9787e": {
+  "back": "세종대학교 포털 계정을 사용해 로그인합니다.",
+  "reason": "포털 계정으로 로그인한다는 안내로 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "2663595695248e5b": {
+  "back": "작성한 내용 지우기",
+  "reason": "작성한 내용을 지운다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "273d3c1cb40fdad1": {
+  "back": "당신은 무슨 일을 하고 싶나요?",
+  "reason": "하고 싶은 일을 묻는 같은 뜻이며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "276d0aeb15643d9d": {
+  "back": "공지마다 지원할 수 있는지 알려 드리겠습니다. 원하는 것만 추가하세요. 내 정보에서 언제든지 수정하거나 삭제할 수 있습니다.",
+  "reason": "지원 가능 여부 안내, 선택 입력, 수정·삭제 안내가 모두 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "27d1ad48097fb34e": {
+  "back": "로그인하면 이용약관과 개인정보 처리방침에 동의한 것이 됩니다.",
+  "reason": "원문과 뜻이 같고 일본어 앱에서 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "28617fb194c89c81": {
+  "back": "예: 백엔드 엔지니어",
+  "reason": "'개발자'를 일본에서 흔히 쓰는 '엔지니어'로 옮겨 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "2962aadc4c9b997f": {
+  "back": "시간이 초과되어 다시 시작해야 합니다. 다시 로그인해 주세요.",
+  "reason": "시간 초과, 처음부터 다시, 재로그인 안내가 모두 전달되며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "2b80333263ea7a4d": {
+  "back": "세종 포털 계정이 잠겼습니다. 로그인하려면 포털에서 비밀번호를 재설정하세요.",
+  "reason": "계정 잠김과 포털에서 비밀번호를 재설정하면 로그인할 수 있다는 안내가 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "2c81978e133c4d12": {
+  "back": "포털 비밀번호",
+  "reason": "'门户密码'은 포털 비밀번호라는 뜻으로 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "2c87335329dd56a6": {
+  "back": "저는 실제 사람입니다",
+  "reason": "'我是真人'은 사람 인증에서 흔히 쓰는 자연스러운 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "305347403725134c": {
+  "back": "다른 분야 보기",
+  "reason": "'더'가 빠졌지만 다른 분야를 본다는 뜻은 통하며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "30af07b1219395dd": {
+  "back": "개인정보 정책 살펴보기",
+  "reason": "개인정보처리방침을 가리키는 표준 표현이며 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "32f7c176a0536a61": {
+  "back": "우리는 당신의 질문, 학과, 진로 목표, 남은 졸업 요건을 Anthropic에 보냅니다. 이는 보통 30일 이내에 삭제되지만, 사용 정책을 위반하는 것은 더 오래 보관될 수 있습니다.",
+  "reason": "보내는 항목, 받는 곳, 보통 30일 안 삭제, 정책 위반 시 더 오래 보관될 수 있다는 내용이 모두 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "36147cac690f700a": {
+  "back": "동의하고 계속하기",
+  "reason": "버튼 문구로 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "39c6d6563c31b162": {
+  "back": "전체 {total}단계 중 {step}번째 단계",
+  "reason": "전체 단계 수와 현재 단계가 원문과 같고 자연스러운 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "39d5e042d513f0b2": {
+  "back": "등록하지 못했습니다. 잠시 후 다시 한번 시도해 주세요.",
+  "reason": "'지금은'이 빠졌지만 뒤의 '잠시 후 다시 시도'로 일시적 실패임이 전달되어 행동이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "3aba0d4b803945f8": {
+  "back": "추가",
+  "reason": "'추가'라는 버튼 문구로 뜻이 통합니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "3ac563b500a5d3b4": {
+  "back": "우리는 네가 각 통지의 신청 조건에 맞는지 알려 줄게. 채우고 싶은 것만 채우면 돼. 너는 언제든지 '내 정보'에서 수정하거나 삭제할 수 있어.",
+  "reason": "지원 가능 여부, 선택 입력, 수정·삭제 안내가 같고 표현도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "3ae55ac2ba5626de": {
+  "back": "일시적으로 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+  "reason": "지금은 로그인이 안 되니 잠시 뒤 다시 하라는 뜻이 그대로이고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "3ed743f4c8d02d9e": {
+  "back": "모든 준비가 끝났습니다",
+  "reason": "'모든 준비가 끝났다'는 뜻으로 원문과 통하며 앱에서 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "3f9a7dd133394cb5": {
+  "back": "입력하기",
+  "reason": "정보를 넣는 동작을 '입력하기'로 옮겨 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "3fc04402883aaed9": {
+  "back": "포털 비밀번호",
+  "reason": "포털 비밀번호를 그대로 옮긴 자연스러운 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "4034a4e8273a0292": {
+  "back": "알려 주시면 맞는 소식을 먼저 보여 드리겠습니다.",
+  "reason": "알려 주면 맞는 소식을 먼저 보여 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "404207ebf3ebe382": {
+  "back": "자신의 컴피턴시 점수를 비교합니다",
+  "reason": "자신의 역량 점수를 비교한다는 뜻이 같고 용어집의 낱말을 썼습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "42367dd7e39b4e0a": {
+  "back": "답변과 추천을 생성할 때 AI에게 전송",
+  "reason": "답변과 추천을 생성할 때 AI에 보낸다는 뜻이 같고 제목으로 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "43a128e819d980c1": {
+  "back": "저는 인간입니다",
+  "reason": "'私は人間です'은 사람 인증에서 쓰는 표현으로 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "4463cf7d8659ee4c": {
+  "back": "개인정보 처리방침 보기",
+  "reason": "개인정보처리방침을 보는 버튼이라는 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "489afd80f6358886": {
+  "back": "우리는 당신의 질문, 학과, 하고 싶은 일과 남은 졸업 요건을 Anthropic에 보냅니다. 보통 30일 이내에 삭제되지만, 사용 정책을 위반한 내용은 더 오래 보관될 수 있습니다.",
+  "reason": "보내는 정보와 보관 기간, 예외 조건이 원문과 같고 자연스러운 중국어입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "495896fd0340462d": {
+  "back": "성적과 졸업 요건을 보여 드립니다",
+  "reason": "성적과 졸업 요건을 보여 준다는 뜻이 그대로이고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "49b0afc6194c9f21": {
+  "back": "세종 포털에 연결할 수 없었습니다. 잠시 후 다시 시도하세요.",
+  "reason": "포털 연결 실패와 잠시 뒤 재시도 안내가 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "4b76e222345a52a0": {
+  "back": "동의하지 않고 나가기",
+  "reason": "동의하지 않고 나간다는 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "4c3ca5c026f7e9d8": {
+  "back": "조금 더 알려 주시면 바로 확인하겠습니다",
+  "reason": "뜻이 같고 앱 문구로 자연스러운 일본어입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "50601c0cddcaf3e0": {
+  "back": "일시적으로 가입할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+  "reason": "일시적으로 가입할 수 없으니 나중에 다시 시도하라는 뜻으로 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "5128db61f3cb64ae": {
+  "back": "당신을 위해 능력 점수를 비교합니다",
+  "reason": "'내'가 직접 드러나지는 않지만 '为你'로 사용자의 점수임이 통하며 용어집대로 옮겼습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "526666a753be175c": {
+  "back": "{count}개 입력 완료・다음으로",
+  "reason": "입력한 개수와 다음 단계 이동이 같게 전달됩니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "52d71ddaad2d1b43": {
+  "back": "동의하지 않고 나가기",
+  "reason": "'동의하지 않고 나가기'와 같은 선택을 뜻하며 중국어에서 흔한 버튼 문구입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "540b73567f90220c": {
+  "back": "{count}개 항목 작성 완료 · 다음 단계",
+  "reason": "작성한 항목 수와 '다음'이 정확히 전달됩니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "55fe89d33ca5b3c6": {
+  "back": "다음",
+  "reason": "'다음' 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "5841cb3128e515b2": {
+  "back": "포털 비밀번호",
+  "reason": "포털 비밀번호를 그대로 옮긴 자연스러운 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "5bc8eaeb90725d71": {
+  "back": "역량 점수를 비교해 드립니다",
+  "reason": "역량 점수를 비교한다는 뜻이 같고 용어집 표현을 썼으며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "5e42b334da83586f": {
+  "back": "과거의 질문을 다시 한 번 표시합니다",
+  "reason": "과거의 질문을 다시 표시한다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "5ee470913b92f4b6": {
+  "back": "입력 항목 지우기",
+  "reason": "입력한 값을 지운다는 뜻이 같고 버튼 문구로 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "5faef39d5303b670": {
+  "back": "내일 다시 로그인할 수 있습니다. 오늘의 시도 3회를 모두 사용했습니다.",
+  "reason": "오늘 3번을 모두 써서 내일 다시 로그인할 수 있다는 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "614684fcc6e524f0": {
+  "back": "마감 시간과 신청 자격도 대신 신경 써 줄게.",
+  "reason": "마감 시간과 신청 자격을 대신 살펴 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6241c67cd643ecb8": {
+  "back": "로그인",
+  "reason": "로그인 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6256657c3ea2c01b": {
+  "back": "어떤 종류의 일을 하고 싶나요?",
+  "reason": "하고 싶은 일을 묻는 같은 뜻이며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6718222860e8136d": {
+  "back": "어떤 종류의 소식에 관심이 있나요?",
+  "reason": "어떤 소식에 관심 있는지 묻는 같은 뜻이며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6797b12fe7381936": {
+  "back": "{count}개 선택함 · 다음 단계",
+  "reason": "선택한 개수와 다음 단계 안내가 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "68267ca9a4b20ed4": {
+  "back": "당신의 세종 포털 비밀번호(암호화되어 저장됨)",
+  "reason": "용어집대로 학교 포털을 'Sejong portal'로 옮겼고, 비밀번호를 암호화해 보관한다는 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6828f371672e7aa7": {
+  "back": "이용 정지 중인 계정입니다. 정지 기간이 끝나면 다시 로그인할 수 있습니다.",
+  "reason": "원문과 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "686e752a72d1b193": {
+  "back": "대학 포털의 학번, 성명, 학과, 학년, 재적 상황",
+  "reason": "항목이 모두 같고 용어집에 맞으며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6aa3d66f08b3d181": {
+  "back": "로그인",
+  "reason": "로그인의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6b1efaf9b0902513": {
+  "back": "학교와의 연결이 끊겼을 때, 당신을 위해 다시 연결합니다",
+  "reason": "연결이 끊기면 다시 연결해 준다는 뜻이 같고, '为你'를 더한 것은 말투에 맞춘 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6bb448cf70e3bf7e": {
+  "back": "어떤 알림이 궁금하신가요?",
+  "reason": "소식을 '알림(お知らせ)'으로 옮겼지만 고르는 행동은 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6ce974abf6690694": {
+  "back": "지금은 로그인해 드릴 수 없었습니다. 잠시 후 다시 시도하세요.",
+  "reason": "지금 로그인하지 못했으니 잠시 뒤 다시 시도하라는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "6e7eab8ede8f7e82": {
+  "back": "더 많은 주제 보기",
+  "reason": "'분야'를 '주제'로 옮겼지만 더 둘러보는 버튼이라는 뜻은 통합니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "7151bcd2a41efdd3": {
+  "back": "세종 포털 계정으로 로그인하세요",
+  "reason": "세종대 포털 계정으로 로그인한다는 뜻이 같고 버튼 문구로 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "74494d5357e5081f": {
+  "back": "먼저 실제 사람 인증을 완료해 주세요.",
+  "reason": "'真人验证'은 사람 인증을 뜻하는 흔한 표현이며 먼저 완료하라는 요청이 원문과 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "756f73f23365d561": {
+  "back": "질문, 학과, 하고 싶은 일, 남은 졸업 요건을 Anthropic에 보냅니다. 보통은 30일 이내에 삭제되지만, 이용 정책을 위반한 내용은 더 오래 남을 수 있습니다.",
+  "reason": "보내는 정보, 받는 곳, 30일 삭제, 정책 위반 시 더 오래 보관된다는 내용이 모두 같고 표현도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "759da87e38724f3f": {
+  "back": "일치하는 학과를 찾지 못했습니다. 이름을 다시 확인해 주세요.",
+  "reason": "맞는 학과가 없으니 이름을 다시 확인하라는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "771c0d33b425b98b": {
+  "back": "흩어진 대학 정보를 모아서 전해 드립니다",
+  "reason": "흩어진 대학 정보를 모아 전해 준다는 뜻으로 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "79797138988392a8": {
+  "back": "지난 질문을 다시 보여 드립니다",
+  "reason": "지난 질문을 다시 보여 준다는 뜻이 같고 영어로도 어색하지 않습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "79e655c9b079e8aa": {
+  "back": "학교 포털 계정이 잠겼습니다. 포털에서 비밀번호를 재설정한 후 바로 로그인할 수 있습니다.",
+  "reason": "원문과 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "7a333e6b02dd9b58": {
+  "back": "만나서 반갑습니다. 이 정보들을 저장해도 될까요?",
+  "reason": "인사와 질문의 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "7d28d9f22033eaef": {
+  "back": "{total}단계 중 {step}단계",
+  "reason": "전체 단계와 현재 단계의 자리표시자가 올바르게 배치되어 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "7ea4214d11e222c7": {
+  "back": "포털 비밀번호를 입력해 주세요.",
+  "reason": "원문과 뜻이 같고 자연스러운 안내문입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "826e22addaaf0c5b": {
+  "back": "복수전공·부전공은 저장하지 못했습니다. 마이 정보에서 다시 한 번 입력해 주세요.",
+  "reason": "저장 실패와 마이 정보에서 다시 입력하라는 안내가 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "869c6fba3f441afc": {
+  "back": "주전공과 같은 학과는 제외하고 저장했습니다.",
+  "reason": "주전공과 같은 학과를 제외하고 저장했다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "882888191b3d0193": {
+  "back": "먼저 {topic} 소식을 보내 드립니다.",
+  "reason": "{topic} 소식을 먼저 보내 준다는 뜻이 같고 변수도 유지되었으며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "894c604abfa572bb": {
+  "back": "로그인하는 중",
+  "reason": "로그인이 진행 중임을 알리는 자연스러운 영어 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "895d4e26c506e0ec": {
+  "back": "더 많은 분야 보기",
+  "reason": "더 많은 분야를 본다는 뜻으로 행동이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "8b714ef4fd2cab9e": {
+  "back": "다음 단계",
+  "reason": "'다음 단계' 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "8d20af67dcce6a2f": {
+  "back": "건너뛰기",
+  "reason": "'건너뛰기' 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "8e2bf7b288e2af45": {
+  "back": "저장했습니다. 주전공과 같은 학과는 제외했습니다.",
+  "reason": "저장했고 주전공과 같은 학과는 뺐다는 뜻이 그대로이며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "8e9533218bc4228f": {
+  "back": "당신을 위해 알맞은 소식을 골라줍니다",
+  "reason": "앱이 사용자에게 맞는 소식을 골라 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "8f2aa861d7b9c8ca": {
+  "back": "복수전공 또는 부전공을 저장하지 못했습니다. 내 정보에서 다시 추가해 주세요.",
+  "reason": "복수전공·부전공 저장에 실패했으니 내 정보에서 다시 추가하라는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "91413c49af059b11": {
+  "back": "흩어진 캠퍼스 소식을 모아서 너에게",
+  "reason": "뜻은 같습니다. '汇总给你'는 앱 소개 문구로 무리 없이 읽힙니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "93c848ee5ab464d5": {
+  "back": "저장",
+  "reason": "'저장' 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "9a9b5a4daf162a42": {
+  "back": "대학과의 연결이 끊기면 다시 연결합니다",
+  "reason": "학교를 '大学(대학)'로 옮겼지만 대학생 앱이라 같은 대상이며 표현도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "9e53648cdcc18e85": {
+  "back": "로그인",
+  "reason": "로그인의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "9eece409ae10f644": {
+  "back": "입력한 값을 지우기",
+  "reason": "입력한 값을 지운다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "a04603617e6d1079": {
+  "back": "마감일과 지원 자격까지 확인합니다.",
+  "reason": "마감과 지원 자격까지 확인해 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "a10eab546d3afaa9": {
+  "back": "{topic} 뉴스부터 시작하겠습니다.",
+  "reason": "해당 주제의 소식부터 시작하겠다는 뜻으로 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "a37fdbe3c6dcffd1": {
+  "back": "처음 뵙겠습니다. 이 정보를 저장해도 될까요?",
+  "reason": "처음 만날 때의 인사로 옮겼고 저장해도 되는지 묻는 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "a6087777909f4067": {
+  "back": "학번 또는 교직원 번호를 입력해 주세요.",
+  "reason": "학번 또는 교직원 번호 입력 요청으로 원문과 같고 용어집과도 맞습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "a82deed3c6f6c9eb": {
+  "back": "학번 또는 비밀번호가 다릅니다. 여러 번 틀리면 대학 포털 계정이 잠길 수 있습니다.",
+  "reason": "내용이 원문과 일치하고 일본어 표현이 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "aa6f89e709bf8921": {
+  "back": "로그인하려면 세종 포털 계정을 사용하세요.",
+  "reason": "포털 계정을 사용해 로그인하라는 안내로 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ad98050b5ba6299b": {
+  "back": "당신을 위해 성적과 졸업 요건을 표시합니다",
+  "reason": "성적과 졸업 요건을 보여 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "b1c814678461ab20": {
+  "back": "저장하기",
+  "reason": "'저장하기'와 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "b23e0d4f017914e0": {
+  "back": "{count}개 선택됨 · 다음",
+  "reason": "선택한 개수와 다음 버튼이 그대로 전달됩니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "b3bd604194039095": {
+  "back": "동의하지 않고 종료하기",
+  "reason": "'나가기'를 '종료하기'로 옮겼지만 같은 행동으로 이해됩니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "b4075e3b440b0456": {
+  "back": "학번 또는 교직원 번호를 입력하세요.",
+  "reason": "학번 또는 교직원 번호를 입력하라는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "b453b37b6c99a21b": {
+  "back": "로그인 중",
+  "reason": "'正在登录'은 로그인 중이라는 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "b4e6e98a524bc674": {
+  "back": "세종대학교 포털 계정으로 로그인",
+  "reason": "뜻이 같고 일본어 로그인 버튼 문구로 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "b5bfb5c24df90700": {
+  "back": "대학 포털 계정이 잠겨 있습니다. 포털에서 비밀번호를 재설정하면 로그인할 수 있습니다.",
+  "reason": "원문과 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "bb9d2b466a8add5e": {
+  "back": "저장되었습니다. 주전공과 같은 학과(원/계열)는 제외됩니다.",
+  "reason": "주전공과 같은 학과를 제외하고 저장했다는 뜻이 그대로이며 표현도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "bda1a2adfadd11a3": {
+  "back": "하나만 선택해도 괜찮습니다.",
+  "reason": "하나만 선택해도 괜찮다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "bff2ec759af69617": {
+  "back": "내일 다시 로그인할 수 있습니다. 오늘의 3번 기회를 이미 다 썼습니다.",
+  "reason": "횟수와 시점이 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "c042c9792d5914a8": {
+  "back": "학생 또는 교직원 ID 번호",
+  "reason": "학번 또는 교직원 번호를 뜻해 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "c251b3d95001c577": {
+  "back": "하나만 골라도 됩니다.",
+  "reason": "하나만 골라도 된다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "c28e40497c8b4e51": {
+  "back": "세종대학교 포털 계정을 사용해 로그인",
+  "reason": "뜻이 같고 중국어 로그인 문구로 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "c3079dee119c1d38": {
+  "back": "동의하고 계속하기",
+  "reason": "버튼 문구로 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "c602c94b14297cc7": {
+  "back": "준비됐습니다",
+  "reason": "'준비됐다'는 뜻으로 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "c6092bfa8a514964": {
+  "back": "자신의 성적과 졸업 요건을 표시합니다",
+  "reason": "자신의 성적과 졸업 요건을 표시한다는 뜻이 같고 앱 문구로 어색하지 않습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "c9600714792685a1": {
+  "back": "당신의 이전 질문을 다시 표시합니다",
+  "reason": "이전에 한 질문을 다시 보여 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ca797a4ec23bd746": {
+  "back": "입력해 두시면, 딱 맞는 알림을 우선해서 보내 드립니다.",
+  "reason": "적어 두면 맞는 소식을 우선 전해 준다는 뜻이 같고 일본어도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "cc1fa1f99f8a2219": {
+  "back": "먼저, 당신이 사람인지 확인하세요.",
+  "reason": "먼저 사람임을 확인해 달라는 뜻이 같고 인증 화면에서 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "cce82cce924ba08b": {
+  "back": "개인정보 처리방침 보기",
+  "reason": "뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "d445695cd2c4a595": {
+  "back": "작성하면 관련 소식을 우선적으로 푸시해 드리겠습니다.",
+  "reason": "작성하면 관련 소식을 먼저 보내 준다는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "d7339a4aed6c36f3": {
+  "back": "학번 또는 사번을 입력해 주세요.",
+  "reason": "'学号'는 학번, '工号'는 교직원 번호를 뜻해 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "d87ed381228a0377": {
+  "back": "로그인할 수 없었습니다. 잠시 후 다시 한번 시도해 주세요.",
+  "reason": "'지금은'은 빠졌지만 '잠시 뒤 다시 시도'로 뜻이 통하며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "d8c0cf2e0d85ed36": {
+  "back": "내일 다시 한번 로그인할 수 있습니다. 오늘의 3회분을 모두 사용했습니다.",
+  "reason": "횟수와 시점이 원문과 같고 어색하지 않습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "da428f8a44a2c289": {
+  "back": "딱 맞는 알림을 보내 드립니다",
+  "reason": "'고르다'를 '전해 드리다'로 바꿨지만 맞춤 소식을 준다는 뜻은 같고 일본어도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "da549ba3120a81fb": {
+  "back": "세션 시간이 만료되어 처음부터 다시 시작해야 합니다. 다시 로그인하세요.",
+  "reason": "시간 초과로 처음부터 다시 해야 하니 다시 로그인하라는 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "dddfe003d516528d": {
+  "back": "어떤 일을 하고 싶으신가요?",
+  "reason": "하고 싶은 일을 묻는 같은 뜻이며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "dea25213e790426c": {
+  "back": "일치하는 학과를 찾을 수 없었습니다. 이름을 다시 한 번 확인해 주세요.",
+  "reason": "원문과 뜻이 같고, 앱 안내문으로 자연스러운 일본어입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "e06ff5f510fb2e46": {
+  "back": "로그인",
+  "reason": "'Log in'은 로그인 버튼에 쓰는 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "e1414736ef57b47e": {
+  "back": "답변이나 추천을 만들 때 AI에게 보냅니다",
+  "reason": "답변과 추천을 만들 때 AI에 보낸다는 뜻이 정확합니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "e32ffcb4daa50139": {
+  "back": "대학 포털의 비밀번호(암호화하여 보관)",
+  "reason": "대학 포털 비밀번호를 암호화해 보관한다는 뜻이 정확하고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "e4bbdd0d07580d90": {
+  "back": "학교 포털에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+  "reason": "원문과 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "e65fb36d67cb077d": {
+  "back": "준비가 되었습니다",
+  "reason": "'준비가 되었습니다'라는 뜻으로 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "e6736b4c9b532180": {
+  "back": "당신에게 맞는 뉴스를 골라 드립니다",
+  "reason": "앱이 나에게 맞는 소식을 고른다는 뜻이 그대로이고 영어도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ebe713fbe31653d9": {
+  "back": "더 알려 주시면 바로 확인하겠습니다",
+  "reason": "더 알려 주면 바로 확인해 준다는 뜻이 그대로이고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ec279b1695629f02": {
+  "back": "시작하기",
+  "reason": "'시작하기'와 같은 뜻이며 버튼 문구로 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ec2a147f6f0a680d": {
+  "back": "세종대학교 포털 계정으로 로그인합니다.",
+  "reason": "포털 계정으로 로그인한다는 안내로 뜻이 같고 어색하지 않습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ec5fe4bd408aa26c": {
+  "back": "만나서 반갑습니다. 이 정보를 저장해도 괜찮을까요?",
+  "reason": "인사와 저장 허락을 묻는 내용이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ecaad4b7b018ce1a": {
+  "back": "시작하기",
+  "reason": "'시작하기' 버튼에 흔히 쓰는 표현으로 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ed09e57a5f0ab05e": {
+  "back": "학번 또는 직원 번호",
+  "reason": "학번 또는 교직원 번호로 뜻이 같고 중국 대학에서 흔히 쓰는 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "edbe1df45c39537d": {
+  "back": "저장",
+  "reason": "'저장' 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "ee5d187d63b1540e": {
+  "back": "답변과 추천을 만들기 위해 AI에 정보를 보냅니다",
+  "reason": "답변과 추천을 만들려고 AI에 정보를 보낸다는 뜻이 같습니다. 원문에서 생략된 '정보'를 채운 것이고 문장도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f25d94d7d8f24cb0": {
+  "back": "로그인은 곧 당신이 사용자 계약과 개인정보 정책에 동의함을 나타냅니다.",
+  "reason": "로그인이 곧 동의라는 뜻이 같고 중국어 앱의 관용적인 문구입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f366f1637adc2853": {
+  "back": "학교 포털에서 온 학번, 이름, 학과(단과대), 학년 및 학적 상태",
+  "reason": "학번, 이름, 학과, 학년, 재학 상태가 모두 들어 있고 '学籍状态'는 재학 상태를 가리키는 자연스러운 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f3a984d791584058": {
+  "back": "로그인하면 서비스 약관과 개인정보 처리방침에 동의하는 것입니다.",
+  "reason": "로그인하면 약관과 개인정보처리방침에 동의한다는 뜻이 그대로이고 표현도 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f46578606bd14af9": {
+  "back": "학번 또는 교직원 번호",
+  "reason": "학번 또는 교직원 번호로 뜻이 같고 용어집과도 맞습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f69fced0ed07063d": {
+  "back": "로그인",
+  "reason": "'ログイン'은 로그인 버튼에 쓰는 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f6c2a240363ee034": {
+  "back": "예: 백엔드 개발자",
+  "reason": "원문과 같은 뜻의 자연스러운 예시 문구입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f8308e396ad68ca2": {
+  "back": "다음으로",
+  "reason": "'다음' 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f8fb3ab567adedd3": {
+  "back": "{count}개 추가됨 · 다음",
+  "reason": "추가한 개수와 '다음'이 같게 전달됩니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f95590144754d3d5": {
+  "back": "로그인하고 있습니다",
+  "reason": "로그인 중이라는 뜻이 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "f9b89173dad57aa6": {
+  "back": "먼저 {topic} 알림부터 전해 드립니다.",
+  "reason": "'お知らせ'는 알림·공지라는 뜻이지만 해당 주제의 소식을 먼저 전한다는 뜻이 그대로 통하며 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "fb2929b33b9e1585": {
+  "back": "학번 또는 비밀번호가 올바르지 않습니다. 잘못된 시도가 너무 많으면 세종 포털 계정이 잠길 수 있습니다.",
+  "reason": "학번·비밀번호 오류와 포털 계정 잠김 경고가 원문과 같고 자연스럽습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "fb8ff9637b62530f": {
+  "back": "작성하기",
+  "reason": "정보를 넣는 동작을 '작성하기'로 옮겨 뜻이 같습니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "fda2ceeb323054cb": {
+  "back": "먼저 로봇이 아니라는 것을 확인해 주세요.",
+  "reason": "'로봇이 아님을 확인'은 사람 인증을 가리키는 일본어의 관용 표현으로, 사용자가 같은 행동을 합니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ },
+ "fe031cf53a8f16c5": {
+  "back": "건너뛰기",
+  "reason": "'건너뛰기' 버튼의 표준 표현입니다.",
+  "meaning": "SAME",
+  "natural": true,
+  "fix": ""
+ }
+}

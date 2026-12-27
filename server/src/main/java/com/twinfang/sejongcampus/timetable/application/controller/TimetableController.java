@@ -4,8 +4,10 @@ import com.twinfang.sejongcampus.timetable.application.dto.request.TimetableRequ
 import com.twinfang.sejongcampus.timetable.application.dto.response.LectureSearchResponse;
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse;
 import com.twinfang.sejongcampus.timetable.application.dto.response.TimetablesResponse.TimetableResponse;
+import com.twinfang.sejongcampus.timetable.application.service.TimetableImportService;
 import com.twinfang.sejongcampus.timetable.application.service.TimetableService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TimetableController {
 
   private final TimetableService timetableService;
+  private final TimetableImportService timetableImportService;
 
   @GetMapping
   public TimetablesResponse getTimetables(@AuthenticationPrincipal Jwt jwt) {
@@ -36,7 +39,7 @@ public class TimetableController {
 
   @GetMapping("/lectures")
   public LectureSearchResponse search(@AuthenticationPrincipal Jwt jwt, @RequestParam int year, @RequestParam String termCode,
-      @RequestParam(defaultValue = "") String query, @RequestParam(defaultValue = "50") int limit) {
+      @RequestParam(defaultValue = "") @Size(max = 100) String query, @RequestParam(defaultValue = "50") int limit) {
     return timetableService.search(toMemberId(jwt), year, termCode, query, limit);
   }
 
@@ -44,6 +47,12 @@ public class TimetableController {
   @ResponseStatus(HttpStatus.CREATED)
   public TimetableResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TimetableRequest request) {
     return timetableService.create(toMemberId(jwt), request);
+  }
+
+  // 학교 접속이 끊기면 SCHOOL_LOGIN_REQUIRED로 답한다
+  @PostMapping("/import")
+  public TimetablesResponse importTaken(@AuthenticationPrincipal Jwt jwt) {
+    return timetableImportService.importTaken(toMemberId(jwt));
   }
 
   @PutMapping("/{id}")

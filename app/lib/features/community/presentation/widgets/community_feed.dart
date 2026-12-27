@@ -20,6 +20,7 @@ import '../community_labels.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/load_more_button.dart';
 import '../widgets/post_row.dart';
+import '../widgets/similar_posts.dart';
 
 const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
@@ -50,6 +51,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
 
   Future<void> _refresh() async {
     ref.invalidate(communityHeadProvider);
+    ref.invalidate(similarPostsProvider);
     final list = postListProvider(_filter);
     // 받지 못했던 목록은 처음부터 받고, 실패는 화면이 알린다
     if (ref.read(list).value == null) {
@@ -166,11 +168,13 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
     final provider = postListProvider(_filter);
     final async = ref.watch(provider);
     final Paged<PostSummary>? found = async.value;
+    final similar = _query.isEmpty ? null : ref.watch(similarPostsProvider(_filter));
+    final close = similar?.found ?? const <PostSummary>[];
     final muted = Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: AppFont.s16);
+    if (found == null ? !async.hasError || async.isLoading : found.items.isEmpty && (similar?.waiting ?? false)) {
+      return SliverList.list(children: const [_Loading(), _Loading(), _Loading()]);
+    }
     if (found == null) {
-      if (!async.hasError || async.isLoading) {
-        return SliverList.list(children: const [_Loading(), _Loading(), _Loading()]);
-      }
       return SliverList.list(
         children: [
           const SizedBox(height: AppSpace.s32),
@@ -178,7 +182,7 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
         ],
       );
     }
-    if (found.items.isEmpty) {
+    if (found.items.isEmpty && close.isEmpty) {
       return SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpace.s40),
@@ -189,15 +193,27 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
         ),
       );
     }
-    return SliverList.builder(
-      itemCount: found.items.length + (found.hasMore ? 1 : 0),
-      itemBuilder: (_, index) => index == found.items.length
-          ? LoadMoreButton(label: '글 더 보기', onLoad: ref.read(provider.notifier).loadMore)
-          : PostRow(
-              post: found.items[index],
-              showBoard: _boardId == null,
-              boardLabel: topics.where((board) => board.id == found.items[index].boardId).firstOrNull?.topic,
-            ),
+    PostRow rowOf(PostSummary post) => PostRow(
+      post: post,
+      showBoard: _boardId == null,
+      boardLabel: topics.where((board) => board.id == post.boardId).firstOrNull?.topic,
+    );
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverList.builder(
+          itemCount: found.items.length + (found.hasMore ? 1 : 0),
+          itemBuilder: (_, index) => index == found.items.length
+              ? LoadMoreButton(label: '글 더 보기', onLoad: ref.read(provider.notifier).loadMore)
+              : rowOf(found.items[index]),
+        ),
+        if (close.isNotEmpty)
+          SliverList.list(
+            children: [
+              SimilarTitle(count: close.length, alone: found.items.isEmpty),
+              for (final post in close) rowOf(post),
+            ],
+          ),
+      ],
     );
   }
 }

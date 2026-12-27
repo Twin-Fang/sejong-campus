@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
 import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.chat.core.ChatEntrant;
 import com.twinfang.sejongcampus.chat.core.ChatGroup;
+import com.twinfang.sejongcampus.chat.core.ChatMember;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.member.core.Avatar;
@@ -29,13 +30,14 @@ import org.springframework.stereotype.Repository;
 public class ChatRoomRepository {
 
   private static final String SELECT_ROOM = """
-      SELECT r.id, r.kind, r.target_id, r.title, me.id AS my_participant_id, me.muted, me.last_read_seq,
+      SELECT r.id, r.kind, r.target_id, r.title, r.closed_at IS NOT NULL AS closed, me.id AS my_participant_id, me.muted, me.last_read_seq,
         (SELECT count(*) FROM chat_participant c WHERE c.room_id = r.id AND c.left_at IS NULL) AS member_count,
         CASE WHEN r.direct_key = '' THEN (SELECT string_agg(shown.avatar, ',') FROM (
           SELECT gm.avatar FROM chat_participant g JOIN member gm ON gm.id = g.member_id
           WHERE g.room_id = r.id AND g.left_at IS NULL AND g.id <> me.id AND g.author_display <> 'ANONYMOUS'
           ORDER BY g.created_at, g.id LIMIT 2) shown) END AS group_avatars,
-        p.author_display, m.student_id, m.major, m.name AS member_name, """ + ChatSql.AVATAR + """
+        p.author_display, m.student_id, m.major, m.name AS member_name,
+        CASE WHEN p.author_display = 'FULL' THEN p.member_id END AS peer_member_id, """ + ChatSql.AVATAR + """
 
       FROM chat_participant me
       JOIN chat_room r ON r.id = me.room_id
@@ -46,7 +48,7 @@ public class ChatRoomRepository {
 
   private final JdbcClient jdbcClient;
 
-  public record Participant(UUID id, ChatRoomKind kind, UUID targetId) {
+  public record Participant(UUID id, ChatRoomKind kind, UUID targetId, boolean closed) {
   }
 
   /** 1:1 방의 상대. recalled는 나간 뒤에 내가 다시 말을 걸었는지, blocked는 어느 쪽이든 차단했는지다 */
@@ -101,6 +103,14 @@ public class ChatRoomRepository {
     jdbcClient.sql("UPDATE chat_room SET title = :title WHERE id = :roomId").param("title", title).param("roomId", roomId).update();
   }
 
+  public void close(UUID roomId) {
+    jdbcClient.sql("UPDATE chat_room SET closed_at = now() WHERE id = :roomId").param("roomId", roomId).update();
+  }
+
+  public boolean isClosed(UUID roomId) {
+    return jdbcClient.sql("SELECT closed_at IS NOT NULL FROM chat_room WHERE id = :roomId").param("roomId", roomId).query(Boolean.class).single();
+  }
+
   public void leaveAll(UUID roomId) {
     jdbcClient.sql("UPDATE chat_participant SET left_at = now() WHERE room_id = :roomId AND left_at IS NULL").param("roomId", roomId).update();
   }
@@ -116,12 +126,59 @@ public class ChatRoomRepository {
 
   public Optional<Participant> findParticipant(UUID roomId, UUID memberId) {
     return jdbcClient.sql("""
-            SELECT p.id, r.kind, r.target_id FROM chat_participant p JOIN chat_room r ON r.id = p.room_id
+            SELECT p.id, r.kind, r.target_id, r.closed_at IS NOT NULL AS closed FROM chat_participant p JOIN chat_room r ON r.id = p.room_id
             WHERE p.room_id = :roomId AND p.member_id = :memberId AND p.left_at IS NULL""")
         .param("roomId", roomId)
         .param("memberId", memberId)
         .query(Participant.class)
         .optional();
+  }
+
+  /** 들어온 적이 있는 회원 */
+  public List<ChatMember> findMembers(UUID roomId) {
+    return jdbcClient.sql("""
+            SELECT member_id, left_at IS NOT NULL AS "left" FROM chat_participant WHERE room_id = :roomId""")
+        .param("roomId", roomId)
+        .query(ChatMember.class)
+        .list();
+  }
+
+  /** 안 읽은 것이 있을 수 있는 방. 알림을 끈 방은 뺀다 */
+  public List<UUID> findUnreadRoomIds(UUID memberId) {
+    return jdbcClient.sql("""
+            SELECT r.id FROM chat_participant me JOIN chat_room r ON r.id = me.room_id
+            WHERE me.member_id = :memberId AND me.left_at IS NULL AND NOT me.muted AND r.last_seq > me.last_read_seq""")
+        .param("memberId", memberId)
+        .query(UUID.class)
+        .list();
+  }
+
+  /** 이미 고정한 메시지면 false다 */
+  public boolean pin(UUID roomId, UUID messageId, UUID participantId) {
+    return jdbcClient.sql("""
+            UPDATE chat_room SET pinned_message_id = :messageId, pinned_by = :participantId, pinned_at = now()
+            WHERE id = :roomId AND pinned_message_id IS DISTINCT FROM :messageId""")
+        .param("messageId", messageId)
+        .param("participantId", participantId)
+        .param("roomId", roomId)
+        .update() > 0;
+  }
+
+  /** 고정한 메시지가 없으면 false다 */
+  public boolean unpin(UUID roomId) {
+    return jdbcClient.sql("""
+            UPDATE chat_room SET pinned_message_id = NULL, pinned_by = NULL, pinned_at = NULL
+            WHERE id = :roomId AND pinned_message_id IS NOT NULL""")
+        .param("roomId", roomId)
+        .update() > 0;
+  }
+
+  public boolean isPinned(UUID roomId, UUID messageId) {
+    return jdbcClient.sql("SELECT EXISTS (SELECT 1 FROM chat_room WHERE id = :roomId AND pinned_message_id = :messageId)")
+        .param("roomId", roomId)
+        .param("messageId", messageId)
+        .query(Boolean.class)
+        .single();
   }
 
   public int countParticipants(UUID roomId) {
@@ -218,15 +275,15 @@ public class ChatRoomRepository {
   /** open이면 다시 부른 상대도 준다. 화면은 상대가 있어야 메시지를 적게 한다. badges는 이름 옆에 붙일 회원마다의 표시다 */
   public List<ChatParticipantResponse> findParticipants(UUID roomId, UUID memberId, boolean open, Map<UUID, String> badges) {
     return jdbcClient.sql("""
-            SELECT p.id, p.member_id, p.author_display, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
+            SELECT p.id, p.member_id, p.author_display, p.last_read_seq, m.student_id, m.major, m.name AS member_name, %s, %s AS blocked
             FROM chat_participant me JOIN chat_participant p ON p.room_id = me.room_id AND (p.left_at IS NULL OR (p.recalled AND :open))
             JOIN member m ON m.id = p.member_id
-            WHERE me.room_id = :roomId AND me.member_id = :memberId ORDER BY p.created_at, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
+            WHERE me.room_id = :roomId AND me.member_id = :memberId ORDER BY p.created_at, p.joined_seq, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
         .param("roomId", roomId)
         .param("memberId", memberId)
         .param("open", open)
         .query((rs, row) -> new ChatParticipantResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs),
-            rs.getBoolean("blocked"), badges.get(rs.getObject("member_id", UUID.class))))
+            rs.getBoolean("blocked"), badges.get(rs.getObject("member_id", UUID.class)), rs.getLong("last_read_seq")))
         .list();
   }
 
@@ -239,14 +296,15 @@ public class ChatRoomRepository {
         .optional();
   }
 
-  // 여러 기기의 요청이 늦게 와도 읽은 위치는 뒤로 가지 않는다
-  public void read(UUID participantId, long seq) {
-    jdbcClient.sql("""
+  /** 여러 기기의 요청이 늦게 와도 읽은 위치는 뒤로 가지 않는다. 바뀌었으면 새 위치를 준다 */
+  public Optional<Long> read(UUID participantId, long seq) {
+    return jdbcClient.sql("""
             UPDATE chat_participant p SET last_read_seq = least(:seq, r.last_seq) FROM chat_room r
-            WHERE p.id = :id AND r.id = p.room_id AND p.last_read_seq < least(:seq, r.last_seq)""")
+            WHERE p.id = :id AND r.id = p.room_id AND p.last_read_seq < least(:seq, r.last_seq) RETURNING p.last_read_seq""")
         .param("seq", seq)
         .param("id", participantId)
-        .update();
+        .query(Long.class)
+        .optional();
   }
 
   public void updateMuted(UUID participantId, boolean muted) {
@@ -263,9 +321,9 @@ public class ChatRoomRepository {
   private ChatRoomResponse toRoom(ResultSet rs) throws SQLException {
     ChatRoomKind kind = ChatRoomKind.valueOf(rs.getString("kind"));
     return new ChatRoomResponse(rs.getObject("id", UUID.class), kind, rs.getObject("target_id", UUID.class), rs.getString("title"),
-        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), groupAvatars(rs), null, rs.getInt("member_count"),
+        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), rs.getObject("peer_member_id", UUID.class), groupAvatars(rs), null, rs.getInt("member_count"),
         rs.getObject("my_participant_id", UUID.class),
-        rs.getBoolean("muted"), rs.getLong("last_read_seq"), 0, null);
+        rs.getBoolean("muted"), rs.getLong("last_read_seq"), 0, null, rs.getBoolean("closed"));
   }
 
   private List<Avatar> groupAvatars(ResultSet rs) throws SQLException {

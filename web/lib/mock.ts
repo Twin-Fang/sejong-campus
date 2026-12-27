@@ -28,7 +28,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", profileHidden: false,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", profileHidden: false, searchable: true,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -43,7 +43,7 @@ export function login(studentId: string, _password: string, captchaToken?: strin
   const fails = failures.get(sid) ?? 0;
   if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
   if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");
-  if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["studentId", "name", "major", "grade", "enrollmentStatus", "competency", "academic", "questionHistory"] });
+  if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["studentId", "name", "major", "grade", "enrollmentStatus", "password", "competency", "academic", "questionHistory"] });
   if (sid === "20000002") { store(student("테스트학생2", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { gpa: 3.8, language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
   if (sid === "20000003") return fail(423, "ACCOUNT_LOCKED", "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요.");
   if (sid === "20000004") return fail(503, "PORTAL_UNAVAILABLE", "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
@@ -229,7 +229,13 @@ const LECTURES = [
   lecture(5, "세계사", "균필", "대양휴머니티칼리지", "박나무", "집408", "금", "10:00", "12:00"),
 ];
 let timetables: Timetable[] = [];
-export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => wait({ terms: [{ year: 2027, code: "10", name: "1학기" }, { year: 2026, code: "20", name: "2학기" }], timetables });
+const TAKEN_TERMS: Term[] = [{ year: 2026, code: "10", name: "1학기" }, { year: 2025, code: "20", name: "2학기" }];
+export const getTimetables = (): Promise<{ terms: Term[]; timetables: Timetable[] }> => wait({ terms: [{ year: 2027, code: "10", name: "1학기" }, { year: 2026, code: "20", name: "2학기" }, ...TAKEN_TERMS.filter((term) => timetables.some((it) => it.year === term.year && it.termCode === term.code))], timetables });
+export function importTimetables() {
+  const fresh = TAKEN_TERMS.filter((term) => !timetables.some((it) => it.id === `taken${term.year}${term.code}`));
+  timetables = [...timetables, ...fresh.map((term) => ({ id: `taken${term.year}${term.code}`, year: term.year, termCode: term.code, name: "들은 시간표", main: true, lectures: [LECTURES[0], LECTURES[2], LECTURES[3]], missingCount: 0 }))];
+  return getTimetables();
+}
 export function searchLectures(query: string): Promise<{ total: number; lectures: Lecture[]; reviews: ReviewedCourse[] }> {
   const found = LECTURES.filter((it) => (query ? `${it.name}${it.instructor}${it.department}${it.courseNumber}`.includes(query.trim()) : it.department === "소프트웨어학과"));
   return wait({ total: found.length, lectures: found, reviews: [] });

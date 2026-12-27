@@ -15,18 +15,22 @@ class LabPostRepositoryImpl implements LabPostRepository {
   @override
   Future<Paged<LabPost>> getPosts(LabPostFilter filter, {required int page, required int size}) =>
       guardRequest(() async {
-        final json = await _remote.getPosts({
-          if (filter.query.isNotEmpty) 'query': filter.query,
-          if (filter.department.isNotEmpty) 'department': filter.department,
-          'target': ?filter.target?.name.toUpperCase(),
-          'type': ?filter.type?.name.toUpperCase(),
-          'professorKey': ?filter.professorId,
-          if (filter.openOnly) 'openOnly': true,
-          'page': page,
-          'size': size,
-        });
+        final json = await _remote.getPosts({..._conditions(filter), 'page': page, 'size': size});
         return pagedFromJson(json, labPostFromJson, pages: (page + 1) * size ~/ pageSize);
       });
+
+  @override
+  Future<List<LabPost>> getSimilarPosts(LabPostFilter filter) =>
+      guardRequest(() async => listFromJson(await _remote.getSimilar(_conditions(filter)), labPostFromJson));
+
+  Map<String, Object?> _conditions(LabPostFilter filter) => {
+    if (filter.query.isNotEmpty) 'query': filter.query,
+    if (filter.department.isNotEmpty) 'department': filter.department,
+    'target': ?filter.target?.name.toUpperCase(),
+    'type': ?filter.type?.name.toUpperCase(),
+    'professorKey': ?filter.professorId,
+    if (filter.openOnly) 'openOnly': true,
+  };
 
   @override
   Future<LabPostDetail> getPost(String id) =>

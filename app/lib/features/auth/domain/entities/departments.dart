@@ -1,4 +1,6 @@
 // 세종대학교 학부의 단과대학과 학과·전공. web/lib/departments.ts를 옮겼다. 학과 이름이 바뀌면 두 곳을 함께 고친다.
+import '../../../../core/search_text.dart';
+
 const departments = [
   (college: '인문과학대학', name: '국어국문학과'),
   (college: '인문과학대학', name: '국제학부 영어데이터융합전공'),
@@ -73,13 +75,12 @@ const departments = [
 
 bool isDepartment(String name) => departments.any((department) => department.name == name);
 
-String _squash(String text) => text.replaceAll(RegExp(r'\s'), '').toLowerCase();
-
 /// 적은 글자가 들어 있는 학과. 이름이 그 글자로 시작하는 것을 먼저 준다. 빈 글자면 빈 목록.
 List<({String college, String name})> findDepartments(String query, {int limit = 6}) {
-  final wanted = _squash(query);
+  final wanted = normalizeSearchText(query);
   if (wanted.isEmpty) return const [];
-  final hits = departments.where((department) => _squash(department.name).contains(wanted)).toList();
-  bool starts(({String college, String name}) department) => _squash(department.name).startsWith(wanted);
+  final matches = searchMatcher(query);
+  final hits = departments.where((department) => matches([department.name])).toList();
+  bool starts(({String college, String name}) department) => normalizeSearchText(department.name).startsWith(wanted);
   return [...hits.where(starts), ...hits.where((department) => !starts(department))].take(limit).toList();
 }

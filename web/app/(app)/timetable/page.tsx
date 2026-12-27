@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import chat from "@/components/chat/chat.module.css";
+import { SchoolConnect } from "@/components/classroom/SchoolConnect";
 import { Sheet } from "@/components/community/Sheet";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
@@ -12,7 +13,7 @@ import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import { TimetableGrid } from "@/components/TimetableGrid";
-import { ApiError, createTimetable, deleteTimetable, getTimetables, setMainTimetable, updateTimetable, type Lecture, type Term, type Timetable } from "@/lib/api";
+import { ApiError, createTimetable, deleteTimetable, getTimetables, importTimetables, SCHOOL_LOGIN_REQUIRED, setMainTimetable, updateTimetable, type Lecture, type Term, type Timetable } from "@/lib/api";
 import { LESSON_FIELDS, notesOf, useLessonFields } from "@/lib/lessonFields";
 import { isRunning, OPEN_TERMS, timeText, withMain, withoutTimetable } from "@/lib/timetable";
 import { toast, toastError } from "@/lib/toast";
@@ -38,6 +39,8 @@ export default function TimetablePage() {
   const [menu, setMenu] = useState<"actions" | "fields" | null>(null);
   const { fields, toggle } = useLessonFields();
   const [preview, setPreview] = useState<Lecture | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [disconnected, setDisconnected] = useState(false);
   const [viewed, setViewed] = useState<Lecture | null>(null);
   useEffect(() => {
     getTimetables().then((found) => {
@@ -52,7 +55,33 @@ export default function TimetablePage() {
     }, (err) => setError(messageOf(err, "잠시 뒤 다시 시도해 주세요.")));
   }, []);
 
+  async function bringTaken() {
+    if (importing) return;
+    setImporting(true);
+    try {
+      const found = await importTimetables();
+      const fresh = found.timetables.filter((it) => !all.some((row) => row.id === it.id));
+      setTerms(found.terms);
+      setAll(found.timetables);
+      // 가져온 것 가운데 가장 최근 학기를 연다. 학기는 새로 받은 목록의 것으로 바꿔야 고른 학기로 보인다
+      const newest = found.terms.find((of) => fresh.some((it) => it.year === of.year && it.termCode === of.code));
+      setTerm((now) => newest ?? found.terms.find((of) => of.year === now?.year && of.code === now.code) ?? found.terms[0]);
+      if (newest) setPickedId(fresh.find((it) => it.year === newest.year && it.termCode === newest.code)!.id);
+      setFinding(false);
+      setChoosing(false);
+      toast(fresh.length ? `들은 시간표 ${fresh.length}개를 가져왔어요` : "들은 시간표를 이미 모두 가져왔어요");
+    } catch (err) {
+      if (err instanceof ApiError && err.reason === SCHOOL_LOGIN_REQUIRED) {
+        setChoosing(false);
+        setDisconnected(true);
+      } else toastError(messageOf(err, "지금은 시간표를 가져오지 못했어요. 잠시 뒤 다시 시도해 주세요."));
+    } finally {
+      setImporting(false);
+    }
+  }
+
   if (error) return <LoadFailed title="시간표를 불러오지 못했어요" desc={error} />;
+  if (disconnected) return <SchoolConnect head={<BackLink className={`${s.back} hit`} />} onConnected={() => { setDisconnected(false); void bringTaken(); }} />;
   if (!terms || !term) return (
     <div className={s.page} aria-busy="true">
       <header>
@@ -136,6 +165,7 @@ export default function TimetablePage() {
             <p>넣고 뺄 때마다 저장돼요.</p>
             <Link href={wizardHref}><Icon name="wand" size={30} /><span><b>마법사로 만들기</b>원하는 것을 적으면 겹치지 않게 만들어요.</span><Icon name="next" size={20} /></Link>
             <button type="button" onClick={find}><Icon name="search" size={30} /><span><b>직접 강의 찾기</b>과목이나 교수 이름으로 찾아 넣어요.</span><Icon name="next" size={20} /></button>
+            <button type="button" disabled={importing} onClick={() => void bringTaken()}><Icon name="clock" size={30} /><span><b>{importing ? "가져오고 있어요" : "지난 시간표 가져오기"}</b>학교에서 들은 과목을 학기별로 가져와요.</span><Icon name="next" size={20} /></button>
           </div>
         ) : null}
         <TimetableGrid showsNow={isRunning(term)} courses={[
@@ -159,7 +189,7 @@ export default function TimetablePage() {
       </section>
       {isPast ? null : <LectureSearch key={`${term.year}-${term.code}`} term={term} asked={asked} chosen={lectures} busy={busy} open={finding} onClose={() => { setFinding(false); setPreview(null); }} onPreview={setPreview} onAdd={add} onDrop={drop} />}
       {choosing ? (
-        <TimetablePicker terms={terms} all={all} term={term} picked={picked} onClose={() => setChoosing(false)}
+        <TimetablePicker terms={terms} all={all} term={term} picked={picked} importing={importing} onImport={() => void bringTaken()} onClose={() => setChoosing(false)}
           onPick={(of, id) => { setTerm(of); setPickedId(id); setChoosing(false); }} onCreate={(of) => { setChoosing(false); void create(of, []); }} />
       ) : null}
       {menu === "actions" ? (

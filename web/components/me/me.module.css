@@ -103,3 +103,4 @@ button.slot:hover, .slot[aria-expanded="true"] { background: var(--seed-color-bg
 .interests li { display: flex; align-items: center; }
 .interests button { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -14px; padding: 0; border: 0; background: none; color: var(--seed-color-fg-neutral-subtle); cursor: pointer; }
 .interests button:hover { color: var(--seed-color-fg-neutral); }
+.rest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

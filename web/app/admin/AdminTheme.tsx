@@ -3,6 +3,9 @@
 // baseline.css는 body 글꼴과 줄 높이를 바꿔 학생 화면까지 번지므로 빼고, 쓰는 부품의 CSS만 순서대로 불러온다
 import "@mantine/core/styles/default-css-variables.css";
 import "@mantine/core/styles/global.css";
+import "@mantine/core/styles/Alert.css";
+import "@mantine/core/styles/Group.css";
+import "@mantine/core/styles/Stack.css";
 import "@mantine/core/styles/ScrollArea.css";
 import "@mantine/core/styles/UnstyledButton.css";
 import "@mantine/core/styles/Paper.css";
@@ -13,6 +16,7 @@ import "@mantine/core/styles/Overlay.css";
 import "@mantine/core/styles/ModalBase.css";
 import "@mantine/core/styles/Input.css";
 import "@mantine/core/styles/InlineInput.css";
+import "@mantine/core/styles/Checkbox.css";
 import "@mantine/core/styles/Combobox.css";
 import "@mantine/core/styles/ActionIcon.css";
 import "@mantine/core/styles/AppShell.css";
@@ -27,6 +31,7 @@ import "@mantine/core/styles/Pill.css";
 import "@mantine/core/styles/PillsInput.css";
 import "@mantine/core/styles/Progress.css";
 import "@mantine/core/styles/FloatingIndicator.css";
+import "@mantine/core/styles/Radio.css";
 import "@mantine/core/styles/SegmentedControl.css";
 import "@mantine/core/styles/Switch.css";
 import "@mantine/core/styles/Table.css";

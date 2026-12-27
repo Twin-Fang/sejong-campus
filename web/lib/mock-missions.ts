@@ -15,6 +15,12 @@ let once = [
   mission("profile", "프로필 채우기", "한 줄 소개나 자기소개를 적어요", 20, "READY"),
   mission("timetable", "시간표 만들기", "이번 학기 수업을 넣어요", 20, "CLAIMED"),
   mission("review", "첫 강의평 쓰기", "들은 수업을 알려 줘요", 20, "TODO"),
+  mission("courses", "내 과목 연결하기", "과제와 영상 마감을 모아 봐요", 20, "TODO"),
+  mission("friend", "첫 친구 만들기", "QR이나 이름으로 추가해요", 10, "TODO"),
+  mission("feed", "피드에 첫 소식 올리기", "사진이나 스토리를 올려요", 10, "TODO"),
+  mission("board", "게시판에서 첫인사하기", "글이나 댓글을 하나 남겨요", 10, "TODO"),
+  mission("chat", "채팅에서 첫 메시지 보내기", "친구와 이야기를 나눠요", 10, "TODO"),
+  mission("club", "관심 동아리 저장하기", "마음에 드는 동아리를 골라요", 10, "TODO"),
 ];
 let events: Mission[] = [
   { ...mission("e1", "새로 나온 기능 둘러보기", "", 5, "TODO"), method: "LINK", url: "https://sejong-campus.chuseok22.com", endsAt: "2026-12-31T14:59:00Z" },

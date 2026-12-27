@@ -12,6 +12,7 @@ import com.twinfang.sejongcampus.exam.core.ExamView;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -43,7 +44,7 @@ public class ExamController {
 
   @GetMapping
   public PagedModel<ExamSummaryResponse> getExams(@AuthenticationPrincipal Jwt jwt,
-      @RequestParam(defaultValue = "ON_SALE") ExamView view, @RequestParam(defaultValue = "") String query,
+      @RequestParam(defaultValue = "ON_SALE") ExamView view, @RequestParam(defaultValue = "") @Size(max = 100) String query,
       @RequestParam(required = false) ExamKind kind, @RequestParam(defaultValue = "0") @Min(0) int page) {
     return new PagedModel<>(examService.getExams(view, memberId(jwt), query, kind, page));
   }
@@ -77,8 +78,9 @@ public class ExamController {
 
   @PostMapping("/{id}/purchase")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void purchase(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    examService.purchase(id, memberId(jwt));
+  // price는 화면에서 안내한 가격이다. 먼저 설치한 앱은 보내지 않는다
+  public void purchase(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestParam(required = false) Integer price) {
+    examService.purchase(id, memberId(jwt), price);
   }
 
   @PutMapping("/{id}/like")

@@ -10,11 +10,13 @@ import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/back_button.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/line_icon.dart';
+import '../core/widgets/notice_toast.dart';
 import '../features/auth/domain/entities/avatar.dart';
 import '../features/auth/presentation/providers/me_provider.dart';
 import '../features/auth/presentation/widgets/avatar_sheet.dart';
+import '../features/chat/presentation/providers/chat_rooms_provider.dart';
+import '../features/chat/presentation/widgets/chat_button.dart';
 import '../features/community/presentation/community_tab.dart';
-import '../features/community/presentation/providers/community_data_providers.dart';
 import '../features/intro/presentation/widgets/gate_zoom.dart';
 import '../features/me/presentation/providers/me_open_provider.dart';
 import '../features/me/presentation/widgets/credit_coin.dart';
@@ -50,7 +52,18 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   void didUpdateWidget(MainShell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_isCommunity(oldWidget) && _isCommunity(widget)) _before = oldWidget.shell.currentIndex;
+    final isIn = _isCommunity(widget);
+    if (_isCommunity(oldWidget) == isIn) return;
+    if (isIn) _before = oldWidget.shell.currentIndex;
+    // 그리는 도중에는 알림을 띄울 수 없다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (isIn) {
+        showMoveNotice(context, name: communityPlace.label, icon: communityPlace.icon);
+      } else {
+        showMoveNotice(context, name: homeName, icon: homeIcon, isReturn: true);
+      }
+    });
   }
 
   bool _isCommunity(MainShell shell) => places[shell.shell.currentIndex].path == CommunityTab.home.path;
@@ -117,7 +130,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     final subTitle = open?.editing?.title ?? open?.view?.title;
     final headline = Theme.of(context).textTheme.headlineSmall;
     final inCommunity = _isCommunity(widget);
-    final menu = menuOf(widget.uri, hasUnread: inCommunity && ref.watch(hasUnreadProvider));
+    final menu = menuOf(widget.uri, hasNewChat: inCommunity && (ref.watch(hasUnreadChatProvider).value ?? false));
     final scaffold = Scaffold(
       extendBody: true,
       appBar: inCommunity
@@ -140,7 +153,10 @@ class _MainShellState extends ConsumerState<MainShell> {
                             ),
                     ),
               actions: [
-                if (places[branch].path == '/') ...const [CreditCoin(), NotificationButton()],
+                if (places[branch].path == '/') ...const [CreditCoin(), ChatButton(), NotificationButton()]
+                // 내 정보의 하위 화면에서는 이름이 길어 자리를 비운다
+                else if (subTitle == null)
+                  const ChatButton(),
                 if (places[branch].path == '/me')
                   IconButton(
                     tooltip: '설정',

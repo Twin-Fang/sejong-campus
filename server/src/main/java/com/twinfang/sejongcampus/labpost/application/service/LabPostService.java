@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateReq
 import com.twinfang.sejongcampus.community.application.dto.response.PostDetailResponse;
 import com.twinfang.sejongcampus.community.application.service.CommunityPostService;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.labpost.application.dto.request.LabPostRequest;
 import com.twinfang.sejongcampus.labpost.application.dto.response.LabPostResponse;
 import com.twinfang.sejongcampus.labpost.application.dto.response.LabPostSummaryResponse;
@@ -14,13 +15,17 @@ import com.twinfang.sejongcampus.labpost.core.LabPostType;
 import com.twinfang.sejongcampus.labpost.core.LabTarget;
 import com.twinfang.sejongcampus.labpost.infrastructure.repository.LabPostRepository;
 import com.twinfang.sejongcampus.labpost.infrastructure.repository.LabPostRepository.Detail;
+import com.twinfang.sejongcampus.labpost.infrastructure.repository.LabPostRepository.Filter;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.KeyedProfessor;
+import com.twinfang.sejongcampus.search.application.service.SimilarSearch;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 // 연구실 글은 커뮤니티 글이라 쓰기 제한과 내 글인지는 커뮤니티가 확인한다
@@ -32,12 +37,22 @@ public class LabPostService {
   private final LabPostRepository labPostRepository;
   private final CommunityPostService communityPostService;
   private final ProfessorRepository professorRepository;
+  private final SearchQueryService searchQueryService;
+  private final SimilarSearch similarSearch;
 
   @Transactional(readOnly = true)
   public Page<LabPostSummaryResponse> getPosts(String query, String department, LabTarget target, LabPostType type,
       String professorKey, boolean openOnly, UUID memberId, int page, int size) {
-    return labPostRepository.findPosts(blankToNull(query), blankToNull(department), target, type, blankToNull(professorKey),
-        openOnly, memberId, PageRequest.of(page, size));
+    return labPostRepository.findPosts(searchQueryService.parse(query),
+        new Filter(blankToNull(department), target, type, blankToNull(professorKey), openOnly), memberId, PageRequest.of(page, size));
+  }
+
+  // AI 서버를 기다리는 동안 DB 연결을 잡고 있지 않게 트랜잭션 없이 읽는다
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  public List<LabPostSummaryResponse> getSimilar(String query, String department, LabTarget target, LabPostType type,
+      String professorKey, boolean openOnly, UUID memberId) {
+    Filter filter = new Filter(blankToNull(department), target, type, blankToNull(professorKey), openOnly);
+    return similarSearch.find(query, embedding -> labPostRepository.findSimilar(searchQueryService.parse(query), filter, embedding, memberId));
   }
 
   @Transactional(readOnly = true)

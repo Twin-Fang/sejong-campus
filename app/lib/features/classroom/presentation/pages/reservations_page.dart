@@ -136,6 +136,7 @@ class _ReservationList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpace.s32),
       children: [
+        PermitToday(classrooms),
         if (notices.isNotEmpty || coming.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),

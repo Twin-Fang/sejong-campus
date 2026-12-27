@@ -14,7 +14,7 @@ import { getMyMarketItems, putSaleStatus, type MarketItem } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
 import { gathered, isPast, seatsLeft, stateOf, summaryOf, untilLabel } from "@/lib/market";
 import { toast } from "@/lib/toast";
-import { isToday, whenLabel } from "@/lib/when";
+import { whenLabel } from "@/lib/when";
 
 type Kind = "mine" | "joined";
 const TABS: { value: Kind; label: string }[] = [{ value: "mine", label: "올린 글" }, { value: "joined", label: "참여한 글" }];
@@ -32,7 +32,6 @@ const waitOf = (item: MarketItem) => (item.type === "GROUP_BUY" ? `${gathered(it
 /** 참여한 글에서 다음에 있을 일 */
 function nextOf(item: MarketItem): { line: string; hot?: boolean } {
   if (isDone(item)) return { line: item.selected ? "맡은 일을 마쳤어요" : stateOf(item).label };
-  if (item.type === "MEAL") return { line: `${whenLabel(item.deadline!)}, ${item.place}에서 만나요`, hot: isToday(item.deadline!) };
   if (item.type === "GROUP_BUY") return { line: seatsLeft(item) > 0 ? `${gathered(item)}이 모였어요` : "모두 모였어요" };
   if (item.selected) return { line: `내가 맡았어요 · ${untilLabel(item.deadline!)}`, hot: true };
   return { line: item.closed ? "다른 학생이 맡았어요" : "글쓴이가 고르고 있어요" };
@@ -59,7 +58,7 @@ function List({ kind }: { kind: Kind }) {
     return (
       <div className={s.blank}>
         <Icon name="bag" size={40} />
-        <h2>{kind === "mine" ? "안 쓰는 물건부터 올려 보세요" : "같이 사거나 같이 먹어 보세요"}</h2>
+        <h2>{kind === "mine" ? "안 쓰는 물건부터 올려 보세요" : "같이 사고 부탁도 들어줘 보세요"}</h2>
         <p>{kind === "mine" ? "올린 글과 지원한 학생을 여기에서 모아 봐요." : "참여하거나 지원한 글을 여기에서 모아 봐요."}</p>
         {kind === "mine" ? <Link href="/market/write" className={ui.btn}>글 올리기</Link> : <Link href="/market" className={ui.btn}>새로 올라온 글 보기</Link>}
       </div>

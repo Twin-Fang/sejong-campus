@@ -21,9 +21,9 @@ let settings: Setting[] = [
   row("dlp.enabled", "개인정보 보호", "AI DLP 켜기", "질문과 답변에 개인정보가 섞였는지 AI가 확인해요.", "BOOLEAN", "false"),
   row("dlp.model", "개인정보 보호", "AI DLP 모델", "개인정보를 확인하는 모델이에요.", "SELECT", "gemma4:e4b", { options: ["exaone-deep:2.4b", "gemma3:4b", "gemma4:e2b", "gemma4:e4b", "ministral-3:3b", "qwen3.5:2b", "qwen3:4b"] }),
   row("dlp.prompt", "개인정보 보호", "AI DLP 지침", "개인정보를 가려낼 때 붙는 안내예요.", "LONG_TEXT", "이름, 학번, 전화번호, 주소가 섞여 있는지 확인해 주세요."),
-  row("credit.signup-amount", "크레딧", "가입 크레딧", "학생마다 한 번만 줘요.", "NUMBER", "100", { min: 0, max: 100000 }),
-  row("credit.daily-amount", "크레딧", "일일 보상", "하루에 한 번, 처음 접속한 학생에게 줘요.", "NUMBER", "10", { min: 0, max: 100000 }),
-  row("credit.question-price", "크레딧", "AI 질문 가격", "질문 한 번에 쓰는 크레딧이에요.", "NUMBER", "10", { min: 1, max: 100000 }),
+  row("credit.signup-amount", "크레딧 받기", "가입 크레딧", "학생마다 한 번만 줘요.", "NUMBER", "100", { min: 0, max: 100000 }),
+  row("credit.daily-amount", "크레딧 받기", "일일 보상", "하루에 한 번, 처음 접속한 학생에게 줘요.", "NUMBER", "10", { min: 0, max: 100000 }),
+  row("credit.question-price", "크레딧 쓰기", "AI 질문 가격", "질문 한 번에 쓰는 크레딧이에요.", "NUMBER", "10", { min: 1, max: 100000 }),
   row("crawl.enabled", "공지 수집", "자동 수집", "정해 둔 주기마다 새 공지를 가져와요.", "BOOLEAN", "true"),
   row("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "몇 시간마다 가져올지 정해요.", "NUMBER", "6", { min: 1, max: 24 }),
 ];

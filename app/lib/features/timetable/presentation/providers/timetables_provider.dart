@@ -23,6 +23,17 @@ class TimetablesNotifier extends AsyncNotifier<Timetables> {
     return saved;
   }
 
+  /// 새로 가져온 시간표를 돌려준다. 모두 가져온 뒤면 비어 있다.
+  Future<List<Timetable>> importTaken() async {
+    final before = {for (final row in state.requireValue.timetables) row.id};
+    final found = await ref.read(timetableRepositoryProvider).importTaken();
+    if (ref.mounted) state = AsyncData(found);
+    return [
+      for (final row in found.timetables)
+        if (!before.contains(row.id)) row,
+    ];
+  }
+
   Future<void> delete(String id) async {
     await ref.read(timetableRepositoryProvider).delete(id);
     if (!ref.mounted) return;

@@ -10,6 +10,9 @@ class LabPostRemoteDataSource {
   Future<Map<String, dynamic>> getPosts(Map<String, Object?> query) async =>
       (await _dio.get<Map<String, dynamic>>(_base, queryParameters: query)).data!;
 
+  Future<List<dynamic>> getSimilar(Map<String, Object?> query) async =>
+      (await _dio.get<List<dynamic>>('$_base/similar', queryParameters: query)).data!;
+
   Future<Map<String, dynamic>> getPost(String id) async => (await _dio.get<Map<String, dynamic>>(_post(id))).data!;
 
   Future<Map<String, dynamic>> create(Map<String, Object?> body) async =>

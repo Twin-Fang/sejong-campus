@@ -3,52 +3,14 @@
 import { Badge, Button, Paper, Table } from "@mantine/core";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useState } from "react";
-import { Attachments } from "@/components/community/Attachments";
-import { adminChatPhotoUrl, getAdminChatMessages, getAdminChatRoom, type AdminChatMessage, type AdminChatMessages } from "@/lib/api";
-import { toastError } from "@/lib/toast";
+import { useCallback } from "react";
+import { getAdminChatRoom } from "@/lib/api";
 import { Deleted } from "../../members/Deleted";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";
-import { ROOMS } from "../../reports/ReportDetail";
-import { useFail, useLoad } from "../../useLoad";
-
-const MOVES = { JOINED: "들어왔어요", LEFT: "나갔어요" };
-
-function Message({ message: m }: { message: AdminChatMessage }) {
-  const sender = m.memberId ? <Link href={`/admin/members/${m.memberId}`}>{m.studentId} {m.name}</Link> : "탈퇴한 학생";
-  if (m.type !== "MESSAGE") return <li><p className={s.meta}>{fullTime(m.createdAt)} · {m.type === "NOTICE" ? m.content : <>{sender} 님이 {MOVES[m.type]}</>}</p></li>;
-  return (
-    <li data-hidden={m.hidden || undefined}>
-      <p className={s.meta}>{sender} · {fullTime(m.createdAt)} {m.hidden ? <Badge color="crimson">숨긴 메시지</Badge> : null}</p>
-      {m.content ? <p>{m.content}</p> : null}
-      <Attachments files={m.files} urlOf={(fileId) => adminChatPhotoUrl(m.id, fileId)} />
-    </li>
-  );
-}
-
-function Log({ roomId, latest }: { roomId: string; latest: AdminChatMessages }) {
-  const [{ messages, hasMore }, setLog] = useState(latest), [busy, setBusy] = useState(false);
-  const fail = useFail();
-  async function loadOlder() {
-    setBusy(true);
-    try {
-      const older = await getAdminChatMessages(roomId, messages[0].seq);
-      setLog({ messages: [...older.messages, ...messages], hasMore: older.hasMore });
-    } catch (err) {
-      const message = fail(err);
-      if (message) toastError(message);
-    }
-    setBusy(false);
-  }
-  if (!messages.length) return <p className={s.empty}>아직 대화하기 전이에요</p>;
-  return (
-    <>
-      {hasMore ? <Button variant="default" disabled={busy} onClick={() => void loadOlder()}>이전 메시지 보기</Button> : null}
-      <ol className={s.list} aria-label="전체 대화">{messages.map((m) => <Message key={m.id} message={m} />)}</ol>
-    </>
-  );
-}
+import { isMarketRoom, ROOMS } from "../../reports/ReportDetail";
+import { useLoad } from "../../useLoad";
+import { Log } from "../Log";
 
 /** 채팅방 하나. 열 때마다 관리 기록에 남는다. */
 export default function ChatPage() {
@@ -56,16 +18,16 @@ export default function ChatPage() {
   const { data, error } = useLoad(useCallback(() => getAdminChatRoom(id), [id]));
   if (error) return <div role="alert"><p>{error}</p><Button component={Link} href="/admin/chats" variant="default">채팅 목록으로</Button></div>;
   if (!data) return <p role="status">불러오고 있어요</p>;
-  const { room, label, post, participants, withdrawn, latest } = data;
+  const { room, label, post, participants, withdrawn, latest } = data, isPostRoom = isMarketRoom(room.kind) || room.kind === "GATHER_GROUP";
   return (
     <>
       <Link href="/admin/chats" className={s.back}>채팅 목록으로</Link>
       <div className={s.head}><h1>{room.title}</h1><span>{ROOMS[room.kind]}</span></div>
-      <Paper withBorder component="section" className={s.panel}>
-        <h2>{room.kind === "CLUB_GROUP" ? "동아리" : "연결된 장터 글"}</h2>
-        {room.kind === "CLUB_GROUP" ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/market/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null} {post.deletedAt ? <Deleted at={post.deletedAt} /> : null}<p className={s.answer}>{post.content}</p></>
+      {room.kind === "CLUB_LEADER_GROUP" ? <Link href={`/admin/club-leaders?tab=rooms&item=${room.targetId}`} className={s.back}>세종캠퍼스 이름으로 메시지 보내기</Link> : isPostRoom || label ? <Paper withBorder component="section" className={s.panel}>
+        <h2>{isPostRoom ? isMarketRoom(room.kind) ? "연결된 장터 글" : "연결된 같이 하기 글" : room.kind === "CLUB_GROUP" ? "동아리" : "분반"}</h2>
+        {!isPostRoom ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/${isMarketRoom(room.kind) ? "market" : "gather"}/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null} {post.deletedAt ? <Deleted at={post.deletedAt} /> : null}<p className={s.answer}>{post.content}</p></>
           : <p className={s.empty}>학생이 탈퇴해서 사라진 글이에요</p>}
-      </Paper>
+      </Paper> : null}
       <Paper withBorder component="section" className={s.panel}>
         <h2>참여자</h2>
         <div className={s.scroll}>

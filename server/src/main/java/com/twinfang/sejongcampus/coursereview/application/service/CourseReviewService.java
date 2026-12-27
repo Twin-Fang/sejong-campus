@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepo
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.coursereview.application.dto.request.CourseReviewRequest;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseReviewResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseSummaryResponse;
@@ -17,7 +18,6 @@ import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseRe
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -37,9 +37,10 @@ public class CourseReviewService {
   private final CommunityRestrictionService restrictionService;
   private final CreditService creditService;
   private final AdminActionRepository adminActionRepository;
+  private final SearchQueryService searchQueryService;
 
   public Page<CourseSummaryResponse> getCourses(String query, int page) {
-    return reviewRepository.findCourses(query.replaceAll("\\s", "").toLowerCase(Locale.ROOT), PageRequest.of(page, PAGE_SIZE));
+    return reviewRepository.findCourses(searchQueryService.parse(query), PageRequest.of(page, PAGE_SIZE));
   }
 
   public Page<CourseReviewResponse> getReviews(String courseNumber, String instructor, UUID memberId, int page) {

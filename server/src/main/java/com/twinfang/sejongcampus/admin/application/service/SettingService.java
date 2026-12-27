@@ -13,7 +13,9 @@ import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingHistoryR
 import com.twinfang.sejongcampus.admin.infrastructure.repository.SettingRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.community.infrastructure.repository.PostEmbeddingRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
+import com.twinfang.sejongcampus.search.application.service.QueryEmbedder;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -21,13 +23,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,10 +49,17 @@ public class SettingService {
   private final ModelClient modelClient;
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
+  private final PostEmbeddingRepository postEmbeddingRepository;
+  private final QueryEmbedder queryEmbedder;
   private final AdminActionRepository adminActionRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   public List<SettingResponse> getSettings() {
-    return Arrays.stream(SettingDefinition.values())
+    return getSettings(List.of(SettingDefinition.values()));
+  }
+
+  public List<SettingResponse> getSettings(List<SettingDefinition> definitions) {
+    return definitions.stream()
         .map(definition -> toResponse(definition, settingRepository.findById(definition.getKey()).orElse(null)))
         .toList();
   }
@@ -115,9 +124,9 @@ public class SettingService {
   public Map<String, String> getStoredValues() {
     Map<String, String> values = new LinkedHashMap<>();
     settingRepository.findAll().forEach(setting -> SettingDefinition.findByKey(setting.getKey())
-        // 워커가 쓰지 않는 결제 키는 넘기지 않는다
-        .filter(definition -> definition != SettingDefinition.CHARGE_SECRET_KEY)
-        .filter(definition -> !definition.getKey().startsWith("app."))
+        // 워커가 쓰지 않는 결제 키와 카카오 키는 넘기지 않는다
+        .filter(definition -> definition != SettingDefinition.CHARGE_SECRET_KEY && definition != SettingDefinition.SHOP_KAKAO_API_KEY)
+        .filter(definition -> !definition.getKey().startsWith("app.") && !definition.getKey().startsWith("mail."))
         .ifPresent(definition -> {
           if (definition.getType() == SettingType.SECRET) {
             settingCipher.decrypt(setting.getKey(), setting.getValue())
@@ -142,18 +151,23 @@ public class SettingService {
             new SettingHistory(key, current.getValue(), current.getUpdatedAt(), current.getUpdatedBy()));
       }
     }
-    // 모델이 다르면 벡터를 비교할 수 없어 지우고 워커가 다시 만들게 한다
+    // 모델이 다르면 벡터를 비교할 수 없어 지우고 다시 만들게 한다
     if (definition == SettingDefinition.EMBEDDING_MODEL && !stored.equals(currentValue(definition))) {
       noticeChunkRepository.deleteAll();
       professorRepository.deleteAll();
+      postEmbeddingRepository.deleteAll();
+      queryEmbedder.clear();
     }
     Instant now = Instant.now();
     settingHistoryRepository.save(new SettingHistory(key, stored, now, changedBy));
+    Setting saved = null;
     if (stored == null) {
       settingRepository.deleteById(key);
-      return toResponse(definition, null);
+    } else {
+      saved = settingRepository.save(new Setting(key, stored, now, changedBy));
     }
-    return toResponse(definition, settingRepository.save(new Setting(key, stored, now, changedBy)));
+    eventPublisher.publishEvent(new SettingChanged(definition));
+    return toResponse(definition, saved);
   }
 
   // 키가 없으면 켜도 학생에게는 꺼진 그대로라, 켤 때와 켠 채로 키를 지울 때 막는다
@@ -237,8 +251,11 @@ public class SettingService {
       case APP_IOS_SCHOOL_APP_URL -> value.matches("[a-zA-Z][a-zA-Z0-9+.-]*:\\S*");
       case APP_IOS_MIN_VERSION, APP_ANDROID_MIN_VERSION -> value.matches("\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}");
       case APP_MAINTENANCE_ENDS_AT -> isDateTime(value);
-      case TERM_FIRST_START, TERM_FIRST_END, TERM_SECOND_START, TERM_SECOND_END -> isDate(value);
+      case TERM_FIRST_START, TERM_SECOND_START -> isDate(value);
+      case MAIL_SENDER -> value.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
+      case MAIL_APP_PASSWORD -> value.replace(" ", "").matches("[a-zA-Z]{16}");
       case CHARGE_CLIENT_KEY -> value.matches("(test|live)_ck_\\w+");
+      case SHOP_KAKAO_API_KEY -> value.matches("\\w+");
       case CHARGE_SECRET_KEY -> value.matches("(test|live)_sk_\\w+");
       case APP_REVIEW_STUDENT_ID -> value.matches("\\d{8}");
       case APP_REVIEW_PASSWORD -> value.length() >= 8;

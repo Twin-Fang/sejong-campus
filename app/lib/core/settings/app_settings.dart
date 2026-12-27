@@ -6,10 +6,16 @@ import '../theme/app_haptics.dart';
 
 const _hapticsKey = 'haptics';
 const _introKey = 'intro_seen';
-const _newMenuKey = 'new_menu';
+// 새 기능을 메뉴에 올리면 숫자를 올려 안내가 다시 보이게 한다
+const _newMenuKey = 'new_menu_4';
 const _opinionGoodKey = 'opinion_good';
 const _opinionImproveKey = 'opinion_improve';
 const _lessonFieldsKey = 'lesson_fields';
+const _feedFriendsKey = 'feed_friends_only';
+const _storyFriendsKey = 'story_friends_only';
+const _hiddenPopupsKey = 'hidden_popups';
+const _usageStatsKey = 'usage_stats';
+const _homeGuideKey = 'home_guide';
 
 /// 시간표 칸에 과목명과 함께 보여 줄 수 있는 것.
 enum LessonField { code, room, instructor }
@@ -27,6 +33,11 @@ class AppSettings extends ChangeNotifier {
     this._opinionPrefix = (good: '', improve: ''),
     this._newMenu,
     this._lessonFields = const {LessonField.room},
+    this._feedFriendsOnly = false,
+    this._storyFriendsOnly = false,
+    this._hiddenPopups = const {},
+    this._usageStats = true,
+    this._homeGuide = true,
   ]);
 
   static const _storage = FlutterSecureStorage();
@@ -34,6 +45,11 @@ class AppSettings extends ChangeNotifier {
   bool _introSeen;
   OpinionPrefix _opinionPrefix;
   Set<LessonField> _lessonFields;
+  bool _feedFriendsOnly;
+  bool _storyFriendsOnly;
+  Set<String> _hiddenPopups;
+  bool _usageStats;
+  bool _homeGuide;
 
   // 메뉴의 새 기능 안내. 없으면 말풍선과 표시, 'closed'면 표시만, 'seen'이면 아무것도 없다
   String? _newMenu;
@@ -50,9 +66,33 @@ class AppSettings extends ChangeNotifier {
 
   Set<LessonField> get lessonFields => _lessonFields;
 
+  /// 마지막에 고른, 피드([story]면 스토리)를 친구에게만 보일지.
+  bool friendsOnly({required bool story}) => story ? _storyFriendsOnly : _feedFriendsOnly;
+
+  /// 다시 보지 않기로 한 팝업 공지인지.
+  bool isPopupHidden(String id) => _hiddenPopups.contains(id);
+
+  /// 본 화면을 이용 통계로 보낼지. 끄기 전에는 보낸다.
+  bool get usageStats => _usageStats;
+
+  /// 홈을 꾸밀 수 있다고 알릴지. 닫거나 꾸미러 가면 다시 나오지 않는다.
+  bool get homeGuide => _homeGuide;
+
   static Future<AppSettings> load() async {
     try {
-      final [haptics, intro, good, improve, newMenu, fields] = await Future.wait([
+      final [
+        haptics,
+        intro,
+        good,
+        improve,
+        newMenu,
+        fields,
+        feedFriends,
+        storyFriends,
+        hiddenPopups,
+        usageStats,
+        homeGuide,
+      ] = await Future.wait([
         for (final key in const [
           _hapticsKey,
           _introKey,
@@ -60,6 +100,11 @@ class AppSettings extends ChangeNotifier {
           _opinionImproveKey,
           _newMenuKey,
           _lessonFieldsKey,
+          _feedFriendsKey,
+          _storyFriendsKey,
+          _hiddenPopupsKey,
+          _usageStatsKey,
+          _homeGuideKey,
         ])
           _storage.read(key: key),
       ]);
@@ -75,6 +120,11 @@ class AppSettings extends ChangeNotifier {
             for (final field in LessonField.values)
               if (fields.split(',').contains(field.name)) field,
         },
+        feedFriends == 'true',
+        storyFriends == 'true',
+        {...?hiddenPopups?.split(',')},
+        usageStats != 'false',
+        homeGuide != 'closed',
       );
     } catch (error) {
       debugPrint('앱 설정을 읽지 못함: ${error.runtimeType}');
@@ -101,6 +151,11 @@ class AppSettings extends ChangeNotifier {
     return _save(_newMenuKey, 'closed');
   }
 
+  Future<void> closeHomeGuide() {
+    _homeGuide = false;
+    return _save(_homeGuideKey, 'closed');
+  }
+
   Future<void> seeNewMenu() async {
     if (_newMenu == 'seen') return;
     _newMenu = 'seen';
@@ -119,6 +174,21 @@ class AppSettings extends ChangeNotifier {
         if (it == field ? shown : _lessonFields.contains(it)) it,
     };
     await _save(_lessonFieldsKey, _lessonFields.map((it) => it.name).join(','));
+  }
+
+  Future<void> setFriendsOnly(bool friendsOnly, {required bool story}) {
+    story ? _storyFriendsOnly = friendsOnly : _feedFriendsOnly = friendsOnly;
+    return _save(story ? _storyFriendsKey : _feedFriendsKey, '$friendsOnly');
+  }
+
+  Future<void> hidePopup(String id) {
+    _hiddenPopups = {..._hiddenPopups, id};
+    return _save(_hiddenPopupsKey, _hiddenPopups.join(','));
+  }
+
+  Future<void> setUsageStats(bool enabled) {
+    _usageStats = enabled;
+    return _save(_usageStatsKey, '$enabled');
   }
 
   // 저장하지 못해도 앱을 켜 둔 동안에는 바꾼 대로 쓴다

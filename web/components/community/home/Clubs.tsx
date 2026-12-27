@@ -6,8 +6,7 @@ import { ClubLogo } from "@/app/(app)/clubs/ClubLogo";
 import { Skeleton, THREE } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import { getClubs, type ClubSummary } from "@/lib/api";
-import { byRecruit, DIVISIONS, recruitLabel, seoulToday } from "@/lib/club";
-import { daysLeft } from "@/lib/notice";
+import { byRecruit, closesSoon, DIVISIONS, recruitLabel, seoulToday } from "@/lib/club";
 import { useLoad } from "@/lib/useLoad";
 import community from "../community.module.css";
 import { Head } from "./Head";
@@ -24,7 +23,7 @@ function Recruits({ clubs, today }: { clubs: ClubSummary[]; today: string }) {
             <ClubLogo name={name} logo={logo} />
             <span><strong>{name}</strong><small>{activity}</small></span>
             {/* 칸이 좁아 언제든 지원은 짧게 적는다 */}
-            <em data-hot={recruit!.endsOn && daysLeft(recruit!.endsOn, today) <= 3 ? "" : undefined}>{recruit!.endsOn ? recruitLabel(recruit!, today) : "언제든 지원"}</em>
+            <em data-hot={closesSoon(recruit!, today) ? "" : undefined}>{recruit!.endsOn ? recruitLabel(recruit!, today) : "언제든 지원"}</em>
           </Link>
         </li>
       ))}

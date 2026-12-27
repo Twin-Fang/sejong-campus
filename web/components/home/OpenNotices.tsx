@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ApiError, getOpenPage, recordView, type CategoryCount, type OpenPage } from "@/lib/api";
@@ -60,6 +61,7 @@ export function OpenNotices({ first, categories, major, left, onView }: { first:
         })}
       </ul>
       {rows.length < total ? <button type="button" className={s.more} disabled={loading} onClick={() => load(only, view?.pages ?? 1)}>{total - rows.length}개 더 보기</button> : null}
+      <Link href="/notices" className={s.all}>공지 모두 보기</Link>
     </section>
   );
 }

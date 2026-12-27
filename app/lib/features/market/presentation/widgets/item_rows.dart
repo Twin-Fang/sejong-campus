@@ -15,9 +15,6 @@ import 'people_count.dart';
 
 const _groupPhotoSize = 72.0;
 
-// 큰 글자에서도 시각이 한 줄에 들어가게 글자와 함께 넓어진다
-const _timeWidth = 72.0;
-
 /// 종류마다 먼저 보이는 것이 다른 목록의 글. 중고거래는 두 줄로 놓는 카드이고 나머지는 한 줄씩이다.
 class MarketRow extends StatelessWidget {
   const MarketRow(this.item, {super.key});
@@ -30,7 +27,6 @@ class MarketRow extends StatelessWidget {
     child: switch (item.type) {
       MarketType.usedGoods => SaleCard(item),
       MarketType.groupBuy => _GroupRow(item),
-      MarketType.meal => _MealRow(item),
       MarketType.errand => _ErrandRow(item),
     },
   );
@@ -148,59 +144,6 @@ class _GroupRow extends StatelessWidget {
                 style: isToday(deadline) ? strong?.copyWith(color: colors.fgBrand) : strong,
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 먹는 시각과 남은 자리.
-class _MealRow extends StatelessWidget {
-  const _MealRow(this.item);
-
-  final MarketItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpace.s12,
-        children: [
-          SizedBox(
-            width: MediaQuery.textScalerOf(context).scale(_timeWidth),
-            child: Text(
-              clockText(item.deadline!),
-              style: textTheme.titleLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(keepWords(item.title), style: textTheme.titleLarge),
-                Text(keepWords(item.place), style: textTheme.bodyMedium),
-                const SizedBox(height: AppSpace.s6),
-                Wrap(
-                  spacing: AppSpace.s8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SeatDots(count: item.participantCount, capacity: item.capacity!),
-                    Text(
-                      seatsLeftText(item.seatsLeft),
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: AppFont.bold,
-                        color: item.seatsLeft == 1 ? colors.fgBrand : colors.fgNeutral,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
           ),
         ],
       ),

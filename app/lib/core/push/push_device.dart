@@ -1,15 +1,15 @@
 import 'package:dio/dio.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../firebase_app.dart';
 import '../network/dio_provider.dart';
 import '../network/session_store.dart';
 import 'push_system.dart';
 
 final pushDeviceProvider = Provider<PushDevice>(
-  (ref) => PushDevice(ref.watch(dioProvider), ref.watch(sessionStoreProvider)),
+  (ref) => PushDevice(ref.watch(dioProvider), ref.watch(sessionStoreProvider), () => ref.read(firebaseAppProvider)),
 );
 
 /// 휴대폰이 이 앱의 알림을 허용했는지.
@@ -17,10 +17,11 @@ final pushAllowedProvider = FutureProvider.autoDispose<bool>((ref) => ref.watch(
 
 /// 이 기기를 로그인한 학생의 알림 받을 기기로 서버에 등록한다. 토큰은 로그에 남기지 않는다.
 class PushDevice {
-  PushDevice(this._dio, this._session);
+  PushDevice(this._dio, this._session, this._startFirebase);
 
   final Dio _dio;
   final SessionStore _session;
+  final Future<void> Function() _startFirebase;
 
   String? _token;
   Future<void> _lastSync = Future.value();
@@ -35,7 +36,7 @@ class PushDevice {
     required void Function(String title, Map<String, dynamic> data) onReceive,
   }) async {
     try {
-      await Firebase.initializeApp();
+      await _startFirebase();
       final messaging = FirebaseMessaging.instance;
       // iOS가 APNs 토큰을 늦게 주면 getToken이 실패하고, 그 뒤 여기로 온다
       messaging.onTokenRefresh.listen((token) {

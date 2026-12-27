@@ -8,7 +8,6 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/state_label.dart';
 import '../../../chat/domain/entities/chat.dart';
 import '../../../chat/presentation/providers/chat_room_provider.dart';
-import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../market_labels.dart';
 import '../providers/market_data_providers.dart';
@@ -36,7 +35,6 @@ class ChatStrip extends ConsumerWidget {
     final price = textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold);
     final (about, title) = switch (item.type) {
       MarketType.groupBuy => ('1명에 ${item.priceText}', untilText(item.deadline!)),
-      MarketType.meal => (item.place, whenText(item.deadline!)),
       _ => (null, item.title),
     };
     return MergeSemantics(

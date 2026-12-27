@@ -1,7 +1,9 @@
 export const MAX_FILES = 5;
-const MAX_BYTES = 10 * 1024 * 1024;
+export const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_EDGE = 2048;
-export const ACCEPT = ".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx";
+/** 채팅으로 보내는 문서. 서버의 CHAT_FILE과 같다 */
+export const ACCEPT_DOCUMENTS = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx";
+export const ACCEPT = `.jpg,.jpeg,.png,.gif,.webp,${ACCEPT_DOCUMENTS}`;
 
 export const isImage = (file: { contentType: string }) => file.contentType.startsWith("image/");
 /** 카드에 적는 파일 종류. "계획표.pdf"는 "PDF" */

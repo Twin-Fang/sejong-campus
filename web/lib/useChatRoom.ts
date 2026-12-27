@@ -1,20 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRoomDetail } from "./api";
+import { ApiError, getChatMessages, getChatRoom, readChat, sendChatMessage, setChatViewing, uploadAttachment, type ChatMessage, type ChatRead, type ChatReply, type ChatRoomDetail, type Emoticon } from "./api";
 import { prepare } from "./attachments";
-import { listenChat, refreshRooms, setViewing } from "./chat";
+import { listenChat, refreshRooms, refreshUnread, setViewing } from "./chat";
 import { attempt, reasonOf } from "./community";
 import { useKept } from "./kept";
 import { toastError } from "./toast";
 
-/** 보내는 중이거나 보내지 못한 메시지. fileIds는 이미 올린 사진이라 다시 보낼 때 또 올리지 않는다 */
-export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; failed: boolean };
+/** 보내는 중이거나 보내지 못한 메시지. fileIds와 documentIds는 이미 올린 것이라 다시 보낼 때 또 올리지 않는다 */
+export type Outgoing = { clientMessageId: string; content: string; photos: { file: File; url: string }[]; fileIds: string[]; documents: File[]; documentIds: string[]; reply: ChatReply | null; emoticon: Emoticon | null; failed: boolean };
 export type ChatRoomState = ReturnType<typeof useChatRoom>;
 
-const VIEWING_MS = 20_000, FILL_DELAY_MS = 300, MAX_PAGE = 100;
+const VIEWING_MS = 20_000, FILL_DELAY_MS = 300, MAX_PAGE = 100, OLDER_PAGE = 50;
 /** 받는 순서가 바뀔 수 있어 번호로 줄을 세우고, 두 번 온 것은 하나만 둔다 */
 const merge = (now: ChatMessage[], next: ChatMessage[]) => [...new Map([...now, ...next].map((it) => [it.id, it])).values()].sort((a, b) => a.seq - b.seq);
+/** 읽은 위치는 뒤로 가지 않는다. 방을 받는 동안 실시간으로 온 읽음을 잃지 않게 큰 번호만 남긴다 */
+const keepReads = (now: ChatRoomDetail | null, next: ChatRoomDetail): ChatRoomDetail => {
+  const reads = new Map(now?.participants.map((it) => [it.id, it.lastReadSeq]));
+  return { ...next, participants: next.participants.map((it) => ({ ...it, lastReadSeq: Math.max(it.lastReadSeq, reads.get(it.id) ?? 0) })) };
+};
+const applyRead = (now: ChatRoomDetail | null, { participantId, seq }: ChatRead) =>
+  now && { ...now, participants: now.participants.map((it) => (it.id === participantId ? { ...it, lastReadSeq: Math.max(it.lastReadSeq, seq) } : it)) };
 
 function useVisible() {
   return useSyncExternalStore((watcher) => {
@@ -36,11 +43,11 @@ export function useChatRoom(roomId: string) {
   const lowest = useRef(0), recheck = useRef(false);
   const loadingOlder = useRef(false), sending = useRef(Promise.resolve());
 
-  const reloadRoom = useCallback(() => getChatRoom(roomId).then(setDetail, setError), [roomId]);
+  const reloadRoom = useCallback(() => getChatRoom(roomId).then((room) => setDetail((now) => keepReads(now, room)), setError), [roomId]);
   /** 최근 메시지부터 새로 채운다. 차단한 뒤에는 그 참여자의 id를 주어 이미 받은 말도 뺀다 */
   const reload = useCallback((blockedId?: string) => Promise.all([getChatRoom(roomId), getChatMessages(roomId)]).then(([room, page]) => {
     const last = page.messages.at(-1)?.seq ?? 0;
-    setDetail(room);
+    setDetail((now) => keepReads(now, room));
     setMessages((now) => merge(page.messages, now.filter((it) => it.seq > last && it.senderId !== blockedId)));
     setHasOlder(page.hasMore);
     filled.current = Math.max(filled.current ?? 0, last);
@@ -78,9 +85,11 @@ export function useChatRoom(roomId: string) {
       message: (message) => {
         if (message.roomId !== roomId) return;
         receive(message);
-        if (message.type === "JOINED" || message.type === "LEFT") void reloadRoom();
+        // NOTICE는 공지를 고정하거나 내렸을 때도 온다
+        if (message.type === "JOINED" || message.type === "LEFT" || message.type === "NOTICE") void reloadRoom();
       },
-      connect: () => { recheck.current = true; fillSoon(); },
+      read: (read) => { if (read.roomId === roomId) setDetail((now) => applyRead(now, read)); },
+      connect: () => { recheck.current = true; fillSoon(); void reloadRoom(); },
     });
     // 받는 동안 온 것이 있으면 이어 받는다
     reload().then(() => { if (highest.current > (filled.current ?? 0)) fillSoon(); }, setError);
@@ -93,41 +102,52 @@ export function useChatRoom(roomId: string) {
   useEffect(() => {
     if (!visible || !ready) return;
     const tell = () => setChatViewing(roomId, true).catch(() => {});
-    void tell();
+    // 보고 있다고 알리기 전의 읽음은 오지 않으므로, 알린 뒤에 다시 받아 맞춘다
+    void tell().then(reloadRoom);
     const timer = setInterval(tell, VIEWING_MS);
     setViewing(roomId);
     return () => { clearInterval(timer); setViewing(null); setChatViewing(roomId, false).catch(() => {}); };
-  }, [roomId, visible, ready]);
+  }, [roomId, visible, ready, reloadRoom]);
   // 읽었다고 알리지 못하면 다음 메시지나 다음에 열 때 다시 알린다
-  useEffect(() => { if (visible && last) readChat(roomId, last).then(refreshRooms, () => {}); }, [roomId, visible, last]);
+  useEffect(() => { if (visible && last) readChat(roomId, last).then(() => { void refreshRooms(); void refreshUnread(); }, () => {}); }, [roomId, visible, last]);
 
-  async function loadOlder() {
-    if (loadingOlder.current || !hasOlder) return;
+  /** seq까지의 이전 메시지를 이어 받는다. 받지 못하면 false다. 이미 받는 중이면 그대로 둔다 */
+  async function loadUntil(seq: number, size = MAX_PAGE) {
+    if (loadingOlder.current || !hasOlder) return true;
     loadingOlder.current = true;
-    await attempt(async () => {
-      const page = await getChatMessages(roomId, { beforeSeq: messages[0].seq });
-      setMessages((now) => merge(now, page.messages));
-      setHasOlder(page.hasMore);
+    const done = await attempt(async () => {
+      let from = messages[0].seq, more = true, found: ChatMessage[] = [];
+      while (more && from > seq) {
+        const page = await getChatMessages(roomId, { beforeSeq: from, size });
+        found = [...page.messages, ...found];
+        more = page.hasMore;
+        from = page.messages[0]?.seq ?? 0;
+      }
+      setMessages((now) => merge(now, found));
+      setHasOlder(more);
     });
     loadingOlder.current = false;
+    return done;
   }
+  const loadOlder = () => loadUntil(messages[0].seq - 1, OLDER_PAGE);
   const update = (id: string, next: Partial<Outgoing>) => setOutgoing((now) => now.map((it) => (it.clientMessageId === id ? { ...it, ...next } : it)));
-  async function deliver({ clientMessageId, content, photos, fileIds }: Outgoing) {
-    let uploaded = fileIds;
+  async function deliver({ clientMessageId, content, photos, fileIds, documents, documentIds, reply, emoticon }: Outgoing) {
+    let uploaded = fileIds, sentDocuments = documentIds;
     try {
       for (const { file } of photos.slice(uploaded.length)) uploaded = [...uploaded, (await uploadAttachment(await prepare(file), "CHAT_IMAGE")).id];
-      receive(await sendChatMessage(roomId, { clientMessageId, content, fileIds: uploaded }));
+      for (const file of documents.slice(sentDocuments.length)) sentDocuments = [...sentDocuments, (await uploadAttachment(file, "CHAT_FILE")).id];
+      receive(await sendChatMessage(roomId, { clientMessageId, content, fileIds: uploaded, documentIds: sentDocuments, replyToId: reply?.id ?? null, emoticonId: emoticon?.id ?? null }));
       photos.forEach((it) => URL.revokeObjectURL(it.url));
     } catch (err) {
-      update(clientMessageId, { failed: true, fileIds: uploaded });
+      update(clientMessageId, { failed: true, fileIds: uploaded, documentIds: sentDocuments });
       // 연결이 안 된 것은 말풍선 아래에 적는다. 서버가 거절한 것은 까닭도 알려 준다
       if (!(err instanceof ApiError) || err.status < 500) toastError(err instanceof Error ? err.message : reasonOf(err));
     }
   }
   /** 쓴 차례대로 하나씩 보낸다 */
   const queue = (message: Outgoing) => { sending.current = sending.current.then(() => deliver(message)); };
-  function send(content: string, files: File[] = []) {
-    const message: Outgoing = { clientMessageId: crypto.randomUUID(), content, photos: files.map((file) => ({ file, url: URL.createObjectURL(file) })), fileIds: [], failed: false };
+  function send(content: string, files: File[] = [], documents: File[] = [], reply: ChatReply | null = null, emoticon: Emoticon | null = null) {
+    const message: Outgoing = { clientMessageId: crypto.randomUUID(), content, photos: files.map((file) => ({ file, url: URL.createObjectURL(file) })), fileIds: [], documents, documentIds: [], reply, emoticon, failed: false };
     setOutgoing((now) => [...now, message]);
     queue(message);
   }
@@ -139,5 +159,5 @@ export function useChatRoom(roomId: string) {
     message.photos.forEach((it) => URL.revokeObjectURL(it.url));
     setOutgoing((now) => now.filter((it) => it.clientMessageId !== message.clientMessageId));
   }
-  return { detail, error, messages, hasOlder, outgoing, loadOlder, send, resend, discard, reload, reloadRoom };
+  return { detail, error, messages, hasOlder, outgoing, loadOlder, loadUntil, send, resend, discard, reload, reloadRoom };
 }

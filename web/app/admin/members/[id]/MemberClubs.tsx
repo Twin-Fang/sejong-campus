@@ -1,6 +1,7 @@
 import { Button, NativeSelect } from "@mantine/core";
 import { useCallback, useState } from "react";
 import { addAdminClubMembers, getAdminMemberClubs, getClubs, removeAdminClubMember, type AdminMember } from "@/lib/api";
+import { GRADE_LABELS } from "@/lib/club";
 import { toast, toastError } from "@/lib/toast";
 import { useFail, useLoad } from "../../useLoad";
 import s from "../members.module.css";
@@ -28,7 +29,7 @@ export function MemberClubs({ member }: { member: AdminMember }) {
     <>
       {joined.length + managed.length ? null : <p className={s.empty}>동아리에 넣으면 여기에 보여요</p>}
       <ul className={s.list}>
-        {managed.map((it) => <li key={`manager ${it.clubId}`}>{it.name} · 운영진({it.role})</li>)}
+        {managed.map((it) => <li key={`manager ${it.clubId}`}>{it.name} · {GRADE_LABELS[it.grade]}</li>)}
         {joined.map((it) => <li key={it.clubId} className={s.row}><span>{it.name} · 부원</span><Button size="compact-md" variant="default" disabled={busy} onClick={() => void act(() => removeAdminClubMember(it.clubId, member.id), "부원에서 뺐어요")}>부원에서 빼기</Button></li>)}
       </ul>
       <form className={s.search} onSubmit={(e) => { e.preventDefault(); void act(() => addAdminClubMembers(clubId, [member.studentId]), "부원으로 넣었어요").then(() => setClubId("")); }}>

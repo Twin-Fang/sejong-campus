@@ -12,7 +12,7 @@ class LineIcon extends StatelessWidget {
   final Color? color;
   final bool filled;
 
-  /// 하단 메뉴에서는 칸의 그림(2.6)과 굵기를 맞춘다.
+  /// 하단 메뉴의 그림과 같은 2가 기본이다.
   final double strokeWidth;
 
   @override

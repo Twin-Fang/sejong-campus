@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.exam.infrastructure.repository;
 
+import com.twinfang.sejongcampus.common.core.SearchQuery;
+import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.credit.core.ExamPayment;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamCreateRequest;
@@ -35,9 +37,7 @@ public class ExamRepository {
         (SELECT count(*) FROM exam_like l WHERE l.material_id = e.id AND l.disliked) AS dislike_count,
         (SELECT count(*) FROM exam_purchase p WHERE p.material_id = e.id AND p.refunded_at IS NULL) AS sales_count
       """.formatted(ON_SALE);
-  private static final String MATCHES = """
-      strpos(lower(replace(e.course_name || '|' || e.instructor || '|' || e.course_number, ' ', '')), :query) > 0
-      """;
+  private static final String MATCHES = SearchSql.matches("e.course_name", "e.instructor", "e.course_number");
 
   private final JdbcClient jdbcClient;
 
@@ -61,20 +61,19 @@ public class ExamRepository {
         .single();
   }
 
-  // query는 빈칸을 뺀 소문자다
-  public Page<ExamSummaryResponse> find(ExamView view, UUID memberId, String query, ExamKind kind, Pageable pageable) {
+  public Page<ExamSummaryResponse> find(ExamView view, UUID memberId, SearchQuery query, ExamKind kind, Pageable pageable) {
     String where = " FROM exam_material e WHERE " + switch (view) {
       case ON_SALE -> ON_SALE;
       case PURCHASED -> """
           EXISTS (SELECT 1 FROM exam_purchase p WHERE p.material_id = e.id AND p.buyer_id = :memberId AND p.refunded_at IS NULL)""";
       case MINE -> "e.seller_id = :memberId";
-    } + " AND (CAST(:memberId AS uuid) IS NOT NULL) AND (CAST(:kind AS text) IS NULL OR e.kind = :kind) AND " + MATCHES;
+    } + " AND (CAST(:memberId AS uuid) IS NOT NULL) AND (CAST(:kind AS text) IS NULL OR e.kind = :kind) AND" + MATCHES;
     String kindName = kind == null ? null : kind.name();
     List<ExamSummaryResponse> found = jdbcClient.sql(
             "SELECT " + SUMMARY + where + " ORDER BY e.created_at DESC, e.id LIMIT :limit OFFSET :offset")
         .param("memberId", memberId)
         .param("kind", kindName)
-        .param("query", query)
+        .param("patterns", query.patternArray())
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
         .query(ExamSummaryResponse.class)
@@ -82,7 +81,7 @@ public class ExamRepository {
     long total = jdbcClient.sql("SELECT count(*)" + where)
         .param("memberId", memberId)
         .param("kind", kindName)
-        .param("query", query)
+        .param("patterns", query.patternArray())
         .query(Long.class)
         .single();
     return new PageImpl<>(found, pageable, total);
@@ -202,10 +201,10 @@ public class ExamRepository {
         .update();
   }
 
-  public List<TakedownTargetResponse> findTakedownTargets(String query, int limit) {
+  public List<TakedownTargetResponse> findTakedownTargets(SearchQuery query, int limit) {
     return jdbcClient.sql("SELECT e.id, e.kind, e.course_name, e.instructor, e.term_name FROM exam_material e WHERE " + ON_SALE
-            + " AND " + MATCHES + " ORDER BY e.created_at DESC LIMIT :limit")
-        .param("query", query)
+            + " AND" + MATCHES + "ORDER BY e.created_at DESC LIMIT :limit")
+        .param("patterns", query.patternArray())
         .param("limit", limit)
         .query(TakedownTargetResponse.class)
         .list();

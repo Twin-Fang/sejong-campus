@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/appear.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/network/dio_provider.dart';
+import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
@@ -18,6 +22,7 @@ import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../home/presentation/widgets/open_section.dart';
 import '../../../home/presentation/widgets/upcoming_section.dart';
+import '../../../student_news/presentation/widgets/student_news_list.dart';
 import '../../domain/entities/notice_category.dart';
 import '../providers/notice_list_provider.dart';
 import '../widgets/category_icon.dart';
@@ -37,10 +42,13 @@ enum _NoticeTab {
 }
 
 class NoticeListPage extends ConsumerStatefulWidget {
-  const NoticeListPage({super.key, this.category});
+  const NoticeListPage({super.key, this.category, this.isStudent = false});
 
   /// 처음에 골라 둘 분야. 없으면 전체다.
   final NoticeCategory? category;
+
+  /// 학생 소식을 먼저 보일지.
+  final bool isStudent;
 
   @override
   ConsumerState<NoticeListPage> createState() => _NoticeListPageState();
@@ -48,6 +56,7 @@ class NoticeListPage extends ConsumerStatefulWidget {
 
 class _NoticeListPageState extends ConsumerState<NoticeListPage> {
   late NoticeCategory? _category = widget.category;
+  late bool _isStudent = widget.isStudent;
   _NoticeTab _tab = _NoticeTab.all;
 
   Future<void> _refresh() async {
@@ -73,23 +82,38 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
   Widget build(BuildContext context) {
     return BackScaffold(
       title: '공지',
+      actions: [
+        if (_isStudent && ref.watch(sessionTokenProvider) != null)
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.s20),
+            child: AppLinkButton(label: '내가 올린 소식', arrow: true, onPressed: () => context.push('/student-news/mine')),
+          ),
+      ],
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-            child: AppLineTabs(
-              options: [for (final tab in _NoticeTab.values) (tab, tab.label)],
-              selected: _tab,
-              onSelect: (tab) => setState(() => _tab = tab),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s4, AppSpace.s20, 0),
+            child: _SideSwitch(isStudent: _isStudent, onSelect: (value) => setState(() => _isStudent = value)),
+          ),
+          if (_isStudent)
+            const Expanded(child: StudentNewsList())
+          else ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+              child: AppLineTabs(
+                options: [for (final tab in _NoticeTab.values) (tab, tab.label)],
+                selected: _tab,
+                onSelect: (tab) => setState(() => _tab = tab),
+              ),
             ),
-          ),
-          Expanded(
-            child: switch (_tab) {
-              _NoticeTab.all => _allNotices(),
-              _NoticeTab.open => const SingleChildScrollView(child: OpenSection(showsAllLink: false)),
-              _NoticeTab.upcoming => const SingleChildScrollView(child: UpcomingSection()),
-            },
-          ),
+            Expanded(
+              child: switch (_tab) {
+                _NoticeTab.all => _allNotices(),
+                _NoticeTab.open => const SingleChildScrollView(child: OpenSection(showsAllLink: false)),
+                _NoticeTab.upcoming => const SingleChildScrollView(child: UpcomingSection()),
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -118,6 +142,56 @@ class _NoticeListPageState extends ConsumerState<NoticeListPage> {
           },
         ),
       ],
+    );
+  }
+}
+
+/// 학교 공지와 학생 소식 가운데 하나를 고른다. 서로 다른 곳에서 온 글이라 아래의 탭보다 크게 나눈다.
+class _SideSwitch extends StatelessWidget {
+  const _SideSwitch({required this.isStudent, required this.onSelect});
+
+  final bool isStudent;
+  final ValueChanged<bool> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors, style = Theme.of(context).textTheme.labelLarge;
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s4),
+      decoration: BoxDecoration(color: colors.bgNeutralWeak, borderRadius: BorderRadius.circular(AppRadius.r3)),
+      child: Row(
+        children: [
+          for (final (value, label) in const [(false, '학교 공지'), (true, '학생 소식')])
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: value == isStudent,
+                child: Material(
+                  color: value == isStudent ? colors.bgDefault : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.r2),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: value == isStudent
+                        ? null
+                        : () {
+                            AppHaptics.select();
+                            onSelect(value);
+                          },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Center(
+                        child: Text(
+                          label,
+                          style: style?.copyWith(color: value == isStudent ? colors.fgNeutral : colors.fgMuted),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

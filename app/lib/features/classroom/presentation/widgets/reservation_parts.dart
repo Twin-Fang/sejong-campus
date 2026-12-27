@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/classroom.dart';
 import '../classroom_labels.dart';
 
@@ -65,12 +67,64 @@ class VisitGuide extends StatelessWidget {
         Text(keepWords('강의실을 쓰기 전까지 수업과에 들러 주세요'), style: textTheme.titleLarge),
         const GuideStep(1, '학생회관 2층 수업과로 가요'),
         const GuideStep(2, '사용허가서를 작성해요', detail: '적을 내용을 미리 채워 뒀어요. 보고 옮겨 적으면 돼요.'),
+        const GuideStep(3, '사용하는 날 작성한 사용허가서를 꼭 가져가요'),
         AppButton(
           label: '사용허가서에 적을 내용 보기',
           neutral: true,
           onPressed: () => context.push('/classrooms/reservations/$number'),
         ),
       ],
+    );
+  }
+}
+
+/// 오늘 쓸 강의실이 있으면 사용허가서를 챙기라고 알린다. 켜 둔 채 자정을 넘겨도 다시 볼 때 바뀐다.
+class PermitToday extends StatefulWidget {
+  const PermitToday(this.reservations, {super.key});
+
+  final List<Reservation> reservations;
+
+  @override
+  State<PermitToday> createState() => _PermitTodayState();
+}
+
+class _PermitTodayState extends State<PermitToday> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = seoulNow();
+    if (!widget.reservations.any((r) => DateUtils.isSameDay(r.slot.date, now) && !r.isOver(now))) {
+      return const SizedBox.shrink();
+    }
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s16),
+      decoration: BoxDecoration(color: colors.bgBrandWeak, borderRadius: BorderRadius.circular(AppRadius.r4)),
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpace.s4,
+          children: [
+            Text(keepWords('오늘은 사용허가서를 꼭 가져가 주세요'), style: textTheme.titleLarge?.copyWith(color: colors.fgBrand)),
+            Text(keepWords('수업과에서 작성한 종이예요. 아직 작성하지 않았다면 학생회관 2층 수업과에 먼저 들러 주세요.'), style: textTheme.bodyMedium),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -25,20 +25,26 @@ class SummaryRows extends StatelessWidget {
     required this.academic,
     required this.competency,
     required this.credit,
+    required this.claimable,
     required this.onOpen,
     required this.onSaves,
     required this.onKnowledge,
     required this.onCredit,
+    required this.onFriends,
   });
 
   final AsyncValue<List<Notice>> saves;
   final AsyncValue<Academic?> academic;
   final AsyncValue<Competency?> competency;
   final AsyncValue<Credit?> credit;
+
+  /// 미션을 끝내 지금 받을 수 있는 크레딧.
+  final int claimable;
   final ValueChanged<MeView> onOpen;
   final VoidCallback onSaves;
   final VoidCallback onKnowledge;
   final VoidCallback onCredit;
+  final VoidCallback onFriends;
 
   @override
   Widget build(BuildContext context) {
@@ -48,36 +54,43 @@ class SummaryRows extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Line(
+        SummaryLine(
           label: '저장한 공지',
           value: saved == null ? (_isFailed(saves) ? _failed : null) : '${saved.length}건',
           onTap: onSaves,
         ),
         const Divider(),
-        _Line(label: '내 브레인', value: '이어진 공지 보기', onTap: onKnowledge),
+        SummaryLine(label: '내 브레인', value: '이어진 공지 보기', onTap: onKnowledge),
         const Divider(),
         if (result != null)
-          _Line(label: '성적과 졸업 요건', value: gradesAnswer(result), onTap: () => onOpen(MeView.grades))
+          SummaryLine(label: '성적과 졸업 요건', value: gradesAnswer(result), onTap: () => onOpen(MeView.grades))
         else
-          _Line(
+          SummaryLine(
             label: '성적과 시간표',
             value: record != null ? (record.consented ? '성적 받기' : '동의하고 받기') : (_isFailed(academic) ? _failed : null),
             highlight: record != null,
             onTap: () => onOpen(MeView.grades),
           ),
         const Divider(),
-        _Line(label: MeView.finance.title, value: '받은 장학금과 낸 돈 보기', onTap: () => onOpen(MeView.finance)),
+        SummaryLine(label: MeView.finance.title, value: '받은 장학금과 낸 돈 보기', onTap: () => onOpen(MeView.finance)),
         const Divider(),
         _competencyRow(),
         const Divider(),
-        _Line(label: MeView.community.title, value: '내가 쓴 글과 댓글', onTap: () => onOpen(MeView.community)),
+        SummaryLine(label: '친구', value: '친구와 받은 요청 보기', onTap: onFriends),
+        const Divider(),
+        SummaryLine(label: MeView.community.title, value: '내가 쓴 글과 댓글', onTap: () => onOpen(MeView.community)),
         const Divider(),
         // 크레딧을 받지 못했으면 줄을 빼 둔다
         if (currentOf(credit) case final credit?) ...[
-          _Line(label: '크레딧', value: '${commaText(credit.balance)}크레딧이 있어요', onTap: onCredit),
+          SummaryLine(
+            label: '크레딧과 미션',
+            value: claimable > 0 ? '받을 수 있는 ${commaText(claimable)} 크레딧이 있어요' : '${commaText(credit.balance)}크레딧이 있어요',
+            highlight: claimable > 0,
+            onTap: onCredit,
+          ),
           const Divider(),
         ],
-        _Line(label: MeView.account.title, value: '하고 싶은 일, 크레딧', onTap: () => onOpen(MeView.account)),
+        SummaryLine(label: MeView.account.title, value: '관심 분야, 하고 싶은 일', onTap: () => onOpen(MeView.account)),
       ],
     );
   }
@@ -91,9 +104,9 @@ class SummaryRows extends StatelessWidget {
     if (result != null) {
       final ranking = result.ranking;
       final value = ranking == null ? '${commaText(result.total)}점을 모았어요' : '회원 가운데 상위 ${ranking.topPercent}%예요';
-      return _Line(label: '역량 점수', value: value, onTap: open);
+      return SummaryLine(label: '역량 점수', value: value, onTap: open);
     }
-    return _Line(
+    return SummaryLine(
       label: '역량 점수',
       value: found != null ? (found.consented ? '아직 받지 못했어요' : '동의하고 받기') : (_isFailed(competency) ? _failed : null),
       highlight: found?.consented == false,
@@ -103,8 +116,8 @@ class SummaryRows extends StatelessWidget {
 }
 
 /// [value]가 null이면 받는 중이다. [highlight]는 지금 할 일이 있는 줄이다.
-class _Line extends StatelessWidget {
-  const _Line({required this.label, required this.value, required this.onTap, this.highlight = false});
+class SummaryLine extends StatelessWidget {
+  const SummaryLine({super.key, required this.label, required this.value, required this.onTap, this.highlight = false});
 
   final String label;
   final String? value;

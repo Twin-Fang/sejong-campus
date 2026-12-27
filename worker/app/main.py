@@ -37,6 +37,19 @@ class QuestionEmbeddingResponse(BaseModel):
     embedding: list[float]
 
 
+class Document(BaseModel):
+    title: str
+    content: str
+
+
+class DocumentsRequest(BaseModel):
+    documents: list[Document] = Field(min_length=1, max_length=50)
+
+
+class DocumentEmbeddingsResponse(BaseModel):
+    embeddings: list[list[float]]
+
+
 class MaskedQuestionResponse(BaseModel):
     question: str
 
@@ -60,6 +73,10 @@ class TimetableWishRequest(BaseModel):
 class EvaluationDraftRequest(BaseModel):
     review: str = Field(min_length=1)
     questions: list[ai.EvaluationQuestion]
+
+
+class CourseAliasRequest(BaseModel):
+    courseNames: list[str] = Field(min_length=1, max_length=50)
 
 
 class ChatRequest(BaseModel):
@@ -88,6 +105,12 @@ def create_question_embedding(request: QuestionRequest) -> QuestionEmbeddingResp
     return QuestionEmbeddingResponse(embedding=ai.embed_question(request.question))
 
 
+@app.post("/embeddings/documents", dependencies=[Depends(require_api_key)])
+def create_document_embeddings(request: DocumentsRequest) -> DocumentEmbeddingsResponse:
+    documents = [(document.title, document.content) for document in request.documents]
+    return DocumentEmbeddingsResponse(embeddings=ai.embed_documents(documents))
+
+
 @app.post("/questions/condition", dependencies=[Depends(require_api_key)])
 def read_question_condition(request: QuestionRequest) -> ai.NoticeCondition:
     return ai.read_condition(request.question)
@@ -111,6 +134,11 @@ def read_timetable_wish(request: TimetableWishRequest) -> ai.TimetableWish:
 @app.post("/evaluation-drafts", dependencies=[Depends(require_api_key)])
 def draft_evaluation(request: EvaluationDraftRequest) -> ai.EvaluationDraft:
     return ai.draft_evaluation(dlp.mask(request.review), request.questions)
+
+
+@app.post("/course-aliases", dependencies=[Depends(require_api_key)])
+def create_course_aliases(request: CourseAliasRequest) -> ai.CourseAliasList:
+    return ai.create_course_aliases(request.courseNames)
 
 
 @app.post("/chat", dependencies=[Depends(require_api_key)])

@@ -5,8 +5,11 @@ import '../entities/chat.dart';
 
 /// 채팅. 방은 장터나 동아리 같은 서비스가 만들고, 여기서는 만들어진 방을 다룬다. 실패하면 AppException을 던진다.
 abstract interface class ChatRepository {
-  /// 그 서비스의 방. 마지막 메시지가 최근인 방부터.
-  Future<List<ChatRoom>> getRooms(ChatDomain domain);
+  /// 그 서비스의 방. [domain]이 null이면 모든 방이다. 마지막 메시지가 최근인 방부터.
+  Future<List<ChatRoom>> getRooms(ChatDomain? domain);
+
+  /// 알림을 끈 방을 뺀, 읽지 않은 메시지가 있는지.
+  Future<bool> hasUnread();
 
   Future<ChatRoomDetail> getRoom(String roomId);
 
@@ -17,9 +20,17 @@ abstract interface class ChatRepository {
   Future<ChatMessage> send(String roomId, OutgoingMessage message);
 
   /// 먼저 올리고 보낼 때 id로 붙인다.
-  Future<String> uploadPhoto(PickedPhoto photo);
+  Future<String> uploadPhoto(PickedFile photo);
 
-  Future<Uint8List> getPhoto(ChatMessage message, String photoId);
+  Future<String> uploadDocument(PickedFile document);
+
+  /// 메시지의 사진이나 문서.
+  Future<Uint8List> getFile(ChatMessage message, String fileId);
+
+  /// 방의 공지로 고정한다. 앞의 공지는 내려간다.
+  Future<void> pin(ChatMessage message);
+
+  Future<void> unpin(String roomId);
 
   Future<void> read(String roomId, int seq);
 

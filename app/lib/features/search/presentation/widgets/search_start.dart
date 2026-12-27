@@ -14,7 +14,7 @@ import '../../../intro/presentation/widgets/previews.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../providers/search_thread_provider.dart';
 
-const _examples = ['오늘 마감하는 공지', '내가 받을 수 있는 장학금'];
+const _examples = ['오늘 마감하는 공지', '내가 받을 수 있는 장학금', '시간표는 어디에서 짜?', '안 쓰는 책을 팔고 싶어'];
 const _clockPath = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 7.5V12l3 2';
 
 /// 검색을 열었을 때의 첫 모습: 아직 묻지 않은 물어볼 만한 것과 지난 질문. 로그인 전에는 지난 질문 자리에 예시를 보인다.

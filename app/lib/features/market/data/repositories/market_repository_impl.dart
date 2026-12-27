@@ -1,3 +1,4 @@
+import '../../../community/data/models/community_models.dart';
 import '../../../community/domain/entities/post.dart';
 import '../../../notice/data/repositories/guard_request.dart';
 import '../../domain/entities/market_item.dart';
@@ -29,6 +30,24 @@ class MarketRepositoryImpl implements MarketRepository {
         'page': page,
         'size': size,
       }),
+    ),
+  );
+
+  @override
+  Future<List<MarketItem>> getSimilarItems({
+    required MarketType? type,
+    required ItemCategory? category,
+    required String query,
+  }) => guardRequest(
+    () async => listFromJson(
+      await _remote.getSimilar({
+        'type': [
+          for (final each in type == null ? MarketType.values : [type]) each.code,
+        ].join(','),
+        'category': ?category?.code,
+        'query': query,
+      }),
+      marketItemFromJson,
     ),
   );
 

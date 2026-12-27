@@ -31,7 +31,7 @@ class _NotificationsState extends ConsumerState<CommunityNotifications> {
     if (mounted) await _refresh();
   });
 
-  // 하단 메뉴의 점도 함께 바뀐다
+  // 커뮤니티 머리줄의 점도 함께 바뀐다
   Future<void> _refresh() async {
     ref.invalidate(communityHeadProvider);
     await ref.read(notificationsProvider.notifier).refresh();
@@ -60,13 +60,7 @@ class _NotificationsState extends ConsumerState<CommunityNotifications> {
     return Appear(
       child: ListView(
         key: const PageStorageKey('notifications'),
-        padding: EdgeInsets.fromLTRB(
-          AppSpace.s20,
-          0,
-          AppSpace.s20,
-          // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
-          AppSpace.s24 + MediaQuery.paddingOf(context).bottom,
-        ),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
         children: [
           if (items.any((item) => !item.read))
             Align(

@@ -7,21 +7,27 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
+import '../../../emoticon/presentation/providers/recent_emoticons.dart';
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
 import '../providers/chat_room_provider.dart';
 import '../providers/chat_rooms_provider.dart';
+import '../widgets/chat_face.dart';
 import '../widgets/message_composer.dart';
 import '../widgets/message_log.dart';
+import '../widgets/message_menu.dart';
+import '../widgets/pinned_notice.dart';
 import '../widgets/room_menu.dart';
 
 const _viewingInterval = Duration(seconds: 20);
@@ -34,8 +40,14 @@ typedef ChatService = ({
   /// 대화 위에 붙는 글 요약. 없으면 머리줄에 방의 이름표를 함께 적는다.
   Widget Function(ChatRoom room)? top,
 
-  /// 나가면 어떻게 되는지 묻는 창에 적는 글.
-  String Function(WidgetRef ref, ChatRoom room) leaveMessage,
+  /// 사람을 부르는 화면의 주소. 부를 수 없는 방이면 null이다.
+  String? Function(ChatRoom room) invitePath,
+
+  /// 약속을 만드는 화면의 주소. 만들 수 없는 방이면 null이다.
+  String? Function(ChatRoom room)? meetPath,
+
+  /// 나가면 어떻게 되는지 묻는 창에 적는 글. 스스로 나갈 수 없는 방이면 null이다.
+  String? Function(WidgetRef ref, ChatRoom room) leaveMessage,
 
   /// 나간 뒤에 그 서비스가 할 일.
   void Function(WidgetRef ref, ChatRoom room)? onLeft,
@@ -54,7 +66,25 @@ class ChatRoomPage extends ConsumerWidget {
     final room = detail?.room;
     final service = room == null ? null : serviceOf(room.kind);
     final peer = room?.peer == null ? null : splitName(room!.peer!);
+    final profile = detail == null ? null : _profilePath(detail);
     return BackScaffold(
+      face: peer == null
+          ? null
+          : Semantics(
+              container: true, // 머리줄의 이름과 따로 누른다
+              button: profile != null,
+              label: profile == null ? null : '${peer.name} 프로필 보기',
+              excludeSemantics: true,
+              onTap: profile == null ? null : () => context.push(profile),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: profile == null ? null : () => context.push(profile),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, AppSpace.s4, AppSpace.s10, AppSpace.s4),
+                  child: SenderFace(name: room!.peer!, avatar: room.peerAvatar, size: AppSize.avatarHeader),
+                ),
+              ),
+            ),
       title: peer?.name ?? room?.title ?? '채팅',
       subtitle: room == null
           ? null
@@ -66,9 +96,11 @@ class ChatRoomPage extends ConsumerWidget {
         if (detail != null)
           RoomMenu(
             detail: detail,
-            leaveMessage: () => service!.leaveMessage(ref, detail.room),
+            invitePath: service!.invitePath(detail.room),
+            meetPath: service.meetPath?.call(detail.room),
+            leaveMessage: () => service.leaveMessage(ref, detail.room),
             onLeft: () {
-              service!.onLeft?.call(ref, detail.room);
+              service.onLeft?.call(ref, detail.room);
               context.canPop() ? context.pop() : context.go(service.home);
             },
           ),
@@ -79,6 +111,16 @@ class ChatRoomPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 1:1 방의 상대.
+ChatParticipant? _otherOf(ChatRoomDetail detail) =>
+    detail.room.isGroup ? null : detail.participants.where((one) => one.id != detail.room.myParticipantId).firstOrNull;
+
+/// 상대의 프로필 주소. 이름을 가린 방이거나 내가 차단했으면 null이다.
+String? _profilePath(ChatRoomDetail detail) {
+  final id = detail.room.peerMemberId;
+  return id == null || (_otherOf(detail)?.blocked ?? false) ? null : '/members/$id';
 }
 
 class _Room extends ConsumerStatefulWidget {
@@ -103,6 +145,9 @@ class _RoomState extends ConsumerState<_Room> {
   Timer? _viewing;
   Future<void> _telling = Future.value();
   int _readSeq = 0;
+
+  /// 답장할 메시지. 고를 때마다 새것이라 적는 칸이 다시 열린다.
+  ChatReply? _reply;
 
   bool get _isLooking => _isForeground && _isOnTop;
 
@@ -137,6 +182,12 @@ class _RoomState extends ConsumerState<_Room> {
     _viewing?.cancel();
     _viewing = Timer.periodic(_viewingInterval, (_) => _tell(viewing: true));
     ref.read(chatRoomProvider(widget.id).notifier).catchUp();
+    // 보고 있다고 알리기 전의 읽음은 오지 않으므로, 알린 뒤에 다시 받아 맞춘다
+    _telling.then((_) {
+      if (mounted && ref.read(chatRoomProvider(widget.id)).detail != null) {
+        ref.read(chatRoomProvider(widget.id).notifier).reloadDetail().ignore();
+      }
+    });
     _read();
   }
 
@@ -198,31 +249,56 @@ class _RoomState extends ConsumerState<_Room> {
     }
     final notifier = ref.read(provider.notifier);
     final closed = _closedText(detail);
+    final profile = _profilePath(detail);
+    // 답장을 적는 동안 숨기거나 차단한 메시지면 답장을 그만둔다
+    final reply = state.messages.any((it) => it.id == _reply?.id && !it.isNote) ? _reply : null;
+    void pick(ChatMessage message) => setState(() => _reply = ChatReply.of(message));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ?widget.serviceOf(detail.room.kind).top?.call(detail.room),
+        if (detail.pin case final pin?)
+          PinnedNotice(pin: pin, onUnpin: detail.room.closed ? null : () => attempt(context, notifier.unpin)),
         Expanded(
           child: MessageLog(
             messages: state.messages,
             outgoing: state.outgoing,
-            myId: detail.room.myParticipantId,
-            isGroup: detail.room.isGroup,
+            room: detail.room,
+            participants: detail.participants,
             badges: {for (final one in detail.participants) one.id: ?one.badge},
             onOlder: state.hasOlder ? () => attempt(context, notifier.loadOlder) : null,
             onResend: notifier.resend,
             onDiscard: notifier.discard,
+            onHold: (message) =>
+                showMessageMenu(context, ref, detail, message, onReply: closed == null ? () => pick(message) : null),
+            onReply: closed == null ? pick : null,
+            onProfile: profile == null ? null : () => context.push(profile),
+            onLoadUntil: (seq) => attempt(context, () => notifier.loadUntil(seq)),
           ),
         ),
-        if (closed == null) MessageComposer(onSend: notifier.send) else _Closed(closed),
+        if (closed == null)
+          MessageComposer(
+            room: detail.room,
+            reply: reply,
+            onCancelReply: () => setState(() => _reply = null),
+            onSend: (content, {photos = const [], documents = const [], emoticon}) {
+              notifier.send(content, photos: photos, documents: documents, reply: reply, emoticon: emoticon);
+              final memberId = ref.read(meProvider).value?.id;
+              if (emoticon != null && memberId != null) unawaited(addRecentEmoticon(memberId, emoticon.id));
+              setState(() => _reply = null);
+            },
+          )
+        else
+          _Closed(closed),
       ],
     );
   }
 
-  /// 1:1에서 더 보낼 수 없는 까닭.
+  /// 더 보낼 수 없는 까닭.
   String? _closedText(ChatRoomDetail detail) {
+    if (detail.room.closed) return '세종캠퍼스에서 닫은 채팅방이에요. 지난 대화는 볼 수 있어요.';
     if (detail.room.isGroup) return null;
-    final other = detail.participants.where((one) => one.id != detail.room.myParticipantId).firstOrNull;
+    final other = _otherOf(detail);
     if (other == null) return '상대가 채팅방에서 나갔어요. 지난 대화는 볼 수 있어요.';
     return other.blocked ? '내가 차단한 학생이에요. 내 정보에서 차단을 풀면 다시 대화할 수 있어요.' : null;
   }

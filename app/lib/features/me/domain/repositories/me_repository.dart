@@ -18,7 +18,7 @@ abstract interface class MeRepository {
 
   Future<Academic> getAcademic();
 
-  /// 포털 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. 비밀번호는 저장하지 않는다.
+  /// 포털 비밀번호를 확인하고 성적과 시간표를 지금 받는다. 처음이면 동의도 남긴다. 비밀번호는 서버가 암호화해 저장한다.
   Future<Academic> receiveAcademic(String password);
 
   /// 서버가 받아 둔 성적과 시간표도 지운다.

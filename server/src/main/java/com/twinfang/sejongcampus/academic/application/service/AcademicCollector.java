@@ -12,7 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
-// 비밀번호는 로그인 요청에만 있어 그때 뒤에서 받는다. 비밀번호는 이 호출에만 쓰고 저장하지 않는다
+// 로그인할 때 받은 비밀번호로 뒤에서 받는다
 @Slf4j
 @Component
 @RequiredArgsConstructor

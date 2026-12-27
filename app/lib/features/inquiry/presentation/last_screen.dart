@@ -24,7 +24,7 @@ String? _nameOf(String path) {
   if (path == '/') return '홈';
   final names = {
     for (final feature in AppFeature.values)
-      if (feature.kind != FeatureKind.tab) feature.path: feature.label,
+      if (feature.kind != FeatureKind.tab && feature != AppFeature.settings) feature.path: feature.label,
     ..._others,
   };
   // 안의 화면은 가장 자세한 주소의 이름으로 본다

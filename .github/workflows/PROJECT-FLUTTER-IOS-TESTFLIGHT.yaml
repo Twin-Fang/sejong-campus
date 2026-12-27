@@ -140,7 +140,7 @@ env:
   ENV_FILE_PATH: ".env"
 
   # main 배포 빌드를 올릴 TestFlight 외부 테스트 그룹. 비우면 내부에만 올린다
-  TESTFLIGHT_EXTERNAL_GROUPS: "sejong-hackathon"
+  TESTFLIGHT_EXTERNAL_GROUPS: ""
 
   # ============================================
   # 📝 Deploy mode — how far into the App Store a main deploy goes

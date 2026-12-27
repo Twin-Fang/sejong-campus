@@ -8,7 +8,7 @@ import '../../notifications_providers.dart';
 import '../providers/notifications_provider.dart';
 
 // 웹(web/components/Icon.tsx)의 bell과 같은 모양이다
-const _bellPath = 'M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5ZM10.5 20.5h3';
+const bellPath = 'M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5ZM10.5 20.5h3';
 
 /// 머리줄의 알림 버튼. 로그인하지 않았으면 보이지 않는다. 읽지 않은 알림이 있으면 점을 붙인다.
 class NotificationButton extends ConsumerStatefulWidget {
@@ -44,7 +44,7 @@ class _NotificationButtonState extends ConsumerState<NotificationButton> {
         isLabelVisible: unread > 0,
         smallSize: 8,
         backgroundColor: context.colors.fgBrand,
-        child: const LineIcon(_bellPath),
+        child: const LineIcon(bellPath),
       ),
     );
   }

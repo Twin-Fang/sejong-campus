@@ -7,7 +7,7 @@ import { SourceList, sourceRowId } from "./SourceList";
 import s from "@/app/(app)/search/search.module.css";
 
 const LIST_ONLY_SAY = {
-  DAILY_LIMIT: "질문할 크레딧이 모자라요. 내일 들어오면 크레딧을 받을 수 있어요. 지금은 관련 공지를 보여 드려요.",
+  DAILY_LIMIT: "질문할 크레딧이 모자라요. 미션을 하면 크레딧을 더 받을 수 있어요. 지금은 관련 공지를 보여 드려요.",
   BUDGET: "오늘은 질문이 많아 답을 쉬고 있어요. 크레딧은 쓰지 않았어요. 지금은 관련 공지를 보여 드려요.",
 };
 

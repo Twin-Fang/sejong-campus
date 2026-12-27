@@ -1,0 +1,34 @@
+/* 우리 배너. 시안 #1017의 값이다. 걸린 배너가 없으면 자리도 없다 */
+.home { padding: 20px clamp(20px, 5vw, 72px) 0; background: var(--seed-color-bg-layer-default); }
+.promotions { padding: 16px 0 4px; }
+.slot { position: relative; }
+.track { display: flex; overflow-x: auto; margin: 0; padding: 0; border-radius: var(--seed-radius-r4); list-style: none; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
+.track::-webkit-scrollbar { display: none; }
+.track > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.banner { --art: #fbe1e6; display: flex; align-items: center; gap: 12px; height: 116px; padding-left: 20px; border-radius: var(--seed-radius-r4); overflow: hidden; background: var(--art); color: var(--seed-color-palette-static-black); text-decoration: none; isolation: isolate; }
+.banner[data-art="YELLOW"] { --art: #fdefb9; }
+.banner[data-art="BLUE"] { --art: #e2edfc; }
+.banner[data-art="PURPLE"] { --art: #efeafe; }
+.banner[data-photo] { --art: var(--seed-color-bg-neutral-weak); }
+.banner:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -4px; }
+.text { flex: 1; min-width: 0; }
+.text small { display: block; font-size: var(--font-14); line-height: 20px; font-weight: 600; opacity: .72; }
+.text strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 19px; line-height: 26px; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
+.art { flex: none; display: flex; align-items: center; padding-right: 20px; }
+.art img { width: 64px; height: 64px; mix-blend-mode: multiply; transform: rotate(-7deg); }
+.art img:nth-child(even) { margin-left: -6px; transform: rotate(9deg); }
+.art img:nth-child(3) { margin-left: -6px; }
+.slot[data-many] .art { padding-right: 60px; }
+.photo { flex: none; width: 40%; max-width: 360px; height: 100%; object-fit: cover; }
+.next { position: absolute; right: 0; bottom: 0; min-width: 44px; min-height: 44px; padding: 10px; border: 0; background: none; cursor: pointer; }
+.next span { display: block; padding: 2px 10px; border-radius: var(--seed-radius-full); background: rgb(0 0 0 / .55); color: var(--seed-color-palette-static-white); font-size: var(--font-13); line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.next:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -4px; border-radius: var(--seed-radius-r3); }
+@media (max-width: 760px) {
+  .home { padding: 12px 20px 0; }
+  .banner { height: 112px; }
+  .art { padding-right: 12px; }
+  .art img { width: 58px; height: 58px; }
+  .art:has(img:nth-child(3)) img { width: 46px; height: 46px; }
+  .slot[data-many] .art { padding-right: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .track { scroll-behavior: auto; } }

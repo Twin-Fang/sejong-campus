@@ -26,6 +26,9 @@ class TimetableRepositoryImpl implements TimetableRepository {
       );
 
   @override
+  Future<Timetables> importTaken() => guardRequest(() async => timetablesFromJson(await _remote.importTaken()));
+
+  @override
   Future<void> setMain(String id) => guardRequest(() => _remote.setMain(id));
 
   @override
@@ -36,12 +39,13 @@ class TimetableRepositoryImpl implements TimetableRepository {
       guardRequest(() async => wizardStartFromJson(await _remote.startWizard(term.year, term.code)));
 
   @override
-  Future<WizardWish> readWish(Term term, String text, WizardCondition condition) => guardRequest(
+  Future<WizardWish> readWish(Term term, String text, WizardCondition condition, int price) => guardRequest(
     () async => wizardWishFromJson(
       await _remote.readWish({
         'year': term.year,
         'termCode': term.code,
         'text': text,
+        'price': price,
         'condition': wizardConditionToJson(condition),
       }),
     ),

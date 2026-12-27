@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.community.application.dto.request.PostUpdateReq
 import com.twinfang.sejongcampus.community.application.service.CommunityPostService;
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
+import com.twinfang.sejongcampus.coursealias.application.service.SearchQueryService;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
@@ -21,6 +22,7 @@ import com.twinfang.sejongcampus.market.core.SaleStatus;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository.Applicant;
 import com.twinfang.sejongcampus.market.infrastructure.repository.MarketItemRepository.Detail;
+import com.twinfang.sejongcampus.search.application.service.SimilarSearch;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -30,8 +32,10 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 // 판매 글은 커뮤니티 글이라 쓰기 제한과 내 글인지는 커뮤니티가 확인한다
@@ -49,15 +53,23 @@ public class MarketService {
   private final FileService fileService;
   private final MarketChat marketChat;
   private final MarketNotifier marketNotifier;
+  private final SearchQueryService searchQueryService;
+  private final SimilarSearch similarSearch;
 
   // 먼저 설치한 앱은 종류를 보내지 않는다. 그 앱에는 책만 보낸다
   @Transactional(readOnly = true)
   public Page<MarketItemSummaryResponse> getItems(List<MarketType> types, ItemCategory category, String query, boolean onSaleOnly,
       UUID memberId, int page, int size) {
     boolean booksOnly = types == null || types.isEmpty();
-    String keyword = query == null || query.isBlank() ? null : query.strip();
     return withImages(marketItemRepository.findItems(booksOnly ? List.of(MarketType.USED_GOODS) : types,
-        booksOnly ? ItemCategory.BOOK : category, keyword, onSaleOnly, memberId, PageRequest.of(page, size)));
+        booksOnly ? ItemCategory.BOOK : category, searchQueryService.parse(query), onSaleOnly, memberId, PageRequest.of(page, size)));
+  }
+
+  // AI 서버를 기다리는 동안 DB 연결을 잡고 있지 않게 트랜잭션 없이 읽는다
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  public List<MarketItemSummaryResponse> getSimilar(List<MarketType> types, ItemCategory category, String query, boolean onSaleOnly, UUID memberId) {
+    return withImages(new PageImpl<>(similarSearch.find(query, embedding ->
+        marketItemRepository.findSimilar(types, category, searchQueryService.parse(query), onSaleOnly, embedding, memberId)))).getContent();
   }
 
   @Transactional(readOnly = true)
@@ -81,11 +93,14 @@ public class MarketService {
     Detail detail = findItem(id, memberId);
     List<FileResponse> images = fileService.findByTargets(FilePurpose.MARKET_IMAGE, List.of(id)).getOrDefault(id, List.of());
     return new MarketItemResponse(detail.item(), detail.content(), detail.mine(), images,
-        detail.mine() || detail.item().type() == MarketType.MEAL ? marketItemRepository.findParticipants(id) : List.of(), detail.authorAvatar());
+        detail.mine() ? marketItemRepository.findParticipants(id) : List.of(), detail.authorAvatar());
   }
 
   // 만나서 거래하므로 누구인지 전혀 알 수 없는 익명으로는 올리지 못한다
   public UUID create(UUID memberId, MarketItemRequest request) {
+    if (request.type() == MarketType.MEAL) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST, "같이 먹기는 커뮤니티의 '같이 하기'로 옮겼어요. 앱을 업데이트하면 올릴 수 있어요.");
+    }
     if (request.authorDisplay() == null || request.authorDisplay() == AuthorDisplay.ANONYMOUS) {
       throw new CustomException(ErrorCode.INVALID_REQUEST);
     }
