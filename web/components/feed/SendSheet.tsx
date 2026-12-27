@@ -68,7 +68,7 @@ export function SendSheet({ target, path, friendsOnly, onClose }: { target: Comm
       <div className={s.sendBox} data-tall={tall ? "" : undefined}>
         <div className={s.grip} aria-hidden="true" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); dragged.current = e.clientY; }} onPointerUp={(e) => { const moved = e.clientY - dragged.current; if (moved < -DRAG_PX) setTall(true); else if (moved > DRAG_PX) { if (tall) setTall(false); else onClose(); } }} />
         <h2>보내기</h2>
-        <button type="button" className={s.sendClose} aria-label="닫기" onClick={onClose}><Glyph name="close" size={16} /></button>
+        <button type="button" className={s.sendClose} aria-label="닫기" onClick={onClose}><Glyph name="close" /></button>
         <label className={s.sendFind}><Icon name="search" size={16} /><input type="search" aria-label="받을 사람 찾기" placeholder="이름으로 찾기" value={query} onFocus={() => setTall(true)} onChange={(e) => setQuery(e.target.value)} /></label>
         {friendsOnly ? <p className={s.sendNote}>친구에게만 보이는 {what}. 볼 수 없는 사람에게는 내용이 보이지 않아요.</p> : null}
         <div className={s.places}>
@@ -78,7 +78,7 @@ export function SendSheet({ target, path, friendsOnly, onClose }: { target: Comm
             : !shown.length ? <p>이름을 다시 확인해 주세요.</p>
             : <ul>{shown.map(({ id, name, group, avatars }) => (
               <li key={id}><button type="button" aria-pressed={picked.includes(id)} disabled={busy || sent.includes(id)} onClick={() => toggle(id)}>
-                <span className={s.placeFace} data-pair={avatars.length > 1 ? "" : undefined}>{(avatars.length ? avatars.slice(0, 2) : [null]).map((it, i) => <span key={i} className={s.face}><Face code={it} size={avatars.length > 1 ? 34 : 50} icon={group ? "people" : "person"} /></span>)}{picked.includes(id) ? <i><Glyph name="check" size={12} /></i> : null}</span>
+                <span className={s.placeFace} data-pair={avatars.length > 1 ? "" : undefined}>{(avatars.length ? avatars.slice(0, 2) : [null]).map((it, i) => <span key={i} className={s.face}><Face code={it} size={avatars.length > 1 ? 38 : 50} icon={group ? "people" : "person"} /></span>)}{picked.includes(id) ? <i><Glyph name="check" size={12} /></i> : null}</span>
                 <span className={s.placeName}>{name}</span>{sent.includes(id) ? <small>보냈어요</small> : null}
               </button></li>
             ))}</ul>}
