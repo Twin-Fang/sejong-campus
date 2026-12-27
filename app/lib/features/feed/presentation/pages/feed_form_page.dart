@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -396,21 +397,24 @@ class _EditFormState extends ConsumerState<_EditForm> with KeepsDraft<_EditForm,
       SubmitButton(busy: _busy, onPressed: _busy ? null : _save),
       const SizedBox(width: AppSpace.s16),
     ],
-    body: _WriteBody(
-      photos: [
-        for (final path in widget.post.photos)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.r3),
-            child: SizedBox.square(
-              dimension: _thumbSize,
-              child: FeedPhoto(path, label: '', small: true),
+    body: LeaveGuard(
+      isChanged: () => _content.text != widget.post.content || _audience != widget.post.audience,
+      child: _WriteBody(
+        photos: [
+          for (final path in widget.post.photos)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.r3),
+              child: SizedBox.square(
+                dimension: _thumbSize,
+                child: FeedPhoto(path, label: '', small: true),
+              ),
             ),
-          ),
-      ],
-      content: _content,
-      isOfficial: widget.post.author.official != null,
-      audience: _audience,
-      onAudience: (audience) => setState(() => _audience = audience),
+        ],
+        content: _content,
+        isOfficial: widget.post.author.official != null,
+        audience: _audience,
+        onAudience: (audience) => setState(() => _audience = audience),
+      ),
     ),
   );
 }

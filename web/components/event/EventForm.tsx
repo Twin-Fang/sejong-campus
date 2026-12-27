@@ -7,7 +7,7 @@ import { Chip } from "@/components/Chip";
 import c from "@/components/community/community.module.css";
 import { DepartmentPicker } from "@/components/DepartmentPicker";
 import { Icon } from "@/components/Icon";
-import { useAskLeave } from "@/components/meet/useAskLeave";
+import { useAskLeave } from "@/components/LeaveGuard";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import type { EventHost, EventInput, EventMethod } from "@/lib/api";

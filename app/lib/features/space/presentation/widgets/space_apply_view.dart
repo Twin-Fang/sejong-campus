@@ -10,6 +10,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/domain/entities/me.dart';
@@ -167,8 +168,15 @@ class _SpaceApplyViewState extends ConsumerState<SpaceApplyView> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (isSchoolDisconnected(_error)) return SchoolConnectView(onConnected: () => setState(() => _error = null));
+  Widget build(BuildContext context) => LeaveGuard(
+    // 신청이 됐는지 모를 때는 다시 적을 것이 없어 묻지 않는다
+    isChanged: () => !isUnconfirmed(_error) && _rows.any((row) => !row.isBlank),
+    child: isSchoolDisconnected(_error)
+        ? SchoolConnectView(onConnected: () => setState(() => _error = null))
+        : _form(context),
+  );
+
+  Widget _form(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final slot = widget.slot;
     final used = {for (final row in _rows) row.studentId.text};

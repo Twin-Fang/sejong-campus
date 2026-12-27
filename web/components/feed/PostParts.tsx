@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { ContentMenu } from "@/components/community/ContentMenu";
 import { Sheet } from "@/components/community/Sheet";
 import { Icon, playHit } from "@/components/Icon";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import { AuthorFace, AuthorName, UploadedBy } from "@/components/official/Author";
 import { putFeedPost, setFeedSave, setLike, type FeedPost } from "@/lib/api";
 import { ago, attempt } from "@/lib/community";
@@ -27,10 +28,13 @@ function EditSheet({ post, onClose }: { post: FeedPost; onClose: () => void }) {
     else setBusy(false);
   }
   return (
-    <Sheet title="글 고치기" onClose={onClose} action={<Button variant="danger" disabled={busy} onClick={save}>저장하기</Button>}>
-      <textarea className={s.edit} aria-label="글" placeholder="어떤 사진인지 적어 보세요" maxLength={2000} rows={3} value={content} onChange={(e) => setContent(e.target.value)} />
-      {post.author.official ? null : <AudiencePicker value={audience} onChange={setAudience} />}
-    </Sheet>
+    <>
+      <LeaveGuard now={[content, audience]} from={[post.content, post.audience]} />
+      <Sheet title="글 고치기" onClose={onClose} action={<Button variant="danger" disabled={busy} onClick={save}>저장하기</Button>}>
+        <textarea className={s.edit} aria-label="글" placeholder="어떤 사진인지 적어 보세요" maxLength={2000} rows={3} value={content} onChange={(e) => setContent(e.target.value)} />
+        {post.author.official ? null : <AudiencePicker value={audience} onChange={setAudience} />}
+      </Sheet>
+    </>
   );
 }
 

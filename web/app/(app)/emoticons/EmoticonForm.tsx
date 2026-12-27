@@ -9,7 +9,7 @@ import s from "@/components/emoticon/emoticon.module.css";
 import { ItemsField, toItems, type DraftItem } from "@/components/emoticon/ItemsField";
 import { Icon } from "@/components/Icon";
 import m from "@/components/market/market.module.css";
-import { useAskLeave } from "@/components/meet/useAskLeave";
+import { useAskLeave } from "@/components/LeaveGuard";
 import { TextField } from "@/components/TextField";
 import { applyEmoticonPack, putEmoticonApplication, uploadEmoticonImage, type MyEmoticonPack } from "@/lib/api";
 import { attempt } from "@/lib/community";

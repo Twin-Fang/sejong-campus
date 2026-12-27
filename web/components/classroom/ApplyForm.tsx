@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import a from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { LeaveGuard, leaveWith } from "@/components/LeaveGuard";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getReservations, reserveClassroom, SCHOOL_LOGIN_REQUIRED, type Classroom, type ClassroomSlot, type Reservation } from "@/lib/api";
@@ -20,13 +21,17 @@ const EMPTY: Contact = { organization: "", professor: "", phone: "" };
 /** 고른 강의실을 신청한다. 단체, 지도교수, 전화번호는 가장 최근 예약에서 가져와 채운다. classNote는 이 시간의 내 수업이다. */
 export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room: Classroom; slot: ClassroomSlot; classNote: string | null; onBack: () => void; onReserved: (r: Reservation) => void }) {
   const [purpose, setPurpose] = useState(""), [read, setRead] = useState(false);
-  const [contact, setContact] = useState<Contact>(EMPTY), [editing, setEditing] = useState<boolean | null>(null); // null은 지난 예약을 읽는 중
+  const [contact, setContact] = useState<Contact>(EMPTY), [filled, setFilled] = useState<Contact>(EMPTY), [editing, setEditing] = useState<boolean | null>(null); // null은 지난 예약을 읽는 중
   const [reason, setReason] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => {
     let stale = false;
     getReservations().then((rows) => rows.reduce<Reservation | null>((last, r) => (!last || r.number > last.number ? r : last), null), () => null).then((last) => {
       if (stale) return;
-      if (last) setContact({ organization: last.organization, professor: last.professor, phone: last.phone });
+      if (last) {
+        const { organization, professor, phone } = last;
+        setContact({ organization, professor, phone });
+        setFilled({ organization, professor, phone });
+      }
       setEditing(!last || !last.organization || !last.professor || !PHONE.test(last.phone));
     });
     return () => { stale = true; };
@@ -52,10 +57,15 @@ export function ApplyForm({ room, slot, classNote, onBack, onReserved }: { room:
     }
   }
 
-  const back = <button type="button" className={s.back} onClick={onBack}><Icon name="arrow" />뒤로</button>;
-  if (reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect head={back} onConnected={() => setReason("")} />;
   // 신청이 됐는지 모를 때와 이미 찬 시간에는 같은 신청을 다시 보내지 않게 한다
   const unconfirmed = ["RESERVATION_UNCONFIRMED", "NO_SERVER"].includes(reason);
+  const back = (
+    <>
+      {unconfirmed ? null : <LeaveGuard now={[purpose, contact]} from={["", filled]} />}
+      <button type="button" className={s.back} onClick={() => leaveWith(onBack)}><Icon name="arrow" />뒤로</button>
+    </>
+  );
+  if (reason === SCHOOL_LOGIN_REQUIRED) return <SchoolConnect head={back} onConnected={() => setReason("")} />;
   return (
     <form className={a.page} noValidate onSubmit={submit}>
       {back}

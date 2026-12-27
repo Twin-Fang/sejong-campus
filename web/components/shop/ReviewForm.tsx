@@ -8,7 +8,7 @@ import { Chip } from "@/components/Chip";
 import c from "@/components/community/community.module.css";
 import { Sheet } from "@/components/community/Sheet";
 import { Icon } from "@/components/Icon";
-import { useAskLeave } from "@/components/meet/useAskLeave";
+import { useAskLeave } from "@/components/LeaveGuard";
 import { TextField } from "@/components/TextField";
 import { ApiError, createShopRequest, createShopReview, getShopPlaces, putShopReview, uploadAttachment, uploadedUrl, type AuthorDisplay, type Me, type ShopArea, type ShopMood, type ShopPlace, type ShopReview } from "@/lib/api";
 import { attempt, DISPLAYS, myLabel, reasonOf } from "@/lib/community";
