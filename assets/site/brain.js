@@ -73,7 +73,7 @@
   section.classList.add('graph');
   document.querySelector('.all').hidden = true;
   // 스크롤 한 칸 단위: 펼친 목록 → 브레인으로 모임 → 전체 → 기능 하나씩 → 끝
-  const HOLD = .8, MORPH = 3.2, units = HOLD + MORPH + tour.length + 2;
+  const HOLD = .8, MORPH = 3.2, FOLD = 1.2, units = HOLD + MORPH + tour.length + 2 + FOLD;
   section.style.height = `calc(${units * 62}svh + 100svh)`;
 
   const ctx = canvas.getContext('2d');
@@ -118,9 +118,9 @@
     });
     const next = screens[step - 1];
     if (next) next.fig.querySelector('video').preload = 'auto';
-    cap.classList.remove('go');
+    cap.classList.remove('cappop');
     void cap.offsetWidth;
-    cap.classList.add('go');
+    cap.classList.add('cappop');
     cap.classList.toggle('mid', !s);
     const say = (a, b, c) => { tag.textContent = a; title.innerHTML = b; about.textContent = c; };
     if (s) say(`${s.web ? '웹' : '앱'} · ${groups[nodes[s.node].group].name}`, s.fig.querySelector('figcaption').textContent, nodes[s.node].about);
@@ -157,7 +157,8 @@
     orbit.classList.toggle('grid', morph < .3);
     orbit.classList.toggle('fly', morph > .16 && morph < .88);
     orbit.style.background = `rgb(${[26, 28, 32].map(v => Math.round(mix(255, v, dusk)))})`;
-    cap.style.opacity = step === 0 ? 1 - unit((morph - .14) / .1) : 1;
+    const fold = inOut(unit((u - (units - FOLD)) / FOLD));
+    cap.style.opacity = (step === 0 ? 1 - unit((morph - .14) / .1) : 1) * (1 - unit(fold * 2));
 
     const narrow = w < 761;
     const base = (narrow ? Math.min(w * .36, h * .21) : Math.min(w * .27, h * .38)) * mix(2.2, 1, inOut(unit((morph - .5) / .5)));
@@ -178,10 +179,11 @@
       n.el.style.zIndex = n === active ? 999 : Math.round((z2 + 2) * 100);
       n.el.classList.toggle('on', n === active);
       n.el.classList.toggle('lit', !!active && n.group === active.group);
+      n.x = mix(n.x, w / 2, fold); n.y = mix(n.y, h / 2, fold);
       if (n.kind === 'core') {
         // 가운데 로고는 마지막에 튀어 오르며 켜진다
         const c = unit((morph - .6) / .14), pop = c ? 1 + 2.7 * (c - 1) ** 3 + 1.7 * (c - 1) ** 2 : 0;
-        n.el.style.transform = `translate(${n.x}px,${n.y}px) translate(-50%,-50%) scale(${pop * p})`;
+        n.el.style.transform = `translate(${n.x}px,${n.y}px) translate(-50%,-50%) scale(${pop * p * (1 - fold)})`;
         n.el.style.opacity = c * (active ? .7 : 1);
         return;
       }
@@ -194,7 +196,7 @@
       const drift = b * (1 - g) * 14;
       n.x = mix(mix(n.gx, w * .5 + bx * w * .55, b), n.x, g) + Math.sin(spin * .9 + i) * drift;
       n.y = mix(mix(n.gy, h * .55 + by * h * .55, b), n.y, g) + Math.cos(spin * .7 + i * 2) * drift;
-      const scale = mix(mix(1 + glow * .3, near, b), size, g);
+      const scale = mix(mix(1 + glow * .3, near, b), size, g) * (1 - fold);
       n.el.style.transform = `translate(${n.x}px,${n.y}px) translate(-50%,-50%) scale(${scale}) perspective(500px) rotateY(${b * 360 * n.turn}deg) rotateZ(${Math.sin(Math.PI * b) * 28 * n.turn}deg)`;
       const final = lit ? depth : depth * .45;
       if (n.kind === 'hub') {
@@ -261,6 +263,8 @@
     });
 
     ctx.globalAlpha = 1;
+    // 접힐 때는 선과 신호도 함께 옅어진다
+    canvas.style.opacity = 1 - fold;
     // 화면은 점에서 자라 나오고, 다음으로 넘어가면 점으로 돌아간다
     screens.forEach(x => {
       x.k += ((x === s ? 1 : 0) - x.k) * ease;
