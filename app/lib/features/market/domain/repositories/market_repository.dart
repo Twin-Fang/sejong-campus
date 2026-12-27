@@ -3,9 +3,9 @@ import '../entities/market_item.dart';
 
 /// 장터. 글의 신고와 차단, 이용 동의는 커뮤니티 것을 쓴다. 실패하면 AppException을 던진다.
 abstract interface class MarketRepository {
-  /// 마감된 글은 빼고 새로 올라온 순서로 받는다.
+  /// 마감된 글은 빼고 새로 올라온 순서로 받는다. [type]이 null이면 모든 종류다.
   Future<MarketItems> getItems({
-    required MarketType type,
+    required MarketType? type,
     required ItemCategory? category,
     required String query,
     required int page,

@@ -9,6 +9,10 @@ import '../models/market_models.dart';
 // 내 거래는 할 일이 있는 글을 위로 모으느라 한 번에 받는다. 서버가 한 번에 주는 가장 큰 수다
 const _mineSize = {'size': 100};
 
+String _typesOf(MarketType? type) => [
+  for (final each in type == null ? MarketType.values : [type]) each.code,
+].join(',');
+
 class MarketRepositoryImpl implements MarketRepository {
   const MarketRepositoryImpl(this._remote);
 
@@ -16,7 +20,7 @@ class MarketRepositoryImpl implements MarketRepository {
 
   @override
   Future<MarketItems> getItems({
-    required MarketType type,
+    required MarketType? type,
     required ItemCategory? category,
     required String query,
     required int page,
@@ -24,7 +28,7 @@ class MarketRepositoryImpl implements MarketRepository {
   }) => guardRequest(
     () async => marketItemsFromJson(
       await _remote.getItems({
-        'type': type.code,
+        'type': _typesOf(type),
         'category': ?category?.code,
         if (query.isNotEmpty) 'query': query,
         'page': page,
@@ -40,13 +44,7 @@ class MarketRepositoryImpl implements MarketRepository {
     required String query,
   }) => guardRequest(
     () async => listFromJson(
-      await _remote.getSimilar({
-        'type': [
-          for (final each in type == null ? MarketType.values : [type]) each.code,
-        ].join(','),
-        'category': ?category?.code,
-        'query': query,
-      }),
+      await _remote.getSimilar({'type': _typesOf(type), 'category': ?category?.code, 'query': query}),
       marketItemFromJson,
     ),
   );

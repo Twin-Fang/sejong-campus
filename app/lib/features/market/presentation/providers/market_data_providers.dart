@@ -7,7 +7,8 @@ import '../../market_providers.dart';
 
 // 학생마다 다른 자료라 모두 autoDispose이고, 로그인이 바뀌면 다시 받는다
 
-typedef MarketFilter = ({MarketType type, ItemCategory? category, String query});
+/// type이 null이면 모든 종류다.
+typedef MarketFilter = ({MarketType? type, ItemCategory? category, String query});
 
 final marketListProvider = AsyncNotifierProvider.autoDispose.family<MarketListNotifier, MarketItems, MarketFilter>(
   MarketListNotifier.new,
@@ -44,10 +45,7 @@ class MarketListNotifier extends AsyncNotifier<MarketItems> {
       .getItems(type: filter.type, category: filter.category, query: filter.query, page: page, size: 20);
 }
 
-/// type이 null이면 모든 종류다.
-typedef SimilarFilter = ({MarketType? type, ItemCategory? category, String query});
-
-final similarMarketItemsProvider = FutureProvider.autoDispose.family<List<MarketItem>, SimilarFilter>((ref, filter) {
+final similarMarketItemsProvider = FutureProvider.autoDispose.family<List<MarketItem>, MarketFilter>((ref, filter) {
   ref.watch(sessionTokenProvider);
   return ref
       .watch(marketRepositoryProvider)
