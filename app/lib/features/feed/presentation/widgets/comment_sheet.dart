@@ -285,6 +285,8 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
                 child: Text(keepWords('${account.name} 이름으로 남겨요'), style: FeedText.s14.strong.tint(FeedTone.go)),
               ),
             Padding(
+              // 답글을 쓰기 시작해 위에 줄이 늘어도 칸이 새로 만들어지지 않아야 자판이 올라온다
+              key: const ValueKey('input'),
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,

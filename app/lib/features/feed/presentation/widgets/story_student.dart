@@ -383,6 +383,8 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
               ),
             ),
           Positioned(
+            // 앞에 막과 이모지가 끼어들어도 답장 칸이 새로 만들어지면 자판이 올라오지 않는다
+            key: const ValueKey('footer'),
             left: 18.5,
             right: 18.5,
             // 자판이 없으면 사진 바로 아래, 있으면 자판 바로 위다
