@@ -2050,8 +2050,15 @@ export type ReportedContent = {
   /** 학생이 지웠을 때만 있다 */
   deletedAt: string | null;
   handledAt: string | null; handledBy: string | null; files: Attachment[];
+  /** 스토리에 얹은 것. 스토리에만 있다 */ stickers?: AdminSticker[];
 };
-export type FeedTarget = "FEED_POST" | "FEED_COMMENT" | "STORY";
+export type FeedTarget = "FEED_POST" | "FEED_COMMENT" | "STORY" | "STORY_ANSWER";
+type StickerStudent = { memberId: string; studentId: string; name: string };
+/** 스토리의 눌러서 답하는 스티커. answers는 질문의 답이고 숨기거나 지운 것도 온다 */
+export type AdminSticker = {
+  id: string; type: "MENTION" | "LINK" | "POLL" | "QUESTION" | "REACTION" | "SLIDER"; text: string; url: string | null; emoji: string | null; options: string[]; mention: StickerStudent | null;
+  answers: { id: string; member: StickerStudent; content: string; hidden: boolean; deletedAt: string | null; createdAt: string }[];
+};
 // 공식 계정(#1021). 동아리는 이름과 맡은 학생을 동아리 화면에서 바꾼다
 export type OfficialKind = "COUNCIL" | "COLLEGE" | "DEPARTMENT" | "OTHER" | "CLUB";
 export type OfficialRole = "PRESIDENT" | "VICE_PRESIDENT" | "STAFF" | "LEADER" | "OPERATOR";
@@ -2107,10 +2114,10 @@ const reportPath = ({ target, id }: ReportTarget) => (target === "MESSAGE" ? `${
 export const getCommunityReports = (open: boolean, size: number) =>
   request<Paged<ReportedContent>>("GET", `/api/admin/community/reports?open=${open}&page=0&size=${size}`);
 const FEED_REPORTS = "/api/admin/feed/reports";
-export const isFeedTarget = (target: string): target is FeedTarget => target === "FEED_POST" || target === "FEED_COMMENT" || target === "STORY";
+export const isFeedTarget = (target: string): target is FeedTarget => target === "FEED_POST" || target === "FEED_COMMENT" || target === "STORY" || target === "STORY_ANSWER";
 export const getFeedReports = (open: boolean, size: number) =>
   request<Paged<Omit<ReportedContent, "title" | "boardName" | "marketPostId" | "gatherPostId"> & { postContent: string | null }>>("GET", `${FEED_REPORTS}?open=${open}&page=0&size=${size}`)
-    .then((r): Paged<ReportedContent> => ({ ...r, content: r.content.map((it) => ({ ...it, marketPostId: null, gatherPostId: null, boardName: it.target === "STORY" ? "스토리" : "피드",
+    .then((r): Paged<ReportedContent> => ({ ...r, content: r.content.map((it) => ({ ...it, marketPostId: null, gatherPostId: null, boardName: it.target === "STORY" || it.target === "STORY_ANSWER" ? "스토리" : "피드",
       title: it.target === "STORY" ? "스토리" : it.target === "FEED_POST" ? "피드 사진" : it.postContent || "글 없이 올린 사진" })) }));
 /** 사진까지 지우고 되돌릴 수 없다 */
 export const deleteReportedFeed = (content: ReportTarget) => request("DELETE", reportPath(content));
@@ -2125,7 +2132,7 @@ export const handleReport = (content: ReportTarget, action: "HIDE" | "RESTORE" |
 export type ReportedMessage = Omit<ReportedContent, "target" | "marketPostId" | "gatherPostId" | "boardName" | "deletedAt"> & { target: "MESSAGE"; roomId: string; kind: ChatRoomKind; targetId: string; emoticon: SentEmoticon | null; shared: AdminShared | null };
 /** 채팅으로 보낸 글이나 스토리. official이면 memberId와 name은 단체의 것이다. 줄까지 사라졌으면 memberId가 null이고, 사진까지 지웠으면 photo가 null이다 */
 export type AdminShared = {
-  type: Exclude<FeedTarget, "FEED_COMMENT">; id: string; memberId: string | null; studentId: string | null; name: string | null; official: boolean; /** 본문의 앞 100자 */ content: string | null;
+  type: Exclude<FeedTarget, "FEED_COMMENT" | "STORY_ANSWER">; id: string; memberId: string | null; studentId: string | null; name: string | null; official: boolean; /** 본문의 앞 100자 */ content: string | null;
   hidden: boolean; deletedAt: string | null; /** 24시간이 지난 스토리 */ expired: boolean; photo: Attachment | null;
 };
 export type ReportedMessageNearby = { sender: "REPORTED" | "OTHER" | "WITHDRAWN"; content: string; photoCount: number; documentCount: number; createdAt: string };

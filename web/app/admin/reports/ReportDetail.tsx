@@ -17,6 +17,7 @@ import { Shared } from "../chats/Shared";
 import c from "../community/community.module.css";
 import { NearbyMessages } from "./NearbyMessages";
 import { ReporterLink } from "./ReporterLink";
+import { Stickers } from "./Stickers";
 
 export const REASONS: Record<ReportedContent["reports"][number]["reason"], string> = {
   ABUSE: "욕설이나 비방", SEXUAL: "음란한 내용", SPAM: "광고나 도배", PRIVACY: "개인정보 노출", PROHIBITED_TRADE: "금지된 거래", OTHER: "다른 이유",
@@ -24,7 +25,7 @@ export const REASONS: Record<ReportedContent["reports"][number]["reason"], strin
 export const DISPLAYS: Record<NonNullable<ReportedContent["author"]>["display"], string> = { ANONYMOUS: "익명으로 썼어요", PARTIAL: "이름을 가리고 썼어요", FULL: "이름을 공개하고 썼어요" };
 const DAYS = [{ value: 1, label: "1일" }, { value: 7, label: "7일" }, { value: 30, label: "30일" }, { value: null, label: "영구" }];
 
-const TARGETS = { POST: "글", COMMENT: "댓글", MESSAGE: "메시지", FEED_POST: "글", FEED_COMMENT: "댓글", STORY: "사진" };
+const TARGETS = { POST: "글", COMMENT: "댓글", MESSAGE: "메시지", FEED_POST: "글", FEED_COMMENT: "댓글", STORY: "사진", STORY_ANSWER: "질문의 답" };
 export const ROOMS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터 1:1 채팅", MARKET_GROUP: "장터 단체 채팅", CLUB_GROUP: "동아리 채팅", CLUB_LEADER_GROUP: "동아리 회장단 채팅", FRIEND_DIRECT: "친구 1:1 채팅", COURSE_GROUP: "과목 채팅", TEAM_GROUP: "팀 채팅", GATHER_GROUP: "같이 하기 단체 채팅" };
 /** 방이 장터 글에 딸렸는지. 아니면 targetId가 글이 아니다 */
 export const isMarketRoom = (kind: ChatRoomKind) => kind === "MARKET_DIRECT" || kind === "MARKET_GROUP";
@@ -45,10 +46,11 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
     <article>
       <TargetLine report={report} />
       <h2 className={s.heading}>{postHref ? <Link href={postHref}>{report.title}</Link> : report.title}</h2>
-      <div className={s.meta}>{report.target === "POST" || report.target === "FEED_POST" || report.target === "STORY" ? null : <span>{report.target !== "MESSAGE" ? "이 글에 단 댓글이에요" : postHref ? "이 글에서 이어진 대화예요" : "이 방에서 나눈 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span>{deletedAt ? <span>· <Deleted at={deletedAt} /></span> : null}</div>
+      <div className={s.meta}>{report.target === "POST" || report.target === "FEED_POST" || report.target === "STORY" ? null : <span>{report.target === "STORY_ANSWER" ? "이 질문에 쓴 답이에요" : report.target !== "MESSAGE" ? "이 글에 단 댓글이에요" : postHref ? "이 글에서 이어진 대화예요" : "이 방에서 나눈 대화예요"} ·</span>}<span>{formatTime(report.createdAt)}</span>{deletedAt ? <span>· <Deleted at={deletedAt} /></span> : null}</div>
       {report.target === "MESSAGE" && report.shared ? <Shared shared={report.shared} /> : report.target === "MESSAGE" && report.emoticon ? <Sent emoticon={report.emoticon} home="/admin/emoticons" /> : report.content ? <p className={c.content}>{report.content}</p> : null}
       <Attachments files={report.files} urlOf={(fileId) => reportedFileUrl(report, fileId)} />
       {report.target === "MESSAGE" ? <><NearbyMessages report={report} /><p className={c.meta}><Link href={`/admin/chats/${report.roomId}`}>전체 대화 보기</Link></p></> : null}
+      {report.target === "STORY" && report.stickers?.length ? <Stickers stickers={report.stickers} busy={busy} run={run} /> : null}
       <dl className={c.info}>
         {account ? <div><dt>공식 계정</dt><dd><Link href={`/admin/accounts/${account.id}`}>{account.name}</Link></dd></div> : null}
         <div>
@@ -74,7 +76,7 @@ export function ReportDetail({ report, open, busy, run }: { report: ReportedCont
       </div>
       {report.target !== "MESSAGE" ? <Dialog open={deleting} onClose={() => setDeleting(false)} title="완전히 지울까요?"
         actions={<><Button onClick={() => setDeleting(false)}>닫기</Button><Button variant="danger" onClick={() => { setDeleting(false); void run(() => deleteReportedFeed(report), "지웠어요"); }}>지우기</Button></>}>
-        사진도 함께 지우고 되돌릴 수 없어요. 잠시 가리려면 숨기기를 쓰세요.
+        {report.target === "STORY_ANSWER" ? "되돌릴 수 없어요." : "사진도 함께 지우고 되돌릴 수 없어요."} 잠시 가리려면 숨기기를 쓰세요.
       </Dialog> : null}
       {author ? <Dialog open={restricting} onClose={() => setRestricting(false)} title="언제까지 막을까요?"
         actions={<><Button onClick={() => setRestricting(false)}>닫기</Button><Button variant="danger" onClick={() => { setRestricting(false); void run(() => suspendMember(author.memberId, { scope: "COMMUNITY", days, reason: `신고된 ${TARGETS[report.target]}: ${REASONS[report.reports[0].reason]}` }), "막았어요"); }}>{days ? `${days}일 동안` : "계속"} 막기</Button></>}>
