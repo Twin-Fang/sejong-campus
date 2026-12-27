@@ -66,7 +66,7 @@ export function MessageMenu({ message, spot, mine, closed, pinned, onReply, onCl
   return (
     <dialog ref={ref} className={s.menu} aria-label="메시지 메뉴" onClose={onClose} onKeyDown={move} onClick={(e) => { if (e.target === ref.current) close(); }} onContextMenu={(e) => { e.preventDefault(); if (e.target === ref.current) close(); }}>
       <div role="menu">
-        {message.text && !message.game && !("shared" in message && message.shared) ? <button type="button" role="menuitem" onClick={() => void copy()}>복사<Icon name="copy" size={18} /></button> : null}
+        {message.text && !message.game && !message.shared ? <button type="button" role="menuitem" onClick={() => void copy()}>복사<Icon name="copy" size={18} /></button> : null}
         {onReply ? <button type="button" role="menuitem" onClick={() => { onClose(); onReply(); }}>답장<Icon name="reply" size={18} /></button> : null}
         {pinned || closed ? null : <button type="button" role="menuitem" disabled={busy} onClick={() => void pin()}>공지<Icon name="horn" size={18} /></button>}
         {mine || message.official ? null : <button type="button" role="menuitem" onClick={() => setReporting(true)}>신고<Icon name="alert" size={18} /></button>}
