@@ -89,6 +89,13 @@ public class CommunityPostController {
     return new PagedModel<>(postService.getMyPosts(memberId(jwt), page, size));
   }
 
+  @GetMapping("/posts/scraps")
+  public PagedModel<PostSummaryResponse> getScraps(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(postService.getScraps(memberId(jwt), page, size));
+  }
+
   @GetMapping("/posts/{id}")
   public PostDetailResponse getPost(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     return postService.getPost(id, memberId(jwt));
@@ -127,6 +134,18 @@ public class CommunityPostController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void unlike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     postService.unlike(id, memberId(jwt));
+  }
+
+  @PutMapping("/posts/{id}/scrap")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void scrap(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    postService.scrap(id, memberId(jwt));
+  }
+
+  @DeleteMapping("/posts/{id}/scrap")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void unscrap(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    postService.unscrap(id, memberId(jwt));
   }
 
   private UUID memberId(Jwt jwt) {

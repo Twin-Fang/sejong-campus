@@ -9,7 +9,8 @@ import lombok.RequiredArgsConstructor;
 public enum FeedTarget {
   FEED_POST("feed_post", "post_id", "글"),
   FEED_COMMENT("feed_comment", "comment_id", "댓글"),
-  STORY("story", "story_id", "스토리");
+  STORY("story", "story_id", "스토리"),
+  STORY_ANSWER("story_sticker_answer", "answer_id", "질문의 답");
 
   private final String table;
   private final String reportColumn;
