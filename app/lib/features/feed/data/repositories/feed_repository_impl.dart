@@ -110,6 +110,30 @@ class FeedRepositoryImpl implements FeedRepository {
   );
 
   @override
+  Future<List<ShareResult>> share(
+    FeedTarget target,
+    String clientMessageId, {
+    required List<String> roomIds,
+    required List<String> friendIds,
+    required String content,
+  }) => guardRequest(() async {
+    final answer = await _remote.post('${_target(target)}/share', {
+      'clientMessageId': clientMessageId,
+      'roomIds': roomIds,
+      'friendIds': friendIds,
+      'content': content,
+    });
+    return listFromJson(
+      answer['results'] as List,
+      (result) => (
+        placeId: (result['roomId'] ?? result['friendId']) as String,
+        sent: result['sent'] as bool,
+        message: result['message'] as String?,
+      ),
+    );
+  });
+
+  @override
   Future<void> delete(FeedTarget target) => guardRequest(() => _remote.delete(_target(target)));
 
   @override

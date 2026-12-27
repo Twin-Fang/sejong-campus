@@ -26,6 +26,7 @@ import 'feed_menu.dart';
 import 'feed_photo.dart';
 import 'pinch_zoom.dart';
 import 'pop_icon.dart';
+import 'send_sheet.dart';
 import 'story_ring.dart';
 import 'story_spot.dart';
 
@@ -302,7 +303,7 @@ class _FeedPostCardState extends ConsumerState<FeedPostCard> with SingleTickerPr
           count: post.commentCount,
           onTap: () => showCommentSheet(context, post.id),
         ),
-        // 글 보내기(#1137)는 여기에 단추 하나로 더한다
+        _Action(label: '보내기', path: FeedGlyph.plane, size: 28.5, onTap: () => showPostSendSheet(context, post)),
         const Spacer(),
         _Action(
           label: post.saved ? '저장했어요. 누르면 저장을 풀어요' : '저장하기',

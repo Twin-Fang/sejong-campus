@@ -32,6 +32,7 @@ import '../story_style.dart';
 import 'author_face.dart';
 import 'feed_menu.dart';
 import 'pop_icon.dart';
+import 'send_sheet.dart';
 import 'story_picture.dart';
 import 'story_viewers.dart';
 
@@ -396,22 +397,29 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
             // 앞에 막과 이모지가 끼어들어도 답장 칸이 새로 만들어지면 자판이 올라오지 않는다
             key: const ValueKey('footer'),
             left: 18.5,
-            // 하트의 누르는 자리는 그림보다 넓어 더 오른쪽까지 간다
+            // 단추의 누르는 자리는 그림보다 넓어 더 오른쪽까지 간다
             right: isTyping ? 18.5 : 5.5,
             // 자판이 없으면 사진 바로 아래, 있으면 자판 바로 위다
             top: isTyping ? null : top + height + _footerGap,
             bottom: isTyping ? max(media.viewInsets.bottom, media.viewPadding.bottom) + AppSpace.s8 : null,
             child: chrome(
               group.mine
-                  ? StoryViewersButton(
-                      key: _viewers,
-                      storyId: story.id,
-                      isOfficial: group.author.official != null,
-                      onOpen: _withSheet,
+                  ? Row(
+                      children: [
+                        Expanded(
+                          child: StoryViewersButton(
+                            key: _viewers,
+                            storyId: story.id,
+                            isOfficial: group.author.official != null,
+                            onOpen: _withSheet,
+                          ),
+                        ),
+                        _sendButton(),
+                      ],
                     )
                   : group.friend
                   ? _replyRow(isTyping: isTyping, liked: liked)
-                  : Row(mainAxisAlignment: MainAxisAlignment.end, children: [_likeButton(liked)]),
+                  : Row(mainAxisAlignment: MainAxisAlignment.end, children: [_likeButton(liked), _sendButton()]),
             ),
           ),
         ],
@@ -528,7 +536,7 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
     icon: LineIcon(icon, size: size, color: AppColors.onSolid),
   );
 
-  /// 답장 칸과 하트. 답장을 적는 동안에는 칸이 하트의 자리까지 넓어진다.
+  /// 답장 칸과 하트와 보내기. 답장을 적는 동안에는 칸이 단추의 자리까지 넓어진다.
   Widget _replyRow({required bool isTyping, required bool liked}) => ValueListenableBuilder(
     valueListenable: _reply,
     builder: (_, value, _) => Column(
@@ -539,7 +547,7 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(child: _replyField(value.text)),
-            if (!isTyping) ...[const SizedBox(width: 11), _likeButton(liked)],
+            if (!isTyping) ...[const SizedBox(width: 11), _likeButton(liked), _sendButton()],
           ],
         ),
       ],
@@ -564,6 +572,12 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
       toggled: liked,
     );
   }
+
+  Widget _sendButton() => _footButton(
+    '보내기',
+    const LineIcon(FeedGlyph.plane, size: 28, color: AppColors.onSolid),
+    () => _withSheet(() => showStorySendSheet(context, widget.group.author, _story)),
+  );
 
   Widget _footButton(String label, Widget icon, VoidCallback onTap, {bool? toggled}) => Semantics(
     button: true,

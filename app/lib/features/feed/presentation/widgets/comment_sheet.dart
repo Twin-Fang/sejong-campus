@@ -33,6 +33,7 @@ import '../providers/feed_data_providers.dart';
 import 'author_face.dart';
 import 'feed_menu.dart';
 import 'feed_sheet.dart';
+import 'send_sheet.dart';
 import 'story_ring.dart';
 
 // 서버 FeedCommentCreateRequest의 @Size와 맞춘다
@@ -143,17 +144,42 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
   Widget build(BuildContext context) {
     final async = ref.watch(feedCommentsProvider(widget.postId));
     final comments = async.isReloading ? null : async.value;
+    final post = ref.watch(feedPostsProvider.select((posts) => posts[widget.postId]));
     return FeedDragSheet(
       expanded: _focus.hasFocus,
-      header: Padding(
-        padding: const EdgeInsets.only(top: 10, bottom: 13),
-        child: Semantics(
-          header: true,
-          child: Text(
-            '댓글',
-            style: FeedText.s14.copyWith(fontSize: 17, height: 22 / 17, fontWeight: AppFont.semibold),
+      header: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 13),
+            child: Semantics(
+              header: true,
+              child: Text(
+                '댓글',
+                style: FeedText.s14.copyWith(fontSize: 17, height: 22 / 17, fontWeight: AppFont.semibold),
+              ),
+            ),
           ),
-        ),
+          if (post != null)
+            Align(
+              alignment: Alignment.topRight,
+              heightFactor: 1,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 15.5),
+                child: IconButton(
+                  tooltip: '보내기',
+                  onPressed: () => showPostSendSheet(context, post),
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(45, 45),
+                    padding: EdgeInsets.zero,
+                    backgroundColor: const Color(0xFFF9F9F9),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const LineIcon(FeedGlyph.plane, size: 28, color: FeedTone.ink),
+                ),
+              ),
+            ),
+        ],
       ),
       builder: (_, scroll) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

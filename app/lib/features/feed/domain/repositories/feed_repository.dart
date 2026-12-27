@@ -11,6 +11,9 @@ enum FeedTargetKind { post, comment, story }
 
 typedef FeedTarget = ({FeedTargetKind kind, String id});
 
+/// 고른 곳([placeId]는 채팅방이나 친구의 id)마다 보냈는지와, 보내지 못한 까닭.
+typedef ShareResult = ({String placeId, bool sent, String? message});
+
 /// 사진 피드와 스토리. 실패하면 AppException을 던진다.
 abstract interface class FeedRepository {
   Future<FeedPage> getPosts({String? cursor, int size});
@@ -60,6 +63,16 @@ abstract interface class FeedRepository {
 
   /// 같은 [clientMessageId]로 다시 보내도 한 번만 간다. 답장이 남은 채팅방의 id를 돌려준다.
   Future<String> replyStory(String id, String clientMessageId, String content);
+
+  /// 글이나 스토리를 채팅으로 보낸다. 두 목록을 합쳐 열 곳까지다. 같은 [clientMessageId]로 다시 보내도 한 번만 간다.
+  /// 일부만 갔어도 오류가 아니므로 결과를 봐야 한다.
+  Future<List<ShareResult>> share(
+    FeedTarget target,
+    String clientMessageId, {
+    required List<String> roomIds,
+    required List<String> friendIds,
+    required String content,
+  });
 
   Future<void> delete(FeedTarget target);
 
