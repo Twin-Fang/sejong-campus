@@ -46,6 +46,8 @@ public class MarketItemRepository {
       (i.status = 'SOLD' OR coalesce(i.deadline <= now(), FALSE)
         OR coalesce((SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + 1 >= i.capacity, FALSE)
         OR EXISTS (SELECT 1 FROM market_participant a WHERE a.post_id = i.post_id AND a.selected))""";
+  // 예시 글 24개로 잰 값(#1159). 글끼리는 검색어와 글보다 가깝게 나와서, 0.5를 넘으면 상관없는 물건이 더 많다
+  private static final double MAX_ITEM_DISTANCE = 0.5;
   static final String NEWEST = "p.created_at DESC, p.id";
   // SQL에 :viewerId가 있어야 한다. 관리자는 읽는 학생이 없어 null을 넣는다
   static final String COLUMNS = """
@@ -54,6 +56,10 @@ public class MarketItemRepository {
       ) AS comment_count,
         (SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + CASE WHEN i.capacity IS NULL THEN 0 ELSE 1 END AS participant_count,
         (SELECT a.selected FROM market_participant a WHERE a.post_id = i.post_id AND a.member_id = :viewerId) AS my_selected,
+        (SELECT count(*) FROM community_post_like l WHERE l.post_id = p.id) AS like_count,
+        EXISTS (SELECT 1 FROM community_post_like l WHERE l.post_id = p.id AND l.member_id = :viewerId) AS liked,
+        (SELECT count(*) FROM chat_room r WHERE r.kind IN ('MARKET_DIRECT', 'MARKET_GROUP') AND r.target_id = p.id
+          AND EXISTS (SELECT 1 FROM chat_message s WHERE s.room_id = r.id AND s.type = 'MESSAGE')) AS chat_count,
       """ + CLOSED + " AS closed";
   private static final String SELECT = COLUMNS + FROM;
 
@@ -84,6 +90,18 @@ public class MarketItemRepository {
         .query((rs, row) -> toSummary(rs)).list();
   }
 
+  /** 글 보기 아래에 보일 비슷한 글. 종류와 분류가 같은 글이 먼저다. 검색어 대신 이 글의 임베딩으로 찾고, 아직 임베딩하지 않은 글이면 비어 있다 */
+  public List<MarketItemSummaryResponse> findSimilarTo(UUID postId, UUID viewerId) {
+    return jdbcClient.sql(SELECT + SimilarPostSql.JOIN + """
+            JOIN community_post_embedding o ON o.post_id = :postId
+            JOIN market_item base ON base.post_id = o.post_id
+            WHERE i.post_id <> :postId AND NOT """ + CLOSED + " AND " + CommunityVisibility.POST + """
+             AND e.embedding <=> o.embedding <= :maxDistance
+            ORDER BY i.type = base.type DESC, i.category IS NOT DISTINCT FROM base.category DESC, e.embedding <=> o.embedding, p.id LIMIT 6""")
+        .param("postId", postId).param("viewerId", viewerId).param("maxDistance", MAX_ITEM_DISTANCE)
+        .query((rs, row) -> toSummary(rs)).list();
+  }
+
   private static Map<String, Object> filters(List<MarketType> types, ItemCategory category, SearchQuery query, boolean onSaleOnly) {
     Map<String, Object> params = new HashMap<>();
     params.put("types", types.stream().map(MarketType::name).toList());
@@ -106,6 +124,12 @@ public class MarketItemRepository {
 
   public Page<MarketItemSummaryResponse> findJoined(UUID memberId, Pageable pageable) {
     return find("i.post_id IN (SELECT a.post_id FROM market_participant a WHERE a.member_id = :viewerId)", Map.of(), memberId, pageable, NEWEST);
+  }
+
+  // 관심은 최근에 누른 것부터 준다
+  public Page<MarketItemSummaryResponse> findLiked(UUID memberId, Pageable pageable) {
+    return find("i.post_id IN (SELECT l.post_id FROM community_post_like l WHERE l.member_id = :viewerId)", Map.of(), memberId, pageable,
+        "(SELECT l.created_at FROM community_post_like l WHERE l.post_id = p.id AND l.member_id = :viewerId) DESC, p.id");
   }
 
   private Page<MarketItemSummaryResponse> find(String condition, Map<String, ?> params, UUID viewerId, Pageable pageable, String order) {
@@ -246,6 +270,7 @@ public class MarketItemRepository {
         SaleStatus.valueOf(rs.getString("status")), author, rs.getInt("comment_count"), rs.getTimestamp("created_at").toInstant(), null,
         MarketType.valueOf(rs.getString("type")), category == null ? null : ItemCategory.valueOf(category), rs.getBoolean("brand_new"),
         rs.getString("link_url"), rs.getObject("capacity", Integer.class), rs.getInt("participant_count"),
-        deadline == null ? null : deadline.toInstant(), rs.getBoolean("closed"), mySelected != null, Boolean.TRUE.equals(mySelected));
+        deadline == null ? null : deadline.toInstant(), rs.getBoolean("closed"), mySelected != null, Boolean.TRUE.equals(mySelected),
+        rs.getInt("like_count"), rs.getBoolean("liked"), rs.getInt("chat_count"));
   }
 }
