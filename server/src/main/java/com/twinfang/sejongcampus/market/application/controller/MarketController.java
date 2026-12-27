@@ -72,9 +72,23 @@ public class MarketController {
     return new PagedModel<>(marketService.getJoined(memberId(jwt), page, size));
   }
 
+  /** 관심을 누른 글. 누르고 취소하는 것은 커뮤니티 글의 좋아요(/api/community/posts/{id}/like)를 함께 쓴다 */
+  @GetMapping("/liked")
+  public PagedModel<MarketItemSummaryResponse> getLiked(@AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(marketService.getLiked(memberId(jwt), page, size));
+  }
+
   @GetMapping("/{id}")
   public MarketItemResponse getItem(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     return marketService.getItem(id, memberId(jwt));
+  }
+
+  // 이 글과 비슷한 글을 최대 6개 준다. 위의 /similar는 검색어로 찾은 결과다
+  @GetMapping("/{id}/similar")
+  public List<MarketItemSummaryResponse> getSimilarTo(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    return marketService.getSimilarTo(id, memberId(jwt));
   }
 
   @PostMapping
