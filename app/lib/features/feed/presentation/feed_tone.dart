@@ -65,8 +65,16 @@ abstract final class FeedText {
 extension FeedTextWeight on TextStyle {
   TextStyle get strong => copyWith(fontWeight: AppFont.semibold);
 
+  TextStyle get medium => copyWith(fontWeight: FontWeight.w500);
+
   TextStyle tint(Color color) => copyWith(color: color);
 }
+
+/// 댓글 칸 위에서 한 번에 넣는 이모지.
+const commentEmojis = ['❤️', '🙌', '🔥', '👏', '😢', '😍', '😮', '😂'];
+
+/// 스토리의 답장 칸에서 바로 보내는 이모지. 웹과 같다.
+const storyEmojis = ['😂', '😮', '😍', '😢', '👏', '🔥', '🎉', '💯'];
 
 /// 피드와 스토리의 아이콘. 앱의 다른 아이콘보다 크고 24 칸을 채운다.
 abstract final class FeedGlyph {
@@ -78,4 +86,11 @@ abstract final class FeedGlyph {
   /// 길이가 다른 두 줄.
   static const more = 'M2 7.5h20M2 16.5h14';
   static const plus = 'M12 3v18M3 12h18';
+  static const send = 'M12 20V4M5 11l7-7 7 7';
+  static const edit = 'M4 20l1-5L16.5 3.5a2 2 0 0 1 2.9 0l1.1 1.1a2 2 0 0 1 0 2.9L9 19ZM14 6l4 4';
+  static const trash =
+      'M4 6.5h16M9 6.5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.5M6 6.5 7 20a1.2 1.2 0 0 0 1.2 1h7.6A1.2 1.2 0 0 0 17 20l1-13.5M10 11v6M14 11v6';
+  static const report =
+      'M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-3l-3 3-3-3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM12 7v4.5M12 14.6v.1';
+  static const block = 'M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19M5.5 5.5l13 13';
 }
