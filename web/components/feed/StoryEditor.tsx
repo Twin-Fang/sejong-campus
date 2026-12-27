@@ -11,16 +11,17 @@ import { toast, toastError } from "@/lib/toast";
 import { Glyph } from "./Glyph";
 import { DragGuide, StoryBoard } from "./StoryBoard";
 import { BRUSH, StoryDraw } from "./StoryDraw";
+import { paint, StoryBackground, StoryFilter } from "./StoryPhoto";
 import { FrameCaption, StickerSheet, type Pick } from "./StoryStickers";
 import { layText, StoryText, type TextItem } from "./StoryText";
 import { ColorPicker } from "./StoryTools";
 import s from "./storyEditor.module.css";
 
-type Mode = "text" | "stickers" | "frame" | "draw";
+type Mode = "text" | "stickers" | "frame" | "draw" | "filter" | "background";
 /** 글자를 쓰는 자리의 위와 아래에 남기는 높이(px). 위는 단추, 아래는 고르는 줄과 도구 막대다 */
 const ABOVE = 78, BELOW = 60;
 /** 도구를 닫으면 초점이 돌아갈 단추 */
-const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker", draw: "draw" };
+const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker", draw: "draw", filter: "filter", background: "more" };
 /** 얹는 사진의 긴 변 */
 const STICKER_EDGE = 1280;
 
@@ -107,6 +108,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   function pickColor(color: string) {
     stopPicking();
     if (draft?.kind === "text") setDraft({ ...draft, color });
+    else if (mode === "background") setArt((it) => ({ ...it, ...paint(it, color) }));
     else setBrush({ ...brush, color });
   }
   /** 고른 스티커를 가운데에 얹는다 */
@@ -157,6 +159,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     close();
   }
   function tap(item: Item | null) {
+    if (mode) return;
     if (menu) return setMenu(false);
     if (!item) return write();
     if (item.kind === "text") return write(item);
@@ -201,7 +204,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     <div ref={root} className={s.editor} tabIndex={-1} onKeyDown={key}>
       <h2 className={s.title}>스토리 꾸미기</h2>
       <div ref={board} className={s.board} data-picking={picking || undefined}>
-        <StoryBoard art={art} setArt={setArt} scale={scale} canvas={canvas} still={!!mode} movable={false} onTap={tap} onDrag={setDrag}>
+        <StoryBoard art={art} setArt={setArt} scale={scale} canvas={canvas} still={!!mode && mode !== "background"} movable={mode === "background"} onTap={tap} onDrag={setDrag}>
           {drag ? <DragGuide name={account?.name ?? "내 스토리"} face={<i>{face(26)}</i>} say={say} over={drag.over} /> : null}
         </StoryBoard>
         {idle ? (
@@ -210,19 +213,23 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
             <ul className={s.tools} data-open={open || undefined}>
               {tool("text", "글자", <b aria-hidden="true">Aa</b>, () => write())}
               {tool("sticker", "스티커", <Glyph name="sticker" />, () => { setMenu(false); setMode("stickers"); })}
+              {tool("filter", "필터", <Glyph name="sparkle" />, () => { setMenu(false); setMode("filter"); })}
               {tool("draw", "그리기", <Glyph name="scribble" />, () => { setMenu(false); setMode("draw"); })}
               {open ? tool("more", "더 보기", <Glyph name="more" />, () => setMenu(!menu), menu) : null}
               <li><button type="button" className={s.fold} aria-label={open ? "도구 접기" : "도구 더 보기"} aria-expanded={open} onClick={() => { setOpen(!open); setMenu(false); }}><Glyph name={open ? "up" : "down"} size={16} /></button></li>
             </ul>
             {menu ? (
-              <div className={s.menu} style={{ "--at": 3 } as React.CSSProperties}>
+              <div className={s.menu} style={{ "--at": 4 } as React.CSSProperties}>
                 <button type="button" disabled={busy} onClick={() => void save()}><Glyph name="download" />저장하기</button>
+                <button type="button" onClick={() => { setMenu(false); setMode("background"); }}><Glyph name="fill" />배경색</button>
               </div>
             ) : null}
           </>
         ) : null}
         {picking ? <ColorPicker canvas={canvas} onPick={pickColor} /> : null}
         {mode === "draw" ? <StoryDraw brush={brush} onBrush={setBrush} scale={scale} live={live} onLive={setLive} onStroke={(stroke) => setArt((it) => ({ ...it, strokes: [...it.strokes, stroke] }))} canUndo={art.strokes.length > 0} onUndo={() => setArt((it) => ({ ...it, strokes: it.strokes.slice(0, -1) }))} onDone={close} onDropper={startPicking} /> : null}
+        {mode === "filter" ? <StoryFilter image={picked.image} value={art.filter} onChange={(filter) => setArt((it) => ({ ...it, filter }))} onDone={close} /> : null}
+        {mode === "background" ? <StoryBackground art={art} onChange={(next) => setArt((it) => ({ ...it, ...next }))} onDone={close} onDropper={startPicking} /> : null}
         {mode === "frame" && draft?.kind === "frame" ? (
           <>
             <FrameCaption root={typing} draft={draft} scale={scale} onChange={setDraft} onDone={() => void done()} />

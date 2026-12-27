@@ -127,6 +127,14 @@
 .editor .under .pages button { border-radius: 50%; }
 .under .pageDots { top: 44px; }
 
+/* 필터 */
+.filters { position: absolute; z-index: 2; left: 0; right: 0; bottom: 27.5px; gap: 22px; height: 76px; }
+.editor .filters > button { display: grid; place-content: center; width: 50px; height: 76px; border-radius: 38px; }
+.filters i { width: 50px; height: 50px; border-radius: 50%; background: center / cover; }
+.filters [aria-pressed="true"] { margin: 0 13px; }
+.filters [aria-pressed="true"] i { width: 68px; height: 68px; box-shadow: 0 0 0 4px #fff; }
+.filterName { position: absolute; z-index: 2; left: 0; right: 0; bottom: 112px; margin: 0; text-align: center; font-size: 13px; line-height: 18px; font-weight: 600; text-shadow: 0 0 6px rgb(0 0 0 / .7); pointer-events: none; }
+
 /* 끄는 동안: 보는 사람 화면의 머리와 한마디가 놓일 자리, 휴지통 */
 .ghost { position: absolute; inset: 0; pointer-events: none; }
 .ghost p { position: absolute; margin: 0; }
