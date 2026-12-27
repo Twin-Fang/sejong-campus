@@ -55,6 +55,9 @@ function Packs({ sort }: { sort: EmoticonSort }) {
 
 function Emoticons() {
   const params = useSearchParams(), router = useRouter(), sort = params.get("sort") === "POPULAR" ? "POPULAR" : "NEW";
+  // 한 번 본 순서는 지우지 않고 가려 둔다. 다시 골랐을 때 새로 받지 않고 "더 보기"로 받은 것도 남는다
+  const [seen, setSeen] = useState<EmoticonSort[]>([sort]);
+  if (!seen.includes(sort)) setSeen([...seen, sort]);
   return (
     <div className={s.page}>
       <BackLink className={`${c.back} hit`} />
@@ -65,7 +68,7 @@ function Emoticons() {
       </header>
       <p className={s.about}>마음에 드는 이모티콘을 받아 채팅에서 보내 보세요.</p>
       <div className={c.chips} role="group" aria-label="보는 순서">{SORTS.map((it) => <Chip key={it.value} selected={sort === it.value} onClick={() => router.replace(it.value === "NEW" ? EMOTICONS : `${EMOTICONS}?sort=${it.value}`, { scroll: false })}>{it.label}</Chip>)}</div>
-      <Packs key={sort} sort={sort} />
+      {seen.map((it) => <div key={it} hidden={it !== sort}><Packs sort={it} /></div>)}
     </div>
   );
 }
