@@ -5,3 +5,8 @@
 /* 지도는 화면 높이를 꽉 채워 자리를 차지하지 않고 위 가운데에 얹는다(왼쪽에는 목록, 오른쪽에는 지도 버튼이 있다) */
 .bar[data-over] { position: absolute; left: 0; right: 0; z-index: 3; justify-content: center; pointer-events: none; }
 .bar[data-over] button { pointer-events: auto; background: var(--seed-color-bg-layer-default); border-radius: var(--seed-radius-full); padding: 0 14px; }
+@media (max-width: 760px) {
+  /* 머리줄을 스스로 그리는 화면에서는 그 줄의 오른쪽에, 이름이 길면(below) 그 줄 아래에 얹는다 */
+  :global(main:has([data-own-bar])) > .bar { position: absolute; z-index: 5; top: 0; right: 0; padding: 0 8px; }
+  :global(main:has([data-own-bar="below"])) > .bar { top: 44px; }
+}

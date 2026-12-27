@@ -2,15 +2,18 @@ package com.twinfang.sejongcampus.chat.application.controller;
 
 import com.twinfang.sejongcampus.chat.application.dto.request.ChatMessageRequest;
 import com.twinfang.sejongcampus.chat.application.dto.request.ChatMutedRequest;
+import com.twinfang.sejongcampus.chat.application.dto.request.ChatReactionRequest;
 import com.twinfang.sejongcampus.chat.application.dto.request.ChatReadRequest;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessagesResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatReactorResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatRoomResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatUnreadCountResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatActivity;
 import com.twinfang.sejongcampus.chat.application.service.ChatMessageService;
 import com.twinfang.sejongcampus.chat.application.service.ChatPinService;
+import com.twinfang.sejongcampus.chat.application.service.ChatReactionService;
 import com.twinfang.sejongcampus.chat.application.service.ChatRoomService;
 import com.twinfang.sejongcampus.chat.core.ChatDomain;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
@@ -19,6 +22,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -47,6 +51,7 @@ public class ChatController {
   private final ChatRoomService roomService;
   private final ChatMessageService messageService;
   private final ChatPinService pinService;
+  private final ChatReactionService reactionService;
   private final ChatActivity chatActivity;
   private final FileDownload fileDownload;
 
@@ -125,6 +130,27 @@ public class ChatController {
   public void unpin(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID roomId) {
     chatActivity.requireNotFlooding(memberId(jwt));
     pinService.unpin(roomId, memberId(jwt));
+  }
+
+  /** 한 사람이 하나만 한다. 다른 종류를 보내면 바뀌고, 같은 것을 다시 보내면 그대로다 */
+  @PutMapping("/{roomId}/messages/{messageId}/reaction")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void react(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID roomId, @PathVariable UUID messageId,
+      @Valid @RequestBody ChatReactionRequest request) {
+    chatActivity.requireNotFlooding(memberId(jwt));
+    reactionService.react(roomId, memberId(jwt), messageId, request.type());
+  }
+
+  @DeleteMapping("/{roomId}/messages/{messageId}/reaction")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void cancelReaction(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID roomId, @PathVariable UUID messageId) {
+    chatActivity.requireNotFlooding(memberId(jwt));
+    reactionService.cancel(roomId, memberId(jwt), messageId);
+  }
+
+  @GetMapping("/{roomId}/messages/{messageId}/reactions")
+  public List<ChatReactorResponse> getReactors(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID roomId, @PathVariable UUID messageId) {
+    return reactionService.getReactors(roomId, memberId(jwt), messageId);
   }
 
   @PutMapping("/{roomId}/read")

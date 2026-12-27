@@ -9,14 +9,6 @@
 .by svg { flex: none; }
 
 /* 누구 이름으로 올리는지 */
-.writer { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin: 12px 0 4px; padding: 10px 14px; border: 0; border-radius: var(--seed-radius-r3); background: var(--seed-color-bg-neutral-weak); color: var(--seed-color-fg-neutral); text-align: left; cursor: pointer; }
-.writer > span:nth-child(2) { flex: 1; min-width: 0; }
-.writer small { display: block; font-size: var(--font-13); line-height: 18px; }
-.writer b { display: block; overflow: hidden; font-size: var(--font-16); line-height: 22px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.writer em { flex: none; font-size: var(--font-14); font-style: normal; font-weight: 700; }
-.writer[data-official] { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
-.writer[data-official] .logo { box-shadow: 0 0 0 2px var(--seed-color-palette-static-white); }
-.writer:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .who > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .open { padding: 14px 0; }
@@ -32,6 +24,7 @@
 /* 프로필. 넓으면 왼쪽에 단체, 오른쪽에 올린 것을 둔다 */
 .profile { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 56px; max-width: 1080px; margin: 0 auto; padding: 16px 32px 72px; }
 .top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.top > b { display: none; }
 .story { display: inline-block; border-radius: 50%; box-shadow: 0 0 0 4px var(--seed-color-bg-layer-default), 0 0 0 7px var(--seed-color-fg-brand); }
 .story[data-seen] { box-shadow: 0 0 0 4px var(--seed-color-bg-layer-default), 0 0 0 6px var(--seed-color-palette-gray-400); }
 .story:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 9px; }
@@ -71,7 +64,11 @@
 .form :is(input, textarea):focus-visible { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
 
 @media (max-width: 760px) {
-  .profile { display: block; padding: 8px 20px 32px; }
+  .profile { display: block; padding: 0 20px 32px; }
+  /* 휴대폰에서는 뒤로와 이름만 있는 머리줄이다. 아래의 빈 곳에 "공유하기"가 놓인다 */
+  .top[data-own-bar] { position: sticky; z-index: 4; top: 0; min-height: 44px; margin: 0 -10px 40px; background: var(--seed-color-bg-layer-default); }
+  .top[data-own-bar] > button:first-of-type { gap: 0; min-width: 44px; font-size: 0; color: inherit; }
+  .top > b { display: block; position: absolute; inset: 0 56px; overflow: hidden; font-size: var(--font-16); line-height: 44px; font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
   .side { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 16px; align-items: center; padding: 8px 0 4px; }
   .side .story { margin: 0 6px; }
   .side > :is(.intro, .acts) { grid-column: 1 / -1; }

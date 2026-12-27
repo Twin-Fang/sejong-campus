@@ -7,9 +7,11 @@ import { Avatar } from "@/components/Avatar";
 import { BackLink, useGoBack } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
-import { ContentMenu } from "@/components/community/ContentMenu";
 import { NoPhotos } from "@/components/feed/Feed";
+import feed from "@/components/feed/feed.module.css";
+import { Glyph } from "@/components/feed/Glyph";
 import { PhotoGrid } from "@/components/feed/PhotoGrid";
+import { FeedMenu } from "@/components/feed/PostParts";
 import { UploadCard } from "@/components/feed/Stories";
 import { MyOfficials } from "@/components/official/MyOfficials";
 import { ProfileReport } from "@/components/ProfileReport";
@@ -69,34 +71,37 @@ function About({ introduction, interests, memberId, mine }: { introduction: Intr
   );
 }
 
+/** 휴대폰의 머리줄 */
+function Bar({ name }: { name?: string }) {
+  const goBack = useGoBack();
+  return <header className={feed.bar} data-own-bar=""><button type="button" aria-label="뒤로" onClick={goBack}><Glyph name="back" /></button><b aria-hidden="true">{name}</b></header>;
+}
+
 function Profile({ profile, photos }: { profile: FeedProfile; photos: boolean }) {
   const { member, mine, relation, introduction, interests, postCount, hasStory, storySeen } = profile, id = member.memberId;
   const path = usePathname(), here = `/members/${id}`, asked = useOwn(path === here, useSearchParams().get("tab")), goBack = useGoBack();
-  const tabs: { value: Tab; label: string }[] = [{ value: "photos", label: `사진${postCount ? ` ${postCount}` : ""}` }, ...(mine ? [{ value: "saved" as const, label: "저장" }] : []), { value: "about", label: "소개" }];
+  const tabs: { value: Tab; label: string; glyph: "grid" | "bookmark" | "card" }[] = [{ value: "photos", label: "사진", glyph: "grid" }, ...(mine ? [{ value: "saved" as const, label: "저장", glyph: "bookmark" as const }] : []), { value: "about", label: "소개", glyph: "card" }];
   const tab = tabs.find((it) => it.value === asked)?.value ?? "photos";
   const load = useCallback((cursor?: string | null) => getMemberFeedPosts(id, cursor), [id]);
-  const face = <Avatar code={member.avatar} size={112} />;
+  const face = <span className={feed.face}><Avatar code={member.avatar} size={102} /></span>;
   return (
-    <div className={`${n.page} ${photos ? s.wide : ""}`}>
-      <div className={s.top}>
-        <BackLink className={`${n.back} hit`} />
-        {photos && !mine ? <ContentMenu target={{ kind: "members", id }} mine={false} anonymous={false} reportable={introduction !== null} onGone={() => { markGone(id); goBack(); }} /> : null}
-      </div>
+    <div className={`${n.page} ${feed.tone} ${photos ? s.wide : ""}`}>
+      <div className={s.top}><BackLink className={`${n.back} hit`} /></div>
+      {photos ? <Bar name={member.name} /> : null}
       <header className={s.head}>
-        <div className={s.avatar}>{hasStory ? <Link href={`/community/stories/${id}`} scroll={false} className={s.story} data-seen={storySeen || undefined} aria-label={mine ? "내 스토리 보기" : `${member.name} 님의 스토리 보기`} onClick={(e) => e.currentTarget.focus({ preventScroll: true })}>{face}</Link> : face}</div>
-        <div>
-          <h1 className={s.name}>{member.name}</h1>
-          <p className={s.school}>{[member.admissionYear && `${member.admissionYear}학번`, member.major].filter(Boolean).join(" · ")}</p>
-          {introduction?.headline ? <p className={s.headline}>{introduction.headline}</p> : null}
-        </div>
-        {photos ? <div className={s.acts}>{mine ? <><Link href="/me#profile" className={ui.btn}>프로필 고치기</Link><Link href="/community/upload" scroll={false} className={`${ui.btn} ${ui.danger}`}>사진 올리기</Link></> : <FriendButton memberId={id} first={relation} />}</div> : null}
+        <div className={s.avatar}>{hasStory ? <Link href={`/community/stories/${id}`} scroll={false} className={feed.ring} data-seen={storySeen || undefined} aria-label={mine ? "내 스토리 보기" : `${member.name} 님의 스토리 보기`} onClick={(e) => e.currentTarget.focus({ preventScroll: true })}>{face}</Link> : face}</div>
+        <div className={s.title}><h1>{member.name}</h1>{photos && !mine ? <FeedMenu target={{ kind: "members", id }} mine={false} anonymous={false} reportable={introduction !== null} onGone={() => { markGone(id); goBack(); }} /> : null}</div>
+        <p className={s.school}>{[member.admissionYear && `${member.admissionYear}학번`, member.major].filter(Boolean).join(" · ")}</p>
+        {photos ? <p className={s.count}>게시물 <b>{postCount.toLocaleString("ko-KR")}</b></p> : null}
+        {introduction?.headline ? <p className={s.headline}>{introduction.headline}</p> : null}
+        {photos ? <div className={s.acts}>{mine ? <><Link href="/me#profile" className={ui.btn}>프로필 고치기</Link><Link href="/community/upload" scroll={false} className={ui.btn}>사진 올리기</Link></> : <FriendButton memberId={id} first={relation} />}</div> : null}
       </header>
       {photos ? (
         <>
           {mine ? <><MyOfficials /><UploadCard /></> : null}
-          <div className={c.tabs} role="group" aria-label="프로필에서 볼 것 고르기">
+          <div className={s.tabs} role="group" aria-label="프로필에서 볼 것 고르기">
             {/* 고른 탭을 주소에 두어, 사진을 보고 뒤로 오면 보던 탭이 그대로다 */}
-            {tabs.map((it) => <button key={it.value} type="button" aria-pressed={it.value === tab} onClick={() => history.replaceState(null, "", it.value === "photos" ? here : `${here}?tab=${it.value}`)}>{it.label}</button>)}
+            {tabs.map((it) => <button key={it.value} type="button" aria-label={it.label} title={it.label} aria-pressed={it.value === tab} onClick={() => history.replaceState(null, "", it.value === "photos" ? here : `${here}?tab=${it.value}`)}><Glyph name={it.glyph} /></button>)}
           </div>
           {tab === "photos" ? <PhotoGrid load={load} empty={mine ? <NoPhotos about="올린 사진이 여기에 모여요." /> : <p className={c.none}>사진을 올리면 여기에 모여요.</p>} /> : null}
           {tab === "saved" ? <PhotoGrid load={getSavedFeedPosts} empty={<p className={c.none}>마음에 드는 사진을 저장해 보세요. 저장한 사진은 나만 볼 수 있어요.</p>} /> : null}
@@ -131,10 +136,12 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
   if (!profile) return (
     <div className={`${n.page} ${photos ? s.wide : ""}`} aria-busy="true">
       <div className={s.top}><BackLink className={`${n.back} hit`} /></div>
+      {photos ? <Bar /> : null}
       <Waiting>
         <div className={s.head}>
-          <div className={s.avatar}><Skeleton w="112px" h="112px" radius="16" /></div>
-          <div><h1 className={s.name}><Skeleton w="5em" /></h1><p className={s.school}><Skeleton w="12em" /></p></div>
+          <div className={s.avatar}><Skeleton w="100%" h="100%" radius="full" /></div>
+          <div className={s.title}><Skeleton w="7em" /></div>
+          <p className={s.school}><Skeleton w="12em" /></p>
         </div>
       </Waiting>
     </div>

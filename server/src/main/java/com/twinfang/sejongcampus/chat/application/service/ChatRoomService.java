@@ -17,6 +17,7 @@ import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Participant;
+import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository.Peer;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.application.service.CommunityModerationService;
@@ -261,6 +262,19 @@ public class ChatRoomService {
   @Transactional(readOnly = true)
   public Participant requireParticipant(UUID roomId, UUID memberId) {
     return roomRepository.findParticipant(roomId, memberId).orElseThrow(this::notFound);
+  }
+
+  /** 1:1 방에서 상대에게 말할 수 있는지. peer는 방에 남아 있거나 다시 부를 수 있는 상대이고, 없으면 나간 것으로 본다 */
+  @Transactional(readOnly = true)
+  public Peer requireSendable(Participant sender, UUID memberId, Optional<Peer> peer) {
+    Peer found = peer.orElseThrow(() -> new CustomException(ErrorCode.CHAT_PEER_LEFT));
+    if (found.blocked()) {
+      throw new CustomException(ErrorCode.CHAT_BLOCKED);
+    }
+    if (sender.kind() == ChatRoomKind.FRIEND_DIRECT && !isOpen(sender.kind(), sender.targetId(), memberId)) {
+      throw new CustomException(ErrorCode.FRIEND_ONLY);
+    }
+    return found;
   }
 
   private void enterGroup(ChatRoomKind kind, UUID roomId, ChatEntrant entrant) {

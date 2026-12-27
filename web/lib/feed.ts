@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } fro
 import type { FeedAudience, FeedPost, FeedRatio, StoryGroup } from "./api";
 import { reasonOf } from "./community";
 
-export const RATIOS: { value: FeedRatio; label: string; size: number }[] = [
-  { value: "PORTRAIT", label: "세로 4:5", size: 4 / 5 }, { value: "SQUARE", label: "정사각형", size: 1 }, { value: "LANDSCAPE", label: "가로 5:4", size: 5 / 4 },
+export const RATIOS: { value: FeedRatio; label: string; short: string; size: number }[] = [
+  { value: "PORTRAIT", label: "세로 4:5", short: "4:5", size: 4 / 5 }, { value: "SQUARE", label: "정사각형", short: "1:1", size: 1 }, { value: "LANDSCAPE", label: "가로 5:4", short: "5:4", size: 5 / 4 },
 ];
 export const ratioOf = (ratio: FeedRatio) => RATIOS.find((it) => it.value === ratio)!.size;
 

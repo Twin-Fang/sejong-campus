@@ -6,7 +6,7 @@ import s from "./chat.module.css";
 
 /** 메시지로 보낸 사진. 누르면 크게 열린다 */
 export const Photos = ({ message }: { message: ChatMessage }) => message.files.length ? (
-  <div className={s.photos}>{message.files.map((it, i) => <a key={it.id} href={chatFileUrl(message, it.id)} target="_blank" rel="noopener noreferrer"><img src={chatFileUrl(message, it.id)} alt={`보낸 사진 ${i + 1}`} /></a>)}</div>
+  <div className={s.photos} data-count={message.files.length}>{message.files.map((it, i) => <a key={it.id} href={chatFileUrl(message, it.id)} target="_blank" rel="noopener noreferrer"><img src={chatFileUrl(message, it.id)} alt={`보낸 사진 ${i + 1}`} /></a>)}</div>
 ) : null;
 
 /** 메시지로 보낸 문서 */

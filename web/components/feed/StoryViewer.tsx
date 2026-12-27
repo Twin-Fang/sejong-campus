@@ -1,16 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useMediaQuery } from "@mantine/hooks";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { FEED } from "@/app/(app)/community/service";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { useGoBack } from "@/components/BackLink";
 import { Button } from "@/components/Button";
-import { ContentMenu } from "@/components/community/ContentMenu";
 import { Sheet } from "@/components/community/Sheet";
-import { Icon } from "@/components/Icon";
-import { AuthorFace, AuthorName, UploadedBy } from "@/components/official/Author";
-import { getStories, getStoryViewers, replyStory, viewStory, type Story, type StoryGroup } from "@/lib/api";
+import { Icon, playHit } from "@/components/Icon";
+import { AuthorName, UploadedBy } from "@/components/official/Author";
+import { getStories, getStoryViewers, replyStory, setLike, viewStory, type Story, type StoryGroup } from "@/lib/api";
 import { ago, attempt } from "@/lib/community";
 import { markGone, markSeen, settleStories, useChanges, useKeys } from "@/lib/feed";
 import { useKept } from "@/lib/kept";
@@ -18,9 +18,11 @@ import { authorLabel, authorPath } from "@/lib/official";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 import s from "./feed.module.css";
+import { Glyph } from "./Glyph";
 import { Overlay } from "./Overlay";
 import { Photo } from "./Photo";
-import { OnlyFriends } from "./PostParts";
+import { Face, FeedMenu, OnlyFriends, shortAgo } from "./PostParts";
+import { SendSheet } from "./SendSheet";
 
 /** 이만큼 누르고 있으면 넘기지 않고 멈춘 것으로 본다 */
 const HOLD_MS = 300;
@@ -31,27 +33,35 @@ const isMyOwn = ({ mine, author }: StoryGroup) => mine && !author.official;
 const nameOf = (group: StoryGroup) => (isMyOwn(group) ? "내" : `${authorLabel(group.author)}의`);
 const load = () => getStories().then((groups) => { settleStories(groups); return groups; });
 
-/** 친구의 스토리에 답장하는 칸. 보내면 친구와의 채팅에 남는다 */
-function Reply({ story, onTyping }: { story: Story; onTyping: (typing: boolean) => void }) {
-  const [text, setText] = useKept(`reply ${story.id}`, ""), [busy, setBusy] = useState(false);
+/** 빠른 공감으로 보내는 글자 */
+const QUICK = ["😂", "😮", "😍", "😢", "👏", "🔥", "🎉", "💯"];
+
+/** 친구의 스토리에 답장하는 칸. 보내면 친구와의 채팅에 남는다. 칸을 누르면 사진 위에 빠른 공감이 나온다 */
+function Reply({ story, name, onTyping }: { story: Story; name: string; onTyping: (typing: boolean) => void }) {
+  const input = useRef<HTMLInputElement>(null), phone = useMediaQuery("(max-width: 760px)");
+  const [text, setText] = useKept(`reply ${story.id}`, ""), [busy, setBusy] = useState(false), [focused, setFocused] = useState(false);
   // 보냈는지 모른 채 다시 보내도 한 번만 남게 같은 번호를 쓴다
   const [messageId, setMessageId] = useState(() => crypto.randomUUID());
-  async function send(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const input = e.currentTarget.querySelector("input");
-    if (!text.trim() || busy) return;
+  async function send(content: string) {
+    if (!content.trim() || busy) return;
     setBusy(true);
-    if (await attempt(() => replyStory(story.id, { clientMessageId: messageId, content: text }))) {
+    if (await attempt(() => replyStory(story.id, { clientMessageId: messageId, content }))) {
       setText("");
       setMessageId(crypto.randomUUID());
       toast("답장을 보냈어요");
-      input?.blur();
+      input.current?.blur();
+      onTyping(false);
     }
     setBusy(false);
   }
   return (
-    <form className={s.reply} onSubmit={send}>
-      <input aria-label="답장" placeholder="답장을 적어 보세요" maxLength={900} autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); onTyping(true); }} onFocus={() => onTyping(true)} onBlur={() => onTyping(text.trim() !== "")} />
+    <form className={s.reply} onSubmit={(e) => { e.preventDefault(); void send(text); }} onFocus={() => { setFocused(true); onTyping(true); }} onBlur={(e) => { if (e.currentTarget.contains(e.relatedTarget)) return; setFocused(false); onTyping(text.trim() !== ""); }}>
+      {focused ? (
+        <div className={s.quick}>
+          {text ? null : <div role="group" aria-label="빠른 공감"><b aria-hidden="true">빠른 공감</b>{QUICK.map((it) => <button key={it} type="button" disabled={busy} aria-label={`${it} 보내기`} onMouseDown={(e) => e.preventDefault()} onClick={() => void send(it)}>{it}</button>)}</div>}
+        </div>
+      ) : null}
+      <input ref={input} aria-label="답장" placeholder={phone ? "메시지 보내기" : `${name}님에게 답장하기...`} maxLength={900} autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); onTyping(true); }} />
       {text.trim() ? <button type="submit" disabled={busy}>보내기</button> : null}
     </form>
   );
@@ -68,7 +78,7 @@ function Viewers({ id, official, onToggle }: { id: string; official: boolean; on
       <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => toggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} size={28} />)}</span>{value.length}명이 봤어요</button>
       {open ? (
         <Sheet className={s.viewerSheet} title={`${value.length}명이 봤어요`} desc={official ? "본 사람은 운영자에게만 보여요." : "본 사람은 나만 볼 수 있어요."} onClose={() => toggle(false)}>
-          <ul className={s.viewerList}>{value.map(({ member, viewedAt }) => <li key={member.memberId}><Avatar code={member.avatar} size={40} /><span>{member.name}<small>{member.major}</small></span><small>{ago(viewedAt)}</small></li>)}</ul>
+          <ul className={s.viewerList}>{value.map(({ member, viewedAt, liked }) => <li key={member.memberId}><i><Face author={member} size={40} />{liked ? <b role="img" aria-label="좋아요를 눌렀어요"><Glyph name="heart" size={12} /></b> : null}</i><span>{member.name}<small>{member.major}</small></span><small>{ago(viewedAt)}</small></li>)}</ul>
         </Sheet>
       ) : null}
     </>
@@ -79,9 +89,11 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
   const groups = useChanges().liveStories(found), root = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState({ group: first, story: firstStory });
   const [stopped, setStopped] = useState(false), [held, setHeld] = useState(false), [busy, setBusy] = useState(false), [hidden, setHidden] = useState(false), [ready, setReady] = useState("");
+  // 바꾼 것만 담는다. 다른 스토리를 보고 돌아와도 남는다
+  const [likes, setLikes] = useState<Record<string, boolean>>({}), liking = useRef(false), [sending, setSending] = useState(false);
   const pressedAt = useRef(0);
   const group = groups[at.group], story = group?.stories[at.story], unseen = !!story && !group.mine && !story.seen;
-  const paused = stopped || held || busy || hidden || ready !== story?.id;
+  const paused = stopped || held || busy || hidden || sending || ready !== story?.id;
 
   useEffect(() => {
     const look = () => setHidden(document.visibilityState !== "visible");
@@ -114,41 +126,58 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
     else onClose();
     markGone(group.mine ? story.id : group.author.memberId);
   }
+  const liked = likes[story.id] ?? story.liked;
+  /** 바로 바뀌고 요청이 실패하면 되돌린다 */
+  async function like() {
+    if (liking.current) return;
+    liking.current = true;
+    const mark = (on: boolean) => setLikes((now) => ({ ...now, [story.id]: on }));
+    mark(!liked);
+    if (!(await attempt(() => setLike({ kind: "stories", id: story.id }, !liked)))) mark(liked);
+    liking.current = false;
+  }
   const press = (action: () => void) => ({
     // 마우스로 눌러도 스페이스로 멈출 수 있게 초점을 가져가지 않는다
     onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
     onClick: (e: React.MouseEvent) => { if (e.detail === 0 || e.timeStamp - pressedAt.current < HOLD_MS) action(); },
   });
-  const neighbor = (index: number, side: string) => {
-    const it = groups[index];
+  /** 옆에 미리 보이는 학생. 왼쪽과 오른쪽에 둘씩 둔다 */
+  const neighbor = (step: number) => {
+    const index = at.group + step, it = groups[index];
     if (!it) return null;
-    const { author, stories } = it;
-    return <button type="button" className={`${s.neighbor} ${side}`} aria-label={`${nameOf(it)} 스토리로 가기`} onClick={() => toGroup(index)}><Photo key={author.memberId} photo={stories[startOf(it)].photo} alt="" /><span><AuthorFace author={author} size={56} />{isMyOwn(it) ? "내 스토리" : author.name}</span></button>;
+    const { author, stories, seen } = it, shown = stories[startOf(it)];
+    return <button type="button" key={author.memberId} className={s.neighbor} style={{ "--side": Math.sign(step), "--far": Math.abs(step) - 1 } as CSSProperties} aria-label={`${nameOf(it)} 스토리로 가기`} onClick={() => toGroup(index)}><Photo photo={shown.photo} alt="" /><span><span className={s.ring} data-seen={seen || it.mine ? "" : undefined}><Face author={author} size={56} /></span><b>{isMyOwn(it) ? "내 스토리" : author.name}</b><small>{shortAgo(shown.createdAt)}</small></span></button>;
   };
   const own = isMyOwn(group), official = !!group.author.official, name = own ? "내 스토리" : group.author.name;
   return (
     <div ref={root} className={s.stage}>
-      {neighbor(at.group - 1, s.left)}
+      {[-2, -1, 1, 2].map(neighbor)}
       <div className={s.story}>
         <div className={s.frame} onContextMenu={(e) => e.preventDefault()} onPointerDown={(e) => { pressedAt.current = e.timeStamp; if (!(e.target as Element).closest(`.${s.top}`)) setHeld(true); }} onPointerUp={() => setHeld(false)} onPointerCancel={() => setHeld(false)} onPointerLeave={() => setHeld(false)}>
           <Photo key={story.id} photo={story.photo} alt={story.content ? "" : `${name} 사진`} lazy={false} onReady={() => setReady(story.id)} />
           <div className={s.top}>
             <div className={s.bars} aria-hidden="true">{group.stories.map((it, i) => <i key={it.id} data-done={i < at.story ? "" : undefined}>{i === at.story ? <b key={story.id} style={{ animationPlayState: paused ? "paused" : "running" }} onAnimationEnd={next} /> : null}</i>)}</div>
             <div className={s.teller}>
-              <AuthorFace author={group.author} size={36} />
-              <p role="status"><b>{own ? name : <AuthorName author={group.author} />}<span className={s.unseen}> 스토리 {group.stories.length}개 중 {at.story + 1}번째</span></b><small>{ago(story.createdAt)}{story.audience === "FRIENDS" ? <> · <OnlyFriends /></> : null}</small></p>
-              <ContentMenu key={story.id} target={{ kind: "stories", id: story.id }} mine={group.mine} anonymous={false} official={official} onGone={drop} onToggle={setBusy} />
-              <button type="button" aria-label={stopped ? "이어 보기" : "멈추기"} onMouseDown={(e) => e.preventDefault()} onClick={() => setStopped(!stopped)}><Icon name={stopped ? "play" : "pause"} /></button>
+              <Face author={group.author} size={32} />
+              <p role="status"><b>{own ? name : <AuthorName author={group.author} />}<span className={s.unseen}> 스토리 {group.stories.length}개 중 {at.story + 1}번째</span></b><small>{shortAgo(story.createdAt)}</small>{story.audience === "FRIENDS" ? <OnlyFriends /> : null}</p>
+              <button type="button" className={s.pause} aria-label={stopped ? "이어 보기" : "멈추기"} onMouseDown={(e) => e.preventDefault()} onClick={() => setStopped(!stopped)}><Glyph name={stopped ? "play" : "pause"} size={16} /></button>
+              <FeedMenu key={story.id} target={{ kind: "stories", id: story.id }} mine={group.mine} anonymous={false} official={official} onGone={drop} onToggle={setBusy} />
+              <button type="button" className={s.leave} aria-label="닫기" onClick={onClose}><Glyph name="close" /></button>
             </div>
           </div>
           {story.content ? <p className={s.say2}>{story.content}</p> : null}
           {at.group > 0 || at.story > 0 ? <button type="button" className={`${s.arrow} ${s.left}`} aria-label="이전 스토리" {...press(before)}><Icon name="next" /></button> : null}
           <button type="button" className={s.arrow} aria-label="다음 스토리" {...press(next)}><Icon name="next" /></button>
         </div>
-        <div className={s.foot}>{group.mine ? <Viewers key={story.id} id={story.id} official={official} onToggle={setBusy} /> : group.friend ? <Reply key={story.id} story={story} onTyping={setBusy} /> : null}{official ? <Link href={authorPath(group.author)} className={s.toProfile}>프로필 보기</Link> : null}</div>
+        <div className={s.foot}>{group.mine ? <Viewers key={story.id} id={story.id} official={official} onToggle={setBusy} /> : group.friend ? <Reply key={story.id} story={story} name={name} onTyping={setBusy} /> : null}{official ? <Link href={authorPath(group.author)} className={s.toProfile}>프로필 보기</Link> : null}
+          <div className={s.react}>
+            {group.mine ? null : <button type="button" aria-pressed={liked} aria-label="좋아요" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { playHit(e.currentTarget); void like(); }}><Glyph name="heart" /></button>}
+            <button type="button" aria-label="보내기" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.focus(); setSending(true); }}><Glyph name="plane" /></button>
+          </div>
+        </div>
         <UploadedBy uploader={story.uploader} />
+        {sending ? <SendSheet target={{ kind: "stories", id: story.id }} path={`/community/stories/${group.author.memberId}?story=${story.id}`} friendsOnly={story.audience === "FRIENDS"} onClose={() => setSending(false)} /> : null}
       </div>
-      {neighbor(at.group + 1, "")}
     </div>
   );
 }
@@ -160,7 +189,7 @@ export function StoryViewer({ memberId, storyId }: { memberId: string; storyId?:
   const group = value?.[first], start = !group ? -1 : storyId ? group.stories.findIndex((it) => it.id === storyId) : startOf(group);
   return (
     <Overlay label="스토리" className={s.storyOver} onClose={goBack}>
-      <button type="button" className={s.close} aria-label="닫기" onClick={goBack}><Icon name="no" size={28} /></button>
+      <button type="button" className={s.close} aria-label="닫기" onClick={goBack}><Glyph name="close" /></button>
       {value && start >= 0 ? <Player found={value} first={first} story={start} onClose={goBack} />
         : value ? <div className={s.notice}><p>지금은 볼 수 없는 스토리예요.<br />스토리는 24시간 동안만 보여요.</p><Button onClick={goBack}>뒤로 가기</Button></div>
           : error ? <div className={s.notice} role="alert"><p>스토리를 불러오지 못했어요. {error}</p><Button onClick={retry}>다시 시도하기</Button></div>
