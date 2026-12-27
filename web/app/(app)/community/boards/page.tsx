@@ -5,17 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
-import { PostRow } from "@/components/community/PostRow";
+import { PostRow, PostRowsSkeleton } from "@/components/community/PostRow";
 import s from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
 import { SimilarPosts, useSimilar } from "@/components/Similar";
-import { Skeleton, THREE } from "@/components/Skeleton";
 import { SectionFailed } from "@/components/state/AppStates";
 import { getBoards, getPosts, getSimilarPosts, type Board, type BoardSpace, type PageOf, type PostSummary } from "@/lib/api";
 import { attempt, BOARD_HOMES, canWrite, reasonOf, SPACES, topicOf } from "@/lib/community";
 import { useLoad } from "@/lib/useLoad";
-
-const WaitingPosts = () => <ul className={s.rows} inert>{THREE.map((i) => <li key={i}><div className={s.row}><strong><Skeleton w="60%" /></strong><p><Skeleton /></p><span className={s.meta}><Skeleton w="45%" /></span></div></li>)}</ul>;
 
 /** 고른 공간이나 게시판(없으면 전체)의 글. 고른 것이나 검색어가 바뀌면 key로 새로 그린다. */
 function PostList({ space, board, query, boards, empty }: { space: BoardSpace | null; board: string | null; query: string; boards: Board[]; empty: string }) {
@@ -38,7 +35,7 @@ function PostList({ space, board, query, boards, empty }: { space: BoardSpace | 
     setLoading(false);
   }
   if (error) return <SectionFailed className={s.none} message={`글을 불러오지 못했어요. ${error}`} />;
-  if (!found || (!found.content.length && !similar)) return <WaitingPosts />;
+  if (!found || (!found.content.length && !similar)) return <PostRowsSkeleton />;
   if (!found.content.length && !similar?.length) return <p className={s.none}>{query ? "맞는 글을 찾지 못했어요. 다른 낱말로 검색해 보세요." : empty}</p>;
   // 공간 안에서는 "대학원 자유"를 "자유"로 짧게 부른다
   const labelOf = (id: string) => { const its = space && boards.find((b) => b.id === id); return its ? topicOf(its) : undefined; };
@@ -108,7 +105,7 @@ function Boards() {
       ) : null}
       {closed ? <p className={s.boardNote}>올해 입학한 학번만 글을 쓸 수 있어요. 댓글은 누구나 달 수 있어요.</p> : null}
       <section className={s.list} aria-label="글 목록">
-        {asked && !boards && !error ? <WaitingPosts /> : <PostList key={`${space}/${board}/${query}`} space={space} board={board} query={query} boards={boards ?? []} empty={writable ? "첫 글을 써 보세요." : "글이 올라오면 여기에 모여요."} />}
+        {asked && !boards && !error ? <PostRowsSkeleton /> : <PostList key={`${space}/${board}/${query}`} space={space} board={board} query={query} boards={boards ?? []} empty={writable ? "첫 글을 써 보세요." : "글이 올라오면 여기에 모여요."} />}
       </section>
     </div>
   );
