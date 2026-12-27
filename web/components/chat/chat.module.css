@@ -238,6 +238,8 @@ button.quoted:hover > strong { text-decoration: underline; text-underline-offset
   .title[data-group] :is(svg, small) { display: none; }
   .back { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; }
   .log { padding: 0 10px 12px; }
+  /* 모서리가 더 둥글어 꼬리도 그만큼 길게 이어 붙인다 */
+  .bubble[data-tail]::before { width: 14px; height: 14px; clip-path: path("M0 2Q5 3.4 9 3L13 13H3V12Q3 6 0 2Z"); }
   .replying { padding: 6px 6px 0 14px; }
   /* 한 줄: 더하기, 글 칸, 글 칸 안 오른쪽의 이모티콘, 글이 있을 때만 나오는 전송 */
   .write { grid-template-columns: 44px minmax(0, 1fr) 44px auto; align-items: end; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }

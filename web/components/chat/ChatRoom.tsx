@@ -18,8 +18,8 @@ import { reasonOf } from "@/lib/community";
 import { addRecent } from "@/lib/emoticon";
 import { GAMES } from "@/lib/game";
 import { useKept } from "@/lib/kept";
+import { splitUrls } from "@/lib/links";
 import { useMe } from "@/lib/me";
-import { MEETS } from "@/lib/meet";
 import { toastError } from "@/lib/toast";
 import type { ChatRoomState, Outgoing } from "@/lib/useChatRoom";
 import { seoulTime } from "@/lib/when";
@@ -131,8 +131,12 @@ function Log({ chat, room, pin, participants, profile, onReply }: { /** 1:1 방�
 }
 
 const minute = (message: ChatMessage) => seoulTime(message.createdAt);
-/** 메시지 안의 약속 초대 링크만 누를 수 있게 한다 */
-const withMeetLinks = (text: string) => text.split(new RegExp(`(${location.origin}${MEETS}/join\\?code=[\\w-]+)`)).map((part, i) => (i % 2 ? <Link key={i} href={part.slice(location.origin.length)}>{part}</Link> : part));
+/** 메시지 안의 주소를 누를 수 있게 한다. 우리 화면은 여기서, 바깥은 새 창으로 연다 */
+const withLinks = (text: string) => splitUrls(text).map((part, i) => {
+  if (i % 2 === 0) return part;
+  const { origin, pathname, search, hash } = new URL(part);
+  return origin === location.origin ? <Link key={i} href={pathname + search + hash}>{part}</Link> : <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a>;
+});
 /** 한 사람이 같은 분에 이어서 한 말인지. 분이 바뀌면 얼굴과 이름이 다시 나온다 */
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a) === minute(b);
 
@@ -163,7 +167,7 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
           {me ? <span className={s.hidden}>내가 보낸 메시지</span> : starts ? <p className={s.name}>{sender}{badge ? <b>{badge}</b> : null}</p> : <span className={s.hidden}>{sender}</span>}
           {story ? <StoryReply story={story} /> : null}
           {text ? files : quote ? <div className={s.words}><div className={s.bubble}>{quote}</div></div> : null}
-          <div className={s.words}>{text ? <div className={s.bubble} data-tail={starts && !message.files.length && !message.documents.length ? "" : undefined}>{quote}<p>{withMeetLinks(text)}</p></div> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{chatTime(createdAt)}</time> : null}</span> : null}<span className={s.picks}>{onReply ? <button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={18} /></button> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" aria-haspopup="menu" onClick={(e) => { const { left, bottom } = e.currentTarget.getBoundingClientRect(); onPick(message, { x: left, y: bottom + 4 }); }}><Icon name="more" size={18} /></button></span></div>
+          <div className={s.words}>{text ? <div className={s.bubble} data-tail={starts && !message.files.length && !message.documents.length ? "" : undefined}>{quote}<p>{withLinks(text)}</p></div> : <div>{files}</div>}{unread || timed ? <span className={s.meta}>{unread ? <b>{unread}<span className={s.hidden}>명이 아직 안 읽었어요</span></b> : null}{timed ? <time dateTime={createdAt}>{chatTime(createdAt)}</time> : null}</span> : null}<span className={s.picks}>{onReply ? <button type="button" className={s.pick} aria-label="답장하기" onClick={() => onReply(message)}><Icon name="reply" size={18} /></button> : null}<button type="button" className={s.pick} aria-label="메시지 더 보기" aria-haspopup="menu" onClick={(e) => { const { left, bottom } = e.currentTarget.getBoundingClientRect(); onPick(message, { x: left, y: bottom + 4 }); }}><Icon name="more" size={18} /></button></span></div>
         </div>
       </div>
     </>
@@ -179,7 +183,7 @@ function Sending({ message: { content, photos, documents, reply, emoticon, faile
         {emoticon ? <Picture emoticon={emoticon} /> : null}
         {photos.length ? <div className={s.photos} data-count={photos.length}>{photos.map((it) => <span key={it.url}><img src={it.url} alt="" /></span>)}</div> : null}
         {documents.length ? <ul className={s.documents}>{documents.map((it) => <li key={it.name}><span><Icon name="paper" /><span><strong>{it.name}</strong><small>{sizeLabel(it.size)}</small></span></span></li>)}</ul> : null}
-        {content ? <div className={s.words}><div className={s.bubble} data-tail="">{quote}<p>{content}</p></div></div> : null}
+        {content ? <div className={s.words}><div className={s.bubble} data-tail="">{quote}<p>{withLinks(content)}</p></div></div> : null}
         {failed ? <p className={s.failed} role="alert"><Icon name="alert" size={16} />보내지 못했어요<button type="button" onClick={onResend}>다시 보내기</button><button type="button" onClick={onDiscard}>지우기</button></p> : <span className={s.hidden}>보내고 있어요</span>}
       </div>
     </div>
