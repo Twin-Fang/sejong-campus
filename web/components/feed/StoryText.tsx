@@ -29,7 +29,7 @@ export function layText(root: HTMLElement, draft: TextItem, scale: number, room:
 }
 
 /** 글자 쓰기. 보이는 글자는 사진 위에 그린 것이고, 입력 칸은 같은 자리에 글자 없이 커서만 보인다 */
-export function StoryText({ root, draft, scale, covered, onChange, onDropper }: { root: RefObject<HTMLDivElement | null>; draft: TextItem; scale: number; /** 자판이 가린 높이(px) */ covered: number; onChange: (draft: TextItem) => void; onDropper: () => void }) {
+export function StoryText({ root, draft, scale, covered, onChange, onDropper }: { root: RefObject<HTMLDivElement | null>; draft: TextItem; scale: number; /** 도구 막대를 자판 위로 올릴 높이(px) */ covered: number; onChange: (draft: TextItem) => void; onDropper: () => void }) {
   const [panel, setPanel] = useState<"font" | "color">("font"), [named, setNamed] = useState(false);
   // 고칠 때 커서가 글의 끝에서 시작한다
   useEffect(() => { const area = root.current?.querySelector("textarea"); area?.setSelectionRange(area.value.length, area.value.length); }, [root]);
@@ -45,7 +45,7 @@ export function StoryText({ root, draft, scale, covered, onChange, onDropper }: 
         <textarea className={s.typing} style={style} autoFocus aria-label="사진에 얹을 글자" maxLength={MAX_LENGTH} value={draft.text} autoComplete="off" spellCheck={false} onChange={(e) => set({ text: e.target.value })} />
       </div>
       <SizeSlider label="글자 크기" min={MIN_SIZE} max={MAX_SIZE} value={draft.size} onChange={(size) => set({ size })} />
-      <div className={s.textBars} style={covered ? { bottom: covered + 8 } : undefined} onMouseDown={keep}>
+      <div className={s.textBars} style={covered ? { bottom: covered - 34.5 + 8 } : undefined} onMouseDown={keep}>
         {panel === "font"
           ? <Carousel<FontId> label="글꼴" className={s.fonts} value={draft.font} onChange={(font) => set({ font })} options={FONTS.map(({ id, name }) => ({ id, name, node: <span style={named ? { fontFamily: `"story-${id}-name"` } : undefined}>{name}</span> }))} />
           : <Palette value={draft.color} onPick={(color) => set({ color })} onDropper={onDropper} />}

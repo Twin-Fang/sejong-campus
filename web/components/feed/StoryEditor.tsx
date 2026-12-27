@@ -20,6 +20,8 @@ import s from "./storyEditor.module.css";
 type Mode = "text" | "stickers" | "frame" | "draw" | "filter" | "background";
 /** 글자를 쓰는 자리의 위와 아래에 남기는 높이(px). 위는 단추, 아래는 고르는 줄과 도구 막대다 */
 const ABOVE = 78, BELOW = 60;
+/** 글자 도구 막대가 판 아래로 나온 높이(px) */
+const BAR = 34.5;
 /** 도구를 닫으면 초점이 돌아갈 단추 */
 const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker", draw: "draw", filter: "filter", background: "more" };
 /** 얹는 사진의 긴 변 */
@@ -27,19 +29,19 @@ const STICKER_EDGE = 1280;
 /** 새로 얹는 것과 프레임을 쓰는 자리의 높이 */
 const MIDDLE = 985;
 
-/** 자판이 가린 높이. iPhone의 자판은 화면을 줄이지 않고 덮는다 */
-function useCovered(): number {
-  const [covered, setCovered] = useState(0);
+/** 자판 위로 보이는 자리의 위와 높이. iPhone의 자판은 화면을 줄이지 않고 덮으면서 화면을 밀어 올린다 */
+function useVisible(): { top: number; height: number } {
+  const [visible, setVisible] = useState({ top: 0, height: Infinity });
   useEffect(() => {
     const view = window.visualViewport;
     if (!view) return;
-    const look = () => setCovered(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)));
+    const look = () => setVisible({ top: Math.round(view.offsetTop), height: Math.round(view.height) });
     look();
     view.addEventListener("resize", look);
     view.addEventListener("scroll", look);
     return () => { view.removeEventListener("resize", look); view.removeEventListener("scroll", look); };
   }, []);
-  return covered;
+  return visible;
 }
 
 /** 꾸민 것을 그대로 보인다 */
@@ -57,7 +59,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   const [scale, setScale] = useState(0), [, setFonts] = useState(0), [open, setOpen] = useState(false), [menu, setMenu] = useState(false), [busy, setBusy] = useState(false), [picking, setPicking] = useState(false);
   const [drag, setDrag] = useState<{ id: string; over: boolean } | null>(null);
   const [brush, setBrush] = useState(BRUSH), [live, setLive] = useState<Stroke | null>(null);
-  const covered = useCovered(), me = useMe();
+  const visible = useVisible(), me = useMe(), covered = Math.max(0, HEIGHT * scale + BAR - visible.height);
 
   useLayoutEffect(() => {
     const el = board.current!, watcher = new ResizeObserver(() => setScale(el.clientWidth / WIDTH));
@@ -76,8 +78,8 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   /** 쓰는 글자의 줄과 자리를 맞춘다 */
   function laid(): Item | null {
     if (draft?.kind !== "text" || !typing.current || !scale) return draft;
-    const box = board.current!.getBoundingClientRect(), bottom = Math.min(box.bottom, window.innerHeight - covered - 44);
-    return layText(typing.current, draft, scale, { top: ABOVE / scale, height: Math.max(120, bottom - box.top - ABOVE - BELOW) / scale });
+    const bottom = HEIGHT * scale - covered;
+    return layText(typing.current, draft, scale, { top: ABOVE / scale, height: Math.max(120, bottom - ABOVE - BELOW) / scale });
   }
   // 그릴 것이 바뀔 때만 화면이 바뀌므로 바뀔 때마다 모두 다시 그린다
   useLayoutEffect(() => {
@@ -203,7 +205,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   const tool = (name: string, label: string, node: React.ReactNode, onClick: () => void, expanded?: boolean) => <li key={name}><span aria-hidden="true">{label}</span><button type="button" className={s.round} data-tool={name} aria-label={label} aria-expanded={expanded} onClick={onClick}>{node}</button></li>;
   const idle = !mode && !drag;
   return (
-    <div ref={root} className={s.editor} tabIndex={-1} onKeyDown={key}>
+    <div ref={root} className={s.editor} style={visible.top ? { transform: `translateY(${visible.top}px)` } : undefined} tabIndex={-1} onKeyDown={key}>
       <h2 className={s.title}>스토리 꾸미기</h2>
       <div ref={board} className={s.board} data-picking={picking || undefined}>
         <StoryBoard art={art} setArt={setArt} scale={scale} canvas={canvas} still={!!mode && mode !== "background"} movable={mode === "background"} onTap={tap} onDrag={setDrag}>
