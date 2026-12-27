@@ -16,20 +16,22 @@ import { WriterSheet } from "@/components/official/WriterPicker";
 import o from "@/components/official/official.module.css";
 import { getMyOfficials, type FeedAudience, type FeedRatio, type MyOfficial } from "@/lib/api";
 import { attempt } from "@/lib/community";
-import { crop, MAX_ZOOM, pick, viewOf, type Picked } from "@/lib/crop";
+import { crop, MAX_ZOOM, PHOTO_TYPES, pick, viewOf, type Picked } from "@/lib/crop";
 import { keepAudience, lastAudience, ratioOf, RATIOS } from "@/lib/feed";
 import { NEWS } from "@/lib/studentNews";
 import { startUpload } from "@/lib/feedUpload";
 import { useKept } from "@/lib/kept";
 import { useMe } from "@/lib/me";
+import { BLANK, compose, STORY_RATIO, type Art } from "@/lib/story";
 import { toastError } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 import { AudiencePicker } from "./AudiencePicker";
 import s from "./feed.module.css";
 import { Glyph } from "./Glyph";
 import { Overlay } from "./Overlay";
+import { StoryEditor, StoryPreview } from "./StoryEditor";
 
-const MAX = 10, TYPES = ["image/jpeg", "image/png", "image/webp"], STORY_RATIO = 9 / 16, STEP = 0.04;
+const MAX = 10, STEP = 0.04;
 
 /** 자를 자리만큼만 보이게 놓은 사진 */
 function Cut({ picked, ratio }: { picked: Picked; ratio: number }) {
@@ -71,20 +73,20 @@ type Tool = "ratio" | "zoom" | "list";
 /** 두 번 누른 "다음"이 그 자리에 나온 "올리기"까지 누르지 않게 한다 */
 const SETTLE_MS = 500;
 
-/** 올리기. 사진 고르기, 자르기, 글쓰기의 차례로 한다 */
+/** 올리기. 사진 고르기, 자르기, 글쓰기의 차례로 한다. 스토리는 자른 뒤에 꾸민다 */
 export function Upload() {
   const goBack = useGoBack(FEED), input = useRef<HTMLInputElement>(null), params = useSearchParams();
   const [to, setTo] = useState<"feed" | "story">(params.get("to") === "story" ? "story" : "feed");
   const [photos, setPhotos] = useState<Picked[]>([]), [at, setAt] = useState(0), [ratio, setRatio] = useState<FeedRatio>("PORTRAIT");
   const [text, setText] = useKept("text", ""), [say, setSay] = useKept("say", ""), [audience, setAudience] = useState<FeedAudience>(lastAudience);
-  const [writing, setWriting] = useState(false), [tool, setTool] = useState<Tool | null>(null), movedAt = useRef(0);
+  const [stage, setStage] = useState<"crop" | "edit" | "write">("crop"), [art, setArt] = useState<Art>(BLANK), [tool, setTool] = useState<Tool | null>(null), movedAt = useRef(0);
   const [busy, setBusy] = useState(false), [over, setOver] = useState(false);
   // 처음은 늘 내 이름이다. 단체의 프로필에서 왔을 때만 주소의 단체가 골라져 있다
   const { value: managed } = useLoad(getMyOfficials), accounts = (managed ?? []).filter((it) => it.open);
   const [picked, setPicked] = useState<MyOfficial | null>(), account = picked === undefined ? accounts.find((it) => it.id === params.get("as")) ?? null : picked;
   const [confirming, setConfirming] = useState(false), [lost, setLost] = useState(false), [naming, setNaming] = useState(false);
   const me = useMe(), phone = useMediaQuery("(max-width: 760px)");
-  const story = to === "story", size = story ? STORY_RATIO : ratioOf(ratio), shown = photos[at], step = !shown ? "pick" : writing ? "write" : "crop";
+  const story = to === "story", size = story ? STORY_RATIO : ratioOf(ratio), shown = photos[at], step = shown ? stage : "pick";
   // 창을 닫을 때 고른 사진을 놓아준다
   const opened = useRef(photos);
   useEffect(() => { opened.current = photos; });
@@ -94,7 +96,7 @@ export function Upload() {
     if (!files.length || busy) return;
     if (photos.length + files.length > MAX) return toastError(`사진은 ${MAX}장까지 올릴 수 있어요.`);
     setBusy(true);
-    const found = await Promise.all(files.map((file) => (TYPES.includes(file.type) ? pick(file).catch(() => null) : null)));
+    const found = await Promise.all(files.map((file) => (PHOTO_TYPES.includes(file.type) ? pick(file).catch(() => null) : null)));
     const usable = found.filter((it) => it !== null);
     if (usable.length < files.length) toastError("JPG, PNG, WebP 사진을 골라 주세요.");
     if (usable.length) { setPhotos([...photos, ...usable]); setAt(photos.length); }
@@ -127,7 +129,8 @@ export function Upload() {
     setBusy(true);
     try {
       const blobs: Blob[] = [];
-      for (const it of story ? [shown] : photos) blobs.push(await crop(it, size));
+      if (story) blobs.push(await compose(shown, art));
+      else for (const it of photos) blobs.push(await crop(it, size));
       if (!account) keepAudience(audience);
       if (startUpload({ to, blobs, content: (story ? say : text).trim(), ratio, audience, account })) return goBack();
       toastError("앞서 올리던 사진이 끝나면 올릴 수 있어요. 피드에서 확인해 주세요.");
@@ -144,19 +147,20 @@ export function Upload() {
     <Overlay label="사진 올리기" className={s.uploadOver} onClose={goBack} onAsk={goBack}>
       <button type="button" className={s.close} aria-label="닫기" onClick={goBack}><Glyph name="close" size={18} /></button>
       <form className={s.upload} data-step={step} data-story={story ? "" : undefined} onSubmit={submit} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void add([...e.dataTransfer.files]); }}>
-        <input ref={input} type="file" hidden multiple accept={TYPES.join()} aria-label="올릴 사진" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; void add(files); }} />
+        <input ref={input} type="file" hidden multiple accept={PHOTO_TYPES.join()} aria-label="올릴 사진" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; void add(files); }} />
+        {step === "edit" ? <StoryEditor picked={shown} art={art} setArt={setArt} audience={audience} onAudience={setAudience} account={account} say={say} onBack={() => setStage("crop")} onNext={(at) => { movedAt.current = at; setStage("write"); }} /> : null}
         <header className={s.steps}>
-          {step === "write" ? <button type="button" aria-label="자르기로 돌아가기" onClick={() => setWriting(false)}><Glyph name={phone ? "back" : "arrow"} /></button>
+          {step === "write" ? <button type="button" aria-label={story ? "꾸미기로 돌아가기" : "자르기로 돌아가기"} onClick={() => setStage(story ? "edit" : "crop")}><Glyph name={phone ? "back" : "arrow"} /></button>
             : step === "crop" || phone ? <button type="button" aria-label="올리지 않고 나가기" onClick={goBack}><Glyph name={phone ? "close" : "arrow"} /></button> : null}
           <h2>{step === "crop" ? "자르기" : `새 ${what} 만들기`}</h2>
-          {step === "crop" ? <button key="next" type="button" onClick={(e) => { movedAt.current = e.timeStamp; setTool(null); setWriting(true); }}>다음</button> : null}
+          {step === "crop" ? <button key="next" type="button" onClick={(e) => { movedAt.current = e.timeStamp; setTool(null); setStage(story ? "edit" : "write"); }}>다음</button> : null}
           {step === "write" ? <button key="submit" type="submit" disabled={busy}>올리기</button> : null}
         </header>
         <div className={s.canvas} data-over={over || undefined} style={{ "--ratio": size } as React.CSSProperties}>
           {shown ? (
             <>
               <div className={s.cropBox}>
-                {step === "crop" ? <Cropper picked={shown} ratio={size} zooming={tool === "zoom"} onChange={(next) => setPhotos(photos.map((it) => (it === shown ? next : it)))} /> : <div className={s.crop} data-still=""><Cut picked={shown} ratio={size} /></div>}
+                {step === "crop" ? <Cropper picked={shown} ratio={size} zooming={tool === "zoom"} onChange={(next) => setPhotos(photos.map((it) => (it === shown ? next : it)))} /> : <div className={s.crop} data-still="">{story ? <StoryPreview picked={shown} art={art} /> : <Cut picked={shown} ratio={size} />}</div>}
                 {story && say ? <p className={s.say2}>{say}</p> : null}
               </div>
               {at > 0 ? <button type="button" className={`${s.tool} ${s.left}`} data-tool="before" aria-label="이전 사진" onClick={() => setAt(at - 1)}><Icon name="left" size={16} /></button> : null}

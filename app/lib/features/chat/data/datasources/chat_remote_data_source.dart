@@ -15,6 +15,8 @@ class ChatRemoteDataSource {
   Future<Map<String, dynamic>> get(String path, [Map<String, Object?>? query]) async =>
       (await _dio.get<Map<String, dynamic>>('$_rooms$path', queryParameters: query)).data!;
 
+  Future<List<dynamic>> getList(String path) async => (await _dio.get<List<dynamic>>('$_rooms$path')).data!;
+
   Future<Map<String, dynamic>> post(String path, Map<String, Object?> body) async =>
       (await _dio.post<Map<String, dynamic>>('$_rooms$path', data: body)).data!;
 

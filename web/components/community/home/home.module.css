@@ -10,10 +10,10 @@ div.home:has(> [data-strip]) { grid-template-rows: auto auto auto 1fr auto; }
 .wide { grid-column: 1 / -1; margin-top: 36px; padding-top: 20px; border-top: var(--thick); }
 .main section + section { margin-top: 28px; padding-top: 20px; border-top: var(--thick); }
 .home strong { font-weight: 600; }
-.home :is(.rows, .ranks, .clubs, .items, .divisions) { margin: 0; padding: 0; list-style: none; }
+.home :is(.rows, .clubs, .items, .divisions) { margin: 0; padding: 0; list-style: none; }
 /* 글쓰기와 로그인 버튼의 색은 그 버튼이 정한다 */
 :where(.home) a { color: inherit; text-decoration: none; }
-.home li a:hover :is(strong, span:only-of-type), .lead:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.home li a:hover :is(strong, span:only-of-type) { text-decoration: underline; text-underline-offset: 3px; }
 .home a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 
 .title, .head h2 { margin: 0; font-size: var(--font-18); line-height: 26px; font-weight: 700; }
@@ -24,18 +24,7 @@ div.home:has(> [data-strip]) { grid-template-rows: auto auto auto 1fr auto; }
 .head h2 a:hover > span { color: var(--seed-color-fg-neutral); }
 .head p { margin: 0; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
 
-.label { margin: 0; font-size: var(--font-14); line-height: 20px; font-weight: 700; color: var(--seed-color-fg-brand); }
-.lead { display: block; padding: 4px 0 12px; }
-.lead strong, .lead p { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.lead strong { font-size: 28px; line-height: 1.35; font-weight: 800; letter-spacing: -0.02em; }
-.lead p { margin: 8px 0 0; font-size: var(--font-16); line-height: 25px; color: var(--seed-color-fg-neutral-muted); }
-.lead > span { display: flex; gap: 12px; margin-top: 10px; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-subtle); }
-.lead > span > span:first-child { flex: 1; min-width: 0; }
-.lead > span > [aria-label], .rows [aria-label] { flex: none; display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-.ranks a { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: var(--font-16); line-height: 24px; font-weight: 600; }
-.ranks b { width: 10px; font-weight: 800; color: var(--seed-color-fg-brand); }
-.ranks span { flex: 1; min-width: 0; }
-.ranks small { flex: none; font-size: var(--font-14); font-weight: 400; color: var(--seed-color-fg-neutral-subtle); }
+.rows [aria-label] { flex: none; display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .rows li, .clubs li { border-bottom: var(--thin); }
 .rows li > * { display: flex; align-items: center; gap: 16px; padding: 12px 0; }
 .rows li > * > span:first-child { flex: 1; min-width: 0; }
@@ -43,7 +32,7 @@ div.home:has(> [data-strip]) { grid-template-rows: auto auto auto 1fr auto; }
 .rows strong { font-size: var(--font-16); line-height: 24px; }
 .rows small, .rows [aria-label] { font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-subtle); }
 .rows svg { color: var(--seed-color-fg-neutral-subtle); }
-.ranks span, .rows strong, .rows small, .clubs :is(strong, small), .items :is(strong, b) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rows strong, .rows small, .clubs :is(strong, small), .items :is(strong, b) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* 동아리: 넓은 화면은 다섯 줄, 휴대폰은 가로로 미는 칸 */
 .clubs { --logo: 40px; }
@@ -87,8 +76,6 @@ div.home:has(> [data-strip]) { grid-template-rows: auto auto auto 1fr auto; }
   .head h2 a > span { color: inherit; }
   .head h2 a svg { width: 20px !important; height: 20px !important; }
   .head p { margin-top: -10px; }
-  .lead strong { font-size: 22px; }
-  .lead p { font-size: var(--font-15); line-height: 23px; }
   .home :is(.clubs, .items) { display: flex; margin: 0 -20px; padding: 4px 20px; overflow-x: auto; scrollbar-width: none; }
   .home .clubs { --logo: 64px; gap: 4px; padding-inline: 14px; }
   .clubs li { flex: none; width: 88px; border: 0; }

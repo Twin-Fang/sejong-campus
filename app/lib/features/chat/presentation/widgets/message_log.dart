@@ -11,6 +11,7 @@ import '../chat_sizes.dart';
 import 'chat_face.dart';
 import 'floating_card.dart';
 import 'message_line.dart';
+import 'message_reactions.dart';
 import 'round_button.dart';
 
 const _downPath = 'm6 9 6 6 6-6';
@@ -38,6 +39,9 @@ class MessageLog extends StatefulWidget {
     required this.onDiscard,
     required this.onHold,
     required this.onReply,
+    required this.reactionsOf,
+    required this.onReact,
+    required this.canReact,
     required this.onProfile,
     required this.onLoadUntil,
     required this.top,
@@ -63,6 +67,14 @@ class MessageLog extends StatefulWidget {
 
   /// 더 보낼 수 없는 방이면 null이다.
   final ValueChanged<ChatMessage>? onReply;
+
+  final ChatReactions Function(ChatMessage message) reactionsOf;
+
+  /// 공감하거나, null이면 거둔다.
+  final void Function(ChatMessage message, ChatReactionType? type) onReact;
+
+  /// 더 보낼 수 없는 방이면 내 공감을 거두는 것만 된다.
+  final bool canReact;
 
   /// 상대의 프로필을 연다. 이름을 가린 방과 단체 방이면 null이다.
   final VoidCallback? onProfile;
@@ -244,6 +256,13 @@ class _MessageLogState extends State<MessageLog> {
       onHold: (near) => widget.onHold(message, near),
       onReply: widget.onReply == null ? null : () => widget.onReply!(message),
       onGo: _go,
+      reactions: MessageReactions(
+        message: message,
+        reactions: widget.reactionsOf(message),
+        room: widget.room,
+        onReact: (type) => widget.onReact(message, type),
+        canReact: widget.canReact,
+      ),
       onProfile: widget.onProfile,
       found: message.id == _found?.id ? _found!.key : null,
     );

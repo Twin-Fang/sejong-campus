@@ -1,5 +1,6 @@
-import { BackLink } from "@/components/BackLink";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
+import c from "./courseReview.module.css";
+import { ReviewTop } from "./ReviewTop";
 import s from "./review.module.css";
 
 const ROWS = [...THREE, 3, 4];
@@ -24,8 +25,7 @@ export function CourseRowsSkeleton({ lines = 1, tail }: { lines?: number; tail?:
 export function CoursePickSkeleton({ title }: { title: string }) {
   return (
     <div className={s.page} aria-busy="true">
-      <BackLink className={`${s.back} hit`} />
-      <h1>{title}</h1>
+      <ReviewTop>{title}</ReviewTop>
       <Waiting><CourseRowsSkeleton /></Waiting>
     </div>
   );
@@ -35,12 +35,10 @@ export function CoursePickSkeleton({ title }: { title: string }) {
 export function CourseReviewsSkeleton() {
   return (
     <div className={s.page} aria-busy="true">
-      <BackLink className={`${s.back} hit`} />
+      <ReviewTop><Skeleton w="8em" /></ReviewTop>
       <Waiting>
-        <h1><Skeleton w="60%" /><small><Skeleton w="6em" /></small></h1>
-        <p className={s.count}><Skeleton w="5em" /></p>
-        <ul className={s.list}>
-          {THREE.map((i) => <li key={i}><span className={s.stars}><Skeleton w="7em" h="1em" /></span><p className={s.facts}><Skeleton w="11em" /></p><p className={s.content}><Skeleton /><Skeleton w="70%" /></p></li>)}
+        <ul className={c.reviews}>
+          {THREE.map((i) => <li key={i}><div className={c.item}><Skeleton w="5em" h="10px" /><small><Skeleton w="7em" /></small><p><Skeleton /><Skeleton w="70%" /></p></div></li>)}
         </ul>
       </Waiting>
     </div>
