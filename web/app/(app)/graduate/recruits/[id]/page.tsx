@@ -7,7 +7,6 @@ import { BackLink } from "@/components/BackLink";
 import { Attachments } from "@/components/community/Attachments";
 import { Comments } from "@/components/community/Comments";
 import { ContentMenu } from "@/components/community/ContentMenu";
-import { LikeButton } from "@/components/community/LikeButton";
 import c from "@/components/community/community.module.css";
 import { NextPosts } from "@/components/community/NextPosts";
 import { PostSkeleton } from "@/components/community/PostSkeleton";
@@ -55,9 +54,8 @@ export default function RecruitPage({ params }: { params: Promise<{ id: string }
         </dl>
         <p className={c.content}>{content}</p>
         <Attachments files={files} urlOf={(fileId) => attachmentUrl(id, fileId)} />
-        <LikeButton target={{ kind: "posts", id }} mine={mine} liked={liked} count={likeCount} className={c.like} size={22} />
       </article>
-      <Comments postId={id} first={comments} onPostGone={leave}><NextPosts id={id} boardId={LAB_BOARD_ID} /></Comments>
+      <Comments post={{ id, mine, liked, likeCount }} first={comments} onPostGone={leave}><NextPosts id={id} boardId={LAB_BOARD_ID} /></Comments>
     </div>
   );
 }

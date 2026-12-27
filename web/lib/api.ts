@@ -789,7 +789,7 @@ export type PostSummary = { id: string; boardId: string; boardName: string; titl
 /** 글에 붙인 파일 */
 export type Attachment = { id: string; originalName: string; contentType: string; sizeBytes: number; url?: string | null };
 /** authorProfileId는 이름을 공개하고 쓴 작성자가 프로필도 공개했을 때만 있다. */
-export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean };
+export type Post = Omit<PostSummary, "preview" | "fileCount" | "imageId"> & { authorProfileId: string | null; files: Attachment[]; content: string; authorDisplay: AuthorDisplay; mine: boolean; liked: boolean; scrapped: boolean; scrapCount: number };
 /** deleted면 답글만 남은 자리라 author와 content가 null이다. */
 export type Comment = {
   id: string; author: string | null; authorProfileId: string | null; postAuthor: boolean; content: string | null; deleted: boolean; mine: boolean; liked: boolean; likeCount: number;
@@ -828,6 +828,8 @@ export function getPopularPosts({ space, excludeId }: { space?: BoardSpace; excl
   return request<PostSummary[]>("GET", `${COMMUNITY}/posts/popular?${params}`);
 }
 export const getMyPosts = () => request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts/mine?size=100`);
+/** 스크랩한 글. 최근에 스크랩한 순서다 */
+export const getScraps = () => request<PageOf<PostSummary>>("GET", `${COMMUNITY}/posts/scraps?size=100`);
 export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNITY}/comments/mine?size=100`);
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
@@ -848,6 +850,7 @@ export const createComment = (postId: string, body: { parentId: string | null; c
 export const putComment = (id: string, content: string) => request("PUT", `${COMMUNITY}/comments/${id}`, { content });
 export const deleteContent = (target: CommunityTarget) => (MOCK ? mockLabs.deleteContent(target) : request("DELETE", targetPath(target)));
 export const setLike = (target: CommunityTarget, liked: boolean) => (MOCK ? mockLabs.setLike(target, liked) : request(liked ? "PUT" : "DELETE", `${targetPath(target)}/like`));
+export const setScrap = (postId: string, on: boolean) => request(on ? "PUT" : "DELETE", `${COMMUNITY}/posts/${encodeURIComponent(postId)}/scrap`);
 /** 프로필(members)은 소개를 신고하는 것이라 주소가 다르다 */
 export const reportContent = (target: CommunityTarget, reason: ReportReason) => (target.kind === "members" ? reportProfile(target.id, reason) : request("PUT", `${targetPath(target)}/report`, { reason }));
 export const blockAuthor = (target: CommunityTarget) => request("PUT", `${targetPath(target)}/block`);
