@@ -1,0 +1,191 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { Avatar } from "@/components/Avatar";
+import { OfficialLogo } from "@/components/official/OfficialLogo";
+import type { FeedAudience, MyOfficial } from "@/lib/api";
+import type { Picked } from "@/lib/crop";
+import { useMe } from "@/lib/me";
+import { compose, draw, HEIGHT, loadFont, WIDTH, type Art, type Item } from "@/lib/story";
+import { toast, toastError } from "@/lib/toast";
+import { Glyph } from "./Glyph";
+import { DragGuide, StoryBoard } from "./StoryBoard";
+import { layText, StoryText, type TextItem } from "./StoryText";
+import { ColorPicker } from "./StoryTools";
+import s from "./storyEditor.module.css";
+
+type Mode = "text";
+/** 글자를 쓰는 자리의 위와 아래에 남기는 높이(px). 위는 단추, 아래는 고르는 줄과 도구 막대다 */
+const ABOVE = 78, BELOW = 60;
+/** 도구를 닫으면 초점이 돌아갈 단추 */
+const HOME: Record<Mode, string> = { text: "text" };
+
+/** 자판이 가린 높이. iPhone의 자판은 화면을 줄이지 않고 덮는다 */
+function useCovered(): number {
+  const [covered, setCovered] = useState(0);
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!view) return;
+    const look = () => setCovered(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)));
+    look();
+    view.addEventListener("resize", look);
+    view.addEventListener("scroll", look);
+    return () => { view.removeEventListener("resize", look); view.removeEventListener("scroll", look); };
+  }, []);
+  return covered;
+}
+
+/** 꾸민 것을 그대로 보인다 */
+export function StoryPreview({ picked, art }: { picked: Picked; art: Art }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => { draw(ref.current!.getContext("2d")!, picked, art); }, [picked, art]);
+  return <canvas ref={ref} width={WIDTH} height={HEIGHT} role="img" aria-label="꾸민 사진" className={s.preview} />;
+}
+
+/** 스토리 꾸미기. 화면은 올릴 사진과 같은 canvas이고, 그 위에 누를 자리와 도구를 놓는다 */
+export function StoryEditor({ picked, art, setArt, audience, onAudience, account, say, onBack, onNext }: { picked: Picked; art: Art; setArt: Dispatch<SetStateAction<Art>>; audience: FeedAudience; onAudience: (audience: FeedAudience) => void; account: MyOfficial | null; say: string; onBack: () => void; onNext: (at: number) => void }) {
+  const root = useRef<HTMLDivElement>(null), board = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), typing = useRef<HTMLDivElement>(null), shown = useRef<Item | null>(null);
+  const [mode, setMode] = useState<Mode | null>(null), [draft, setDraft] = useState<Item | null>(null);
+  const [scale, setScale] = useState(0), [, setFonts] = useState(0), [open, setOpen] = useState(false), [menu, setMenu] = useState(false), [busy, setBusy] = useState(false), [picking, setPicking] = useState(false);
+  const [drag, setDrag] = useState<{ id: string; over: boolean } | null>(null);
+  const covered = useCovered(), me = useMe();
+
+  useLayoutEffect(() => {
+    const el = board.current!, watcher = new ResizeObserver(() => setScale(el.clientWidth / WIDTH));
+    setScale(el.clientWidth / WIDTH);
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, []);
+  // 글꼴을 받으면 다시 그린다. 받지 못하면 기기의 글꼴로 보인다
+  const font = draft?.kind === "text" ? draft.font : null;
+  useEffect(() => {
+    if (font) loadFont(font).then(() => setFonts((n) => n + 1), () => toastError("글꼴을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 골라 주세요."));
+  }, [font]);
+
+  /** 쓰는 글자의 줄과 자리를 맞춘다 */
+  function laid(): Item | null {
+    if (draft?.kind !== "text" || !typing.current || !scale) return draft;
+    const box = board.current!.getBoundingClientRect(), bottom = Math.min(box.bottom, window.innerHeight - covered - 44);
+    return layText(typing.current, draft, scale, { top: ABOVE / scale, height: Math.max(120, bottom - box.top - ABOVE - BELOW) / scale });
+  }
+  // 그릴 것이 바뀔 때만 화면이 바뀌므로 바뀔 때마다 모두 다시 그린다
+  useLayoutEffect(() => {
+    shown.current = laid();
+    const items = drag?.over ? art.items.map((it) => (it.id === drag.id ? { ...it, scale: it.scale * 0.35 } : it)) : art.items;
+    draw(canvas.current!.getContext("2d")!, picked, { ...art, items }, { draft: picking ? null : shown.current });
+  });
+
+  function close() {
+    const home = mode && HOME[mode];
+    setMode(null);
+    setDraft(null);
+    if (home) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-tool="${home}"]`)?.focus({ preventScroll: true }));
+  }
+  const put = (item: Item) => setArt((it) => (it.items.some((one) => one.id === item.id) ? { ...it, items: it.items.map((one) => (one.id === item.id ? item : one)) } : { ...it, items: [...it.items, item] }));
+  function write(item?: TextItem) {
+    setDraft(item ?? { id: crypto.randomUUID(), x: WIDTH / 2, y: HEIGHT / 2, scale: 1, angle: 0, kind: "text", text: "", lines: [], font: "basic", size: 88, color: "#ffffff", box: 0, align: "center" });
+    setMode("text");
+  }
+  /** 색을 고르는 동안 도구가 감춰져도 Esc가 듣게 초점을 판에 둔다 */
+  function startPicking() {
+    setPicking(true);
+    root.current?.focus();
+  }
+  function stopPicking() {
+    setPicking(false);
+    typing.current?.querySelector("textarea")?.focus();
+  }
+  /** 사진에서 고른 색을 지금 쓰는 도구에 넣는다 */
+  function pickColor(color: string) {
+    stopPicking();
+    if (draft?.kind === "text") setDraft({ ...draft, color });
+  }
+  /** 쓴 글자를 얹는다. 비었으면 지운다. 고친 것은 있던 자리로 돌아간다 */
+  async function done() {
+    if (draft?.kind !== "text") return close();
+    await loadFont(draft.font).catch(() => {});
+    const item = laid() as TextItem, from = art.items.find((it) => it.id === item.id);
+    while (item.lines.length && !item.lines[item.lines.length - 1].trim()) item.lines.pop();
+    if (!item.lines.length) setArt((it) => ({ ...it, items: it.items.filter((one) => one.id !== item.id) }));
+    else put(from ? { ...item, x: from.x, y: from.y, scale: from.scale, angle: from.angle } : item);
+    close();
+  }
+  function tap(item: Item | null) {
+    if (menu) return setMenu(false);
+    if (!item) return write();
+    if (item.kind === "text") write(item);
+  }
+  async function save() {
+    setMenu(false);
+    setBusy(true);
+    try {
+      const file = new File([await compose(picked, art)], "story.jpg", { type: "image/jpeg" });
+      // 휴대폰은 공유 창에서 사진 앱에 저장한다
+      if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+      else {
+        const url = URL.createObjectURL(file);
+        Object.assign(document.createElement("a"), { href: url, download: file.name }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast("사진을 저장했어요");
+      }
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") toastError("사진을 저장하지 못했어요. 다시 시도해 주세요.");
+    }
+    setBusy(false);
+  }
+  /** Esc는 쓰던 도구만 닫는다. 도구가 없으면 창이 나갈지 묻는다 */
+  function key(e: React.KeyboardEvent) {
+    if (e.key !== "Escape" || e.nativeEvent.isComposing || (!mode && !menu)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (menu) setMenu(false);
+    else if (picking) stopPicking();
+    else void done();
+  }
+  const face = (size: number) => (account ? <OfficialLogo name={account.name} url={account.logoUrl} size={size} /> : <Avatar code={me.avatar} size={size} />);
+  const tool = (name: string, label: string, node: React.ReactNode, onClick: () => void, expanded?: boolean) => <li key={name}><span aria-hidden="true">{label}</span><button type="button" className={s.round} data-tool={name} aria-label={label} aria-expanded={expanded} onClick={onClick}>{node}</button></li>;
+  const idle = !mode && !drag;
+  return (
+    <div ref={root} className={s.editor} tabIndex={-1} onKeyDown={key}>
+      <h2 className={s.title}>스토리 꾸미기</h2>
+      <div ref={board} className={s.board} data-picking={picking || undefined}>
+        <StoryBoard art={art} setArt={setArt} scale={scale} canvas={canvas} still={!!mode} movable={false} onTap={tap} onDrag={setDrag}>
+          {drag ? <DragGuide name={account?.name ?? "내 스토리"} face={<i>{face(26)}</i>} say={say} over={drag.over} /> : null}
+        </StoryBoard>
+        {idle ? (
+          <>
+            <button type="button" className={`${s.round} ${s.exit}`} aria-label="자르기로 돌아가기" onClick={onBack}><Glyph name="back" size={20} /></button>
+            <ul className={s.tools} data-open={open || undefined}>
+              {tool("text", "글자", <b aria-hidden="true">Aa</b>, () => write())}
+              {open ? tool("more", "더 보기", <Glyph name="more" />, () => setMenu(!menu), menu) : null}
+              <li><button type="button" className={s.fold} aria-label={open ? "도구 접기" : "도구 더 보기"} aria-expanded={open} onClick={() => { setOpen(!open); setMenu(false); }}><Glyph name={open ? "up" : "down"} size={16} /></button></li>
+            </ul>
+            {menu ? (
+              <div className={s.menu}>
+                <button type="button" disabled={busy} onClick={() => void save()}><Glyph name="download" />저장하기</button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+        {picking ? <ColorPicker canvas={canvas} onPick={pickColor} /> : null}
+        {mode === "text" && draft?.kind === "text" ? (
+          <>
+            <StoryText root={typing} draft={draft} scale={scale} covered={covered} onChange={setDraft} onDropper={startPicking} />
+            <button type="button" className={s.act} data-side="right" onClick={() => void done()}>완료</button>
+          </>
+        ) : null}
+      </div>
+      {idle ? (
+        <div className={s.after}>
+          {account ? <button type="button" aria-pressed="true"><i>{face(26)}</i><b>{account.name}</b></button> : (
+            <>
+              <button type="button" aria-pressed={audience === "ALL"} onClick={() => onAudience("ALL")}><i>{face(18)}</i><b>모두에게</b></button>
+              <button type="button" aria-pressed={audience === "FRIENDS"} onClick={() => onAudience("FRIENDS")}><i data-only=""><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17.1l-5.6 3 1.2-6.2L3 9.6l6.3-.8Z" /></svg></i><b>친구에게만</b></button>
+            </>
+          )}
+          <button type="button" className={s.go} aria-label="다음" onClick={(e) => onNext(e.timeStamp)}><Glyph name="arrow" size={22} /></button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
