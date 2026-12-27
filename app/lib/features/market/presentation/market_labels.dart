@@ -5,6 +5,9 @@ import '../domain/entities/market_item.dart';
 
 const _countWords = ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 
+/// 주소에 적힌 종류("USED_GOODS"). 없거나 틀리면 null이다.
+MarketType? marketTypeOf(String? code) => MarketType.values.where((type) => type.code == code).firstOrNull;
+
 extension MarketTypeLook on MarketType {
   String get icon => switch (this) {
     MarketType.usedGoods => 'M4.5 5.5h7l8 8-6.5 6.5-8.5-8.5ZM8.7 9.7v.1',
@@ -29,20 +32,32 @@ extension MarketTypeLook on MarketType {
 extension MarketItemLabel on MarketItem {
   String get priceText => price == 0 && type == MarketType.usedGoods ? '나눔' : '${commaText(price)}원';
 
-  /// 지금 어떤 글인지. 참여한 학생에게는 내 상태가 먼저다.
-  String get stateText => switch (type) {
-    MarketType.usedGoods => status.label,
-    _ when selected => isSold ? '끝났어요' : '내가 맡았어요',
-    _ when canLeave => type == MarketType.errand ? '지원했어요' : '참여했어요',
-    MarketType.errand when isAssigned => '맡을 학생을 정했어요',
-    _ when isSold => type == MarketType.errand ? '끝났어요' : '모집을 마쳤어요',
-    _ when closed => isPast ? '마감됐어요' : '모두 모였어요',
-    MarketType.errand => '도와줄 학생을 찾고 있어요',
-    _ => '모집 중',
+  /// 금액 앞에 적는 말. 중고거래에는 없다.
+  String? get priceNote => switch (type) {
+    MarketType.usedGoods => null,
+    MarketType.groupBuy => '1명에',
+    MarketType.errand => '사례금',
   };
 
-  /// 지금 유효한 상태라 짙게 보인다.
-  bool get isActive => type == MarketType.usedGoods ? status == SaleStatus.onSale : !closed || canLeave;
+  /// 받고 있는 글의 상태.
+  String get openText => switch (type) {
+    MarketType.usedGoods => status.label,
+    MarketType.groupBuy => '모집 중',
+    MarketType.errand => '도와줄 학생을 찾고 있어요',
+  };
+
+  /// 지울 때의 안내.
+  String get deleteMessage => type == MarketType.usedGoods ? '되돌릴 수 없어요.' : '참여한 기록도 함께 지워요. 되돌릴 수 없어요.';
+
+  /// 받지 않는 글의 띠. 받고 있으면 null이다.
+  String? get badgeText => switch (type) {
+    MarketType.usedGoods => status == SaleStatus.onSale ? null : status.label,
+    _ when !closed => null,
+    _ when isSold => type == MarketType.errand ? '끝났어요' : '모집을 마쳤어요',
+    _ when isAssigned => '맡을 학생을 정했어요',
+    MarketType.groupBuy when seatsLeft <= 0 => '모두 모였어요',
+    _ => '마감됐어요',
+  };
 
   String get gatheredText => '$capacity명 중 $participantCount명';
 }

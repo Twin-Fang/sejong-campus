@@ -61,6 +61,9 @@ class MarketItem {
     this.linkUrl,
     this.capacity,
     this.deadline,
+    this.likeCount = 0,
+    this.liked = false,
+    this.chatCount = 0,
   });
 
   final String id;
@@ -105,6 +108,13 @@ class MarketItem {
 
   /// 내가 심부름을 맡았다.
   final bool selected;
+
+  /// 관심을 누른 학생 수와, 내가 눌렀는지.
+  final int likeCount;
+  final bool liked;
+
+  /// 학생이 한 번이라도 말한 채팅방의 수.
+  final int chatCount;
 
   bool get isSold => status == SaleStatus.sold;
   bool get isPast => deadline?.isBefore(DateTime.now()) ?? false;

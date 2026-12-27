@@ -5,12 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_refresh_view.dart';
-import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -19,21 +15,26 @@ import '../../../../core/widgets/solid_scenes.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../community/domain/entities/moderation.dart';
 import '../../../community/presentation/community_labels.dart';
+import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
-import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/market_item.dart';
 import '../../domain/repositories/market_repository.dart';
 import '../../market_providers.dart';
 import '../market_chat.dart';
 import '../market_labels.dart';
+import '../market_look.dart';
 import '../providers/market_data_providers.dart';
 import '../widgets/applicant_list.dart';
-import '../widgets/bottom_dock.dart';
-import '../widgets/detail_body.dart';
+import '../widgets/heart_button.dart';
+import '../widgets/market_detail_body.dart';
+import '../widgets/market_gallery.dart';
+import '../widgets/market_parts.dart';
+import '../widgets/market_scaffold.dart';
+import '../widgets/similar_items.dart';
 
-/// 글 하나. 종류마다 내용이 다르고, 주 버튼은 아래에 붙어 있다.
+/// 글 하나. 사진이 맨 위에 있고, 주 버튼은 아래에 붙어 있다.
 class MarketDetailPage extends ConsumerWidget {
   const MarketDetailPage({super.key, required this.id});
 
@@ -51,23 +52,24 @@ class MarketDetailPage extends ConsumerWidget {
     // 이용에 동의하기 전에는 서버가 글을 주지 않는다
     final found = me != null && me.communityConsented ? ref.watch(marketDetailProvider(id)) : null;
     final detail = found == null ? null : currentOf(found);
-    return BackScaffold(
-      title: detail?.item.type.label ?? '장터',
-      actions: [
-        if (detail != null)
-          ContentMenu(
-            target: (kind: TargetKind.post, id: id),
-            mine: detail.mine,
-            anonymous: false,
-            onEdit: () => context.push('/market/$id/edit'),
-            onDelete: () => ref.read(marketRepositoryProvider).delete(id),
-            onGone: () => _leave(context, ref),
-          ),
-      ],
+    if (detail != null) {
+      return _Detail(
+        detail: detail,
+        menu: ContentMenu(
+          target: (kind: TargetKind.post, id: id),
+          mine: detail.mine,
+          anonymous: false,
+          onEdit: () => context.push('/market/$id/edit'),
+          onDelete: () => ref.read(marketRepositoryProvider).delete(id),
+          deleteMessage: detail.item.deleteMessage,
+          onGone: () => _leave(context, ref),
+        ),
+      );
+    }
+    return MarketScaffold(
       body: CommunityGate(
         failed: '장터를 불러오지 못했어요',
         builder: (_) => switch (found) {
-          _ when detail != null => _Detail(detail: detail),
           AsyncValue(isLoading: false, error: AppException(statusCode: 400 || 404)) => MessageView(
             scene: SolidScene.lost,
             title: '글을 찾지 못했어요',
@@ -79,17 +81,20 @@ class MarketDetailPage extends ConsumerWidget {
             error,
             onRetry: () => ref.invalidate(marketDetailProvider(id)),
           ),
-          _ => const SkeletonDetail(top: Skeleton(width: 240, height: 240, radius: AppRadius.r4), facts: 4),
+          _ => const SkeletonDetail(facts: 2),
         },
       ),
     );
   }
 }
 
+typedef _Dock = ({String? note, Widget? dock});
+
 class _Detail extends ConsumerStatefulWidget {
-  const _Detail({required this.detail});
+  const _Detail({required this.detail, required this.menu});
 
   final MarketDetail detail;
+  final Widget menu;
 
   @override
   ConsumerState<_Detail> createState() => _DetailState();
@@ -98,8 +103,8 @@ class _Detail extends ConsumerStatefulWidget {
 class _DetailState extends ConsumerState<_Detail> {
   bool _busy = false;
 
-  /// 바꾸는 중인 거래 상태. 서버가 받기 전에도 고른 칸이 옮겨 가게 한다.
-  SaleStatus? _changing;
+  /// 머리줄이 아직 사진 위에 있다.
+  bool _isOverPhoto = true;
 
   /// 글쓴이가 고른 지원자. 고르기 전에는 이미 맡긴 학생이다.
   String? _pickedId;
@@ -110,7 +115,9 @@ class _DetailState extends ConsumerState<_Detail> {
 
   Future<void> _refresh() async {
     try {
-      ref.invalidate(marketDetailProvider(_item.id));
+      ref
+        ..invalidate(marketDetailProvider(_item.id))
+        ..invalidate(itemsLikeProvider(_item.id));
       await ref.read(marketDetailProvider(_item.id).future);
     } catch (error) {
       // 보던 내용은 그대로 두고 실패만 알린다
@@ -135,18 +142,31 @@ class _DetailState extends ConsumerState<_Detail> {
     } catch (_) {
       // 바뀐 것은 이미 알렸다. 당겨서 다시 받을 수 있다
     }
-    if (mounted) {
-      setState(() {
-        _busy = false;
-        _changing = null;
-      });
-    }
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _setStatus(SaleStatus status, String done) async {
-    if (_busy || status == _item.status) return;
-    _changing = status;
+    if (status == _item.status) return;
     await _run((repository) => repository.setStatus(_item.id, status), done);
+  }
+
+  Future<void> _pickStatus() async {
+    final status = await showChoiceSheet(
+      context,
+      title: '거래 상태를 골라 주세요',
+      choices: [for (final status in SaleStatus.values) (value: status, label: status.label, detail: null)],
+      selected: _item.status,
+    );
+    if (status != null && mounted) await _setStatus(status, '거래 상태를 바꿨어요: ${status.label}');
+  }
+
+  // 머리줄의 높이만큼 앞에서 바꾼다. 당겨서 사진 위가 비면 흰 그림이 보이지 않는다
+  bool _onScroll(ScrollNotification scroll) {
+    if (scroll.metrics.axis != Axis.vertical) return false;
+    final end = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).top - MarketSize.bar;
+    final isOver = scroll.metrics.pixels > -MarketSize.bar && scroll.metrics.pixels < end;
+    if (isOver != _isOverPhoto) setState(() => _isOverPhoto = isOver);
+    return false;
   }
 
   Future<void> _join() =>
@@ -174,104 +194,81 @@ class _DetailState extends ConsumerState<_Detail> {
 
   @override
   Widget build(BuildContext context) {
-    final picking = _detail.mine && _isErrand && _detail.participants.isNotEmpty;
-    return Column(
-      children: [
-        Expanded(
-          child: AppRefreshView.box(
-            onRefresh: _refresh,
-            padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (picking) ..._picking() else DetailBody(detail: _detail),
-                if (_detail.mine && _item.type == MarketType.usedGoods) _statusChips(),
-              ],
+    final images = _detail.images, hasPhoto = images.isNotEmpty;
+    final (:note, :dock) = _detail.mine ? _ownerDock() : _dock();
+    return MarketScaffold(
+      hasPhoto: hasPhoto,
+      isOverPhoto: hasPhoto && _isOverPhoto,
+      // 점 세 개는 세로로 선다
+      action: RotatedBox(quarterTurns: 1, child: widget.menu),
+      body: Column(
+        children: [
+          Expanded(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: AppRefreshView.box(
+                onRefresh: _refresh,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (hasPhoto) MarketGallery(title: _item.title, images: images),
+                    MarketDetailBody(
+                      detail: _detail,
+                      onStatus: _busy ? null : _pickStatus,
+                      applicants: _detail.mine && _isErrand && _detail.participants.isNotEmpty ? _applicants() : null,
+                      note: note,
+                    ),
+                    SimilarItems(of: _item),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-        ?_detail.mine ? _ownerDock() : _dock(),
-      ],
+          // 단추가 없으면 끝에서 기기의 아래 여백을 비운다
+          dock ?? SizedBox(height: MediaQuery.paddingOf(context).bottom),
+        ],
+      ),
     );
   }
-
-  Widget _statusChips() => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpace.s8,
-      children: [
-        Text('거래 상태', style: Theme.of(context).textTheme.titleLarge),
-        Wrap(
-          spacing: AppSpace.s8,
-          runSpacing: AppSpace.s8,
-          children: [
-            for (final status in SaleStatus.values)
-              AppChip(
-                label: status.label,
-                selected: (_changing ?? _item.status) == status,
-                onTap: () => _setStatus(status, '거래 상태를 바꿨어요: ${status.label}'),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
 
   MarketParticipant? get _assigned => _detail.participants.where((one) => one.selected).firstOrNull;
 
   MarketParticipant? get _picked => _detail.participants.where((one) => one.id == _pickedId).firstOrNull ?? _assigned;
 
-  /// 지원한 학생이 있는 내 심부름. 글 내용보다 고르는 일이 먼저다.
-  List<Widget> _picking() {
-    final textTheme = Theme.of(context).textTheme;
-    return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpace.s4,
-          children: [
-            DetailHeading(item: _item),
-            Text(keepWords('사례금 ${_item.priceText} · ${whenText(_item.deadline!)}까지'), style: textTheme.bodyMedium),
-          ],
+  /// 내 심부름에 지원한 학생들. 한 명을 고르면 아래 단추로 맡긴다.
+  Widget _applicants() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          keepWords(_assigned == null ? '누구에게 맡길까요?' : '${_callName(_assigned!)} 님에게 맡겼어요'),
+          style: MarketText.section,
         ),
       ),
-      const SectionGap(),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              keepWords(_assigned == null ? '누구에게 맡길까요?' : '${_callName(_assigned!)} 님에게 맡겼어요'),
-              style: textTheme.headlineSmall,
-            ),
-            const SizedBox(height: AppSpace.s4),
-            Text('${_detail.participants.length}명이 해보겠다고 했어요.', style: textTheme.bodyMedium),
-            const SizedBox(height: AppSpace.s8),
-            ApplicantList(
-              applicants: _detail.participants,
-              pickedId: _picked?.id,
-              onPick: _item.isSold || _busy ? null : (id) => setState(() => _pickedId = id),
-            ),
-          ],
-        ),
+      const SizedBox(height: AppSpace.s2),
+      Text('${_detail.participants.length}명이 해보겠다고 했어요.', style: MarketText.meta),
+      const SizedBox(height: AppSpace.s8),
+      ApplicantList(
+        applicants: _detail.participants,
+        pickedId: _picked?.id,
+        onPick: _item.isSold || _busy ? null : (id) => setState(() => _pickedId = id),
       ),
-      if (!_item.isSold)
-        DetailTip(
-          _assigned == null ? assignTip(_detail.participants.length - 1) : '사례금은 일을 마친 뒤 직접 줘요. 다른 학생을 골라 바꿔 맡길 수 있어요.',
-        ),
-    ];
-  }
+    ],
+  );
 
   /// "25학번 이야기학과 서**"의 "서**".
   String _callName(MarketParticipant one) => one.name.split(' ').last;
 
-  /// 글쓴이의 버튼. 중고거래는 본문의 거래 상태로 바꾸고, 산 사람마다 다른 방은 채팅 탭에서 본다.
-  Widget? _ownerDock() {
+  /// 글쓴이의 버튼. 중고거래는 제목 위의 거래 상태로 바꾸고, 산 사람마다 다른 방은 채팅 목록에서 본다.
+  _Dock _ownerDock() {
     final picked = _picked;
-    if (_item.type == MarketType.usedGoods) return null;
+    if (_item.type == MarketType.usedGoods) {
+      final chats = _item.chatCount;
+      return chats == 0
+          ? _dockOf()
+          : _dockOf(action: ('대화 중인 채팅 $chats', () => context.go(marketChatPath)), isQuiet: true);
+    }
     if (_item.isSold) {
       final reopens = !_item.isPast && _assigned == null;
       return _dockOf(
@@ -283,15 +280,21 @@ class _DetailState extends ConsumerState<_Detail> {
       final name = _callName(picked);
       return _dockOf(
         action: ('$name 님에게 맡기기', () => _run((repository) => repository.select(_item.id, picked.id), '$name 님에게 맡겼어요')),
+        note: _assigned == null ? assignTip(_detail.participants.length - 1) : null,
       );
     }
+    const finish = '거래 마치기';
     if (_assigned != null) {
-      return _dockOf(chat: true, action: ('거래 마치기', () => _setStatus(SaleStatus.sold, '거래를 마쳤어요')));
+      return _dockOf(
+        chat: true,
+        action: (finish, () => _setStatus(SaleStatus.sold, '거래를 마쳤어요')),
+        note: '사례금은 일을 마친 뒤 직접 줘요. 다른 학생을 골라 바꿔 맡길 수 있어요.',
+      );
     }
     if (_isErrand && _detail.participants.isNotEmpty) return _dockOf(action: ('맡길 학생을 골라 주세요', null));
     // 모두 모였거나 시간이 지난 공동구매는 물건을 나눈 뒤에 마친다
     if (_item.type == MarketType.groupBuy && _item.closed) {
-      return _dockOf(chat: true, action: ('거래 마치기', () => _setStatus(SaleStatus.sold, '거래를 마쳤어요')));
+      return _dockOf(chat: true, action: (finish, () => _setStatus(SaleStatus.sold, '거래를 마쳤어요')));
     }
     return _dockOf(
       chat: true,
@@ -305,10 +308,11 @@ class _DetailState extends ConsumerState<_Detail> {
   }
 
   /// 다른 학생의 버튼.
-  Widget? _dock() {
+  _Dock _dock() {
+    final others = ('다른 글 보기', () => context.go('/market?type=${_item.type.code}'));
     if (_item.type == MarketType.usedGoods) {
       return _item.isSold
-          ? _dockOf(action: ('거래가 끝났어요', null))
+          ? _dockOf(action: others, isQuiet: true, note: '거래가 끝난 물건이에요.')
           : _dockOf(action: ('채팅하기', _openChat), note: '돈은 만나서 물건을 확인한 뒤 직접 주고받아요.');
     }
     if (_item.canLeave) {
@@ -316,42 +320,67 @@ class _DetailState extends ConsumerState<_Detail> {
         chat: true,
         action: (_item.selected ? '맡은 일 취소하기' : (_isErrand ? '지원 취소하기' : '참여 취소하기'), _withdraw),
         isQuiet: true,
-        note: switch (_item.type) {
-          MarketType.errand => _item.selected ? '사례금은 일을 마친 뒤 직접 받아요.' : '글쓴이가 고르고 있어요.',
-          _ => '돈은 물건을 나눌 때 글쓴이에게 직접 줘요.',
+        note: switch (_item) {
+          MarketItem(selected: true) => '내가 맡았어요. 사례금은 일을 마친 뒤 직접 받아요.',
+          _ when _isErrand => '지원했어요. 글쓴이가 고르고 있어요.',
+          _ => '참여했어요. 자세한 약속은 채팅방에서 정해요.',
         },
       );
     }
     if (_item.closed) {
       return hasMarketChat(_detail)
-          ? _dockOf(chat: true, note: '${_item.stateText}.')
-          : _dockOf(action: (_item.stateText, null));
+          ? _dockOf(chat: true, note: _isErrand ? '내가 맡은 심부름이에요.' : '내가 참여한 글이에요.')
+          : _dockOf(action: others, isQuiet: true, note: '${_item.badgeText}. 지금은 다른 글을 둘러보세요.');
     }
-    return switch (_item.type) {
-      MarketType.errand => _dockOf(action: ('해볼게요', _join)),
-      _ => _dockOf(action: ('참여하기', _join), note: '돈은 물건을 나눌 때 글쓴이에게 직접 줘요.'),
-    };
+    return _isErrand
+        ? _dockOf(action: ('해볼게요', _join), note: '글쓴이가 나를 고르면 1:1 채팅이 열려요. 사례금은 일을 마친 뒤 직접 받아요.')
+        : _dockOf(action: ('참여하기', _join), note: '돈은 물건을 나눌 때 글쓴이에게 직접 줘요.');
   }
 
-  /// 아래의 버튼. [chat]이면 대화할 방이 있을 때 "채팅방 가기"가 붙고, 곁의 버튼([isQuiet])이 있으면 그것이 주 버튼이 된다.
-  Widget? _dockOf({(String, VoidCallback?)? action, bool chat = false, bool isQuiet = false, String? note}) {
+  /// 아래의 버튼과 글 끝의 안내([note]). [chat]이면 대화할 방이 있을 때 "채팅방 가기"가 붙고, 곁의 버튼([isQuiet])이 있으면 그것이 주 버튼이 된다.
+  _Dock _dockOf({(String, VoidCallback?)? action, bool chat = false, bool isQuiet = false, String? note}) {
     final hasChat = chat && hasMarketChat(_detail);
-    final buttons = [
-      if (action case (final label, final onPressed))
-        AppButton(label: label, neutral: isQuiet, onPressed: _busy ? null : onPressed),
-      if (hasChat) AppButton(label: '채팅방 가기', neutral: action != null && !isQuiet, onPressed: _busy ? null : _openChat),
+    final main = [
+      if (action case (final label, final onPressed) when !isQuiet)
+        MarketButton(label: label, onPressed: _busy ? null : onPressed),
     ];
-    if (buttons.isEmpty) return null;
-    // 큰 글자에서는 버튼 이름이 끊기지 않게 위아래로 놓는다
-    final isLarge = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    return BottomDock(
+    final buttons = [
+      if (action case (final label, final onPressed) when isQuiet)
+        MarketButton(label: label, quiet: true, onPressed: _busy ? null : onPressed),
+      if (hasChat) MarketButton(label: '채팅방 가기', quiet: main.isNotEmpty, onPressed: _busy ? null : _openChat),
+      ...main,
+    ];
+    if (buttons.isEmpty) return (note: note, dock: null);
+    // 큰 글자에서는 버튼 이름이 끊기지 않게 위아래로 놓는다. 폭 360에서 하트와 두 단추가 한 줄에 들어가는 크기까지다
+    final isLarge = MediaQuery.textScalerOf(context).scale(1) > 1.1;
+    return (
       note: note,
-      child: isLarge
-          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: AppSpace.s8, children: buttons)
-          : Row(
-              spacing: AppSpace.s8,
-              children: [for (final button in buttons) Expanded(child: button)],
+      dock: MarketDock(
+        left: _detail.mine ? MarketSize.side : AppSpace.s8,
+        child: Row(
+          spacing: AppSpace.s2,
+          children: [
+            if (!_detail.mine)
+              HeartButton(_item, size: MarketSize.heart, onDone: () => ref.invalidate(likedMarketItemsProvider)),
+            Expanded(
+              child: isLarge
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpace.s8,
+                      children: buttons.reversed.toList(),
+                    )
+                  : Row(
+                      spacing: AppSpace.s8,
+                      children: [
+                        ...buttons.take(buttons.length - 1),
+                        Expanded(child: buttons.last),
+                      ],
+                    ),
             ),
+          ],
+        ),
+      ),
     );
   }
 }

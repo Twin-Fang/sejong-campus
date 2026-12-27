@@ -2,7 +2,7 @@ import '../../../auth/domain/entities/avatar.dart';
 import '../../../community/domain/entities/post.dart';
 import '../../domain/entities/market_item.dart';
 
-/// 서버의 MarketItemSummaryResponse.
+/// 서버의 MarketItemSummaryResponse. 관심과 채팅 수를 주지 않는 서버에서는 0과 false다.
 MarketItem marketItemFromJson(Map<String, dynamic> json) => MarketItem(
   id: json['id'] as String,
   type: MarketType.values.firstWhere((value) => value.code == json['type']),
@@ -27,6 +27,9 @@ MarketItem marketItemFromJson(Map<String, dynamic> json) => MarketItem(
   closed: json['closed'] as bool,
   joined: json['joined'] as bool,
   selected: json['selected'] as bool,
+  likeCount: json['likeCount'] as int? ?? 0,
+  liked: json['liked'] as bool? ?? false,
+  chatCount: json['chatCount'] as int? ?? 0,
 );
 
 /// 서버의 PagedModel.
