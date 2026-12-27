@@ -82,9 +82,9 @@
 .editor .fonts > button[aria-pressed="true"] { background: #fff; color: #000; }
 .palette { position: relative; display: flex; align-items: center; height: 38px; padding-left: max(var(--from, 12.5px), 50% - 189px); }
 .editor .dropper { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin-right: 7.5px; border-radius: 50%; background: #fff; color: #1a1a1a; }
-.pages { display: flex; width: 315px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
-.pages > div { flex: none; display: flex; width: 315px; scroll-snap-align: start; }
-.editor .pages button { flex: none; width: 26px; height: 26px; margin: 6px 4.5px; border: 2px solid #fff; border-radius: 7px; }
+.pages { flex: 1; display: flex; min-width: 0; max-width: 315px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
+.pages > div { flex: none; display: flex; width: 100%; scroll-snap-align: start; }
+.editor .pages button { flex: none; width: 26px; height: 26px; margin: 6px auto; border: 2px solid #fff; border-radius: 7px; }
 .editor .pages button[aria-pressed="true"] { outline: 2px solid #6d80ff; outline-offset: 1px; }
 .editor .pages button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pageDots { position: absolute; top: 41px; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; }
