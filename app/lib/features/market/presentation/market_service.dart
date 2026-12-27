@@ -17,6 +17,7 @@ final marketService = Service(
       path: '/market',
       page: MarketHomePage(),
       guest: GuestTab.market,
+      hasOwnHeader: true,
     ),
     const ServiceTab(
       label: '내 거래',
@@ -24,6 +25,7 @@ final marketService = Service(
       path: '/market/mine',
       page: MyTradesPage(),
       guest: GuestTab.market,
+      hasOwnHeader: true,
     ),
     ServiceTab(
       label: '채팅',

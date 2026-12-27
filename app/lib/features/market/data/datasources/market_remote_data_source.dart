@@ -16,6 +16,10 @@ class MarketRemoteDataSource {
 
   Future<Map<String, dynamic>> getJoined(Map<String, Object?> query) => _get('$_items/joined', query);
 
+  Future<Map<String, dynamic>> getLiked(Map<String, Object?> query) => _get('$_items/liked', query);
+
+  Future<List<dynamic>> getItemsLike(String id) async => (await _dio.get<List<dynamic>>('${_item(id)}/similar')).data!;
+
   Future<Map<String, dynamic>> getItem(String id) => _get(_item(id));
 
   Future<Map<String, dynamic>> create(Map<String, Object?> body) async =>
