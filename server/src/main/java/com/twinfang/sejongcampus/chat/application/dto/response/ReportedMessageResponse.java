@@ -15,9 +15,9 @@ import java.util.UUID;
  */
 public record ReportedMessageResponse(UUID id, UUID roomId, ChatRoomKind kind, UUID targetId, String title, String content, boolean hidden,
     Instant createdAt, Author author, List<Report> reports, Instant handledAt, String handledBy, List<FileResponse> files,
-    SentEmoticonResponse emoticon) {
+    SentEmoticonResponse emoticon, AdminChatShareResponse shared) {
 
-  public ReportedMessageResponse with(List<Report> reports, List<FileResponse> files, SentEmoticonResponse emoticon) {
-    return new ReportedMessageResponse(id, roomId, kind, targetId, title, content, hidden, createdAt, author, reports, handledAt, handledBy, files, emoticon);
+  public ReportedMessageResponse with(List<Report> reports, List<FileResponse> files, SentEmoticonResponse emoticon, AdminChatShareResponse shared) {
+    return new ReportedMessageResponse(id, roomId, kind, targetId, title, content, hidden, createdAt, author, reports, handledAt, handledBy, files, emoticon, shared);
   }
 }

@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessages
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomDetailResponse.Participant;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatShareResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminMemberChatResponse;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.AdminChatRepository;
@@ -35,6 +36,7 @@ public class AdminChatService {
   private final AdminChatRepository chatRepository;
   private final AdminActionRepository adminActionRepository;
   private final ChatFiles chatFiles;
+  private final ChatReferences chatReferences;
   private final ChatRoomService chatRoomService;
 
   @Transactional(readOnly = true)
@@ -61,9 +63,11 @@ public class AdminChatService {
     List<Message> messages = found.stream().limit(MESSAGE_LIMIT).toList().reversed();
     Map<UUID, List<FileResponse>> files = chatFiles.find(messages.stream().map(Message::id).toList());
     Map<UUID, SentEmoticonResponse> emoticons = chatFiles.findEmoticons(messages.stream().map(Message::emoticon), true);
+    Map<UUID, AdminChatShareResponse> shares = chatReferences.findSharesForAdmin(messages.stream().map(Message::shared));
     return new AdminChatMessagesResponse(
         messages.stream().map(message -> message.with(files.getOrDefault(message.id(), List.of()),
-            message.emoticon() == null ? null : emoticons.get(message.emoticon().id()))).toList(),
+            message.emoticon() == null ? null : emoticons.get(message.emoticon().id()),
+            message.shared() == null ? null : shares.getOrDefault(message.shared().id(), message.shared()))).toList(),
         found.size() > MESSAGE_LIMIT);
   }
 

@@ -52,7 +52,7 @@ public class AdminFeedService {
   }
 
   public void handle(FeedTarget target, UUID id, ReportAction action, String adminName) {
-    Written written = requireReported(target, id);
+    Written written = requireReviewable(target, id);
     if (written.accountId() != null && action != ReportAction.DISMISS) {
       changeOfficialHidden(target, id, action == ReportAction.HIDE ? "신고를 받아 확인했어요" : null, adminName);
       return;
@@ -76,7 +76,7 @@ public class AdminFeedService {
   }
 
   private void changeOfficialHidden(FeedTarget target, UUID id, String reason, String adminName) {
-    Written written = requireReported(target, id);
+    Written written = requireReviewable(target, id);
     OfficialAccount account = officialAccountRepository.find(written.accountId()).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     boolean hidden = reason != null;
     targetRepository.setHidden(target, id, hidden, reason);
@@ -87,7 +87,7 @@ public class AdminFeedService {
 
   /** 사진까지 지우며 되돌릴 수 없다. 학생이 먼저 지워 남겨 둔 사진도 지운다 */
   public void delete(FeedTarget target, UUID id, String adminName) {
-    Written written = requireReported(target, id);
+    Written written = requireReviewable(target, id);
     targetRepository.delete(target, id, null);
     storedFileRepository.deleteForGood(id);
     finish(target, id, "DELETE", written, adminName);
@@ -95,13 +95,13 @@ public class AdminFeedService {
 
   @Transactional(readOnly = true)
   public StoredFile getFile(FeedTarget target, UUID id, UUID fileId) {
-    requireReported(target, id);
+    requireReviewable(target, id);
     return fileService.getAttached(target == FeedTarget.STORY ? FilePurpose.STORY_IMAGE : FilePurpose.FEED_IMAGE, id, fileId);
   }
 
   // 단체의 이름으로 올린 것은 신고가 없어도 관리자가 본다
-  private Written requireReported(FeedTarget target, UUID id) {
-    return targetRepository.findWritten(target, id).filter(written -> written.accountId() != null || reportRepository.exists(target, id))
+  private Written requireReviewable(FeedTarget target, UUID id) {
+    return targetRepository.findWritten(target, id).filter(written -> written.accountId() != null || reportRepository.isReviewable(target, id))
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 

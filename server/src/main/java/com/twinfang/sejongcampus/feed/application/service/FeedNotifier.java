@@ -27,24 +27,27 @@ class FeedNotifier {
   private final NotificationSettingService notificationSettingService;
   private final NotificationSender notificationSender;
 
-  record FeedPostLiked(UUID postId, UUID authorId) {
+  /** target은 글이나 스토리다 */
+  record FeedLiked(FeedTarget target, UUID id, UUID authorId) {
   }
 
   record FeedCommentCreated(UUID commentId) {
   }
 
-  /** 한 글의 좋아요는 알림 하나로 묶는다 */
+  /** 한 글이나 스토리의 좋아요는 알림 하나로 묶는다 */
   @Async
   @TransactionalEventListener
-  void notifyLike(FeedPostLiked event) {
+  void notifyLike(FeedLiked event) {
     if (!notificationSettingService.isOn(event.authorId(), NotificationKind.FEED_LIKE)
-        || targetRepository.findVisibleAuthor(FeedTarget.FEED_POST, event.postId(), event.authorId()).isEmpty()) {
+        || targetRepository.findVisibleAuthor(event.target(), event.id(), event.authorId()).isEmpty()) {
       return;
     }
-    feedNotificationRepository.findLikes(event.postId(), event.authorId()).ifPresent(likes -> {
+    feedNotificationRepository.findLikes(event.target(), event.id(), event.authorId()).ifPresent(likes -> {
       String others = likes.count() > 1 ? " 외 " + (likes.count() - 1) + "명이" : "이";
-      notificationSender.sendReplacing(event.authorId(), toMessage(NotificationKind.FEED_LIKE, event.postId(), event.postId(),
-          likes.latestName() + " 님" + others + " 내 사진을 좋아해요"));
+      String title = likes.latestName() + " 님" + others;
+      notificationSender.sendReplacing(event.authorId(), event.target() == FeedTarget.STORY
+          ? toMessage(NotificationKind.FEED_LIKE, event.id(), title + " 내 스토리를 좋아해요", "/community/stories/" + event.authorId() + "?story=" + event.id())
+          : toMessage(NotificationKind.FEED_LIKE, event.id(), title + " 내 사진을 좋아해요", postPath(event.id())));
     });
   }
 
@@ -72,11 +75,15 @@ class FeedNotifier {
   private void send(UUID receiverId, UUID commentId, WrittenComment comment, NotificationKind kind, String title) {
     if (!receiverId.equals(comment.authorId()) && notificationSettingService.isOn(receiverId, kind)
         && targetRepository.findVisibleAuthor(FeedTarget.FEED_COMMENT, commentId, receiverId).isPresent()) {
-      notificationSender.send(receiverId, toMessage(kind, commentId, comment.postId(), title));
+      notificationSender.send(receiverId, toMessage(kind, commentId, title, postPath(comment.postId())));
     }
   }
 
-  private NotificationMessage toMessage(NotificationKind kind, UUID keyId, UUID postId, String title) {
-    return NotificationMessage.of(kind.getDomain(), kind + ":" + keyId, title, BODY, "/community/feed/" + postId);
+  private NotificationMessage toMessage(NotificationKind kind, UUID keyId, String title, String path) {
+    return NotificationMessage.of(kind.getDomain(), kind + ":" + keyId, title, BODY, path);
+  }
+
+  private String postPath(UUID postId) {
+    return "/community/feed/" + postId;
   }
 }

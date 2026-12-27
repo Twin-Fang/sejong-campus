@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessagesRespo
 import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageSaved;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
+import com.twinfang.sejongcampus.chat.core.ChatShareType;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository.Receiver;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository;
@@ -18,6 +19,7 @@ import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest
 import com.twinfang.sejongcampus.community.application.service.CommunityRestrictionService;
 import com.twinfang.sejongcampus.emoticon.application.service.EmoticonService;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -64,6 +66,16 @@ public class ChatMessageService {
   public void sendGame(UUID roomId, UUID memberId, UUID clientMessageId, String content, ChatGameResponse game) {
     ChatMessageResponse sent = send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null, null), null);
     messageRepository.linkGame(sent.id(), game);
+  }
+
+  /** 피드의 글이나 스토리를 보내고, 적은 글은 그다음 메시지로 보낸다. 볼 수 있는지는 부르는 쪽이 확인한다. 다시 보내면 처음 것만 남는다 */
+  public void share(UUID roomId, UUID memberId, UUID clientMessageId, String content, ChatShareType type, UUID targetId) {
+    ChatMessageResponse sent = send(roomId, memberId, new ChatMessageRequest(clientMessageId, type.getContent(), null, null, null, null), null);
+    messageRepository.linkShare(sent.id(), type, targetId);
+    if (!content.isBlank()) {
+      UUID contentMessageId = UUID.nameUUIDFromBytes(clientMessageId.toString().getBytes(StandardCharsets.UTF_8));
+      send(roomId, memberId, new ChatMessageRequest(contentMessageId, content, null, null, null, null), null);
+    }
   }
 
   /** 관리자가 세종캠퍼스 이름으로 보낸다. 같은 clientMessageId로 다시 보내면 false다 */
@@ -124,7 +136,7 @@ public class ChatMessageService {
     return chatReferences.fillFor(messageRepository.findReceivers(id).stream().map(Receiver::memberId).toList(), getSaved(id));
   }
 
-  // reply와 story에는 아직 id만 있다
+  // reply, story, shared에는 아직 id만 있다
   private ChatMessageResponse getSaved(UUID id) {
     return chatFiles.fill(List.of(messageRepository.find(id))).getFirst();
   }

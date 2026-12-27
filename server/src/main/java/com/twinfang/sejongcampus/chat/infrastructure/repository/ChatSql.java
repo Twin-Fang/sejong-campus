@@ -1,9 +1,12 @@
 package com.twinfang.sejongcampus.chat.infrastructure.repository;
 
+import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatShareResponse;
+import com.twinfang.sejongcampus.chat.core.ChatShareType;
 import com.twinfang.sejongcampus.community.core.AuthorDisplay;
 import com.twinfang.sejongcampus.member.core.Avatar;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.UUID;
 
 final class ChatSql {
 
@@ -21,6 +24,12 @@ final class ChatSql {
   private static final String WITHDRAWN = "탈퇴한 학생";
 
   private ChatSql() {
+  }
+
+  /** 아직 id만 있다. shared_type, shared_id를 함께 읽어야 한다 */
+  static AdminChatShareResponse adminShare(ResultSet rs) throws SQLException {
+    String type = rs.getString("shared_type");
+    return type == null ? null : AdminChatShareResponse.ofId(ChatShareType.valueOf(type), rs.getObject("shared_id", UUID.class));
   }
 
   static Avatar avatar(ResultSet rs) throws SQLException {

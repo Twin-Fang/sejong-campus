@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.feed.application.dto.response.FeedPhotoResponse
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryGroupResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryViewerResponse;
+import com.twinfang.sejongcampus.feed.application.service.FeedNotifier.FeedLiked;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedTargetRepository.Author;
@@ -30,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +48,7 @@ public class StoryService {
   private final FriendService friendService;
   private final ChatMessageService chatMessageService;
   private final FileService fileService;
+  private final ApplicationEventPublisher eventPublisher;
 
   /** 내 것 다음에 안 본 것, 친구와 팔로우한 단체, 새것 순서로 준다 */
   @Transactional(readOnly = true)
@@ -86,6 +89,18 @@ public class StoryService {
     if (!access.requireVisible(FeedTarget.STORY, id, memberId).mine()) {
       storyRepository.view(id, memberId);
     }
+  }
+
+  /** 단체의 스토리는 글처럼 알리지 않는다 */
+  public void like(UUID id, UUID memberId) {
+    Author author = access.requireOthers(FeedTarget.STORY, id, memberId);
+    if (storyRepository.like(id, memberId) && author.accountId() == null) {
+      eventPublisher.publishEvent(new FeedLiked(FeedTarget.STORY, id, author.memberId()));
+    }
+  }
+
+  public void unlike(UUID id, UUID memberId) {
+    storyRepository.unlike(id, memberId);
   }
 
   @Transactional(readOnly = true)

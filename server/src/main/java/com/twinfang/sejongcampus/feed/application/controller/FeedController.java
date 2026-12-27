@@ -4,12 +4,15 @@ import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
 import com.twinfang.sejongcampus.feed.application.dto.request.FeedPostCreateRequest;
 import com.twinfang.sejongcampus.feed.application.dto.request.FeedPostUpdateRequest;
+import com.twinfang.sejongcampus.feed.application.dto.request.FeedShareRequest;
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedPageResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedPostResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedProfileResponse;
+import com.twinfang.sejongcampus.feed.application.dto.response.FeedShareResponse;
 import com.twinfang.sejongcampus.feed.application.service.FeedModerationService;
 import com.twinfang.sejongcampus.feed.application.service.FeedPostService;
 import com.twinfang.sejongcampus.feed.application.service.FeedProfileService;
+import com.twinfang.sejongcampus.feed.application.service.FeedShareService;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import jakarta.validation.Valid;
@@ -40,6 +43,7 @@ public class FeedController {
 
   private final FeedPostService postService;
   private final FeedProfileService profileService;
+  private final FeedShareService shareService;
   private final FeedModerationService moderationService;
   private final FileDownload fileDownload;
 
@@ -105,6 +109,11 @@ public class FeedController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void unsave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     postService.unsave(id, memberId(jwt));
+  }
+
+  @PostMapping("/posts/{id}/share")
+  public FeedShareResponse share(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody FeedShareRequest request) {
+    return shareService.sharePost(id, memberId(jwt), request);
   }
 
   @PutMapping("/posts/{id}/report")
