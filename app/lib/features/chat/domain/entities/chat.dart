@@ -99,6 +99,33 @@ typedef ChatStory = ({String? id, String? memberId, String? photo});
 /// 메시지로 온 이모티콘. 막은 묶음이면 [packId]와 [name], [url]이 null이다.
 typedef SentEmoticon = ({String id, String? packId, String? name, String? url});
 
+/// 채팅으로 보낸 피드의 글이나 스토리. 지웠거나 볼 수 없으면 [isStory] 말고는 비어 있다. [photo]는 사진을 받을 주소다.
+class ChatShared {
+  const ChatShared({
+    required this.isStory,
+    required this.avatar,
+    required this.isOfficial,
+    this.id,
+    this.memberId,
+    this.name,
+    this.logoUrl,
+    this.photo,
+    this.content,
+  });
+
+  final bool isStory;
+  final String? id;
+
+  /// 단체가 올렸으면([isOfficial]) 공식 계정의 id다.
+  final String? memberId;
+  final String? name;
+  final Avatar avatar;
+  final bool isOfficial;
+  final String? logoUrl;
+  final String? photo;
+  final String? content;
+}
+
 class ChatMessage {
   const ChatMessage({
     required this.roomId,
@@ -118,7 +145,7 @@ class ChatMessage {
     this.story,
     this.emoticon,
     this.game,
-    this.isShared = false,
+    this.shared,
     this.reactions = ChatReactions.none,
   });
 
@@ -158,8 +185,8 @@ class ChatMessage {
   /// 미니게임의 방이나 결과가 아니면 null이다. [text]에는 같은 내용이 글로 있다.
   final SharedGame? game;
 
-  /// 피드의 글이나 스토리를 보낸 메시지. [text]는 안내다.
-  final bool isShared;
+  /// 피드의 글이나 스토리를 보낸 것이 아니면 null이다. 있으면 [text]는 "게시물을 보냈어요" 같은 안내라 카드만 그린다.
+  final ChatShared? shared;
 
   /// 받았을 때의 공감. 그 뒤에 바뀐 것은 방의 상태에 있다.
   final ChatReactions reactions;

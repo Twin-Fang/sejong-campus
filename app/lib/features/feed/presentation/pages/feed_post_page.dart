@@ -24,6 +24,8 @@ class FeedPostPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BackScaffold(
     title: '게시물',
+    // 링크는 글의 보내기 판에서 보낸다
+    canShare: false,
     body: CommunityGate(builder: (_) => _Post(id)),
   );
 }

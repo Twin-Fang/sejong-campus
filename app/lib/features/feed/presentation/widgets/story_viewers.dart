@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/line_icon.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../domain/entities/story.dart';
 import '../feed_tone.dart';
@@ -118,14 +119,20 @@ class _Viewers extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
             itemCount: viewers.length,
             itemBuilder: (_, index) {
-              final (:member, :viewedAt) = viewers[index];
+              final (:member, :viewedAt, :liked) = viewers[index];
               return MergeSemantics(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
                   child: Row(
                     spacing: AppSpace.s12,
                     children: [
-                      RoundFace(member.avatar, size: 44),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          RoundFace(member.avatar, size: 44),
+                          if (liked) const Positioned(right: -4, bottom: -4, child: _Liked()),
+                        ],
+                      ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,6 +151,23 @@ class _Viewers extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+}
+
+/// 하트를 누른 사람의 얼굴에 붙는 작은 하트.
+class _Liked extends StatelessWidget {
+  const _Liked();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '좋아요를 눌렀어요',
+    child: Container(
+      width: 20,
+      height: 20,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: AppColors.onSolid, shape: BoxShape.circle),
+      child: const LineIcon(FeedGlyph.heart, size: 14, color: FeedTone.like, filled: true),
     ),
   );
 }
