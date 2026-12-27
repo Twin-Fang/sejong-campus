@@ -116,10 +116,18 @@ function Log({ chat, room, pin, participants, profile, onReply }: { /** 1:1 방�
     if (atEnd.current) setUnseen(null);
     if (el.scrollTop < OLDER_PX && hasOlder) void loadOlder();
   }
+  // 휴대폰 폭에서 한 장짜리 사진은 정사각형 자리에서 원본 비율로 바뀐다. 늘거나 준 만큼 옮겨 보던 자리를 지킨다
+  function loaded({ target }: React.SyntheticEvent) {
+    const el = box.current!;
+    if (!(target instanceof HTMLImageElement) || !target.closest('[data-count="1"]')) return;
+    if (atEnd.current) toEnd();
+    else if (target.getBoundingClientRect().top < el.getBoundingClientRect().top) el.scrollTop += target.offsetHeight - target.offsetWidth;
+    before.current.height = el.scrollHeight;
+  }
   return (
     <div className={s.body}>
       {pin ? <Pinned key={pin.message.id} pin={pin} room={room} /> : null}
-      <div ref={box} className={s.log} role="log" aria-label="대화" tabIndex={0} onScroll={scrolled}>
+      <div ref={box} className={s.log} role="log" aria-label="대화" tabIndex={0} onScroll={scrolled} onLoadCapture={loaded}>
         {messages.map((it, i) => <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={(message, spot) => setPicked({ message, spot })} onReply={onReply} onGo={setTarget} profile={profile} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />)}
         {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} room={room} onGo={setTarget} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
