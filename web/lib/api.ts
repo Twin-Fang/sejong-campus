@@ -305,13 +305,18 @@ export const adjustCredit = (memberId: string, amount: number, reason: string) =
 export type ReviewedCourse = { courseNumber: string; courseName: string; instructor: string; averageRating: number; reviewCount: number };
 export type Workload = "LOW" | "MEDIUM" | "HIGH";
 export type ExamStyle = "NONE" | "ONCE" | "TWICE" | "MORE";
+export type Teamwork = "NONE" | "MEDIUM" | "HIGH";
+export type Grading = "GENEROUS" | "MEDIUM" | "STRICT";
+export type Attendance = "NONE" | "ROLL_CALL" | "ASSIGNED_SEAT" | "ELECTRONIC" | "MIXED";
+/** 고르지 않아도 되는 항목. 고르지 않았으면 null이다. */
+export type ReviewDetails = { teamwork: Teamwork | null; grading: Grading | null; attendance: Attendance | null; term: Term | null };
 export type CourseReviewInput = { courseNumber: string; instructor: string; rating: number; workload: Workload; exam: ExamStyle; content: string };
 export type CourseReview = CourseReviewInput & { id: string; courseName: string; likeCount: number; liked: boolean; mine: boolean; hidden: boolean; createdAt: string };
 /** 학교에서 수강 내역을 아직 받지 않았으면 received가 false다. */
 export type WritableCourses = { received: boolean; courses: { courseNumber: string; name: string; termName: string; reviewed: boolean }[] };
 /** 이유를 글로 적는 신고 하나 */
 export type ReasonReport = { reason: string; createdAt: string; reporter: Reporter | null };
-export type ReportedReview = { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null; deletedAt: string | null };
+export type ReportedReview = ReviewDetails & { id: string; courseName: string; instructor: string; rating: number; content: string; memberId: string; studentId: string; name: string; reports: ReasonReport[]; createdAt: string; hiddenAt: string | null; hiddenBy: string | null; deletedAt: string | null };
 export const searchReviewedCourses = (query: string, page = 0) => request<Paged<ReviewedCourse>>("GET", `/api/course-reviews/courses?query=${encodeURIComponent(query)}&page=${page}`);
 export const getCourseReviews = (courseNumber: string, instructor: string, page = 0) =>
   request<Paged<CourseReview>>("GET", `/api/course-reviews?courseNumber=${encodeURIComponent(courseNumber)}&instructor=${encodeURIComponent(instructor)}&page=${page}`);
