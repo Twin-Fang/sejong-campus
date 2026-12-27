@@ -86,6 +86,8 @@ class Post {
     required this.mine,
     required this.liked,
     required this.likeCount,
+    required this.scrapped,
+    required this.scrapCount,
     required this.files,
     required this.createdAt,
   });
@@ -103,6 +105,8 @@ class Post {
   final bool mine;
   final bool liked;
   final int likeCount;
+  final bool scrapped;
+  final int scrapCount;
   final List<Attachment> files;
   final DateTime createdAt;
 }

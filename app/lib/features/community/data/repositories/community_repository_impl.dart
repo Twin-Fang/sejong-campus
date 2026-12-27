@@ -66,6 +66,12 @@ class CommunityRepositoryImpl implements CommunityRepository {
   );
 
   @override
+  Future<List<PostSummary>> getScraps() => guardRequest(
+    () async =>
+        listFromJson((await _remote.getOne('/posts/scraps', _mineSize))['content'] as List, postSummaryFromJson),
+  );
+
+  @override
   Future<Post> getPost(String id) => guardRequest(() async => postFromJson(await _remote.getOne(_post(id))));
 
   @override
@@ -115,6 +121,12 @@ class CommunityRepositoryImpl implements CommunityRepository {
   Future<void> setLike(CommunityTarget target, {required bool liked}) => guardRequest(() {
     final path = '${_target(target)}/like';
     return liked ? _remote.put(path) : _remote.delete(path);
+  });
+
+  @override
+  Future<void> setScrap(String postId, {required bool scrapped}) => guardRequest(() {
+    final path = '${_post(postId)}/scrap';
+    return scrapped ? _remote.put(path) : _remote.delete(path);
   });
 
   @override

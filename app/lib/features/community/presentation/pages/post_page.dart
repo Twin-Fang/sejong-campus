@@ -28,11 +28,13 @@ import '../widgets/comment_composer.dart';
 import '../widgets/comment_row.dart';
 import '../widgets/community_gate.dart';
 import '../widgets/content_menu.dart';
-import '../widgets/like_scope.dart';
+import '../widgets/count_toggle.dart';
 import '../widgets/next_posts.dart';
 import '../widgets/pending_view.dart';
 import '../widgets/post_row.dart' show chatPath;
 import '../widgets/writer_face.dart';
+
+const _scrapPath = 'M7 4h10a1 1 0 0 1 1 1v15l-6-4.5L6 20V5a1 1 0 0 1 1-1Z';
 
 /// 글 상세. 글과 댓글은 위에서 스크롤하고 댓글 칸은 화면 아래에 붙어 있다.
 class PostPage extends StatelessWidget {
@@ -271,6 +273,7 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
   /// 본문 아래의 줄. 단추를 더하면 폭을 똑같이 나눈다.
   Widget _actions(PostThread thread) {
     final PostThread(:post, :comments) = thread;
+    final repository = ref.read(communityRepositoryProvider);
     final count = comments.fold(0, (sum, comment) => sum + (comment.deleted ? 0 : 1) + comment.replies.length);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -279,29 +282,30 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
       child: Row(
         children: [
           Expanded(
-            child: LikeScope(
-              target: (kind: TargetKind.post, id: post.id),
-              mine: post.mine,
-              liked: post.liked,
+            child: CountToggle(
+              target: 'like',
+              enabled: !post.mine,
+              on: post.liked,
               count: post.likeCount,
-              builder: (_, likes) => Semantics(
-                toggled: likes.on,
-                child: _ActionButton(
-                  path: heartPath,
-                  label: likeLabel(likes.total),
-                  active: likes.on,
-                  onPressed: likes.toggle,
-                ),
-              ),
+              send: (on) => repository.setLike((kind: TargetKind.post, id: post.id), liked: on),
+              builder: (_, likes) => _ActionButton(path: heartPath, name: '좋아요', count: likes.total, toggled: likes),
             ),
           ),
           Expanded(
-            child: _ActionButton(
-              path: chatPath,
-              label: count == 0 ? '댓글' : '댓글 $count',
-              onPressed: _focus.requestFocus,
-            ),
+            child: _ActionButton(path: chatPath, name: '댓글', count: count, onPressed: _focus.requestFocus),
           ),
+          // 장터와 같이 하기의 글은 서버가 스크랩을 받지 않는다
+          if (!hasOwnPart(post.boardId))
+            Expanded(
+              child: CountToggle(
+                target: 'scrap',
+                on: post.scrapped,
+                count: post.scrapCount,
+                send: (on) => repository.setScrap(post.id, scrapped: on),
+                builder: (_, scraps) =>
+                    _ActionButton(path: _scrapPath, name: '스크랩', count: scraps.total, toggled: scraps),
+              ),
+            ),
         ],
       ),
     );
@@ -339,32 +343,39 @@ class _ThreadState extends ConsumerState<_Thread> with KeepsDraft<_Thread, _Draf
 }
 
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.path, required this.label, required this.onPressed, this.active = false});
+  const _ActionButton({required this.path, required this.name, required this.count, this.toggled, this.onPressed});
 
   final String path;
-  final String label;
+  final String name;
+  final int count;
+
+  /// 켜고 끄는 단추에만 준다.
+  final Toggled? toggled;
   final VoidCallback? onPressed;
-  final bool active;
 
   @override
   Widget build(BuildContext context) {
+    final active = toggled?.on ?? false;
     final color = active ? context.colors.fgBrand : context.colors.fgSubtle;
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        foregroundColor: color,
-        disabledForegroundColor: color,
-        minimumSize: const Size(0, 52),
-        shape: const RoundedRectangleBorder(),
-        textStyle: CommunityText.action,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpace.s4,
-        children: [
-          LineIcon(path, size: 20, color: color, filled: active),
-          Flexible(child: Text(label)),
-        ],
+    return Semantics(
+      toggled: toggled?.on,
+      child: TextButton(
+        onPressed: toggled == null ? onPressed : toggled!.toggle,
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          disabledForegroundColor: color,
+          minimumSize: const Size(0, 52),
+          shape: const RoundedRectangleBorder(),
+          textStyle: CommunityText.action,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpace.s4,
+          children: [
+            LineIcon(path, size: 20, color: color, filled: active),
+            Flexible(child: Text(countLabel(name, count))),
+          ],
+        ),
       ),
     );
   }
