@@ -69,7 +69,7 @@ export function SendSheet({ target, path, friendsOnly, onClose }: { target: Comm
         <div className={s.grip} aria-hidden="true" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); dragged.current = e.clientY; }} onPointerUp={(e) => { const moved = e.clientY - dragged.current; if (moved < -DRAG_PX) setTall(true); else if (moved > DRAG_PX) { if (tall) setTall(false); else onClose(); } }} />
         <h2>보내기</h2>
         <button type="button" className={s.sendClose} aria-label="닫기" onClick={onClose}><Glyph name="close" /></button>
-        <label className={s.sendFind}><Icon name="search" size={16} /><input type="search" aria-label="받을 사람 찾기" placeholder="이름으로 찾기" value={query} onFocus={() => setTall(true)} onChange={(e) => setQuery(e.target.value)} /></label>
+        <label className={s.sendFind}><Icon name="search" size={16} /><input type="search" aria-label="받을 사람 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
         {friendsOnly ? <p className={s.sendNote}>친구에게만 보이는 {what}. 볼 수 없는 사람에게는 내용이 보이지 않아요.</p> : null}
         <div className={s.places}>
           {error ? <SectionFailed message={`보낼 곳을 불러오지 못했어요. ${error}`} onRetry={retry} />
