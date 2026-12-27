@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.chat.application.service;
 
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatReplyResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatShareResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatStoryResponse;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
@@ -17,7 +18,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** 메시지가 가리키는 다른 메시지와 스토리. 보는 사람이 볼 수 있는 것만 채우고 나머지는 비운다 */
+/** 메시지가 가리키는 다른 메시지, 스토리, 피드의 글. 보는 사람이 볼 수 있는 것만 채우고 나머지는 비운다 */
 @Component
 @RequiredArgsConstructor
 class ChatReferences {
@@ -25,6 +26,7 @@ class ChatReferences {
   private final ChatMessageRepository messageRepository;
   private final ChatFiles chatFiles;
   private final ChatStorySource storySource;
+  private final ChatShareSource shareSource;
 
   List<ChatMessageResponse> fill(List<ChatMessageResponse> messages, UUID viewerId) {
     List<UUID> replyIds = ids(messages, message -> message.reply() == null ? null : message.reply().id());
@@ -33,14 +35,19 @@ class ChatReferences {
         : chatFiles.fill(messageRepository.findRepliable(viewerId, replyIds)).stream()
             .collect(Collectors.toMap(ChatMessageResponse::id, ChatReplyResponse::of));
     Map<UUID, ChatStoryResponse> stories = storyIds.isEmpty() ? Map.of() : storySource.findVisible(storyIds, viewerId);
+    Map<UUID, ChatShareResponse> shares = findShares(messages, viewerId);
     return messages.stream().map(message -> message.withReferences(
         message.reply() == null ? null : replies.getOrDefault(message.reply().id(), ChatReplyResponse.UNAVAILABLE),
         message.story() == null ? null : message.story().id() == null ? ChatStoryResponse.UNAVAILABLE
-            : stories.getOrDefault(message.story().id(), ChatStoryResponse.UNAVAILABLE))).toList();
+            : stories.getOrDefault(message.story().id(), ChatStoryResponse.UNAVAILABLE),
+        message.shared() == null ? null : shares.getOrDefault(message.shared().id(), ChatShareResponse.ofId(message.shared().type(), null)))).toList();
   }
 
   /** 같은 메시지를 받을 사람마다 채운다. 방에 사람이 많아도 사람마다 따로 묻지 않는다 */
   Map<UUID, ChatMessageResponse> fillFor(Collection<UUID> receiverIds, ChatMessageResponse message) {
+    if (message.shared() != null) {
+      return fillShareFor(receiverIds, message);
+    }
     if (message.reply() == null) {
       // 스토리에 한 답장은 1:1 방에만 있다
       return receiverIds.stream().collect(Collectors.toMap(Function.identity(),
@@ -49,9 +56,26 @@ class ChatReferences {
     ChatMessageResponse replied = chatFiles.fill(List.of(messageRepository.find(message.reply().id()))).getFirst();
     Set<UUID> allowed = replied.type() != ChatMessageType.MESSAGE ? Set.of()
         : messageRepository.findReceivers(replied.id()).stream().map(Receiver::memberId).collect(Collectors.toSet());
-    ChatMessageResponse shown = message.withReferences(ChatReplyResponse.of(replied), null);
-    ChatMessageResponse covered = message.withReferences(ChatReplyResponse.UNAVAILABLE, null);
+    ChatMessageResponse shown = message.withReferences(ChatReplyResponse.of(replied), null, null);
+    ChatMessageResponse covered = message.withReferences(ChatReplyResponse.UNAVAILABLE, null, null);
     return receiverIds.stream().collect(Collectors.toMap(Function.identity(), receiverId -> allowed.contains(receiverId) ? shown : covered));
+  }
+
+  // 카드의 내용은 볼 수 있는 사람이면 누구에게나 같다
+  private Map<UUID, ChatMessageResponse> fillShareFor(Collection<UUID> receiverIds, ChatMessageResponse message) {
+    ChatShareResponse shared = message.shared();
+    Set<UUID> allowed = receiverIds.isEmpty() ? Set.of() : shareSource.findViewers(shared.type(), shared.id(), receiverIds);
+    ChatMessageResponse covered = message.withReferences(null, null, ChatShareResponse.ofId(shared.type(), null));
+    ChatMessageResponse shown = allowed.isEmpty() ? covered : fill(List.of(message), allowed.iterator().next()).getFirst();
+    return receiverIds.stream().collect(Collectors.toMap(Function.identity(), receiverId -> allowed.contains(receiverId) ? shown : covered));
+  }
+
+  private Map<UUID, ChatShareResponse> findShares(List<ChatMessageResponse> messages, UUID viewerId) {
+    return messages.stream().map(ChatMessageResponse::shared).filter(Objects::nonNull)
+        .collect(Collectors.groupingBy(ChatShareResponse::type, Collectors.mapping(ChatShareResponse::id, Collectors.toSet())))
+        .entrySet().stream()
+        .flatMap(entry -> shareSource.findVisible(entry.getKey(), entry.getValue(), viewerId).entrySet().stream())
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
   }
 
   private List<UUID> ids(List<ChatMessageResponse> messages, Function<ChatMessageResponse, UUID> toId) {

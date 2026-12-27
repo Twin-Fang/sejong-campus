@@ -8,7 +8,7 @@ import com.twinfang.sejongcampus.feed.application.dto.request.FeedPostUpdateRequ
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedPageResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedPhotoResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedPostResponse;
-import com.twinfang.sejongcampus.feed.application.service.FeedNotifier.FeedPostLiked;
+import com.twinfang.sejongcampus.feed.application.service.FeedNotifier.FeedLiked;
 import com.twinfang.sejongcampus.feed.core.FeedCursor;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedPostRepository;
@@ -100,7 +100,7 @@ public class FeedPostService {
   public void like(UUID id, UUID memberId) {
     Author author = access.requireVisible(FeedTarget.FEED_POST, id, memberId);
     if (postRepository.like(id, memberId) && author.accountId() == null && !author.mine()) {
-      eventPublisher.publishEvent(new FeedPostLiked(id, author.memberId()));
+      eventPublisher.publishEvent(new FeedLiked(FeedTarget.FEED_POST, id, author.memberId()));
     }
   }
 
@@ -126,6 +126,6 @@ public class FeedPostService {
   private List<FeedPostResponse> withPhotos(List<FeedPostResponse> posts) {
     Map<UUID, List<FileResponse>> files = fileService.findByTargets(FilePurpose.FEED_IMAGE, posts.stream().map(FeedPostResponse::id).toList());
     return posts.stream().map(post -> post.withPhotos(files.getOrDefault(post.id(), List.of()).stream()
-        .map(file -> new FeedPhotoResponse(file.id(), "/api/feed/posts/" + post.id() + "/photos/" + file.id())).toList())).toList();
+        .map(file -> FeedPhotoResponse.ofPost(post.id(), file.id())).toList())).toList();
   }
 }

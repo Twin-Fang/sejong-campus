@@ -4,8 +4,10 @@ import com.twinfang.sejongcampus.chat.application.dto.response.ChatGameResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatPinResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatReplyResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatShareResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatStoryResponse;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
+import com.twinfang.sejongcampus.chat.core.ChatShareType;
 import com.twinfang.sejongcampus.community.core.ReportReason;
 import com.twinfang.sejongcampus.emoticon.application.dto.response.SentEmoticonResponse;
 import java.sql.ResultSet;
@@ -28,7 +30,7 @@ public class ChatMessageRepository {
 
   private static final String COLUMNS = """
       SELECT s.id, s.room_id, s.seq, s.type, s.sender_id, s.content, s.hidden, s.client_message_id, s.created_at,
-        s.reply_to_id, s.story_reply, s.story_id, s.emoticon_id, s.game, s.admin_name IS NOT NULL AS official,
+        s.reply_to_id, s.story_reply, s.story_id, s.emoticon_id, s.game, s.shared_type, s.shared_id, s.admin_name IS NOT NULL AS official,
         p.author_display, m.student_id, m.major, m.name AS member_name,
       """ + ChatSql.AVATAR + " ";
   private static final String JOIN_SENDER = """
@@ -85,6 +87,14 @@ public class ChatMessageRepository {
 
   public void linkStory(UUID id, UUID storyId) {
     jdbcClient.sql("UPDATE chat_message SET story_reply = TRUE, story_id = :storyId WHERE id = :id").param("storyId", storyId).param("id", id).update();
+  }
+
+  public void linkShare(UUID id, ChatShareType type, UUID targetId) {
+    jdbcClient.sql("UPDATE chat_message SET shared_type = :type, shared_id = :targetId WHERE id = :id AND shared_id IS NULL")
+        .param("type", type.name())
+        .param("targetId", targetId)
+        .param("id", id)
+        .update();
   }
 
   public void markOfficial(UUID id, String adminName) {
@@ -257,6 +267,8 @@ public class ChatMessageRepository {
         rs.getTimestamp("created_at").toInstant(), message && replyToId != null ? ChatReplyResponse.ofId(replyToId) : null,
         message && rs.getBoolean("story_reply") ? ChatStoryResponse.ofId(rs.getObject("story_id", UUID.class)) : null, official,
         emoticonId == null ? null : SentEmoticonResponse.ofId(emoticonId),
-        message && rs.getString("game") != null ? jsonMapper.readValue(rs.getString("game"), ChatGameResponse.class) : null);
+        message && rs.getString("game") != null ? jsonMapper.readValue(rs.getString("game"), ChatGameResponse.class) : null,
+        message && rs.getString("shared_type") != null
+            ? ChatShareResponse.ofId(ChatShareType.valueOf(rs.getString("shared_type")), rs.getObject("shared_id", UUID.class)) : null);
   }
 }

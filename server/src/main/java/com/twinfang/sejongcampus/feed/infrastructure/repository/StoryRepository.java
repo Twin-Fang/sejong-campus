@@ -31,6 +31,7 @@ public class StoryRepository {
   public List<StoryRow> find(UUID viewerId, UUID authorId) {
     return jdbcClient.sql("SELECT s.id, s.content, s.audience, s.created_at, " + FeedAuthorSql.columns("s") + """
             , EXISTS (SELECT 1 FROM story_view v WHERE v.story_id = s.id AND v.member_id = :viewerId) AS seen,
+              EXISTS (SELECT 1 FROM story_view v WHERE v.story_id = s.id AND v.member_id = :viewerId AND v.liked_at IS NOT NULL) AS liked,
               EXISTS (SELECT 1 FROM friendship f WHERE f.status = 'ACCEPTED' AND ((f.requester_id = :viewerId AND f.addressee_id = m.id)
                 OR (f.addressee_id = :viewerId AND f.requester_id = m.id))) AS friend,
               EXISTS (SELECT 1 FROM official_follow w WHERE w.account_id = a.id AND w.member_id = :viewerId) AS followed
@@ -68,13 +69,30 @@ public class StoryRepository {
         .update();
   }
 
+  /** 새로 누른 하트일 때만 true다. 본 기록이 없으면 함께 남긴다 */
+  public boolean like(UUID id, UUID memberId) {
+    return jdbcClient.sql("""
+            INSERT INTO story_view (story_id, member_id, liked_at) VALUES (:id, :memberId, now())
+            ON CONFLICT (story_id, member_id) DO UPDATE SET liked_at = now() WHERE story_view.liked_at IS NULL""")
+        .param("id", id)
+        .param("memberId", memberId)
+        .update() > 0;
+  }
+
+  public void unlike(UUID id, UUID memberId) {
+    jdbcClient.sql("UPDATE story_view SET liked_at = NULL WHERE story_id = :id AND member_id = :memberId")
+        .param("id", id)
+        .param("memberId", memberId)
+        .update();
+  }
+
   /** 본 학생을 최근에 본 것부터. 그 뒤에 차단했거나 정지된 학생은 뺀다 */
   public List<StoryViewerResponse> findViewers(UUID id, UUID viewerId) {
-    return jdbcClient.sql("SELECT v.created_at, " + FeedAuthorSql.MEMBER_COLUMNS + " FROM story_view v JOIN member m ON m.id = v.member_id WHERE v.story_id = :id AND "
+    return jdbcClient.sql("SELECT v.created_at, v.liked_at IS NOT NULL AS liked, " + FeedAuthorSql.MEMBER_COLUMNS + " FROM story_view v JOIN member m ON m.id = v.member_id WHERE v.story_id = :id AND "
             + FeedVisibility.MEMBER + " ORDER BY v.created_at DESC, m.id")
         .param("id", id)
         .param("viewerId", viewerId)
-        .query((rs, row) -> new StoryViewerResponse(FeedAuthorSql.readMember(rs), rs.getTimestamp("created_at").toInstant()))
+        .query((rs, row) -> new StoryViewerResponse(FeedAuthorSql.readMember(rs), rs.getTimestamp("created_at").toInstant(), rs.getBoolean("liked")))
         .list();
   }
 
@@ -94,6 +112,6 @@ public class StoryRepository {
     Instant createdAt = rs.getTimestamp("created_at").toInstant();
     boolean mine = rs.getBoolean("mine"), friend = rs.getBoolean("friend");
     return new StoryRow(authorSql.read(rs), mine, friend, friend || rs.getBoolean("followed"), new StoryResponse(rs.getObject("id", UUID.class), null, rs.getString("content"),
-        FeedAudience.valueOf(rs.getString("audience")), mine || rs.getBoolean("seen"), createdAt, createdAt.plus(StoryResponse.LIFETIME), FeedAuthorSql.readUploader(rs)));
+        FeedAudience.valueOf(rs.getString("audience")), mine || rs.getBoolean("seen"), createdAt, createdAt.plus(StoryResponse.LIFETIME), FeedAuthorSql.readUploader(rs), rs.getBoolean("liked")));
   }
 }
