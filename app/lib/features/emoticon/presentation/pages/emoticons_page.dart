@@ -32,6 +32,7 @@ class EmoticonsPage extends ConsumerStatefulWidget {
 
 class _EmoticonsPageState extends ConsumerState<EmoticonsPage> {
   EmoticonSort _sort = EmoticonSort.fresh;
+  final _visited = <EmoticonSort>{};
   bool _isLoadingMore = false;
 
   Future<void> _refresh() async {
@@ -51,76 +52,102 @@ class _EmoticonsPageState extends ConsumerState<EmoticonsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => BackScaffold(
-    title: '이모티콘 받기',
-    actions: [
-      Padding(
-        padding: const EdgeInsets.only(right: AppSpace.s12),
-        child: AppLinkButton(label: '내 이모티콘', onPressed: () => context.push('/emoticons/mine')),
+  Widget build(BuildContext context) {
+    // 한 번 본 순서는 듣고 있어야 버려지지 않아, 돌아왔을 때 받아 둔 목록이 바로 보인다
+    for (final sort in _visited) {
+      ref.listen(emoticonPacksProvider(sort), (_, _) {});
+    }
+    final state = ref.watch(emoticonPacksProvider(_sort));
+    return BackScaffold(
+      title: '이모티콘 받기',
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: AppSpace.s12),
+          child: AppLinkButton(label: '내 이모티콘', onPressed: () => context.push('/emoticons/mine')),
+        ),
+      ],
+      body: WriteScaffold(
+        label: '이모티콘 만들기',
+        onWrite: () => context.push('/emoticons/new'),
+        body: RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, writeButtonSpace),
+            children: [
+              Text(keepWords('마음에 드는 이모티콘을 받아 채팅에서 보내 보세요.'), style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: AppSpace.s16),
+              Wrap(
+                spacing: AppSpace.s8,
+                runSpacing: AppSpace.s8,
+                children: [
+                  for (final sort in EmoticonSort.values)
+                    AppChip(
+                      label: sort.label,
+                      selected: _sort == sort,
+                      onTap: () => setState(() {
+                        _visited.add(_sort);
+                        _sort = sort;
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.s20),
+              ..._list(state),
+            ],
+          ),
+        ),
       ),
-    ],
-    body: WriteScaffold(
-      label: '이모티콘 만들기',
-      onWrite: () => context.push('/emoticons/new'),
-      body: switch (ref.watch(emoticonPacksProvider(_sort))) {
-        AsyncValue(value: final page?) => RefreshIndicator(onRefresh: _refresh, child: _content(page)),
-        AsyncValue(isLoading: true) => const SkeletonPage(
+    );
+  }
+
+  /// 칩 아래 목록 자리. 순서를 바꿔도 이 부분만 바뀐다.
+  List<Widget> _list(AsyncValue<EmoticonPackPage> state) => switch (state) {
+    AsyncValue(value: final page?) => _cards(page),
+    AsyncValue(isLoading: true) => [
+      Semantics(
+        label: '불러오고 있어요',
+        child: const Column(
           children: [
-            SkeletonLine(.8),
-            SkeletonFilter(hasSearch: false),
             Skeleton(height: 180, radius: AppRadius.r4),
             SizedBox(height: AppSpace.s16),
             Skeleton(height: 180, radius: AppRadius.r4),
           ],
         ),
-        AsyncValue(:final error?) => MessageView.error(
-          error,
-          onRetry: () => ref.invalidate(emoticonPacksProvider(_sort)),
-        ),
-        _ => const SizedBox.shrink(),
-      },
-    ),
-  );
+      ),
+    ],
+    AsyncValue(:final error?) => [
+      SizedBox(
+        height: 320,
+        child: MessageView.error(error, onRetry: () => ref.invalidate(emoticonPacksProvider(_sort))),
+      ),
+    ],
+    _ => const [],
+  };
 
-  Widget _content(EmoticonPackPage page) {
+  List<Widget> _cards(EmoticonPackPage page) {
     final packs = page.packs;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, writeButtonSpace),
-      children: [
-        Text(keepWords('마음에 드는 이모티콘을 받아 채팅에서 보내 보세요.'), style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: AppSpace.s16),
-        Wrap(
-          spacing: AppSpace.s8,
-          runSpacing: AppSpace.s8,
-          children: [
-            for (final sort in EmoticonSort.values)
-              AppChip(label: sort.label, selected: _sort == sort, onTap: () => setState(() => _sort = sort)),
-          ],
+    return [
+      if (packs.isEmpty)
+        const SizedBox(
+          height: 320,
+          child: MessageView(scene: SolidScene.gone, message: '직접 그린 이모티콘을 첫 번째로 올려 보세요.'),
         ),
-        const SizedBox(height: AppSpace.s20),
-        if (packs.isEmpty)
-          const SizedBox(
-            height: 320,
-            child: MessageView(scene: SolidScene.gone, message: '직접 그린 이모티콘을 첫 번째로 올려 보세요.'),
+      // 글자를 크게 쓰면 높이가 달라져 두 개씩 줄로 놓는다
+      for (var i = 0; i < packs.length; i += 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.s24),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: AppSpace.s16,
+            children: [
+              Expanded(child: _Card(packs[i])),
+              Expanded(child: i + 1 < packs.length ? _Card(packs[i + 1]) : const SizedBox.shrink()),
+            ],
           ),
-        // 글자를 크게 쓰면 높이가 달라져 두 개씩 줄로 놓는다
-        for (var i = 0; i < packs.length; i += 2)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.s24),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppSpace.s16,
-              children: [
-                Expanded(child: _Card(packs[i])),
-                Expanded(child: i + 1 < packs.length ? _Card(packs[i + 1]) : const SizedBox.shrink()),
-              ],
-            ),
-          ),
-        if (packs.length < page.total)
-          AppButton(label: '더 보기', neutral: true, onPressed: _isLoadingMore ? null : _more),
-      ],
-    );
+        ),
+      if (packs.length < page.total) AppButton(label: '더 보기', neutral: true, onPressed: _isLoadingMore ? null : _more),
+    ];
   }
 }
 
