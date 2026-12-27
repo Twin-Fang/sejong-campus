@@ -13,7 +13,7 @@ import '../providers/review_data_providers.dart';
 import '../review_location.dart';
 import '../widgets/review_form.dart';
 
-/// 강의평 쓰기. 들은 과목을 고른 다음 쓴다. [editing]이 있으면 그 글을 고친다.
+/// 강의평 쓰기. 들은 과목을 고른 다음 쓴다. 주소에 과목이 있으면 고르는 화면을 건너뛴다. [editing]이 있으면 그 글을 고친다.
 class ReviewWritePage extends ConsumerStatefulWidget {
   const ReviewWritePage({super.key, this.editing});
 
@@ -25,6 +25,9 @@ class ReviewWritePage extends ConsumerStatefulWidget {
 
 class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
   WritableCourse? _picked;
+
+  /// 주소에 있던 과목. 올린 뒤 목록을 다시 받아도 쓰던 화면이 남게 처음 찾은 것을 둔다.
+  WritableCourse? _asked;
 
   Future<void> _create(ReviewDraft draft) async {
     final container = ProviderScope.containerOf(context, listen: false);
@@ -48,24 +51,28 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
   Widget build(BuildContext context) {
     if (widget.editing case final editing?) {
       return BackScaffold(
-        title: '강의평 고치기',
+        title: editing.courseName,
+        subtitle: '강의평 고치기',
         body: ReviewForm(
           courseNumber: editing.courseNumber,
-          heading: editing.courseName,
           first: editing,
+          takenIn: editing.term,
           submitLabel: '고친 내용 저장하기',
           onSubmit: (draft) => _update(editing.id, draft),
         ),
       );
     }
-    if (_picked case final picked?) {
+    final course = GoRouterState.of(context).uri.queryParameters['course'];
+    final courses = ref.watch(writableCoursesProvider);
+    _asked ??= courses.value?.courses.where((it) => it.courseNumber == course && !it.reviewed).firstOrNull;
+    if (_picked ?? _asked case final picked?) {
       return BackScaffold(
-        title: '강의평 쓰기',
-        onBack: () => setState(() => _picked = null),
+        title: picked.name,
+        subtitle: picked.termName,
+        onBack: _picked == null ? null : () => setState(() => _picked = null),
         body: ReviewForm(
           courseNumber: picked.courseNumber,
-          heading: picked.name,
-          subheading: picked.termName,
+          takenIn: picked.term,
           submitLabel: '강의평 올리기',
           onSubmit: _create,
         ),
@@ -73,7 +80,7 @@ class _ReviewWritePageState extends ConsumerState<ReviewWritePage> {
     }
     return BackScaffold(
       title: '강의평 쓰기',
-      body: switch (ref.watch(writableCoursesProvider)) {
+      body: switch (courses) {
         AsyncValue(value: final found?, isReloading: false) => _courses(found),
         AsyncValue(:final error?, isLoading: false) => MessageView.error(
           error,

@@ -13,6 +13,11 @@ class ReviewRemoteDataSource {
   Future<Map<String, dynamic>> getReviews(String courseNumber, String instructor, int page) =>
       _get(_base, {'courseNumber': courseNumber, 'instructor': instructor, 'page': page});
 
+  Future<Map<String, dynamic>> getSummary(String courseNumber, String instructor) =>
+      _get('$_base/summary', {'courseNumber': courseNumber, 'instructor': instructor});
+
+  Future<Map<String, dynamic>> getRecent(int page) => _get('$_base/recent', {'page': page});
+
   Future<Map<String, dynamic>> getOverview(String courseNumber) =>
       _get('$_base/overview', {'courseNumber': courseNumber});
 
