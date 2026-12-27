@@ -7,7 +7,10 @@ import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
 import c from "@/components/community/community.module.css";
 import { Icon } from "@/components/Icon";
+import { ItemRows, ItemRowsSkeleton } from "@/components/market/ItemRow";
 import { ItemsSkeleton, MixedRow, TypeItems } from "@/components/market/Items";
+import { WriteMenu } from "@/components/market/WriteMenu";
+import n from "@/components/market/item.module.css";
 import s from "@/components/market/trade.module.css";
 import { SimilarPosts, useSimilar } from "@/components/Similar";
 import { SectionFailed } from "@/components/state/AppStates";
@@ -69,7 +72,7 @@ function Results({ type, category, query, all, onAll, onReset }: Shown & { onAll
     setLoading(false);
   }
   if (error) return <SectionFailed className={c.none} message={`글을 불러오지 못했어요. ${error}`} />;
-  if (!found || (!found.content.length && !similar)) return <ItemsSkeleton type={type} />;
+  if (!found || (!found.content.length && !similar)) return type ? <ItemRowsSkeleton type={type} /> : <ItemsSkeleton />;
   const items = found.content, showAll = all ? null : <Button variant="link" onClick={onAll}>마감된 글도 보기</Button>;
   if (!items.length && !similar?.length) {
     return (
@@ -82,7 +85,7 @@ function Results({ type, category, query, all, onAll, onReset }: Shown & { onAll
       </div>
     );
   }
-  const listOf = (rows: MarketItem[]) => type ? <TypeItems type={type} items={rows} /> : <ul className={s.lines}>{rows.map((it) => <MixedRow key={it.id} item={it} />)}</ul>;
+  const listOf = (rows: MarketItem[]) => type ? <ItemRows items={rows} /> : <ul className={s.lines}>{rows.map((it) => <MixedRow key={it.id} item={it} />)}</ul>;
   return (
     <>
       {listOf(items)}
@@ -117,10 +120,10 @@ function Market() {
     if (row && chosen) row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
   }, [type]);
   return (
-    <div className={s.page}>
+    <div className={`${s.page} ${n.list}`}>
       <header className={`${c.head} ${s.head}`}>
         <h1>장터</h1>
-        <Link href="/market/write" className={c.write}><Icon name="pen" size={20} />글 올리기</Link>
+        <WriteMenu />
       </header>
       <form key={now.query} className={s.search} role="search" onSubmit={search}>
         <button type="submit" aria-label="검색하기"><Icon name="search" size={22} /></button>
