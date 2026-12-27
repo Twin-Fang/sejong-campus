@@ -867,10 +867,11 @@ export type FeedComment = { id: string; author: FeedMember | null; postAuthor: b
 export type FriendRelation = "NONE" | "REQUESTED" | "RECEIVED" | "FRIEND";
 /** introduction은 프로필을 공개한 학생과 나에게만 있다 */
 export type FeedProfile = { member: FeedMember; mine: boolean; relation: FriendRelation; introduction: Introduction | null; interests: string[]; postCount: number; hasStory: boolean; storySeen: boolean };
-export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; createdAt: string; expiresAt: string; uploader: Uploader | null };
+export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; liked: boolean; createdAt: string; expiresAt: string; uploader: Uploader | null };
 /** stories는 오래된 것부터다. friend면 답장할 수 있다 */
 export type StoryGroup = { author: FeedMember; mine: boolean; friend: boolean; seen: boolean; stories: Story[] };
-export type StoryViewer = { member: FeedMember; viewedAt: string };
+export type StoryViewer = { member: FeedMember; viewedAt: string; liked: boolean };
+export type ShareResult = { roomId: string | null; friendId: string | null; sent: boolean; message: string | null };
 const feedPage = (path: string, size: number, cursor?: string | null) => request<FeedPageOf>("GET", `${FEED}${path}?${new URLSearchParams({ size: String(size), ...(cursor && { cursor }) })}`);
 export const photoUrl = ({ path }: Pick<FeedPhoto, "path">) => `${BASE_URL}${path}`;
 export const getFeedPosts = (cursor?: string | null, size = 10) => feedPage("/posts", size, cursor);
@@ -888,6 +889,8 @@ export const getStories = () => request<StoryGroup[]>("GET", STORIES);
 export const createStory = (body: { photoId: string; content: string; audience: FeedAudience; accountId: string | null }) => request<{ id: string }>("POST", STORIES, body);
 export const viewStory = (id: string) => request("PUT", `${STORIES}/${id}/view`);
 export const getStoryViewers = (id: string) => request<StoryViewer[]>("GET", `${STORIES}/${id}/viewers`);
+/** 채팅으로 보낸다. 다시 보낼 때 같은 clientMessageId를 쓰면 이미 받은 곳에는 또 가지 않는다. 일부만 보내도 성공이라 곳마다 sent를 봐야 한다 */
+export const shareFeed = (target: CommunityTarget, body: { clientMessageId: string; roomIds: string[]; friendIds: string[]; content: string }) => request<{ results: ShareResult[] }>("POST", `${targetPath(target)}/share`, body);
 export const replyStory = (id: string, body: { clientMessageId: string; content: string }) => request("POST", `${STORIES}/${id}/reply`, body);
 
 /** 공식 계정. 동아리는 CLUB, 관리자가 만든 단체는 GROUP이다. 글과 스토리는 회원의 것과 같은 주소로 받는다 */
@@ -1024,6 +1027,8 @@ export type SentEmoticon = { id: string; packId: string; name: string; url: stri
 export type ChatReply = { id: string; seq: number; senderId: string | null; sender: string; content: string } | { id: null; seq: null; senderId: null; sender: null; content: null };
 /** 답장한 스토리. 사라졌거나 지금 볼 수 없으면 모두 null이다 */
 export type ChatStory = { id: string; memberId: string; photoPath: string } | { id: null; memberId: null; photoPath: null };
+/** 보낸 피드의 글이나 스토리. memberId는 단체(official)면 단체의 id다. 지웠거나 지금 볼 수 없으면 type 말고는 비어 있다 */
+export type ChatShared = { type: "FEED_POST" | "STORY" } & ({ id: string; memberId: string; name: string; avatar: AvatarCode | null; official: boolean; logoUrl: string | null; photoPath: string; content: string } | { id: null });
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
@@ -1032,6 +1037,7 @@ export type ChatMessage = {
   /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null; /** 세종캠퍼스가 보낸 것. senderId와 avatar가 null이다 */ official: boolean;
   /** 이모티콘 메시지가 아니면 null. 이모티콘이면 content는 "이모티콘"이고 text는 비어 있다 */ emoticon: SentEmoticon | null;
   /** 미니게임의 방이나 결과를 보낸 메시지가 아니면 null. text에는 같은 내용이 글로 있다 */ game: ChatGame | null;
+  /** 피드의 글이나 스토리를 보낸 메시지가 아니면 null. content와 text는 카드를 모르는 앱에 보일 말이다 */ shared: ChatShared | null;
 };
 /** 채팅방에 보낸 미니게임. number가 null이면 방을, 아니면 그 번째 결과를 보낸 것이다 */
 export type ChatGame = { roomId: string; game: GameType; name: string; number: number | null; title: string | null; detail: string | null };

@@ -26,6 +26,7 @@ class ClubChatList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChatListPage(
     domain: ChatDomain.club,
+    serviceOf: (_) => clubChat,
     empty: EmptyView(
       icon: chatIconPath,
       title: '동아리 사람들과 나눈 이야기가 여기에 모여요',

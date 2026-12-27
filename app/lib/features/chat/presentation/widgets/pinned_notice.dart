@@ -2,18 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../community/presentation/community_labels.dart';
 import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
+import '../chat_sizes.dart';
+import 'floating_card.dart';
+import '../chat_icons.dart';
 
-const _pinPath = 'M9 4.500h6M10 4.500v5L7.500 13h9L14 9.500v-5M12 13v6.500';
-const _openPath = 'M6 9.500l6 6 6-6';
-const _closePath = 'M6 14.500l6-6 6 6';
+const _openPath = 'M6 9.5l6 6 6-6';
+const _closePath = 'M6 14.5l6-6 6 6';
 
-/// 대화 위에 고정한 공지. 누르면 글을 다 보이고 내릴 수 있다.
+/// 대화 위에 뜬 공지. 대화는 그 뒤로 지나간다. 누르면 글을 다 보이고 내릴 수 있다.
 class PinnedNotice extends StatefulWidget {
   const PinnedNotice({super.key, required this.pin, required this.onUnpin});
 
@@ -39,8 +42,7 @@ class _PinnedNoticeState extends State<PinnedNotice> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final (:message, :by) = widget.pin;
-    return Material(
-      color: context.colors.bgNeutralWeak,
+    return FloatingCard(
       child: Semantics(
         button: true,
         label: '고정한 공지',
@@ -49,14 +51,17 @@ class _PinnedNoticeState extends State<PinnedNotice> {
           onTap: () => setState(() => _isOpen = !_isOpen),
           child: ConstrainedBox(
             // 긴 공지를 펴도 대화가 보이게 화면의 3분의 1까지만 자란다
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height / 3),
+            constraints: BoxConstraints(
+              minHeight: ChatSize.cardHeight,
+              maxHeight: MediaQuery.sizeOf(context).height / 3,
+            ),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s12),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s12),
               child: Row(
                 crossAxisAlignment: _isOpen ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-                spacing: AppSpace.s12,
+                spacing: AppSpace.s8,
                 children: [
-                  const LineIcon(_pinPath, size: 20),
+                  const LineIcon(hornPath, size: 20),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,9 +70,13 @@ class _PinnedNoticeState extends State<PinnedNotice> {
                           keepWords(previewText(message)),
                           maxLines: _isOpen ? null : 1,
                           overflow: _isOpen ? null : TextOverflow.ellipsis,
-                          style: textTheme.bodyLarge,
+                          style: textTheme.bodyLarge?.copyWith(
+                            fontSize: ChatSize.cardFont,
+                            height: 20 / 14,
+                            fontWeight: AppFont.regular,
+                          ),
                         ),
-                        if (by.isNotEmpty)
+                        if (_isOpen && by.isNotEmpty)
                           Text(
                             '${isAnonymous(by) ? by : shortName(by)} 님이 고정했어요',
                             maxLines: 1,
@@ -75,7 +84,7 @@ class _PinnedNoticeState extends State<PinnedNotice> {
                             style: textTheme.labelSmall?.copyWith(color: context.colors.fgMuted),
                           ),
                         if (_isOpen && widget.onUnpin != null)
-                          AppLinkButton(label: '공지에서 내리기', onPressed: widget.onUnpin!),
+                          AppLinkButton(label: '공지 내리기', onPressed: widget.onUnpin!),
                       ],
                     ),
                   ),
