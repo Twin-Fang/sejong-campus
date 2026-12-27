@@ -7,6 +7,10 @@
   const el = (tag, cls, html = '') => Object.assign(document.createElement(tag), { className: cls, innerHTML: html });
   const unit = v => Math.min(1, Math.max(0, v));
   const mix = (a, b, t) => a + (b - a) * t;
+  const inOut = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  const out = t => 1 - (1 - t) ** 3;
+  // 새로고침해도 같은 자리로 튀게, 난수 대신 순번으로 만든 값
+  const noise = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 
   const groups = [...document.querySelectorAll('.all .group')].map(g => ({
     name: g.querySelector('h3').textContent,
@@ -53,13 +57,23 @@
     n.el = el('div', 'n ' + n.kind, n.kind === 'leaf' ? `<i>${n.icon}</i><span>${n.name}</span>` : n.kind === 'hub' ? `<span>${n.name}</span>` : '<img src="assets/site/app-gate.webp" alt=""><img class="ball" src="assets/site/app-ball.webp" alt="">');
     layer.append(n.el);
   });
+  // 점등 순서와 폭발 방향은 점마다 고정이다
+  nodes.forEach((n, i) => {
+    const turn = i * 2.39996, far = .35 + noise(i + 7) * .65;
+    n.icon = n.el.querySelector('i');
+    n.burst = [Math.cos(turn) * far, Math.sin(turn) * far, noise(i + 31)];
+    n.turn = noise(i + 3) > .5 ? 1 : -1;
+    n.wait = noise(i + 17);
+    n.order = 0;
+    n.trail = [];
+  });
   const screens = tour.map(name => ({ node: find(name), fig: clips.get(name), web: !!clips.get(name).querySelector('.browser'), k: 0 }));
   orbit.append(canvas, layer, cap, ...screens.map(s => s.fig));
   section.replaceChildren(orbit);
   section.classList.add('graph');
   document.querySelector('.all').hidden = true;
   // 스크롤 한 칸 단위: 펼친 목록 → 브레인으로 모임 → 전체 → 기능 하나씩 → 끝
-  const HOLD = .8, MORPH = 1.2, units = HOLD + MORPH + tour.length + 2;
+  const HOLD = .8, MORPH = 3.2, units = HOLD + MORPH + tour.length + 2;
   section.style.height = `calc(${units * 62}svh + 100svh)`;
 
   const ctx = canvas.getContext('2d');
@@ -86,6 +100,7 @@
       members[g].forEach((n, i) => { n.gx = left + side + cell * (i % cols + .5); n.gy = y + row * (Math.floor(i / cols) + .5); });
       y += row * Math.ceil(members[g].length / cols) + gap;
     });
+    nodes.forEach(n => { if (n.kind !== 'core') n.order = unit((n.gx / w + n.gy / h) / 2); });
   };
   const scrolled = () => {
     const r = section.getBoundingClientRect(), top = document.querySelector('.top').offsetHeight;
@@ -132,13 +147,20 @@
     pitch += (tp - pitch) * ease;
     focus += ((s ? 1 : 0) - focus) * ease;
     zoom += ((s ? 1.18 : 1) - zoom) * ease;
-    morph += (unit((u - HOLD) / MORPH) - morph) * ease;
-    orbit.classList.toggle('grid', morph < .45);
-    const dusk = unit((morph - .1) / .7);
+    // 전환은 조금 더 묵직하게 따라가야 휠이 끊겨도 장면이 이어진다
+    morph += (unit((u - HOLD) / MORPH) - morph) * (1 - Math.pow(.02, dt));
+    if (morph > .999) morph = 1;
+    // 물결 → 폭발 → 암전 → 점등
+    const wave = unit(morph / .18);
+    const dusk = unit((morph - .18) / .22);
+    const spark = unit((morph - .62) / .38);
+    orbit.classList.toggle('grid', morph < .3);
+    orbit.classList.toggle('fly', morph > .16 && morph < .88);
     orbit.style.background = `rgb(${[26, 28, 32].map(v => Math.round(mix(255, v, dusk)))})`;
+    cap.style.opacity = step === 0 ? 1 - unit((morph - .14) / .1) : 1;
 
     const narrow = w < 761;
-    const base = narrow ? Math.min(w * .36, h * .21) : Math.min(w * .27, h * .38);
+    const base = (narrow ? Math.min(w * .36, h * .21) : Math.min(w * .27, h * .38)) * mix(2.2, 1, inOut(unit((morph - .5) / .5)));
     const cx = narrow ? w * .5 : mix(w * .5, w * .31, focus);
     const cy = narrow ? mix(h * .58, h * .41, focus) : mix(h * .6, h * .55, focus);
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosP = Math.cos(pitch), sinP = Math.sin(pitch);
@@ -149,29 +171,88 @@
       const y1 = y * cosP - z1 * sinP, z2 = y * sinP + z1 * cosP;
       const p = 3.2 / (3.2 - z2);
       n.x = cx + x1 * base * zoom * p; n.y = cy + y1 * base * zoom * p;
-      n.z = z2; n.p = p;
+      n.z = z2;
       const lit = !active || n === active || i === 0 || i === active.hub;
-      const depth = n.kind === 'core' ? 1 : .28 + .72 * unit((z2 + 1) / 2);
-      // 점마다 조금씩 늦게 출발해서 차례로 날아간다
-      const t = unit(morph * 1.5 - (i / nodes.length) * .5), m = t * t * (3 - 2 * t);
-      if (n.kind !== 'core') { n.x = mix(n.gx, n.x, m); n.y = mix(n.gy, n.y, m); }
-      const size = mix(1, p * (narrow ? .8 : 1) * (n === active ? 1.45 : 1), m);
-      n.el.style.transform = `translate(${n.x}px,${n.y}px) translate(-50%,-50%) scale(${size})`;
-      n.el.style.opacity = n.kind === 'core' ? m * (active ? .7 : 1) : mix(1, lit ? depth : depth * .45, m);
+      const depth = .28 + .72 * unit((z2 + 1) / 2);
+      const size = p * (narrow ? .8 : 1) * (n === active ? 1.45 : 1);
       n.el.style.zIndex = n === active ? 999 : Math.round((z2 + 2) * 100);
       n.el.classList.toggle('on', n === active);
       n.el.classList.toggle('lit', !!active && n.group === active.group);
+      if (n.kind === 'core') {
+        // 가운데 로고는 마지막에 튀어 오르며 켜진다
+        const c = unit((morph - .6) / .14), pop = c ? 1 + 2.7 * (c - 1) ** 3 + 1.7 * (c - 1) ** 2 : 0;
+        n.el.style.transform = `translate(${n.x}px,${n.y}px) translate(-50%,-50%) scale(${pop * p})`;
+        n.el.style.opacity = c * (active ? .7 : 1);
+        return;
+      }
+      const glow = Math.sin(Math.PI * unit(wave * 1.8 - n.order * .8));
+      const b = out(unit((morph - .17 - n.order * .09) / .27));
+      const g = inOut(unit((morph - .5 - n.wait * .1) / .34));
+      const [bx, by, bz] = n.burst;
+      const near = narrow ? .5 + bz * 1.5 : .45 + bz * bz * 2.6;
+      // 흩어진 채 스크롤을 멈춰도 얼어 보이지 않게 천천히 떠다닌다
+      const drift = b * (1 - g) * 14;
+      n.x = mix(mix(n.gx, w * .5 + bx * w * .55, b), n.x, g) + Math.sin(spin * .9 + i) * drift;
+      n.y = mix(mix(n.gy, h * .55 + by * h * .55, b), n.y, g) + Math.cos(spin * .7 + i * 2) * drift;
+      const scale = mix(mix(1 + glow * .3, near, b), size, g);
+      n.el.style.transform = `translate(${n.x}px,${n.y}px) translate(-50%,-50%) scale(${scale}) perspective(500px) rotateY(${b * 360 * n.turn}deg) rotateZ(${Math.sin(Math.PI * b) * 28 * n.turn}deg)`;
+      const final = lit ? depth : depth * .45;
+      if (n.kind === 'hub') {
+        n.el.style.opacity = Math.max(1 - unit((morph - .16) / .05), unit((morph - .82) / .12) * final);
+        return;
+      }
+      n.el.style.opacity = mix(mix(1, .45 + .55 * unit(near), b), final, g);
+      n.icon.style.boxShadow = glow > .02 ? `0 0 0 ${glow * 5}px rgb(195 0 47/.25),0 0 ${glow * 26}px ${glow * 6}px rgb(195 0 47/.55)` : '';
+      n.icon.style.color = glow > .45 ? '#c3002f' : '';
+      // 선이 닿기 전에는 꺼져 있다가, 닿는 순간 켜진다
+      n.lit = unit((spark - .22 - n.order * .45) / .26);
+      const dim = morph > .55 && n.lit < 1;
+      n.el.classList.toggle('dim', dim);
+      n.el.classList.toggle('fresh', !dim && morph > .7 && morph < 1);
+      n.trail = [[n.x, n.y], ...n.trail.slice(0, 7)];
     });
 
     ctx.clearRect(0, 0, w, h);
-    ctx.globalAlpha = unit((morph - .5) * 2);
+    // 날아가는 동안의 빛 꼬리
+    if (morph > .17 && morph < .92) {
+      ctx.lineCap = 'round';
+      nodes.forEach(n => {
+        if (n.kind !== 'leaf') return;
+        n.trail.slice(1).forEach(([x, y], k) => {
+          const [px, py] = n.trail[k];
+          ctx.strokeStyle = `rgba(195,0,47,${.6 * (1 - k / 7)})`;
+          ctx.lineWidth = 7 * (1 - k / 8);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+        });
+      });
+    }
+    // 로고가 켜질 때 번지는 빛과 고리
+    const ring = unit((morph - .62) / .26);
+    if (ring > 0 && ring < 1) {
+      const reach = out(ring) * Math.max(w, h) * .7;
+      const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, reach));
+      light.addColorStop(0, `rgba(195,0,47,${.55 * (1 - ring)})`);
+      light.addColorStop(1, 'rgba(195,0,47,0)');
+      ctx.fillStyle = light; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = `rgba(253,240,242,${.7 * (1 - ring)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, reach, 0, 7); ctx.stroke();
+    }
     links.forEach(([a, b], k) => {
       const m = nodes[a], n = nodes[b];
+      // 가운데 → 갈래 → 기능 → 갈래를 넘는 선 차례로 그어진다
+      const drawn = a === 0 ? unit(spark / .3) : m.kind === 'hub' ? n.lit : unit((spark - .72) / .28);
+      if (morph < .6 || drawn <= 0) return;
       const hot = active && (n === active || m === active || (a === 0 && b === active.hub));
       const depth = unit(((m.z + n.z) / 2 + 1.2) / 2.2);
-      ctx.strokeStyle = hot ? '#c3002f' : `rgba(255,255,255,${(active ? .05 : .07) + depth * .16})`;
-      ctx.lineWidth = hot ? 2.5 : 1;
-      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(n.x, n.y); ctx.stroke();
+      const ex = mix(m.x, n.x, drawn), ey = mix(m.y, n.y, drawn);
+      ctx.strokeStyle = hot || drawn < 1 ? '#c3002f' : `rgba(255,255,255,${(active ? .05 : .07) + depth * .16})`;
+      ctx.lineWidth = hot || drawn < 1 ? 2.5 : 1;
+      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(ex, ey); ctx.stroke();
+      if (drawn < 1) {
+        ctx.fillStyle = '#fdf0f2';
+        ctx.beginPath(); ctx.arc(ex, ey, 3, 0, 7); ctx.fill();
+        return;
+      }
       // 선을 따라 흐르는 신호
       if (!hot && k % 3) return;
       const t = (spin * (hot ? .8 : .3) + k * .137) % 1;

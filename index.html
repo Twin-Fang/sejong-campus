@@ -105,6 +105,10 @@ footer{padding:28px clamp(20px,6vw,96px) 48px;font-size:14px}footer nav{display:
 .graph .orbit.grid .leaf i{background:var(--weak);color:var(--fg)}
 .graph .orbit.grid .leaf span{display:block;max-width:var(--cell);white-space:normal;text-align:center;line-height:1.2}
 .graph .orbit.grid .hub span{background:none;color:var(--muted);padding:0}
+.graph .orbit.fly .leaf span{opacity:0}.graph .leaf span{transition:opacity .25s}
+.graph .leaf.dim i{background:#3a3d44;color:#9aa0a8;box-shadow:none}.graph .leaf.dim span{opacity:.35}
+.graph .leaf.fresh i{animation:spark .6s ease-out}
+@keyframes spark{30%{background:var(--brand);color:#fff;box-shadow:0 0 0 7px rgb(195 0 47/.35),0 0 28px 10px rgb(195 0 47/.75);scale:1.35}}
 @media(max-width:760px){.graph .cap h2 br{display:inline}.graph .orbit.grid .leaf i{width:32px;height:32px}.graph .orbit.grid .leaf .ic{width:19px;height:19px}.graph .orbit.grid .leaf span{display:block;font-size:10.5px}.graph .orbit.grid .hub span{font-size:12px}}
 
 /* 움직임은 html.mo일 때만. JS가 없거나 동작 줄이기면 v4 모습 그대로다 */
