@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/session_store.dart';
@@ -128,8 +127,9 @@ List<RouteBase> communityRoutes(SessionStore session) => [
       key: state.pageKey,
       opaque: false,
       transitionDuration: AppMotion.of(context, AppMotion.normal),
-      reverseTransitionDuration: AppMotion.of(context, AppMotion.fast),
-      transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
+      reverseTransitionDuration: AppMotion.of(context, AppMotion.normal),
+      // 동그라미에서 커지고 동그라미로 줄어드는 것은 화면이 스스로 그린다
+      transitionsBuilder: (_, _, _, child) => child,
       child: memberPage(
         session,
         GuestTab.community,

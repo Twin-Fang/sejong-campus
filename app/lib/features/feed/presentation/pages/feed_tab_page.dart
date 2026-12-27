@@ -7,12 +7,12 @@ import '../../../../core/widgets/app_refresh_view.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
-import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/feed_post.dart';
 import '../feed_labels.dart';
 import '../providers/feed_data_providers.dart';
 import '../providers/upload_provider.dart';
 import '../start_upload.dart';
+import '../widgets/feed_bar.dart';
 import '../widgets/feed_post_card.dart';
 import '../widgets/list_tail.dart';
 import '../widgets/story_row.dart';
@@ -41,6 +41,7 @@ class FeedTabPage extends ConsumerWidget {
     return AppRefreshView(
       onRefresh: () => _refresh(context, ref),
       slivers: [
+        const SliverToBoxAdapter(child: FeedBarSpace()),
         const SliverToBoxAdapter(child: StoryRow()),
         const SliverToBoxAdapter(child: UploadBanner()),
         if (list == null && async.hasError && !async.isLoading)
@@ -73,14 +74,7 @@ class FeedTabPage extends ConsumerWidget {
             itemBuilder: (_, index) {
               if (index == posts.length) return ListTail(query: feedQuery, cursor: list.nextCursor!);
               final post = posts[index];
-              return Column(
-                key: ValueKey(post.id),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (index > 0) const SectionGap(),
-                  FeedPostCard(post: post, onGone: () {}),
-                ],
-              );
+              return FeedPostCard(key: ValueKey(post.id), post: post, onGone: () {});
             },
           ),
         // 떠 있는 하단 메뉴에 가리지 않게 끝을 비운다
@@ -100,15 +94,15 @@ class FeedPostSkeleton extends StatelessWidget {
     child: Column(
       children: [
         const Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s12),
+          padding: EdgeInsets.fromLTRB(11.5, 23.5, AppSpace.s12, 9),
           child: Row(
-            spacing: AppSpace.s12,
+            spacing: AppSpace.s8,
             children: [
-              Skeleton(width: 36, height: 36, radius: 9),
+              Skeleton(width: 32, height: 32, radius: 16),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: AppSpace.s6,
-                children: [Skeleton(width: 72, height: 14), Skeleton(width: 130, height: 12)],
+                spacing: AppSpace.s4,
+                children: [Skeleton(width: 72, height: 12), Skeleton(width: 48, height: 10)],
               ),
             ],
           ),

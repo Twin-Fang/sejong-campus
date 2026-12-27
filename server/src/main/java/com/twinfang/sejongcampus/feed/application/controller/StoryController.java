@@ -3,14 +3,19 @@ package com.twinfang.sejongcampus.feed.application.controller;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportRequest;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
 import com.twinfang.sejongcampus.feed.application.dto.request.FeedShareRequest;
+import com.twinfang.sejongcampus.feed.application.dto.request.QuestionAnswerRequest;
+import com.twinfang.sejongcampus.feed.application.dto.request.StickerAnswerRequest;
 import com.twinfang.sejongcampus.feed.application.dto.request.StoryCreateRequest;
 import com.twinfang.sejongcampus.feed.application.dto.request.StoryReplyRequest;
 import com.twinfang.sejongcampus.feed.application.dto.response.FeedShareResponse;
+import com.twinfang.sejongcampus.feed.application.dto.response.StickerAnswerResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryGroupResponse;
+import com.twinfang.sejongcampus.feed.application.dto.response.StoryStickerResponse;
 import com.twinfang.sejongcampus.feed.application.dto.response.StoryViewerResponse;
 import com.twinfang.sejongcampus.feed.application.service.FeedModerationService;
 import com.twinfang.sejongcampus.feed.application.service.FeedShareService;
 import com.twinfang.sejongcampus.feed.application.service.StoryService;
+import com.twinfang.sejongcampus.feed.application.service.StoryStickerService;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import jakarta.validation.Valid;
@@ -38,6 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class StoryController {
 
   private final StoryService storyService;
+  private final StoryStickerService stickerService;
   private final FeedShareService shareService;
   private final FeedModerationService moderationService;
   private final FileDownload fileDownload;
@@ -113,6 +119,57 @@ public class StoryController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void blockAuthor(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     moderationService.blockAuthor(FeedTarget.STORY, id, memberId(jwt));
+  }
+
+  /** 설문, 공감, 이모지 막대에 답한다. 답한 뒤의 스티커를 돌려준다 */
+  @PutMapping("/{id}/stickers/{stickerId}/answer")
+  public StoryStickerResponse vote(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID stickerId,
+      @Valid @RequestBody StickerAnswerRequest request) {
+    return stickerService.vote(id, stickerId, memberId(jwt), request.value());
+  }
+
+  @DeleteMapping("/{id}/stickers/{stickerId}/answer")
+  public StoryStickerResponse cancelReaction(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID stickerId) {
+    return stickerService.cancelReaction(id, stickerId, memberId(jwt));
+  }
+
+  /** 질문에 글로 답한다 */
+  @PostMapping("/{id}/stickers/{stickerId}/answers")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void writeAnswer(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID stickerId,
+      @Valid @RequestBody QuestionAnswerRequest request) {
+    stickerService.write(id, stickerId, memberId(jwt), request.content());
+  }
+
+  /** 스토리를 올린 학생만 본다 */
+  @GetMapping("/{id}/stickers/{stickerId}/answers")
+  public List<StickerAnswerResponse> getAnswers(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID stickerId) {
+    return stickerService.getAnswers(id, stickerId, memberId(jwt));
+  }
+
+  /** 언급된 내 이름을 뺀다 */
+  @DeleteMapping("/{id}/stickers/{stickerId}/mention")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void removeMention(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID stickerId) {
+    stickerService.removeMention(id, stickerId, memberId(jwt));
+  }
+
+  @DeleteMapping("/answers/{answerId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deleteAnswer(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID answerId) {
+    stickerService.deleteAnswer(answerId, memberId(jwt));
+  }
+
+  @PutMapping("/answers/{answerId}/report")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void reportAnswer(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID answerId, @Valid @RequestBody ReportRequest request) {
+    moderationService.report(FeedTarget.STORY_ANSWER, answerId, memberId(jwt), request);
+  }
+
+  @PutMapping("/answers/{answerId}/block")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void blockAnswerer(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID answerId) {
+    moderationService.blockAuthor(FeedTarget.STORY_ANSWER, answerId, memberId(jwt));
   }
 
   private UUID memberId(Jwt jwt) {

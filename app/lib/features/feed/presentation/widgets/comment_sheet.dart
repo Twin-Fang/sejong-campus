@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,16 +9,15 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/domain/entities/avatar.dart';
 import '../../../auth/presentation/keeps_draft.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../community/presentation/community_labels.dart';
-import '../../../community/presentation/widgets/content_menu.dart';
 import '../../../community/presentation/widgets/pending_view.dart';
 import '../../../official/domain/entities/official.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
@@ -28,19 +28,19 @@ import '../../domain/entities/feed_post.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_providers.dart';
 import '../feed_labels.dart';
+import '../feed_tone.dart';
 import '../providers/feed_data_providers.dart';
 import 'author_face.dart';
 import 'feed_menu.dart';
+import 'feed_sheet.dart';
+import 'story_ring.dart';
 
 // 서버 FeedCommentCreateRequest의 @Size와 맞춘다
 const _maxLength = 1000;
 
-/// 화면에서 차지하는 높이. 뒤의 사진이 조금 보인다.
-const _portion = .74;
-
 /// 사진을 보던 자리에서 댓글을 연다.
 Future<void> showCommentSheet(BuildContext context, String postId) =>
-    showAppBottomSheet<void>(context, builder: (_) => _CommentSheet(postId));
+    showFeedSheet<void>(context, transparent: true, builder: (_) => _CommentSheet(postId));
 
 /// 댓글 칸이 하는 일. [isEdit]면 고치고 아니면 답글을 쓴다. 없으면 새 댓글이다.
 typedef _Task = ({FeedComment comment, bool isEdit});
@@ -65,6 +65,9 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
   OfficialAccount? _account;
   bool _busy = false;
 
+  /// 답글을 펼친 댓글.
+  final _opened = <String>{};
+
   @override
   String get draftName => '사진 댓글 ${widget.postId}';
 
@@ -81,6 +84,7 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
   @override
   void initState() {
     super.initState();
+    _focus.addListener(() => setState(() {}));
     // 그사이 단체를 맡았거나 빠졌을 수 있다
     Future.microtask(() {
       if (mounted) ref.invalidate(myOfficialsProvider);
@@ -115,6 +119,7 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
     );
     if (!mounted) return;
     if (sent) {
+      if (task != null && !task.isEdit) _opened.add(task.comment.id);
       _start(null);
       await _reload();
     }
@@ -123,55 +128,60 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
     if (mounted) setState(() => _busy = false);
   }
 
+  void _addEmoji(String emoji) {
+    AppHaptics.select();
+    final at = _input.selection.isValid ? _input.selection : TextSelection.collapsed(offset: _input.text.length);
+    if (_input.text.length + emoji.length > _maxLength) return;
+    _input.value = TextEditingValue(
+      text: _input.text.replaceRange(at.start, at.end, emoji),
+      selection: TextSelection.collapsed(offset: at.start + emoji.length),
+    );
+    _focus.requestFocus();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final provider = feedCommentsProvider(widget.postId);
-    final async = ref.watch(provider);
+    final async = ref.watch(feedCommentsProvider(widget.postId));
     final comments = async.isReloading ? null : async.value;
-    final count = ref.watch(feedPostsProvider.select((posts) => posts[widget.postId]?.commentCount)) ?? 0;
-    final screen = MediaQuery.of(context);
-    // 키보드가 뜨면 그만큼 줄어서 머리글이 화면 밖으로 나가지 않는다. 손잡이의 높이 48을 뺀다
-    final height = min(
-      screen.size.height * _portion,
-      screen.size.height - screen.viewInsets.bottom - screen.viewPadding.top - 48,
-    );
-    return SizedBox(
-      height: height,
-      child: Column(
+    return FeedDragSheet(
+      expanded: _focus.hasFocus,
+      header: Padding(
+        padding: const EdgeInsets.only(top: 10, bottom: 13),
+        child: Semantics(
+          header: true,
+          child: Text(
+            '댓글',
+            style: FeedText.s14.copyWith(fontSize: 17, height: 22 / 17, fontWeight: AppFont.semibold),
+          ),
+        ),
+      ),
+      builder: (_, scroll) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-            child: Semantics(
-              header: true,
-              child: Text(
-                count == 0 ? '댓글' : '댓글 $count',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: AppFont.s21),
-              ),
-            ),
-          ),
-          Expanded(child: _list(async, comments)),
+          Expanded(child: _list(async, comments, scroll)),
           _composer(),
         ],
       ),
     );
   }
 
-  Widget _list(AsyncValue<Object?> async, List<FeedComment>? comments) {
+  Widget _list(AsyncValue<Object?> async, List<FeedComment>? comments, ScrollController scroll) {
+    // 비어 있거나 기다리는 동안에도 끌어서 판을 움직일 수 있게 스크롤에 담는다
+    Widget only(Widget child) => SingleChildScrollView(controller: scroll, child: child);
     if (comments == null) {
       if (async.hasError && !async.isLoading) {
-        return PendingView(
-          async: async,
-          failed: '댓글을 불러오지 못했어요',
-          onRetry: () => ref.invalidate(feedCommentsProvider(widget.postId)),
+        return only(
+          PendingView(
+            async: async,
+            failed: '댓글을 불러오지 못했어요',
+            onRetry: () => ref.invalidate(feedCommentsProvider(widget.postId)),
+          ),
         );
       }
-      return const SkeletonList(row: SkeletonRow(leading: 32));
+      return only(const _Waiting());
     }
     if (comments.isEmpty) {
-      return const SingleChildScrollView(
-        child: EmptyView(icon: chatPath, title: '첫 댓글을 남겨 보세요', message: '사진을 보고 떠오른 말을 적어 주세요.'),
-      );
+      return only(const EmptyView(icon: chatPath, title: '첫 댓글을 남겨 보세요', message: '사진을 보고 떠오른 말을 적어 주세요.'));
     }
     Widget row(FeedComment comment, {bool isReply = false}) => _Row(
       key: ValueKey(comment.id),
@@ -183,93 +193,142 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
       onGone: _reload,
     );
     return ListView(
+      controller: scroll,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s8, AppSpace.s12),
+      padding: const EdgeInsets.only(top: 18, bottom: AppSpace.s12),
       children: [
         for (final comment in comments) ...[
           row(comment),
-          for (final reply in comment.replies) row(reply, isReply: true),
+          if (comment.replies.isNotEmpty)
+            _RepliesToggle(
+              count: comment.replies.length,
+              isOpen: _opened.contains(comment.id),
+              onTap: () => setState(() => _opened.remove(comment.id) || _opened.add(comment.id)),
+            ),
+          if (_opened.contains(comment.id))
+            for (final reply in comment.replies) row(reply, isReply: true),
         ],
       ],
     );
   }
 
   Widget _composer() {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    final style = textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular);
     final task = _task, account = _account;
     // 친구에게만 보인 글에는 단체의 이름으로 남길 수 없고, 고칠 때는 이름을 바꿀 수 없다
     final audience = ref.watch(feedPostsProvider.select((posts) => posts[widget.postId]?.audience));
     final canPick = audience == FeedAudience.all && ref.watch(writableOfficialsProvider).isNotEmpty;
     final picksWriter = (canPick || account != null) && !(task?.isEdit ?? false);
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(21.5),
+      borderSide: const BorderSide(color: Color(0xFFEFF0F2)),
+    );
+    final media = MediaQuery.of(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.strokeWeak)),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: FeedTone.fill)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, AppSpace.s12),
+        padding: EdgeInsets.only(
+          bottom: max(media.viewInsets.bottom + AppSpace.s6, media.viewPadding.bottom + AppSpace.s4),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (task != null)
-              Row(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      task.isEdit ? '댓글을 고치고 있어요' : '${authorLabel(task.comment.author!)}에게 답글을 쓰고 있어요',
-                      style: textTheme.bodyMedium,
+                  for (final emoji in commentEmojis)
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _addEmoji(emoji),
+                          child: SizedBox(
+                            height: 49,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Center(
+                                child: Text(
+                                  emoji,
+                                  textScaler: TextScaler.noScaling,
+                                  style: const TextStyle(fontSize: 25, height: 1),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  AppLinkButton(label: '그만두기', onPressed: _busy ? null : () => _start(null)),
                 ],
+              ),
+            ),
+            if (task != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        task.isEdit ? '댓글을 고치고 있어요' : '${authorLabel(task.comment.author!)}에게 답글을 쓰고 있어요',
+                        style: FeedText.s14.tint(FeedTone.sub),
+                      ),
+                    ),
+                    AppLinkButton(label: '그만두기', onPressed: _busy ? null : () => _start(null)),
+                  ],
+                ),
               ),
             if (account != null && picksWriter)
               Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.s6),
-                child: Text(
-                  keepWords('${account.name} 이름으로 남겨요'),
-                  style: textTheme.bodyMedium?.copyWith(color: colors.fgBrand, fontWeight: AppFont.bold),
-                ),
+                padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s6),
+                child: Text(keepWords('${account.name} 이름으로 남겨요'), style: FeedText.s14.strong.tint(FeedTone.go)),
               ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: AppSpace.s8,
-              children: [
-                if (picksWriter)
-                  CommenterButton(selected: account, onChanged: (account) => setState(() => _account = account)),
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    focusNode: _focus,
-                    minLines: 1,
-                    maxLines: 4,
-                    maxLength: _maxLength,
-                    style: style,
-                    decoration: InputDecoration(
-                      hintText: task != null && !task.isEdit ? '답글을 적어 보세요' : '댓글을 적어 보세요',
-                      hintStyle: style?.copyWith(color: colors.fgSubtle),
-                      counterText: '',
-                      isDense: true,
-                      filled: true,
-                      fillColor: colors.bgNeutralWeak,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.r3),
-                        borderSide: BorderSide.none,
-                      ),
+            Padding(
+              // 답글을 쓰기 시작해 위에 줄이 늘어도 칸이 새로 만들어지지 않아야 자판이 올라온다
+              key: const ValueKey('input'),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 8.5,
+                children: [
+                  if (picksWriter)
+                    CommenterButton(selected: account, onChanged: (account) => setState(() => _account = account))
+                  else
+                    RoundFace(ref.watch(meProvider).value?.avatar ?? Avatar.gate, size: 44),
+                  Expanded(
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        TextField(
+                          controller: _input,
+                          focusNode: _focus,
+                          minLines: 1,
+                          maxLines: 4,
+                          maxLength: _maxLength,
+                          style: FeedText.s14,
+                          cursorColor: FeedTone.go,
+                          decoration: InputDecoration(
+                            hintText: task != null && !task.isEdit ? '답글을 적어 보세요' : '댓글을 적어 보세요',
+                            hintStyle: FeedText.s14.tint(FeedTone.sub),
+                            counterText: '',
+                            isDense: true,
+                            contentPadding: const EdgeInsets.fromLTRB(9, 12.5, 48, 12.5),
+                            enabledBorder: border,
+                            focusedBorder: border,
+                          ),
+                        ),
+                        ValueListenableBuilder(
+                          valueListenable: _input,
+                          builder: (_, value, _) => value.text.trim().isEmpty
+                              ? const SizedBox.shrink()
+                              : _SendButton(onTap: _busy ? null : _send),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                ValueListenableBuilder(
-                  valueListenable: _input,
-                  builder: (_, value, _) => AppButton(
-                    label: '올리기',
-                    compact: true,
-                    onPressed: _busy || value.text.trim().isEmpty ? null : _send,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -278,7 +337,96 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
   }
 }
 
-/// 댓글이나 답글 하나. 지웠거나 볼 수 없는 댓글은 자리만 보인다.
+/// 적은 것이 있을 때 칸 안의 오른쪽에 나오는 올리기 단추.
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: '올리기',
+    onPressed: onTap,
+    style: IconButton.styleFrom(
+      fixedSize: const Size(52, 43),
+      minimumSize: Size.zero,
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    icon: Container(
+      width: 40,
+      height: 32,
+      decoration: ShapeDecoration(
+        color: onTap == null ? FeedTone.go.withValues(alpha: .4) : FeedTone.go,
+        shape: const StadiumBorder(),
+      ),
+      child: const Center(child: LineIcon(FeedGlyph.send, size: 18, color: AppColors.onSolid, strokeWidth: 2.8)),
+    ),
+  );
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '불러오고 있어요',
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(11.5, 18, 48, 0),
+      child: Column(
+        spacing: 28,
+        children: [
+          for (var index = 0; index < 4; index++)
+            const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpace.s8,
+              children: [
+                Skeleton(width: 32, height: 32, radius: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpace.s8,
+                    children: [Skeleton(width: 84, height: 12), Skeleton(height: 14)],
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// "── 답글 2개 보기". 답글은 접어 두고 누르면 펼친다.
+class _RepliesToggle extends StatelessWidget {
+  const _RepliesToggle({required this.count, required this.isOpen, required this.onTap});
+
+  final int count;
+  final bool isOpen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    expanded: isOpen,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(53.5, 0, AppSpace.s16, 20),
+        child: Row(
+          spacing: 9,
+          children: [
+            const SizedBox(width: 23, height: 1, child: ColoredBox(color: FeedTone.line)),
+            Flexible(child: Text(isOpen ? '답글 숨기기' : '답글 $count개 보기', style: FeedText.s12.medium)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// 댓글이나 답글 하나. 길게 누르면 메뉴가 나온다. 지웠거나 볼 수 없는 댓글은 자리만 보인다.
 class _Row extends ConsumerWidget {
   const _Row({
     super.key,
@@ -289,8 +437,6 @@ class _Row extends ConsumerWidget {
     required this.onEdit,
     required this.onGone,
   });
-
-  static const _avatar = 32.0;
 
   final String postId;
   final FeedComment comment;
@@ -306,113 +452,138 @@ class _Row extends ConsumerWidget {
     router.push(authorPath(comment.author!));
   }
 
+  void _openMenu(BuildContext context, WidgetRef ref) {
+    AppHaptics.select();
+    openFeedMenu(
+      context,
+      ref,
+      target: (kind: FeedTargetKind.comment, id: comment.id),
+      mine: comment.mine,
+      author: comment.author!,
+      onEdit: onEdit,
+      onGone: onGone,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
     final author = comment.author;
-    final indent = EdgeInsets.only(left: isReply ? _avatar + AppSpace.s12 : 0);
+    // 답글은 얼굴이 작고 글이 32만큼 더 들어간다
+    final left = isReply ? 50.5 : 11.5, face = isReply ? 24.0 : 32.0, gap = isReply ? 9.0 : 8.0;
     if (author == null) {
       return Padding(
-        padding: indent.add(const EdgeInsets.symmetric(vertical: AppSpace.s14)),
-        child: Text('지운 댓글이에요', style: textTheme.bodyMedium?.copyWith(color: colors.fgSubtle)),
+        padding: EdgeInsets.fromLTRB(left, AppSpace.s6, AppSpace.s16, AppSpace.s20),
+        child: Text('지운 댓글이에요', style: FeedText.s14.tint(FeedTone.sub)),
       );
     }
-    final small = TextButton.styleFrom(
-      foregroundColor: colors.fgSubtle,
-      minimumSize: const Size(44, 44),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
-      textStyle: textTheme.labelLarge?.copyWith(fontSize: AppFont.s14),
-    );
-    return Padding(
-      padding: indent,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpace.s12,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpace.s8),
-            child: AuthorFace(author, size: _avatar),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: AppSpace.s8),
-                Wrap(
-                  spacing: AppSpace.s6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Semantics(
-                      link: true,
-                      child: GestureDetector(
-                        onTap: () => _openProfile(context),
-                        child: AuthorName(
-                          author,
-                          style: textTheme.bodyLarge?.copyWith(fontSize: AppFont.s14, fontWeight: AppFont.bold),
-                        ),
-                      ),
-                    ),
-                    if (comment.postAuthor)
-                      Text(
-                        '글쓴이',
-                        style: textTheme.labelSmall?.copyWith(color: colors.fgBrand, fontWeight: AppFont.bold),
-                      ),
-                    Text(ago(comment.createdAt), style: textTheme.labelSmall?.copyWith(color: colors.fgSubtle)),
-                  ],
+    return Semantics(
+      container: true,
+      customSemanticsActions: {const CustomSemanticsAction(label: '댓글 더 보기'): () => _openMenu(context, ref)},
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        behavior: HitTestBehavior.opaque,
+        onLongPress: () => _openMenu(context, ref),
+        child: Padding(
+          padding: EdgeInsets.only(left: left, right: 5.5),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: isReply ? 4 : 0),
+                child: GestureDetector(
+                  excludeFromSemantics: true,
+                  onTap: () => _openProfile(context),
+                  child: AuthorFace(author, size: face),
                 ),
-                Text(keepWords(comment.content), style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.regular)),
-                UploadedBy(comment.uploader, isComment: true),
-                // 버튼의 그림이 댓글과 왼쪽 줄이 맞게 안쪽 여백만큼 당긴다
-                Transform.translate(
-                  offset: const Offset(-AppSpace.s8, 0),
-                  child: Wrap(
-                    children: [
+              ),
+              SizedBox(width: gap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 1),
+                    Wrap(
+                      spacing: AppSpace.s4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Semantics(
+                          link: true,
+                          child: GestureDetector(
+                            onTap: () => _openProfile(context),
+                            child: AuthorName(author, style: FeedText.s12.strong.tint(FeedTone.ink)),
+                          ),
+                        ),
+                        Text(
+                          [ago(comment.createdAt).replaceFirst(' 전', ''), if (comment.postAuthor) '글쓴이'].join(' · '),
+                          style: FeedText.s12,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(keepWords(comment.content), style: FeedText.s14),
+                    UploadedBy(comment.uploader, isComment: true),
+                    if (isReply)
+                      const SizedBox(height: 13)
+                    else
                       Semantics(
                         button: true,
-                        toggled: comment.liked,
-                        label: '댓글 좋아요 ${comment.likeCount}',
-                        excludeSemantics: true,
-                        onTap: () => _like(context, ref),
-                        child: TextButton.icon(
-                          onPressed: () => _like(context, ref),
-                          style: small,
-                          icon: LineIcon(
-                            heartPath,
-                            size: 18,
-                            color: comment.liked ? colors.fgBrand : colors.fgSubtle,
-                            filled: comment.liked,
-                          ),
-                          label: Text(
-                            '${comment.likeCount}',
-                            style: comment.liked ? TextStyle(color: colors.fgBrand) : null,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onReply,
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              top: 4,
+                              right: AppSpace.s16,
+                              bottom: comment.replies.isEmpty ? 11 : 7,
+                            ),
+                            child: Text('답글 달기', style: FeedText.s12.medium),
                           ),
                         ),
                       ),
-                      if (!isReply) TextButton(onPressed: onReply, style: small, child: const Text('답글 쓰기')),
-                    ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              _likeButton(context, ref),
+            ],
           ),
-          IconButton(
-            tooltip: '댓글 더 보기',
-            onPressed: () => openFeedMenu(
-              context,
-              ref,
-              target: (kind: FeedTargetKind.comment, id: comment.id),
-              mine: comment.mine,
-              author: author,
-              onEdit: onEdit,
-              onGone: onGone,
-            ),
-            icon: LineIcon(morePath, size: 20, color: colors.fgSubtle),
-          ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _likeButton(BuildContext context, WidgetRef ref) => Semantics(
+    button: true,
+    toggled: comment.liked,
+    label: '댓글 좋아요 ${comment.likeCount}',
+    excludeSemantics: true,
+    onTap: () => _like(context, ref),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _like(context, ref),
+      child: Container(
+        width: 44,
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.only(top: 17),
+        child: Column(
+          spacing: 2,
+          children: [
+            LineIcon(
+              FeedGlyph.heart,
+              size: 20,
+              color: comment.liked ? FeedTone.like : FeedTone.sub,
+              filled: comment.liked,
+            ),
+            if (comment.likeCount > 0)
+              Text(
+                '${comment.likeCount}',
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
+                style: FeedText.s12,
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   void _like(BuildContext context, WidgetRef ref) {
     AppHaptics.light();

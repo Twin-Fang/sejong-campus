@@ -1,16 +1,28 @@
 package com.twinfang.sejongcampus.coursereview.infrastructure.repository;
 
+import com.twinfang.sejongcampus.academic.core.Term;
 import com.twinfang.sejongcampus.common.core.SearchQuery;
 import com.twinfang.sejongcampus.common.infrastructure.repository.SearchSql;
 import com.twinfang.sejongcampus.community.infrastructure.repository.ReporterSql;
 import com.twinfang.sejongcampus.coursereview.application.dto.request.CourseReviewRequest;
+import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseRatingResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseReviewResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.CourseSummaryResponse;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.ReportedReviewResponse.Report;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.ReportedReviewResponse;
+import com.twinfang.sejongcampus.coursereview.core.Attendance;
+import com.twinfang.sejongcampus.coursereview.core.ExamStyle;
+import com.twinfang.sejongcampus.coursereview.core.Grading;
+import com.twinfang.sejongcampus.coursereview.core.ReviewDetails;
+import com.twinfang.sejongcampus.coursereview.core.Teamwork;
+import com.twinfang.sejongcampus.coursereview.core.Workload;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +33,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -30,6 +43,7 @@ public class CourseReviewRepository {
 
   private static final String SELECT = """
       SELECT r.id, r.course_number, r.course_name, r.instructor, r.rating, r.workload, r.exam, r.content, r.created_at,
+        r.teamwork, r.grading, r.attendance, r.term_year, r.term_code, r.term_name,
         (SELECT count(*) FROM course_review_like l WHERE l.review_id = r.id) AS like_count,
         EXISTS (SELECT 1 FROM course_review_like l WHERE l.review_id = r.id AND l.member_id = :viewerId) AS liked,
         r.member_id = :viewerId AS mine, r.hidden_at IS NOT NULL AS hidden
@@ -75,28 +89,63 @@ public class CourseReviewRepository {
   }
 
   public Page<CourseReviewResponse> findByCourse(String courseNumber, String instructor, UUID viewerId, Pageable pageable) {
-    String where = "WHERE r.course_number = :courseNumber AND r.instructor = :instructor AND r.hidden_at IS NULL AND r.deleted_at IS NULL ";
+    return findVisible(" AND r.course_number = :courseNumber AND r.instructor = :instructor ", "like_count DESC, ",
+        Map.of("courseNumber", courseNumber, "instructor", instructor), viewerId, pageable);
+  }
+
+  public Page<CourseReviewResponse> findRecent(UUID viewerId, Pageable pageable) {
+    return findVisible(" ", "", Map.of(), viewerId, pageable);
+  }
+
+  private Page<CourseReviewResponse> findVisible(String condition, String order, Map<String, String> params, UUID viewerId, Pageable pageable) {
+    String where = "WHERE r.hidden_at IS NULL AND r.deleted_at IS NULL" + condition;
     List<CourseReviewResponse> found = jdbcClient.sql(
-            SELECT + where + "ORDER BY like_count DESC, r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
+            SELECT + where + "ORDER BY " + order + "r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
         .param("viewerId", viewerId)
-        .param("courseNumber", courseNumber)
-        .param("instructor", instructor)
+        .params(params)
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
-        .query(CourseReviewResponse.class)
+        .query(this::readReview)
         .list();
-    long total = jdbcClient.sql("SELECT count(*) FROM course_review r " + where)
+    long total = jdbcClient.sql("SELECT count(*) FROM course_review r " + where).params(params).query(Long.class).single();
+    return new PageImpl<>(found, pageable, total);
+  }
+
+  // 고르지 않은 항목은 세지 않는다
+  public CourseRatingResponse findRating(String courseNumber, String instructor) {
+    Map<String, Map<String, Integer>> counts = new HashMap<>();
+    jdbcClient.sql("""
+            SELECT v.item, v.picked, count(*) AS picked_count
+            FROM course_review r CROSS JOIN LATERAL (VALUES ('rating', CAST(r.rating AS text)), ('workload', r.workload), ('exam', r.exam),
+              ('teamwork', r.teamwork), ('grading', r.grading), ('attendance', r.attendance)) v (item, picked)
+            WHERE r.course_number = :courseNumber AND r.instructor = :instructor AND r.hidden_at IS NULL AND r.deleted_at IS NULL
+              AND v.picked IS NOT NULL
+            GROUP BY v.item, v.picked""")
         .param("courseNumber", courseNumber)
         .param("instructor", instructor)
-        .query(Long.class)
-        .single();
-    return new PageImpl<>(found, pageable, total);
+        .query((RowCallbackHandler) rs -> counts.computeIfAbsent(rs.getString("item"), item -> new HashMap<>())
+            .put(rs.getString("picked"), rs.getInt("picked_count")));
+    Map<Integer, Integer> ratings = fill(counts.get("rating"), List.of(5, 4, 3, 2, 1));
+    int reviewCount = ratings.values().stream().mapToInt(Integer::intValue).sum();
+    int ratingSum = ratings.entrySet().stream().mapToInt(entry -> entry.getKey() * entry.getValue()).sum();
+    BigDecimal average = reviewCount == 0 ? null
+        : BigDecimal.valueOf(ratingSum).divide(BigDecimal.valueOf(reviewCount), 1, RoundingMode.HALF_UP);
+    return new CourseRatingResponse(average, reviewCount, ratings,
+        fill(counts.get("workload"), List.of(Workload.values())), fill(counts.get("exam"), List.of(ExamStyle.values())),
+        fill(counts.get("teamwork"), List.of(Teamwork.values())), fill(counts.get("grading"), List.of(Grading.values())),
+        fill(counts.get("attendance"), List.of(Attendance.values())));
+  }
+
+  private <T> Map<T, Integer> fill(Map<String, Integer> counts, List<T> values) {
+    Map<T, Integer> filled = new LinkedHashMap<>();
+    values.forEach(value -> filled.put(value, counts == null ? 0 : counts.getOrDefault(value.toString(), 0)));
+    return filled;
   }
 
   public List<CourseReviewResponse> findMine(UUID memberId) {
     return jdbcClient.sql(SELECT + "WHERE r.member_id = :viewerId AND r.deleted_at IS NULL ORDER BY r.created_at DESC")
         .param("viewerId", memberId)
-        .query(CourseReviewResponse.class)
+        .query(this::readReview)
         .list();
   }
 
@@ -104,7 +153,7 @@ public class CourseReviewRepository {
     return jdbcClient.sql(SELECT + "WHERE r.id = :id AND r.deleted_at IS NULL")
         .param("id", id)
         .param("viewerId", viewerId)
-        .query(CourseReviewResponse.class)
+        .query(this::readReview)
         .optional();
   }
 
@@ -131,33 +180,39 @@ public class CourseReviewRepository {
   }
 
   // 이 과목에 이미 썼으면 비어 있다
-  public Optional<UUID> create(UUID memberId, String courseName, CourseReviewRequest request) {
+  public Optional<UUID> create(UUID memberId, String courseName, CourseReviewRequest request, ReviewDetails details) {
     return jdbcClient.sql("""
-            INSERT INTO course_review (member_id, course_number, course_name, instructor, rating, workload, exam, content)
-            VALUES (:memberId, :courseNumber, :courseName, :instructor, :rating, :workload, :exam, :content)
+            INSERT INTO course_review (member_id, course_number, course_name, instructor, rating, workload, exam, content,
+              teamwork, grading, attendance, term_year, term_code, term_name)
+            VALUES (:memberId, :courseNumber, :courseName, :instructor, :rating, :workload, :exam, :content,
+              :teamwork, :grading, :attendance, :termYear, :termCode, :termName)
             ON CONFLICT (member_id, course_number) DO NOTHING RETURNING id""")
         .param("memberId", memberId)
-        .param("courseNumber", request.courseNumber())
+        .param("courseNumber", request.getCourseNumber())
         .param("courseName", courseName)
-        .param("instructor", request.instructor().strip())
-        .param("rating", request.rating())
-        .param("workload", request.workload().name())
-        .param("exam", request.exam().name())
-        .param("content", request.content().strip())
+        .param("instructor", request.getInstructor().strip())
+        .param("rating", request.getRating())
+        .param("workload", request.getWorkload().name())
+        .param("exam", request.getExam().name())
+        .param("content", request.getContent().strip())
+        .params(toParams(details))
         .query(UUID.class)
         .optional();
   }
 
-  public void update(UUID id, CourseReviewRequest request) {
+  public void update(UUID id, CourseReviewRequest request, ReviewDetails details) {
     jdbcClient.sql("""
-            UPDATE course_review SET instructor = :instructor, rating = :rating, workload = :workload, exam = :exam, content = :content
+            UPDATE course_review SET instructor = :instructor, rating = :rating, workload = :workload, exam = :exam, content = :content,
+              teamwork = :teamwork, grading = :grading, attendance = :attendance,
+              term_year = :termYear, term_code = :termCode, term_name = :termName
             WHERE id = :id AND deleted_at IS NULL""")
         .param("id", id)
-        .param("instructor", request.instructor().strip())
-        .param("rating", request.rating())
-        .param("workload", request.workload().name())
-        .param("exam", request.exam().name())
-        .param("content", request.content().strip())
+        .param("instructor", request.getInstructor().strip())
+        .param("rating", request.getRating())
+        .param("workload", request.getWorkload().name())
+        .param("exam", request.getExam().name())
+        .param("content", request.getContent().strip())
+        .params(toParams(details))
         .update();
   }
 
@@ -201,16 +256,20 @@ public class CourseReviewRepository {
         """;
     List<ReportedReviewResponse> found = jdbcClient.sql("""
             SELECT r.id, r.course_name, r.instructor, r.rating, r.content, r.created_at, r.hidden_at, r.hidden_by, r.deleted_at,
-              r.member_id, m.student_id, m.name
+              r.teamwork, r.grading, r.attendance, r.term_year, r.term_code, r.term_name, r.member_id, m.student_id, m.name
             FROM course_review r JOIN member m ON m.id = r.member_id
             """ + where + "ORDER BY r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
         .param("limit", pageable.getPageSize())
         .param("offset", pageable.getOffset())
-        .query((rs, row) -> new ReportedReviewResponse(rs.getObject("id", UUID.class), rs.getString("course_name"),
-            rs.getString("instructor"), rs.getInt("rating"), rs.getString("content"),
-            rs.getObject("member_id", UUID.class), rs.getString("student_id"), rs.getString("name"),
-            List.of(), instant(rs, "created_at"), instant(rs, "hidden_at"),
-            rs.getString("hidden_by"), instant(rs, "deleted_at")))
+        .query((rs, row) -> {
+          ReviewDetails details = readDetails(rs);
+          return new ReportedReviewResponse(rs.getObject("id", UUID.class), rs.getString("course_name"),
+              rs.getString("instructor"), rs.getInt("rating"), rs.getString("content"),
+              rs.getObject("member_id", UUID.class), rs.getString("student_id"), rs.getString("name"),
+              List.of(), instant(rs, "created_at"), instant(rs, "hidden_at"),
+              rs.getString("hidden_by"), instant(rs, "deleted_at"),
+              details.teamwork(), details.grading(), details.attendance(), details.term());
+        })
         .list();
     long total = jdbcClient.sql("SELECT count(*) FROM course_review r " + where).query(Long.class).single();
     Map<UUID, List<Report>> reports = findReports(found.stream().map(ReportedReviewResponse::id).toList());
@@ -246,6 +305,41 @@ public class CourseReviewRepository {
     jdbcClient.sql("UPDATE course_review_report SET handled_at = now() WHERE review_id = :id AND handled_at IS NULL")
         .param("id", id)
         .update();
+  }
+
+  private CourseReviewResponse readReview(ResultSet rs, int row) throws SQLException {
+    ReviewDetails details = readDetails(rs);
+    return new CourseReviewResponse(rs.getObject("id", UUID.class), rs.getString("course_number"), rs.getString("course_name"),
+        rs.getString("instructor"), rs.getInt("rating"), Workload.valueOf(rs.getString("workload")), ExamStyle.valueOf(rs.getString("exam")),
+        rs.getString("content"), rs.getInt("like_count"), rs.getBoolean("liked"), rs.getBoolean("mine"), rs.getBoolean("hidden"),
+        instant(rs, "created_at"), details.teamwork(), details.grading(), details.attendance(), details.term());
+  }
+
+  private ReviewDetails readDetails(ResultSet rs) throws SQLException {
+    return new ReviewDetails(picked(Teamwork.class, rs.getString("teamwork")), picked(Grading.class, rs.getString("grading")),
+        picked(Attendance.class, rs.getString("attendance")),
+        rs.getString("term_code") == null ? null : new Term(rs.getInt("term_year"), rs.getString("term_code"), rs.getString("term_name")));
+  }
+
+  private <E extends Enum<E>> E picked(Class<E> type, String value) {
+    return value == null ? null : Enum.valueOf(type, value);
+  }
+
+  // Map.of는 null을 담지 못한다
+  private Map<String, Object> toParams(ReviewDetails details) {
+    Map<String, Object> params = new HashMap<>();
+    params.put("teamwork", nameOf(details.teamwork()));
+    params.put("grading", nameOf(details.grading()));
+    params.put("attendance", nameOf(details.attendance()));
+    Term term = details.term();
+    params.put("termYear", term == null ? null : term.year());
+    params.put("termCode", term == null ? null : term.code());
+    params.put("termName", term == null ? null : term.name());
+    return params;
+  }
+
+  private String nameOf(Enum<?> value) {
+    return value == null ? null : value.name();
   }
 
   private Instant instant(ResultSet rs, String column) throws SQLException {

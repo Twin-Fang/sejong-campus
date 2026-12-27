@@ -14,8 +14,8 @@ public class FeedNotificationRepository {
 
   private final JdbcClient jdbcClient;
 
-  /** 가장 최근에 좋아한 학생의 이름과 좋아한 학생의 수 */
-  public record Likes(String latestName, int count) {
+  /** 가장 최근에 좋아하거나 답한 학생의 이름과 그 학생의 수 */
+  public record Actors(String latestName, int count) {
   }
 
   /**
@@ -27,15 +27,25 @@ public class FeedNotificationRepository {
   }
 
   /** 글이나 스토리를 올린 학생이 볼 수 있는 학생의 좋아요만 센다. 하나도 없으면 비어 있다 */
-  public Optional<Likes> findLikes(FeedTarget target, UUID id, UUID authorId) {
+  public Optional<Actors> findLikes(FeedTarget target, UUID id, UUID authorId) {
     String likes = target == FeedTarget.STORY
         ? "(SELECT member_id, liked_at AS created_at FROM story_view WHERE story_id = :id AND liked_at IS NOT NULL)"
         : "(SELECT member_id, created_at FROM feed_post_like WHERE post_id = :id)";
-    return jdbcClient.sql("SELECT m.name AS latest_name, count(*) OVER () AS count FROM " + likes + " l JOIN member m ON m.id = l.member_id"
+    return findPeople(likes, id, authorId);
+  }
+
+  /** 스티커에 가장 최근에 답한 학생의 이름과 답한 학생의 수 */
+  public Optional<Actors> findAnswers(UUID stickerId, UUID authorId) {
+    return findPeople("(SELECT r.member_id, max(r.created_at) AS created_at FROM story_sticker_answer r WHERE r.sticker_id = :id AND " + StoryStickerRepository.ANSWER_SHOWN
+        + " GROUP BY r.member_id)", stickerId, authorId);
+  }
+
+  private Optional<Actors> findPeople(String people, UUID id, UUID authorId) {
+    return jdbcClient.sql("SELECT m.name AS latest_name, count(*) OVER () AS count FROM " + people + " l JOIN member m ON m.id = l.member_id"
             + " WHERE m.id <> :viewerId AND " + FeedVisibility.MEMBER + " ORDER BY l.created_at DESC, m.id LIMIT 1")
         .param("id", id)
         .param("viewerId", authorId)
-        .query(Likes.class)
+        .query(Actors.class)
         .optional();
   }
 

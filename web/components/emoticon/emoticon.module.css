@@ -80,6 +80,8 @@
   .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pictures { padding: 12px; }
   .items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 휴대폰의 대화는 이 뒤로도 지나간다 */
+  .preview { background: var(--seed-color-bg-layer-default); }
   .tabs { padding-inline: 12px; }
   .grid { padding-inline: 12px; }
   .dock { position: sticky; z-index: 5; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 12px 0; background: var(--seed-color-bg-layer-default); }
