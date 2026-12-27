@@ -182,20 +182,40 @@ button.quoted:hover > strong { text-decoration: underline; text-underline-offset
 /* 메뉴의 창 */
 .act { display: flex; align-items: center; gap: 14px; }
 .act svg:first-child { flex: none; color: inherit; }
-.quote { margin: 8px 0; padding: 12px 16px; border-radius: var(--seed-radius-r3); overflow: hidden; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-15); line-height: 22px; white-space: nowrap; text-overflow: ellipsis; }
-.members { max-height: 50dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-.members li { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: var(--font-16); line-height: 22px; font-weight: 600; }
-.members b { margin-left: 6px; font-size: var(--font-13); color: var(--seed-color-fg-brand); }
-.members small { display: inline; margin-left: 6px; }
 .choices { max-height: 50dvh; overflow-y: auto; }
 .choices button > span { min-width: 0; }
 .clip { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* 메시지 메뉴: 누른 자리에 뜬다. 자리는 MessageMenu가 정한다 */
+.menu { width: 160px; margin: 0; padding: 6px 0; border: 0; border-radius: var(--seed-radius-r2); background: var(--seed-color-bg-layer-default); box-shadow: 0 0 0 1px var(--seed-color-stroke-neutral-weak), 0 6px 18px rgb(0 0 0 / .16); color: var(--seed-color-fg-neutral); }
+.menu::backdrop { background: none; }
+.menu button { display: block; width: 100%; min-height: 32px; padding: 0 14px; border: 0; outline: 0; background: none; color: inherit; font-size: var(--font-13); text-align: left; cursor: pointer; }
+.menu button:is(:hover, :focus-visible) { background: var(--seed-color-bg-neutral-weak); }
+
+/* 채팅방 서랍 */
+.drawer { display: flex; flex-direction: column; width: 280px; max-width: 82vw; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; background: var(--seed-color-bg-layer-default); color: var(--seed-color-fg-neutral); animation: slide .2s ease-out; }
+.drawer::backdrop { background: var(--seed-color-palette-static-black); opacity: .45; }
+.drawer header { display: flex; flex: none; align-items: center; min-height: 58px; padding: 0 6px 0 16px; }
+.drawer h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: var(--font-15); line-height: 20px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.drawer > div { flex: 1; min-height: 0; padding-bottom: 8px; overflow-y: auto; }
+.drawer h3 { margin: 8px 0 0; padding: 12px 16px 4px; border-top: var(--thin); font-size: var(--font-13); line-height: 18px; font-weight: 600; }
+.drawer h3:first-child { margin: 0; }
+.drawer h3 > span { font-weight: 400; color: var(--seed-color-fg-neutral-subtle); }
+.drawerRow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font-size: var(--font-14); text-align: left; text-decoration: none; cursor: pointer; }
+.drawerRow:hover { background: var(--seed-color-bg-transparent-pressed); }
+.people { margin: 0 0 8px; padding: 0 0 8px; border-bottom: var(--thin); list-style: none; }
+.people li { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 6px 0 16px; font-size: var(--font-14); line-height: 19px; }
+.people li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.people b { margin-left: 5px; font-size: var(--font-12); color: var(--seed-color-fg-brand); }
+.people small { margin-left: 5px; font-size: var(--font-12); color: var(--seed-color-fg-neutral-subtle); }
+.drawer footer { display: flex; flex: none; justify-content: space-between; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); border-top: var(--thin); }
+.drawer footer button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--seed-color-fg-neutral-muted); font-size: var(--font-13); cursor: pointer; }
+
 .switch { position: relative; flex: none; width: 52px; height: 32px; border-radius: var(--seed-radius-full); background: var(--seed-color-stroke-neutral-weak); transition: background .15s; }
 .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--seed-color-palette-static-white); transition: transform .15s; }
 [aria-checked="true"] > .switch { background: var(--seed-color-fg-neutral); }
 [aria-checked="true"] > .switch::after { transform: translateX(20px); }
 
-.row:focus-visible, .log:focus-visible, .tool:focus-visible, .pin > button:focus-visible, .photos a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
+.row:focus-visible, .drawerRow:focus-visible, .drawer footer button:focus-visible, .log:focus-visible, .tool:focus-visible, .pin > button:focus-visible, .photos a:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: -2px; }
 .kinds button:focus-visible, .back:focus-visible, .face:focus-visible, .quoted:focus-visible, .story a:focus-visible, .replying > button:focus-visible, .send:focus-visible, .unseen:focus-visible, .failed button:focus-visible, .toEnd:focus-visible, .documents a:focus-visible, .pick:focus-visible, .unpin:focus-visible { outline: 2px solid var(--seed-color-fg-neutral); outline-offset: 2px; }
 
 @media (max-width: 1023px) { .frame { grid-template-columns: 280px minmax(0, 1fr); } .courses { padding-inline: 20px; } }
@@ -231,7 +251,9 @@ button.quoted:hover > strong { text-decoration: underline; text-underline-offset
   .send > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .send > svg { display: block; }
 }
+@media (pointer: coarse) { .menu { width: 220px; border-radius: var(--seed-radius-r3); } .menu button { min-height: 44px; font-size: var(--font-15); } }
 /* 손가락으로는 길게 눌러 메뉴를 연다. 글자 고르기가 먼저 뜨지 않게 한다 */
 @media (pointer: coarse) { .line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .picks { position: absolute; pointer-events: none; } }
+@keyframes slide { from { transform: translateX(100%); } }
 @keyframes appear { from { opacity: 0; transform: scale(.6); } }
-@media (prefers-reduced-motion: reduce) { .send { animation: none; } .switch, .switch::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .send, .drawer { animation: none; } .switch, .switch::after { transition: none; } }
