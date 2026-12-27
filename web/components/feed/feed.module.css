@@ -221,8 +221,7 @@
 .say textarea::placeholder { color: var(--seed-color-fg-neutral-subtle); }
 .say [type="submit"] { flex: none; height: 44px; margin-right: -8px; padding: 0 8px; border: 0; background: none; color: var(--go); font-size: var(--font-14); font-weight: 500; cursor: pointer; }
 .say [type="submit"]:disabled { color: var(--go-off); cursor: default; }
-.alone { padding: 16px 32px 72px; --w: min(100vw - 64px, 1152px); --max: calc(100dvh - 170px); }
-.alone > :is(button, .detail) { margin-inline: auto; }
+.alone { width: fit-content; margin: 0 auto; padding: 16px 0 72px; --w: min(100vw - 64px, 1152px); --max: calc(100dvh - 210px); }
 .alone .detail { margin-top: 8px; border: 1px solid var(--seed-color-stroke-neutral-weak); }
 
 /* 스토리 보기. 답장까지 사진 틀 안에 두고, 휴대폰만 사진 아래에 둔다 */
@@ -407,7 +406,7 @@ p.viewers { font-weight: 400; cursor: default; }
   .bar { position: sticky; z-index: 4; top: 0; display: grid; place-items: center; height: 44px; background: var(--seed-color-bg-layer-default); font-size: var(--font-16); line-height: 18px; }
   .bar b { font-weight: 600; }
   .bar button { position: absolute; left: 6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-  .alone { padding: 0; }
+  .alone { width: auto; padding: 0; }
   .alone > button { display: none; }
   .detail, .alone .detail { display: flex; flex-direction: column; width: auto; max-width: none; height: auto; margin: 0; border: 0; }
   .side { display: contents; }
