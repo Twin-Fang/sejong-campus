@@ -24,6 +24,8 @@ const ABOVE = 78, BELOW = 60;
 const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker", draw: "draw", filter: "filter", background: "more" };
 /** 얹는 사진의 긴 변 */
 const STICKER_EDGE = 1280;
+/** 새로 얹는 것과 프레임을 쓰는 자리의 높이 */
+const MIDDLE = 985;
 
 /** 자판이 가린 높이. iPhone의 자판은 화면을 줄이지 않고 덮는다 */
 function useCovered(): number {
@@ -92,7 +94,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   }
   const put = (item: Item) => setArt((it) => (it.items.some((one) => one.id === item.id) ? { ...it, items: it.items.map((one) => (one.id === item.id ? item : one)) } : { ...it, items: [...it.items, item] }));
   function write(item?: TextItem) {
-    setDraft(item ?? { id: crypto.randomUUID(), x: WIDTH / 2, y: HEIGHT / 2, scale: 1, angle: 0, kind: "text", text: "", lines: [], font: "basic", size: 88, color: "#ffffff", box: 0, align: "center" });
+    setDraft(item ?? { id: crypto.randomUUID(), x: WIDTH / 2, y: MIDDLE, scale: 1, angle: 0, kind: "text", text: "", lines: [], font: "basic", size: 88, color: "#ffffff", box: 0, align: "center" });
     setMode("text");
   }
   /** 색을 고르는 동안 도구가 감춰져도 Esc가 듣게 초점을 판에 둔다 */
@@ -113,7 +115,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   }
   /** 고른 스티커를 가운데에 얹는다 */
   async function stick(picked: Pick) {
-    const base = { id: crypto.randomUUID(), x: WIDTH / 2, y: HEIGHT * 0.45, scale: 1, angle: 0 };
+    const base = { id: crypto.randomUUID(), x: WIDTH / 2, y: MIDDLE, scale: 1, angle: 0 };
     if (picked.kind === "photo" || picked.kind === "frame") {
       photoKind.current = picked.kind;
       return input.current?.click();
@@ -135,7 +137,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     if (!file) return;
     const found = PHOTO_TYPES.includes(file.type) ? await pick(file).catch(() => null) : null;
     if (!found) return toastError("JPG, PNG, WebP 사진을 골라 주세요.");
-    const image = shrink(found.image, STICKER_EDGE), base = { id: crypto.randomUUID(), x: WIDTH / 2, y: HEIGHT * 0.45, scale: 1, angle: 0 };
+    const image = shrink(found.image, STICKER_EDGE), base = { id: crypto.randomUUID(), x: WIDTH / 2, y: MIDDLE, scale: 1, angle: 0 };
     URL.revokeObjectURL(found.url);
     if (photoKind.current === "photo") {
       put({ ...base, kind: "photo", image, style: 0 });
@@ -164,7 +166,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     if (!item) return write();
     if (item.kind === "text") return write(item);
     if (item.kind === "frame") {
-      setDraft({ ...item, x: WIDTH / 2, y: HEIGHT * 0.45, scale: 1, angle: 0 });
+      setDraft({ ...item, x: WIDTH / 2, y: MIDDLE, scale: 1, angle: 0 });
       return setMode("frame");
     }
     // 누를 때마다 모양이 바뀐다
