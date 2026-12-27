@@ -149,6 +149,8 @@ class _RoomState extends ConsumerState<_Room> {
   /// 답장할 메시지. 고를 때마다 새것이라 적는 칸이 다시 열린다.
   ChatReply? _reply;
 
+  final _composer = GlobalKey<MessageComposerState>();
+
   bool get _isLooking => _isForeground && _isOnTop;
 
   @override
@@ -260,24 +262,30 @@ class _RoomState extends ConsumerState<_Room> {
         if (detail.pin case final pin?)
           PinnedNotice(pin: pin, onUnpin: detail.room.closed ? null : () => attempt(context, notifier.unpin)),
         Expanded(
-          child: MessageLog(
-            messages: state.messages,
-            outgoing: state.outgoing,
-            room: detail.room,
-            participants: detail.participants,
-            badges: {for (final one in detail.participants) one.id: ?one.badge},
-            onOlder: state.hasOlder ? () => attempt(context, notifier.loadOlder) : null,
-            onResend: notifier.resend,
-            onDiscard: notifier.discard,
-            onHold: (message) =>
-                showMessageMenu(context, ref, detail, message, onReply: closed == null ? () => pick(message) : null),
-            onReply: closed == null ? pick : null,
-            onProfile: profile == null ? null : () => context.push(profile),
-            onLoadUntil: (seq) => attempt(context, () => notifier.loadUntil(seq)),
+          // 스크롤, 길게 누르기, 말풍선 안의 누르기가 먼저라 빈 곳과 글을 누를 때만 온다
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            onTap: () => _composer.currentState?.close(),
+            child: MessageLog(
+              messages: state.messages,
+              outgoing: state.outgoing,
+              room: detail.room,
+              participants: detail.participants,
+              badges: {for (final one in detail.participants) one.id: ?one.badge},
+              onOlder: state.hasOlder ? () => attempt(context, notifier.loadOlder) : null,
+              onResend: notifier.resend,
+              onDiscard: notifier.discard,
+              onHold: (message) =>
+                  showMessageMenu(context, ref, detail, message, onReply: closed == null ? () => pick(message) : null),
+              onReply: closed == null ? pick : null,
+              onProfile: profile == null ? null : () => context.push(profile),
+              onLoadUntil: (seq) => attempt(context, () => notifier.loadUntil(seq)),
+            ),
           ),
         ),
         if (closed == null)
           MessageComposer(
+            key: _composer,
             room: detail.room,
             reply: reply,
             onCancelReply: () => setState(() => _reply = null),
