@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.chat.application.service;
 
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatReactionChangeResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatReadResponse;
 import com.twinfang.sejongcampus.chat.core.ChatChannel;
 import com.twinfang.sejongcampus.chat.core.ChatMember;
@@ -8,6 +9,7 @@ import com.twinfang.sejongcampus.chat.infrastructure.config.ChatWebSocketConfig;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatMessageRepository;
 import com.twinfang.sejongcampus.chat.infrastructure.repository.ChatRoomRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +33,7 @@ public class ChatPublisher {
   static final String PUSH_QUEUE = "sejong-campus.chat.push";
 
   private final ChatMessageService messageService;
+  private final ChatReactionService reactionService;
   private final ChatMessageRepository messageRepository;
   private final ChatRoomRepository roomRepository;
   private final ChatActivity chatActivity;
@@ -48,6 +51,10 @@ public class ChatPublisher {
 
   /** 참여자가 읽은 위치가 앞으로 갔다 */
   public record ChatReadChanged(ChatReadResponse read) {
+  }
+
+  /** 메시지의 공감이 바뀌었다. version은 나중에 바뀐 것이 더 크다 */
+  public record ChatReactionChanged(UUID roomId, UUID messageId, long version) {
   }
 
   @EventListener
@@ -90,6 +97,17 @@ public class ChatPublisher {
     List<UUID> memberIds = roomRepository.findMembers(read.roomId()).stream().filter(member -> !member.left()).map(ChatMember::memberId).toList();
     chatActivity.findViewers(read.roomId(), memberIds)
         .forEach(memberId -> messagingTemplate.convertAndSend(ChatChannel.ofReads(memberId), read));
+  }
+
+  @Async(ChatWebSocketConfig.PUBLISH_EXECUTOR)
+  @TransactionalEventListener
+  void publishReaction(ChatReactionChanged changed) {
+    if (!brokerAvailable) {
+      return;
+    }
+    Map<UUID, ChatReactionChangeResponse> received = reactionService.getReceived(changed);
+    chatActivity.findViewers(changed.roomId(), received.keySet())
+        .forEach(memberId -> messagingTemplate.convertAndSend(ChatChannel.ofReactions(memberId), received.get(memberId)));
   }
 
   private void deliver(UUID messageId) {

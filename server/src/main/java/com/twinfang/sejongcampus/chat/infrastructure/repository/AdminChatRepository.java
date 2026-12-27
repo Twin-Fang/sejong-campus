@@ -109,7 +109,7 @@ public class AdminChatRepository {
         .query((rs, row) -> new Message(rs.getObject("id", UUID.class), rs.getLong("seq"), ChatMessageType.valueOf(rs.getString("type")),
             rs.getObject("member_id", UUID.class), rs.getString("student_id"), rs.getString("name"), rs.getString("content"),
             rs.getBoolean("hidden"), rs.getTimestamp("created_at").toInstant(), List.of(), rs.getString("admin_name"),
-            Optional.ofNullable(rs.getObject("emoticon_id", UUID.class)).map(SentEmoticonResponse::ofId).orElse(null), ChatSql.adminShare(rs)))
+            Optional.ofNullable(rs.getObject("emoticon_id", UUID.class)).map(SentEmoticonResponse::ofId).orElse(null), ChatSql.adminShare(rs), List.of()))
         .list();
   }
 
