@@ -220,7 +220,7 @@ class _CategoryButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: AppSpace.s8,
               children: [
-                LineIcon(selected?.iconPath ?? allCategoriesPath, color: colors.fgBrand),
+                if (selected != null) CategoryIcon(selected!) else LineIcon(allCategoriesPath, color: colors.fgBrand),
                 Flexible(child: Text(selected?.label ?? '전체 공지', style: Theme.of(context).textTheme.titleLarge)),
                 LineIcon(_openPath, size: AppSpace.s20, color: colors.fgSubtle),
               ],

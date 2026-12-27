@@ -13,21 +13,21 @@ final marketService = Service(
   tabs: [
     const ServiceTab(
       label: '홈',
-      icon: 'assets/icons/home.svg',
+      icon: 'assets/icons/tab_home.svg',
       path: '/market',
       page: MarketHomePage(),
       guest: GuestTab.market,
     ),
     const ServiceTab(
       label: '내 거래',
-      icon: 'assets/icons/market.svg',
+      icon: 'assets/icons/tab_market.svg',
       path: '/market/mine',
       page: MyTradesPage(),
       guest: GuestTab.market,
     ),
     ServiceTab(
       label: '채팅',
-      icon: 'assets/icons/chat.svg',
+      icon: 'assets/icons/tab_chat.svg',
       path: marketChatPath,
       page: const MarketChatList(),
       guest: GuestTab.chat,

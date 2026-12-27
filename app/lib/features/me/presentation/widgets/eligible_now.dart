@@ -226,7 +226,7 @@ class _Notices extends StatelessWidget {
         for (final row in can) _NoticeRow(row),
         if (can.isEmpty && found.count == 0)
           _Row(
-            iconPath: _searchPath,
+            leading: const LineIcon(_searchPath, size: 26),
             title: '궁금한 공지 물어보기',
             detail: '조건이 달라도 공지는 모두 찾아볼 수 있어요',
             trailing: const LineIcon(_arrowPath, size: 20),
@@ -269,7 +269,7 @@ class _NoticeRow extends StatelessWidget {
         ? (notice.matched.isEmpty ? '지원할 수 있어요' : '${notice.matched.join(', ')} 조건이 맞아요')
         : (notice.unknown.isEmpty ? '확인이 필요해요' : '확인할 조건: ${notice.unknown.join(', ')}');
     return _Row(
-      iconPath: notice.category.iconPath,
+      leading: CategoryIcon(notice.category, size: 26),
       title: notice.title,
       detail: why,
       trailing: Text(
@@ -285,14 +285,14 @@ class _NoticeRow extends StatelessWidget {
 
 class _Row extends StatelessWidget {
   const _Row({
-    required this.iconPath,
+    required this.leading,
     required this.title,
     required this.detail,
     required this.trailing,
     required this.onTap,
   });
 
-  final String iconPath;
+  final Widget leading;
   final String title;
   final String detail;
   final Widget trailing;
@@ -308,7 +308,7 @@ class _Row extends StatelessWidget {
         child: Row(
           spacing: AppSpace.s14,
           children: [
-            LineIcon(iconPath, size: 26),
+            leading,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

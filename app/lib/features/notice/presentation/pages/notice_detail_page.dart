@@ -87,7 +87,7 @@ class _Body extends ConsumerWidget {
               Row(
                 spacing: AppSpace.s10,
                 children: [
-                  LineIcon(notice.category.iconPath, size: 28),
+                  CategoryIcon(notice.category),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

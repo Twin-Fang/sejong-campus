@@ -10,9 +10,10 @@ import { NewsCell } from "@/components/studentNews/NewsCell";
 import n from "@/components/studentNews/studentNews.module.css";
 import ui from "@/components/ui.module.css";
 import { ApiError, getSavedStudentNews, getSaves, type SaveCard, recordView, type StudentNews } from "@/lib/api";
-import { interestIcon, interestLabel } from "@/lib/interests";
+import { interestLabel } from "@/lib/interests";
 import { STATUS_LABEL } from "@/lib/notice";
 import { dueLabel, groupSaves, localDate } from "@/lib/saves";
+import { CategoryIcon } from "@/components/CategoryIcon";
 import s from "../account.module.css";
 
 // 저장을 풀어도 그 줄은 화면을 떠날 때까지 남아서, 다시 누르면 저장된다
@@ -76,11 +77,10 @@ export default function SavedPage() {
       {groups.categories.length + groups.past.length > 0 ? (
         <div className={s.cats} data-first={groups.soon.length === 0 ? "" : undefined}>
           {groups.categories.map(({ code, rows: list }) => {
-            const icon = interestIcon(code);
             return (
               <details key={code}>
                 <summary>
-                  <span className={s.ic}>{icon ? <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg> : null}</span>
+                  <span className={s.ic}><CategoryIcon code={code} className="ic" /></span>
                   <span>{interestLabel(code)}</span><b>{list.length}건</b>
                 </summary>
                 <ul className={s.list}>{list.map((c) => <Row key={c.id} card={c} today={today} tail="organization" />)}</ul>

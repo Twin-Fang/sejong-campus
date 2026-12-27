@@ -210,11 +210,13 @@ class _KnowledgeGraphState extends State<KnowledgeGraph> with SingleTickerProvid
                             child: IgnorePointer(
                               child: Opacity(
                                 opacity: painter.opacity(node.hub.id),
-                                child: LineIcon(
-                                  node.hub.category?.iconPath ?? node.hub.iconPath!,
-                                  size: 26,
-                                  color: node.hub.on ? colors.fgBrand : colors.fgSubtle,
-                                ),
+                                child: node.hub.category != null
+                                    ? CategoryIcon(node.hub.category!, size: 26, isOn: node.hub.on)
+                                    : LineIcon(
+                                        node.hub.iconPath!,
+                                        size: 26,
+                                        color: node.hub.on ? colors.fgBrand : colors.fgSubtle,
+                                      ),
                               ),
                             ),
                           ),

@@ -10,7 +10,6 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../core/widgets/notice_toast.dart';
@@ -125,7 +124,7 @@ class _SavedList extends StatelessWidget {
             _Group(
               title: category.label,
               count: list.length,
-              leading: LineIcon(category.iconPath),
+              leading: CategoryIcon(category),
               isOpen: rows.length <= _openUpTo,
               children: [for (final notice in list) _SavedRow(notice: notice, tail: notice.organization)],
             ),

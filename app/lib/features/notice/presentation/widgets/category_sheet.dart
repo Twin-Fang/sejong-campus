@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
@@ -91,7 +92,15 @@ class CategorySheet extends ConsumerWidget {
               child: Row(
                 spacing: AppSpace.s8,
                 children: [
-                  LineIcon(category?.iconPath ?? allCategoriesPath, color: picked ? color : colors.fgMuted),
+                  if (category case final chosen?)
+                    // 크림슨 바탕에서는 색 아이콘이 묻혀 흰 원 위에 놓는다
+                    CircleAvatar(
+                      radius: AppSpace.s16,
+                      backgroundColor: picked ? AppColors.onSolid : Colors.transparent,
+                      child: CategoryIcon(chosen, size: AppSize.rowIcon),
+                    )
+                  else
+                    LineIcon(allCategoriesPath, color: picked ? color : colors.fgMuted),
                   Expanded(
                     child: Text(
                       keepWords(category?.label ?? '전체'),

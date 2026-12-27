@@ -19,8 +19,8 @@
 .leaf:hover text, .leaf:focus-visible text, .leaf[data-hot] text { fill: var(--seed-color-fg-neutral); }
 .cat text { font-size: var(--font-14); font-weight: 700; fill: var(--seed-color-fg-neutral); }
 .cat text.sub { font-size: var(--font-12); font-weight: 600; fill: var(--seed-color-fg-neutral-muted); }
-.cat :global(.gi) { color: var(--seed-color-fg-neutral-subtle); transition: transform .2s var(--ease-bounce-strong); transform-box: fill-box; transform-origin: center; }
-.cat[data-on] :global(.gi) { color: var(--seed-color-fg-brand); }
+.cat :global(.gi) { filter: grayscale(1); opacity: .45; transition: transform .2s var(--ease-bounce-strong); transform-box: fill-box; transform-origin: center; }
+.cat[data-on] :global(.gi) { filter: none; opacity: 1; }
 .cat:hover :global(.gi), .cat:focus-visible :global(.gi) { transform: scale(1.2); }
 .me circle { fill: var(--seed-color-fg-neutral); }
 .me text { stroke: none; fill: var(--seed-color-bg-layer-default); font-size: var(--font-16); font-weight: 800; }

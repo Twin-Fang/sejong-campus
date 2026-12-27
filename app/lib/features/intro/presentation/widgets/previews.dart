@@ -5,7 +5,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/appear.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../auth/domain/entities/avatar.dart';
 import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../notice/domain/entities/notice_category.dart';
@@ -82,7 +81,7 @@ class AskPreview extends StatelessWidget {
             child: Row(
               spacing: AppSpace.s12,
               children: [
-                LineIcon(NoticeCategory.scholarship.iconPath),
+                const CategoryIcon(NoticeCategory.scholarship),
                 Expanded(child: Text('출처: 국가장학금 2차 신청 안내', style: textTheme.bodyMedium)),
               ],
             ),

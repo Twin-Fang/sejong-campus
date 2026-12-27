@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/campus_motion.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../campus_map/domain/entities/campus_geometry.dart';
 import '../../../campus_map/presentation/providers/campus_providers.dart';
 import '../../../campus_map/presentation/widgets/map_colors.dart';
@@ -91,7 +91,7 @@ class _LoginCampusState extends ConsumerState<LoginCampus> with SingleTickerProv
                 CircleAvatar(
                   radius: _hubRadius,
                   backgroundColor: colors.bgFloating,
-                  child: LineIcon(category.iconPath, color: colors.fgBrand),
+                  child: CategoryIcon(category, size: AppSize.rowIcon),
                 ),
               CircleAvatar(
                 radius: _meRadius,

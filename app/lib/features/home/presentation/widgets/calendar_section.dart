@@ -148,7 +148,7 @@ class _NextTile extends StatelessWidget {
         child: Row(
           spacing: AppSpace.s12,
           children: [
-            LineIcon(saved?.category.iconPath ?? _calendarPath),
+            if (saved != null) CategoryIcon(saved.category) else const LineIcon(_calendarPath),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

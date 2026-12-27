@@ -4,7 +4,6 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../notice/domain/entities/notice.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
 
@@ -98,7 +97,7 @@ class HomeRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppSpace.s12,
           children: [
-            LineIcon(notice.category.iconPath),
+            CategoryIcon(notice.category),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: AppSpace.s2, children: children),
             ),

@@ -26,15 +26,15 @@ import '../widgets/pick_sheet.dart';
 
 const _gripPath = 'M5 9h14M5 15h14';
 
-String _iconOf(HomeTopic topic) => switch (topic) {
-  HomeTopic.forYou => NoticeCategory.extracurricular.iconPath,
-  HomeTopic.open => NoticeCategory.general.iconPath,
-  HomeTopic.department => NoticeCategory.academic.iconPath,
-  HomeTopic.freshman => NoticeCategory.startup.iconPath,
-  HomeTopic.labs => NoticeCategory.research.iconPath,
-  HomeTopic.contest => NoticeCategory.contest.iconPath,
-  HomeTopic.activity => NoticeCategory.activity.iconPath,
-  _ => topic.category!.iconPath,
+NoticeCategory _categoryOf(HomeTopic topic) => switch (topic) {
+  HomeTopic.forYou => NoticeCategory.extracurricular,
+  HomeTopic.open => NoticeCategory.general,
+  HomeTopic.department => NoticeCategory.academic,
+  HomeTopic.freshman => NoticeCategory.startup,
+  HomeTopic.labs => NoticeCategory.research,
+  HomeTopic.contest => NoticeCategory.contest,
+  HomeTopic.activity => NoticeCategory.activity,
+  _ => topic.category!,
 };
 
 /// 홈 꾸미기: 내 소식의 주제, 구역의 순서와 숨기기, 바로가기. 나갈 때 바꾼 것을 저장한다.
@@ -140,7 +140,7 @@ class _HomeEditPageState extends ConsumerState<HomeEditPage> {
       _Reorderable(
         items: layout.topics,
         onMove: (topics) => _change(layout.copyWith(topics: topics)),
-        rowOf: (topic, grip) => _Row(leading: LineIcon(_iconOf(topic)), label: topic.label, grip: grip),
+        rowOf: (topic, grip) => _Row(leading: CategoryIcon(_categoryOf(topic)), label: topic.label, grip: grip),
       ),
       SliverToBoxAdapter(
         child: AppRow(label: '주제 고르기', value: '${layout.topics.length}개', onTap: () => _pickTopics(layout)),

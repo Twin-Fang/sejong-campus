@@ -6,7 +6,6 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/line_icon.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../../../notice/presentation/widgets/category_icon.dart';
 import 'auth_layout.dart';
@@ -118,7 +117,12 @@ class _PickTile extends StatelessWidget {
               child: Column(
                 spacing: AppSpace.s8,
                 children: [
-                  LineIcon(category.iconPath, size: 30, color: color),
+                  // 크림슨 바탕에서는 색 아이콘이 묻혀 흰 원 위에 놓는다
+                  CircleAvatar(
+                    radius: AppSpace.s24,
+                    backgroundColor: selected ? AppColors.onSolid : Colors.transparent,
+                    child: CategoryIcon(category),
+                  ),
                   Text(
                     category.label,
                     textAlign: TextAlign.center,
