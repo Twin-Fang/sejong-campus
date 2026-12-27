@@ -36,7 +36,7 @@
 .editor .fold { height: 28px; border-radius: 14px; background: rgb(38 38 38 / .72); display: grid; place-items: center; width: 44px; }
 .fold { position: relative; }
 .fold::before { content: ""; position: absolute; inset: -8px 0; }
-.menu { position: absolute; z-index: 3; top: 272px; right: 62px; width: 172px; padding: 3px 0; border-radius: 20px; background: rgb(110 110 105 / .55); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.menu { position: absolute; z-index: 3; top: calc(12.5px + 52px * var(--at) - 3px); right: 62px; width: 172px; padding: 3px 0; border-radius: 20px; background: rgb(110 110 105 / .55); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
 .editor .menu button { display: flex; align-items: center; gap: 13px; width: 100%; height: 56px; padding: 0 20px; font-size: 15px; line-height: 20px; }
 .menu button:disabled { opacity: .5; }
 .after { display: flex; gap: 6px; margin: 11.5px 12px 0 9px; }
@@ -97,6 +97,25 @@
 .guide { position: absolute; z-index: 2; top: 62px; left: 0; right: 0; margin: 0; text-align: center; font-size: 13px; line-height: 18px; font-weight: 600; text-shadow: 0 0 6px rgb(0 0 0 / .7); pointer-events: none; }
 @media (max-width: 760px) { .editor { width: 100vw; } .board { margin: 0 auto; } }
 
+/* 스티커 판 */
+.sheetOver { position: absolute; inset: 0; z-index: 5; }
+.sheet { position: absolute; inset: 181.5px 0 0; overflow-y: auto; overscroll-behavior: contain; padding: 25px 12px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; outline: 0; background: rgb(42 40 38 / .72); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); animation: rise .3s cubic-bezier(.2, .8, .2, 1); scrollbar-width: none; }
+.editor .sheet:focus-visible { outline: 0; }
+@keyframes rise { from { transform: translateY(100%); } }
+.editor .grip { position: absolute; top: 0; left: calc(50% - 40px); display: block; width: 80px; height: 24px; }
+.grip::before { content: ""; position: absolute; top: 9.5px; left: 22px; width: 36px; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .75); }
+.pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 13px 14px; margin: 8px 0 22px; }
+.editor .pills button { position: relative; display: flex; align-items: center; gap: 6px; height: 37px; padding: 0 10px 0 9px; border-radius: 9px; background: #fff; color: #0c1014; font-size: 15px; line-height: 20px; font-weight: 500; }
+.pills button::before { content: ""; position: absolute; inset: -4px; }
+.sheet h3 { margin: 0 4px 8px; font-size: 13px; line-height: 18px; font-weight: 600; opacity: .7; }
+.characters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+.characters button { display: grid; place-items: center; height: 88px; }
+.emojis { display: grid; grid-template-columns: repeat(6, 1fr); }
+.editor .emojis button { height: 56px; font-size: 36px; line-height: 1; }
+.sheet button:active { scale: .92; }
+.caption, .caption:focus-visible { position: absolute; z-index: 1; margin: 0; padding: 0; border: 0; outline: 0; background: none; color: transparent; -webkit-text-fill-color: transparent; caret-color: #6d80ff; transform-origin: 0 0; user-select: text; -webkit-user-select: text; }
+.caption::placeholder { color: #8e8e8e; -webkit-text-fill-color: #8e8e8e; opacity: 1; }
+
 /* 끄는 동안: 보는 사람 화면의 머리와 한마디가 놓일 자리, 휴지통 */
 .ghost { position: absolute; inset: 0; pointer-events: none; }
 .ghost p { position: absolute; margin: 0; }
@@ -111,6 +130,6 @@
 .title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .preview { display: block; width: 100%; height: 100%; }
 .go svg { transform: scaleX(-1); }
-@media (prefers-reduced-motion: reduce) { .slider, .bin { transition: none; } .tools[data-open] li > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .slider, .bin { transition: none; } .sheet { animation: none; } .tools[data-open] li > span { animation: none; } }
 /* 색을 고르는 동안에는 도구를 감춘다. 쓰던 글자는 그대로 남는다 */
 .board[data-picking] > :is(.slider, .textBars, .act, .drawBar, .under) { visibility: hidden; }

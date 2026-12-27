@@ -4,21 +4,24 @@ import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetSt
 import { Avatar } from "@/components/Avatar";
 import { OfficialLogo } from "@/components/official/OfficialLogo";
 import type { FeedAudience, MyOfficial } from "@/lib/api";
-import type { Picked } from "@/lib/crop";
+import { PHOTO_TYPES, pick, type Picked } from "@/lib/crop";
 import { useMe } from "@/lib/me";
-import { compose, draw, HEIGHT, loadFont, WIDTH, type Art, type Item } from "@/lib/story";
+import { compose, draw, HEIGHT, loadFont, shrink, STYLES, WIDTH, type Art, type Item } from "@/lib/story";
 import { toast, toastError } from "@/lib/toast";
 import { Glyph } from "./Glyph";
 import { DragGuide, StoryBoard } from "./StoryBoard";
+import { FrameCaption, StickerSheet, type Pick } from "./StoryStickers";
 import { layText, StoryText, type TextItem } from "./StoryText";
 import { ColorPicker } from "./StoryTools";
 import s from "./storyEditor.module.css";
 
-type Mode = "text";
+type Mode = "text" | "stickers" | "frame";
 /** 글자를 쓰는 자리의 위와 아래에 남기는 높이(px). 위는 단추, 아래는 고르는 줄과 도구 막대다 */
 const ABOVE = 78, BELOW = 60;
 /** 도구를 닫으면 초점이 돌아갈 단추 */
-const HOME: Record<Mode, string> = { text: "text" };
+const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker" };
+/** 얹는 사진의 긴 변 */
+const STICKER_EDGE = 1280;
 
 /** 자판이 가린 높이. iPhone의 자판은 화면을 줄이지 않고 덮는다 */
 function useCovered(): number {
@@ -45,6 +48,7 @@ export function StoryPreview({ picked, art }: { picked: Picked; art: Art }) {
 /** 스토리 꾸미기. 화면은 올릴 사진과 같은 canvas이고, 그 위에 누를 자리와 도구를 놓는다 */
 export function StoryEditor({ picked, art, setArt, audience, onAudience, account, say, onBack, onNext }: { picked: Picked; art: Art; setArt: Dispatch<SetStateAction<Art>>; audience: FeedAudience; onAudience: (audience: FeedAudience) => void; account: MyOfficial | null; say: string; onBack: () => void; onNext: (at: number) => void }) {
   const root = useRef<HTMLDivElement>(null), board = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), typing = useRef<HTMLDivElement>(null), shown = useRef<Item | null>(null);
+  const input = useRef<HTMLInputElement>(null), photoKind = useRef<"photo" | "frame">("photo");
   const [mode, setMode] = useState<Mode | null>(null), [draft, setDraft] = useState<Item | null>(null);
   const [scale, setScale] = useState(0), [, setFonts] = useState(0), [open, setOpen] = useState(false), [menu, setMenu] = useState(false), [busy, setBusy] = useState(false), [picking, setPicking] = useState(false);
   const [drag, setDrag] = useState<{ id: string; over: boolean } | null>(null);
@@ -56,6 +60,8 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     watcher.observe(el);
     return () => watcher.disconnect();
   }, []);
+  // 시각, 날짜, 프레임도 기본 글꼴로 쓴다
+  useEffect(() => { loadFont("basic").then(() => setFonts((n) => n + 1), () => {}); }, []);
   // 글꼴을 받으면 다시 그린다. 받지 못하면 기기의 글꼴로 보인다
   const font = draft?.kind === "text" ? draft.font : null;
   useEffect(() => {
@@ -100,8 +106,45 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     stopPicking();
     if (draft?.kind === "text") setDraft({ ...draft, color });
   }
+  /** 고른 스티커를 가운데에 얹는다 */
+  async function stick(picked: Pick) {
+    const base = { id: crypto.randomUUID(), x: WIDTH / 2, y: HEIGHT * 0.45, scale: 1, angle: 0 };
+    if (picked.kind === "photo" || picked.kind === "frame") {
+      photoKind.current = picked.kind;
+      return input.current?.click();
+    }
+    if (picked.kind === "emoji") put({ ...base, ...picked });
+    else if (picked.kind === "character") {
+      const image = new Image();
+      image.src = `/story/characters/${picked.code}.webp`;
+      try {
+        await image.decode();
+      } catch {
+        return toastError("캐릭터를 불러오지 못했어요. 다시 골라 주세요.");
+      }
+      put({ ...base, ...picked, image });
+    } else put({ ...base, kind: picked.kind, at: new Date(), style: 0 });
+    close();
+  }
+  async function addPhoto(file: File | undefined) {
+    if (!file) return;
+    const found = PHOTO_TYPES.includes(file.type) ? await pick(file).catch(() => null) : null;
+    if (!found) return toastError("JPG, PNG, WebP 사진을 골라 주세요.");
+    const image = shrink(found.image, STICKER_EDGE), base = { id: crypto.randomUUID(), x: WIDTH / 2, y: HEIGHT * 0.45, scale: 1, angle: 0 };
+    URL.revokeObjectURL(found.url);
+    if (photoKind.current === "photo") {
+      put({ ...base, kind: "photo", image, style: 0 });
+      return close();
+    }
+    setDraft({ ...base, kind: "frame", image, caption: "", at: new Date(file.lastModified) });
+    setMode("frame");
+  }
   /** 쓴 글자를 얹는다. 비었으면 지운다. 고친 것은 있던 자리로 돌아간다 */
   async function done() {
+    if (draft?.kind === "frame") {
+      const from = art.items.find((it) => it.id === draft.id);
+      put(from ? { ...draft, x: from.x, y: from.y, scale: from.scale, angle: from.angle } : draft);
+    }
     if (draft?.kind !== "text") return close();
     await loadFont(draft.font).catch(() => {});
     const item = laid() as TextItem, from = art.items.find((it) => it.id === item.id);
@@ -113,7 +156,13 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   function tap(item: Item | null) {
     if (menu) return setMenu(false);
     if (!item) return write();
-    if (item.kind === "text") write(item);
+    if (item.kind === "text") return write(item);
+    if (item.kind === "frame") {
+      setDraft({ ...item, x: WIDTH / 2, y: HEIGHT * 0.45, scale: 1, angle: 0 });
+      return setMode("frame");
+    }
+    // 누를 때마다 모양이 바뀐다
+    if ("style" in item) put({ ...item, style: (item.style + 1) % STYLES });
   }
   async function save() {
     setMenu(false);
@@ -157,17 +206,25 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
             <button type="button" className={`${s.round} ${s.exit}`} aria-label="자르기로 돌아가기" onClick={onBack}><Glyph name="back" size={20} /></button>
             <ul className={s.tools} data-open={open || undefined}>
               {tool("text", "글자", <b aria-hidden="true">Aa</b>, () => write())}
+              {tool("sticker", "스티커", <Glyph name="sticker" />, () => { setMenu(false); setMode("stickers"); })}
               {open ? tool("more", "더 보기", <Glyph name="more" />, () => setMenu(!menu), menu) : null}
               <li><button type="button" className={s.fold} aria-label={open ? "도구 접기" : "도구 더 보기"} aria-expanded={open} onClick={() => { setOpen(!open); setMenu(false); }}><Glyph name={open ? "up" : "down"} size={16} /></button></li>
             </ul>
             {menu ? (
-              <div className={s.menu}>
+              <div className={s.menu} style={{ "--at": 2 } as React.CSSProperties}>
                 <button type="button" disabled={busy} onClick={() => void save()}><Glyph name="download" />저장하기</button>
               </div>
             ) : null}
           </>
         ) : null}
         {picking ? <ColorPicker canvas={canvas} onPick={pickColor} /> : null}
+        {mode === "frame" && draft?.kind === "frame" ? (
+          <>
+            <FrameCaption root={typing} draft={draft} scale={scale} onChange={setDraft} onDone={() => void done()} />
+            <button type="button" className={s.act} data-side="left" onClick={close}>닫기</button>
+            <button type="button" className={s.act} data-side="right" onClick={() => void done()}>완료</button>
+          </>
+        ) : null}
         {mode === "text" && draft?.kind === "text" ? (
           <>
             <StoryText root={typing} draft={draft} scale={scale} covered={covered} onChange={setDraft} onDropper={startPicking} />
@@ -175,6 +232,8 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
           </>
         ) : null}
       </div>
+      <input ref={input} type="file" hidden accept={PHOTO_TYPES.join()} aria-label="얹을 사진" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void addPhoto(file); }} />
+      {mode === "stickers" ? <StickerSheet onPick={(it) => void stick(it)} onClose={close} /> : null}
       {idle ? (
         <div className={s.after}>
           {account ? <button type="button" aria-pressed="true"><i>{face(26)}</i><b>{account.name}</b></button> : (
