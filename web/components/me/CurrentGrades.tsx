@@ -34,6 +34,13 @@ export function CurrentGrades() {
         : !data.open ? <p className={s.none}>학교가 성적 조회 기간을 열면 여기에 보여요.</p>
         : data.courses.length ? (
           <>
+            {data.countedCourses ? (
+              <dl className={s.nums}>
+                <div><dt>학기 평균 평점</dt><dd>{data.averageGrade?.toFixed(2) ?? "–"}</dd></div>
+                <div><dt>취득 학점</dt><dd>{data.earnedCredits}</dd></div>
+              </dl>
+            ) : null}
+            {data.countedCourses && data.countedCourses < data.courses.length ? <p className={s.none}>{data.courses.length}과목 중 {data.countedCourses}과목 기준이에요.</p> : null}
             {data.courses.map((it) => <Course key={it.courseNumber} course={it} />)}
             {data.courses.some((it) => it.state === "EVALUATION_REQUIRED") ? <p className={f.retry}><Link href="/reviews/evaluation" className={ui.btn}>강의평가 하러 가기</Link></p> : null}
             <p className={f.note}>{data.to ? `${day(data.to)}까지 볼 수 있어요. ` : ""}성적은 확정되기 전에 바뀔 수 있어요.</p>

@@ -64,7 +64,7 @@ public class SchoolRecordReader {
         "YEAR", "", "SMT_CD", "", "STUDENT_NM", "", "CORS_SCHE_GRP_CD", scheduleGroup, "KEY_RECORD_YN", ""), Map.of())
         .path("dl_selfServ").path(0);
     if (period.isMissingNode()) {
-      return new CurrentGrades(false, null, null, null, List.of());
+      return CurrentGrades.closed(null, null, null);
     }
     Term term = toTerm(period);
     List<LocalDate> dates = DATE.matcher(text(period, "SELF_SERV_TIME")).results()
@@ -72,12 +72,12 @@ public class SchoolRecordReader {
     LocalDate from = dates.isEmpty() ? null : dates.getFirst();
     LocalDate to = dates.isEmpty() ? null : dates.getLast();
     if (!"Y".equals(text(period, "VALID_YN"))) {
-      return new CurrentGrades(false, term, from, to, List.of());
+      return CurrentGrades.closed(term, from, to);
     }
     JsonNode grades = session.search(screen, "doList", Map.of(
         "YEAR", String.valueOf(term.year()), "SMT_CD", term.code(), "STUDENT_NM", "",
         "CORS_SCHE_GRP_CD", scheduleGroup, "KEY_RECORD_YN", "Y"), Map.of());
-    return new CurrentGrades(true, term, from, to, rows(grades, "dl_main").stream().map(this::toCourse).toList());
+    return CurrentGrades.of(term, from, to, rows(grades, "dl_main").stream().map(this::toCourse).toList());
   }
 
   // 공개되지 않은 과목도 총점 칸에는 숫자가 온다. 학교 화면이 가린 값이라 옮기지 않는다
