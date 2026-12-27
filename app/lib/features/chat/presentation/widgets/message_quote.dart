@@ -10,6 +10,7 @@ import '../../../feed/presentation/providers/feed_data_providers.dart';
 import '../../../feed/presentation/widgets/feed_photo.dart';
 import '../../domain/entities/chat.dart';
 import '../chat_labels.dart';
+import '../chat_sizes.dart';
 
 const _storyWidth = 84.0;
 const _storyHeight = 132.0;
@@ -25,7 +26,7 @@ class MessageQuote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(height: 20 / 14, color: color ?? context.colors.fgNeutral);
+        ?.copyWith(fontSize: ChatSize.quoteFont, height: ChatSize.quoteLine, color: color ?? context.colors.fgNeutral);
     final isVisible = reply.id != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

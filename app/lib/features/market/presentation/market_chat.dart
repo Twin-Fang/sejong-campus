@@ -33,7 +33,8 @@ String _leaveMessage(WidgetRef ref, ChatRoom room) {
         ? '지난 대화는 다시 볼 수 없어요. 상대가 글에서 다시 말을 걸면 새로 대화할 수 있어요.'
         : '지난 대화는 다시 볼 수 없고, 상대는 메시지를 더 보낼 수 없어요.';
   }
-  if (detail == null) return '지난 대화는 다시 볼 수 없어요.';
+  // 채팅 목록에서 나갈 때는 글을 받지 않아 글쓴이인지 모른다
+  if (detail == null) return '지난 대화는 다시 볼 수 없어요. 참여한 글이면 참여도 함께 취소해요.';
   if (detail.mine) return '내가 올린 글은 그대로 남아요. 글에서 언제든 다시 들어올 수 있어요.';
   return '${detail.item.type.label} 참여도 함께 취소해요. '
       '${detail.item.isOver ? '모집을 마친 글이라 다시 참여할 수 없어요.' : '마감 전에는 다시 참여할 수 있어요.'}';
@@ -49,6 +50,7 @@ class MarketChatList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChatListPage(
     domain: ChatDomain.market,
+    serviceOf: (_) => marketChat,
     empty: EmptyView(
       icon: chatIconPath,
       title: '거래하면서 나눈 이야기가 여기에 모여요',

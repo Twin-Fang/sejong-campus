@@ -10,8 +10,11 @@ final ChatService gatherChat = (
   top: (room) => GatherStrip(room: room),
   invitePath: (_) => null,
   meetPath: (room) => '/meets/new?room=${room.id}',
-  leaveMessage: (ref, room) => ref.read(gatherDetailProvider(room.targetId)).value?.item.isMine ?? false
-      ? '지난 대화는 다시 볼 수 없어요. 내가 올린 글은 그대로 남아서 글에서 다시 들어올 수 있어요.'
-      : '참여도 함께 취소하고 지난 대화는 다시 볼 수 없어요. 자리가 있으면 글에서 다시 참여할 수 있어요.',
+  leaveMessage: (ref, room) => switch (ref.read(gatherDetailProvider(room.targetId)).value?.item.isMine) {
+    // 채팅 목록에서 나갈 때는 글을 받지 않아 글쓴이인지 모른다
+    null => '지난 대화는 다시 볼 수 없어요. 참여한 글이면 참여도 함께 취소해요.',
+    true => '지난 대화는 다시 볼 수 없어요. 내가 올린 글은 그대로 남아서 글에서 다시 들어올 수 있어요.',
+    false => '참여도 함께 취소하고 지난 대화는 다시 볼 수 없어요. 자리가 있으면 글에서 다시 참여할 수 있어요.',
+  },
   onLeft: (ref, room) => refreshGather(ref, room.targetId),
 );

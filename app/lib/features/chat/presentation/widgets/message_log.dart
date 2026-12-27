@@ -3,13 +3,17 @@ import 'package:flutter/rendering.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/chat.dart';
+import '../chat_labels.dart';
+import '../chat_sizes.dart';
+import 'chat_face.dart';
+import 'floating_card.dart';
 import 'message_line.dart';
+import 'round_button.dart';
 
-const _downPath = 'M12 5v14M6 13l6 6 6-6';
+const _downPath = 'm6 9 6 6 6-6';
 
 // 이만큼 안이면 맨 아래를 보고 있는 것으로 친다
 const _nearEnd = 80.0;
@@ -36,6 +40,7 @@ class MessageLog extends StatefulWidget {
     required this.onReply,
     required this.onProfile,
     required this.onLoadUntil,
+    required this.top,
   });
 
   final List<ChatMessage> messages;
@@ -54,7 +59,7 @@ class MessageLog extends StatefulWidget {
   final ValueChanged<OutgoingMessage> onDiscard;
 
   /// 메시지를 길게 눌렀다.
-  final ValueChanged<ChatMessage> onHold;
+  final void Function(ChatMessage message, Rect near) onHold;
 
   /// 더 보낼 수 없는 방이면 null이다.
   final ValueChanged<ChatMessage>? onReply;
@@ -64,6 +69,9 @@ class MessageLog extends StatefulWidget {
 
   /// 그 번호의 이전 메시지까지 받는다. 다 받으면 끝난다.
   final Future<void> Function(int seq) onLoadUntil;
+
+  /// 대화 위에 뜬 공지가 가리는 높이. 맨 위의 메시지가 가리지 않게 비운다.
+  final double top;
 
   @override
   State<MessageLog> createState() => _MessageLogState();
@@ -83,8 +91,11 @@ class _MessageLogState extends State<MessageLog> {
   /// 기준 메시지. null이면 가장 최근 것이다.
   String? _pivot;
 
-  /// 위를 보고 있는 동안 남이 보낸 것이 왔다.
-  bool _hasUnseen = false;
+  /// 위를 보고 있는 동안 남이 보낸 가장 최근 것.
+  ChatMessage? _unseen;
+
+  /// 맨 아래에서 떨어져 위를 보고 있다.
+  bool _isAway = false;
 
   /// 답장에서 옮겨 간 메시지와 그 자리.
   ({String id, GlobalKey key})? _found;
@@ -128,8 +139,12 @@ class _MessageLogState extends State<MessageLog> {
       _pivot = old.outgoing.lastOrNull?.clientMessageId ?? old.messages.last.clientMessageId ?? old.messages.last.id;
     }
     final last = widget.messages.lastOrNull;
-    if (_pivot != null && last?.id != old.messages.lastOrNull?.id && last?.senderId != widget.room.myParticipantId) {
-      _hasUnseen = true;
+    if (_pivot != null &&
+        last != null &&
+        !last.isNote &&
+        last.id != old.messages.lastOrNull?.id &&
+        last.senderId != widget.room.myParticipantId) {
+      _unseen = last;
     }
   }
 
@@ -167,8 +182,13 @@ class _MessageLogState extends State<MessageLog> {
 
   void _goToEnd() {
     _pivot = null;
-    _hasUnseen = false;
+    _unseen = null;
+    _isAway = false;
     if (_scroll.hasClients) _scroll.jumpTo(_end);
+    // 목록이 화면 밖의 줄 높이를 잘못 알고 자리를 고치면 맨 아래에서 밀려난다. 다 그린 뒤에 한 번 더 맞춘다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pivot == null && !_isGoing && _scroll.offset != _end) _scroll.jumpTo(_end);
+    });
   }
 
   bool _onScroll(ScrollNotification notification) {
@@ -177,6 +197,10 @@ class _MessageLogState extends State<MessageLog> {
     if (notification is ScrollEndNotification && !_isGoing && _newer > 0 && _isAtEnd) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) setState(_goToEnd);
+      });
+    } else if (!_isGoing && _isAway == _isAtEnd) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _isAway == _isAtEnd) setState(() => _isAway = !_isAway);
       });
     }
     return false;
@@ -217,7 +241,7 @@ class _MessageLogState extends State<MessageLog> {
       room: widget.room,
       badge: widget.badges[message.senderId],
       unread: _unreadOf(message),
-      onHold: () => widget.onHold(message),
+      onHold: (near) => widget.onHold(message, near),
       onReply: widget.onReply == null ? null : () => widget.onReply!(message),
       onGo: _go,
       onProfile: widget.onProfile,
@@ -246,54 +270,94 @@ class _MessageLogState extends State<MessageLog> {
               ),
               SliverPadding(
                 key: _center,
-                padding: const EdgeInsets.only(top: AppSpace.s12),
+                padding: EdgeInsets.only(top: AppSpace.s12 + widget.top),
                 sliver: SliverList.builder(itemCount: older, itemBuilder: (_, index) => _line(older - 1 - index)),
               ),
             ],
           ),
         ),
-        if (_hasUnseen)
+        if (_unseen case final unseen?)
           Positioned(
-            left: 0,
-            right: 0,
-            bottom: AppSpace.s12,
-            child: Center(child: _NewMessageButton(onTap: () => setState(_goToEnd))),
+            left: ChatSize.cardSide,
+            right: ChatSize.cardSide,
+            bottom: ChatSize.cardSide,
+            child: _NewMessage(unseen, room: widget.room, onTap: () => setState(_goToEnd)),
+          )
+        else if (_isAway)
+          Positioned(
+            right: ChatSize.toEndSide,
+            bottom: ChatSize.toEndBottom,
+            child: _ToEndButton(onTap: () => setState(_goToEnd)),
           ),
       ],
     );
   }
 }
 
-/// 위를 보고 있을 때 새 메시지가 왔다고 알린다.
-class _NewMessageButton extends StatelessWidget {
-  const _NewMessageButton({required this.onTap});
+/// 위를 보고 있을 때 온 새 메시지. 누르면 맨 아래로 간다.
+class _NewMessage extends StatelessWidget {
+  const _NewMessage(this.message, {required this.room, required this.onTap});
+
+  final ChatMessage message;
+  final ChatRoom room;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: ChatSize.cardFont, height: 1.3);
+    return FloatingCard(
+      child: Semantics(
+        button: true,
+        hint: '새 메시지 보기',
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: ChatSize.cardHeight),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: AppSpace.s6),
+              child: Row(
+                spacing: AppSpace.s8,
+                children: [
+                  SenderFace(name: message.sender, avatar: message.avatar, size: 24),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: ChatSize.cardName),
+                    child: Text(
+                      senderName(room, message.sender),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style?.copyWith(fontWeight: AppFont.semibold, color: context.colors.fgNeutral),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      previewText(message).replaceAll('\n', ' '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
+                    ),
+                  ),
+                  const LineIcon(_downPath, size: 18),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 맨 아래로 가는 동그란 단추. 위를 보고 있으면 늘 있다.
+class _ToEndButton extends StatelessWidget {
+  const _ToEndButton({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.bgFloating,
-    elevation: 4,
-    shadowColor: context.colors.shadow,
-    borderRadius: BorderRadius.circular(AppRadius.bubble),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.bubble),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpace.s6,
-          children: [
-            Text(
-              '새 메시지 보기',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: context.colors.fgNeutral, fontWeight: AppFont.bold),
-            ),
-            const LineIcon(_downPath, size: 16),
-          ],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => IconButton(
+    tooltip: '맨 아래로',
+    onPressed: onTap,
+    style: roundButtonStyle(context, size: ChatSize.toEnd),
+    icon: const LineIcon(_downPath, size: 22),
   );
 }

@@ -8,6 +8,7 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/tab_scroll.dart';
+import '../../../../router/routes/chat_routes.dart' show chatServiceOf;
 import '../../../chat/presentation/pages/chats_page.dart';
 import '../../../chat/presentation/providers/chat_rooms_provider.dart';
 import '../../../feed/presentation/feed_labels.dart';
@@ -119,7 +120,8 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
 
   Widget _body(CommunityTab tab, bool loggedIn) => switch (tab) {
     CommunityTab.home => const CommunityHomePage(),
-    CommunityTab.chat => loggedIn ? ChatsView(path: CommunityTab.home.path) : const GuestView(GuestTab.chat),
+    CommunityTab.chat =>
+      loggedIn ? ChatsView(path: CommunityTab.home.path, serviceOf: chatServiceOf) : const GuestView(GuestTab.chat),
     _ when !loggedIn => const GuestView(GuestTab.community),
     CommunityTab.feed => CommunityGate(builder: (_) => const FeedTabPage()),
     CommunityTab.boards => CommunityGate(builder: (_) => CommunityFeed(searching: _searching)),

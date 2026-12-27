@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
-import '../../../../core/widgets/app_scroll_tabs.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
@@ -15,7 +14,11 @@ import '../../../friend/presentation/friend_labels.dart';
 import '../../../group_chat/group_chat_providers.dart';
 import '../../../group_chat/presentation/widgets/course_chat_row.dart';
 import '../../domain/entities/chat.dart';
+import '../providers/chat_rooms_provider.dart';
+import '../widgets/chat_kinds.dart';
+import '../widgets/chat_theme.dart';
 import 'chat_list_page.dart';
+import 'chat_room_page.dart' show ChatService;
 
 const _addPath = 'M12 5v14M5 12h14';
 
@@ -28,19 +31,21 @@ String leaveMessageOf(ChatRoom room) => switch (room.domain) {
 
 /// 모든 채팅. 과목, 팀, 친구 방과 장터, 동아리의 방을 함께 보인다. 커뮤니티의 채팅 탭과 내용이 같다.
 class ChatsPage extends StatelessWidget {
-  const ChatsPage({super.key});
+  const ChatsPage({super.key, required this.serviceOf});
+
+  final ChatService Function(String kind) serviceOf;
 
   @override
-  Widget build(BuildContext context) => const BackScaffold(
+  Widget build(BuildContext context) => BackScaffold(
     title: '채팅',
-    actions: [
+    actions: const [
       FriendsButton(),
       Padding(
         padding: EdgeInsets.only(right: AppSpace.s8),
         child: NewTeamChatButton(),
       ),
     ],
-    body: ChatsView(path: '/chat'),
+    body: ChatsView(path: '/chat', serviceOf: serviceOf),
   );
 }
 
@@ -74,19 +79,23 @@ class NewTeamChatButton extends StatelessWidget {
 
 /// 서비스별로 골라 보는 채팅 목록과 들어갈 수 있는 과목. [path]는 이 목록이 놓인 화면의 주소다.
 class ChatsView extends ConsumerStatefulWidget {
-  const ChatsView({super.key, required this.path});
+  const ChatsView({super.key, required this.path, required this.serviceOf});
 
   final String path;
+  final ChatService Function(String kind) serviceOf;
 
   @override
   ConsumerState<ChatsView> createState() => _ChatsViewState();
 }
 
 class _ChatsViewState extends ConsumerState<ChatsView> {
-  ChatDomain? _domain;
+  ChatKind _kind = (domain: null, unread: false);
 
   Widget _empty() {
-    final (title, message, label, path) = switch (_domain) {
+    if (_kind.unread) {
+      return const EmptyView(icon: chatIconPath, title: '메시지를 모두 읽었어요', message: '새 메시지가 오면 여기에 모여요.');
+    }
+    final (title, message, label, path) = switch (_kind.domain) {
       ChatDomain.course => ('같은 분반 학생과 이야기해 보세요', '내 과목에서 과목 채팅방에 들어갈 수 있어요.', '내 과목 보기', '/courses'),
       ChatDomain.friend => ('친구와 이야기해 보세요', '친구를 추가하면 연락처를 몰라도 대화할 수 있어요.', '친구 보기', '/friends'),
       ChatDomain.gather => ('함께하는 학생과 나눈 이야기가 여기에 모여요', '밥, 택시, 팀플을 같이할 사람을 찾아보세요.', '같이 하기 보기', '/community/gather'),
@@ -105,9 +114,12 @@ class _ChatsViewState extends ConsumerState<ChatsView> {
 
   @override
   Widget build(BuildContext context) {
-    final showsCourses = _domain == null || _domain == ChatDomain.course;
+    final (:domain, :unread) = _kind;
+    final showsCourses = !unread && (domain == null || domain == ChatDomain.course);
     // 이용에 동의하기 전에는 목록 대신 동의 화면이 나온다
-    final courses = ref.watch(consentedProvider) ? ref.watch(courseChatsProvider) : null;
+    final consented = ref.watch(consentedProvider);
+    final courses = consented ? ref.watch(courseChatsProvider) : null;
+    final rooms = consented ? ref.watch(chatRoomsProvider(null)).value : null;
     final hasFooter =
         showsCourses &&
         courses != null &&
@@ -118,23 +130,18 @@ class _ChatsViewState extends ConsumerState<ChatsView> {
       onReturn: () => ref.invalidate(courseChatsProvider),
       child: Column(
         children: [
-          AppScrollTabs<ChatDomain?>(
-            options: const [
-              (null, '모두'),
-              (ChatDomain.course, '과목'),
-              (ChatDomain.team, '팀'),
-              (ChatDomain.gather, '같이 하기'),
-              (ChatDomain.friend, '친구'),
-              (ChatDomain.market, '장터'),
-              (ChatDomain.club, '동아리'),
-            ],
-            selected: _domain,
-            onSelect: (domain) => setState(() => _domain = domain),
+          ChatTheme(
+            child: ChatKinds(
+              selected: _kind,
+              unread: rooms?.where((room) => room.unreadCount > 0).length ?? 0,
+              onSelect: (kind) => setState(() => _kind = kind),
+            ),
           ),
           Expanded(
             child: ChatListPage.all(
-              only: _domain,
-              empty: hasFooter && _domain == ChatDomain.course ? null : _empty(),
+              only: _kind,
+              serviceOf: widget.serviceOf,
+              empty: hasFooter && domain == ChatDomain.course ? null : _empty(),
               footer: hasFooter ? JoinableCourses(courses) : null,
             ),
           ),

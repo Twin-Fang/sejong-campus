@@ -339,21 +339,13 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   /// 읽었다고 알리지 못하면 다음 메시지가 오거나 다시 열 때 또 알린다.
   Future<void> read(int seq) async {
     await _repository.read(_roomId, seq);
-    if (ref.mounted) _refreshRooms();
+    if (ref.mounted) refreshChatRooms(ref);
   }
 
   /// 방을 나간다. 화면을 닫는 일은 부르는 쪽이 한다.
   Future<void> leave() async {
     await _repository.leave(_roomId);
-    if (ref.mounted) _refreshRooms();
-  }
-
-  void _refreshRooms() {
-    for (final domain in [null, ...ChatDomain.values]) {
-      final rooms = chatRoomsProvider(domain);
-      if (ref.exists(rooms)) ref.read(rooms.notifier).refresh().ignore();
-    }
-    ref.invalidate(hasUnreadChatProvider);
+    if (ref.mounted) refreshChatRooms(ref);
   }
 
   /// 공지로 고정한다. 바뀐 공지와 안내를 이어 받는다.
@@ -370,13 +362,13 @@ class ChatRoomNotifier extends Notifier<ChatRoomState> implements ChatListener {
   Future<void> setMuted({required bool muted}) async {
     await _repository.setMuted(_roomId, muted: muted);
     await reloadDetail();
-    _refreshRooms();
+    refreshChatRooms(ref);
   }
 
   Future<void> block(String participantId) async {
     await _repository.block(_roomId, participantId);
     await reload(blockedId: participantId);
-    _refreshRooms();
+    refreshChatRooms(ref);
   }
 
   /// 두 번 온 것은 하나만 두고 번호로 줄을 세운다.
