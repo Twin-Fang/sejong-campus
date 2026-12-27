@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../../core/widgets/tab_scroll.dart';
 import '../../../chat/presentation/pages/chats_page.dart';
 import '../../../chat/presentation/providers/chat_rooms_provider.dart';
 import '../../../feed/presentation/feed_labels.dart';
@@ -40,21 +41,10 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
   /// 한 번이라도 연 탭. 처음 열 때 받고, 그 뒤로는 보던 자리를 남긴다.
   late final _opened = {widget.tab};
 
-  // 탭마다 따로 두어야 상태 막대를 눌렀을 때 보고 있는 탭만 맨 위로 간다
-  final _scrolls = [for (final _ in CommunityTab.values) ScrollController()];
-
   @override
   void didUpdateWidget(CommunityHubPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.tab != widget.tab) _opened.add(widget.tab);
-  }
-
-  @override
-  void dispose() {
-    for (final scroll in _scrolls) {
-      scroll.dispose();
-    }
-    super.dispose();
   }
 
   void _refetch() {
@@ -86,7 +76,7 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
       onReturn: _onReturn,
       onLeave: _onLeave,
       child: PrimaryScrollController(
-        controller: _scrolls[tab.index],
+        controller: tabScroll(tab.path),
         child: Scaffold(
           appBar: AppBar(
             titleSpacing: AppSpace.s20,
@@ -111,12 +101,13 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
               const MenuButton(),
             ],
           ),
+          // 탭마다 따로 두어야 상태 막대나 켜진 탭을 눌렀을 때 보고 있는 탭만 맨 위로 간다
           body: IndexedStack(
             index: tab.index,
             children: [
               for (final tab in CommunityTab.values)
                 PrimaryScrollController(
-                  controller: _scrolls[tab.index],
+                  controller: tabScroll(tab.path),
                   child: _opened.contains(tab) ? _body(tab, loggedIn) : const SizedBox(),
                 ),
             ],
