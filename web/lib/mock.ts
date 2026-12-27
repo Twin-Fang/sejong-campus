@@ -81,11 +81,11 @@ export function getMe(): Promise<Me | null> {
   const me = readMe();
   return wait(me ? { ...me, remainingToday: remaining, credit: remaining } : null);
 }
-export function saveProfile(patch: Partial<Profile>): Promise<Me> {
+export function saveProfile({ careerGoal, ...patch }: Partial<Profile & { careerGoal: string | null }>): Promise<Me> {
   const me = readMe();
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
   if (!validProfile(patch)) return fail(400, "INVALID_PROFILE", "적은 값을 다시 확인해 주세요.");
-  const next = { ...me, ...patch };
+  const next = { ...me, ...patch, careerGoal: careerGoal === undefined ? me.careerGoal : careerGoal ?? "" };
   store(next);
   return wait({ ...next, remainingToday: remaining, credit: remaining });
 }

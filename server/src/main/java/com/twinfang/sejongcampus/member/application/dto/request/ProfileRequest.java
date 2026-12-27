@@ -8,6 +8,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
@@ -25,6 +26,7 @@ public class ProfileRequest {
   private Optional<@DecimalMin("0") @DecimalMax("4.5") @Digits(integer = 1, fraction = 2, message = "소수점 둘째 자리까지 적어 주세요.") BigDecimal> gpa;
   private Optional<@Valid Language> language;
   private Optional<@Valid SecondMajor> secondMajor;
+  private Optional<@Size(max = 100, message = "하고 싶은 일은 100자까지 적을 수 있어요.") String> careerGoal;
 
   // 시험과 만점은 web/lib/profileFields.ts, 앱의 profile.dart와 같아야 한다. 빈 값은 Language가 따로 알린다
   @AssertTrue(message = "시험과 점수를 확인해 주세요.")

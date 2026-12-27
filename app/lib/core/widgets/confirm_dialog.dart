@@ -6,12 +6,13 @@ import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import 'app_button.dart';
 
-/// 되돌리기 어려운 일을 하기 전에 묻는다. [confirmLabel]을 누르면 true, "닫기"나 창 밖을 누르면 false다.
+/// 되돌리기 어려운 일을 하기 전에 묻는다. [confirmLabel]을 누르면 true, [closeLabel]이나 창 밖을 누르면 false다.
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   required String confirmLabel,
   String? message,
+  String closeLabel = '닫기',
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -44,7 +45,7 @@ Future<bool> showConfirmDialog(
                   spacing: AppSpace.s8,
                   children: [
                     for (final button in [
-                      AppButton(label: '닫기', neutral: true, onPressed: () => Navigator.pop(context, false)),
+                      AppButton(label: closeLabel, neutral: true, onPressed: () => Navigator.pop(context, false)),
                       AppButton(label: confirmLabel, onPressed: () => Navigator.pop(context, true)),
                     ])
                       large ? button : Expanded(child: button),

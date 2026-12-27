@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import m from "@/components/market/market.module.css";
 import ui from "@/components/ui.module.css";
 import { applyClubManager, getClubs, type ClubGrade, type ClubSummary } from "@/lib/api";
@@ -31,6 +32,7 @@ function Apply() {
   }
   return (
     <form className={`${c.form} ${m.form}`} onSubmit={send}>
+      <LeaveGuard now={[clubId, grade, evidence]} from={[asked ?? "", "", ""]} />
       <BackLink className={`${c.back} hit`} />
       <h1>운영진으로 신청하기</h1>
       <p className={m.tip}>확인이 끝나면 동아리 소개를 고치고 모집 글과 소식을 올릴 수 있어요.</p>

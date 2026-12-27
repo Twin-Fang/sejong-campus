@@ -169,5 +169,8 @@ public class Member extends BaseEntity {
     if (profile.getSecondMajor() != null) {
       secondMajor = profile.getSecondMajor().orElse(null);
     }
+    if (profile.getCareerGoal() != null) {
+      careerGoal = profile.getCareerGoal().orElse("").strip();
+    }
   }
 }

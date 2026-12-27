@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/Chip";
+import { LeaveGuard, leaveWith } from "@/components/LeaveGuard";
 import { ApiError, type CourseReviewInput, type ExamStyle, type Workload } from "@/lib/api";
 import { EXAMS, WORKLOADS } from "@/lib/courseReview";
 import { useKept } from "@/lib/kept";
@@ -40,6 +41,8 @@ export function ReviewForm({ courseNumber, first, submitLabel, onSubmit, onCance
   }
   return (
     <form className={s.form} noValidate onSubmit={(e) => void submit(e)}>
+      {/* 교수가 한 명이면 저절로 골라져 고칠 때만 견준다 */}
+      <LeaveGuard now={[rating, workload, exam, content, first && instructor]} from={[first?.rating ?? 0, first?.workload ?? null, first?.exam ?? null, first?.content ?? "", first?.instructor]} />
       <div {...field(instructor.trim())}>
         <InstructorField courseNumber={courseNumber} value={instructor} onChange={setInstructor} />
         {why(instructor.trim(), "교수님을 알려 주세요.")}
@@ -58,7 +61,7 @@ export function ReviewForm({ courseNumber, first, submitLabel, onSubmit, onCance
         {why(content.trim(), "어떤 수업이었는지 적어 주세요.")}
       </div>
       <Button variant="main" type="submit" disabled={busy}>{submitLabel}</Button>
-      <Button variant="link" onClick={onCancel}>닫기</Button>
+      <Button variant="link" onClick={() => leaveWith(onCancel)}>닫기</Button>
     </form>
   );
 }

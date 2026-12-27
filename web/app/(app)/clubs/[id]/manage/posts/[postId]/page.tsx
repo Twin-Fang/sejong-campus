@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, use, useCallback, useState } from "react";
 import { FormSkeleton } from "@/components/community/PostSkeleton";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import m from "@/components/market/market.module.css";
 import { Missing } from "@/components/state/AppStates";
 import { StateScreen } from "@/components/state/StateScreen";
@@ -38,7 +39,8 @@ function PostForm({ club, type, old, locked = false, leader }: { club: Club; typ
     router.replace(`/clubs/${club.id}/manage/${recruit ? "recruits" : "posts"}`);
   }
   return (
-    <ClubForm title={`${recruit ? "모집 글" : "소식"} ${old ? "고치기" : "쓰기"}`} submit={old ? "고친 글 저장하기" : recruit ? "모집 글 올리기" : "소식 올리기"} dirty={JSON.stringify(input) !== JSON.stringify(first)} ready={ready} onSubmit={save}>
+    <ClubForm title={`${recruit ? "모집 글" : "소식"} ${old ? "고치기" : "쓰기"}`} submit={old ? "고친 글 저장하기" : recruit ? "모집 글 올리기" : "소식 올리기"} ready={ready} onSubmit={save}>
+      <LeaveGuard now={[input]} from={[first]} />
       <p className={m.tip}>{club.name} 이름으로 올라가고 누구나 볼 수 있어요.</p>
       <TextField label="제목" maxLength={60} value={title} onChange={(e) => set({ title: e.target.value })} />
       {fixed ? <p className={m.tip}>모집 기간: {recruitPeriod(old as RecruitPeriod)}<br />모집 기간은 회장과 부회장이 바꿀 수 있어요.</p> : <div className={s.dates} style={{ marginTop: 20 }}>

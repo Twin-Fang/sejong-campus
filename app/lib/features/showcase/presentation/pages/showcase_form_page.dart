@@ -7,6 +7,7 @@ import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/solid_scenes.dart';
@@ -81,6 +82,20 @@ class _FormState extends ConsumerState<_Form> {
     super.dispose();
   }
 
+  bool _isChanged() {
+    final initial = widget.initial;
+    return _name.text != (initial?.name ?? '') ||
+        _summary.text != (initial?.summary ?? '') ||
+        _description.text != (initial?.description ?? '') ||
+        _maker.text != (initial?.maker ?? '') ||
+        _webUrl.text != (initial?.webUrl ?? '') ||
+        _appUrl.text != (initial?.appUrl ?? '') ||
+        _category != initial?.category ||
+        _color != (initial?.color ?? posterColors.first) ||
+        _picked != null ||
+        _imageUrl != initial?.imageUrl;
+  }
+
   Future<void> _pickImage() async {
     final picked = await pickImage(context);
     if (picked == null || !mounted) return;
@@ -136,94 +151,102 @@ class _FormState extends ConsumerState<_Form> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final label = textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold);
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpace.s20),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              if (widget.initial != null) ...[
-                Text('고치면 다시 승인을 기다려요. 승인할 때까지 목록에서 빠져요.', style: textTheme.bodyMedium),
-                const SizedBox(height: AppSpace.s20),
-              ],
-              AppTextField(label: '서비스 이름', controller: _name, maxLength: 30, textInputAction: TextInputAction.next),
-              const SizedBox(height: AppSpace.s20),
-              AppTextField(label: '한 줄 소개', controller: _summary, maxLength: 60, textInputAction: TextInputAction.next),
-              const SizedBox(height: AppSpace.s20),
-              Text('분야', style: label),
-              const SizedBox(height: AppSpace.s8),
-              Wrap(
-                spacing: AppSpace.s8,
-                runSpacing: AppSpace.s8,
-                children: [
-                  for (final category in ShowcaseCategory.values)
-                    AppChip(
-                      label: category.label,
-                      selected: _category == category,
-                      onTap: () => setState(() => _category = category),
-                    ),
+    return LeaveGuard(
+      isChanged: _isChanged,
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpace.s20),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                if (widget.initial != null) ...[
+                  Text('고치면 다시 승인을 기다려요. 승인할 때까지 목록에서 빠져요.', style: textTheme.bodyMedium),
+                  const SizedBox(height: AppSpace.s20),
                 ],
-              ),
-              const SizedBox(height: AppSpace.s20),
-              AppTextField(
-                label: '자세한 소개',
-                controller: _description,
-                maxLength: 2000,
-                minLines: 5,
-                maxLines: 10,
-                keyboardType: TextInputType.multiline,
-              ),
-              const SizedBox(height: AppSpace.s20),
-              AppTextField(
-                label: '만든 사람이나 팀 이름',
-                controller: _maker,
-                maxLength: 30,
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: AppSpace.s20),
-              AppTextField(
-                label: '웹 주소',
-                hint: 'https://',
-                controller: _webUrl,
-                maxLength: 500,
-                keyboardType: TextInputType.url,
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: AppSpace.s20),
-              AppTextField(
-                label: '앱 주소',
-                hint: 'https://',
-                controller: _appUrl,
-                maxLength: 500,
-                keyboardType: TextInputType.url,
-              ),
-              const SizedBox(height: AppSpace.s8),
-              Text('웹이나 앱 주소를 하나 이상 적어 주세요.', style: textTheme.bodyMedium),
-              const SizedBox(height: AppSpace.s20),
-              Text('포스터 색', style: label),
-              const SizedBox(height: AppSpace.s8),
-              ColorSwatches(selected: _color, onChanged: (color) => setState(() => _color = color)),
-              const SizedBox(height: AppSpace.s20),
-              Text('이미지', style: label),
-              const SizedBox(height: AppSpace.s8),
-              ImageField(
-                bytes: _picked?.bytes,
-                url: _imageUrl,
-                onPick: _sending ? null : _pickImage,
-                onRemove: _sending ? null : _removeImage,
-              ),
-            ],
+                AppTextField(label: '서비스 이름', controller: _name, maxLength: 30, textInputAction: TextInputAction.next),
+                const SizedBox(height: AppSpace.s20),
+                AppTextField(
+                  label: '한 줄 소개',
+                  controller: _summary,
+                  maxLength: 60,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: AppSpace.s20),
+                Text('분야', style: label),
+                const SizedBox(height: AppSpace.s8),
+                Wrap(
+                  spacing: AppSpace.s8,
+                  runSpacing: AppSpace.s8,
+                  children: [
+                    for (final category in ShowcaseCategory.values)
+                      AppChip(
+                        label: category.label,
+                        selected: _category == category,
+                        onTap: () => setState(() => _category = category),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s20),
+                AppTextField(
+                  label: '자세한 소개',
+                  controller: _description,
+                  maxLength: 2000,
+                  minLines: 5,
+                  maxLines: 10,
+                  keyboardType: TextInputType.multiline,
+                ),
+                const SizedBox(height: AppSpace.s20),
+                AppTextField(
+                  label: '만든 사람이나 팀 이름',
+                  controller: _maker,
+                  maxLength: 30,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: AppSpace.s20),
+                AppTextField(
+                  label: '웹 주소',
+                  hint: 'https://',
+                  controller: _webUrl,
+                  maxLength: 500,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: AppSpace.s20),
+                AppTextField(
+                  label: '앱 주소',
+                  hint: 'https://',
+                  controller: _appUrl,
+                  maxLength: 500,
+                  keyboardType: TextInputType.url,
+                ),
+                const SizedBox(height: AppSpace.s8),
+                Text('웹이나 앱 주소를 하나 이상 적어 주세요.', style: textTheme.bodyMedium),
+                const SizedBox(height: AppSpace.s20),
+                Text('포스터 색', style: label),
+                const SizedBox(height: AppSpace.s8),
+                ColorSwatches(selected: _color, onChanged: (color) => setState(() => _color = color)),
+                const SizedBox(height: AppSpace.s20),
+                Text('이미지', style: label),
+                const SizedBox(height: AppSpace.s8),
+                ImageField(
+                  bytes: _picked?.bytes,
+                  url: _imageUrl,
+                  onPick: _sending ? null : _pickImage,
+                  onRemove: _sending ? null : _removeImage,
+                ),
+              ],
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-          child: AppButton(
-            label: _sending ? '신청하고 있어요' : (widget.initial == null ? '신청하기' : '고쳐서 다시 신청하기'),
-            onPressed: _sending ? null : _submit,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+            child: AppButton(
+              label: _sending ? '신청하고 있어요' : (widget.initial == null ? '신청하기' : '고쳐서 다시 신청하기'),
+              onPressed: _sending ? null : _submit,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

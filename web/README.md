@@ -49,6 +49,7 @@ Next.js 16.5.3(App Router), React 19.3.1, TypeScript 5, Three.js 0.187, `@seed-d
 | 로그인이 풀림(401) | 화면에서 다루지 않는다. `lib/api.ts`가 알리고 `MeGate`가 로그인으로 보냈다가 보던 곳으로 돌아온다. 로그인 없이 열리는 화면은 그대로 둔다 |
 
 - 두 컴포넌트는 `components/state/AppStates.tsx`에 있다. `onRetry`를 주지 않으면 화면을 새로 연다. 여백과 글자 크기는 `className`으로 바꾸고, 버튼을 가득 채우려면 `wide`를 준다.
+- 길게 적는 화면에는 `<LeaveGuard now={[지금 값]} from={[처음 값]} />`(`components/LeaveGuard.tsx`)를 둔다. 적은 것이 있을 때만 나가기 전에 묻는다. 링크가 아닌 버튼으로 떠나는 곳은 `leaveWith(() => ...)`로 감싼다.
 - 글을 적는 칸은 `useState` 대신 `lib/kept.ts`의 `useKept("이름", 처음 값)`을 쓴다. 쓰는 중에 로그인이 풀려도 다시 로그인하면 적던 값이 돌아온다.
 
 ## 고정 응답

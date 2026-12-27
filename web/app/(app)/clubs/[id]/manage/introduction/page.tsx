@@ -5,6 +5,7 @@ import { use, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import c from "@/components/community/community.module.css";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import m from "@/components/market/market.module.css";
 import { TextField } from "@/components/TextField";
 import { putClubIntroduction, type Club } from "@/lib/api";
@@ -32,6 +33,8 @@ function IntroductionForm({ club }: { club: Club }) {
   }
   return (
     <form className={`${c.form} ${m.form}`} onSubmit={send}>
+      <LeaveGuard now={[summary, description, meeting, fee, channelUrl, logo]}
+        from={[club.summary ?? "", club.description ?? "", club.meeting ?? "", club.fee ?? "", club.channelUrl ?? "", club.logo]} />
       <BackLink className={`${c.back} hit`} />
       <h1>{club.name} 소개 고치기</h1>
       <h2>로고</h2>

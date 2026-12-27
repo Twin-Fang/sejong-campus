@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/leave_guard.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../domain/entities/inquiry.dart';
@@ -114,61 +115,64 @@ class _InquiryFormPageState extends ConsumerState<InquiryFormPage> with KeepsDra
     final waiting = _uploading || _sending || (environment?.isLoading ?? false);
     return BackScaffold(
       title: '문의하기',
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpace.s20),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              children: [
-                Text('종류', style: label),
-                const SizedBox(height: AppSpace.s8),
-                Wrap(
-                  spacing: AppSpace.s8,
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    for (final type in InquiryType.values)
-                      AppChip(label: type.label, selected: type == _type, onTap: () => setState(() => _type = type)),
+      body: LeaveGuard(
+        isChanged: () => _content.text.isNotEmpty || _photos.isNotEmpty,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpace.s20),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  Text('종류', style: label),
+                  const SizedBox(height: AppSpace.s8),
+                  Wrap(
+                    spacing: AppSpace.s8,
+                    runSpacing: AppSpace.s8,
+                    children: [
+                      for (final type in InquiryType.values)
+                        AppChip(label: type.label, selected: type == _type, onTap: () => setState(() => _type = type)),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.s20),
+                  AppTextField(
+                    label: '내용',
+                    hint: bug ? '무엇을 하다가 어떻게 됐는지 적어 주세요.' : '궁금한 점이나 바라는 점을 적어 주세요.',
+                    controller: _content,
+                    maxLength: _maxLength,
+                    minLines: 5,
+                    maxLines: 10,
+                    keyboardType: TextInputType.multiline,
+                  ),
+                  const SizedBox(height: AppSpace.s20),
+                  Text('사진', style: label),
+                  const SizedBox(height: AppSpace.s8),
+                  InquiryPhotoField(
+                    photos: _photos,
+                    uploading: _uploading,
+                    onPicked: _upload,
+                    onRemove: (removed) =>
+                        setState(() => _photos = [..._photos.where((photo) => photo.id != removed.id)]),
+                  ),
+                  if (environment?.value case final environment?) ...[
+                    const SizedBox(height: AppSpace.s24),
+                    EnvironmentFacts(environment),
                   ],
-                ),
-                const SizedBox(height: AppSpace.s20),
-                AppTextField(
-                  label: '내용',
-                  hint: bug ? '무엇을 하다가 어떻게 됐는지 적어 주세요.' : '궁금한 점이나 바라는 점을 적어 주세요.',
-                  controller: _content,
-                  maxLength: _maxLength,
-                  minLines: 5,
-                  maxLines: 10,
-                  keyboardType: TextInputType.multiline,
-                ),
-                const SizedBox(height: AppSpace.s20),
-                Text('사진', style: label),
-                const SizedBox(height: AppSpace.s8),
-                InquiryPhotoField(
-                  photos: _photos,
-                  uploading: _uploading,
-                  onPicked: _upload,
-                  onRemove: (removed) =>
-                      setState(() => _photos = [..._photos.where((photo) => photo.id != removed.id)]),
-                ),
-                if (environment?.value case final environment?) ...[
-                  const SizedBox(height: AppSpace.s24),
-                  EnvironmentFacts(environment),
                 ],
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
-            child: ValueListenableBuilder(
-              valueListenable: _content,
-              builder: (_, content, _) => AppButton(
-                label: _sending ? '보내고 있어요' : '${_type.label} 보내기',
-                onPressed: waiting || content.text.trim().isEmpty ? null : () => _send(environment?.value),
               ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s20),
+              child: ValueListenableBuilder(
+                valueListenable: _content,
+                builder: (_, content, _) => AppButton(
+                  label: _sending ? '보내고 있어요' : '${_type.label} 보내기',
+                  onPressed: waiting || content.text.trim().isEmpty ? null : () => _send(environment?.value),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useGoBack } from "@/components/BackLink";
 import { Chip } from "@/components/Chip";
 import { Icon } from "@/components/Icon";
+import { LeaveGuard } from "@/components/LeaveGuard";
 import { SectionFailed } from "@/components/state/AppStates";
 import { createPost, getBoards, putPost, type AuthorDisplay, type Board, type Post } from "@/lib/api";
 import { attempt, canWrite, DISPLAYS, myLabel, SPACES, topicOf } from "@/lib/community";
@@ -53,6 +54,8 @@ export function PostForm({ post, boardId, space }: { post?: Post; boardId?: stri
   const where = !chosen ? "어디에 올릴까요?" : group === NO_SPACE ? topicOf(chosen) : `${GROUPS.find((g) => g.value === group)?.label} · ${topicOf(chosen)}`;
   return (
     <form className={`${s.form} ${f.form}`} onSubmit={send}>
+      {/* 새 글에서 게시판만 고른 것은 적은 것으로 보지 않는다 */}
+      <LeaveGuard now={[title, content, files, post && board]} from={[post?.title ?? "", post?.content ?? "", post?.files ?? [], post?.boardId]} />
       <header className={f.head}>
         <button type="button" className={s.iconButton} aria-label="닫기" onClick={goBack}><Icon name="no" /></button>
         <h1>{post ? "글 고치기" : "글쓰기"}</h1>
