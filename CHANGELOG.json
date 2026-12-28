@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-28T16:53:33Z",
-    "currentVersion": "0.79.2",
+    "lastUpdated": "2026-12-28T17:29:56Z",
+    "currentVersion": "0.80.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,32 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 93
+    "totalReleases": 94
   },
   "releases": [
+    {
+      "version": "0.80.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-28",
+      "pr_number": 1207,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 프로필에 내 사진을 올리거나 캐릭터를 고를 수 있어요\n  * 운영진이 지금 접속 중인 학생과 오늘 접속한 학생을 볼 수 있어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "프로필에 내 사진을 올리거나 캐릭터를 고를 수 있어요",
+            "운영진이 지금 접속 중인 학생과 오늘 접속한 학생을 볼 수 있어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.79.2",
       "project_type": "react",
