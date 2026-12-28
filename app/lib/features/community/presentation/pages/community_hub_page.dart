@@ -30,9 +30,13 @@ const _searchPath = 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20
 
 /// 본체의 갈래인 커뮤니티. 하단 메뉴가 고른 [tab]의 화면을 보인다. 메뉴는 본체의 틀이 그린다.
 class CommunityHubPage extends ConsumerStatefulWidget {
-  const CommunityHubPage({super.key, required this.tab});
+  const CommunityHubPage({super.key, required this.tab, this.space, this.boardId});
 
   final CommunityTab tab;
+
+  /// 게시판 탭에서 처음 고를 공간과 게시판.
+  final String? space;
+  final String? boardId;
 
   @override
   ConsumerState<CommunityHubPage> createState() => _CommunityHubPageState();
@@ -140,7 +144,9 @@ class _CommunityHubPageState extends ConsumerState<CommunityHubPage> {
       loggedIn ? ChatsView(path: CommunityTab.home.path, serviceOf: chatServiceOf) : const GuestView(GuestTab.chat),
     _ when !loggedIn => const GuestView(GuestTab.community),
     CommunityTab.feed => CommunityGate(builder: (_) => const FeedTabPage()),
-    CommunityTab.boards => CommunityGate(builder: (_) => CommunityFeed(searching: _searching)),
+    CommunityTab.boards => CommunityGate(
+      builder: (_) => CommunityFeed(searching: _searching, space: widget.space, boardId: widget.boardId),
+    ),
   };
 }
 

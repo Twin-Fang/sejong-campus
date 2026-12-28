@@ -55,6 +55,8 @@ Post postFromJson(Map<String, dynamic> json) => Post(
   mine: json['mine'] as bool,
   liked: json['liked'] as bool,
   likeCount: json['likeCount'] as int,
+  scrapped: json['scrapped'] as bool? ?? false,
+  scrapCount: json['scrapCount'] as int? ?? 0,
   files: listFromJson(json['files'] as List, attachmentFromJson),
   createdAt: _time(json),
 );

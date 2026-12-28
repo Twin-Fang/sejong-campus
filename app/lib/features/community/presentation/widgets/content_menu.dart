@@ -48,6 +48,7 @@ class ContentMenu extends ConsumerWidget {
     required this.onGone,
     this.onDelete,
     this.deleteMessage,
+    this.iconSize = 20,
   });
 
   final CommunityTarget target;
@@ -63,6 +64,8 @@ class ContentMenu extends ConsumerWidget {
 
   /// 지우면 어떻게 되는지. 없으면 글과 댓글의 말이다.
   final String? deleteMessage;
+
+  final double iconSize;
 
   bool get _isPost => target.kind == TargetKind.post;
 
@@ -123,7 +126,7 @@ class ContentMenu extends ConsumerWidget {
     return IconButton(
       tooltip: _isPost ? '글 더 보기' : '댓글 더 보기',
       onPressed: () => _open(context, ref),
-      icon: LineIcon(morePath, size: 20, color: context.colors.fgSubtle),
+      icon: LineIcon(morePath, size: iconSize, color: context.colors.fgSubtle),
     );
   }
 }
