@@ -51,7 +51,7 @@ public class ClubMemberRepository {
   }
 
   /** 명단의 한 줄. grade는 부원이면 null이다 */
-  public record PersonRow(UUID id, UUID memberId, String studentId, String name, String major, Avatar avatar, ClubGrade grade,
+  public record PersonRow(UUID id, UUID memberId, String studentId, String name, String major, Avatar avatar, String photoUrl, ClubGrade grade,
       Instant joinedAt) {
   }
 
@@ -72,7 +72,7 @@ public class ClubMemberRepository {
   }
 
   /** 부원이나 운영진 한 사람이 읽었거나 답했는지 */
-  public record PersonState(UUID memberId, String studentId, String major, String name, Avatar avatar, boolean done) {
+  public record PersonState(UUID memberId, String studentId, String major, String name, Avatar avatar, String photoUrl, boolean done) {
   }
 
   public String getClubName(UUID clubId) {
@@ -126,7 +126,7 @@ public class ClubMemberRepository {
 
   public List<PersonRow> findPeople(UUID clubId) {
     return jdbcClient.sql("""
-            SELECT m.id, m.member_id, b.student_id, b.name, b.major, b.avatar, NULL AS grade, m.created_at AS joined_at
+            SELECT m.id, m.member_id, b.student_id, b.name, b.major, b.avatar, b.photo_url, NULL AS grade, m.created_at AS joined_at
             FROM club_member m JOIN member b ON b.id = m.member_id WHERE m.club_id = :clubId ORDER BY b.student_id""")
         .param("clubId", clubId)
         .query(PersonRow.class).list();
@@ -134,7 +134,7 @@ public class ClubMemberRepository {
 
   public List<PersonRow> findManagerPeople(UUID clubId) {
     return jdbcClient.sql("""
-            SELECT m.id, m.member_id, b.student_id, b.name, b.major, b.avatar, m.grade, m.created_at AS joined_at
+            SELECT m.id, m.member_id, b.student_id, b.name, b.major, b.avatar, b.photo_url, m.grade, m.created_at AS joined_at
             FROM club_manager m JOIN member b ON b.id = m.member_id WHERE m.club_id = :clubId ORDER BY m.created_at""")
         .param("clubId", clubId)
         .query(PersonRow.class).list();

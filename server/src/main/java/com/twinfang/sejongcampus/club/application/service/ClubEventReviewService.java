@@ -222,12 +222,12 @@ public class ClubEventReviewService {
       Map<UUID, UUID> receipts) {
     ClubEventPaymentResponse paid = payment == null ? null : ClubEventPaymentResponse.of(payment, receipts.get(payment.getId()));
     if (member == null) {
-      return new Applicant(payment.getId(), ClubApplicantState.WITHDRAWN, payment.getName(), null, null, null, null, null, null, List.of(), paid);
+      return new Applicant(payment.getId(), ClubApplicantState.WITHDRAWN, payment.getName(), null, null, null, null, null, null, null, List.of(), paid);
     }
     String clubName = clubNames.get(member.getId());
     ClubApplicantState state = application == null ? ClubApplicantState.CANCELED : clubName == null ? ClubApplicantState.LEFT : ClubApplicantState.ACTIVE;
     return new Applicant(application == null ? payment.getId() : application.getId(), state, member.getName(), member.getStudentId(), member.getMajor(),
-        member.getGrade(), member.getAvatar(), clubName, application == null ? null : application.getSubmittedAt(),
+        member.getGrade(), member.getAvatar(), member.getPhotoUrl(), clubName, application == null ? null : application.getSubmittedAt(),
         application == null ? List.of() : application.getAnswers(), paid);
   }
 

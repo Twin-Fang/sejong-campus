@@ -63,7 +63,7 @@ export default function PickPage({ params }: { params: Promise<{ id: string }> }
                   {people.map((it) => (
                     <li key={it.id}>
                       <label>
-                        <Face code={it.avatar} size={48} />
+                        <Face code={it.avatar} photo={it.photoUrl} size={48} />
                         <span><strong>{shortName(it.name)}</strong><small>{it.name.split(" ").slice(1, -1).join(" ")} · {didAgo(it.appliedAt, "지원했어요")}</small><span>{it.message}</span></span>
                         <input type="checkbox" checked={picked.includes(it.id)} disabled={busy || !picked.includes(it.id) && (left <= 0 || left > 1 && count >= left)} onChange={() => toggle(it, left, people)} />
                       </label>
@@ -78,7 +78,7 @@ export default function PickPage({ params }: { params: Promise<{ id: string }> }
         <aside className={s.aside}>
           <section>
             <h2>우리 팀</h2>
-            <Team detail={{ ...detail, members: [...members, ...chosen.map((it) => ({ id: it.id, name: it.name, avatar: it.avatar, role: item.roles.find((role) => role.id === it.roleId)?.name ?? null, me: false }))] }} empty={false} />
+            <Team detail={{ ...detail, members: [...members, ...chosen.map((it) => ({ id: it.id, name: it.name, avatar: it.avatar, photoUrl: it.photoUrl, role: item.roles.find((role) => role.id === it.roleId)?.name ?? null, me: false }))] }} empty={false} />
           </section>
           <div className={t.dock}><p>고르면 단체 채팅방에 들어와요.</p><div><Button variant="main" disabled={busy || !chosen.length} onClick={() => void send()}>{chosen.length ? `${names}과 함께하기` : "함께할 학생을 골라 주세요"}</Button></div></div>
         </aside>

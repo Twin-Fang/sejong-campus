@@ -114,6 +114,8 @@ class AdminRepository {
     ),
   );
 
+  Future<void> deleteMemberPhoto(String id) => _guard(() => _dio.delete<void>('$adminRoot/members/$id/photo'));
+
   Future<void> liftSuspension(int id) => _guard(() => _dio.post<void>('$adminRoot/members/suspensions/$id/lift'));
 
   Future<Paged<AdminInquiry>> getInquiries(InquiryState state, int page) => _guard(

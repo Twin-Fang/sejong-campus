@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -32,8 +33,8 @@ public class ChatRoomRepository {
   private static final String SELECT_ROOM = """
       SELECT r.id, r.kind, r.target_id, r.title, r.closed_at IS NOT NULL AS closed, me.id AS my_participant_id, me.muted, me.last_read_seq,
         (SELECT count(*) FROM chat_participant c WHERE c.room_id = r.id AND c.left_at IS NULL) AS member_count,
-        CASE WHEN r.direct_key = '' THEN (SELECT string_agg(shown.avatar, ',') FROM (
-          SELECT gm.avatar FROM chat_participant g JOIN member gm ON gm.id = g.member_id
+        CASE WHEN r.direct_key = '' THEN (SELECT string_agg(shown.avatar || ' ' || coalesce(shown.photo_url, ''), ',') FROM (
+          SELECT gm.avatar, gm.photo_url FROM chat_participant g JOIN member gm ON gm.id = g.member_id
           WHERE g.room_id = r.id AND g.left_at IS NULL AND g.id <> me.id AND g.author_display <> 'ANONYMOUS'
           ORDER BY g.created_at, g.id LIMIT 2) shown) END AS group_avatars,
         p.author_display, m.student_id, m.major, m.name AS member_name,
@@ -282,7 +283,7 @@ public class ChatRoomRepository {
         .param("roomId", roomId)
         .param("memberId", memberId)
         .param("open", open)
-        .query((rs, row) -> new ChatParticipantResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs),
+        .query((rs, row) -> new ChatParticipantResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs), ChatSql.photoUrl(rs),
             rs.getBoolean("blocked"), badges.get(rs.getObject("member_id", UUID.class)), rs.getLong("last_read_seq")))
         .list();
   }
@@ -321,13 +322,22 @@ public class ChatRoomRepository {
   private ChatRoomResponse toRoom(ResultSet rs) throws SQLException {
     ChatRoomKind kind = ChatRoomKind.valueOf(rs.getString("kind"));
     return new ChatRoomResponse(rs.getObject("id", UUID.class), kind, rs.getObject("target_id", UUID.class), rs.getString("title"),
-        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), rs.getObject("peer_member_id", UUID.class), groupAvatars(rs), null, rs.getInt("member_count"),
+        kind.isDirect() ? ChatSql.label(rs) : null, ChatSql.avatar(rs), ChatSql.photoUrl(rs), rs.getObject("peer_member_id", UUID.class), groupAvatars(rs), groupPhotoUrls(rs), null, rs.getInt("member_count"),
         rs.getObject("my_participant_id", UUID.class),
         rs.getBoolean("muted"), rs.getLong("last_read_seq"), 0, null, rs.getBoolean("closed"));
   }
 
   private List<Avatar> groupAvatars(ResultSet rs) throws SQLException {
-    String avatars = rs.getString("group_avatars");
-    return avatars == null ? List.of() : Arrays.stream(avatars.split(",")).map(Avatar::valueOf).toList();
+    return groupFaces(rs).map(face -> Avatar.valueOf(face[0])).toList();
+  }
+
+  private List<String> groupPhotoUrls(ResultSet rs) throws SQLException {
+    return groupFaces(rs).map(face -> face[1].isEmpty() ? null : face[1]).toList();
+  }
+
+  // 한 사람이 "캐릭터 사진주소"다. 사진이 없으면 주소가 비어 있다
+  private Stream<String[]> groupFaces(ResultSet rs) throws SQLException {
+    String faces = rs.getString("group_avatars");
+    return faces == null ? Stream.empty() : Arrays.stream(faces.split(",")).map(face -> face.split(" ", -1));
   }
 }

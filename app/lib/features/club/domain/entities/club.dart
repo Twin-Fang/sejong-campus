@@ -278,7 +278,7 @@ class ClubPerson {
 
   /// "24학번 컴퓨터공학과 가나다" 꼴이다.
   final String name;
-  final Avatar avatar;
+  final ProfileFace avatar;
 
   /// 운영진의 권한. 부원이면 null이다.
   final ClubGrade? grade;

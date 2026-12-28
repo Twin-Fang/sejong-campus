@@ -56,7 +56,7 @@ function Aside() {
   const me = useMe(), { value: friends } = useLoad(getFriends), { value: latest } = useLoad(loadLatest);
   return (
     <aside className={`${s.aside} ${h.home}`}>
-      <Link href={`/members/${me.id}`} className={s.me}><span className={s.face}><Avatar code={me.avatar} size={30} /></span><span><b>{me.name}</b>{friends ? <small>친구 {friends.length}명</small> : null}</span></Link>
+      <Link href={`/members/${me.id}`} className={s.me}><span className={s.face}><Avatar code={me.avatar} photo={me.photoUrl} size={30} /></span><span><b>{me.name}</b>{friends ? <small>친구 {friends.length}명</small> : null}</span></Link>
       <MyOfficials />
       <Clubs always={false} />
       {latest?.length ? <section className={h.side}><Head title="새 글" more="게시판" href="/community/boards" /><PostRows posts={latest.slice(0, 3)} /></section> : null}

@@ -83,7 +83,7 @@ function Profile({ profile, photos }: { profile: FeedProfile; photos: boolean })
   const tabs: { value: Tab; label: string; glyph: "grid" | "bookmark" | "card" }[] = [{ value: "photos", label: "사진", glyph: "grid" }, ...(mine ? [{ value: "saved" as const, label: "저장", glyph: "bookmark" as const }] : []), { value: "about", label: "소개", glyph: "card" }];
   const tab = tabs.find((it) => it.value === asked)?.value ?? "photos";
   const load = useCallback((cursor?: string | null) => getMemberFeedPosts(id, cursor), [id]);
-  const face = <span className={feed.face}><Avatar code={member.avatar} size={102} /></span>;
+  const face = <span className={feed.face}><Avatar code={member.avatar} photo={member.photoUrl} size={102} /></span>;
   return (
     <div className={`${n.page} ${feed.tone} ${photos ? s.wide : ""}`}>
       <div className={s.top}><BackLink className={`${n.back} hit`} /></div>

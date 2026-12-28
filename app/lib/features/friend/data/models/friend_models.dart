@@ -12,7 +12,7 @@ Friend friendFromJson(Map<String, dynamic> json) => Friend(
   memberId: json['memberId'] as String,
   name: json['name'] as String,
   about: studentAbout(json),
-  avatar: Avatar.of(json['avatar']),
+  avatar: faceOf(json['avatar'], json['photoUrl']),
   relation: FriendRelation.values.byName((json['relation'] as String).toLowerCase()),
 );
 

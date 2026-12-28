@@ -44,7 +44,7 @@ class ChatReactions {
 typedef ChatReactionChange = ({String roomId, String messageId, int version, ChatReactions reactions});
 
 /// 공감한 사람.
-typedef ChatReactor = ({String participantId, String name, Avatar avatar, ChatReactionType type});
+typedef ChatReactor = ({String participantId, String name, ProfileFace avatar, ChatReactionType type});
 
 /// 채팅 목록을 나누는 서비스. 이름은 서버의 ChatDomain과 같다.
 enum ChatDomain { market, club, friend, course, team, gather }
@@ -119,7 +119,7 @@ class ChatShared {
   /// 단체가 올렸으면([isOfficial]) 공식 계정의 id다.
   final String? memberId;
   final String? name;
-  final Avatar avatar;
+  final ProfileFace avatar;
   final bool isOfficial;
   final String? logoUrl;
   final String? photo;
@@ -159,7 +159,7 @@ class ChatMessage {
   /// 회원이 아니라 이 방의 참여자 id다. 탈퇴했거나 안내면 null이다.
   final String? senderId;
   final String sender;
-  final Avatar avatar;
+  final ProfileFace avatar;
 
   /// 목록과 안내에 적는 글. 문서를 보냈으면 그 이름이 들어 있다.
   final String content;
@@ -222,13 +222,13 @@ class ChatRoom {
 
   /// 1:1 방의 상대. 단체 방이면 null이다.
   final String? peer;
-  final Avatar peerAvatar;
+  final ProfileFace peerAvatar;
 
   /// 프로필을 열 회원 id. 상대가 이름을 모두 보인 방에서만 온다.
   final String? peerMemberId;
 
   /// 단체 방에 있는 다른 사람. 두 명까지다.
-  final List<Avatar> avatars;
+  final List<ProfileFace> avatars;
 
   /// 장터 글의 종류나 동아리 이름. 글을 지웠으면 null이다.
   final String? label;
@@ -264,7 +264,7 @@ class ChatParticipant {
 
   final String id;
   final String name;
-  final Avatar avatar;
+  final ProfileFace avatar;
 
   /// 내가 차단했다.
   final bool blocked;

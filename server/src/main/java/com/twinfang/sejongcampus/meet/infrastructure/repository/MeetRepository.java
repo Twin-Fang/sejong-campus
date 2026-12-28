@@ -32,7 +32,7 @@ public class MeetRepository {
   public record Meet(UUID id, String name, UUID creatorId, String creatorName, MeetTable table, String inviteCode, MeetTime confirmed) {
   }
 
-  public record Participant(UUID memberId, String name, Avatar avatar, boolean responded, List<LocalDateTime> slots) {
+  public record Participant(UUID memberId, String name, Avatar avatar, String photoUrl, boolean responded, List<LocalDateTime> slots) {
   }
 
   public record Membership(UUID memberId, boolean left) {
@@ -141,13 +141,13 @@ public class MeetRepository {
   /** 만든 사람이 맨 앞이고, 그다음은 들어온 순서다 */
   public List<Participant> findParticipants(UUID id) {
     return jdbcClient.sql("""
-            SELECT p.member_id, m.name, m.avatar, p.responded, p.slots
+            SELECT p.member_id, m.name, m.avatar, m.photo_url, p.responded, p.slots
             FROM meet_participant p JOIN member m ON m.id = p.member_id JOIN meet t ON t.id = p.meet_id
             WHERE p.meet_id = :id AND p.left_at IS NULL
             ORDER BY p.member_id <> t.creator_id, p.joined_at, p.member_id""")
         .param("id", id)
         .query((rs, row) -> new Participant(rs.getObject("member_id", UUID.class), rs.getString("name"),
-            Avatar.valueOf(rs.getString("avatar")), rs.getBoolean("responded"),
+            Avatar.valueOf(rs.getString("avatar")), rs.getString("photo_url"), rs.getBoolean("responded"),
             Arrays.stream((Timestamp[]) rs.getArray("slots").getArray()).map(Timestamp::toLocalDateTime).toList()))
         .list();
   }

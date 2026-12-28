@@ -19,7 +19,7 @@ import org.springframework.stereotype.Repository;
 public class FriendRepository {
 
   private static final String SELECT = """
-      SELECT m.id, m.name, m.student_id, m.major, m.avatar, CASE WHEN f.id IS NULL THEN 'NONE' WHEN f.status = 'ACCEPTED' THEN 'FRIEND'
+      SELECT m.id, m.name, m.student_id, m.major, m.avatar, m.photo_url, CASE WHEN f.id IS NULL THEN 'NONE' WHEN f.status = 'ACCEPTED' THEN 'FRIEND'
         WHEN f.requester_id = :viewerId THEN 'REQUESTED' ELSE 'RECEIVED' END AS relation
       FROM member m LEFT JOIN friendship f
         ON (f.requester_id = :viewerId AND f.addressee_id = m.id) OR (f.addressee_id = :viewerId AND f.requester_id = m.id)
@@ -127,6 +127,6 @@ public class FriendRepository {
 
   private FriendResponse toResponse(ResultSet rs) throws SQLException {
     return new FriendResponse(rs.getObject("id", UUID.class), rs.getString("name"), AdmissionYear.of(rs.getString("student_id")),
-        rs.getString("major"), Avatar.valueOf(rs.getString("avatar")), FriendRelation.valueOf(rs.getString("relation")));
+        rs.getString("major"), Avatar.valueOf(rs.getString("avatar")), rs.getString("photo_url"), FriendRelation.valueOf(rs.getString("relation")));
   }
 }

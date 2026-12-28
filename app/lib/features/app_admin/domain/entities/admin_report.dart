@@ -78,7 +78,7 @@ class AdminReport {
   final DateTime? handledAt;
 
   /// 프로필 신고에만 있다.
-  final Avatar? avatar;
+  final ProfileFace? avatar;
 
   /// 처리한 신고의 목록에서 왔다.
   final bool isHandled;

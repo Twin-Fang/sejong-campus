@@ -151,7 +151,7 @@ typedef EventPerson = ({
   String name,
   String department,
   String admissionYear,
-  Avatar avatar,
+  ProfileFace avatar,
   int number,
   EntryState state,
   DateTime? receivedAt,

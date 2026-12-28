@@ -137,7 +137,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
             runSpacing: AppSpace.s16,
             children: [
               for (final (avatar, name) in [
-                (me?.avatar ?? Avatar.gate, '나'),
+                (me?.avatar ?? gateFace, '나'),
                 for (final one in _picked) (one.avatar, one.name),
               ])
                 Column(

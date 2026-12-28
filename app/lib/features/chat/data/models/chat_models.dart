@@ -14,7 +14,7 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
   ),
   senderId: json['senderId'] as String?,
   sender: json['sender'] as String? ?? '',
-  avatar: Avatar.of(json['avatar']),
+  avatar: faceOf(json['avatar'], json['photoUrl']),
   content: json['content'] as String,
   // 문서를 보내기 전 버전의 서버는 주지 않는다
   text: json['text'] as String? ?? json['content'] as String,
@@ -76,7 +76,7 @@ ChatShared? _sharedFromJson(Object? json) => switch (json) {
     id: it['id'] as String?,
     memberId: it['memberId'] as String?,
     name: it['name'] as String?,
-    avatar: Avatar.of(it['avatar']),
+    avatar: faceOf(it['avatar'], it['photoUrl']),
     isOfficial: it['official'] as bool,
     logoUrl: it['logoUrl'] as String?,
     photo: it['photoPath'] as String?,
@@ -92,9 +92,12 @@ ChatRoom chatRoomFromJson(Map<String, dynamic> json) => ChatRoom(
   targetId: json['targetId'] as String,
   title: json['title'] as String,
   peer: json['peer'] as String?,
-  peerAvatar: Avatar.of(json['peerAvatar']),
+  peerAvatar: faceOf(json['peerAvatar'], json['peerPhotoUrl']),
   peerMemberId: json['peerMemberId'] as String?,
-  avatars: [for (final avatar in json['avatars'] as List) Avatar.of(avatar)],
+  avatars: [
+    for (final (index, avatar) in (json['avatars'] as List).indexed)
+      faceOf(avatar, (json['photoUrls'] as List?)?.elementAtOrNull(index)),
+  ],
   label: json['label'] as String?,
   memberCount: json['memberCount'] as int,
   myParticipantId: json['myParticipantId'] as String,
@@ -115,7 +118,7 @@ ChatRoomDetail chatRoomDetailFromJson(Map<String, dynamic> json) => (
       ChatParticipant(
         id: row['id'] as String,
         name: row['name'] as String,
-        avatar: Avatar.of(row['avatar']),
+        avatar: faceOf(row['avatar'], row['photoUrl']),
         blocked: row['blocked'] as bool,
         lastReadSeq: row['lastReadSeq'] as int,
         badge: row['badge'] as String?,
@@ -149,7 +152,7 @@ List<ChatReactor> chatReactorsFromJson(List<dynamic> json) => [
       (
         participantId: row['participantId'] as String,
         name: row['name'] as String,
-        avatar: Avatar.of(row['avatar']),
+        avatar: faceOf(row['avatar'], row['photoUrl']),
         type: type,
       ),
 ];

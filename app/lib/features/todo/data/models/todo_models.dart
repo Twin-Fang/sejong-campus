@@ -61,7 +61,7 @@ List<TodoFriend> todoFriendsFromJson(List<dynamic> rows) => _list(
   (row) => (
     memberId: row['memberId'] as String,
     name: row['name'] as String,
-    avatar: Avatar.of(row['avatar']),
+    avatar: faceOf(row['avatar'], row['photoUrl']),
     doneCount: row['doneCount'] as int,
   ),
 );

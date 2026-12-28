@@ -22,7 +22,7 @@ public class OfficialAccountRepository {
   public record ManagedAccount(UUID id, OfficialRole role) {
   }
 
-  public record Operator(UUID accountId, UUID memberId, String studentId, String name, String major, Avatar avatar, OfficialRole role) {
+  public record Operator(UUID accountId, UUID memberId, String studentId, String name, String major, Avatar avatar, String photoUrl, OfficialRole role) {
   }
 
   public Optional<OfficialAccount> find(UUID id) {
@@ -58,7 +58,7 @@ public class OfficialAccountRepository {
 
   public List<Operator> findOperators() {
     return jdbcClient.sql("""
-            SELECT o.account_id, m.id AS member_id, m.student_id, m.name, m.major, m.avatar, o.role
+            SELECT o.account_id, m.id AS member_id, m.student_id, m.name, m.major, m.avatar, m.photo_url, o.role
             FROM official_operator o JOIN member m ON m.id = o.member_id
             ORDER BY o.role NOT IN ('LEADER', 'PRESIDENT'), o.role <> 'VICE_PRESIDENT', m.name, m.id""")
         .query(Operator.class).list();

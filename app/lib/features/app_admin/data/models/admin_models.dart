@@ -145,6 +145,7 @@ MemberDetail memberFromJson(Json json) => (
   enrollmentStatus: json['enrollmentStatus'] as String?,
   joinedAt: DateTime.parse(json['joinedAt'] as String),
   suspensions: [for (final suspension in _list(json['suspensions'])) _suspensionFromJson(suspension)],
+  photo: json['photoUrl'] as String?,
 );
 
 Suspension _suspensionFromJson(Json json) => (
@@ -435,7 +436,7 @@ AdminReport _profileReport(Json json, bool isHandled) {
     createdAt: reasons.isEmpty ? _at(json['handledAt']) ?? DateTime.now() : reasons.last.at,
     handledBy: json['handledBy'] as String?,
     handledAt: _at(json['handledAt']),
-    avatar: Avatar.of(json['avatar']),
+    avatar: faceOf(json['avatar'], json['photoUrl']),
     isHandled: isHandled,
   );
 }

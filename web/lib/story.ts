@@ -368,7 +368,14 @@ export function drawSticker(ctx: Context, it: StickerLook, w: number, h: number)
       block(ctx, "#ffffff", -QUESTION.face, top, QUESTION.face * 2, QUESTION.face * 2, QUESTION.face);
       if (it.face && "image" in it.face) {
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(it.face.image, -14, from - 14, 28, 28);
+        if (it.face.photo) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, from, 19, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(it.face.image, -19, from - 19, 38, 38);
+          ctx.restore();
+        } else ctx.drawImage(it.face.image, -14, from - 14, 28, 28);
       } else {
         block(ctx, "#f0f2f6", -19, from - 19, 38, 38, 19);
         ctx.fillStyle = "#0c1014";

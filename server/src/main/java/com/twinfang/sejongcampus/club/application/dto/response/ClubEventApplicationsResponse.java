@@ -16,7 +16,7 @@ public record ClubEventApplicationsResponse(UUID eventId, String name, boolean c
     long collected, int unanswered, LocalDate remindedOn, LocalDate feeRemindedOn, List<Applicant> applicants) {
 
   /** 탈퇴했으면 이름과 payment만 있다. submittedAt은 신청이 남아 있을 때만 있고, clubName은 지금 속한 동아리다 */
-  public record Applicant(UUID id, ClubApplicantState state, String name, String studentId, String major, String grade, Avatar avatar,
+  public record Applicant(UUID id, ClubApplicantState state, String name, String studentId, String major, String grade, Avatar avatar, String photoUrl,
       String clubName, Instant submittedAt, List<RecruitAnswer> answers, ClubEventPaymentResponse payment) {
   }
 }

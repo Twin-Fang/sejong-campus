@@ -11,6 +11,7 @@ import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/save_photo.dart';
 import '../../../auth/domain/entities/avatar.dart';
 import '../../domain/entities/story_sticker.dart';
+import '../ask_face.dart';
 import '../feed_tone.dart';
 import '../photo_tools.dart';
 import '../story_art.dart';
@@ -72,7 +73,7 @@ class StoryEditor extends StatefulWidget {
   final Widget face;
 
   /// 질문 스티커 위의 얼굴. 단체면 이름의 첫 글자를 쓰고 언급을 뺀다. 내 이름으로 올리면 [officialName]이 null이다.
-  final Avatar avatar;
+  final ProfileFace avatar;
   final String? officialName;
 
   @override
@@ -109,8 +110,8 @@ class StoryEditorState extends State<StoryEditor> {
   }
 
   Future<AskFace> _askFace() async => widget.officialName == null
-      ? (image: await _asset(widget.avatar.asset), letter: '')
-      : (image: null, letter: widget.officialName!.characters.first);
+      ? await loadAskFace(context, widget.avatar)
+      : (image: null, letter: widget.officialName!.characters.first, isPhoto: false);
 
   /// 올릴 이름을 바꾸면 이미 놓은 질문의 얼굴도 바꾼다.
   Future<void> _changeFaces() async {

@@ -56,8 +56,8 @@ Future<PhotoDraft> _read(Uint8List bytes) async {
 Rect centerCrop(double aspect, double ratio) =>
     Rect.fromCenter(center: const Offset(.5, .5), width: min(1, ratio / aspect), height: min(1, aspect / ratio));
 
-/// 남길 자리만 잘라 줄인 JPG. 새로 그려서 위치 정보가 남지 않는다. [ratio]가 null이면 자르지 않는다.
-Future<Uint8List> renderPhoto(PhotoDraft photo, double? ratio) async {
+/// 남길 자리만 잘라 줄인 JPG. 새로 그려서 위치 정보가 남지 않는다. [ratio]가 null이면 자르지 않는다. [maxSide]는 올리는 사진의 긴 쪽이다.
+Future<Uint8List> renderPhoto(PhotoDraft photo, double? ratio, {int maxSide = _maxSide}) async {
   final image = await decodePhoto(photo.bytes, _decodeSide);
   final crop = photo.crop ?? (ratio == null ? const Rect.fromLTWH(0, 0, 1, 1) : centerCrop(photo.aspect, ratio));
   final from = Rect.fromLTRB(
@@ -66,7 +66,7 @@ Future<Uint8List> renderPhoto(PhotoDraft photo, double? ratio) async {
     crop.right * image.width,
     crop.bottom * image.height,
   );
-  final scale = min(1, _maxSide / from.longestSide);
+  final scale = min(1, maxSide / from.longestSide);
   final width = (from.width * scale).round(), height = (from.height * scale).round();
   final recorder = ui.PictureRecorder();
   final to = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());

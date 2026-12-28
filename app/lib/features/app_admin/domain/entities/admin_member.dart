@@ -51,6 +51,7 @@ typedef MemberDetail = ({
   String? enrollmentStatus,
   DateTime joinedAt,
   List<Suspension> suspensions,
+  String? photo,
 });
 
 /// 학생이 한 일 하나. [deletedAt]은 학생이 지운 것에만 있다.

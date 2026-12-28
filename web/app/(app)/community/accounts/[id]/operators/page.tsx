@@ -19,7 +19,7 @@ import { ACCOUNTS } from "@/lib/official";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 
-type Candidate = { studentId: string; name: string; major: string | null; avatar: AvatarCode };
+type Candidate = { studentId: string; name: string; major: string | null; avatar: AvatarCode; photoUrl: string | null };
 
 /** 학번으로 찾아 이름과 학과를 확인한 뒤에 넣는다 */
 function AddSheet({ account, onAdded, onClose }: { account: OfficialProfile; onAdded: () => void; onClose: () => void }) {
@@ -38,7 +38,7 @@ function AddSheet({ account, onAdded, onClose }: { account: OfficialProfile; onA
   }
   if (found) return (
     <Sheet key="found" title={`${found.name} 님을 운영자로 넣을까요?`} desc={`${account.name} 이름으로 글과 스토리를 올리고 댓글을 달 수 있어요. 넣으면 바로 운영자가 되고 알림이 가요.`} onClose={onClose}
-      form={<div className={s.row}><Avatar code={found.avatar} size={48} /><span><b>{found.name}</b><small>{found.major}</small></span></div>} action={<Button variant="danger" disabled={busy} onClick={() => void add()}>운영자로 넣기</Button>} />
+      form={<div className={s.row}><Avatar code={found.avatar} photo={found.photoUrl} size={48} /><span><b>{found.name}</b><small>{found.major}</small></span></div>} action={<Button variant="danger" disabled={busy} onClick={() => void add()}>운영자로 넣기</Button>} />
   );
   return (
     <Sheet key="find" title="누구를 넣을까요?" onClose={onClose}
@@ -69,7 +69,7 @@ function Operators({ account, reload }: { account: OfficialProfile; reload: () =
           <h1>{value.length}명이 함께 올리고 있어요</h1>
           <p>{club ? "회장, 부회장, 운영진이 바로 올릴 수 있어요. 동아리 화면에서 역할을 바꾸면 여기도 바뀌어요." : leader ? "운영자를 넣고 뺄 수 있어요. 누가 올렸는지는 같은 단체의 운영자만 알 수 있고 다른 학생에게는 보이지 않아요." : "운영자를 넣고 빼는 일은 대표가 해요."}</p>
           <ul className={s.rows}>
-            {value.map((it) => <li key={it.memberId} className={s.row}><Avatar code={it.avatar} size={44} /><span><b>{it.name}{it.me ? " (나)" : ""}</b><small>{it.role}</small></span>{leader && !it.me ? <Button aria-label={`${it.name} 님 바꾸기`} onClick={() => setChosen(it)}>바꾸기</Button> : null}</li>)}
+            {value.map((it) => <li key={it.memberId} className={s.row}><Avatar code={it.avatar} photo={it.photoUrl} size={44} /><span><b>{it.name}{it.me ? " (나)" : ""}</b><small>{it.role}</small></span>{leader && !it.me ? <Button aria-label={`${it.name} 님 바꾸기`} onClick={() => setChosen(it)}>바꾸기</Button> : null}</li>)}
             {club ? <li><Link href={`/clubs/${id}`} className={s.row}><Icon name="people" /><span><b>동아리 화면으로 가기</b></span><Icon name="next" size={20} /></Link></li> : null}
             {club || !account.open ? null : <li><Link href={`${ACCOUNTS}/${id}/edit`} className={s.row}><Icon name="pen" /><span><b>로고와 소개 고치기</b></span><Icon name="next" size={20} /></Link></li>}
           </ul>

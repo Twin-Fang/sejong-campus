@@ -27,7 +27,7 @@ class ProfileRow extends StatelessWidget {
           padding: const EdgeInsets.only(left: AppSpace.s20),
           child: Semantics(
             button: true,
-            label: '캐릭터 바꾸기',
+            label: '사진이나 캐릭터 바꾸기',
             child: GestureDetector(
               onTap: () => openAvatarSheet(context, loggedIn: true),
               child: AvatarImage(me.avatar, size: AppSize.avatarRow),

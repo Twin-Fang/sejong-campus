@@ -104,7 +104,7 @@ public class MarketService {
     Detail detail = findItem(id, memberId);
     List<FileResponse> images = fileService.findByTargets(FilePurpose.MARKET_IMAGE, List.of(id)).getOrDefault(id, List.of());
     return new MarketItemResponse(detail.item(), detail.content(), detail.mine(), images,
-        detail.mine() ? marketItemRepository.findParticipants(id) : List.of(), detail.authorAvatar());
+        detail.mine() ? marketItemRepository.findParticipants(id) : List.of(), detail.authorAvatar(), detail.authorPhotoUrl());
   }
 
   // 만나서 거래하므로 누구인지 전혀 알 수 없는 익명으로는 올리지 못한다

@@ -20,7 +20,7 @@ import '../../../auth/presentation/widgets/avatar_sheet.dart';
 import '../providers/me_open_provider.dart';
 import 'detail_layout.dart';
 
-/// 프로필 꾸미기: 캐릭터, 한 줄 소개, 자기소개, 링크, 공개 여부.
+/// 프로필 꾸미기: 사진과 캐릭터, 한 줄 소개, 자기소개, 링크, 공개 여부.
 class IntroductionView extends ConsumerStatefulWidget {
   const IntroductionView({super.key, required this.me});
 
@@ -145,7 +145,7 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> with KeepsD
         ],
         Center(child: AvatarImage(me.avatar, size: AppSize.avatarLarge)),
         Center(
-          child: AppLinkButton(label: '캐릭터 바꾸기', onPressed: () => openAvatarSheet(context, loggedIn: true)),
+          child: AppLinkButton(label: '사진이나 캐릭터 바꾸기', onPressed: () => openAvatarSheet(context, loggedIn: true)),
         ),
         const SizedBox(height: AppSpace.s16),
         AppTextField(
@@ -180,7 +180,7 @@ class _IntroductionViewState extends ConsumerState<IntroductionView> with KeepsD
         AppSwitchRow(
           label: '다른 학생에게 공개하기',
           description:
-              '로그인한 학생이 캐릭터, 이름, 입학 연도, 학과, 관심 분야와 위에 적은 내용을 볼 수 있어요. '
+              '로그인한 학생이 프로필 사진이나 캐릭터, 이름, 입학 연도, 학과, 관심 분야와 위에 적은 내용을 볼 수 있어요. '
               '커뮤니티에서 이름을 공개하고 쓴 글과 댓글에서도 프로필로 올 수 있어요. 전체 학번과 성적은 보이지 않아요.',
           value: _published,
           padding: EdgeInsets.zero,

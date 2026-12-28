@@ -36,7 +36,7 @@ public class EntryRepository {
           AND w.status = 'WAITING' AND w.member_id IS NOT NULL AND w.rank <= n.rank) END AS waiting_order
       FROM entry n WHERE n.member_id = :memberId""";
   private static final String SELECT_PERSON = """
-      SELECT n.id, n.event_id, m.name, m.major, m.student_id, m.avatar, n.number, n.rank, n.status, n.promoted_at, n.received_at
+      SELECT n.id, n.event_id, m.name, m.major, m.student_id, m.avatar, m.photo_url, n.number, n.rank, n.status, n.promoted_at, n.received_at
       FROM entry n JOIN member m ON m.id = n.member_id WHERE\s""";
 
   private final JdbcClient jdbcClient;
@@ -47,7 +47,7 @@ public class EntryRepository {
   }
 
   /** 운영진에게 보이는 신청한 사람 */
-  public record PersonRow(UUID id, UUID eventId, String name, String major, String studentId, Avatar avatar, int number, Integer rank,
+  public record PersonRow(UUID id, UUID eventId, String name, String major, String studentId, Avatar avatar, String photoUrl, int number, Integer rank,
       EntryStatus status, Instant promotedAt, Instant receivedAt) {
   }
 

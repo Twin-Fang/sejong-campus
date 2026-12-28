@@ -39,7 +39,7 @@ function Title({ value, label, onChange, onDone }: { value: string; label: strin
 }
 
 /** 설문, 질문, 이모지 막대, 공감을 만들고 고친다. 카드의 치수는 그리는 것과 같고, iPhone이 화면을 키우지 않게 1.2배로 만들어 줄여 보인다 */
-export function AskEditor({ draft, px, top, covered, avatar, onChange, onDone }: Edit & { /** 1pt가 화면에서 몇 px인지 */ px: number; top: number; /** 자판이 판을 가린 높이(px) */ covered: number; avatar: AvatarCode }) {
+export function AskEditor({ draft, px, top, covered, avatar, photo, onChange, onDone }: Edit & { /** 1pt가 화면에서 몇 px인지 */ px: number; top: number; /** 자판이 판을 가린 높이(px) */ covered: number; avatar: AvatarCode; photo: string | null }) {
   const card = useRef<HTMLDivElement>(null), [all, setAll] = useState(false), [lift, setLift] = useState(0), [page, setPage] = useState(0);
   const { type, options, emoji } = draft, color = pickStyle(CARDS, draft.style), set = (next: Partial<StickerLook>) => onChange({ ...draft, ...next });
   const picks = type === "SLIDER" || type === "REACTION", field = type === "QUESTION" && !draft.style ? "#e0e0e0" : color.field;
@@ -62,7 +62,7 @@ export function AskEditor({ draft, px, top, covered, avatar, onChange, onDone }:
           </>
         ) : type === "QUESTION" ? (
           <>
-            <i className={s.askFace}>{draft.face && "letter" in draft.face ? <b>{draft.face.letter}</b> : <Avatar code={avatar} size={33.6} />}</i>
+            <i className={s.askFace}>{draft.face && "letter" in draft.face ? <b>{draft.face.letter}</b> : <Avatar code={avatar} photo={photo} size={33.6} />}</i>
             <Title value={draft.text} label="질문 쓰기..." onChange={(text) => set({ text })} onDone={onDone} />
             <p className={s.askField}>답을 적어 주세요</p>
           </>

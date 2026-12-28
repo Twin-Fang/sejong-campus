@@ -39,7 +39,7 @@ public class ClubPollRepository {
   public record OptionRow(UUID id, UUID pollId, String content, boolean mine, int count) {
   }
 
-  public record VoterRow(UUID optionId, String studentId, String major, String name, Avatar avatar) {
+  public record VoterRow(UUID optionId, String studentId, String major, String name, Avatar avatar, String photoUrl) {
   }
 
   /** 진행 중인 투표가 앞이고, 그 안에서는 새 투표가 앞이다 */
@@ -78,7 +78,7 @@ public class ClubPollRepository {
   /** 익명 투표면 아무도 주지 않는다 */
   public List<VoterRow> findVoters(UUID clubId, UUID id) {
     return jdbcClient.sql("""
-            SELECT v.option_id, b.student_id, b.major, b.name, b.avatar
+            SELECT v.option_id, b.student_id, b.major, b.name, b.avatar, b.photo_url
             FROM club_poll l JOIN club_poll_option o ON o.poll_id = l.id JOIN club_poll_vote v ON v.option_id = o.id
             JOIN club_person p ON p.club_id = l.club_id AND p.member_id = v.member_id JOIN member b ON b.id = v.member_id
             WHERE l.id = :id AND l.club_id = :clubId AND NOT l.anonymous ORDER BY b.student_id""")
@@ -89,7 +89,7 @@ public class ClubPollRepository {
   /** done은 답했는지다. 무엇을 골랐는지는 주지 않는다 */
   public List<PersonState> findPeople(UUID clubId, UUID id) {
     return jdbcClient.sql("""
-            SELECT b.id AS member_id, b.student_id, b.major, b.name, b.avatar,
+            SELECT b.id AS member_id, b.student_id, b.major, b.name, b.avatar, b.photo_url,
               EXISTS (SELECT 1 FROM club_poll_vote v JOIN club_poll_option o ON o.id = v.option_id
                 WHERE o.poll_id = :id AND v.member_id = b.id) AS done
             FROM club_person p JOIN member b ON b.id = p.member_id WHERE p.club_id = :clubId ORDER BY b.student_id""")

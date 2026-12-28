@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,7 +22,7 @@ import '../../domain/entities/feed_member.dart';
 import '../../domain/entities/story.dart';
 import '../../domain/entities/story_sticker.dart';
 import '../../feed_providers.dart';
-import '../photo_tools.dart';
+import '../ask_face.dart';
 import '../providers/feed_data_providers.dart';
 import '../story_ask.dart';
 import 'story_ask_tool.dart';
@@ -68,7 +66,7 @@ class StoryStickerLayer extends StatefulWidget {
 }
 
 class _StoryStickerLayerState extends State<StoryStickerLayer> {
-  ui.Image? _face;
+  AskFace? _face;
 
   @override
   void initState() {
@@ -79,8 +77,7 @@ class _StoryStickerLayerState extends State<StoryStickerLayer> {
   }
 
   Future<void> _loadFace() async {
-    final asset = await rootBundle.load(widget.author.avatar.asset);
-    final face = await decodePhoto(asset.buffer.asUint8List(), 336);
+    final face = await loadAskFace(context, widget.author.avatar);
     if (mounted) setState(() => _face = face);
   }
 
@@ -108,10 +105,13 @@ class _StoryStickerLayerState extends State<StoryStickerLayer> {
                     child: _Sticker(
                       storyId: widget.story.id,
                       sticker: sticker,
-                      face: (
-                        image: _face,
-                        letter: widget.author.official == null ? '' : widget.author.name.characters.first,
-                      ),
+                      face:
+                          _face ??
+                          (
+                            image: null,
+                            letter: widget.author.official == null ? '' : widget.author.name.characters.first,
+                            isPhoto: false,
+                          ),
                       mine: widget.mine,
                       onSheet: widget.onSheet,
                       onResults: widget.onResults,

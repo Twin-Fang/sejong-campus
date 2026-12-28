@@ -87,7 +87,7 @@ public class MeetService {
     return new MeetResponse(id, meet.name(), meet.creatorId().equals(memberId), meet.table().dates(),
         MeetTime.format(meet.table().startMinute()), MeetTime.format(meet.table().endMinute()),
         "/meets/join?code=" + meet.inviteCode(), meet.confirmed(),
-        participants.stream().map(it -> new ParticipantResponse(it.memberId(), it.name(), it.avatar(), it.memberId().equals(memberId),
+        participants.stream().map(it -> new ParticipantResponse(it.memberId(), it.name(), it.avatar(), it.photoUrl(), it.memberId().equals(memberId),
             it.responded(), it.slots())).toList(),
         findBusySlots(memberId, meet.table()),
         MeetRecommender.recommend(meet.table(), slots, LocalDateTime.now(SEOUL)).stream()

@@ -3,7 +3,7 @@ import 'club.dart';
 import 'club_event_form.dart';
 
 /// 이름으로 보이는 한 사람. [name]은 "24학번 컴퓨터공학과 가나다" 꼴이다.
-typedef ClubName = ({String name, Avatar avatar});
+typedef ClubName = ({String name, ProfileFace avatar});
 
 /// 부원에게만 보이는 공지. [content]는 하나를 열 때만 있고 목록에서는 비어 있다.
 typedef ClubNotice = ({

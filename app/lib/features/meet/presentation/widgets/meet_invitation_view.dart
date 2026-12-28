@@ -52,7 +52,7 @@ class _MeetInvitationViewState extends ConsumerState<MeetInvitationView> {
               title: '${found.name}에 함께할까요?',
               message:
                   '${found.creatorName} 님이 만들었고 ${found.participantCount}명이 있어요. '
-                  '들어가면 내 이름과 캐릭터, 내가 고른 시간이 보여요.',
+                  '들어가면 내 이름과 프로필 사진이나 캐릭터, 내가 고른 시간이 보여요.',
             ),
       error: async.isLoading ? null : async.error,
       actionLabel: '들어가기',

@@ -27,10 +27,10 @@ export function AvatarSection() {
   return (
     <fieldset className={s.avatars}>
       <legend>프로필 캐릭터</legend>
-      <p>누르면 바로 바뀌어요.</p>
+      <p>{me.photoUrl ? "사진을 지우면 고른 캐릭터가 보여요." : "누르면 바로 바뀌어요."}</p>
       <div>
         {AVATARS.map((code) => (
-          <button key={code} type="button" aria-pressed={me.avatar === code} onClick={() => void pick(code)}><Avatar code={code} size={72} /></button>
+          <button key={code} type="button" aria-pressed={me.avatar === code} onClick={() => void pick(code)}><Avatar code={code} photo={null} size={72} /></button>
         ))}
       </div>
     </fieldset>

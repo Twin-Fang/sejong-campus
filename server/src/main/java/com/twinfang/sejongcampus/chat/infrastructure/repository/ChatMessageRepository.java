@@ -263,7 +263,7 @@ public class ChatMessageRepository {
     boolean message = type == ChatMessageType.MESSAGE;
     UUID emoticonId = message ? rs.getObject("emoticon_id", UUID.class) : null;
     return new ChatMessageResponse(rs.getObject("room_id", UUID.class), rs.getObject("id", UUID.class), rs.getLong("seq"), type,
-        notice ? null : senderId, notice ? null : sender, notice ? null : ChatSql.avatar(rs), content, emoticonId == null ? content : "", List.of(), List.of(), rs.getObject("client_message_id", UUID.class),
+        notice ? null : senderId, notice ? null : sender, notice ? null : ChatSql.avatar(rs), notice ? null : ChatSql.photoUrl(rs), content, emoticonId == null ? content : "", List.of(), List.of(), rs.getObject("client_message_id", UUID.class),
         rs.getTimestamp("created_at").toInstant(), message && replyToId != null ? ChatReplyResponse.ofId(replyToId) : null,
         message && rs.getBoolean("story_reply") ? ChatStoryResponse.ofId(rs.getObject("story_id", UUID.class)) : null, official,
         emoticonId == null ? null : SentEmoticonResponse.ofId(emoticonId),

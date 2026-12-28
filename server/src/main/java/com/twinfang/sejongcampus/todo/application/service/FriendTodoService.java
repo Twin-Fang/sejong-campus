@@ -48,7 +48,7 @@ public class FriendTodoService {
     Map<UUID, Integer> doneCounts = friendTodoRepository.countDone(friends.stream().map(FriendResponse::memberId).toList(), LocalDate.now(SEOUL))
         .stream().collect(Collectors.toMap(DoneCount::memberId, DoneCount::count));
     return friends.stream().map(friend -> new TodoFriendResponse(friend.memberId(), friend.name(), friend.admissionYear(), friend.major(),
-        friend.avatar(), doneCounts.getOrDefault(friend.memberId(), 0))).toList();
+        friend.avatar(), friend.photoUrl(), doneCounts.getOrDefault(friend.memberId(), 0))).toList();
   }
 
   @Transactional(readOnly = true)

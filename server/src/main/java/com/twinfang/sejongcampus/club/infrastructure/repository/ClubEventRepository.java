@@ -50,7 +50,7 @@ public class ClubEventRepository {
   }
 
   /** 행사를 보는 한 사람. 여러 동아리에 속하면 한 곳만 적는다. attending은 답하지 않았으면 null이다 */
-  public record AttendeeRow(UUID memberId, UUID clubId, String clubName, String studentId, String major, String name, Avatar avatar,
+  public record AttendeeRow(UUID memberId, UUID clubId, String clubName, String studentId, String major, String name, Avatar avatar, String photoUrl,
       Boolean attending) {
   }
 
@@ -115,7 +115,7 @@ public class ClubEventRepository {
   /** 함께하는 동아리의 모든 사람. 여러 동아리에 속하면 clubId의 동아리, 여는 동아리 순서로 한 곳만 적는다 */
   public List<AttendeeRow> findPeople(UUID id, UUID clubId) {
     return jdbcClient.sql("""
-            SELECT DISTINCT ON (b.student_id) b.id AS member_id, l.club_id, c.name AS club_name, b.student_id, b.major, b.name, b.avatar, a.attending
+            SELECT DISTINCT ON (b.student_id) b.id AS member_id, l.club_id, c.name AS club_name, b.student_id, b.major, b.name, b.avatar, b.photo_url, a.attending
             FROM club_event_club l JOIN club c ON c.id = l.club_id JOIN club_person p ON p.club_id = l.club_id
             JOIN member b ON b.id = p.member_id LEFT JOIN club_event_answer a ON a.event_id = l.event_id AND a.member_id = b.id
             WHERE l.event_id = :id AND l.%s

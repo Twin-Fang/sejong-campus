@@ -131,7 +131,7 @@ List<ClubPerson> _people(Object? rows) => [
     ClubPerson(
       id: row['id'] as String,
       name: row['name'] as String,
-      avatar: Avatar.of(row['avatar']),
+      avatar: faceOf(row['avatar'], row['photoUrl']),
       grade: gradeFromJson(row['grade']),
       studentId: row['studentId'] as String?,
       mine: row['mine'] as bool,

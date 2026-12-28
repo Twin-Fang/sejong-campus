@@ -9,7 +9,7 @@ export function People({ title, people }: { title: string; people: (ClubName & {
   return people.length ? (
     <details className={s.past}>
       <summary>{title} {people.length}명</summary>
-      <ul className={s.people}>{people.map((it, i) => <li key={i}><Face code={it.avatar} size={32} /><span>{it.name}{it.about ? <small>{it.about}</small> : null}</span></li>)}</ul>
+      <ul className={s.people}>{people.map((it, i) => <li key={i}><Face code={it.avatar} photo={it.photoUrl} size={32} /><span>{it.name}{it.about ? <small>{it.about}</small> : null}</span></li>)}</ul>
     </details>
   ) : null;
 }

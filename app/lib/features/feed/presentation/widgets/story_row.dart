@@ -83,7 +83,7 @@ class _Mine extends ConsumerWidget {
     final upload = ref.watch(uploadProvider(true));
     // 단체의 스토리는 내 줄이 아니라 아래의 줄(UploadBanner)로 보인다
     final isUploading = upload != null && upload.error == null && upload.draft.account == null;
-    final avatar = ref.watch(meProvider).value?.avatar ?? Avatar.gate;
+    final avatar = ref.watch(meProvider).value?.avatar ?? gateFace;
     return _Item(
       label: isUploading
           ? '내 스토리를 올리고 있어요'

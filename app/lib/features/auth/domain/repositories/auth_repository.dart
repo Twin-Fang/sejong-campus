@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../home/domain/entities/home_layout.dart';
 import '../../../notice/domain/entities/notice_category.dart';
 import '../entities/avatar.dart';
@@ -33,6 +35,15 @@ abstract interface class AuthRepository {
 
   /// 캐릭터를 바꾸고 바뀐 내 정보를 돌려준다.
   Future<Me> saveAvatar(Avatar avatar);
+
+  /// 자른 사진([jpg])을 올리고 바뀐 내 정보를 돌려준다.
+  Future<Me> savePhoto(Uint8List jpg);
+
+  /// 사진을 지우면 고른 캐릭터가 보인다.
+  Future<Me> deletePhoto();
+
+  /// [path]는 서버가 준 사진의 주소다. 지운 사진이면 404다.
+  Future<Uint8List> getPhoto(String path);
 
   Future<Me> saveIntroduction(Introduction introduction);
 

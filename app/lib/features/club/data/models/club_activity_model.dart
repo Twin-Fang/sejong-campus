@@ -16,7 +16,8 @@ List<T> _list<T>(Object? rows, T Function(Map<String, dynamic> row) item) => [
   for (final row in rows as List? ?? const []) item(row as Map<String, dynamic>),
 ];
 
-ClubName _nameFromJson(Map<String, dynamic> json) => (name: json['name'] as String, avatar: Avatar.of(json['avatar']));
+ClubName _nameFromJson(Map<String, dynamic> json) =>
+    (name: json['name'] as String, avatar: faceOf(json['avatar'], json['photoUrl']));
 
 /// 서버의 ClubNoticeResponse.
 ClubNotice clubNoticeFromJson(Map<String, dynamic> json) {

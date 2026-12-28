@@ -37,7 +37,7 @@ Me meFromJson(Map<String, dynamic> json) {
     },
     communityConsented: json['communityConsented'] as bool? ?? false,
     admissionYear: json['admissionYear'] as String? ?? '',
-    avatar: Avatar.of(json['avatar']),
+    avatar: faceOf(json['avatar'], json['photoUrl']),
     introduction: introduction == null ? null : introductionFromJson(introduction),
     profileHidden: json['profileHidden'] as bool? ?? false,
     homeLayout: homeLayout == null ? null : homeLayoutFromJson(homeLayout),
@@ -54,7 +54,7 @@ PublicProfile publicProfileFromJson(Map<String, dynamic> json) => PublicProfile(
   major: json['major'] as String?,
   interests: (json['interests'] as List<dynamic>).cast<String>(),
   introduction: introductionFromJson(json['introduction'] as Map<String, dynamic>),
-  avatar: Avatar.of(json['avatar']),
+  avatar: faceOf(json['avatar'], json['photoUrl']),
 );
 
 /// 서버의 Introduction 모양. 넣지 않은 링크는 null이다.

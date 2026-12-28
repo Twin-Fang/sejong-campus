@@ -18,8 +18,10 @@ final class ChatSql {
       EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = me.member_id
         AND k.blocked_member_id = p.member_id AND k.anonymous = (p.author_display = 'ANONYMOUS'))""";
 
-  /** p가 익명으로 들어왔으면 캐릭터를 주지 않는다 */
-  static final String AVATAR = "CASE WHEN p.author_display <> 'ANONYMOUS' THEN m.avatar END AS avatar";
+  /** p가 익명으로 들어왔으면 캐릭터와 사진을 주지 않는다 */
+  static final String AVATAR = """
+      CASE WHEN p.author_display <> 'ANONYMOUS' THEN m.avatar END AS avatar,
+      CASE WHEN p.author_display <> 'ANONYMOUS' THEN m.photo_url END AS photo_url""";
 
   private static final String WITHDRAWN = "탈퇴한 학생";
 
@@ -35,6 +37,10 @@ final class ChatSql {
   static Avatar avatar(ResultSet rs) throws SQLException {
     String avatar = rs.getString("avatar");
     return avatar == null ? null : Avatar.valueOf(avatar);
+  }
+
+  static String photoUrl(ResultSet rs) throws SQLException {
+    return rs.getString("photo_url");
   }
 
   // author_display, student_id, major, member_name을 함께 읽어야 한다

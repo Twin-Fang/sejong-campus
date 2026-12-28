@@ -13,7 +13,7 @@ import java.util.UUID;
 public record ClubMembersResponse(List<Person> managers, List<Person> members) {
 
   /** id는 명단의 줄이다. role과 grade는 부원이면 null이고, studentId는 운영진이 볼 때만 있다. name은 "24학번 컴퓨터공학과 가나다" 꼴이다 */
-  public record Person(UUID id, String name, Avatar avatar, ClubGrade grade, String studentId, boolean mine, Instant joinedAt) {
+  public record Person(UUID id, String name, Avatar avatar, String photoUrl, ClubGrade grade, String studentId, boolean mine, Instant joinedAt) {
 
     /** 0.70.0 앱이 grade 대신 읽는다. 앱의 최소 버전을 0.72.0으로 올린 뒤 지운다 */
     @JsonProperty
@@ -22,7 +22,7 @@ public record ClubMembersResponse(List<Person> managers, List<Person> members) {
     }
 
     public static Person of(PersonRow row, UUID viewerId, boolean withStudentId) {
-      return new Person(row.id(), AuthorDisplay.FULL.label(row.studentId(), row.major(), row.name(), null), row.avatar(), row.grade(),
+      return new Person(row.id(), AuthorDisplay.FULL.label(row.studentId(), row.major(), row.name(), null), row.avatar(), row.photoUrl(), row.grade(),
           withStudentId ? row.studentId() : null, row.memberId().equals(viewerId), row.joinedAt());
     }
   }

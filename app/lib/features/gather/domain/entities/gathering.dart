@@ -117,16 +117,16 @@ class Gathering {
 }
 
 /// 함께하는 학생. [id]는 회원이 아니라 참여의 것이다.
-typedef GatherMember = ({String id, String name, Avatar avatar, String? role, bool isMe});
+typedef GatherMember = ({String id, String name, ProfileFace avatar, String? role, bool isMe});
 
 /// 내보내서 다시 들어오지 못하는 학생. [id]는 회원이 아니라 내보낸 기록의 것이다.
-typedef GatherRemoved = ({int id, String name, Avatar avatar, DateTime removedAt});
+typedef GatherRemoved = ({int id, String name, ProfileFace avatar, DateTime removedAt});
 
 /// 지원하고 기다리는 학생. [profileId]는 프로필을 공개한 학생만 있다.
 typedef GatherApplicant = ({
   String id,
   String name,
-  Avatar avatar,
+  ProfileFace avatar,
   String? roleId,
   String message,
   DateTime appliedAt,
@@ -146,7 +146,7 @@ class GatherDetail {
 
   final Gathering item;
   final String content;
-  final Avatar authorAvatar;
+  final ProfileFace authorAvatar;
 
   /// 글쓴이를 뺀 함께하는 학생. 지원받는 글이면 함께하는 학생에게만 온다.
   final List<GatherMember> members;
