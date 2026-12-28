@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/save_photo.dart';
 import '../feed_tone.dart';
 import '../photo_tools.dart';
 import '../story_art.dart';
@@ -16,12 +17,13 @@ import '../story_style.dart';
 import 'story_board.dart';
 import 'story_draw_tool.dart';
 import 'story_frame_tool.dart';
+import 'story_photo_tools.dart';
 import 'story_sticker_sheet.dart';
 import 'story_text_tool.dart';
 import 'story_tool_parts.dart';
 import 'upload_parts.dart';
 
-enum _Tool { text, stickers, frame, draw }
+enum _Tool { text, stickers, frame, draw, filter, background }
 
 /// 얹는 사진의 긴 쪽.
 const _stickerSide = 1280;
@@ -69,7 +71,7 @@ class StoryEditorState extends State<StoryEditor> {
   StoryDrag? _drag;
   StoryBrush _brush = firstBrush;
   Stroke? _live;
-  bool _isOpen = false, _isPicking = false;
+  bool _isOpen = false, _isPicking = false, _hasMenu = false, _isSaving = false;
 
   /// 사진 판의 너비와 글자 도구 막대가 놓인 높이. 줄을 나눌 때 쓴다.
   double _width = 0, _bar = 0;
@@ -88,7 +90,7 @@ class StoryEditorState extends State<StoryEditor> {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _tool = tool;
-      _isPicking = false;
+      _isPicking = _hasMenu = false;
       if (tool == null) _draft = null;
     });
     widget.onBusy(tool != null);
@@ -129,6 +131,8 @@ class StoryEditorState extends State<StoryEditor> {
   }
 
   void _onTap(StoryItem? item) {
+    if (_tool != null) return;
+    if (_hasMenu) return setState(() => _hasMenu = false);
     // 한마디를 적는 중이었으면 자판만 내린다
     if (MediaQuery.viewInsetsOf(context).bottom > 0) return FocusManager.instance.primaryFocus?.unfocus();
     switch (item?.look) {
@@ -178,11 +182,25 @@ class StoryEditorState extends State<StoryEditor> {
     return isFrame ? FrameLook(image, takenAt(photo.bytes) ?? DateTime.now()) : PhotoLook(image);
   }
 
+  Future<void> _save() async {
+    final photo = widget.photo;
+    if (photo == null || _isSaving) return;
+    setState(() {
+      _hasMenu = false;
+      _isSaving = true;
+    });
+    final picture = await renderStory(photo, widget.art);
+    if (mounted) await savePhoto(context, picture.bytes);
+    if (mounted) setState(() => _isSaving = false);
+  }
+
   void _pickColor(Color color) {
     setState(() {
       _isPicking = false;
       if (_draft case StoryItem(look: final TextLook look)) {
         _draft = _draft!.copyWith(look: look.copyWith(color: color));
+      } else if (_tool == _Tool.background) {
+        widget.onArt(StoryBackgroundTool.paint(widget.art, widget.photo!, color));
       } else {
         _brush = (pen: _brush.pen, color: color, size: _brush.size);
       }
@@ -222,12 +240,12 @@ class StoryEditorState extends State<StoryEditor> {
               onArt: widget.onArt,
               draft: _isPicking ? null : draft,
               live: _live,
-              isStill: _tool != null,
-              isMovable: false,
+              isStill: _tool != null && _tool != _Tool.background || _isPicking,
+              isMovable: _tool == _Tool.background,
               onTap: _onTap,
               onDrag: (drag) {
                 setState(() => _drag = drag);
-                widget.onBusy(drag != null);
+                widget.onBusy(drag != null || _tool != null);
               },
             ),
           ),
@@ -247,6 +265,7 @@ class StoryEditorState extends State<StoryEditor> {
               child: UploadRoundButton(label: '닫기', icon: FeedGlyph.close, onTap: widget.onClose, iconSize: 20),
             ),
             Positioned(top: 12, right: 11.5, child: _tools()),
+            if (_hasMenu) Positioned(top: 217.5, right: 62, child: _menu()),
             Positioned(
               left: 20,
               right: 20,
@@ -272,6 +291,30 @@ class StoryEditorState extends State<StoryEditor> {
                 onChanged: (look) => setState(() => _draft = _draft!.copyWith(look: look)),
                 onDropper: _startPicking,
                 onDone: _done,
+              ),
+            )
+          else if (_tool == _Tool.filter && photo != null)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: board,
+              child: StoryFilterTool(
+                photo: photo,
+                value: widget.art.filter,
+                onChanged: (filter) => widget.onArt(widget.art.copyWith(filter: filter)),
+                onDone: _done,
+              ),
+            )
+          else if (_tool == _Tool.background && photo != null)
+            Positioned.fill(
+              child: StoryBackgroundTool(
+                photo: photo,
+                art: widget.art,
+                board: board,
+                onChanged: widget.onArt,
+                onDone: _done,
+                onDropper: _startPicking,
               ),
             )
           else if (_tool == _Tool.draw)
@@ -327,6 +370,12 @@ class StoryEditorState extends State<StoryEditor> {
         onTap: _stick,
         child: const LineIcon(FeedGlyph.sticker, color: AppColors.onSolid),
       ),
+      if (_isOpen)
+        _toolButton(
+          '더 보기',
+          onTap: () => setState(() => _hasMenu = !_hasMenu),
+          child: const LineIcon(FeedGlyph.dots, strokeWidth: 3, color: AppColors.onSolid),
+        ),
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Semantics(
@@ -334,7 +383,10 @@ class StoryEditorState extends State<StoryEditor> {
           expanded: _isOpen,
           label: _isOpen ? '도구 접기' : '도구 더 보기',
           child: GestureDetector(
-            onTap: () => setState(() => _isOpen = !_isOpen),
+            onTap: () => setState(() {
+              _isOpen = !_isOpen;
+              _hasMenu = false;
+            }),
             child: Container(
               width: 44,
               height: 28,
@@ -346,6 +398,45 @@ class StoryEditorState extends State<StoryEditor> {
         ),
       ),
     ],
+  );
+
+  Widget _menu() => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: BackdropFilter(
+      filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+      child: Container(
+        width: 172,
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        color: const Color(0x8C6E6E69),
+        child: Column(
+          children: [
+            _menuRow('저장하기', FeedGlyph.download, onTap: _save),
+            _menuRow('배경색', FeedGlyph.fill, onTap: () => _use(_Tool.background)),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _menuRow(String label, String icon, {required VoidCallback onTap}) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        child: Row(
+          spacing: 13,
+          children: [
+            LineIcon(icon, color: AppColors.onSolid),
+            Expanded(
+              child: Text(label, style: FeedText.s16.copyWith(fontSize: 15, height: 20 / 15).tint(AppColors.onSolid)),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 
   Widget _toolButton(String label, {required VoidCallback onTap, required Widget child}) => Stack(

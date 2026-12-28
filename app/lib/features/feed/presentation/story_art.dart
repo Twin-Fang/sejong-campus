@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/new_id.dart';
 import 'photo_tools.dart';
+import 'story_filter.dart';
 import 'story_ink.dart';
 
 // 웹의 web/lib/story.ts와 값과 그리는 방법이 같다. 고치면 함께 고친다
@@ -297,21 +298,46 @@ Color contrastOf(Color color) =>
 
 /// 꾸민 것 모두. [photo]는 처음 자리에서 옮기고 키운 만큼이다.
 class StoryArt {
-  const StoryArt({this.items = const [], this.strokes = const [], this.photo = photoHome});
+  const StoryArt({
+    this.items = const [],
+    this.strokes = const [],
+    this.filter = StoryFilter.none,
+    this.background,
+    this.photo = photoHome,
+  });
 
   /// 뒤에 있을수록 위에 놓인다.
   final List<StoryItem> items;
 
   /// 그린 획. 얹은 것보다 아래에 놓인다.
   final List<Stroke> strokes;
+  final StoryFilter filter;
+
+  /// 고르지 않았으면 null이고 사진의 평균 색이다.
+  final Color? background;
   final Placed photo;
 
   static const photoHome = Placed(center: Offset(540, 960));
 
-  bool get isBlank => items.isEmpty && strokes.isEmpty && photo == photoHome;
+  bool get isBlank =>
+      items.isEmpty && strokes.isEmpty && filter == StoryFilter.none && background == null && photo == photoHome;
 
-  StoryArt copyWith({List<StoryItem>? items, List<Stroke>? strokes, Placed? photo}) =>
-      StoryArt(items: items ?? this.items, strokes: strokes ?? this.strokes, photo: photo ?? this.photo);
+  StoryArt copyWith({
+    List<StoryItem>? items,
+    List<Stroke>? strokes,
+    StoryFilter? filter,
+    Color? background,
+    Placed? photo,
+  }) => StoryArt(
+    items: items ?? this.items,
+    strokes: strokes ?? this.strokes,
+    filter: filter ?? this.filter,
+    background: background ?? this.background,
+    photo: photo ?? this.photo,
+  );
+
+  /// 사진의 자리와 배경색만 처음으로 돌린다.
+  StoryArt resetPhoto() => StoryArt(items: items, strokes: strokes, filter: filter);
 
   StoryItem? find(String id) => items.where((item) => item.id == id).firstOrNull;
 
@@ -361,7 +387,7 @@ void paintStory(Canvas canvas, StoryPhoto photo, StoryArt art, {StoryItem? draft
   const all = Rect.fromLTWH(0, 0, 1080, 1920);
   canvas
     ..clipRect(all)
-    ..drawColor(photo.average, BlendMode.src);
+    ..drawColor(art.background ?? art.filter.tint(photo.average), BlendMode.src);
   _place(canvas, art.photo, () {
     final image = photo.image, from = Size(image.width.toDouble(), image.height.toDouble());
     final fitted = applyBoxFit(photo.isWide ? BoxFit.contain : BoxFit.cover, from, storySize);
@@ -370,7 +396,9 @@ void paintStory(Canvas canvas, StoryPhoto photo, StoryArt art, {StoryItem? draft
       image,
       Offset.zero & from,
       Rect.fromCenter(center: Offset.zero, width: from.width * scale, height: from.height * scale),
-      Paint()..filterQuality = FilterQuality.medium,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..colorFilter = art.filter.color,
     );
   });
   paintInk(canvas, art.strokes, live);
