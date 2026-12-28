@@ -14,20 +14,18 @@ const generalDepartment = '대양휴머니티칼리지';
 const _generalClosesAt = 16.0, _majorClosesAt = 40.0;
 const _closesJitter = 0.25;
 
+// 개설 강의 자료에 정원이 없어 정한 연습용 값이다
+const _capacity = 40;
+const maxCredits = 18;
+
 typedef Subject = ({Lecture lecture, double closesAt});
 
 enum Outcome { success, full, wrongCode, already }
 
-typedef Attempt = ({String key, Outcome outcome, double startedAt, double endedAt});
+/// [dropped]는 신청했다가 삭제한 것이다. 성공으로 세지 않고 다시 신청할 수 있다.
+typedef Attempt = ({String key, Outcome outcome, double startedAt, double endedAt, bool dropped});
 
-/// [refreshed]는 재조회한 뒤 다시 접속대기한 시간이다.
-typedef PracticeResult = ({
-  double searchedAt,
-  double waited,
-  double refreshed,
-  double finishedAt,
-  List<Attempt> attempts,
-});
+typedef PracticeResult = ({double searchedAt, double waited, double finishedAt, List<Attempt> attempts});
 
 bool isGeneral(Lecture lecture) => lecture.department == generalDepartment;
 
@@ -62,8 +60,36 @@ String newCode() => '${1000 + Random().nextInt(9000)}';
 
 Outcome judge(Subject subject, double at, {required bool codeMatched, required List<Attempt> attempts}) {
   if (!codeMatched) return Outcome.wrongCode;
-  if (attempts.any((it) => it.key == subject.lecture.key && it.outcome == Outcome.success)) return Outcome.already;
+  if (takenKeys(attempts).contains(subject.lecture.key)) return Outcome.already;
   return at < subject.closesAt ? Outcome.success : Outcome.full;
+}
+
+/// 지금 신청되어 있는 과목.
+Set<String> takenKeys(List<Attempt> attempts) => {
+  for (final it in attempts)
+    if (isTaken(it)) it.key,
+};
+
+bool isTaken(Attempt attempt) => attempt.outcome == Outcome.success && !attempt.dropped;
+
+/// 신청한 과목을 삭제한다.
+List<Attempt> dropTaken(List<Attempt> attempts, String key) => [
+  for (final it in attempts)
+    if (it.key == key && isTaken(it))
+      (key: it.key, outcome: it.outcome, startedAt: it.startedAt, endedAt: it.endedAt, dropped: true)
+    else
+      it,
+];
+
+/// 모든 과목이 신청됐거나 여석이 없는 것을 확인했는지.
+bool isSettled(List<Subject> subjects, List<Attempt> attempts) => subjects.every(
+  (subject) => attempts.any((it) => it.key == subject.lecture.key && (isTaken(it) || it.outcome == Outcome.full)),
+);
+
+/// 수강인원 창의 숫자. 마감 시각에 가까워질수록 자리가 줄어든다.
+({int enrolled, int left}) seatsAt(Subject subject, double now) {
+  final left = max(0, (_capacity * (1 - now / subject.closesAt)).ceil());
+  return (enrolled: _capacity - left, left: left);
 }
 
 /// 다음에 무엇을 줄이면 좋을지 한 문장으로.
@@ -72,7 +98,6 @@ String adviceOf(PracticeResult result) {
   int count(Outcome outcome) => attempts.where((it) => it.outcome == outcome).length;
   if (count(Outcome.wrongCode) > 1) return '코드를 여러 번 틀렸어요. 조금 천천히 보고 한 번에 맞히는 편이 빨라요.';
   if (result.searchedAt > 1.5) return '열리자마자 검색을 누르면 앞에 서는 사람이 크게 줄어요.';
-  if (result.refreshed > 0) return '신청한 뒤 재조회 창에서 취소를 누르면 기다리지 않고 다음 과목을 신청할 수 있어요.';
   if (count(Outcome.full) > 0) return '먼저 차는 교양 과목부터 신청해 보세요.';
   final spent = attempts.fold(0.0, (sum, it) => sum + it.endedAt - it.startedAt);
   return spent / max(1, attempts.length) > 6 ? '확인 창이 뜨는 순서를 익히면 과목마다 걸리는 시간이 줄어요.' : '잘했어요. 이 속도면 실제 신청도 해볼 만해요.';
