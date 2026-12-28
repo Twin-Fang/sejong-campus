@@ -145,12 +145,17 @@ class _MePageState extends ConsumerState<MePage> {
 
   Widget? _detail(Me me, MeOpen open) {
     final (:view, :editing) = open;
+    // 아직 평점이 없으면 적게 하지 않고 성적을 받는 화면을 연다
+    if (editing == ProfileField.gpa && me.profile[editing] == null) {
+      return const AcademicView(key: ValueKey(MeView.grades), view: MeView.grades);
+    }
     if (editing != null) {
       return ProfileEditor(
         key: ValueKey(editing),
         field: editing,
         initial: me.profile[editing],
         major: me.major,
+        fromSchool: editing == ProfileField.gpa && me.gpaFromSchool,
         onClose: _close,
       );
     }

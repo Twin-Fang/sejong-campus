@@ -105,7 +105,7 @@ public class MyActivityService {
   // 이미 적은 값은 0이다. 평점은 학교에서 받은 값으로도 판정하지 못한 공지만 센다. 복수전공은 학과가 맞지 않아 뺀 공지에서 센다
   private Unlocks unlocks(Member member, List<Candidate> candidates, List<Candidate> mine) {
     int gpa = member.getGpa() != null ? 0
-        : count(mine, c -> hasUnknown(c, condition -> condition.type() == ConditionType.GPA));
+        : count(mine, c -> hasUnknown(c, condition -> condition.type() == ConditionType.GPA && condition.basis() == null));
     int language = member.getLanguage() != null ? 0
         : count(mine, c -> hasCondition(c, condition -> condition.type() == ConditionType.LANGUAGE
             && condition.languages() != null

@@ -15,9 +15,9 @@ import { meGroups, VIEWS, type View } from "@/components/me/views";
 import m from "@/components/me/menu.module.css";
 import { SummaryRows, type Loaded } from "@/components/me/SummaryRows";
 import { SectionFailed } from "@/components/state/AppStates";
-import { getAcademic, getActivity, getCompetency, getCredit, getRecommended, getTimetables, type Academic, type Competency, type Credit, type Timetables } from "@/lib/api";
+import { getMe, getAcademic, getActivity, getCompetency, getCredit, getRecommended, getTimetables, type Academic, type Competency, type Credit, type Timetables } from "@/lib/api";
 import { reasonOf } from "@/lib/community";
-import { useMe } from "@/lib/me";
+import { useMe, useSetMe } from "@/lib/me";
 import { PROFILE_FIELDS } from "@/lib/profileFields";
 import { getSchedule, type ScheduleRow } from "@/lib/schedule";
 
@@ -30,14 +30,16 @@ const useHash = () => useSyncExternalStore(onHash, () => location.hash.slice(1),
 
 /** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 메뉴나 한 줄 요약을 누르면 연다(#time, #grades, #finance, #competency, #profile, #community, #account). */
 export default function MePage() {
-  const me = useMe(), hash = useHash();
+  const me = useMe(), setMe = useSetMe(), hash = useHash();
   const [eligible, setEligible] = useState<Loaded<Eligible>>(WAITING);
   const [academic, setAcademic] = useState<Loaded<Academic>>(WAITING);
   const [timetables, setTimetables] = useState<Loaded<Timetables>>(WAITING);
   const [competency, setCompetency] = useState<Loaded<Competency>>(WAITING);
   const [schedule, setSchedule] = useState<ScheduleRow[] | null>(null);
   const [credit, setCredit] = useState<Loaded<Credit>>(WAITING);
-  const view = (Object.keys(VIEWS) as View[]).find((key) => key === hash) ?? null;
+  // 아직 평점이 없으면 적게 하지 않고 성적을 받는 화면을 연다
+  const shown = hash === "gpa" && me.gpa === null ? "grades" : hash;
+  const view = (Object.keys(VIEWS) as View[]).find((key) => key === shown) ?? null;
   const [academicChanges, setAcademicChanges] = useState(0);
   // 조건이나 관심 분야를 고치거나 학교 성적을 새로 받으면(철회해도) 지원할 수 있는 공지가 달라져서 다시 받는다. 받는 동안에는 앞의 값을 그대로 보인다
   useEffect(() => {
@@ -88,7 +90,7 @@ export default function MePage() {
           : view === "profile" ? <IntroductionSection />
           : view === "finance" ? <FinanceSection />
           : view === "competency" ? <CompetencySection found={competency.value} failed={competency.failed} onChange={(value) => setCompetency({ value, failed: "" })} />
-          : <AcademicSection part={view} timetables={timetables} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: "" }); setAcademicChanges((n) => n + 1); }} />}
+          : <AcademicSection part={view} timetables={timetables} found={academic.value} failed={academic.failed} onChange={(value) => { setAcademic({ value, failed: "" }); setAcademicChanges((n) => n + 1); getMe().then((next) => { if (next) setMe(next); }, () => {}); }} />}
       </div>
     </div>
   );

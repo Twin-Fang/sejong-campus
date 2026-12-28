@@ -19,7 +19,7 @@ import 'detail_layout.dart';
 const _gradePath = 'M3.5 9.5 12 5.5l8.5 4L12 13.5zM7 11.5v4c1.4 1.2 3 1.8 5 1.8s3.6-.6 5-1.8v-4';
 const _searchPath = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4';
 const _arrowPath = 'M5 12h14M13 6l6 6-6 6';
-const _tips = {ProfileField.gpa: '평점을', ProfileField.language: '어학 점수를', ProfileField.secondMajor: '복수전공·부전공을'};
+const _tips = {ProfileField.language: '어학 점수를', ProfileField.secondMajor: '복수전공·부전공을'};
 const _slotNames = {ProfileField.gpa: '평점', ProfileField.language: '어학 점수', ProfileField.secondMajor: '복수·부전공'};
 
 /// 맨 위: 지금 지원할 수 있는 공지의 수, 그 근거인 내 조건, 그 공지들.
@@ -37,7 +37,7 @@ class EligibleNow extends StatelessWidget {
     final colors = context.colors;
     final found = currentOf(async);
     final failed = found == null && async.hasError && !async.isLoading;
-    final blank = ProfileField.values.where((field) => me.profile[field] == null).firstOrNull;
+    final blank = ProfileField.asked.where((field) => me.profile[field] == null).firstOrNull;
     final more = blank == null ? 0 : found?.unlocks[blank] ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -148,7 +148,7 @@ class EligibleNow extends StatelessWidget {
     return _Slot(
       iconPath: field.iconPath,
       label: kind.isEmpty ? _slotNames[field]! : kind,
-      value: entry?.value ?? '넣기',
+      value: entry?.value ?? (field == ProfileField.gpa ? '받기' : '넣기'),
       // 빈 칸이 여럿이어도 먼저 채울 칸 하나만 강조한다
       color: next ? colors.fgBrand : (entry == null ? colors.fgMuted : colors.fgNeutral),
       onTap: () => onEdit(field),

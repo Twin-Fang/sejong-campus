@@ -40,6 +40,14 @@ export function KnowledgePanel(props: Props) {
   const back = <button type="button" className={m.back} onClick={() => onPick(null)}>‹ 모두 보기</button>;
 
   if (leaf) return <NoticeView {...props} leaf={leaf} back={back} rows={rows} />;
+  if (hub?.need === "gpa") {
+    return (
+      <>{back}<h2>학교 성적을 받아 주세요</h2>
+        <p className={m.sub}>직전 학기 평점이 필요한 공지 {hub.ids.length}건을 바로 확인해 드려요.</p>
+        <div className={s.act}><Link href="/me#gpa">성적 받기</Link></div>
+        <h3>기다리는 공지</h3>{rows(of(hub.ids))}</>
+    );
+  }
   if (hub?.need) return <NeedForm key={hub.id} need={hub.need} count={hub.ids.length} back={back} onProfile={props.onProfile}><h3>기다리는 공지</h3>{rows(of(hub.ids))}</NeedForm>;
   if (hub) {
     return (
@@ -134,7 +142,7 @@ function NeedForm({ need, count, back, onProfile, children }: { need: Need; coun
   return (
     <>
       {back}
-      <h2>{need === "gpa" ? "평점을 알려 주세요" : "어학 점수를 알려 주세요"}</h2>
+      <h2>어학 점수를 알려 주세요</h2>
       <p className={m.sub}>이 점수가 필요한 공지 {count}건을 바로 확인해 드려요.</p>
       <form noValidate onSubmit={submit}>
         {field.kinds.length > 0 ? <div className={s.chips} role="group" aria-label="시험">{field.kinds.map((k) => <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>{k}</Chip>)}</div> : null}

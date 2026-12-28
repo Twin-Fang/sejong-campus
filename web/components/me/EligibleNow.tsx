@@ -13,14 +13,14 @@ import { ApiError, saveProfile, type Activity, type Profile, type Recommended } 
 import { dueText } from "@/lib/knowledge";
 import { useMe, useSetMe } from "@/lib/me";
 import { VERDICT_LABEL } from "@/lib/notice";
-import { entryOf, PROFILE_FIELDS, type FieldKey } from "@/lib/profileFields";
+import { ASKED_FIELDS, entryOf, PROFILE_FIELDS, type FieldKey } from "@/lib/profileFields";
 import { localDate } from "@/lib/saves";
 import { toast, toastError } from "@/lib/toast";
 import { SlotIcon } from "./MeArt";
 import s from "./me.module.css";
 
 export type Eligible = Pick<Activity, "eligibleNow" | "unlocks"> & { recommended: Recommended[] };
-const TIP: Record<FieldKey, string> = { gpa: "평점을", language: "어학 점수를", secondMajor: "복수전공·부전공을" };
+const TIP: Partial<Record<FieldKey, string>> = { language: "어학 점수를", secondMajor: "복수전공·부전공을" };
 const NAME: Record<FieldKey, string> = { gpa: "평점", language: "어학 점수", secondMajor: "복수·부전공" };
 
 /** 맨 위: 지금 지원할 수 있는 공지의 수, 그 근거인 내 조건, 그 공지들. asked는 다른 화면의 "넣기"가 주소로 고른 칸이다. */
@@ -29,7 +29,7 @@ export function EligibleNow({ found, failed, asked }: { found: Eligible | null; 
   // undefined는 아직 아무 칸도 누르지 않은 때라 주소가 고른 칸을 편다
   const [picked, setPicked] = useState<FieldKey | null | undefined>(undefined);
   const editing = picked === undefined ? asked : picked;
-  const blank = PROFILE_FIELDS.find((field) => !entryOf(me, field.key));
+  const blank = ASKED_FIELDS.find((field) => !entryOf(me, field.key));
   const more = blank && found ? found.unlocks[blank.key] : 0;
   return (
     <section>
@@ -46,9 +46,9 @@ export function EligibleNow({ found, failed, asked }: { found: Eligible | null; 
           const entry = entryOf(me, key);
           return (
             <li key={key}>
-              {/* 빈 칸이 여럿이어도 먼저 채울 칸 하나만 강조한다 */}
-              <button type="button" className={s.slot} aria-expanded={editing === key} data-next={key === blank?.key ? "" : undefined} data-empty={entry ? undefined : ""} onClick={() => setPicked(editing === key ? null : key)}>
-                <SlotIcon name={key} empty={!entry} /><small>{entry?.kind || NAME[key]}</small><b data-long={entry && entry.value.length > 4 ? "" : undefined}>{entry?.value ?? "넣기"}</b>
+              {/* 빈 칸이 여럿이어도 먼저 채울 칸 하나만 강조한다. 평점은 적지 않고 학교 성적을 받으러 간다 */}
+              <button type="button" className={s.slot} aria-expanded={editing === key} data-next={key === blank?.key ? "" : undefined} data-empty={entry ? undefined : ""} onClick={() => { if (key === "gpa" && !entry) location.hash = "grades"; else setPicked(editing === key ? null : key); }}>
+                <SlotIcon name={key} empty={!entry} /><small>{entry?.kind || NAME[key]}</small><b data-long={entry && entry.value.length > 4 ? "" : undefined}>{entry?.value ?? (key === "gpa" ? "받기" : "넣기")}</b>
               </button>
             </li>
           );
@@ -67,6 +67,7 @@ function EditSlot({ field: key, onClose }: { field: FieldKey; onClose: () => voi
   const me = useMe(), setMe = useSetMe();
   const [busy, setBusy] = useState(false);
   const field = PROFILE_FIELDS.find((it) => it.key === key)!, entry = entryOf(me, key);
+  const fromSchool = key === "gpa" && me.gpaFromSchool;
 
   async function save(patch: Partial<Profile>, done: string) {
     if (busy) return;
@@ -82,8 +83,8 @@ function EditSlot({ field: key, onClose }: { field: FieldKey; onClose: () => voi
   }
   return (
     <div className={s.edit}>
-      <h2>{field.ask.join(" ")}</h2>
-      <p>{field.why}</p>
+      <h2>{key === "gpa" ? field.name : field.ask.join(" ")}</h2>
+      <p>{fromSchool ? "학교에서 받은 성적으로 채웠어요. 다르면 고칠 수 있어요." : field.why}</p>
       <ProfileForm field={field} initial={entry} major={me.major} onSave={(patch) => save(patch, "저장했어요")}>
         {(ready) => (
           <>
@@ -91,7 +92,7 @@ function EditSlot({ field: key, onClose }: { field: FieldKey; onClose: () => voi
               <Button onClick={onClose}>닫기</Button>
               <Button variant="main" type="submit" className={f.save} data-off={ready ? undefined : ""}>저장하기</Button>
             </p>
-            {entry ? <Button variant="link" onClick={() => save({ [key]: null }, "적은 값을 지웠어요")}>적은 값 지우기</Button> : null}
+            {entry && !fromSchool ? <Button variant="link" onClick={() => save({ [key]: null }, "적은 값을 지웠어요")}>{key === "gpa" ? "지우고 학교 성적 쓰기" : "적은 값 지우기"}</Button> : null}
           </>
         )}
       </ProfileForm>

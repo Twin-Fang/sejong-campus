@@ -26,6 +26,7 @@ class Me {
     this.homeLayout,
     this.searchable = true,
     this.appAdmin = false,
+    this.gpaFromSchool = false,
   });
 
   final String id;
@@ -45,7 +46,7 @@ class Me {
   /// 남은 크레딧. 크레딧이 생기기 전 버전의 서버는 주지 않아 null이다.
   final int? credit;
 
-  /// 학생이 직접 적은 값. 안 적은 항목은 들어 있지 않다.
+  /// 지원 자격을 확인할 때 쓰는 값. 없는 항목은 들어 있지 않다.
   final Map<ProfileField, ProfileEntry> profile;
 
   /// 커뮤니티 이용 규칙과 공개되는 항목에 동의했다.
@@ -70,4 +71,7 @@ class Me {
 
   /// 앱에서 관리 기능을 쓰도록 등록한 학생이다. 메뉴를 보일 때만 쓰고, 권한은 요청마다 서버가 확인한다.
   final bool appAdmin;
+
+  /// 평점이 학교에서 받은 성적으로 채운 값이다. 본인이 고쳤으면 거짓이다.
+  final bool gpaFromSchool;
 }
