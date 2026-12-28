@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/dio_provider.dart';
+import '../../../community/community_providers.dart';
+import '../../../community/domain/entities/moderation.dart';
 import '../../../community/presentation/widgets/similar_posts.dart';
 import '../../domain/entities/market_item.dart';
 import '../../market_providers.dart';
 
 // 학생마다 다른 자료라 모두 autoDispose이고, 로그인이 바뀌면 다시 받는다
 
-typedef MarketFilter = ({MarketType type, ItemCategory? category, String query});
+/// type이 null이면 모든 종류다.
+typedef MarketFilter = ({MarketType? type, ItemCategory? category, String query});
 
 final marketListProvider = AsyncNotifierProvider.autoDispose.family<MarketListNotifier, MarketItems, MarketFilter>(
   MarketListNotifier.new,
@@ -44,10 +47,7 @@ class MarketListNotifier extends AsyncNotifier<MarketItems> {
       .getItems(type: filter.type, category: filter.category, query: filter.query, page: page, size: 20);
 }
 
-/// type이 null이면 모든 종류다.
-typedef SimilarFilter = ({MarketType? type, ItemCategory? category, String query});
-
-final similarMarketItemsProvider = FutureProvider.autoDispose.family<List<MarketItem>, SimilarFilter>((ref, filter) {
+final similarMarketItemsProvider = FutureProvider.autoDispose.family<List<MarketItem>, MarketFilter>((ref, filter) {
   ref.watch(sessionTokenProvider);
   return ref
       .watch(marketRepositoryProvider)
@@ -65,6 +65,54 @@ final joinedMarketItemsProvider = FutureProvider.autoDispose<List<MarketItem>>((
   return ref.watch(marketRepositoryProvider).getJoined();
 });
 
+final likedMarketItemsProvider = FutureProvider.autoDispose<List<MarketItem>>((ref) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(marketRepositoryProvider).getLiked();
+});
+
+/// 글 보기 아래의 비슷한 글.
+final itemsLikeProvider = FutureProvider.autoDispose.family<List<MarketItem>, String>((ref, id) {
+  ref.watch(sessionTokenProvider);
+  return ref.watch(marketRepositoryProvider).getItemsLike(id);
+});
+
+/// 이 기기에서 바꾼 관심. 받은 글의 값보다 먼저다. 화면마다 다시 받지 않아도 하트와 수가 함께 바뀐다.
+final marketLikesProvider = NotifierProvider<MarketLikes, Map<String, bool>>(MarketLikes.new);
+
+class MarketLikes extends Notifier<Map<String, bool>> {
+  final _sending = <String>{};
+
+  @override
+  Map<String, bool> build() {
+    ref.watch(sessionTokenProvider);
+    return const {};
+  }
+
+  /// 바로 바꾸고 요청이 실패하면 되돌린다. 보내는 중인 글은 다시 받지 않는다.
+  Future<void> set(String id, {required bool liked}) async {
+    if (!_sending.add(id)) return;
+    final before = state;
+    state = {...before, id: liked};
+    try {
+      await ref.read(communityRepositoryProvider).setLike((kind: TargetKind.post, id: id), liked: liked);
+    } catch (_) {
+      state = {...state}..remove(id);
+      if (before[id] case final kept?) state = {...state, id: kept};
+      rethrow;
+    } finally {
+      _sending.remove(id);
+    }
+  }
+}
+
+extension WatchLikes on WidgetRef {
+  /// 지금 보일 관심과 그 수.
+  ({bool liked, int count}) watchLikes(MarketItem item) {
+    final liked = watch(marketLikesProvider.select((likes) => likes[item.id])) ?? item.liked;
+    return (liked: liked, count: item.likeCount + (liked ? 1 : 0) - (item.liked ? 1 : 0));
+  }
+}
+
 final marketDetailProvider = FutureProvider.autoDispose.family<MarketDetail, String>((ref, id) {
   ref.watch(sessionTokenProvider);
   return ref.watch(marketRepositoryProvider).getItem(id);
@@ -76,6 +124,7 @@ void refreshMarket(WidgetRef ref, [String? id]) {
     ..invalidate(marketListProvider)
     ..invalidate(similarMarketItemsProvider)
     ..invalidate(myMarketItemsProvider)
-    ..invalidate(joinedMarketItemsProvider);
+    ..invalidate(joinedMarketItemsProvider)
+    ..invalidate(likedMarketItemsProvider);
   if (id != null) ref.invalidate(marketDetailProvider(id));
 }

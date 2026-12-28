@@ -1,0 +1,18 @@
+/* 첫 화면의 게시판, 인기 글, 최근 강의평. 배치와 크기는 이슈 #1149에서 잰 기준표를 따른다 */
+.part.part h2 { font-size: 20px; }
+.boards, .cards { margin: 0; padding: 0; list-style: none; }
+.boards a { display: flex; align-items: center; gap: 17px; min-height: 44px; }
+.boards strong { flex: none; font-size: var(--font-15); line-height: 20px; }
+.boards span { flex: 1; min-width: 0; overflow: hidden; font-size: var(--font-14); line-height: 20px; white-space: nowrap; text-overflow: ellipsis; color: var(--seed-color-fg-neutral-muted); }
+.boards a:hover strong, .card:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 4px; }
+.card { display: block; padding: 14px; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: 16px; }
+.card strong { display: block; overflow: hidden; margin-top: 7px; font-size: var(--font-15); line-height: 18px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.card p { display: -webkit-box; overflow: hidden; margin: 0; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--font-15); line-height: 18px; color: var(--seed-color-fg-neutral-muted); }
+.by, .under { display: flex; align-items: center; gap: 6px; font-size: var(--font-13); line-height: 20px; }
+.by b { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.by small { flex: none; font-size: inherit; color: var(--seed-color-fg-neutral-subtle); }
+.under { gap: 8px; margin-top: 9px; line-height: 16px; color: var(--seed-color-fg-neutral-muted); }
+.under small { flex: 1; font-size: var(--font-12); color: var(--seed-color-fg-neutral-subtle); }
+.under > span { display: flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.under [data-like] { color: var(--seed-color-fg-brand); }

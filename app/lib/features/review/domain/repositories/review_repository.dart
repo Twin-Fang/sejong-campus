@@ -7,6 +7,11 @@ abstract interface class ReviewRepository {
 
   Future<Paged<CourseReview>> getReviews(String courseNumber, String instructor, {required int page});
 
+  Future<CourseSummary> getSummary(String courseNumber, String instructor);
+
+  /// 최근에 올라온 강의평부터다.
+  Future<Paged<CourseReview>> getRecent({required int page});
+
   /// 학교 교과과정에 적힌 과목 개요. 없으면 null이다.
   Future<String?> getOverview(String courseNumber);
 

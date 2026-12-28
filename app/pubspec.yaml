@@ -41,6 +41,7 @@ flutter:
     - assets/icons/
     - assets/icons/menu/
     - assets/icons/category/
+    - assets/icons/reaction/
     - assets/avatars/
     - assets/sounds/
     - assets/splash/

@@ -37,6 +37,7 @@ class ServiceTab {
     required this.page,
     this.guest,
     this.isNew,
+    this.hasOwnHeader = false,
   });
 
   final String label;
@@ -51,6 +52,9 @@ class ServiceTab {
 
   /// 새 소식이 있어 메뉴에 점을 찍을지. 서비스를 보는 동안 지켜본다.
   final ProviderListenable<bool>? isNew;
+
+  /// 화면이 머리줄까지 그린다. 로그인 전의 예시에는 서비스의 머리줄이 그대로 있다.
+  final bool hasOwnHeader;
 }
 
 /// 서비스의 탭마다 하나씩인 주소. 탭을 옮겨도 주소는 바뀌지 않아 ←를 누르면 들어오기 전 화면으로 간다.
@@ -196,9 +200,13 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
               opacity: _fade,
               child: PrimaryScrollController(
                 controller: _scrolls[_index],
-                child: Scaffold(
-                  appBar: _header(context),
-                  body: IndexedStack(
+                child: ListenableBuilder(
+                  listenable: widget.session,
+                  builder: (context, body) => Scaffold(
+                    appBar: tabs[_index].hasOwnHeader && widget.session.isLoggedIn ? null : _header(context),
+                    body: body,
+                  ),
+                  child: IndexedStack(
                     index: _index,
                     children: [
                       for (final (index, tab) in tabs.indexed)

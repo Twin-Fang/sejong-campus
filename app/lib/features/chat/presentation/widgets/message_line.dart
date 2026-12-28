@@ -31,6 +31,7 @@ import 'bubble_shape.dart';
 import 'chat_face.dart';
 import 'chat_menu.dart';
 import 'message_quote.dart';
+import 'shared_card.dart';
 import 'swipe_to_reply.dart';
 import '../chat_icons.dart';
 
@@ -49,6 +50,7 @@ class MessageLine extends StatelessWidget {
     required this.onHold,
     required this.onReply,
     required this.onGo,
+    required this.reactions,
     required this.onProfile,
     this.found,
   });
@@ -72,6 +74,9 @@ class MessageLine extends StatelessWidget {
 
   /// 답장한 메시지로 옮겨 간다.
   final ValueChanged<ChatReply> onGo;
+
+  /// 말풍선 아래에 달린 공감. 메시지와 따로 읽고 누른다.
+  final Widget reactions;
 
   /// 1:1 방에서 상대의 프로필을 연다. 이름을 가린 방이면 null이다.
   final VoidCallback? onProfile;
@@ -108,7 +113,7 @@ class MessageLine extends StatelessWidget {
     void openGame() => openLink(context, roomPath(game!.roomId));
     final profile = _mine || !starts ? null : onProfile;
     // 화면 낭독기가 메시지를 읽는 자리에서 길게 누를 수 있게 하나로 묶는다. 안에서 누르는 것은 동작으로 고른다
-    return MergeSemantics(
+    final line = MergeSemantics(
       key: found,
       child: Semantics(
         label: _mine
@@ -124,28 +129,28 @@ class MessageLine extends StatelessWidget {
           if (game != null && game.number == null) const CustomSemanticsAction(label: '미니게임 방에 들어가기'): openGame,
           const CustomSemanticsAction(label: '프로필 보기'): ?profile,
         },
-        child: SwipeToReply(
-          mine: _mine,
-          onReply: onReply,
-          child: HoldSpot(
-            onHold: onHold,
-            child: _Bubbles(
-              message: message,
-              room: room,
-              mine: _mine,
-              badge: badge,
-              unread: unread,
-              starts: starts,
-              isTimed: isTimed,
-              onGo: go,
-              onStory: openStory,
-              onEmoticon: openEmoticon,
-              onGame: openGame,
-              onProfile: profile,
-            ),
+        child: HoldSpot(
+          onHold: onHold,
+          child: _Bubbles(
+            message: message,
+            room: room,
+            mine: _mine,
+            badge: badge,
+            unread: unread,
+            starts: starts,
+            isTimed: isTimed,
+            onGo: go,
+            onStory: openStory,
+            onEmoticon: openEmoticon,
+            onGame: openGame,
+            onProfile: profile,
           ),
         ),
       ),
+    );
+    return SwipeToReply(
+      onReply: onReply,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [line, reactions]),
     );
   }
 
@@ -262,12 +267,13 @@ class _Bubbles extends StatelessWidget {
     final photos = message.photos.isEmpty
         ? null
         : _PhotoGrid([for (final photo in message.photos) _Photo(message: message, photo: photo)]);
-    // 미니게임은 카드로 보인다. text에는 같은 내용이 글로 있다
-    final text = message.game == null ? message.text : '';
+    // 미니게임과 보낸 게시물은 카드로 보인다. text에는 같은 내용이 글로 있다
+    final text = message.game == null && message.shared == null ? message.text : '';
     final parts = [
       if (message.story case final story?) StoryReply(story: story, mine: mine, onTap: onStory),
       if (text.isEmpty && quote != null) _Bubble('', mine: mine, quote: quote),
       if (message.game case final game?) GameCard(game, onEnter: onGame),
+      if (message.shared case final shared?) SharedCard(shared, mine: mine),
       if (message.emoticon case final emoticon?) _Emoticon(emoticon, onTap: onEmoticon),
       ?photos,
       // 꼬리는 처음 한 말이 글일 때만 붙는다

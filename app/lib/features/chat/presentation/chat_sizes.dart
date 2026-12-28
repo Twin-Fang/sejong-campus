@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// 채팅 화면의 치수. #1139의 기준표에서 iPhone 카카오톡을 잰 값(8장)을 따른다. + 판과 서랍은 재지 못한 값이다.
+/// 채팅 화면의 치수. #1139의 기준표에서 iPhone 카카오톡을 잰 값(8장, 10장)을 따른다.
 abstract final class ChatSize {
   // 얼굴의 모서리와 안쪽 여백(크기에 대한 비율). 채팅에서만 더 둥글고, 캐릭터가 잘리지 않게 여백을 늘린다
   static const faceRadius = .4;
@@ -76,25 +76,52 @@ abstract final class ChatSize {
   static const toEndSide = 20.0;
   static const toEndBottom = 3.0;
 
+  // 공감. 달린 공감의 모양은 재지 못한 값이다
+  static const reactionPick = 24.0;
+  static const reactionPicked = 36.0;
+  static const reactionIcon = 16.0;
+  static const reactionFont = 12.0;
+  static const reactionGap = 4.0;
+  static const reactionLeast = Size(44, 26);
+
   // 입력 칸
   static const button = 44.0;
   static const writeSide = 20.0;
+
+  /// 답장을 적거나 이모티콘 판을 열었을 때의 좌우.
+  static const writeSideWide = 10.0;
   static const writeHeight = 47.0;
   static const writeTop = 6.0;
 
   /// 입력 칸 아래의 빈자리. 자판이 없으면 아래 안전 영역에 조금 걸친다.
-  static const writeBottom = 8.0;
+  static const writeBottom = 11.0;
   static const writeIntoSafe = 5.0;
   static const writeRadius = 23.5;
   static const send = 32.0;
 
-  /// 자판을 아직 띄우지 않았을 때 + 판과 이모티콘 판의 높이. 아래 안전 영역을 포함한다.
-  static const keyboard = 336.0;
-  static const addCircle = 50.0;
-  static const addRow = 92.0;
-  static const addFont = 12.0;
+  // 입력 칸과 한 판이 되는 답장. 글은 판의 왼쪽에서 17이다
+  static const replyHead = 53.0;
+  static const replyLeft = 17.0;
+  static const replyClose = 24.0;
 
-  // 길게 누른 메뉴와 서랍
+  /// 자판을 아직 띄우지 않았을 때 이모티콘 판의 높이. 아래 안전 영역을 포함한다.
+  static const keyboard = 291.0;
+
+  // 더하기를 누르면 올라오는 판
+  static const addRadius = 35.0;
+  static const addHandle = Size(37, 6);
+  static const addRow = 46.0;
+  static const addIcon = 20.0;
+  static const addLeft = 23.0;
+  static const addGap = 16.0;
+  static const addFont = 15.0;
+
+  // 밀어서 답장
+  static const replyMost = 75.0;
+  static const replyCircle = 30.0;
+  static const replySide = 32.0;
+
+  // 길게 누른 메뉴
   static const menuWidth = 260.0;
 
   /// 메뉴와 누른 줄의 사이, 남의 말에서 띄울 때의 왼쪽과 내 말에서 띄울 때의 오른쪽.
@@ -102,9 +129,21 @@ abstract final class ChatSize {
   static const menuLeft = 62.0;
   static const menuRight = 20.0;
   static const menuRow = 44.0;
+
+  /// 메뉴와 공감 줄의 사이.
+  static const menuPanelGap = 5.0;
   static const menuFont = 15.0;
   static const menuRadius = 12.0;
-  static const drawer = .82;
-  static const drawerFace = 40.0;
-  static const drawerRow = 52.0;
+
+  // 방 정보
+  static const infoSide = 14.0;
+  static const infoGap = 13.0;
+  static const infoRadius = 12.0;
+  static const infoTop = 27.0;
+  static const infoMainFace = 80.0;
+  static const infoTitle = 20.0;
+  static const infoHead = 13.0;
+  static const infoFace = 39.0;
+  static const infoRow = 50.0;
+  static const infoFont = 15.0;
 }

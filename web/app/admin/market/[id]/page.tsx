@@ -28,7 +28,7 @@ function factsOf({ item, major }: AdminMarketItem): [string, string | number | n
     ...(type === "USED_GOODS" ? [["분류", item.category && labelOf(CATEGORIES, item.category)], ["물건 상태", item.brandNew ? "새 제품" : CONDITIONS[item.condition]], ["과목", item.course], ["가격", priceText(item.price)], ["만날 곳", item.place]] as [string, string | null][] : []),
     ...(type === "GROUP_BUY" ? [["1명이 낼 돈", won(item.price)], ["모인 인원", gathered(item)], ["마감", until], ["나눌 곳", item.place]] as [string, string | null][] : []),
     ...(type === "ERRAND" ? [["사례금", won(item.price)], ["지원", `${item.participantCount}명`], ["언제까지", until], ["장소", item.place]] as [string, string | null][] : []),
-    ["댓글", `${item.commentCount}개`], ["올린 때", fullTime(item.createdAt)], ["글쓴이 학과", major], ["학생에게 보이는 이름", item.author],
+    ["관심", `${item.likeCount}명`], ["대화한 채팅방", `${item.chatCount}개`], ["댓글", `${item.commentCount}개`], ["올린 때", fullTime(item.createdAt)], ["글쓴이 학과", major], ["학생에게 보이는 이름", item.author],
   ];
 }
 

@@ -1,5 +1,6 @@
 const MAX_EDGE = 2048;
 export const MAX_ZOOM = 3;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 /** 고른 사진과 자를 자리. x, y는 사진에서 틀의 가운데가 놓인 곳(0~1)이다 */
 export type Picked = { url: string; image: HTMLImageElement; zoom: number; x: number; y: number };

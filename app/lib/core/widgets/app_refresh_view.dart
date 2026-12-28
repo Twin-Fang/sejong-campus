@@ -19,6 +19,7 @@ class AppRefreshView extends StatelessWidget {
     super.key,
     required this.onRefresh,
     required this.slivers,
+    this.header,
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
   });
 
@@ -29,7 +30,8 @@ class AppRefreshView extends StatelessWidget {
     required List<Widget> children,
     EdgeInsetsGeometry padding = EdgeInsets.zero,
     this.keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
-  }) : slivers = [
+  }) : header = null,
+       slivers = [
          SliverPadding(
            padding: padding,
            sliver: SliverList.list(children: children),
@@ -42,7 +44,8 @@ class AppRefreshView extends StatelessWidget {
     required this.onRefresh,
     required Widget child,
     EdgeInsetsGeometry padding = EdgeInsets.zero,
-  }) : keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
+  }) : header = null,
+       keyboardDismissBehavior = ScrollViewKeyboardDismissBehavior.manual,
        slivers = [
          SliverPadding(
            padding: padding,
@@ -52,6 +55,9 @@ class AppRefreshView extends StatelessWidget {
 
   final Future<void> Function() onRefresh;
   final List<Widget> slivers;
+
+  /// 당겨도 제자리에 있는 머리줄. 당김 표시는 그 아래에 나온다.
+  final Widget? header;
   final ScrollViewKeyboardDismissBehavior keyboardDismissBehavior;
 
   @override
@@ -60,6 +66,7 @@ class AppRefreshView extends StatelessWidget {
     // Android에서도 끝에서 당겨져야 표시가 나온다. 내용이 짧아도 당길 수 있다
     physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
     slivers: [
+      ?header,
       CupertinoSliverRefreshControl(
         onRefresh: onRefresh,
         builder: (_, mode, pulled, trigger, extent) =>
