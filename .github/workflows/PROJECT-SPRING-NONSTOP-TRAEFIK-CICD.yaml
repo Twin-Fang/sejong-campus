@@ -9,8 +9,6 @@
 # 💡 서버에 미리 있어야 하는 것
 #   - traefik-network에서 도는 traefik 컨테이너 (NAS의 /volume1/docker/docker-compose/traefik)
 #   - DSM 역방향 프록시: https://api.sejong-campus.chuseok22.com → http://localhost:8079
-#
-# 이전 방식으로 돌아가려면 이 파일의 push를 끄고 PROJECT-SPRING-SIMPLE-CICD.yaml의 push를 켠다.
 # ===================================================================
 
 name: PROJECT-SPRING-NONSTOP-TRAEFIK-CICD
