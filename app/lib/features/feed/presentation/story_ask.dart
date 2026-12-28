@@ -224,7 +224,8 @@ class AskLook extends StoryLook {
   /// 키우기 전의 크기(pt).
   late final Size box = switch (type) {
     StickerType.mention || StickerType.link => Size(
-      min(_pillMax, 20 + _pillMark + _textOf(_pillText, 18, FontWeight.w600, _ink).width),
+      // 보는 기기의 글꼴이 조금 넓어도 글이 잘리지 않게 2를 더 둔다
+      min(_pillMax, 22 + _pillMark + _textOf(_pillText, 18, FontWeight.w600, _ink).width),
       _pillHeight,
     ),
     StickerType.reaction => const Size.square(112),
@@ -463,24 +464,30 @@ String hostOf(String url) => Uri.tryParse(url)?.authority ?? url;
 
 final _isIos = defaultTargetPlatform == TargetPlatform.iOS;
 
+final _hangul = RegExp('[가-힣ㄱ-ㅎㅏ-ㅣ]');
+
 /// 스티커의 글자. 사진에 합치지 않아 화면의 글꼴로 쓴다.
-TextStyle askStyle(double size, FontWeight weight, Color color, {double? height}) => TextStyle(
+TextStyle askStyle(double size, FontWeight weight, Color color, {double? height, String text = ''}) => TextStyle(
   fontFamily: _isIos ? 'CupertinoSystemText' : null,
   fontSize: size,
   height: height,
   leadingDistribution: TextLeadingDistribution.even,
-  // Flutter는 iPhone 글꼴의 크기에 따른 자간을 넣지 않아 웹보다 넓어진다
-  letterSpacing: !_isIos || size < 13
+  // Flutter는 iPhone 영문 글꼴의 크기에 따른 자간을 넣지 않아 웹보다 넓어진다. 한글 글꼴에는 그런 자간이 없다
+  letterSpacing: !_isIos || size < 13 || _hangul.hasMatch(text)
       ? 0
       : size < 17
       ? size * -.01
       : size * -.024,
-  fontWeight: weight,
+  // iPhone의 한글은 600이 한 단계 얇은 것으로 나와 웹과 달라진다
+  fontWeight: _isIos && weight == FontWeight.w600 && _hangul.hasMatch(text) ? FontWeight.w700 : weight,
   color: color,
 );
 
 TextPainter _textOf(String text, double size, FontWeight weight, Color color) => TextPainter(
-  text: TextSpan(text: text, style: askStyle(size, weight, color)),
+  text: TextSpan(
+    text: text,
+    style: askStyle(size, weight, color, text: text),
+  ),
   textDirection: TextDirection.ltr,
   maxLines: 1,
 )..layout();

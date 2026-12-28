@@ -209,10 +209,10 @@ class _StoryAskToolState extends State<StoryAskTool> {
           autocorrect: false,
           keyboardAppearance: Brightness.dark,
           cursorColor: color.text,
-          style: askStyle(14, FontWeight.w600, color.text, height: 17.5 / 14),
+          style: askStyle(14, FontWeight.w600, color.text, height: 17.5 / 14, text: _options[index].text),
           decoration: InputDecoration.collapsed(
             hintText: index < pollDefaults.length ? pollDefaults[index] : '보기 더하기...',
-            hintStyle: askStyle(14, FontWeight.w400, color.hint, height: 17.5 / 14),
+            hintStyle: askStyle(14, FontWeight.w400, color.hint, height: 17.5 / 14, text: '가'),
           ),
         ),
       ),
@@ -344,7 +344,7 @@ class _StoryAskToolState extends State<StoryAskTool> {
           keyboardAppearance: Brightness.dark,
           scrollPhysics: const NeverScrollableScrollPhysics(),
           cursorColor: color,
-          style: askStyle(size, weight, color, height: line / size),
+          style: askStyle(size, weight, color, height: line / size, text: _look.text),
           strutStyle: StrutStyle(
             fontSize: size,
             height: line / size,
@@ -353,7 +353,7 @@ class _StoryAskToolState extends State<StoryAskTool> {
           ),
           decoration: InputDecoration.collapsed(
             hintText: '질문 쓰기...',
-            hintStyle: askStyle(size, weight, color.withValues(alpha: .55), height: line / size),
+            hintStyle: askStyle(size, weight, color.withValues(alpha: .55), height: line / size, text: '가'),
           ),
         ),
       ),
