@@ -69,17 +69,21 @@ class ChatRoomPage extends ConsumerWidget {
     final service = room == null ? null : serviceOf(room.kind);
     final peer = room?.peer == null ? null : splitName(room!.peer!);
     final profile = detail == null ? null : _profilePath(detail);
+    final title = peer?.name ?? room?.title ?? '채팅';
+    final about = peer?.about ?? (service?.top == null ? room?.label : null);
     return ChatTheme(
       child: _RoomScaffold(
-        title: peer?.name ?? room?.title ?? '채팅',
+        title: title,
         count: room == null || !room.isGroup ? null : room.memberCount,
-        about: peer?.about ?? (service?.top == null ? room?.label : null),
+        about: about,
         onProfile: profile == null ? null : () => context.push(profile),
         home: service?.home ?? '/',
         menu: detail == null
             ? null
             : RoomMenu(
                 detail: detail,
+                title: title,
+                about: about,
                 invitePath: service!.invitePath(detail.room),
                 meetPath: service.meetPath?.call(detail.room),
                 leaveMessage: () => service.leaveMessage(ref, detail.room),
@@ -98,7 +102,7 @@ class ChatRoomPage extends ConsumerWidget {
   }
 }
 
-/// 채팅방의 틀. 가운데에 이름과 인원, 오른쪽에 서랍 단추가 있다. 지나온 화면이 없으면 뒤로 갈 때 [home]으로 간다.
+/// 채팅방의 틀. 가운데에 이름과 인원, 오른쪽에 방 정보 단추가 있다. 지나온 화면이 없으면 뒤로 갈 때 [home]으로 간다.
 class _RoomScaffold extends StatelessWidget {
   const _RoomScaffold({
     required this.title,

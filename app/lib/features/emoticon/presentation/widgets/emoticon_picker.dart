@@ -20,7 +20,10 @@ const _clockPath = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 7.5V12l3 2';
 const _closePath = 'M6 6l12 12M18 6L6 18';
 const _height = 280.0;
 const _tab = 48.0;
-const _cell = 84.0;
+
+// 보통의 휴대폰에서 한 줄에 네 개가 놓인다
+const _cellWidth = 112.0;
+const _cellHeight = 67.0;
 const _recent = 'recent';
 
 /// 채팅 입력칸 아래에서 이모티콘을 고르는 곳. 처음에는 최근에 보낸 것을, 없으면 첫 묶음을 보인다.
@@ -81,6 +84,7 @@ class _EmoticonPickerState extends ConsumerState<EmoticonPicker> {
                 height: _tab,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(left: AppSpace.s8),
                   children: [
                     _Tab(
                       label: '최근에 보낸 이모티콘',
@@ -116,10 +120,13 @@ class _EmoticonPickerState extends ConsumerState<EmoticonPicker> {
         Expanded(
           child: shown.isEmpty
               ? Center(child: Text('이모티콘을 보내면 여기에 모여요', style: Theme.of(context).textTheme.bodyMedium))
-              : GridView.extent(
+              : GridView(
                   key: ValueKey(chosen),
-                  maxCrossAxisExtent: _cell,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8, vertical: AppSpace.s4),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: _cellWidth,
+                    mainAxisExtent: _cellHeight,
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
                   children: [
                     for (final it in shown)
                       _Cell(emoticon: it, isPicked: widget.picked?.id == it.id, onTap: () => widget.onPick(it)),
@@ -188,7 +195,7 @@ class _Cell extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: tap,
-          child: Center(child: EmoticonImage(emoticon.url, size: _cell - AppSpace.s16)),
+          child: Center(child: EmoticonImage(emoticon.url, size: 56)),
         ),
       ),
     );
