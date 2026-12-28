@@ -103,6 +103,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
     );
     final hub = board.hubs.where((h) => h.id == _selected).firstOrNull;
     if (leaf != null) return _notice(board, leaf);
+    if (hub?.need == ProfileField.gpa) return _gradesGuide(board, hub!);
     if (hub?.need case final need?) return _needForm(board, hub!, need);
     return _frame([
       if (hub != null)
@@ -271,6 +272,18 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
     ..._rows(board, _of(board, hub)),
   ];
 
+  // 평점은 적지 않고 학교에서 받는다
+  Widget _gradesGuide(KnowledgeBoard board, Hub hub) => _frame(
+    [
+      _back,
+      _title('학교 성적을 받아 주세요'),
+      _muted('직전 학기 평점이 필요한 공지 ${hub.ids.length}건을 바로 확인해 드려요.'),
+      _section('기다리는 공지'),
+      ..._rows(board, _of(board, hub)),
+    ],
+    actions: [AppButton(label: '성적 받기', onPressed: () => context.go('/me?edit=gpa'))],
+  );
+
   Widget _needForm(KnowledgeBoard board, Hub hub, ProfileField need) {
     return ProfileForm(
       key: ValueKey(need),
@@ -279,7 +292,7 @@ class _KnowledgeSheetState extends ConsumerState<KnowledgeSheet> {
       builder: (context, fields, ready, submit) => _frame(
         [
           _back,
-          _title(need == ProfileField.gpa ? '평점을 알려 주세요' : '어학 점수를 알려 주세요'),
+          _title('어학 점수를 알려 주세요'),
           _muted('이 점수가 필요한 공지 ${hub.ids.length}건을 바로 확인해 드려요.'),
           const SizedBox(height: AppSpace.s16),
           fields,

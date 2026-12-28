@@ -56,17 +56,17 @@ VerdictLine verdictLine(NoticeDetail detail, {required bool loggedIn}) {
       final unknown = all.where((c) => c.result == ConditionResult.unknown).toList();
       final fills = unknown.map(fillLabel).toSet();
       final note = fills.length == 1 && fills.first != null
-          ? '${fills.first == '평점 넣기' ? '평점을' : '어학 점수를'} 넣으면 바로 확인해 드려요'
+          ? '${fills.first == '성적 받기' ? '성적을 받으면' : '어학 점수를 넣으면'} 바로 확인해 드려요'
           : '아래 조건 ${unknown.length}개를 원문에서 확인해 주세요';
       return VerdictLine(unknownIcon, verdict.label, note: join(note));
   }
 }
 
-/// 내가 값을 넣으면 풀리는 조건이면 넣기 버튼의 글, 아니면 null.
+/// 내가 값을 넣거나 성적을 받으면 풀리는 조건이면 그 버튼의 글, 아니면 null.
 String? fillLabel(Condition condition) {
   if (condition.result != ConditionResult.unknown || (condition.basis?.isNotEmpty ?? false)) return null;
   return switch (condition.field) {
-    'GPA' => '평점 넣기',
+    'GPA' => '성적 받기',
     'LANGUAGE' => '어학 점수 넣기',
     _ => null,
   };

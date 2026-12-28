@@ -13,7 +13,7 @@ import 'profile_form.dart';
 
 const _infoPath = 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 7.8v.1';
 
-/// 첫 설정의 셋째 단계 "더 알려 주기": 넣고 싶은 것만 넣는 줄 셋과, 줄마다 질문 하나짜리 화면.
+/// 첫 설정의 셋째 단계 "더 알려 주기": 넣고 싶은 것만 넣는 줄 둘과, 줄마다 질문 하나짜리 화면.
 class MoreStep extends StatelessWidget {
   const MoreStep({
     super.key,
@@ -57,7 +57,7 @@ class MoreStep extends StatelessWidget {
         Text('공지마다 내가 지원할 수 있는지 알려 드려요. 넣고 싶은 것만 넣어도 돼요. 내 정보에서 언제든 고치거나 지울 수 있어요.', style: textTheme.bodyMedium),
         const SizedBox(height: AppSpace.s24),
         const Divider(),
-        for (final item in ProfileField.values) ...[
+        for (final item in ProfileField.asked) ...[
           _ProfileRow(field: item, entry: values[item], onTap: () => onAsk(item)),
           const Divider(),
         ],

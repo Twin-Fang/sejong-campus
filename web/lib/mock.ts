@@ -28,7 +28,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", profileHidden: false, searchable: true,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", profileHidden: false, searchable: true, gpaFromSchool: false,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -44,7 +44,7 @@ export function login(studentId: string, _password: string, captchaToken?: strin
   if (fails >= 3) return fail(429, "TOO_MANY_ATTEMPTS", "내일 다시 로그인할 수 있어요. 오늘 쓸 수 있는 3번을 모두 썼어요.");
   if (fails >= 1 && captchaToken !== "ok") return fail(401, "CAPTCHA_REQUIRED", "사람인지 먼저 확인해 주세요.");
   if (sid === "20000001") return wait({ status: "CONSENT_REQUIRED", ticket: TICKET, items: ["studentId", "name", "major", "grade", "enrollmentStatus", "password", "competency", "academic", "questionHistory"] });
-  if (sid === "20000002") { store(student("테스트학생2", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { gpa: 3.8, language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
+  if (sid === "20000002") { store(student("테스트학생2", "재학", ["SCHOLARSHIP", "CONTEST", "EDUCATION"], "백엔드 개발자", { language: { test: "토익", score: 850 } })); return wait({ status: "LOGGED_IN" }); }
   if (sid === "20000003") return fail(423, "ACCOUNT_LOCKED", "학교 포털 계정이 잠겨 있어요. 포털에서 비밀번호를 다시 설정하면 로그인할 수 있어요.");
   if (sid === "20000004") return fail(503, "PORTAL_UNAVAILABLE", "학교 포털에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
   failures.set(sid, fails + 1);
@@ -77,9 +77,12 @@ const validProfile = (p: Partial<Profile>) =>
   (p.gpa == null || (Number.isFinite(p.gpa) && p.gpa >= 0 && p.gpa <= 4.5)) && (p.language == null || (p.language.test.trim() !== "" && Number.isFinite(p.language.score) && p.language.score >= 0)) && (p.secondMajor == null || p.secondMajor.department.trim() !== "");
 // 예전에 저장된 표시에는 직접 적는 값이 없어서 빈 값으로 채운다
 const readMe = (): Me | null => { const raw = sessionStorage.getItem(KEY); return raw ? { ...NO_PROFILE, ...(JSON.parse(raw) as Me) } : null; };
+/** 고친 평점이 없고 학교 성적을 받았으면 직전 학기 평점을 채운다 */
+const withSchoolGpa = (me: Me): Me =>
+  me.gpa !== null || academicWithdrawn || (me.name === "테스트학생1" && !academicReceived) ? me : { ...me, gpa: 4, gpaFromSchool: true };
 export function getMe(): Promise<Me | null> {
   const me = readMe();
-  return wait(me ? { ...me, remainingToday: remaining, credit: remaining } : null);
+  return wait(me ? withSchoolGpa({ ...me, remainingToday: remaining, credit: remaining }) : null);
 }
 export function saveProfile({ careerGoal, ...patch }: Partial<Profile & { careerGoal: string | null }>): Promise<Me> {
   const me = readMe();
@@ -87,7 +90,7 @@ export function saveProfile({ careerGoal, ...patch }: Partial<Profile & { career
   if (!validProfile(patch)) return fail(400, "INVALID_PROFILE", "적은 값을 다시 확인해 주세요.");
   const next = { ...me, ...patch, careerGoal: careerGoal === undefined ? me.careerGoal : careerGoal ?? "" };
   store(next);
-  return wait({ ...next, remainingToday: remaining, credit: remaining });
+  return wait(withSchoolGpa({ ...next, remainingToday: remaining, credit: remaining }));
 }
 export function saveIntroduction(introduction: Introduction): Promise<Me> {
   const me = readMe();

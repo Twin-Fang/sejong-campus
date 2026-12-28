@@ -43,6 +43,7 @@ Me meFromJson(Map<String, dynamic> json) {
     homeLayout: homeLayout == null ? null : homeLayoutFromJson(homeLayout),
     searchable: json['searchable'] as bool? ?? true,
     appAdmin: json['appAdmin'] as bool? ?? false,
+    gpaFromSchool: json['gpaFromSchool'] as bool? ?? false,
   );
 }
 

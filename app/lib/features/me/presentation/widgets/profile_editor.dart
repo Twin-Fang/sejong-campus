@@ -24,12 +24,16 @@ class ProfileEditor extends ConsumerStatefulWidget {
     required this.initial,
     required this.major,
     required this.onClose,
+    this.fromSchool = false,
   });
 
   final ProfileField field;
   final ProfileEntry? initial;
   final String? major;
   final VoidCallback onClose;
+
+  /// [initial]이 학교에서 받은 값이다. 지울 수 없고 고칠 수만 있다.
+  final bool fromSchool;
 
   @override
   ConsumerState<ProfileEditor> createState() => _ProfileEditorState();
@@ -75,18 +79,26 @@ class _ProfileEditorState extends ConsumerState<ProfileEditor> {
             prev: AppButton(label: '닫기', neutral: true, onPressed: widget.onClose),
             next: AppButton(label: '저장하기', neutral: !ready, onPressed: _busy ? null : submit),
           ),
-          if (widget.initial != null)
-            AppLinkButton(label: '적은 값 지우기', onPressed: _busy ? null : () => _save(null, '적은 값을 지웠어요')),
+          if (widget.initial != null && !widget.fromSchool)
+            AppLinkButton(
+              label: field == ProfileField.gpa ? '지우고 학교 성적 쓰기' : '적은 값 지우기',
+              onPressed: _busy ? null : () => _save(null, '적은 값을 지웠어요'),
+            ),
         ],
         children: [
-          Text(field.ask, style: textTheme.headlineMedium),
+          Text(field == ProfileField.gpa ? field.title : field.ask, style: textTheme.headlineMedium),
           const SizedBox(height: AppSpace.s12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpace.s10,
             children: [
               LineIcon(_infoPath, size: 20, color: colors.fgSubtle),
-              Expanded(child: Text(field.why, style: textTheme.bodyMedium)),
+              Expanded(
+                child: Text(
+                  widget.fromSchool ? '학교에서 받은 성적으로 채웠어요. 다르면 고칠 수 있어요.' : field.why,
+                  style: textTheme.bodyMedium,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppSpace.s24),

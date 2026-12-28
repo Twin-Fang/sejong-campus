@@ -154,7 +154,7 @@ List<Hub> hubsOf(Lens lens, Knowledge knowledge, Map<String, NoticeDetail> detai
       List<String> by(String key) => ids(live.where((n) => keys[n.id]?.contains(key) ?? false));
       hubs = [
         Hub(id: 'fit-yes', label: '지원할 수 있어요', iconPath: 'M5 12.5l4.5 4.5L19 7.5', on: true, ids: by('fit-yes')),
-        Hub(id: 'fit-gpa', label: '평점 넣기', iconPath: unknown, dash: true, need: ProfileField.gpa, ids: by('fit-gpa')),
+        Hub(id: 'fit-gpa', label: '성적 받기', iconPath: unknown, dash: true, need: ProfileField.gpa, ids: by('fit-gpa')),
         Hub(
           id: 'fit-language',
           label: '어학 점수 넣기',

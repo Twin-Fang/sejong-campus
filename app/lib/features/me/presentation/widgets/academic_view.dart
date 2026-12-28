@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../../classroom/presentation/widgets/school_connect_view.dart';
 import '../../domain/entities/academic.dart';
@@ -60,6 +61,8 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
     String? error;
     try {
       await writeValue(container, academicProvider, (repository) => repository.receiveAcademic(password));
+      // 직전 학기 평점이 바뀐다
+      container.invalidate(meProvider);
       container.invalidate(eligibleProvider);
       // 새로 받은 요건으로 할 일과 다음 학기 과목을 다시 받는다
       container.invalidate(graduationPlanProvider);
@@ -96,6 +99,8 @@ class _AcademicViewState extends ConsumerState<AcademicView> {
         await repository.withdrawAcademicConsent();
         return const Academic(consented: false);
       });
+      // 직전 학기 평점이 바뀐다
+      container.invalidate(meProvider);
       container.invalidate(eligibleProvider);
     } catch (caught) {
       error = errorMessageOf(caught);

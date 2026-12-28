@@ -25,7 +25,8 @@ public final class EligibilityJudge {
   private static final Pattern DEPARTMENT_GROUP = Pattern.compile("전 ?학|전체|모든|관련|유관|계열|타 ?학|대학원");
 
   // "직전 학기까지"는 전체 평균이다
-  private static final Pattern NOT_OVERALL_GPA = Pattern.compile("(직전|지난|이전|최근) ?학기(?! ?까지)|전공 ?(평균 ?)?평점");
+  private static final Pattern LAST_TERM_GPA = Pattern.compile("(직전|지난|이전|최근) ?학기(?! ?까지)");
+  private static final Pattern MAJOR_GPA = Pattern.compile("전공 ?(평균 ?)?평점");
   // 다른 요건이 섞이지 않게 문장 전체가 이 꼴일 때만 읽는다. 예: 본교 학사학위과정 3차 ~ 6차 학기생
   private static final Pattern SEMESTER_RANGE = Pattern.compile("(?:본교 ?)?(?:학사(?:학위)? ?과정 ?)?(\\d{1,2})차 ?~ ?(\\d{1,2})차 ?학기(?:생)?");
   private static final Pattern GRADUATE = Pattern.compile("대학원|석사|박사");
@@ -57,7 +58,7 @@ public final class EligibilityJudge {
       case GRADE -> grade(member.getGrade(), condition.grades());
       case ENROLLMENT -> enrollment(member.getEnrollmentStatus(), condition.statuses());
       case DEPARTMENT -> department(member.getMajor(), member.getSecondMajor(), condition.departments());
-      case GPA -> gpa(member.getGpa(), standing.averageGrade(), condition);
+      case GPA -> gpa(member.getGpa(), standing, condition);
       case LANGUAGE -> language(member.getLanguage(), condition.languages());
       // 회원에게 과정(학사·석사) 값이 없다
       case DEGREE -> Outcome.unknown();
@@ -138,15 +139,21 @@ public final class EligibilityJudge {
     return overlaps || onlySchool || onlyTrack;
   }
 
-  // 학교에서 받은 평점은 전체 평균이라 직전 학기나 전공 평점을 묻는 조건에는 쓰지 않는다
-  private static Outcome gpa(BigDecimal written, BigDecimal average, AnalysisResult.Condition condition) {
-    boolean useAverage = average != null && !NOT_OVERALL_GPA.matcher(condition.text() + " " + condition.evidence()).find();
-    BigDecimal mine = useAverage ? average : written;
+  // 직전 학기 평점은 본인이 고친 값이 학교에서 받은 값보다 먼저다. 전공 평점을 묻는 조건에는 학교에서 받은 값을 쓰지 않는다
+  private static Outcome gpa(BigDecimal written, AcademicStanding standing, AnalysisResult.Condition condition) {
+    String asked = condition.text() + " " + condition.evidence();
+    boolean major = MAJOR_GPA.matcher(asked).find();
+    boolean lastTerm = LAST_TERM_GPA.matcher(asked).find();
+    BigDecimal school = major ? null : lastTerm ? standing.lastTermGrade() : standing.averageGrade();
+    boolean useSchool = school != null && !(lastTerm && written != null);
+    BigDecimal mine = useSchool ? school : written;
     if (mine == null || condition.minGpa() == null) {
-      return Outcome.unknown();
+      // 성적을 이미 받은 학생에게 성적을 받으라고 하지 않게 까닭을 적는다
+      return major && standing.averageGrade() != null
+          ? new Outcome(UNKNOWN, "전공 평점은 원문에서 확인해 주세요") : Outcome.unknown();
     }
-    return Outcome.of(mine.compareTo(condition.minGpa()) >= 0,
-        (useAverage ? "학교에서 받은 전체 평점 " : "내가 적은 평점 ") + mine.stripTrailingZeros().toPlainString() + " 기준");
+    String source = useSchool ? "학교에서 받은 " + (lastTerm ? "직전 학기 평점 " : "전체 평점 ") : "내가 적은 평점 ";
+    return Outcome.of(mine.compareTo(condition.minGpa()) >= 0, source + mine.stripTrailingZeros().toPlainString() + " 기준");
   }
 
   private static Outcome semester(Member member, Integer semester, AnalysisResult.Condition condition) {

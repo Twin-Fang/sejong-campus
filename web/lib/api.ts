@@ -42,6 +42,8 @@ export type Me = {
   avatar: AvatarCode;
   /** 다른 학생이 학번이나 이름으로 나를 찾을 수 있는지 */
   searchable: boolean;
+  /** gpa가 학교에서 받은 성적으로 채운 값인지. 본인이 고쳤으면 거짓이다 */
+  gpaFromSchool: boolean;
 } & Profile;
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };

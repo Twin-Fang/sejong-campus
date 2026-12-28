@@ -37,7 +37,7 @@ export function fitKeys(n: NoticeDetail): ("yes" | "no" | "check" | Need)[] {
   if (n.verdict === "ELIGIBLE") return ["yes"];
   if (n.verdict === "NOT_ELIGIBLE") return ["no"];
   const fills = new Set(n.eligibility.filter((g) => g.verdict !== "NOT_ELIGIBLE").flatMap((g) => g.conditions).map(fillLabel));
-  const needs: Need[] = [...(fills.has("평점 넣기") ? ["gpa" as const] : []), ...(fills.has("어학 점수 넣기") ? ["language" as const] : [])];
+  const needs: Need[] = [...(fills.has("성적 받기") ? ["gpa" as const] : []), ...(fills.has("어학 점수 넣기") ? ["language" as const] : [])];
   return needs.length ? needs : ["check"];
 }
 
@@ -63,7 +63,7 @@ export function hubsOf(lens: Lens, leaves: Leaf[], details: ReadonlyMap<string, 
     const by = (key: string) => ids(live.filter((l) => { const d = details.get(l.id); return d !== undefined && fitKeys(d).includes(key as Need); }));
     hubs = [
       { id: "fit-yes", label: "지원할 수 있어요", icon: HUB_ICON.yes, on: true, ids: by("yes") },
-      { id: "fit-gpa", label: "평점 넣기", icon: HUB_ICON.unknown, dash: true, need: "gpa", ids: by("gpa") },
+      { id: "fit-gpa", label: "성적 받기", icon: HUB_ICON.unknown, dash: true, need: "gpa", ids: by("gpa") },
       { id: "fit-language", label: "어학 점수 넣기", icon: HUB_ICON.unknown, dash: true, need: "language", ids: by("language") },
       { id: "fit-check", label: "원문에서 확인", icon: HUB_ICON.unknown, ids: by("check") },
       { id: "fit-no", label: "대상이 아니에요", icon: HUB_ICON.no, ids: by("no") },

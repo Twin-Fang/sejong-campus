@@ -10,7 +10,7 @@ import s from "@/app/(app)/home.module.css";
 
 const SAY = "점에 마우스를 올리거나 눌러 보세요.", NEW_ROWS = 3;
 // 지원 자격을 확인할 때 쓰는 값 세 가지. 넣은 만큼 막대가 찬다
-const FIELDS = [["gpa", "평점을"], ["language", "어학 점수를"], ["secondMajor", "복수전공·부전공을"]] as const;
+const FIELDS = [["gpa", "성적을 받으면"], ["language", "어학 점수를 넣으면"], ["secondMajor", "복수전공·부전공을 넣으면"]] as const;
 
 /** 내 브레인(풀블리드 띠): 나 → 관심 분야 → 공지 그래프, 같은 내용의 숫자, 지난 방문 뒤 새로 붙은 공지, 지원 자격 정보를 얼마나 넣었는지. */
 export function MyKnowledge({ knowledge, unlocks, me }: { knowledge: NonNullable<HomeData["knowledge"]>; unlocks: HomeData["unlocks"]; me: Me }) {
@@ -53,7 +53,7 @@ export function MyKnowledge({ knowledge, unlocks, me }: { knowledge: NonNullable
           <div className={s.prog}>
             <b>{next ? `지원 자격 정보 ${FIELDS.length}개 중 ${filled}개를 넣었어요` : "지원 자격 정보를 모두 넣었어요"}</b>
             <div className={s.bar} role="img" aria-label={`${FIELDS.length}개 중 ${filled}개 넣음`}>{FIELDS.map(([key], i) => <i key={key} data-on={i < filled ? "" : undefined} />)}</div>
-            {next ? <Link href="/me#profile">{next[1]} 넣으면 {unlocks[next[0]] > 0 ? `${unlocks[next[0]]}건을 더` : "더 많은 공지를"} 확인해 드려요</Link> : null}
+            {next ? <Link href={`/me#${next[0]}`}>{next[1]} {unlocks[next[0]] > 0 ? `${unlocks[next[0]]}건을 더` : "더 많은 공지를"} 확인해 드려요</Link> : null}
           </div>
         </div>
       </div>

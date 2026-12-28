@@ -1,4 +1,5 @@
-// 학생이 직접 적는 값 세 가지(평점, 어학 점수, 복수전공·부전공)의 질문, 검사, 화면 글. 온보딩과 내 정보가 같이 쓴다.
+// 지원 자격을 확인할 때 쓰는 값 세 가지(평점, 어학 점수, 복수전공·부전공)의 질문, 검사, 화면 글. 온보딩과 내 정보가 같이 쓴다.
+// 평점은 학교에서 받은 성적으로 채우고 내 정보에서 고치기만 한다. 나머지는 학생이 적는다.
 // 문구와 아이콘은 시안 onboarding-more-v6의 것이다.
 import type { Profile } from "./api";
 import { DEPARTMENTS } from "./departments";
@@ -23,6 +24,9 @@ export const PROFILE_FIELDS: readonly ProfileField[] = [
   { key: "secondMajor", name: "복수전공·부전공", why: "학과가 정해진 프로그램에 지원할 수 있는지 확인할 때 필요해요.", ask: ["복수전공이나 부전공을", "하고 있어요?"], placeholder: "학과 이름을 적어 보세요", hint: "",
     inputMode: "text", kinds: ["복수전공", "부전공"], combo: true, icon: "M12 7c-2-1.6-4.6-2-7-1.6v12c2.4-.4 5 0 7 1.6 2-1.6 4.6-2 7-1.6v-12c-2.4-.4-5 0-7 1.6zM12 7v12" },
 ];
+
+/** 학생에게 넣어 달라고 묻는 값. 평점은 학교에서 받아서 묻지 않는다. */
+export const ASKED_FIELDS = PROFILE_FIELDS.filter((field) => field.key !== "gpa");
 
 const isDepartment = (name: string) => DEPARTMENTS.some((d) => d.name === name);
 

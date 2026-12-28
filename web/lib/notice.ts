@@ -47,9 +47,9 @@ export function agoLabel(at: string, kind: "SAVED" | "VIEWED", now: Date): strin
 
 export const VERDICT_LABEL: Record<Verdict, string> = { ELIGIBLE: "지원할 수 있어요", CHECK: "확인이 필요해요", NOT_ELIGIBLE: "지원 대상이 아니에요" };
 export const RESULT_LABEL = { MATCH: "맞아요", MISMATCH: "달라요", UNKNOWN: "확인 필요" } as const;
-/** 내가 값을 넣으면 풀리는 조건이면 넣기 버튼의 글, 아니면 null. */
+/** 내가 값을 넣거나 성적을 받으면 풀리는 조건이면 그 버튼의 글, 아니면 null. */
 export const fillLabel = (c: { field: string; result: string | null; basis: string | null }) =>
-  c.result !== "UNKNOWN" || c.basis ? null : c.field === "GPA" ? "평점 넣기" : c.field === "LANGUAGE" ? "어학 점수 넣기" : null;
+  c.result !== "UNKNOWN" || c.basis ? null : c.field === "GPA" ? "성적 받기" : c.field === "LANGUAGE" ? "어학 점수 넣기" : null;
 
 /** 공지 상세 맨 위 판정: 굵은 한 줄과 그 아래 설명. tone이 off면 흐리게 그린다. */
 export function verdictLine(n: NoticeDetail, signedIn: boolean): { icon: "check" | "no" | "unknown" | "clock" | "person"; title: string; note: string; tone?: "off" } {
@@ -70,6 +70,6 @@ export function verdictLine(n: NoticeDetail, signedIn: boolean): { icon: "check"
   }
   // 확인이 필요해요: 내가 값을 넣으면 풀리는 조건뿐이면 그렇게 말하고, 아니면 원문에서 볼 조건의 수를 말한다
   const unknown = all.filter((c) => c.result === "UNKNOWN"), fills = unknown.map(fillLabel);
-  const note = fills.length > 0 && fills.every((f) => f === fills[0] && f !== null) ? `${fills[0] === "평점 넣기" ? "평점을" : "어학 점수를"} 넣으면 바로 확인해 드려요` : `아래 조건 ${unknown.length}개를 원문에서 확인해 주세요`;
+  const note = fills.length > 0 && fills.every((f) => f === fills[0] && f !== null) ? `${fills[0] === "성적 받기" ? "성적을 받으면" : "어학 점수를 넣으면"} 바로 확인해 드려요` : `아래 조건 ${unknown.length}개를 원문에서 확인해 주세요`;
   return { icon: "unknown", title: VERDICT_LABEL.CHECK, note: join(note) };
 }

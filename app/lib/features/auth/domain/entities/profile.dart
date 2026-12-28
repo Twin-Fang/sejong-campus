@@ -1,6 +1,7 @@
 import 'departments.dart';
 
-/// 학생이 직접 적는 값 세 가지의 질문과 화면 글. 첫 설정과 내 정보가 같이 쓴다.
+/// 지원 자격을 확인할 때 쓰는 값 세 가지의 질문과 화면 글. 첫 설정과 내 정보가 같이 쓴다.
+/// 평점은 학교에서 받은 성적으로 채우고 내 정보에서 고치기만 한다. 나머지는 학생이 적는다.
 enum ProfileField {
   gpa(
     title: '직전 학기 평점',
@@ -39,6 +40,9 @@ enum ProfileField {
   });
 
   // name으로 지으면 enum의 name(서버의 필드 이름)을 가린다
+  /// 학생에게 넣어 달라고 묻는 값. 평점은 학교에서 받아서 묻지 않는다.
+  static const asked = [language, secondMajor];
+
   final String title;
   final String why;
   final String ask;

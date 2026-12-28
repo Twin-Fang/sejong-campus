@@ -7,15 +7,15 @@ import { LineIcon, ProfileForm } from "@/components/ProfileForm";
 import f from "@/components/profile.module.css";
 import { StepBar } from "@/components/StepBar";
 import type { Profile } from "@/lib/api";
-import { entryLabel, entryOf, PROFILE_FIELDS, type FieldKey } from "@/lib/profileFields";
+import { ASKED_FIELDS, entryLabel, entryOf, type FieldKey } from "@/lib/profileFields";
 
 const INFO = "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 11v5M12 7.8v.1";
 
-/** 온보딩 셋째 단계 "더 알려 주기": 넣고 싶은 것만 넣는 줄 셋과, 줄마다 질문 하나짜리 화면. 아무것도 안 넣고 다음으로 가도 된다. */
+/** 온보딩 셋째 단계 "더 알려 주기": 넣고 싶은 것만 넣는 줄 둘과, 줄마다 질문 하나짜리 화면. 아무것도 안 넣고 다음으로 가도 된다. */
 export function MoreStep({ values, onChange, onPrev, onNext }: { values: Partial<Profile>; onChange: (next: Partial<Profile>) => void; onPrev: () => void; onNext: () => void }) {
   const [asking, setAsking] = useState<FieldKey | null>(null);
   const steps = <div className={s.steps}><StepBar step={3} total={4} /></div>;
-  const field = PROFILE_FIELDS.find((it) => it.key === asking);
+  const field = ASKED_FIELDS.find((it) => it.key === asking);
 
   if (field) {
     const entry = entryOf(values, field.key);
@@ -39,14 +39,14 @@ export function MoreStep({ values, onChange, onPrev, onNext }: { values: Partial
       </AuthPanel>
     );
   }
-  const count = PROFILE_FIELDS.filter((it) => entryOf(values, it.key)).length;
+  const count = ASKED_FIELDS.filter((it) => entryOf(values, it.key)).length;
   return (
     <AuthPanel screen="step">
       {steps}
       <h1>더 알려 주면<br />바로 확인해 드려요</h1>
       <p className={s.sub}>공지마다 내가 지원할 수 있는지 알려 드려요. 넣고 싶은 것만 넣어도 돼요. 내 정보에서 언제든 고치거나 지울 수 있어요.</p>
       <ul className={f.rows}>
-        {PROFILE_FIELDS.map((it) => {
+        {ASKED_FIELDS.map((it) => {
           const entry = entryOf(values, it.key);
           return (
             <li key={it.key} data-on={entry ? "" : undefined}>
