@@ -17,6 +17,7 @@ import '../../../feed/presentation/widgets/story_row.dart';
 import '../../../gather/presentation/providers/gather_data_providers.dart';
 import '../../../intro/presentation/widgets/guest_view.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
+import '../../../review/presentation/providers/review_data_providers.dart';
 import '../community_tab.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/home_clubs.dart';
@@ -26,7 +27,7 @@ import '../widgets/home_part.dart';
 import '../widgets/home_photos.dart';
 import '../widgets/home_posts.dart';
 
-/// 커뮤니티의 첫 화면. 스토리와 새 사진, 글, 같이 하기, 행사, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
+/// 커뮤니티의 첫 화면. 스토리와 새 사진, 게시판과 인기 글, 최근 강의평, 같이 하기, 행사, 동아리, 장터의 새 소식을 모아 보이고 그곳으로 들어가는 입구다.
 /// 글과 장터는 로그인하고 이용에 동의해야 보이고, 동아리는 언제나 보인다.
 class CommunityHomePage extends ConsumerWidget {
   const CommunityHomePage({super.key});
@@ -48,6 +49,7 @@ class CommunityHomePage extends ConsumerWidget {
             if (consented) ...[
               ref.read(homePostsProvider.future),
               ref.read(recentPostsProvider.future),
+              ref.read(recentReviewsProvider.future),
               ref.read(storiesProvider.future),
               ref.read(feedListProvider(feedQuery).notifier).refresh(),
               ref.read(homeGatheringsProvider.future),
@@ -77,6 +79,7 @@ void refreshCommunityHome(WidgetRef ref) {
   ref
     ..invalidate(homePostsProvider)
     ..invalidate(recentPostsProvider)
+    ..invalidate(recentReviewsProvider)
     ..invalidate(storiesProvider)
     ..invalidate(communityHeadProvider)
     ..invalidate(homeGatheringsProvider)
