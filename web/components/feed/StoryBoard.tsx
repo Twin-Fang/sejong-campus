@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import { HEIGHT, sizeOf, WIDTH, type Art, type Item, type Placed } from "@/lib/story";
+import { HEIGHT, layered, sizeOf, WIDTH, type Art, type Item, type Placed } from "@/lib/story";
+import { hostOf, STICKER_NAME } from "@/lib/storySticker";
 import { Glyph } from "./Glyph";
 import s from "./storyEditor.module.css";
 
@@ -15,7 +16,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const straighten = (angle: number) => (Math.abs(angle - Math.round(angle / (Math.PI / 2)) * (Math.PI / 2)) < 0.05 ? Math.round(angle / (Math.PI / 2)) * (Math.PI / 2) : angle);
 
 const NAMES = { text: "글자", emoji: "이모지", character: "캐릭터", time: "시각", date: "날짜", photo: "사진", frame: "프레임" };
-const nameOf = (it: Item) => `${NAMES[it.kind]} ${it.kind === "text" ? it.text : it.kind === "emoji" ? it.value : it.kind === "frame" ? it.caption : ""}`.trim();
+const nameOf = (it: Item) => it.kind === "sticker" ? `${STICKER_NAME[it.type]} ${it.name || it.text || it.emoji || (it.url && hostOf(it.url))}`.trim() : `${NAMES[it.kind]} ${it.kind === "text" ? it.text : it.kind === "emoji" ? it.value : it.kind === "frame" ? it.caption : ""}`.trim();
 
 type Point = { x: number; y: number };
 const PHOTO = "photo";
@@ -41,7 +42,10 @@ export function StoryBoard({ art, setArt, scale, canvas, still, movable, onTap, 
   const [turning, setTurning] = useState(false);
 
   function place(id: string, next: Placed) {
-    const photo = id === PHOTO, placed = { x: clamp(next.x, 0, WIDTH), y: clamp(next.y, 0, HEIGHT), scale: clamp(next.scale, photo ? 0.2 : 0.15, photo ? 4 : 8), angle: next.angle };
+    const photo = id === PHOTO, item = art.items.find((it) => it.id === id), sticker = item?.kind === "sticker", [w, h] = sticker ? sizeOf(item) : [1, 1];
+    // 답하는 스티커는 누를 수 있게 너무 작아지지 않고, 서버가 받는 크기인 사진보다 커지지 않는다
+    const min = photo ? 0.2 : sticker ? 0.5 : 0.15, max = photo ? 4 : sticker ? Math.min(WIDTH / w, HEIGHT / h) : 8;
+    const placed = { x: clamp(next.x, 0, WIDTH), y: clamp(next.y, 0, HEIGHT), scale: clamp(next.scale, min, max), angle: next.angle };
     now.current = placed;
     setArt((it) => (photo ? { ...it, photo: placed } : { ...it, items: it.items.map((one) => (one.id === id ? { ...one, ...placed } : one)) }));
   }
@@ -111,7 +115,7 @@ export function StoryBoard({ art, setArt, scale, canvas, still, movable, onTap, 
       {still ? null : (
         <>
           <button type="button" className={s.photoSpot} aria-label="사진" aria-describedby="story-keys" onKeyDown={(e) => key(e, PHOTO)} onClick={(e) => { if (!e.detail) onTap(null); }} />
-          {movable ? null : art.items.map((it) => {
+          {movable ? null : layered(art.items).map((it) => {
             const [w, h] = sizeOf(it), width = Math.max(w * it.scale * scale, 24), height = Math.max(h * it.scale * scale, 24);
             return (
               <div key={it.id} className={s.item} data-item={it.id} style={{ left: it.x * scale - width / 2, top: it.y * scale - height / 2, width, height, rotate: `${it.angle}rad` }}>

@@ -807,12 +807,12 @@ export type Block = { id: string; author: string; createdAt: string };
 export type ReportReason = "ABUSE" | "SEXUAL" | "SPAM" | "PRIVACY" | "PROHIBITED_TRADE" | "OTHER";
 export type PageOf<T> = { content: T[]; page: { totalElements: number } };
 /** 좋아요, 신고, 차단하는 대상 */
-export type CommunityTarget = { kind: "posts" | "comments" | "feedPosts" | "feedComments" | "stories" | "members" | "accounts" | "shopReviews"; id: string };
+export type CommunityTarget = { kind: "posts" | "comments" | "feedPosts" | "feedComments" | "stories" | "members" | "accounts" | "shopReviews" | "storyAnswers"; id: string };
 type PostBody = { boardId: string; title: string; content: string; fileIds: string[] };
 const COMMUNITY = "/api/community", FEED = "/api/feed", STORIES = "/api/stories";
 const OFFICIAL = "/api/official-accounts";
 const SHOPS = "/api/shops", SHOP_REVIEWS = "/api/shop-reviews";
-const TARGETS: Record<CommunityTarget["kind"], string> = { posts: `${COMMUNITY}/posts`, comments: `${COMMUNITY}/comments`, feedPosts: `${FEED}/posts`, feedComments: `${FEED}/comments`, stories: STORIES, members: `${FEED}/members`, accounts: OFFICIAL, shopReviews: SHOP_REVIEWS };
+const TARGETS: Record<CommunityTarget["kind"], string> = { posts: `${COMMUNITY}/posts`, comments: `${COMMUNITY}/comments`, feedPosts: `${FEED}/posts`, feedComments: `${FEED}/comments`, stories: STORIES, members: `${FEED}/members`, accounts: OFFICIAL, shopReviews: SHOP_REVIEWS, storyAnswers: `${STORIES}/answers` };
 const targetPath = ({ kind, id }: CommunityTarget) => `${TARGETS[kind]}/${encodeURIComponent(id)}`;
 export const consentCommunity = () => (MOCK ? mock.consentCommunity() : request("PUT", `${COMMUNITY}/consent`));
 export const getBoards = () => request<Board[]>("GET", `${COMMUNITY}/boards`);
@@ -881,7 +881,18 @@ export type FeedComment = { id: string; author: FeedMember | null; postAuthor: b
 export type FriendRelation = "NONE" | "REQUESTED" | "RECEIVED" | "FRIEND";
 /** introduction은 프로필을 공개한 학생과 나에게만 있다 */
 export type FeedProfile = { member: FeedMember; mine: boolean; relation: FriendRelation; introduction: Introduction | null; interests: string[]; postCount: number; hasStory: boolean; storySeen: boolean };
-export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; liked: boolean; createdAt: string; expiresAt: string; uploader: Uploader | null };
+/** 스토리에 얹은, 눌러서 답하는 스티커(#1138) */
+export type StickerType = "MENTION" | "LINK" | "POLL" | "QUESTION" | "REACTION" | "SLIDER";
+/** x와 y는 가운데이고 width, height와 함께 사진에 대한 비율이다. rotation은 시계 방향의 각도, style은 화면이 정하는 모양의 번호다 */
+type StickerPlace = { type: StickerType; x: number; y: number; width: number; height: number; rotation: number; style: number };
+export type StickerBody = StickerPlace & { memberId: string | null; text: string; url: string | null; emoji: string | null; options: string[] };
+export type StorySticker = StickerPlace & {
+  id: string; mention: { memberId: string; name: string; me: boolean } | null; text: string | null; url: string | null; emoji: string | null; options: string[]; answered: boolean; myValue: number | null;
+  /** 공감은 늘, 설문과 이모지 막대는 답한 뒤나 내 스토리일 때, 질문은 내 스토리일 때만 있다 */ result: { count: number; optionCounts: number[]; average: number | null } | null;
+};
+/** value는 설문과 이모지 막대, content는 질문에만 있다 */
+export type StickerAnswer = { id: string; member: FeedMember; value: number | null; content: string | null; createdAt: string };
+export type Story = { id: string; photo: FeedPhoto; content: string; audience: FeedAudience; seen: boolean; liked: boolean; createdAt: string; expiresAt: string; uploader: Uploader | null; /** 아래에 놓인 것부터다 */ stickers: StorySticker[] };
 /** stories는 오래된 것부터다. friend면 답장할 수 있다 */
 export type StoryGroup = { author: FeedMember; mine: boolean; friend: boolean; seen: boolean; stories: Story[] };
 export type StoryViewer = { member: FeedMember; viewedAt: string; liked: boolean };
@@ -900,9 +911,16 @@ export const createFeedComment = (postId: string, body: { parentId: string | nul
 export const putFeedComment = (id: string, content: string) => request("PUT", `${FEED}/comments/${id}`, { content });
 export const getFeedProfile = (memberId: string) => request<FeedProfile>("GET", `${FEED}/members/${encodeURIComponent(memberId)}`);
 export const getStories = () => request<StoryGroup[]>("GET", STORIES);
-export const createStory = (body: { photoId: string; content: string; audience: FeedAudience; accountId: string | null }) => request<{ id: string }>("POST", STORIES, body);
+export const createStory = (body: { photoId: string; content: string; audience: FeedAudience; accountId: string | null; stickers: StickerBody[] }) => request<{ id: string }>("POST", STORIES, body);
 export const viewStory = (id: string) => request("PUT", `${STORIES}/${id}/view`);
 export const getStoryViewers = (id: string) => request<StoryViewer[]>("GET", `${STORIES}/${id}/viewers`);
+const stickerPath = (storyId: string, stickerId: string) => `${STORIES}/${storyId}/stickers/${stickerId}`;
+/** 설문은 보기의 차례, 이모지 막대는 0~100을 준다. 공감은 값이 없다. 답한 뒤의 스티커가 온다 */
+export const answerSticker = (storyId: string, stickerId: string, value: number | null) => request<StorySticker>("PUT", `${stickerPath(storyId, stickerId)}/answer`, value === null ? {} : { value });
+export const cancelReaction = (storyId: string, stickerId: string) => request<StorySticker>("DELETE", `${stickerPath(storyId, stickerId)}/answer`);
+export const answerQuestion = (storyId: string, stickerId: string, content: string) => request("POST", `${stickerPath(storyId, stickerId)}/answers`, { content });
+export const getStickerAnswers = (storyId: string, stickerId: string) => request<StickerAnswer[]>("GET", `${stickerPath(storyId, stickerId)}/answers`);
+export const removeMention = (storyId: string, stickerId: string) => request("DELETE", `${stickerPath(storyId, stickerId)}/mention`);
 /** 채팅으로 보낸다. 다시 보낼 때 같은 clientMessageId를 쓰면 이미 받은 곳에는 또 가지 않는다. 일부만 보내도 성공이라 곳마다 sent를 봐야 한다 */
 export const shareFeed = (target: CommunityTarget, body: { clientMessageId: string; roomIds: string[]; friendIds: string[]; content: string }) => request<{ results: ShareResult[] }>("POST", `${targetPath(target)}/share`, body);
 export const replyStory = (id: string, body: { clientMessageId: string; content: string }) => request("POST", `${STORIES}/${id}/reply`, body);

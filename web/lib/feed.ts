@@ -71,7 +71,7 @@ export function useKeys(root: RefObject<HTMLElement | null>, onKey: (e: Keyboard
   useEffect(() => { latest.current = onKey; });
   useEffect(() => {
     const listen = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.("input, textarea") || root.current?.querySelector("dialog[open]")) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.("input, textarea, [role=slider]") || root.current?.querySelector("dialog[open]")) return;
       latest.current(e);
     };
     document.addEventListener("keydown", listen);

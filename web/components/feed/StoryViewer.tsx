@@ -10,7 +10,7 @@ import { Button } from "@/components/Button";
 import { Sheet } from "@/components/community/Sheet";
 import { Icon, playHit } from "@/components/Icon";
 import { AuthorName, UploadedBy } from "@/components/official/Author";
-import { getStories, getStoryViewers, replyStory, setLike, viewStory, type Story, type StoryGroup } from "@/lib/api";
+import { getStories, getStoryViewers, replyStory, setLike, viewStory, type Story, type StoryGroup, type StorySticker } from "@/lib/api";
 import { ago, attempt } from "@/lib/community";
 import { markGone, markSeen, settleStories, useChanges, useKeys } from "@/lib/feed";
 import { useKept } from "@/lib/kept";
@@ -23,6 +23,7 @@ import { Overlay } from "./Overlay";
 import { Photo } from "./Photo";
 import { Face, FeedMenu, OnlyFriends, shortAgo } from "./PostParts";
 import { SendSheet } from "./SendSheet";
+import { StickerLayer, StickerResults } from "./StoryAnswers";
 
 /** 이만큼 누르고 있으면 넘기지 않고 멈춘 것으로 본다 */
 const HOLD_MS = 300;
@@ -67,17 +68,18 @@ function Reply({ story, name, onTyping }: { story: Story; name: string; onTyping
   );
 }
 
-/** 내 스토리나 내가 맡은 단체의 스토리를 본 학생 */
-function Viewers({ id, official, onToggle }: { id: string; official: boolean; onToggle: (open: boolean) => void }) {
-  const { value } = useLoad(useCallback(() => getStoryViewers(id), [id])), [open, setOpen] = useState(false);
-  const toggle = (next: boolean) => { setOpen(next); onToggle(next); };
+/** 내 스토리나 내가 맡은 단체의 스토리를 본 학생과, 스티커에 온 답 */
+function Viewers({ story: { id, stickers }, official, open, onToggle }: { story: Story; official: boolean; open: boolean; onToggle: (open: boolean) => void }) {
+  const { value } = useLoad(useCallback(() => getStoryViewers(id), [id]));
+  const asked = stickers.filter((it) => it.type !== "MENTION" && it.type !== "LINK");
   if (!value) return null;
-  if (!value.length) return <p className={s.viewers}>본 사람이 여기에 모여요</p>;
+  if (!value.length && !asked.length) return <p className={s.viewers}>본 사람이 여기에 모여요</p>;
   return (
     <>
-      <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => toggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} size={28} />)}</span>{value.length}명이 봤어요</button>
+      <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => onToggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} size={28} />)}</span>{value.length ? `${value.length}명이 봤어요` : "답 보기"}</button>
       {open ? (
-        <Sheet className={s.viewerSheet} title={`${value.length}명이 봤어요`} desc={official ? "본 사람은 운영자에게만 보여요." : "본 사람은 나만 볼 수 있어요."} onClose={() => toggle(false)}>
+        <Sheet className={s.viewerSheet} title={value.length ? `${value.length}명이 봤어요` : "아직 본 사람이 없어요"} desc={official ? "본 사람과 답은 운영자에게만 보여요." : "본 사람과 답은 나만 볼 수 있어요."} onClose={() => onToggle(false)}
+          form={asked.length ? <div className={s.results}>{asked.map((it) => <StickerResults key={it.id} storyId={id} sticker={it} />)}{value.length ? <h3 className={s.resultTitle}>본 사람</h3> : null}</div> : null}>
           <ul className={s.viewerList}>{value.map(({ member, viewedAt, liked }) => <li key={member.memberId}><i><Face author={member} size={40} />{liked ? <b role="img" aria-label="좋아요를 눌렀어요"><Glyph name="heart" size={12} /></b> : null}</i><span>{member.name}<small>{member.major}</small></span><small>{ago(viewedAt)}</small></li>)}</ul>
         </Sheet>
       ) : null}
@@ -91,9 +93,10 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
   const [stopped, setStopped] = useState(false), [held, setHeld] = useState(false), [busy, setBusy] = useState(false), [hidden, setHidden] = useState(false), [ready, setReady] = useState("");
   // 바꾼 것만 담는다. 다른 스토리를 보고 돌아와도 남는다
   const [likes, setLikes] = useState<Record<string, boolean>>({}), liking = useRef(false), [sending, setSending] = useState(false);
-  const pressedAt = useRef(0);
-  const group = groups[at.group], story = group?.stories[at.story], unseen = !!story && !group.mine && !story.seen;
-  const paused = stopped || held || busy || hidden || sending || ready !== story?.id;
+  const pressedAt = useRef(0), [changed, setChanged] = useState<Record<string, StorySticker | null>>({}), [listing, setListing] = useState(false);
+  const group = groups[at.group], now = group?.stories[at.story], unseen = !!now && !group.mine && !now.seen;
+  const story = now && { ...now, stickers: now.stickers.flatMap((it) => changed[it.id] === undefined ? [it] : changed[it.id] ?? []) };
+  const paused = stopped || held || busy || hidden || sending || listing || ready !== story?.id;
 
   useEffect(() => {
     const look = () => setHidden(document.visibilityState !== "visible");
@@ -105,7 +108,7 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
   // 본 것으로 남기지 못해도 보는 데 지장이 없어 알리지 않는다
   useEffect(() => { if (id && unseen && !hidden) viewStory(id).then(() => markSeen(id), () => {}); }, [id, unseen, hidden]);
 
-  const toGroup = (index: number) => (groups[index] ? (setBusy(false), setAt({ group: index, story: startOf(groups[index]) })) : onClose());
+  const toGroup = (index: number) => (groups[index] ? (setBusy(false), setListing(false), setAt({ group: index, story: startOf(groups[index]) })) : onClose());
   const next = () => (at.story + 1 < group.stories.length ? setAt({ ...at, story: at.story + 1 }) : toGroup(at.group + 1));
   const before = () => { if (at.story > 0) setAt({ ...at, story: at.story - 1 }); else if (at.group > 0) toGroup(at.group - 1); };
   useKeys(root, (e) => {
@@ -165,11 +168,12 @@ function Player({ found, first, story: firstStory, onClose }: { found: StoryGrou
               <button type="button" className={s.leave} aria-label="닫기" onClick={onClose}><Glyph name="close" /></button>
             </div>
           </div>
+          {ready === story.id ? <StickerLayer key={`stickers ${story.id}`} story={story} author={group.author} mine={group.mine} onChange={(id, next) => setChanged((all) => ({ ...all, [id]: next }))} onBusy={setBusy} onResults={() => setListing(true)} /> : null}
           {story.content ? <p className={s.say2}>{story.content}</p> : null}
           {at.group > 0 || at.story > 0 ? <button type="button" className={`${s.arrow} ${s.left}`} aria-label="이전 스토리" {...press(before)}><Icon name="next" /></button> : null}
           <button type="button" className={s.arrow} aria-label="다음 스토리" {...press(next)}><Icon name="next" /></button>
         </div>
-        <div className={s.foot}>{group.mine ? <Viewers key={story.id} id={story.id} official={official} onToggle={setBusy} /> : group.friend ? <Reply key={story.id} story={story} name={name} onTyping={setBusy} /> : null}{official ? <Link href={authorPath(group.author)} className={s.toProfile}>프로필 보기</Link> : null}
+        <div className={s.foot}>{group.mine ? <Viewers key={story.id} story={story} official={official} open={listing} onToggle={setListing} /> : group.friend ? <Reply key={story.id} story={story} name={name} onTyping={setBusy} /> : null}{official ? <Link href={authorPath(group.author)} className={s.toProfile}>프로필 보기</Link> : null}
           <div className={s.react}>
             {group.mine ? null : <button type="button" aria-pressed={liked} aria-label="좋아요" onMouseDown={(e) => e.preventDefault()} onClick={(e) => { playHit(e.currentTarget); void like(); }}><Glyph name="heart" /></button>}
             <button type="button" aria-label="보내기" aria-haspopup="dialog" onClick={(e) => { e.currentTarget.focus(); setSending(true); }}><Glyph name="plane" /></button>
