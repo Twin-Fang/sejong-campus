@@ -45,6 +45,8 @@ spring:
       max-request-size: 11MB
 
 server:
+  # 접속한 사람의 IP를 프록시(DSM, Traefik)가 넘긴 X-Forwarded-For에서 읽는다. framework는 사용자가 지어낸 맨 앞 값을 믿으므로 쓰지 않는다
+  forward-headers-strategy: native
   tomcat:
     # 첨부 머리글에 파일 이름이 들어간다. 기본값 512B는 한글 150자쯤에서 넘쳐 작은 파일도 막힌다
     max-part-header-size: 4KB
