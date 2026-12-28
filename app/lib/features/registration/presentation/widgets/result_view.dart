@@ -29,7 +29,7 @@ class ResultView extends StatelessWidget {
   // 성공한 시도가 있으면 그것, 없으면 마지막 시도다. 끝난 연습에는 과목마다 시도가 있다
   Attempt _lastOf(Subject subject) {
     final tries = result.attempts.where((it) => it.key == subject.lecture.key);
-    return tries.where((it) => it.outcome == Outcome.success).firstOrNull ?? tries.last;
+    return tries.where(isTaken).firstOrNull ?? tries.last;
   }
 
   @override
@@ -37,7 +37,7 @@ class ResultView extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colors = context.colors;
     final rows = [for (final subject in subjects) (subject: subject, last: _lastOf(subject))];
-    final got = rows.where((row) => row.last.outcome == Outcome.success).length;
+    final got = rows.where((row) => isTaken(row.last)).length;
     final wrong = result.attempts.where((it) => it.outcome == Outcome.wrongCode).length;
     return ListView(
       padding: const EdgeInsets.all(AppSpace.s20),
@@ -56,7 +56,6 @@ class ResultView extends StatelessWidget {
               ('전체 시간', _seconds(result.finishedAt)),
               ('검색 누르기', _seconds(result.searchedAt)),
               ('대기', _seconds(result.waited)),
-              ('재조회', _seconds(result.refreshed)),
               ('코드 틀림', '$wrong번'),
             ])
               MergeSemantics(
@@ -77,9 +76,9 @@ class ResultView extends StatelessWidget {
           SubjectRow(
             lecture: subject.lecture,
             detail:
-                '${_seconds(last.endedAt)}에 ${last.outcome == Outcome.success ? '신청했어요' : '눌렀어요'}. '
+                '${_seconds(last.endedAt)}에 ${isTaken(last) ? '신청했어요' : '눌렀어요'}. '
                 '자리는 ${_seconds(subject.closesAt)}에 찼어요.',
-            trailing: last.outcome == Outcome.success
+            trailing: isTaken(last)
                 ? OutcomeLabel('성공', color: colors.fgBrand)
                 : OutcomeLabel('마감', color: colors.fgMuted),
           ),
