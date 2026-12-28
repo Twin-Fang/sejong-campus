@@ -9,6 +9,7 @@ import '../../features/app_admin/presentation/pages/admin_applications_page.dart
 import '../../features/app_admin/presentation/pages/admin_home_page.dart';
 import '../../features/app_admin/presentation/pages/admin_inquiries_page.dart';
 import '../../features/app_admin/presentation/pages/admin_maintenance_page.dart';
+import '../../features/app_admin/presentation/pages/admin_members_page.dart';
 import '../../features/app_admin/presentation/pages/admin_message_page.dart';
 import '../../features/app_admin/presentation/pages/admin_popups_page.dart';
 import '../../features/app_admin/presentation/pages/admin_report_page.dart';
@@ -55,6 +56,9 @@ List<RouteBase> adminRoutes(AdminLock lock) {
     route('/admin/popups/:id', (state) => AdminPopupPage(id: state.pathParameters['id']!)),
     route('/admin/answers', (_) => const AdminAnswersPage()),
     route('/admin/login-unlock', (_) => const AdminUnlockPage()),
+    route('/admin/members', (_) => const AdminMembersPage()),
+    route('/admin/members/:id', (state) => AdminMemberPage(id: state.pathParameters['id']!)),
+    route('/admin/members/:id/suspend', (state) => AdminSuspendPage(id: state.pathParameters['id']!)),
     route('/admin/inquiries', (_) => const AdminInquiriesPage()),
     route('/admin/inquiries/:id', (state) => AdminInquiryPage(id: state.pathParameters['id']!)),
     route('/admin/reports', (_) => const AdminReportsPage()),

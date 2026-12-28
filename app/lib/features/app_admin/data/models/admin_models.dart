@@ -6,6 +6,7 @@ import '../../../search/domain/entities/answer_report_reason.dart';
 import '../../../student_news/data/models/student_news_model.dart';
 import '../../../student_news/presentation/student_news_labels.dart';
 import '../../domain/entities/admin.dart';
+import '../../domain/entities/admin_member.dart';
 import '../../domain/entities/admin_report.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -115,6 +116,57 @@ AdminInquiry inquiryFromJson(Json json) {
     version: json['version'] as int,
   );
 }
+
+MemberCounts memberCountsFromJson(Json json) => (
+  total: json['total'] as int,
+  today: json['today'] as int,
+  recent: json['recent'] as int,
+  suspended: json['suspended'] as int,
+);
+
+MemberSummary memberSummaryFromJson(Json json) => (
+  id: json['id'] as String,
+  studentId: json['studentId'] as String,
+  name: json['name'] as String,
+  major: json['major'] as String?,
+  joinedAt: DateTime.parse(json['joinedAt'] as String),
+  suspended: [
+    for (final scope in SuspensionScope.values)
+      if (json['${scope.name}Suspended'] as bool) scope,
+  ],
+);
+
+MemberDetail memberFromJson(Json json) => (
+  id: json['id'] as String,
+  studentId: json['studentId'] as String,
+  name: json['name'] as String,
+  major: json['major'] as String?,
+  grade: json['grade'] as String?,
+  enrollmentStatus: json['enrollmentStatus'] as String?,
+  joinedAt: DateTime.parse(json['joinedAt'] as String),
+  suspensions: [for (final suspension in _list(json['suspensions'])) _suspensionFromJson(suspension)],
+);
+
+Suspension _suspensionFromJson(Json json) => (
+  id: json['id'] as int,
+  scope: SuspensionScope.values.firstWhere((scope) => scope.code == json['scope']),
+  reason: json['reason'] as String,
+  by: json['suspendedBy'] as String,
+  createdAt: DateTime.parse(json['createdAt'] as String),
+  endsAt: _at(json['endsAt']),
+  liftedAt: _at(json['liftedAt']),
+  liftedBy: json['liftedBy'] as String?,
+  isActive: json['active'] as bool,
+);
+
+MemberActivity memberActivityFromJson(Json json) => (
+  at: DateTime.parse(json['at'] as String),
+  action: json['action'] as String,
+  title: json['title'] as String? ?? '',
+  detail: json['detail'] as String?,
+  content: json['content'] as String?,
+  deletedAt: _at(json['deletedAt']),
+);
 
 ClubApplication clubApplicationFromJson(Json json) => ClubApplication(
   id: json['id'] as String,

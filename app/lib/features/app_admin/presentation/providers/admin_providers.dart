@@ -8,6 +8,7 @@ import '../../../popup_notice/presentation/providers/popup_notices_provider.dart
 import '../../../review/domain/entities/course_review.dart' show Paged;
 import '../../data/repositories/admin_repository.dart';
 import '../../domain/entities/admin.dart';
+import '../../domain/entities/admin_member.dart';
 import '../../domain/entities/admin_report.dart';
 import '../admin_lock.dart';
 
@@ -40,6 +41,22 @@ final adminInquiriesProvider = FutureProvider.autoDispose.family<Paged<AdminInqu
 
 final adminInquiryProvider = FutureProvider.autoDispose.family<AdminInquiry, String>(
   (ref, id) => _repository(ref).getInquiry(id),
+);
+
+final adminMemberCountsProvider = FutureProvider.autoDispose<MemberCounts>((ref) => _repository(ref).getMemberCounts());
+
+typedef MembersKey = ({String query, bool isSuspendedOnly, int page});
+
+final adminMembersProvider = FutureProvider.autoDispose.family<Paged<MemberSummary>, MembersKey>(
+  (ref, key) => _repository(ref).searchMembers(key.query, key.page, isSuspendedOnly: key.isSuspendedOnly),
+);
+
+final adminMemberProvider = FutureProvider.autoDispose.family<MemberDetail, String>(
+  (ref, id) => _repository(ref).getMember(id),
+);
+
+final adminMemberActivitiesProvider = FutureProvider.autoDispose.family<Paged<MemberActivity>, ({String id, int page})>(
+  (ref, key) => _repository(ref).getMemberActivities(key.id, key.page),
 );
 
 final adminClubsProvider = FutureProvider.autoDispose<List<ClubApplication>>(
@@ -80,6 +97,14 @@ void refreshAdminPopups(ProviderContainer container) {
   container
     ..invalidate(adminPopupsProvider)
     ..invalidate(popupNoticesProvider);
+}
+
+/// 학생을 정지하거나 푼 뒤에 부른다. 회원 수와 목록, 상세를 다시 받는다.
+void refreshAdminMembers(ProviderContainer container) {
+  container
+    ..invalidate(adminMemberCountsProvider)
+    ..invalidate(adminMembersProvider)
+    ..invalidate(adminMemberProvider);
 }
 
 /// 문의, 신고, 신청을 처리한 뒤에 부른다. 건수와 목록을 다시 받는다.

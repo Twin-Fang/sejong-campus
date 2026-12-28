@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.admin.application.dto.request.SuspendRequest;
 import com.twinfang.sejongcampus.admin.application.dto.request.WithdrawMemberRequest;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActivityResponse;
+import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberCountsResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberSummaryResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionResponse;
@@ -42,7 +43,12 @@ public class AdminMemberController {
   public PagedModel<AdminMemberSummaryResponse> search(@RequestParam(defaultValue = "") String query,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(adminMemberService.search(query, page, size));
+    return new PagedModel<>(adminMemberService.search(query, false, page, size));
+  }
+
+  @GetMapping("/members/counts")
+  public AdminMemberCountsResponse getCounts() {
+    return adminMemberService.getCounts();
   }
 
   @GetMapping("/members/{id}")

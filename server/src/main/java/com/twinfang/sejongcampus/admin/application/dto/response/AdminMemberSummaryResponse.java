@@ -5,5 +5,5 @@ import java.util.UUID;
 
 public record AdminMemberSummaryResponse(UUID id, String studentId, String name, String major, String grade,
     String enrollmentStatus, Instant joinedAt, Instant lastQuestionAt, boolean serviceSuspended,
-    boolean communitySuspended) {
+    boolean communitySuspended, boolean examSuspended) {
 }

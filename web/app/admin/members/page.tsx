@@ -3,12 +3,20 @@
 import { Badge, Button, Table, Tabs, TextInput } from "@mantine/core";
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import { getAdminMembers, getSuspensions } from "@/lib/api";
+import { getAdminMemberCounts, getAdminMembers, getSuspensions, type AdminMemberCounts } from "@/lib/api";
+import { useLoad } from "../useLoad";
 import { formatTime } from "../settings/formatTime";
+import { Facts } from "./[id]/Facts";
 import { fullTime } from "./format";
 import s from "./members.module.css";
 import { PagedList } from "./PagedList";
 import { SuspensionList } from "./SuspensionList";
+
+function MemberCounts({ data, error, reload }: { data: AdminMemberCounts | null; error: string; reload: () => Promise<void> }) {
+  if (error) return <div role="alert"><p>{error}</p><Button variant="default" onClick={() => void reload()}>다시 시도하기</Button></div>;
+  const people = (count?: number) => count === undefined ? null : `${count.toLocaleString("ko-KR")}명`;
+  return <Facts items={[["전체 회원", people(data?.total)], ["오늘 가입", people(data?.today)], ["최근 7일 가입", people(data?.recent)], ["정지 중", people(data?.suspended)]]} />;
+}
 
 function MemberTable({ query }: { query: string }) {
   const load = useCallback((page: number) => getAdminMembers(query, page), [query]);
@@ -39,22 +47,26 @@ function MemberTable({ query }: { query: string }) {
 export default function MembersPage() {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
+  const counts = useLoad(getAdminMemberCounts);
   return (
-    <Tabs defaultValue="all" keepMounted={false}>
-      <Tabs.List><Tabs.Tab value="all">회원</Tabs.Tab><Tabs.Tab value="suspended">정지 중</Tabs.Tab></Tabs.List>
-      <Tabs.Panel value="all">
-        <form className={s.search} role="search" onSubmit={(e) => { e.preventDefault(); setQuery(text.trim()); }}>
-          <TextInput type="search" aria-label="회원 검색" placeholder="학번, 이름, 학과로 검색해 보세요" value={text} onChange={(e) => setText(e.currentTarget.value)} />
-          <Button type="submit">검색하기</Button>
-        </form>
-        {/* 검색어가 바뀌면 새로 만들어 첫 쪽부터 보이고, 앞 검색의 늦은 응답은 버린다 */}
-        <MemberTable key={query} query={query} />
-      </Tabs.Panel>
-      <Tabs.Panel value="suspended" pt="md">
-        <PagedList load={getSuspensions} unit="건" empty="정지한 학생이 여기에 보여요">
-          {(rows, reload) => <SuspensionList items={rows} onLifted={reload} />}
-        </PagedList>
-      </Tabs.Panel>
-    </Tabs>
+    <>
+      <section className={s.counts} aria-label="회원 수"><MemberCounts data={counts.data} error={counts.error} reload={counts.reload} /></section>
+      <Tabs defaultValue="all" keepMounted={false}>
+        <Tabs.List><Tabs.Tab value="all">회원</Tabs.Tab><Tabs.Tab value="suspended">정지 중</Tabs.Tab></Tabs.List>
+        <Tabs.Panel value="all">
+          <form className={s.search} role="search" onSubmit={(e) => { e.preventDefault(); setQuery(text.trim()); }}>
+            <TextInput type="search" aria-label="회원 검색" placeholder="학번, 이름, 학과로 검색해 보세요" value={text} onChange={(e) => setText(e.currentTarget.value)} />
+            <Button type="submit">검색하기</Button>
+          </form>
+          {/* 검색어가 바뀌면 새로 만들어 첫 쪽부터 보이고, 앞 검색의 늦은 응답은 버린다 */}
+          <MemberTable key={query} query={query} />
+        </Tabs.Panel>
+        <Tabs.Panel value="suspended" pt="md">
+          <PagedList load={getSuspensions} unit="건" empty="정지한 학생이 여기에 보여요">
+            {(rows, reload) => <SuspensionList items={rows} onLifted={() => { reload(); void counts.reload(); }} />}
+          </PagedList>
+        </Tabs.Panel>
+      </Tabs>
+    </>
   );
 }

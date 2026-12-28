@@ -1,5 +1,5 @@
 // 회원 관리 API의 고정 응답. 모두 지어낸 학생이고, 새로 고치면 처음으로 돌아간다.
-import type { AdminAction, AdminActivity, AdminMember, AdminMemberSummary, AdminQuestion, Paged, SuspendInput, Suspension } from "./api";
+import type { AdminAction, AdminActivity, AdminMember, AdminMemberCounts, AdminMemberSummary, AdminQuestion, Paged, SuspendInput, Suspension } from "./api";
 import { fail, getAdminMe, wait } from "./mock-admin";
 
 const SIZE = 20;
@@ -36,6 +36,12 @@ export async function getAdminMembers(query: string, page: number): Promise<Page
     ...m, lastQuestionAt: questions.find((q) => q.memberId === m.id)?.askedAt ?? null,
     serviceSuspended: active(m.studentId).some((x) => x.scope === "SERVICE"), communitySuspended: active(m.studentId).some((x) => x.scope === "COMMUNITY"),
   })), page));
+}
+export async function getAdminMemberCounts(): Promise<AdminMemberCounts> {
+  await getAdminMe();
+  const seoulDay = (at: number) => Math.floor((at + 9 * 3_600_000) / 86_400_000);
+  const joinedWithin = (days: number) => members.filter((m) => seoulDay(Date.now()) - seoulDay(Date.parse(m.joinedAt)) < days).length;
+  return wait({ total: members.length, today: joinedWithin(1), recent: joinedWithin(7), suspended: members.filter((m) => active(m.studentId).length).length });
 }
 export async function getAdminMember(id: string): Promise<AdminMember> {
   const found = find(id);
