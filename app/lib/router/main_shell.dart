@@ -45,8 +45,6 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  bool _searching = false;
-
   /// 커뮤니티에 들어오기 전의 갈래. 바로 연 링크면 홈이다.
   int _before = 0;
 
@@ -75,13 +73,11 @@ class _MainShellState extends ConsumerState<MainShell> {
     widget.shell.goBranch(_before);
   }
 
-  // 질문 화면이 열려 있는 동안 두 번 열리지 않게 한다
-  Future<void> _search(Offset origin) async {
-    if (_searching) return;
-    _searching = true;
+  // 질문 화면이 열려 있는 동안 두 번 열리지 않게 한다. go로 떠나면 push가 끝나지 않아 push를 기다려 막지 않는다
+  void _search(Offset origin) {
+    if (!ModalRoute.of(context)!.isCurrent) return;
     AppHaptics.light();
-    await context.push('/search', extra: origin);
-    _searching = false;
+    context.push('/search', extra: origin);
   }
 
   // 로고 자리에는 내 캐릭터 그림만 온다. 누르면 고를 수 있다
