@@ -88,7 +88,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     // errorBuilder의 화면에서는 기기의 뒤로 가기가 듣지 않고 앱이 닫혀 따로 둔 화면으로 보낸다
     onException: (_, _, router) => router.go(_notFoundPath),
     routes: [
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
+        navigatorContainerBuilder: (_, shell, children) =>
+            ShellBranches(current: shell.currentIndex, children: children),
         pageBuilder: (_, state, shell) => NoTransitionPage(
           key: state.pageKey,
           child: PopupNoticeHost(

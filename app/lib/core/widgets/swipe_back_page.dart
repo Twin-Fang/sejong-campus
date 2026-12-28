@@ -1,11 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-// 뒤 화면이 어두워지는 정도, 앞 화면 경계의 그림자, 뒤 화면이 왼쪽으로 물러나 있는 거리(폭의 비율)
+// 뒤 화면이 어두워지는 정도와 앞 화면 경계의 그림자
 const _dim = .12;
 const _shadow = Color(0x1F000000);
 const _shadowWidth = 20.0;
-const _behindShift = Offset(-1 / 3, 0);
+
+/// 뒤 화면이 왼쪽으로 물러나 있는 거리(폭의 비율).
+const swipeBehindShift = Offset(-1 / 3, 0);
 
 bool _isSwiping(NavigatorState navigator) =>
     navigator.userGestureInProgress && Theme.of(navigator.context).platform == TargetPlatform.iOS;
@@ -36,7 +38,7 @@ Widget? _slideBehind(
   Widget? child,
 ) => _isSwiping(Navigator.of(context))
     ? SlideTransition(
-        position: secondaryAnimation.drive(Tween(begin: Offset.zero, end: _behindShift)),
+        position: secondaryAnimation.drive(Tween(begin: Offset.zero, end: swipeBehindShift)),
         textDirection: Directionality.of(context),
         transformHitTests: false,
         child: child,
@@ -53,41 +55,61 @@ Widget _slide<T>(
 }) => Stack(
   fit: StackFit.passthrough,
   children: [
-    Positioned.fill(
-      child: IgnorePointer(
-        child: FadeTransition(
-          opacity: dim.drive(Tween(begin: 0, end: _dim)),
-          child: const ColoredBox(color: Colors.black),
-        ),
-      ),
-    ),
+    SwipeDim(dim),
     CupertinoRouteTransitionMixin.buildPageTransitions(
       route,
       context,
       animation,
       secondaryAnimation,
-      Stack(
-        fit: StackFit.passthrough,
-        clipBehavior: Clip.none,
-        children: [
-          const Positioned(
-            left: -_shadowWidth,
-            width: _shadowWidth,
-            top: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00000000), _shadow])),
-              ),
-            ),
-          ),
-          // 화면보다 크게 그린 그림(로그인의 지도)이 뒤 화면 위로 비치지 않게 자른다
-          ClipRect(child: child),
-        ],
-      ),
+      SwipeEdge(child: child),
     ),
   ],
 );
+
+/// 미는 동안 뒤 화면을 덮는 옅은 어둠. [animation]이 0이면 밝다.
+class SwipeDim extends StatelessWidget {
+  const SwipeDim(this.animation, {super.key});
+
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: IgnorePointer(
+      child: FadeTransition(
+        opacity: animation.drive(Tween(begin: 0, end: _dim)),
+        child: const ColoredBox(color: Colors.black),
+      ),
+    ),
+  );
+}
+
+/// 앞 화면의 왼쪽 바깥에 그림자를 붙인다.
+class SwipeEdge extends StatelessWidget {
+  const SwipeEdge({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.passthrough,
+    clipBehavior: Clip.none,
+    children: [
+      const Positioned(
+        left: -_shadowWidth,
+        width: _shadowWidth,
+        top: 0,
+        bottom: 0,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00000000), _shadow])),
+          ),
+        ),
+      ),
+      // 화면보다 크게 그린 그림(로그인의 지도)이 뒤 화면 위로 비치지 않게 자른다
+      ClipRect(child: child),
+    ],
+  );
+}
 
 /// 여닫는 움직임을 화면이 스스로 그리면서([ownMotionOf]), iOS에서 밀 때는 다른 화면처럼 옆으로 밀려나는 화면.
 class SwipeBackPage extends Page<void> {
@@ -173,7 +195,7 @@ class _Behind extends StatelessWidget {
     listenable: navigator.userGestureInProgressNotifier,
     builder: (_, _) => SlideTransition(
       position: (_isSwiping(navigator) ? animation : kAlwaysDismissedAnimation).drive(
-        Tween(begin: Offset.zero, end: _behindShift),
+        Tween(begin: Offset.zero, end: swipeBehindShift),
       ),
       child: behind?.call(_OwnMotion(animation, navigator, whileSwiping: 0), child) ?? child,
     ),
