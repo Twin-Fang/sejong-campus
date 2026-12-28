@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-28T05:55:47Z",
-    "currentVersion": "0.77.1",
+    "lastUpdated": "2026-12-28T08:40:50Z",
+    "currentVersion": "0.78.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,40 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 89
+    "totalReleases": 90
   },
   "releases": [
+    {
+      "version": "0.78.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-28",
+      "pr_number": 1191,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 직전 학기 평점을 학교 성적에서 가져와 채워 드려요\n  * 가져온 평점이 다르면 내 정보에서 고칠 수 있어요\n\n* **개선**\n  * 직접 적었던 평점 대신 학교 성적을 써요\n  * iPhone에서 밀어서 뒤로 갈 때 이전 화면이 보여요\n  * 커뮤니티에서도 밀면 보던 탭으로 이어져요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "직전 학기 평점을 학교 성적에서 가져와 채워 드려요",
+            "가져온 평점이 다르면 내 정보에서 고칠 수 있어요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "직접 적었던 평점 대신 학교 성적을 써요",
+            "iPhone에서 밀어서 뒤로 갈 때 이전 화면이 보여요",
+            "커뮤니티에서도 밀면 보던 탭으로 이어져요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.77.1",
       "project_type": "react",
