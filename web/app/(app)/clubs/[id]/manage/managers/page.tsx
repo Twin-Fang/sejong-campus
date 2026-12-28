@@ -66,7 +66,7 @@ function Managers({ clubId }: { clubId: string }) {
         {managers.map((it) => (
           <li key={it.id}>
             <div className={s.post}>
-              <div className={s.club} style={{ padding: 0 }}><Face code={it.avatar} size={40} /><span><strong>{it.name}</strong><small>{[GRADE_LABELS[it.grade!], it.studentId, it.mine && "나"].filter(Boolean).join(" · ")}</small></span></div>
+              <div className={s.club} style={{ padding: 0 }}><Face code={it.avatar} photo={it.photoUrl} size={40} /><span><strong>{it.name}</strong><small>{[GRADE_LABELS[it.grade!], it.studentId, it.mine && "나"].filter(Boolean).join(" · ")}</small></span></div>
               {canEdit(it) ? (
                 <div className={s.acts} style={{ marginBottom: 0 }}>
                   {mine === "PRESIDENT" ? <><Button onClick={() => setEditing(it)}>권한 바꾸기</Button><Button onClick={() => handOver(it)}>회장 넘기기</Button></> : null}<Button onClick={() => remove(it)}>빼기</Button>

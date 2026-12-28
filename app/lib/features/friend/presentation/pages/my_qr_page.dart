@@ -94,7 +94,7 @@ class _MyQrPageState extends ConsumerState<MyQrPage> {
               child: Column(
                 spacing: AppSpace.s8,
                 children: [
-                  AvatarImage(me?.avatar ?? Avatar.gate, size: AppSize.avatarRow),
+                  AvatarImage(me?.avatar ?? gateFace, size: AppSize.avatarRow),
                   Text(me?.name ?? '', style: textTheme.titleLarge),
                   const SizedBox(height: AppSpace.s4),
                   code == null

@@ -50,7 +50,7 @@ export default function NewTeamChatPage() {
       <button type="button" className={`${c.back} hit`} onClick={() => setNaming(false)}><Icon name="arrow" />이전</button>
       <h1>방 이름을 정해 주세요</h1>
       <p className={s.about}>방에 있는 사람에게 모두 이 이름으로 보여요.</p>
-      <ul className={s.chosen} aria-label="함께할 학생"><li><Face code={me.avatar} size={56} />나</li>{picked.map((it) => <li key={it.memberId}><Face code={it.avatar} size={56} />{it.name}</li>)}</ul>
+      <ul className={s.chosen} aria-label="함께할 학생"><li><Face code={me.avatar} photo={me.photoUrl} size={56} />나</li>{picked.map((it) => <li key={it.memberId}><Face code={it.avatar} photo={it.photoUrl} size={56} />{it.name}</li>)}</ul>
       <div style={{ marginTop: 24 }}><TextField label="채팅방 이름" placeholder="캡스톤 3조" maxLength={MAX_NAME} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></div>
       <div className={s.dock}><Button type="submit" variant="main" disabled={busy || !name.trim()}>채팅방 만들기</Button></div>
     </form>

@@ -7,6 +7,7 @@ import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
 import com.twinfang.sejongcampus.emoticon.application.service.EmoticonApplicationService;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedCommentRepository;
+import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.properties.FileProperties;
 import com.twinfang.sejongcampus.file.infrastructure.repository.StoredFileRepository;
@@ -46,6 +47,7 @@ public class MemberService {
   private final ShowcaseRepository showcaseRepository;
   private final EmoticonApplicationService emoticonApplicationService;
   private final StudentNewsCleaner studentNewsCleaner;
+  private final FileService fileService;
   private final StoredFileRepository storedFileRepository;
   private final FileProperties fileProperties;
 
@@ -90,6 +92,16 @@ public class MemberService {
   public Member updateAvatar(UUID memberId, Avatar avatar) {
     Member member = getMember(memberId);
     member.changeAvatar(avatar);
+    return member;
+  }
+
+  /** photoId가 null이면 사진을 지운다 */
+  @Transactional
+  public Member updatePhoto(UUID memberId, UUID photoId) {
+    Member member = getMember(memberId);
+    fileService.replace(FilePurpose.PROFILE_PHOTO, memberId, memberId, photoId == null ? List.of() : List.of(photoId));
+    member.changePhotoUrl(photoId == null ? null : "/api/profile-photos/" + photoId);
+    profileReportRepository.reopenIfHidden(memberId);
     return member;
   }
 
@@ -160,6 +172,7 @@ public class MemberService {
     memberRepository.flush();
     communityCommentRepository.clearWithdrawn();
     feedCommentRepository.clearWithdrawn();
+    storedFileRepository.deleteWithdrawn(FilePurpose.PROFILE_PHOTO);
     storedFileRepository.deleteWithdrawn(FilePurpose.COMMUNITY_ATTACHMENT);
     storedFileRepository.deleteWithdrawn(FilePurpose.MARKET_IMAGE);
     storedFileRepository.deleteWithdrawn(FilePurpose.FEED_IMAGE);
@@ -176,7 +189,7 @@ public class MemberService {
     deleteOldPhoto(memberId);
   }
 
-  // 사진 올리기는 없앴지만 그전에 저장한 파일은 남아 있어서 탈퇴할 때 지운다
+  // 예전 방식으로 저장한 사진은 더는 보이지 않지만 파일이 남아 있어서 탈퇴할 때 지운다
   private void deleteOldPhoto(UUID memberId) {
     try {
       Files.deleteIfExists(fileProperties.rootDir().resolve("private/profile/" + memberId + ".webp"));

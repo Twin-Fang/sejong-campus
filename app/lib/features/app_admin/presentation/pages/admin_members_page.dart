@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/format.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_size.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
@@ -13,6 +14,8 @@ import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/section_failed.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/domain/entities/avatar.dart';
+import '../../../auth/presentation/widgets/avatar_image.dart';
 import '../../../friend/presentation/friend_labels.dart' show searchPath;
 import '../../../market/presentation/widgets/form_fields.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
@@ -198,6 +201,17 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
         ),
       ],
       children: [
+        if (member.photo case final photo?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, 0),
+            child: Row(
+              spacing: AppSpace.s12,
+              children: [
+                AvatarImage((character: Avatar.gate, photo: photo), size: AppSize.avatarRow),
+                AppLinkButton(label: '사진 지우기', onPressed: isBusy ? null : () => _deletePhoto(member)),
+              ],
+            ),
+          ),
         AdminQuote(member.name, isStrong: true),
         AdminFacts([
           for (final (label, value) in [
@@ -259,6 +273,20 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
         const AdminNote('성적, 채팅, AI 질문을 보거나 탈퇴시키는 일은 웹 관리자 페이지에서 할 수 있어요.'),
       ],
     );
+  }
+
+  Future<void> _deletePhoto(MemberDetail member) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: '${member.name} 님의 프로필 사진을 지울까요?',
+      message: '지우면 학생이 고른 캐릭터가 보여요. 학생은 사진을 다시 올릴 수 있어요.',
+      confirmLabel: '사진 지우기',
+    );
+    if (!confirmed || !mounted) return;
+    final container = ProviderScope.containerOf(context);
+    final done = await run(() => ref.read(adminRepositoryProvider).deleteMemberPhoto(widget.id));
+    refreshAdminMembers(container);
+    if (done && mounted) showNotice(context, '사진을 지웠어요');
   }
 
   String _period(Suspension suspension) {

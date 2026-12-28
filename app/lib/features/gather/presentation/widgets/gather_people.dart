@@ -71,7 +71,7 @@ class GatherTeam extends StatelessWidget {
     );
   }
 
-  Widget _cell(BuildContext context, Avatar? avatar, String? name, String? note) {
+  Widget _cell(BuildContext context, ProfileFace? avatar, String? name, String? note) {
     final textTheme = Theme.of(context).textTheme;
     return MergeSemantics(
       child: Column(

@@ -10,7 +10,7 @@ import { dayText, slotsIn } from "@/lib/meet";
 import { copyInvite } from "./copyInvite";
 import s from "./meet.module.css";
 
-const People = ({ people }: { people: MeetParticipant[] }) => <ul className={s.people}>{people.map((it) => <li key={it.memberId}><Face code={it.avatar} size={48} />{it.me ? "나" : it.name}</li>)}</ul>;
+const People = ({ people }: { people: MeetParticipant[] }) => <ul className={s.people}>{people.map((it) => <li key={it.memberId}><Face code={it.avatar} photo={it.photoUrl} size={48} />{it.me ? "나" : it.name}</li>)}</ul>;
 
 /** 시간을 정한 뒤의 방. 만든 사람은 다시 정할 수 있다 */
 export function MeetDone({ meet, time, onReopen }: { meet: Meet; time: MeetTime; onReopen: () => Promise<void> }) {

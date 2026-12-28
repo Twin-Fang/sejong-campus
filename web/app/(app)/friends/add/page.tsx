@@ -28,7 +28,7 @@ export default function AddFriendPage() {
   const friend = owner.relation === "FRIEND";
   return (
     <div className={s.ask}>
-      <Face code={owner.avatar} size={96} />
+      <Face code={owner.avatar} photo={owner.photoUrl} size={96} />
       <h1>{friend ? `${owner.name} 님과 이미 친구예요` : `${owner.name} 님과 친구가 될까요?`}</h1>
       <p>{aboutPerson(owner)}</p>
       {friend ? <Link href="/friends" className={ui.btn}>친구 보기</Link> : <><Button variant="main" disabled={busy} onClick={() => void add()}>친구 되기</Button><Link href="/" className={`${ui.btn} ${ui.link}`}>추가하지 않고 나가기</Link></>}

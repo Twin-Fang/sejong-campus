@@ -36,14 +36,14 @@ public class OfficialOperatorService {
   public List<OfficialOperatorResponse> getOperators(UUID id, UUID memberId) {
     access.requireOperator(id, memberId);
     return accountRepository.findOperators(id).stream()
-        .map(it -> new OfficialOperatorResponse(it.memberId(), it.name(), it.avatar(), it.role().getLabel(), it.memberId().equals(memberId))).toList();
+        .map(it -> new OfficialOperatorResponse(it.memberId(), it.name(), it.avatar(), it.photoUrl(), it.role().getLabel(), it.memberId().equals(memberId))).toList();
   }
 
   /** 학번을 차례로 넣어 학생을 알아내지 못하게 횟수를 센다 */
   public OfficialCandidateResponse findCandidate(UUID id, UUID leaderId, String studentId) {
     access.requireLeader(id, leaderId);
     Member member = findStudent(leaderId, studentId);
-    return new OfficialCandidateResponse(member.getName(), member.getMajor(), member.getAvatar());
+    return new OfficialCandidateResponse(member.getName(), member.getMajor(), member.getAvatar(), member.getPhotoUrl());
   }
 
   public void add(UUID id, UUID leaderId, String studentId) {

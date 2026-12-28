@@ -61,7 +61,7 @@ typedef ClubApplicant = ({
   String? studentId,
   String? major,
   String? grade,
-  Avatar? avatar,
+  ProfileFace? avatar,
 
   /// 지금 속한 동아리. 나갔으면 없다.
   String? clubName,

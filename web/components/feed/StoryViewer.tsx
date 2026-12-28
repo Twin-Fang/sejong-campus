@@ -82,7 +82,7 @@ function Viewers({ story: { id, stickers }, official, open, onToggle, onSticker 
   if (!value.length && !asked.length) return <p className={s.viewers}>본 사람이 여기에 모여요</p>;
   return (
     <>
-      <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => onToggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} size={28} />)}</span>{value.length ? `${value.length}명이 봤어요` : "답 보기"}</button>
+      <button type="button" className={s.viewers} aria-haspopup="dialog" onClick={() => onToggle(true)}><span aria-hidden="true">{value.slice(0, 3).map(({ member }) => <Avatar key={member.memberId} code={member.avatar} photo={member.photoUrl} size={28} />)}</span>{value.length ? `${value.length}명이 봤어요` : "답 보기"}</button>
       {open ? (
         <Sheet className={s.viewerSheet} title={value.length ? `${value.length}명이 봤어요` : "아직 본 사람이 없어요"} desc={official ? "본 사람과 답은 운영자에게만 보여요." : "본 사람과 답은 나만 볼 수 있어요."} onClose={() => onToggle(false)}
           form={<div className={s.results}>

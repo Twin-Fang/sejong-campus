@@ -3,7 +3,7 @@
 import { Button, Modal, SegmentedControl, TextInput } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { suspendMember, withdrawMember, type AdminMember, type SuspensionScope } from "@/lib/api";
+import { deleteMemberPhoto, suspendMember, withdrawMember, type AdminMember, type SuspensionScope } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
 import { useFail } from "../../useLoad";
 import { SCOPE } from "../format";
@@ -16,7 +16,7 @@ const DAYS = [{ value: "1", label: "1일" }, { value: "7", label: "7일" }, { va
 export function MemberActions({ member, onChanged }: { member: AdminMember; onChanged: () => void }) {
   const router = useRouter();
   const fail = useFail();
-  const [open, setOpen] = useState<"suspend" | "withdraw" | null>(null);
+  const [open, setOpen] = useState<"suspend" | "withdraw" | "photo" | null>(null);
   const [busy, setBusy] = useState(false);
   const [scope, setScope] = useState<SuspensionScope>("COMMUNITY");
   const [days, setDays] = useState("7");
@@ -24,7 +24,7 @@ export function MemberActions({ member, onChanged }: { member: AdminMember; onCh
   const [typed, setTyped] = useState("");
 
   const show = (next: typeof open) => { setReason(""); setTyped(""); setOpen(next); };
-  async function run(work: () => Promise<void>, done: string, after: () => void) {
+  async function run(work: () => Promise<unknown>, done: string, after: () => void) {
     setBusy(true);
     try {
       await work();
@@ -41,8 +41,11 @@ export function MemberActions({ member, onChanged }: { member: AdminMember; onCh
   const suspend = () => run(() => suspendMember(member.id, { scope, days: days === FOREVER ? null : Number(days), reason: reason.trim() }), "정지했어요", onChanged);
   const withdraw = () => run(() => withdrawMember(member.id, typed.trim()), "탈퇴시켰어요", () => router.replace("/admin/members"));
 
+  const deletePhoto = () => run(() => deleteMemberPhoto(member.id), "사진을 지웠어요", onChanged);
+
   return (
     <div className={s.acts}>
+      {member.photoUrl ? <Button variant="default" onClick={() => show("photo")}>프로필 사진 지우기</Button> : null}
       <Button variant="default" onClick={() => show("suspend")}>정지하기</Button>
       <Button variant="light" onClick={() => show("withdraw")}>탈퇴시키기</Button>
 
@@ -54,6 +57,15 @@ export function MemberActions({ member, onChanged }: { member: AdminMember; onCh
           <div className={s.confirm}>
             <Button variant="default" onClick={() => setOpen(null)}>닫기</Button>
             <Button loading={busy} disabled={!reason.trim()} onClick={() => void suspend()}>정지하기</Button>
+          </div>
+        </div>
+      </Modal>
+      <Modal opened={open === "photo"} onClose={() => setOpen(null)} title={`${member.name} 님의 프로필 사진을 지울까요?`} centered closeButtonProps={{ "aria-label": "닫기" }}>
+        <div className={s.form}>
+          <span>지우면 학생이 고른 캐릭터가 보여요. 학생은 사진을 다시 올릴 수 있어요.</span>
+          <div className={s.confirm}>
+            <Button variant="default" onClick={() => setOpen(null)}>닫기</Button>
+            <Button loading={busy} onClick={() => void deletePhoto()}>사진 지우기</Button>
           </div>
         </div>
       </Modal>

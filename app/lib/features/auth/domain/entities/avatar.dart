@@ -20,3 +20,11 @@ enum Avatar {
   /// 모르는 값과 없는 값은 정문이다.
   static Avatar of(Object? code) => values.firstWhere((avatar) => avatar.code == code, orElse: () => gate);
 }
+
+/// 화면에 보이는 얼굴. 올린 사진([photo], 서버의 주소)이 있으면 사진을, 없으면 고른 [character]를 보인다.
+typedef ProfileFace = ({Avatar character, String? photo});
+
+const ProfileFace gateFace = (character: Avatar.gate, photo: null);
+
+/// 서버의 avatar와 photoUrl. 사진이 생기기 전 버전의 서버는 photoUrl을 주지 않는다.
+ProfileFace faceOf(Object? code, Object? photo) => (character: Avatar.of(code), photo: photo as String?);

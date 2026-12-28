@@ -56,7 +56,7 @@ class OfficialRepositoryImpl implements OfficialRepository {
       studentId: studentId,
       name: json['name'] as String,
       major: json['major'] as String?,
-      avatar: Avatar.of(json['avatar']),
+      avatar: faceOf(json['avatar'], json['photoUrl']),
     );
   });
 

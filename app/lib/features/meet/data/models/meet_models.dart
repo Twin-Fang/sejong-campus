@@ -20,7 +20,7 @@ Meet meetFromJson(Map<String, dynamic> json) => Meet(
       MeetParticipant(
         memberId: row['memberId'] as String,
         name: row['name'] as String,
-        avatar: Avatar.of(row['avatar']),
+        avatar: faceOf(row['avatar'], row['photoUrl']),
         isMe: row['me'] as bool,
         responded: row['responded'] as bool,
         slots: _slots(row['slots']),

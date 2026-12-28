@@ -48,7 +48,7 @@ MarketParticipant _participantFromJson(Map<String, dynamic> json) => MarketParti
   name: json['name'] as String,
   selected: json['selected'] as bool,
   joinedAt: DateTime.parse(json['joinedAt'] as String),
-  avatar: Avatar.of(json['avatar']),
+  avatar: faceOf(json['avatar'], json['photoUrl']),
 );
 
 /// 서버의 MarketItemResponse.
@@ -61,7 +61,7 @@ MarketDetail marketDetailFromJson(Map<String, dynamic> json) => MarketDetail(
     for (final row in json['participants'] as List<dynamic>) _participantFromJson(row as Map<String, dynamic>),
   ],
   // 주지 않는 서버에서는 정문이다
-  authorAvatar: Avatar.of(json['authorAvatar']),
+  authorAvatar: faceOf(json['authorAvatar'], json['authorPhotoUrl']),
 );
 
 /// 서버의 MarketItemRequest. [display]는 올릴 때만 보낸다.

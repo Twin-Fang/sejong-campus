@@ -151,6 +151,15 @@ public class AdminMemberService {
         }, request.days() == null ? "영구" : request.days() + "일", reason));
   }
 
+  public void deletePhoto(UUID memberId, String admin) {
+    Member member = findMember(memberId);
+    if (member.getPhotoUrl() == null) {
+      return;
+    }
+    memberService.updatePhoto(memberId, null);
+    adminActionRepository.insert(admin, AdminActionType.PROFILE_PHOTO_DELETE, member.getStudentId(), "");
+  }
+
   // 탈퇴한 학생의 정지도 풀 수 있게 회원이 아니라 정지로 찾는다
   public void lift(long suspensionId, String admin) {
     SuspensionResponse found = suspensionRepository.findById(suspensionId)

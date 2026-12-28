@@ -17,7 +17,7 @@ import { useConfirm } from "../../useConfirm";
 import { useMemberPage } from "../../useMemberPage";
 
 const Person = ({ person }: { person: ClubPerson }) => (
-  <li><div className={s.club}><Face code={person.avatar} size={40} /><span><strong>{person.name}</strong><small>{[person.grade && GRADE_LABELS[person.grade], person.studentId, person.mine ? "나" : ""].filter(Boolean).join(" · ")}</small></span></div></li>
+  <li><div className={s.club}><Face code={person.avatar} photo={person.photoUrl} size={40} /><span><strong>{person.name}</strong><small>{[person.grade && GRADE_LABELS[person.grade], person.studentId, person.mine ? "나" : ""].filter(Boolean).join(" · ")}</small></span></div></li>
 );
 
 export default function ClubMembersPage({ params }: { params: Promise<{ id: string }> }) {

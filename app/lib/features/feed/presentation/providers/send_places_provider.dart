@@ -10,7 +10,7 @@ import '../../../friend/domain/entities/friend.dart';
 import '../../../friend/friend_providers.dart';
 
 /// 글이나 스토리를 보낼 곳. 채팅방이거나, 아직 나눈 이야기가 없는 친구([isRoom]이 거짓)다. 익명이면 [avatars]가 비어 있다.
-typedef SendPlace = ({String id, bool isRoom, bool isGroup, String name, List<Avatar> avatars});
+typedef SendPlace = ({String id, bool isRoom, bool isGroup, String name, List<ProfileFace> avatars});
 
 /// 최근에 이야기한 방부터, 그다음 방이 없는 친구. 판을 열 때마다 다시 받는다.
 final sendPlacesProvider = FutureProvider.autoDispose<List<SendPlace>>((ref) async {

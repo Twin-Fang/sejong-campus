@@ -51,13 +51,13 @@ Gatherings gatheringsFromJson(Map<String, dynamic> json) => (
 GatherDetail gatherDetailFromJson(Map<String, dynamic> json) => GatherDetail(
   item: gatheringFromJson(json['item'] as Map<String, dynamic>),
   content: json['content'] as String,
-  authorAvatar: Avatar.of(json['authorAvatar']),
+  authorAvatar: faceOf(json['authorAvatar'], json['authorPhotoUrl']),
   members: [
     for (final row in (json['members'] as List).cast<Map<String, dynamic>>())
       (
         id: row['id'] as String,
         name: row['name'] as String,
-        avatar: Avatar.of(row['avatar']),
+        avatar: faceOf(row['avatar'], row['photoUrl']),
         role: row['role'] as String?,
         isMe: row['me'] as bool,
       ),
@@ -67,7 +67,7 @@ GatherDetail gatherDetailFromJson(Map<String, dynamic> json) => GatherDetail(
       (
         id: row['id'] as String,
         name: row['name'] as String,
-        avatar: Avatar.of(row['avatar']),
+        avatar: faceOf(row['avatar'], row['photoUrl']),
         roleId: row['roleId'] as String?,
         message: row['message'] as String,
         appliedAt: DateTime.parse(row['appliedAt'] as String),
@@ -79,7 +79,7 @@ GatherDetail gatherDetailFromJson(Map<String, dynamic> json) => GatherDetail(
       (
         id: row['id'] as int,
         name: row['name'] as String,
-        avatar: Avatar.of(row['avatar']),
+        avatar: faceOf(row['avatar'], row['photoUrl']),
         removedAt: DateTime.parse(row['removedAt'] as String),
       ),
   ],

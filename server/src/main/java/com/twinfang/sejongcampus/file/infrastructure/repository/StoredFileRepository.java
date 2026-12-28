@@ -20,6 +20,8 @@ public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
 
   Optional<StoredFile> findByIdAndOwnerIdAndDeletedAtIsNull(UUID id, UUID ownerId);
 
+  Optional<StoredFile> findByIdAndPurposeAndTargetIdIsNotNullAndDeletedAtIsNull(UUID id, FilePurpose purpose);
+
   List<StoredFile> findByPurposeAndTargetIdInAndDeletedAtIsNullOrderBySortOrder(FilePurpose purpose, Collection<UUID> targetIds);
 
   List<StoredFile> findByTargetIdInAndKeptIsTrueAndPurgedAtIsNullOrderBySortOrder(Collection<UUID> targetIds);

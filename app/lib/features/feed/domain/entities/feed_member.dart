@@ -18,7 +18,7 @@ class FeedMember {
   /// 학번 앞 두 자리. 학번이 아닌 아이디면 비어 있다.
   final String admissionYear;
   final String? major;
-  final Avatar avatar;
+  final ProfileFace avatar;
 
   /// 단체의 이름으로 올렸을 때만 있다.
   final ({String? logoUrl})? official;

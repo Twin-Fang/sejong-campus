@@ -23,6 +23,7 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -78,6 +79,12 @@ public class AdminMemberController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void suspend(@PathVariable UUID id, @Valid @RequestBody SuspendRequest request, @AuthenticationPrincipal Jwt jwt) {
     adminMemberService.suspend(id, request, adminName(jwt));
+  }
+
+  @DeleteMapping("/members/{id}/photo")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deletePhoto(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+    adminMemberService.deletePhoto(id, adminName(jwt));
   }
 
   @PostMapping("/members/{id}/withdraw")

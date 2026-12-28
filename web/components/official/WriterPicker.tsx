@@ -15,7 +15,7 @@ export function WriterSheet({ accounts, value, onChange, title, onClose }: Props
   const me = useMe(), pick = (account: MyOfficial | null) => { onChange(account); onClose(); };
   return (
     <Sheet title={title} onClose={onClose}>
-      <button type="button" aria-pressed={!value} onClick={() => pick(null)}><span className={s.who}><Avatar code={me.avatar} size={44} /><span>{me.name}<small>내 이름</small></span></span>{value ? null : <Icon name="check" />}</button>
+      <button type="button" aria-pressed={!value} onClick={() => pick(null)}><span className={s.who}><Avatar code={me.avatar} photo={me.photoUrl} size={44} /><span>{me.name}<small>내 이름</small></span></span>{value ? null : <Icon name="check" />}</button>
       {accounts.map((it) => <button key={it.id} type="button" aria-pressed={value?.id === it.id} onClick={() => pick(it)}><span className={s.who}><OfficialLogo name={it.name} url={it.logoUrl} size={44} /><span>{it.name}<small>{it.role}</small></span></span>{value?.id === it.id ? <Icon name="check" /> : null}</button>)}
     </Sheet>
   );

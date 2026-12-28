@@ -28,7 +28,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", profileHidden: false, searchable: true, gpaFromSchool: false,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", photoUrl: null, profileHidden: false, searchable: true, gpaFromSchool: false,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -114,7 +114,7 @@ export function saveAvatar(avatar: AvatarCode): Promise<Me> {
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
   if (me?.id !== memberId || !me.introduction?.published) return fail(404, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다");
-  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, avatar: me.avatar });
+  return wait({ name: me.name, admissionYear: "20", major: me.major, interests: me.interests.map((i) => i.label), introduction: me.introduction, avatar: me.avatar, photoUrl: me.photoUrl });
 }
 export function addInterest(code: string): Promise<Me> {
   const me = readMe();

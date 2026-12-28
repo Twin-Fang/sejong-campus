@@ -212,7 +212,7 @@ public class ClubPollService {
 
   private Map<UUID, List<ClubPersonResponse>> findVoters(UUID clubId, UUID id) {
     return pollRepository.findVoters(clubId, id).stream().collect(Collectors.groupingBy(VoterRow::optionId,
-        Collectors.mapping(it -> ClubPersonResponse.of(it.studentId(), it.major(), it.name(), it.avatar()), Collectors.toList())));
+        Collectors.mapping(it -> ClubPersonResponse.of(it.studentId(), it.major(), it.name(), it.avatar(), it.photoUrl()), Collectors.toList())));
   }
 
   private People findPeople(UUID clubId, UUID id) {

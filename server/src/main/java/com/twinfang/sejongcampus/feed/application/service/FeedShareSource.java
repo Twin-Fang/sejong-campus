@@ -60,7 +60,7 @@ class FeedShareSource implements ChatShareSource {
     String photoPath = files.stream().findFirst().map(FileResponse::id)
         .map(photoId -> type == ChatShareType.STORY ? FeedPhotoResponse.ofStory(card.id(), photoId) : FeedPhotoResponse.ofPost(card.id(), photoId))
         .map(FeedPhotoResponse::path).orElse(null);
-    return new ChatShareResponse(type, card.id(), author.memberId(), author.name(), author.avatar(), author.official() != null,
+    return new ChatShareResponse(type, card.id(), author.memberId(), author.name(), author.avatar(), author.photoUrl(), author.official() != null,
         author.official() == null ? null : author.official().logoUrl(), photoPath, card.content());
   }
 

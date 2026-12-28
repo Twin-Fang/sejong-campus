@@ -114,7 +114,7 @@ AskCard askCard(StickerType type, int style) {
 }
 
 /// 질문 위의 얼굴. 학생은 캐릭터, 단체는 이름의 첫 글자다.
-typedef AskFace = ({ui.Image? image, String letter});
+typedef AskFace = ({ui.Image? image, String letter, bool isPhoto});
 
 /// 눌러서 답하는 스티커. 사진에 합치지 않고 화면에서 그린다.
 class AskLook extends StoryLook {
@@ -364,12 +364,18 @@ class AskLook extends StoryLook {
     // 캐릭터 그림의 바탕이 흰색이라 얼굴의 원은 늘 희다
     canvas.drawCircle(Offset(0, top), questionFace, Paint()..color = _white);
     if (face?.image case final image?) {
-      canvas.drawImageRect(
-        image,
-        Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-        Rect.fromCenter(center: Offset(0, top), width: 28, height: 28),
-        Paint()..filterQuality = FilterQuality.medium,
-      );
+      // 사진은 원을 채우고, 캐릭터는 잘리지 않게 작게 담는다
+      final isPhoto = face!.isPhoto, to = Rect.fromCircle(center: Offset(0, top), radius: isPhoto ? 19 : 14);
+      canvas.save();
+      if (isPhoto) canvas.clipPath(Path()..addOval(to));
+      canvas
+        ..drawImageRect(
+          image,
+          Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+          to,
+          Paint()..filterQuality = FilterQuality.medium,
+        )
+        ..restore();
     } else {
       canvas.drawCircle(Offset(0, top), 19, Paint()..color = const Color(0xFFF0F2F6));
       _line(canvas, face?.letter ?? '', 18, FontWeight.w600, _ink, Offset(0, top), align: .5);

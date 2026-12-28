@@ -250,10 +250,10 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     onClose: _leave,
     say: _content,
     name: account?.name ?? '내 스토리',
-    avatar: ref.watch(meProvider).value?.avatar ?? Avatar.gate,
+    avatar: ref.watch(meProvider).value?.avatar ?? gateFace,
     officialName: account?.name,
     face: account == null
-        ? RoundFace(ref.watch(meProvider).value?.avatar ?? Avatar.gate, size: 32)
+        ? RoundFace(ref.watch(meProvider).value?.avatar ?? gateFace, size: 32)
         : OfficialLogo(name: account.name, url: account.logoUrl, size: 32),
   );
 

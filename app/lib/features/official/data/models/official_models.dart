@@ -36,7 +36,7 @@ OfficialProfile officialProfileFromJson(Map<String, dynamic> json) => OfficialPr
 OfficialOperator officialOperatorFromJson(Map<String, dynamic> json) => (
   memberId: json['memberId'] as String,
   name: json['name'] as String,
-  avatar: Avatar.of(json['avatar']),
+  avatar: faceOf(json['avatar'], json['photoUrl']),
   role: json['role'] as String,
   me: json['me'] as bool,
 );

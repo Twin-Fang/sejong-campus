@@ -29,7 +29,7 @@ export default function JoinMeetPage() {
     <div className={s.ask}>
       <Icon name="calendar" size={56} />
       <h1>{found.name}에 함께할까요?</h1>
-      <p>{found.creatorName} 님이 만들었고 {found.participantCount}명이 있어요. 들어가면 내 이름과 캐릭터, 내가 고른 시간이 보여요.</p>
+      <p>{found.creatorName} 님이 만들었고 {found.participantCount}명이 있어요. 들어가면 내 이름과 프로필 사진이나 캐릭터, 내가 고른 시간이 보여요.</p>
       <Button variant="main" disabled={busy} onClick={() => void join()}>약속에 들어가기</Button>
       <Link href={MEETS} className={`${ui.btn} ${ui.link}`}>들어가지 않고 나가기</Link>
     </div>

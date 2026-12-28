@@ -25,7 +25,7 @@ import { markPosted } from "./posted";
 import { localDate } from "./saves";
 
 export type Interest = { code: string; label: string };
-/** 프로필 캐릭터. GATE(정문)가 기본이고 그림은 public/avatars에 있다 */
+/** 프로필 사진이 없을 때 보이는 캐릭터. GATE(정문)가 기본이고 그림은 public/avatars에 있다 */
 export const AVATARS = ["GATE", "S", "E", "J", "O", "N", "G"] as const;
 export type AvatarCode = (typeof AVATARS)[number];
 export type Me = {
@@ -39,7 +39,7 @@ export type Me = {
   /** 입학 연도 두 자리. 커뮤니티에서 20학번처럼 보인다 */
   admissionYear: string;
   communityConsented: boolean;
-  avatar: AvatarCode;
+  avatar: AvatarCode; photoUrl: string | null;
   /** 다른 학생이 학번이나 이름으로 나를 찾을 수 있는지 */
   searchable: boolean;
   /** gpa가 학교에서 받은 성적으로 채운 값인지. 본인이 고쳤으면 거짓이다 */
@@ -48,7 +48,7 @@ export type Me = {
 /** 학생이 직접 꾸미는 프로필. 아직 꾸미지 않았으면 null이고, published가 참일 때만 다른 학생에게 보인다. */
 export type Introduction = { headline: string; about: string; github: string | null; instagram: string | null; linkedin: string | null; website: string | null; published: boolean };
 /** 다른 학생에게 보이는 프로필. admissionYear는 학번 앞 두 자리고, 학번이 아닌 아이디면 빈 글자다. */
-export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; avatar: AvatarCode };
+export type PublicProfile = { name: string; admissionYear: string; major: string | null; interests: string[]; introduction: Introduction; avatar: AvatarCode; photoUrl: string | null };
 /** 학생이 직접 적는 값. 지원 자격을 확인할 때만 쓴다. 안 적었으면 null이고 그 조건은 "확인이 필요해요"가 된다. */
 export type Profile = { gpa: number | null; language: { test: string; score: number } | null; secondMajor: { kind: "DOUBLE" | "MINOR"; department: string } | null };
 /** 우리 회원의 평균. values는 역량 이름마다의 평균이다. 비교할 회원이 모인 기준만 온다. */
@@ -459,7 +459,7 @@ export const getManagedClub = (id: string) => request<Club>("GET", `${MY_CLUBS}/
 export const putClubIntroduction = (id: string, body: ClubIntroductionInput) => request<Club>("PUT", `${MY_CLUBS}/${id}`, body);
 export const transferClub = (id: string, code: string) => request("POST", `${MY_CLUBS}/${id}/transfer`, { code });
 /** 부원 명단의 한 줄. grade는 운영진에게만, studentId는 운영진이 볼 때만 있다 */
-export type ClubPerson = { id: string; name: string; avatar: AvatarCode; grade: ClubGrade | null; studentId: string | null; mine: boolean; joinedAt: string };
+export type ClubPerson = { id: string; name: string; avatar: AvatarCode; photoUrl: string | null; grade: ClubGrade | null; studentId: string | null; mine: boolean; joinedAt: string };
 export type ClubMembers = { managers: ClubPerson[]; members: ClubPerson[] };
 /** 넣은 학번, 이미 부원인 학번, 가입하지 않은 학번 */
 export type ClubMemberAdded = { added: string[]; already: string[]; unknown: string[] };
@@ -478,7 +478,7 @@ export const deleteClubChatRoom = (id: string, roomId: string) => request("DELET
 export const enterClubChatRoom = (id: string, roomId: string) => request<{ id: string }>("POST", `${MY_CLUBS}/${id}/chat-rooms/${roomId}/chat`);
 export const uploadClubImage = (purpose: "CLUB_LOGO" | "CLUB_POST_IMAGE", file: File) => uploadImage(purpose, file);
 /** 이름으로 보이는 한 사람. name은 "24학번 컴퓨터공학과 가나다" 꼴이다 */
-export type ClubName = { name: string; avatar: AvatarCode };
+export type ClubName = { name: string; avatar: AvatarCode; photoUrl: string | null };
 /** 부원에게만 보이는 공지. content는 하나를 열 때만 있고, updatedAt은 고친 적이 없으면 null이다. readCount, total, remindedOn은 운영진에게만, unread는 운영진이 하나를 열 때만 온다 */
 export type ClubNotice = { id: string; title: string; content: string | null; author: string | null; createdAt: string; updatedAt: string | null; read: boolean; readCount: number | null; total: number | null; remindedOn: string | null; unread: ClubName[] | null };
 export type ClubNoticeInput = { title: string; content: string };
@@ -495,7 +495,7 @@ export type FormAnswer = { questionId: string; values: string[] };
 export type MyEventApplication = { submittedAt: string | null; answers: FormAnswer[]; payment: ClubPayment | null };
 /** 신청했음, 동아리에서 나감, 신청을 취소해 참가비 기록만 있음, 탈퇴해 이름과 참가비 기록만 있음 */
 export type ClubApplicantState = "ACTIVE" | "LEFT" | "CANCELED" | "WITHDRAWN";
-export type ClubApplicant = { id: string; state: ClubApplicantState; name: string; studentId: string | null; major: string | null; grade: string | null; avatar: AvatarCode | null; clubName: string | null; submittedAt: string | null; answers: FormAnswer[]; payment: ClubPayment | null };
+export type ClubApplicant = { id: string; state: ClubApplicantState; name: string; studentId: string | null; major: string | null; grade: string | null; avatar: AvatarCode | null; photoUrl: string | null; clubName: string | null; submittedAt: string | null; answers: FormAnswer[]; payment: ClubPayment | null };
 /** 여는 동아리의 운영진이 보는 신청. collected는 모인 금액, unanswered는 우리 동아리에서 답하지 않은 사람 수다 */
 export type ClubEventApplications = { eventId: string; name: string; canceled: boolean; answerOpen: boolean; form: ClubEventForm; collected: number; unanswered: number; remindedOn: string | null; feeRemindedOn: string | null; applicants: ClubApplicant[] };
 export type PastEventForm = { eventId: string; name: string; startsAt: string; questions: RecruitQuestion[] };
@@ -527,7 +527,7 @@ export type ClubRosterEntry = { id: string; studentId: string; name: string; tra
 export type ClubRoster = { summary: { listed: number; unconfirmed: number; corrections: number; excluded: number }; entries: ClubRosterEntry[]; excluded: ClubRosterEntry[]; askedOn: string | null };
 export type RecruitDecision = "ACCEPTED" | "REJECTED";
 /** 운영진이 보는 지원서. answers는 하나를 열 때만 있고 답하지 않은 질문은 values가 비어 있다 */
-export type RecruitApplication = { id: string; studentId: string; name: string; major: string | null; grade: string | null; avatar: AvatarCode; submittedAt: string; decision: RecruitDecision | null; memo: string | null; resultSentAt: string | null; answers: { question: RecruitQuestion; values: string[] }[] | null };
+export type RecruitApplication = { id: string; studentId: string; name: string; major: string | null; grade: string | null; avatar: AvatarCode; photoUrl: string | null; submittedAt: string; decision: RecruitDecision | null; memo: string | null; resultSentAt: string | null; answers: { question: RecruitQuestion; values: string[] }[] | null };
 /** readyAccepted와 readyRejected는 정했지만 결과를 보내지 않은 수다 */
 export type RecruitApplications = { postId: string; title: string; startsOn: string; startsTime: string | null; endsOn: string | null; endsTime: string | null; summary: { total: number; undecided: number; readyAccepted: number; readyRejected: number; sent: number }; applications: RecruitApplication[] };
 
@@ -865,7 +865,7 @@ export const blockAuthor = (target: CommunityTarget) => request("PUT", `${target
 
 // 사진 피드와 24시간 스토리(#907). 이름으로만 올린다. photo.path는 볼 수 있는 학생만 받는 사진이라 로그인 쿠키로 받는다
 export type FeedMember = {
-  /** 단체면 단체의 id다 */ memberId: string; name: string; admissionYear: string; major: string | null; avatar: AvatarCode;
+  /** 단체면 단체의 id다 */ memberId: string; name: string; admissionYear: string; major: string | null; avatar: AvatarCode; photoUrl: string | null;
   /** 단체의 이름으로 올렸을 때만 있다 */ official?: { type: OfficialType; logoUrl: string | null } | null;
 };
 /** 단체의 이름으로 실제로 올린 학생. 같은 단체를 맡은 학생에게만 온다 */
@@ -935,7 +935,7 @@ export type OfficialProfile = {
   following: boolean; notified: boolean; /** 내가 맡은 역할의 이름. 맡지 않았으면 null */ role: string | null; leader: boolean;
   /** false면 맡은 학생에게만 온다 */ open: boolean; /** 멈춘 것이 아니라 지운 계정 */ deleted: boolean; stopReason: string | null; hasStory: boolean; storySeen: boolean;
 };
-export type OfficialOperator = { memberId: string; name: string; avatar: AvatarCode; role: string; me: boolean };
+export type OfficialOperator = { memberId: string; name: string; avatar: AvatarCode; photoUrl: string | null; role: string; me: boolean };
 const officialPath = (id: string, rest = "") => `${OFFICIAL}/${encodeURIComponent(id)}${rest}`;
 export const getMyOfficials = () => request<MyOfficial[]>("GET", `${OFFICIAL}/mine`);
 export const getOfficial = (id: string) => request<OfficialProfile>("GET", officialPath(id));
@@ -945,7 +945,7 @@ export const getOfficialEvents = (id: string) => request<EventSummary[]>("GET", 
 export const setOfficialFollow = (id: string, on: boolean) => request(on ? "PUT" : "DELETE", officialPath(id, "/follow"));
 export const setOfficialNotified = (id: string, notified: boolean) => request("PUT", officialPath(id, "/follow/notified"), { notified });
 export const getOfficialOperators = (id: string) => request<OfficialOperator[]>("GET", officialPath(id, "/operators"));
-export const findOfficialCandidate = (id: string, studentId: string) => request<{ name: string; major: string | null; avatar: AvatarCode }>("GET", officialPath(id, `/candidate?studentId=${encodeURIComponent(studentId)}`));
+export const findOfficialCandidate = (id: string, studentId: string) => request<{ name: string; major: string | null; avatar: AvatarCode; photoUrl: string | null }>("GET", officialPath(id, `/candidate?studentId=${encodeURIComponent(studentId)}`));
 export const addOfficialOperator = (id: string, studentId: string) => request("POST", officialPath(id, "/operators"), { studentId });
 export const removeOfficialOperator = (id: string, memberId: string) => request("DELETE", officialPath(id, `/operators/${memberId}`));
 export const changeOfficialLeader = (id: string, memberId: string) => request("PUT", officialPath(id, `/leader/${memberId}`));
@@ -970,9 +970,9 @@ export type MarketItem = {
   author: string; createdAt: string; imageUrl: string | null; likeCount: number; liked: boolean; chatCount: number;
 };
 /** 참여하거나 지원한 학생. 글쓴이에게만 온다 */
-export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar: AvatarCode };
+export type MarketParticipant = { id: string; name: string; selected: boolean; joinedAt: string; avatar: AvatarCode; photoUrl: string | null };
 export type UploadedImage = { id: string; originalName: string; url: string };
-export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[]; participants: MarketParticipant[]; authorAvatar: AvatarCode };
+export type MarketDetail = { item: MarketItem; content: string; mine: boolean; images: UploadedImage[]; participants: MarketParticipant[]; authorAvatar: AvatarCode; authorPhotoUrl: string | null };
 export type MarketInput = Pick<MarketItem, "type" | "category" | "title" | "course" | "price" | "condition" | "brandNew" | "place" | "linkUrl" | "capacity" | "deadline"> & { content: string; imageIds: string[]; authorDisplay?: AuthorDisplay };
 const MARKET = "/api/market/items";
 export type MarketFilter = { types: readonly MarketType[]; category?: ItemCategory; query?: string; onSaleOnly?: boolean };
@@ -1019,13 +1019,13 @@ export type Gathering = {
   courseName: string | null; section: string | null; sectionOnly: boolean; roles: GatherRole[];
 };
 /** id는 회원이 아니라 참여의 것이다 */
-export type GatherMember = { id: string; name: string; avatar: AvatarCode; role: string | null; me: boolean };
+export type GatherMember = { id: string; name: string; avatar: AvatarCode; photoUrl: string | null; role: string | null; me: boolean };
 /** profileId는 프로필을 공개한 학생만 있다 */
-export type GatherApplicant = { id: string; name: string; avatar: AvatarCode; roleId: string | null; message: string; appliedAt: string; profileId: string | null };
+export type GatherApplicant = { id: string; name: string; avatar: AvatarCode; photoUrl: string | null; roleId: string | null; message: string; appliedAt: string; profileId: string | null };
 /** 내보내서 다시 들어오지 못하는 학생. id는 회원이 아니라 내보낸 기록의 것이다 */
-export type GatherRemoved = { id: number; name: string; avatar: AvatarCode; removedAt: string };
+export type GatherRemoved = { id: number; name: string; avatar: AvatarCode; photoUrl: string | null; removedAt: string };
 /** members는 글쓴이를 뺀 함께하는 학생이고, 지원받는 글이면 함께하는 학생에게만 온다. applicants와 removedMembers는 글쓴이에게만, application은 내가 지원하고 기다릴 때만 온다 */
-export type GatherDetail = { item: Gathering; content: string; authorAvatar: AvatarCode; members: GatherMember[]; applicants: GatherApplicant[]; application: { roleId: string | null; message: string } | null; removedMembers: GatherRemoved[] };
+export type GatherDetail = { item: Gathering; content: string; authorAvatar: AvatarCode; authorPhotoUrl: string | null; members: GatherMember[]; applicants: GatherApplicant[]; application: { roleId: string | null; message: string } | null; removedMembers: GatherRemoved[] };
 /** 종류에 없는 값은 서버가 버린다 */
 export type GatherInput = {
   type: GatherType; title: string; content: string; place: string; approval: boolean; capacity: number; deadline: string; roles: { name: string; capacity: number }[];
@@ -1069,7 +1069,7 @@ export type ChatReply = { id: string; seq: number; senderId: string | null; send
 /** 답장한 스토리. 사라졌거나 지금 볼 수 없으면 모두 null이다 */
 export type ChatStory = { id: string; memberId: string; photoPath: string } | { id: null; memberId: null; photoPath: null };
 /** 보낸 피드의 글이나 스토리. memberId는 단체(official)면 단체의 id다. 지웠거나 지금 볼 수 없으면 type 말고는 비어 있다 */
-export type ChatShared = { type: "FEED_POST" | "STORY" } & ({ id: string; memberId: string; name: string; avatar: AvatarCode | null; official: boolean; logoUrl: string | null; photoPath: string; content: string } | { id: null });
+export type ChatShared = { type: "FEED_POST" | "STORY" } & ({ id: string; memberId: string; name: string; avatar: AvatarCode | null; photoUrl: string | null; official: boolean; logoUrl: string | null; photoPath: string; content: string } | { id: null });
 /** 메시지의 공감. 서버가 주는 순서와 같다 */
 export const REACTIONS = [
   { type: "HEART", name: "하트", icon: "/reactions/heart.svg" }, { type: "THUMBS_UP", name: "엄지", icon: "/reactions/thumbs_up.svg" }, { type: "CHECK", name: "확인", icon: "/reactions/check.svg" },
@@ -1079,7 +1079,7 @@ export type ChatReactionType = (typeof REACTIONS)[number]["type"];
 /** seq는 방 안에서 커지는 번호다. 차단한 사람의 것은 오지 않아 번호가 비어 있을 수 있다. JOINED, LEFT, NOTICE는 가운데에 보이는 안내다 */
 export type ChatMessage = {
   roomId: string; id: string; seq: number; type: "MESSAGE" | "JOINED" | "LEFT" | "NOTICE" | /** 관리자가 숨겼다. content는 안내다 */ "HIDDEN"; /** 회원이 아니라 이 방의 참여자 id */ senderId: string | null; sender: string | null;
-  avatar: AvatarCode | null; /** 보낸 글에 문서 이름을 덧붙인 것이라 목록에만 쓴다. 대화에는 text와 documents를 그린다 */ content: string; text: string;
+  avatar: AvatarCode | null; photoUrl: string | null; /** 보낸 글에 문서 이름을 덧붙인 것이라 목록에만 쓴다. 대화에는 text와 documents를 그린다 */ content: string; text: string;
   /** 사진 */ files: Attachment[]; documents: Attachment[]; clientMessageId: string | null; createdAt: string;
   /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null; /** 세종캠퍼스가 보낸 것. senderId와 avatar가 null이다 */ official: boolean;
   /** 이모티콘 메시지가 아니면 null. 이모티콘이면 content는 "이모티콘"이고 text는 비어 있다 */ emoticon: SentEmoticon | null;
@@ -1091,15 +1091,15 @@ export type ChatMessage = {
 export type ChatGame = { roomId: string; game: GameType; name: string; number: number | null; title: string | null; detail: string | null };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
-  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; /** 프로필을 열 회원 id. 상대가 이름을 모두 보일 때만 있다 */ peerMemberId: string | null; avatars: AvatarCode[]; label: string | null; memberCount: number;
+  id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; peerPhotoUrl: string | null; /** 프로필을 열 회원 id. 상대가 이름을 모두 보일 때만 있다 */ peerMemberId: string | null; avatars: AvatarCode[]; /** avatars와 차례가 같다 */ photoUrls: (string | null)[]; label: string | null; memberCount: number;
   myParticipantId: string; muted: boolean; unreadCount: number; lastMessage: ChatMessage | null; /** 더 보낼 수 없고 지난 대화는 볼 수 있다 */ closed: boolean;
 };
-export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
+export type ChatParticipant = { id: string; name: string; avatar: AvatarCode | null; photoUrl: string | null; blocked: boolean; /** 단체 방의 글쓴이나 운영진 */ badge: string | null; /** 여기까지 읽었다. 들어오기 전의 메시지는 읽은 것으로 친다 */ lastReadSeq: number };
 /** 실시간으로 온 읽음. 이 참여자가 seq까지 읽었다 */
 export type ChatRead = { roomId: string; participantId: string; seq: number };
 /** 실시간으로 온 공감. 바뀐 것만이 아니라 그 메시지의 공감 전부다 */
 export type ChatReactionChange = Pick<ChatMessage, "roomId" | "reactions" | "myReaction"> & { messageId: string; version: number };
-export type ChatReactor = { participantId: string; name: string; avatar: AvatarCode | null; type: ChatReactionType };
+export type ChatReactor = { participantId: string; name: string; avatar: AvatarCode | null; photoUrl: string | null; type: ChatReactionType };
 /** 고정한 공지. 바뀌면 NOTICE 메시지가 온다 */
 export type ChatPin = { message: ChatMessage; pinnedBy: string; pinnedAt: string };
 export type ChatRoomDetail = { room: ChatRoom; participants: ChatParticipant[]; pin: ChatPin | null };
@@ -1184,7 +1184,7 @@ export type MeetInput = { name: string; dates: string[]; startTime: string; endT
 /** responded는 내가 시간을 골랐는지, confirmed는 정한 시간이고 정하기 전이면 null이다 */
 export type MeetSummary = { id: string; name: string; creatorName: string; dates: string[]; participantCount: number; respondedCount: number; responded: boolean; confirmed: MeetTime | null };
 /** responded가 거짓이면 아직 고르지 않았고, 참인데 slots가 비어 있으면 되는 시간이 없다 */
-export type MeetParticipant = { memberId: string; name: string; avatar: AvatarCode; me: boolean; responded: boolean; slots: string[] };
+export type MeetParticipant = { memberId: string; name: string; avatar: AvatarCode; photoUrl: string | null; me: boolean; responded: boolean; slots: string[] };
 export type Meet = MeetInput & {
   id: string; /** 내가 만들었다 */ creator: boolean; invitePath: string; confirmed: MeetTime | null;
   participants: MeetParticipant[]; /** 내 수업과 겹치는 칸. 나에게만 온다 */ busySlots: string[]; recommendations: (MeetTime & { memberIds: string[] })[];
@@ -1233,7 +1233,7 @@ export type EventInput = EventTimes & { hostType: EventHost["type"]; hostId: str
 /** late는 당첨됐지만 늦은 사람, openSeats는 취소해서 빈 자리, passable은 지금 넘기면 새로 당첨되는 사람 수다 */
 export type EventStatus = { serverTime: string; event: EventSummary; applied: number; received: number; notArrived: number; waiting: number; late: number; openSeats: number; passable: number };
 /** id는 회원이 아니라 신청이다 */
-export type EventPerson = { id: string; name: string; department: string; admissionYear: string; avatar: AvatarCode; number: number; state: EntryState; receivedAt: string | null };
+export type EventPerson = { id: string; name: string; department: string; admissionYear: string; avatar: AvatarCode; photoUrl: string | null; number: number; state: EntryState; receivedAt: string | null };
 /** alreadyReceived면 전에 받은 사람이고 person.receivedAt이 그때다 */
 export type EventCheckIn = { alreadyReceived: boolean; person: EventPerson; received: number; capacity: number };
 const EVENTS = "/api/events", eventPath = (id: string) => `${EVENTS}/${encodeURIComponent(id)}`;
@@ -1677,6 +1677,13 @@ async function fetchNotice(id: string): Promise<NoticeDetail> {
 /** 평점, 어학 점수, 복수전공·부전공, 하고 싶은 일을 고친다. null은 지운다. 고친 뒤의 내 정보를 돌려준다. */
 export const saveProfile = (patch: Partial<Profile & { careerGoal: string | null }>) => (MOCK ? mock.saveProfile(patch) : request<Me>("PATCH", "/api/me/profile", patch));
 export const saveIntroduction = (introduction: Introduction) => (MOCK ? mock.saveIntroduction(introduction) : request<Me>("PUT", "/api/me/introduction", introduction));
+/** 서버의 사진 주소(photoUrl)를 화면에서 여는 주소로 바꾼다 */
+export const profilePhotoSrc = (path: string) => `${BASE_URL}${path}`;
+export async function savePhoto(photo: Blob): Promise<Me> {
+  const { id } = await uploadImage("PROFILE_PHOTO", new File([photo], "profile.jpg", { type: photo.type }));
+  return request<Me>("PUT", "/api/me/photo", { photoId: id });
+}
+export const deletePhoto = () => request<Me>("DELETE", "/api/me/photo");
 export const saveAvatar = (avatar: AvatarCode) => (MOCK ? mock.saveAvatar(avatar) : request<Me>("PUT", "/api/me/avatar", { avatar }));
 /** 공개하지 않았거나 없는 회원이면 404다. */
 export const getPublicProfile = (memberId: string) => (MOCK ? mock.getPublicProfile(memberId) : request<PublicProfile>("GET", `/api/members/${encodeURIComponent(memberId)}/profile`));
@@ -2035,7 +2042,7 @@ export type MemberSeen = "ONLINE" | "TODAY";
 export type AdminMemberNotice = { id: string; title: string; url: string; at: string };
 export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" | "name" | "major" | "grade" | "enrollmentStatus" | "joinedAt"> & {
   interests: string[]; careerGoal: string; academic: Academic; competency: Competency;
-  saves: AdminMemberNotice[]; views: AdminMemberNotice[]; suspensions: Suspension[];
+  saves: AdminMemberNotice[]; views: AdminMemberNotice[]; photoUrl: string | null; suspensions: Suspension[];
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };
 export type AdminActivity = { loginFailures: { studentId: string; address: string; failureCount: number }[]; crawlFinishedAt: string[] };
@@ -2164,10 +2171,13 @@ export const adminOfficialApi = {
 
 /** 신고된 공개 프로필 하나. */
 export type ReportedProfile = Pick<ReportedContent, "reports" | "hidden" | "handledAt" | "handledBy"> & {
-  memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; avatar: AvatarCode;
+  memberId: string; studentId: string; name: string; major: string | null; introduction: Introduction; avatar: AvatarCode; photoUrl: string | null;
 };
 export const getProfileReports = (open: boolean, size: number) =>
   request<Paged<ReportedProfile>>("GET", `/api/admin/profile-reports?open=${open}&page=0&size=${size}`);
+/** 관리자는 학생과 다른 쿠키로 로그인해서 사진을 받는 주소가 다르다 */
+export const adminPhotoUrl = (photoUrl: string | null) => photoUrl && photoUrl.replace("/api/", "/api/admin/");
+export const deleteMemberPhoto = (memberId: string) => request("DELETE", `/api/admin/members/${memberId}/photo`);
 export const handleProfileReport = (memberId: string, action: "HIDE" | "RESTORE" | "DISMISS") => request("PUT", `/api/admin/profile-reports/${memberId}`, { action });
 type ReportTarget = Pick<ReportedContent | ReportedMessage, "target" | "id">;
 const reportPath = ({ target, id }: ReportTarget) => (target === "MESSAGE" ? `${CHAT_REPORTS}/${id}` : isFeedTarget(target) ? `${FEED_REPORTS}/${target}/${id}` : `/api/admin/community/reports/${target}/${id}`);

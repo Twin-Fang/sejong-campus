@@ -14,6 +14,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,6 +62,12 @@ public class AppAdminMemberController {
   public void suspend(@PathVariable UUID id, @Valid @RequestBody SuspendRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     adminMemberService.suspend(id, request, adminName);
+  }
+
+  @DeleteMapping("/{id}/photo")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void deletePhoto(@PathVariable UUID id, @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
+    adminMemberService.deletePhoto(id, adminName);
   }
 
   @PostMapping("/suspensions/{id}/lift")

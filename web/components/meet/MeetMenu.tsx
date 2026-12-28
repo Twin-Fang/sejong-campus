@@ -44,7 +44,7 @@ export function MeetMenu({ meet, onMove }: { meet: Meet; /** 다른 화면으로
       ) : null}
       {open === "members" ? (
         <Sheet key="members" title={`${participants.length}명이 함께해요`} onClose={close}>
-          <ul className={s.members}>{participants.map((it) => <li key={it.memberId}><Face code={it.avatar} size={40} /><span>{it.name}{it.me ? " (나)" : ""}</span><small>{it.responded ? "시간을 골랐어요" : "아직 고르기 전이에요"}</small></li>)}</ul>
+          <ul className={s.members}>{participants.map((it) => <li key={it.memberId}><Face code={it.avatar} photo={it.photoUrl} size={40} /><span>{it.name}{it.me ? " (나)" : ""}</span><small>{it.responded ? "시간을 골랐어요" : "아직 고르기 전이에요"}</small></li>)}</ul>
         </Sheet>
       ) : null}
       <Dialog open={open === "end"} onClose={close} title={creator ? "약속을 지울까요?" : "약속에서 나갈까요?"} actions={<><Button onClick={close}>닫기</Button><Button variant="danger" disabled={busy} onClick={() => void end()}>{creator ? "지우기" : "나가기"}</Button></>}>

@@ -145,10 +145,10 @@ class _Header extends ConsumerWidget implements PreferredSizeWidget {
       final loggedIn = ref.watch(sessionTokenProvider) != null;
       final me = ref.watch(meProvider);
       // 로그인이 바뀌어 다시 읽는 중이면 앞 학생의 캐릭터를 보이지 않는다
-      final avatar = (me.isReloading ? null : me.value?.avatar) ?? Avatar.gate;
+      final avatar = (me.isReloading ? null : me.value?.avatar.character) ?? Avatar.gate;
       return Semantics(
         button: true,
-        label: '세종캠퍼스, 캐릭터 바꾸기',
+        label: '세종캠퍼스, 사진이나 캐릭터 바꾸기',
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => openAvatarSheet(context, loggedIn: loggedIn),

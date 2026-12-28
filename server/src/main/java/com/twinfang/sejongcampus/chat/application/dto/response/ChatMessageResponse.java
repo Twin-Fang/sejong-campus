@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  * official이면 세종캠퍼스가 보낸 것이고 senderId와 avatar는 null이다
  */
 public record ChatMessageResponse(UUID roomId, UUID id, long seq, ChatMessageType type, UUID senderId, String sender,
-    Avatar avatar, String content, String text, List<FileResponse> files, List<FileResponse> documents, UUID clientMessageId, Instant createdAt,
+    Avatar avatar, String photoUrl, String content, String text, List<FileResponse> files, List<FileResponse> documents, UUID clientMessageId, Instant createdAt,
     ChatReplyResponse reply, ChatStoryResponse story, boolean official, SentEmoticonResponse emoticon, ChatGameResponse game,
     ChatShareResponse shared, List<ChatReactionCountResponse> reactions, ChatReactionType myReaction) {
 
@@ -32,23 +32,23 @@ public record ChatMessageResponse(UUID roomId, UUID id, long seq, ChatMessageTyp
     List<FileResponse> documents = attachments.stream().filter(file -> !file.fileType().isImage()).toList();
     String content = emoticon != null ? this.content : String.join("\n", Stream.concat(Stream.of(text).filter(it -> !it.isEmpty()),
         documents.stream().map(document -> "파일: " + document.originalName())).toList());
-    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text,
+    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, photoUrl, content, text,
         attachments.stream().filter(file -> file.fileType().isImage()).toList(), documents, clientMessageId, createdAt, reply, story, official, emoticon, game, shared,
         reactions, myReaction);
   }
 
   public ChatMessageResponse withReferences(ChatReplyResponse reply, ChatStoryResponse story, ChatShareResponse shared) {
-    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon, game, shared,
+    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, photoUrl, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon, game, shared,
         reactions, myReaction);
   }
 
   public ChatMessageResponse withEmoticon(SentEmoticonResponse emoticon) {
-    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon, game, shared,
+    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, photoUrl, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon, game, shared,
         reactions, myReaction);
   }
 
   public ChatMessageResponse withReactions(List<ChatReactionCountResponse> reactions, ChatReactionType myReaction) {
-    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon, game, shared,
+    return new ChatMessageResponse(roomId, id, seq, type, senderId, sender, avatar, photoUrl, content, text, files, documents, clientMessageId, createdAt, reply, story, official, emoticon, game, shared,
         reactions, myReaction);
   }
 }

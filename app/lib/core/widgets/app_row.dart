@@ -159,7 +159,10 @@ class _RowFrame extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpace.s4),
                   // 색 아이콘은 선 아이콘보다 크게 그려야 모양이 보인다
-                  child: AppSvg(icon, height: icon.startsWith('assets/icons/menu/') ? AppSize.menuIcon : AppSize.rowIcon),
+                  child: AppSvg(
+                    icon,
+                    height: icon.startsWith('assets/icons/menu/') ? AppSize.menuIcon : AppSize.rowIcon,
+                  ),
                 ),
               Expanded(
                 child: Column(

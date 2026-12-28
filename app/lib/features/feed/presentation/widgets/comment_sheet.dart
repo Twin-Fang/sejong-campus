@@ -324,7 +324,7 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
                   if (picksWriter)
                     CommenterButton(selected: account, onChanged: (account) => setState(() => _account = account))
                   else
-                    RoundFace(ref.watch(meProvider).value?.avatar ?? Avatar.gate, size: 44),
+                    RoundFace(ref.watch(meProvider).value?.avatar ?? gateFace, size: 44),
                   Expanded(
                     child: Stack(
                       alignment: Alignment.bottomRight,

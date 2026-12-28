@@ -10,7 +10,7 @@ import java.util.UUID;
 
 // 신고된 프로필 하나
 public record ReportedProfileResponse(UUID memberId, String studentId, String name, String major, Introduction introduction,
-    Avatar avatar, boolean hidden, List<Report> reports, Instant handledAt, String handledBy) {
+    Avatar avatar, String photoUrl, boolean hidden, List<Report> reports, Instant handledAt, String handledBy) {
 
   public record Report(ReportReason reason, String detail, Instant createdAt, Reporter reporter) {
   }

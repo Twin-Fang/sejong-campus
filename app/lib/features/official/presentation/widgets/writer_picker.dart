@@ -76,7 +76,7 @@ class _WriterSheet extends ConsumerWidget {
     return ClubSheet(
       title: title,
       children: [
-        row(AvatarImage(me?.avatar ?? Avatar.gate, size: 44), me?.name ?? '내 이름', '내 이름', null),
+        row(AvatarImage(me?.avatar ?? gateFace, size: 44), me?.name ?? '내 이름', '내 이름', null),
         for (final account in ref.watch(writableOfficialsProvider))
           row(OfficialLogo(name: account.name, url: account.logoUrl, size: 44), account.name, account.role, account),
       ],
@@ -124,7 +124,7 @@ class WriterRow extends ConsumerWidget {
                 spacing: AppSpace.s12,
                 children: [
                   if (account == null)
-                    AvatarImage(me?.avatar ?? Avatar.gate, size: 40)
+                    AvatarImage(me?.avatar ?? gateFace, size: 40)
                   else
                     Container(
                       padding: const EdgeInsets.all(2),
@@ -195,7 +195,7 @@ class CommenterButton extends ConsumerWidget {
             alignment: Alignment.center,
             children: [
               account == null
-                  ? AvatarImage(me?.avatar ?? Avatar.gate, size: _size)
+                  ? AvatarImage(me?.avatar ?? gateFace, size: _size)
                   : OfficialLogo(name: account.name, url: account.logoUrl, size: _size),
               Positioned(
                 right: 0,

@@ -144,7 +144,7 @@ class MarketParticipant {
   final String name;
   final bool selected;
   final DateTime joinedAt;
-  final Avatar avatar;
+  final ProfileFace avatar;
 }
 
 /// 올린 사진.
@@ -180,7 +180,7 @@ class MarketDetail {
 
   /// 글쓴이가 볼 때만 들어 있다.
   final List<MarketParticipant> participants;
-  final Avatar authorAvatar;
+  final ProfileFace authorAvatar;
 }
 
 /// 올리거나 고칠 내용. 종류에 없는 값은 비워 두면 서버가 버린다.

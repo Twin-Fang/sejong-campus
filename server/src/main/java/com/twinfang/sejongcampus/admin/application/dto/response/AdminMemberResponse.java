@@ -16,7 +16,7 @@ public record AdminMemberResponse(UUID id, String studentId, String name, String
     String enrollmentStatus, Instant joinedAt, List<String> interests, String careerGoal, BigDecimal gpa,
     Language language, SecondMajor secondMajor, AcademicResponse academic,
     CompetencyResponse competency, List<AdminMemberNoticeResponse> saves, List<AdminMemberNoticeResponse> views,
-    List<SuspensionResponse> suspensions) {
+    List<SuspensionResponse> suspensions, String photoUrl) {
 
   public static AdminMemberResponse of(Member member, AcademicResponse academic,
       CompetencyResponse competency, List<AdminMemberNoticeResponse> saves, List<AdminMemberNoticeResponse> views,
@@ -24,6 +24,6 @@ public record AdminMemberResponse(UUID id, String studentId, String name, String
     return new AdminMemberResponse(member.getId(), member.getStudentId(), member.getName(), member.getMajor(),
         member.getGrade(), member.getEnrollmentStatus(), member.getConsentedAt(),
         member.getInterests().stream().map(Interest::getLabel).toList(), member.getCareerGoal(), member.getGpa(),
-        member.getLanguage(), member.getSecondMajor(), academic, competency, saves, views, suspensions);
+        member.getLanguage(), member.getSecondMajor(), academic, competency, saves, views, suspensions, member.getPhotoUrl());
   }
 }

@@ -67,7 +67,7 @@ export default function FriendTodosPage() {
             <ul className={s.people} aria-label="친구">
               {friends.map((it) => (
                 <li key={it.memberId}><button type="button" aria-pressed={it === chosen} onClick={() => router.replace(`${TODOS}/friends?friend=${it.memberId}`, { scroll: false })}>
-                  <Face code={it.avatar} size={48} /><span><strong>{it.name}</strong><small>{it.doneCount ? <><i>오늘 </i>{it.doneCount}개<i>를 했어요</i></> : <i>{it.major}</i>}</small></span>{it === chosen ? <Icon name="check" size={20} /> : null}
+                  <Face code={it.avatar} photo={it.photoUrl} size={48} /><span><strong>{it.name}</strong><small>{it.doneCount ? <><i>오늘 </i>{it.doneCount}개<i>를 했어요</i></> : <i>{it.major}</i>}</small></span>{it === chosen ? <Icon name="check" size={20} /> : null}
                 </button></li>
               ))}
             </ul>

@@ -21,5 +21,5 @@ class PublicProfile {
   /// 관심 분야의 화면 이름.
   final List<String> interests;
   final Introduction introduction;
-  final Avatar avatar;
+  final ProfileFace avatar;
 }

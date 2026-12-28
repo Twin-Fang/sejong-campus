@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+
+import '../../../../core/network/get_bytes.dart';
 
 class AuthRemoteDataSource {
   const AuthRemoteDataSource(this._dio);
@@ -30,6 +34,23 @@ class AuthRemoteDataSource {
 
   Future<Map<String, dynamic>> putAvatar(String code) async =>
       (await _dio.put<Map<String, dynamic>>('/api/me/avatar', data: {'avatar': code})).data!;
+
+  Future<String> uploadPhoto(Uint8List jpg) async =>
+      (await _dio.post<Map<String, dynamic>>(
+            '/api/files',
+            data: FormData.fromMap({
+              'purpose': 'PROFILE_PHOTO',
+              'file': MultipartFile.fromBytes(jpg, filename: 'profile.jpg'),
+            }),
+          )).data!['id']
+          as String;
+
+  Future<Map<String, dynamic>> putPhoto(String photoId) async =>
+      (await _dio.put<Map<String, dynamic>>('/api/me/photo', data: {'photoId': photoId})).data!;
+
+  Future<Map<String, dynamic>> deletePhoto() async => (await _dio.delete<Map<String, dynamic>>('/api/me/photo')).data!;
+
+  Future<Uint8List> getPhoto(String path) => getBytes(_dio, path);
 
   Future<Map<String, dynamic>> putIntroduction(Map<String, Object?> body) async =>
       (await _dio.put<Map<String, dynamic>>('/api/me/introduction', data: body)).data!;

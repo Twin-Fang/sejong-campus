@@ -19,15 +19,15 @@ import { Overlay } from "./Overlay";
 
 const MAX_PLACES = 10, MAX_LENGTH = 1000, DRAG_PX = 60;
 /** 보낼 곳. 채팅방이거나, 아직 나눈 이야기가 없는 친구다 */
-type Place = { id: string; room: boolean; name: string; group: boolean; avatars: AvatarCode[] };
+type Place = { id: string; room: boolean; name: string; group: boolean; faces: { code: AvatarCode; photo: string | null }[] };
 
 /** 최근에 이야기한 방부터, 그다음 방이 없는 친구 */
 async function loadPlaces(): Promise<Place[]> {
   const [{ content }, friends] = await Promise.all([getChatRooms(), getFriends()]), rooms = content.filter((it) => !it.closed);
   const talked = new Set(rooms.filter((it) => it.kind === "FRIEND_DIRECT").map((it) => it.peerMemberId));
   return [
-    ...rooms.map(({ id, kind, title, peer, peerAvatar, avatars }) => ({ id, room: true, group: peer === null, name: peer === null ? title : shortName(kind, peer), avatars: peerAvatar ? [peerAvatar] : avatars })),
-    ...friends.filter((it) => it.relation === "FRIEND" && !talked.has(it.memberId)).map(({ memberId, name, avatar }) => ({ id: memberId, room: false, group: false, name, avatars: [avatar] })),
+    ...rooms.map(({ id, kind, title, peer, peerAvatar, peerPhotoUrl, avatars, photoUrls }) => ({ id, room: true, group: peer === null, name: peer === null ? title : shortName(kind, peer), faces: peerAvatar ? [{ code: peerAvatar, photo: peerPhotoUrl }] : avatars.map((code, i) => ({ code, photo: photoUrls[i] })) })),
+    ...friends.filter((it) => it.relation === "FRIEND" && !talked.has(it.memberId)).map(({ memberId, name, avatar, photoUrl }) => ({ id: memberId, room: false, group: false, name, faces: [{ code: avatar, photo: photoUrl }] })),
   ];
 }
 
@@ -76,9 +76,9 @@ export function SendSheet({ target, path, friendsOnly, onClose }: { target: Comm
             : !shown ? <ul aria-busy="true">{[0, 1, 2, 3, 4, 5].map((i) => <li key={i}><span><Skeleton w="74px" h="74px" radius="full" /><Skeleton w="4em" /></span></li>)}</ul>
             : !places!.length ? <p>친구를 추가하면 여기에서 바로 보낼 수 있어요.<Link href="/friends" className={`${ui.btn} ${ui.link}`}>친구 추가하기</Link></p>
             : !shown.length ? <p>이름을 다시 확인해 주세요.</p>
-            : <ul>{shown.map(({ id, name, group, avatars }) => (
+            : <ul>{shown.map(({ id, name, group, faces }) => (
               <li key={id}><button type="button" aria-pressed={picked.includes(id)} disabled={busy || sent.includes(id)} onClick={() => toggle(id)}>
-                <span className={s.placeFace} data-pair={avatars.length > 1 ? "" : undefined}>{(avatars.length ? avatars.slice(0, 2) : [null]).map((it, i) => <span key={i} className={s.face}><Face code={it} size={avatars.length > 1 ? 38 : 50} icon={group ? "people" : "person"} /></span>)}{picked.includes(id) ? <i><Glyph name="check" size={12} /></i> : null}</span>
+                <span className={s.placeFace} data-pair={faces.length > 1 ? "" : undefined}>{(faces.length ? faces.slice(0, 2) : [null]).map((it, i) => <span key={i} className={s.face}><Face code={it?.code ?? null} photo={it?.photo} size={faces.length > 1 ? 38 : 50} icon={group ? "people" : "person"} /></span>)}{picked.includes(id) ? <i><Glyph name="check" size={12} /></i> : null}</span>
                 <span className={s.placeName}>{name}</span>{sent.includes(id) ? <small>보냈어요</small> : null}
               </button></li>
             ))}</ul>}

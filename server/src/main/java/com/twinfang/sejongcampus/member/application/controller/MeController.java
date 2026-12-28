@@ -6,6 +6,7 @@ import com.twinfang.sejongcampus.appadmin.application.service.AppAdminService;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.member.application.dto.request.AddInterestRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.AvatarRequest;
+import com.twinfang.sejongcampus.member.application.dto.request.PhotoRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.ProfileRequest;
 import com.twinfang.sejongcampus.member.application.dto.request.SearchableRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.MemberResponse;
@@ -60,6 +61,16 @@ public class MeController {
   @PutMapping("/avatar")
   public MemberResponse updateAvatar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AvatarRequest request) {
     return toResponse(memberService.updateAvatar(memberId(jwt), request.avatar()), jwt);
+  }
+
+  @PutMapping("/photo")
+  public MemberResponse updatePhoto(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PhotoRequest request) {
+    return toResponse(memberService.updatePhoto(memberId(jwt), request.photoId()), jwt);
+  }
+
+  @DeleteMapping("/photo")
+  public MemberResponse deletePhoto(@AuthenticationPrincipal Jwt jwt) {
+    return toResponse(memberService.updatePhoto(memberId(jwt), null), jwt);
   }
 
   @PutMapping("/home-layout")

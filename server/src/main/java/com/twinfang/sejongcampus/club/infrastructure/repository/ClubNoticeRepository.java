@@ -61,7 +61,7 @@ public class ClubNoticeRepository {
   /** done은 읽었는지다 */
   public List<PersonState> findPeople(UUID clubId, UUID id) {
     return jdbcClient.sql("""
-            SELECT b.id AS member_id, b.student_id, b.major, b.name, b.avatar,
+            SELECT b.id AS member_id, b.student_id, b.major, b.name, b.avatar, b.photo_url,
               EXISTS (SELECT 1 FROM club_notice_read r WHERE r.notice_id = :id AND r.member_id = b.id) AS done
             FROM club_person p JOIN member b ON b.id = p.member_id WHERE p.club_id = :clubId ORDER BY b.student_id""")
         .param("clubId", clubId).param("id", id)

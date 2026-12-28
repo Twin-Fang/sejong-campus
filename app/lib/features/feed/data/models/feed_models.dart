@@ -14,7 +14,7 @@ FeedMember feedMemberFromJson(Map<String, dynamic> json) => FeedMember(
   name: json['name'] as String,
   admissionYear: json['admissionYear'] as String? ?? '',
   major: json['major'] as String?,
-  avatar: Avatar.of(json['avatar']),
+  avatar: faceOf(json['avatar'], json['photoUrl']),
   official: switch (json['official']) {
     final Map<String, dynamic> official => (logoUrl: official['logoUrl'] as String?),
     _ => null,

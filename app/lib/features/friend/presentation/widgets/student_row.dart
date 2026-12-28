@@ -18,7 +18,7 @@ class StudentRow extends StatelessWidget {
     this.onTap,
   });
 
-  final Avatar avatar;
+  final ProfileFace avatar;
   final String name;
   final String about;
   final List<Widget> trailing;

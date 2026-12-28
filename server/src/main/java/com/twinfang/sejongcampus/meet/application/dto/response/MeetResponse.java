@@ -17,7 +17,7 @@ public record MeetResponse(UUID id, String name, boolean creator, List<LocalDate
     List<RecommendationResponse> recommendations) {
 
   /** responded가 거짓이면 아직 고르지 않았고, 참인데 slots가 비어 있으면 되는 시간이 없다. 만든 사람이 맨 앞이다 */
-  public record ParticipantResponse(UUID memberId, String name, Avatar avatar, boolean me, boolean responded, List<LocalDateTime> slots) {
+  public record ParticipantResponse(UUID memberId, String name, Avatar avatar, String photoUrl, boolean me, boolean responded, List<LocalDateTime> slots) {
   }
 
   public record RecommendationResponse(LocalDate date, String startTime, String endTime, Set<UUID> memberIds) {

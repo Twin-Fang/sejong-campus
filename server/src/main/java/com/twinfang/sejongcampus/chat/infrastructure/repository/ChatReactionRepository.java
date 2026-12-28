@@ -77,7 +77,7 @@ public class ChatReactionRepository {
             WHERE x.message_id = :messageId AND NOT %s ORDER BY x.created_at, p.id""".formatted(ChatSql.AVATAR, ChatSql.BLOCKED))
         .param("memberId", memberId)
         .param("messageId", messageId)
-        .query((rs, row) -> new ChatReactorResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs),
+        .query((rs, row) -> new ChatReactorResponse(rs.getObject("id", UUID.class), ChatSql.label(rs), ChatSql.avatar(rs), ChatSql.photoUrl(rs),
             ChatReactionType.valueOf(rs.getString("type"))))
         .list();
   }

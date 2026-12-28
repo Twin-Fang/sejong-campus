@@ -56,7 +56,7 @@ RecruitApplication recruitApplicationFromJson(Map<String, dynamic> json) => (
   name: json['name'] as String,
   major: json['major'] as String?,
   grade: json['grade'] as String?,
-  avatar: Avatar.of(json['avatar']),
+  avatar: faceOf(json['avatar'], json['photoUrl']),
   submittedAt: DateTime.parse(json['submittedAt'] as String),
   decision: _decisions[json['decision']],
   memo: json['memo'] as String? ?? '',

@@ -49,6 +49,7 @@ public class GatherRepository {
   // SQL에 :viewerId가 있어야 한다. 관리자는 읽는 학생이 없어 null을 넣는다
   static final String COLUMNS = """
       SELECT g.*, p.title, p.content, p.member_id, p.author_display, p.created_at, m.student_id, m.major, m.name AS member_name, m.avatar,
+        CASE WHEN p.author_display <> 'ANONYMOUS' THEN m.photo_url END AS photo_url,
         (SELECT count(*) FROM gathering_participant a WHERE a.post_id = g.post_id AND NOT a.selected) AS applicant_count,
         (SELECT a.selected FROM gathering_participant a WHERE a.post_id = g.post_id AND a.member_id = :viewerId) AS my_selected,
         coalesce(p.member_id = :viewerId, FALSE) AS mine,
@@ -61,16 +62,16 @@ public class GatherRepository {
 
   private final JdbcClient jdbcClient;
 
-  public record Detail(GatherSummaryResponse item, String content, UUID authorId, AuthorDisplay authorDisplay, Avatar authorAvatar) {
+  public record Detail(GatherSummaryResponse item, String content, UUID authorId, AuthorDisplay authorDisplay, Avatar authorAvatar, String authorPhotoUrl) {
   }
 
   /** 참여하거나 지원한 학생. id는 회원이 아니라 참여의 것이다. profileOpen은 프로필을 공개했는지, blocked는 읽는 학생이 차단했는지다 */
-  public record Participant(UUID id, UUID memberId, String name, Avatar avatar, UUID roleId, String message, boolean selected, Instant createdAt,
+  public record Participant(UUID id, UUID memberId, String name, Avatar avatar, String photoUrl, UUID roleId, String message, boolean selected, Instant createdAt,
       boolean profileOpen, boolean blocked) {
   }
 
   /** 글쓴이가 내보내서 이 글에 다시 들어오지 못하는 학생. id는 내보낸 기록의 것이다 */
-  public record Removal(long id, UUID memberId, String name, Avatar avatar, Instant removedAt) {
+  public record Removal(long id, UUID memberId, String name, Avatar avatar, String photoUrl, Instant removedAt) {
   }
 
   /** 곧 만나는 글과 함께하는 모든 학생 */
@@ -129,7 +130,7 @@ public class GatherRepository {
         .param("postId", postId).param("viewerId", viewerId)
         .query((rs, row) -> toDetail(rs)).optional()
         .map(detail -> new Detail(withRoles(List.of(detail.item())).getFirst(), detail.content(), detail.authorId(), detail.authorDisplay(),
-            detail.authorAvatar()));
+            detail.authorAvatar(), detail.authorPhotoUrl()));
   }
 
   /** 글마다 따로 읽지 않고 한 번에 채운다 */
@@ -247,7 +248,7 @@ public class GatherRepository {
   // 탈퇴한 학생은 다시 들어올 수 없고, 글쓴이가 차단한 학생에게는 글이 보이지 않아 뺀다
   public List<Removal> findRemovals(UUID postId, UUID authorId) {
     return jdbcClient.sql("""
-            SELECT t.id, t.member_id, t.created_at, m.student_id, m.major, m.name, m.avatar
+            SELECT t.id, t.member_id, t.created_at, m.student_id, m.major, m.name, m.avatar, m.photo_url
             FROM gathering_removal t JOIN member m ON m.id = t.member_id
             WHERE t.post_id = :postId AND t.restored_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = :authorId AND k.blocked_member_id = t.member_id AND NOT k.anonymous)
@@ -255,7 +256,7 @@ public class GatherRepository {
         .param("postId", postId).param("authorId", authorId)
         .query((rs, row) -> new Removal(rs.getLong("id"), rs.getObject("member_id", UUID.class),
             AuthorDisplay.PARTIAL.label(rs.getString("student_id"), rs.getString("major"), rs.getString("name"), null),
-            Avatar.valueOf(rs.getString("avatar")), rs.getTimestamp("created_at").toInstant()))
+            Avatar.valueOf(rs.getString("avatar")), rs.getString("photo_url"), rs.getTimestamp("created_at").toInstant()))
         .list();
   }
 
@@ -275,14 +276,14 @@ public class GatherRepository {
 
   public List<Participant> findParticipants(UUID postId, UUID viewerId) {
     return jdbcClient.sql("""
-            SELECT a.*, m.student_id, m.major, m.name, m.avatar,
+            SELECT a.*, m.student_id, m.major, m.name, m.avatar, m.photo_url,
               coalesce(m.introduction ->> 'published' = 'true', FALSE) AND NOT m.profile_hidden AS profile_open,
               EXISTS (SELECT 1 FROM community_block k WHERE k.member_id = :viewerId AND k.blocked_member_id = a.member_id AND NOT k.anonymous) AS blocked
             FROM gathering_participant a JOIN member m ON m.id = a.member_id WHERE a.post_id = :postId ORDER BY a.created_at, a.id""")
         .param("postId", postId).param("viewerId", viewerId)
         .query((rs, row) -> new Participant(rs.getObject("id", UUID.class), rs.getObject("member_id", UUID.class),
             AuthorDisplay.PARTIAL.label(rs.getString("student_id"), rs.getString("major"), rs.getString("name"), null),
-            Avatar.valueOf(rs.getString("avatar")), rs.getObject("role_id", UUID.class), rs.getString("message"), rs.getBoolean("selected"),
+            Avatar.valueOf(rs.getString("avatar")), rs.getString("photo_url"), rs.getObject("role_id", UUID.class), rs.getString("message"), rs.getBoolean("selected"),
             rs.getTimestamp("created_at").toInstant(), rs.getBoolean("profile_open"), rs.getBoolean("blocked")))
         .list();
   }
@@ -319,7 +320,7 @@ public class GatherRepository {
 
   private static Detail toDetail(ResultSet rs) throws SQLException {
     return new Detail(toSummary(rs), rs.getString("content"), rs.getObject("member_id", UUID.class),
-        AuthorDisplay.valueOf(rs.getString("author_display")), Avatar.valueOf(rs.getString("avatar")));
+        AuthorDisplay.valueOf(rs.getString("author_display")), Avatar.valueOf(rs.getString("avatar")), rs.getString("photo_url"));
   }
 
   static GatherSummaryResponse toSummary(ResultSet rs) throws SQLException {

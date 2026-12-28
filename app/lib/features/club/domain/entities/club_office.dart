@@ -70,7 +70,7 @@ typedef RecruitApplication = ({
   String name,
   String? major,
   String? grade,
-  Avatar avatar,
+  ProfileFace avatar,
   DateTime submittedAt,
   RecruitDecision? decision,
   String memo,

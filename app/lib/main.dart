@@ -51,7 +51,7 @@ Future<void> main() async {
   final appIcon = AppIcon();
   container.listen(meProvider, (_, me) {
     if (me.isLoading || me.hasError) return;
-    appIcon.avatar = (me.value?.avatar ?? Avatar.gate).code;
+    appIcon.avatar = (me.value?.avatar.character ?? Avatar.gate).code;
   }, fireImmediately: true);
   // 알림함에서 읽으면 앱 아이콘의 수도 줄인다
   container.listen(unreadCountProvider, (_, count) {

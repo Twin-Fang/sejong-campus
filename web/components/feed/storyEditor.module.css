@@ -177,6 +177,8 @@
 .card[data-type="QUESTION"] { width: calc(var(--u) * 280); padding: calc(var(--u) * 40) 0 calc(var(--u) * 15); margin-top: calc(var(--u) * 22 * var(--shrink)); border-radius: calc(var(--u) * 10); }
 .card[data-type="QUESTION"] .askTitle { font-size: calc(var(--u) * 20); line-height: calc(var(--u) * 24); font-weight: 400; }
 .askFace { position: absolute; top: calc(var(--u) * -22); left: calc(50% - var(--u) * 22); display: grid; place-items: center; width: calc(var(--u) * 44); height: calc(var(--u) * 44); border-radius: 50%; background: #fff; color: #0c1014; font-style: normal; }
+.editor i > img[data-photo] { border: 0; border-radius: 50%; }
+.askFace img[data-photo] { width: calc(var(--u) * 38); height: calc(var(--u) * 38); }
 .askFace b { display: grid; place-items: center; width: calc(var(--u) * 38); height: calc(var(--u) * 38); border-radius: 50%; background: #f0f2f6; font-size: calc(var(--u) * 18); font-weight: 600; }
 .askField { margin: calc(var(--u) * 15) calc(var(--u) * 16) 0; border-radius: calc(var(--u) * 8); background: var(--field); color: var(--hint); font-size: calc(var(--u) * 14); line-height: calc(var(--u) * 49); text-align: center; }
 .card[data-type="SLIDER"] { width: calc(var(--u) * 238); padding-top: calc(var(--u) * 17); border-radius: calc(var(--u) * 18); }

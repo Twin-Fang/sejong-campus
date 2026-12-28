@@ -52,6 +52,7 @@ public class MarketItemRepository {
   // SQL에 :viewerId가 있어야 한다. 관리자는 읽는 학생이 없어 null을 넣는다
   static final String COLUMNS = """
       SELECT i.*, p.title, p.content, p.member_id, p.author_display, p.created_at, m.student_id, m.major, m.name AS member_name, m.avatar,
+        CASE WHEN p.author_display <> 'ANONYMOUS' THEN m.photo_url END AS photo_url,
         (SELECT count(*) FROM community_comment c WHERE c.post_id = p.id AND """ + CommunityVisibility.COMMENT + """
       ) AS comment_count,
         (SELECT count(*) FROM market_participant a WHERE a.post_id = i.post_id) + CASE WHEN i.capacity IS NULL THEN 0 ELSE 1 END AS participant_count,
@@ -66,7 +67,7 @@ public class MarketItemRepository {
   private final JdbcClient jdbcClient;
 
   public record Detail(MarketItemSummaryResponse item, String content, boolean mine, UUID authorId, AuthorDisplay authorDisplay,
-      Avatar authorAvatar) {
+      Avatar authorAvatar, String authorPhotoUrl) {
   }
 
   /** 참여하거나 지원한 학생. id는 회원이 아니라 참여의 것이다 */
@@ -149,7 +150,7 @@ public class MarketItemRepository {
         .param("postId", postId).param("viewerId", viewerId)
         .query((rs, row) -> new Detail(toSummary(rs), rs.getString("content"), viewerId.equals(rs.getObject("member_id", UUID.class)),
             rs.getObject("member_id", UUID.class), AuthorDisplay.valueOf(rs.getString("author_display")),
-            Avatar.valueOf(rs.getString("avatar"))))
+            Avatar.valueOf(rs.getString("avatar")), rs.getString("photo_url")))
         .optional();
   }
 
@@ -246,12 +247,12 @@ public class MarketItemRepository {
 
   public List<MarketParticipantResponse> findParticipants(UUID postId) {
     return jdbcClient.sql("""
-            SELECT a.id, a.selected, a.created_at, m.student_id, m.major, m.name, m.avatar
+            SELECT a.id, a.selected, a.created_at, m.student_id, m.major, m.name, m.avatar, m.photo_url
             FROM market_participant a JOIN member m ON m.id = a.member_id WHERE a.post_id = :postId ORDER BY a.created_at, a.id""")
         .param("postId", postId)
         .query((rs, row) -> new MarketParticipantResponse(rs.getObject("id", UUID.class),
             AuthorDisplay.PARTIAL.label(rs.getString("student_id"), rs.getString("major"), rs.getString("name"), null),
-            Avatar.valueOf(rs.getString("avatar")), rs.getBoolean("selected"), rs.getTimestamp("created_at").toInstant()))
+            Avatar.valueOf(rs.getString("avatar")), rs.getString("photo_url"), rs.getBoolean("selected"), rs.getTimestamp("created_at").toInstant()))
         .list();
   }
 

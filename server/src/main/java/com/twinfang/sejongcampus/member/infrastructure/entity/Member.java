@@ -75,6 +75,9 @@ public class Member extends BaseEntity {
   @Column(nullable = false)
   private Avatar avatar = Avatar.GATE;
 
+  // 올린 사진의 주소. 비어 있으면 캐릭터를 보인다
+  private String photoUrl;
+
   // 비어 있으면 아직 프로필을 꾸미지 않은 회원이다
   @JdbcTypeCode(SqlTypes.JSON)
   private Introduction introduction;
@@ -141,6 +144,10 @@ public class Member extends BaseEntity {
 
   public void changeAvatar(Avatar avatar) {
     this.avatar = avatar;
+  }
+
+  public void changePhotoUrl(String photoUrl) {
+    this.photoUrl = photoUrl;
   }
 
   public void updateIntroduction(Introduction introduction) {

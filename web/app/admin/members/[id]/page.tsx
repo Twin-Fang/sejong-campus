@@ -4,7 +4,8 @@ import { Badge, Button, Paper, Tabs } from "@mantine/core";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
-import { getAdminMember, getAdminQuestions, type AdminMemberNotice } from "@/lib/api";
+import { Avatar } from "@/components/Avatar";
+import { adminPhotoUrl, getAdminMember, getAdminQuestions, type AdminMemberNotice } from "@/lib/api";
 import { useLoad } from "../../useLoad";
 import { MemberCredit } from "../../credits/MemberCredit";
 import { ActivityList } from "../ActivityList";
@@ -44,7 +45,7 @@ export default function MemberPage() {
     <>
       <Link href="/admin/members" className={s.back}>회원 목록으로</Link>
       <div className={s.head}>
-        <h1>{m.name}</h1><span>{m.studentId}</span>
+        {m.photoUrl ? <Avatar code="GATE" photo={adminPhotoUrl(m.photoUrl)} size={56} /> : null}<h1>{m.name}</h1><span>{m.studentId}</span>
         {m.suspensions.filter((x) => x.active).map((x) => <Badge key={x.id} color="crimson">{SCOPE[x.scope]} 정지</Badge>)}
         <MemberActions member={m} onChanged={() => void reload()} />
       </div>

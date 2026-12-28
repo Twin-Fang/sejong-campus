@@ -9,5 +9,5 @@ export const aboutPerson = ({ major, admissionYear }: FeedMember) => [major, adm
 
 /** 학생 한 명. 오른쪽에 할 일을 둔다. linked면 이름을 눌러 프로필을 연다 */
 export const PersonRow = ({ person, linked = false, children }: { person: FeedMember; linked?: boolean; children?: ReactNode }) => (
-  <div className={s.person}><Face code={person.avatar} size={48} /><span><strong>{linked ? <Link href={`/members/${person.memberId}`}>{person.name}</Link> : person.name}</strong><small>{aboutPerson(person)}</small></span>{children}</div>
+  <div className={s.person}><Face code={person.avatar} photo={person.photoUrl} size={48} /><span><strong>{linked ? <Link href={`/members/${person.memberId}`}>{person.name}</Link> : person.name}</strong><small>{aboutPerson(person)}</small></span>{children}</div>
 );

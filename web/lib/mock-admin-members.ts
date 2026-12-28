@@ -11,7 +11,7 @@ let members: AdminMember[] = Array.from({ length: 45 }, (_, i) => ({
   id: `m${i}`, studentId: String(99000001 + i), name: `테스트학생${i + 1}`, major: ["컴퓨터공학과", "경영학부", "물리학과"][i % 3], grade: String((i % 4) + 1), enrollmentStatus: i % 5 ? "재학" : "휴학",
   joinedAt: ago(i * 400), interests: ["장학금", "취업"], careerGoal: "백엔드 개발자", gpa: 3.8, language: { test: "토익", score: 850 }, secondMajor: null,
   academic: { consented: true, result: null }, competency: { consented: true, result: null },
-  saves: [{ id: "n1", title: "2027학년도 교내 장학금 신청 안내", url: "https://www.sejong.ac.kr", at: ago(90) }], views: [], suspensions: [],
+  saves: [{ id: "n1", title: "2027학년도 교내 장학금 신청 안내", url: "https://www.sejong.ac.kr", at: ago(90) }], views: [], photoUrl: null, suspensions: [],
 }));
 let suspensions: Suspension[] = [];
 let actions: AdminAction[] = [];
