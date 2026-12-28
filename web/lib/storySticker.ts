@@ -17,6 +17,8 @@ export const OPTION = { gap: 8, height: 48, step: 56 };
 export const optionsHeight = (count: number) => count * OPTION.step + OPTION.gap;
 /** 이모지 막대: 아래 78 안에 막대가 있다. 이모지(글자 크기 emoji)의 가운데가 from에서 to까지 간다 */
 export const TRACK = { below: 78, middle: 38, from: 33.5, to: 204, emoji: 52 };
+/** 평균이 보일 때는 카드의 크기를 그대로 두고 막대를 올리고 이모지를 줄여, 그 아래에 평균(가운데가 아래에서 label)을 적는다 */
+export const RESULT_TRACK = { middle: 46, emoji: 38, label: 16 };
 /** 질문: 얼굴이 카드 위로 22 나오고, 아래 79에 답 칸(높이 49)이 있다 */
 export const QUESTION = { face: 22, title: 40, below: 79, field: 49, edge: 16, bottom: 15 };
 

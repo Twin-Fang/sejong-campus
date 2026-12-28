@@ -1,6 +1,6 @@
 import type { AvatarCode, StickerBody } from "./api";
 import { viewOf, type Picked } from "./crop";
-import { CARD_WIDTH, CARDS, DISCS, hostOf, OPTION, optionsHeight, pickStyle, PILL, PILL_MAX, PILLS, PT, QUESTION, share, TITLE, TRACK, type StickerLook } from "./storySticker";
+import { CARD_WIDTH, CARDS, DISCS, hostOf, OPTION, optionsHeight, pickStyle, PILL, PILL_MAX, PILLS, PT, QUESTION, RESULT_TRACK, share, TITLE, TRACK, type StickerLook } from "./storySticker";
 
 /** 스토리 사진의 크기. 얹은 것의 자리와 크기는 모두 이 칸으로 센다 */
 export const WIDTH = 1080, HEIGHT = 1920, STORY_RATIO = WIDTH / HEIGHT;
@@ -394,7 +394,8 @@ export function drawSticker(ctx: Context, it: StickerLook, w: number, h: number)
       return line(ctx, String(count), 0, bottom - 30, 20);
     }
     case "SLIDER": {
-      const track = bottom - TRACK.middle, at = (value: number) => left + TRACK.from + ((TRACK.to - TRACK.from) * value) / 100, average = result?.average ?? null, value = it.value ?? it.myValue ?? average ?? 0;
+      const at = (value: number) => left + TRACK.from + ((TRACK.to - TRACK.from) * value) / 100, average = result?.average ?? null, value = it.value ?? it.myValue ?? average ?? 0;
+      const { middle, emoji } = average === null ? TRACK : RESULT_TRACK, track = bottom - middle;
       block(ctx, card.body, left, top, w, h, 18);
       if (it.text) {
         ctx.fillStyle = card.text;
@@ -402,15 +403,16 @@ export function drawSticker(ctx: Context, it: StickerLook, w: number, h: number)
       }
       block(ctx, card.field, at(0), track - 4.5, TRACK.to - TRACK.from, 9, 4.5);
       if (value) block(ctx, card.fill, at(0), track - 4.5, at(value) - at(0), 9, 4.5);
-      drawEmoji(ctx, it.emoji, TRACK.emoji, at(value), track);
-      if (average === null) return;
-      if (it.answered) {
+      // 평균이 내 자리와 겹치면 이모지가 위에 온다
+      if (average !== null && it.answered) {
         block(ctx, card.text, at(average) - 7, track - 7, 14, 14, 7);
         block(ctx, card.body, at(average) - 4.5, track - 4.5, 9, 9, 4.5);
       }
+      drawEmoji(ctx, it.emoji, emoji, at(value), track);
+      if (average === null) return;
       ctx.fillStyle = card.text;
-      ctx.font = pageFont(600, 11);
-      line(ctx, `평균 ${Math.round(average)}`, Math.min(w / 2 - 34, Math.max(left + 34, at(average))), track + 23, 12);
+      ctx.font = pageFont(600, 12);
+      line(ctx, `평균 ${Math.round(average)}`, Math.min(w / 2 - 34, Math.max(left + 34, at(average))), bottom - RESULT_TRACK.label - 7, 14);
     }
   }
 }
