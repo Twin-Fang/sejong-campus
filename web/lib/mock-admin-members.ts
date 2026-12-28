@@ -1,5 +1,5 @@
 // 회원 관리 API의 고정 응답. 모두 지어낸 학생이고, 새로 고치면 처음으로 돌아간다.
-import type { AdminAction, AdminActivity, AdminMember, AdminMemberCounts, AdminMemberSummary, AdminQuestion, Paged, SuspendInput, Suspension } from "./api";
+import type { AdminAction, AdminActivity, AdminMember, AdminMemberCounts, AdminMemberSummary, AdminQuestion, MemberSeen, Paged, SuspendInput, Suspension } from "./api";
 import { fail, getAdminMe, wait } from "./mock-admin";
 
 const SIZE = 20;
@@ -26,22 +26,27 @@ export async function act(type: AdminAction["type"], studentId: string, detail =
   return username;
 }
 const find = (id: string) => members.find((m) => m.id === id);
+const seoulDay = (at: number) => Math.floor((at + 9 * 3_600_000) / 86_400_000);
+const seenAt = (m: AdminMember) => ago(members.indexOf(m) * 2);
+const isSeen = (m: AdminMember, seen: MemberSeen) => {
+  const at = Date.parse(seenAt(m));
+  return seen === "ONLINE" ? Date.now() - at < 5 * 60_000 : seoulDay(at) === seoulDay(Date.now());
+};
 const NOT_FOUND = () => fail(404, "RESOURCE_NOT_FOUND", "요청한 대상을 찾을 수 없습니다");
 const active = (studentId: string) => suspensions.filter((x) => x.active && x.studentId === studentId);
 
-export async function getAdminMembers(query: string, page: number): Promise<Paged<AdminMemberSummary>> {
+export async function getAdminMembers(query: string, page: number, seen?: MemberSeen): Promise<Paged<AdminMemberSummary>> {
   await getAdminMe();
-  const rows = members.filter((m) => [m.studentId, m.name, m.major ?? ""].some((x) => x.includes(query.trim())));
+  const rows = members.filter((m) => [m.studentId, m.name, m.major ?? ""].some((x) => x.includes(query.trim())) && (!seen || isSeen(m, seen)));
   return wait(paged(rows.map((m) => ({
-    ...m, lastQuestionAt: questions.find((q) => q.memberId === m.id)?.askedAt ?? null,
+    ...m, lastQuestionAt: questions.find((q) => q.memberId === m.id)?.askedAt ?? null, lastSeenAt: seenAt(m),
     serviceSuspended: active(m.studentId).some((x) => x.scope === "SERVICE"), communitySuspended: active(m.studentId).some((x) => x.scope === "COMMUNITY"),
   })), page));
 }
 export async function getAdminMemberCounts(): Promise<AdminMemberCounts> {
   await getAdminMe();
-  const seoulDay = (at: number) => Math.floor((at + 9 * 3_600_000) / 86_400_000);
   const joinedWithin = (days: number) => members.filter((m) => seoulDay(Date.now()) - seoulDay(Date.parse(m.joinedAt)) < days).length;
-  return wait({ total: members.length, today: joinedWithin(1), recent: joinedWithin(7), suspended: members.filter((m) => active(m.studentId).length).length });
+  return wait({ total: members.length, today: joinedWithin(1), recent: joinedWithin(7), suspended: members.filter((m) => active(m.studentId).length).length, online: members.filter((m) => isSeen(m, "ONLINE")).length, visited: members.filter((m) => isSeen(m, "TODAY")).length });
 }
 export async function getAdminMember(id: string): Promise<AdminMember> {
   const found = find(id);

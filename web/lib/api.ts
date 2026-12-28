@@ -2034,9 +2034,11 @@ export type Paged<T> = { content: T[]; page: { size: number; number: number; tot
 export type SuspensionScope = "COMMUNITY" | "SERVICE" | "EXAM";
 /** endsAt이 null이면 영구 정지다. active는 풀지 않았고 기간도 끝나지 않은 정지다. */
 export type Suspension = { id: number; studentId: string; scope: SuspensionScope; reason: string; suspendedBy: string; createdAt: string; endsAt: string | null; liftedAt: string | null; liftedBy: string | null; active: boolean };
-export type AdminMemberSummary = { id: string; studentId: string; name: string; major: string | null; grade: string | null; enrollmentStatus: string | null; joinedAt: string; lastQuestionAt: string | null; serviceSuspended: boolean; communitySuspended: boolean };
-/** 가입한 회원 수. recent는 오늘을 넣은 최근 7일에 가입한 회원, suspended는 지금 유효한 정지가 있는 회원이다. */
-export type AdminMemberCounts = { total: number; today: number; recent: number; suspended: number };
+export type AdminMemberSummary = { id: string; studentId: string; name: string; major: string | null; grade: string | null; enrollmentStatus: string | null; joinedAt: string; lastQuestionAt: string | null; /** 접속 시각을 남기기 전에 가입하고 그 뒤로 들어오지 않았으면 null이다 */ lastSeenAt: string | null; serviceSuspended: boolean; communitySuspended: boolean };
+/** 가입한 회원 수. recent는 오늘을 넣은 최근 7일에 가입한 회원, suspended는 지금 유효한 정지가 있는 회원, online은 지금 접속 중인, visited는 오늘 접속한 회원이다. */
+export type AdminMemberCounts = { total: number; today: number; recent: number; suspended: number; online: number; visited: number };
+/** 마지막 접속으로 거르는 기준. ONLINE은 5분 안에, TODAY는 오늘 접속한 회원이다. */
+export type MemberSeen = "ONLINE" | "TODAY";
 export type AdminMemberNotice = { id: string; title: string; url: string; at: string };
 export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" | "name" | "major" | "grade" | "enrollmentStatus" | "joinedAt"> & {
   interests: string[]; careerGoal: string; academic: Academic; competency: Competency;
@@ -2047,8 +2049,8 @@ export type AdminActivity = { loginFailures: { studentId: string; address: strin
 export type AdminAction = { id: number; adminName: string; /** 서버의 AdminActionType. 화면이 모르는 종류도 올 수 있다 */ type: string; /** 탈퇴한 학생이거나 학생이 없는 일이면 비어 있을 수 있다 */ studentId: string; detail: string; createdAt: string };
 export type SuspendInput = { scope: SuspensionScope; days: number | null; reason: string };
 const member = (id: string) => `/api/admin/members/${encodeURIComponent(id)}`;
-export const getAdminMembers = (query: string, page: number) =>
-  MOCK ? mockMembers.getAdminMembers(query, page) : request<Paged<AdminMemberSummary>>("GET", `/api/admin/members?query=${encodeURIComponent(query)}&page=${page}`);
+export const getAdminMembers = (query: string, page: number, seen?: MemberSeen) =>
+  MOCK ? mockMembers.getAdminMembers(query, page, seen) : request<Paged<AdminMemberSummary>>("GET", `/api/admin/members?query=${encodeURIComponent(query)}&page=${page}${seen ? `&seen=${seen}` : ""}`);
 export const getAdminMemberCounts = () => (MOCK ? mockMembers.getAdminMemberCounts() : request<AdminMemberCounts>("GET", "/api/admin/members/counts"));
 export const getAdminMember = (id: string) => (MOCK ? mockMembers.getAdminMember(id) : request<AdminMember>("GET", member(id)));
 /** memberId가 없으면 전체 회원의 질문이다. */

@@ -45,10 +45,10 @@ final adminInquiryProvider = FutureProvider.autoDispose.family<AdminInquiry, Str
 
 final adminMemberCountsProvider = FutureProvider.autoDispose<MemberCounts>((ref) => _repository(ref).getMemberCounts());
 
-typedef MembersKey = ({String query, bool isSuspendedOnly, int page});
+typedef MembersKey = ({String query, MemberFilter filter, int page});
 
 final adminMembersProvider = FutureProvider.autoDispose.family<Paged<MemberSummary>, MembersKey>(
-  (ref, key) => _repository(ref).searchMembers(key.query, key.page, isSuspendedOnly: key.isSuspendedOnly),
+  (ref, key) => _repository(ref).searchMembers(key.query, key.page, key.filter),
 );
 
 final adminMemberProvider = FutureProvider.autoDispose.family<MemberDetail, String>(

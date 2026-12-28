@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.auth.infrastructure.config;
 
 import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
+import com.twinfang.sejongcampus.member.application.service.PresenceRecorder;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
 import jakarta.servlet.http.Cookie;
 import org.springframework.web.util.WebUtils;
@@ -49,6 +50,7 @@ public class SecurityConfig {
 
   private final AuthErrorResponseWriter authErrorResponseWriter;
   private final SuspensionRepository suspensionRepository;
+  private final PresenceRecorder presenceRecorder;
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -65,7 +67,7 @@ public class SecurityConfig {
             .bearerTokenResolver(protectedOnlyBearerTokenResolver())
             .authenticationEntryPoint(authErrorResponseWriter)
             .jwt(Customizer.withDefaults()))
-        .addFilterAfter(new SuspensionFilter(suspensionRepository, authErrorResponseWriter),
+        .addFilterAfter(new SuspensionFilter(suspensionRepository, authErrorResponseWriter, presenceRecorder),
             BearerTokenAuthenticationFilter.class)
         .build();
   }

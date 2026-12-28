@@ -1,9 +1,11 @@
 package com.twinfang.sejongcampus.chat.infrastructure.config;
 
 import com.twinfang.sejongcampus.chat.core.ChatChannel;
+import com.twinfang.sejongcampus.member.application.service.PresenceRecorder;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessageDeliveryException;
@@ -13,10 +15,13 @@ import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 
 /** 클라이언트의 STOMP 명령은 거의 그대로 RabbitMQ로 가므로, 연결과 자기 채널의 구독만 통과시킨다. 거절하면 연결이 끊긴다 */
+@RequiredArgsConstructor
 class ChatChannelInterceptor implements ChannelInterceptor {
 
   private static final Set<String> SUBSCRIPTION_HEADERS = Set.of("id", "destination");
   private static final String QUEUE_NAME_HEADER = "x-queue-name";
+
+  private final PresenceRecorder presenceRecorder;
 
   @Override
   public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -26,7 +31,11 @@ class ChatChannelInterceptor implements ChannelInterceptor {
     }
     StompCommand command = accessor.getCommand();
     if (command == null) {
-      return message; // 연결을 유지하는 신호다
+      // 연결을 유지하는 신호다. 다른 요청 없이 채팅만 보는 학생도 접속 중으로 남긴다
+      if (accessor.getUser() != null) {
+        presenceRecorder.record(UUID.fromString(accessor.getUser().getName()));
+      }
+      return message;
     }
     switch (command) {
       case CONNECT, STOMP, DISCONNECT -> {

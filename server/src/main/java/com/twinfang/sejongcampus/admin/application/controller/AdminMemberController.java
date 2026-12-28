@@ -12,6 +12,7 @@ import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityRe
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.admin.application.service.AdminMemberService;
 import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
+import com.twinfang.sejongcampus.admin.core.MemberSeen;
 import com.twinfang.sejongcampus.member.application.dto.response.SuspensionResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -42,9 +43,10 @@ public class AdminMemberController {
 
   @GetMapping("/members")
   public PagedModel<AdminMemberSummaryResponse> search(@RequestParam(defaultValue = "") String query,
+      @RequestParam(required = false) MemberSeen seen,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(adminMemberService.search(query, false, page, size));
+    return new PagedModel<>(adminMemberService.search(query, false, seen, page, size));
   }
 
   @GetMapping("/members/counts")

@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.chat.infrastructure.config;
 
+import com.twinfang.sejongcampus.member.application.service.PresenceRecorder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.amqp.autoconfigure.RabbitProperties;
 import org.springframework.boot.task.ThreadPoolTaskSchedulerBuilder;
@@ -29,12 +30,14 @@ public class ChatWebSocketConfig implements WebSocketMessageBrokerConfigurer {
   private final RabbitProperties rabbitProperties;
   private final int stompPort;
   private final String[] allowedOrigins;
+  private final PresenceRecorder presenceRecorder;
 
   public ChatWebSocketConfig(RabbitProperties rabbitProperties, @Value("${app.chat.stomp-port}") int stompPort,
-      @Value("${app.web.allowed-origins}") String[] allowedOrigins) {
+      @Value("${app.web.allowed-origins}") String[] allowedOrigins, PresenceRecorder presenceRecorder) {
     this.rabbitProperties = rabbitProperties;
     this.stompPort = stompPort;
     this.allowedOrigins = allowedOrigins;
+    this.presenceRecorder = presenceRecorder;
   }
 
   @Override
@@ -59,7 +62,7 @@ public class ChatWebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
   @Override
   public void configureClientInboundChannel(ChannelRegistration registration) {
-    registration.executor(createExecutor("chat-in-")).interceptors(new ChatChannelInterceptor());
+    registration.executor(createExecutor("chat-in-")).interceptors(new ChatChannelInterceptor(presenceRecorder));
   }
 
   @Override

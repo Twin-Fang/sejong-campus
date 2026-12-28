@@ -1,6 +1,6 @@
 /* Mantine 부품에 바로 붙는 클래스는 두 번 적는다. 운영 빌드에서는 CSS 순서가 바뀌어 Mantine 기본값이 이길 수 있다 */
-.search { display: flex; gap: 8px; max-width: 520px; margin: 16px 0; }
-.search > :first-child { flex: 1; }
+.search { display: flex; flex-wrap: wrap; gap: 8px; max-width: 520px; margin: 16px 0; }
+.search > :first-child { flex: 1 1 200px; }
 .count, .meta { margin: 0 0 8px; font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
 .meta { margin: 4px 0 0; }
 .counts { margin-bottom: 24px; }

@@ -1,8 +1,25 @@
 /// 앱에서 관리하는 학생의 값들. 서버의 `/api/app-admin/members/**`에서 온다.
 library;
 
-/// 가입한 회원 수. [recent]는 오늘을 넣은 최근 7일에 가입한 회원이다.
-typedef MemberCounts = ({int total, int today, int recent, int suspended});
+/// 가입한 회원 수. [recent]는 오늘을 넣은 최근 7일에 가입한 회원, [online]은 지금 접속 중인,
+/// [visited]는 오늘 접속한 회원이다.
+typedef MemberCounts = ({int total, int today, int recent, int suspended, int online, int visited});
+
+/// 학생 목록을 거르는 기준. [seen]은 서버가 마지막 접속으로 거를 때 받는 값이다.
+enum MemberFilter {
+  all('모든 학생', '학생이 가입하면 여기에 보여요'),
+  online('접속 중', '최근 5분 안에 접속한 학생이 여기에 보여요', seen: 'ONLINE'),
+  today('오늘 접속', '오늘 접속한 학생이 여기에 보여요', seen: 'TODAY'),
+  suspended('정지 중', '정지한 학생이 여기에 보여요');
+
+  const MemberFilter(this.label, this.empty, {this.seen});
+
+  final String label;
+
+  /// 맞는 학생이 없을 때의 안내.
+  final String empty;
+  final String? seen;
+}
 
 /// 정지가 막는 범위. 웹의 회원 관리와 같다.
 enum SuspensionScope {
@@ -19,13 +36,14 @@ enum SuspensionScope {
   final String effect;
 }
 
-/// 학생 목록의 한 줄.
+/// 학생 목록의 한 줄. [lastSeenAt]은 접속 시각을 남기기 전에 가입하고 그 뒤로 들어오지 않았으면 null이다.
 typedef MemberSummary = ({
   String id,
   String studentId,
   String name,
   String? major,
   DateTime joinedAt,
+  DateTime? lastSeenAt,
   List<SuspensionScope> suspended,
 });
 

@@ -42,7 +42,7 @@ class AdminMembersPage extends ConsumerStatefulWidget {
 class _AdminMembersPageState extends ConsumerState<AdminMembersPage> {
   final _text = TextEditingController();
   String _query = '';
-  bool _isSuspendedOnly = false;
+  MemberFilter _filter = MemberFilter.all;
   int _pages = 1;
 
   @override
@@ -58,9 +58,7 @@ class _AdminMembersPageState extends ConsumerState<AdminMembersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final keys = [
-      for (var page = 0; page < _pages; page++) (query: _query, isSuspendedOnly: _isSuspendedOnly, page: page),
-    ];
+    final keys = [for (var page = 0; page < _pages; page++) (query: _query, filter: _filter, page: page)];
     final pages = [for (final key in keys) ref.watch(adminMembersProvider(key))];
     final found = pages.first.value?.total ?? 0;
     return AdminScaffold(
@@ -88,27 +86,29 @@ class _AdminMembersPageState extends ConsumerState<AdminMembersPage> {
           ),
         ),
         AppLineTabs(
-          options: const [(false, '모든 학생'), (true, '정지 중')],
-          selected: _isSuspendedOnly,
-          onSelect: (isSuspendedOnly) => setState(() {
-            _isSuspendedOnly = isSuspendedOnly;
-            _pages = 1;
-          }),
+          options: [for (final filter in MemberFilter.values) (filter, filter.label)],
+          selected: _filter,
+          onSelect: (filter) {
+            // 접속은 계속 바뀌어서 탭을 옮길 때 위의 수도 다시 받아 목록과 맞춘다
+            ref.invalidate(adminMemberCountsProvider);
+            setState(() {
+              _filter = filter;
+              _pages = 1;
+            });
+          },
         ),
         if (_query.isNotEmpty && found > 0) AdminNote('${commaText(found)}명을 찾았어요'),
         ...pagedRows(
           pages: pages,
-          empty: _query.isNotEmpty
-              ? '맞는 학생을 찾지 못했어요. 다른 낱말로 검색해 보세요.'
-              : _isSuspendedOnly
-              ? '정지한 학생이 여기에 보여요'
-              : '학생이 가입하면 여기에 보여요',
+          empty: _query.isNotEmpty ? '맞는 학생을 찾지 못했어요. 다른 낱말로 검색해 보세요.' : _filter.empty,
           row: (member) => AdminItem(
             title: member.name,
             about: [member.studentId, ?member.major].join(' · '),
-            tail: member.suspended.isEmpty
-                ? '${pastDateLabel(seoulTime(member.joinedAt))} 가입'
-                : '${member.suspended.map((scope) => scope.label).join(', ')} 정지',
+            tail: switch (member.lastSeenAt) {
+              final at? when _filter.seen != null => '${clockText(at)} 접속',
+              _ when member.suspended.isNotEmpty => '${member.suspended.map((scope) => scope.label).join(', ')} 정지',
+              _ => '${pastDateLabel(seoulTime(member.joinedAt))} 가입',
+            },
             onTap: () => context.push('/admin/members/${member.id}'),
           ),
           onMore: () => setState(() => _pages++),
@@ -124,6 +124,8 @@ class _AdminMembersPageState extends ConsumerState<AdminMembersPage> {
       return AdminFacts([
         for (final (label, count) in [
           ('전체 회원', counts.total),
+          ('접속 중', counts.online),
+          ('오늘 접속', counts.visited),
           ('오늘 가입', counts.today),
           ('최근 7일 가입', counts.recent),
           ('정지 중', counts.suspended),
