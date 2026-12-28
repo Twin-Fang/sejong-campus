@@ -52,11 +52,12 @@ name: PROJECT-PYTHON-SIMPLE-CICD
 # ===================================================================
 # Trigger settings
 # ===================================================================
+# 자동 배포는 PROJECT-PYTHON-NONSTOP-TRAEFIK-CICD가 한다. 이 방식으로 돌아가려면 그 파일의 push를 끄고 여기를 켠다
 on:
-  push:
-    branches:
-      - main  # production deploy
-    paths: ['worker/**']
+  # push:
+  #   branches:
+  #     - main  # production deploy
+  #   paths: ['worker/**']
   workflow_dispatch:  # allow manual runs
 
 permissions:
