@@ -29,11 +29,20 @@ Future<T?> showFeedSheet<T>(BuildContext context, {required WidgetBuilder builde
 /// 끌어서 높이를 바꾸는 판. 가운데와 끝까지 두 자리에 붙고, 아래로 끌면 닫힌다.
 /// 손잡이와 [header]를 끌어도 되고, 맨 위까지 올린 목록을 끌어도 된다. [expanded]면 끝까지 펼친다.
 class FeedDragSheet extends StatefulWidget {
-  const FeedDragSheet({super.key, required this.header, required this.builder, required this.expanded});
+  const FeedDragSheet({
+    super.key,
+    required this.header,
+    required this.builder,
+    required this.expanded,
+    this.portion = feedSheetPortion,
+  });
 
   final Widget header;
   final Widget Function(BuildContext context, ScrollController scroll) builder;
   final bool expanded;
+
+  /// 가운데에 섰을 때 화면에서 차지하는 높이.
+  final double portion;
 
   @override
   State<FeedDragSheet> createState() => _FeedDragSheetState();
@@ -84,7 +93,7 @@ class _FeedDragSheetState extends State<FeedDragSheet> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final height = box.maxHeight,
-          middle = (MediaQuery.sizeOf(context).height * feedSheetPortion / height).clamp(.0, 1.0);
+          middle = (MediaQuery.sizeOf(context).height * widget.portion / height).clamp(.0, 1.0);
       return DraggableScrollableSheet(
         controller: _sheet,
         expand: false,

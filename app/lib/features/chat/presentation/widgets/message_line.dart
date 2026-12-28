@@ -31,6 +31,7 @@ import 'bubble_shape.dart';
 import 'chat_face.dart';
 import 'chat_menu.dart';
 import 'message_quote.dart';
+import 'shared_card.dart';
 import 'swipe_to_reply.dart';
 import '../chat_icons.dart';
 
@@ -148,7 +149,6 @@ class MessageLine extends StatelessWidget {
       ),
     );
     return SwipeToReply(
-      mine: _mine,
       onReply: onReply,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [line, reactions]),
     );
@@ -267,12 +267,13 @@ class _Bubbles extends StatelessWidget {
     final photos = message.photos.isEmpty
         ? null
         : _PhotoGrid([for (final photo in message.photos) _Photo(message: message, photo: photo)]);
-    // 미니게임은 카드로 보인다. text에는 같은 내용이 글로 있다
-    final text = message.game == null ? message.text : '';
+    // 미니게임과 보낸 게시물은 카드로 보인다. text에는 같은 내용이 글로 있다
+    final text = message.game == null && message.shared == null ? message.text : '';
     final parts = [
       if (message.story case final story?) StoryReply(story: story, mine: mine, onTap: onStory),
       if (text.isEmpty && quote != null) _Bubble('', mine: mine, quote: quote),
       if (message.game case final game?) GameCard(game, onEnter: onGame),
+      if (message.shared case final shared?) SharedCard(shared, mine: mine),
       if (message.emoticon case final emoticon?) _Emoticon(emoticon, onTap: onEmoticon),
       ?photos,
       // 꼬리는 처음 한 말이 글일 때만 붙는다

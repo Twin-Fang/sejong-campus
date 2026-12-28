@@ -23,6 +23,7 @@ class BackScaffold extends StatefulWidget {
     this.actions,
     this.overPicture = false,
     this.closes = false,
+    this.canShare = true,
   });
 
   final Widget body;
@@ -43,6 +44,9 @@ class BackScaffold extends StatefulWidget {
 
   /// 글쓰기처럼 덮어서 여는 화면이라 뒤로 가기를 닫기(X) 모양으로 그린다.
   final bool closes;
+
+  /// 화면에 보내는 단추가 따로 있으면 거짓이고, 링크로 주고받는 화면이어도 공유 버튼을 붙이지 않는다.
+  final bool canShare;
 
   @override
   State<BackScaffold> createState() => BackScaffoldState();
@@ -74,7 +78,9 @@ class BackScaffoldState extends State<BackScaffold> {
     final BackScaffold(:body, :title, :subtitle, :actions, :overPicture) = widget;
     final intercepts = widget.onBack != null || _isChanged != null;
     // 사진 보기처럼 주소가 없는 화면에서는 주소를 읽지 않는다
-    final url = ModalRoute.of(context)?.settings is Page ? shareUrl(GoRouterState.of(context).uri) : null;
+    final url = widget.canShare && ModalRoute.of(context)?.settings is Page
+        ? shareUrl(GoRouterState.of(context).uri)
+        : null;
     return PopScope(
       canPop: !intercepts && context.canPop(),
       onPopInvokedWithResult: (didPop, _) {

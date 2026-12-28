@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
@@ -13,12 +14,12 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/empty_view.dart';
 import '../../../../core/widgets/line_icon.dart';
+import '../../../../core/widgets/section_failed.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/domain/entities/avatar.dart';
 import '../../../auth/presentation/keeps_draft.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../community/presentation/community_labels.dart';
-import '../../../community/presentation/widgets/pending_view.dart';
 import '../../../official/domain/entities/official.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
 import '../../../official/presentation/widgets/uploaded_by.dart';
@@ -33,6 +34,7 @@ import '../providers/feed_data_providers.dart';
 import 'author_face.dart';
 import 'feed_menu.dart';
 import 'feed_sheet.dart';
+import 'send_sheet.dart';
 import 'story_ring.dart';
 
 // 서버 FeedCommentCreateRequest의 @Size와 맞춘다
@@ -143,17 +145,42 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
   Widget build(BuildContext context) {
     final async = ref.watch(feedCommentsProvider(widget.postId));
     final comments = async.isReloading ? null : async.value;
+    final post = ref.watch(feedPostsProvider.select((posts) => posts[widget.postId]));
     return FeedDragSheet(
       expanded: _focus.hasFocus,
-      header: Padding(
-        padding: const EdgeInsets.only(top: 10, bottom: 13),
-        child: Semantics(
-          header: true,
-          child: Text(
-            '댓글',
-            style: FeedText.s14.copyWith(fontSize: 17, height: 22 / 17, fontWeight: AppFont.semibold),
+      header: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 13),
+            child: Semantics(
+              header: true,
+              child: Text(
+                '댓글',
+                style: FeedText.s14.copyWith(fontSize: 17, height: 22 / 17, fontWeight: AppFont.semibold),
+              ),
+            ),
           ),
-        ),
+          if (post != null)
+            Align(
+              alignment: Alignment.topRight,
+              heightFactor: 1,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 15.5),
+                child: IconButton(
+                  tooltip: '보내기',
+                  onPressed: () => showPostSendSheet(context, post),
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(45, 45),
+                    padding: EdgeInsets.zero,
+                    backgroundColor: const Color(0xFFF9F9F9),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const LineIcon(FeedGlyph.plane, size: 28, color: FeedTone.ink),
+                ),
+              ),
+            ),
+        ],
       ),
       builder: (_, scroll) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,10 +198,12 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> with KeepsDraft<_C
     if (comments == null) {
       if (async.hasError && !async.isLoading) {
         return only(
-          PendingView(
-            async: async,
-            failed: '댓글을 불러오지 못했어요',
-            onRetry: () => ref.invalidate(feedCommentsProvider(widget.postId)),
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.s20),
+            child: SectionFailed(
+              '댓글을 불러오지 못했어요. ${errorMessageOf(async.error!)}',
+              onRetry: () => ref.invalidate(feedCommentsProvider(widget.postId)),
+            ),
           ),
         );
       }

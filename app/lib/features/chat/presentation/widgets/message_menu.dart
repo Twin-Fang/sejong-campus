@@ -36,7 +36,7 @@ Future<void> showMessageMenu(
     near,
     [
       // 카드로 보이는 메시지의 글은 안내뿐이다
-      if (message.text.isNotEmpty && message.game == null && !message.isShared) (_Action.copy, '복사', _copyPath),
+      if (message.text.isNotEmpty && message.game == null && message.shared == null) (_Action.copy, '복사', _copyPath),
       if (onReply != null) (_Action.reply, '답장', replyPath),
       if (!detail.room.closed && !isPinned) (_Action.pin, '공지', hornPath),
       if (message.senderId != null && !isMine) (_Action.report, '신고', alertPath),

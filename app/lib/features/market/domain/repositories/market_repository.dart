@@ -3,9 +3,9 @@ import '../entities/market_item.dart';
 
 /// 장터. 글의 신고와 차단, 이용 동의는 커뮤니티 것을 쓴다. 실패하면 AppException을 던진다.
 abstract interface class MarketRepository {
-  /// 마감된 글은 빼고 새로 올라온 순서로 받는다.
+  /// 마감된 글은 빼고 새로 올라온 순서로 받는다. [type]이 null이면 모든 종류다.
   Future<MarketItems> getItems({
-    required MarketType type,
+    required MarketType? type,
     required ItemCategory? category,
     required String query,
     required int page,
@@ -19,9 +19,16 @@ abstract interface class MarketRepository {
     required String query,
   });
 
+  // 내 거래는 칩에 수를 적고 할 일이 있는 글을 위로 모으느라 모두 받는다
   Future<List<MarketItem>> getMine();
 
   Future<List<MarketItem>> getJoined();
+
+  /// 관심을 누른 글.
+  Future<List<MarketItem>> getLiked();
+
+  /// 이 글과 비슷한 글. 가까운 순서로 6개까지다.
+  Future<List<MarketItem>> getItemsLike(String id);
 
   Future<MarketDetail> getItem(String id);
 

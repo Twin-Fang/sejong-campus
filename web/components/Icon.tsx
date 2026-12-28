@@ -85,6 +85,7 @@ const ICONS = {
   more: <path d="M6 12v.1M12 12v.1M18 12v.1" />,
   // 채팅의 이모티콘
   smile: <g><circle cx="12" cy="12" r="8" /><path d="M9 10v.1M15 10v.1M8.5 14a4 4 0 0 0 7 0" /></g>,
+  smilePlus: <path d="M13 4.1A8 8 0 1 0 19.9 11M9 10v.1M15 10v.1M8.5 14a4 4 0 0 0 7 0M18.5 3v5M16 5.5h5" />,
   copy: <path d="M8.5 8.5h10a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1ZM5.5 15.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1" />,
   send: <path d="M4.5 5 20 12 4.5 19l2.5-7ZM7 12h6" />,
   reply: <path d="M6 5v7a3 3 0 0 0 3 3h9M14 11l4 4-4 4" />,
