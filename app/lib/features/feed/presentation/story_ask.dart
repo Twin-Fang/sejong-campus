@@ -277,6 +277,11 @@ class AskLook extends StoryLook {
     }
     final room = box.width - 20 - _pillMark, letters = _pillText.characters;
     var shown = _textOf(_pillText, 18, FontWeight.w600, color.text);
+    // 다른 기기의 글꼴로 정한 너비라 조금 모자랄 수 있다. 먼저 줄여 보고 그래도 길면 끝을 …로 줄인다
+    for (var size = 17.0; size >= 16 && shown.width > room + 1; size--) {
+      shown = _textOf(_pillText, size, FontWeight.w600, color.text);
+    }
+    if (shown.width > room + 1) shown = _textOf(_pillText, 18, FontWeight.w600, color.text);
     for (var count = letters.length - 1; count > 0 && shown.width > room + 1; count--) {
       shown = _textOf('${letters.take(count)}…', 18, FontWeight.w600, color.text);
     }
@@ -456,13 +461,20 @@ String? toLink(String value) {
 
 String hostOf(String url) => Uri.tryParse(url)?.authority ?? url;
 
+final _isIos = defaultTargetPlatform == TargetPlatform.iOS;
+
 /// 스티커의 글자. 사진에 합치지 않아 화면의 글꼴로 쓴다.
 TextStyle askStyle(double size, FontWeight weight, Color color, {double? height}) => TextStyle(
-  fontFamily: defaultTargetPlatform == TargetPlatform.iOS ? 'CupertinoSystemText' : null,
+  fontFamily: _isIos ? 'CupertinoSystemText' : null,
   fontSize: size,
   height: height,
   leadingDistribution: TextLeadingDistribution.even,
-  letterSpacing: 0,
+  // Flutter는 iPhone 글꼴의 크기에 따른 자간을 넣지 않아 웹보다 넓어진다
+  letterSpacing: !_isIos || size < 13
+      ? 0
+      : size < 17
+      ? size * -.01
+      : size * -.024,
   fontWeight: weight,
   color: color,
 );

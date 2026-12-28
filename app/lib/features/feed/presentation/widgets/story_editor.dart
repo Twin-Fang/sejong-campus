@@ -382,7 +382,7 @@ class StoryEditorState extends State<StoryEditor> {
               child: StoryDragGuide(name: widget.name, face: widget.face, say: widget.say.text, isOver: drag.isOver),
             ),
           if (isIdle) ...[
-            Positioned(top: 0, left: 0, right: 0, height: board, child: const _Shade()),
+            Positioned(top: 0, left: 0, right: 0, height: board, child: _Shade(widget.art)),
             Positioned(
               top: 12,
               left: 11.5,
@@ -661,13 +661,18 @@ const storySayLength = 100;
 const _roundColor = Color(0x99202428);
 
 class _Shade extends StatelessWidget {
-  const _Shade();
+  const _Shade(this.art);
+
+  final StoryArt art;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: const Stack(children: [StoryShade()]),
+    child: CustomPaint(
+      foregroundPainter: AsksPainter(art),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: const Stack(children: [StoryShade()]),
+      ),
     ),
   );
 }

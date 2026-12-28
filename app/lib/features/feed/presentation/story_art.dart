@@ -469,3 +469,23 @@ class StoryPainter extends CustomPainter {
   bool shouldRepaint(StoryPainter old) =>
       old.photo != photo || old.art != art || old.draft != draft || old.live != live;
 }
+
+/// 답하는 스티커만 그린다. 보는 화면처럼 사진을 어둡게 한 막보다 위에 놓을 때 쓴다.
+class AsksPainter extends CustomPainter {
+  const AsksPainter(this.art);
+
+  final StoryArt art;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..clipRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(20)))
+      ..scale(size.width / storySize.width);
+    for (final item in art.asks) {
+      _place(canvas, item.at, () => item.look.paint(canvas));
+    }
+  }
+
+  @override
+  bool shouldRepaint(AsksPainter old) => old.art != art;
+}
