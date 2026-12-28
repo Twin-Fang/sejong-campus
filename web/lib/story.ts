@@ -1,5 +1,6 @@
-import type { AvatarCode } from "./api";
+import type { AvatarCode, StickerBody } from "./api";
 import { viewOf, type Picked } from "./crop";
+import { CARD_WIDTH, CARDS, DISCS, hostOf, OPTION, optionsHeight, pickStyle, PILL, PILL_MAX, PILLS, PT, QUESTION, RESULT_TRACK, share, TITLE, TRACK, type StickerLook } from "./storySticker";
 
 /** 스토리 사진의 크기. 얹은 것의 자리와 크기는 모두 이 칸으로 센다 */
 export const WIDTH = 1080, HEIGHT = 1920, STORY_RATIO = WIDTH / HEIGHT;
@@ -48,9 +49,13 @@ type Look = TextLook | FrameLook
   | { kind: "emoji"; value: string }
   | { kind: "character"; code: AvatarCode; image: HTMLImageElement }
   | { kind: "time" | "date"; at: Date; style: number }
-  | { kind: "photo"; image: HTMLCanvasElement; style: number };
+  | { kind: "photo"; image: HTMLCanvasElement; style: number }
+  | ({ kind: "sticker" } & StickerLook);
 /** 사진 위에 얹은 것 하나 */
 export type Item = { id: string } & Placed & Look;
+export type StickerItem = Extract<Item, { kind: "sticker" }>;
+/** 답하는 스티커는 사진에 합치지 않고 그 위에 그리므로 늘 맨 위에 있다 */
+export const layered = (items: Item[]) => [...items.filter((it) => it.kind !== "sticker"), ...items.filter((it) => it.kind === "sticker")];
 /** 눌러서 모양을 바꾸는 것의 모양 수 */
 export const STYLES = 3;
 
@@ -110,6 +115,7 @@ export function sizeOf(item: Look): [number, number] {
     case "emoji": return [EMOJI, EMOJI];
     case "character": return [CHARACTER, CHARACTER];
     case "frame": return [FRAME.width, FRAME.height];
+    case "sticker": { const [w, h] = stickerSize(item); return [w * PT, h * PT]; }
     case "photo": {
       const { width, height } = item.image, k = PHOTO / Math.max(width, height);
       return item.style === 1 ? [PHOTO * 0.8, PHOTO * 0.8] : [width * k, height * k];
@@ -236,6 +242,187 @@ function drawDate(ctx: Context, at: Date, style: number) {
   line(ctx, dateText(at), 0, -62, 124);
 }
 
+/** 스티커는 사진에 합치지 않아 화면의 글꼴로 쓴다 */
+let pageFamily = "";
+const pageFont = (weight: number, size: number) => `${weight} ${size}px ${(pageFamily ||= getComputedStyle(document.body).fontFamily)}`;
+/** 낱말에서 줄을 바꾼다. 한 줄보다 긴 낱말은 글자에서 나눈다 */
+function wrap(font: string, text: string, width: number): string[] {
+  const lines = [""];
+  for (const word of text.split(/\s+/)) {
+    const last = lines[lines.length - 1], joined = last ? `${last} ${word}` : word;
+    if (measure(font, joined) <= width) { lines[lines.length - 1] = joined; continue; }
+    if (last) lines.push("");
+    for (const { segment } of new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(word)) {
+      if (measure(font, lines[lines.length - 1] + segment) > width) lines.push("");
+      lines[lines.length - 1] += segment;
+    }
+  }
+  return lines;
+}
+/** 칸(w, h)에 들어갈 때까지 글자를 줄여 여러 줄로 쓴다. x는 왼쪽 끝이나 가운데, y는 칸의 가운데다 */
+function paragraph(ctx: Context, text: string, x: number, y: number, w: number, h: number, weight: number, size: number, ratio: number, align: CanvasTextAlign) {
+  let lines = wrap(pageFont(weight, size), text, w);
+  while (lines.length * size * ratio > h + 0.5 && size > 7) lines = wrap(pageFont(weight, (size *= 0.94)), text, w);
+  ctx.font = pageFont(weight, size);
+  lines.forEach((it, i) => line(ctx, it, x, y + (i - lines.length / 2) * size * ratio, size * ratio, align));
+}
+const pillText = ({ type, name, text, url }: StickerLook) => (type === "MENTION" ? name : text || hostOf(url));
+const pillMark = (type: StickerLook["type"]) => (type === "MENTION" ? 17 : 23);
+/** 스티커의 너비와 높이(pt) */
+function stickerSize(it: StickerLook): [number, number] {
+  const w = CARD_WIDTH[it.type];
+  if (!w) return [Math.min(PILL_MAX, 20 + pillMark(it.type) + measure(pageFont(600, 18), pillText(it))), PILL];
+  if (it.type === "REACTION") return [w, w];
+  const { size, line: height } = TITLE[it.type as keyof typeof TITLE], title = it.text ? wrap(pageFont(it.type === "QUESTION" ? 400 : 600, size), it.text, w - 32).length * height : 0;
+  if (it.type === "QUESTION") return [w, QUESTION.face + QUESTION.title + title + QUESTION.below];
+  if (it.type === "SLIDER") return [w, (title && title + 17) + TRACK.below];
+  return [w, (title && title + 31) + optionsHeight(it.options.length)];
+}
+
+function drawEmoji(ctx: Context, value: string, size: number, x: number, y: number) {
+  ctx.font = `${size}px system-ui, sans-serif`;
+  ctx.textAlign = "left";
+  // 이모지는 글자마다 자리가 달라 실제로 그려지는 상자의 가운데를 맞춘다
+  const { actualBoundingBoxLeft: l, actualBoundingBoxRight: r, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = ctx.measureText(value);
+  ctx.fillStyle = "#000000";
+  ctx.fillText(value, x + (l - r) / 2, y + (up - down) / 2);
+}
+function block(ctx: Context, color: string, x: number, y: number, w: number, h: number, r: number | number[]) {
+  ctx.fillStyle = color;
+  round(ctx, x, y, w, h, r);
+  ctx.fill();
+}
+
+/** 답하는 스티커 하나. 칸(w, h, 단위 pt)의 가운데가 원점이다. 칸이 기준이라 글이 넘치면 글자를 줄인다 */
+export function drawSticker(ctx: Context, it: StickerLook, w: number, h: number) {
+  const card = pickStyle(CARDS, it.style), left = -w / 2, top = -h / 2, bottom = h / 2, { result = null, filled = 1 } = it;
+  switch (it.type) {
+    case "MENTION": case "LINK": {
+      const { body, text, mark } = pickStyle(PILLS, it.style), from = left + 10 + pillMark(it.type);
+      block(ctx, body, left, top, w, h, 9);
+      ctx.fillStyle = ctx.strokeStyle = mark;
+      ctx.font = pageFont(600, 18);
+      if (it.type === "MENTION") line(ctx, "@", left + 10, -12, 24, "left");
+      else {
+        // 24 칸에 그린 고리를 18 크기로 줄인다
+        ctx.save();
+        ctx.translate(left + 10, -9);
+        ctx.scale(0.75, 0.75);
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        if (!it.style) ctx.strokeStyle = "#029af7";
+        ctx.stroke(new Path2D("M10 14a4.5 4.5 0 0 0 6.5.3l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.200 1.200M14 10a4.5 4.5 0 0 0-6.5-.3l-3 3a4.5 4.5 0 0 0 6.400 6.400l1.200-1.200"));
+        ctx.restore();
+      }
+      ctx.fillStyle = text;
+      const room = w - 20 - pillMark(it.type), whole = pillText(it);
+      let shown = whole;
+      while (shown.length > 1 && ctx.measureText(shown).width > room + 1) shown = `${shown.replace(/…$/, "").slice(0, -1)}…`;
+      return line(ctx, shown, from, -12, 24, "left");
+    }
+    case "POLL": {
+      const total = result?.count ?? 0, options = bottom - optionsHeight(it.options.length);
+      ctx.save();
+      round(ctx, left, top, w, h, 22);
+      ctx.clip();
+      ctx.fillStyle = card.body;
+      ctx.fillRect(left, top, w, h);
+      if (it.text) {
+        ctx.fillStyle = card.head;
+        ctx.fillRect(left, top, w, options - top);
+        ctx.fillStyle = card.headText;
+        paragraph(ctx, it.text, 0, (top + options) / 2, w - 32, options - top - 31, 600, TITLE.POLL.size, TITLE.POLL.line / TITLE.POLL.size, "center");
+      }
+      ctx.restore();
+      return it.options.forEach((option, i) => {
+        const x = left + OPTION.gap, y = options + OPTION.gap + i * OPTION.step, width = w - OPTION.gap * 2, percent = result ? share(result.optionCounts[i], total) : 0;
+        block(ctx, card.field, x, y, width, OPTION.height, 24);
+        if (percent) {
+          ctx.save();
+          round(ctx, x, y, width, OPTION.height, 24);
+          ctx.clip();
+          ctx.fillStyle = card.fill;
+          ctx.fillRect(x, y, (width * percent * filled) / 100, OPTION.height);
+          ctx.restore();
+        }
+        ctx.fillStyle = ctx.strokeStyle = card.text;
+        const mine = it.answered && it.myValue === i;
+        paragraph(ctx, option, x + 16, y + OPTION.height / 2, width - 32 - (result ? (mine ? 62 : 42) : 0), 36, 600, 14, 1.25, "left");
+        if (!result) return;
+        ctx.font = pageFont(600, 14);
+        line(ctx, `${percent}%`, x + width - 16, y + 15, 18, "right");
+        if (!mine) return;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(x + width - 72, y + 24);
+        ctx.lineTo(x + width - 68, y + 28);
+        ctx.lineTo(x + width - 61, y + 20);
+        ctx.stroke();
+      });
+    }
+    case "QUESTION": {
+      const from = top + QUESTION.face, field = bottom - QUESTION.bottom - QUESTION.field;
+      block(ctx, card.body, left, from, w, h - QUESTION.face, 10);
+      // 캐릭터 그림의 바탕이 흰색이라 얼굴의 원은 늘 희다
+      block(ctx, "#ffffff", -QUESTION.face, top, QUESTION.face * 2, QUESTION.face * 2, QUESTION.face);
+      if (it.face && "image" in it.face) {
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(it.face.image, -14, from - 14, 28, 28);
+      } else {
+        block(ctx, "#f0f2f6", -19, from - 19, 38, 38, 19);
+        ctx.fillStyle = "#0c1014";
+        ctx.font = pageFont(600, 18);
+        line(ctx, it.face?.letter ?? "?", 0, from - 12, 24);
+      }
+      ctx.fillStyle = card.text;
+      paragraph(ctx, it.text, 0, (from + QUESTION.title + field - 15) / 2, w - 32, field - 15 - from - QUESTION.title, 400, TITLE.QUESTION.size, TITLE.QUESTION.line / TITLE.QUESTION.size, "center");
+      block(ctx, it.style ? card.field : "#e0e0e0", left + QUESTION.edge, field, w - QUESTION.edge * 2, QUESTION.field, 8);
+      ctx.fillStyle = it.style ? card.hint : "#5e5e5e";
+      ctx.font = pageFont(400, 14);
+      return line(ctx, result ? (result.count ? `답 ${result.count}개 보기` : "아직 답이 없어요") : it.answered ? "한 번 더 답하기" : "답을 적어 주세요", 0, field, QUESTION.field);
+    }
+    case "REACTION": {
+      const disc = pickStyle(DISCS, it.style), count = result?.count ?? 0;
+      if (disc) block(ctx, disc, left, top, w, h, w / 2);
+      drawEmoji(ctx, it.emoji, disc ? 60 : 90, 0, count ? -9 : 0);
+      if (!count) return;
+      ctx.font = pageFont(600, 13);
+      const width = Math.max(28, ctx.measureText(String(count)).width + 16);
+      block(ctx, it.answered ? "#e00034" : disc === "#ffffff" ? "#e8eaee" : "#ffffff", -width / 2, bottom - 30, width, 20, 10);
+      ctx.fillStyle = it.answered ? "#ffffff" : "#0c1014";
+      return line(ctx, String(count), 0, bottom - 30, 20);
+    }
+    case "SLIDER": {
+      const at = (value: number) => left + TRACK.from + ((TRACK.to - TRACK.from) * value) / 100, average = result?.average ?? null, value = it.value ?? it.myValue ?? average ?? 0;
+      const { middle, emoji } = average === null ? TRACK : RESULT_TRACK, track = bottom - middle;
+      block(ctx, card.body, left, top, w, h, 18);
+      if (it.text) {
+        ctx.fillStyle = card.text;
+        paragraph(ctx, it.text, 0, (top + 17 + bottom - TRACK.below) / 2, w - 32, h - 17 - TRACK.below, 600, TITLE.SLIDER.size, TITLE.SLIDER.line / TITLE.SLIDER.size, "center");
+      }
+      block(ctx, card.field, at(0), track - 4.5, TRACK.to - TRACK.from, 9, 4.5);
+      if (value) block(ctx, card.fill, at(0), track - 4.5, at(value) - at(0), 9, 4.5);
+      // 평균이 내 자리와 겹치면 이모지가 위에 온다
+      if (average !== null && it.answered) {
+        block(ctx, card.text, at(average) - 7, track - 7, 14, 14, 7);
+        block(ctx, card.body, at(average) - 4.5, track - 4.5, 9, 9, 4.5);
+      }
+      drawEmoji(ctx, it.emoji, emoji, at(value), track);
+      if (average === null) return;
+      ctx.fillStyle = card.text;
+      ctx.font = pageFont(600, 12);
+      line(ctx, `평균 ${Math.round(average)}`, Math.min(w / 2 - 34, Math.max(left + 34, at(average))), bottom - RESULT_TRACK.label - 7, 14);
+    }
+  }
+}
+
+/** 서버에 보낼 자리. 사진에 대한 비율이고 각도는 도다 */
+export function stickerBody(item: StickerItem): StickerBody {
+  const [w, h] = sizeOf(item), { type, style, text, options, url, emoji, memberId } = item;
+  return { type, style, text, options, url: url || null, emoji: emoji || null, memberId, x: item.x / WIDTH, y: item.y / HEIGHT, width: Math.min(1, (w * item.scale) / WIDTH), height: Math.min(1, (h * item.scale) / HEIGHT), rotation: (item.angle * 180 / Math.PI) % 360 };
+}
+
 function drawItem(ctx: Context, item: Item) {
   ctx.save();
   ctx.translate(item.x, item.y);
@@ -244,15 +431,8 @@ function drawItem(ctx: Context, item: Item) {
   const [w, h] = sizeOf(item);
   switch (item.kind) {
     case "text": drawText(ctx, item); break;
-    // 이모지는 글자마다 자리가 달라 실제로 그려지는 상자의 가운데를 맞춘다
-    case "emoji": {
-      ctx.font = `${EMOJI * 0.84}px system-ui, sans-serif`;
-      ctx.textAlign = "left";
-      const { actualBoundingBoxLeft: l, actualBoundingBoxRight: r, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = ctx.measureText(item.value);
-      ctx.fillStyle = "#000000";
-      ctx.fillText(item.value, (l - r) / 2, (up - down) / 2);
-      break;
-    }
+    case "emoji": drawEmoji(ctx, item.value, EMOJI * 0.84, 0, 0); break;
+    case "sticker": ctx.scale(PT, PT); drawSticker(ctx, item, w / PT, h / PT); break;
     case "character": ctx.drawImage(item.image, -w / 2, -h / 2, w, h); break;
     case "time": drawTime(ctx, item.at, item.style); break;
     case "date": drawDate(ctx, item.at, item.style); break;
@@ -370,15 +550,16 @@ export function draw(ctx: Context, picked: Picked, art: Art, { live = null, draf
   ctx.drawImage(photo, -view.x * w, -view.y * h, w, h);
   ctx.restore();
   if (art.strokes.length || live) ctx.drawImage(strokeLayer(art.strokes, live), 0, 0);
-  art.items.forEach((it) => { if (it.id !== draft?.id) drawItem(ctx, it); });
+  layered(art.items).forEach((it) => { if (it.id !== draft?.id) drawItem(ctx, it); });
   if (!draft) return;
   ctx.fillStyle = "rgb(0 0 0 / .6)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   drawItem(ctx, draft);
 }
 
-/** 꾸민 것을 사진 한 장으로 합친다. 쓴 글꼴을 모두 받은 뒤에 그린다 */
-export async function compose(picked: Picked, art: Art): Promise<Blob> {
+/** 꾸민 것을 사진 한 장으로 합친다. 쓴 글꼴을 모두 받은 뒤에 그린다. 올릴 사진에는 답하는 스티커를 빼고, 저장할 사진(whole)에는 넣는다 */
+export async function compose(picked: Picked, { ...art }: Art, whole = false): Promise<Blob> {
+  if (!whole) art.items = art.items.filter((it) => it.kind !== "sticker");
   // 받지 못한 글꼴은 화면에서도 기기의 글꼴로 보이므로 그대로 그린다
   await Promise.allSettled(art.items.map((it) => loadFont(it.kind === "text" ? it.font : "basic")));
   const canvas = blank(WIDTH, HEIGHT);

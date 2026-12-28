@@ -22,7 +22,7 @@ import { NEWS } from "@/lib/studentNews";
 import { startUpload } from "@/lib/feedUpload";
 import { useKept } from "@/lib/kept";
 import { useMe } from "@/lib/me";
-import { BLANK, compose, STORY_RATIO, type Art } from "@/lib/story";
+import { BLANK, compose, STORY_RATIO, stickerBody, type Art } from "@/lib/story";
 import { toastError } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
 import { AudiencePicker } from "./AudiencePicker";
@@ -132,7 +132,7 @@ export function Upload() {
       if (story) blobs.push(await compose(shown, art));
       else for (const it of photos) blobs.push(await crop(it, size));
       if (!account) keepAudience(audience);
-      if (startUpload({ to, blobs, content: (story ? say : text).trim(), ratio, audience, account })) return goBack();
+      if (startUpload({ to, blobs, content: (story ? say : text).trim(), ratio, audience, account, stickers: story ? art.items.flatMap((it) => (it.kind === "sticker" ? [stickerBody(it)] : [])) : [] })) return goBack();
       toastError("앞서 올리던 사진이 끝나면 올릴 수 있어요. 피드에서 확인해 주세요.");
     } catch (err) {
       toastError(err instanceof Error ? err.message : "사진을 준비하지 못했어요. 다시 시도해 주세요.");
@@ -207,6 +207,7 @@ export function Upload() {
               : <textarea key="feed" className={s.edit} autoFocus={!phone} aria-label="글" placeholder="문구 추가..." maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />}
             <small className={s.length} aria-hidden="true">{story ? `${say.length}/100` : `${text.length.toLocaleString("ko-KR")}/2,000`}</small>
             {account ? <div className={o.open}><b>모두에게 보여요</b><p>공식 계정의 {story ? "스토리는" : "글은"} 모든 학생이 볼 수 있어요. 누가 올렸는지는 같은 단체의 운영자만 알 수 있고 다른 학생에게는 보이지 않아요.</p></div> : <AudiencePicker value={audience} onChange={setAudience} />}
+            {story && account && art.items.some((it) => it.kind === "sticker" && it.type === "MENTION") ? <p className={s.note} role="status">단체 이름으로 올리면 언급은 빼고 올려요.</p> : null}
             <Link href={`${NEWS}/new`} replace className={s.toNews}><span>기간과 장소가 있는 행사예요?<small>학생 소식에 올리면 날짜에 맞춰 찾을 수 있어요. 바로 보이지 않고 확인한 뒤에 올라가요.</small></span><Icon name="next" size={20} /></Link>
             <p className={s.note}>{story ? `24시간 동안만 보여요.${photos.length > 1 ? " 지금 보이는 사진 한 장만 올려요." : ""} ` : ""}사진에 담긴 위치 정보는 지우고 올려요.</p>
           </div>

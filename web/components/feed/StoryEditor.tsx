@@ -3,12 +3,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Avatar } from "@/components/Avatar";
 import { OfficialLogo } from "@/components/official/OfficialLogo";
-import type { FeedAudience, MyOfficial } from "@/lib/api";
+import type { FeedAudience, MyOfficial, StickerType } from "@/lib/api";
 import { PHOTO_TYPES, pick, type Picked } from "@/lib/crop";
 import { useMe } from "@/lib/me";
-import { compose, draw, HEIGHT, loadFont, shrink, STYLES, WIDTH, type Art, type Item, type Stroke } from "@/lib/story";
+import { ASK_ANYTHING, loadFace, PT, STICKER_LIMIT, STICKER_NAME, toLink } from "@/lib/storySticker";
+import { compose, draw, HEIGHT, loadFont, shrink, sizeOf, STYLES, WIDTH, type Art, type Item, type StickerItem, type Stroke } from "@/lib/story";
 import { toast, toastError } from "@/lib/toast";
 import { Glyph } from "./Glyph";
+import { AskEditor, LinkSheet, MentionSheet } from "./StoryAsk";
 import { DragGuide, StoryBoard } from "./StoryBoard";
 import { BRUSH, StoryDraw } from "./StoryDraw";
 import { paint, StoryBackground, StoryFilter } from "./StoryPhoto";
@@ -17,17 +19,20 @@ import { layText, StoryText, type TextItem } from "./StoryText";
 import { ColorPicker } from "./StoryTools";
 import s from "./storyEditor.module.css";
 
-type Mode = "text" | "stickers" | "frame" | "draw" | "filter" | "background";
+type Mode = "text" | "stickers" | "frame" | "ask" | "draw" | "filter" | "background";
 /** 글자를 쓰는 자리의 위와 아래에 남기는 높이(px). 위는 단추, 아래는 고르는 줄과 도구 막대다 */
 const ABOVE = 78, BELOW = 60;
 /** 글자 도구 막대가 판 아래로 나온 높이(px) */
 const BAR = 34.5;
 /** 도구를 닫으면 초점이 돌아갈 단추 */
-const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker", draw: "draw", filter: "filter", background: "more" };
+const HOME: Record<Mode, string> = { text: "text", stickers: "sticker", frame: "sticker", ask: "sticker", draw: "draw", filter: "filter", background: "more" };
 /** 얹는 사진의 긴 변 */
 const STICKER_EDGE = 1280;
 /** 새로 얹는 것과 프레임을 쓰는 자리의 높이 */
 const MIDDLE = 985;
+
+/** 답하는 스티커를 만드는 자리의 위(pt). 앱의 기준표에서 잰 값이다 */
+const ASK_TOP: Record<StickerType, number> = { MENTION: 231.5, LINK: 231.5, POLL: 135.5, QUESTION: 267, SLIDER: 324.5, REACTION: 314.5 };
 
 /** 자판 위로 보이는 자리의 위와 높이. iPhone의 자판은 화면을 줄이지 않고 덮으면서 화면을 밀어 올린다 */
 function useVisible(): { top: number; height: number } {
@@ -61,6 +66,8 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   const [brush, setBrush] = useState(BRUSH), [live, setLive] = useState<Stroke | null>(null);
   const visible = useVisible(), me = useMe(), covered = Math.max(0, HEIGHT * scale + BAR - visible.height);
 
+  const asking = draft?.kind === "sticker" ? draft : null;
+
   useLayoutEffect(() => {
     const el = board.current!, watcher = new ResizeObserver(() => setScale(el.clientWidth / WIDTH));
     setScale(el.clientWidth / WIDTH);
@@ -84,8 +91,8 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   // 그릴 것이 바뀔 때만 화면이 바뀌므로 바뀔 때마다 모두 다시 그린다
   useLayoutEffect(() => {
     shown.current = laid();
-    const items = drag?.over ? art.items.map((it) => (it.id === drag.id ? { ...it, scale: it.scale * 0.35 } : it)) : art.items;
-    draw(canvas.current!.getContext("2d")!, picked, { ...art, items }, { draft: picking ? null : shown.current, live });
+    const items = drag?.over ? art.items.map((it) => (it.id === drag.id ? { ...it, scale: it.scale * 0.35 } : it)) : asking ? art.items.filter((it) => it.id !== asking.id) : art.items;
+    draw(canvas.current!.getContext("2d")!, picked, { ...art, items }, { draft: picking || asking ? null : shown.current, live });
   });
 
   function close() {
@@ -122,6 +129,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
       photoKind.current = picked.kind;
       return input.current?.click();
     }
+    if (picked.kind === "sticker") return (await ask(picked.type)) && close();
     if (picked.kind === "emoji") put({ ...base, ...picked });
     else if (picked.kind === "character") {
       const image = new Image();
@@ -133,6 +141,44 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
       }
       put({ ...base, ...picked, image });
     } else put({ ...base, kind: picked.kind, at: new Date(), style: 0 });
+    close();
+  }
+  /** 답하는 스티커를 만든다. 하나씩만 얹는 것이 이미 있으면 그것을 고친다. 고칠 것 없이 바로 놓았으면 true다 */
+  async function ask(type: StickerType): Promise<boolean> {
+    const placed = art.items.filter((it): it is StickerItem => it.kind === "sticker" && it.type === type), limit = STICKER_LIMIT[type];
+    if (placed.length >= limit) {
+      if (limit === 1) tap(placed[0], true);
+      else toastError(`${STICKER_NAME[type]}${type === "LINK" ? "는" : "은"} ${limit}개까지 얹을 수 있어요.`);
+      return false;
+    }
+    const face = type !== "QUESTION" ? null : account ? { letter: account.name[0] } : await loadFace(me.avatar).then((image) => ({ image }), () => null);
+    const item: StickerItem = { id: crypto.randomUUID(), x: WIDTH / 2, y: 0, scale: 1, angle: 0, kind: "sticker", type, style: 0, text: type === "QUESTION" ? ASK_ANYTHING : "", options: type === "POLL" ? ["예", "아니요"] : [], emoji: type === "REACTION" || type === "SLIDER" ? "😍" : "", url: "", name: "", memberId: null, face };
+    // 질문은 적힌 글로 바로 놓고, 누르면 고친다
+    if (type === "QUESTION") { put(settle(item)); return true; }
+    setMenu(false);
+    setDraft(item);
+    setMode("ask");
+    return false;
+  }
+  /** 고친 것은 있던 자리에, 새것은 만들던 자리에 놓는다. 여러 개면 조금씩 아래에 놓는다 */
+  function settle(item: StickerItem): StickerItem {
+    const from = art.items.find((it) => it.id === item.id);
+    if (from) return { ...item, x: from.x, y: from.y, scale: Math.min(from.scale, HEIGHT / sizeOf(item)[1]), angle: from.angle };
+    const same = art.items.filter((it) => it.kind === "sticker" && ASK_TOP[it.type] === ASK_TOP[item.type]).length;
+    return { ...item, y: (ASK_TOP[item.type] + same * 44) * PT + sizeOf(item)[1] / 2 };
+  }
+  /** 비운 것은 처음의 글로 채우거나 뺀다 */
+  function doneAsking(item: StickerItem) {
+    if (item.type === "LINK") {
+      const url = toLink(item.url);
+      if (!url) return;
+      put(settle({ ...item, url, text: item.text.trim() }));
+    } else if (item.type === "MENTION") {
+      if (item.memberId) put(settle(item));
+    } else {
+      const options = item.options.map((it, i) => it.trim() || (item.type === "POLL" && ["예", "아니요"][i]) || "").filter(Boolean);
+      put(settle({ ...item, options, text: item.text.trim() || (item.type === "QUESTION" ? ASK_ANYTHING : "") }));
+    }
     close();
   }
   async function addPhoto(file: File | undefined) {
@@ -150,6 +196,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
   }
   /** 쓴 글자를 얹는다. 비었으면 지운다. 고친 것은 있던 자리로 돌아간다 */
   async function done() {
+    if (asking) return doneAsking(asking);
     if (draft?.kind === "frame") {
       const from = art.items.find((it) => it.id === draft.id);
       put(from ? { ...draft, x: from.x, y: from.y, scale: from.scale, angle: from.angle } : draft);
@@ -162,11 +209,15 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     else put(from ? { ...item, x: from.x, y: from.y, scale: from.scale, angle: from.angle } : item);
     close();
   }
-  function tap(item: Item | null) {
-    if (mode) return;
+  function tap(item: Item | null, force = false) {
+    if (mode && !force) return;
     if (menu) return setMenu(false);
     if (!item) return write();
     if (item.kind === "text") return write(item);
+    if (item.kind === "sticker") {
+      setDraft(item);
+      return setMode("ask");
+    }
     if (item.kind === "frame") {
       setDraft({ ...item, x: WIDTH / 2, y: MIDDLE, scale: 1, angle: 0 });
       return setMode("frame");
@@ -178,7 +229,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     setMenu(false);
     setBusy(true);
     try {
-      const file = new File([await compose(picked, art)], "story.jpg", { type: "image/jpeg" });
+      const file = new File([await compose(picked, art, true)], "story.jpg", { type: "image/jpeg" });
       // 휴대폰은 공유 창에서 사진 앱에 저장한다
       if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
       else {
@@ -199,6 +250,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     e.stopPropagation();
     if (menu) setMenu(false);
     else if (picking) stopPicking();
+    else if (asking && (asking.type === "LINK" || asking.type === "MENTION")) close();
     else void done();
   }
   const face = (size: number) => (account ? <OfficialLogo name={account.name} url={account.logoUrl} size={size} /> : <Avatar code={me.avatar} size={size} />);
@@ -219,11 +271,12 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
               {tool("sticker", "스티커", <Glyph name="sticker" />, () => { setMenu(false); setMode("stickers"); })}
               {tool("filter", "필터", <Glyph name="sparkle" />, () => { setMenu(false); setMode("filter"); })}
               {tool("draw", "그리기", <Glyph name="scribble" />, () => { setMenu(false); setMode("draw"); })}
+              {open && !account ? tool("mention", "언급", <Glyph name="at" />, () => void ask("MENTION")) : null}
               {open ? tool("more", "더 보기", <Glyph name="more" />, () => setMenu(!menu), menu) : null}
               <li><button type="button" className={s.fold} aria-label={open ? "도구 접기" : "도구 더 보기"} aria-expanded={open} onClick={() => { setOpen(!open); setMenu(false); }}><Glyph name={open ? "up" : "down"} size={16} /></button></li>
             </ul>
             {menu ? (
-              <div className={s.menu} style={{ "--at": 4 } as React.CSSProperties}>
+              <div className={s.menu} style={{ "--at": account ? 4 : 5 } as React.CSSProperties}>
                 <button type="button" disabled={busy} onClick={() => void save()}><Glyph name="download" />저장하기</button>
                 <button type="button" onClick={() => { setMenu(false); setMode("background"); }}><Glyph name="fill" />배경색</button>
               </div>
@@ -241,6 +294,8 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
             <button type="button" className={s.act} data-side="right" onClick={() => void done()}>완료</button>
           </>
         ) : null}
+        {asking && asking.type !== "LINK" && asking.type !== "MENTION" ? <AskEditor draft={asking} px={(scale * WIDTH) / 393} top={ASK_TOP[asking.type]} covered={covered - BAR} avatar={me.avatar} onChange={setDraft} onDone={() => void done()} /> : null}
+        {asking?.type === "LINK" ? <LinkSheet draft={asking} onChange={setDraft} onDone={() => void done()} onClose={close} /> : null}
         {mode === "text" && draft?.kind === "text" ? (
           <>
             <StoryText root={typing} draft={draft} scale={scale} covered={covered} onChange={setDraft} onDropper={startPicking} />
@@ -249,7 +304,8 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
         ) : null}
       </div>
       <input ref={input} type="file" hidden accept={PHOTO_TYPES.join()} aria-label="얹을 사진" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void addPhoto(file); }} />
-      {mode === "stickers" ? <StickerSheet onPick={(it) => void stick(it)} onClose={close} /> : null}
+      {asking?.type === "MENTION" ? <MentionSheet draft={asking} taken={art.items.flatMap((it) => (it.kind === "sticker" && it.memberId && it.id !== asking.id ? [it.memberId] : []))} onChange={setDraft} onDone={() => void done()} onClose={close} /> : null}
+      {mode === "stickers" ? <StickerSheet official={!!account} onPick={(it) => void stick(it)} onClose={close} /> : null}
       {idle ? (
         <div className={s.after}>
           {account ? <button type="button" aria-pressed="true"><i>{face(26)}</i><b>{account.name}</b></button> : (

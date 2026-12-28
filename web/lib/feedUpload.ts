@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from "react";
-import { ApiError, createFeedPost, createStory, uploadAttachment, type FeedAudience, type FeedRatio, type MyOfficial } from "./api";
+import { ApiError, createFeedPost, createStory, uploadAttachment, type FeedAudience, type FeedRatio, type MyOfficial, type StickerBody } from "./api";
 import { reloadFeeds } from "./feed";
 import { toast, toastError } from "./toast";
 
 /** 올릴 사진과 글. ids는 이미 올린 사진이라 다시 시도할 때 건너뛴다. failed가 있으면 멈춘 것이고, 그사이 단체 이름으로 올릴 수 없게 됐으면 lost다 */
-export type Upload = { to: "feed" | "story"; blobs: Blob[]; preview: string; content: string; ratio: FeedRatio; audience: FeedAudience; account: MyOfficial | null; ids: string[]; failed: string | null; lost?: boolean };
+export type Upload = { to: "feed" | "story"; blobs: Blob[]; preview: string; content: string; ratio: FeedRatio; audience: FeedAudience; account: MyOfficial | null; stickers: StickerBody[]; ids: string[]; failed: string | null; lost?: boolean };
 
 /** 단체 이름으로 올릴 수 없다는 서버의 까닭. 운영자에서 빠졌거나 계정이 멈췄다 */
 const LOST = ["OFFICIAL_OPERATOR_ONLY", "OFFICIAL_ACCOUNT_CLOSED"];
@@ -34,7 +34,7 @@ async function run(upload: Upload): Promise<void> {
       now = { ...now, ids: [...now.ids, id] };
       set(now);
     }
-    if (story) await createStory({ photoId: now.ids[0], content, audience, accountId });
+    if (story) await createStory({ photoId: now.ids[0], content, audience, accountId, stickers: account ? now.stickers.filter((it) => it.type !== "MENTION") : now.stickers });
     else await createFeedPost({ photoIds: now.ids, content, ratio, audience, accountId });
   } catch (err) {
     const known = err instanceof ApiError && err.reason !== "NO_SERVER";
