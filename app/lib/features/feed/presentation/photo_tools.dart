@@ -46,7 +46,7 @@ Future<List<PhotoDraft>> pickPhotoDrafts(BuildContext context, {required int max
 }
 
 Future<PhotoDraft> _read(Uint8List bytes) async {
-  final image = await _decode(bytes, _probeSide);
+  final image = await decodePhoto(bytes, _probeSide);
   final aspect = image.width / image.height;
   image.dispose();
   return PhotoDraft(bytes: bytes, aspect: aspect);
@@ -58,7 +58,7 @@ Rect centerCrop(double aspect, double ratio) =>
 
 /// 남길 자리만 잘라 줄인 JPG. 새로 그려서 위치 정보가 남지 않는다. [ratio]가 null이면 자르지 않는다.
 Future<Uint8List> renderPhoto(PhotoDraft photo, double? ratio) async {
-  final image = await _decode(photo.bytes, _decodeSide);
+  final image = await decodePhoto(photo.bytes, _decodeSide);
   final crop = photo.crop ?? (ratio == null ? const Rect.fromLTWH(0, 0, 1, 1) : centerCrop(photo.aspect, ratio));
   final from = Rect.fromLTRB(
     crop.left * image.width,
@@ -84,7 +84,8 @@ Future<Uint8List> renderPhoto(PhotoDraft photo, double? ratio) async {
   return (await _channel.invokeMethod<Uint8List>('toJpeg', png!.buffer.asUint8List()))!;
 }
 
-Future<ui.Image> _decode(Uint8List bytes, int side) async {
+/// 긴 쪽이 [side]를 넘지 않게 푼다.
+Future<ui.Image> decodePhoto(Uint8List bytes, int side) async {
   final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
   final codec = await ui.instantiateImageCodecWithSize(
     buffer,

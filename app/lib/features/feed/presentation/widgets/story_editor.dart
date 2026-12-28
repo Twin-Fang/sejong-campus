@@ -1,0 +1,350 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/line_icon.dart';
+import '../feed_tone.dart';
+import '../story_art.dart';
+import '../story_style.dart';
+import 'story_board.dart';
+import 'story_text_tool.dart';
+import 'story_tool_parts.dart';
+import 'upload_parts.dart';
+
+enum _Tool { text }
+
+/// 스토리 꾸미기. 사진 판은 올릴 사진과 똑같이 그리고, 그 위에 도구를 놓는다.
+/// 사진 판의 너비와, 사진 판의 위부터 화면 아래까지의 높이를 받는다.
+class StoryEditor extends StatefulWidget {
+  const StoryEditor({
+    super.key,
+    required this.photo,
+    required this.art,
+    required this.onArt,
+    required this.onBusy,
+    required this.onClose,
+    required this.say,
+    required this.name,
+    required this.face,
+  });
+
+  /// 아직 풀지 못했으면 null이다.
+  final StoryPhoto? photo;
+  final StoryArt art;
+  final ValueChanged<StoryArt> onArt;
+
+  /// 도구를 쓰거나 끄는 동안 true다. 아래의 올리기 줄을 감춘다.
+  final ValueChanged<bool> onBusy;
+  final VoidCallback onClose;
+
+  /// 한마디를 적는 칸.
+  final TextEditingController say;
+
+  /// 끄는 동안 보이는 이름과 얼굴.
+  final String name;
+  final Widget face;
+
+  @override
+  State<StoryEditor> createState() => StoryEditorState();
+}
+
+class StoryEditorState extends State<StoryEditor> {
+  final _text = StoryTextController();
+  _Tool? _tool;
+  StoryItem? _draft;
+  StoryDrag? _drag;
+  bool _isOpen = false, _isPicking = false;
+
+  /// 사진 판의 너비와 글자 도구 막대가 놓인 높이. 줄을 나눌 때 쓴다.
+  double _width = 0, _bar = 0;
+
+  double get _scale => _width / storySize.width;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _use(_Tool? tool) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _tool = tool;
+      _isPicking = false;
+      if (tool == null) _draft = null;
+    });
+    widget.onBusy(tool != null);
+  }
+
+  /// 뒤로 가기. 쓰던 도구가 있으면 그것만 닫고 true를 준다.
+  bool closeTool() {
+    if (_isPicking) {
+      setState(() => _isPicking = false);
+    } else if (_tool != null) {
+      _done();
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  void _write([StoryItem? item]) {
+    if (widget.photo == null) return;
+    final written = item ?? StoryItem(TextLook());
+    _text.text = (written.look as TextLook).text;
+    _use(_Tool.text);
+    setState(() => _draft = written);
+  }
+
+  /// 쓴 것을 얹는다. 비었으면 지운다. 고친 것은 있던 자리로 돌아간다.
+  void _done() {
+    if (_draft case final draft?) {
+      final before = widget.art.find(draft.id)?.at;
+      final item = switch (draft.look) {
+        TextLook() => StoryTextTool.lay(draft, _bar, _scale),
+      };
+      widget.onArt(
+        item.look is TextLook && (item.look as TextLook).text.trim().isEmpty
+            ? widget.art.remove(item.id)
+            : widget.art.put(before == null ? item : item.copyWith(at: before)),
+      );
+    }
+    _use(null);
+  }
+
+  void _onTap(StoryItem? item) {
+    // 한마디를 적는 중이었으면 자판만 내린다
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return FocusManager.instance.primaryFocus?.unfocus();
+    switch (item?.look) {
+      case null || TextLook():
+        _write(item);
+    }
+  }
+
+  void _pickColor(Color color) {
+    setState(() {
+      _isPicking = false;
+      if (_draft case StoryItem(look: final TextLook look)) {
+        _draft = _draft!.copyWith(look: look.copyWith(color: color));
+      }
+    });
+  }
+
+  void _startPicking() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _isPicking = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final board = box.maxWidth * 16 / 9, keyboard = MediaQuery.viewInsetsOf(context).bottom;
+      _width = box.maxWidth;
+      _bar = StoryTextTool.barOf(board, box.maxHeight - keyboard, hasKeyboard: keyboard > 0);
+      final draft = switch (_draft) {
+        final StoryItem draft when draft.look is TextLook => StoryTextTool.lay(draft, _bar, _scale),
+        final draft => draft,
+      };
+      final photo = widget.photo, drag = _drag, isIdle = _tool == null && drag == null;
+      // 버릴 것은 작아진다
+      final art = drag != null && drag.isOver ? _shrunk(drag.id) : widget.art;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: board,
+            child: StoryBoard(
+              photo: photo,
+              art: widget.art,
+              shown: art,
+              onArt: widget.onArt,
+              draft: _isPicking ? null : draft,
+              isStill: _tool != null,
+              isMovable: false,
+              onTap: _onTap,
+              onDrag: (drag) {
+                setState(() => _drag = drag);
+                widget.onBusy(drag != null);
+              },
+            ),
+          ),
+          if (drag != null)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: board,
+              child: StoryDragGuide(name: widget.name, face: widget.face, say: widget.say.text, isOver: drag.isOver),
+            ),
+          if (isIdle) ...[
+            Positioned(top: 0, left: 0, right: 0, height: board, child: const _Shade()),
+            Positioned(
+              top: 12,
+              left: 11.5,
+              child: UploadRoundButton(label: '닫기', icon: FeedGlyph.close, onTap: widget.onClose, iconSize: 20),
+            ),
+            Positioned(top: 12, right: 11.5, child: _tools()),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: box.maxHeight - board + max(0, keyboard - (box.maxHeight - board)) + 12,
+              child: _sayField(),
+            ),
+          ],
+          if (_isPicking && photo != null)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: board,
+              child: StoryColorPicker(photo: photo, art: widget.art, onPicked: _pickColor),
+            )
+          else if (_tool == _Tool.text && draft != null)
+            Positioned.fill(
+              child: StoryTextTool(
+                item: draft,
+                controller: _text,
+                width: _width,
+                bar: _bar,
+                onChanged: (look) => setState(() => _draft = _draft!.copyWith(look: look)),
+                onDropper: _startPicking,
+                onDone: _done,
+              ),
+            ),
+        ],
+      );
+    },
+  );
+
+  StoryArt _shrunk(String id) {
+    final item = widget.art.find(id);
+    return item == null ? widget.art : widget.art.put(item.copyWith(at: item.at.copyWith(scale: item.at.scale * .35)));
+  }
+
+  Widget _tools() => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    spacing: 8,
+    children: [
+      _toolButton('글자', onTap: _write, child: const _Aa()),
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Semantics(
+          button: true,
+          expanded: _isOpen,
+          label: _isOpen ? '도구 접기' : '도구 더 보기',
+          child: GestureDetector(
+            onTap: () => setState(() => _isOpen = !_isOpen),
+            child: Container(
+              width: 44,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: _roundColor, borderRadius: BorderRadius.circular(14)),
+              child: LineIcon(_isOpen ? FeedGlyph.up : FeedGlyph.down, size: 16, color: AppColors.onSolid),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _toolButton(String label, {required VoidCallback onTap, required Widget child}) => Stack(
+    clipBehavior: Clip.none,
+    alignment: Alignment.centerRight,
+    children: [
+      if (_isOpen) Positioned(right: 53, child: _FadingName(label)),
+      IconButton(
+        tooltip: label,
+        onPressed: onTap,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(44),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor: _roundColor,
+        ),
+        icon: child,
+      ),
+    ],
+  );
+
+  Widget _sayField() => TextField(
+    controller: widget.say,
+    maxLength: storySayLength,
+    minLines: 1,
+    maxLines: 4,
+    textInputAction: TextInputAction.done,
+    style: storyTextStyle,
+    cursorColor: AppColors.onSolid,
+    decoration: InputDecoration(
+      hintText: '한마디를 적어 보세요',
+      hintStyle: storyTextStyle.copyWith(color: AppColors.onSolid.withValues(alpha: .8)),
+      counterText: '',
+      border: InputBorder.none,
+    ),
+  );
+}
+
+// 서버 StoryCreateRequest의 @Size와 맞춘다
+const storySayLength = 100;
+
+const _roundColor = Color(0x99202428);
+
+class _Shade extends StatelessWidget {
+  const _Shade();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: const Stack(children: [StoryShade()]),
+    ),
+  );
+}
+
+class _Aa extends StatelessWidget {
+  const _Aa();
+
+  @override
+  Widget build(BuildContext context) => const Text(
+    'Aa',
+    textScaler: TextScaler.noScaling,
+    style: TextStyle(
+      fontSize: 21,
+      height: 24 / 21,
+      letterSpacing: -.5,
+      fontWeight: FontWeight.w600,
+      color: AppColors.onSolid,
+    ),
+  );
+}
+
+/// 도구를 펼치면 잠깐 보였다 사라지는 이름.
+class _FadingName extends StatelessWidget {
+  const _FadingName(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: TweenAnimationBuilder(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 2600),
+      builder: (_, time, child) => Opacity(
+        opacity: MediaQuery.disableAnimationsOf(context)
+            ? (time < 1 ? 1 : 0)
+            : min(time / .08, (1 - time) / .2).clamp(0, 1),
+        child: child,
+      ),
+      child: Text(
+        name,
+        textScaler: TextScaler.noScaling,
+        style: FeedText.s12.strong
+            .tint(AppColors.onSolid)
+            .copyWith(shadows: const [Shadow(color: Color(0x99000000), blurRadius: 4)]),
+      ),
+    ),
+  );
+}

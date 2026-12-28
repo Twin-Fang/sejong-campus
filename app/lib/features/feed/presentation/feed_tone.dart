@@ -106,4 +106,20 @@ abstract final class FeedGlyph {
   static const report =
       'M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-3l-3 3-3-3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM12 7v4.5M12 14.6v.1';
   static const block = 'M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19M5.5 5.5l13 13';
+
+  // 스토리 꾸미기
+  static const sticker =
+      'M21 13V7.5A4.5 4.5 0 0 0 16.5 3h-9A4.5 4.5 0 0 0 3 7.5v9A4.5 4.5 0 0 0 7.5 21H13ZM21 13h-4a4 4 0 0 0-4 4v4M8.5 9v1M15 9v1M8 14c1 1 2 1.5 3 1.6';
+  static const sparkle =
+      'M9 7.5c.7 3.6 1.7 4.7 5.5 5.5-3.8.8-4.8 1.9-5.5 5.5-.7-3.6-1.7-4.7-5.5-5.5 3.8-.8 4.8-1.9 5.5-5.5ZM17.5 2.5c.4 2.2 1.1 2.9 3.5 3.5-2.4.6-3.1 1.3-3.5 3.5-.4-2.2-1.1-2.9-3.5-3.5 2.4-.6 3.1-1.3 3.5-3.5ZM18 15c.3 1.5.8 2 2.5 2.5-1.7.5-2.2 1-2.5 2.5-.3-1.5-.8-2-2.5-2.5 1.7-.5 2.2-1 2.5-2.5Z';
+  static const scribble = 'M4 17.5c3-4 6.5-10.5 9-9.5s-4 7.5-1.5 8.5 5.5-6 7.5-5-1.5 5 .5 5.5M13 8c1.5-2 4-4 6-3.5';
+  static const dots = 'M6 12v.01M12 12v.01M18 12v.01';
+  static const up = 'm5 15 7-7 7 7';
+  static const down = 'm5 9 7 7 7-7';
+  static const download = 'M12 3v12.5M7 11l5 5 5-5M4 20.5h16';
+  static const fill = 'M4 4h16v16H4ZM4 14 14 4M4 20 20 4M10 20 20 10';
+  static const alignCenter = 'M3 5h18M6 12h12M9 19h6';
+  static const alignLeft = 'M3 5h18M3 12h12M3 19h8';
+  static const alignRight = 'M3 5h18M9 12h12M13 19h8';
+  static const dropper = 'm13 7 4 4M15 9l3.5-3.5a2.1 2.1 0 0 0-3-3L12 6M12.5 8 4.5 16 4 20l4-.5 8-8';
 }

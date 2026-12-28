@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/intro/presentation/widgets/gate_zoom.dart';
 import 'features/intro/presentation/widgets/splash_overlay.dart';
 import 'core/licenses/kakao_maps_license.dart';
+import 'core/licenses/story_fonts_license.dart';
 import 'core/links/invite_links.dart';
 import 'core/push/push_system.dart';
 import 'core/widgets/notice_toast.dart';
@@ -34,6 +35,7 @@ import 'router/app_router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(kakaoMapsLicense);
+  LicenseRegistry.addLicense(storyFontsLicense);
   final inviteLinks = InviteLinks();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // 첫 화면부터 로그인 여부를 알 수 있게 저장된 값을 먼저 읽는다

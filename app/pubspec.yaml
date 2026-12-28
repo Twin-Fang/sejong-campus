@@ -45,8 +45,42 @@ flutter:
     - assets/avatars/
     - assets/sounds/
     - assets/splash/
+    - assets/story/characters/
+    - assets/story/fonts/OFL.txt
     # 카카오맵 SDK의 고지문. SDK 버전을 올릴 때 함께 바꾼다
     - path: assets/licenses/kakao_maps_android.txt # https://apis.map.kakao.com/android_v2/license/
       platforms: [android]
     - path: assets/licenses/kakao_maps_ios.txt # KakaoMapsSDK-SPM의 notice.md
       platforms: [ios]
+  # 스토리에 얹는 글자. 웹의 story-*와 같은 글꼴이다
+  fonts:
+    - family: story-basic
+      fonts:
+        - asset: assets/story/fonts/basic.ttf
+    - family: story-heavy
+      fonts:
+        - asset: assets/story/fonts/heavy.ttf
+    - family: story-serif
+      fonts:
+        - asset: assets/story/fonts/serif.ttf
+    - family: story-pen
+      fonts:
+        - asset: assets/story/fonts/pen.ttf
+    - family: story-round
+      fonts:
+        - asset: assets/story/fonts/round.ttf
+    - family: story-poster
+      fonts:
+        - asset: assets/story/fonts/poster.ttf
+    - family: story-typewriter
+      fonts:
+        - asset: assets/story/fonts/typewriter.ttf
+    - family: story-pixel
+      fonts:
+        - asset: assets/story/fonts/pixel.ttf
+    - family: story-brush
+      fonts:
+        - asset: assets/story/fonts/brush.ttf
+    - family: story-deco
+      fonts:
+        - asset: assets/story/fonts/deco.ttf

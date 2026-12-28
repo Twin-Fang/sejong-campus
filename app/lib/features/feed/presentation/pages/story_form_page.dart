@@ -13,11 +13,14 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
+import '../../../auth/domain/entities/avatar.dart';
 import '../../../auth/presentation/keeps_draft.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../community/presentation/community_tab.dart';
 import '../../../community/presentation/widgets/community_gate.dart';
 import '../../../official/domain/entities/official.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
+import '../../../official/presentation/widgets/official_logo.dart';
 import '../../../official/presentation/widgets/writer_picker.dart';
 import '../../domain/entities/feed_post.dart';
 import '../feed_labels.dart';
@@ -25,12 +28,10 @@ import '../feed_tone.dart';
 import '../photo_tools.dart';
 import '../providers/upload_provider.dart';
 import '../start_upload.dart';
-import '../story_style.dart';
-import '../widgets/story_picture.dart';
+import '../story_art.dart';
+import '../widgets/story_editor.dart';
+import '../widgets/story_ring.dart';
 import '../widgets/upload_parts.dart';
-
-// 서버 StoryCreateRequest의 @Size와 맞춘다
-const _maxContent = 100;
 
 /// 스토리에 올리기: 사진 한 장에 한마디를 적는다.
 class StoryFormPage extends StatelessWidget {
@@ -55,7 +56,7 @@ class _Form extends ConsumerStatefulWidget {
   ConsumerState<_Form> createState() => _FormState();
 }
 
-typedef _Draft = ({PhotoDraft? photo, String content, OfficialAccount? account});
+typedef _Draft = ({PhotoDraft? photo, StoryArt art, String content, OfficialAccount? account});
 
 class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   late PhotoDraft? _photo = widget.picked.photos.firstOrNull;
@@ -68,15 +69,36 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   late OfficialAccount? _account = widget.picked.account;
   bool _checking = false;
 
+  final _editor = GlobalKey<StoryEditorState>();
+  StoryPhoto? _decoded;
+  var _art = const StoryArt();
+
+  /// 도구를 쓰거나 얹은 것을 끄는 중이라 올리기 줄을 감춘다.
+  bool _isBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _decode();
+  }
+
+  Future<void> _decode() async {
+    final photo = _photo;
+    if (photo == null) return;
+    final decoded = await StoryPhoto.load(photo);
+    if (mounted) setState(() => _decoded = decoded);
+  }
+
   @override
   String get draftName => '스토리 올리기';
 
   @override
-  _Draft get draft => (photo: _photo, content: _content.text, account: _account);
+  _Draft get draft => (photo: _photo, art: _art, content: _content.text, account: _account);
 
   @override
   set draft(_Draft kept) {
     _photo = kept.photo;
+    _art = kept.art;
     _content.text = kept.content;
     _account = kept.account;
   }
@@ -89,7 +111,9 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
 
   Future<void> _pick() async {
     final photos = await pickPhotoDrafts(context, max: 1);
-    if (mounted && photos.isNotEmpty) setState(() => _photo = photos.single);
+    if (!mounted || photos.isEmpty) return;
+    setState(() => _photo = photos.single);
+    await _decode();
   }
 
   void _setAudience(FeedAudience audience) {
@@ -99,11 +123,11 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   }
 
   Future<void> _leave() async {
-    if (_content.text.trim().isNotEmpty &&
+    if ((_content.text.trim().isNotEmpty || !_art.isBlank) &&
         !await showConfirmDialog(
           context,
           title: '올리지 않고 그만둘까요?',
-          message: '고른 사진과 적은 글이 사라져요.',
+          message: '고른 사진과 꾸민 것이 사라져요.',
           confirmLabel: '그만두기',
         )) {
       return;
@@ -127,10 +151,14 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     if (await askToWriteAsMe(context, account) && mounted) setState(() => _account = null);
   }
 
-  void _send() {
+  /// 꾸민 것을 사진 한 장으로 합쳐 올린다.
+  Future<void> _send() async {
+    setState(() => _checking = true);
+    final photo = await renderStory(_decoded!, _art);
+    if (!mounted) return;
     AppHaptics.success();
     ref.read(uploadProvider(true).notifier).start((
-      photos: [_photo!],
+      photos: [photo],
       content: _content.text,
       ratio: null,
       audience: _audience,
@@ -152,60 +180,26 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     final account = _account;
     // 맡은 단체가 있으면 누구 이름으로 올리는지 버튼에도 적는다
     final hasAccounts = account != null || ref.watch(writableOfficialsProvider).isNotEmpty;
-    final full = MediaQuery.sizeOf(context), top = MediaQuery.viewPaddingOf(context).top;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     return AnnotatedRegion(
       value: SystemUiOverlayStyle.light,
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _leave();
+          if (!didPop && !(_editor.currentState?.closeTool() ?? false)) _leave();
         },
         child: Scaffold(
           backgroundColor: Colors.black,
           resizeToAvoidBottomInset: false,
           body: Padding(
-            padding: EdgeInsets.only(top: top),
-            child: Column(
+            padding: EdgeInsets.only(top: MediaQuery.viewPaddingOf(context).top),
+            child: CustomMultiChildLayout(
+              delegate: _EditorLayout(),
               children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (_, box) {
-                      final height = min(box.maxWidth * 16 / 9, box.maxHeight);
-                      // 사진 아래의 버튼들을 뺀 만큼만 키보드 위로 올린다
-                      final covered = keyboard - (full.height - top - height);
-                      return Align(
-                        alignment: Alignment.topCenter,
-                        child: SizedBox(height: height, child: _picture(photo, max(0, covered))),
-                      );
-                    },
-                  ),
+                LayoutId(
+                  id: _Part.share,
+                  child: _shareBar(account, hasAccounts: hasAccounts),
                 ),
-                SafeArea(
-                  top: false,
-                  // 키보드가 떠도 사진의 자리가 바뀌지 않는다
-                  maintainBottomViewPadding: true,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(9.5, 11, 11.5, AppSpace.s4),
-                    // 큰 글자에서도 사진이 보일 자리를 남긴다
-                    child: MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1.4,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: AppSpace.s8,
-                        children: [
-                          if (hasAccounts)
-                            WriterRow(
-                              selected: account,
-                              onChanged: (account) => setState(() => _account = account),
-                              isDark: true,
-                            ),
-                          _shareRow(account),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                LayoutId(id: _Part.editor, child: _storyEditor(account)),
               ],
             ),
           ),
@@ -214,47 +208,48 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     );
   }
 
-  Widget _picture(PhotoDraft photo, double lift) => ClipRRect(
-    borderRadius: BorderRadius.circular(20),
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-          child: ColoredBox(
-            color: Colors.black,
-            child: StoryPicture(photo.bytes, key: ValueKey(photo.bytes)),
+  Widget _shareBar(OfficialAccount? account, {required bool hasAccounts}) => Visibility(
+    visible: !_isBusy,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: SafeArea(
+      top: false,
+      // 키보드가 떠도 사진의 자리가 바뀌지 않는다
+      maintainBottomViewPadding: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(9.5, 11, 11.5, AppSpace.s4),
+        // 큰 글자에서도 사진이 보일 자리를 남긴다
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.4,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpace.s8,
+            children: [
+              if (hasAccounts)
+                WriterRow(selected: account, onChanged: (account) => setState(() => _account = account), isDark: true),
+              _shareRow(account),
+            ],
           ),
         ),
-        const StoryShade(),
-        Positioned(
-          top: 12,
-          left: 11.5,
-          child: UploadRoundButton(label: '닫기', icon: FeedGlyph.close, onTap: _leave, iconSize: 20),
-        ),
-        // 꾸미기 도구(#1138)는 이 층의 오른쪽 위에 둔다
-        Positioned(
-          left: AppSpace.s20,
-          right: AppSpace.s20,
-          bottom: lift + AppSpace.s12,
-          child: TextField(
-            controller: _content,
-            maxLength: _maxContent,
-            minLines: 1,
-            maxLines: 4,
-            textInputAction: TextInputAction.done,
-            style: storyTextStyle,
-            cursorColor: AppColors.onSolid,
-            decoration: InputDecoration(
-              hintText: '한마디를 적어 보세요',
-              hintStyle: storyTextStyle.copyWith(color: AppColors.onSolid.withValues(alpha: .8)),
-              counterText: '',
-              border: InputBorder.none,
-            ),
-          ),
-        ),
-      ],
+      ),
     ),
+  );
+
+  Widget _storyEditor(OfficialAccount? account) => StoryEditor(
+    key: _editor,
+    photo: _decoded,
+    art: _art,
+    onArt: (art) => setState(() => _art = art),
+    onBusy: (isBusy) {
+      if (isBusy != _isBusy) setState(() => _isBusy = isBusy);
+    },
+    onClose: _leave,
+    say: _content,
+    name: account?.name ?? '내 스토리',
+    face: account == null
+        ? RoundFace(ref.watch(meProvider).value?.avatar ?? Avatar.gate, size: 32)
+        : OfficialLogo(name: account.name, url: account.logoUrl, size: 32),
   );
 
   /// 누구에게 보일지와 올리기 단추. 공식 계정의 스토리는 모두에게 보여서 고르지 않는다.
@@ -280,7 +275,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       UploadRoundButton(
         label: account == null ? '스토리에 올리기' : '${account.name} 스토리에 올리기',
         icon: FeedGlyph.go,
-        onTap: _checking ? null : _submit,
+        onTap: _checking || _decoded == null ? null : _submit,
         background: FeedTone.go,
       ),
     ],
@@ -319,4 +314,22 @@ class _AudiencePill extends StatelessWidget {
       ),
     ),
   );
+}
+
+enum _Part { share, editor }
+
+/// 올리기 줄을 맨 아래에 두고, 남은 높이에 들어가는 가장 큰 9:16 사진 판을 위에 둔다.
+/// 꾸미기는 사진 판의 너비로 화면 아래까지 차지한다. 자판과 도구가 사진 판 아래에도 놓여서다.
+class _EditorLayout extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final share = layoutChild(_Part.share, BoxConstraints.tightFor(width: size.width));
+    positionChild(_Part.share, Offset(0, size.height - share.height));
+    final width = min(size.width, (size.height - share.height) * 9 / 16);
+    layoutChild(_Part.editor, BoxConstraints.tight(Size(width, size.height)));
+    positionChild(_Part.editor, Offset((size.width - width) / 2, 0));
+  }
+
+  @override
+  bool shouldRelayout(_EditorLayout old) => false;
 }
