@@ -23,12 +23,14 @@ import '../../../official/presentation/providers/official_data_providers.dart';
 import '../../../official/presentation/widgets/official_logo.dart';
 import '../../../official/presentation/widgets/writer_picker.dart';
 import '../../domain/entities/feed_post.dart';
+import '../../domain/entities/story_sticker.dart';
 import '../feed_labels.dart';
 import '../feed_tone.dart';
 import '../photo_tools.dart';
 import '../providers/upload_provider.dart';
 import '../start_upload.dart';
 import '../story_art.dart';
+import '../story_ask.dart';
 import '../widgets/story_editor.dart';
 import '../widgets/story_ring.dart';
 import '../widgets/upload_parts.dart';
@@ -154,7 +156,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
   /// 꾸민 것을 사진 한 장으로 합쳐 올린다.
   Future<void> _send() async {
     setState(() => _checking = true);
-    final photo = await renderStory(_decoded!, _art);
+    final photo = await renderStory(_decoded!, _art.flat);
     if (!mounted) return;
     AppHaptics.success();
     ref.read(uploadProvider(true).notifier).start((
@@ -163,6 +165,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       ratio: null,
       audience: _audience,
       account: _account,
+      stickers: _art.asks.map(stickerDraftOf).toList(),
     )).ignore();
     // 올라가는 것은 피드의 내 스토리 줄에서 보인다
     context.go(CommunityTab.feed.path);
@@ -247,10 +250,14 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     onClose: _leave,
     say: _content,
     name: account?.name ?? '내 스토리',
+    avatar: ref.watch(meProvider).value?.avatar ?? Avatar.gate,
+    officialName: account?.name,
     face: account == null
         ? RoundFace(ref.watch(meProvider).value?.avatar ?? Avatar.gate, size: 32)
         : OfficialLogo(name: account.name, url: account.logoUrl, size: 32),
   );
+
+  bool get _hasMention => _art.asks.any((item) => (item.look as AskLook).type == StickerType.mention);
 
   /// 누구에게 보일지와 올리기 단추. 공식 계정의 스토리는 모두에게 보여서 고르지 않는다.
   Widget _shareRow(OfficialAccount? account) => Row(
@@ -260,7 +267,10 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10),
-            child: Text('모두에게 보여요', style: FeedText.s14.strong.tint(AppColors.onSolid)),
+            child: Text(
+              _hasMention ? '모두에게 보여요. 언급은 빼고 올려요.' : '모두에게 보여요',
+              style: FeedText.s14.strong.tint(AppColors.onSolid),
+            ),
           ),
         )
       else

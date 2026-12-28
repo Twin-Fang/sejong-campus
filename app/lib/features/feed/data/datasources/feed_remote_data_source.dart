@@ -21,6 +21,15 @@ class FeedRemoteDataSource {
   Future<Map<String, dynamic>> post(String path, [Map<String, Object?>? body]) async =>
       (await _dio.post<Map<String, dynamic>>('/api$path', data: body)).data!;
 
+  /// 돌려주는 것이 없는 요청이다.
+  Future<void> send(String path, Map<String, Object?> body) => _dio.post<void>('/api$path', data: body);
+
+  Future<Map<String, dynamic>> putOne(String path, Map<String, Object?> body) async =>
+      (await _dio.put<Map<String, dynamic>>('/api$path', data: body)).data!;
+
+  Future<Map<String, dynamic>> deleteOne(String path) async =>
+      (await _dio.delete<Map<String, dynamic>>('/api$path')).data!;
+
   Future<void> put(String path, [Map<String, Object?>? body]) => _dio.put<void>('/api$path', data: body);
 
   Future<void> delete(String path) => _dio.delete<void>('/api$path');

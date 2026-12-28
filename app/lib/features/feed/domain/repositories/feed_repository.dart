@@ -5,9 +5,10 @@ import '../entities/feed_comment.dart';
 import '../entities/feed_post.dart';
 import '../entities/feed_profile.dart';
 import '../entities/story.dart';
+import '../entities/story_sticker.dart';
 
-/// 신고하거나 차단하거나 지우는 대상.
-enum FeedTargetKind { post, comment, story }
+/// 신고하거나 차단하거나 지우는 대상. answer는 스토리의 질문에 온 답이다.
+enum FeedTargetKind { post, comment, story, answer }
 
 typedef FeedTarget = ({FeedTargetKind kind, String id});
 
@@ -55,11 +56,30 @@ abstract interface class FeedRepository {
   /// 내 것이 먼저, 다음은 안 본 것부터 온다.
   Future<List<StoryGroup>> getStories();
 
-  Future<void> createStory(String photoId, String content, FeedAudience audience, {String? accountId});
+  Future<void> createStory(
+    String photoId,
+    String content,
+    FeedAudience audience, {
+    String? accountId,
+    required List<StickerDraft> stickers,
+  });
 
   Future<void> viewStory(String id);
 
   Future<List<StoryViewer>> getViewers(String storyId);
+
+  /// 설문이면 보기의 차례, 막대면 0~100을 준다. 공감은 null이다. 답한 뒤의 스티커를 돌려준다.
+  Future<StorySticker> answerSticker(String storyId, String stickerId, int? value);
+
+  Future<StorySticker> cancelReaction(String storyId, String stickerId);
+
+  Future<void> answerQuestion(String storyId, String stickerId, String content);
+
+  /// 올린 사람만 볼 수 있다. 새것부터 온다.
+  Future<List<StickerAnswer>> getStickerAnswers(String storyId, String stickerId);
+
+  /// 언급된 내 이름을 뺀다.
+  Future<void> removeMention(String storyId, String stickerId);
 
   /// 같은 [clientMessageId]로 다시 보내도 한 번만 간다. 답장이 남은 채팅방의 id를 돌려준다.
   Future<String> replyStory(String id, String clientMessageId, String content);

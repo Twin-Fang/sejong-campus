@@ -184,7 +184,7 @@ const _rooms = {
   'COURSE_GROUP': '과목 채팅',
   'TEAM_GROUP': '팀 채팅',
 };
-const _feedTargets = {'FEED_POST': '글', 'FEED_COMMENT': '댓글', 'STORY': '스토리'};
+const _feedTargets = {'FEED_POST': '글', 'FEED_COMMENT': '댓글', 'STORY': '스토리', 'STORY_ANSWER': '스토리 질문의 답'};
 
 /// 신고 목록의 한 줄. [isHandled]는 처리한 목록에서 받았는지다.
 AdminReport reportFromJson(ReportKind kind, Json json, {required bool isHandled}) => switch (kind) {

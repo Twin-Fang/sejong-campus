@@ -6,6 +6,7 @@ import '../../../official/domain/entities/official.dart';
 import '../../../official/presentation/official_labels.dart';
 import '../../../official/presentation/providers/official_data_providers.dart';
 import '../../domain/entities/feed_post.dart';
+import '../../domain/entities/story_sticker.dart';
 import '../../feed_providers.dart';
 import '../photo_tools.dart';
 import 'feed_data_providers.dart';
@@ -17,6 +18,9 @@ typedef UploadDraft = ({
   FeedRatio? ratio,
   FeedAudience audience,
   OfficialAccount? account,
+
+  /// 스토리에 얹은 답하는 스티커.
+  List<StickerDraft> stickers,
 });
 
 class Upload {
@@ -71,6 +75,7 @@ class UploadNotifier extends Notifier<Upload?> {
       ratio: draft.ratio,
       audience: draft.audience,
       account: null,
+      stickers: draft.stickers,
     ), photoIds: photoIds);
     return retry();
   }
@@ -92,7 +97,16 @@ class UploadNotifier extends Notifier<Upload?> {
       if (draft.ratio case final ratio?) {
         await repository.createPost(ids, draft.content, ratio, draft.audience, accountId: draft.account?.id);
       } else {
-        await repository.createStory(ids.single, draft.content, draft.audience, accountId: draft.account?.id);
+        await repository.createStory(
+          ids.single,
+          draft.content,
+          draft.audience,
+          accountId: draft.account?.id,
+          // 단체의 스토리에서는 학생을 언급할 수 없다
+          stickers: draft.account == null
+              ? draft.stickers
+              : draft.stickers.where((it) => it.type != StickerType.mention).toList(),
+        );
       }
       if (isGone()) return;
       await _showUploaded(draft.account);

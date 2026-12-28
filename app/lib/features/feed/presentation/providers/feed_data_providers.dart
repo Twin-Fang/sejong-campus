@@ -9,6 +9,7 @@ import '../../domain/entities/feed_comment.dart';
 import '../../domain/entities/feed_post.dart';
 import '../../domain/entities/feed_profile.dart';
 import '../../domain/entities/story.dart';
+import '../../domain/entities/story_sticker.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../../feed_providers.dart';
 
@@ -244,6 +245,25 @@ class StoriesNotifier extends StudentValueNotifier<List<StoryGroup>> {
     }
   }
 
+  /// 답한 뒤의 스티커로 바꾼다. [next]가 null이면 없앤다.
+  void changeSticker(String storyId, String stickerId, StorySticker? next) => _change(
+    storyId,
+    (story) => story.copyWith(
+      stickers: [
+        for (final it in story.stickers)
+          if (it.id != stickerId) it else ?next,
+      ],
+    ),
+  );
+
+  /// 스토리 하나의 스티커만 다시 받는다. 보고 있는 차례는 바꾸지 않는다.
+  Future<void> reloadStickers(String storyId) async {
+    final ref = this.ref;
+    final groups = await ref.read(feedRepositoryProvider).getStories();
+    final fresh = groups.expand((group) => group.stories).where((story) => story.id == storyId).firstOrNull;
+    if (ref.mounted && fresh != null) _change(storyId, (story) => story.copyWith(stickers: fresh.stickers));
+  }
+
   void _change(String storyId, Story Function(Story story) change) {
     if (state.value case final groups?) {
       put([
@@ -258,6 +278,13 @@ class StoriesNotifier extends StudentValueNotifier<List<StoryGroup>> {
     }
   }
 }
+
+/// 스티커에 온 답. 올린 사람만 볼 수 있다.
+final stickerAnswersProvider = AsyncNotifierProvider.autoDispose
+    .family<StudentValueNotifier<List<StickerAnswer>>, List<StickerAnswer>?, ({String storyId, String stickerId})>(
+      (key) =>
+          StudentValueNotifier((ref) => ref.read(feedRepositoryProvider).getStickerAnswers(key.storyId, key.stickerId)),
+    );
 
 final storyViewersProvider = AsyncNotifierProvider.autoDispose
     .family<StudentValueNotifier<List<StoryViewer>>, List<StoryViewer>?, String>(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/new_id.dart';
 import 'photo_tools.dart';
+import 'story_ask.dart';
 import 'story_filter.dart';
 import 'story_ink.dart';
 
@@ -255,34 +256,36 @@ class TextLook extends StoryLook {
   }
 }
 
+List<String> breakLines(String text, StoryFont font, double size) => [
+  for (final paragraph in text.split('\n'))
+    ...wrapWords(paragraph, (line) => _textOf(line, font, size, const Color(0xFF000000)).width <= _textWidth),
+];
+
 /// 띄어쓰기에서 줄을 바꾸고, 한 줄보다 긴 낱말만 글자에서 바꾼다. 줄 끝의 빈칸은 그 줄에 남긴다.
-List<String> breakLines(String text, StoryFont font, double size) {
-  bool fits(String line) => _textOf(line.trimRight(), font, size, const Color(0xFF000000)).width <= _textWidth;
+/// [fits]는 줄 끝의 빈칸을 뺀 글이 한 줄에 들어가는지다.
+List<String> wrapWords(String text, bool Function(String line) fits) {
   final lines = <String>[];
-  for (final paragraph in text.split('\n')) {
-    var line = '';
-    for (final word in RegExp(r'\S+ *| +').allMatches(paragraph).map((match) => match[0]!)) {
-      if (fits(line + word)) {
-        line += word;
-        continue;
-      }
-      if (line.isNotEmpty) lines.add(line);
-      line = '';
-      if (fits(word)) {
-        line = word;
-        continue;
-      }
-      for (final letter in word.characters) {
-        if (line.isNotEmpty && !fits(line + letter)) {
-          lines.add(line);
-          line = '';
-        }
-        line += letter;
-      }
+  var line = '';
+  for (final word in RegExp(r'\S+ *| +').allMatches(text).map((match) => match[0]!)) {
+    if (fits((line + word).trimRight())) {
+      line += word;
+      continue;
     }
-    lines.add(line);
+    if (line.isNotEmpty) lines.add(line);
+    line = '';
+    if (fits(word.trimRight())) {
+      line = word;
+      continue;
+    }
+    for (final letter in word.characters) {
+      if (line.isNotEmpty && !fits((line + letter).trimRight())) {
+        lines.add(line);
+        line = '';
+      }
+      line += letter;
+    }
   }
-  return lines;
+  return [...lines, line];
 }
 
 TextPainter _textOf(String text, StoryFont font, double size, Color color) => TextPainter(
@@ -338,6 +341,14 @@ class StoryArt {
 
   /// 사진의 자리와 배경색만 처음으로 돌린다.
   StoryArt resetPhoto() => StoryArt(items: items, strokes: strokes, filter: filter);
+
+  /// 그리는 차례. 답하는 스티커는 사진에 합치지 않고 그 위에 그리므로 늘 맨 위에 있다.
+  List<StoryItem> get layered => [...items.where((item) => item.look is! AskLook), ...asks];
+
+  Iterable<StoryItem> get asks => items.where((item) => item.look is AskLook);
+
+  /// 사진 한 장으로 합쳐 올릴 것만 남긴다.
+  StoryArt get flat => copyWith(items: items.where((item) => item.look is! AskLook).toList());
 
   StoryItem? find(String id) => items.where((item) => item.id == id).firstOrNull;
 
@@ -402,7 +413,7 @@ void paintStory(Canvas canvas, StoryPhoto photo, StoryArt art, {StoryItem? draft
     );
   });
   paintInk(canvas, art.strokes, live);
-  for (final item in art.items) {
+  for (final item in art.layered) {
     if (item.id != draft?.id) _place(canvas, item.at, () => item.look.paint(canvas));
   }
   if (draft == null) return;

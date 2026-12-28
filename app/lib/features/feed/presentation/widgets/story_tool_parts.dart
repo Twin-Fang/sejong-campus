@@ -194,6 +194,62 @@ class _SliderTrack extends CustomPainter {
   bool shouldRepaint(_SliderTrack old) => false;
 }
 
+/// 무지개 색 동그라미. 색을 고르거나 바꾸는 단추에 쓴다.
+class StoryWheel extends StatelessWidget {
+  const StoryWheel({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 24,
+    height: 24,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: AppColors.onSolid, width: 2),
+      gradient: const SweepGradient(
+        transform: GradientRotation(-1.5708),
+        colors: [
+          Color(0xFFFF3B30),
+          Color(0xFFFF9500),
+          Color(0xFFFFE500),
+          Color(0xFF34C759),
+          Color(0xFF00C7FF),
+          Color(0xFF0066FF),
+          Color(0xFFAF52DE),
+          Color(0xFFFF2D8E),
+          Color(0xFFFF3B30),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 옆으로 넘기는 줄의 쪽을 알리는 점.
+class StoryPageDots extends StatelessWidget {
+  const StoryPageDots({super.key, required this.count, required this.page});
+
+  final int count;
+  final int page;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      spacing: 10,
+      children: [
+        for (var index = 0; index < count; index++)
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: index == page ? AppColors.onSolid : const Color(0xFF737373),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 /// 스포이트와 색 아홉 개씩 세 쪽.
 class StoryPalette extends StatefulWidget {
   const StoryPalette({
@@ -259,23 +315,7 @@ class _StoryPaletteState extends State<StoryPalette> {
           ),
         ),
         const SizedBox(height: 4),
-        ExcludeSemantics(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 10,
-            children: [
-              for (var page = 0; page < storyColors.length; page++)
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: page == _page ? AppColors.onSolid : const Color(0xFF737373),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        StoryPageDots(count: storyColors.length, page: _page),
       ],
     ),
   );

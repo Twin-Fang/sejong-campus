@@ -7,6 +7,7 @@ import '../../domain/entities/feed_comment.dart';
 import '../../domain/entities/feed_post.dart';
 import '../../domain/entities/feed_profile.dart';
 import '../../domain/entities/story.dart';
+import '../../domain/entities/story_sticker.dart';
 import '../../domain/repositories/feed_repository.dart';
 import '../datasources/feed_remote_data_source.dart';
 import '../models/feed_models.dart';
@@ -86,12 +87,19 @@ class FeedRepositoryImpl implements FeedRepository {
       guardRequest(() async => listFromJson(await _remote.getList('/stories'), storyGroupFromJson));
 
   @override
-  Future<void> createStory(String photoId, String content, FeedAudience audience, {String? accountId}) => guardRequest(
+  Future<void> createStory(
+    String photoId,
+    String content,
+    FeedAudience audience, {
+    String? accountId,
+    required List<StickerDraft> stickers,
+  }) => guardRequest(
     () => _remote.post('/stories', {
       'photoId': photoId,
       'content': content,
       'audience': _code(audience),
       'accountId': accountId,
+      'stickers': [for (final sticker in stickers) stickerToJson(sticker)],
     }),
   );
 
@@ -101,6 +109,30 @@ class FeedRepositoryImpl implements FeedRepository {
   @override
   Future<List<StoryViewer>> getViewers(String storyId) =>
       guardRequest(() async => listFromJson(await _remote.getList('/stories/$storyId/viewers'), storyViewerFromJson));
+
+  @override
+  Future<StorySticker> answerSticker(String storyId, String stickerId, int? value) => guardRequest(
+    () async =>
+        storyStickerFromJson(await _remote.putOne('${_sticker(storyId, stickerId)}/answer', {'value': ?value}))!,
+  );
+
+  @override
+  Future<StorySticker> cancelReaction(String storyId, String stickerId) => guardRequest(
+    () async => storyStickerFromJson(await _remote.deleteOne('${_sticker(storyId, stickerId)}/answer'))!,
+  );
+
+  @override
+  Future<void> answerQuestion(String storyId, String stickerId, String content) =>
+      guardRequest(() => _remote.send('${_sticker(storyId, stickerId)}/answers', {'content': content}));
+
+  @override
+  Future<List<StickerAnswer>> getStickerAnswers(String storyId, String stickerId) => guardRequest(
+    () async => listFromJson(await _remote.getList('${_sticker(storyId, stickerId)}/answers'), stickerAnswerFromJson),
+  );
+
+  @override
+  Future<void> removeMention(String storyId, String stickerId) =>
+      guardRequest(() => _remote.delete('${_sticker(storyId, stickerId)}/mention'));
 
   @override
   Future<String> replyStory(String id, String clientMessageId, String content) => guardRequest(
@@ -172,10 +204,13 @@ class FeedRepositoryImpl implements FeedRepository {
 
   String _member(String id) => '/feed/members/${Uri.encodeComponent(id)}';
 
+  String _sticker(String storyId, String stickerId) => '/stories/$storyId/stickers/$stickerId';
+
   String _target(FeedTarget target) => switch (target.kind) {
     FeedTargetKind.post => _post(target.id),
     FeedTargetKind.comment => '/feed/comments/${target.id}',
     FeedTargetKind.story => '/stories/${target.id}',
+    FeedTargetKind.answer => '/stories/answers/${target.id}',
   };
 
   String _code(Enum value) => value.name.toUpperCase();
