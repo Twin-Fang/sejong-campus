@@ -26,11 +26,12 @@
 
 name: PROJECT-REACT-CICD
 
+# 자동 배포는 PROJECT-REACT-NONSTOP-TRAEFIK-CICD가 한다. 이 방식으로 돌아가려면 그 파일의 push를 끄고 여기를 켠다
 on:
-  push:
-    branches:
-      - main
-    paths: ['web/**']
+  # push:
+  #   branches:
+  #     - main
+  #   paths: ['web/**']
   workflow_dispatch:
 
 permissions:

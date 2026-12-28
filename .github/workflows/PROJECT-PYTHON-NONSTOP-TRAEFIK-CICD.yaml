@@ -1,0 +1,355 @@
+# ===================================================================
+# 워커 무중단 배포 (Traefik 블루그린, SSH + Docker)
+# ===================================================================
+#
+# 새 버전을 다른 색 컨테이너로 켜고, 정상인 것을 확인한 뒤 이전 컨테이너를 연결에서 빼고 끈다.
+#
+# 🔑 GitHub Secrets: WORKER_ENV_FILE, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN, SERVER_HOST, SERVER_USER, SERVER_PASSWORD
+#
+# 💡 서버에 미리 있어야 하는 것
+#   - traefik-network에서 도는 traefik 컨테이너 (NAS의 /volume1/docker/docker-compose/traefik)
+#   - APPLICATION_PROD_YML의 app.worker.base-url: http://traefik:8079 (서버만 Docker 네트워크 안에서 부른다)
+#
+# 이전 방식으로 돌아가려면 이 파일의 push를 끄고 PROJECT-PYTHON-SIMPLE-CICD.yaml의 push를 켠다.
+# ===================================================================
+
+name: PROJECT-PYTHON-NONSTOP-TRAEFIK-CICD
+
+on:
+  push:
+    branches:
+      - main
+    paths: ['worker/**', '.github/workflows/PROJECT-PYTHON-NONSTOP-TRAEFIK-CICD.yaml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_NAME: "sejong-campus-python"
+  PROJECT_PATH: "worker"
+
+  # 📦 설정 파일을 두는 NAS 폴더
+  VOLUME_HOST_PATH: "/volume1/projects/sejong-campus-python"
+
+  # 🔌 SSH
+  SSH_AUTH_METHOD: "password"
+  SSH_PORT: "2022"
+  SSH_COMMAND_TIMEOUT: "600s"
+  SSH_CONNECTION_TIMEOUT: "60s"
+
+  # 🚦 Traefik
+  TRAEFIK_NETWORK: "traefik-network"
+  TRAEFIK_PORT: "8079"  # NAS 안에서만 열려 있다
+  ROUTER_HOST: "traefik"
+
+  # 🐳 컨테이너. 뒤에 -blue, -green이 붙는다
+  CONTAINER_NAME: "sejong-campus-worker"
+  CONTAINER_INTERNAL_PORT: "8000"
+
+  # ⏱️ 상태 확인과 종료
+  HEALTHCHECK_PATH: "/health"
+  HEALTHCHECK_COMMAND: "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8000'"
+  HEALTHCHECK_MAX_RETRIES: "90"  # 2초 간격으로 3분
+  STOP_TIMEOUT_SECONDS: "130"  # 서버가 AI 답변을 기다리는 120초보다 길게
+
+# 도는 배포는 끝까지 두고(도중에 끊으면 두 색이 남는다), 기다리는 배포는 마지막 하나만 남긴다
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  # ===================================================================
+  # Build job
+  # ===================================================================
+  build:
+    name: Build Python FastAPI application
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.PROJECT_PATH }}
+
+    steps:
+      # 1. Check out the source
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # Preflight (#666)
+      # Right after a fresh install, a missing Secret, Dockerfile or gradlew is normal. Left alone, a later step
+      # fails with a single line whose cause is hard to see, so the first step says what is missing and what to do.
+      # Repos with every prerequisite pass this step unchanged and later behavior does not change.
+      - name: Preflight check
+        env:
+          SSH_AUTH_METHOD: ${{ env.SSH_AUTH_METHOD }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          fail=0
+          # Dockerfile check: without it, docker build only says "failed to read dockerfile"
+          if [ ! -f "./Dockerfile" ]; then
+            echo "::error title=Preflight check::Dockerfile (./Dockerfile) is missing. Add a Dockerfile to the project root and commit it."
+            fail=1
+          fi
+          # Secret check: empty values cause unclear errors at login and SSH
+          for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN SERVER_HOST SERVER_USER; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Preflight check::Secret ${name} is missing. Add it under Settings > Secrets and variables > Actions > New repository secret"
+              fail=1
+            fi
+          done
+          # The required Secret depends on the SSH auth method (SSH_AUTH_METHOD: password | key)
+          if [ "${SSH_AUTH_METHOD:-password}" = "key" ]; then
+            [ -n "$SSH_KEY" ] || { echo "::error title=Preflight check::Secret SSH_KEY is missing (SSH_AUTH_METHOD=key). Add the full .pem content as its value under Settings > Secrets and variables > Actions > New repository secret"; fail=1; }
+          else
+            [ -n "$SERVER_PASSWORD" ] || { echo "::error title=Preflight check::Secret SERVER_PASSWORD is missing (SSH_AUTH_METHOD=password). Add it under Settings > Secrets and variables > Actions > New repository secret"; fail=1; }
+          fi
+          [ "$fail" = "0" ] || exit 1
+          echo "✅ Preflight check passed"
+
+      # 2. Free disk space
+      - name: Free up disk space
+        run: |
+          echo "📊 Disk usage before build:"
+          df -h
+
+          echo "🧹 Removing unneeded files..."
+          sudo rm -rf /usr/share/dotnet || true
+          sudo rm -rf /opt/ghc || true
+          sudo rm -rf /usr/local/share/boost || true
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY" || true
+
+          echo "🐳 Cleaning up Docker..."
+          docker system prune -af --volumes || true
+
+          echo "📊 Disk usage after cleanup:"
+          df -h
+
+      # 4. Set up the Docker build environment
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      # 5. Log in to DockerHub
+      - name: Log in to DockerHub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 6. Build and push the Docker image
+      - name: Build and push Docker image
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: ${{ env.PROJECT_PATH }}
+          file: ${{ env.PROJECT_PATH }}/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.PROJECT_NAME }}:${{ github.ref_name }}
+          # Use the GitHub Actions cache (saves local disk space)
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 7. Clean up after the build
+      - name: Clean up after build
+        if: always()
+        run: |
+          echo "🧹 Cleaning up after build..."
+          docker system prune -f || true
+          echo "📊 Final disk usage:"
+          df -h
+
+  # ===================================================================
+  # Deploy job
+  # ===================================================================
+  deploy:
+    name: Deploy to remote server
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      # Deploy to the remote server over SSH
+      # SSH 접속이 잠깐 끊겨 한 구성요소만 옛 버전으로 남지 않도록 30초 뒤 한 번 더 시도한다 (#243)
+      - name: Deploy
+        id: deploy
+        continue-on-error: true
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+        env: &deploy_env
+          BRANCH_REF: ${{ github.ref_name }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+          SSH_AUTH_METHOD: ${{ env.SSH_AUTH_METHOD }}
+          WORKER_ENV_FILE: ${{ secrets.WORKER_ENV_FILE }}
+        with: &deploy_with
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ env.SSH_PORT }}
+          command_timeout: ${{ env.SSH_COMMAND_TIMEOUT }}
+          timeout: ${{ env.SSH_CONNECTION_TIMEOUT }}
+          envs: SSH_AUTH_METHOD,SERVER_PASSWORD,WORKER_ENV_FILE,BRANCH_REF
+          script: |
+            set -e
+            export PATH=$PATH:/usr/local/bin
+            export PW="${SERVER_PASSWORD}"
+            SUDO() { echo "$PW" | sudo -S "$@"; }
+
+            NAME="${{ env.CONTAINER_NAME }}"
+            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/${{ env.PROJECT_NAME }}:${BRANCH_REF}"
+            ROUTER_HOST="${{ env.ROUTER_HOST }}"
+            STOP_TIMEOUT=${{ env.STOP_TIMEOUT_SECONDS }}
+
+            has_container() { SUDO docker ps -a --format '{{.Names}}' | grep -qx "$1"; }
+            health_of() { SUDO docker inspect --format '{{.State.Health.Status}}' "$1" 2>/dev/null || true; }
+
+            # 도메인으로 확인하면 이전 컨테이너가 대신 답할 수 있어, 그 컨테이너의 상태를 직접 본다
+            wait_until_healthy() {
+              for i in $(seq 1 ${{ env.HEALTHCHECK_MAX_RETRIES }}); do
+                if [ "$(health_of "$1")" = "healthy" ]; then
+                  echo "✅ Health check passed: $1 (attempt $i)"
+                  return 0
+                fi
+                sleep 2
+              done
+              echo "❌ Health check failed: $1"
+              return 1
+            }
+
+            # 상태 확인을 일부러 실패시켜, 컨테이너는 켜 둔 채 Traefik이 새 요청을 보내지 않게 한다
+            drain() {
+              SUDO docker exec "$1" touch /tmp/drain
+              for i in $(seq 1 30); do
+                if [ "$(health_of "$1")" = "unhealthy" ]; then
+                  # Traefik이 바뀐 상태를 반영할 시간
+                  sleep 4
+                  echo "🚰 Drained: $1"
+                  return 0
+                fi
+                sleep 1
+              done
+              echo "❌ Not drained: $1"
+              return 1
+            }
+
+            # 처리하던 요청을 끝낼 시간을 주고 끈 뒤, 그 컨테이너와 이미지만 지운다
+            remove_container() {
+              SUDO timeout $((STOP_TIMEOUT + 20)) docker stop -t "$STOP_TIMEOUT" "$1" >/dev/null || { echo "⚠️ $1 이 꺼지지 않습니다"; return 1; }
+              removed_image=$(SUDO docker inspect --format '{{.Image}}' "$1")
+              SUDO docker rm "$1" >/dev/null
+              SUDO docker rmi "$removed_image" >/dev/null 2>&1 || echo "ℹ️ 다른 컨테이너가 쓰는 이미지라 남깁니다"
+            }
+
+            check_route() {
+              for i in $(seq 1 5); do
+                if curl -fsS -o /dev/null --max-time 10 -H "Host: $ROUTER_HOST" "http://127.0.0.1:${{ env.TRAEFIK_PORT }}${{ env.HEALTHCHECK_PATH }}"; then
+                  echo "✅ Traefik route check passed: $ROUTER_HOST"
+                  return 0
+                fi
+                sleep 2
+              done
+              echo "❌ Traefik route check failed: $ROUTER_HOST"
+              return 1
+            }
+
+            if ! SUDO docker ps --format '{{.Names}}' | grep -qx traefik; then
+              echo "❌ Traefik이 꺼져 있어 배포를 시작하지 않습니다"
+              exit 1
+            fi
+
+            echo "⬇️ Pulling Docker image: $IMAGE"
+            SUDO docker pull "$IMAGE"
+
+            # 이미지는 공개라 시크릿을 넣지 않고, 서버에 둔 파일을 컨테이너에 연결한다
+            if [ -z "$WORKER_ENV_FILE" ]; then
+              echo "❌ WORKER_ENV_FILE secret is empty"
+              exit 1
+            fi
+            CONFIG_FILE="${{ env.VOLUME_HOST_PATH }}/.env"
+            CONFIG_TEMP=$(umask 077 && mktemp)
+            printf '%s\n' "$WORKER_ENV_FILE" > "$CONFIG_TEMP"
+            SUDO mkdir -p "${{ env.VOLUME_HOST_PATH }}"
+            SUDO cp "$CONFIG_TEMP" "$CONFIG_FILE"
+            SUDO chmod 600 "$CONFIG_FILE"
+            rm -f "$CONFIG_TEMP"
+            SUDO mkdir -p /volume1/project/sejong-campus/worker/logs
+
+            # ============================================================
+            # 요청을 받고 있는 색은 그대로 두고 다른 색에 새 버전을 켠다
+            # ============================================================
+            if [ "$(health_of "$NAME-blue")" = "healthy" ]; then
+              OLD="$NAME-blue"; NEW="$NAME-green"
+            else
+              OLD="$NAME-green"; NEW="$NAME-blue"
+            fi
+            echo "🎨 $OLD → $NEW"
+
+            if has_container "$NEW"; then
+              echo "🧹 지난 배포에서 남은 $NEW 를 지웁니다"
+              if [ "$(health_of "$NEW")" = "healthy" ]; then drain "$NEW"; fi
+              remove_container "$NEW"
+            fi
+
+            DEPLOY_OK=false
+            rollback_on_failure() {
+              status=$?
+              if [ "$DEPLOY_OK" != "true" ]; then
+                echo "⚠️ Deploy failed: keeping $OLD"
+                SUDO docker logs --tail 50 "$NEW" || true
+                if has_container "$OLD"; then
+                  # 이전 컨테이너를 다시 연결한 뒤에만 새 컨테이너를 지운다
+                  SUDO docker exec "$OLD" rm -f /tmp/drain && wait_until_healthy "$OLD" || exit $status
+                  sleep 4
+                fi
+                SUDO docker rm -f "$NEW" || true
+              fi
+              exit $status
+            }
+            trap rollback_on_failure EXIT
+
+            # 두 색의 라벨이 같아야 Traefik이 하나의 서비스로 묶는다. 다르면 둘 다 연결하지 않는다
+            SUDO docker run -d \
+              --name "$NEW" \
+              --network "${{ env.TRAEFIK_NETWORK }}" \
+              --restart unless-stopped \
+              --health-cmd "[ ! -f /tmp/drain ] && ${{ env.HEALTHCHECK_COMMAND }}" \
+              --health-interval 3s \
+              --health-timeout 5s \
+              --health-retries 3 \
+              --label "traefik.enable=true" \
+              --label "traefik.http.routers.$NAME.rule=Host(\`$ROUTER_HOST\`)" \
+              --label "traefik.http.routers.$NAME.entrypoints=web" \
+              --label "traefik.http.services.$NAME.loadbalancer.server.port=${{ env.CONTAINER_INTERNAL_PORT }}" \
+              -e TZ=Asia/Seoul \
+              -v /etc/localtime:/etc/localtime:ro \
+              -v "$CONFIG_FILE:/app/.env:ro" \
+              -e LOG_DIR=/app/logs \
+              -v "/volume1/project/sejong-campus/worker/logs:/app/logs" \
+              "$IMAGE"
+
+            wait_until_healthy "$NEW"
+            # Traefik이 새 컨테이너를 연결할 시간
+            sleep 4
+
+            # ============================================================
+            # 이전 컨테이너를 연결에서 빼고, 새 컨테이너가 답하는지 확인한 뒤 끈다
+            # ============================================================
+            if [ "$(health_of "$OLD")" = "healthy" ]; then drain "$OLD"; fi
+            check_route
+            DEPLOY_OK=true
+
+            if has_container "$OLD"; then
+              # 새 컨테이너는 이미 확인했으므로 이전 컨테이너가 꺼지지 않아도 배포는 끝낸다
+              remove_container "$OLD" || true
+            fi
+            echo "✅ Deploy completed: $NEW"
+
+      - name: Wait before retry
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy (retry)
+        if: steps.deploy.outcome == 'failure'
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+        env: *deploy_env
+        with: *deploy_with

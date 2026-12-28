@@ -1,0 +1,401 @@
+# ===================================================================
+# 웹 무중단 배포 (Traefik 블루그린, SSH + Docker)
+# ===================================================================
+#
+# 새 버전을 다른 색 컨테이너로 켜고, 정상인 것을 확인한 뒤 이전 컨테이너를 연결에서 빼고 끈다.
+#
+# 🔑 GitHub Secrets: ENV_FILE, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN, SERVER_HOST, SERVER_USER, SERVER_PASSWORD
+#
+# 💡 서버에 미리 있어야 하는 것
+#   - traefik-network에서 도는 traefik 컨테이너 (NAS의 /volume1/docker/docker-compose/traefik)
+#   - DSM 역방향 프록시: https://www.sejong-campus.chuseok22.com → http://localhost:8079
+#
+# 이전 방식으로 돌아가려면 이 파일의 push를 끄고 PROJECT-REACT-CICD.yaml의 push를 켠다.
+# ===================================================================
+
+name: PROJECT-REACT-NONSTOP-TRAEFIK-CICD
+
+on:
+  push:
+    branches:
+      - main
+    paths: ['web/**', '.github/workflows/PROJECT-REACT-NONSTOP-TRAEFIK-CICD.yaml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_NAME: "sejong-campus"
+  PROJECT_PATH: "web"
+  DOCKER_IMAGE_PREFIX: "front-container"
+  NODE_VERSION: "22"
+  ENV_FILE_NAME: ".env.production"
+
+  # 🔌 SSH
+  SSH_PORT: "2022"
+
+  # 🚦 Traefik
+  TRAEFIK_NETWORK: "traefik-network"
+  TRAEFIK_PORT: "8079"  # NAS 안에서만 열려 있다
+  ROUTER_HOST: "www.sejong-campus.chuseok22.com"
+
+  # 🐳 컨테이너. 뒤에 -blue, -green이 붙는다
+  CONTAINER_NAME: "sejong-campus-web"
+  CONTAINER_INTERNAL_PORT: "3000"
+
+  # ⏱️ 상태 확인과 종료
+  HEALTHCHECK_PATH: "/"
+  HEALTHCHECK_COMMAND: "wget -q -O /dev/null http://127.0.0.1:3000/"
+  HEALTHCHECK_MAX_RETRIES: "90"  # 2초 간격으로 3분
+  STOP_TIMEOUT_SECONDS: "30"  # 화면 요청은 오래 걸리지 않는다
+
+# 도는 배포는 끝까지 두고(도중에 끊으면 두 색이 남는다), 기다리는 배포는 마지막 하나만 남긴다
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build React/Next.js application
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.PROJECT_PATH }}
+
+    steps:
+      # 1. Check out the source
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      # Preflight (#666)
+      # Right after a fresh install, a missing Secret or Dockerfile is normal. Left alone, after the build it fails at
+      # login, docker build or SSH with a single line whose cause is hard to see, so the first step reports it.
+      # The deploy job depends on build, so SERVER_* is checked here too. Repos with every prerequisite pass unchanged.
+      - name: Preflight check
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          fail=0
+          # Dockerfile check: without it, docker build only says "failed to read dockerfile"
+          if [ ! -f "./Dockerfile" ]; then
+            echo "::error title=Preflight check::Dockerfile (./Dockerfile) is missing. Add a Dockerfile to the project root and commit it."
+            fail=1
+          fi
+          # Secret check: empty values cause unclear errors at login and SSH (this workflow uses password SSH only)
+          for name in DOCKERHUB_USERNAME DOCKERHUB_TOKEN SERVER_HOST SERVER_USER SERVER_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Preflight check::Secret ${name} is missing. Add it under Settings > Secrets and variables > Actions > New repository secret"
+              fail=1
+            fi
+          done
+          [ "$fail" = "0" ] || exit 1
+          echo "✅ Preflight check passed"
+
+      # Detect the package manager (#669)
+      # setup-node's cache fails from the first step with "Dependencies lock file is not found" when there is no lock file or with pnpm.
+      # The npm (package-lock.json) path that already worked comes first,
+      # then pnpm, then yarn; with no lock file at all it falls back to npm install without cache.
+      - name: Detect package manager
+        id: pm
+        run: |
+          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+            manager=npm; cache=npm
+          elif [ -f pnpm-lock.yaml ]; then
+            manager=pnpm; cache=pnpm
+          elif [ -f yarn.lock ]; then
+            manager=yarn; cache=yarn
+          else
+            manager=none; cache=""
+            echo "::notice::No lock file (package-lock.json, pnpm-lock.yaml, yarn.lock), installing with npm install. Commit a lock file for reproducible builds."
+          fi
+          echo "manager=$manager" >> "$GITHUB_OUTPUT"
+          echo "cache=$cache" >> "$GITHUB_OUTPUT"
+          echo "📦 Package manager: $manager"
+
+      # pnpm and yarn must be available before setup-node's cache setting (uses Node's bundled corepack)
+      - name: Enable Corepack
+        if: steps.pm.outputs.manager == 'pnpm' || steps.pm.outputs.manager == 'yarn'
+        run: corepack enable
+
+      # 2. Set up the Node.js environment
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: ${{ steps.pm.outputs.cache }}
+          cache-dependency-path: ${{ env.PROJECT_PATH }}/package-lock.json
+
+      # 3. Create the env file
+      - name: Create environment file (${{ env.ENV_FILE_NAME }})
+        env:
+          ENV_CONTENT: ${{ secrets.ENV_FILE || secrets.ENV }}
+        run: |
+          printf '%s\n' "$ENV_CONTENT" > ./${{ env.ENV_FILE_NAME }}
+          echo "✅ ${{ env.ENV_FILE_NAME }} file created"
+
+      # 4. Cache npm dependencies
+      - name: Cache npm dependencies
+        if: steps.pm.outputs.manager == 'npm' || steps.pm.outputs.manager == 'none'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      # 5. Cache node_modules
+      - name: Cache node_modules
+        id: node-modules-cache
+        uses: actions/cache@v4
+        with:
+          path: "**/node_modules"
+          # Without a lock file the hash is empty, the key is fixed, and old caches are used even if package.json changes — use the package.json hash only then
+          key: ${{ runner.os }}-node-modules-${{ steps.pm.outputs.manager == 'none' && hashFiles('**/package.json') || hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-node-modules-
+
+      # 6. Install dependencies
+      - name: Install dependencies
+        if: steps.node-modules-cache.outputs.cache-hit != 'true'
+        env:
+          PM: ${{ steps.pm.outputs.manager }}
+        run: |
+          echo "📦 Installing dependencies... ($PM)"
+          case "$PM" in
+            npm)  npm ci ;;
+            pnpm) pnpm install --frozen-lockfile ;;
+            yarn)
+              # Yarn Berry (.yarnrc.yml) uses --immutable, Classic uses --frozen-lockfile
+              if [ -f .yarnrc.yml ]; then yarn install --immutable; else yarn install --frozen-lockfile; fi ;;
+            *)    npm install ;;
+          esac
+          echo "✅ Dependencies installed"
+
+      # 7. Cache the Next.js build
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PROJECT_PATH }}/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}-
+            ${{ runner.os }}-nextjs-
+
+      # 8. Build the project
+      - name: Build with npm
+        run: npm run build
+
+      # 9. Set up the Docker build environment
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      # 10. Log in to DockerHub
+      - name: Log in to DockerHub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 11. Cache Docker layers
+      - name: Cache Docker layers
+        uses: actions/cache@v4
+        with:
+          path: /tmp/.buildx-cache
+          key: ${{ runner.os }}-buildx-${{ hashFiles(format('{0}/Dockerfile', env.PROJECT_PATH)) }}-${{ hashFiles(format('{0}/package-lock.json', env.PROJECT_PATH)) }}
+          restore-keys: |
+            ${{ runner.os }}-buildx-
+
+      # 12. Build and push the Docker image
+      - name: Build and push Docker image
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: ${{ env.PROJECT_PATH }}
+          file: ${{ env.PROJECT_PATH }}/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.PROJECT_NAME }}-${{ env.DOCKER_IMAGE_PREFIX }}:${{ github.ref_name }}
+          cache-from: type=local,src=/tmp/.buildx-cache
+          cache-to: type=local,dest=/tmp/.buildx-cache-new,mode=max
+
+      # 13. Clean up the Docker cache
+      - name: Move Docker cache
+        run: |
+          rm -rf /tmp/.buildx-cache
+          mv /tmp/.buildx-cache-new /tmp/.buildx-cache
+
+  deploy:
+    name: Deploy to remote server
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      # SSH 접속이 잠깐 끊겨 한 구성요소만 옛 버전으로 남지 않도록 30초 뒤 한 번 더 시도한다 (#243)
+      - name: Deploy
+        id: deploy
+        continue-on-error: true
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+        env: &deploy_env
+          BRANCH_REF: ${{ github.ref_name }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        with: &deploy_with
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ env.SSH_PORT }}
+          envs: SERVER_PASSWORD,BRANCH_REF
+          script: |
+            set -e
+            export PATH=$PATH:/usr/local/bin
+            export PW="${SERVER_PASSWORD}"
+            SUDO() { echo "$PW" | sudo -S "$@"; }
+
+            NAME="${{ env.CONTAINER_NAME }}"
+            IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/${{ env.PROJECT_NAME }}-${{ env.DOCKER_IMAGE_PREFIX }}:${BRANCH_REF}"
+            ROUTER_HOST="${{ env.ROUTER_HOST }}"
+            STOP_TIMEOUT=${{ env.STOP_TIMEOUT_SECONDS }}
+
+            has_container() { SUDO docker ps -a --format '{{.Names}}' | grep -qx "$1"; }
+            health_of() { SUDO docker inspect --format '{{.State.Health.Status}}' "$1" 2>/dev/null || true; }
+
+            # 도메인으로 확인하면 이전 컨테이너가 대신 답할 수 있어, 그 컨테이너의 상태를 직접 본다
+            wait_until_healthy() {
+              for i in $(seq 1 ${{ env.HEALTHCHECK_MAX_RETRIES }}); do
+                if [ "$(health_of "$1")" = "healthy" ]; then
+                  echo "✅ Health check passed: $1 (attempt $i)"
+                  return 0
+                fi
+                sleep 2
+              done
+              echo "❌ Health check failed: $1"
+              return 1
+            }
+
+            # 상태 확인을 일부러 실패시켜, 컨테이너는 켜 둔 채 Traefik이 새 요청을 보내지 않게 한다
+            drain() {
+              SUDO docker exec "$1" touch /tmp/drain
+              for i in $(seq 1 30); do
+                if [ "$(health_of "$1")" = "unhealthy" ]; then
+                  # Traefik이 바뀐 상태를 반영할 시간
+                  sleep 4
+                  echo "🚰 Drained: $1"
+                  return 0
+                fi
+                sleep 1
+              done
+              echo "❌ Not drained: $1"
+              return 1
+            }
+
+            # 처리하던 요청을 끝낼 시간을 주고 끈 뒤, 그 컨테이너와 이미지만 지운다
+            remove_container() {
+              SUDO timeout $((STOP_TIMEOUT + 20)) docker stop -t "$STOP_TIMEOUT" "$1" >/dev/null || { echo "⚠️ $1 이 꺼지지 않습니다"; return 1; }
+              removed_image=$(SUDO docker inspect --format '{{.Image}}' "$1")
+              SUDO docker rm "$1" >/dev/null
+              SUDO docker rmi "$removed_image" >/dev/null 2>&1 || echo "ℹ️ 다른 컨테이너가 쓰는 이미지라 남깁니다"
+            }
+
+            check_route() {
+              for i in $(seq 1 5); do
+                if curl -fsS -o /dev/null --max-time 10 -H "Host: $ROUTER_HOST" "http://127.0.0.1:${{ env.TRAEFIK_PORT }}${{ env.HEALTHCHECK_PATH }}"; then
+                  echo "✅ Traefik route check passed: $ROUTER_HOST"
+                  return 0
+                fi
+                sleep 2
+              done
+              echo "❌ Traefik route check failed: $ROUTER_HOST"
+              return 1
+            }
+
+            if ! SUDO docker ps --format '{{.Names}}' | grep -qx traefik; then
+              echo "❌ Traefik이 꺼져 있어 배포를 시작하지 않습니다"
+              exit 1
+            fi
+
+            echo "⬇️ Pulling Docker image: $IMAGE"
+            SUDO docker pull "$IMAGE"
+
+            SUDO mkdir -p /volume1/project/sejong-campus/frontend/logs
+
+            # ============================================================
+            # 요청을 받고 있는 색은 그대로 두고 다른 색에 새 버전을 켠다
+            # ============================================================
+            if [ "$(health_of "$NAME-blue")" = "healthy" ]; then
+              OLD="$NAME-blue"; NEW="$NAME-green"
+            else
+              OLD="$NAME-green"; NEW="$NAME-blue"
+            fi
+            echo "🎨 $OLD → $NEW"
+
+            if has_container "$NEW"; then
+              echo "🧹 지난 배포에서 남은 $NEW 를 지웁니다"
+              if [ "$(health_of "$NEW")" = "healthy" ]; then drain "$NEW"; fi
+              remove_container "$NEW"
+            fi
+
+            DEPLOY_OK=false
+            rollback_on_failure() {
+              status=$?
+              if [ "$DEPLOY_OK" != "true" ]; then
+                echo "⚠️ Deploy failed: keeping $OLD"
+                SUDO docker logs --tail 50 "$NEW" || true
+                if has_container "$OLD"; then
+                  # 이전 컨테이너를 다시 연결한 뒤에만 새 컨테이너를 지운다
+                  SUDO docker exec "$OLD" rm -f /tmp/drain && wait_until_healthy "$OLD" || exit $status
+                  sleep 4
+                fi
+                SUDO docker rm -f "$NEW" || true
+              fi
+              exit $status
+            }
+            trap rollback_on_failure EXIT
+
+            # 두 색의 라벨이 같아야 Traefik이 하나의 서비스로 묶는다. 다르면 둘 다 연결하지 않는다
+            SUDO docker run -d \
+              --name "$NEW" \
+              --network "${{ env.TRAEFIK_NETWORK }}" \
+              --restart unless-stopped \
+              --health-cmd "[ ! -f /tmp/drain ] && ${{ env.HEALTHCHECK_COMMAND }}" \
+              --health-interval 3s \
+              --health-timeout 5s \
+              --health-retries 3 \
+              --label "traefik.enable=true" \
+              --label "traefik.http.routers.$NAME.rule=Host(\`$ROUTER_HOST\`)" \
+              --label "traefik.http.routers.$NAME.entrypoints=web" \
+              --label "traefik.http.services.$NAME.loadbalancer.server.port=${{ env.CONTAINER_INTERNAL_PORT }}" \
+              -e TZ=Asia/Seoul \
+              -v /etc/localtime:/etc/localtime:ro \
+              -e NODE_ENV=production \
+              -e LOG_DIR=/app/logs \
+              -v "/volume1/project/sejong-campus/frontend/logs:/app/logs" \
+              "$IMAGE"
+
+            wait_until_healthy "$NEW"
+            # Traefik이 새 컨테이너를 연결할 시간
+            sleep 4
+
+            # ============================================================
+            # 이전 컨테이너를 연결에서 빼고, 새 컨테이너가 답하는지 확인한 뒤 끈다
+            # ============================================================
+            if [ "$(health_of "$OLD")" = "healthy" ]; then drain "$OLD"; fi
+            check_route
+            DEPLOY_OK=true
+
+            if has_container "$OLD"; then
+              # 새 컨테이너는 이미 확인했으므로 이전 컨테이너가 꺼지지 않아도 배포는 끝낸다
+              remove_container "$OLD" || true
+            fi
+            echo "✅ Deploy completed: $NEW"
+
+      - name: Wait before retry
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy (retry)
+        if: steps.deploy.outcome == 'failure'
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+        env: *deploy_env
+        with: *deploy_with
