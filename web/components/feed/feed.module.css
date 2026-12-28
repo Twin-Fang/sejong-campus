@@ -292,7 +292,6 @@ span.stickerHit { cursor: default; }
 .address { margin: 8px 0 0; padding: 12px; border-radius: 12px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-16); line-height: 24px; overflow-wrap: anywhere; }
 .answer { display: block; width: 100%; margin-top: 8px; padding: 12px; border: 1px solid var(--seed-color-stroke-neutral-weak); border-radius: 12px; background: none; color: inherit; font: inherit; font-size: 16px; line-height: 24px; resize: vertical; }
 .results { max-height: 50dvh; margin-top: 8px; overflow-y: auto; }
-.results .viewerList { max-height: none; }
 .resultTitle { margin: 12px 0 4px; font-size: var(--font-16); line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
 .resultTitle small { margin-left: 6px; font-size: var(--font-14); font-weight: 500; color: var(--seed-color-fg-neutral-muted); }
 .result > p { margin: 4px 0 8px; font-size: var(--font-14); line-height: 20px; color: var(--seed-color-fg-neutral-muted); }
@@ -307,7 +306,7 @@ p.viewers { font-weight: 400; cursor: default; }
 .viewers > span { display: flex; }
 .viewers img { border-radius: 50%; }
 .viewers img + img { margin-left: -8px; }
-.viewerList { max-height: 50dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.viewerList { margin: 0; padding: 0; list-style: none; }
 .viewerList li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); font-size: var(--font-16); line-height: 24px; font-weight: 600; }
 .viewerList i { position: relative; display: flex; }
 .viewerList li i > b { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--seed-color-bg-layer-default); }

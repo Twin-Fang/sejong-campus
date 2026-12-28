@@ -110,7 +110,7 @@ function Sticker({ story, mine, sticker, face, onChange, onBusy, onResults }: Pr
   const summary = type === "POLL" ? options.map((it, i) => `${it} ${share(result?.optionCounts[i] ?? 0, total)}%`).join(", ") : type === "SLIDER" ? (average === null ? "아직 답이 없어요" : `평균 ${Math.round(average)}`) : `${total}개`;
   function hits() {
     if (type === "MENTION") return whole(`${mention!.name} 언급${mention!.me ? "" : ", 프로필 보기"}`, () => (mention!.me ? toggle(true) : router.push(`/members/${mention!.memberId}`)), { dialog: mention!.me });
-    if (type === "LINK") return whole(`링크 ${sticker.text}, ${hostOf(sticker.url!)}`, () => toggle(true), { dialog: true });
+    if (type === "LINK") return whole(`링크 ${sticker.text === hostOf(sticker.url!) ? "" : `${sticker.text}, `}${hostOf(sticker.url!)}`, () => toggle(true), { dialog: true });
     if (mine) return whole(`${what} 결과 보기, ${summary}`, onResults, { dialog: true });
     if (type === "QUESTION") return whole(`${what}, 답 적기`, () => toggle(true), { dialog: true });
     if (type === "REACTION") return whole(`${sticker.emoji} 공감 ${total}개`, () => void vote(null), { pressed: sticker.answered });
@@ -144,8 +144,8 @@ function Sticker({ story, mine, sticker, face, onChange, onBusy, onResults }: Pr
   );
 }
 
-/** 올린 사람이 보는 스티커 하나의 결과와 답한 사람 */
-export function StickerResults({ storyId, sticker: { id, type, text, options, emoji } }: { storyId: string; sticker: StorySticker }) {
+/** 올린 사람이 보는 스티커 하나의 결과와 답한 사람. onGone은 답을 지우거나 그 학생을 차단했을 때 부른다 */
+export function StickerResults({ storyId, sticker: { id, type, text, options, emoji }, onGone }: { storyId: string; sticker: StorySticker; onGone: () => void }) {
   const { value: answers, error, retry } = useLoad(useCallback(() => getStickerAnswers(storyId, id), [storyId, id]));
   const total = answers?.length ?? 0;
   return (
@@ -159,7 +159,7 @@ export function StickerResults({ storyId, sticker: { id, type, text, options, em
           <li key={answerId}><i><Face author={member} size={40} /></i>
             <span>{member.name}{type === "QUESTION" ? <em>{content}</em> : <small>{type === "POLL" ? options[chosen!] : type === "SLIDER" ? `${chosen}` : member.major}</small>}</span>
             <small>{ago(createdAt)}</small>
-            {type === "QUESTION" ? <FeedMenu target={{ kind: "storyAnswers", id: answerId }} mine={false} anonymous={false} removable deleteDesc="답한 학생에게 알리지 않아요. 되돌릴 수 없어요." onGone={retry} /> : null}
+            {type === "QUESTION" ? <FeedMenu target={{ kind: "storyAnswers", id: answerId }} mine={false} anonymous={false} removable deleteDesc="답한 학생에게 알리지 않아요. 되돌릴 수 없어요." onGone={onGone} /> : null}
           </li>
         ))}</ul>}
     </section>

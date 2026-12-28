@@ -410,7 +410,7 @@ export function drawSticker(ctx: Context, it: StickerLook, w: number, h: number)
       }
       ctx.fillStyle = card.text;
       ctx.font = pageFont(600, 11);
-      line(ctx, `평균 ${Math.round(average)}`, Math.min(w / 2 - 34, Math.max(left + 34, at(average))), track + 24, 14);
+      line(ctx, `평균 ${Math.round(average)}`, Math.min(w / 2 - 34, Math.max(left + 34, at(average))), track + 23, 12);
     }
   }
 }
