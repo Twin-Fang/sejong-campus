@@ -57,35 +57,39 @@ class StudyPage extends ConsumerWidget {
         ref.invalidate(calendarProvider);
         refreshCourses(ref);
       },
-      child: ListView(
+      // 구역이 화면에서 벗어났다 돌아올 때 다시 받으면 높이가 바뀌어 화면이 튀므로 한 번에 그린다
+      child: SingleChildScrollView(
         // 떠 있는 하단 메뉴가 마지막 줄을 가리지 않게 비운다
         padding: EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s24 + MediaQuery.paddingOf(context).bottom),
-        children: [
-          if (loggedIn) const _Today() else const _Guest(),
-          const SizedBox(height: AppSpace.s8),
-          if (loggedIn) const MyCoursesSection(),
-          for (final MapEntry(key: title, value: tools) in _tools.entries) ...[
-            SettingsHeading(title),
-            for (final (feature, description) in tools)
-              AppRow(
-                icon: feature.icon,
-                label: feature.label,
-                description: description,
-                onTap: () => openFeature(context, ref, feature),
-              ),
-          ],
-          if (result != null) ...[
-            const SizedBox(height: AppSpace.s16),
-            const SectionGap(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (loggedIn) const _Today() else const _Guest(),
             const SizedBox(height: AppSpace.s8),
-            AppRow(
-              icon: AppFeature.graduate.icon,
-              label: '성적과 졸업 요건',
-              description: gradesAnswer(result),
-              onTap: () => context.push('/study/grades'),
-            ),
+            if (loggedIn) const MyCoursesSection(),
+            for (final MapEntry(key: title, value: tools) in _tools.entries) ...[
+              SettingsHeading(title),
+              for (final (feature, description) in tools)
+                AppRow(
+                  icon: feature.icon,
+                  label: feature.label,
+                  description: description,
+                  onTap: () => openFeature(context, ref, feature),
+                ),
+            ],
+            if (result != null) ...[
+              const SizedBox(height: AppSpace.s16),
+              const SectionGap(),
+              const SizedBox(height: AppSpace.s8),
+              AppRow(
+                icon: AppFeature.graduate.icon,
+                label: '성적과 졸업 요건',
+                description: gradesAnswer(result),
+                onTap: () => context.push('/study/grades'),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
