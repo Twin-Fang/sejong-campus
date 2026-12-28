@@ -199,7 +199,7 @@ export function Upload() {
         {step === "write" ? (
           <div className={s.fields}>
             <div className={s.writer}>
-              <span className={s.face}>{account ? <OfficialLogo name={account.name} url={account.logoUrl} size={30} /> : <Avatar code={me.avatar} size={19} />}</span>
+              <span className={s.face}>{account ? <OfficialLogo name={account.name} url={account.logoUrl} size={30} /> : <Avatar code={me.avatar} photo={me.photoUrl} size={19} />}</span>
               <b>{account?.name ?? me.name}</b>
               {accounts.length ? <button type="button" aria-haspopup="dialog" onClick={() => setNaming(true)}>바꾸기</button> : null}
             </div>

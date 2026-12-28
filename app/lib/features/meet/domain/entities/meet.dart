@@ -85,7 +85,7 @@ class MeetParticipant {
 
   final String memberId;
   final String name;
-  final Avatar avatar;
+  final ProfileFace avatar;
   final bool isMe;
 
   /// 거짓이면 아직 고르지 않았고, 참인데 [slots]가 비어 있으면 되는 시간이 없다.

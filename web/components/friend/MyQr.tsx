@@ -35,7 +35,7 @@ export function MyQr() {
   const left = found ? Math.ceil((found.until - MIN_LEFT_MS - now) / MINUTE_MS) : 0;
   return (
     <div className={s.card}>
-      <Face code={me.avatar} size={64} />
+      <Face code={me.avatar} photo={me.photoUrl} size={64} />
       <strong>{me.name}</strong>
       {found ? <QrCode className={s.qr} path={found.path} label="친구가 찍을 내 QR" /> : <Skeleton w="228px" h="228px" radius="16" />}
       <small>{left > 1 ? `${left}분 뒤 새 QR로 바뀌어요` : "곧 새 QR로 바뀌어요"}</small>

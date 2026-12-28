@@ -61,7 +61,7 @@ export function RoomMenu({ chat, detail: { room, participants }, about, home, le
   const title = room.peer ? onlyName(room.peer) : room.title, hide = info ? () => void closeInfo() : close;
   const invite = room.kind === "TEAM_GROUP" ? `${home}/${room.id}/invite` : null, meet = room.kind === "TEAM_GROUP" || room.kind === "GATHER_GROUP" ? `${MEETS}/new?room=${room.id}` : null, leavable = room.kind !== "CLUB_LEADER_GROUP";
   const count = <h3>대화 상대 <span>{participants.length}<span className={s.hidden}>명</span></span></h3>;
-  const people = participants.map((it) => <li key={it.id}><ChatFace code={it.avatar} size={phone ? 39 : 36} /><span>{it.name}{it.badge ? <b>{it.badge}</b> : null}{it.id === room.myParticipantId ? <small>나</small> : phone && it.blocked ? <small>차단했어요</small> : null}</span>{others.includes(it) ? <button type="button" className={c.iconButton} aria-label={`${it.name} 님 차단하기`} onClick={() => setStep({ name: "block", person: it })}><Icon name="more" size={20} /></button> : null}</li>);
+  const people = participants.map((it) => <li key={it.id}><ChatFace code={it.avatar} photo={it.photoUrl} size={phone ? 39 : 36} /><span>{it.name}{it.badge ? <b>{it.badge}</b> : null}{it.id === room.myParticipantId ? <small>나</small> : phone && it.blocked ? <small>차단했어요</small> : null}</span>{others.includes(it) ? <button type="button" className={c.iconButton} aria-label={`${it.name} 님 차단하기`} onClick={() => setStep({ name: "block", person: it })}><Icon name="more" size={20} /></button> : null}</li>);
   const report = said.length ? <button type="button" className={s.drawerRow} onClick={() => setStep({ name: "messages" })}><Icon name="alert" size={20} />신고하기</button> : null;
   return (
     <>

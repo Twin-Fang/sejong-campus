@@ -21,7 +21,7 @@ class Candidate {
 
   /// "컴퓨터공학과 · 23학번".
   final String about;
-  final Avatar avatar;
+  final ProfileFace avatar;
   final CandidateState state;
 }
 

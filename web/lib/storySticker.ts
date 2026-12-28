@@ -1,4 +1,4 @@
-import type { AvatarCode, StickerType, StorySticker } from "./api";
+import { profilePhotoSrc, type AvatarCode, type StickerType, type StorySticker } from "./api";
 
 // 눌러서 답하는 스티커의 모양과 자리. 앱도 같은 값을 쓴다. 단위는 너비가 393인 화면의 px이다
 export const PT = 1080 / 393;
@@ -46,22 +46,35 @@ export const stylesOf = (type: StickerType) => (type === "REACTION" ? DISCS.leng
 export const pickStyle = <T>(list: T[], style: number): T => (style in list ? list[style] : list[0]);
 
 /** 질문 위의 얼굴. 단체는 이름의 첫 글자다 */
-export type StickerFace = { image: HTMLImageElement } | { letter: string } | null;
+type FaceImage = { image: HTMLImageElement; /** 캐릭터가 아니라 사진이면 원을 꽉 채운다 */ photo: boolean };
+export type StickerFace = FaceImage | { letter: string } | null;
 /** 그리는 데 쓰는 것. 답과 결과는 볼 때만 있다 */
 export type StickerLook = {
   type: StickerType; style: number; text: string; options: string[]; emoji: string; url: string; name: string; memberId: string | null; face: StickerFace;
   answered?: boolean; myValue?: number | null; result?: StorySticker["result"]; /** 막대의 지금 자리(0~100) */ value?: number; /** 결과가 차오른 만큼(0~1) */ filled?: number;
 };
 
-const faces = new Map<AvatarCode, Promise<HTMLImageElement>>();
-export function loadFace(code: AvatarCode): Promise<HTMLImageElement> {
-  const found = faces.get(code);
-  if (found) return found;
+const faces = new Map<string, Promise<FaceImage>>();
+async function openFace(src: string): Promise<HTMLImageElement> {
   const image = new Image();
-  image.src = `/avatars/${code}.webp`;
-  const loading = image.decode().then(() => image);
-  loading.catch(() => faces.delete(code));
-  faces.set(code, loading);
+  image.src = src;
+  await image.decode();
+  return image;
+}
+// 다른 주소의 사진을 바로 그리면 캔버스를 파일로 만들 수 없어 내용을 받아서 그린다. 화면에 보이려고 받아 둔 것은 다시 쓸 수 없다
+async function openPhoto(photo: string): Promise<FaceImage> {
+  const res = await fetch(profilePhotoSrc(photo), { credentials: "include", cache: "reload" });
+  if (!res.ok) throw new Error("사진을 받지 못했어요");
+  const url = URL.createObjectURL(await res.blob());
+  try { return { image: await openFace(url), photo: true }; } finally { URL.revokeObjectURL(url); }
+}
+/** 스티커에 그릴 얼굴. 사진을 받지 못하면 캐릭터다 */
+export function loadFace(code: AvatarCode, photo: string | null): Promise<FaceImage> {
+  const key = photo ?? code, found = faces.get(key);
+  if (found) return found;
+  const character = async () => ({ image: await openFace(`/avatars/${code}.webp`), photo: false }), loading = photo ? openPhoto(photo).catch(character) : character();
+  loading.catch(() => faces.delete(key));
+  faces.set(key, loading);
   return loading;
 }
 

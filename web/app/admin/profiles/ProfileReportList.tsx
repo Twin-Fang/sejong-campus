@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/Button";
 import { Avatar } from "@/components/Avatar";
-import { getProfileReports, handleProfileReport, type ReportedProfile } from "@/lib/api";
+import { adminPhotoUrl, deleteMemberPhoto, getProfileReports, handleProfileReport, type ReportedProfile } from "@/lib/api";
 import { LINK_FIELDS } from "@/lib/introduction";
 import { toast, toastError } from "@/lib/toast";
 import { refreshPending } from "../AdminNav";
@@ -17,7 +17,7 @@ import { useFail, useLoad } from "../useLoad";
 import p from "./profiles.module.css";
 
 const PAGE = 20;
-type Run = (memberId: string, action: "HIDE" | "RESTORE" | "DISMISS", done: string) => Promise<void>;
+type Run = (work: () => Promise<unknown>, done: string) => Promise<void>;
 
 function Profile({ profile, open, busy, run }: { profile: ReportedProfile; open: boolean; busy: boolean; run: Run }) {
   const { memberId, introduction, reports, hidden } = profile;
@@ -25,7 +25,7 @@ function Profile({ profile, open, busy, run }: { profile: ReportedProfile; open:
   return (
     <article className={p.card}>
       <div className={p.head}>
-        <Avatar code={profile.avatar} size={96} />
+        <Avatar code={profile.avatar} photo={adminPhotoUrl(profile.photoUrl)} size={96} />
         <div>
           <h2><Link href={`/admin/members/${memberId}`}>{profile.name}</Link></h2>
           <p className={c.meta}>{profile.studentId}{profile.major ? ` · ${profile.major}` : ""}</p>
@@ -43,10 +43,11 @@ function Profile({ profile, open, busy, run }: { profile: ReportedProfile; open:
       </dl>
       {!open && profile.handledAt ? <p className={s.done}>{profile.handledBy} 님이 {formatTime(profile.handledAt)}에 처리했어요.{hidden ? " 지금은 학생에게 보이지 않아요." : ""}</p> : null}
       <div className={p.acts}>
-        {open && hidden ? <Button disabled={busy} onClick={() => void run(memberId, "HIDE", "계속 가려 둬요")}>계속 가리기</Button> : null}
-        {open && !hidden ? <Button disabled={busy} onClick={() => void run(memberId, "DISMISS", "문제없음으로 뒀어요")}>문제없음</Button> : null}
-        {hidden ? <Button disabled={busy} onClick={() => void run(memberId, "RESTORE", "다시 보여요")}>다시 보이기</Button>
-          : <Button variant="danger" disabled={busy} onClick={() => void run(memberId, "HIDE", "가렸어요")}>가리기</Button>}
+        {profile.photoUrl ? <Button disabled={busy} onClick={() => void run(() => deleteMemberPhoto(memberId), "사진을 지웠어요")}>사진 지우기</Button> : null}
+        {open && hidden ? <Button disabled={busy} onClick={() => void run(() => handleProfileReport(memberId, "HIDE"), "계속 가려 둬요")}>계속 가리기</Button> : null}
+        {open && !hidden ? <Button disabled={busy} onClick={() => void run(() => handleProfileReport(memberId, "DISMISS"), "문제없음으로 뒀어요")}>문제없음</Button> : null}
+        {hidden ? <Button disabled={busy} onClick={() => void run(() => handleProfileReport(memberId, "RESTORE"), "다시 보여요")}>다시 보이기</Button>
+          : <Button variant="danger" disabled={busy} onClick={() => void run(() => handleProfileReport(memberId, "HIDE"), "가렸어요")}>가리기</Button>}
       </div>
     </article>
   );
@@ -58,10 +59,10 @@ export function ProfileReportList({ open }: { open: boolean }) {
   const { data, error, reload } = useLoad(load);
   const fail = useFail();
 
-  const run: Run = async (memberId, action, done) => {
+  const run: Run = async (work, done) => {
     setBusy(true);
     try {
-      await handleProfileReport(memberId, action);
+      await work();
       toast(done);
     } catch (err) {
       const message = fail(err, "지금은 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.");

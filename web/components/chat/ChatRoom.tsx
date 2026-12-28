@@ -139,7 +139,7 @@ function Log({ chat, room, pin, participants, profile, onReply }: { /** 1:1 방�
         {messages.map((it, i) => { const acts = actsOf(it, { mine: it.senderId === room.myParticipantId, closed: room.closed, pinned: it.id === pin?.message.id, sendable: !!onReply }); return <Line key={it.id} message={it} before={messages[i - 1]} after={messages[i + 1]} room={room} onPick={acts ? (spot, reactOnly) => setPicked({ message: it, spot, acts: reactOnly ? ONLY_REACT : acts }) : undefined} onReact={(type) => void chat.react(it, type)} onReactors={() => setAsked(it.id)} onGrow={grown} onReply={onReply} onGo={setTarget} profile={profile} badge={badges.get(it.senderId ?? "")} unread={unreadOf(it)} />; })}
         {outgoing.map((it) => <Sending key={it.clientMessageId} message={it} room={room} onGo={setTarget} onResend={() => chat.resend(it)} onDiscard={() => chat.discard(it)} />)}
       </div>
-      {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>{unseen.official ? <Logo size={24} /> : <ChatFace code={unseen.avatar} size={24} />}<span className={s.hidden}>새 메시지 보기</span><strong>{unseen.sender && shortName(room.kind, unseen.sender)}</strong><span>{previewOf(unseen)}</span><Icon name="down" size={18} /></button>
+      {unseen ? <button type="button" className={s.unseen} onClick={toEnd}>{unseen.official ? <Logo size={24} /> : <ChatFace code={unseen.avatar} photo={unseen.photoUrl} size={24} />}<span className={s.hidden}>새 메시지 보기</span><strong>{unseen.sender && shortName(room.kind, unseen.sender)}</strong><span>{previewOf(unseen)}</span><Icon name="down" size={18} /></button>
         : away ? <button type="button" className={s.toEnd} aria-label="맨 아래로" onClick={toEnd}><Icon name="down" size={22} /></button> : null}
       {picked ? <MessageMenu {...picked} mine={picked.message.senderId === room.myParticipantId} onReact={(type) => void chat.react(picked.message, type)} onReactors={() => setAsked(picked.message.id)} onReply={() => onReply?.(picked.message)} onClose={() => setPicked(null)} /> : null}
       {reactors ? <ReactorSheet message={reactors} room={room} onClose={() => setAsked(null)} /> : null}
@@ -160,7 +160,7 @@ const withLinks = (text: string) => splitUrls(text).map((part, i) => {
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a) === minute(b);
 
 function Line({ message, before, after, room, badge, unread, profile, onPick, onReact, onReactors, onGrow, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; /** 이 메시지로 할 일이 없으면 없다. reactOnly면 공감 줄만 연다 */ onPick?: (spot: Spot, reactOnly?: boolean) => void; onReact: (type: ChatReactionType | null) => void; onReactors: () => void; onGrow: (line: Element, by: number) => void }) {
-  const { type, avatar, createdAt, reply, story, emoticon, game } = message, me = message.senderId === room.myParticipantId, sender = message.sender && shortName(room.kind, message.sender);
+  const { type, avatar, photoUrl, createdAt, reply, story, emoticon, game } = message, me = message.senderId === room.myParticipantId, sender = message.sender && shortName(room.kind, message.sender);
   // 손가락으로는 길게 누르고, 마우스는 오른쪽을 누르거나 옆의 버튼을, 키보드로는 옆의 버튼을 누른다. 달린 공감을 그렇게 누르면 누가 했는지 보인다
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false), selected = useRef(false);
   const opens = (target: EventTarget) => ((target as Element).closest("[data-reactions]") ? onReactors : onPick);
@@ -174,7 +174,7 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
   const day = !before || minute(before).slice(0, 10) !== minute(message).slice(0, 10) ? <p className={s.day}><Icon name="calendar" size={13} />{chatDay(createdAt)}</p> : null;
   if (type !== "MESSAGE") return <>{day}<p className={s.note}>{noteOf(room.kind, message)}</p></>;
   const starts = !joined(before, message), timed = !joined(message, after);
-  const face = message.official ? <Logo /> : <ChatFace code={avatar} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
+  const face = message.official ? <Logo /> : <ChatFace code={avatar} photo={photoUrl} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
   // 미니게임은 카드로 보인다. text에는 같은 내용이 글로 있다
   const text = game || message.shared ? "" : message.text;
   const files = message.shared ? <SharedCard shared={message.shared} /> : game ? <GameCard game={game} /> : emoticon ? <Sent emoticon={emoticon} /> : <><Photos message={message} /><Documents message={message} /></>;

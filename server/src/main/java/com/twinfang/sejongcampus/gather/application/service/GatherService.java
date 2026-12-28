@@ -114,15 +114,15 @@ public class GatherService {
     Map<UUID, String> roles = item.roles().stream().collect(Collectors.toMap(Role::id, Role::name));
     boolean inside = item.mine() || item.joined();
     List<Member> members = !inside && item.approval() ? List.of() : participants.stream().filter(Participant::selected)
-        .map(it -> new Member(it.id(), it.name(), it.avatar(), roles.get(it.roleId()), it.memberId().equals(memberId))).toList();
+        .map(it -> new Member(it.id(), it.name(), it.avatar(), it.photoUrl(), roles.get(it.roleId()), it.memberId().equals(memberId))).toList();
     List<Applicant> applicants = !item.mine() ? List.of() : participants.stream().filter(it -> !it.selected() && !it.blocked())
-        .map(it -> new Applicant(it.id(), it.name(), it.avatar(), it.roleId(), it.message(), it.createdAt(),
+        .map(it -> new Applicant(it.id(), it.name(), it.avatar(), it.photoUrl(), it.roleId(), it.message(), it.createdAt(),
             it.profileOpen() ? it.memberId() : null)).toList();
     Application application = !item.applied() ? null : participants.stream().filter(it -> it.memberId().equals(memberId)).findFirst()
         .map(it -> new Application(it.roleId(), it.message())).orElse(null);
     List<RemovedMember> removedMembers = !item.mine() ? List.of() : gatherRepository.findRemovals(id, memberId).stream()
-        .map(it -> new RemovedMember(it.id(), it.name(), it.avatar(), it.removedAt())).toList();
-    return new GatherResponse(item, detail.content(), detail.authorAvatar(), members, applicants, application, removedMembers);
+        .map(it -> new RemovedMember(it.id(), it.name(), it.avatar(), it.photoUrl(), it.removedAt())).toList();
+    return new GatherResponse(item, detail.content(), detail.authorAvatar(), detail.authorPhotoUrl(), members, applicants, application, removedMembers);
   }
 
   // 만나서 하는 일이라 이름은 늘 학번, 학과, 성까지 보인다

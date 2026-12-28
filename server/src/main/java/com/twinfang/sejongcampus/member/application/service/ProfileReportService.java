@@ -73,6 +73,6 @@ public class ProfileReportService {
 
   private ReportedProfileResponse toResponse(ReportedMember reported, Member member, List<Report> reports) {
     return new ReportedProfileResponse(member.getId(), member.getStudentId(), member.getName(), member.getMajor(),
-        member.getIntroduction(), member.getAvatar(), member.isProfileHidden(), reports, reported.handledAt(), reported.handledBy());
+        member.getIntroduction(), member.getAvatar(), member.getPhotoUrl(), member.isProfileHidden(), reports, reported.handledAt(), reported.handledBy());
   }
 }

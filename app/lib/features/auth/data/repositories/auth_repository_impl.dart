@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../../../core/errors/app_exception.dart';
@@ -69,6 +71,16 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Me> saveAvatar(Avatar avatar) => _guard(() async => meFromJson(await _remote.putAvatar(avatar.code)));
+
+  @override
+  Future<Me> savePhoto(Uint8List jpg) =>
+      _guard(() async => meFromJson(await _remote.putPhoto(await _remote.uploadPhoto(jpg))));
+
+  @override
+  Future<Me> deletePhoto() => _guard(() async => meFromJson(await _remote.deletePhoto()));
+
+  @override
+  Future<Uint8List> getPhoto(String path) => _guard(() => _remote.getPhoto(path));
 
   @override
   Future<Me> saveIntroduction(Introduction introduction) =>

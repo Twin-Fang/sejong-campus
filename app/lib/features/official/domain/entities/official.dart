@@ -115,10 +115,10 @@ class OfficialProfile {
 }
 
 /// 단체를 맡은 학생. 같은 단체를 맡은 학생만 볼 수 있다.
-typedef OfficialOperator = ({String memberId, String name, Avatar avatar, String role, bool me});
+typedef OfficialOperator = ({String memberId, String name, ProfileFace avatar, String role, bool me});
 
 /// 운영자로 넣기 전에 학번으로 찾은 학생.
-typedef OfficialCandidate = ({String studentId, String name, String? major, Avatar avatar});
+typedef OfficialCandidate = ({String studentId, String name, String? major, ProfileFace avatar});
 
 /// 단체의 이름으로 실제로 올린 학생. 서버가 같은 단체를 맡은 학생에게만 준다.
 typedef Uploader = ({String name, bool me});

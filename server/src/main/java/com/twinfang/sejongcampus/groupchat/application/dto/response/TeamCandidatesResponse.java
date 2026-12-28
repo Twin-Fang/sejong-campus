@@ -14,7 +14,7 @@ public record TeamCandidatesResponse(List<Candidate> friends, List<CourseCandida
   public record TeamCandidates(String name, List<Candidate> members) {
   }
 
-  public record Candidate(UUID memberId, String name, String admissionYear, String major, Avatar avatar, CandidateState state) {
+  public record Candidate(UUID memberId, String name, String admissionYear, String major, Avatar avatar, String photoUrl, CandidateState state) {
   }
 
   /** LEFT는 이 방에서 나갔던 학생이다. 초대 링크로만 다시 들어온다 */

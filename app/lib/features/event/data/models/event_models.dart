@@ -109,7 +109,7 @@ EventPerson personFromJson(Map<String, dynamic> json) => (
   name: json['name'] as String,
   department: json['department'] as String? ?? '',
   admissionYear: json['admissionYear'] as String? ?? '',
-  avatar: Avatar.of(json['avatar']),
+  avatar: faceOf(json['avatar'], json['photoUrl']),
   number: json['number'] as int,
   state: _state(json['state']),
   receivedAt: _timeOrNull(json['receivedAt']),

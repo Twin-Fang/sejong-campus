@@ -5,7 +5,7 @@ import { OfficialLogo, OfficialMark } from "./OfficialLogo";
 import s from "./official.module.css";
 
 /** 피드에 올린 학생의 캐릭터나 단체의 로고 */
-export const AuthorFace = ({ author, size }: { author: FeedMember; size: number }) => (author.official ? <OfficialLogo name={author.name} url={author.official.logoUrl} size={size} /> : <Avatar code={author.avatar} size={size} />);
+export const AuthorFace = ({ author, size }: { author: FeedMember; size: number }) => (author.official ? <OfficialLogo name={author.name} url={author.official.logoUrl} size={size} /> : <Avatar code={author.avatar} photo={author.photoUrl} size={size} />);
 
 export const AuthorName = ({ author }: { author: FeedMember }) => (author.official ? <span className={s.name}><span>{author.name}</span><OfficialMark /></span> : author.name);
 

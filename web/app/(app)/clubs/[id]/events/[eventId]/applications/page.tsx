@@ -60,7 +60,7 @@ export default function ApplicantsPage({ params }: { params: Promise<{ id: strin
           <tbody>
             {shown.map((it) => (
               <tr key={it.id}>
-                <td><i>{it.avatar ? <Face code={it.avatar} size={40} /> : null}</i><Link href={`${home}/applications/${it.id}?state=${filter}`}>{it.name}</Link></td>
+                <td><i>{it.avatar ? <Face code={it.avatar} photo={it.photoUrl} size={40} /> : null}</i><Link href={`${home}/applications/${it.id}?state=${filter}`}>{it.name}</Link></td>
                 <td>{applicantWhen(it)}{isCash(it, data) ? " · 캡처 없음" : ""}{it.payment?.reason ? <small>{it.payment.reason}</small> : null}</td>
                 {fee ? <td className={s.paid} data-state={it.payment?.status}>{it.payment ? PAYMENT_LABELS[it.payment.status] : ""}</td> : null}
                 {questions.slice(0, COLUMNS).map((question) => <td key={question.id}>{answerText(it, question)}</td>)}

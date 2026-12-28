@@ -41,7 +41,7 @@ public class FeedProfileService {
     boolean introduced = mine || introduction != null && introduction.published() && !member.isProfileHidden();
     List<StoryRow> stories = storyRepository.find(viewerId, memberId);
     return new FeedProfileResponse(
-        new FeedMemberResponse(memberId, member.getName(), AdmissionYear.of(member.getStudentId()), member.getMajor(), member.getAvatar()),
+        new FeedMemberResponse(memberId, member.getName(), AdmissionYear.of(member.getStudentId()), member.getMajor(), member.getAvatar(), member.getPhotoUrl()),
         mine, relation, introduced ? introduction : null, introduced ? member.getInterests().stream().map(Interest::getLabel).toList() : List.of(),
         postRepository.count(memberId, viewerId), !stories.isEmpty(), stories.stream().allMatch(row -> row.story().seen()));
   }

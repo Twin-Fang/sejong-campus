@@ -94,7 +94,7 @@ typedef TodoInput = ({String content, String categoryId, String date, Set<int> r
 typedef TodoSetting = ({List<TodoCategory> categories, bool showsDeadlines, bool connected});
 
 /// [doneCount]는 친구에게 공개한 할 일 가운데 오늘 한 수다.
-typedef TodoFriend = ({String memberId, String name, Avatar avatar, int doneCount});
+typedef TodoFriend = ({String memberId, String name, ProfileFace avatar, int doneCount});
 
 /// [cheered]는 내가 응원했는지다.
 typedef FriendTodo = ({String id, String content, bool done, bool cheered});

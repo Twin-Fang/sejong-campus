@@ -9,7 +9,7 @@ export function Joined({ participants }: { participants: MarketParticipant[] }) 
   return (
     <section className={s.block}>
       <h2>참여한 학생</h2>
-      <ul className={s.people}>{participants.map((it) => <li key={it.id}><Face code={it.avatar} size={48} /><span><strong>{it.name}</strong><small>{didAgo(it.joinedAt, "참여했어요")}</small></span></li>)}</ul>
+      <ul className={s.people}>{participants.map((it) => <li key={it.id}><Face code={it.avatar} photo={it.photoUrl} size={48} /><span><strong>{it.name}</strong><small>{didAgo(it.joinedAt, "참여했어요")}</small></span></li>)}</ul>
     </section>
   );
 }
@@ -24,7 +24,7 @@ export function Applicants({ participants, picked, onPick, locked }: { participa
       <div className={s.people} role="radiogroup" aria-labelledby="applicants">
         {participants.map((it) => (
           <label key={it.id}>
-            <Face code={it.avatar} size={48} />
+            <Face code={it.avatar} photo={it.photoUrl} size={48} />
             <span><strong>{it.name}</strong><small>{didAgo(it.joinedAt, "지원했어요")}</small></span>
             <input type="radio" name="applicant" checked={it.id === picked} disabled={locked} onChange={() => onPick(it.id)} />
           </label>

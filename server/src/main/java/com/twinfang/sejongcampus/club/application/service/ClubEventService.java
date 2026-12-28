@@ -262,7 +262,7 @@ public class ClubEventService {
 
   private List<Attendee> toAttendees(List<AttendeeRow> rows, Boolean attending) {
     return rows.stream().filter(it -> Objects.equals(it.attending(), attending))
-        .map(it -> new Attendee(ClubPersonResponse.of(it.studentId(), it.major(), it.name(), it.avatar()), it.clubName())).toList();
+        .map(it -> new Attendee(ClubPersonResponse.of(it.studentId(), it.major(), it.name(), it.avatar(), it.photoUrl()), it.clubName())).toList();
   }
 
   private List<ClubEventResponse> toResponses(UUID clubId, Viewer viewer, List<EventRow> events, People people) {

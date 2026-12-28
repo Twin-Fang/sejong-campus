@@ -31,7 +31,7 @@ class AlarmPreview extends StatelessWidget {
         child: Row(
           spacing: AppSpace.s12,
           children: [
-            const AvatarImage(Avatar.gate, size: AppSpace.s40),
+            const AvatarImage(gateFace, size: AppSpace.s40),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

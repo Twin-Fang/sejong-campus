@@ -40,7 +40,7 @@ export function ApplyForm({ item, busy, onBack, onSubmit }: { item: Gathering; b
         <>
           <label className={m.area}>글쓴이에게 한마디<textarea rows={4} maxLength={MAX_MESSAGE} placeholder="해본 것이나 함께할 수 있는 때를 적어 주세요" value={message} onChange={(e) => setMessage(e.target.value)} /></label>
           <Link href="/me#profile" className={s.profile}>
-            <Face code={me.avatar} size={48} />
+            <Face code={me.avatar} photo={me.photoUrl} size={48} />
             <span><strong>내 프로필도 함께 보여 줘요</strong><small>{myLabel(me, "PARTIAL")}</small><small>프로필을 공개했으면 글쓴이가 이름과 소개도 볼 수 있어요</small></span>
             <Icon name="next" size={20} />
           </Link>

@@ -21,7 +21,7 @@ List<Candidate> _candidates(Object? rows) => [
       memberId: row['memberId'] as String,
       name: row['name'] as String,
       about: studentAbout(row),
-      avatar: Avatar.of(row['avatar']),
+      avatar: faceOf(row['avatar'], row['photoUrl']),
       state: CandidateState.values.byName((row['state'] as String).toLowerCase()),
     ),
 ];

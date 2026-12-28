@@ -43,7 +43,7 @@ class SenderFace extends StatelessWidget {
   const SenderFace({super.key, required this.name, required this.avatar, required this.size});
 
   final String name;
-  final Avatar avatar;
+  final ProfileFace avatar;
   final double size;
 
   @override
@@ -55,7 +55,7 @@ class SenderFace extends StatelessWidget {
 class ChatPortrait extends StatelessWidget {
   const ChatPortrait(this.avatar, {super.key, required this.size});
 
-  final Avatar avatar;
+  final ProfileFace avatar;
   final double size;
 
   @override

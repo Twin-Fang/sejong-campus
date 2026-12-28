@@ -35,7 +35,7 @@ type Props = { story: Story; author: FeedMember; mine: boolean; /** 답한 뒤�
 /** 스토리 사진 위의 스티커들. 사진이 틀보다 크면 잘린 만큼 함께 잘린다 */
 export function StickerLayer(props: Props) {
   const { story, author } = props, [face, setFace] = useState<StickerFace>(null), asks = story.stickers.some((it) => it.type === "QUESTION");
-  useEffect(() => { if (asks && !author.official) loadFace(author.avatar).then((image) => setFace({ image }), () => {}); }, [asks, author]);
+  useEffect(() => { if (asks && !author.official) loadFace(author.avatar, author.photoUrl).then(setFace, () => {}); }, [asks, author]);
   if (!story.stickers.length) return null;
   return <div className={s.stickers}><div>{story.stickers.map((it) => <Sticker key={it.id} {...props} sticker={it} face={author.official ? { letter: author.name[0] } : face} />)}</div></div>;
 }

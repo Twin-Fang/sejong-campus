@@ -161,7 +161,7 @@ class _BlockText extends StatelessWidget {
       child: SingleChildScrollView(
         child: Column(
           children: [
-            const AvatarImage(Avatar.gate, size: 64),
+            const AvatarImage(gateFace, size: 64),
             const SizedBox(height: 28),
             Semantics(
               header: true,

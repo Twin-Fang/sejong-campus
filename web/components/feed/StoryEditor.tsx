@@ -151,7 +151,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
       else toastError(`${STICKER_NAME[type]}${type === "LINK" ? "는" : "은"} ${limit}개까지 얹을 수 있어요.`);
       return false;
     }
-    const face = type !== "QUESTION" ? null : account ? { letter: account.name[0] } : await loadFace(me.avatar).then((image) => ({ image }), () => null);
+    const face = type !== "QUESTION" ? null : account ? { letter: account.name[0] } : await loadFace(me.avatar, me.photoUrl).catch(() => null);
     const item: StickerItem = { id: crypto.randomUUID(), x: WIDTH / 2, y: 0, scale: 1, angle: 0, kind: "sticker", type, style: 0, text: type === "QUESTION" ? ASK_ANYTHING : "", options: type === "POLL" ? ["예", "아니요"] : [], emoji: type === "REACTION" || type === "SLIDER" ? "😍" : "", url: "", name: "", memberId: null, face };
     // 질문은 적힌 글로 바로 놓고, 누르면 고친다
     if (type === "QUESTION") { put(settle(item)); return true; }
@@ -253,7 +253,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
     else if (asking && (asking.type === "LINK" || asking.type === "MENTION")) close();
     else void done();
   }
-  const face = (size: number) => (account ? <OfficialLogo name={account.name} url={account.logoUrl} size={size} /> : <Avatar code={me.avatar} size={size} />);
+  const face = (size: number) => (account ? <OfficialLogo name={account.name} url={account.logoUrl} size={size} /> : <Avatar code={me.avatar} photo={me.photoUrl} size={size} />);
   const tool = (name: string, label: string, node: React.ReactNode, onClick: () => void, expanded?: boolean) => <li key={name}><span aria-hidden="true">{label}</span><button type="button" className={s.round} data-tool={name} aria-label={label} aria-expanded={expanded} onClick={onClick}>{node}</button></li>;
   const idle = !mode && !drag;
   return (
@@ -294,7 +294,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
             <button type="button" className={s.act} data-side="right" onClick={() => void done()}>완료</button>
           </>
         ) : null}
-        {asking && asking.type !== "LINK" && asking.type !== "MENTION" ? <AskEditor draft={asking} px={(scale * WIDTH) / 393} top={ASK_TOP[asking.type]} covered={covered - BAR} avatar={me.avatar} onChange={setDraft} onDone={() => void done()} /> : null}
+        {asking && asking.type !== "LINK" && asking.type !== "MENTION" ? <AskEditor draft={asking} px={(scale * WIDTH) / 393} top={ASK_TOP[asking.type]} covered={covered - BAR} avatar={me.avatar} photo={me.photoUrl} onChange={setDraft} onDone={() => void done()} /> : null}
         {asking?.type === "LINK" ? <LinkSheet draft={asking} onChange={setDraft} onDone={() => void done()} onClose={close} /> : null}
         {mode === "text" && draft?.kind === "text" ? (
           <>
@@ -310,7 +310,7 @@ export function StoryEditor({ picked, art, setArt, audience, onAudience, account
         <div className={s.after}>
           {account ? <button type="button" aria-pressed="true"><i>{face(26)}</i><b>{account.name}</b></button> : (
             <>
-              <button type="button" aria-pressed={audience === "ALL"} onClick={() => onAudience("ALL")}><i>{face(18)}</i><b>모두에게</b></button>
+              <button type="button" aria-pressed={audience === "ALL"} onClick={() => onAudience("ALL")}><i>{face(me.photoUrl ? 26 : 18)}</i><b>모두에게</b></button>
               <button type="button" aria-pressed={audience === "FRIENDS"} onClick={() => onAudience("FRIENDS")}><i data-only=""><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17.1l-5.6 3 1.2-6.2L3 9.6l6.3-.8Z" /></svg></i><b>친구에게만</b></button>
             </>
           )}

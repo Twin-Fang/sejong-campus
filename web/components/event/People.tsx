@@ -45,7 +45,7 @@ function Rows({ eventId, query, closed, onDone }: { eventId: string; query: stri
       <ul className={s.people}>
         {rows.map((it) => (
           <li key={it.id}>
-            <Face code={it.avatar} size={40} />
+            <Face code={it.avatar} photo={it.photoUrl} size={40} />
             <span><strong>{it.name}</strong><small>{about(it)} · {it.number}번째</small></span>
             {it.state === "WON" && !closed ? <Button className={s.btn} aria-label={`${it.name} 확인하기`} disabled={busy} onClick={() => setAsking(it)}>확인하기</Button> : <em>{STATE[it.state]}</em>}
           </li>
@@ -72,7 +72,7 @@ export function People({ eventId, version, closed, onDone }: { eventId: string; 
       <div role="status">
         {done ? (
           <div className={s.done} data-again={done.alreadyReceived || undefined}>
-            <Face code={done.person.avatar} size={56} />
+            <Face code={done.person.avatar} photo={done.person.photoUrl} size={56} />
             <span><b>{done.alreadyReceived ? "이미 받았어요" : `확인했어요 · ${done.person.number}번째`}</b><strong>{done.person.name}</strong>{about(done.person)}{done.alreadyReceived && done.person.receivedAt ? ` · ${whenLabel(done.person.receivedAt)}에 받았어요` : ` · ${done.received}번째로 받았어요`}</span>
           </div>
         ) : null}

@@ -40,7 +40,7 @@ public class StudentNewsRepository {
 
   // 신청한 회원은 고친 내용이 있으면 그것을 낸 회원이다
   private static final String SELECT = """
-      SELECT n.*, c.name AS club_name, m.name AS member_name, m.student_id AS member_student_id, m.major AS member_major, m.avatar AS member_avatar,
+      SELECT n.*, c.name AS club_name, m.name AS member_name, m.student_id AS member_student_id, m.major AS member_major, m.avatar AS member_avatar, m.photo_url AS member_photo_url,
         a.name AS group_name, a.kind AS group_kind, coalesce(a.open, TRUE) AS host_open,
         e.news_id AS edit_id, e.kind AS edit_kind, e.title AS edit_title, e.starts_at AS edit_starts_at, e.ends_at AS edit_ends_at, e.place AS edit_place,
         e.description AS edit_description, e.link_url AS edit_link_url, e.poster_ids AS edit_poster_ids, e.reason AS edit_reason, e.applied_at AS edit_applied_at,
@@ -279,7 +279,7 @@ public class StudentNewsRepository {
         rs.getObject("group_id", UUID.class), rs.getString("group_name"), groupKind == null ? null : OfficialKind.valueOf(groupKind),
         rs.getBoolean("host_open"), rs.getBoolean("shown"),
         memberId == null ? null : new FeedMemberResponse(memberId, rs.getString("member_name"), AdmissionYear.of(rs.getString("member_student_id")),
-            rs.getString("member_major"), Avatar.valueOf(rs.getString("member_avatar"))),
+            rs.getString("member_major"), Avatar.valueOf(rs.getString("member_avatar")), rs.getString("member_photo_url")),
         StudentNewsStatus.valueOf(rs.getString("status")), toContent(rs, ""), rs.getString("reason"), rs.getLong("version"),
         toInstant(rs.getTimestamp(rs.getObject("edit_id") == null ? "applied_at" : "edit_applied_at")), toInstant(rs.getTimestamp("deleted_at")),
         rs.getString("delete_reason"), rs.getObject("edit_id") == null ? null : new Edit(toContent(rs, "edit_"), rs.getString("edit_reason")),

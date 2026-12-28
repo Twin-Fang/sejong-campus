@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 class FeedAuthorSql {
 
   static final String MEMBER_COLUMNS =
-      " m.id AS author_id, m.name AS author_name, m.student_id AS author_student_id, m.major AS author_major, m.avatar AS author_avatar ";
+      " m.id AS author_id, m.name AS author_name, m.student_id AS author_student_id, m.major AS author_major, m.avatar AS author_avatar, m.photo_url AS author_photo_url ";
 
   private final FileProperties fileProperties;
 
@@ -39,7 +39,7 @@ class FeedAuthorSql {
 
   static FeedMemberResponse readMember(ResultSet rs) throws SQLException {
     return new FeedMemberResponse(rs.getObject("author_id", UUID.class), rs.getString("author_name"),
-        AdmissionYear.of(rs.getString("author_student_id")), rs.getString("author_major"), Avatar.valueOf(rs.getString("author_avatar")));
+        AdmissionYear.of(rs.getString("author_student_id")), rs.getString("author_major"), Avatar.valueOf(rs.getString("author_avatar")), rs.getString("author_photo_url"));
   }
 
   FeedMemberResponse read(ResultSet rs) throws SQLException {

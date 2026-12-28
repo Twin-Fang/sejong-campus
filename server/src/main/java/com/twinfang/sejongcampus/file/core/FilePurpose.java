@@ -25,6 +25,8 @@ public enum FilePurpose {
   STORY_IMAGE("story", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
   CLUB_EVENT_RECEIPT("club-receipt", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
   CLUB_EVENT_PHOTO("club-event", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
+  // 익명으로 쓴 곳에는 주소를 주지 않는다. 로그인한 학생만 받는다
+  PROFILE_PHOTO("profile-photo", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   PROMOTION_IMAGE("promotion", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   // 한 장 한 장은 5장까지지만, 고친 소식을 확인하는 동안에는 올라간 것과 함께 붙어 있다
   STUDENT_NEWS_POSTER("student-news", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),

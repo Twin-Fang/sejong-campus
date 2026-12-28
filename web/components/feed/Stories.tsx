@@ -61,7 +61,7 @@ export function Stories() {
         <ul ref={list} onScroll={look}>
           <li>
             <Link href={mine ? `/community/stories/${me.id}` : NEW_STORY} scroll={false} onClick={open} aria-label={mine ? "내 스토리 보기" : "내 스토리 올리기"}>
-              <span className={`${s.ring} ${s.face}`} data-mine={mine ? undefined : ""} data-seen="" data-sending={sending || undefined}><Avatar code={me.avatar} size={50} />{mine || sending ? null : <i><Icon name="plus" size={12} /></i>}</span><span className={s.who}>내 스토리</span>
+              <span className={`${s.ring} ${s.face}`} data-mine={mine ? undefined : ""} data-seen="" data-sending={sending || undefined}><Avatar code={me.avatar} photo={me.photoUrl} size={50} />{mine || sending ? null : <i><Icon name="plus" size={12} /></i>}</span><span className={s.who}>내 스토리</span>
             </Link>
           </li>
           {!value ? [0, 1, 2, 3].map((i) => <li key={i} inert><span><span className={s.ring} data-mine=""><Skeleton w="74px" h="74px" radius="full" /></span><Skeleton w="3em" /></span></li>) : null}

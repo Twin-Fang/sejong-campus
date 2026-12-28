@@ -208,7 +208,7 @@ public class TeamChatService {
   }
 
   private Candidate toCandidate(FriendResponse member, CandidateState state) {
-    return new Candidate(member.memberId(), member.name(), member.admissionYear(), member.major(), member.avatar(), state);
+    return new Candidate(member.memberId(), member.name(), member.admissionYear(), member.major(), member.avatar(), member.photoUrl(), state);
   }
 
   private ChatEntrant entrant(UUID memberId) {

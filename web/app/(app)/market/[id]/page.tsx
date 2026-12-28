@@ -111,7 +111,7 @@ export default function MarketItemPage({ params }: { params: Promise<{ id: strin
     <Frame label={kind.label} photos={images.length ? <Gallery title={item.title} images={images} /> : null} after={<SimilarItems of={item} />}
       menu={<ContentMenu target={{ kind: "posts", id }} mine={mine} anonymous={false} icon={<span className={n.dots}><Icon name="more" /></span>} onEdit={() => router.push(`/market/${id}/edit`)} onGone={() => router.replace("/market")} onDelete={() => deleteMarketItem(id)}
         deleteDesc={type === "USED_GOODS" ? "되돌릴 수 없어요." : "참여한 기록도 함께 지워요. 되돌릴 수 없어요."} />}>
-      <div className={n.author}><Face code={detail.authorAvatar} size={43} /><span><b>{name}</b>{from ? <small>{from}</small> : null}</span></div>
+      <div className={n.author}><Face code={detail.authorAvatar} photo={detail.authorPhotoUrl} size={43} /><span><b>{name}</b>{from ? <small>{from}</small> : null}</span></div>
       {mine && type === "USED_GOODS" ? <button type="button" className={n.status} aria-label={`거래 상태: ${state.label}. 누르면 바꿔요`} aria-haspopup="dialog" disabled={busy} onClick={() => setPicking(true)}>{state.label}<Icon name="down" size={18} /></button> : null}
       <h1>{item.title}</h1>
       <p className={n.cost}>{mine && type === "USED_GOODS" ? null : <StateBadge item={item} />}{type === "USED_GOODS" ? priceText(price) : <><small>{PRICE_NOTE[type]}</small>{won(price)}</>}</p>

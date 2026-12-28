@@ -24,7 +24,7 @@ public record MemberResponse(
     List<InterestResponse> interests, String careerGoal, OffsetDateTime sessionExpiresAt, int remainingToday,
     int credit, int dailyReward,
     BigDecimal gpa, Language language, SecondMajor secondMajor, boolean communityConsented,
-    Introduction introduction, Avatar avatar, String admissionYear, boolean profileHidden,
+    Introduction introduction, Avatar avatar, String photoUrl, String admissionYear, boolean profileHidden,
     HomeLayout homeLayout, boolean searchable, boolean appAdmin, boolean gpaFromSchool) {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
@@ -40,7 +40,7 @@ public record MemberResponse(
         member.getCareerGoal(), sessionExpiresAt.atZone(SEOUL).toOffsetDateTime(), credit.questions(),
         credit.balance(), credit.dailyReward(),
         gpaFromSchool ? schoolGpa : member.getGpa(), member.getLanguage(), member.getSecondMajor(),
-        member.getCommunityConsentedAt() != null, member.getIntroduction(), member.getAvatar(),
+        member.getCommunityConsentedAt() != null, member.getIntroduction(), member.getAvatar(), member.getPhotoUrl(),
         AdmissionYear.of(member.getStudentId()), member.isProfileHidden(), member.getHomeLayout(),
         member.isSearchable(), appAdmin, gpaFromSchool);
   }

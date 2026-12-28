@@ -6,7 +6,7 @@
 :global(main):has(.frame) ~ :global(footer) { display: none; }
 .portrait { flex: none; display: block; width: var(--size); height: var(--size); }
 .frame .portrait > * { border-radius: var(--round); }
-.frame .portrait > img { padding: calc(var(--size) * var(--face-pad)); }
+.frame .portrait > img:not([data-photo]) { padding: calc(var(--size) * var(--face-pad)); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 목록 */

@@ -253,7 +253,7 @@ class _Blank extends StatelessWidget {
   const _Blank();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: AvatarImage(Avatar.gate, size: 64)));
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: AvatarImage(gateFace, size: 64)));
 }
 
 class _Page extends StatelessWidget {

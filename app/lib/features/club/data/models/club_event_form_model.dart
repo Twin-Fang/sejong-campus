@@ -70,7 +70,7 @@ ClubEventApplicants clubEventApplicantsFromJson(Map<String, dynamic> json) => (
         studentId: row['studentId'] as String?,
         major: row['major'] as String?,
         grade: row['grade'] as String?,
-        avatar: row['avatar'] == null ? null : Avatar.of(row['avatar']),
+        avatar: row['avatar'] == null ? null : faceOf(row['avatar'], row['photoUrl']),
         clubName: row['clubName'] as String?,
         submittedAt: dateFromJson(row['submittedAt']),
         answers: answersFromJson(row['answers']),

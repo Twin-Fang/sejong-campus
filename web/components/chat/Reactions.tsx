@@ -56,7 +56,7 @@ export function ReactorSheet({ message: { id, reactions }, room, onClose }: { me
     <Sheet title="공감한 사람" onClose={onClose} form={
       error ? <SectionFailed message="누가 공감했는지 불러오지 못했어요" onRetry={retry} />
         : !value ? <Waiting><p className={s.reactor}><Skeleton h="36px" /></p></Waiting>
-          : <ul className={s.reactors}>{value.map((it) => <li key={it.participantId} className={s.reactor}><ChatFace code={it.avatar} size={36} /><span>{it.participantId === room.myParticipantId ? "나" : shortName(room.kind, it.name)}</span><ReactionIcon type={it.type} size={24} alt={lookOf(it.type).name} /></li>)}</ul>
+          : <ul className={s.reactors}>{value.map((it) => <li key={it.participantId} className={s.reactor}><ChatFace code={it.avatar} photo={it.photoUrl} size={36} /><span>{it.participantId === room.myParticipantId ? "나" : shortName(room.kind, it.name)}</span><ReactionIcon type={it.type} size={24} alt={lookOf(it.type).name} /></li>)}</ul>
     } />
   );
 }

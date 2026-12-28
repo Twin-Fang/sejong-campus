@@ -150,6 +150,11 @@ public class FileService {
     return find(purpose, targetId).stream().filter(file -> file.getId().equals(id)).findFirst().orElseThrow(this::notFound);
   }
 
+  @Transactional(readOnly = true)
+  public StoredFile getProfilePhoto(UUID id) {
+    return fileRepository.findByIdAndPurposeAndTargetIdIsNotNullAndDeletedAtIsNull(id, FilePurpose.PROFILE_PHOTO).orElseThrow(this::notFound);
+  }
+
   /** 아직 쓰지 않은 파일만 바로 지운다. 붙인 파일은 붙인 글에서 뺀다 */
   public void deleteUnused(UUID id, UUID ownerId) {
     StoredFile file = fileRepository.findAllForAttach(List.of(id)).stream()
